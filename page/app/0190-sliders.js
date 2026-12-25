@@ -9,8 +9,13 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
+  const slIsLetter = (w) => QalcCore.names.isLetter(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
+  // the letters of the keys for a box of formulas (data-fk): those of the graph, then those of its sliders (a, r … of a card), to type them too
+  const fkLetters = (letters, text, three) => {
+    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
+    return own.concat(sliderLetters(l, three).filter((x) => x !== 'θ' && !own.includes(x))).join(' ');
+  };
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
@@ -24,11 +29,7 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return QalcCore.write.substituted(String(s), vals, (t, by) => { // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x)
-      let out = '', at = 0;
-      for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(by, name)) { out += t.slice(at, a) + by[name]; at = b; }
-      return out + t.slice(at);
-    });
+    return QalcCore.write.slidersPut(String(s), vals); // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x; NG-147)
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -110,7 +111,7 @@
     };
     const typeValue = async (l) => {
       const o = cur(l);
-      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
+      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'), '');
       if (v === null || !String(v).trim()) return;
       const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, Bridge.noAnswer);
       if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
@@ -126,11 +127,11 @@
       const o = cur(l);
       const sh = $('#sheet');
       sh.textContent = '';
-      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
+      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label, 'data-fk': '' }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
       const [a, fa] = field(tr('t.from.3f6605', 'From', '最小'), o.min), [b, fb] = field(tr('t.to.ae79ea', 'To', '最大'), o.max), [st, fs] = field(tr('t.step.dc416e', 'Step', '刻み'), o.step);
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
       sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
-        el('button', { class: 'accent', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
+        el('button', { class: 'accent', 'data-fk-do': '', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
         cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
         el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
@@ -317,11 +318,13 @@
     const key = (x, y) => Math.floor((x - b.x0) / cell) + ',' + Math.floor((y - b.y0) / cell);
     const grid = new Map();
     const last = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < size * 1e-3 ? n - 1 : n; // (the end on the start: once)
-    // a point come back to (away from its neighbours)
+    // a point come back to (away from its neighbours along the line: ((2.3.0, NG-267) by the length between them and not by their number: near the
+    // cusps of the astroid (cos³ t, sin³ t) the points are close together, and it "crossed itself")
+    const L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     for (let i = 0; i < last && !crossOnly; i++) {
       const k = key(pts[i][0], pts[i][1]);
       const l = grid.get(k) || []; grid.set(k, l);
-      for (const j of l) if (i - j > 2 && !(j === 0 && last - i <= 2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
+      for (const j of l) if (i - j > 2 && L[i] - L[j] > size * 1e-2 && (last === n || L[n - 1] - L[i] + L[j] > size * 1e-2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
       l.push(i);
     }
     // two segments that cross
@@ -349,7 +352,57 @@
   // (1.18.2) the share of the length of a line that lies on another part of it (within 2/10 000 of its size, away from it along the
   // line by more than 1/100 of its size, so that the two sides of a cusp, as that of the cardioid, do not count): about 1 for a
   // line drawn twice over, 0 for one that does not go over itself
+  // ((2.3.0, NG-245) How a polar line covers the plane around the origin. In the direction φ it lies at r(φ), −r(φ + π), r(φ + 2π) …, those of its
+  // range; the integral of r²/2 counts each. twice: the share of the directions in which two of them are the same point (r = cos θ on 0 … 2π is
+  // its circle twice). over: the share of the integral that is counted more than once (the inner loop of r = 1 + 2 cos θ, a spiral of two
+  // turns). parts: the pieces [from, to] of θ whose sectors are the region inside, each part of it once: the outermost point of each direction.
+  // From the samples, so that no line is taken for another one that only touches it: the petals of r = sin 2θ touch each other at the origin
+  // (overlapShare looked at the distance alone there: 1.4 % of the line, refused, NG-245). null: too few samples, or their θ is not known
+  function polarCover(C) {
+    const T = C.ts, V = C.rs, n = T && V ? T.length : 0;
+    if (n < 4 || V.length !== n) return null;
+    const lo = T[0], hi = T[n - 1], big = V.reduce((m, r) => Math.max(m, r === null ? 0 : Math.abs(r)), 0), step = (hi - lo) / (n - 1);
+    if (!(big > 0) || !(hi > lo) || hi - lo > 200) return null;
+    const at = (t) => {
+      if (t < lo || t > hi) return null;
+      let a = 0, b = n - 1;
+      while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= t) a = m; else b = m; }
+      const ra = V[a], rb = V[b], f = (t - T[a]) / (T[b] - T[a]);
+      return f <= 0 ? ra : f >= 1 ? rb : ra === null || rb === null ? null : ra + (rb - ra) * f;
+    };
+    // the points in the direction φ, away from the origin: [k, r], θ = φ + kπ; the outermost first
+    const points = (phi) => {
+      const out = [];
+      for (let k = Math.ceil((lo - phi) / Math.PI - 1e-9); phi + k * Math.PI <= hi + 1e-9; k++) {
+        const r = at(Math.min(hi, Math.max(lo, phi + k * Math.PI)));
+        if (r !== null && (k % 2 ? -r : r) > 0) out.push([k, Math.abs(r)]);
+      }
+      return out.sort((p, q) => q[1] - p[1] || p[0] - q[0]);
+    };
+    const far = (phi) => { const p = points(phi); return p.length ? p[0][0] : null; };
+    const M = Math.min(7200, Math.max(1440, Math.ceil(2 * Math.PI / step))), h = 2 * Math.PI / M, from = lo + h / 3, near = Math.max(5e-4, 2 * step * step); // (near: the samples are joined by straight lines)
+    let all = 0, more = 0, seen = 0, same = 0, k0 = far(from), start = from;
+    const found = [], parts = [];
+    const end = (k, a, b) => { if (k !== null && b > a) found.push([Math.max(lo, a + k * Math.PI), Math.min(hi, b + k * Math.PI)]); };
+    for (let i = 0; i < M; i++) {
+      const phi = from + i * h, p = points(phi);
+      p.forEach(([, r], j) => { all += r * r; if (j) more += r * r; });
+      if (p.length) { seen++; if (p.some(([, r], j) => j && r > big * 1e-3 && p[j - 1][1] - r < big * near)) same++; }
+      const k1 = far(phi + h);
+      if (k1 === k0) continue;
+      let a = phi, b = phi + h;
+      for (let s = 0; s < 45; s++) { const m = (a + b) / 2; if (far(m) === k0) a = m; else b = m; }
+      end(k0, start, a);
+      start = b; k0 = k1; // (a third one between the two, in less than a step: left out, less than a step of it)
+    }
+    end(k0, start, from + 2 * Math.PI);
+    // (in order, two that go on from each other as one: the turn begins a little after lo)
+    for (const [p, q] of found.sort((x, y) => x[0] - y[0])) { const l = parts[parts.length - 1]; if (l && Math.abs(l[1] - p) < 1e-7) l[1] = q; else if (q > p) parts.push([p, q]); }
+    return { twice: seen ? same / seen : 0, over: all > 0 ? more / all : 0, parts, area: (all - more) * h / 2 };
+  }
   function overlapShare(C) {
+    const cover = C.kind === 'polar' ? polarCover(C) : null;
+    if (cover) return cover.twice;
     const pts = [];
     for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null && isFinite(C.xs[i]) && isFinite(C.ys[i])) pts.push([C.xs[i], C.ys[i]]);
     const n = pts.length;
@@ -385,6 +438,39 @@
     for (let i = 0; i + 1 < n; i++) if (on[i] && on[i + 1]) lap += L[i + 1] - L[i];
     return lap / total;
   }
+  // the expression of the area inside a polar line whose integral over the whole range is not it: the sum over the parts of polarCover. Where r
+  // stops being real (the lemniscate r = √(cos 2θ)) the end lies between two samples: looked for with finer ones. null: the whole range will do
+  async function polarAreaParts(C, R, cover) {
+    const gaps = C.rs.some((r) => r === null);
+    if (!cover || !cover.parts.length || cover.parts.length > 48 || (!gaps && cover.over < 1e-9)) return null;
+    const T = C.ts, step = (T[T.length - 1] - T[0]) / (T.length - 1), big = C.rs.reduce((m, r) => Math.max(m, r === null ? 0 : Math.abs(r)), 0);
+    const edge = async (t, dir) => { // the last θ from t on with r real
+      const i = T.findIndex((x) => Math.abs(x - t) < step * 1e-6);
+      if (i < 0 || !(i + dir in T) || C.rs[i] === null || C.rs[i + dir] !== null) return t;
+      let a = t, w = Math.abs(T[i + dir] - t); // (the samples are not evenly spaced)
+      for (let k = 0; k < 3; k++) {
+        const s = await Bridge.send('plot', { exprs: [C.r], min: engineNum(dir > 0 ? a : a - w), max: engineNum(dir > 0 ? a + w : a), steps: 200, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 }), q = s.ok && s.series && s.series[0];
+        if (!q || !q.x.length) return a;
+        const at = dir > 0 ? q.y.map((y, j) => j) : q.y.map((y, j) => q.y.length - 1 - j);
+        let last = -1;
+        for (const j of at) { if (q.y[j] === null) break; last = j; }
+        if (last < 0) return a;
+        if (Math.abs(q.y[last]) > big * 1e3) return NaN; // (it grows without end there: a pole, not the end of the real values)
+        const next = q.x[last + dir];
+        a = q.x[last];
+        if (next === undefined) return a;
+        w = Math.abs(next - a);
+      }
+      return a;
+    };
+    const out = [];
+    for (const [a, b] of cover.parts) {
+      const p = gaps ? await edge(a, -1) : a, q = gaps ? await edge(b, 1) : b;
+      if (!isFinite(p) || !isFinite(q)) return null;
+      out.push(`integrate((${R})^2 / 2, ${engineNum(p)}, ${engineNum(q)})`);
+    }
+    return out.join(' + ');
+  }
   function curvesBoxOf(C) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < C.xs.length; i++) { if (C.xs[i] === null) continue; x0 = Math.min(x0, C.xs[i]); x1 = Math.max(x1, C.xs[i]); y0 = Math.min(y0, C.ys[i]); y1 = Math.max(y1, C.ys[i]); } return { x0, x1, y0, y1 }; }
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
@@ -397,10 +483,15 @@
     // ((2.2.1, GR-1) nor of a line drawn over itself: r = cos θ on 0 … 2π is its circle twice, and the integral twice its area)
     if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
-    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
-    const k = kindOf(r);
+    const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
+    if (parts) expr = parts;
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' || parts ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
+    const k = kindOf(r), found = k.kind === 'value' ? numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN) : NaN;
+    // ((2.3.0, NG-268) the engine's value against the drawn line; where they do not agree, or it has none, by numbers: r = 2 + sgn(sin θ) had the
+    // area π and not 5π, and the length of (t, |t|) could not be calculated)
+    const own = k.kind === 'absent' && k.why !== 'late' ? null : await P.lineShape.curveOwn(C, what, cover, found, C.kind === 'polar' ? [sub(C.r)] : [sub(C.x), sub(C.y)], a, b, expr);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = own && (own.inf || isFinite(own.v)) ? (own.inf ? name + tr('t.x.ceca32', ': ', '：') + tr('t.infinite.1937d7', 'infinite', '無限大') : shortValue(name, engineNum(own.v), true)) : own || k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -574,6 +665,14 @@
       P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
+      // ((2.3.0) the calculator's keys (qc-keys.js), with the letters of the line the caret is in; an empty line: of the kind before
+      xmin.dataset.fk = xmax.dataset.fk = ''; go.dataset.fkDo = '';
+      let base = ta.dataset.fk = 'x y';
+      ta.addEventListener('fk', () => {
+        const at = ta.selectionStart || 0, t = ta.value.slice(ta.value.lastIndexOf('\n', at - 1) + 1).split('\n')[0], kind = t.trim() ? boxKind(t) : ta.value.trim() ? '' : 'fx';
+        if (kind) base = kind === 'param' ? 't x y' : kind === 'polar' ? 'θ r' : 'x y';
+        ta.dataset.fk = fkLetters(base, ta.value, false);
+      });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
       const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
       const ctl = el('div', { class: 'plot-ctl' },
@@ -613,10 +712,7 @@
       f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
         el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), xmax, go)),
       wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d(), buildMeasure2d()),
-      P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
-      // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
-      // they were for those who use them))
-      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('t.learn-by-moving-tap-one-then.43e3a9', 'Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('t.learn-by-moving.7ea15e', 'Learn by moving', '動かして学ぶ') }),
+      P.cards = graphCards(false),
       el('div', { class: 'form-hint', text: tr('t.drag-to-move-pinch-to-zoom.2c4623', 'Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.type-of-graph.3718c8', 'Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
@@ -640,10 +736,10 @@
           P.points = null; P.marks = []; P.pending = null; P.guides = null;
           // the same scale of a sample (a circle) and the marked sample stay while the same functions
           // are drawn again with another range; other functions drop them (1.8.3)
-          if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.samples) P.samples.clearChoice(); }
+          if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.cards) P.cards.clear(P.lesson && (P.lesson.life ? P.cards.life : P.cards.lessons)); }
         }
         P.keep = false;
-        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.lessons) P.lessons.clearChoice(); }
+        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.cards) P.cards.clear(); }
         setItems(ta.value);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
@@ -695,7 +791,7 @@
     opts = opts || {};
     P.lesson = opts.lesson || null; // ((1.18.0, ③) a lesson of "Learn by moving", or none)
     // another graph than the sample whose card is marked (an example shape, a form): the mark goes (1.8.2)
-    if (!opts.sample && P.samples) P.samples.clearChoice();
+    if (!opts.sample && P.cards) P.cards.clear();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
     // (the fields as typed: in the number format, BG14)
     store.persist('qalc.plot.exprs', toDisplay(list.join('\n')));
@@ -773,12 +869,12 @@
     if (o.zeros && f) {
       const zs = await findCrossings(f, null);
       if (!live()) return;
-      for (const z of zs) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
+      for (const z of zs) if (!z.jump) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
     }
     if (o.roots && P.series.length >= 2) {
       const ps = await findCrossings(P.series[0], P.series[1]);
       if (!live()) return;
-      for (const p of ps) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
+      for (const p of ps) if (!p.jump) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));
@@ -969,11 +1065,6 @@
     const p = Math.pow(10, Math.floor(Math.log10(raw)));
     const f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
-  }
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.2.1, NG-242) the e of a power of ten alone: a range of θ
-  // from 0 to e went as E and was 0, exp(1) as Exp(1))
-  function engineNum(v) {
-    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   // axis label: as many digits as needed to tell neighbouring grid lines apart
   function fmt(v, step) {
@@ -1336,3 +1427,32 @@
     draw();
   }
 
+  function setItems(text) {
+    P.itemsText = text;
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
+    items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
+    // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
+    // written stay for what is shown (P.slLabels: the formula with the values → as written)
+    const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
+    const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
+    P.slLabels = new Map(); // cache-ok: elements on screen
+    if (vals) {
+      for (const q of items) {
+        const raw = q.f;
+        for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
+        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
+        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
+      }
+    }
+    P.slVals = vals;
+    if (P.sl) P.sl.set(letters);
+    P.items = items;
+    const fx = items.filter((q) => q.kind === 'fx');
+    P.exprs = fx.map((q) => q.f);
+    P.exprs.more = items.more;
+    P.exprColors = fx.map((q) => q.color);
+    P.curves = items.filter((q) => q.kind !== 'fx');
+  }

@@ -2,7 +2,8 @@
 // 2.2.0 and 2.2.1, moved: the texts are the same, only the types were added.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { widthLost, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
+import { hasOwnSpread } from '../src/engine.ts';
+import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -28,7 +29,8 @@ test('VA3 one term', () => {
 test('VA4 what a line gives', () => {
   assert.equal(insertText({ input: '7/3', result: '2 + 1/3 ≈ 2.33' }), '(7/3)'); assert.equal(insertText({ input: "2'k' + 1", result: '' }), '(2\\k + 1)');
   assert.equal(insertText({ input: '1.13000000000000', approx: true, result: '1.13' }), '1.13'); assert.equal(insertText({ input: '1.130', approx: false, result: '1.13' }), '1.130');
-  for (const no of [{ big: true }, { cut: true }, { tool: 'x' }]) assert.equal(insertText({ input: '5', result: '5', ...no }), null);
+  for (const no of [{ big: true }, { cut: true }, { tool: 'x', input: undefined }]) assert.equal(insertText({ input: '5', result: '5', ...no }), null);
+  assert.equal(insertText({ tool: 'logic', input: '1', result: '1 (true)' }), '1'); // (the number of a line of a tool, NG-735)
   assert.equal(insertText({ input: 'ans + 1', result: 'ans + 1 ≈ 2.414' }), '2.414'); assert.equal(insertText({ input: 'ans', result: 'ans' }), null);
 });
 test('VA5 a line with its displayed text only', () => {
@@ -108,6 +110,64 @@ test('VA13 a value known further than its digits say (NG-603)', () => {
   // the entry of another answer, or no entry at all: the decimal of the line
   assert.equal(forEngine(ofRow({ ...h, input: '35.26896792032' })!, 15).text, '35.26896792032±5E-12'); assert.equal(forEngine(ofRow({ ...h, near: ['34.26896792032~x'] })!, 15).text, '34.26896792032±5E-12');
 });
+test('NG-234 the ± of a value is written apart from how far an approximate decimal is right', () => {
+  for (const [a, b] of [['4.5±2.3 m', 'uncertainty(4.5, 2.3, 0) m'], ['2.00±0.10 + 3.00±0.20i', 'uncertainty(2.00, 0.10, 0) + uncertainty(3.00, 0.20, 0)i'], ['1.5E−7±2E−9', 'uncertainty(1.5E−7, 2E−9, 0)']] as const) {
+    assert.equal(ownSpread(a), b); assert.equal(typedSpread(b), a); assert.ok(hasOwnSpread(b) && !hasOwnSpread(a));
+  }
+  assert.equal(ownSpread('"4±1"'), '"4±1"'); assert.equal(ownSpread('1/3'), '1/3');
+  const own = ofRow({ input: '4.5±2.3 m', result: '4.5±2.3 m', approx: true, expr: '4.5±2.3 m', prec: 15 })!, near = ofRow({ input: '1.13000000000000', result: '1.13', approx: true, expr: 'exp(ln(1.13))', prec: 15 })!;
+  assert.equal(forEngine(own, 15).text, '(uncertainty(4.5, 2.3, 0) m)'); assert.equal(forEngine(near, 15).text, '1.13±5E-15');
+});
 test('VL-W 5 m ± 1 cm keeps its width where the exact form of the engine has none (NG-733)', () => {
   for (const [r, i, b, w] of [['5.000±0.010 m', '5.0 m', 10, true], ['2.00±0.10 kg', '2.00±0.10 kg', 10, false], ['1.13 m', '1.13 m', 10, false], ['5.000±0.010 m', '5.0 m', undefined, true], ['0x5.0±0x0.1', '5', 16, false]] as const) assert.equal(widthLost(r, i, b), w, r);
+});
+test('VL-M a width typed with ± is the value’s own (5 ± 0.1), one the page gives a decimal is not (NG-734)', () => {
+  const m = (h: Parameters<typeof ofRow>[0]) => measured(ofRow(h)!);
+  assert.deepEqual(m({ input: '5.00±0.10', result: '5.00±0.10', approx: true }), { text: '5.00±0.10', plain: '5.00', p: 0, low: false });
+  assert.deepEqual(m({ result: '5.000±0.010 m', approx: true }), { text: '5.000±0.010 m', plain: '5.000 m', p: 0, low: false });
+  assert.equal(m({ input: '0.78343051', result: '0.78343051', approx: true, prec: 8 }), null); assert.equal(m({ input: '7/3', result: '7/3' }), null);
+  assert.deepEqual(['5.00±0.10', '15±3', '0.78343051±5E-9', '1.5', '34.2689679203215±5.5E-14'].map(measuredText), [true, true, false, false, false]);
+});
+test('KV-K what is kept: not a power of °F (NG-570), not the name of a decimal (NG-579); the ± of an approximate line is none of a name (NG-578)', () => {
+  assert.equal(widthLost('66641.4225 K²', '5 °F²', 10), true); assert.equal(widthLost('5 °F', '5 °F', 10), false); assert.equal(widthLost('1500 A²', '15 abA²', 10), false);
+  assert.deepEqual(shownForm('2 a ≈ 10.00±0.20', ''), { result: '10.00±0.20', approx: false });
+  assert.deepEqual(shownForm('2 q ≈ 1.68', '1.682941969615793'), { result: '2 q ≈ 1.68', approx: true });
+  assert.deepEqual(shownForm('√(2) ≈ 1.41', '√(2)'), { result: '√(2) ≈ 1.41', approx: false });
+  assert.equal(withoutWidth('0.80751±5E-6 m'), '0.80751 m');
+});
+test('VA-T true and false in the memory are 1 and 0', () => { assert.deepEqual(['true', 'false', 'x = 3', '1', undefined].map(truthOf), ['1', '0', '', '', '']); });
+test('VA-P 0 for −0, and = for a number with all its digits: 1E400001 (2.3.0)', () => {
+  const at = (e: string, a: string, x = true): string => { const r = plainAnswer(e, a, x); return (r.approx ? '≈ ' : '= ') + r.result; };
+  assert.deepEqual([at('-1e-9', '−0'), at('1-1.001', '−0 m'), at('[-0.001, 1]', '[−0  1]'), at('x', '−0 + 2i'), at('x', '−0.5'), at('x', '−0.05 + 2i'), at('x', '3 − 0i')], ['≈ 0', '≈ 0 m', '≈ [0  1]', '≈ 0 + 2i', '≈ −0.5', '≈ −0.05 + 2i', '≈ 3 − 0i']);
+  assert.deepEqual([at('1e400001', '1E400001'), at('10^400001', '1E400001'), at('12.50e400001', '1.25E400002'), at('1e400001+1', '1E400001'), at('1.23456789012345678e400001', '1.23456789012346E400001'), at('1.5e3', '1500', false)], ['= 1E400001', '= 1E400001', '= 1.25E400002', '≈ 1E400001', '≈ 1.23456789012346E400001', '= 1500']);
+});
+test('VA-P the minus of a number in base 16 stays: −0x4, not 0x4 (NG-168)', () => {
+  for (const a of ['−0x4', '−0x0.8', '[−0x1  0xF]', '−0b101', '−04', '-0x4 m']) assert.equal(plainAnswer('x', a, false).result, a, a);
+});
+test('turned: a value kept as arctan(2) in degrees is 63.43 in radians too; turned again and back it is what it was (NG-172)', () => {
+  assert.equal(turned('2 × arctan(2)', 'deg', 'rad'), '2 × (arctan(2) × 180 / π)');
+  assert.equal(turned('(π × arctan(2)) / 180', 'deg', 'gra'), '(π × (arctan(2) × 9 / 10)) / 180');
+  assert.equal(turned('[arctan(2)  3  arcsin(0.2)]²', 'rad', 'gra'), '[(arctan(2) × π / 200)  3  (arcsin(0.2) × π / 200)]²');
+  assert.equal(turned('arctan(arcsin(0.3) + 1)²', 'gra', 'deg'), '(arctan((arcsin(0.3) × 10 / 9) + 1) × 10 / 9)²');
+  for (const t of ['sin(20°)', 'arsinh(3)', '\\arctan', '5', '7/3 m', 'myarctan(2)']) assert.equal(turned(t, 'deg', 'rad'), t);
+  for (const [a, b] of [['deg', 'deg'], ['', 'rad'], ['deg', '']] as const) assert.equal(turned('arctan(2)', a, b), 'arctan(2)');
+  const units = ['rad', 'deg', 'gra'];
+  for (const t of ['2 × arctan(2) + arcsin(arctan(0.3))', '(arccos(0.3))']) for (const a of units) for (const b of units) for (const c of units) {
+    assert.equal(turned(turned(t, a, b), b, c), turned(t, a, c), a + b + c); assert.equal(turned(turned(turned(t, a, b), b, c), c, a), t, a + b + c + a);
+  }
+});
+test('insertText in the unit of now, and in the one of a line worked out again (NG-172)', () => {
+  const h = { input: 'arctan(2)', result: '63.434948822922', angle: 'deg', base: 10 };
+  try {
+    unitBy(() => 'rad');
+    assert.equal(insertText(h), '(arctan(2) × 180 / π)'); assert.ok(isTurned(h)); assert.equal(inUnit('deg', () => insertText(h)), 'arctan(2)'); assert.equal(forUnit('3 arctan(2)', h), '3 (arctan(2) × 180 / π)');
+    assert.throws(() => inUnit('deg', () => { throw Error('x'); })); assert.equal(insertText(h), '(arctan(2) × 180 / π)');
+    assert.equal(insertText({ ...h, angle: undefined }), 'arctan(2)'); assert.ok(!isTurned({ ...h, angle: 'rad' })); assert.equal(inUnit('', () => insertText(h)), '(arctan(2) × 180 / π)');
+  } finally { unitBy(() => ''); }
+});
+test('solutions: what is shown, where the text of the engine is an equation again (NG-171)', () => {
+  assert.deepEqual(solutions('x ≈ 1.81159008298246 or x = 0', 'x = 0 or e^(3 − x) − x^2 = 0', 10, 15), { input: '[1.81159008298246  0]', near: ['1.81159008298246'] });
+  assert.deepEqual(solutions('x ≈ −19.35', 'x⁵ = −17', undefined, 5), { input: '−19.35' }); assert.deepEqual(solutions('x = 2 or x = −3', 'x² = 4', 10, 15), { input: '[2  −3]' });
+  for (const [r, i, b] of [['x ≈ 1.8', '1.8', 10], ['x ≈ −19.35', 'x⁵ = −17', 10], ['x ≈ 1.8 or y = 0', 'x = 0', 10], ['x > 2 or x < −2', 'x > 2 or x < −2', 10], ['x = 10', 'x = 0', 16], ['x = 0 or 2^x × x^2 = 1', 'x = 0 or 2^x × x^2 = 1', 10]] as const) assert.equal(solutions(r, i, b, 15), null, r);
+  assert.equal(insertText({ input: 'x = 0 or 2^x × x^2 = 1', result: '', base: 10 }), null);
 });

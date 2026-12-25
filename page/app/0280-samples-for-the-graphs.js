@@ -4,9 +4,12 @@
   // and no calculation by the engine. The expressions are written in radians; sampleExprs
   // gives the text that draws the same with every angle setting (QalcCore.angles.radians; a polar or parametric one goes round a whole turn of the setting). r: the range of x (2D) or of x and y (3D); eq: the same scale on all axes; y: the
   // range of y of the picture (a function with poles); n: grid points of the picture; res: the grid
-  // of the 3D graph; disk: the radius of the round region for "Volume and surface".
+  // of the 3D graph; disk: the radius of the round region for "Volume and surface"; view: turned so at first (a heart, seen from above).
   const hyp = Math.hypot;
   const SAMPLES2D = [
+    // ((2.3.0, feature/samples-230) two to look at first: a butterfly and a pattern as a gear toy draws it)
+    { t: tr('t.butterfly.41a76f', 'Butterfly', 'ちょうちょ'), e: ['r = e^(sin(θ)) − 2cos(4θ)'], tr: ['0', '2π'], eq: true, k: 'polar', p: (q) => Math.exp(Math.sin(q)) - 2 * Math.cos(4 * q) },
+    { t: tr('t.flower-pattern.01ec99', 'Flower pattern', '花の模様'), e: ['x = 5cos(t) − 3cos(9t), y = 5sin(t) − 3sin(9t)'], tr: ['0', '2π'], eq: true, k: 'param', p: (q) => [5 * Math.cos(q) - 3 * Math.cos(9 * q), 5 * Math.sin(q) - 3 * Math.sin(9 * q)] },
     { t: tr('t.waves.726f51', 'Waves', '波'), e: ['sin(x)', 'cos(x)'], r: ['-7', '7'], f: [Math.sin, Math.cos] },
     { t: tr('t.parabola-line.76573d', 'Parabola & line', '放物線と直線'), e: ['x^2', 'x + 2'], r: ['-3', '3'], f: [(x) => x * x, (x) => x + 2] },
     { t: tr('t.cubic.7a120f', 'Cubic', '3 次関数'), e: ['x^3 − 3x'], r: ['-2.5', '2.5'], f: [(x) => x * x * x - 3 * x] },
@@ -36,6 +39,10 @@
     { t: tr('t.growing-wave.b00f28', 'Growing wave', '広がる波'), e: ['x sin(x)', 'x', '−x'], r: ['-20', '20'], f: [(x) => x * Math.sin(x), (x) => x, (x) => -x] }
   ];
   const SAMPLES3D = [
+    { t: tr('t.mountains.06beda', 'Mountains', '山の地形'), e: ['3e^(−((x − 1)^2 + (y − 1)^2) / 2) + 2e^(−((x + 2)^2 + (y + 1)^2) / 1.5) + 1.2e^(−(x − 2)^2 − (y + 2)^2) + 0.12sin(3x) cos(3y)'], r: ['-4', '4', '-4', '4'], res: '61', n: 33,
+      f: [(x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 2) + 2 * Math.exp(-((x + 2) ** 2 + (y + 1) ** 2) / 1.5) + 1.2 * Math.exp(-((x - 2) ** 2) - (y + 2) ** 2) + 0.12 * Math.sin(3 * x) * Math.cos(3 * y)] },
+    { t: tr('t.solid-heart.d5f92b', 'Solid heart', '立体のハート'), e: ['0.6√(x^2 y^3 − (x^2 + y^2 − 1)^3)', '−0.6√(x^2 y^3 − (x^2 + y^2 − 1)^3)'], r: ['-1.3', '1.3', '-1.2', '1.4'], res: '81', eq: true, n: 45, one: true, view: { az: -0.3, el: 1 },
+      f: [(x, y) => 0.6 * Math.sqrt(x * x * y ** 3 - (x * x + y * y - 1) ** 3), (x, y) => -0.6 * Math.sqrt(x * x * y ** 3 - (x * x + y * y - 1) ** 3)] },
     { t: tr('t.egg-carton.f1651a', 'Egg carton', '波（卵パック）'), e: ['sin(x) cos(y)'], r: ['-5', '5', '-5', '5'], f: [(x, y) => Math.sin(x) * Math.cos(y)] },
     { t: tr('t.ripple.7148d0', 'Ripple', '波紋'), e: ['cos(√(x^2 + y^2)) e^(−(x^2 + y^2) / 60)'], r: ['-10', '10', '-10', '10'], res: '61', n: 29,
       f: [(x, y) => Math.cos(hyp(x, y)) * Math.exp(-(x * x + y * y) / 60)] },
@@ -126,7 +133,7 @@
   // (surfacePaint, 1.9.2), seen as the 3D graph is at first
   function thumb3d(c, d) {
     const g = thumbContext(c), W = THUMB_W, H = THUMB_H, n = d.n || 19;
-    const ca = Math.cos(VIEW3D.az), sa = Math.sin(VIEW3D.az), ce = Math.cos(VIEW3D.el), se = Math.sin(VIEW3D.el);
+    const V = d.view || VIEW3D, ca = Math.cos(V.az), sa = Math.sin(V.az), ce = Math.cos(V.el), se = Math.sin(V.el);
     const [x0, x1, y0, y1] = d.r.map(Number);
     const surf = d.f.map((f) => { const z = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = f(x0 + (x1 - x0) * i / (n - 1), y0 + (y1 - y0) * j / (n - 1)); z.push(isFinite(v) ? v : NaN); } return z; });
     let z0 = Infinity, z1 = -Infinity;
@@ -224,7 +231,7 @@
     });
   }
   function drawSample2d(d) {
-    if (P.lessons) P.lessons.clearChoice(); // ((1.18.0) the mark of a lesson goes)
+    P.cards.clear(P.cards.samples);
     openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true });
   }
   // ---- (1.18.0, ③ Learn by moving) Graphs to learn from with the sliders of the 2D graph (free): a quadratic a(x − p)² + q, a sine
@@ -290,10 +297,74 @@
       info: (v) => (v.b === 0 ? trf('t.simple-harmonic-motion.7f62c4', 'Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))
         : trf('t.damped-the-amplitude-falls.b26f17', 'Damped: the amplitude falls to 1/e in 1/b = {0}; the zeros come every π/ω = {1}', '減衰振動：振幅が 1/e になるまで 1/b = {0}、0 になる間隔は π/ω = {1}', lnum(1 / v.b), lnum(Math.PI / v.w))) }
   ];
+  // ---- (2.3.0, feature/samples-230, the owner's yes of 12-24) Graphs from work and daily life, the first row under the graph: savings, the break-even
+  // point, a loan, the way a car needs to stop, the length of the day (2D, as the lessons: sliders and a line with the answer) and a price, a
+  // box, a hot plate (3D, with words). The amounts of the language's own money: big (in its big unit) for savings and loans, small for a price.
+  const CASH = Object.assign({ big: '', save: [10, 2000, 10, 300], loan: [10000, 1000000, 10000, 200000], years: 30, rate: 4, small: '', k: 1 }, {
+    ja: { big: ' 万円', save: [0.5, 20, 0.5, 3], loan: [100, 8000, 100, 3000], years: 35, rate: 2, small: ' 円', k: 100 },
+    ko: { big: '만 원', save: [5, 200, 5, 30], loan: [1000, 80000, 1000, 30000], small: '원', k: 1000 },
+    'zh-TW': { big: ' 萬元', save: [0.1, 10, 0.1, 0.5], loan: [50, 3000, 50, 1000], rate: 2, small: ' 元', k: 10 },
+    id: { big: ' juta rupiah', save: [0.1, 10, 0.1, 0.5], loan: [50, 2000, 50, 500], rate: 8, small: ' rupiah', k: 1000 } }[LANG]);
+  // (a number of the line: whole and in groups from 1,000 up, else 4 digits)
+  const lifeNum = (x) => (isFinite(x) && Math.abs(x) >= 1000 ? groupedNum(String(Math.round(x))) : lnum(x));
+  const bigCash = (x) => lifeNum(x) + CASH.big, smallCash = (x) => lifeNum(x) + CASH.small;
+  const saved = (v, x) => v.a * ((1 + v.r / 1200) ** (12 * x) - 1) / (v.r / 1200);
+  const monthly = (v) => { const i = v.r / 1200; return v.a * i / (1 - (1 + i) ** (-12 * v.n)); };
+  const braked = (v, kmh, grip) => v.a * kmh / 3.6 + (kmh / 3.6) ** 2 / (2 * 9.8 * grip);
+  const dayHours = (q, day) => 24 / Math.PI * Math.acos(-Math.tan(q * Math.PI / 180) * Math.tan(0.409 * Math.sin(2 * Math.PI * (day - 81) / 365)));
+  const LIFE2D = [
+    { id: 'savings', life: true, t: tr('t.monthly-savings.f34a79', 'Monthly savings', '毎月の積立'), e: ['a × ((1 + r/1200)^(12x) − 1) / (r/1200)', '12a x'], r: ['0', '30'], sl: { a: CASH.save, r: [0.1, 10, 0.1, 4] },
+      f: [(x) => saved({ a: 1, r: 4 }, x), (x) => 12 * x],
+      note: () => tr('t.upper-line-a-put-in-every.6ea698', 'Upper line: a put in every month at r % a year, after x years. Straight line: what you put in', '上の線：毎月 a を年 r % で積み立てた x 年後の額。まっすぐな線：自分で入れた額'),
+      info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1} %: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1} %：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
+    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (graph)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
+      f: [(x) => 5 * x, (x) => 300 + 2 * x],
+      note: () => tr('t.sales-c-x-and-costs-a-b-x.b3dce3', 'Sales c x and costs a + b x for x pieces: a the fixed costs, b the cost of one, c its price', 'x 個売ったときの売上 c x と費用 a + b x：a は固定費、b は 1 個の原価、c は 1 個の値段'),
+      info: (v) => (v.c > v.b ? trf('t.from-pieces-on-the-sales.8eb3c4', 'From {0} pieces on the sales cover the costs (sales {1})', '{0} 個で元が取れます（売上 {1}）', lifeNum(Math.ceil(v.a / (v.c - v.b) - 1e-9)), smallCash(v.c * Math.ceil(v.a / (v.c - v.b) - 1e-9)))
+        : tr('t.the-price-c-is-not-above-the.aa188b', 'The price c is not above the cost b: no number of pieces covers the costs', '値段 c が原価 b より高くないので、何個売っても元が取れません')),
+      over: (g, sx, sy, v, css) => { if (v.c > v.b) lessonDot(g, sx(v.a / (v.c - v.b)), sy(v.c * v.a / (v.c - v.b)), css); } },
+    { id: 'loan', life: true, t: tr('t.loan-balance.7d26de', 'Loan balance', 'ローンの残高'), e: ['max(0, a × ((1 + r/1200)^(12n) − (1 + r/1200)^(12x)) / ((1 + r/1200)^(12n) − 1))', 'max(0, a × (1 − x/n))'], r: ['0', String(CASH.years)],
+      sl: { a: CASH.loan, r: [0.1, 15, 0.1, CASH.rate], n: [1, 40, 1, CASH.years] }, f: [(x) => (1.02 ** 35 - 1.02 ** x) / (1.02 ** 35 - 1), (x) => 1 - x / 35], thumb: { f: [(x) => (1.05 ** 35 - 1.05 ** x) / (1.05 ** 35 - 1), (x) => 1 - x / 35], r: ['0', '35'] },
+      note: () => tr('t.what-is-left-after-x-years.e73e14', 'What is left after x years of a loan of a at r % a year, paid back in equal monthly payments over n years. Straight line: without interest', 'a を年 r % で借り、毎月同じ額を n 年で返すときの、x 年後の残り。まっすぐな線：利息がないとき'),
+      info: (v) => trf('t.a-month-of-interest-in-all.a20879', '{0} a month, {1} of interest in all', '毎月の返済 {0}、利息は全部で {1}', bigCash(monthly(v)), bigCash(monthly(v) * 12 * v.n - v.a)) },
+    { id: 'stopping', life: true, t: tr('t.stopping-distance.3baadb', 'Stopping distance', '車が止まる距離'), e: ['a x/3.6 + (x/3.6)^2 / (2 × 9.8 b)', 'a x/3.6 + (x/3.6)^2 / (2 × 9.8 × 0.7)', 'a x/3.6'], r: ['0', '120'], sl: { a: [0.3, 3, 0.1, 1], b: [0.1, 0.7, 0.05, 0.4] },
+      f: [(x) => braked({ a: 1 }, x, 0.4), (x) => braked({ a: 1 }, x, 0.7), (x) => x / 3.6],
+      note: () => tr('t.metres-to-stop-from-x-km-h.4af5c3', 'Metres to stop from x km/h: wet road (grip b), dry road (0.7) and, lowest, the way until you brake (a seconds)', '時速 x km から止まるまでの距離（m）：ぬれた道（すべりにくさ b）、乾いた道（0.7）、いちばん下はブレーキを踏むまで（a 秒）に進む距離'),
+      info: (v) => trf('t.about-at-60-km-h-m-dry-m-wet.3040c9', 'About: at 60 km/h {0} m dry, {1} m wet; at 100 km/h {2} m dry, {3} m wet', '目安：時速 60 km で乾いた道 {0} m・ぬれた道 {1} m、時速 100 km で {2} m・{3} m', ...[60, 100].flatMap((s) => [0.7, v.b].map((k) => lifeNum(Math.round(braked(v, s, k)))))),
+      over: (g, sx, sy, v, css) => { lessonDot(g, sx(60), sy(braked(v, 60, 0.7)), css); lessonDot(g, sx(60), sy(braked(v, 60, v.b)), css); } },
+    { id: 'daylight', life: true, t: tr('t.length-of-the-day.ba9bb5', 'Length of the day', '昼の長さ'), e: ['24 acos(−tan(q°) tan(0.409 sin(2π (x − 81) / 365))) / acos(−1)', '12'], r: ['1', '365'], sl: { q: [-65, 65, 1, 35] },
+      f: [(x) => dayHours(35, x), () => 12],
+      note: () => tr('t.hours-of-daylight-on-day-x.f81b5c', 'Hours of daylight on day x of the year at latitude q° (south: below 0). Day 172 is near June 21, day 355 near December 21', '緯度 q°（南はマイナス）での、1 年の x 日目の昼の長さ（時間）。172 日目が夏至、355 日目が冬至のころ'),
+      info: (v) => trf('t.latitude-the-longest-day.9e6bab', 'Latitude {0}°: the longest day about {1} hours, the shortest about {2}', '緯度 {0}°：いちばん長い日は約 {1} 時間、いちばん短い日は約 {2} 時間', lnum(v.q), ...[172, 355].map((day) => lnum(Math.round(10 * dayHours(Math.abs(v.q), day)) / 10))) }
+  ];
+  const LIFE3D = [
+    { life: true, t: tr('t.best-price.e01e9a', 'Best price', 'もうかる値段'), e: ['(x − 5) (220 − 10x + 2.5√(y)) − y'], r: ['5', '25', '0', '500'], f: [(x, y) => (x - 5) * (220 - 10 * x + 2.5 * Math.sqrt(y)) - y],
+      note: () => tr('t.x-the-price-y-the-money-for.7642af', 'x: the price, y: the money for advertising, height: the profit (one piece costs 5). The top is the best choice: price about 15, advertising about 160', 'x は値段、y は広告費、高さは利益（1 個の原価は 5）。いちばん高い所が、いちばんもうかる組み合わせ：値段 約 15、広告費 約 160') },
+    { life: true, t: tr('t.box-with-least-material.1300c5', 'Box with least material', 'むだのない箱'), e: ['2 (x y + 1000/x + 1000/y)'], r: ['4', '25', '4', '25'], f: [(x, y) => 2 * (x * y + 1000 / x + 1000 / y)],
+      note: () => tr('t.a-box-for-1-litre-x-and-y.853752', 'A box for 1 litre: x and y are the sides of its base (cm), height: the material (cm²). The lowest point is the best box: 10 × 10 × 10 cm, 600 cm²', '1 L の箱：x と y は底の 2 辺（cm）、高さは材料の面積（cm²）。いちばん低い所が、材料のいちばん少ない箱：10 × 10 × 10 cm で 600 cm²') },
+    { life: true, t: tr('t.heat-in-a-plate.5fe9fb', 'Heat in a plate', '板の温度'), e: ['100sin(π x) sinh(π y) / sinh(π)'], r: ['0', '1', '0', '1'], f: [(x, y) => 100 * Math.sin(Math.PI * x) * Math.sinh(Math.PI * y) / Math.sinh(Math.PI)],
+      note: () => tr('t.the-temperature-of-a-square.9f96fb', 'The temperature of a square plate (height, °C): one side is heated, 100 °C in its middle, and the other three are kept at 0 °C', '四角い板の温度（高さ、℃）：1 つの辺を温め（真ん中が 100 ℃）、ほかの 3 つの辺は 0 ℃ に保ったとき') }
+  ];
+  // The rows of cards under a graph, one element: work and daily life, the samples, and in 2D the lessons. clear(but): no card is marked any
+  // more but in the row given, and the words of a 3D card (note, shown under its graph) go. ((2.3.0) one place for all the rows: a graph from
+  // elsewhere, a history line, left the card of a lesson marked)
+  function graphCards(is3d) {
+    const sample = is3d ? drawSample3d : drawSample2d, rows = {
+      life: buildSamples(is3d ? LIFE3D : LIFE2D, is3d, is3d ? drawSample3d : drawLesson2d, { text: is3d ? tr('t.work-and-daily-life-tap-one.0bba82', 'Work and daily life (tap one to draw it)', '仕事とくらし（タップすると描きます）') : tr('t.work-and-daily-life-tap-one.a90cad', 'Work and daily life (tap one, then move its sliders)', '仕事とくらし（タップして、スライダーを動かします）'), label: tr('t.work-and-daily-life.a892ab', 'Work and daily life', '仕事とくらし') }),
+      samples: buildSamples(is3d ? SAMPLES3D : SAMPLES2D, is3d, sample),
+      // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
+      // they were for those who use them))
+      lessons: is3d ? null : buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('t.learn-by-moving-tap-one-then.43e3a9', 'Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('t.learn-by-moving.7ea15e', 'Learn by moving', '動かして学ぶ') })
+    };
+    const box = el('div', { class: 'graph-cards' }, ...Object.values(rows).filter(Boolean));
+    const note = el('div', { class: 'lesson-box', hidden: true });
+    const clear = (but) => { for (const row of Object.values(rows)) if (row && row !== but) row.clearChoice(); note.hidden = true; };
+    return Object.assign(box, rows, { note, clear });
+  }
   // the formulas of a lesson as the box has them, to know whether it is still the lesson
   const lessonKey = (text) => plotItems(text, 6).map((q) => q.text.replace(/\s+/g, '')).join('\n');
   function drawLesson2d(d) {
-    if (P.samples) P.samples.clearChoice();
+    P.cards.clear(d.life ? P.cards.life : P.cards.lessons);
     for (const [l, o] of Object.entries(d.sl)) sliderSet(SL_KEY2D, l, { min: o[0], max: o[1], step: o[2], v: o[3] }, true);
     openPlotWith(sampleExprs(d), { range: d.r, trange: d.tr, equal: !!d.eq, sample: true, lesson: d });
   }
@@ -319,7 +390,7 @@
         hb.textContent = '';
         hb.append(howRow(e, keyWhere(H.key), H.card), tapButton({ class: 'btn lesson-keep', text: tr('t.keep-these-formulas-as-my.aae5b9', 'Keep these formulas as my graph (the values put in)', 'この値の式を自分のグラフにする') }, () => lessonKeep(d)));
       }
-    }
+    } else if (hb) { hb.textContent = ''; hb.dataset.e = ''; } // (a graph of work and daily life has no card)
   }
   // the formulas of the lesson with the values of its sliders now, as one's own graph (the lesson ends: they have no letters left)
   function lessonKeep(d) {
@@ -332,6 +403,10 @@
     toast(tr('t.kept-as-your-graph-change-it.47224d', 'Kept as your graph: change it as you like', '自分のグラフにしました。自由に変えられます'), 2200);
   }
   function drawSample3d(d) {
+    Q3.cards.clear(d.life ? Q3.cards.life : Q3.cards.samples);
+    // (a sample with a view of its own is turned so; the one drawn after it has the first view again; else the graph stays as it was turned)
+    if (d.view || Q3.turned) { resetView3d(); if (d.view) Q3.rot = window.QalcMath3d.rotAzEl(d.view.az, d.view.el); Q3.turned = !!d.view; }
+    if (d.note) { Q3.cards.note.textContent = d.note(); Q3.cards.note.hidden = false; }
     Q3.ta.value = toDisplay(sampleExprs(d).join('\n'));
     Q3.inputs.forEach((e, i) => { e.value = toDisplay(String(d.r[i])); });
     if (Q3.resEl) Q3.resEl.value = d.res || '41';

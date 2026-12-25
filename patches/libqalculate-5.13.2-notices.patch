@@ -18,7 +18,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: dsolve() works in radians, whatever the angle unit (NG-60).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: dsolve() works in radians, whatever the angle unit (NG-60); solve() reads no value that was not set (NG-436); the solutions of multisolve() (NG-453).
  */
  
  #include "support.h"
@@ -30,7 +30,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: integrate() and limit() work in radians, whatever the
-+    angle unit (NG-60); betaincinv() between two values (values); the limits of igamma() and fresnel (NG-100).
++    angle unit (NG-60); betaincinv() between two values (values); the limits of igamma() and fresnel (NG-100); integrals and limits of functions with steps (NG-258).
  */
  
  #include "support.h"
@@ -50,7 +50,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406); a vector inside a function in [[…], […]] (NG-565).
  */
  
  #include "support.h"
@@ -62,7 +62,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: a percentage as an argument of a function defined
-+    by a formula is a value (NG-19).
++    by a formula is a value (NG-19); what is built in is read with the built-in names (NG-442).
  */
  
  #include "support.h"
@@ -74,7 +74,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: calculateFunctions() keeps the angle unit in use for
-+    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506).
++    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441); default values with the built-in names (NG-442); merge_logical_and() ends (NG-446), and takes two approximate values that are the same for one (NG-458).
  */
  
  #include "support.h"
@@ -97,9 +97,9 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
++    Modified for QCalc by HiroshiTsu, 2026-12-23: differences of temperature (NG-379, NG-466); eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
 +    of the polar, the cis and the exponential form (NG-203, NG-408); a square completed only where
-+    the coefficient is not 0 (NG-402).
++    the coefficient is not 0 (NG-402); the unknown of fix_eqs() (NG-433); the parts of solve_intervals2() (NG-445); fix_inequalities() (NG-449), the sides of fix_eqs() (NG-457), the solutions of a system tried (NG-454).
  */
  
  #include "support.h"
@@ -110,7 +110,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: x^a with the common factor (x^a)^b (the patch powers).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: x^a with the common factor (x^a)^b (the patch powers); integers that run over (NG-437); the least power in front (NG-451).
  */
  
  #include "support.h"
@@ -122,7 +122,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: x^n*a^x with x in n, y = x^a below 0, and
-+    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401); ln(root(ax, n)) (NG-504).
++    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401); ln(root(ax, n)) (NG-504); romberg() (NG-430, NG-432); integrate_info() (NG-455).
  */
  
  #include "support.h"
@@ -146,7 +146,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: AngleUnitInUse, remove_rad_unit() and
-+    inverse_trig_unit() (NG-27, NG-28, NG-60).
++    inverse_trig_unit() (NG-27, NG-28, NG-60); check_solutions() and what it uses (NG-450, NG-454).
  */
  
  #ifndef MATHSTRUCTURE_SUPPORT_H
@@ -168,7 +168,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      Modified for QCalc by HiroshiTsu, 2026-11-16: special functions of real numbers
      at a high precision are calculated with Arb (FLINT) when QALC_USE_ARB is defined.
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: frac() and mod() of an interval that contains
-+    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100).
++    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100); print() of great exponents (NG-431); equalsApproximately() (NG-435); the interval of lambertW() (NG-452).
  */
  
  #include "support.h"
@@ -191,7 +191,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: rem() and mod() of values with an exact quotient (NG-90); arg()
-+    of powers and products (NG-407, NG-409); gcd() and lcm() with a 0 (R16).
++    of powers and products (NG-407, NG-409); gcd() and lcm() with a 0 (R16); factors() of -2^63 (NG-437).
  */
  
  #include "support.h"
@@ -236,6 +236,149 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: limits of factorial() and gamma() (NG-410) and of ln() (NG-411).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/BuiltinFunctions-matrixvector.cc
++++ b/libqalculate/BuiltinFunctions-matrixvector.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: not more than a million elements filled up with zeros (NG-430).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/MathStructure-isolatex.cc
++++ b/libqalculate/MathStructure-isolatex.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433); solutions that were wrong, missing or none (NG-447, NG-448, NG-450, NG-454, NG-459, NG-463, NG-464, NG-467).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator-convert.cc
++++ b/libqalculate/Calculator-convert.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: great powers of units (NG-437); the constants it takes by name (NG-442); differences of temperature (NG-379).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/BuiltinFunctions-util.cc
++++ b/libqalculate/BuiltinFunctions-util.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: save() keeps the value of ans (NG-439).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator.cc
++++ b/libqalculate/Calculator.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator.h
++++ b/libqalculate/Calculator.h
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #ifndef CALCULATOR_H
+--- a/libqalculate/Calculator_p.h
++++ b/libqalculate/Calculator_p.h
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #if HAVE_UNORDERED_MAP
+--- a/libqalculate/DataSet.cc
++++ b/libqalculate/DataSet.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/ExpressionItem.cc
++++ b/libqalculate/ExpressionItem.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/ExpressionItem.h
++++ b/libqalculate/ExpressionItem.h
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #ifndef EXPRESSIONITEM_H
+--- a/libqalculate/Unit.cc
++++ b/libqalculate/Unit.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Variable.cc
++++ b/libqalculate/Variable.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator-calculate.cc
++++ b/libqalculate/Calculator-calculate.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
  */
  
  #include "support.h"

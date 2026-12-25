@@ -1,3 +1,14 @@
+  function focusExpr() {
+    if (QC.turn.aside) return; // (NG-376: a key that waited: the box in front keeps the focus)
+    // with inputmode="none" this only shows the caret, not the system keyboard
+    // (the box of an open calculus form gets the focus instead of the input field)
+    // ((1.16.2, E2) or the box of the line being edited, when the caret is there)
+    const c = !editTarget && liveCellOn && histEdit && histEdit.cell && histEdit.cell.isConnected ? histEdit.cell : null;
+    const f = c || tgt();
+    if (document.activeElement !== f) {
+      try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+    }
+  }
   // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
   // "ー" for minus. Each replacement is one character for one, but for the letters of the notation (𝑥).
   // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
@@ -19,22 +30,43 @@
   // changed.
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
-  function normalizeExpr(s, name) {
-    const tex = name ? '' : dollarTeX(s);
-    if (tex) return tex;
+  /** @param {any} s @param {boolean} [name] @param {string[]} [names] */
+  function normalizeExpr(s, name, names) {
+    const given = name ? '' : givenExpr(s, names);
+    if (given) return given;
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
-  // ((2.2.1, NG-337) a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ (and "where r = 2" after it): 1/2+1/3. The engine reads what is between two $ as
-  // LaTeX when there is a \word in it ($2+3$ is money), and so did 2.2.0; the tree does not read a \word (NG-328). '' for anything else
-  function dollarTeX(s) {
-    const m = String(s).length < 5000 ? /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(s) : null;
-    if (!m || !/\\[A-Za-z%({[|$]/.test(m[2])) return '';
-    if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
-    try { return Bridge.readTeX(m[2].trim()) + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : ''); } catch (e) { return ''; }
+  // ((2.3.0, NG-342, NG-344, refactor/given) what is given as another writing of an expression, as it is typed: the one place, asked by all who read a text (normalizeExpr) or say
+  // what is wrong with it (formatProblem). '' when it is typed as it is.
+  //   LaTeX    a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ ((2.2.1, NG-337); "where r = 2" after it, and in a longer text: 2 × $\frac{1}{2}$), as 2.2.0 read it.
+  //            $2+3$ is money. Without dollars, \frac{1}{2}, where the tree has no reading of it
+  //   words    5足す3, 2 to the power of 3 (core/src/spoken.ts). names: those of the notes, which are no words
+  const TEX_IN = /\\[A-Za-z%({[|$]/;
+  /** @param {unknown} s @param {string[]} [names] @returns {string} */
+  function givenExpr(s, names) {
+    const t = String(s);
+    if (t.length > 5000) return '';
+    if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
+      const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
+      const read = (x) => { try { return Bridge.readTeX(x.trim()); } catch (e) { return ''; } };
+      if (m && TEX_IN.test(m[2])) {
+        if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
+        const e = read(m[2]);
+        return e && e + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : '');
+      }
+      if (!/\\[A-Za-z]{2}/.test(t)) return '';
+      let ok = true;
+      const parts = t.replace(/(\$\$?)((?:[^$\\]|\\[^])+)\1/g, (all, d, x) => { if (!TEX_IN.test(x)) return all; const e = read(x); ok = ok && !!e; return '(' + e + ')'; });
+      if (parts !== t) return ok ? toInternal(normalizeJa(parts)).trim() : '';
+      const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
+      return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
+    }
+    const w = toInternal(normalizeJa(t)).trim();
+    return QalcCore.spoken.spokenExpr(w, names);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -48,7 +80,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : exprEl.value), 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const saveDraft = debounce(() => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -99,7 +131,7 @@
   }
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
-  function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
   function treeProblem(raw, sent) { // (sent: already in the engine's form)
@@ -111,6 +143,7 @@
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
+    if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
@@ -119,7 +152,7 @@
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
-  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
+  const isOpen = (raw) => { const t = asRead(raw), n = QalcCore.tree.parse(t); return QalcCore.tree.wordForName(t) ? false : n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -141,6 +174,9 @@
     // fraction, a power, a root drawn in two dimensions, a box □): else it is out of sight (still the field that takes the keys, its
     // caret drawn in the notation) and the answer comes right under the notation, the history taking the room
     const same = natOn && sameAsNotation(t);
+    // (NG-654: the notation shows the caret and nothing is selected: on a low screen it is enough by itself; one wider than the screen, scrolled to its caret, only as the last step)
+    if (entry) entry.classList.toggle('math-caret', natOn && !!mathEl.querySelector('.q-caret, .q-hole') && (exprEl.selectionStart === exprEl.selectionEnd || t.slice(exprEl.selectionStart, exprEl.selectionEnd) === '□'));
+    if (entry) entry.classList.toggle('math-wide', natOn && mathEl.scrollWidth > mathEl.clientWidth + 2);
     if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
     // ((2.1.0, feature/mathlive) and with the textbook input, whose math-field shows what is worked out (the field under it as text): the
@@ -154,7 +190,8 @@
   }
   // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
   function sameAsNotation(t) {
-    const html = mathEl.querySelector('.katex-html');
+    const html = mathEl.querySelector('.katex-html'), a0 = exprEl.selectionStart, b0 = exprEl.selectionEnd;
+    if ((a0 !== b0 && t.slice(a0, b0) !== '□') || !mathEl.querySelector('.q-caret, .q-hole')) return false; // (NG-645: a part selected is shown in the field only: Ctrl+A showed nothing, and the next key took all of it away; and a caret that the notation has no place for, after a space at the end: "ln ")
     // (a notation wider than its place shows only a part: the field, which wraps, shows all of it)
     if (mathEl.scrollWidth > mathEl.clientWidth + 2) return false;
     if (!html || html.querySelector('.mfrac, .sqrt, .msupsub, .op-symbol, .delimsizing, .accent, .overline, .underline, .mtable, svg, .q-hole')) return false;
@@ -174,6 +211,7 @@
     mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
   }
   mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
+  onScreen(1, () => { if (!kept && !mathEl.hidden) updateMathView(); });
   // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
   // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
   function naturalSource(t) {
@@ -232,14 +270,23 @@
   const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
   // ((2.2.1, S5) what is noted is said by the tree of the expression (QalcCore.asks.notices): sin 30 as sin(30), 5‼ as 5!!; not a text in quotes)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
-  async function inputNotes(expr0, opts) {
-    const notes = [], N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
-    if (!N) return notes;
-    if (N.list && !commaMode) {
-      notes.push(N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+  // (what is seen in the expression alone, without the engine: said under a line of the notes too, NG-756)
+  Bridge.tooColdText = () => tr('t.there-is-no-temperature.a05f4f', 'There is no temperature below absolute zero (0 K)', '絶対零度（0 K）より低い温度はありません');
+  Bridge.plainNotes = (/** @type {any} */ N) => {
+    const notes = [];
+    if ((N.list || N.apart) && !commaMode) {
+      notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: {0} is of {1} values here (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
+        : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
         N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
+    if (N.cold) notes.push(Bridge.tooColdText()); // ((2.3.0, NG-755) −300 °C to K was −26.85 K with no word)
+    return notes;
+  };
+  async function inputNotes(expr0, opts) {
+    const N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
+    if (!N) return [];
+    const notes = Bridge.plainNotes(N);
     // ((2.2.1, UF-b) a power after the name is not of it: foo²(3) and foo^2(3) are of foo; and x²(3) is x² · 3, it was refused as the function "x²")
     for (const [n, called] of N.calls) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
@@ -420,8 +467,10 @@
     return d ? d[1].replace('T', ' ') : t.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '$1');
   }
   // A result as shown, without "= ". One that was too long has its beginning, "…" and its end.
+  // ((2.3.0, NG-584) f(t) := t² answered "\x^2", the text the engine keeps of it: the definition as it was typed. h.result stays what the engine gave)
+  function resultOf(h) { return (h.expr && QalcCore.asks.bodyShown(h.expr, h.result)) || h.result; }
   function shownText(h) {
-    const t = displayText(h.result);
+    const own = resultOf(h), t = own === h.result ? displayText(own) : displayText(prettyExpr(own));
     if (typeof h.tail !== 'string' || !h.tail) return t;
     const head = t.replace(/…$/, '');
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
@@ -436,7 +485,7 @@
   // which pasted back into QCalc is read as two values; a spreadsheet reads both)
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(h.result);
+    const t = plain(resultOf(h));
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -921,7 +970,7 @@
     [/^Definite integral was approximated\.?$/, () => '定積分は数値計算による近似値です', 'integral-approximated'],
     [/^Empty expression in parentheses interpreted as zero\.?$/, () => '空のかっこは 0 として計算しました', 'empty-parentheses'],
     [/^A global unit or variable was deactivated\..*$/, () => '同じ名前の組み込みの単位・変数を一時的に置き換えました（新しい変数を削除すると元に戻ります）', 'name-replaced'],
-    [/^You need at least (\d+) argument\(s\) \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
+    [/^You need at least (\d+) arguments \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
     [/^You need at least (\d+) argument \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
     [/^Did you mean "(.+)" \(instead of "(.+)"\)\?$/, (m, a, b) => '「' + b + '」ではなく「' + a + '」のことですか？', 'did-you-mean'],
     [/^limit\(\) is incomplete and unreliable\.?$/, () => 'limit() は完全ではなく、結果が正しくない場合があります', 'limit-unreliable'],
@@ -942,7 +991,7 @@
     [/^"(.+)" is not a valid variable\/function\/unit\.?$/, (m, a) => '「' + a + '」という変数・関数・単位はありません', 'unknown-name'],
     [/^No possible solution was found \(with current assumptions\)\.?$/, () => '条件に合う解はありません', 'no-possible-solution'],
     [/^Argument (\d+), (.+), in (.+)\(\) must be an unknown variable\/symbol\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は、x のような変数（文字）でなければなりません', 'argument-variable'],
-    [/^Argument (\d+), (.+), in (.+)\(\) must be an integer >= (-?\d+)(?: and <= \d+)?\.?$/, (m, n, a, f, lo) => f + '() の ' + n + ' 番目の引数は、' + lo + ' 以上の整数でなければなりません', 'argument-integer-from'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be an integer >= (-?\d+)\.?$/, (m, n, a, f, lo) => f + '() の ' + n + ' 番目の引数は、' + lo + ' 以上の整数でなければなりません', 'argument-integer-from'],
     [/^Argument (\d+), (.+), in (.+)\(\) must be an integer\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は整数でなければなりません（∞ は使えません）', 'argument-integer'],
     [/^Argument (\d+), (.+), in (.+)\(\) must be a free value that is rational \(polynomial\)\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は、有理数（または多項式）でなければなりません', 'argument-rational'],
     // matrices and vectors
@@ -1024,9 +1073,80 @@
     [/^Inequalities are not allowed in (.+)\(\)\.?$/, (m, p1) => p1 + '() では不等式は使えません', 'inequality-not-allowed'],
     [/^Error\(s\) in unit expression\.?$/, (m) => '単位の書き方に誤りがあります', 'unit-expression-errors'],
     [/^Name "(.+)" is in use\. Replacing with "(.+)"\.?$/, (m, p1, p2) => '名前「' + p1 + '」は使われているので、「' + p2 + '」にしました', 'name-in-use'],
-    [/^(Element|Row|Column) (\d+) does not exist in (?:vector|matrix)\.?$/, (m, p1, p2) => (({ Element: '要素', Row: '行', Column: '列' })[p1] || p1) + ' ' + p2 + ' はありません', 'item-not-there'],
+    [/^(Element|Row|Column) (.+) does not exist in (?:vector|matrix)\.?$/, (m, p1, p2) => (({ Element: '要素', Row: '行', Column: '列' })[p1] || p1) + ' ' + p2 + ' はありません', 'item-not-there'],
     // (after the more exact ones above) an argument of another kind than the function takes
-    [/^Argument (\d+), (.+), in (.+)\(\) must be (.+?)\.?$/, (m, n, a, f, c) => f + '() の ' + n + ' 番目の引数が合っていません（' + c + '）', 'argument-kind'],
+    [/^Argument (\d+)(?:, (.+),)? in (.+)\(\) must be ([\s\S]+?)\.?$/, (m, n, a, f, c) => f + '() の ' + n + ' 番目の引数が合っていません（必要なもの：' + kindText(c) + '）', 'argument-kind'],
+    // (2.2.2, NG-149) the rest of the engine's messages, so that none is said in English: tests/reading/engine-messages.cjs takes every one from its source
+    [/^Unrecognized calendar\.?$/, () => '暦の名前が正しくありません', 'unrecognized-calendar'],
+    [/^Elements were removed from the end of matrix\/vector in (.+)\(\)\.?$/, (m, p1) => p1 + '() で、行列・ベクトルの終わりの要素を除きました', 'elements-removed'],
+    [/^Matrix\/vector were expanded with zeroes in (.+)\(\)\.?$/, (m, p1) => p1 + '() で、足りない要素を 0 で補いました', 'filled-with-zeros'],
+    [/^The number of requested elements in generate vector function must be a positive integer\.?$/, () => 'ベクトルの要素の数は、1 以上の整数にしてください', 'vector-count'],
+    [/^Unsolvable comparison in (.+)\(\)\.?$/, (m, p1) => p1 + '() の中に、大小を決められない値があります', 'cannot-compare-in'],
+    [/^Unsolvable comparison at element (.+) when trying to (?:sort|rank) vector\.?$/, (m, p1) => p1 + ' 番目の要素の大小を決められないため、並べられません', 'cannot-compare-element'],
+    [/^No matching item found\.?$/, () => '当てはまるものが見つかりません', 'no-matching-item'],
+    [/^Failed to load (.+)\.$/, (m, p1) => '「' + p1 + '」を読み込めませんでした', 'not-loaded'],
+    [/^Failed to export to (.+)\.$/, (m, p1) => '「' + p1 + '」に書き出せませんでした', 'not-exported'],
+    [/^(.+) is disabled when .+ is compiled with ".+" configure option\.?$/, (m, p1) => '「' + p1 + '」はこのアプリでは使えません', 'switched-off'],
+    [/^Character 'E' was ignored in the number "([\s\S]*)" with base 10\.$/, (m, p1) => '「' + p1 + '」の「E」は無視しました。E は、2E3（2 × 10³）のように前と後ろに数を書きます', 'e-alone'],
+    [/^Character '([\s\S]+)' was ignored in the number "([\s\S]*)" with base (.+)\.$/, (m, p1, p2, p3) => '「' + p2 + '」の「' + p1 + '」は ' + p3 + ' 進数の数字ではないので無視しました', 'character-ignored'],
+    [/^Character '([\s\S]+)' was ignored in the number "([\s\S]*)" in bijective base-26\.$/, (m, p1, p2) => '「' + p2 + '」の「' + p1 + '」は A〜Z の文字ではないので無視しました', 'character-ignored-26'],
+    [/^Original value \(([\s\S]+)\) was not found\.?$/, (m, p1) => '置き換える「' + p1 + '」が式の中に見つかりません', 'original-not-found'],
+    [/^Object (.+) does not exist\.?$/, (m, p1) => '「' + p1 + '」はありません', 'object-not-there'],
+    [/^Invalid function name \(([\s\S]*)\)\.?$/, (m, p1) => '「' + p1 + '」は関数の名前に使えません', 'invalid-function-name'],
+    [/^Invalid variable name \(([\s\S]*)\)\.?$/, (m, p1) => '「' + p1 + '」は変数の名前に使えません', 'invalid-variable-name'],
+    [/^Conversion \(using "to"\) is not supported in functions\.?$/, () => '関数の式に「to」は使えません', 'to-in-function'],
+    [/^A global function was deactivated\..*$/, () => '同じ名前の組み込みの関数を一時的に置き換えました（新しい関数を削除すると元に戻ります）', 'function-replaced'],
+    [/^Matrix\/vector \(([\s\S]*)\) not found\.?$/, (m, p1) => '行列・ベクトルの「' + p1 + '」が見つかりません', 'matrix-not-found'],
+    [/^Register (.+) does not exist\. Returning zero\.?$/, (m, p1) => 'レジスター ' + p1 + ' はないので、0 としました', 'register-not-there'],
+    [/^Failed to run external command \(([\s\S]*)\)\.?$/, (m, p1) => '外部のコマンドを実行できませんでした（' + p1 + '）', 'command-failed'],
+    [/^Parsing of command output failed: ([\s\S]*)$/, (m, p1) => 'コマンドの出力を読めませんでした（' + p1 + '）', 'command-not-read'],
+    [/^(?:Gnuplot was not found|Failed to invoke gnuplot|Could not create temporary file)[\s\S]*$/, () => 'plot() はこのアプリでは描けません。グラフのページを使ってください', 'plot-not-here'],
+    [/^Illegal value: ([\s\S]*?)\.?$/, (m, p1) => '使えない値です：' + p1, 'plot-value'],
+    [/^Unrecognized option: ([\s\S]*?)\.?$/, (m, p1) => '知らない指定です：' + p1, 'plot-option'],
+    [/^(?:Unable to generate plot data with current min, max and (?:step size|sampling rate)|The selected min(?:, max and step size| and max) do not result in a positive, finite number of data points)\.?$/, () => 'この最小値・最大値・刻みでは、点を作れません', 'points-range'],
+    [/^Sampling rate must be a positive integer\.?$/, () => '点の数は、1 以上の整数にしてください', 'points-count'],
+    [/^Too many data points\.?$/, () => '点の数が多すぎます', 'points-too-many'],
+    [/^It took too long to generate the plot data\.?$/, () => '時間がかかりすぎたため、点を作るのを中止しました', 'plot-too-long'],
+    [/^(?:No|Unknown) extension in file name\. Saving as PNG image\.?$/, () => 'ファイル名から種類が分からないため、PNG として保存します', 'plot-png'],
+    [/^Unsupported LaTeX command\/macro ([\s\S]+?)\.?$/, (m, p1) => 'LaTeX の「' + p1 + '」は使えません', 'latex-command'],
+    [/^The calculation has been forcibly terminated\.[\s\S]*$/, () => '計算を強制的に止めました。アプリを開き直してください', 'forced-stop'],
+    [/^Time zone parsing failed\.?$/, () => '時間帯（タイムゾーン）を読めませんでした', 'time-zone'],
+    [/^Unhandled "where" expression: ([\s\S]*)$/, (m, p1) => '「where」のあとの条件は使えません：' + p1, 'where-not-read'],
+    [/^(?:Internal id .+ does not exist|calculate\w+\(\) error: |mpoly is zero: |factorized result is wrong: )[\s\S]*$/, () => '計算エンジンの中で誤りが起きました。この答えは正しくないことがあります', 'engine-mistake'],
+    [/^Object (.+) not available in data set\.?$/, (m, p1) => 'データの中に「' + p1 + '」はありません', 'object-not-in-set'],
+    [/^Property (.+) not available in data set\.?$/, (m, p1) => 'データの中に「' + p1 + '」という項目はありません', 'property-not-in-set'],
+    [/^Property (.+) not defined for object (.+)\.$/, (m, p1, p2) => '「' + p2 + '」の「' + p1 + '」の値は、データにありません', 'property-not-known'],
+    [/^Data set "(.+)" has no object key that supports the provided argument type\.?$/, (m, p1) => '「' + p1 + '」は、この形の値では探せません', 'no-object-key'],
+    [/^Additional arguments for function (.+)\(\) were ignored\. Function can only use (\d+) arguments?\.?$/, (m, p1, p2) => p1 + '() の引数は ' + p2 + ' 個までです。余りは無視しました', 'extra-arguments'],
+    [/^You need at least (\d+) arguments? in function (.+)\(\)\.?$/, (m, p1, p2) => p2 + '() には引数が ' + p1 + ' 個以上必要です', 'arguments-needed'],
+    [/^Interval (?:potentially )?calculated wide\.?$/, () => '誤差の範囲が、実際より広く出ていることがあります', 'interval-wide'],
+    [/^Log-based units were converted before calculation\.?$/, () => '対数の単位（dB など）は、普通の値に直してから計算しました', 'log-units-converted'],
+    [/^Calculation of uncertainty propagation partially failed[\s\S]*$/, () => '誤差の伝わり方を一部求められず、そこは範囲（区間）で計算しました', 'uncertainty-partly'],
+    [/^Calculation of uncertainty propagation failed[\s\S]*$/, () => '誤差の伝わり方を求められず、範囲（区間）で計算しました', 'uncertainty-failed'],
+    [/^Integral assumed real\.?$/, () => '積分の値は実数であるとして計算しました', 'integral-real'],
+    [/^Interval arithmetic was disabled during calculation of ([\s\S]+?)\.?$/, (m, p1) => p1 + ' の計算では、誤差の範囲（区間）を使っていません', 'interval-off'],
+    [/^(.+) represents any real number\.?$/, (m, p1) => p1 + ' は、どの実数でもかまいません', 'any-real'],
+    [/^The permanent can only be calculated for square matrices\.?$/, () => 'パーマネントは正方行列（行と列の数が同じ行列）でしか計算できません', 'permanent-square'],
+    [/^Digits \(([\s\S]+)\) are higher than expected for number base\.?$/, (m, p1) => '「' + p1 + '」は、この進数の数字より大きい数字です', 'digits-too-high'],
+    [/^Assuming the unusual practice of letting a last capital I mean 2 in a roman numeral\.?$/, () => 'ローマ数字の最後の大きい I を 2 と読みました（めずらしい書き方です）', 'roman-last-i'],
+    [/^Errors in roman numerals: "([\s\S]*)"\. Interpreted as (.+), which should be written as (.+)\.$/, (m, p1, p2, p3) => 'ローマ数字の「' + p1 + '」は ' + p2 + ' と読みました（正しい書き方は ' + p3 + ' です）', 'roman-read-as'],
+    [/^Error in roman numerals: ([\s\S]*?)\.?$/, (m, p1) => 'ローマ数字の書き方に誤りがあります：' + p1, 'roman-error'],
+    [/^Unknown roman numeral: ([\s\S]*?)\.?$/, (m, p1) => '「' + p1 + '」はローマ数字ではありません', 'roman-unknown'],
+    [/^':' in decimal number ignored \(decimal point detected\)\.?$/, () => '小数点がある数の「:」を無視しました', 'colon-ignored'],
+    [/^(.+)\(\) lacks proper support interval arithmetic\.?$/, (m, p1) => p1 + '() は誤差の範囲（区間）を正しく扱えません', 'interval-support'],
+    [/^The value is too high for the number of floating point bits \((.+)\)\.?$/, (m, p1) => '値が大きすぎて、' + p1 + ' ビットの浮動小数点数では表せません', 'float-bits'],
+    [/^Unsupported base\.?$/, () => 'この基数（進数）は使えません', 'unsupported-base'],
+    [/^overflow$/, () => '値が大きすぎて、このビット数に入りません', 'does-not-fit'],
+    [/^Unknown RAID level$/, () => 'この RAID レベルはありません', 'raid-level'],
+    [/^Syntax error at line (.+) near ([\s\S]*)$/, (m, p1, p2) => '「' + p2 + '」の近くの書き方に誤りがあります', 'giac-syntax'],
+    [/^The function (.+) cannot be used in QCalc$/, (m, p1) => '関数「' + p1 + '」は QCalc では使えません', 'function-not-here'],
+    [/^Communication with Giac failed \((.*)\)$/, (m, p1) => 'Giac とのやりとりに失敗しました（' + p1 + '）', 'giac-communication'],
+    [/^Giac is not in this version of the app$/, () => 'この版のアプリには Giac が入っていません', 'giac-absent'],
+    [/^Giac stopped unexpectedly$/, () => 'Giac が異常終了しました。式を簡単にしてお試しください', 'giac-stopped'],
+    [/^Could not start Giac \((.*)\)$/, (m, p1) => 'Giac を起動できませんでした（' + p1 + '）', 'giac-not-started'],
+    [/^(.+)\(\) requires that ([\s\S]+?)\.?$/, (m, p1, p2) => p1 + '() を計算できる条件：' + p2, 'requires-that'],
+    [/^(?:A graph|A value given back as ans|The names a text uses)[\s\S]* cannot define or save anything[\s\S]*$/, () => 'ここでは定義や保存はできません。計算の入力欄で行ってください', 'nothing-defined-here'],
+    [/^A calculation in Giac cannot define or save anything$/, () => 'Giac の計算では、定義や保存はできません', 'giac-keeps'],
   ];
   // a message of the engine or of the app's Java code, in the language of the user interface (in
   // English when the file of the language has no text for it)
@@ -1040,15 +1160,116 @@
     const op = toDisplay(QalcCore.answer.leftOut(m) || '');
     return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
+  // (2.2.2) what an argument must be, in the words of the language: the engine puts it together from these pieces ("an integer >= 1 and <= 10"); the other languages: kinds of i18n-*.js
+  const KIND_WORDS = {
+    'a free value': '値',
+    'that is nonzero': '（0 でない）',
+    'that is rational (polynomial)': '（有理数か多項式）',
+    'that fulfills the condition': '、条件：',
+    'argument': '引数',
+    'and': 'かつ',
+    'or': 'または',
+    'a rational number': '有理数',
+    'a number': '数',
+    'a real number': '実数',
+    'an integer': '整数',
+    'an unknown variable/symbol': 'x のような変数',
+    'a text string': '文字列',
+    'a date': '日付',
+    'a vector with': '次の要素のベクトル：',
+    'a vector': 'ベクトル',
+    'a square matrix': '正方行列',
+    'a matrix': '行列',
+    'a valid function, unit or variable name': '関数・単位・変数の名前',
+    'a valid function name': '関数の名前',
+    'a valid unit name': '単位の名前',
+    'a valid variable name': '変数の名前',
+    'a valid file name': 'ファイルの名前',
+    'a boolean (0 or 1)': '0 か 1',
+    'an angle or a number (using the default angle unit)': '角度か数（角度の単位は設定のもの）',
+    'name of a data property': 'データの項目の名前',
+    'no properties available': '項目なし',
+    'an object from': '次の表のもの：',
+    'use': '指定：',
+  };
+  // (2.3.0, D-170 (23)) the names of the arguments in "You need at least 2 arguments (Value 1, Value 2) in function gcd()": those a function needs, which the engine
+  // names, and all of them in the line "date(Year, [Month=1])" of the lists (syntaxText); the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
+  const ARG_JA = {
+    'Number of samples': '標本の個数',
+    Ascending: '昇順', 'Start column': '始めの列', 'End row': '終わりの行', 'End column': '終わりの列', Dimension: '向き（1 行／2 列）', Multiset: '重複を数える', Strict: '真部分集合だけ',
+    'Arithmetic shift using two\'s complement': '算術シフト（2の補数）', 'Bit width': 'ビット幅', 'Signed integer': '符号付き', 'Value for zero': '0の時の値', Mode: '方式',
+    'Number of decimals': '小数の桁数', 'Rounding method': '丸めの方法', Variable: '変数', 'Exclude endpoints': '端を含めない', 'Uncertainty is relative': '相対的な不確かさ', Branch: '分枝',
+    'Hurwitz zeta argument': 'フルヴィッツのゼータの引数', 'Quantile algorithm (as in R)': '分位数の求め方（Rと同じ番号）', Ceil: '上限', 'Number of values': '値の個数', Mean: '平均',
+    'Standard deviation': '標準偏差', Month: '月', Day: '日', Calendar: '暦', Hour: '時', Minute: '分', Second: '秒', 'Day counting basis': '日数の数え方',
+    'Financial function mode': '金融の関数の方式', 'Week begins on Sunday': '日曜始まり', 'Add time': '時刻も出す', 'Start date': '始めの日付', 'Set of digits': '数字の組',
+    'Reverse conversion': '逆に変換', 'Two\'s complement': '2の補数', Packed: 'パック形式', 'Number of bits': 'ビット数', 'Number of exponent bits': '指数のビット数',
+    'Position of sign bit': '符号のビットの位置', Encoding: '文字コードの種類', 'Use vector': 'ベクトルで返す', 'Precalculate expression': '先に式を計算', 'Dimension / Step size': '個数／間隔',
+    'Use step size': '間隔で指定', 'Ending value': '終わりの値', 'Index variable': '番号の変数', 'Vector variable': 'ベクトルの変数', 'Row variable': '行の変数', 'Column variable': '列の変数',
+    'Matrix variable': '行列の変数', 'Select first match': '最初の1つだけ', 'Add value column': '値の列を足す', 'Assume false if not true': '真でなければ偽とする', Category: '分類', Title: '題名',
+    'With respect to': 'どの変数について', 'Variable value': '変数の値', 'Variable of integration': '積分の変数', 'Force numerical integration': '数値積分にする', 'Min iterations': '最小の反復回数',
+    'Max iterations': '最大の反復回数', 'Initial condition: function value (y)': '初期条件のyの値', 'Initial condition: argument value (x)': '初期条件のxの値', Direction: '近づく向き',
+    Precision: '精度', 'Lower bound': '下限', 'Upper bound': '上限', 'Bits (fraction part)': '小数部分のビット数', 'Always convert to': 'いつもこの形式へ', Stripes: 'ストライプの数', Word: '何番目の語',
+    'Transfers per Clock Cycle': '1クロックの転送回数', 'Circle of confusion or sensor size': '許容錯乱円かセンサーの大きさ', 'Y values': 'yの値', Cumulative: '累積', 'Direction vector': '向きのベクトル',
+    Type: '支払いの時期（0 期末／1 期首）', Guess: '見積もり', 'Desired future value': '目標の将来価値', 'Price variable': '価格の変数', Property: '項目',
+    Filename: 'ファイルの名前',
+    Vector: 'ベクトル', Index: '番号', Rows: '行数', Columns: '列数', Elements: '要素', Matrix: '行列', 'Start row': '始めの行', Replacement: '置き換える値', Row: '行', Column: '列',
+    'Matrix/vector': '行列かベクトル', 'Row/index': '行か番号', 'Matrix or rows/columns': '行列か行・列の数', Value: '値', Function: '式', 'Matrices/vectors and variables': '行列・ベクトルと変数',
+    Factor: '因数', Numerator: '分子', Denominator: '分母', Base: '底', Exponent: '指数', Steps: 'ずらす数', Factorial: '階乗の段の数', Number: '数', Position: '位置', 'First position': '始めの位置',
+    'Last position': '終わりの位置', Polynomial: '多項式', 'Complex number': '複素数', 'Lower endpoint': '下端', 'Upper endpoint': '上端', Uncertainty: '不確かさ', Degree: '次数',
+    Order: '次数（階数）', Angle: '角度', Radians: 'ラジアン', 'Integral point': '値を求める点', Argument: '引数', Data: 'データ', Percentile: 'パーセンタイル', Rate: '率', Year: '年', Timestamp: 'UNIX時刻',
+    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2進数', 'Octal number': '8進数',
+    'Decimal number': '10進数', 'Hexadecimal number': '16進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Zの26進数', 'Binary-coded decimal number': '二進化十進数',
+    'Floating-point number (binary)': '浮動小数点数（2進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
+    Min: '最小', Max: '最大', 'Starting value': '始めの値', 'Increment or Ending value': '増分か終わりの値', 'Initial value of counter': 'カウンターの始めの値', 'Counter variable': 'カウンターの変数',
+    'For condition': '続ける条件', 'Counter update function': 'カウンターを進める式', 'Initial value': '始めの値', 'Do function': '繰り返す式', 'Value variable': '値の変数', 'Term expression': '項の式',
+    'Lower limit': '下端', 'Upper limit': '上端', 'Factor expression': '因数の式', 'Element variable': '要素の変数', 'First element': '始めの要素', 'Last element': '終わりの要素', Condition: '条件',
+    Name: '名前', 'Expression if condition is met': '条件が成り立つ時の式', 'Expression if condition is NOT met': '条件が成り立たない時の式', Message: 'メッセージ', Equation: '方程式',
+    'Equation vector': '方程式のベクトル', 'Variable vector': '変数のベクトル', 'Value to approach': '近づける値', 'Initial estimate': '始めの見積もり', Latitude: '緯度', Longitude: '経度',
+    Objects: '全体の個数', Size: '選ぶ個数', 'Number of elements': '要素の個数', Terms: '項', 'Non-negative value': '0以上の値', 'Bits (integer part)': '整数部分のビット数', Weight: '体重', Height: '高さ',
+    'RAID level': 'RAIDの種類', 'Capacity of each disk': '1台の容量', 'Number of disks': '台数', 'Data Rate': 'データ転送速度', 'CAS Latency': 'CASレイテンシ', 'Focal Length': '焦点距離',
+    'F-stop (aperture)': '絞り値（F値）', Distance: '距離', 'Diameter or Gauge': '直径か番手', Quartile: '四分位の番号', Decile: '十分位の番号', Bottom: '下限', Top: '上限', 'Rate parameter': '率（λ）',
+    Sigma: 'σ', 'Trimmed percentage (at each end)': '両端で除く割合（%）', 'Winsorized percentage (at each end)': '両端で置き換える割合（%）', Weights: '重み', 'X values': 'xの値',
+    'Number of successes': '成功の回数', 'Number of trials': '試行の回数', Probability: '確率', Scale: '尺度', Shape: '形状', 'Degrees of freedom': '自由度',
+    'Degrees of freedom (numerator)': '自由度（分子）', 'Degrees of freedom (denominator)': '自由度（分母）', Location: '位置', Time: '時間', 'While condition': '続ける条件',
+    'Value vector': '値のベクトル', 'Side A': '辺 a', 'Side B': '辺 b', 'Side C': '辺 c', Radius: '半径', 'Length of side': '1辺の長さ', Length: '長さ', Width: '幅',
+    'Length of base': '底面の長さ', 'Width of base': '底面の幅', Cost: '取得価額', 'Salvage value': '残存価額', Life: '耐用年数', Period: '期', 'Interest rate': '利率', 'Number of periods': '期間の数',
+    'Payment made each period': '毎期の支払額', 'Effective interest rate': '実効年利率', Periods: '期間の数', 'Face value': '額面', 'Settlement date': '受渡日', 'Maturity date': '満期日',
+    'Price per $100 face value': '額面100あたりの価格', 'Discount rate': '割引率', 'Periodic interest rate': '1期の利率', 'Amortizement period': '返済の期', 'Present value': '現在価値',
+    'Future value': '将来価値', 'Nominal interest rate': '名目年利率', Principal: '元金', 'Periods per year': '1年の期間の数', Investment: '投資額', Redemption: '償還額',
+    'Decimal dollar': '小数のドル価格', 'Fractional dollar': '分数のドル価格', 'Denominator of fraction': '分数の分母', 'Issue date': '発行日', 'Annual rate of security': '証券の年利率',
+    'First interest': '最初の利払日', 'Par value': '額面', Frequency: '年の利払い回数', Discount: '割引率', 'Annual yield': '年利回り', 'Coupon rate': '表面利率', 'Coupons per year': '年の利払い回数',
+    'Market interest rate': '市場の利率', 'Demand function': '需要の式', Price: '価格', Element: '元素', Planet: '惑星'
+  };
+  function argName(s) {
+    if (LANG === 'en') return s;
+    const words = JA ? ARG_JA : I18N.args || {};
+    return own(words, s) || s.replace(/^arg(?=\d$)/, 'Argument ').replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
+      const t = own(words, w);
+      return t ? t + (n || '') + (sign ? (JA || LANG === 'zh-TW' ? sign.replace(' (', '（').replace(')', '）') : LANG === 'ko' ? sign.trim() : sign) : '') : m;
+    });
+  }
+  const argNames = (list) => list.split(', ').map(argName).join(JA || LANG === 'zh-TW' ? '、' : ', ');
+  function kindText(kind) {
+    const words = JA ? KIND_WORDS : I18N.kinds || {}, keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[()/]/g, '\\$&'));
+    if (!keys.length) return kind;
+    // (what is in "…" is an expression or a name: only "argument" is a word there)
+    return kind.replace(/, (?=or\b)/g, ' ').split(/("[^"]*")/).map((s, i) => (i % 2 ? s.replace(/\bargument\b/g, () => words.argument)
+      : s.replace(new RegExp('\\b(?:' + keys.join('|') + ')(?!\\w)', 'g'), (w) => words[w]).replace(/>=/g, '≥').replace(/<=/g, '≤').replace(/：:/g, '：').replace(/ (?=[（、，])/g, ''))).join('');
+  }
+  // (the bounds of a 32- or 64-bit integer in "must be an integer >= -9223372036854775808 and <= …" say nothing to a person)
+  const NO_BOUNDS = / (?:and )?(?:>= -(?:9223372036854775808|2147483648)|<= (?:9223372036854775807|18446744073709551615|2147483647|4294967295))\b/g;
   function localMessage(text) {
     if (typeof text !== 'string') return text;
+    if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
     if (LANG === 'en') { for (const [re, , , en] of MESSAGES) if (en && re.test(text)) return en(); return text; }
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;
+      if (name === 'too-few-arguments') m[2] = argNames(m[2]);
       if (JA) return ja(...m);
       const f = I18N.messages && Object.prototype.hasOwnProperty.call(I18N.messages, name) ? I18N.messages[name] : null;
+      if (name === 'argument-kind') m[4] = kindText(m[4]);
       return typeof f === 'function' ? f(...m.slice(1), localMessage) : text;
     }
     return text;

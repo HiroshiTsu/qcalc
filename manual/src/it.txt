@@ -28,6 +28,22 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :tip: Tocca una risposta nella cronologia: va nel campo di inserimento, al punto del cursore ([Toccare per inserire un risultato](#tap-insert)).
 :mistake: La lettera x è una variabile, non “per”. Moltiplica con il tasto × (o *).
 
+## new-2-3 | Novità della 2.3
+In QCalc 2.3 cambi schermata in alto a sinistra, così resta più spazio per la cronologia. Ci sono grafici per il lavoro e la vita quotidiana, e anche le formule dei grafici si scrivono con i tasti della calcolatrice.
+- **Semplice, Scientifica, Conversione**: tocca [[Scientific (keys)]] ▾ in alto a sinistra e scegli la schermata dall’elenco. [[Simple]] ha venti tasti grandi, [[Scientific (keys)]] è la schermata di prima e [[Conversion]] converte unità e valute. Si parte da [[Scientific (keys)]] e la tua scelta resta ([Semplice, Scientifica, Conversione](#key-modes)).
+- **Una rotella per la cronologia**: gira con il dito, in su o in giù, la rotella zigrinata sul bordo destro della cronologia per muoverti in fretta in una cronologia lunga. Con una spinta continua a girare; toccandola si ferma. Appare quando le righe non ci stanno tutte. I numeri di riga (#5) ora sono pulsanti: un tocco mette #5 nell’espressione ([Cronologia e memoria](#history)).
+- **Grafici per il lavoro e la vita quotidiana**: la riga [[Work and daily life]], sotto il grafico 2D, contiene [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] e [[Length of the day]]. Toccane uno e muovi i suoi cursori; il risultato è sotto il grafico. Il grafico 3D (QCalc Pro) ha [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Ci sono anche nuovi esempi da guardare: [[Butterfly]], [[Flower pattern]], [[Mountains]] e [[Solid heart]] ([Grafico 2D](#graph-2d)).
+- **Tasti per le formule**: tocca il campo di una formula, nei grafici, negli strumenti, nella statistica, nelle note di calcolo o nelle tue variabili, e compaiono i tasti della calcolatrice. Anche con la tastiera del telefono resta sopra una riga con ^, =, √ e i segni matematici ([Tasti per i campi delle formule](#field-keys)).
+- **[[View whole]]**: le cifre di una risposta lunga usano tutta la larghezza dello schermo, con l’espressione una volta sola e una riga di pulsanti ([Leggere la risposta](#results)).
+- **Un pulsante per incollare**: dopo aver copiato un numero o un’espressione in un’altra app, sotto il campo vuoto compare [[Paste]]. Ciò che hai copiato non viene letto finché non lo tocchi ([Scrivere un'espressione](#typing)).
+- **Nomi delle variabili**: una variabile con il nome di un’unità o di una costante (m, s, c) non cambia più le altre. Dopo `m := 5 kg`, `2 km to m` non si poteva calcolare nelle versioni precedenti; ora dà 2000 m. I nomi con cifre piccole, come `x₁ = 5`, ora vanno bene anche nelle note di calcolo ([Le tue variabili e funzioni](#variables)).
+- **Messaggi nella tua lingua**: alcuni messaggi del motore di calcolo comparivano in inglese. Tutti quelli che può dare sono stati controllati, e quelli mostrati sullo schermo sono ora nella lingua scelta.
+- **Lettori di schermo**: con TalkBack e altri puoi spostarti da un titolo all’altro nelle impostazioni e nella calcolatrice. Il pulsante dell’angolo dice che cos’è (“Unità degli angoli: RAD”) e ⋯ nella cronologia dice il numero della sua riga.
+- **I pulsanti in alto**: in [[Scientific (keys)]], oltre all’angolo e alle cifre, compaiono solo quelli che hai cambiato rispetto all’impostazione iniziale.
+- **Il pulsante dell’angolo e delle cifre**: “RAD · 15 cif. ▾” in alto apre un elenco con l’unità degli angoli, esatto o approssimato, la base dei risultati e la precisione. Ognuno si cambia con due tocchi. In [[Simple]] e [[Conversion]] mostra solo le cifre, “15 cif. ▾” ([Lo schermo](#screen)).
+- **Nomi negli elenchi**: per funzioni, unità e costanti viene prima il nome nella tua lingua, se c’è ([Elenchi](#lists)).
+- **Risposte corrette**: dopo `5`, `a := ans` e `7`, `a × 3` dà 15 (prima dava 21). `∫x² dx where x = 2` dà 8/3 + C (prima 4x + C). Le risposte delle versioni precedenti restano come sono nella cronologia: rifai i calcoli importanti.
+
 ## new-2-2-1 | Novità della 2.2.1
 QCalc 2.2.1 parte in gradi su un telefono nuovo e usa il valore esatto anche quando la risposta è mostrata arrotondata.
 - **Letto come nei libri di testo**: `sin^2 x` è (sin x)², `ln²(x)` è (ln x)², `√5e-2` è √0,05, `50%²` è 1/4 e `√|-16|` è 4. Le versioni precedenti potevano leggerli in un altro modo e dare una risposta errata. `2 gcd(12; 8)`, che dava 24, ora dà 8. Le risposte delle versioni precedenti restano come sono nella cronologia: ricalcola quelle importanti ([Come vengono lette le espressioni](#reading)).
@@ -194,13 +210,14 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :svg: main | Le parti della schermata principale (i numeri sono quelli della tabella)
 | N. | Nome | A che cosa serve |
 | 1 | ☰ (menu) | Apre gli strumenti, i grafici, gli elenchi, le impostazioni e altro |
-| 2 | Chip | Cambiano con un tocco l'unità degli angoli (RAD, DEG), esatto o approssimato ([[!EXACT]] e altri), decimale o esadecimale; “15 cif.” fa scegliere la precisione |
+| 2 | Chip | “RAD · 15 cif. ▾” è l’unità degli angoli e la precisione attuali. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. In [[Simple]] e [[Conversion]] mostra solo le cifre. I chip di esatto o approssimato e decimale o esadecimale compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
 | 3 | 🕘 (menu della cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
 | 4 | Cronologia | Le espressioni e le loro risposte, le più recenti in basso |
 | 5 | Campo di inserimento | Dove scrivi. La risposta mentre scrivi (l'anteprima) compare sotto |
 | 6 | Pagine di tasti | Passano tra le cinque pagine 123, Funzioni, Analisi, Matrice e ≦∈α (simboli) |
 | 7 | Tasti | Cifre, operatori e funzioni |
 | 8 | Tasto = | Calcola e tiene l'espressione e la risposta nella cronologia |
+| 9 | [[Scientific (keys)]] ▾ | Cambia schermata: un elenco con [[Simple]], [[Scientific (keys)]] e [[Conversion]] ([Semplice, Scientifica, Conversione](#key-modes)) |
 :shot: main | La schermata principale (i numeri sono quelli della tabella)
 :tip: Su un telefono con una dimensione del testo grande, la riga in alto dei tasti (x, ans, le frecce, ⌨) è nascosta. ⌨ all'estremità destra delle schede la mostra.
 :tip: I tasti sono di 48 dp o più, per essere facili da toccare. Sugli schermi più stretti di 394 dp (la maggior parte dei telefoni in verticale, un telefono di 640 × 360 dp in orizzontale, i tablet larghi da 600 a 729 dp in verticale), gli otto tasti della riga in alto sono larghi da 37 a 46 dp; sono alti 48 dp, e conta anche un tocco intorno a essi.
@@ -215,7 +232,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Scrivi unità e valute per nome (`5 km`, `100 USD`). Converti con “to” (`5 km to mi`).
 :step: Premi [[!=]] per calcolare.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
-:tip: RAD o DEG in alto è l'unità degli angoli: `sin(30)` è 1/2 in gradi e ≈ −0,988 in radianti. In radianti, una riga sotto la risposta lo segnala per gli angoli consueti in gradi (15, 30, 45 … 360). Per i gradi, tocca RAD, oppure scrivi `sin(30°)`, che si calcola in gradi in entrambi i casi.
+:tip: RAD o DEG in alto è l'unità degli angoli: `sin(30)` è 1/2 in gradi e ≈ −0,988 in radianti. In radianti, una riga sotto la risposta lo segnala per gli angoli consueti in gradi (15, 30, 45 … 360). Per i gradi, tocca RAD e scegli DEG dall’elenco, oppure scrivi `sin(30°)`, che si calcola in gradi in entrambi i casi.
 :tip: “in” tra un valore e un'unità è il pollice, come lo legge il motore: `5 km in m` è 5 km × 1 in × 1 m = 127 m³. Una riga sotto la risposta lo dice e offre `5 km to m`; un tocco lo mette nel campo. Per convertire, scrivi “to”.
 :tip: Un operatore a cui manca un valore, come in `2+*3`, ferma il calcolo, e un messaggio dice dove manca. Quello rimasto alla fine, come in `5+`, viene tralasciato (= 5) e indicato sotto la risposta.
 :tip: ÷ × + e simili in un campo di inserimento vuoto continuano dall'ultima risposta, “ans”.
@@ -224,6 +241,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Le parentesi che non fanno coppia vengono completate: `(2+3` si calcola come (2+3) = 5. Se sono più d’una, guarda sopra il campo come è stata letta l’espressione.
 :mistake: Uno spazio tra le cifre (`2 3/4`, `1 2`) non viene calcolato: un messaggio mostra come scriverlo (`2 + 3/4`, `1 × 2`). I gruppi di tre, come `1 000`, sono letti come un solo numero.
 :tip: Un `=` scritto all’inizio, come in un foglio di calcolo, viene tralasciato: `=2+3` → `= 5`
+:tip: Se copi del testo in un’altra app e torni a QCalc, sotto il campo compare [[Paste]] quando è vuoto (fino a 10 minuti dopo la copia, da Android 8). Toccalo per inserire il numero o l’espressione copiati. Prima di allora QCalc non legge ciò che hai copiato.
 
 ## reading | Come vengono lette le espressioni
 :what: Dove le calcolatrici leggono un'espressione in modi diversi, QCalc segue le regole qui sotto. Il modo in cui è stata letta compare in piccolo sopra il campo (come la legge il motore di calcolo) e sotto il risultato.
@@ -251,8 +269,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (un numero molto grande)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (un'espressione di soli decimali ha una risposta decimale; [[As a fraction]] mostra la frazione)
 - `10/4` → `= 5/2 = 2,5` (al massimo due forme)
-:step: Il chip in alto passa tra [[!EXACT]], approssimato e automatico.
-:step: La precisione (15 cifre in modo predefinito) si cambia con il chip “15 cif.” nella riga in alto. Offre 10, 15, 20, 30, 50, 100 e Altro… (scrivi un numero); la risposta dell'espressione che stai scrivendo viene subito ricalcolata, e le risposte nella cronologia restano come sono. Anche [[Precision (significant digits)]] nelle [[Settings]] la cambia. I risultati si mostrano con le cifre in gruppi di tre ([[Digit grouping (1,000)]] lo disattiva).
+:step: [[Exact or approximate]] nelle [[Settings]] fa scegliere automatico, esatto o approssimato. Se non è l’impostazione iniziale, il suo chip è anche in alto.
+:step: [[Precision (significant digits)]] nelle [[Settings]] cambia la precisione (15 cifre in modo predefinito). In alto compare allora un chip con il numero di cifre, per esempio “30 cif.”, che offre 10, 15, 20, 30, 50, 100 e Altro… (scrivi un numero). La risposta dell’espressione che stai scrivendo viene subito ricalcolata, e le risposte nella cronologia restano come sono. I risultati si mostrano con le cifre in gruppi di tre ([[Digit grouping (1,000)]] lo disattiva).
 :step: Per vedere una riga della cronologia con più cifre, scegli 30, 50, 100 o Altro… nel suo ⋯ → [[Work it out with other digits]]. La risposta compare in un foglio con [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. La precisione delle impostazioni e la riga restano come sono.
 :pro: Fino a 1000 cifre è gratis. Oltre 1000, fino a 200000 cifre, è una funzione di QCalc Pro.
 :tip: Una risposta molto lunga scorre nella cronologia così che ogni cifra si possa leggere; copiarla copia tutte le cifre, senza separatori delle migliaia.
@@ -283,8 +301,9 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :what: Le espressioni e le risposte restano nella cronologia, fino a 300 righe. 🕘 in alto a destra cerca, somma le righe scelte, esporta e cancella.
 :step: Una riga funziona in due modi, a seconda di dove la tocchi: **tocca la sua risposta** per usare il valore ([[!=]] crea una nuova riga; [Toccare per inserire un risultato](#tap-insert)); **tocca la sua espressione** per modificare la riga ([[!=]] la sostituisce; [Modificare una riga della cronologia](#edit-line)).
 :step: ⋯ a sinistra di una riga offre [[☆ Pin at the top]] e [[Add a short note]].
-:step: 🕘 offre [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] e [[Clear the whole history]].
+:step: 🕘 offre [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] e [[Clear the whole history]].
 :shot: history | Il menu della cronologia di 🕘
+:tip: Per muoverti in fretta in una cronologia lunga, gira con il dito la rotella sul bordo destro in su o in giù. Con una spinta continua a girare; toccandola si ferma. Appare quando le righe non ci stanno tutte; lo scorrimento sulle righe funziona come prima.
 :tip: Le righe fissate con una stella restano quando la cronologia è piena.
 :tip: Un calcolo breve la cui espressione e risposta stanno in una riga alla dimensione del testo attuale si mostra in una riga: “#12  12 × 7 = 84”. Una riga che non ci sta, una matrice, le risposte esatta e approssimata, una riga con una nota e la riga in modifica tengono due righe. Anche in una riga, un tocco sull'espressione modifica la riga, un tocco sulla risposta la inserisce, e il numero, la pressione prolungata e ⋯ funzionano come prima.
 
@@ -368,6 +387,21 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 
 # keys | Tasti e aiuti alla scrittura
 
+## key-modes | Semplice, Scientifica, Conversione
+:what: Con [[Scientific (keys)]] ▾ in alto a sinistra scegli la schermata adatta a quello che fai. La scelta resta anche quando riapri l’app.
+| Schermata | Contenuto |
+| [[Simple]] | Venti tasti grandi: cifre, + − × ÷, ( ), %, ⌫, AC e =. Per i calcoli di tutti i giorni |
+| [[Scientific (keys)]] | La schermata di prima, con cinque pagine di tasti ([Le pagine di tasti](#key-pages)). Si parte da questa |
+| [[Conversion]] | Unità e valute: lunghezza, peso, temperatura, denaro e altro, con gli stessi tasti numerici |
+:step: Tocca [[Scientific (keys)]] ▾ in alto a sinistra (porta il nome della schermata in cui sei) e scegli dall’elenco.
+:step: In [[Conversion]], scegli in alto il tipo di grandezza e poi le due unità.
+:step: Scrivi un numero e l’altro lato lo mostra subito. [[!=]] lo tiene nella cronologia. Poi `ans` è quel valore.
+:shot: modes | La schermata [[Conversion]]
+:example: [[Conversion]]: 5 km → 3,106856 mi
+:tip: ( ) in [[Simple]] è un tasto solo: scrive una parentesi aperta o chiusa, secondo l’espressione.
+:tip: La cronologia è la stessa in tutte le schermate. I tasti di funzioni e segni e ⌨ sono in [[Scientific (keys)]]. Mentre è aperto un modulo con caselle □, i tasti sono quelli di [[Scientific (keys)]]; quando lo chiudi torna la tua schermata.
+:tip: Mentre è aperto un modulo con caselle □, il pulsante in alto a sinistra non si può premere.
+
 ## key-pages | Le pagine di tasti
 :what: I tasti stanno su cinque pagine, che si cambiano con le schede sopra di essi.
 | Pagina | Tasti principali |
@@ -396,6 +430,16 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: [[Practice with cards]] mostra un segno; [[Show]] dice il nome e il significato. Un segno segnato con [[I knew it]] torna solo quando sono stati imparati tutti.
 :note: I segni per scrivere (≈, ∀, ⊥ …) fermano un calcolo con il motivo; tra virgolette, come nota, si possono scrivere ([Come vengono lette le espressioni](#reading)).
 
+## field-keys | Tasti per i campi delle formule
+:what: Tutti i campi delle formule si riempiono con i tasti della calcolatrice: i grafici e i loro intervalli, gli strumenti, la statistica, le tue variabili e funzioni, le note di calcolo. La formula che scrivi è disegnata sotto il campo in notazione matematica.
+:step: Tocca il campo della formula. In basso compaiono i tasti 123, [[Functions]], [[Calculus]] e ≦∈α.
+:step: ^ e =, a sinistra, sono sempre in vista. Seguono le lettere di quella formula (x e y, t, θ, z). ⏎ passa alla formula successiva.
+:step: Il tasto in basso a destra ha il nome di ciò che fa la schermata: [[Draw]] nei grafici.
+:step: ⌨ passa alla tastiera del telefono. Sopra resta una riga con ^, =, √ e altro, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e altri. 123 torna ai tasti della calcolatrice.
+:shot: fieldkeys | I tasti per una formula (grafico 2D)
+:tip: Nei campi in cui si scrivono anche parole, come le note di calcolo, compare prima la tastiera del telefono, con la riga per le formule sopra. 123 passa ai tasti della calcolatrice.
+:tip: La volta dopo compaiono i tasti usati per ultimi. ⌄ o indietro chiude solo i tasti.
+
 ## boxes | Caselle □ (i moduli)
 :what: I tasti dell'integrale e del limite aprono un modulo con caselle □. Compila le caselle e l'espressione è fatta.
 :step: Premi ∫ nella pagina [[Calculus]].
@@ -414,7 +458,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Anche √ e xʸ creano caselle. xʸ dopo un numero, una lettera o “)” crea la casella del suo esponente; senza nulla prima, anche una casella per la base. Con una parte dell'espressione selezionata, quella parte tra parentesi è la base. ∛, eˣ e |x| nella pagina delle funzioni creano caselle, e tenere premuto ÷ crea una frazione.
 :tip: La casella in cui si trova il cursore (un numeratore, un denominatore, un esponente, ciò che sta sotto una radice) è incorniciata da una linea tratteggiata. ◀ ▶ vanno al posto successivo dell'espressione sopra (le parentesi e la “/” di una frazione si saltano subito). Anche un tocco sull'espressione sopra vi mette il cursore.
 :tip: ⌫ non rompe una frazione o una potenza: all'inizio di una casella va al posto precedente, e una frazione o una potenza con tutte le caselle vuote se ne va intera.
-:tip: Con la visualizzazione naturale, a=b nella riga in alto dei tasti diventa il tasto della frazione (□/□); gli altri tasti (x , → ans ⌨ ◀ ▶) restano dove sono. Scrivi a=b con la tastiera del telefono (⌨), o per questo disattiva la visualizzazione naturale.
+:tip: Con la visualizzazione naturale, a=b nella riga in alto dei tasti diventa il tasto della frazione (□/□); gli altri tasti (x , → ans ⌨ ◀ ▶) restano dove sono. Il segno = di un'equazione è nella pagina di tasti ≦∈α (e sulla tastiera del telefono, ⌨); con la visualizzazione naturale disattivata torna il tasto a=b.
 :tip: Il campo sotto il disegno viene nascosto quando dice la stessa cosa (nessuna frazione, potenza o radice, tutto in vista), e la risposta viene subito sotto il disegno. Un disegno più largo del suo posto mostra “…” sul lato dove è tagliato.
 :mistake: Una casella □ lasciata vuota non si può calcolare. [[!=]] seleziona la casella rimasta.
 
@@ -488,6 +532,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Tocca una voce per leggere di che cosa si tratta; [[Insert]] la mette nel campo di inserimento.
 :tip: La scheda delle tue definizioni è l'elenco delle tue variabili e funzioni ([Le tue variabili e funzioni](#variables)). Le variabili (r = 5 cm) e le funzioni salvate con i campi in fondo restano per la volta successiva.
 :tip: 📖 in una riga apre la scheda di quella funzione, unità o variabile ([Impara: la matematica di ogni calcolo](#learn)).
+:tip: Il nome nella tua lingua viene prima, se c’è, poi quello inglese usato nelle espressioni. Puoi cercare con entrambi.
 
 ## variables | Le tue variabili e funzioni
 :what: Le variabili che imposti con `k := 2` o `r = 5 cm` e le funzioni che imposti con `f(x) := x^2 + 1`, con i loro valori, in una schermata. Quando ne hai almeno una, sopra il campo di inserimento c'è un pulsante come [[!Variables 2]] (il numero di variabili e funzioni).
@@ -498,7 +543,10 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :example: `k := 2` → [[Variables]] → ⋯ di k → [[Change the value]] → 3. Ora `k + 1` è 4.
 :tip: Ciò che imposta `:=` o `=` è segnato come “temporanea” e sparisce quando chiudi l'app. Ciò che salvi con [[Save variable]] nei campi in fondo resta. Un cambio del valore o del nome la lascia temporanea o salvata.
 :tip: I nomi nelle note di calcolo (`affitto = 850 EUR`) valgono solo nella loro nota e non sono variabili della calcolatrice. Sono elencati in fondo, nota per nota; un tocco apre la nota a quella riga.
+:tip: Vanno bene i nomi con cifre piccole, come `x₁` e `v₀`: dopo `v₀ := 20`, `v₀ × 3` → `= 60`. Funzionano anche nelle [Note di calcolo](#notes).
+:tip: Quando `:=` dà un valore al nome di un’unità o di una costante (m, s, c), solo quella lettera diventa la variabile. Le altre unità (km, cm) e le costanti non cambiano.
 :mistake: Un nome che QCalc usa già (m per il metro, pi …) non si può dare: scegline un altro.
+:mistake: Le parole delle espressioni (to, where, and, or, not, mod …) non possono essere nomi.
 
 ## currencies | Valute e tassi di cambio
 :what: Le valute si convertono come `100 USD to EUR`. I tassi di cambio si aggiornano da soli quando apri l'app (all'avvio o quando ci torni; serve una connessione a Internet). In roaming all'estero o con Risparmio dati non si aggiornano da soli; premi [[Update now]] quando ti servono tassi nuovi.
@@ -666,6 +714,7 @@ Le formule:
 :tip: Tocca la riga del risultato per mettere “5 km to mi” nel campo di inserimento o tenerlo nella cronologia.
 :tip: Aperta da [[Convert…]] sotto una risposta della cronologia, la conversione parte con il valore e l'unità di quella risposta (la valuta per il denaro).
 :tip: Le unità usate di rado (unità di Planck, unità atomiche, antiche misure francesi e simili) sono tralasciate dagli elenchi; scritte nel campo di inserimento, funzionano comunque.
+:tip: Per convertire senza lasciare la calcolatrice, tocca [[Scientific (keys)]] ▾ in alto a sinistra e scegli [[Conversion]] ([Semplice, Scientifica, Conversione](#key-modes)).
 
 ## shapes | Forme: area, volume, lunghezza
 :what: Scegli una forma dalla sua immagine e scrivi le sue misure: compaiono l'area, il perimetro, il volume e l'area della superficie.
@@ -782,6 +831,7 @@ Le formule:
 :step: Una riga “totale” somma le risposte sopra di essa.
 :shot: notes | [[Calculation notes]] con un esempio
 :example: affitto 85000, elettricità 6200, acqua 3100 (JPY) → la riga “totale” mostra “Totale = ¥94.300”
+:tip: Un nome può avere cifre piccole, come `x₁` o `prezzo₂`: `x₁ = 5` nella prima riga, `2x₁` nella seconda → `= 10`
 :pro: La prima nota è gratis, e lo è anche leggervi un file o una condivisione (in una nota vuota, o alla sua fine). Altre note (anche leggere come nuova nota) e salvare come testo o CSV sono funzioni di QCalc Pro.
 :tip: Una riga che inizia con # (ma non # seguito da una cifra) o con // è un commento (non viene calcolata). #3, con una cifra subito dopo #, è il risultato della riga 3.
 :step: Per leggere un file, premi [[Open a file]] sotto [[More ▾]] e scegli un file .txt o .csv. Un .txt dà una riga per ogni riga; un .csv salvato da QCalc dà la sua colonna “Calcolo”, un altro .csv la sua prima colonna. Si possono leggere UTF-8 e Shift_JIS (un CSV giapponese fatto con Excel).
@@ -832,6 +882,7 @@ Le formule:
 :tip: Le lettere con cursore sono da a a z e da A a Z, una lettera ciascuna, tranne e, i, t, x, y ed E, I, X, Y. I loro valori valgono solo in questo grafico: nella calcolatrice a resta l'ara, c la velocità della luce e g il grammo. Una variabile con un tuo valore (come k := 2) tiene quel valore, e una lettera usata come funzione, come f in f(x), non riceve cursore. Scrivi una lettera staccata da x: `a x` o `a*x` (`ax` è un solo nome).
 :tip: [[Calculus ▾]] dà la derivata, le tangenti, gli zeri e gli estremi.
 :tip: Tocca un esempio sotto il grafico per disegnarlo. Quando il grafico è fuori vista, la pagina torna su fino a esso.
+:tip: Porta i cursori di un grafico della riga [[Work and daily life]] sui tuoi numeri. In [[Monthly savings]], a è l’importo al mese e r l’interesse annuo (%). Il significato delle lettere e una riga con il risultato sono sotto il grafico. Tasse e commissioni non sono comprese.
 :tip: Con il telefono in orizzontale, i campi e i pulsanti sono a sinistra e il grafico a destra, così vedi entrambi. Lo stesso vale per il grafico 3D e per area e lunghezza.
 
 ## area-length | Area e lunghezza
@@ -880,6 +931,7 @@ Le formule:
 :tip: Su un dispositivo senza WebGL 2, il 3D è disegnato come prima; allora [[See-through]] non si può premere e dice “[[Not available on this device]]”.
 :tip: [[Partial derivatives ▾]] disegna ∂f/∂x e ∂f/∂y.
 :tip: Anche nel grafico 3D le lettere delle formule ricevono cursori (QCalc Pro).
+:tip: La riga [[Work and daily life]], sotto il grafico, contiene [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Il significato di x, y e dell’altezza è scritto sotto il grafico.
 
 ## volume-3d | Volume e superficie (3D)
 :what: Il volume sotto una superficie del grafico 3D (o tra due superfici) e l'area della superficie.
@@ -926,7 +978,7 @@ Le formule:
 :step: La risposta compare sotto; [[!=]] la tiene nella cronologia.
 :shot: form | Il modulo di un integrale
 :example: ∫ x² sin(x) dx da 0 a π → `= π² − 4`, poi `≈ 5,869 604 401 089 36`
-:note: Gli esempi con sin di questa pagina sono in radianti. In gradi (DEG), x vale in gradi e π/180 entra nelle risposte: la derivata di sin(x) è allora π cos(x)/180. Tocca l'unità degli angoli in alto finché mostra RAD, oppure scrivi `sin(x rad)`, in radianti con qualsiasi impostazione.
+:note: Gli esempi con sin di questa pagina sono in radianti. In gradi (DEG), x vale in gradi e π/180 entra nelle risposte: la derivata di sin(x) è allora π cos(x)/180. Tocca DEG in alto e scegli RAD dall’elenco, oppure scrivi `sin(x rad)`, in radianti con qualsiasi impostazione.
 :tip: Un limite può essere [[Both sides]], [[From the right (+)]] o [[From the left (−)]].
 :step: taylor ([[Taylor series]]) nella pagina [[Calculus]] prende una funzione f(x), un centro a (0 all'inizio) e un grado n (5 all'inizio, fino a 20) e dà il polinomio di Taylor dal grado più basso in su, come `x − x³/6 + x⁵/120 + O(x⁶)`. I coefficienti restano esatti dove possono (frazioni, √, π). Funziona anche `taylor(sin(x); x; 0; 5)` scritto nel campo di inserimento.
 :step: [[Compare in a graph]] disegna insieme nel grafico 2D la funzione e il suo polinomio di Taylor.

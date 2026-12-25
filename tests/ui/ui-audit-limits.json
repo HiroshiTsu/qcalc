@@ -16,10 +16,10 @@
    "tap": 4
   },
   "tool-prog": {
-   "tap": 10
+   "tap": 9
   },
   "tool-prog+": {
-   "tap": 10
+   "tap": 9
   },
   "tool-physics": {
    "dots": 1
@@ -75,12 +75,6 @@
   },
   "hist-search": {
    "tap": 4
-  },
-  "settings": {
-   "dots": 1
-  },
-  "settings-all": {
-   "dots": 1
   },
   "form-integral": {
    "tap": 4
@@ -333,55 +327,25 @@
  },
  "320x640/de": {
   "calc": {
-   "tap": 6
-  },
-  "calc-typing": {
-   "tap": 3
-  },
-  "calc-error": {
-   "tap": 1
-  },
-  "calc-kept": {
-   "tap": 1
-  },
-  "keys-1": {
-   "tap": 1
-  },
-  "keys-2": {
-   "tap": 1
-  },
-  "keys-3": {
-   "tap": 1
-  },
-  "keys-4": {
-   "tap": 1
-  },
-  "keys-5": {
-   "tap": 1
+   "tap": 5
   },
   "hist-search": {
-   "tap": 6
-  },
-  "settings": {
-   "dots": 1
-  },
-  "settings-all": {
-   "dots": 1
+   "tap": 5
   },
   "form-integral": {
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
-   "tap": 5
+   "tap": 4
   },
   "form-sum": {
-   "tap": 5
+   "tap": 4
   },
   "tool-prog": {
-   "tap": 16
+   "tap": 10
   },
   "tool-prog+": {
-   "tap": 16
+   "tap": 10
   },
   "tool-physics": {
    "dots": 1
@@ -389,11 +353,8 @@
   "tool-physics+": {
    "dots": 1
   },
-  "first": {
-   "tap": 1
-  },
   "news": {
-   "tap": 5
+   "tap": 4
   },
   "giac-answer": {
    "tap": 1
@@ -410,34 +371,10 @@
  },
  "320x640/ja/dark": {
   "calc": {
-   "tap": 6
-  },
-  "calc-typing": {
-   "tap": 3
-  },
-  "calc-error": {
-   "tap": 1
-  },
-  "calc-kept": {
-   "tap": 1
-  },
-  "keys-1": {
-   "tap": 1
-  },
-  "keys-2": {
-   "tap": 1
-  },
-  "keys-3": {
-   "tap": 1
-  },
-  "keys-4": {
-   "tap": 1
-  },
-  "keys-5": {
-   "tap": 1
+   "tap": 5
   },
   "hist-search": {
-   "tap": 5
+   "tap": 4
   },
   "settings": {
    "dots": 1
@@ -446,19 +383,13 @@
    "dots": 1
   },
   "form-integral": {
-   "tap": 5
+   "tap": 4
   },
   "form-limit": {
-   "tap": 7
+   "tap": 6
   },
   "form-sum": {
-   "tap": 5
-  },
-  "tool-date": {
-   "cut": 1
-  },
-  "tool-date+": {
-   "cut": 1
+   "tap": 4
   },
   "tool-prog": {
    "tap": 11
@@ -472,11 +403,8 @@
   "tool-physics+": {
    "dots": 1
   },
-  "first": {
-   "tap": 1
-  },
   "news": {
-   "tap": 5
+   "tap": 4
   },
   "giac-answer": {
    "tap": 1
@@ -493,34 +421,10 @@
  },
  "320x640/es/fs": {
   "calc": {
-   "tap": 8
-  },
-  "calc-typing": {
-   "tap": 3
-  },
-  "calc-error": {
-   "tap": 3
-  },
-  "calc-kept": {
-   "tap": 2
-  },
-  "keys-1": {
-   "tap": 2
-  },
-  "keys-2": {
-   "tap": 2
-  },
-  "keys-3": {
-   "tap": 2
-  },
-  "keys-4": {
-   "tap": 2
-  },
-  "keys-5": {
-   "tap": 2
+   "tap": 6
   },
   "hist-search": {
-   "tap": 8
+   "tap": 6
   },
   "settings": {
    "dots": 2
@@ -529,19 +433,19 @@
    "dots": 2
   },
   "form-integral": {
-   "tap": 6
+   "tap": 4
   },
   "form-limit": {
-   "tap": 5
+   "tap": 3
   },
   "form-sum": {
-   "tap": 6
+   "tap": 4
   },
   "tool-prog": {
-   "tap": 12
+   "tap": 11
   },
   "tool-prog+": {
-   "tap": 12
+   "tap": 11
   },
   "tool-sections+": {
    "dots": 2
@@ -555,11 +459,8 @@
   "tool-physics+": {
    "dots": 1
   },
-  "first": {
-   "tap": 2
-  },
   "news": {
-   "tap": 7
+   "tap": 3
   },
   "giac-answer": {
    "tap": 3
@@ -578,14 +479,8 @@
   "calc": {
    "tap": 6
   },
-  "calc-typing": {
-   "tap": 1
-  },
-  "calc-error": {
-   "tap": 1
-  },
   "hist-search": {
-   "tap": 6
+   "tap": 5
   },
   "form-integral": {
    "tap": 4
@@ -597,10 +492,10 @@
    "tap": 4
   },
   "tool-prog": {
-   "tap": 11
+   "tap": 10
   },
   "tool-prog+": {
-   "tap": 11
+   "tap": 10
   },
   "tool-physics": {
    "dots": 1
@@ -609,7 +504,7 @@
    "dots": 1
   },
   "news": {
-   "tap": 5
+   "tap": 3
   },
   "giac-answer": {
    "tap": 1
@@ -623,34 +518,10 @@
  },
  "740x360/de": {
   "calc": {
-   "tap": 5
-  },
-  "calc-typing": {
-   "tap": 2
-  },
-  "calc-error": {
-   "tap": 2
-  },
-  "calc-kept": {
-   "tap": 1
-  },
-  "keys-1": {
-   "tap": 1
-  },
-  "keys-2": {
-   "tap": 1
-  },
-  "keys-3": {
-   "tap": 1
-  },
-  "keys-4": {
-   "tap": 1
-  },
-  "keys-5": {
-   "tap": 1
+   "tap": 4
   },
   "hist-search": {
-   "tap": 5
+   "tap": 4
   },
   "form-integral": {
    "tap": 4
@@ -662,19 +533,16 @@
    "tap": 4
   },
   "tool-prog": {
-   "tap": 39
+   "tap": 38
   },
   "tool-prog+": {
-   "tap": 39
+   "tap": 38
   },
   "tool-graph": {
    "tap": 1
   },
-  "first": {
-   "tap": 1
-  },
   "news": {
-   "tap": 5
+   "tap": 4
   },
   "giac-answer": {
    "tap": 2

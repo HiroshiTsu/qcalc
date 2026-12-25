@@ -248,7 +248,7 @@
   // tools share nothing of their own (a picture of the 3D view shared is one already: 'share')
   const toolMoment = () => reviewMoment('tool');
   const toolCopy = (text) => { copyText(text); toolMoment(); };
-  const toolKeep = (o) => { addToolLine(o); toolMoment(); };
+  const toolKeep = (o) => { if (QC.ui.twice('line ' + JSON.stringify([o.tool, o.input, o.answer]))) return; addToolLine(o); toolMoment(); };
   // (the notes: only when the lines went into a memo; not when the sheet of the notes was closed or a Pro feature was asked for)
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
@@ -402,21 +402,6 @@
   function openTech() {
     return toolTexts().then(loadTech).then((Q) => Q.open(techApi())).catch((e) => { try { console.error('tech.js', e); } catch (e2) { } toast(tr('t.could-not-open-the-list.8ba805', 'Could not open the list', '一覧を開けませんでした'), 2500); });
   }
-  // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
-  // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
-  function addToolLine(o) {
-    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and a number for the line, said before (until then "Kept" while 300 ★ lines took it away)
-    if (!histStore.room()) return;
-    if (histEdit) endHistEdit(true);
-    if (kept) releaseKept('clear');
-    const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}));
-    histStore.keep(history);
-    historyChanged();
-    histEl.scrollTop = histEl.scrollHeight;
-    histPinned = true;
-    toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1800);
-  }
   // ((2.2.1, M4-7) what was put in, kept with its number format as the tool keeps it, read in that of now (a line of 2.2.0: as it was)
   function openToolLine(h) { openIT(h.tool, { state: store.saved.decode('qalc.it.' + h.tool, h.state, store.form()) }); }
   // ((2.0.0, the review of 12-06, 4) the input field: an expression of sets or of logic is worked out by the tools of IT, not by the engine
@@ -452,10 +437,13 @@
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
-  async function itCommit(kind, raw, keep) { // await-ok(1): part of = (committing): the field is emptied only when its lane did not move (CW-3)
+  async function itCommit(kind, raw, keep) { // await-ok(2): part of = (committing): the field is emptied only when its lane did not move (CW-3)
     const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
-    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
+    // ((2.3.0, NG-735) its answer a number (1 (true), |{1, 2, 3}| = 3): the engine keeps it as ans, as of any line; until then ans × 3 after it went on
+    // from the line before it, and #n of it could not be used
+    const kept1 = w.r.value !== undefined && histStore.room() ? await Bridge.eqCalc(w.r.value, engineOpts.value(), 0, true) : null;
+    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
     if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
@@ -529,7 +517,7 @@
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -537,7 +525,7 @@
           if (in_.length) lists.append(head, el('div', { class: 'card tool-list' }, ...in_.map(toolRow)));
         }
         // 1.12.0 (C3): in the app, the widget and the tile
-        if (quickApi()) lists.append(el('div', { class: 'section-title', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
+        if (quickApi()) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
       };
       const find = () => {
         const q = search.value;
@@ -633,7 +621,7 @@
     ['springU', 'mech', tr('t.elastic-energy-of-a-spring.dcb0ea', 'Elastic energy of a spring', 'ばねの弾性エネルギー'), 'U = ½kx²', [['U', 'U', 'Us', 'J'], ['k', 'k', 'k', 'N/m'], ['x', 'x', 'ext', 'm']],
       { U: ['U = ½kx²', '{k}*{x}^2/2'], k: ['k = 2U / x²', '2*{U}/{x}^2'], x: ['x = √(2U / k)', 'sqrt(2*{U}/{k})'] },
       tr('t.within-the-limit-of-the.2be5e2', 'Within the limit of the spring', 'ばねの弾性の範囲内'), tr('t.forgetting-the.e71b54', 'Forgetting the ½', '½ を忘れる'), { k: '200', x: '0.1', U: '1' }],
-    ['power', 'mech', tr('t.power.7548ab', 'Power', '仕事率'), 'P = W / t', [['P', 'P', 'P', 'W'], ['W', 'W', 'work', 'J'], ['t', 't', 't', 's']],
+    ['power', 'mech', tr('t.power.7548ab (physics)', 'Power', '仕事率'), 'P = W / t', [['P', 'P', 'P', 'W'], ['W', 'W', 'work', 'J'], ['t', 't', 't', 's']],
       { P: ['P = W / t', '{W}/{t}'], W: ['W = Pt', '{P}*{t}'], t: ['t = W / P', '{W}/{P}'] },
       tr('t.the-average-power-over-the.5098b8', 'The average power over the time t', '時間 t の間の平均の仕事率'), tr('t.the-watt-w-a-unit-is-not-the.17b790', 'The watt W (a unit) is not the work W (a quantity)', '単位のワット W と、量の仕事 W を取り違える'), { W: '600', t: '30', P: '20' }],
     ['momentum', 'mech', tr('t.momentum.c29791', 'Momentum', '運動量'), 'p = mv', [['p', 'p', 'p', 'kg*m/s'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
@@ -768,26 +756,29 @@
   async function unitDim(u) {
     if (!u) return '';
     if (unitDims.has(u)) return unitDims.get(u);
-    const r = await Bridge.send('calc', { expr: '1 ' + u, opts: engineOpts.shown({ units: 'none' }), timeout: 1500 }); // shown-only: only the dimension of the unit is used
+    const r = await Bridge.send('calc', { expr: '1 ' + QalcCore.vars.unitsKept(u), opts: engineOpts.shown({ units: 'none' }), timeout: 1500 }); // shown-only: only the dimension of the unit is used
     const d = r.ok && r.units ? String(r.units.dim || '') : null;
     if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
   }
   // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins
   // first (27 °C → 300.15 K; a difference of temperature counts °C as K); the angle unit "°" written without a space
+  // ((2.3.0, NG-243) a "(" left open is closed, as in the calculator and in the sizes of a shape: (2+3 took the ") to m/s" of the formula into its bracket)
+  const closedExpr = (t) => { const e = normalizeExpr(t); return e + ')'.repeat(scanBox(e).open); };
   function physValue(t, unit, key) {
-    const raw = String(t || '').trim();
+    const raw = QalcCore.vars.unitsBeside(String(t || '').trim()); // (NG-364)
+    const u = unit && QalcCore.vars.unitsKept(unit);
     // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
     const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
     // ((2.2.1, NG-710) the digits typed go to the engine: 5.97E24 kg was 5.969999999999999E+24, 5.97 × 10²⁴ in JavaScript's numbers, in the formula and in the line kept)
-    const n = readBox(ex ? ex[1] : raw);
-    if (n.kind === 'num') return { e: '(' + n.dec + (ex ? 'E' + String(ex[2] || ex[3]).replace('−', '-') : '') + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
-    let e = normalizeExpr(raw);
+    const n = readBox(ex ? ex[1] : raw, QalcCore.numbers.POLICY.money); // ((2.3.0, NG-751) not any: 5 % was read as 5, and x + 1 with it was 6)
+    if (n.kind === 'num') return { e: '(' + n.dec + (ex ? 'E' + String(ex[2] || ex[3]).replace('−', '-') : '') + (unit ? (unit === '°' ? '°' : ' ' + u) : '') + ')', assumed: !!unit };
+    let e = closedExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
     else if (unit === 'K' && /°C|℃|°F|℉/.test(e)) e = '((' + e + ') to K)';
     // ((2.2.1, fix/random-walk-221, RW-13) an expression of numbers alone (1/3, √2, 2 × 3) is a number alone too: in the unit shown beside the box,
     // as the size of a shape. It had none, and the formula said "No real answer for these values"
-    else if (unit && QalcCore.box.numbersOnly(e)) return { e: '((' + e + ')' + (unit === '°' ? '°' : ' ' + unit) + ')', assumed: true };
+    else if (unit && QalcCore.box.numbersOnly(e)) return { e: '((' + e + ')' + (unit === '°' ? '°' : ' ' + u) + ')', assumed: true };
     return { e: '(' + e + ')', assumed: false };
   }
   // the result of the engine: { num, unit (as shown), shown (the whole), approx }
@@ -797,6 +788,11 @@
     if (!m) return null;
     return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), dec: m[1].replace(/−/g, '-'), unit: m[2], shown: s, approx: !!r.approx };
   }
+  // a temperature in kelvins, worked out by the engine (null: it is none); the converter and the formulas ask whether it is below 0 (NG-755)
+  Bridge.kelvins = async (/** @type {string} */ expr) => {
+    const r = await Bridge.send('calc', { expr: expr + ' to K', opts: engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 }), k = r.ok && r.result ? physParse(r) : null;
+    return k && k.unit === 'K' ? k : null;
+  };
   // the answer of a formula: rows, or a message
   async function physSolve(F, find, vals) {
     const PVn = PV();
@@ -812,10 +808,14 @@
       const v = physValue(t, unit, k);
       // (a temperature in °C or °F: made kelvins by the engine first, 27 °C → 300.15 K; "to" works only for a whole expression)
       if (unit === 'K' && k !== 'dT' && /°C|℃|°F|℉/.test(t)) {
-        const rk = await Bridge.send('calc', { expr: '(' + normalizeExpr(t) + ') to K', opts: engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 });
-        const pk = rk.ok && rk.result ? physParse(rk) : null;
-        if (!pk || pk.unit !== 'K') return { msg: tr('t.write-the-temperature-as-300.41aba7', 'Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
+        const pk = await Bridge.kelvins('(' + closedExpr(t) + ')');
+        if (!pk) return { msg: tr('t.write-the-temperature-as-300.41aba7', 'Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
         v.e = '(' + pk.dec + ' K)';
+      }
+      // ((2.3.0, NG-755) below absolute zero: −300 °C was −26.85 K, and the pressure of a gas negative)
+      if (unit === 'K' && k !== 'dT') {
+        const pk = await Bridge.kelvins(v.e);
+        if (pk && pk.num < 0) return { msg: Bridge.tooColdText(), bad: k };
       }
       known[k] = v.e;
       if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));
@@ -823,7 +823,8 @@
       if (d) digits = Math.min(digits, d);
     }
     const target = vars.find((v) => v[0] === find), unit = target[3];
-    const calc = QalcCore.angles.radians(forms[find][1], '').replace(/\{(\w+)\}/g, (m, k) => known[k]);
+    // (G and c of a formula are the engine's constants, whatever the user has given)
+    const calc = QalcCore.vars.constantsKept(QalcCore.angles.radians(forms[find][1], '')).replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
@@ -834,6 +835,7 @@
     const want = await unitDim(unit), got = r.units ? String(r.units.dim || '') : '';
     // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
     if (!pr || k.kind !== 'value' || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(k.text)) return { msg: F[0] === 'snell' ? tr('t.no-angle-the-light-is.377bfb', 'No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('t.no-real-answer-for-these.89cdbe', 'No real answer for these values', 'この値では実数の答えがありません') };
+    if (unit === 'K' && find !== 'dT' && pr.unit === 'K' && pr.num < 0) return { msg: Bridge.tooColdText() };
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
@@ -896,7 +898,7 @@
           if (k === f) continue;
           if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
           const label = sym + '　' + PVn[nk];
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
           inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
@@ -930,7 +932,7 @@
         row(tr('t.the-formula-for-it.c67f60', 'The formula for it', '変形した式'), F[5][f][0]);
         const q = res.got ? quantityName(res.got) : '';
         const sameUnit = res.unit && res.got && dimText(res.got) === (res.pr.unit || unitShow(res.unit));
-        row(tr('t.units.127482', 'Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr('t.x.d21048', ' (', '（') + q + tr('t.x.e7064f', ')', '）') : '') : tr('t.no-unit.2d85d8', 'no unit', '単位なし'))
+        row(tr('t.units.127482 (CAD)', 'Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr('t.x.d21048', ' (', '（') + q + tr('t.x.e7064f', ')', '）') : '') : tr('t.no-unit.2d85d8', 'no unit', '単位なし'))
           : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
         if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
         row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.num, 15, true) + unitShown);
@@ -939,7 +941,7 @@
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
       }, 150);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
-      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
+      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
       const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });
       const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
       const ownFields = el('div', { class: 'tool-fields' });
@@ -947,8 +949,7 @@
       const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.persist('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
-      const ownNot = (w) => QalcCore.functions.isBare(w) || ['pi', 'π', 'e'].includes(w);
-      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (ownNot(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownVars = (eq) => [...new Set(QalcCore.functions.quantities(String(eq)).map((q) => q.name))].slice(0, 8);
       const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
       const buildOwn = () => {
         const o = ownState();
@@ -968,7 +969,7 @@
         ownFind.append(el('span', { class: 'geo-lbl', text: tr('t.find.df251b', 'Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.find.df251b', 'Find', '求める量') }, ...btns));
         for (const w of names) {
           if (w === o.find) continue;
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
           inp.addEventListener('input', () => { o.vals[w] = inp.value; save(); run(); });
           ownFields.append(el('label', { class: 'geo-size phys-field' }, el('span', { class: 'geo-lbl', text: w }), inp));
         }
@@ -982,17 +983,14 @@
         if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) { msg.textContent = tr('t.write-one-in-the-formula-f-m.77d10b', 'Write one "=" in the formula: F = m a', '式には「=」を 1 つ書いてください（例：F = m a）'); return; }
         const sub = {};
         for (const w of names) {
-          if (w === o.find) { sub[w] = 'x'; continue; }
+          if (w === o.find) continue;
           const t = String(o.vals[w] || '').trim();
           if (!t) { msg.textContent = trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', w); return; }
+          // ((2.3.0, NG-752) the unknown is x for the engine: a value with an x of its own was taken for it (y = 2x with "x" typed: 0))
+          if (QalcCore.functions.quantities(normalizeExpr(t)).some((q) => q.name === 'x')) { msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(t, 30)); return; }
           sub[w] = physValue(t, '', w).e;
         }
-        // ((2.2.0, D-058 ②) with its backslash: normalizeExpr gives a small Greek letter as \μ, the unknown; the box of μ puts its value there)
-        const vals = [], put = (s) => Bridge.putNames(s.replace(/\\?[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => {
-          const n = w.replace(/^\\/, '');
-          return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? (sub[n] === 'x' ? 'x' : '#' + (9000000 + vals.push(sub[n]))) : w;
-        }), vals, (v) => v);
-        const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
+        const expr = Bridge.formulaOf(o.eq, o.find, sub);
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const k = kindOf(r);
@@ -1005,7 +1003,7 @@
         outs.append(main, el('div', { class: 'tool-acts' },
           tapButton({ class: 'btn', text: tr('t.keep-in-the-history.6677fd', 'Keep in the history', '履歴に残す') }, () => { keepResult({ expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { ask: expr, near: true } }); reviewMoment('tool'); }),
           tapButton({ class: 'btn', text: tr('t.copy.af74f7', 'Copy', 'コピー') }, () => { copyText(ungroupText(shown)); reviewMoment('tool'); })));
-        if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('t.units.127482', 'Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr('t.x.d21048', ' (', '（') + quantityName(r.units.dim) + tr('t.x.e7064f', ')', '）') : '') })));
+        if (r.units && r.units.dim) outs.append(el('div', { class: 'geo-row phys-row' }, el('span', { class: 'geo-name', text: tr('t.units.127482 (CAD)', 'Units', '単位の確かめ') }), el('span', { class: 'geo-val', text: dimText(r.units.dim) + (quantityName(r.units.dim) ? tr('t.x.d21048', ' (', '（') + quantityName(r.units.dim) + tr('t.x.e7064f', ')', '）') : '') })));
         if (r.mismatch) msg.textContent = mismatchNote(r.mismatch);
         outs.append(howRow(expr, keyWhere('solve'), 'eqlin'));
       };

@@ -34,6 +34,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <fcntl.h>
 #include <iostream>
 #include <map>
 #include <string>
@@ -98,10 +99,56 @@ static void on_terminate() {
 	_exit(5);
 }
 
+// (2.3.0, NG-445) The memory of a calculation that never stops asking for more: Android ends the engine, or the app, when the phone has none left, and nothing says why. The engine
+// ends itself first, with the same words. (GMP, which MPFR and Arb use too, only aborts when it is given none.)
+static void *gmp_new(size_t n) { void *p = malloc(n); if(!p) on_terminate(); return p; }
+static void *gmp_more(void *old, size_t, size_t n) { void *p = realloc(old, n); if(!p) on_terminate(); return p; }
+static void gmp_free(void *p, size_t) { free(p); }
+
+// a third of the phone's memory, 1 to 3 GB (QALC_MEMORY_MB: for the tests)
+static size_t memory_limit() {
+	const char *mb = getenv("QALC_MEMORY_MB");
+	if(mb && atoi(mb) > 0) return (size_t) atoi(mb) << 20;
+	const size_t all = (size_t) sysconf(_SC_PHYS_PAGES) * (size_t) sysconf(_SC_PAGESIZE), gb = (size_t) 1 << 30;
+	return all / 3 < gb ? gb : (all / 3 > 3 * gb ? 3 * gb : all / 3);
+}
+static size_t number_after(const char *file, const char *word, int nth) {
+	char b[512];
+	int f = open(file, O_RDONLY);
+	if(f < 0) return 0;
+	ssize_t n = read(f, b, sizeof(b) - 1);
+	close(f);
+	if(n <= 0) return 0;
+	b[n] = 0;
+	const char *p = word ? strstr(b, word) : b;
+	if(!p) return 0;
+	if(word) p += strlen(word);
+	char *e = NULL;
+	for(; nth > 0; nth--) { strtoull(p, &e, 10); if(e == p) return 0; p = e; }
+	return (size_t) strtoull(p, NULL, 10);
+}
+static bool memory_used_up() {
+	static const size_t limit = memory_limit(), page = (size_t) sysconf(_SC_PAGESIZE);
+	const size_t used = number_after("/proc/self/statm", NULL, 1) * page;
+	if(used > limit) return true;
+	if(used < limit / 2) return false;
+	// (large, and the phone has less than 150 MB for all the others)
+	const size_t left = number_after("/proc/meminfo", "MemAvailable:", 0);
+	return left > 0 && left < 150 * 1024;
+}
+
 static void watchdog() {
 	while(true) {
-		usleep(200000);
+		usleep(50000);
 		long d = wd_deadline.load();
+		if(d > 0 && memory_used_up()) {
+			std::lock_guard<std::mutex> lock(out_mutex);
+			if(wd_deadline.load() != d) continue;
+			string s = "{\"id\":" + wd_id + ",\"ok\":false,\"error\":\"Not enough memory for the calculation\",\"restart\":true}\n";
+			fwrite(s.data(), 1, s.size(), proto);
+			fflush(proto);
+			_exit(5);
+		}
 		if(d <= 0 || now_ms() < d) continue;
 		std::lock_guard<std::mutex> lock(out_mutex);
 		if(wd_deadline.load() != d) continue;
@@ -489,6 +536,9 @@ static string print_input(const MathStructure &value) {
 	po.spell_out_logical_operators = true;
 	po.can_display_unicode_string_function = &can_be_read;
 	MathStructure m(value);
+	// (the constant of an integral is written 'C', and the coulomb C: ∫ (2 C) dx is 2x C + 'C', and #n and M+ use each as it is, 2.3.0, NG-576)
+	Variable *vc = CALCULATOR->getVariableById(VARIABLE_ID_C);
+	if(vc && m.contains(MathStructure(vc), true) > 0) m.replace(MathStructure(vc), MathStructure("C", true));
 	m.format(po);
 	if(unit_name_taken(m, true)) {
 		po.abbreviate_names = false;
@@ -605,6 +655,7 @@ static Opts make_opts(const JVal *o) {
 		string st = o->str("structuring", "simplify");
 		if(st == "factorize") eo.structuring = STRUCTURING_FACTORIZE;
 		else if(st == "expand") eo.structuring = STRUCTURING_EXPAND;
+		if(o->boolean("spread", false)) po.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
 		if(!o->boolean("mixed_units", true)) eo.mixed_units_conversion = MIXED_UNITS_CONVERSION_NONE;
 	}
 	if(prec < 2) prec = 2;
@@ -719,6 +770,26 @@ static MathStructure as_answer(MathStructure m) {
 	}
 	return m[1];
 }
+// ((2.2.1, NG-434) an answer that has ans in it (exact answers of an approximate ans: "2 ans") is kept with ans2 in its place. MathStructure::replace() does not see an ans inside the value of
+// another variable of the answer (one made for an interval: limit((5 - ans)*interval(1, 2), infinity); "a" after a := ans + 1): ans was then a value with ans in it, and the engine ended by a
+// segmentation fault at the next look into it. Such a variable is replaced by its value
+static bool holds_variable(const MathStructure &m, const Variable *v) {
+	if(m.isVariable()) return m.variable() == v || (m.variable()->isKnown() && holds_variable(((KnownVariable*) m.variable())->get(), v));
+	for(size_t i = 0; i < m.size(); i++) if(holds_variable(m[i], v)) return true;
+	return false;
+}
+static void put_for_variable(MathStructure &m, const Variable *v, const MathStructure &with) {
+	while(m.isVariable() && m.variable() != v && m.variable()->isKnown() && holds_variable(m, v)) {
+		MathStructure value(((KnownVariable*) m.variable())->get());
+		m.set(value);
+	}
+	if(m.isVariable()) {
+		if(m.variable() == v) m.set(with);
+		return;
+	}
+	for(size_t i = 0; i < m.size(); i++) put_for_variable(m[i], v, with);
+	if(m.size() > 0) m.childrenUpdated();
+}
 static bool g_ans_exact_set = false;
 static MathStructure g_ans_exact;
 // ((2.1.0, fix/cas-wrong, B-10 H08) ans … ans5 as they were before the last store_ans, for "unstore": the page's = keeps the engine's
@@ -730,11 +801,11 @@ static void store_ans(MathStructure m) {
 	for(size_t i = 0; i < 5; i++) g_prev_ans[i] = vans[i]->get();
 	g_prev_ok = true;
 	g_ans_changed = true;
-	MathStructure m4(vans[3]->get()); m4.replace(vans[4], vans[4]->get()); vans[4]->set(m4);
-	MathStructure m3(vans[2]->get()); m3.replace(vans[3], vans[4]); vans[3]->set(m3);
-	MathStructure m2(vans[1]->get()); m2.replace(vans[2], vans[3]); vans[2]->set(m2);
-	MathStructure m1(vans[0]->get()); m1.replace(vans[1], vans[2]); vans[1]->set(m1);
-	m.replace(vans[0], vans[1]);
+	MathStructure m4(vans[3]->get()); put_for_variable(m4, vans[4], MathStructure(vans[4]->get())); vans[4]->set(m4);
+	MathStructure m3(vans[2]->get()); put_for_variable(m3, vans[3], vans[4]); vans[3]->set(m3);
+	MathStructure m2(vans[1]->get()); put_for_variable(m2, vans[2], vans[3]); vans[2]->set(m2);
+	MathStructure m1(vans[0]->get()); put_for_variable(m1, vans[1], vans[2]); vans[1]->set(m1);
+	put_for_variable(m, vans[0], vans[1]);
 	if(is_equation_solutions(m)) {
 		if(m.isLogicalAnd()) {
 			for(size_t i = 0; i < m.size(); i++) {
@@ -763,7 +834,7 @@ static void store_ans(MathStructure m) {
 static void adaptive_interval_display(PrintOptions &po, const string &expr, const MathStructure &parsed) {
 	if(parsed.containsFunctionId(FUNCTION_ID_UNCERTAINTY) || expr.find("+/-") != string::npos || expr.find("+/" SIGN_MINUS) != string::npos || expr.find(SIGN_PLUSMINUS) != string::npos) po.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
 	else if(parsed.containsFunctionId(FUNCTION_ID_INTERVAL)) po.interval_display = INTERVAL_DISPLAY_INTERVAL;
-	else po.interval_display = INTERVAL_DISPLAY_SIGNIFICANT_DIGITS;
+	else if(po.interval_display != INTERVAL_DISPLAY_PLUSMINUS) po.interval_display = INTERVAL_DISPLAY_SIGNIFICANT_DIGITS; // (the option spread: a name in it has a ± of its own, 2 a with a = 5 ± 0.1 was 10, NG-577)
 }
 
 // (1.15.0) taylor(f, x = x, a = 0, n = 5): the Taylor polynomial of f about x = a, up to degree n (20 at most): the
@@ -914,6 +985,8 @@ static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 			case FUNCTION_ID_SAVE:
 				w.changes = true;
 				if(m.size() > 1 && m[1].isSymbolic() && ans_name(m[1].symbol())) w.ans = m[1].symbol();
+				// ((2.3.0, NG-440) degrees and gradians are made of pi: pi = cot(y)^2 went round for ever at the next angle. A number is taken as before
+				if(m.size() > 1 && m[1].isSymbolic() && (m[1].symbol() == "pi" || m[1].symbol() == "π") && (m[0].containsType(STRUCT_FUNCTION, true) || m[0].containsType(STRUCT_UNIT, true))) w.ans = m[1].symbol();
 				break;
 			case FUNCTION_ID_EXPORT: case FUNCTION_ID_COMMAND: case FUNCTION_ID_REGISTER: case FUNCTION_ID_STACK: case FUNCTION_ID_PLOT:
 				w.changes = true;
@@ -928,9 +1001,24 @@ static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 		it = m.variable();
 		text = ((const KnownVariable*) m.variable())->expression();
 	}
+	// ((2.3.0, NG-438) an answer kept is walked through as well: with exact answers ans may have a variable of the user in it (a*x), and a := sin(ans) after it goes round)
+	const MathStructure *value = nullptr;
+	if(!it && m.isVariable() && m.variable() && m.variable()->isKnown() && std::find(std::begin(vans), std::end(vans), m.variable()) != std::end(vans)) {
+		it = m.variable();
+		value = &((KnownVariable*) m.variable())->get();
+	}
 	if(it) {
-		if(std::find(w.path.begin(), w.path.end(), it) != w.path.end()) { if(w.circle.empty()) w.circle = it->referenceName(); }
-		else if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
+		if(std::find(w.path.begin(), w.path.end(), it) != w.path.end()) {
+			// (named by the definition that can be changed, not by ans)
+			if(w.circle.empty()) for(size_t i = w.path.size(); i > 0 && (w.circle.empty() || ans_name(w.circle)); i--) w.circle = w.path[i - 1]->referenceName();
+		} else if(value) {
+			if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
+				w.path.push_back(it);
+				walk(*value, w, depth + 1);
+				w.path.pop_back();
+				w.seen.push_back(it);
+			}
+		} else if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
 			w.path.push_back(it);
 			EvaluationOptions eo = default_user_evaluation_options;
 			eo.parse_options.comma_as_separator = false;
@@ -999,8 +1087,58 @@ static bool left_undone(const MathStructure &m) {
 	return false;
 }
 
+// A variable of the user's that has a decimal for its value stays in an exact form: 2 q with q = sin(1). Kept so for the next calculations, the answer of the line was another one as soon as q
+// was (2 q, 1.68, then q = 5: #n x 3 was 30, without a word), and with q deleted its letters were units (2 a: 2 ares). Its value is put in its place (2.3.0, NG-579)
+static bool own_values(MathStructure &m) {
+	if(m.isVariable()) {
+		if(!m.variable()->isKnown() || !m.variable()->isLocal() || m.variable()->isBuiltin()) return false;
+		MathStructure v(((KnownVariable*) m.variable())->get());
+		m.set(v);
+		own_values(m);
+		return true;
+	}
+	bool found = false;
+	for(size_t i = 0; i < m.size(); i++) if(own_values(m[i])) {found = true; m.childUpdated(i + 1);}
+	return found;
+}
+static string input_of(MathStructure m) {
+	if(own_values(m)) {
+		EvaluationOptions eo;
+		eo.approximation = APPROXIMATION_APPROXIMATE;
+		eo.sync_units = false;
+		eo.auto_post_conversion = POST_CONVERSION_NONE;
+		eo.mixed_units_conversion = MIXED_UNITS_CONVERSION_NONE;
+		eo.parse_options.unknowns_enabled = false;
+		// (2.3.0, NG-465: the answer is given already and no limit of time holds here: gamma() of a value with 20,000 digits cannot be stopped, and the next calculation got no answer.
+		// With many digits, or when it takes a second, the value stays in the expression as it is put in)
+		if(CALCULATOR->getPrecision() <= 1000) {
+			MathStructure m_in(m);
+			bool controlled = CALCULATOR->isControlled();
+			CALCULATOR->beginTemporaryStopMessages();
+			if(!controlled) CALCULATOR->startControl(1000);
+			m.eval(eo);
+			if(CALCULATOR->aborted()) m = m_in;
+			if(!controlled) CALCULATOR->stopControl();
+			CALCULATOR->endTemporaryStopMessages();
+		}
+	}
+	return print_input(m);
+}
 static string exact_input(const CalcResult &r) {
-	return print_input(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
+	return input_of(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
+}
+
+// An expression without what is in its texts. libqalculate looks for a "." or a "±" in the whole of it to choose between fractions and decimals, and how an
+// interval is shown: 1/3 "a.b" was 0.333333333333333 "a.b" (2.3.0, NG-712)
+static string without_texts(const string &str) {
+	string s = str;
+	for(size_t i = s.find_first_of("\"'"); i != string::npos;) {
+		size_t i2 = s.find(s[i], i + 1);
+		if(i2 == string::npos) break;
+		s.replace(i + 1, i2 - i - 1, i2 - i - 1, '_');
+		i = s.find_first_of("\"'", i2 + 1);
+	}
+	return s;
 }
 
 // The same steps as Calculator::calculateAndPrint(), but the expression is evaluated only once,
@@ -1092,7 +1230,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 			r.value = mstruct;
 			r.have_value = true;
 			if(!mexact.isUndefined() && !CALCULATOR->aborted() && mstruct.isApproximate() && !mexact.isApproximate()) {r.exact = mexact; r.have_exact = true;}
-			adaptive_interval_display(printops, str, parsed_struct);
+			adaptive_interval_display(printops, without_texts(str), parsed_struct);
 			printops.allow_factorization = printops.allow_factorization || evalops.structuring == STRUCTURING_FACTORIZE || do_factors;
 			vector<string> alt_results;
 			bool exact_comparison = false;
@@ -1138,7 +1276,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 					else {printops.use_prefixes_for_currencies = true; printops.use_prefixes_for_all_units = true;}
 				}
 				if(auto_fraction != AUTOMATIC_FRACTION_OFF || auto_approx != AUTOMATIC_APPROXIMATION_OFF) {
-					print_dual(mstruct, str, parsed_struct, mexact, result, alt_results, printops, evalops, auto_fraction, auto_approx, caf, &exact_comparison, true, false, 0, TAG_TYPE_HTML, -1, had_to);
+					print_dual(mstruct, without_texts(str), parsed_struct, mexact, result, alt_results, printops, evalops, auto_fraction, auto_approx, caf, &exact_comparison, true, false, 0, TAG_TYPE_HTML, -1, had_to);
 					if(!alt_results.empty()) {
 						bool use_par = mstruct.isComparison() || mstruct.isLogicalAnd() || mstruct.isLogicalOr();
 						string last = result;
@@ -1725,6 +1863,7 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 		}
 	}
 	if(ok) {
+		put_for_variable(m, vans[0], MathStructure(vans[0]->get())); // ((NG-434) a value that has ans in it: not ans in itself)
 		vans[0]->set(m);
 		g_prev_ok = false; // ((B-10 H08) no "unstore" over a value the app gave
 		if(keep) {
@@ -2502,6 +2641,7 @@ static string cmd_commands(const JVal &, JOut &o) {
 
 // --------------------------------------------------------------------- main
 int main() {
+	mp_set_memory_functions(gmp_new, gmp_more, gmp_free); // (before the first number)
 	new Calculator(true);
 	mkdirs(getLocalDir());
 	mkdirs(getLocalDataDir());
@@ -2510,6 +2650,7 @@ int main() {
 	add_japanese_units();
 	add_matrix_functions();
 	check_local_definitions();
+	CALCULATOR->keepBuiltinNames(); // ((2.3.0, NG-442) e = 5: the functions, constants and units that are built in go on with their own e)
 	CALCULATOR->loadLocalDefinitions();
 	// ((2.2.1, BR-1) a variable ans … ans5 of the user's kept by a version before: not taken, the names are those of the last answers)
 	for(size_t i = CALCULATOR->variables.size(); i-- > 0;) {
@@ -2601,7 +2742,7 @@ int main() {
 			// into an expression; the id is that of the calculation that produced it
 			g_ans_changed = false;
 			string ev = "{\"event\":\"ans\",\"id\":" + id_json + ",\"value\":" + jstr(vans[0]->get().print(CALCULATOR->save_printoptions))
-			            + ",\"input\":" + jstr(print_input(g_ans_exact_set ? g_ans_exact : vans[0]->get())) + "}";
+			            + ",\"input\":" + jstr(input_of(g_ans_exact_set ? g_ans_exact : vans[0]->get())) + "}";
 			g_ans_exact_set = false;
 			write_line(ev);
 		}

@@ -3,6 +3,7 @@
   // lines whose expression, result or note has the words; "Select" lets lines be tapped to choose
   // them, and a bar at the bottom gives their sum and average (with the unit when they have the
   // same kind of unit) and copies them.
+  QC.grip(histEl, vibrate); // ((2.3.0, feature/hist-grip-230) the ridges at its right edge: where it stands, and a quick way through a long one (qc-num.js))
   const histFiltered = () => !!histQuery.trim();
   const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
   const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
@@ -232,7 +233,7 @@
   // file may be any text). The engine's reply, or null
   // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
   async function lineDecimal(h, digits) {
-    const src = insertText(h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
+    const src = insertText(h, h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
     if (digits) { o.precision = Math.max(Number(o.precision) || 0, digits); o.max_decimals = -1; } // num-ok: count (a number of digits; (2.2.1, M4-6) a value: every decimal place)
     return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
@@ -427,25 +428,5 @@
     copyText(rows.join('\n'));
     toast(trf('t.lines-copied-as-a-table.f5fda6', '{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼れます）', list.length), 2500);
     reviewMoment('select');
-  }
-  // a dialog with one line of text: the text, or null when cancelled
-  function promptSheet(title, value, placeholder, okText, numeric) {
-    if (sheetResolve) closeSheet(null);
-    return new Promise((resolve) => {
-      const sh = $('#sheet');
-      sh.textContent = '';
-      const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
-      if (numeric) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
-      const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
-      sh.append(el('div', { class: 'stitle', text: title }), inp,
-        el('button', { class: 'accent', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
-        el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => done(null) }));
-      sheetResolve = () => resolve(null);
-      $('#scrim').classList.add('show', 'over-panels');
-      sh.classList.add('open');
-      sh.inert = false;
-      setTimeout(() => { inp.focus(); inp.select(); }, 60);
-    });
   }
 

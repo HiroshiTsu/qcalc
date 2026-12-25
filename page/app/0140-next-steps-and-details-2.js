@@ -1282,10 +1282,11 @@
     const row1 = el('div', { class: 'st-acts' }, bNext, bAll), row2 = el('div', { class: 'st-acts' }, bKeep, bNotes);
     sh.append(el('div', { class: 'stitle', text: tr('t.steps.cdde4f', 'Steps', '途中式') }), tabs, list, msg, row1, row2, el('button', { class: 'st-close', text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     // (the sheet as high as the keys at least: it hides them while it is open)
-    const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
-    if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
+    // ((2.2.2, NG-846) and those of this screen: the phone turned, it was as high as on the screen it was opened on)
+    const high = () => { const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0; sh.style.minHeight = kt > 0 ? Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px' : ''; };
+    high(); window.addEventListener('resize', high);
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
+    done.then(() => { window.removeEventListener('resize', high); stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
     const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
     const r0 = await inUnit('rad');
@@ -1322,7 +1323,9 @@
       row1.hidden = shown >= vis.length;
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
-    async function show(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
+    // ((2.3.0, NG-656) an error on the way says that the steps cannot be shown: "Checking each line…" stayed)
+    const show = (w) => showWay(w).catch((e) => { try { console.error('steps', e); } catch (e2) { } if (live() && way === w) { vis = []; shown = 0; list.textContent = ''; msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); } });
+    async function showWay(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
@@ -1358,6 +1361,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
+      if (QC.ui.twice('keep steps')) return;
       const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {

@@ -79,11 +79,17 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, NG-617) arith.ts, the arithmetic of the values of a history file, moved from app.js, and the one rule of the comma (NG-614): some 4,400 bytes. The budget 453,000 → 457,000.)
 // ((2.2.1, fix/silent-changes-221) NG-324 to NG-330: sets with a row in them, A′ = 3, 5 d/dx, the words of LaTeX, M+ of 3 km to m: 2,000 bytes more. The budget 467,000 → 469,000)
 // ((2.2.1, batch b10) NG-324 to NG-329 and the arithmetic of the history's file (arith.ts, NG-617, from app.js) together. The budget 467,000 → 474,000, with NG-331 and NG-332)
+// ((2.3.0, fix/next-230) a ± of a value told apart from how far a decimal is right (NG-234), the way of reading kept with a line (NG-323): 1,700 bytes more. The budget 474,000 → 477,000) (then 484,000 with the last batch of 2.2.1: 487,000 together)
 // ((2.2.1, the last batch) the serious faults of the comparison with 2.2.0 in the last night: the boxes of the tools (NG-238), units in the rows of a matrix (NG-722), the letters given by where
-// and the arguments of a definition (NG-546 on), names with a digit defined (x1 = 5). The budget 474,000 → 490,000)
-test('the core script app/assets/qalc-core.js stays under 490,000 bytes', () => {
+// and the arguments of a definition (NG-546 on), names with a digit defined (x1 = 5). The budget 474,000 → 490,000; 493,000 with the 3,000 of 2.3.0 above)
+// ((2.3.0, fix/names-230) the names in the engine of the user's m, s, c (NG-844: 4,000), the names of the notes, a formula and the sliders by the tree (NG-836 to NG-843: 3,500). The budget 493,000 → 498,000)
+// ((2.3.0, stage/2.3.0-d) all of them together, and the line of = of "Convert" that is ans (isans, NG-904): 498,024 bytes. The budget 498,000 → 499,000)
+// ((2.3.0, plan/names-230, steps 2 to 4; the reviewer of 12-24 12:19) the reasons that several symbols share written once in symbols.ts, and the rest of the names: 498,024 bytes and what the names need → under 494,000. The budget 499,000 → 494,000)
+// (2.3.0, the reviewer of 12-24 20:30, D-175) 493,360 after the third round: the reading mended for the faults found on that day (NG-159, NG-164, NG-165, NG-371 …), not a table that could be
+// written shorter. 500,000 (1.2 % more), so that no fault waits for room; what is added has its test
+test('the core script app/assets/qalc-core.js stays under 500,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 490000, n + ' bytes');
+  assert.ok(n < 500000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

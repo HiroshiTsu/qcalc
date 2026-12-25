@@ -1,0 +1,355 @@
+QCalc 2.2.1 (NG-433): equations read memory that had been freed.
+- MathStructure-eval.cc (fix_eqs()): the unknown of an equation with the same approximate value twice (x - pi = 2pi, x - e > e) was kept as a place inside the equation; moving the terms freed
+  that place, and it was read after. A copy is used.
+- MathStructure-isolatex.cc (isolate_x_sub()): an equation a*ln(b*x) + c*x = d that is not solved with lambertw() (log(3x, m) = x) is put back as it was from a copy; the two pointers into its
+  terms were read after, though the terms were new. They are set again.
+- MathStructure-calculate.cc (2.3.0, NG-441): a structure whose place is given to one of its children (setToChild() with mparent) was freed there and read after, in calculatesub() and what it
+  calls. All 38 functions that may do it keep it until they return.
+Checked by tests/sanitize/fuzz.sh (its first units have them: tests/engine/values.json, group freed) and equations.cjs.
+
+--- a/libqalculate/MathStructure-eval.cc
++++ b/libqalculate/MathStructure-eval.cc
+@@ -345,17 +345,18 @@
+ 	}
+ 	if(m.isComparison()) {
+ 		if(CALCULATOR->aborted()) return false;
+-		const MathStructure *x_var;
+-		if(eo.isolate_var && m.contains(*eo.isolate_var)) x_var = eo.isolate_var;
+-		else x_var = &m.find_x_var();
+-		if(!x_var->isUndefined()) {
++		// (QCalc) a copy: find_x_var() gives a place in m, which is freed below when the terms move
++		MathStructure x_var;
++		if(eo.isolate_var && m.contains(*eo.isolate_var)) x_var = *eo.isolate_var;
++		else x_var = m.find_x_var();
++		if(!x_var.isUndefined()) {
+ 			vector<KnownVariable*> vars;
+-			if(contains_duplicate_interval_variables_eq(m, *x_var, vars)) {
+-				if(!m[0].contains(*x_var)) {
++			if(contains_duplicate_interval_variables_eq(m, x_var, vars)) {
++				if(!m[0].contains(x_var)) {
+ 					m.swapChildren(1, 2);
+ 				} else if(m[0].isAddition()) {
+ 					for(size_t i = 0; i < m[0].size();) {
+-						if(!m[0][i].contains(*x_var)) {
++						if(!m[0][i].contains(x_var)) {
+ 							m[0][i].calculateNegate(eo);
+ 							m[0][i].ref();
+ 							m[1].add_nocopy(&m[0][i], true);
+@@ -371,7 +372,7 @@
+ 				}
+ 				if(m[1].isAddition()) {
+ 					for(size_t i = 0; i < m[1].size();) {
+-						if(m[1][i].contains(*x_var)) {
++						if(m[1][i].contains(x_var)) {
+ 							m[1][i].calculateNegate(eo);
+ 							m[1][i].ref();
+ 							m[0].add_nocopy(&m[1][i], true);
+@@ -384,12 +385,12 @@
+ 					if(m[1].size() == 1) m[1].setToChild(1, true);
+ 					else if(m[1].size() == 0) m[1].clear(true);
+ 					m.childrenUpdated();
+-				} else if(m[1].contains(*x_var)) {
++				} else if(m[1].contains(x_var)) {
+ 					m[0].calculateSubtract(m[1], eo);
+ 					m[1].clear(true);
+ 				}
+ 				vars.clear();
+-				if(m[0].containsType(STRUCT_ADDITION) && contains_duplicate_interval_variables_eq(m[0], *x_var, vars)) m[0].factorize(eo, false, false, 0, false, 1, NULL, m_undefined, false, false, 3);
++				if(m[0].containsType(STRUCT_ADDITION) && contains_duplicate_interval_variables_eq(m[0], x_var, vars)) m[0].factorize(eo, false, false, 0, false, 1, NULL, m_undefined, false, false, 3);
+ 				return true;
+ 			}
+ 		}
+--- a/libqalculate/MathStructure-isolatex.cc
++++ b/libqalculate/MathStructure-isolatex.cc
+@@ -2052,6 +2052,15 @@
+ 						}
+ 						if(!mx.isOne()) {
+ 							MathStructure mbak(*this);
++							// (QCalc) where mvar and mln are: set(mbak) below makes new terms and frees the ones they point to
++							size_t var_i = 0, log_i = 0, log_i2 = 0;
++							for(size_t i = 0; i < CHILD(0).size(); i++) {
++								if(&CHILD(0)[i] == mvar) var_i = i;
++								if(&CHILD(0)[i] == mln) log_i = i;
++								for(size_t i2 = 0; i2 < CHILD(0)[i].size(); i2++) {
++									if(&CHILD(0)[i][i2] == mln) {log_i = i; log_i2 = i2 + 1;}
++								}
++							}
+ 							MathStructure mlns;
+ 							MathStructure mmul1;
+ 							mlns.setType(STRUCT_ADDITION);
+@@ -2146,6 +2155,8 @@
+ 								return true;
+ 							}
+ 							set(mbak);
++							mvar = &CHILD(0)[var_i];
++							mln = log_i2 > 0 ? &CHILD(0)[log_i][log_i2 - 1] : &CHILD(0)[log_i];
+ 						}
+ 						size_t ln_i = 0;
+ 						if(CHILD(0).size() == 2 && &CHILD(0)[0] == mvar) ln_i = 1;
+--- a/libqalculate/MathStructure-calculate.cc
++++ b/libqalculate/MathStructure-calculate.cc
+@@ -156,7 +156,18 @@
+ 	return true;
+ }
+ 
++// (QCalc) a structure whose place in mparent is given to one of its children (setToChild() with mparent) is freed there, and these functions read on in it (x < 0 of a truth value in a graph):
++// it is kept until the function that did it has returned
++struct KeepThis {
++	MathStructure *m;
++	KeepThis(MathStructure *m_this, bool b_keep) : m(b_keep ? m_this : NULL) {if(m) m->ref();}
++	~KeepThis() {if(m) m->unref();}
++	KeepThis(const KeepThis&) = delete;
++	KeepThis &operator=(const KeepThis&) = delete;
++};
++
+ int MathStructure::merge_addition(MathStructure &mstruct, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this, size_t index_mstruct, bool reversed) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	// test if two terms can be merged
+ 	if(mstruct.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		// both terms are numbers try Number::add() (might never fail for infinite values)
+@@ -1264,6 +1275,7 @@
+ }
+ 
+ int MathStructure::merge_multiplication(MathStructure &mstruct, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this, size_t index_mstruct, bool reversed, bool do_append) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	// test if two factors can be merged
+ 	if(mstruct.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		// both factors are numbers try Number::multiply() (might never fail for infinite values)
+@@ -3084,6 +3096,7 @@
+ }
+ 
+ int MathStructure::merge_power(MathStructure &mstruct, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this, size_t, bool) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	// test if base and exponent can be merged
+ 	if(mstruct.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		// base and exponent are numbers try Number::raise()
+@@ -4232,6 +4245,7 @@
+ 	}
+ 
+ int MathStructure::merge_logical_and(MathStructure &mstruct, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this, size_t index_mstruct, bool) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(isVector()) {
+ 		MERGE_VECTOR(calculateLogicalAnd)
+@@ -4608,6 +4622,7 @@
+ }
+ 
+ int MathStructure::merge_logical_or(MathStructure &mstruct, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this, size_t index_mstruct, bool) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(isVector()) {
+ 		MERGE_VECTOR(calculateLogicalOr)
+@@ -5592,6 +5607,7 @@
+ }
+ 
+ bool MathStructure::calculatesub(const EvaluationOptions &eo, const EvaluationOptions &feo, bool recursive, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	// do not modify MathStructure marked as protected
+ 	if(b_protected) return false;
+@@ -6722,6 +6738,7 @@
+ 
+ 
+ bool MathStructure::calculateMergeIndex(size_t index, const EvaluationOptions &eo, const EvaluationOptions &feo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	switch(m_type) {
+ 		case STRUCT_MULTIPLICATION: {
+ 			return calculateMultiplyIndex(index, eo, true, mparent, index_this);
+@@ -6755,9 +6772,11 @@
+ 	return calculatesub(eo, feo, false, mparent, index_this);
+ }
+ bool MathStructure::calculateLogicalOrLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateLogicalOrIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateLogicalOrIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isLogicalOr()) {
+ 		CALCULATOR->error(true, "calculateLogicalOrIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -6792,11 +6811,13 @@
+ 
+ }
+ bool MathStructure::calculateLogicalOr(const MathStructure &mor, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	add(mor, OPERATION_LOGICAL_OR, true);
+ 	LAST.evalSort();
+ 	return calculateLogicalOrIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateLogicalXorLast(const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(!isLogicalXor()) {
+ 		CALCULATOR->error(true, "calculateLogicalXorLast() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -6821,14 +6842,17 @@
+ 
+ }
+ bool MathStructure::calculateLogicalXor(const MathStructure &mxor, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	add(mxor, OPERATION_LOGICAL_XOR);
+ 	LAST.evalSort();
+ 	return calculateLogicalXorLast(eo, mparent, index_this);
+ }
+ bool MathStructure::calculateLogicalAndLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateLogicalAndIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateLogicalAndIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isLogicalAnd()) {
+ 		CALCULATOR->error(true, "calculateLogicalAndIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -6863,14 +6887,17 @@
+ 
+ }
+ bool MathStructure::calculateLogicalAnd(const MathStructure &mand, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	add(mand, OPERATION_LOGICAL_AND, true);
+ 	LAST.evalSort();
+ 	return calculateLogicalAndIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateInverse(const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateRaise(m_minus_one, eo, mparent, index_this);
+ }
+ bool MathStructure::calculateNegate(const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(m_type == STRUCT_NUMBER) {
+ 		Number nr(o_number);
+ 		if(nr.negate() && (eo.approximation >= APPROXIMATION_APPROXIMATE || !nr.isApproximate() || o_number.isApproximate())) {
+@@ -6887,14 +6914,17 @@
+ 	return calculateMultiplyIndex(0, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseNot(const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	transform(STRUCT_BITWISE_NOT);
+ 	return calculatesub(eo, eo, false, mparent, index_this);
+ }
+ bool MathStructure::calculateLogicalNot(const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	transform(STRUCT_LOGICAL_NOT);
+ 	return calculatesub(eo, eo, false, mparent, index_this);
+ }
+ bool MathStructure::calculateRaiseExponent(const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(!isPower()) {
+ 		CALCULATOR->error(true, "calculateRaiseExponent() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+ 		return false;
+@@ -6907,6 +6937,7 @@
+ 	return false;
+ }
+ bool MathStructure::calculateRaise(const MathStructure &mexp, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(mexp.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		Number nr(o_number);
+ 		if(nr.raise(mexp.number(), eo.approximation < APPROXIMATION_APPROXIMATE) && (eo.approximation >= APPROXIMATION_APPROXIMATE || !nr.isApproximate() || o_number.isApproximate() || mexp.number().isApproximate()) && (eo.allow_complex || !nr.isComplex() || o_number.isComplex() || mexp.number().isComplex()) && (eo.allow_infinite || !nr.includesInfinity() || o_number.includesInfinity() || mexp.number().includesInfinity())) {
+@@ -6920,9 +6951,11 @@
+ 	return calculateRaiseExponent(eo, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseAndLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateBitwiseAndIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseAndIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isBitwiseAnd()) {
+ 		CALCULATOR->error(true, "calculateBitwiseAndIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -6934,14 +6967,17 @@
+ 
+ }
+ bool MathStructure::calculateBitwiseAnd(const MathStructure &mand, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	add(mand, OPERATION_BITWISE_AND, true);
+ 	LAST.evalSort();
+ 	return calculateBitwiseAndIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseOrLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateBitwiseOrIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseOrIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isBitwiseOr()) {
+ 		CALCULATOR->error(true, "calculateBitwiseOrIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -6953,14 +6989,17 @@
+ 
+ }
+ bool MathStructure::calculateBitwiseOr(const MathStructure &mor, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	add(mor, OPERATION_BITWISE_OR, true);
+ 	LAST.evalSort();
+ 	return calculateBitwiseOrIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseXorLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateBitwiseXorIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateBitwiseXorIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isBitwiseXor()) {
+ 		CALCULATOR->error(true, "calculateBitwiseXorIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -6972,14 +7011,17 @@
+ 
+ }
+ bool MathStructure::calculateBitwiseXor(const MathStructure &mxor, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	add(mxor, OPERATION_BITWISE_XOR, true);
+ 	LAST.evalSort();
+ 	return calculateBitwiseXorIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateMultiplyLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateMultiplyIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateMultiplyIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isMultiplication()) {
+ 		CALCULATOR->error(true, "calculateMultiplyIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -7057,6 +7099,7 @@
+ 
+ }
+ bool MathStructure::calculateMultiply(const MathStructure &mmul, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(mmul.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		Number nr(o_number);
+ 		if(nr.multiply(mmul.number()) && (eo.approximation >= APPROXIMATION_APPROXIMATE || !nr.isApproximate() || o_number.isApproximate() || mmul.number().isApproximate()) && (eo.allow_complex || !nr.isComplex() || o_number.isComplex() || mmul.number().isComplex()) && (eo.allow_infinite || !nr.includesInfinity() || o_number.includesInfinity() || mmul.number().includesInfinity())) {
+@@ -7070,6 +7113,7 @@
+ 	return calculateMultiplyIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateDivide(const MathStructure &mdiv, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(mdiv.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		Number nr(o_number);
+ 		if(nr.divide(mdiv.number()) && (eo.approximation >= APPROXIMATION_APPROXIMATE || !nr.isApproximate() || o_number.isApproximate() || mdiv.number().isApproximate()) && (eo.allow_complex || !nr.isComplex() || o_number.isComplex() || mdiv.number().isComplex()) && (eo.allow_infinite || !nr.includesInfinity() || o_number.includesInfinity() || mdiv.number().includesInfinity())) {
+@@ -7085,9 +7129,11 @@
+ 	return calculateMultiplyIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateAddLast(const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	return calculateAddIndex(SIZE - 1, eo, check_size, mparent, index_this);
+ }
+ bool MathStructure::calculateAddIndex(size_t index, const EvaluationOptions &eo, bool check_size, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 
+ 	if(index >= SIZE || !isAddition()) {
+ 		CALCULATOR->error(true, "calculateAddIndex() error: %s. %s", format_and_print(*this).c_str(), _("This is a bug. Please report it."), NULL);
+@@ -7099,6 +7145,7 @@
+ 
+ }
+ bool MathStructure::calculateAdd(const MathStructure &madd, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(madd.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		Number nr(o_number);
+ 		if(nr.add(madd.number()) && (eo.approximation >= APPROXIMATION_APPROXIMATE || !nr.isApproximate() || o_number.isApproximate() || madd.number().isApproximate())) {
+@@ -7112,6 +7159,7 @@
+ 	return calculateAddIndex(SIZE - 1, eo, true, mparent, index_this);
+ }
+ bool MathStructure::calculateSubtract(const MathStructure &msub, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this) {
++	KeepThis keep_this(this, mparent != NULL);
+ 	if(msub.type() == STRUCT_NUMBER && m_type == STRUCT_NUMBER) {
+ 		Number nr(o_number);
+ 		if(nr.subtract(msub.number()) && (eo.approximation >= APPROXIMATION_APPROXIMATE || !nr.isApproximate() || o_number.isApproximate() || msub.number().isApproximate())) {

@@ -9,6 +9,7 @@
 //   DG05 "Reset all settings": degrees again on a phone that started in degrees (?newuser=1), radians on one that started in radians
 //   DG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-degree221.js
+const NEXT_ANGLE = require('./next-angle.js');
 const fs = require('fs');
 const path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -94,7 +95,7 @@ const same = (a, b, digits) => /^-?\d/.test(a) && /^-?\d/.test(b) && Math.abs(Nu
     await H.page.evaluate(() => { const x = document.getElementById('expr'); x.value = 'atan('; x.setSelectionRange(5, 5); x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
     const hint = () => H.page.evaluate(() => (document.querySelector('#arghint .ah-ex') || {}).textContent);
     const seen = [await hint()];
-    for (let i = 0; i < 3; i++) { await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(500); seen.push(await hint()); }
+    for (let i = 0; i < 3; i++) { await H.page.evaluate(NEXT_ANGLE); await sleep(500); seen.push(await hint()); }
     C.check('DG04', 'the hint follows the chip: π/4, 45, 50, π/4', /= π\/4$/.test(seen[0]) && /= 45$/.test(seen[1]) && /= 50$/.test(seen[2]) && /= π\/4$/.test(seen[3]), seen);
     await H.ctx.close();
 
@@ -108,7 +109,7 @@ const same = (a, b, digits) => /^-?\d/.test(a) && /^-?\d/.test(b) && Math.abs(Nu
       await sleep(900);
       const asked = await H.page.evaluate(() => { const b = document.querySelectorAll('#sheet.open button'); if (b.length !== 2) return b.length; b[0].click(); return true; });
       await sleep(1200);
-      const chip = () => H.page.evaluate(() => document.getElementById('chip-angle').textContent);
+      const chip = () => H.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent);
       const now = await chip();
       const sel = await H.page.evaluate(() => { const s = Array.from(document.querySelectorAll('.panel.open select')).find((x) => Array.from(x.options).some((o) => o.value === 'gra')); return s ? s.value : null; });
       await H.page.reload(); await sleep(4000);

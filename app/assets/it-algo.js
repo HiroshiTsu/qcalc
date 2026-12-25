@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, showN, countIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, clipT, showN, countIn, realIn } = H;
   Q._.algo = Q._.algo || {};
   const fmtN = (x) => String(x).replace('-', '−');
 
@@ -329,7 +329,7 @@
           answer: SORTS().find((x) => x[0] === v.alg)[1] + ': ' + clipT(r.a.join(' '), 200) + ' (' + r.cmp + '/' + r.swp + ')', copy: r.a.join(' '), table: { head: [T('t.method.883069', 'Method', '方法'), T('t.comparisons.e46ee0', 'Comparisons', '比較'), T('t.swaps-writes.157d6a', 'Swaps / writes', '交換・書き込み')], rows: all.map((x) => x.cells), title: v.a } };
       } },
     { k: 'search', label: T('t.searching.98cc36', 'Searching', '探索'),
-      fields: [['a', T('t.numbers.7e5382', 'Numbers', '数'), '3 8 12 19 23 31 42 56 67 78', { ph: '3 8 12 19 23' }], ['x', T('t.key-to-find.da3ac1', 'Key to find', '探す値'), '42', { mode: 'decimal' }], ['m', T('t.method.883069', 'Method', '方法'), 'bin', { pick: [['bin', T('t.binary.66639f', 'Binary', '2 分探索')], ['lin', T('t.linear.af502f', 'Linear', '線形探索')]] }]],
+      fields: [['a', T('t.numbers.7e5382', 'Numbers', '数'), '3 8 12 19 23 31 42 56 67 78', { ph: '3 8 12 19 23' }], ['x', T('t.key-to-find.da3ac1', 'Key to find', '探す値'), '42', { mode: 'decimal' }], ['m', T('t.method.883069', 'Method', '方法'), 'bin', { pick: [['bin', TC('search', 't.binary.66639f', 'Binary', '2 分探索')], ['lin', T('t.linear.af502f', 'Linear', '線形探索')]] }]],
       ex: [[T('t.found.bbba84', 'Found', '見つかる'), { a: '3 8 12 19 23 31 42 56 67 78', x: '42' }], [T('t.not-there.db50d7', 'Not there', 'ない'), { a: '3 8 12 19 23 31 42 56 67 78', x: '40' }], [T('t.1000-numbers.6ad010', '1000 numbers', '1000 個'), { a: '__1000', x: '777' }]],
       hint: T('t.linear-search-looks-at-each.e024ad', 'Linear search looks at each in turn (n/2 on average, n at worst). Binary search needs the numbers in order: it looks at the middle and keeps the half that can hold the key (at most ⌊log₂ n⌋ + 1 looks).', '線形探索は順に 1 つずつ調べます（平均 n/2 回、最悪 n 回）。2 分探索は整列済みの数で、真ん中を見て、キーがありうる半分を残します（最大 ⌊log₂ n⌋ + 1 回）。'),
       input: (v) => v.x + ' in ' + clipT(v.a, 40),
@@ -349,10 +349,10 @@
         const maxB = Math.floor(Math.log2(a.length)) + 1;
         return { ans: at >= 0 ? TF('t.found-at-place.60b5f9', 'Found at place {0}', '{0} 番目で見つかった', at + 1) : T('t.not-found.475c84', 'Not found', '見つからない'), sub: TF('t.looks.dc2927', '({0} looks)', '（{0} 回）', looks),
           note: v.m === 'bin' ? TF('t.at-most-looks-for-numbers.db9c3b', 'At most {0} looks for {1} numbers (linear: up to {1})', '{1} 個なら最大 {0} 回（線形なら最大 {1} 回）', maxB, a.length) : TF('t.linear-on-average-for.369b11', 'Linear: {0} on average for {1} numbers', '線形：{1} 個で平均 {0} 回', showN((a.length + 1) / 2, 6), a.length),
-          blocks: [table(v.m === 'bin' ? ['#', T('t.range.a16c5b', 'Range', '範囲'), T('t.middle.ced028', 'Middle', '中央'), T('t.compare.8d105c', 'Compare', '比較')] : ['#', T('t.place.c32a01', 'Place', '位置'), T('t.value.8dce17', 'Value', '値'), T('t.compare.8d105c', 'Compare', '比較')], rows)], answer: fmtN(x) + ': ' + (at >= 0 ? '#' + (at + 1) : '—') + ' (' + looks + ')' };
+          blocks: [table(v.m === 'bin' ? ['#', TC('values', 't.range.a16c5b', 'Range', '範囲'), T('t.middle.ced028', 'Middle', '中央'), T('t.compare.8d105c', 'Compare', '比較')] : ['#', T('t.place.c32a01', 'Place', '位置'), T('t.value.8dce17', 'Value', '値'), T('t.compare.8d105c', 'Compare', '比較')], rows)], answer: fmtN(x) + ': ' + (at >= 0 ? '#' + (at + 1) : '—') + ' (' + looks + ')' };
       } },
     { k: 'hash', label: T('t.hashing.53e49a', 'Hashing', 'ハッシュ'),
-      fields: [['k', T('t.keys.e5651c', 'Keys', 'キー'), '34 19 52 23 41 15 27', { ph: '34 19 52' }], ['m', T('t.table-size-m.a8e45f', 'Table size m', '表の大きさ m'), '11', { mode: 'numeric' }], ['w', T('t.on-a-collision.dea967', 'On a collision', '衝突したとき'), 'open', { pick: [['open', T('t.open-addressing-next-place.5954a2', 'Open addressing (next place)', 'オープンアドレス（次の場所）')], ['chain', T('t.chaining-a-list.b684fa', 'Chaining (a list)', 'チェイン法（リスト）')]] }]],
+      fields: [['k', TC('data', 't.keys.e5651c', 'Keys', 'キー'), '34 19 52 23 41 15 27', { ph: '34 19 52' }], ['m', T('t.table-size-m.a8e45f', 'Table size m', '表の大きさ m'), '11', { mode: 'numeric' }], ['w', T('t.on-a-collision.dea967', 'On a collision', '衝突したとき'), 'open', { pick: [['open', T('t.open-addressing-next-place.5954a2', 'Open addressing (next place)', 'オープンアドレス（次の場所）')], ['chain', T('t.chaining-a-list.b684fa', 'Chaining (a list)', 'チェイン法（リスト）')]] }]],
       ex: [[T('t.numbers-m-11.3b218f', 'Numbers, m = 11', '数、m = 11'), { k: '34 19 52 23 41 15 27', m: '11' }], [T('t.words.d26d55', 'Words', '単語'), { k: 'apple melon grape peach lemon', m: '7' }], [T('t.many-collisions.30b0a3', 'Many collisions', '衝突が多い'), { k: '10 20 30 40 50', m: '10' }]],
       hint: T('t.h-k-k-mod-m-a-word-the-sum.cc09d2', 'h(k) = k mod m (a word: the sum of its character codes mod m). Open addressing: on a collision the next free place (h + 1, h + 2 … mod m). Chaining: the keys of a place in a list. A prime m spreads the keys better.', 'h(k) = k mod m（単語は文字コードの合計 mod m）。オープンアドレス法：衝突したら次の空き（h + 1、h + 2 … mod m）。チェイン法：同じ場所のキーをリストでつなぐ。m を素数にするとばらつきます。'),
       input: (v) => v.k + ' (m = ' + v.m + ', ' + v.w + ')',
@@ -399,11 +399,11 @@
           }
           rows.push([line, res, a.length ? (v.kind === 'stack' ? '[' + a.join(' ') + ' ←' : v.kind === 'queue' ? '← ' + a.join(' ') + ' ←' : a.join(' → ')) : T('t.empty.48b2f0', '(empty)', '（空）')]);
         }
-        return { ans: a.length ? a.join(' ') : T('t.empty.48b2f0', '(empty)', '（空）'), sub: outs.length ? TF('t.out.7a7681', '(out: {0})', '（取り出し：{0}）', outs.join(' ')) : '', blocks: [table([T('t.operation.430d32', 'Operation', '操作'), T('t.out.220e06', 'Out', '出力'), T('t.contents.f5cbdf', 'Contents', '中身')], rows)],
+        return { ans: a.length ? a.join(' ') : T('t.empty.48b2f0', '(empty)', '（空）'), sub: outs.length ? TF('t.out.7a7681', '(out: {0})', '（取り出し：{0}）', outs.join(' ')) : '', blocks: [table([TC('bits', 't.operation.430d32', 'Operation', '操作'), TC('bits', 't.out.220e06', 'Out', '出力'), T('t.contents.f5cbdf', 'Contents', '中身')], rows)],
           note: v.kind === 'stack' ? T('t.is-the-bottom-the-top.b8b685', '[ is the bottom, ← the top', '[ が底、← が先頭（top）') : v.kind === 'queue' ? T('t.out-on-the-left-in-on-the.91b1c6', 'Out on the left, in on the right', '左から出て、右から入る') : '', answer: v.kind + ': ' + (a.join(' ') || '∅') + (outs.length ? ' (out ' + outs.join(' ') + ')' : '') };
       } },
     { k: 'bst', label: T('t.binary-search-tree.a88a9c', 'Binary search tree', '2 分探索木'),
-      fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '45 25 70 15 35 60 85 30', { ph: '45 25 70' }], ['f', T('t.find.df251b', 'Find', '探す'), '30', { mode: 'decimal' }], ['d', T('t.delete.f6fdbe', 'Delete', '削除'), '', { mode: 'decimal' }]],
+      fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '45 25 70 15 35 60 85 30', { ph: '45 25 70' }], ['f', TC('search', 't.find.df251b', 'Find', '探す'), '30', { mode: 'decimal' }], ['d', T('t.delete.f6fdbe', 'Delete', '削除'), '', { mode: 'decimal' }]],
       ex: [[T('t.balanced.03342d', 'Balanced', 'つり合い'), { k: '45 25 70 15 35 60 85 30', f: '30', d: '' }], [T('t.in-order-a-list.72912a', 'In order: a list', '整列順：リストに'), { k: '1 2 3 4 5 6', f: '6', d: '' }], [T('t.delete-25.ecb302', 'Delete 25', '25 を削除'), { k: '45 25 70 15 35 60 85 30', f: '', d: '25' }]],
       hint: T('t.smaller-keys-go-left-larger.e2a146', 'Smaller keys go left, larger right. A search follows one path (the height at most). Keys inserted in order make a list (height n). Deleting a key with two children puts the smallest key of its right subtree in its place. The inorder lists the keys sorted.', '小さいキーは左、大きいキーは右へ。探索は 1 本の道をたどります（最大で木の高さ）。整列順に入れるとリストのようになります（高さ n）。子が 2 つのキーを削除すると、右の部分木の最小のキーがその位置に来ます。間順（通りがけ順）でキーが整列して並びます。'),
       input: (v) => v.k,
@@ -415,15 +415,15 @@
         if (String(v.d).trim()) root = bstDelete(root, countIn(v.d, T('t.delete.f6fdbe', 'Delete', '削除')));
         let path = null, found = false;
         if (String(v.f).trim()) {
-          const x = countIn(v.f, T('t.find.df251b', 'Find', '探す'));
+          const x = countIn(v.f, TC('search', 't.find.df251b', 'Find', '探す'));
           path = []; let n = root; while (n) { path.push(n.v); if (x === n.v) { found = true; break; } n = x < n.v ? n.l : n.r; }
         }
         const rows = [['inorder', bstOrder(root, 'in', []).map(fmtN).join(' ')], ['preorder', bstOrder(root, 'pre', []).map(fmtN).join(' ')], ['postorder', bstOrder(root, 'post', []).map(fmtN).join(' ')]].map(([k, x]) => [{ inorder: T('t.inorder.fa5c71', 'Inorder', '間順'), preorder: T('t.preorder.d41018', 'Preorder', '前順'), postorder: T('t.postorder.bccab8', 'Postorder', '後順') }[k], x]);
         return { ans: path ? (found ? TF('t.found-in-steps.ea4179', 'Found in {0} steps: {1}', '{0} 回で見つかった：{1}', path.length, path.map(fmtN).join(' → ')) : TF('t.not-found-steps.28f298', 'Not found ({0} steps: {1})', '見つからない（{0} 回：{1}）', path.length, path.map(fmtN).join(' → '))) : TF('t.height.90f2a1', 'Height {0}', '高さ {0}', height(root)),
-          sub: path ? TF('t.height.ada6eb', '(height {0})', '（高さ {0}）', height(root)) : '', blocks: [binTree(root, { mark: new Set(path || []), aria: T('t.binary-search-tree.a88a9c', 'Binary search tree', '2 分探索木') }), table([T('t.order.1d7577', 'Order', '順'), T('t.keys.e5651c', 'Keys', 'キー')], rows)], answer: 'BST ' + v.k + ': h ' + height(root) };
+          sub: path ? TF('t.height.ada6eb', '(height {0})', '（高さ {0}）', height(root)) : '', blocks: [binTree(root, { mark: new Set(path || []), aria: T('t.binary-search-tree.a88a9c', 'Binary search tree', '2 分探索木') }), table([T('t.order.1d7577', 'Order', '順'), TC('data', 't.keys.e5651c', 'Keys', 'キー')], rows)], answer: 'BST ' + v.k + ': h ' + height(root) };
       } },
     { k: 'heap', label: T('t.heap.977169', 'Heap', 'ヒープ'),
-      fields: [['k', T('t.keys.e5651c', 'Keys', 'キー'), '42 17 33 58 21 64 70', { ph: '42 17 33' }], ['mx', T('t.kind.e00ac2', 'Kind', '種類'), 'max', { pick: [['max', T('t.max-heap.b967cd', 'Max-heap', '最大ヒープ')], ['min', T('t.min-heap.779f4c', 'Min-heap', '最小ヒープ')]] }], ['w', T('t.built-by.5d150c', 'Built by', '作り方'), 'insert', { pick: [['insert', T('t.inserting-one-by-one.266a39', 'Inserting one by one', '1 つずつ追加')], ['heapify', T('t.from-the-bottom-heapify.e7e5c5', 'From the bottom (heapify)', '下から整える')]] }]],
+      fields: [['k', TC('data', 't.keys.e5651c', 'Keys', 'キー'), '42 17 33 58 21 64 70', { ph: '42 17 33' }], ['mx', T('t.kind.e00ac2', 'Kind', '種類'), 'max', { pick: [['max', T('t.max-heap.b967cd', 'Max-heap', '最大ヒープ')], ['min', T('t.min-heap.779f4c', 'Min-heap', '最小ヒープ')]] }], ['w', T('t.built-by.5d150c', 'Built by', '作り方'), 'insert', { pick: [['insert', T('t.inserting-one-by-one.266a39', 'Inserting one by one', '1 つずつ追加')], ['heapify', T('t.from-the-bottom-heapify.e7e5c5', 'From the bottom (heapify)', '下から整える')]] }]],
       ex: [['42 17 33 58 21 64 70', { k: '42 17 33 58 21 64 70' }], [T('t.min-heap.779f4c', 'Min-heap', '最小ヒープ'), { k: '42 17 33 58 21 64 70', mx: 'min' }], [T('t.from-the-bottom.6070d1', 'From the bottom', '下から'), { k: '1 2 3 4 5 6 7 8 9 10', w: 'heapify' }]],
       hint: T('t.a-heap-every-parent-is-its.1a0737', 'A heap: every parent is ≥ its children (max-heap; min-heap ≤), kept in an array: the children of place i are 2i and 2i + 1 (from 1). Inserting: at the end, then up while larger than the parent. Heapify: each parent from the last one down to its place (O(n)).', 'ヒープ：どの親も子以上（最大ヒープ。最小ヒープは以下）で、配列に入れます：i 番目の子は 2i 番目と 2i + 1 番目（1 から数えて）。追加：末尾に入れ、親より大きい間は上へ。下から整える：最後の親から順に下へ（O(n)）。'),
       input: (v) => v.k + ' (' + v.mx + ')',
@@ -432,7 +432,7 @@
         if (!keys.length) return null;
         const r = heapBuild(keys, v.mx === 'max', v.w);
         return { ans: r.a.map(fmtN).join(' '), sub: '(' + (v.mx === 'max' ? T('t.max-heap-as-an-array.28e6b0', 'max-heap, as an array', '最大ヒープ、配列で') : T('t.min-heap-as-an-array.ae973f', 'min-heap, as an array', '最小ヒープ、配列で')) + ')', note: isHeap(r.a, v.mx === 'max') ? T('t.checked-every-parent-and-its.3350b1', 'Checked: every parent and its children', '確認済み：すべての親と子') : '',
-          blocks: [binTree(heapTree(r.a), { aria: T('t.heap.977169', 'Heap', 'ヒープ') }), table([T('t.step.dc416e', 'Step', '手順'), T('t.array.107004', 'Array', '配列'), T('t.moves.c81c94', 'Moves', '移動')], r.steps)], answer: (v.mx === 'max' ? 'max' : 'min') + '-heap: ' + r.a.join(' ') };
+          blocks: [binTree(heapTree(r.a), { aria: T('t.heap.977169', 'Heap', 'ヒープ') }), table([TC('trace', 't.step.dc416e', 'Step', '手順'), T('t.array.107004', 'Array', '配列'), T('t.moves.c81c94', 'Moves', '移動')], r.steps)], answer: (v.mx === 'max' ? 'max' : 'min') + '-heap: ' + r.a.join(' ') };
       } },
     { k: 'btree', label: T('t.b-tree.b149af', 'B-tree', 'B 木'),
       fields: [['k', T('t.keys-in-the-order-inserted.7878a4', 'Keys in the order inserted', '追加する順のキー'), '10 20 30 40 50 60 70 80 90', { ph: '10 20 30' }], ['m', T('t.order-m-children-at-most.12a3d0', 'Order m (children at most)', '次数 m（子の最大数）'), '3', { pick: [['3', '3'], ['4', '4'], ['5', '5']] }]],
@@ -505,8 +505,8 @@
         const fns = [(x) => 0, (x) => Math.log10(Math.max(1, Math.log2(x))), (x) => Math.log10(x), (x) => Math.log10(x * Math.max(1, Math.log2(x))), (x) => 2 * Math.log10(x), (x) => 3 * Math.log10(x), (x) => x * Math.log10(2), (x) => lf(x)];
         s.append(svg('line', { x1: 30, y1: Hh - 20, x2: W - 6, y2: Hh - 20, class: 'it-st-e' }), svg('line', { x1: 30, y1: 6, x2: 30, y2: Hh - 20, class: 'it-st-e' }), svg('text', { x: 2, y: 14, class: 'it-bar-t' }, '10¹⁵'), svg('text', { x: W - 30, y: Hh - 4, class: 'it-bar-t' }, 'n=' + N));
         fns.forEach((f, i) => { let d = ''; for (let x = 1; x <= N; x++) { const y = Math.min(ymax, f(x)); d += (x === 1 ? 'M' : ' L') + (30 + (x - 1) / Math.max(1, N - 1) * (W - 40)) + ' ' + (Hh - 20 - y / ymax * (Hh - 30)); } s.append(svg('path', { d, class: 'it-bigo-l c' + i })); });
-        return { ans: TF('t.o-n-steps.463c99', 'O(n²): {0} steps', 'O(n²)：{0} 回', rows[4][1]), sub: '(' + rows[4][2] + ')', blocks: [table([T('t.order.1d7577', 'Order', 'オーダー'), T('t.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows), el('div', { class: 'it-tw' }, s), el('div', { class: 'it-note it-bigo-key', text: orders.map((o) => o[0]).join(' · ') })],
-          answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [T('t.order.1d7577', 'Order', 'オーダー'), T('t.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
+        return { ans: TF('t.o-n-steps.463c99', 'O(n²): {0} steps', 'O(n²)：{0} 回', rows[4][1]), sub: '(' + rows[4][2] + ')', blocks: [table([TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows), el('div', { class: 'it-tw' }, s), el('div', { class: 'it-note it-bigo-key', text: orders.map((o) => o[0]).join(' · ') })],
+          answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
       } },
     { k: 'knap', label: T('t.knapsack-dp.b92046', 'Knapsack (DP)', 'ナップサック（DP）'),
       fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one a line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],
@@ -552,7 +552,7 @@
         const cnt = (a) => { const m = new Map(); for (const x of a) m.set(x, (m.get(x) || 0) + 1); return Array.from(m.entries()).map(([c, k]) => c + ' × ' + k).join(', '); };
         const rows = [[T('t.greedy.9858db', 'Greedy', '貪欲法'), rest ? T('t.cannot-pay.b80ffe', 'cannot pay', '払えない') : String(g.length), rest ? '—' : cnt(g)], [T('t.best-dp.140e57', 'Best (DP)', '最適（DP）'), best ? String(best.length) : T('t.cannot-pay.b80ffe', 'cannot pay', '払えない'), best ? cnt(best) : '—']];
         const same = best && !rest && best.length === g.length;
-        return { ans: TF('t.coins-greedy.894951', '{0} coins (greedy)', '{0} 枚（貪欲法）', rest ? '—' : g.length), sub: best ? TF('t.best.03d68a', '(best {0})', '（最適 {0}）', best.length) : '', note: same ? T('t.greedy-is-the-best-here.20857e', 'Greedy is the best here', 'ここでは貪欲法が最適') : T('t.greedy-is-not-the-best-here.96de53', 'Greedy is not the best here', 'ここでは貪欲法は最適ではありません'), blocks: [table([T('t.way.1b4a70', 'Way', '方法'), T('t.coins.2bef47', 'Coins', '枚数'), T('t.which.343e80', 'Which', '内訳')], rows)], answer: amt + ': greedy ' + g.length + ', best ' + (best ? best.length : '—') };
+        return { ans: TF('t.coins-greedy.894951', '{0} coins (greedy)', '{0} 枚（貪欲法）', rest ? '—' : g.length), sub: best ? TF('t.best.03d68a', '(best {0})', '（最適 {0}）', best.length) : '', note: same ? T('t.greedy-is-the-best-here.20857e', 'Greedy is the best here', 'ここでは貪欲法が最適') : T('t.greedy-is-not-the-best-here.96de53', 'Greedy is not the best here', 'ここでは貪欲法は最適ではありません'), blocks: [table([TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.coins.2bef47', 'Coins', '枚数'), T('t.which.343e80', 'Which', '内訳')], rows)], answer: amt + ': greedy ' + g.length + ', best ' + (best ? best.length : '—') };
       } },
     { k: 'mst', label: T('t.minimum-spanning-tree.c0342f', 'Minimum spanning tree', '最小全域木'),
       fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one a line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5 }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
@@ -572,7 +572,7 @@
           answer: (v.w === 'prim' ? 'Prim' : 'Kruskal') + ': ' + r.total + ' (' + r.used.map(ed).join(', ') + ')' };
       } },
     { k: 'bf', label: 'Bellman–Ford',
-      fields: [['g', T('t.directed-edges-with-weights.ff0e28', 'Directed edges with weights', '向きと重みのある辺'), 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', { multi: true, rows: 5 }], ['s', T('t.start.952f37', 'Start', '出発点'), 'S', {}]],
+      fields: [['g', T('t.directed-edges-with-weights.ff0e28', 'Directed edges with weights', '向きと重みのある辺'), 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', { multi: true, rows: 5 }], ['s', TC('place', 't.start.952f37', 'Start', '出発点'), 'S', {}]],
       ex: [[T('t.negative-weights.f010a1', 'Negative weights', '負の重み'), { g: 'S → A 4\nS → B 5\nA → C -3\nB → A -2\nC → D 4\nB → D 6', s: 'S' }], [T('t.a-negative-cycle.1a9b4d', 'A negative cycle', '負の閉路'), { g: 'S → A 1\nA → B 2\nB → C -4\nC → A 1\nC → D 3', s: 'S' }]],
       hint: T('t.every-edge-is-relaxed-again.4ff3d1', 'Every edge is relaxed again and again (at most n − 1 rounds): d(v) = min(d(v), d(u) + w). It works with negative weights (Dijkstra does not). If a round still improves a distance after n − 1 rounds, there is a negative cycle and no shortest path.', 'すべての辺を繰り返し緩和します（最大 n − 1 回）：d(v) = min(d(v), d(u) + w)。負の重みでも使えます（ダイクストラ法は使えない）。n − 1 回のあとでもまだ短くなるなら、負の閉路があり最短経路はありません。'),
       input: (v) => H.oneLine(v.g) + ' from ' + v.s,

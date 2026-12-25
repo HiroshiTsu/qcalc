@@ -197,7 +197,21 @@ REQS = [
     ('no cmd', {}),
     ('wrong types', {'cmd': 'calc', 'expr': 5, 'opts': 'x', 'timeout': 'y', 'store': 'z'}),
     ('huge numbers', {'cmd': 'calc', 'expr': '1', 'timeout': 10 ** 30, 'opts': {'precision': 10 ** 30}}),
+    # ((2.3.0, NG-430 to NG-437) each ended the engine, or read what was freed, not set or too wide for an int
+    ('romberg of many steps', calc('romberg(x, 0, 1, 6, 1e10)')),
+    ('the same value twice', calc('x-pi=2pi')),
+    ('logarithm and unknown', calc('log(4n, m)!=n')),
+    ('no digit is sure', {'cmd': 'plot', 'exprs': ['0=(n+2±0.5)^x'], 'min': '-3', 'max': '3', 'steps': 20, 'var': 'x'}),
+    ('solve for another', calc('solve(x^2-2x<=0, n)')),
+    ('great coefficient', calc('h-1e30-pi to factors')),
+    ('great power of a unit', calc('kg^(1e30)-1e-30')),
+    ('small power of a unit', calc('[m^(1e-30)]', opts={'approx': 'approx'})),
+    ('ans in itself 1', calc('1.5±0.1=2', store=True, opts={'approx': 'exact'})),
+    ('ans in itself 2', calc('limit(ans*interval(1, 2), infinity)', store=True, opts={'approx': 'exact'})),
+    ('ans in itself 3', calc('ans+1', store=True, opts={'approx': 'exact'})),
 ]
+# (and every expression of the patches with a known value: tests/engine/values.json, equations among them)
+REQS += [('value ' + g[1], calc(g[1], timeout=30000)) for g in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../engine/values.json'), encoding='utf-8'))]
 
 
 def main():

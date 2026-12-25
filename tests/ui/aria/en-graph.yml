@@ -1,0 +1,76 @@
+- status
+- dialog "Graph":
+  - button "Back":
+    - img
+  - heading "Graph" [level=1]
+  - 'button "More: digits shown"': ⋯
+  - button "The math of this, and how to use it": "?"
+  - group "Type of graph":
+    - button "2D y = f(x)" [pressed]
+    - button "3D z = f(x, y)"
+  - group "Kind of line":
+    - button "y = f(x)" [pressed]
+    - button "Parametric"
+    - button "Polar"
+    - button "Implicit"
+  - textbox "Functions (one per line, variable x)": sin(x)
+  - text: "x:"
+  - 'textbox "Graph: x from"': "-10"
+  - text: to
+  - 'textbox "Graph: x to"': "10"
+  - button "Draw"
+  - img "2D graph"
+  - button "Zoom in": +
+  - button "Zoom out": −
+  - button "Back to the entered range": ⟲
+  - button "The same scale on the x and y axes": 1:1
+  - button "Turn into a solid (shown in 3D)"
+  - button "Share a picture of the graph": ↗
+  - text: sin(x)
+  - button "Calculus ▾"
+  - button "Area and length ▾"
+  - button "Make a solid ▾"
+  - button "Measure ▾"
+  - text: Work and daily life (tap one, then move its sliders)
+  - group "Work and daily life":
+    - button "Monthly savings"
+    - button "Break-even point"
+    - button "Loan balance"
+    - button "Stopping distance"
+    - button "Length of the day"
+  - text: Samples (tap one to draw it)
+  - group "Samples":
+    - button "Butterfly"
+    - button "Flower pattern"
+    - button "Waves"
+    - button "Parabola & line"
+    - button "Cubic"
+    - button "Heart"
+    - button "Circle"
+    - button "Circle (implicit)"
+    - button "Cardioid"
+    - button "Rose"
+    - button "Lissajous"
+    - button "Folium of Descartes"
+    - button "Bell curve"
+    - button "Damped wave"
+    - button "Square wave"
+    - button "Beats"
+    - button "sin(x) / x"
+    - button "Wave packet"
+    - button "eˣ and ln x"
+    - button "Five zeros"
+    - button "S-curve"
+    - button "Hanging chain"
+    - button "Chirp"
+    - button "Growing wave"
+  - text: Learn by moving (tap one, then move its sliders)
+  - group "Learn by moving":
+    - button "Quadratic"
+    - button "Sine wave"
+    - button "Tangent and slope"
+    - button "Rectangles → integral"
+    - button "Taylor polynomial"
+    - button "A throw"
+    - button "Oscillation"
+  - text: Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.

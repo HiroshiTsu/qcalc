@@ -7,7 +7,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const { pageVm } = require('../lib/page-vm.cjs'), { engineOf, Engine, OPTS } = require('./engine.cjs');
 const ROOT = path.join(__dirname, '../..'), at = engineOf(ROOT);
 const HOOK = `let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, problems = Array.from({ length: 300 }, (z, k) => prMake('diff', 1 + k % 3, R));
-  window.qa = { S, texts: () => ({ samples: SAMPLES2D.concat(SAMPLES3D).filter((d) => !d.k || d.k === 'implicit').flatMap(sampleExprs), lessons: LESSONS2D.filter((d) => !/^[xr] = /.test(d.e[0])).flatMap(sampleExprs),
+  window.qa = { S, texts: () => ({ samples: SAMPLES2D.concat(SAMPLES3D, LIFE2D, LIFE3D).filter((d) => !d.k || d.k === 'implicit').flatMap(sampleExprs), lessons: LESSONS2D.filter((d) => !/^[xr] = /.test(d.e[0])).flatMap(sampleExprs),
     examples: EXAMPLES.flatMap((g) => g[1].map((e) => e[0])), cards: LEARN_CARDS().flatMap((c) => c.ex || []),
     practice: problems.map(prHow), how: Object.keys(LESSON_HOW).map((k) => LESSON_HOW[k].how({ a: 1, p: 1, q: 40, w: 2, v: 15, n: 2, b: 0.2, A: 2 })),
     physics: PHYS().flatMap((F) => Object.keys(F[5]).map((k) => QalcCore.angles.radians(F[5][k][1], '').replace(/\\{(\\w+)\\}/g, (m, n) => { const b = F[4].find((x) => x[0] === n) || []; return b[3] === '°' ? '(20°)' : '0.7'; }) + (F[4].some((x) => x[0] === k && x[3] === '°') ? ' to °' : ''))) }),

@@ -19,7 +19,7 @@
     _: {}
   };
   // ((2.2.0, D-060【１】) the sentence's ID first: the translations are looked up by it (core/tools/i18n-ids.mjs)
-  const T = (id, en, ja) => A.tr(id, en, ja);
+  const T = (id, en, ja) => A.tr(id, en, ja), TC = (ctx, id, en, ja) => A.tr(id + ' (' + ctx + ')', en, ja); // (TC: a word of two meanings, by where it is used, NG-620)
   const TF = (id, en, ja, ...p) => A.trf(id, en, ja, ...p);
   const el = (...a) => A.el(...a);
   const exam = () => A.sym() === 'exam';
@@ -36,7 +36,7 @@
   }
   // a row of buttons that put a sign into an input (at the caret)
   // ((2.2.1, UI-07) a sign with no name of its own is read aloud by its name in the table of symbols (core/src/symbols.ts), not as a sign)
-  const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) : sign; };
+  const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) + (s.chars.length === 2 && s.field === 'bracket' ? ' ' + sign : '') : sign; }; // ((2.3.0, NG-636) { and } had one name)
   function signRow(inp, signs, after) {
     return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
       const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd === null ? a : inp.selectionEnd;
@@ -55,7 +55,9 @@
       ...items.map(([label, v]) => A.tapButton({ class: 'chip it-ex-b', type: 'button', text: label }, () => put(v))));
   }
   // a block of the answer: a title and its content
-  function block(title, ...kids) { return el('section', { class: 'it-block' }, title ? el('h3', { class: 'it-h', text: title }) : null, ...kids); }
+  // ((2.3.0, NG-852) a table in it is called by its title: a screen reader said "table" alone)
+  function named(d, title) { if (title) for (const t of d.querySelectorAll('table[data-heads]')) { t.setAttribute('aria-label', title); t.removeAttribute('data-heads'); } return d; }
+  function block(title, ...kids) { return named(el('section', { class: 'it-block' }, title ? el('h3', { class: 'it-h', text: title }) : null, ...kids), title); }
   // a part that can be opened (the steps, the code)
   // the rows of a table that answer a tap (and Enter): onPick(i); the function returned marks one row (null: none), scrolled into sight
   function rowPick(tw, onPick) {
@@ -63,10 +65,11 @@
     trs.forEach((tr, i) => { tr.classList.add('it-pick'); tr.tabIndex = 0; tr.addEventListener('click', () => onPick(i)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(i); } }); });
     return (i, scroll) => { trs.forEach((tr, k) => tr.classList.toggle('sel', k === i)); if (scroll && trs[i]) trs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   }
-  function fold(title, open, ...kids) { const d = el('details', { class: 'it-fold' }, el('summary', { text: title }), ...kids); if (open) d.open = true; return d; }
+  function fold(title, open, ...kids) { const d = el('details', { class: 'it-fold' }, el('summary', { text: title }), ...kids); if (open) d.open = true; return named(d, title); }
   function table(head, rows, o) {
     o = o || {};
     const t = el('table', { class: 'tool-tbl it-tbl' + (o.cls ? ' ' + o.cls : '') });
+    t.setAttribute('aria-label', o.aria || (head || []).map((h) => (typeof h === 'object' && h ? h.text || h.textContent || '' : String(h))).filter(Boolean).slice(0, 4).join(T('t.x.d3bc9a', ', ', '、')) || T('t.table.0424f6', 'Table', '表')); t.setAttribute('data-heads', ''); // (its heads, when nothing over it has a title)
     if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? h : String(h).length <= 10 ? { text: String(h), class: 'it-nb' } : { text: String(h) })))));
     const tb = el('tbody');
     // (2.0.0) a short number is not broken between its digits ("1 0" for 10 in a narrow column)
@@ -1780,10 +1783,13 @@
       diaZoomCtl(s); diaView(s);
     };
     apply(fb);
+    if (s.parentNode) window.QC.ui.onSize(s.parentNode, () => { const d = s.parentNode; if (d) (d._turned || diaView)(s); }, true); // ((2.2.2, NG-846) as wide as there is room now)
     const measure = () => { if (!s.isConnected) return; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure); else measure();
   }
   // the width a diagram can have: its box on the page, else the panel's
+  // ((2.2.2, NG-846) the phone turned: a graph laid out for the new width, unless one of its circles was moved by hand (then as wide as there is room: diaFit)
+  const diaTurned = (dia, pos, again) => { dia._turned = (s) => { if (pos.byHand) { diaView(s); return; } pos.clear(); dia.textContent = ''; again(); }; };
   const diaCW = (dia, p) => (dia && dia.clientWidth) || (p && p.body && p.body.clientWidth - 24) || Math.min(window.innerWidth || 360, 900) - 40;
   function diaZoomCtl(s) {
     const box = s.parentNode;
@@ -2148,7 +2154,7 @@
       }
       // the log: one row a step made (it grows while the tape plays)
       log.textContent = '';
-      if (k > 0) log.append(table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
+      if (k > 0) log.append(table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
         Array.from({ length: Math.min(k, 200) }, (x, i) => ({ cls: i === k - 1 ? 'on' : '', cells: [String(i + 1), setT(run.sets[i]), shown[i] === w[i] ? w[i] : shown[i] + ' (' + w[i] + ')', setT(run.sets[i + 1])] })), { cls: 'it-logt' }));
       tape.textContent = '';
       tape.append(...shown.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a === ' ' ? '␣' : a, title: a !== w[i] ? w[i] : null })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
@@ -3415,7 +3421,7 @@
       const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
       const replOut = el('div');
       const codeOut = el('div');
-      const steps = el('div', { class: 'it-ex', role: 'tablist' });
+      const steps = el('div', { class: 'it-ex', role: 'tablist', 'aria-label': T('t.finite-automaton.87c731', 'Finite automaton', '有限オートマトン') });
       const autoOut = el('div');
       const [rB, inB] = field(T('t.same-language-as-optional.c2b275', 'Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
       const cmpOut = el('div');
@@ -3481,10 +3487,10 @@
               const str2 = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
               if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('t.find.ded8da', 'find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('t.of-lines-match.5d13f7', '{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
                 state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
-                table: all.length ? () => ({ head: [T('t.line.ea9676', 'Line', '行'), T('t.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
+                table: all.length ? () => ({ head: [T('t.line.ea9676', 'Line', '行'), TC('text', 't.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
               // every match: a table (and CSV)
               if (all.length) {
-                const head = [T('t.line.ea9676', 'Line', '行'), T('t.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
+                const head = [T('t.line.ea9676', 'Line', '行'), TC('text', 't.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
                 const str = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
                 const rows = all.slice(0, 500).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str(cps, m.caps[2 * g + 2], m.caps[2 * g + 3]))));
                 const csv = [head].concat(rows).map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
@@ -3936,8 +3942,9 @@
   const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, precision: 30, complex: 'rect' }, o);
   // the engine: a value as a decimal (internal), approx when it is not exact; null: none, and with no answer too: a check that is left out. need: the value is what the tool
   // is about: no answer is said, not taken for a wrong input (NG-303)
+  // ((2.3.0, NG-368) a unit beside its number is the unit, whatever names the user has given: with m := 2, "1 min" was refused; with h := 4, 6/h was 1.5)
   async function eng(expr, need) {
-    const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
+    const r = await A.Bridge.send('calc', { expr: window.QalcCore.vars.unitsBeside(expr), opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
     const k = window.QalcCore.answer.kindOf(r); // ((2.2.1, R5) by its kind)
     if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true }); }
     if (k.kind !== 'value') return null;
@@ -4580,7 +4587,7 @@
     const L = grLayout(G, o);
     for (const x of G.V) if (!pos.has(x)) pos.set(x, L.pos.get(x));
     const W = Math.max(L.W, ...G.V.map((x, v) => pos.get(x)[0] + hw[v] + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
-    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': T('t.graph.9a7405', 'Graph', 'グラフ') });
+    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': TC('theory', 't.graph.9a7405', 'Graph', 'グラフ') });
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._r = r; s._pos = pos;
     if (G.dir) s.append(svg('defs', {}, svg('marker', { id: 'it-garr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head' })),
@@ -4649,7 +4656,7 @@
         moved = true; s._dragging = true;
         const xy = pt(e);
         if (!xy) return;
-        const R0 = s._r, w = s._hwv[drag]; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
+        const R0 = s._r, w = s._hwv[drag]; s._pos.byHand = true; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
       });
       s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
       s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
@@ -4669,8 +4676,8 @@
     const p = toolPanel('graph', T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論'), (p) => {
       const sv = kept('graph') || {};
       const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one a line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
-      const [rS, inS] = field(T('t.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
-      const [rG, inG] = field(T('t.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
+      const [rS, inS] = field(TC('place', 't.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
+      const [rG, inG] = field(TC('place', 't.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
       const [rK, inK] = field(T('t.k-of-m.774a8e', 'k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
       const [rW, inW] = field(T('t.a-walk-to-check-vertices.cbec2a', 'A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4' });
       const [rM, inM] = field(T('t.make-a-graph-n-or-m-n.506898', 'Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4' });
@@ -4718,7 +4725,7 @@
     const big = n > GR_DIA;
     const linked = [];
     const draw = () => {
-      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } }
+      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } }
       for (const f of linked) f();
     };
     let player = null;
@@ -4749,10 +4756,10 @@
     const summary = TF('t.vertices-edges.0f160d', '{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T('t.x.d3bc9a', ', ', '、'));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
       ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
-      answerBar({ tool: 'graph', input: () => oneLine(G.E.map((x, e) => eText(e)).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
+      answerBar({ tool: 'graph', input: () => oneLine(G.E.map((x, e) => eText(e)).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: TC('theory', 't.graph.9a7405', 'Graph', 'グラフ'),
         table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('t.edges.dffa33', 'Edges', '辺'), name: 'graph-edges' }) })));
     if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-picture-is-drawn-for-up.18d20c', 'The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
-    out.append(block(T('t.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
+    out.append(block(TC('theory', 't.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
     // the kinds, each with its reason and what shows it
     const rows = [];
     const add = (name, yes, why, showIt) => rows.push({ name, yes, why, showIt });
@@ -4790,7 +4797,7 @@
     const dtw = table(degHead, degRows);
     const dRow = rowPick(dtw, (v) => pickV(v));
     linked.push(() => dRow(st.litV.size === 1 && !st.litE.size ? Array.from(st.litV)[0] : null));
-    out.append(block(T('t.degrees.f36756', 'Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('t.the-in-degrees-add-up-to-the.da07f0', 'The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('t.the-degrees-add-up-to-2.554d1e', 'The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
+    out.append(block(TC('graph', 't.degrees.f36756', 'Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('t.the-in-degrees-add-up-to-the.da07f0', 'The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('t.the-degrees-add-up-to-2.554d1e', 'The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
     // the four representations, linked: a tap on an edge or a vertex in any of them lights it in all; any can be edited
     const M = grMat(G, G.wt ? 'wi' : false);
     const reps = el('div', { class: 'it-reps' });
@@ -4802,7 +4809,7 @@
     const arrText = 'from = [' + G.E.map((x) => vName(x.u)).join(', ') + ']\nto = [' + G.E.map((x) => vName(x.v)).join(', ') + ']' + (G.wt ? '\nweight = [' + G.E.map((x) => W1(x.wi)).join(', ') + ']' : '');
     let arrT = null;
     if (m && m <= GR_TBL) {
-      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('t.from.0b1e95', 'from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('t.to.4374aa', 'to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('t.weight.afe044', 'weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
+      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('t.from.0b1e95', 'from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('t.to.4374aa', 'to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[TC('edge', 't.weight.afe044', 'weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
     }
     reps.append(repBox(T('t.arrays-of-the-ends.0411dd', 'Arrays of the ends', '端の配列'), arrT || el('pre', { class: 'it-code', text: arrText }), arrText, TF('t.entries.d94c61', '{0} entries ({1} × {2})', '{0} 個（{1} × {2}）', (G.wt ? 3 : 2) * m, G.wt ? 3 : 2, m)));
     // adjacency matrix
@@ -4897,7 +4904,7 @@
       pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
     // the table of the steps: each step fixes the nearest vertex not fixed; the distances it changes, and the ways dropped (×)
     const showV = n <= 12;
-    const head = [T('t.step.dc416e', 'Step', '手'), T('t.fixed.ab98f5', 'Fixed', '確定')].concat(showV ? G.V : [T('t.changed.cb5424', 'Changed', '更新')]);
+    const head = [TC('trace', 't.step.dc416e', 'Step', '手'), T('t.fixed.ab98f5', 'Fixed', '確定')].concat(showV ? G.V : [T('t.changed.cb5424', 'Changed', '更新')]);
     const rows = dj.steps.map((stp, k) => {
       const ch = new Set(stp.rel.map((r) => r[0]));
       return [String(k + 1), G.V[stp.fix] + ' (' + grW(G, stp.d[stp.fix]) + ')'].concat(showV ? G.V.map((x, v) => ({ text: stp.done[v] && v !== stp.fix ? '✓' : grW(G, stp.d[v]), class: 'num' + (ch.has(v) ? ' it-nz' : '') + (v === stp.fix ? ' it-final' : '') }))
@@ -5127,7 +5134,7 @@
       const pos = p.graphPos || (p.graphPos = new Map());
       let pic = null;
       const dia = el('div', { class: 'it-dia' });
-      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } };
+      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } };
       draw();
       out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }
@@ -5353,7 +5360,7 @@
     const draw = () => { if (P.K.length > DIA_MAXQ) return; pic = autoDiagram(A0, pos, on, draw, pic, { lit, join: ' ; ' }); if (!pic.parentNode) dia.append(pic); };
     draw();
     const view = el('div', { class: 'it-pdaview' }), stepInfo = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
-    const tw = table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.rest-of-the-input.6730b1', 'Rest of the input', '残りの入力'), T('t.stack-top-first.9ca50d', 'Stack (top first)', 'スタック（上から）'), T('t.rule.78e179', 'Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
+    const tw = table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.rest-of-the-input.6730b1', 'Rest of the input', '残りの入力'), T('t.stack-top-first.9ca50d', 'Stack (top first)', 'スタック（上から）'), T('t.rule.78e179', 'Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
     const show = (k) => {
       const c = R.path[k];
       on = new Set([c.q]); lit = new Set(c.r >= 0 ? [EDGE_KEY(P.R[c.r].p, P.R[c.r].q)] : []); draw();
@@ -5442,7 +5449,7 @@
     };
     const ctl = mcSteps(out, rec.length, show);
     out.append(block(T('t.step-by-step.c16dfd', 'Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('t.on-each-arrow-read-written.df34af', 'On each arrow: read / written, move (□: the blank). ◎: an accepting state.', '矢印には「読む / 書く, 動き」（□ は空白）。◎ は受理状態。') })));
-    const tw = table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.head.e5ffd1', 'Head', 'ヘッド'), T('t.tape.c51c55', 'Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
+    const tw = table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.head.e5ffd1', 'Head', 'ヘッド'), T('t.tape.c51c55', 'Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
     out.append(fold(T('t.the-steps.7452cf', 'The steps', '手の列'), false, tw));
     rowPick(tw, (k) => { ctl.stop(); ctl.go(k); });
     show(0);
@@ -5461,6 +5468,10 @@
   tools.ruler = function (arg) {
     const p = toolPanel('ruler', T('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), (p) => {
       const sv = kept('ruler') || {};
+      // ((2.3.0, NG-858) the picture of the ruler is one CSS pixel a pixel, also when the panel is drawn larger with the large letters of the phone (.it-ruler-svg, zoom): the millimetres were up
+      // to 15 % longer than those of the size set with other letters, and the points stood beside the finger. A size set before (no px) was set in the enlarged picture)
+      const large = () => Number(getComputedStyle(document.documentElement).getPropertyValue('--pfs')) || 1; // num-ok: draw
+      if (sv.ppm && !sv.px) sv.ppm *= large();
       let ppm = sv.ppm > 1 && sv.ppm < 100 ? sv.ppm : null, mode = sv.mode || (ppm ? 'ruler' : 'cal'), unit = sv.unit || 'mm', total = 0, pieces = [];
       // ((2.0.1, the review of 12-08 15:26) a value measured since the tool was opened: a moment that worked for the review of the app
       // when the value is used (Copy, Keep in the history, To the notes: the bar of the tool; Add to the total) or when the tool is
@@ -5470,8 +5481,8 @@
       const moment = () => { measured = false; if (A.measured) A.measured(); };
       p.onClose = () => { if (measured) moment(); };
       const cal = () => ppm || RULER_DEF;
-      const save = () => keep('ruler', { ppm, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
-      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': T('t.mode.a7b93d', 'Mode', 'モード') });
+      const save = () => keep('ruler', { ppm, px: 1, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
+      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': TC('switch', 't.mode.a7b93d', 'Mode', 'モード') });
       const box = el('div', { class: 'it-ruler' });
       const status = el('div', { class: 'it-note it-ruler-st' });
       const showStatus = () => { status.textContent = ppm ? TF('t.set-1-mm-px.fc630a', 'Set: 1 mm = {0} px ({1})', '合わせ済み：1 mm = {0} px（{1}）', num((Math.round(ppm * 100) / 100).toString()), sv.refName || T('t.measured.38130e', 'measured', '実測')) : T('t.not-set-yet-the-lengths-are.5ada5f', 'Not set yet: the lengths are rough (set it with a coin first)', 'まだ合わせていないので、長さはおおよそです（先に硬貨で合わせてください）'); };
@@ -5507,7 +5518,7 @@
       };
       function draw() {
         box.textContent = ''; res.textContent = '';
-        const W = drawnW = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
+        const W = drawnW = Math.max(240, Math.min(Math.floor((box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360) * large()), 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
         if (mode === 'cal') {
           // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
           const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
@@ -5516,7 +5527,7 @@
           sel.value = cur[0];
           sel.addEventListener('change', () => { state.ref = sel.value; draw(); });
           const px0 = state.size || cur[2] * k, H = cur[0] === 'card' ? 53.98 / 85.6 * px0 + 40 : px0 + 40;
-          const s = svg('svg', { class: 'it-ruler-svg', width: W, height: Math.max(160, H), viewBox: '0 0 ' + W + ' ' + Math.max(160, H) });
+          const s = svg('svg', { class: 'it-ruler-svg', 'aria-hidden': 'true', width: W, height: Math.max(160, H), viewBox: '0 0 ' + W + ' ' + Math.max(160, H) });
           const draw2 = (px) => {
             while (s.firstChild) s.removeChild(s.firstChild);
             if (cur[0] === 'card') s.append(svg('rect', { x: 20, y: 20, width: px, height: px * 53.98 / 85.6, rx: px * 3.18 / 85.6, class: 'it-ruler-ref' }));
@@ -5531,7 +5542,7 @@
           });
           // or a line measured with a real ruler
           const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
-          const line = svg('svg', { class: 'it-ruler-svg', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
+          const line = svg('svg', { class: 'it-ruler-svg', 'aria-hidden': 'true', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
           const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
             const len = NUMS.readField(inReal.value, numFormat()), mm = len.kind === 'num' ? Number(len.dec) : 0; // num-ok: draw
             if (!(mm > 5 && mm < 1000)) { A.toast(T('t.a-length-from-5-to-1000-mm.68b2f5', 'A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }
@@ -5612,7 +5623,7 @@
       // ((2.2.1, fix/random-walk-221, RW-12) the phone turned: drawn again as wide as the screen is now (the ruler of a phone on its side went
       // 366 px past the edge upright); the points that are off the picture then go back to where they start
       if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
-        const w = box.clientWidth, W = Math.max(240, Math.min(w, 900));
+        const w = Math.floor(box.clientWidth * large()), W = Math.max(240, Math.min(w, 900));
         if (!w || !drawnW || W === drawnW) return;
         if ([state.a, state.b, state.c, state.p1, state.p2].some((q) => q && q[0] > W)) state.a = state.b = state.c = null;
         draw();
@@ -5900,12 +5911,16 @@
   const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
   // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
   const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
+  // ((2.3.0, NG-825) what is left of a number of 16 digits after whole turns, or whole times b, are taken out of it: nothing when it is 10^9 of them or more, so there is no value.
+  // 7³³ rem 1.7 was 0, without a word, and is 0.2. Whole numbers the computer has exactly stay: 10^15 mod 7. b too large for it, 2 mod e^950, was 0)
+  const FX_TURNS = 1e9, fxTurn = (f) => (x) => (Math.abs(x) < FX_TURNS ? f(x) : NO());
+  const fxLeft = (f) => (a, b) => (Number.isFinite(b) && Math.abs(a / b) < FX_TURNS || (Number.isSafeInteger(a) && Number.isSafeInteger(b)) ? (fxDivides(a, b) ? 0 : f(a, b)) : NO());
   // the functions by the names of the engine, as write.ts writes them, with how many values they take. Each gives a number, or REAL.NONE where it has no value
   // (core/src/real.ts, D-146: never NaN, 0 or false); those of fxLarge may be too large for the computer's numbers (∞), which is not "no value"
   const fxAll = (o, large) => Object.freeze(Object.fromEntries(Object.keys(o).map((k) => [k, REAL.lift(o[k], large)])));
   const fxFactorialOf = (x, step) => (fxWhole(x) && x >= 0 ? fxFactorial(x, step) : NO());
   const FX_ONE = Object.freeze(Object.assign({}, fxAll({
-    sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
+    sin: fxTurn(Math.sin), cos: fxTurn(Math.cos), tan: fxTurn(Math.tan), sec: fxTurn((x) => 1 / Math.cos(x)), csc: fxTurn((x) => 1 / Math.sin(x)), cot: fxTurn((x) => 1 / Math.tan(x)),
     tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
     sin1: Math.asin, cos1: Math.acos, tan1: Math.atan, sec1: (x) => Math.acos(1 / x), csc1: (x) => Math.asin(1 / x), cot1: (x) => Math.atan(1 / x),
     sinh1: Math.asinh, cosh1: Math.acosh, tanh1: Math.atanh, sech1: (x) => Math.acosh(1 / x), csch1: (x) => Math.asinh(1 / x), coth1: (x) => Math.atanh(1 / x),
@@ -5913,7 +5928,7 @@
     abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign
   }, false), fxAll({ sinh: Math.sinh, cosh: Math.cosh, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), gamma: fxGamma, factorial: (x) => fxFactorialOf(x) }, true)));
   const FX_TWO = fxAll({
-    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
+    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: fxLeft((a, b) => a - b * Math.floor(a / b)), rem: fxLeft((a, b) => a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
     root: (x, n) => (!fxWhole(n) || n <= 0 ? NO() : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NO()) : Math.pow(x, 1 / n))
   }, false);
   const FX_MANY = Object.freeze({ max: REAL.lift(Math.max), min: REAL.lift(Math.min), gcd: REAL.gcd, lcm: REAL.lcm });
@@ -5997,10 +6012,12 @@
     if (arg && arg.state && p.setState) p.setState(arg.state);
     return p;
   }
-  window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
+  window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
     toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
+  // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
+  const oneNum = (v) => (v === true ? '1' : v === false ? '0' : /^\d{1,15}$/.test(String(v)) ? String(v) : undefined);
   window.QIT.calc = function (kind, expr, api, dry) {
     A = api;
     const x = String(expr).trim();
@@ -6022,14 +6039,14 @@
       const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
       // with the decimal comma (German, …) “1,5” in { } is two elements: said
       const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : said.join(' ');
-      return { tool: 'sets', input: x, answer: setText(v), note, state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
+      return { tool: 'sets', input: x, answer: setText(v), note, value: oneNum(v), state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
     }
     if (kind === 'logic') {
       const tree = logParse(x), bits = logBits(tree);
       if (bits) return { tool: 'logic', input: x, answer: bits.out, state: { ex: x, arg: '' } };
       const tb = logTable(tree), all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
       // only 0 and 1 (no names): the value itself
-      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), state: { ex: x, arg: '' } };
+      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), value: oneNum(all), state: { ex: x, arg: '' } };
       const ans = all ? T('t.always-true-a-tautology.290500', 'Always true (a tautology)', '恒真式（いつも真）') : none ? T('t.always-false-a-contradiction.9a4c96', 'Always false (a contradiction)', '恒偽式（いつも偽）') : TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
       // the small strip of the rows up to 6 names (64 rows)
       return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };

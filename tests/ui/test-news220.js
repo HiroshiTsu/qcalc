@@ -19,7 +19,7 @@
 //        characters in English and 60 in Japanese (they were 200 to 260 and 95 to 110)
 //   NW--  no page errors
 // ((2.2.1, NG-322) since then the card is that of 2.2.1: its one row (✓ the readings corrected, tests/ui/test-news221.js) comes first, and the rows of 2.2 are under
-// "Also new in 2.2", as they were, for one who did not see them. So here a row more, and one place further down)
+// "Also new in 2.2", as they were, for one who did not see them. ((2.3.0) the five rows of 2.3 before that one. So here six rows more, and six places further down))
 // Usage: node test-news220.js [base url] [ja|en]
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -63,10 +63,10 @@ async function open(browser, opts) {
   let P = await open(browser, {});
   const c1 = await P.card();
   check('NW01', 'the card of 2.2: 3 rows (signs, readings, symbol keys) with Try it, the link to the manual of 2.2',
-    !!c1 && c1.rows.map((r) => r[0]).join(' ') === '✓ α ÷ ≦∈α' && c1.btns.length === 4 && c1.btns.every((b) => /試す|Try it/.test(b)) && /2\.2/.test(c1.more) && !/2\.1/.test(c1.more) && /2\.2/.test(c1.sub)
-      && /₅C₂/.test(c1.rows[1][1]) && /(log₁₀|6 ÷ 2)/.test(c1.rows[2][1]) && /(183)/.test(c1.rows[3][1]), c1);
+    !!c1 && c1.rows.map((r) => r[0]).join(' ') === '▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α' && c1.btns.length === 10 && c1.btns.every((b) => /試す|Try it/.test(b)) && /2\.2/.test(c1.more) && !/2\.1/.test(c1.more) && /2\.2/.test(c1.sub)
+      && /₅C₂/.test(c1.rows[7][1]) && /(log₁₀|6 ÷ 2)/.test(c1.rows[8][1]) && /(183)/.test(c1.rows[9][1]), c1);
   // NW02 the signs
-  await P.tryRow(1);
+  await P.tryRow(7);
   for (let i = 0; i < 40 && !/α/.test((await P.state()).msg); i++) await sleep(200);
   await sleep(500);
   const s2 = await P.state();
@@ -74,7 +74,7 @@ async function open(browser, opts) {
   await P.ctx.close();
   // NW03 the readings
   P = await open(browser, {});
-  await P.tryRow(2);
+  await P.tryRow(8);
   for (let i = 0; i < 40 && !/(空白|space)/.test((await P.state()).msg); i++) await sleep(200);
   await sleep(500);
   const s3 = await P.state();
@@ -91,13 +91,13 @@ async function open(browser, opts) {
   P = await open(browser, { fresh: true });
   const fresh = await P.card();
   await P.ctx.close();
-  const with21 = (c) => !!c && c.rows.map((r) => r[0]).join(' ') === '✓ α ÷ ≦∈α ✏️ ∫ 📊' && c.btns.length === 7 && /2\.2/.test(c.more) && /2\.1/.test(c.more) && /2\.1/.test(c.sub) &&
-    /(MathLive)/.test(c.rows[4][1]) && /Giac/.test(c.rows[5][1]);
-  check('NW04', 'once (' + seen + '); after the card of 2.0, 1.22 or none: with the 3 rows of 2.1; a new user: no card', once && seen === '"2.2.1"' && c4s.every(with21) && fresh === null,
+  const with21 = (c) => !!c && c.rows.map((r) => r[0]).join(' ') === '▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α ✏️ ∫ 📊' && c.btns.length === 13 && /2\.2/.test(c.more) && /2\.1/.test(c.more) && /2\.1/.test(c.sub) &&
+    /(MathLive)/.test(c.rows[10][1]) && /Giac/.test(c.rows[11][1]);
+  check('NW04', 'once (' + seen + '); after the card of 2.0, 1.22 or none: with the 3 rows of 2.1; a new user: no card', once && seen === '"2.3"' && c4s.every(with21) && fresh === null,
     [once, seen, c4s.map((c) => c && [c.rows.map((r) => r[0]).join(' '), c.more, c.sub]), fresh]);
   // NW05 the link, and the section of the readings
   P = await open(browser, {});
-  await P.page.evaluate(() => document.querySelector('#history .news-card .news-more .linkish').click()); await sleep(1500);
+  await P.page.evaluate(() => Array.from(document.querySelectorAll('#history .news-card .news-more .linkish')).find((a) => /2\.2/.test(a.textContent)).click()); await sleep(1500);
   const s5 = await P.section('new-2-2');
   await P.page.evaluate(() => { const a = Array.from(document.querySelectorAll('.panel.open [data-sec="new-2-2"] a')).find((x) => /#reading$/.test(x.getAttribute('href') || '')); if (a) a.click(); }); await sleep(1200);
   const s5b = await P.section('reading');
@@ -111,19 +111,19 @@ async function open(browser, opts) {
     await P.ctx.close();
   }
   check('NW06', 'German, Italian and Indonesian at 360 px: the card fits, its buttons 48 dp high and not cut, 2 rows in the language',
-    s6.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 7) && /Schulbuch/.test(s6[0].text) && /Lehrbuch-Eingabe/.test(s6[0].text) && /Neu in 2\.1/.test(s6[0].text) &&
+    s6.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 13) && /Schulbuch/.test(s6[0].text) && /Lehrbuch-Eingabe/.test(s6[0].text) && /Neu in 2\.1/.test(s6[0].text) &&
     /libri di testo/.test(s6[1].text) && /Calcolo simbolico/.test(s6[1].text) && /buku pelajaran/.test(s6[2].text) && /Perhitungan simbolik/.test(s6[2].text) &&
     !/Textbook input|Symbolic calculations|Also new in/.test(s6.map((s) => s.text).join(' ')), s6.map((s) => s && Object.assign({}, s, { text: s.text.slice(0, 80) })));
   // NW07 the rows of 2.1 (D-061 ②)
   P = await open(browser, { seen: '2.0' });
-  await P.tryRow(4); await sleep(800);
+  await P.tryRow(10); await sleep(800);
   const tb0 = await P.page.evaluate(() => ({ s: localStorage.getItem('qalc.settings') || '{}', card: !!document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)') }));
   const tb = { on: JSON.parse(J(tb0.s)).textbook === true, card: tb0.card };
   await P.ctx.close();
   P = await open(browser, { seen: '2.0' });
   const hist = () => P.page.evaluate(() => localStorage.getItem('qalc.history')).then((t) => JSON.parse(J(t) || '[]'));
   const n7 = (await hist()).length;
-  await P.tryRow(5);
+  await P.tryRow(11);
   for (let i = 0; i < 300 && (await hist()).length <= n7; i++) await sleep(300);
   const s7i = (await hist()).pop();
   await P.ctx.close();
@@ -135,14 +135,14 @@ async function open(browser, opts) {
     tb.on && !tb.card && !!s7i && /^integrate\(x\^4 \(1 − x\)\^5, 0, 1\)$/.test(s7i.expr) && /^1\/1260 ≈ 0\.000793650/.test(s7i.result) && s7.panel && s7.found && /2\.1/.test(s7.text), [tb, s7i, s7]);
   // NW08 Try it of the symbol keys
   P = await open(browser, {});
-  await P.tryRow(3); await sleep(800);
+  await P.tryRow(9); await sleep(800);
   const s8 = await P.page.evaluate(() => ({ tab: (document.querySelector('#tab-sym') || {}).className || '', field: (document.querySelector('#grid .sym-field') || {}).textContent || '',
     keys: Array.from(document.querySelectorAll('#grid .sym-key')).filter((k) => k.offsetParent).length, card: !!document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)') }));
   await P.ctx.close();
   check('NW08', 'Try it of the symbol keys: the page ≦∈α shown (its tab chosen, a field and its keys), the card gone', /\bon\b|active|sel/.test(s8.tab) && !!s8.field && s8.keys >= 5 && !s8.card, s8);
   // NW09
   const len9 = {};
-  for (const lang of ['en', 'ja']) { P = await open(browser, { lang }); const c = await P.card(); len9[lang] = c ? c.rows.slice(1, 4).map((r) => Array.from(r[1]).length) : null; await P.ctx.close(); }
+  for (const lang of ['en', 'ja']) { P = await open(browser, { lang }); const c = await P.card(); len9[lang] = c ? c.rows.slice(7, 10).map((r) => Array.from(r[1]).length) : null; await P.ctx.close(); }
   check('NW09', 'the 3 rows of 2.2 short: at most 110 characters in English, 60 in Japanese', !!len9.en && !!len9.ja && len9.en.every((n) => n <= 110) && len9.ja.every((n) => n <= 60), len9);
   check('NW--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();

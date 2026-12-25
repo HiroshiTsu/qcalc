@@ -151,6 +151,7 @@
       invalidateCatalogs();
       if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
+      Bridge.ratesCame();
     }
   }
   // Back in the app (1.12.1): the app can stay alive in the background for days and the engine starts only
@@ -168,7 +169,6 @@
     setTr('#chip-angle', 'title', 't.angle-unit.df6eaf', 'Angle unit', '角度の単位');
     setTr('#chip-approx', 'title', 't.exact-or-approximate.121b69', 'Exact or approximate', '厳密計算・近似');
     setTr('#chip-base', 'title', 't.number-base-of-results.aa7eca', 'Number base of results', '結果の進数');
-    setTr('#chip-prec', 'title', 't.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数');
     setTr('#history', 'aria-label', 't.history.90ccd6', 'History', '計算の履歴');
     setTr('#expr', 'placeholder', 't.enter-an-expression.fdf7c7', 'Enter an expression', '式を入力');
     setTr('#pages', 'aria-label', 't.keys.e5651c', 'Keys', 'キーの種類');
@@ -235,7 +235,7 @@
   window.qalcTextbookSet = (o) => {
     if (!ML.el) return null;
     if (o.text !== undefined) { exprEl.value = o.text; ML.last = null; mlFromField(); if (ML.bad) return { field: '', bad: ML.bad, kept: '' }; o = { latex: ML.el.getValue('latex') }; }
-    ML.el.setValue(o.latex, { silenceNotifications: true });
+    QC.textbook.set(ML.el, o.latex);
     mlChanged();
     return { field: exprEl.value, bad: ML.bad, kept: ML.el.getValue('latex') };
   };
@@ -256,6 +256,7 @@
     step('keys', buildKeypad);
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
+    step('clip', () => window.qalcClip());
     step('history', () => renderHistory(true));
     step('draft', () => {
       const draft = store.kept('qalc.draft', '');

@@ -157,6 +157,8 @@ const ROWS = [
   , ['2 Second', '2 s', 'NG-96'], ['2 SECOND', '2 s', 'NG-96'], ['2 Section to m^2', '5179996.9406390425684 m²', 'NG-96'], ['1 Arcsecond to °', '0.00027777777777777777778°', 'NG-96']
   , ['9_933x where x = 2', 19866, 'NG-114'], ['5_000km', '5000 km', 'NG-114'], ['1_000π', 3141.592653589793, 'NG-114']
   , ['−3 dBm to mW', '0.501187233627272285 mW', 'NG-201'], ['−10 dBW to W', '0.1 W', 'NG-201'], ['2 × −3 dBm to mW', '1.00237446725454457 mW', 'NG-201']
+  , ['−5 °C + 10 K', '278.15 K', 'NG-164'], ['−40 °C = −40 °F', 'true', 'NG-164'], ['−10 °C = 14 °F', 'true', 'NG-164'], ['−5 °C < −5 °F', 'false', 'NG-164'], ['−40 °C + 0 K', '233.15 K', 'NG-164'], ['20 °C − 5 °C', '15 °C', 'NG-164'], ['−273.15 °C = 0 K', 'true', 'NG-164']
+  , ['5 degrees celsius to °F', '41 °F', 'NG-165'], ['98.6 degrees fahrenheit to celsius', '37 °C', 'NG-165'], ['−40 deg F to deg C', '−40 °C', 'NG-165'], ['25 ° C to ° F', '77 °F', 'NG-165']
   , ['hex(1F)', 31, 'NG-205'], ['hex(1F 2)', 498, 'NG-413'], ['bin(1010 1100)', 172, 'NG-413'], ['hex(20%)', 0.32, 'NG-412'], ['len(2x)', 2, 'NG-412'], ['len(1+2i)', 4, 'NG-412'], ['len(x²)', 2, 'NG-412'], ['len(π)', 1, 'NG-412'], ['len(12 34)', 5, 'NG-412'], ['2 hadamard([1 2 3])', 12, 'NG-415'], ['hex 1F + 1', 32, 'NG-205'], ['100 + 2x% where x = 5', 110, 'NG-211'], ['100 − 2(3)%', 94, 'NG-211'], ['2 kx where x = 3', 6000, 'NG-207'], ['0x.8 + 1', 1.5, 'NG-209']
   , ['6 plus 2', 8, 'NG-216'], ['6 minus 2 per 4', 5.5, 'NG-216'], ['6 times 2', 12, 'NG-216'], ['sum(k, k, 1, 10) = 55', 'true', 'NG-215']
   , ['((x+1) where x = 2) × 3', 9, 'NG-500'], ['(x+1 where x = 2) − 0', 3, 'NG-500'], ['3(x where x = 2)', 6, 'NG-500'], ['sin(x where x = 2)', 0.90929742682568169540, 'NG-500'], ['(diff(x², x) where x = 3) + 1', 7, 'NG-500'], ['3 sec', null, 'NG-125']
@@ -245,10 +247,19 @@ const ROWS = [
   ['5 Kg / (1 kg)', 5, 'D-147'], ['5Km/(1 m)', 5000, 'D-147'], ['3 Khz/(1 Hz)', 3000, 'D-147'], ['2 Kw/(1 W)', 2000, 'D-147'], ['2 KWH/(1 J)', 7.2e6, 'D-147'], ['4 KΩ/(1 Ω)', 4000, 'D-147'], ['5 KB/(1 B)', 5000, 'D-147'],
   ['3 Km²/(1 m²)', 3e6, 'D-147'], ['5 K g/(1 K × 1 g)', 5, 'D-147'], ['6 K·g/(2 K·g)', 3, 'D-147'], ['3 Kph/(1 km/h)', 3, 'D-147: a name of its own, as before'], ['Km where K = 2 and m = 3', 6, 'D-147: variables first'],
   // changed without a word since 2.2.0, mended or said (fix/silent-changes-221)
-  ['A′ = 3', null, 'NG-326'], ["P1'=(0, 0, 1)", null, 'NG-326'], ['y″ = 3', null, 'NG-326'], ['\\neg x', null, 'NG-328'], ['2\\cdot 3', null, 'NG-328'],
+  ['A′ = 3', null, 'NG-326'], ["P1'=(0, 0, 1)", null, 'NG-326'], ['y″ = 3', null, 'NG-326'], ['\\frac{1}{2}', 0.5, 'NG-344'], ['2\\cdot 3', 6, 'NG-344'], ['5足す3の2乗', 14, 'NG-342'], ['2 to the power of 3', 8, 'NG-342'], ['1.5E', null, 'NG-346'], ['√∠(2π)', 1, 'NG-348'],
   ['5 d/dx', null, 'NG-329'], ['d/dx + 1', null, 'NG-329'],
   ['gcd (12), 18', 6, 'NG-235'], ['gcd (12) + 6, 27', 9, 'NG-424'], ['3 R_∞ / rydberg', 3, 'NG-215'],
   ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['integrate(x y, y, 0, x) where x = 2', 4, 'NG-336'], ['integrate(integrate(x y, y, 0, x), x, 0, 1) where z = 1', 0.125, 'NG-336'], ['limit((x²−y²)/(x−y), y, x) where x = 3', 6, 'NG-336'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
+  // decided for 2.3.0
+  ['9.8 m/second2/(1 m/s²)', 9.8, 'NG-567'], ['3 kΩ2/(1 kΩ²)', 3, 'NG-567'], ['5 abΩ2/(1 abΩ²)', 5, 'NG-567'], ['mean(2, nCr²(2, 1))', 3, 'NG-823'], ['3 + nCr^2(4, 2)', 39, 'NG-823'], ['kx where x = 4, kx = 5', 5, 'NG-557'],
+  ['total([7 --3])', 10, 'NG-559'], ['total([7 −+3])', 4, 'NG-559'], ['total([5‰ 7])', 7.005, 'NG-560'], ['total([5 nCr 2])', 10, 'NG-562'], ['total([7 mod 3 1])', 2, 'NG-562'], ['total([1 and 0])', 0, 'NG-564'], ['total([30 s (3 s)])/(1 s)', 33, 'NG-563'],
+  ['∫(2x, x) dx', null, 'NG-83: two ways'], ['∫(0, 1) x² dx', null, 'two ways'], ['a where a = 2 = 3', null, 'fix/screen-230'], ['mod = 5', null, 'NG-357'], ['replace(600%, 2, 3)', 6, 'NG-573'],
+  ['∫(0, 1) x dx', null, 'NG-146'], ['∫[0, 1] x dx', null, 'NG-146'], ['∫(0, 1) 2x dx', null, 'NG-146'], ['3 + nCr²(4,2)', 39, 'NG-823'], ['|nPr⁴(3,2)|', 1296, 'NG-823'], ['mean(2, nCr^2(2,1))', 3, 'NG-823'],
+  ['nsin(2) / n', Math.sin(2), 'NG-159'], ['4186 J/(kg °C) × 2 kg × 10 K / J', 83720, 'NG-379'], ['1 btu / J', 1055.05585262, 'NG-380'], ['nsin^(2)(2) / n', Math.sin(2) ** 2, 'NG-159'], ['(-10 °C = 14 °F) + 0', 1, 'NG-583'], ['(-10 °C < -20 °F) + 0', 0, 'NG-583'], ['nsin²(2) / n', Math.sin(2) ** 2, 'NG-159'], ['nsum(k, k, 1, 3) / n', 6, 'NG-159'], ['nlog₂(8) / n', 3, 'NG-159'], ['nnCr(5, 2) / n', 10, 'NG-159'], ['nsqrt 4 / n', 2, 'NG-159'],
+  ['integral_0^1 x² dx', 1 / 3, 'NG-575'], ['integral₀² x dx + 1', 3, 'NG-575'], ['integral_(0)^(2) (x + 1) dx', 4, 'NG-575'], ['integral _0^{1} x² dx', 1 / 3, 'NG-575'],
+  ['5½ x', 5.5 * x, 'cover'], ['x½', x / 2, 'cover'], ['log_(4) 16', null, 'D-140'], ['x½x', x * x / 2, 'cover'], ['5 = ', 5, 'D-144'], ['integrate(', null, 'D-140'],
+  ['[mod(7, 3)  mod(7, 4)]', '[1  3]', 'NG-572'], ['[7 mod(7, 4)]', '[7  3]', 'NG-572'], ['[7 5 mod 3]', '[7  2]', 'NG-561'], ['[30 min (3)]', '[(30 min)  3]', 'NG-563'], ['integral x² dx', 'x³ / 3 + C', 'NG-146'], ['3 integral x² dx + 1', 'x³ + 3C + 1', 'NG-146'],
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

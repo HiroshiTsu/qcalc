@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BARE_NAMES, OTHER_NAMES, isBare, outsideTextCalls, takingOf } from '../src/functions.ts';
+import { BARE_NAMES, OTHER_NAMES, isBare, outsideTextCalls, quantities, takingOf } from '../src/functions.ts';
 
 test('FU1 every name written in the list of the other functions is in it, once', () => {
   const src = readFileSync(new URL('../src/functions.ts', import.meta.url), 'utf8');
@@ -30,4 +30,19 @@ test('FU3 every name of the table of the functions that take the values after a 
   }
   assert.ok(n > 280, String(n));
   assert.equal(takingOf('sin'), undefined);
+});
+test('FN-Q the quantities of a formula of one\'s own: π is the number, sinθ₁ a function of θ₁, m( a product, \\μ is μ, x½ is x (NG-352)', () => {
+  const of = (t: string): string => quantities(t).map((q) => q.name).join(' ');
+  for (const [t, want] of Object.entries({ 'C = 2πr': 'C r', 'V=πr²h': 'V r h', 'T=2π√(l/g)': 'T l g', 'F = m(a+b)': 'F m a b', 'n1 sinθ1 = n2 sinθ2': 'n1 θ1 n2 θ2', 'v=v₀+at': 'v v₀ at', 'E = 2e3 x': 'E x',
+    'F = \\μ N': 'F μ N', 'y = ln(k)+exp(z)': 'y k z', 'A_π = 2pi r': 'A_π r', 'y = x½': 'y x', 'mu e^x': 'mu x', 'Δx = v t': 'Δx v t', 'gamma(n) = gamma x': 'n gamma x' })) assert.equal(of(t), want, t);
+  // (where they stand: what is put in goes there)
+  const at = (t: string): string[] => quantities(t).map((q) => t.slice(0, q.a) + '[' + t.slice(q.a, q.b) + ']' + t.slice(q.b));
+  assert.deepEqual(at('n sinθ₁+πr'), ['[n] sinθ₁+πr', 'n sin[θ₁]+πr', 'n sinθ₁+π[r]']);
+  assert.deepEqual(at('2 + aπb'), ['2 + [a]πb', '2 + aπ[b]']);
+  assert.deepEqual(at('"kg" + v'), ['"kg" + [v]']); // (a text is no quantity)
+  assert.equal(of('min(a, b) + min c'), 'a b min c'); // (min is the minute too: a function before brackets)
+  assert.equal(of('ma θ + maθ'), 'ma θ maθ'); // (ma is no function: one name)
+  // (a function before a number is that function: sin2θ asked for a quantity "sin2θ")
+  assert.deepEqual(['sin2θ', '2cos3a', 'ln2x', 'tan2πθ', 'x1 + a2', 'log2x', 'sin2'].map((t) => quantities(t).map((q) => q.name).join(' ')), ['θ', 'a', 'x', 'θ', 'x1 a2', 'x', '']);
+  assert.deepEqual(quantities('2\\μ'), [{ name: 'μ', a: 1, b: 3 }]);
 });

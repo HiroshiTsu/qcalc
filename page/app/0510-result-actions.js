@@ -59,7 +59,8 @@
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
   /** @param {any} o */
-  async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
+  async function keepResult({ expr, shown, engine, value, note, isans }) { // await-ok(1): nothing of the page is read before the value is there
+    if (QC.ui.twice('keep ' + [expr, shown, engine].join('\n'))) return;
     const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
@@ -103,11 +104,12 @@
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: exact && exact.base || 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: exact && exact.base || 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, isans ? { isans } : {}, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
     toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1600);
+    return history[history.length - 1];
   }
 

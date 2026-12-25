@@ -1,0 +1,63 @@
+- banner:
+  - button "Menu"
+  - 'heading "What the keys are for: Scientific" [level=1]':
+    - 'button "What the keys are for: Scientific"': Scientific
+  - 'button "Angle unit: RAD · Precision: 15 significant digits"': RAD ・15 dig ▾
+  - button "History"
+- main "History":
+  - text: "Type an expression and press =: the results stay here Tap a result to insert it into the expression, or touch and hold it to copy it. Tap an example to try it"
+  - button "Fractions stay exact (1/3 + 1/4)": 1/3 + 1/4
+  - button "48 and a tip of 20% (48 + 20%)": 48 + 20%
+  - button "📈 y = x² − 2x"
+  - button "Examples and tips"
+- status
+- group "RPN stack":
+  - button "Swap X and Y": x↔y
+  - 'button "Drop: take X away"': Drop
+  - button "Take back the last change of the stack": ↶
+  - text: Y X 3
+- button "View whole": ⤢
+- textbox "Enter an expression": "4"
+- text: = 4
+- button "x (touch and hold for y, z, t and other letters)": x
+- button "Comma": ","
+- button "Equals sign (for equations)": a=b
+- button "Convert units or number bases (to)": →
+- button "ans"
+- button "Type with the keyboard": ⌨
+- button "Cursor left": ◀
+- button "Cursor right": ▶
+- tablist "Keys":
+  - tab "Digit and arithmetic keys" [selected]: "123"
+  - tab "Function keys": Functions
+  - tab "Calculus keys (derivatives, integrals, limits)": Calculus
+  - tab "Matrix and vector keys": Matrix
+  - 'tab "Symbol keys by field: relations, sets, logic, calculus, Greek letters and more"': ≦∈α
+- button "Hide the keys" [expanded]: ⌄
+- group "Digit and arithmetic keys":
+  - button "Left parenthesis": (
+  - button "Right parenthesis": )
+  - button "Percent": "%"
+  - button "Backspace": ⌫
+  - button "Clear all": AC
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "Divide (touch and hold for a fraction □/□)": ÷
+  - button "Power": xʸ
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "Multiply": ×
+  - button "Square root": √
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "Minus": −
+  - button "Pi": π
+  - button "0"
+  - button "Decimal point": .
+  - button "Times ten to the power": ×10ⁿ
+  - button "Plus": +
+  - 'button "ENTER: the number onto the stack (empty field: X again)"': ENTER
+- status

@@ -5,8 +5,8 @@
 // What follows ÷ is its divisor up to the next sign or space (7 ÷ 2π is 7 ÷ (2π); C7, the owner, 12-22). A box that is still empty is a hole; what is not typed
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
 import { BARE_NAMES, isPowered, takingOf } from './functions.ts';
-import { GREEK_FN } from './symbols.ts';
-import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, type Factor, type Term, type Tree, logical } from './tree.ts';
+import { GREEK_FN, own as owns } from './symbols.ts';
+import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})
@@ -16,7 +16,7 @@ const LETTERS: ReadonlyMap<string, string> = new Map(('pi π infty ∞ infin ∞
   'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω hbar ℏ Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
   .split(' ').reduce((l: [string, string][], w, i, all) => { if (i % 2) l.push([all[i - 1], w]); return l; }, []));
 const SPACE = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'enspace', 'thinspace', 'medspace', 'thickspace', 'negthinspace', 'nobreakspace', 'displaystyle', 'textstyle', 'mathstrut', 'limits', 'nolimits']);
-const COMPARE: ReadonlyMap<string, string> = new Map([['=', '='], ['<', '<'], ['>', '>'], ['lt', '<'], ['gt', '>'], ['le', '≤'], ['leq', '≤'], ['ge', '≥'], ['geq', '≥'], ['ne', '≠'], ['neq', '≠'], ['approx', '≈'], ['equiv', '='], ['≤', '≤'], ['≥', '≥'], ['≠', '≠'], ['≈', '≈']]);
+const COMPARE: ReadonlyMap<string, string> = new Map([['=', '='], ['<', '<'], ['>', '>'], ['lt', '<'], ['gt', '>'], ['le', '≤'], ['leq', '≤'], ['ge', '≥'], ['geq', '≥'], ['leqq', '≤'], ['geqq', '≥'], ['leqslant', '≤'], ['geqslant', '≥'], ['ne', '≠'], ['neq', '≠'], ['approx', '≈'], ['equiv', '='], ['≤', '≤'], ['≥', '≥'], ['≠', '≠'], ['≈', '≈']]);
 const PRODUCT: ReadonlyMap<string, string> = new Map([['times', '×'], ['cdot', '×'], ['ast', '×'], ['*', '×'], ['×', '×'], ['·', '×'], ['div', '÷'], ['÷', '÷'], ['/', '/'], ['bmod', 'mod'], ['mod', 'mod']]);
 const LOGIC: ReadonlyMap<string, string> = new Map([['land', 'and'], ['wedge', 'and'], ['and', 'and'], ['lor', 'or'], ['vee', 'or'], ['or', 'or']]);
 const WORDS: readonly string[] = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard']; // (between two values, \mathrm{rem})
@@ -48,9 +48,13 @@ function signs(s: string, comma: boolean): Tok[] {
   // (a ² from a keyboard; \left.2t: no sign on the left, not 0.2)
   // (1{,}234.5 and 1{,}234{,}567 with a decimal point: the groups as they are printed, NG-533)
   if (!comma) s = s.replace(/(?<![\d.}])\d{1,3}(?:(?:\{,\}\d{3}){2,}(?!\d|\{,\})|(?:\{,\}\d{3})+(?=\.\d))/g, (n) => n.replace(/\{,\}/g, ''));
+  // (5, with a decimal comma, its digits still to come: 5. as with a point; 5 , + 3 could not be shown, NG-661)
+  else s = s.replace(/(?<![\d.}])(\d+)\{,\}(?! *(?:\d|\{?,))/g, '$1.');
   // (7 \operatorname{mod} 3, 7 \mathbin{\mathrm{mod}} 3, NG-532)
   s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a: string, b: string) => '\\mathrm{' + (a || b) + '}');
-  for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
+  // (MathLive writes the names it does not know so, of the keys ₙCᵣ and ₙPᵣ: {perm}(5, 2) could not be read, NG-162)
+  s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
+  for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+|\.(?![\d.]))?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
     if (m[1] !== undefined || m[2] !== undefined) out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
     // (MathLive writes a decimal comma as {,}: 1{,}5)
     else if (m[3] !== undefined) { if (m[4] === undefined || !m[3].includes('.')) out.push(m[4] === undefined ? { t: 'num', v: m[3] } : { t: 'num', v: m[3] + '.' + m[4], dec: true }); else out.push({ t: 'num', v: m[3] }, { t: 'ch', v: ',' }, { t: 'num', v: m[4] }); } else if (m[5] !== undefined) throw new Error('a lone \\');
@@ -580,7 +584,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const f: Factor = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
       row = row ? row.concat(f) : [{ op: '', v: l }, f];
       l = prod(false, row);
-      if (op === '×' && r.k === 'range') { l = oneNumber(row, 0); row = l.k === 'prod' && !l.side ? l.x.slice() : null; } // (1.5 × 10^3 ± 5: 1.5 × 10^3 is one number)
+      if (op === '×' && beginsMeasured(r)) { l = oneNumber(row, 0); row = l.k === 'prod' && !l.side ? l.x.slice() : null; } // (1.5 × 10^3 ± 5: 1.5 × 10^3 is one number)
     }
   }
   function sum(): Tree {

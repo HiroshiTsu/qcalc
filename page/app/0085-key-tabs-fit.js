@@ -35,3 +35,33 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
     again();
   })();
+  // ------- a very low screen (a split screen, a small phone): the keys in the room there is
+  // ((2.3.0, NG-847, D-170) under 560 px, with the keys below the field, the last row (0 and =) went under the edge of the screen: 41 px of it at 430. What stays, in this order: a line of
+  // the field, the figures and =, a line of the history. So the row of x , ans is folded (the ⌨ at the end of the tabs opens it, as with large letters), and the rows of the keys get
+  // lower, from 48 px down to 36 (4 px between them). Worked out from the screen as it is with nothing set, each time)
+  const LOW_SCREEN = 560, LOW_KEEP = { field: 80, line: 48, key: 36 };
+  const lowScreen = () => document.documentElement.classList.contains('low-screen');
+  function fitLowKeys() {
+    const root = document.documentElement, app = document.getElementById('app'), kp = document.getElementById('keypad'), grid = document.getElementById('grid'), hist = document.getElementById('history');
+    if (!app || !kp || !grid || !hist) return;
+    const h = window.innerHeight, was = lowScreen();
+    if (h >= LOW_SCREEN && !was) return;
+    kp.classList.remove('low-keys');
+    // (what the keys are under or beside: the history, or, while it is away, the form of a limit or an integral in its place: they counted as beside it, and the form had 119 px of 470, NG-170)
+    const by = [hist, document.getElementById('cform'), app.querySelector('.entry')].find((e) => !!e && !!(/** @type {HTMLElement} */ (e)).offsetParent) || hist;
+    const on = h < LOW_SCREEN && !!grid.offsetParent && !document.body.classList.contains('kbd') && kp.getBoundingClientRect().left < by.getBoundingClientRect().right - 1; // (else the keys are beside the field, away, or the phone's)
+    root.classList.toggle('low-screen', on);
+    if (on !== was) applyCompactKeys();
+    if (!on) return;
+    // (what is above the keys and as high as it is, the bar, the pane of Conversion, the stack of RPN, and the least of the field and of the history)
+    let above = LOW_KEEP.line;
+    for (const e of /** @type {NodeListOf<HTMLElement>} */ (app.querySelectorAll(':scope > *'))) if (e !== hist && e !== kp && e.offsetParent) above += e.classList.contains('entry') ? LOW_KEEP.field : e.offsetHeight;
+    const rows = getComputedStyle(grid).gridTemplateRows.split(' '), tall = parseFloat(rows[0]) || 48, over = kp.offsetHeight + above - h; // num-ok: draw
+    if (over > 0) { kp.style.setProperty('--low-key', Math.max(LOW_KEEP.key, Math.floor(tall - over / rows.length)) + 'px'); kp.classList.add('low-keys'); }
+    root.style.setProperty('--keys-h', kp.offsetHeight + 'px');
+  }
+  (() => {
+    const grid = document.getElementById('grid'), kp = document.getElementById('keypad'), form = document.getElementById('cform');
+    if (grid && kp && typeof ResizeObserver === 'function') { const o = new ResizeObserver(fitLowKeys); o.observe(grid); o.observe(kp); if (form) o.observe(form); } // (another page of keys, Simple, Conversion, the keys back from the bar; the form of a limit opened or closed: the keys stayed as low as beside it, NG-170)
+  })();
+  onScreen(6.5, fitLowKeys);

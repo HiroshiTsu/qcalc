@@ -17,5 +17,6 @@
   {"form": "^x\\^2 ± 1$|^1[.,]5×10\\^3 ± 5$", "right": "new", "why": "NG-512 (decided 12-23): ± is taken after powers and a power of ten; in the manual (docs/manual-221)"},
   {"form": "^3 kg 200 g$|^1h30m$", "right": "new", "why": "NG-537, NG-538: a larger and a smaller unit of one kind side by side are added; in the manual"},
   {"form": "^2\\|-3\\|4\\|-5\\|$", "right": "new", "why": "NG-136: two ways to pair the bars, so it is refused and both are shown; in the manual"},
-  {"form": "^x = cos\\(t\\), y = sin\\(2t\\)$", "right": "new", "why": "a line of the 2D graph (the manual), not for the field: the old way gave nothing there, the new one two equations"}
+  {"form": "^x = cos\\(t\\), y = sin\\(2t\\)$", "right": "new", "why": "a line of the 2D graph (the manual), not for the field: the old way gave nothing there, the new one two equations"},
+  {"form": "^∫x² dx where x = 2$", "right": "new", "why": "NG-728: the integral first, then x = 2: 8/3 + C; the old way put the 2 in first; in the manual"}
 ]

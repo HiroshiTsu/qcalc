@@ -1,0 +1,419 @@
+QCalc 2.3.0 (NG-442): the functions, constants and units that are built in keep their own names.
+- Their expressions are texts, and were read with the names of the user: after e = 5, normdist(1) was 0.178, not 0.242, and log(3) (its base is e when it is left out) was to the base 5. The names of
+  now are kept before the definitions of the user are loaded (Calculator::keepBuiltinNames(), called by the bridge), and are put in while the text of an item that is built in is read (BuiltinNames).
+- The constants that a conversion takes by name (Hz_to_J …) and the default values of arguments as well.
+Checked by tests/engine/builtin-names.py.
+
+--- a/libqalculate/Calculator-calculate.cc
++++ b/libqalculate/Calculator-calculate.cc
+@@ -1008,9 +1008,11 @@
+ 
+ 	if(po.spell_out_logical_operators && test_parsed_comparison(mparse)) {
+ 		if(m.isZero()) {
++			BuiltinNames names(true); // (QCalc: after no = 7)
+ 			Variable *v = CALCULATOR->getActiveVariable("false");
+ 			if(v) m.set(v);
+ 		} else if(m.isOne()) {
++			BuiltinNames names(true);
+ 			Variable *v = CALCULATOR->getActiveVariable("true");
+ 			if(v) m.set(v);
+ 		}
+@@ -2403,9 +2405,11 @@
+ 
+ 		if(po.spell_out_logical_operators && test_parsed_comparison(parsed_struct)) {
+ 			if(mstruct.isZero()) {
++				BuiltinNames names(true); // (QCalc: after no = 7)
+ 				Variable *v = getActiveVariable("false");
+ 				if(v) mstruct.set(v);
+ 			} else if(mstruct.isOne()) {
++				BuiltinNames names(true);
+ 				Variable *v = getActiveVariable("true");
+ 				if(v) mstruct.set(v);
+ 			}
+--- a/libqalculate/Calculator-convert.cc
++++ b/libqalculate/Calculator-convert.cc
+@@ -1121,6 +1121,7 @@
+ 						u2_type = 5;
+ 					}
+ 					Variable *v = NULL;
++					{BuiltinNames names(true); // (QCalc)
+ 					if(u1_type == 1) {
+ 						if(u2_type == 2) v = getActiveVariable("K_to_J");
+ 						else if(u2_type == 3) v = getActiveVariable("m_to_J");
+@@ -1129,7 +1130,8 @@
+ 						if(u1_type == 2) v = getActiveVariable("J_to_K");
+ 						else if(u1_type == 3) v = getActiveVariable("J_to_m");
+ 						else if(u1_type == 4) v = getActiveVariable("J_to_Hz");
+-					} else if(u1_type == 6 && u2_type == 5) {
++					}}
++					if(u1_type == 6 && u2_type == 5) {
+ 						Unit *u = getActiveUnit("fl_oz");
+ 						if(u) {
+ 							if(to_unit->subtype() == SUBTYPE_COMPOSITE_UNIT) {
+--- a/libqalculate/Calculator.cc
++++ b/libqalculate/Calculator.cc
+@@ -2224,6 +2224,37 @@
+ 		}
+ 	}
+ }
++void Calculator::keepBuiltinNames() {
++	if(priv->b_builtin_names) return;
++	for(size_t i = 0; i < variables.size(); i++) variables[i]->setUsesBuiltinNames(true);
++	for(size_t i = 0; i < functions.size(); i++) functions[i]->setUsesBuiltinNames(true);
++	for(size_t i = 0; i < units.size(); i++) units[i]->setUsesBuiltinNames(true);
++	priv->other_ufvl = ufvl; priv->other_ufvl_t = ufvl_t; priv->other_ufvl_i = ufvl_i; priv->other_ufvl_us = priv->ufvl_us;
++	for(size_t i = 0; i < 4; i++) {
++		for(size_t i2 = 0; i2 < UFV_LENGTHS; i2++) {
++			priv->other_ufv[i][i2] = ufv[i][i2];
++			priv->other_ufv_i[i][i2] = ufv_i[i][i2];
++			priv->other_ufv_us[i][i2] = priv->ufv_us[i][i2];
++		}
++	}
++	priv->b_kept_names = true;
++}
++bool Calculator::changeNames(bool b_builtin) {
++	if(!priv->b_kept_names || priv->b_builtin_names == b_builtin) return false;
++	ufvl.swap(priv->other_ufvl); ufvl_t.swap(priv->other_ufvl_t); ufvl_i.swap(priv->other_ufvl_i); priv->ufvl_us.swap(priv->other_ufvl_us);
++	for(size_t i = 0; i < 4; i++) {
++		for(size_t i2 = 0; i2 < UFV_LENGTHS; i2++) {
++			ufv[i][i2].swap(priv->other_ufv[i][i2]);
++			ufv_i[i][i2].swap(priv->other_ufv_i[i][i2]);
++			priv->ufv_us[i][i2].swap(priv->other_ufv_us[i][i2]);
++		}
++	}
++	priv->b_builtin_names = b_builtin;
++	return true;
++}
++BuiltinNames::BuiltinNames(const ExpressionItem *item) : b_changed(CALCULATOR->changeNames(item->usesBuiltinNames())) {}
++BuiltinNames::BuiltinNames(bool b_builtin) : b_changed(CALCULATOR->changeNames(b_builtin)) {}
++BuiltinNames::~BuiltinNames() {if(b_changed) CALCULATOR->changeNames(!CALCULATOR->priv->b_builtin_names);}
+ void Calculator::delUFV(ExpressionItem *object) {
+ 	int i = 0;
+ 	for(vector<void*>::iterator it = ufvl.begin(); ; ++it) {
+--- a/libqalculate/Calculator.h
++++ b/libqalculate/Calculator.h
+@@ -261,6 +261,17 @@
+ 
+ class Calculate_p;
+ 
++/// (QCalc) While it lives, names are read as an item means them: in the expressions of what is built in (e^x in a function, pi in a unit) the built-in ones, whatever the user has named e or pi since.
++class BuiltinNames {
++	bool b_changed;
++  public:
++	BuiltinNames(const ExpressionItem *item);
++	BuiltinNames(bool b_builtin); // (for a name that is written in C++)
++	~BuiltinNames();
++	BuiltinNames(const BuiltinNames&) = delete;
++	BuiltinNames &operator=(const BuiltinNames&) = delete;
++};
++
+ /// The almighty calculator class.
+ /** The calculator class is responsible for loading functions, variables and units, and keeping track of them, as well as parsing expressions and much more. A calculator object must be created before any other Qalculate! class is used. There should never be more than one calculator object, accessed with CALCULATOR.
+ *
+@@ -290,6 +301,9 @@
+ 
+ 	std::vector<DataSet*> data_sets;
+ 
++	friend class BuiltinNames;
++	bool changeNames(bool b_builtin);
++
+ 	class Calculator_p *priv;
+ 
+ 	std::vector<std::string> signs;
+@@ -1099,6 +1113,7 @@
+ 	* @returns true if the definitions were successfully loaded.
+ 	*/
+ 	bool loadGlobalDefinitions();
++	void keepBuiltinNames(); // (QCalc) the items and their names of now are the built-in ones: called before the definitions of the user are loaded
+ 	/** Load global (system wide) definitions from a file in the global data directory ($PREFIX/share/qalculate).
+ 	*
+ 	* @param filename Name of the file in the global data directory.
+--- a/libqalculate/Calculator_p.h
++++ b/libqalculate/Calculator_p.h
+@@ -65,6 +65,11 @@
+ 		unordered_map<size_t, size_t> ids_ref;
+ 		std::vector<size_t> ufvl_us;
+ 		std::vector<size_t> ufv_us[4][20];
++		// (QCalc) the names as they were before the definitions of the user, or, while b_builtin_names, those of now (BuiltinNames)
++		bool b_kept_names = false, b_builtin_names = false;
++		std::vector<void*> other_ufvl, other_ufv[4][20];
++		std::vector<char> other_ufvl_t;
++		std::vector<size_t> other_ufvl_i, other_ufvl_us, other_ufv_i[4][20], other_ufv_us[4][20];
+ 		std::vector<size_t> freed_ids;
+ 		size_t ids_i;
+ 		Number custom_input_base, custom_output_base;
+--- a/libqalculate/DataSet.cc
++++ b/libqalculate/DataSet.cc
+@@ -274,7 +274,7 @@
+ const MathStructure *DataProperty::getUnitStruct() {
+ 	if(!m_unit && !sunit.empty()) {
+ 		m_unit = new MathStructure();
+-		CALCULATOR->parse(m_unit, sunit);
++		{BuiltinNames names(parent); CALCULATOR->parse(m_unit, sunit);}
+ 	}
+ 	return m_unit;
+ }
+@@ -309,10 +309,10 @@
+ 			if((b_approximate && is_approximate < 0) || is_approximate > 0) po.read_precision = ALWAYS_READ_PRECISION;
+ 			if(b_brackets && valuestr.length() > 1 && valuestr[0] == '[' && valuestr[valuestr.length() - 1] == ']') {
+ 				mstruct = new MathStructure();
+-				CALCULATOR->parse(mstruct, valuestr.substr(1, valuestr.length() - 2), po);
++				{BuiltinNames names(parent); CALCULATOR->parse(mstruct, valuestr.substr(1, valuestr.length() - 2), po);}
+ 			} else {
+ 				mstruct = new MathStructure();
+-				CALCULATOR->parse(mstruct, valuestr, po);
++				{BuiltinNames names(parent); CALCULATOR->parse(mstruct, valuestr, po);}
+ 			}
+ 			break;
+ 		}
+--- a/libqalculate/ExpressionItem.cc
++++ b/libqalculate/ExpressionItem.cc
+@@ -254,6 +254,7 @@
+ 	scat = item->category();
+ 	sdescr = item->description();
+ 	b_local = item->isLocal();
++	b_builtin_names = item->usesBuiltinNames();
+ 	b_builtin = item->isBuiltin();
+ 	b_hidden = item->isHidden();
+ }
+--- a/libqalculate/ExpressionItem.h
++++ b/libqalculate/ExpressionItem.h
+@@ -92,6 +92,7 @@
+ 
+ 	std::string scat, stitle, sdescr;
+ 	bool b_local, b_changed, b_builtin, b_approx, b_active, b_registered, b_hidden, b_destroyed;
++	bool b_builtin_names = false; // (QCalc)
+ 	int i_ref, i_precision;
+ 	std::vector<ExpressionItem*> v_refs;
+ 	std::vector<ExpressionName> names;
+@@ -246,6 +247,10 @@
+ 
+ 	virtual bool isBuiltin() const;
+ 
++	/** (QCalc) If the names in the expressions of this item are those that were there before the definitions of the user (Calculator::keepBuiltinNames()). */
++	bool usesBuiltinNames() const {return b_builtin_names;}
++	void setUsesBuiltinNames(bool b_names) {b_builtin_names = b_names;}
++
+ 	/** If the item is approximate or exact.
+ 	* Note that an actual value associated with the item might have a have a lower precision.
+ 	* For, for example, a mathematical function this defines the precision of the formula, not the result.
+--- a/libqalculate/Function.cc
++++ b/libqalculate/Function.cc
+@@ -179,6 +179,7 @@
+ 	// create a temporary function from the condition expression (for handling av arguments)
+ 	CALCULATOR->beginTemporaryStopMessages();
+ 	UserFunction test_function("", "CONDITION_TEST_FUNCTION", scondition, false, argc, "", "", max_argc < 0 && !default_values.empty() && scondition.find("\\v") == string::npos && scondition.find("\\w") == string::npos ? argc + default_values.size() : max_argc);
++	test_function.setUsesBuiltinNames(usesBuiltinNames());
+ 	MathStructure vargs2(vargs);
+ 	if(test_function.maxargs() > 0 && vargs2.size() > (size_t) test_function.maxargs()) vargs2.resizeVector(test_function.maxargs(), m_zero);
+ 	MathStructure mstruct(test_function.MathFunction::calculate(vargs2));
+@@ -319,12 +320,14 @@
+ 							if(arg) {
+ 								// if index has argument definition, use for parsing
+ 								MathStructure *mstruct = new MathStructure();
++								BuiltinNames names(this);
+ 								if(arg->type() == ARGUMENT_TYPE_TEXT && getDefaultValue(itmp).length() >= 2 && (getDefaultValue(itmp)[0] == '\"' || getDefaultValue(itmp)[0] == '\'') && getDefaultValue(itmp).find(getDefaultValue(itmp)[0], 1) == getDefaultValue(itmp).length() - 1) arg->parse(mstruct, getDefaultValue(itmp).substr(1, getDefaultValue(itmp).length() - 2));
+ 								else arg->parse(mstruct, getDefaultValue(itmp));
+ 								if(ignored) mstruct->unref();
+ 								else vargs.addChild_nocopy(mstruct);
+ 							} else {
+ 								MathStructure *mstruct = new MathStructure();
++								BuiltinNames names(this);
+ 								CALCULATOR->parse(mstruct, getDefaultValue(itmp));
+ 								if(ignored) mstruct->unref();
+ 								else vargs.addChild_nocopy(mstruct);
+@@ -358,6 +361,7 @@
+ 						remove_blank_ends(stmp);
+ 						if(stmp.empty()) {
+ 							MathStructure *mstruct = new MathStructure();
++							BuiltinNames names(this);
+ 							if(getArgumentDefinition(maxargs())->type() == ARGUMENT_TYPE_TEXT && getDefaultValue(itmp).length() >= 2 && (getDefaultValue(itmp)[0] == '\"' || getDefaultValue(itmp)[0] == '\'') && getDefaultValue(itmp).find(getDefaultValue(itmp)[0], 1) == getDefaultValue(itmp).length() - 1) getArgumentDefinition(maxargs())->parse(mstruct, getDefaultValue(itmp).substr(1, getDefaultValue(itmp).length() - 2));
+ 							else getArgumentDefinition(maxargs())->parse(mstruct, getDefaultValue(itmp));
+ 							vargs[vargs.size() - 1].addChild_nocopy(mstruct);
+@@ -392,12 +396,14 @@
+ 			if(stmp.empty()) {
+ 				if(arg) {
+ 					MathStructure *mstruct = new MathStructure();
++					BuiltinNames names(this);
+ 					if(arg->type() == ARGUMENT_TYPE_TEXT && getDefaultValue(itmp).length() >= 2 && (getDefaultValue(itmp)[0] == '\"' || getDefaultValue(itmp)[0] == '\'') && getDefaultValue(itmp).find(getDefaultValue(itmp)[0], 1) == getDefaultValue(itmp).length() - 1) arg->parse(mstruct, getDefaultValue(itmp).substr(1, getDefaultValue(itmp).length() - 2));
+ 					else arg->parse(mstruct, getDefaultValue(itmp));
+ 					if(ignored) mstruct->unref();
+ 					else vargs.addChild_nocopy(mstruct);
+ 				} else {
+ 					MathStructure *mstruct = new MathStructure();
++					BuiltinNames names(this);
+ 					CALCULATOR->parse(mstruct, getDefaultValue(itmp));
+ 					if(ignored) mstruct->unref();
+ 					else vargs.addChild_nocopy(mstruct);
+@@ -430,6 +436,7 @@
+ 			remove_blank_ends(stmp);
+ 			if(stmp.empty()) {
+ 				MathStructure *mstruct = new MathStructure();
++				BuiltinNames names(this);
+ 				if(getArgumentDefinition(maxargs())->type() == ARGUMENT_TYPE_TEXT && getDefaultValue(itmp).length() >= 2 && (getDefaultValue(itmp)[0] == '\"' || getDefaultValue(itmp)[0] == '\'') && getDefaultValue(itmp).find(getDefaultValue(itmp)[0], 1) == getDefaultValue(itmp).length() - 1) getArgumentDefinition(maxargs())->parse(mstruct, getDefaultValue(itmp).substr(1, getDefaultValue(itmp).length() - 2));
+ 				else getArgumentDefinition(maxargs())->parse(mstruct, getDefaultValue(itmp));
+ 				vargs[vargs.size() - 1].addChild_nocopy(mstruct);
+@@ -452,6 +459,7 @@
+ 	// append default values
+ 	if((itmp < maxargs() && itmp >= minargs()) || (maxargs() < 0 && itmp >= minargs() && (size_t) itmp - minargs() < default_values.size() && !default_values[itmp - minargs()].empty())) {
+ 		int itmp2 = itmp;
++		BuiltinNames names(this);
+ 		if(id() == FUNCTION_ID_LOGN) CALCULATOR->error(false, _("log() with a single argument is considered ambiguous. Please use ln() or log10() instead."), NULL);
+ 		while((size_t) itmp2 - minargs() < default_values.size() && (maxargs() > 0 || !default_values[itmp2 - minargs()].empty())) {
+ 			arg = getArgumentDefinition(itmp2 + 1);
+@@ -655,6 +663,7 @@
+ }
+ void MathFunction::appendDefaultValues(MathStructure &vargs) {
+ 	if((int) vargs.size() < minargs()) return;
++	BuiltinNames names(this); // (QCalc: the e of log(5))
+ 	while((int) vargs.size() < maxargs() || (maxargs() < 0 && (size_t) vargs.size() - minargs() < default_values.size() && !default_values[vargs.size() - minargs()].empty())) {
+ 		Argument *arg = getArgumentDefinition(vargs.size() + 1);
+ 		if(arg) {
+@@ -1125,7 +1134,7 @@
+ 					}
+ 				}
+ 				MathStructure *v_mstruct = new MathStructure();
+-				CALCULATOR->parse(v_mstruct, str, po);
++				{BuiltinNames names(this); CALCULATOR->parse(v_mstruct, str, po);}
+ 				v_mstruct->eval(eo);
+ 				v_id.push_back(CALCULATOR->addId(v_mstruct, true));
+ 				str = LEFT_PARENTHESIS INTERNAL_ID_L;
+@@ -1253,14 +1262,14 @@
+ 				break;
+ 			}
+ 		}
+-		CALCULATOR->parse(&mstruct, stmp, po);
++		{BuiltinNames names(this); CALCULATOR->parse(&mstruct, stmp, po);}
+ 		for(size_t i = 0; i < v_id.size(); i++) {
+ 			CALCULATOR->delId(v_id[i]);
+ 		}
+ 		if(precision() >= 0) mstruct.setPrecision(precision(), true);
+ 		if(isApproximate()) mstruct.setApproximate(true, true);
+ 	} else {
+-		CALCULATOR->parse(&mstruct, sformula_calc, po);
++		{BuiltinNames names(this); CALCULATOR->parse(&mstruct, sformula_calc, po);}
+ 		if(precision() >= 0) mstruct.setPrecision(precision(), true);
+ 		if(isApproximate()) mstruct.setApproximate(true, true);
+ 	}
+--- a/libqalculate/MathStructure-calculate.cc
++++ b/libqalculate/MathStructure-calculate.cc
+@@ -7224,6 +7224,7 @@
+ 				while((o_function->maxargs() > 0 && SIZE < (size_t) o_function->maxargs()) || (o_function->maxargs() < 0 && !o_function->getDefaultValue(SIZE + 1).empty())) {
+ 					Argument *arg = o_function->getArgumentDefinition(SIZE + 1);
+ 					APPEND(m_zero)
++					BuiltinNames names(o_function); // (QCalc)
+ 					if(arg) arg->parse(&LAST, o_function->getDefaultValue(SIZE));
+ 					else CALCULATOR->parse(&LAST, o_function->getDefaultValue(SIZE));
+ 				}
+--- a/libqalculate/Unit.cc
++++ b/libqalculate/Unit.cc
+@@ -538,7 +538,7 @@
+ 				stmp2 += INTERNAL_ID_R RIGHT_PARENTHESIS;
+ 				gsub("\\y", stmp2, stmp);
+ 			}
+-			CALCULATOR->parse(&mvalue, stmp, po);
++			{BuiltinNames names(this); CALCULATOR->parse(&mvalue, stmp, po);}
+ 			CALCULATOR->delId(x_id);
+ 			if(y_id < 0) {
+ 				if(!mexp.isOne()) mvalue.raise(mexp);
+@@ -567,7 +567,7 @@
+ 				mstruct->number().set(svalue, po);
+ 				mstruct->numberUpdated();
+ 			} else {
+-				CALCULATOR->parse(mstruct, svalue, po);
++				{BuiltinNames names(this); CALCULATOR->parse(mstruct, svalue, po);}
+ 				if(mstruct->containsType(STRUCT_UNIT, false, true, true)) {
+ 					mstruct->transformById(FUNCTION_ID_STRIP_UNITS);
+ 				}
+@@ -621,7 +621,7 @@
+ 				stmp2 += INTERNAL_ID_R RIGHT_PARENTHESIS;
+ 				gsub("\\y", stmp2, stmp);
+ 			}
+-			CALCULATOR->parse(&mvalue, stmp, po);
++			{BuiltinNames names(this); CALCULATOR->parse(&mvalue, stmp, po);}
+ 			CALCULATOR->delId(x_id);
+ 			if(y_id < 0) {
+ 				if(!mexp.isOne()) mvalue.raise(mexp);
+@@ -632,7 +632,7 @@
+ 			if(isApproximate()) mvalue.setApproximate(true, true);
+ 		} else {
+ 			MathStructure *mstruct = new MathStructure();
+-			CALCULATOR->parse(mstruct, sinverse, po);
++			{BuiltinNames names(this); CALCULATOR->parse(mstruct, sinverse, po);}
+ 			if(precision() > 0) {
+ 				if(mstruct->isNumber()) {
+ 					if(mstruct->number().precision() < 0 || precision() < mstruct->number().precision()) {
+@@ -666,7 +666,7 @@
+ 	if(sinverse.empty() || !inverseExpression().empty()) return convertFromFirstBaseUnit(mvalue, mexp);
+ 	ParseOptions po;
+ 	MathStructure *mstruct = new MathStructure();
+-	CALCULATOR->parse(mstruct, sinverse, po);
++	{BuiltinNames names(this); CALCULATOR->parse(mstruct, sinverse, po);}
+ 	if(isApproximate() && !mstruct->isApproximate()) mstruct->setApproximate(true, true);
+ 	mvalue.divide_nocopy(mstruct, true);
+ 	return mvalue;
+@@ -692,7 +692,7 @@
+ 			stmp2 += INTERNAL_ID_R RIGHT_PARENTHESIS;
+ 			gsub("\\y", stmp2, stmp);
+ 		}
+-		CALCULATOR->parse(&mvalue, stmp, po);
++		{BuiltinNames names(this); CALCULATOR->parse(&mvalue, stmp, po);}
+ 		CALCULATOR->delId(x_id);
+ 		if(y_id < 0) {
+ 			if(!mexp.isOne()) mvalue.raise(mexp);
+@@ -721,7 +721,7 @@
+ 			mstruct->number().set(svalue, po);
+ 			mstruct->numberUpdated();
+ 		} else {
+-			CALCULATOR->parse(mstruct, svalue, po);
++			{BuiltinNames names(this); CALCULATOR->parse(mstruct, svalue, po);}
+ 			if(mstruct->containsType(STRUCT_UNIT, false, true, true) > 0) {
+ 				mstruct->transformById(FUNCTION_ID_STRIP_UNITS);
+ 			}
+@@ -771,7 +771,7 @@
+ 	if(sinverse.empty() || !inverseExpression().empty()) return convertToFirstBaseUnit(mvalue, mexp);
+ 	ParseOptions po;
+ 	MathStructure *mstruct = new MathStructure();
+-	CALCULATOR->parse(mstruct, sinverse, po);
++	{BuiltinNames names(this); CALCULATOR->parse(mstruct, sinverse, po);}
+ 	if(isApproximate() && !mstruct->isApproximate()) mstruct->setApproximate(true, true);
+ 	if(mvalue.isOne()) {
+ 		mvalue.set_nocopy(*mstruct);
+@@ -1388,11 +1388,11 @@
+ 	MathStructure mstruct;
+ 	bool had_errors = false;
+ 	CALCULATOR->beginTemporaryStopMessages();
+-	CALCULATOR->parse(&mstruct, base_expression_, po);
++	{BuiltinNames names(this); CALCULATOR->parse(&mstruct, base_expression_, po);}
+ 	replace_variables(mstruct);
+ 	if(!conversion_variant && mstruct.containsType(STRUCT_VARIABLE, true)) {
+ 		po.variables_enabled = false;
+-		CALCULATOR->parse(&mstruct, base_expression_, po);
++		{BuiltinNames names(this); CALCULATOR->parse(&mstruct, base_expression_, po);}
+ 	}
+ 	remove_times_one(mstruct);
+ 	fix_division(mstruct, eo);
+--- a/libqalculate/Variable.cc
++++ b/libqalculate/Variable.cc
+@@ -481,10 +481,10 @@
+ 			m->setAborted();
+ 			if(b_local && !CALCULATOR->conciseUncertaintyInputEnabled()) {
+ 				CALCULATOR->setConciseUncertaintyInputEnabled(true);
+-				CALCULATOR->parse(m, sexpression, po);
++				{BuiltinNames names(this); CALCULATOR->parse(m, sexpression, po);}
+ 				CALCULATOR->setConciseUncertaintyInputEnabled(false);
+ 			} else {
+-				CALCULATOR->parse(m, sexpression, po);
++				{BuiltinNames names(this); CALCULATOR->parse(m, sexpression, po);}
+ 			}
+ 		}
+ 		if(!sunit.empty() && (!CALCULATOR->variableUnitsEnabled() || sunit != "auto")) {
+@@ -515,7 +515,7 @@
+ 		if(!sunit.empty() && CALCULATOR->variableUnitsEnabled() && sunit != "auto") {
+ 			MathStructure *m_unit = new MathStructure;
+ 			m_unit->setAborted();
+-			CALCULATOR->parse(m_unit, sunit, po);
++			{BuiltinNames names(this); CALCULATOR->parse(m_unit, sunit, po);}
+ 			m->multiply_nocopy(m_unit);
+ 		}
+ 		//m->unformat();

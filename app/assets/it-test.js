@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, show, showN, numIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, show, showN, numIn, realIn } = H;
   const LG = Q._.logic;
   Q._.testd = Q._.testd || {};
   const S0 = (x, d) => showN(x, d || 6).replace(/^≈ /, '');
@@ -34,7 +34,7 @@
     const num = '([−-]?\\d[\\d.,]*)';
     const m = new RegExp('^(.*?)\\s*' + num + '\\s*(?:\\.\\.|–|—|-(?=\\s*[−-]?\\d)|\\s-\\s)\\s*' + num + '\\s*(.*)$').exec(s.trim());
     if (!m) throw SetErr('t.line-a-name-and-a-range.514a28', 'Line {0}: a name and a range (adult 18..64)', '{0} 行目：名前と範囲（大人 18..64）', i + 1);
-    const v = (x) => { const r = H.FR.rIn(x.replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')), n = r.n * 10n ** BigInt(P.dec), k = n / r.d; if (n % r.d !== 0n) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
+    const v = (x) => { const r = H.FR.rIn(x.replace('−', '-'), TC('values', 't.range.a16c5b', 'Range', '範囲')), n = r.n * 10n ** BigInt(P.dec), k = n / r.d; if (n % r.d !== 0n) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
     const a = v(m[2]), b = v(m[3]), name = (m[1] + ' ' + m[4]).trim() || '#' + (i + 1);
     if (a > b) throw SetErr('t.line-the-range-goes-from-the.dd20cf', 'Line {0}: the range goes from the smaller number', '{0} 行目：範囲は小さい数から書きます', i + 1);
     return { name, a, b, valid: true };
@@ -147,7 +147,7 @@
         }
         // ((2.2.1, fix/random-walk-221, RW-17) with a step wider than a class (7, ages 13 to 17) an edge less the step is in no class: left out; the tool showed nothing, an error
         const list = Array.from(vals.keys()).filter((x) => clsOf(x) >= 0).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
-        const head = ['#', v.name || T('t.value.8dce17', 'Value', '値'), T('t.class.41ff35', 'Class', 'クラス'), T('t.valid.a4aefa', 'Valid', '有効'), T('t.why.21e2ca', 'Why', '理由')];
+        const head = ['#', v.name || T('t.value.8dce17', 'Value', '値'), TC('kind', 't.class.41ff35', 'Class', 'クラス'), T('t.valid.a4aefa', 'Valid', '有効'), T('t.why.21e2ca', 'Why', '理由')];
         const rows = list.map((x, i) => { const k = clsOf(x), c = all[k]; return { x, k, cells: [String(i + 1), fmt(x), c.name, c.valid ? '✓' : '✗', vals.get(x).join(LJ())] }; });
         const extra = [[T('t.not-a-number.8e1c89', 'not a number', '数でない'), '“abc”, “”'], [T('t.not-on-the-step.b2411b', 'not on the step', '刻みに乗らない'), fmt(C[0].a) + (P.dec ? '5' : '.5')]];
         const steps = all.map((c) => (c.valid ? '✓ ' : '✗ ') + c.name + ': ' + (c.a === -Infinity ? '… ' + fmt(c.b) : c.b === Infinity ? fmt(c.a) + ' …' : fmt(c.a) + ' – ' + fmt(c.b)));

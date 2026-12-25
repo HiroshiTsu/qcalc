@@ -1,0 +1,138 @@
+- banner:
+  - button "Menu"
+  - 'heading "What the keys are for: Conversion" [level=1]':
+    - 'button "What the keys are for: Conversion"': Conversion
+  - 'button "Precision: 15 significant digits"': 15 dig ▾
+  - button "History"
+- main "History":
+  - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
+  - 'button "#1: put it into the expression (this line by its number)"': "#1"
+  - 'button "#1: Menu of this result"': ⋯
+  - 'button "#1: view whole"': ⤢
+  - text: (its answer is in the expression) x²=4 x = 2 or x = −2
+  - 'button "#2: put it into the expression (this line by its number)"': "#2"
+  - 'button "#2: Menu of this result"': ⋯
+  - text: 2+5 = 7
+  - 'button "#3: put it into the expression (this line by its number)"': "#3"
+  - 'button "#3: Menu of this result"': ⋯
+- status: 2+5, = 7
+- region "Convert units and currencies":
+  - group "Kind of units":
+    - button "Length" [pressed]
+    - button "Currency"
+    - button "Weight"
+    - button "Volume"
+    - button "Area"
+    - button "Temperature"
+    - button "Speed"
+    - button "Time"
+    - button "Fuel economy"
+    - combobox "Other kinds":
+      - option "Choose…" [selected]
+      - option "Angle"
+      - option "Electricity"
+      - option "Energy"
+      - option "Force"
+      - option "Information"
+      - option "Japanese Units"
+      - option "Light"
+      - option "Magnetism"
+      - option "Radioactivity"
+      - option "Ratio"
+      - option "Substance"
+      - option "Typography"
+  - combobox "Unit of the first value":
+    - option "m Meter"
+    - option "km Kilometer" [selected]
+    - option "dm Decimeter"
+    - option "cm Centimeter"
+    - option "mm Millimeter"
+    - option "μm Micrometer"
+    - option "nm Nanometer"
+    - option "micron Micron"
+    - option "nmi Nautical Mile"
+    - option "angstrom Ångström"
+    - option "in_US U.S. Survey Inch"
+    - option "in Inch"
+    - option "hand Hand"
+    - option "ft Foot"
+    - option "ft_US U.S. Survey Foot"
+    - option "li Link"
+    - option "yd Yard"
+    - option "rd Rod (pole/perch)"
+    - option "fathom Fathom"
+    - option "ch Chain"
+    - option "fur Furlong"
+    - option "mi Mile"
+    - option "mi_US U.S. Survey Mile"
+    - option "thou Thou/mil (1/1000 in)"
+    - option "au Astronomical Unit"
+    - option "ly Light Year"
+    - option "light_second Light Second"
+    - option "light_minute Light Minute"
+    - option "light_hour Light Hour"
+    - option "pc Parsec"
+    - option "寸 Sun (寸)"
+    - option "尺 Shaku (尺)"
+    - option "間 Ken (間)"
+    - option "里 Ri (里)"
+  - textbox "Value to convert": "1"
+  - combobox "Unit of the second value":
+    - option "m Meter"
+    - option "km Kilometer"
+    - option "dm Decimeter"
+    - option "cm Centimeter"
+    - option "mm Millimeter"
+    - option "μm Micrometer"
+    - option "nm Nanometer"
+    - option "micron Micron"
+    - option "nmi Nautical Mile"
+    - option "angstrom Ångström"
+    - option "in_US U.S. Survey Inch"
+    - option "in Inch"
+    - option "hand Hand"
+    - option "ft Foot"
+    - option "ft_US U.S. Survey Foot"
+    - option "li Link"
+    - option "yd Yard"
+    - option "rd Rod (pole/perch)"
+    - option "fathom Fathom"
+    - option "ch Chain"
+    - option "fur Furlong"
+    - option "mi Mile" [selected]
+    - option "mi_US U.S. Survey Mile"
+    - option "thou Thou/mil (1/1000 in)"
+    - option "au Astronomical Unit"
+    - option "ly Light Year"
+    - option "light_second Light Second"
+    - option "light_minute Light Minute"
+    - option "light_hour Light Hour"
+    - option "pc Parsec"
+    - option "寸 Sun (寸)"
+    - option "尺 Shaku (尺)"
+    - option "間 Ken (間)"
+    - option "里 Ri (里)"
+  - textbox "Converted value": "0.62137119"
+  - button "Swap the units": ⇅
+- group "Digit and arithmetic keys":
+  - button "Clear all": AC
+  - button "Parentheses": ( )
+  - button "Percent": "%"
+  - button "Divide": ÷
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "Multiply": ×
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "Minus": −
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "Plus": +
+  - button "0"
+  - button "Decimal point": .
+  - button "Backspace": ⌫
+  - button "Calculate": =
+- status

@@ -1,7 +1,7 @@
 {
  "about": "Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).",
  "numbers": {
-  "app.js": 405,
+  "app.js": 403,
   "ar.js": 7,
   "cad.js": 12,
   "cadp.js": 51,
@@ -27,6 +27,7 @@
   "math3d.js": 0,
   "mathview.js": 1,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 3
@@ -58,12 +59,13 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
  },
  "shared": {
-  "app.js": 625
+  "app.js": 619
  },
  "stores": {
   "history": 0
@@ -95,6 +97,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -126,6 +129,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -157,6 +161,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 1
@@ -188,6 +193,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -219,6 +225,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -250,6 +257,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -281,6 +289,7 @@
   "math3d.js": 0,
   "mathview.js": 2,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -312,6 +321,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -343,6 +353,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -374,6 +385,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -405,6 +417,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -436,6 +449,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -467,6 +481,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -498,6 +513,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 1
@@ -529,6 +545,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -560,12 +577,13 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
  },
  "exprRegex": {
-  "app.js": 78,
+  "app.js": 71,
   "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,
@@ -591,6 +609,7 @@
   "math3d.js": 0,
   "mathview.js": 1,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -622,6 +641,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -653,6 +673,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -684,6 +705,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -715,6 +737,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
@@ -746,12 +769,13 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0
  },
  "asShown": {
-  "app.js": 2,
+  "app.js": 1,
   "ar.js": 1,
   "cad.js": 2,
   "cadp.js": 0,
@@ -777,6 +801,7 @@
   "math3d.js": 0,
   "mathview.js": 0,
   "mltex.js": 0,
+  "qc-keys.js": 0,
   "qc-num.js": 0,
   "realview.js": 0,
   "tech.js": 0

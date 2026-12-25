@@ -7,6 +7,7 @@
 //   FL05 the 3D graph with a range that cannot be read: quiet
 //   FL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-freshloop221.js
+const NEXT_ANGLE = require('./next-angle.js');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('FL');
 (async () => {
@@ -24,7 +25,7 @@ const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C 
     await sleep(4000); const n = (await p.evaluate(() => window.__n)) - last; if (n) console.log('asked still:', await p.evaluate((n) => window.__l.slice(-n).slice(0, 4), n)); return n;
   };
   const range = (p, i, v) => p.evaluate(([i, v]) => { const x = document.querySelectorAll('.plot-form .plot-range input')[i]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [i, v]);
-  const angle = (p) => p.evaluate(() => document.getElementById('chip-angle').click());
+  const angle = (p) => p.evaluate(NEXT_ANGLE);
   const said = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.area-only .area-out'), (e) => e.textContent).join('|'));
   try {
     const l = []; let H, last = '';

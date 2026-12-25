@@ -23,7 +23,7 @@
     // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
     // (until then a unit price kept and read back was 33.3 for #n and became ans)
-    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
+    const rows = [[tr('t.date.eb9a4b (time)', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');
@@ -120,14 +120,15 @@
   // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
   // ((2.2.1, ChatGPT's 3rd review, A6) and "cut": an answer cut with … (fitHistory, an answer too long), which #n cannot use (read back, a
   // file without the word, written before 2.2.1, is known by its …)
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
   // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
   // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''. ((2.2.1, A1) also what the lines of a file and of
   // the history are compared by, histSameLine)
-  const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
+  const TOOL_VALUE = /^\d{1,15}$/; // ((NG-735) the number of a tool's line: 1 (true), |A| = 3)
+  const histValueCell = (h) => (h.tool ? (TOOL_VALUE.test(h.input) ? h.input : '') : typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
   function histSolFits(t, res) {
@@ -184,8 +185,10 @@
   }
   // (the expression of a line as the lines of a file and of the history are matched: a line of a tool by its tool and input)
   // ((2.2.1, NG-614) .8 and 0.8 are one: with the decimal comma π.8 is written π0,8)
-  const withZeros = (e) => QalcCore.lex.withZeros(String(e));
-  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : withZeros(h.expr));
+  // ((2.3.0, NG-619) and the "," and the two spaces between the entries of a matrix are one: [1,2,3] shown with the decimal comma, and so
+  // written, is [1  2  3]: toDisplay. A line said not to come back the same, and added a second time)
+  const exprForm = (e) => QalcCore.lex.withZeros(mapSeps(String(e), (c, i, inB) => (c === ',' && inB ? '  ' : c)).replace(/ {3,}/g, '  '));
+  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : exprForm(h.expr));
   // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
   function histFromComma(x) {
     return mapSeps(x, (c, i, inB) => {
@@ -209,7 +212,7 @@
   // and [1 2 3] [123], when the groups of a result were taken out of it too)
   function histExprFromFile(t, comma) {
     const x = String(t || '').trim();
-    return comma ? histFromComma(x) : x;
+    return unApart(comma ? histFromComma(x) : x); // ((2.3.0, NG-902) the EM SPACE that stands for a "," in [1, s] is the "," again (unApart, NG-545)
   }
   // the key of a line for "already in the history": the minute and the expression, with the numbers of its references left out
   // (they change when lines are read back, M3)
@@ -233,7 +236,7 @@
     const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
-      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(withZeros(h.expr), (all, k) => {
+      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(exprForm(h.expr), (all, k) => {
         const to = k === '?' || !numbered ? undefined : nos.get(Number(k)); // num-ok: index
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
@@ -327,6 +330,8 @@
         const ans = unguard(r[col.result]);
         if (!ans || ans.length > 4000) { bad++; continue; }
         const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
+        const num = col.value >= 0 ? String(r[col.value] || '').trim() : '';
+        if (TOOL_VALUE.test(num)) h.input = num; // ((NG-735)
         if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
         const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
         if (note) h.note = note;
@@ -358,6 +363,7 @@
         h.kindKnown = true;
         const kinds = String(r[col.kind] || '').trim().split(/\s+/);
         if (kinds.indexOf('noans') >= 0 || kinds.indexOf('formula') >= 0) h.noans = true;
+        if (h.noans && kinds.indexOf('ans') >= 0) h.isans = true; // ((2.3.0, NG-904) = of "Convert"
         // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
@@ -397,12 +403,12 @@
   // cannot keep (QalcCore.history.lossOf). A column of the key without its cell here stops the page (KEY_CELL[c] is not a function)
   const KEY_CELL = Object.freeze({
     tool: (h) => !!h.tool,
-    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : withZeros(h.expr)),
+    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : exprForm(h.expr)),
     result: (h) => ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'),
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),
     no: (h) => h.n || h.old || 0,
-    value: (h) => (h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
+    value: (h) => (h.tool ? histValueCell(h) : h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
     context: (h) => csvContext(h)
   });
   const histCsvKey = (h) => JSON.stringify(QalcCore.history.FILE_KEY.map((c) => KEY_CELL[c](h)).concat([QalcCore.history.lossOf(h)]));

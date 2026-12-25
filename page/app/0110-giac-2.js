@@ -12,7 +12,7 @@
     let ok = true;
     const out = referenceParts(input, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const pre = '', a = ansOf(h, i, n), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
-      const v = p && ((typeof p.input === 'string' && p.input && !hasAns(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+      const v = p && ((typeof p.input === 'string' && p.input && !hasAns(p.input)) || (!p.input && !p.approx)) ? insertText(p, h) : null;
       if (!v) { ok = false; return m; }
       if (used) used.push(p); // ((2.2.1, NG-119) what is approximate in it stays so: ans + 1 is 0.39… + 1
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
@@ -24,28 +24,6 @@
   // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
   // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
   const unkeptAns = new Set(); // cache-ok: state (the session)
-  function ansAgain(r) {
-    if (!came(r)) return; // (the engine kept no new ans)
-    unkeptAns.add(r.id);
-    if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
-    // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
-    // no line keeps nothing). An engine that cannot (started again since, or one before 2.1.0's unstore): as before, ans set from the
-    // newest line (as after an edit of the newest line: the app's kept ans is not this one, and until the event "ans" of the set_ans the
-    // page gives it at the next start)
-    if (history.length) setAnsFromPage(true);
-    // (the value held back that this answer made the page give up: held back again at once, so that a request that uses ans, sent
-    // before the reply of unstore, gets it before; it is the newest line's ans either way)
-    if (ansLaterGiven && ansLaterGiven.id === r.id && !ansLater) ansLater = ansLaterGiven.a;
-    Bridge.send('unstore', {}).then((u) => {
-      if (u && u.ok && u.unstored) return;
-      // ((2.1.0, B-10 A02) the line that is ans (not a line of a tool after it); the engine moved ans to ans2 … before set_ans)
-      const k = ansNowIndex();
-      if (k < 0) return;
-      setAnsNos([history[k].n].concat(ansNos.slice(0, 4)));
-      const a = ansBack(history[k]);
-      if (a) Bridge.send('set_ans', a);
-    }).catch(() => { /* (the next = works out as before) */ });
-  }
   // ((2.2.1, JV-6, refactor/native-calls-221) what the phone was asked for (a method of QalcNative: QalcCore.native.CALLS) and could not do, said; until
   // then the button did nothing: a link no app opens, a text too long to share, no printing
   function nativeFailed(name, why) {
@@ -95,7 +73,7 @@
   previewEl.addEventListener('click', () => {
     const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
     if (!committing || !N || !N.cancel) return;
-    stopping = true;
+    stopping = true; QC.turn.drop();
     previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
     const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
     stop();
@@ -248,13 +226,13 @@
     const t = b ? normalizeExpr(b.value) : '';
     return t ? t + ')'.repeat(scanBox(t).open) : '';
   }
-  const isName = (t) => /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u.test(t);
+  const isName = QalcCore.names.isFormName;
   // A variable such as k or t is an unknown for the engine only as \k or \t (t alone is the tonne).
   // The letter typed in the other boxes means the variable of the form, so it is written the same way.
   function asUnknown(t, name) {
     if (!t || !name || name[0] !== '\\') return t;
     const l = name.slice(1);
-    return t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (tok) => (tok === l ? name : tok));
+    return QalcCore.names.wordAs(t, l, name);
   }
   // A letter as the unknown of a form: \t for a letter that is a unit or a constant, and also for a
   // letter that the user gave a value (after "x = 5", x is written \x: the form integrates or
@@ -452,7 +430,7 @@
         tapButton({ class: 'btn primary', text: tr('t.calculate.8e5903', 'Calculate', '計算する') }, () => formCalculate())));
     if (id === 'taylor') { CF.nodes.graph.textContent = '📈 ' + tr('t.compare-in-a-graph.a8ca2a', 'Compare in a graph', 'グラフで比べる'); CF.nodes.graph.setAttribute('aria-label', tr('t.compare-f-and-the-polynomial.e2f677', 'Compare f and the polynomial in a graph', 'f と多項式をグラフで比べる')); }
     cformEl.hidden = false;
-    document.body.classList.add('cform-open');
+    document.body.classList.add('cform-open'); kmSync();
     const first = init.focus || formMissing()[0] || CF.order[0];
     editTarget = CF.boxes[first] || CF.boxes[CF.order[0]];
     CF.reveal = true; // a form opened with its boxes filled in (from the history) shows its result
@@ -659,7 +637,8 @@
       for (let j = 0; j < M.cols; j++) r.push(v('c' + i + '_' + j));
       rows.push(r.join(', '));
     }
-    const m = '[' + rows.join('; ') + ']';
+    // ((2.3.0, NG-355) one cell with 1:30 is the time, in brackets: [1:30] is the row 1 to 30, for who types it)
+    const inBrackets = (list) => '[' + (list.length === 1 && list[0].includes(':') ? '(' + list[0] + ')' : list.join('; ')) + ']', m = inBrackets(rows);
     switch (M.op) {
       case 'det': return 'det(' + m + ')';
       // A^(−1) rather than inverse(A): the same result, but inverse() takes seconds from about 12 × 12 on
@@ -671,7 +650,7 @@
       case 'sys': {
         const b = [];
         for (let i = 0; i < M.rows; i++) b.push(v('b' + i));
-        return m + '^(−1) × [' + b.join('; ') + ']';
+        return m + '^(−1) × ' + inBrackets(b);
       }
     }
     return m;
@@ -774,7 +753,7 @@
     editTarget = null;
     cformEl.hidden = true;
     cformEl.textContent = '';
-    document.body.classList.remove('cform-open');
+    document.body.classList.remove('cform-open'); kmSync();
     focusExpr();
   }
   // "Next box": the box after the one that has the focus (from the last one back to the first)
@@ -913,7 +892,7 @@
   }
   // puts the expression into the input field; calc: and calculates it
   function formInsert(calc) {
-    if (!CF.id) return;
+    if (!CF.id || QC.turn.wait(() => formInsert(calc), calc ? '=' : '↵', true)) return;
     const id = CF.id, text = toDisplay(FORMS[id].build(formValue, CF.dir));
     const [s, e] = CF.sel;
     closeForm();
@@ -1153,6 +1132,37 @@
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
     if (t) insert(t);
   }
+  // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
+  // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
+  // it was copied (QalcNative.clipState). Asked for when the app is shown or gets the focus; what was pasted once is not offered again
+  const CLIP = { stamp: 0, used: 0, most: 10 * 60000 }, clipApi = () => { const N = window.QalcNative || window.QalcDev; return N && N.clipState ? N : null; };
+  const clipBtn = tapButton({ id: 'clipbtn', class: 'clip-btn', type: 'button', hidden: true, 'aria-label': tr('t.paste-what-was-copied.ec9bdb', 'Paste what was copied', 'コピーした数を貼り付ける'), text: tr('t.paste.db2483', 'Paste', '貼り付け') }, () => clipPaste());
+  $('.entry').append(clipBtn);
+  function clipShow() {
+    const age = clock.now() - CLIP.stamp;
+    clipBtn.hidden = !CLIP.stamp || CLIP.stamp === CLIP.used || age > CLIP.most || !!exprEl.value.trim() || !!CF.id || !!histEdit;
+  }
+  function clipLook() {
+    const N = clipApi();
+    if (!N) return;
+    let t = '';
+    try { t = String(N.clipState() || ''); } catch (e) { t = ''; }
+    CLIP.stamp = /^\d{1,16}$/.test(t) ? parseInt(t, 10) : 0; // num-ok: index (a time)
+    clipShow();
+  }
+  function clipPaste() {
+    const N = clipApi();
+    let t = '';
+    try { t = String((N && N.clipText()) || '').trim(); } catch (e) { t = ''; }
+    CLIP.used = CLIP.stamp;
+    clipShow();
+    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした中に数がありません')); focusExpr(); return; }
+    pasteText(t);
+    if (/[\uff01-\uff5e]/.test(t)) exprEl.dispatchEvent(new InputEvent('input', { bubbles: true })); // (full-width signs, as when typed)
+    focusExpr();
+  }
+  window.qalcClip = Object.assign(clipLook, { show: clipShow }); // (MainActivity.onWindowFocusChanged)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clipLook(); });
   async function pasteChoice(P) {
     const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
@@ -1205,8 +1215,8 @@
     for (let i = 0; i < P.rows.length && lines.length < NOTE_MAX; i++) {
       const words = P.rows[i].filter((c, j) => c && P.vals[i][j] === null), vs = P.vals[i].filter((v) => v !== null).map(toDisplay);
       if (!vs.length) { lines.push('# ' + words.join(' ')); continue; }
-      const name = words.join('_').replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '').slice(0, 24);
-      if (vs.length === 1 && name && NOTE_ASSIGN.test(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
+      const name = QalcCore.names.noteName(words.join('_')).slice(0, 24);
+      if (vs.length === 1 && name && QalcCore.names.noteLine(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
       if (words.length) lines.push('# ' + words.join(' '));
       lines.push(...vs);
     }

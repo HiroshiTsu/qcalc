@@ -22,7 +22,7 @@ for (const lang of Object.keys(OTHER)) for (const f of ['i18n-' + lang + '.js', 
   const lines = fs.readFileSync(path.join(root, 'app/assets', f), 'utf8').split('\n');
   lines.forEach((l, i) => {
     if (/^\s*\/\//.test(l)) return;
-    const m = /^\s*["']?([\w.-]+)["']?\s*:\s*(.*)$/.exec(l), id = m ? m[1] : '', text = (m ? m[2] : l).replace(/\\n/g, ' ');
+    const m = /^\s*["']?([\w.-]+)["']?\s*:\s*(.*)$/.exec(l), id = m ? m[1] : '', text = (m ? m[2] : l).replace(/\\n/g, ' ').replace(/\b\w+: (?=')/g, ''); // (without the names of a row of them, s_ton: '…')
     read++;
     if ((lang === 'de' && SHE.has(id)) || (OK[lang] && OK[lang].has(id))) return;
     const hit = text.match(OTHER[lang]);

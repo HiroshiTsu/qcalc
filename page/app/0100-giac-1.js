@@ -23,6 +23,8 @@
     const got = kindOf(r);
     if (got.kind === 'absent' && got.why === 'late') return true;
     if (!r.result) return true;
+    // (2.3.0, NG-462) x·y′ = 2y: the engine's 0 is for x = 0 alone, and C·x², for all the others, was only in a note
+    if (noted(r, 'onlyAt') && QalcCore.asks.calls(String(expr || ''), 'dsolve').length) return true;
     if (undoneMessage(r.result, r.messages, expr, r.asked)) return true;
     return QalcCore.answer.leftCall(QalcCore.answer.lastForm(String(r.result)));
   }
@@ -174,7 +176,7 @@
   // "[−1.1E37±2.2E37  0.0438544883413]"). Any other answer as it is
   function giacPairExact(expr, gr) {
     const t = String((gr && gr.result) || '').trim();
-    if (!QalcCore.asks.integral(String(expr || ''), true) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
+    if (!QalcCore.asks.integral(String(expr || ''), true) || (!/∫ ~=/.test(String((gr && gr.messages) || '')) && /\[/.test(String(expr))) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
     let depth = 0, cut = -1;
     for (let i = 1; i < t.length - 1; i++) {
       const c = t[i];
@@ -182,7 +184,11 @@
       else if (')]}'.indexOf(c) >= 0) depth--;
       else if (c === ',' && depth === 0) { if (cut >= 0) return t; cut = i; }
     }
-    return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
+    const num = cut > 0 ? t.slice(cut + 1, -1).trim() : '', N = String.raw`-?\d+(?:\.\d+)?(?:e[+-]?\d+)?`;
+    if (new RegExp('^' + N + '$', 'i').test(num)) return t.slice(1, cut).trim();
+    // ((2.3.0, NG-460) the numerical value has i in it, ∫₂³ sin x · ln(x − 3) dx: Giac's exact value is not that (−0.37 + 4.91i for −0.37 + 1.80i), and the number has some
+    // 6 digits right: neither is the answer; as an integral Giac leaves. The two were shown as a vector)
+    return new RegExp('^(?:' + N + String.raw`\s*[+-]\s*)?(?:-?\d+(?:\.\d+)?(?:e[+-]?\d+)?\*)?-?i$`, 'i').test(num) ? 'integrate(exp(x^x),x,0,1)' : t;
   }
   // ((2.2.1) Giac's infinity without a sign (1/x at 0, Σ (−3)ⁿ, but also Σ 3ⁿ and Σ −3ⁿ): it only says that there is no finite value. Until then it was
   // +∞: limit(1/x, 0), sum(-3^n, 0, ∞, n). A sum of terms that keep their sign (20 of them, far out) goes to the infinity of that sign; anything else has
@@ -219,7 +225,7 @@
     if (call) {
       const d = await Bridge.giac('eval', { expr: C.rulesDefs(), timeout: Math.min(limitMs, 5000) });
       const rr = d && d.ok ? await Bridge.giac('eval', { expr: call, timeout: limitMs }) : null;
-      const b2 = rr && rr.ok ? C.fromGiac(rr.result) : null;
+      const b2 = rr && rr.ok ? C.fromGiac(giacPairExact(expr, rr)) : null;
       // ((fix/cas-wrong) not an answer with a letter: the rules take numbers only, so a letter is the rest of the expression (+ sin(y)),
       // which Giac's numerical value below cannot check)
       if (b2 && !b2.none && !b2.letters.length) { back = b2; rule = String(rr.result); }
@@ -331,6 +337,8 @@
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = QalcCore.asks.calls(expr, 'integrate').some((c, i) => !i && (c.args.length < 3 || c.args[1] === 'undefined'));
     if (indefinite && !r.result.endsWith('+ C')) r.result += ' + C'; // reply-ok: the constant is put in
+    // (2.3.0, NG-461) Giac's own decimals (about 12 digits right), none typed: the eigenvalues of [1 3 0; 3 4 5; 0 5 4] were "= [−2.46473533985 …]"
+    if (/\.\d{6}/.test(gText) && !typedDecimal(expr)) r.approx = true;
     r.cas = { by: 'giac', giac: String(rule || gText).slice(0, 2000), expr: back.expr, check: chk };
     if (rule) r.cas.rule = true;
     casUsed = true; // await-ok: a mark that only becomes true (Giac was used in this session)
@@ -523,7 +531,7 @@
     'kg1 m1 s-1': tr('t.momentum-impulse.8b2f30', 'momentum (impulse)', '運動量（力積）'), 's-1': tr('t.frequency.48a883', 'frequency', '振動数（周波数）'), 's1 A1': tr('t.electric-charge.a4116d', 'electric charge', '電気量'),
     'kg1 m2 s-3 A-1': tr('t.voltage.cb8dbf', 'voltage', '電圧'), 'kg1 m2 s-3 A-2': tr('t.resistance.181efe', 'resistance', '電気抵抗'), 'kg-1 m-2 s4 A2': tr('t.capacitance.7e1acc', 'capacitance', '電気容量'),
     'kg1 s-2 A-1': tr('t.magnetic-flux-density.6559b9', 'magnetic flux density', '磁束密度'), 'kg1 m2 s-2 A-1': tr('t.magnetic-flux.6ec5df', 'magnetic flux', '磁束'), 'kg1 m2 s-2 A-2': tr('t.inductance.12e8b5', 'inductance', 'インダクタンス'),
-    'kg1 m-3': tr('t.density.bbbf26', 'density', '密度'), 'm3 s-1': tr('t.flow-rate.602391', 'flow rate', '流量'), 'kg1 m2 s-1': tr('t.angular-momentum.8a7796', 'angular momentum', '角運動量'),
+    'kg1 m-3': tr('t.density.bbbf26 (matter)', 'density', '密度'), 'm3 s-1': tr('t.flow-rate.602391', 'flow rate', '流量'), 'kg1 m2 s-1': tr('t.angular-momentum.8a7796', 'angular momentum', '角運動量'),
     'kg1 m2': tr('t.moment-of-inertia.92ca8b', 'moment of inertia', '慣性モーメント'), 'kg1 s-2': tr('t.spring-constant.66ac19', 'spring constant', 'ばね定数'), 'kg1 m2 s-2 K-1': tr('t.heat-capacity.eea53d', 'heat capacity', '熱容量'),
     'm2 s-2 K-1': tr('t.specific-heat.8c609a', 'specific heat', '比熱'), 'kg1 m1 s-3 A-1': tr('t.electric-field.2ec848', 'electric field', '電場の強さ'), 'm-1 A1': tr('t.magnetic-field.a95bf0', 'magnetic field', '磁場の強さ'),
     'kg1 s-1': tr('t.mass-flow-rate.026bd4', 'mass flow rate', '質量流量'), 'kg1 m-1 s-1': tr('t.viscosity.217345', 'viscosity', '粘度'), 'kg1 m2 s-2 mol-1': tr('t.energy-per-mole.cedc5b', 'energy per mole', 'モルあたりのエネルギー'),
@@ -663,7 +671,8 @@
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
-      if (r.kind === 'ncr') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
+      if (r.kind === 'ncr' || r.kind === 'power-of-ten' || r.kind === 'minus-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
@@ -674,9 +683,8 @@
     const shown = toDisplay(fix);
     return el('span', { class: 'inch-note' }, el('span', { text: tr('t.in-was-worked-out-as-the.99056b', '“in” was worked out as the inch. To convert: ', 'in はインチとして計算しました。換算なら：') }),
       tapButton({ class: 'chip inch-fix', type: 'button', text: shown, 'aria-label': trf('t.put-into-the-field.341099', 'Put {0} into the field', '{0} を入力欄に入れる', shown) }, () => {
-        if (histEdit) endHistEdit(true);
-        if (kept) releaseKept('clear');
-        setExpr(fix); focusExpr();
+        const put = () => { if (histEdit) endHistEdit(true); if (kept) releaseKept('clear'); setExpr(fix); focusExpr(); };
+        QC.turn.put(put, shown);
       }));
   }
   // "The middle of this long result is not shown (456,574 digits)", for a result longer than MAX_RESULT
@@ -690,6 +698,8 @@
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
   // ((2.2.1, NG-736) an = being worked out is waited for before the engine is given the ans of the history (an edit taken back, a file read): the engine keeps the
   // answer of that = as ans, and an ans sent after it, that of the line before, took its place
+  // (what = asks the engine: K2, engineCommit; keep: the answer is its ans)
+  Bridge.eqCalc = (expr, opts, limit, keep) => Bridge.commit('calc', { expr, opts, timeout: (limit || timeLimit()) * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep);
   Bridge.eqDone = async () => { while (committing) await new Promise((r) => setTimeout(r, 15)); };
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
@@ -697,6 +707,28 @@
   // than the hand)
   const previewGen = QalcCore.async.latest('preview');
   const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
+  // (NG-660: a keyboard's keys pressed while a calculation is worked out wait for it as those of the screen)
+  const DOING = { Enter: ['=', () => action('eq')], Backspace: ['⌫', () => action('del')], ArrowLeft: ['◀', () => action('left')], ArrowRight: ['▶', () => action('right')], Home: ['⇤', () => fieldEnd(false)], End: ['⇥', () => fieldEnd(true)], Delete: ['⌦', () => { if (fieldStep()) action('del'); }],
+    'Ctrl+A': ['Ctrl+A', () => { if (mlOn()) ML.el.executeCommand('selectAll'); else exprEl.select(); }] }; // ((NG-908) it was done at once, before the keys that waited: 1+2, Ctrl+A, 789 became 1+2789)
+  const fieldEnd = (end) => { if (mlOn()) ML.el.executeCommand(end ? 'moveToMathfieldEnd' : 'moveToMathfieldStart'); else { const n = end ? exprEl.value.length : 0; exprEl.setSelectionRange(n, n); } };
+  const fieldStep = () => { const at = () => (mlOn() ? ML.el.position : exprEl.selectionStart), was = at(); action('right'); return at() !== was; };
+  const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); const d = DOING[k]; if (d) QC.turn.at(d[1], d[0]); else QC.turn.at(() => QC.turn.type(k), k); }; // (in the textbook input as text, as when nothing is waited for: / by insert opened a fraction, and what was typed on stood in its denominator; NG-381)
+  const waits = (e) => QC.turn.busy() && tgt() === exprEl && !!e.target.closest && (!!e.target.closest('.entry') || (!!histEdit && e.target === histEdit.cell)); // (the field, or the box of the line being edited)
+  document.addEventListener('keydown', (e) => {
+    const k = e.key; if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^a$/i.test(k) && waits(e)) { later(e, 'Ctrl+A'); return; }
+    if (waits(e) && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || (DOING[k] && !e.shiftKey))) later(e, k);
+  }, true);
+  const word = { on: false }; // (a word being composed goes in as a whole, by its own way)
+  for (const ev of ['compositionstart', 'compositionend']) document.addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
+  document.addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
+    if (e.isComposing || word.on || !waits(e)) return;
+    if (e.inputType === 'insertText' && e.data) later(e, e.data); else if (e.inputType === 'deleteContentBackward') later(e, 'Backspace');
+  }, true);
+  document.addEventListener('paste', (e) => { // (NG-376: until then it went in before the keys that waited, and was lost with the expression of the = being worked out)
+    if (!waits(e)) return;
+    const t = e.clipboardData ? e.clipboardData.getData('text') : '';
+    e.preventDefault(); e.stopImmediatePropagation(); QC.turn.at(() => { if (kept) releaseKept('clear'); pasteText(t); }, t.trim().slice(0, 24));
+  }, true);
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -704,6 +736,10 @@
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
   async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
     const busy = committing;
+    // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
+    if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
+    const own = !QC.turn.busy();
+    if (own) QC.turn.start();
     try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -713,7 +749,16 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    }
+    } finally { if (own) { const was = given === undefined ? unanswered() : ''; QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+  }
+  // ((2.3.0, NG-377) keys wait and the = before them gave no answer (an error, the time is up): its reason went as the first of them went in, before it could be read: shown a while. And a
+  // number that was to begin the next calculation is not put behind the expression that failed (1 ÷ 0 = 5 + 1 = gave 1 ÷ 05 + 1 = 1.2): it begins, and that expression can be brought back
+  function unanswered() {
+    if (!QC.turn.asked() || kept || !exprEl.value.trim() || !/error/.test(msgEl.className)) return '';
+    toast(msgEl.textContent, 4000);
+    const next = QC.turn.next();
+    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#]|AC|ENTER)/.test(next)) return '';
+    const was = exprEl.value; exprEl.value = ''; exprEl.gen.next(); mlFromField(); return was;
   }
   // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
   // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
@@ -721,7 +766,7 @@
   async function exactCame(ns) {
     if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
   }
-  async function commitWork(given, pasted) { // await-ok(15): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  async function commitWork(given, pasted) { // await-ok(16): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -779,9 +824,11 @@
     const precAt = curPrecision();
     if (!editing) await Bridge.heldDone(); // ((NG-736) the lines below an edit being worked out again: their ans and #n are read after it
     if (!editing && lineRefs(expr).length) await exactCame(lineRefs(expr));
+    if (!editing && Bridge.definesAns(expr)) await exactCame(ansNos); // ((2.2.2, NG-439) k := ans keeps the value
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((2.3.0, NG-544; 2.2.2, NG-439) ans in a definition is the answer it is now: put in where every request is sent (ansFixed, 0120))
     // ((2.2.0, ChatGPT's review of 12-20, QRF-41) a definition on = (name := …, f(x) := …, name = …, save(…)) whose right side is longer
     // than the limit of "Save variable" and "Save function" (20,000 characters, the engine's MAX_DEF_INPUT): refused at once, as there,
     // after the lines it uses (#n) are put in. Until then it went to the engine as a calculation, without a limit of length
@@ -813,8 +860,8 @@
     };
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
-      const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
-      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
+      const hd = rx.expr.indexOf('±') >= 0 ? QalcCore.names.headOf(rx.expr) : null, vd = !!hd && hd.args === null && !hd.body.startsWith('='), body = vd ? hd.body.trimStart() : '';
+      const ask = (e, keep) => Bridge.eqCalc(e, casOpts, limit, keep);
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
@@ -909,6 +956,7 @@
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
+    entry.read = QalcCore.history.READING; // ((2.3.0, NG-323)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
     entry.ansAt = ansNos.slice(); // ((2.1.0, B-10 A02) ans, ans2 … as the engine had them for this =
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
@@ -916,6 +964,7 @@
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
+    if (r !== rEngine || r.lossP) Bridge.innerAns.refuse(entry); // await-ok: the record of this request's own answer (not the engine's first one: NG-439)
     if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
@@ -939,7 +988,7 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if (exprEl.gen.current(fg) && S.keep_eq !== false) {
+    } else if ((exprEl.gen.current(fg) || exprEl.value.trim() === raw) && S.keep_eq !== false) { // (the same text: not typed on, as keys wait; NG-660)
       keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
@@ -947,7 +996,7 @@
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.gen.current(fg)) {
+    } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
       autosize();
@@ -957,7 +1006,11 @@
       pruneTapMarks();
     } else {
       previewEl.textContent = '';
-      exprChanged(); // something was typed while the calculation ran: keep it
+      // something was typed while the calculation ran (a phone's keyboard, a word composed: keys wait for it): it stays, and what stands after the expression of this = is the next one (NG-660)
+      const more = given === undefined && exprEl.value.startsWith(raw) ? exprEl.value.slice(raw.length).trim() : '';
+      if (more) exprEl.value = '';
+      exprChanged();
+      if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)
     }
     saveDraft();
     // only the new line is added (and the oldest one taken away when the history is full), unless
@@ -979,7 +1032,7 @@
     announce(entry);
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
-    definitionMade(r, expr);
+    definitionMade(r, expr, rx ? rx.expr : expr);
     startupMark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
@@ -1001,7 +1054,9 @@
   const keptOpts = () => { try { return JSON.stringify(engineOpts.shown()); } catch (e) { return ''; } };
   function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
-  function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
+  // ((2.3.0, NG-374) mod and to with a space after ans: "to km" as one piece, as a phone's keyboard or the voice gives it, was the word "ansto"; to := 3 is a definition, not ans to …)
+  keptGoesOn.from = (text) => (text.toLowerCase() !== text.toUpperCase() ? 'ans ' : 'ans') + text;
+  function keptGoesOn(text, isOp) { return !!isOp || !String(text || '').includes(':=') && /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
   // ((1.18.0, the owner's report of 11-30 07:28 and choice of 11-30) the line kept after = is in the history at once but shows in the list
   // only with the next calculation, which looked as if nothing was recorded: its number shows "✓ #12 recorded" for about 1.5 s)
   let flashTimer = null;
@@ -1010,7 +1065,22 @@
     clearTimeout(flashTimer);
     keptNoEl.textContent = trf('t.recorded.d9d12c', '✓ #{0} recorded', '✓ #{0} 記録', h.n);
     keptNoEl.classList.add('kept-ok');
-    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
+    keptFit();
+    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) { keptNoEl.textContent = '#' + h.n; keptFit(); } }, 1500); // ((2.3.0, NG-846) the room of the words is the expression's again)
+  }
+  // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
+  // fraction written as text because the screen was low: it stayed text when the screen was high again)
+  function keptShow(first) {
+    const h = kept.h;
+    if (first || previewEl.matches('.kept-cut, .kept-text')) {
+      let t = displayResult(h);
+      if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
+      previewEl.style.maxHeight = '';
+      showResult(previewEl, t);
+      fitMatrices(previewEl);
+      showUnitLine(h.units, h.result, h); // (1.18.0, ④)
+    } else fitMatrices(previewEl);
+    keptCut();
   }
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
@@ -1023,20 +1093,15 @@
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
     // ((1.17.1, the owner's request of 11-29 15:48) the answer at most one line high, two where the history has room (a phone of
     // 412 × 915: 356 px), so that the history keeps about its room; a longer one is cut with "…", ⤢ shows it all)
-    entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
+    keptRoom();
     syncTyping();
     msgEl.textContent = ''; msgEl.className = 'msg';
     parsedEl.textContent = '';
     // (the marks of the lines whose answers were tapped into it go, as when the field was emptied after =: the calculation is done)
     if (tapMarks.length) { tapMarks = []; paintTapMarks(); }
-    let t = displayResult(h);
-    if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
-    showResult(previewEl, t);
-    fitMatrices(previewEl);
-    showUnitLine(h.units, h.result, h); // (1.18.0, ④)
-    keptCut();
+    keptShow(true);
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
-    setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
+    setTimeout(() => { if (kept && kept.h === h) keptShow(); }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
     const ign = ignoredNote(h.msgs, h.ign);
     if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
@@ -1062,6 +1127,9 @@
     const base = 26 * textScale(), min = base * 0.7;
     let fs = base;
     if (exprEl.style.width) exprEl.style.width = '';
+    // ((2.2.2, NG-846) (⤢ takes its room before the letters are fitted: put after them, the letters of the first time were as large as without it, and of the next times smaller)
+    wholeBtn.hidden = false;
+    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
     exprEl.style.fontSize = fs + 'px';
     exprEl.style.height = 'auto';
     while (exprEl.scrollWidth > exprEl.clientWidth + 1 && fs > min + 0.05) { fs = Math.max(min, fs * 0.93); exprEl.style.fontSize = fs.toFixed(2) + 'px'; }
@@ -1069,8 +1137,6 @@
     exprEl.style.overflowY = 'hidden';
     const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
     keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
-    wholeBtn.hidden = false;
-    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
     wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
     exprEl.scrollLeft = 0;
     const sc = exprEl.parentNode;
@@ -1102,7 +1168,7 @@
       if (histPinned) histEl.scrollTop = histEl.scrollHeight;
     }
     previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
-    if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
+    if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
     // ((2.0.0, found with the photos of the manual) once more after the field is set: called above only, the field still held the line
@@ -1110,8 +1176,10 @@
     syncTyping();
     saveDraft();
   }
-  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
-  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size') { fitMatrices(previewEl); keptCut(); } });
+  // ((2.2.2, NG-846) by the history as high as it is with one line, not with the lines of before: the number of before would decide its own)
+  function keptRoom() { entryEl.style.setProperty('--kept-lines', '1'); if (histEl.clientHeight >= 300) entryEl.style.setProperty('--kept-lines', '2'); }
+  onScreen(3, () => { if (kept) { keptRoom(); keptFit(); if (kept.h) keptShow(); } else if (previewEl.textContent) fitMatrices(previewEl); }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
+  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size' && kept.h) keptShow(); });
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
   // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
@@ -1175,11 +1243,12 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map(), near: new Set(), spread: false }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (!definedVars.values.has(n) ? null : definedVars.near.has(n) ? QalcCore.value.withoutWidth(definedVars.values.get(n)) : definedVars.values.get(n)), (n) => definedVars.as.get(n)); // (as: its name in the engine, NG-844)
+  if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -1194,11 +1263,29 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as, definedVars.near]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.as.set(v.name, v.as || v.name); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
+    nearNames.read(r.variables || []);
+    definedVars.spread = Array.from(definedVars.values.values()).concat((r.functions || []).map((f) => f.expr), tempFuncs.entries().map((x) => x[1].expr)).some((t) => /±|uncertainty|interval/.test(String(t))); // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
+  // ((2.3.0, NG-578) the names made of an approximate line, a := #1 of 0.84147 with 5 digits: their ± says only how far the digits are right, which the engine does not keep. Kept with the
+  // value they had, so that a name made again another way is not one of them)
+  const nearNames = {
+    of: Object.assign({}, store.get('qalc.near', {})),
+    made(name, near) { if (near) nearNames.of[name] = ''; else if (name in nearNames.of) delete nearNames.of[name]; else return; store.persist('qalc.near', nearNames.of); },
+    // (is one of them in what is sent to the engine? Its answer has its digits then, as that of #1)
+    used: (e) => definedVars.near.size > 0 && QalcCore.names.usesOne(e, Array.from(definedVars.near, (n) => definedVars.as.get(n) || n)),
+    read(list) {
+      let changed = false;
+      for (const v of list) if (v.name in nearNames.of) {
+        if (nearNames.of[v.name] === '') { nearNames.of[v.name] = v.value; changed = true; }
+        if (nearNames.of[v.name] === v.value) definedVars.near.add(v.name);
+      }
+      if (changed) store.persist('qalc.near', nearNames.of);
+    }
+  };
   // the arguments of save(…) as the engine writes it, split at the commas outside brackets and quotes; null for
   // anything else (save(2, 'k') + 1, or a bracket not closed)
   function saveArgs(p) {
@@ -1217,7 +1304,7 @@
     out.push(cur.trim());
     return depth || q ? null : out;
   }
-  function definitionMade(r, expr) {
+  function definitionMade(r, expr, sent) {
     // (the engine writes save(2, 'k', "Temporary", 'k') for k := 2, save(5 centimeters, 'r', "Temporary", 'r', 1) or
     // save(5, 'x', "Temporary", "", 1) for r = 5 cm and x = 5, and save(x² + 1, "f(x)") for f(x) := x² + 1: the name is
     // always the second argument, in single or double quotes. 1.15.0: until then a third argument was looked for,
@@ -1235,6 +1322,8 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    if (kind === 'variable' && was && !was.temporary) keepSaved(name);
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast.undo(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
@@ -1242,11 +1331,12 @@
     definitionBack(kind, name, shown, was));
   }
   function setInput(h, input, value) {
+    if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
     input = ansResolved(h, input, used);
     if (input === null) return;
-    const f = QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
+    const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
     if (f.input.length > MAX_INPUT) h.big = true;
     else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)

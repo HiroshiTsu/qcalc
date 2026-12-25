@@ -1,6 +1,26 @@
 // Korean texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-ko.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["ko"] = () => ({
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.range.a16c5b (values)": "범위",
+    "t.network.53ebc5 (IP)": "네트워크",
+    "t.graph.9a7405 (theory)": "그래프",
+    "t.way.1b4a70 (method)": "방법",
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.counter.f40180 (timer)": "카운터",
+    "t.code.adac69 (converter)": "코드",
+    "t.linear.af502f (congruence)": "1차",
+    "t.negative.c70827 (number)": "음수",
+    "t.order.1d7577 (growth)": "복잡도",
+    "t.out.220e06 (bits)": "출력",
+    "t.parallel.afc129 (lines)": "평행",
+    "t.rate.3a9c73 (percent)": "비율",
+    "t.weight.afe044 (edge)": "가중치",
+    "t.base.1405df (numeral)": "진법",
+    "t.quadratic.0691e7 (Bézier)": "2차",
+    "t.cubic.7a120f (Bézier)": "3차",
+    "t.quartic.71eb48 (Bézier)": "4차",
+    "t.colours.eb4e91 (count)": "색 수",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.needs-a-number-before-it-and.2592fb": "‘…’ 앞과 뒤에 수가 필요합니다(1, …, 10이나 1, 3, …, 9)",
     "t.not-understood-in-the-rule.b89554": "조건 안에서 읽을 수 없습니다: {0}",
@@ -167,7 +187,7 @@
     "t.row-is-dominated-by-row-in.168b58": "행 {0}은(는) 행 {1}에 지배됩니다(남은 모든 열에서 {2} ≥ {3}): 제거",
     "t.column-is-dominated-by.9e1188": "열 {0}은(는) 열 {1}에 지배됩니다(남은 모든 행에서 {2} ≤ {3}, 열 플레이어가 덜 지불): 제거",
     "t.line-each-cell-is-two.ba14a6": "{0}행: 각 칸은 보수 두 개 ‘3,3’(행 플레이어, 열 플레이어)",
-    "t.payoff.67a1ed": "보수",
+    "t.payoff.67a1ed": "이득",
     "t.if-the-column-player-plays.bde3c7": "열 플레이어가 {0}을(를) 고르면 행 플레이어의 최선: {1}({2})",
     "t.if-the-row-player-plays-the.968559": "행 플레이어가 {0}을(를) 고르면 열 플레이어의 최선: {1}({2})",
     "t.both-best-replies-at-once.bfc988": "두 최선 응답이 동시에(둘 다 표시): {0}",
@@ -1885,7 +1905,7 @@
     "t.256-colours.447aaa": "256색",
     "t.video-1-minute.671fcf": "동영상 1분",
     "t.an-image-width-height-bits-a.d1edad": "이미지: 가로 × 세로 × 1화소의 비트 수 ÷ 8바이트(n색에는 ⌈log₂ n⌉비트). 동영상: × 1초의 프레임 수 × 초 수, 다시 압축률로 나눕니다. 소리: PCM 도구로.",
-    "t.colours.eb4e91": "색 수",
+    "t.colours.eb4e91": "색",
     "t.colours-2-so-bits-a-pixel.fcef49": "{0}색: 2^{1} ≥ {0}이므로 1화소 {1}비트",
     "t.bit-bit-b.bbb06e": "{0} × {1} × {2} bit = {3} bit = {4} B",
     "t.frames-a-second-s-b.850160": "× {0}프레임/초 × {1}초 = {2} B",
@@ -1963,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "비교할 정확한 해 y(x)(없어도 됨)",
     "t.cooling.5569ac": "냉각",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): 각 간격의 처음 기울기로 나아갑니다. 1번의 오차는 약 h², 끝에서는 약 h(h를 반으로 하면 오차도 약 반). 개량 오일러법(호인법)도 나란히 보입니다.",
+    "t.h-is-longer-than-the-way.fd884c": "h가 x₀에서 끝까지의 길이보다 큽니다",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h는 x₀에서 끝으로 향하는 값으로 해 주세요",
     "t.up-to-steps.8a9479": "{0}번까지입니다",
     "t.exact-error-of-euler-of-heun.c106dc": "정확한 값 {0}: 오일러법의 오차 {1}, 호인법의 오차 {2}",
@@ -3022,7 +3043,7 @@
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "t.empty-cells-of-the-table-no.6ebb2e": "표의 빈칸(전이 없음): {0}",
     "t.every-state-has-a-transition.6bf192": "모든 상태에 모든 기호의 전이가 있습니다",
-    "t.not-reached-from.db4103": "{0}에서 갈 수 없는 상태: {1}",
+    "t.not-reached-from.db4103": "{0}에서 갈 수 없는 곳: {1}",
     "t.every-state-is-reached-from.8f3ff9": "모든 상태에 {0}에서 갈 수 있습니다",
     "t.no-way-out-only-to-itself-or.c443f4": "빠져나올 수 없는 상태(자기 자신으로만, 또는 전이 없음): {0}",
     "t.no-accepting-state-is.83e54e": "수락 상태로 갈 수 없는 상태: {0}",

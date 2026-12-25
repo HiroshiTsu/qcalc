@@ -1,0 +1,63 @@
+- banner:
+  - button "メニュー"
+  - heading "キーの使い方：関数電卓" [level=1]:
+    - button "キーの使い方：関数電卓": 関数電卓
+  - button "角度の単位：RAD · 有効桁数 15 桁": RAD ・15桁 ▾
+  - button "履歴"
+- main "計算の履歴":
+  - text: 式を入力して = を押すと、ここに結果が残ります 結果をタップで式に挿入、長押しでコピーできます。 例をタップして試す
+  - button "分数のまま正確に (1/3 + 1/4)": 1/3 + 1/4
+  - button "1980 円の 10% 引き (1980 − 10%)": 1980 − 10%
+  - button "📈 y = x² − 2x"
+  - button "使い方と例を見る"
+- status
+- group "RPN のスタック":
+  - button "X と Y を入れ替え": x↔y
+  - button "ドロップ：X を取り除く": ドロップ
+  - button "スタックの最後の変更を取り消す": ↶
+  - text: Y X 3
+- button "全体を見る": ⤢
+- textbox "式を入力": "4"
+- text: = 4
+- button "x（長押しで y・z・t などの文字）": x
+- button "カンマ": ","
+- button "等号（方程式の = を入力）": a=b
+- button "単位・進数の変換": →
+- button "ans"
+- button "キーボードで入力": ⌨
+- button "カーソルを左へ": ◀
+- button "カーソルを右へ": ▶
+- tablist "キーの種類":
+  - tab "数字と四則演算のキー" [selected]: "123"
+  - tab "関数のキー": 関数
+  - tab "解析（微分・積分・極限）のキー": 解析
+  - tab "行列・ベクトルのキー": 行列
+  - tab "分野ごとの記号のキー：関係・集合・論理・解析・ギリシャ文字など": ≦∈α
+- button "キーを隠す" [expanded]: ⌄
+- group "数字と四則演算のキー":
+  - button "左かっこ": (
+  - button "右かっこ": )
+  - button "パーセント": "%"
+  - button "1文字削除": ⌫
+  - button "すべて消去": AC
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "割る（長押しで分数 □/□）": ÷
+  - button "べき乗": xʸ
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "掛ける": ×
+  - button "平方根": √
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "引く": −
+  - button "円周率パイ": π
+  - button "0"
+  - button "小数点": .
+  - button "×10のべき乗": ×10ⁿ
+  - button "足す": +
+  - button "ENTER：数をスタックに（空欄なら X をもう一度）": ENTER
+- status

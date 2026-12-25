@@ -1,6 +1,8 @@
   // ---------------------------------------------------------- back/pause
   window.qalcBack = function () {
     if (!varPopEl.hidden) { closeVarPop(); return true; }
+    if (QC.ui.back()) return true; // ((2.3.0, NG-851) a list that a part of the page has opened over it (onBack): the views of the 3D graph, which stayed open in the graph that was closed)
+    if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
     if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)
@@ -604,6 +606,7 @@
   // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
   async function defineEach(defs) {
     const bad = new Set();
+    for (const v of defs.variables) definedVars.add(v.name); // (known before the first one is read: b = 2 m, with an m that comes after it, is of that m, NG-844)
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
     invalidateCatalogs();

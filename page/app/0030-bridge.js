@@ -16,15 +16,15 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, cut: n.cut || '' });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, percent: !!said.percent, cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
-  Bridge.readTeX = (latex) => {
+  Bridge.readTeX = (latex, boxes) => { // (boxes: an empty one as □, NG-641)
     const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), commaMode));
-    if (t.includes('□')) throw new Error('a box is still empty');
+    if (!boxes && t.includes('□')) throw new Error('a box is still empty');
     return t;
   };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
@@ -57,13 +57,25 @@
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     // every expression of a request read into the tree and written from it: the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
+    // ((2.2.1, NG-844) a variable with the name of a unit or a constant has a name of its own in the engine (m__v, QalcCore.vars.engineName): given to it here, and read back in all
+    // that the engine says, but the form to be worked out again (input: 2 a__v + 5 a has the variable and the ares apart; insertText of value.ts reads it). apart: there may be one (until then nothing is looked through)
+    let apart = false;
+    const first = Bridge.send, unitNames = new Set(), OWN = QalcCore.vars.ownTyped; // cache-ok: state (the names the engine has under another one, as it told last)
+    const back = (x) => (typeof x === 'string' ? OWN(x) : Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, back(v)])) : x);
+    const raw = (cmd, p) => {
+      apart = apart || cmd === 'define_var' || Object.keys(p || {}).some((k) => [].concat(p[k]).some((t) => typeof t === 'string' && t.includes('__v')));
+      const r = first(cmd, p);
+      return !apart || cmd === 'user_defs' ? r : Promise.resolve(r).then((a) => { if (!a || typeof a !== 'object') return a; for (const k of ['result', 'parsed', 'messages', 'error', 'items', 'names']) if (a[k]) a[k] = back(a[k]); return a; });
+    };
+    const forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const REPLACED = 'A global unit or variable was deactivated. It will be restored after the new variable has been removed.';
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
     // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
     const said = (r, w) => {
       const ambiguous = !!w && w.ambiguous;
       if (r && r.ok && w && w.cut) r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "' + w.cut + '" ignored' }].concat(r.messages || []);
+      if (r && r.ok && w && w.percent && typeof r.parsed === 'string') r.parsed = QalcCore.write.hundreds(r.parsed); // (NG-240)
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
     };
@@ -78,19 +90,27 @@
         store.persist(DEFS_TYPED, d);
       },
       shown(r) {
-        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
-        if (!d) return r;
-        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        if (!r || !r.ok) return r;
+        const d = store.get(DEFS_TYPED, null) || {};
+        unitNames.clear(); for (const v of r.variables || []) if (OWN(v.name) !== v.name) unitNames.add(OWN(v.name)); // await-ok: the engine answers in order
+        apart = apart || unitNames.size > 0;
+        const as = (l, at, text) => (l || []).map((x) => {
+          const name = OWN(x.name), t = (d[at] || {})[name], was = Array.isArray(t) && t[0] === x[text] ? t[1] : unitNames.size ? QalcCore.vars.definitionRead(String(x[text]), unitNames) : x[text];
+          return name === x.name && was === x[text] ? x : Object.assign({}, x, { name, as: x.name, [text]: was }, x.title ? { title: OWN(x.title) } : {});
+        });
         return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
       }
     };
     const send = (cmd, p) => {
       if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
+      if (cmd === 'delete_def' && p && p.kind === 'variable') return raw(cmd, Object.assign({}, p, { name: QalcCore.vars.engineName(p.name) }));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {}, read = forms(cmd === 'define_func');
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
+      // ((2.3.0, NG-366) one with the name of a unit or a constant is kept too, by its name there: until then m := 3 was gone when the app was closed, and could not be saved)
+      if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
@@ -104,11 +124,14 @@
         // that is a decimal as "ans"; worked out with decimals then; what it
         // kept of the refused one as ans is taken back first)
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
+        const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
+        if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        return r;
+        return Bridge.ratesTold(r, o.expr);
       });
-      return (w && (w.ambiguous || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+      return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
@@ -118,6 +141,9 @@
     let held = null;
     // (one inside another: both are waited for)
     Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
+    // ((2.3.0, NG-904) a value that is ans from now on (the one of before ans2), for the one that holds what uses ans meanwhile: keepAsAns. As engineCommit below, not waiting for the hold
+    Bridge.newAns = function engineCommit(expr) { return send('calc', { expr, preview: false, store: true, timeout: 4000 }); };
+    Bridge.heldNow = () => !!held;
     Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));

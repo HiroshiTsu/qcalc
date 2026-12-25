@@ -49,17 +49,24 @@
     if (Q3.viewMenu) { Q3.viewMenu.remove(); Q3.viewMenu = null; }
     if (Q3.viewBtn) Q3.viewBtn.setAttribute('aria-expanded', 'false');
   }
+  // (a touch anywhere else closes it, as the letters of the x key; its own button does by itself)
+  document.addEventListener('pointerdown', (e) => { if (Q3.viewMenu && !(/** @type {Element} */ (e.target)).closest('.view3d-menu, button.views')) closeViewMenu3d(); }, true);
+  QC.ui.onBack(() => { if (!Q3.viewMenu) return false; closeViewMenu3d(); return true; });
   function toggleViewMenu3d() {
     if (Q3.viewMenu) { closeViewMenu3d(); return; }
     const b = Q3.viewBtn, wrap = b && b.closest('.plot-wrap');
     if (!wrap) return;
     const m = el('div', { class: 'view3d-menu', role: 'menu' }, ...VIEWS3D().map(([k, name, R]) =>
       el('button', { role: 'menuitem', 'data-view': k, text: name, onclick: () => { closeViewMenu3d(); setView3d(R); } })));
-    const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
-    m.style.top = Math.max(4, br.top - wr.top) + 'px';
-    m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
     wrap.appendChild(m);
-    m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+    const place = () => {
+      // ((2.3.0, NG-857) z: with large letters the page is drawn larger, and a rect is counted in the pixels of the screen: the list stood past the left edge)
+      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect(), z = QC.ui.drawn(wrap), W = wr.width / z, H = wr.height / z, x = (br.left - wr.left) / z; // num-ok: draw
+      m.style.maxWidth = Math.max(120, x - 10) + 'px'; if (m.scrollWidth > m.clientWidth) m.style.maxWidth = ''; // (its own button and the one under it are not covered: German at 320 px) num-ok: draw
+      m.style.right = Math.max(4, Math.min(W - x + 6, W - m.offsetWidth - 4)) + 'px'; // num-ok: draw
+      m.style.top = Math.max(4, Math.min((br.top - wr.top) / z, H - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph) num-ok: draw
+    };
+    place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
     b.setAttribute('aria-expanded', 'true');
   }
@@ -104,6 +111,9 @@
     if (!res.value) res.value = '41';
     QC.ui.wholeChoice(res);
     const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
+    for (const x of [xmin, xmax, ymin, ymax]) x.dataset.fk = ''; // ((2.3.0) the calculator's keys: qc-keys.js)
+    ta.dataset.fk = 'x y z'; go.dataset.fkDo = '';
+    ta.addEventListener('fk', () => { ta.dataset.fk = fkLetters('x y z', ta.value, true); });
     const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ') });
     const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
     const ctl = el('div', { class: 'plot-ctl' },
@@ -235,7 +245,7 @@
         Q3.points = null; Q3.pending = null; // they belong to the graph they were made for
         // the round shape of a sample or a sphere (1:1) and the marked sample stay while the same
         // surfaces are drawn again with another grid or range; other surfaces drop them (1.8.3)
-        if (plotExprs(ta.value, 4).join('\n') !== Q3.exprs.join('\n')) { Q3.equalOnce = false; if (Q3.samples) Q3.samples.clearChoice(); }
+        if (plotExprs(ta.value, 4).join('\n') !== Q3.exprs.join('\n')) { Q3.equalOnce = false; if (Q3.cards) Q3.cards.clear(); }
       }
       // (1.15.0) the solid of revolution made in 2D (its volume above the graph, "← Back to 2D", the angle and "Cut in
       // half") stays only while its own formulas are drawn again (another grid or range); other formulas end it,
@@ -260,13 +270,14 @@
       else msg.textContent = tr('t.press-draw-to-draw-the-graph.8a474d', 'Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
     };
     Q3.partialEl = buildPartial3d();
+    Q3.cards = graphCards(true);
     return el('div', { class: 'plot-mode' },
       Q3.form = el('div', { class: 'plot-form' }, ta,
         el('div', { class: 'ranges3d' },
           el('div', { class: 'plot-range' }, el('span', { text: tr('t.x.925900', 'x:', 'x：') }), xmin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('t.y.cc5a7b', 'y:', 'y：') }), ymin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('t.grid.e4e845', 'Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, Q3.cards.note, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.cards,
       el('div', { class: 'form-hint', text: tr('t.drag-to-rotate-pinch-to-zoom.04234f', 'Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -287,7 +298,7 @@
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     opts = opts || {};
     endModel3d(false); // (D6)
-    if (Q3.samples) Q3.samples.clearChoice(); // (another graph than a sample, 1.8.2)
+    if (Q3.cards) Q3.cards.clear(); // (another graph than a sample, 1.8.2)
     const list = exprs.filter(Boolean).slice(0, 4);
     store.persist('qalc.plot3d.exprs', toDisplay(list.join('\n')));
     if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.persist('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
@@ -362,7 +373,7 @@
     const Md = link.model;
     Md.levelText = link.levelText;
     if (Md.tank) { Md.tank.hShow = Md.tank.h; Md.scale = link.scale || null; }
-    if (Q3.samples) Q3.samples.clearChoice();
+    if (Q3.cards) Q3.cards.clear();
     Q3.model = Md; Q3.link = link; Q3.fill = null;
     Q3.points = null; Q3.pending = null; Q3.rimSpec = null; Q3.grow = null;
     Q3.equalOnce = true;
@@ -394,7 +405,7 @@
   function showModel3d() {
     const Md = Q3.model;
     if (Q3.form) Q3.form.hidden = !!Md;
-    if (Q3.samples) Q3.samples.hidden = !!Md;
+    if (Q3.cards) Q3.cards.hidden = !!Md;
     if (Q3.partialEl) Q3.partialEl.hidden = !!Md;
     if (Q3.levelRow) Q3.levelRow.hidden = !(Md && Md.tank);
     if (Q3.modelExtra) {
@@ -628,7 +639,7 @@
   function nearLevel3d(cx, cy) {
     const H = Q3.levelHit, c = Q3.canvas;
     if (!H || !c || !Q3.model || !Q3.model.tank) return false;
-    const r = c.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, b = H.box;
+    const r = c.getBoundingClientRect(), z = QC.ui.drawn(c), x = (cx - r.left) / z, y = (cy - r.top) / z, b = H.box; // num-ok: draw
     if (b && x >= b.x - 10 && x <= b.x + b.w + 10 && y >= b.y - 10 && y <= b.y + b.h + 10) return true;
     const R = H.ring;
     if (R.length < 3) return Math.abs(y - H.wallY) < 16;
@@ -859,7 +870,7 @@
       Q3.data = modelData(Md);
       Q3.legend.textContent = '';
       if (Md.tank) {
-        Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
+        Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2 (matter)', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
       } else Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.solid), text: Q3.link ? Q3.link.title : '' }));
       if (Md.k === 'prism') Q3.legend.append(el('span', { class: 'note', text: tr('t.drawn-with-a-square-base-of.21a884', '(drawn with a square base of that area)', '（底面は、その面積の正方形で描いています）') }));
       Q3.msg.textContent = '';
@@ -1032,7 +1043,7 @@
       // ((1.18.3) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0, −2.0 … 2.0): as
       // shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5).replace(/^-/, '−'), el('i'), fmt(data.z1, step / 5).replace(/^-/, '−')));
       return;
     }
     const done = new Set();

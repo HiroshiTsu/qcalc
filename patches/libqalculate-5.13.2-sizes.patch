@@ -1,0 +1,183 @@
+QCalc 2.2.1 (NG-430, NG-431, NG-432): memory and time by the size of a number that is typed.
+- MathStructure-integrate.cc: romberg() took memory for as many steps as were asked (romberg(x, 0, 1, 6, 1e10): 1.2 TB, the engine ended). Step i takes 2^(i-1) values, so there are never more
+  than 62; and 1 << (i - 1) was an int. At the upper end, where the function has no value, the value beside the LOWER end was taken: romberg(sin(1-x)/(1-x), 0, 1) never ended.
+- BuiltinFunctions-matrixvector.cc: area(), limits(), replacePart() and identity() fill up with zeros to any size: not above a million elements, as matrix() and genvector().
+- Number.cc (print()): the digits of e^(2^31) were read after division by 10^(9*10^8) with all its digits (12 s, not under any limit of time): the power is rounded, with 64 bits more
+  than the value has, above 10^(10^6).
+Checked by tests/engine/engine-fixes.cjs (sizes).
+
+--- a/libqalculate/BuiltinFunctions-matrixvector.cc
++++ b/libqalculate/BuiltinFunctions-matrixvector.cc
+@@ -47,6 +47,8 @@
+ 	setArgumentDefinition(2, arg);
+ 	setArgumentDefinition(3, new VectorArgument());
+ }
++// (QCalc) a vector or matrix that a function makes larger than its argument: not with more than a million elements (as matrix() itself), the memory would run out before the time does
++static bool too_many_elements(size_t rows, size_t columns) {return rows > 0 && columns > 1000000 / rows;}
+ int MatrixFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions&) {
+ 	size_t rows = (size_t) vargs[0].number().uintValue();
+ 	size_t columns = (size_t) vargs[1].number().uintValue();
+@@ -545,12 +547,12 @@
+ 	bool expanded = false;
+ 	if(i2 < i1) {
+ 		vargs[0].getRange(i2, i1, mstruct);
+-		if((size_t) i1 - i2 + 1 > mstruct.size()) {mstruct.resizeVector(i1 - i2 + 1, m_zero); expanded = true;}
++		if((size_t) i1 - i2 + 1 > mstruct.size()) {if(too_many_elements(1, (size_t) i1 - i2 + 1)) return 0; mstruct.resizeVector(i1 - i2 + 1, m_zero); expanded = true;}
+ 		if(mstruct.size() != (size_t) i1 - i2 + 1) return 0;
+ 		mstruct.flipVector();
+ 	} else {
+ 		vargs[0].getRange(i1, i2, mstruct);
+-		if((size_t) i2 - i1 + 1 > mstruct.size()) {mstruct.resizeVector(i2 - i1 + 1, m_zero); expanded = true;}
++		if((size_t) i2 - i1 + 1 > mstruct.size()) {if(too_many_elements(1, (size_t) i2 - i1 + 1)) return 0; mstruct.resizeVector(i2 - i1 + 1, m_zero); expanded = true;}
+ 		if(mstruct.size() != (size_t) i2 - i1 + 1) return 0;
+ 	}
+ 	if(expanded) CALCULATOR->error(false, _("Matrix/vector were expanded with zeroes in %s()."), name().c_str(), NULL);
+@@ -601,6 +603,7 @@
+ 	if(mstruct.isUndefined()) return 0;
+ 	bool expanded = false;
+ 	if((size_t) c2 - c1 + 1 > mstruct.columns() || (size_t) r2 - r1 + 1 > mstruct.rows()) {
++		if(too_many_elements((size_t) r2 - r1 + 1, (size_t) c2 - c1 + 1)) return 0;
+ 		mstruct.resizeMatrix(r2 - r1 + 1, c2 - c1 + 1, m_zero);
+ 		expanded = true;
+ 	}
+@@ -715,12 +718,14 @@
+ 	if(r2 > new_r) new_r = r2;
+ 	if(rr + r1 - 1 > new_r) new_r = rr + r1 - 1;
+ 	if(new_r != rows || new_c != cols) {
++		if(too_many_elements(new_r, new_c)) return 0;
+ 		mstruct.resizeMatrix(new_r, new_c, m_zero);
+ 		if(mstruct.rows() != new_r || mstruct.columns() != new_c) return 0;
+ 	}
+ 	if(c2 - c1 + 1 > cr || r2 - r1 + 1 > rr) {
+ 		new_r = (r2 - r1 + 1 > rr ? r2 - r1 + 1 : rr);
+ 		new_c = (c2 - c1 + 1 > cr ? c2 - c1 + 1 : cr);
++		if(too_many_elements(new_r, new_c)) return 0;
+ 		mreplace.resizeMatrix(new_r, new_c, scalar ? mreplace[0][0] : m_zero);
+ 		if(mreplace.rows() != new_r || mreplace.columns() != new_c) return 0;
+ 	}
+@@ -764,6 +769,7 @@
+ 		}
+ 		mstruct.setToIdentityMatrix(vargs[0].size());
+ 	} else {
++		if(too_many_elements((size_t) vargs[0].number().uintValue(), (size_t) vargs[0].number().uintValue())) return 0;
+ 		mstruct.setToIdentityMatrix((size_t) vargs[0].number().uintValue());
+ 	}
+ 	if(mstruct.isUndefined()) return 0;
+--- a/libqalculate/MathStructure-integrate.cc
++++ b/libqalculate/MathStructure-integrate.cc
+@@ -6754,6 +6754,9 @@
+ 	bool auto_max = max_steps <= 0;
+ 	if(auto_max) max_steps = 22;
+ 	if(min_steps > max_steps) max_steps = min_steps;
++	// (QCalc) step i takes 2^(i - 1) values of the function: more steps than this are never reached, and the memory for 10^18 of them is not there
++	if(max_steps > 62) max_steps = 62;
++	if(min_steps > max_steps) min_steps = max_steps;
+ 
+ 	Number *R1 = new Number[max_steps];
+ 	Number *R2 = new Number[max_steps];
+@@ -6785,7 +6788,7 @@
+ 		mpfr_nextbelow(b.internalLowerFloat());
+ 		mpfr_nextbelow(b.internalUpperFloat());
+ 		mf = minteg;
+-		mf.replace(x_var, a, false, false, true);
++		mf.replace(x_var, b, false, false, true);
+ 		mf.eval(eo);
+ 	}
+ 	if(!mf.isNumber()) {CLEANUP_ROMBERG; return false;}
+@@ -6802,9 +6805,9 @@
+ 
+ 		c.clear();
+ 
+-		long int ep = 1 << (i - 1);
++		long long int ep = 1LL << (i - 1);
+ 		ntmp = a; ntmp += h;
+-		for(long int j = 1; j <= ep; j++){
++		for(long long int j = 1; j <= ep; j++){
+ 			if(CALCULATOR->aborted()) break;
+ 			mf = minteg;
+ 			mf.replace(x_var, ntmp, false, false, true);
+--- a/libqalculate/Number.cc
++++ b/libqalculate/Number.cc
+@@ -10990,6 +10990,34 @@
+ 
+ #define PRECISION_DIGITS ((po.use_max_decimals && po.max_decimals < -1 && po.max_decimals < PRECISION) ? -po.max_decimals : PRECISION)
+ 
++// (QCalc) x / base^i_log, as Number::print() reads the digits of x. z: the power of base (of the absolute value of i_log), exact, or 0 where wide_power(): then the power is worked out with 64 bits
++// more than x has, rounded so that a result rounded down (up) is never above (below) the true one.
++static bool wide_power(mpfr_srcptr x, long int i_log) {
++	long int n = i_log < 0 ? -i_log : i_log;
++	return n > 1000000L && n > (long int) mpfr_get_prec(x);
++}
++static void scale_by_power(mpfr_ptr r, mpfr_srcptr x, mpz_srcptr z, int base, long int i_log, mpfr_rnd_t rnd) {
++	if(mpz_sgn(z) != 0) {
++		if(i_log < 0) mpfr_mul_z(r, x, z, rnd);
++		else mpfr_div_z(r, x, z, rnd);
++		return;
++	}
++	// (the power may be outside the range of the exponents where the result is not)
++	mpfr_exp_t emin = mpfr_get_emin(), emax = mpfr_get_emax();
++	mpfr_set_emin(mpfr_get_emin_min());
++	mpfr_set_emax(mpfr_get_emax_max());
++	bool away = (rnd == MPFR_RNDU) == (mpfr_sgn(x) > 0);
++	mpfr_t p;
++	mpfr_init2(p, mpfr_get_prec(r) + 64);
++	mpfr_ui_pow_ui(p, (unsigned long int) base, (unsigned long int) (i_log < 0 ? -i_log : i_log), rnd == MPFR_RNDN ? MPFR_RNDN : (away == (i_log < 0) ? MPFR_RNDU : MPFR_RNDD));
++	if(i_log < 0) mpfr_mul(r, x, p, rnd);
++	else mpfr_div(r, x, p, rnd);
++	mpfr_clear(p);
++	mpfr_set_emin(emin);
++	mpfr_set_emax(emax);
++	mpfr_check_range(r, 0, rnd);
++}
++
+ string Number::print(const PrintOptions &po, const InternalPrintStruct &ips) const {
+ 	if(CALCULATOR->aborted()) return CALCULATOR->abortedMessage();
+ 	// reset InternalPrintStruct (used for separate handling sign, scientific notation, numerator/denominator, imaginary/real parts, etc)
+@@ -12694,17 +12722,15 @@
+ 		}
+ #endif
+ 		l10 = expo - i_log;
++		// (QCalc) the power of the base with all its digits is not worked out for a great exponent (e^(2^31): 900 million digits)
+ 		mpz_t z_log;
+ 		mpz_init(z_log);
+-		if(i_log < 0) mpz_ui_pow_ui(z_log, (unsigned long int) base, (unsigned long int) -i_log);
+-		else mpz_ui_pow_ui(z_log, (unsigned long int) base, (unsigned long int) i_log);
++		if(!wide_power(f_mid, i_log)) mpz_ui_pow_ui(z_log, (unsigned long int) base, (unsigned long int) (i_log < 0 ? -i_log : i_log));
+ 		if((!neg && po.interval_display == INTERVAL_DISPLAY_LOWER) || (neg && po.interval_display == INTERVAL_DISPLAY_UPPER)) {
+-			if(i_log < 0) mpfr_mul_z(v, v, z_log, po.preserve_precision ? MPFR_RNDD : MPFR_RNDU);
+-			else mpfr_div_z(v, v, z_log, po.preserve_precision ? MPFR_RNDD : MPFR_RNDU);
++			scale_by_power(v, v, z_log, base, i_log, po.preserve_precision ? MPFR_RNDD : MPFR_RNDU);
+ 			mpfr_floor(v, v);
+ 		} else if((neg && po.interval_display == INTERVAL_DISPLAY_LOWER) || (!neg && po.interval_display == INTERVAL_DISPLAY_UPPER)) {
+-			if(i_log < 0) mpfr_mul_z(v, v, z_log, po.preserve_precision ? MPFR_RNDU : MPFR_RNDD);
+-			else mpfr_div_z(v, v, z_log, po.preserve_precision ? MPFR_RNDU : MPFR_RNDD);
++			scale_by_power(v, v, z_log, base, i_log, po.preserve_precision ? MPFR_RNDU : MPFR_RNDD);
+ 			mpfr_ceil(v, v);
+ 		} else {
+ 			if(po.interval_display == INTERVAL_DISPLAY_PLUSMINUS && !po.preserve_precision) {
+@@ -12715,8 +12741,7 @@
+ 					for(size_t i = 0; i < 100; i++) mpfr_nextbelow(v);
+ 				}
+ 			}
+-			if(i_log < 0) mpfr_mul_z(v, v, z_log, MPFR_RNDN);
+-			else mpfr_div_z(v, v, z_log, MPFR_RNDN);
++			scale_by_power(v, v, z_log, base, i_log, MPFR_RNDN);
+ 			MPFR_ROUND_PO(v)
+ 
+ 		}
+@@ -12750,13 +12775,8 @@
+ 		} else if((po.interval_display == INTERVAL_DISPLAY_PLUSMINUS || po.interval_display == INTERVAL_DISPLAY_CONCISE || po.interval_display == INTERVAL_DISPLAY_RELATIVE) && is_interval) {
+ 			mpfr_t f_lunc, f_unc, f_runc;
+ 			mpfr_inits2(mpfr_get_prec(f_mid), f_lunc, f_unc, NULL);
+-			if(i_log < 0) {
+-				mpfr_mul_z(f_lunc, fl_value, z_log, MPFR_RNDD);
+-				mpfr_mul_z(f_unc, fu_value, z_log, MPFR_RNDU);
+-			} else {
+-				mpfr_div_z(f_lunc, fl_value, z_log, MPFR_RNDD);
+-				mpfr_div_z(f_unc, fu_value, z_log, MPFR_RNDU);
+-			}
++			scale_by_power(f_lunc, fl_value, z_log, base, i_log, MPFR_RNDD);
++			scale_by_power(f_unc, fu_value, z_log, base, i_log, MPFR_RNDU);
+ 			if(neg) mpfr_neg(v, v, MPFR_RNDN);
+ 			mpfr_sub(f_lunc, v, f_lunc, MPFR_RNDU);
+ 			mpfr_sub(f_unc, f_unc, v, MPFR_RNDU);

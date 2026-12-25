@@ -117,7 +117,7 @@
     memkeys: ['M+', tr('t.memory-keys.644439', 'Memory keys', 'メモリーキー'), 'M+ M− MR MC'],
     rpn: ['⏎', tr('t.rpn.a2bd7b', 'RPN', 'RPN'), tr('t.enter-and-a-stack-of-numbers.fe8c27', 'ENTER and a stack of numbers (X, Y, Z, T …), x↔y, Drop and undo; each step a line of the history', 'ENTER と数のスタック（X・Y・Z・T …）、x↔y・ドロップ・取り消し。1 回ごとに履歴の行')],
     prog: ['⌗', tr('t.programmer-keys-bits.8af075', 'Programmer keys (bits)', 'プログラマー向けのキー（ビット）'), tr('t.and-or-xor-not-shifts-the.edd8f0', 'AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits', 'AND・OR・XOR・NOT・シフト。答えを 16・10・8・2 進とビットで')],
-    cross_sections: ['◪', tr('t.cross-sections.4c3692', 'Cross sections', '断面の立体'), tr('t.squares-triangles-or-half.0bb7bd', 'Squares, triangles or half discs on a base region', '底面の上に正方形・三角形・半円を立てた立体')],
+    cross_sections: ['◪', tr('t.cross-sections.4c3692 (solids)', 'Cross sections', '断面の立体'), tr('t.squares-triangles-or-half.0bb7bd', 'Squares, triangles or half discs on a base region', '底面の上に正方形・三角形・半円を立てた立体')],
     rev_lines: ['☰', tr('t.lines-of-the-method-and.0cc9c2', 'Lines of the method and Pappus', '方法の線とパップスの定理'), tr('t.disks-or-shells-drawn-in-the.32a89f', 'Disks or shells drawn in the graph; V = 2π d A', 'グラフに円板・殻の線、V = 2π d A')],
     everyday: ['🏷', tr('t.everyday-tools.d37ced', 'Everyday tools', '日常の計算'), tr('t.price-and-tax-loan-savings.ef5cb1', 'Price and tax, loan, savings, dates and times', '値段と税、ローン、積立、日付と時間')],
     tables: ['📄', tr('t.tables-as-csv-files.04c2e4', 'Tables as CSV files', '表の CSV 保存'), tr('t.save-the-tables-of-a-loan-or.e4cefb', 'Save the tables of a loan or of savings as CSV files for a spreadsheet (showing them stays free)', 'ローンや積立の表を、表計算ソフト用の CSV ファイルに保存（表を見るのは無料）')],
@@ -249,7 +249,7 @@
     // what is free, so that what the purchase adds is clear (1.12.0)
     const free = el('ul', { class: 'free-list' });
     for (const t of freeFeatures()) free.append(el('li', { text: t }));
-    body.append(el('div', { class: 'section-title', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
+    body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
     if (TERMS_READY && !PRO.pro) body.append(termsNotice());
     if (PRO.billing === 'debug') {
       // test builds: see the app as without Pro
@@ -267,7 +267,7 @@
         b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } }); // storage-ok: the developer's switches, this browser only
         return el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: label })), b);
       };
-      body.append(el('div', { class: 'section-title', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
+      body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
         flag('gl3d', tr('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く'), true),
         flag('ms3d', tr('t.show-the-time-of-each-3d.f07f4c', 'Show the time of each 3D drawing (for testing)', '3D の描画時間を表示する（テスト用）'), false),
         el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: tr('t.pro-unlocked-for-testing.302d62', 'Pro unlocked (for testing)', 'Pro を有効にする（テスト用）') })), box));

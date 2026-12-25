@@ -28,8 +28,8 @@
 //   Until the fix the text typed was emptied (EU11), the question came after Cancel and its answer edited the line (EU12), and a line
 //   above deleted meanwhile was not looked at (EU13)
 //   EU14 (OV-1, found reading applyHistEdit again) bq := 3, bq + 1, bq + 2; line 1 edited to bq := 5 with the lines below; while line 3 is
-//        worked out again (a slow answer) it is edited to 100 + 1: it stays 101, also after Undo of the edit of line 1. Until the fix it
-//        went back to bq + 2 = 7
+//        worked out again (a slow answer) it is touched: its edit waits for that answer (2.3.0, NG-376), and 100 + 1 stays 101. Until OV-1
+//        it went back to bq + 2 = 7
 //   EU10 a line edited into ansπ: its ans is the line above it (6π, so 6π²), not the engine's ans of now; ans + 0 stays the newest line
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-engineuses221.js
 const { bare } = require('../lib/sent.cjs');
@@ -209,16 +209,20 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
     const asked14 = await edit(O, 1, 'bq := 5');
     let slow = 0;
     for (let i = 0; i < 60 && !slow; i++) { await sleep(250); slow = await O.page.evaluate(() => window.__slow.length); }
-    await edit(O, 3, '100 + 1');
-    const mid = await settle(O, (l) => l[2] && l[2].result === '101');
+    // (2.3.0, NG-376: a line touched while another is worked out is edited when that is done: nothing can come late over it; until then it was edited at once)
+    await O.page.evaluate(() => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === 3); it.querySelector('.h-expr').click(); });
+    await sleep(1500);
+    const early = await O.page.evaluate(() => !document.getElementById('hist-edit').hidden);
     await O.page.evaluate(() => window.__go());
-    await sleep(4000);
-    const l14 = (await O.lines()).map((h) => [h.expr, h.result]);
-    const undo = await O.page.evaluate(() => { const b = document.querySelector('#toast.show.with-action button'); if (b) b.click(); return !!b; });
-    await sleep(3000);
-    const u14 = (await O.lines()).map((h) => [h.expr, h.result]);
-    C.check('EU14', 'line 3 edited to 100 + 1 while it was worked out again: it stays 101; Undo of line 1 leaves it', slow > 0 && mid[2].result === '101'
-      && JSON.stringify(l14) === JSON.stringify([['bq := 5', '5'], ['bq + 1', '6'], ['100 + 1', '101']]) && undo && JSON.stringify(u14) === JSON.stringify([['bq := 3', '3'], ['bq + 1', '4'], ['100 + 1', '101']]), { asked14, slow, l14, undo, u14 });
+    const editing = () => O.page.evaluate(() => !document.getElementById('hist-edit').hidden && document.getElementById('expr').value === 'bq + 2');
+    let opened = false;
+    for (let i = 0; i < 60 && !opened; i++) { await sleep(250); opened = await editing(); }
+    await O.page.evaluate(() => { const x = document.getElementById('expr'); x.value = '100 + 1'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+    await sleep(1200);
+    await O.page.evaluate(() => document.querySelector('#grid .key.eq').click()); // (the key = by its class, not its label)
+    const l14 = (await settle(O, (l) => l[2] && l[2].result === '101')).map((h) => [h.expr, h.result]);
+    C.check('EU14', 'line 3 touched while it was worked out again: its edit begins when that is done; 100 + 1 stays 101', slow > 0 && !early && opened
+      && JSON.stringify(l14) === JSON.stringify([['bq := 5', '5'], ['bq + 1', '6'], ['100 + 1', '101']]), { asked14, slow, early, opened, l14 });
     await O.ctx.close();
   } catch (e) {
     C.check('EU-ERR', 'the test ran', false, String((e && e.stack) || e).slice(0, 600));

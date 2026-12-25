@@ -9,6 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const HOLD = { on: () => {}, off: () => {} }; // (what an edit holds back for ans until the lines below are worked out again, NG-736: nothing here)
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const read = f => fs.readFileSync(f, 'utf8');
@@ -133,7 +134,7 @@ test('control: stop a multi-row recalculation then undo as a group',async()=>{
     if(c!=='calc')return {ok:true};
     count++;q.data.toast[2][1]();return {ok:true,result:'5',input:'5'};
   };
-  await q.applyHistEdit(q.get()[0],row(1,'4'));assert.equal(count,1);
+  await q.applyHistEdit(q.get()[0],row(1,'4'), undefined, undefined, undefined, HOLD);assert.equal(count,1);
   assert.ok(q.get()[2].msgs.some(m=>m.stale));
   await q.data.toast[2][1]();same(q.get().map(h=>h.result),['2','3','4']);
   assert.ok(!q.get()[2].msgs.length);
@@ -200,7 +201,7 @@ test('56 preceding row removed while first dependent fails',async()=>{
     }
     return {ok:true};
   };
-  await q.applyHistEdit(q.get()[1],row(2,'0'));
+  await q.applyHistEdit(q.get()[1],row(2,'0'), undefined, undefined, undefined, HOLD);
   same(q.calls,['1/(0)']);assert.ok(q.get()[2].msgs.some(m=>m.notAgain));
 });
 test('57 a rounded tool line becomes an approximate edit',()=>{
@@ -219,7 +220,7 @@ test('58 lost digits stop before averaging',async()=>{
 });
 test('60 storage while sheet is open and on cancel',async()=>{
   const q=setup(two());q.edit(q.get()[0]);q.input('4');q.pending();
-  const p=q.applyHistEdit(q.get()[0],row(1,'4'));await tick();
+  const p=q.applyHistEdit(q.get()[0],row(1,'4'), undefined, undefined, undefined, HOLD);await tick();
   const atPrompt=q.store.get('qalc.history')[0].result;
   assert.equal(typeof q.data.resolve,'function');q.data.resolve(null);
   await p;assert.equal(atPrompt,'2');assert.equal(q.exprEl.value,'4');assert.equal(q.get()[0].result,'2');
@@ -289,7 +290,7 @@ test('HV-5 Stop stops the line being worked out too, which keeps its answer with
     if (c !== 'calc') return { ok: true };
     q.data.toast[2][1](); return { ok: false, error: 'cancelled' };
   };
-  await q.applyHistEdit(q.get()[0], row(1, '4'));
+  await q.applyHistEdit(q.get()[0], row(1, '4'), undefined, undefined, undefined, HOLD);
   assert.ok(q.data.cancelled >= 1, 'no cancel sent to the engine');
   assert.ok(q.get()[1].msgs.some((m) => m.stale) && !q.get()[1].msgs.some((m) => m.notAgain), JSON.stringify(q.get()[1].msgs));
 });

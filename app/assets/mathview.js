@@ -196,6 +196,8 @@
     else if (n.t === 'pow') { parts = [n.b]; a = n.tk.i; b = range(n)[1]; }
     else { parts = n.args; [a, b] = range(n); }
     if (parts.every(empty)) return { del: [a, Math.min(b, text.length)] };
+    // ((2.3.0, NG-156) 5/ with nothing under it yet, typed as a sign and not as the two boxes: the sign goes; until then the caret went before it, and the next ⌫ took the 5)
+    if (n.t === 'frac' && n.b.t === 'hole') return { del: [n.tk.i, n.tk.j] };
     return { move: true };
   }
   // the text read for the natural display: tokens and tree, with the ")" that are still missing added (as toTeX does)

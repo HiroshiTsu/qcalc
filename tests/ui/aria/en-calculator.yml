@@ -1,0 +1,63 @@
+- banner:
+  - button "Menu"
+  - 'heading "What the keys are for: Scientific" [level=1]':
+    - 'button "What the keys are for: Scientific"': Scientific
+  - 'button "Angle unit: RAD · Precision: 15 significant digits"': RAD ・15 dig ▾
+  - button "History"
+- main "History":
+  - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
+  - 'button "#1: put it into the expression (this line by its number)"': "#1"
+  - 'button "#1: Menu of this result"': ⋯
+  - 'button "#1: view whole"': ⤢
+  - text: x²=4 x = 2 or x = −2
+  - 'button "#2: put it into the expression (this line by its number)"': "#2"
+  - 'button "#2: Menu of this result"': ⋯
+  - text: 2+5 = 7
+  - 'button "#3: put it into the expression (this line by its number)"': "#3"
+  - 'button "#3: Menu of this result"': ⋯
+- status: 2+5, = 7
+- button "View whole": ⤢
+- textbox "Enter an expression": 2+3×4
+- text: = 14
+- button "x (touch and hold for y, z, t and other letters)": x
+- button "Comma": ","
+- button "Fraction (boxes for the numerator and the denominator)": □ □
+- button "Convert units or number bases (to)": →
+- button "ans"
+- button "Type with the keyboard": ⌨
+- button "Cursor left": ◀
+- button "Cursor right": ▶
+- tablist "Keys":
+  - tab "Digit and arithmetic keys" [selected]: "123"
+  - tab "Function keys": Functions
+  - tab "Calculus keys (derivatives, integrals, limits)": Calculus
+  - tab "Matrix and vector keys": Matrix
+  - 'tab "Symbol keys by field: relations, sets, logic, calculus, Greek letters and more"': ≦∈α
+- button "Hide the keys" [expanded]: ⌄
+- group "Digit and arithmetic keys":
+  - button "Left parenthesis": (
+  - button "Right parenthesis": )
+  - button "Percent": "%"
+  - button "Backspace": ⌫
+  - button "Clear all": AC
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "Divide (touch and hold for a fraction □/□)": ÷
+  - button "Power": xʸ
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "Multiply": ×
+  - button "Square root": √
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "Minus": −
+  - button "Pi": π
+  - button "0"
+  - button "Decimal point": .
+  - button "Times ten to the power": ×10ⁿ
+  - button "Plus": +
+  - button "Calculate": =
+- status

@@ -7,7 +7,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn, realIn, FR } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn, realIn, FR } = H;
   // ((2.0.0) more than 10 lines at once: the gate prac_many, QCalc Pro (the owner's choice of 12-07 23:58); up to 10 lines are free
   const many = (n) => { if (n > 10 && A.proMark && A.proMark('prac_many')) throw SetErr('t.more-than-10-lines-at-once.601c55', 'More than 10 lines at once is a QCalc Pro feature (up to 10 lines are free)', '11 行以上をまとめて計算するのは QCalc Pro の機能です（10 行までは無料）'); };
   const SY = Q._.sys || {};
@@ -474,7 +474,7 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'v4s', label: T('t.ipv4-split-vlsm.d66df5', 'IPv4: split, VLSM', 'IPv4：分割・VLSM'),
-      fields: [['net', T('t.network.53ebc5', 'Network', 'ネットワーク'), '10.20.0.0/22', {}],
+      fields: [['net', TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), '10.20.0.0/22', {}],
         ['need', T('t.subnets-a-number-8-a-prefix.294137', 'Subnets: a number (8), a prefix (/26), or each subnet’s hosts a line (name and hosts, VLSM)', 'サブネット：数（8）、プレフィックス（/26）、または 1 行に 1 つずつ名前とホスト数（VLSM）'), 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2', { multi: true, rows: 4 }]],
       ex: [[T('t.vlsm-by-hosts.ce2b23', 'VLSM by hosts', 'ホスト数で VLSM'), { net: '10.20.0.0/22', need: 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2' }], [T('t.8-equal-subnets.ecde4d', '8 equal subnets', '8 つに等分'), { net: '172.16.32.0/20', need: '8' }],
         [T('t.by-prefix.ff764e', 'By prefix', 'プレフィックスで'), { net: '192.168.40.0/24', need: '/27' }], [T('t.too-big.396ffc', 'Too big', '入らない'), { net: '192.168.7.0/24', need: 'Floor 1 120\nFloor 2 120\nFloor 3 30' }]],
@@ -545,7 +545,7 @@
         let cp = 0; while (cp < 32 && ((lo ^ hi) >>> (31 - cp) & 1) === 0) cp++;
         const sn = (lo & maskOf(cp)) >>> 0, cover = 2 ** (32 - cp), have = merged.reduce((t, [a, b]) => t + (b - a + 1), 0);
         const rows = blocks.map(([a, p]) => [cidr(a, p), ipStr(a), ipStr(a + 2 ** (32 - p) - 1), G(2 ** (32 - p))]);
-        const head = [T('t.block.82dd2c', 'Block', 'ブロック'), T('t.from.3f6605', 'From', '最初'), T('t.to.ae79ea', 'To', '最後'), T('t.addresses.4ca7b9', 'Addresses', 'アドレス数')];
+        const head = [T('t.block.82dd2c', 'Block', 'ブロック'), TC('range', 't.from.3f6605', 'From', '最初'), TC('range', 't.to.ae79ea', 'To', '最後'), T('t.addresses.4ca7b9', 'Addresses', 'アドレス数')];
         const steps = [TF('t.lines-ranges-after-joining.c6c17c', '{0} lines → {1} ranges after joining → {2} CIDR blocks', '{0} 行 → つなぐと {1} 範囲 → CIDR ブロック {2} 個', L.length, merged.length, blocks.length),
           TF('t.first-last-the-first-bits.3a35f9', 'First {0}, last {1}: the first {2} bits are the same → {3}', '最初 {0}、最後 {1}：先頭 {2} ビットが同じ → {3}', ipStr(lo), ipStr(hi), cp, cidr(sn, cp))];
         const bitsBox = el('div', { class: 'it-iprows' }, ...[[T('t.first.916a78', 'First', '最初'), lo], [T('t.last.d1c69a', 'Last', '最後'), hi], [T('t.summary.12b71c', 'Summary', 'まとめ'), sn]].map(([n, x]) => el('div', { class: 'it-iprow' }, el('span', { class: 'it-iprow-n', text: n + ' ' + ipStr(x) }), bitsSpan(x, cp))));
@@ -566,7 +566,7 @@
         many(Math.max(NL.length, AL.length));
         if (!NL.length || !AL.length) return null;
         const nets = NL.map((l, i) => { const m = /^(\S+(?:\s+\d{1,3}(?:\.\d{1,3}){3})?)\s*(.*)$/.exec(l); let n; try { n = net4(m[1]); } catch (e) { throw SetErr('t.line.d9b8b8', 'Line {0}: {1}', '{0} 行目：{1}', i + 1, H.errText(e)); } return Object.assign(n, { name: m[2] || cidr(n.net, n.p), mask: maskOf(n.p) }); });
-        const head = [T('t.address.d70f93', 'Address', 'アドレス'), T('t.network.53ebc5', 'Network', 'ネットワーク'), T('t.name.709a23', 'Name', '名前'), T('t.matches.ee2dbd', 'Matches', '一致')];
+        const head = [T('t.address.d70f93', 'Address', 'アドレス'), TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), T('t.name.709a23', 'Name', '名前'), T('t.matches.ee2dbd', 'Matches', '一致')];
         let hit = 0;
         const rows = AL.map((l, i) => {
           const a = ip4(l); if (a === null) throw SetErr('t.address-line.4e0661', 'Address line {0}: {1}', 'アドレスの {0} 行目：{1}', i + 1, H.clipT(l, 24));
@@ -593,9 +593,9 @@
         if (!opt(v.a)) return null;
         const N = net6(v.a), rows = [], steps = [], notes = [];
         const hostBits = 128 - N.p;
-        rows.push([T('t.shortened.f82298', 'Shortened', '省略形'), short6(N.v)], [T('t.full.10b28a', 'Full', '完全形'), full6(N.v)], [T('t.kind.e00ac2', 'Kind', '種類'), type6(N.v)]);
+        rows.push([T('t.shortened.f82298', 'Shortened', '省略形'), short6(N.v)], [TC('whole', 't.full.10b28a', 'Full', '完全形'), full6(N.v)], [T('t.kind.e00ac2', 'Kind', '種類'), type6(N.v)]);
         if (N.url) { if (N.port !== null) rows.push([T('t.port.fe0351', 'Port', 'ポート番号'), String(N.port)]); notes.push(N.port !== null ? TF('t.read-as-written-in-a-url-the.0f279a', 'Read as written in a URL: the address in [ ], the port {0}', 'URL の書き方として読みました：[ ] の中がアドレス、ポート番号は {0}', N.port) : T('t.read-as-written-in-a-url-the.33a0cc', 'Read as written in a URL: the address in [ ]', 'URL の書き方として読みました：[ ] の中がアドレス')); }
-        if (N.p < 128) rows.push([T('t.network.53ebc5', 'Network', 'ネットワーク'), short6(N.net) + '/' + N.p], [T('t.first.916a78', 'First', '最初'), short6(N.net)], [T('t.last.d1c69a', 'Last', '最後'), short6(N.last)], [T('t.addresses.4ca7b9', 'Addresses', 'アドレス数'), pow2(hostBits)]);
+        if (N.p < 128) rows.push([TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), short6(N.net) + '/' + N.p], [T('t.first.916a78', 'First', '最初'), short6(N.net)], [T('t.last.d1c69a', 'Last', '最後'), short6(N.last)], [T('t.addresses.4ca7b9', 'Addresses', 'アドレス数'), pow2(hostBits)]);
         steps.push(TF('t.full.6589eb', 'Full: {0}', '完全形：{0}', full6(N.v)), TF('t.shortened.45b174', 'Shortened: {0}', '省略形：{0}', short6(N.v)));
         if (N.p < 128) steps.push(TF('t.the-first-bits-kept-the.ce4cfb', 'The first {0} bits kept, the other {1} set to 0 → {2}', '先頭 {0} ビットを残し、残り {1} ビットを 0 に → {2}', N.p, hostBits, short6(N.net)));
         const blocks = [block(T('t.the-network-part.a7852e', 'The network part', 'ネットワーク部'), el('div', { class: 'it-iprows' }, el('div', { class: 'it-iprow' }, hexMarked(N.v, N.p))))];
@@ -687,10 +687,10 @@
         const win = opt(v.win) ? timeIn(v.win, T('t.backup-window.05043e', 'Backup window', 'バックアップに使える時間')) : null;
         const keep = opt(v.keep) ? countIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { min: 1, max: 520 }) : 1;
         let comp = 1;
-        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : 100 / realIn(c.replace(/\s*%$/, ''), 'x'); if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
+        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c), q = m ? 0 : realIn(c.replace(/\s*%$/, ''), 'x'); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : (q <= 1 && !/%$/.test(c) ? 1 : 100) / q; /* (NG-743: 0.5 was 200:1) */ if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
         const days = [T('t.day-1.1d3921', 'Day 1', '1 日目')].concat([2, 3, 4, 5, 6, 7].map((d) => TF('t.day.e97faa', 'Day {0}', '{0} 日目', d)));
         const data = [B].concat([1, 2, 3, 4, 5, 6].map((k) => B * ch * (v.type === 'diff' ? k : 1)));
-        const rows = data.map((d, i) => { const t = d / rate; return [days[i], i ? (v.type === 'diff' ? T('t.differential.502c5d', 'Differential', '差分') : T('t.incremental.2813f6', 'Incremental', '増分')) : T('t.full.10b28a', 'Full', 'フル'), bShort(d), hms(t), win === null ? '' : t <= win ? '✓' : '✗']; });
+        const rows = data.map((d, i) => { const t = d / rate; return [days[i], i ? (v.type === 'diff' ? T('t.differential.502c5d', 'Differential', '差分') : T('t.incremental.2813f6', 'Incremental', '増分')) : TC('whole', 't.full.10b28a', 'Full', 'フル'), bShort(d), hms(t), win === null ? '' : t <= win ? '✓' : '✗']; });
         const week = data.reduce((a, b) => a + b, 0), store = week * keep / comp;
         const restore = v.type === 'diff' ? (B + data[6]) / rate : (B + data.slice(1).reduce((a, b) => a + b, 0)) / rate;
         const over = win === null ? [] : rows.filter((r) => r[4] === '✗').map((r) => r[0]);
@@ -780,7 +780,7 @@
         const pct = (t, what) => { let x = realIn(String(t).replace(/\s*%$/, ''), what); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100 %', '{0}：0〜100 % の間です', what); return x; };
         const tt = v.goal !== 'pw' ? timeIn(v.t, T('t.time.6c82e6', 'Time', '時間')) : 0;
         if (v.goal !== 'pw' && tt === null) return null;
-        const pp = v.goal !== 'wq' ? (opt(v.p) ? pct(v.p, T('t.share.09ca55', 'Share', '割合')) : null) : null;
+        const pp = v.goal !== 'wq' ? (opt(v.p) ? pct(v.p, TC('part', 't.share.09ca55', 'Share', '割合')) : null) : null;
         if (v.goal !== 'wq' && pp === null) return null;
         const EB = (c, a) => { let b = 1; for (let k = 1; k <= c; k++) b = a * b / (k + a * b); return b; };
         const EC = (c, a) => { if (a >= c) return 1; const b = EB(c, a); return c * b / (c - a * (1 - b)); };
@@ -996,7 +996,7 @@
         return { ans, note: notes.join(' · '), steps, blocks, answer, table: rows.length ? { head, rows, title: 'chmod' } : undefined };
       } },
     { k: 'mask', label: T('t.bit-masks.fcf1da', 'Bit masks', 'ビットマスク'),
-      fields: [['a', T('t.value.8dce17', 'Value', '値'), '0b1011_0110', {}], ['op', T('t.operation.430d32', 'Operation', '演算'), 'and', { pick: [['and', 'AND'], ['or', 'OR'], ['xor', 'XOR'], ['clr', 'AND NOT'], ['not', 'NOT'], ['shl', '<<'], ['shr', '>>'], ['sar', T('t.signed.66f77d', '>> (signed)', '>>（符号付き）')]] }],
+      fields: [['a', T('t.value.8dce17', 'Value', '値'), '0b1011_0110', {}], ['op', TC('bits', 't.operation.430d32', 'Operation', '演算'), 'and', { pick: [['and', 'AND'], ['or', 'OR'], ['xor', 'XOR'], ['clr', 'AND NOT'], ['not', 'NOT'], ['shl', '<<'], ['shr', '>>'], ['sar', T('t.signed.66f77d', '>> (signed)', '>>（符号付き）')]] }],
         ['b', T('t.mask-or-shift.3ff565', 'Mask or shift', 'マスクかシフト量'), '0x0F', {}], ['w', T('t.width.a58ddf', 'Width', '幅'), '8', { pick: [['8', '8'], ['16', '16'], ['32', '32'], ['64', '64']] }], ['fl', T('t.flags-optional-name-value.56c43c', 'Flags (optional): NAME=value …', 'フラグ（なくてもよい）：名前=値 …'), 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80', {}]],
       ex: [[T('t.low-4-bits.c82f71', 'Low 4 bits', '下位 4 ビット'), { a: '0b1011_0110', op: 'and', b: '0x0F', w: '8', fl: 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80' }], [T('t.set-a-flag.8fc321', 'Set a flag', 'フラグを立てる'), { a: '0x05', op: 'or', b: '0x80', w: '8', fl: 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80' }],
         [T('t.clear-a-flag.8b0134', 'Clear a flag', 'フラグを下ろす'), { a: '0x97', op: 'clr', b: '0x02', w: '8', fl: 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80' }], [T('t.shift-right-signed.b79a99', 'Shift right, signed', '符号付き右シフト'), { a: '-100', op: 'sar', b: '2', w: '16', fl: '' }]],
@@ -1057,7 +1057,7 @@
         const pv = (c, t) => el('div', { class: 'it-swatch', style: 'background:' + hexC(b) + ';color:' + hexC(c) }, el('span', { class: 'it-sw-big', text: 'Aa 文字 123' }), el('span', { text: t }));
         const blocks = [pv(f, crS + ':1')];
         if (sug) blocks.push(el('div', { class: 'it-note', text: TF('t.nearest-text-colour-with-4-5.bcf236', 'Nearest text colour with 4.5:1: {0} ({1}:1)', '4.5:1 になるいちばん近い文字の色：{0}（{1}:1）', hexC(sug), (Math.floor(ratio(sug, b) * 100) / 100).toFixed(2)) }), pv(sug, hexC(sug)));
-        blocks.push(table([T('t.level.7c7f5d', 'Level', '基準'), T('t.result.5faa59', 'Result', '結果')], lv.map((r) => ({ cells: r, cls: r[1] === '✗' ? 'it-bad-r' : '' }))), table(head, rows));
+        blocks.push(table([TC('grade', 't.level.7c7f5d', 'Level', '基準'), T('t.result.5faa59', 'Result', '結果')], lv.map((r) => ({ cells: r, cls: r[1] === '✗' ? 'it-bad-r' : '' }))), table(head, rows));
         const ans = TF('t.contrast-1.39d30d', 'Contrast {0}:1', 'コントラスト比 {0}:1', A.toDisplay(crS));
         return { ans, sub: '(' + (cr >= 7 ? 'AAA' : cr >= 4.5 ? 'AA' : cr >= 3 ? T('t.aa-for-large-text-only.04069d', 'AA for large text only', '大きな文字だけ AA') : T('t.fails.e0b168', 'fails', '不合格')) + ')', steps, blocks, answer: ans + ' (' + hexC(f) + ' / ' + hexC(b) + ')', table: { head, rows, title: T('t.colours-and-contrast.9fef0f', 'Colours and contrast', '色とコントラスト') } };
       } }

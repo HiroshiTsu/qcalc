@@ -71,6 +71,8 @@ def run(job, out):
         f.write('$ ' + cmd + '\n' + text)
     p, f, state = count(text, code)
     fails = [l[:200] for l in text.splitlines() if re.match(r'^\s*FAIL\b', l)][:20]
+    if state != 'OK' and not fails and not (p and not f):  # (no FAIL line: how it ended, 'EN-against-old-settings STOPPED? exit 1' said nothing of what differed)
+        fails = [l[:300] for l in text.splitlines() if l.strip()][-60:]
     return name, p, f, state, round(time.time() - t0), fails
 
 
@@ -83,7 +85,7 @@ def main():
     a.add_argument('--qemu', default='/usr/bin/qemu-aarch64-static')
     a.add_argument('--chrome', default='')
     a.add_argument('--audit', default='', help='a folder with the exported trees a4a20f2, 442dc9a and fixed (handoff/integration/audit.cjs)')
-    a.add_argument('--limit', type=int, default=3600)
+    a.add_argument('--limit', type=int, default=5400)  # (test-staleshape222 takes 3,420 s of a runner: 3,600 was too near, 12-25)
     a.add_argument('--user', default='', help='as root: an ordinary user for the tests that keep the sandbox of Chromium (tests/phase1/ui.cjs)')
     a.add_argument('--base', default='c68b3a9', help='the commit whose 3D rotation is compared (tests/phase2/rotation.cjs)')
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
@@ -139,7 +141,11 @@ def main():
             ('EN-cancel', 'python3 -I tests/engine/cancel.py --n 1000 --seed 2', {}, root, 3600), # (2.2.2, NG-402: terms of π² that cancel only as numbers)
             ('EN-powers', 'python3 -I tests/engine/powers.py --n 5000 --seed 2', {}, root, 3600), # (2.2.2, NG-506: powers and roots below 0)
             ('EN-against-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/against-old.cjs /tmp/qcalc-old220 --n 1000 --jobs 4 --report --show 400', {}, root, 3600), # (2.2.1, NG-326: every value that is another one than in 2.2.0 and has no proof yet is listed; no failure)
+            ('EN-tree-settings', 'node tests/reading/tree-oracle.cjs --door settings --n 2000 --seed 1 && node tests/reading/tree-oracle.cjs --door settings --kind deg --n 1000 --seed 1', npath, root, 1800), # (2.3.0, NG-168: the answer as it is shown with the settings: −0x4 had lost its minus, and only the check of a push asked)
+            ('EN-against-cells', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/against-old.cjs /tmp/qcalc-old220 --texts cells --jobs 4 --show 400', {}, root, 1800), # (2.3.0, NG-558 to 564: what stands in the cells of lists, rows and matrices)
             ('EN-against-defs', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/against-old.cjs /tmp/qcalc-old220 --texts defs --jobs 4', {}, root, 3600), # (2.2.1, NG-826: names given by the user and used after it, in 2.2.0 and today; the right value where it is known)
+            ('EN-against-units', 'sh tests/reading/old220.sh /tmp/qcalc-old220u && node tests/reading/against-old.cjs /tmp/qcalc-old220u --texts units --jobs 4', {}, root, 3600), # (2.3.0, NG-567: every name of a unit with 2 or 3 right after it)
+            ('EN-against-joined', 'sh tests/reading/old220.sh /tmp/qcalc-old220j && node tests/reading/against-old.cjs /tmp/qcalc-old220j --texts joined --jobs 4', {}, root, 3600), # (2.3.0, NG-574: names run together, in functions too)
             ('EN-against-old-settings', 'sh tests/reading/old220.sh /tmp/qcalc-old220s && node tests/reading/against-old.cjs /tmp/qcalc-old220s --texts table --jobs 4 --set comma,deg,gra,base2,base8,base16 && node tests/reading/against-old.cjs /tmp/qcalc-old220s --texts table --part 1/4 --jobs 4 --set decimal,exact,fraction,combined,sci,eng,digits,digits40,places,alwaysexact,approx', {}, root, 5400), # (2.2.1, NG-725: the same with other settings)
             ('EN-screen-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220w && node tests/reading/screen-old.cjs /tmp/qcalc-old220w --part 1/5 --jobs 4 --minutes 9 --show 200', {}, root, 1200), # (2.2.1, the reviewer 12-24 04:37: the field, "=", ans, #n, M+ and a line edited on the screen itself, beside 2.2.0 and beside the functions in Node)
             ('EN-against-saved', 'sh tests/reading/old220.sh /tmp/qcalc-old220k && node tests/reading/against-old.cjs /tmp/qcalc-old220k --texts table --saved --jobs 4', {}, root, 3600), # (2.2.1, NG-725: the lines, functions and values that 2.2.0 kept)

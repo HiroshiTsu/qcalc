@@ -1,0 +1,65 @@
+- status
+- dialog "グラフ":
+  - button "戻る":
+    - img
+  - heading "グラフ" [level=1]
+  - button "その他（表示桁数）": ⋯
+  - button "この計算の数学と使い方": "?"
+  - group "グラフの種類":
+    - button "2D y = f(x)"
+    - button "3D z = f(x, y)" [pressed]
+  - textbox "関数（1行に1つ、最大4つ。変数は x と y）": sin(x) cos(y)
+  - text: x：
+  - textbox "グラフの x の始め": "-5"
+  - text: 〜
+  - textbox "グラフの x の終わり": "5"
+  - text: y：
+  - textbox "グラフの y の始め": "-5"
+  - text: 〜
+  - textbox "グラフの y の終わり": "5"
+  - text: 細かさ：
+  - combobox "細かさ":
+    - option "粗い（25×25）"
+    - option "標準（41×41）" [selected]
+    - option "細かい（61×61）"
+  - button "描画"
+  - button "WebGL 2 · Vulkan で描いています。使っている技術の一覧を開きます": WebGL 2 · Vulkan
+  - img "3D グラフ"
+  - button "拡大": +
+  - button "縮小": −
+  - button "向きと大きさを戻す": ⟲
+  - button "決まった向き（正面・上・横）"
+  - button "x・y・z の目盛りの間隔をそろえる": 1:1
+  - button "グラフを共有": ↗
+  - button "透明"
+  - slider "濃さ（%）": "35"
+  - text: 35%
+  - button "箱と目盛り" [pressed]
+  - text: sin(x) cos(y) z：−1.0 1.0
+  - button "偏微分 ▾"
+  - button "体積・表面積 ▾"
+  - button "計測 ▾"
+  - text: 仕事とくらし（タップすると描きます）
+  - group "仕事とくらし":
+    - button "もうかる値段"
+    - button "むだのない箱"
+    - button "板の温度"
+  - text: サンプル（タップすると描きます）
+  - group "サンプル":
+    - button "山の地形"
+    - button "立体のハート"
+    - button "波（卵パック）"
+    - button "波紋"
+    - button "球"
+    - button "ドーナツ"
+    - button "鞍（くら）"
+    - button "おわんとふた"
+    - button "山"
+    - button "山と谷"
+    - button "2 つの円錐"
+    - button "モンキーサドル"
+    - button "交わる波"
+    - button "ねじれた面"
+    - button "ピラミッド"
+    - button "輪の波"
+  - text: ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。

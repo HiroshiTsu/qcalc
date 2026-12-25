@@ -1,0 +1,87 @@
+- status
+- dialog "Tools":
+  - button "Back":
+    - img
+  - heading "Tools" [level=1]
+  - button "How to use this (opens the user manual)": "?"
+  - searchbox "Find a tool by what you want to do"
+  - text: "For example: tax, loan, days, tank, volume"
+  - group "Tools":
+    - button "Shopping"
+    - button "Money"
+    - button "Stocks and investing"
+    - button "Dates and times"
+    - button "Conversion"
+    - button "Shapes and volumes"
+    - button "Data"
+    - button "Study"
+    - button "IT and computing"
+  - heading "Shopping" [level=2]
+  - 'button "🏷 Price: discount and tax Tax included or not, a discount (also two), rounding"'
+  - button "% Percentages A is what % of B, the change from A to B"
+  - 'button "⚖ Unit price: which is cheaper Price per 100 g, 100 mL or piece"'
+  - button "👥 Split the bill Each person’s share, rounded"
+  - heading "Money" [level=2]
+  - button "🏠 Loan Monthly payment, interest in all, table"
+  - button "🐷 Savings and compound interest What a monthly saving grows to"
+  - heading "Stocks and investing" [level=2]
+  - button "💹 Stock profit and loss Profit or loss with the fees and the tax (tax-free too)"
+  - button "➗ Average cost The average of several buys, and how to reach a target average"
+  - 'button "🛡 Margin: maintenance ratio The maintenance ratio and the price of a margin call"'
+  - button "🎯 Position size from a stop Shares for the loss you allow, and risk:reward"
+  - button "📈 Yield, PER, PBR, growth Dividend yield, PER, PBR, compound growth and saving"
+  - button "📆 Margin interest and lending fee The cost of holding a margin position, by the day"
+  - button "💱 Foreign stocks in your money Value and profit with the exchange rate, split into price and rate"
+  - heading "Dates and times" [level=2]
+  - button "📅 Dates Days between, n days after, age"
+  - button "⏱ Times h:mm plus or minus, hours worked and pay"
+  - heading "Conversion" [level=2]
+  - button "⇄ Convert units and currencies Length, weight, volume, temperature, fuel economy, currencies…"
+  - button "⌗ Programmer keys (bits) AND, OR, XOR, NOT, shifts; the answer in 16, 10, 8 and 2 with its bits"
+  - heading "Shapes and volumes" [level=2]
+  - button "📐 Flat shapes Area and perimeter of a circle, rectangle, triangle, trapezoid…"
+  - button "🧊 Solids Volume and surface of a sphere, cylinder, cone, box, pyramid…"
+  - 'button "🛢 Tanks: liquid and level Amount of liquid from its height in a tank, and the height for an amount"'
+  - button "📏 Volume from measured values Cross sections or a grid of heights (earthwork, ponds)"
+  - button "🔄 Solid of revolution (graph) Turn the region between two curves around an axis"
+  - 'button "🗂 CAD drawings and models Open DXF, SVG, STL, OBJ, PLY, STEP and IGES files: layers, 3D, cuts, measuring"'
+  - button "📷 AR measuring (camera) Distance, height, floor area and boxes (volume, weight) with the camera"
+  - 'button "🏺 Solid from a profile Positions and diameters along an axis: volume, capacity, weight, surface"'
+  - button "📏 Ruler and protractor on the screen Set once with a coin; measure a length or an angle and use it in Shapes, tanks, the notes or the history"
+  - button "📈 Area and length in a graph Area between curves and the length of a curve"
+  - heading "Data" [level=2]
+  - button "📝 Calculation notes A calculation on each line with its result; names, totals, units and currencies"
+  - button "📊 Statistics Mean, standard deviation, histogram; regression; probability distributions"
+  - button "🎲 Probability and statistics (more) Bayes with a tree, expected values, Markov chains, z, t and χ² tests with p-values, correlation, smoothing, control charts, OC curves, Monte Carlo"
+  - button "🤖 AI and machine learning Confusion matrix measures, ROC and AUC, regression errors and R², standardization, k-means, gradient descent, the perceptron, cross-validation, activations and softmax with temperature, entropy and Gini"
+  - heading "Study" [level=2]
+  - 'button "⚛ Physics formulas 46 formulas: the quantity you want from the others, with units and checks"'
+  - 'button "✏️ Practice problems Equations, derivatives and IT math (bases, two’s complement, probability, availability, subnets, queues) at three levels: the engine checks your answer"'
+  - button "⊞ Linear algebra and numerical analysis Gauss–Jordan with fractions, determinants and inverses, eigenvalues, cosine similarity, bisection and Newton, interpolation, Euler, trapezoid and Simpson"
+  - heading "IT and computing" [level=2]
+  - 'button "🗺 IT math: the index The fields of computing, each with its tools, the cards of its math and practice problems"'
+  - button "∪ Sets and Venn diagrams ∪ ∩ − Δ, complement, ∈ ⊆, power set and product, with a Venn diagram"
+  - button "∧ Logic and truth tables Truth tables with the columns between, tautologies, arguments, converse and contrapositive"
+  - 'button "▦ Simplifying logic: Karnaugh map The smallest sum of products (Quine–McCluskey), steps with the laws, canonical forms"'
+  - button "◎ Finite automata (DFA, NFA) A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time"
+  - 'button "⇆ Regular expressions: test, read and convert Test strings with the parts in colours, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA"'
+  - button "↻ Sequential machines (Mealy, Moore) The state table (B/1), the diagram (1/0), the outputs of an input string step by step"
+  - 'button "∿ PCM: the amount of data of sound Sampling frequency, bits and channels: the amount of data, the bit rate, 2ⁿ, the sampling theorem"'
+  - button "⬡ Graph theory Kinds with reasons, four representations, walks by Mᵏ, Dijkstra step by step, Euler and Hamilton played"
+  - 'button "⧗ PERT: the critical path on working days Earliest and latest times, floats, the critical path, dates on working days, a Gantt chart"'
+  - button "⊻ Pushdown automata (PDA) The stack drawn, one step at a time forwards and backwards; deterministic or not, the strings accepted"
+  - button "▭ Turing machines The tape and the head drawn, one step at a time forwards and backwards, a limit of steps"
+  - button "⒉ Number representation and errors Bases 2–36 with fractions, complements, IEEE 754 in colours, zoned and packed decimals, the errors of floating point"
+  - button "⊐ Predicate logic and logic circuits ∀ and ∃ with counterexamples, gates, a circuit from an expression with switches, adders, flip-flops with a timing chart"
+  - button "⊛ Information theory and codes Entropy, Huffman codes with the tree, run-length, parity, Hamming (7,4), CRC by long division, checksums, check digits"
+  - button "⊢ Formal languages and syntax Infix, reverse Polish and Polish with the stack, the syntax tree and its orders, BNF derivations and trees, regular expression tests"
+  - button "⇅ Algorithms and data structures Seven sorts step by step, searching, hashing, stacks and queues, trees and heaps, B-trees, recursion, O( ) in seconds, DP, greedy, spanning trees"
+  - button "⏱ Queues, reliability, performance and networks M/M/1, Erlang B and C, availability of series, parallel and k-of-n systems with the diagram, MTBF and MTTR, CPI and MIPS, cache and disk access times, RAID, transfer time, line utilization, IPv4 subnets in binary, image and video sizes"
+  - button "♟ OR, projects and accounting Linear programming drawn and by the simplex table, games, decisions under uncertainty, decision trees, EOQ, ABC analysis, three-point estimates, EVM, function points, COCOMO, break-even, depreciation, NPV and IRR, financial ratios"
+  - button "≡ Number theory and cryptography Mod with a clock, congruences and the Chinese remainder theorem, Euclid’s algorithm and inverses, primes and factors, the sieve, powers mod n by squaring, small RSA, Diffie–Hellman, hashing (SHA-256, birthday bound)"
+  - button "🛠 Practical IT calculations IPv4 subnets split (VLSM), aggregated and looked up, IPv6, KB and KiB, backup windows, SLA and downtime, servers needed (M/M/c), text as UTF-8, UTF-16 and Shift_JIS, bytes to text, CRC-32 and SHA, UNIX time and ISO 8601, chmod and umask, bit masks, colours and contrast ratio"
+  - button "🧪 Test design Equivalence classes and boundary values on a number line, decision tables checked for contradictions and missing rules, pairwise tests with constraints, the coverage of a decision (C1, C2, MC/DC) with the smallest sets"
+  - button "📟 Embedded, control and signals Q-format fixed point, integer overflow, A/D and D/A LSB, dB and dBm, baud rate error, timer prescalers, DFT and FFT, moving average and IIR, sampling and aliasing, PID response"
+  - button "🎮 Graphics and games 2D and 3D transforms in homogeneous coordinates, vectors (dot and cross products, angle), distance from a point to a line, lerp and easing, Bézier curves, quaternions"
+  - heading "Home screen" [level=2]
+  - button "Open QCalc quickly A widget on the home screen, a tile in the quick settings"

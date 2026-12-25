@@ -1,0 +1,51 @@
+- status
+- dialog "Calculation notes":
+  - button "Back":
+    - img
+  - heading "Calculation notes" [level=1]
+  - button "The math of this, and how to use it": "?"
+  - text: "Examples:"
+  - button "Rent and bills"
+  - button "Travel budget"
+  - button "A room"
+  - combobox "Memo":
+    - option "Memo 1" [selected]
+  - button "New memo": + New memo
+  - group "Lines or table":
+    - button "Lines" [pressed]
+    - button "Table"
+  - list:
+    - listitem:
+      - 'button "Line 1: insert, move, delete, or use it as #1"': "1"
+      - textbox "Line 1":
+        - /placeholder: e.g. rent = 85000 JPY
+        - text: rent = 85000 JPY
+      - button "Result of line 1": = ¥85,000
+    - listitem:
+      - 'button "Line 2: insert, move, delete, or use it as #2"': "2"
+      - textbox "Line 2":
+        - /placeholder: ""
+        - text: electricity = 6200 JPY
+      - button "Result of line 2": = ¥6,200
+    - listitem:
+      - 'button "Line 3: insert, move, delete, or use it as #3"': "3"
+      - textbox "Line 3":
+        - /placeholder: ""
+        - text: water = 3100 JPY
+      - button "Result of line 3": = ¥3,100
+    - listitem:
+      - 'button "Line 4: insert, move, delete, or use it as #4"': "4"
+      - textbox "Line 4":
+        - /placeholder: ""
+        - text: total
+      - button "Result of line 4": Total = ¥94,300
+    - listitem:
+      - 'button "Line 5: insert, move, delete, or use it as #5"': "5"
+      - textbox "Line 5":
+        - /placeholder: ""
+        - text: ans × 12
+      - button "Result of line 5": = ¥1,131,600
+  - button "Copy"
+  - button "Share"
+  - group: More ▾
+  - text: One calculation on each line. "name = …" gives a name for the lines below (in this memo), "ans" is the line above, "#3" is the result of line 3, and "total" adds the lines above. Tap a line number to insert, move or delete a line; tap a result for the three actions.

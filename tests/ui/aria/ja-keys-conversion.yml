@@ -1,0 +1,138 @@
+- banner:
+  - button "メニュー"
+  - heading "キーの使い方：換算" [level=1]:
+    - button "キーの使い方：換算": 換算
+  - button "有効桁数 15 桁": 15桁 ▾
+  - button "履歴"
+- main "計算の履歴":
+  - text: 1/3+1/4 イコール 12 分の 7 ≈ 0.583 333 333 333 333
+  - button "#1：式に入れる（番号でこの行を使う）": "#1"
+  - button "#1：この結果のメニュー": ⋯
+  - button "#1：全体を見る": ⤢
+  - text: （この答えを式で使っています） x²=4 x = 2 or x = −2
+  - button "#2：式に入れる（番号でこの行を使う）": "#2"
+  - button "#2：この結果のメニュー": ⋯
+  - text: 2+5 = 7
+  - button "#3：式に入れる（番号でこの行を使う）": "#3"
+  - button "#3：この結果のメニュー": ⋯
+- status: 2+5、= 7
+- region "単位・通貨の換算":
+  - group "単位の種類":
+    - button "長さ" [pressed]
+    - button "通貨"
+    - button "重さ"
+    - button "体積"
+    - button "面積"
+    - button "温度"
+    - button "速さ"
+    - button "時間"
+    - button "燃費"
+    - combobox "ほかの種類":
+      - option "選ぶ…" [selected]
+      - option "エネルギー"
+      - option "光"
+      - option "力"
+      - option "情報量"
+      - option "放射線"
+      - option "日本の単位"
+      - option "比"
+      - option "活字"
+      - option "物質量"
+      - option "磁気"
+      - option "角度"
+      - option "電気"
+  - combobox "1 つめの単位":
+    - option "m メートル"
+    - option "km キロメートル" [selected]
+    - option "dm デシメートル"
+    - option "cm センチメートル"
+    - option "mm ミリメートル"
+    - option "μm マイクロメートル"
+    - option "nm ナノメートル"
+    - option "micron ミクロン"
+    - option "nmi 海里"
+    - option "angstrom オングストローム"
+    - option "in_US 米国測量インチ"
+    - option "in インチ"
+    - option "hand ハンド"
+    - option "ft フィート"
+    - option "ft_US 米国測量フィート"
+    - option "li リンク"
+    - option "yd ヤード"
+    - option "rd ロッド"
+    - option "fathom ファゾム"
+    - option "ch チェーン"
+    - option "fur ハロン"
+    - option "mi マイル"
+    - option "mi_US 米国測量マイル"
+    - option "thou ミル（1/1000インチ）"
+    - option "au 天文単位"
+    - option "ly 光年"
+    - option "light_second 光秒"
+    - option "light_minute 光分"
+    - option "light_hour 光時"
+    - option "pc パーセク"
+    - option "寸 寸（すん）"
+    - option "尺 尺（しゃく）"
+    - option "間 間（けん）"
+    - option "里 里（り）"
+  - textbox "換算する値": "1"
+  - combobox "2 つめの単位":
+    - option "m メートル"
+    - option "km キロメートル"
+    - option "dm デシメートル"
+    - option "cm センチメートル"
+    - option "mm ミリメートル"
+    - option "μm マイクロメートル"
+    - option "nm ナノメートル"
+    - option "micron ミクロン"
+    - option "nmi 海里"
+    - option "angstrom オングストローム"
+    - option "in_US 米国測量インチ"
+    - option "in インチ"
+    - option "hand ハンド"
+    - option "ft フィート"
+    - option "ft_US 米国測量フィート"
+    - option "li リンク"
+    - option "yd ヤード"
+    - option "rd ロッド"
+    - option "fathom ファゾム"
+    - option "ch チェーン"
+    - option "fur ハロン"
+    - option "mi マイル" [selected]
+    - option "mi_US 米国測量マイル"
+    - option "thou ミル（1/1000インチ）"
+    - option "au 天文単位"
+    - option "ly 光年"
+    - option "light_second 光秒"
+    - option "light_minute 光分"
+    - option "light_hour 光時"
+    - option "pc パーセク"
+    - option "寸 寸（すん）"
+    - option "尺 尺（しゃく）"
+    - option "間 間（けん）"
+    - option "里 里（り）"
+  - textbox "換算した値": "0.62137119"
+  - button "単位を入れ替える": ⇅
+- group "数字と四則演算のキー":
+  - button "すべて消去": AC
+  - button "かっこ": ( )
+  - button "パーセント": "%"
+  - button "割る": ÷
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "掛ける": ×
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "引く": −
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "足す": +
+  - button "0"
+  - button "小数点": .
+  - button "1文字削除": ⌫
+  - button "計算する": =
+- status

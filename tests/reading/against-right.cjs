@@ -46,6 +46,24 @@ function shorter(t) {
   }
   return out;
 }
+// Letters side by side that all have a value (½mc^2 where m = 7 L, c = 2 kg/m³), as what they are worth in Python: a reading of its own, of the texts of this form only (else null).
+// 2.2.0 took them for a unit (da, ha, hp, ft); that they are the letters is NG-548.
+function given(t) {
+  const w = /^(.+?) where (.+)$/u.exec(t);
+  if (!w) return null;
+  const value = {}, rest = w[2].replace(/(?:^|and|,)\s*(\p{L})\s*=\s*(\d+(?:\.\d+)?)\s*([^\s,=()\\]*)(?=\s*(?:,|and\b|$))/gu, (all, l, n, u) => { value[l] = 'shown(' + JSON.stringify(n + (u ? ' ' + u.replace(/\^2/g, '²').replace(/\^3/g, '³') : '')) + ')'; return ''; });
+  if (rest.trim()) return null;
+  let s = w[1].replace(/²/g, '^2').replace(/³/g, '^3'), out = '', d = 0;
+  s = s.replace(/^(\(|√\()?1\/2 (?=\p{L})/u, '$1½').replace(/^√(?=[^(])/, '');
+  if (/√/.test(w[1]) && !/^√\(.*\)$/.test(w[1])) return null;
+  const part = (p) => { const m = /^(½|\d+(?: ×)?(?= ?\p{L}))? ?((?:\p{L}(?:\^\d)? ?)*)$/u.exec(p.trim()); if (!m || (!m[1] && !m[2])) return null; const l = Array.from(m[2].matchAll(/(\p{L})(?:\^(\d))?/gu)); return l.some((x) => !value[x[1]]) ? null : '(' + [m[1] === '½' ? 'mpf(1)/2' : m[1] ? m[1].replace(/ ×/, '') : '1'].concat(l.map((x) => value[x[1]] + (x[2] ? '**' + x[2] : ''))).join('*') + ')'; };
+  const root = s.startsWith('√'), body = s.replace(/^√/, '').replace(/^\((.*)\)$/, '$1');
+  if (/[()]/.test(body)) return null;
+  const l = body.split('/');
+  if (l.length > 2 || (l[1] && !/^\p{L}(?:\^\d)?$/u.test(l[1].trim()))) return null;
+  out = l.map(part); d = out.includes(null);
+  return d ? null : (root ? 'M.sqrt(' : '(') + out.join('/') + ')';
+}
 /** rows: the differences; ask(P, expr, opts): the present engine; pages: { dot, comma }; old, now: a text typed in 2.2.0 and today. Sets r.right, or takes r.why away. */
 module.exports = async function judge(rows, ask, pages, old, now) {
   const bad = faults();
@@ -53,9 +71,11 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   // (whatever 2.2.0 or this version says beside it: "," separates values was said beside [3 ln 2, 2])
   const all = rows.filter((r) => /^(?:value|next|memory)$/.test(r.d)), P = pages.dot, count = {};
   const rights = python('right.py', all.map((r) => (r.comma ? '' : r.t)));
-  const at = (r) => String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
+  // (the constant of an integral without limits is written 'C' in the next line, and is that of the line; anywhere else a 'C' beside coulombs is an error, NG-738)
+  const own1 = (s, r) => (P.core.asks.constantIn(r.now.expr || r.t) ? s.replace(/'C'|\\C/g, 'C') : s), at = (r) => own1(String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), r), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
   const same = python('worked.py', all.map((r) => ({ now: at(r), old: was(r) })));
-  const own = (r) => { const e = TABLE[key(r)]; return e && (r.d === 'value' ? e.calc : e[r.d]); };
+  const letters = new Map(all.map((r) => [r, r.d === 'value' && !TABLE[key(r)] ? given(r.t) : null]));
+  const own = (r) => { const e = TABLE[key(r)]; return letters.get(r) || (e && (r.d === 'value' ? e.calc : e[r.d])); };
   const calc = python('worked.py', all.map((r, i) => (own(r) ? { now: at(r), calc: own(r) } : r.d !== 'value' ? { now: at(r), of: String(r.now.raw) } : rights[i] && !/[xy]/.test(at(r)) && Number(rights[i][1]) === 0 ? { now: at(r), calc: rights[i][0].replace(/^-/, '-1*') } : { now: '0', old: '1' }))); // num-ok: a value of the test
   const number = async (t) => {
     let e; try { e = P.engineForm('(' + t + ') where x = 1.7 and y = 2.3'); } catch (x) { return null; }
@@ -65,10 +85,10 @@ module.exports = async function judge(rows, ask, pages, old, now) {
     return valueOf({ ok: true, result: String(r.result).split(/ [≈=] /).pop() });
   };
   for (const [i, r] of all.entries()) {
-    const right = rights[i] && rights[i].map(Number), e = own(r) ? TABLE[key(r)] : undefined; // num-ok: a value of the test
+    const right = rights[i] && rights[i].map(Number), put = letters.get(r), e = put ? { calc: put } : own(r) ? TABLE[key(r)] : undefined; // num-ok: a value of the test
     let by = '', not = '';
     if (e) {
-      by = calc[i] === 'right' ? (e.why && DECIDED[e.why] ? e.why + ', and its value' : 'its value') : ''; not = by ? '' : calc[i];
+      by = calc[i] === 'right' ? (put ? 'the letters put in, and its value (NG-548)' : e.why && DECIDED[e.why] ? e.why + ', and its value' : 'its value') : ''; not = by ? '' : calc[i];
       // (what 2.2.0 read this way must still be the same: the two are asked)
       const like = by && /^2\.2\.0: (.*)$/.exec(e.why || '');
       if (like) { const a = await old({ t: like[1], comma: r.comma }), b = await now({ t: like[1], comma: r.comma }); if (a.no || b.no || a.raw !== b.raw) { by = ''; not = '2.2.0 does not read ' + like[1] + ' as today: ' + (a.no || a.raw) + ', ' + (b.no || b.raw); } }
@@ -95,6 +115,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   return Object.assign({ of: all.length }, count);
 };
 module.exports.faults = faults;
+module.exports.calcOf = (r) => (TABLE[key(r)] || {}).calc;
 if (require.main === module) {
   const bad = faults(), l = Object.values(TABLE), read = python('worked.py', l.map((e) => ({ now: '0', calc: e.calc || e.memory || e.next }))).map((s, i) => (/^unread/.test(s) ? Object.keys(TABLE)[i] + ': ' + s : '')).filter(Boolean);
   for (const b of bad.concat(read)) console.log(b);

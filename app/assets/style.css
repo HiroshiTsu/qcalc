@@ -168,6 +168,25 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .history.scrolled::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .history::before { transition: none; } }
+/* ((2.3.0, feature/hist-grip-230, the owner of 12-24 17:58 and 18:08) where to touch: the history has a color of its own, another one than the keys and the field (a theme with a display: that
+   of its display), and an upright drum with ridges at its right edge (D-174, the owner 19:57; QC.grip, qc-num.js; drawn only while there is more than fits). 14 px of it are seen, in the
+   padding of the history, over no answer; it answers over 44 px and more and the whole height, for a thick finger, and takes the full color under it. The ridges turn, the mark says where one is */
+.history { scrollbar-width: none; background: var(--bg); }
+.history::-webkit-scrollbar { display: none; }
+@supports (background: color-mix(in srgb, red 7%, blue)) { .history { background: color-mix(in srgb, var(--accent) 7%, var(--bg)); } }
+.grip {
+  position: fixed; z-index: 3; width: 14px; box-sizing: border-box; pointer-events: none; overflow: hidden; --ridge: var(--accent);
+  background: var(--surface-2); border-left: 1px solid var(--line); transition: background .12s;
+}
+@supports (background: color-mix(in srgb, red 7%, blue)) { .grip { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); } }
+.grip > i { position: absolute; inset: 0 2px 0 4px; background: repeating-linear-gradient(var(--ridge) 0 2px, transparent 2px 11px) 0 0 / 100% 11px; opacity: .8; }
+/* (round: darker towards its two ends) */
+.grip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .28), transparent 28%, transparent 72%, rgba(0, 0, 0, .28)); }
+.grip > b { position: absolute; left: 0; width: 3px; height: 28px; background: var(--accent); z-index: 1; }
+.grip.held { background: var(--accent); --ridge: var(--surface); } /* (no wider: the last digits of the lines stay to be read while it turns) */
+.grip.held > i { opacity: 1; }
+.grip.held > b { width: 5px; background: var(--text); }
+@media (prefers-reduced-motion: reduce) { .grip { transition: none; } }
 /* the first screen: short enough to be seen whole above the keypad on a small phone */
 .history .empty {
   color: var(--muted);
@@ -180,7 +199,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .empty .empty-try { margin-top: 8px; font-size: 12.5px; }
 /* ((1.22.0) the line on the natural display, under the examples; a touch area of 48 dp) */
 .empty .empty-nat { font-size: 12.5px; line-height: 1.3; }
-.empty .empty-nat .linkish { padding: 14px 4px; }
+.empty .empty-nat .linkish { padding: 14px 4px; color: color-mix(in srgb, var(--accent) 82%, var(--text)); } /* ((2.3.0, NG-854) 4.39 : 1 on the color that the history has since D-173) */
 .setting.setting-hl { animation: setting-hl 1.8s ease-out; }
 @keyframes setting-hl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .setting.setting-hl { animation: none; outline: 2px solid var(--accent); } }
@@ -524,6 +543,53 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 .drawer .ico { width: 24px; text-align: center; font-size: 18px; color: var(--accent); }
 .drawer hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 
+/* ((2.2.2, feature/expr-keys-222) the keys for a formula typed on a panel: at its foot, the body gives way (0087-expr-keys.js) */
+.fieldpad { flex: 0 0 auto; background: var(--bg); padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); min-width: 0; }
+.fieldpad[hidden], .fieldpad [hidden] { display: none; }
+.fp-row, .fp-first, .fp-letters, .fp-more, .fp-signs { display: flex; gap: 5px; min-width: 0; }
+.fp-row { margin-bottom: 5px; }
+.fp-first, .fp-letters, .fp-more { flex: 0 0 auto; }
+.fp-scroll { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.fp-signs { overflow-x: auto; scrollbar-width: none; margin-bottom: 5px; }
+.fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
+.fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
+.fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
+.fieldpad .fp-key.sm { font-size: 15px; }
+.fieldpad .fp-key.op { font-size: 23px; }
+.fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.fieldpad .grid .key { height: 48px; }
+.fieldpad .grid { max-height: calc(100vh - 230px); overflow-y: auto; }
+.fieldpad .grid .fp-do { font-size: calc(14px * min(var(--fs, 1), 1.3)); font-weight: 700; line-height: 1.1; padding: 0 2px; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; -webkit-hyphens: none; } /* (its letters are made to fit by fpFit) */
+@media (max-height: 620px) { .panel.fp-open .panel-bar { display: none; } }
+@media (max-height: 520px) and (min-width: 600px) {
+  /* ten keys in a row: the digits as a block at the left (the rows 2 to 4 of the page), the rows 1 and 5 at the right */
+  .fieldpad { padding: 4px 8px; display: flex; flex-wrap: wrap; column-gap: 8px; }
+  .fp-row, .fieldpad .pages-row { flex: 1 1 40%; margin: 0 0 5px; min-width: 0; }
+  .fp-signs, .fieldpad .grid { flex: 1 0 100%; }
+  .fieldpad .grid { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: none; max-height: none; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(-n+10) { grid-row: 1; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(n+11) { grid-row: 2; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(n+16) { grid-row: 3; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+1) { grid-column: 1; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+2) { grid-column: 2; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+3) { grid-column: 3; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+4) { grid-column: 4; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+5) { grid-column: 5; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(1), .fieldpad .grid:not(.fp-flow) > :nth-child(21) { grid-column: 6; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(2), .fieldpad .grid:not(.fp-flow) > :nth-child(22) { grid-column: 7; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(3), .fieldpad .grid:not(.fp-flow) > :nth-child(23) { grid-column: 8; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(4), .fieldpad .grid:not(.fp-flow) > :nth-child(24) { grid-column: 9; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5), .fieldpad .grid:not(.fp-flow) > :nth-child(25) { grid-column: 10; }
+}
+.panel.fp-open .pin-ans { display: none; }
+.fieldpad.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
+.sheet.fp-open { transition: none; padding-bottom: 6px; border-radius: 18px 18px 0 0; }
+@media (max-height: 620px) { .sheet.fp-open .stitle { display: none; } }
+.fieldpad > .fp-view { flex: 1 0 100%; background: var(--surface); border-radius: 10px; margin-bottom: 5px; }
+.fp-view { min-height: 34px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 4px 8px; font-size: 19px; white-space: nowrap; }
+.fp-view[hidden] { display: none; }
+[data-fk]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
 /* ---------------------------------------------------------------- panels */
 .panel {
   position: fixed; inset: 0;
@@ -598,7 +664,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 }
 .item .row1 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } /* ((2.2.1, UI-10) the buttons under a name with no room beside them: "Einfügen" was off the screen at 360 px, and the whole list slid sideways) */
 .item .t { font-weight: 600; flex: 1 1 88px; min-width: min-content; max-width: 100%; overflow-wrap: break-word; /* ((2.2.1, fix/random-walk-221, RW-14) the buttons go under a name whose longest word has no room beside them: "Complementar/y" at 320 px with large letters */ hyphens: auto; -webkit-hyphens: auto; font-size: 15px; }
-.item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 8px; }
+.item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 4px; }
 .item .n { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 13px; color: var(--accent); margin-top: 3px; overflow-wrap: anywhere; } /* ((2.2.1, UL-05) the names of the arguments whole: it broke them anywhere, "Annu" / "al rate") */
 .item .c { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .item .d {
@@ -788,13 +854,15 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   font-size: 20px;
   opacity: .92;
 }
+/* ((2.3.0, NG-853) in two columns where a graph is not as high as its six buttons (a phone 568 px high, a split screen): ＋ and ↗ were cut by its edges) */
+@media (max-height: 650px) { .plot-ctl { display: grid; grid-template-columns: repeat(2, auto); direction: rtl; } }
 .plot-ctl button.eq { font-size: 13px; font-weight: 700; }
 .plot-ctl button.eq.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); opacity: 1; }
 /* (feature/3d-view) the set views of the 3D graph: a small menu beside the buttons */
 .plot-ctl button.views { display: flex; align-items: center; justify-content: center; padding: 0; color: var(--text); }
 .plot-ctl button.views svg { pointer-events: none; }
 .view3d-menu {
-  position: absolute; z-index: 4; display: flex; flex-direction: column; min-width: 150px; padding: 4px;
+  position: absolute; z-index: 4; display: flex; flex-direction: column; min-width: 120px; padding: 4px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
   box-sizing: border-box; max-width: calc(100% - 60px); max-height: calc(100% - 8px); overflow-y: auto; /* ((2.2.1, UL-09) in a low graph its last view was out of sight) */
 }
@@ -810,6 +878,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   font-size: 12.5px;
   display: none;
 }
+@media (max-height: 650px) { .plot-tip { max-width: calc(100% - 142px); } } /* (the buttons are in two columns there: what a point says was over them, WF05) */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 2px; font-size: 13px; }
 .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
 .legend .zbar::before { display: none; }
@@ -1624,6 +1693,13 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .h-no::before { content: ""; position: absolute; left: -6px; right: -10px; top: -2px; bottom: -14px; }
 .h-no { overflow: visible; }
 .h-no:active { color: var(--accent); }
+/* ((2.3.0, feature/hist-grip-230, the owner of 12-24 18:11) the number is seen as the button it is, and is as large as one for a thick finger: 36 px wide at least, 48 x 48 to touch in a
+   line of one row (it was 16 px of plain text, 26 px wide to touch, between the menu and the expression) */
+.h-no { left: -6px; min-width: 36px; max-width: none; padding: .32em .4em; box-sizing: border-box; text-align: center; line-height: 1.15; background: var(--surface); color: var(--accent); border: 1px solid var(--line); border-radius: 9px; }
+.h-no::before { left: -8px; right: -8px; top: -1px; bottom: -10px; }
+.h-item:has(+ .h-steps) > .h-no::before { bottom: -1px; } /* (the buttons of the next steps stand right under the number: its area went over a narrow one, Korean and Chinese) */
+.h-no:active { background: var(--accent-soft); }
+.h-no:disabled { background: none; border-color: transparent; color: var(--num); }
 body.hselect .h-no { pointer-events: none; }
 /* ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line in one row, when its expression and its answer fit at the size of
    now: its number, the expression (gray, as wide as the room left: a tap there edits the line) and the answer (bold: a tap puts
@@ -1631,7 +1707,7 @@ body.hselect .h-no { pointer-events: none; }
    message, the line being edited: two rows as before (app.js oneLines) */
 .h-item.h-one:not(.editing):not(.live) { display: flex; align-items: stretch; column-gap: .45em; min-height: 48px; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
 .h-item.h-one:not(.editing):not(.live) > .h-no { position: relative; top: 0 !important; left: 0; order: -1; flex: 0 0 auto; align-self: center; max-width: none; } /* (relative: its area to touch, ::before, stays around it) */
-.h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -14px; bottom: -14px; right: -4px; }
+.h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -12px; bottom: -12px; left: -2px; right: -10px; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; padding-top: .25em; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr > .wr { flex: 0 0 auto; }
 .h-item.h-one:not(.editing):not(.live) > .h-res { flex: 0 0 auto; display: flex; align-items: center; margin-top: 0; white-space: nowrap; max-height: none; overflow: visible; }
@@ -1801,6 +1877,7 @@ body.hselect .h-item { padding-left: 44px; }
 /* (1.16.2) the box at the top of the line, above its number (#4 under the box of a line of two answers, centred) */
 body.hselect .h-item::before { content: ""; position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 6px; box-sizing: border-box; }
 body.hselect .h-item.sel { background: var(--surface-2); }
+:root:not(.dark):not([data-skin]) body.hselect .h-item.sel { background: var(--surface); } /* (2.3.0: on the history's own color --surface-2 was nearly the same) */
 body.hselect .h-item.sel::before { background: var(--accent); border-color: var(--accent); }
 body.hselect .h-item.sel::after { content: "✓"; position: absolute; left: 15px; top: 11px; color: var(--accent-text); font-size: 15px; font-weight: 700; }
 body.hselect .h-item .h-more { visibility: hidden; }
@@ -2218,7 +2295,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .hedit .hedit-main .hedit-t { flex: 1 1 7em; min-width: 0; overflow-wrap: anywhere; }
 /* ((1.17.1, item 15) with "Cancel" in words the row has less room: the words may wrap down to 3em beside the button (two short
    lines), so that the band stays one row at 360 px in the 7 languages and the line being edited stays in sight (NE01, NE02) */
-.hedit .hedit-main .hedit-t { flex-basis: 3em; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+.hedit .hedit-main .hedit-t { flex-basis: 3em; min-width: min-content; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
 .hedit .hedit-main > .btn { flex: none; }
 .hedit > .hedit-x { flex: none; align-self: flex-start; }
 .hedit .hedit-n { flex-basis: 100%; order: 3; font-size: .9em; color: var(--muted); }
@@ -2248,8 +2325,22 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 @media (prefers-reduced-motion: reduce) { .h-item.h-flash { animation: none; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); } }
 .h-item.h-ref { outline: 2px solid var(--ref, var(--accent)); outline-offset: -2px; border-radius: 8px; box-shadow: inset 5px 0 0 var(--ref, var(--accent)); }
 
-/* (1.15.0) the chip of the precision; on a narrow phone the title gives way first, then the chips get narrower */
-.bar.notitle .title { visibility: hidden; min-width: 0; overflow: hidden; }
+/* (1.15.0) the chip of the precision; on a narrow phone the chips get narrower */
+/* ((2.3.0, feature/mode-title-230) the choice of the keys at the top left, in the place of the name of the app: 48 px to touch, never hidden (fitBar) */
+.bar > .title { overflow: visible; min-width: max-content; display: flex; }
+.mode-btn { display: flex; align-items: center; gap: 5px; min-width: 48px; max-width: 100%; height: 48px; padding: 0 10px 0 6px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; }
+.mode-btn:active { background: var(--surface-2); }
+.mode-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mode-more { flex: 0 0 auto; color: var(--accent); }
+.mode-btn:disabled { color: inherit; opacity: 1; } .mode-btn:disabled > .mode-more { visibility: hidden; }
+.bar.modesmall .mode-btn { font-size: 15.5px; gap: 3px; padding: 0 4px 0 2px; letter-spacing: 0; }
+.mode-ico { display: none; }
+/* (the angle and the digits in one chip, which opens the list of the four) */
+#chip-angle { display: flex; align-items: center; justify-content: center; }
+.chip-unit + .chip-dig::before { content: "・"; margin: 0 -2px; color: var(--muted); }
+#chip-angle > .mode-more { margin-left: 4px; font-size: 11px; }
+.bar.modeicon .mode-ico { display: grid; } .bar.modeicon .mode-btn { padding: 0 6px; }
+.bar.modeicon .mode-name { display: none; } /* (its name for a screen reader is that of the button) */
 /* ((1.20.0, the review of 12-03 09:29) ☰ and the button of the history keep 48 px (☰ was squeezed to 36 px at 320 px); before the
    chips get narrower, the gaps between them do (snug: the touch areas of the chips, 1 px wider than each side, then meet) */
 .bar .icon-btn { flex-shrink: 0; }
@@ -2257,17 +2348,14 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .bar.snug .chips { gap: 2px; }
 .bar.tight .chips { gap: 2px; }
 .bar.tight .chip { padding: 4px 8px; min-width: 46px; } /* ((1.20.0) 6 px and 40 px before: "RAD" 43 px to touch at 320 px in English) */
-.bar.tighter { gap: 2px; padding-right: 4px; }
-.bar.tighter .chips { gap: 2px; }
-.bar.tighter .chip { padding: 4px 4px; min-width: 36px; font-size: 12px; }
-.bar.tightest .chip { padding: 4px 3px; min-width: 32px; font-size: 11px; letter-spacing: -.2px; }
-.bar.tightest .icon-btn { width: 40px; }
 /* ((2.2.1, CA06) the chips that still do not fit scroll sideways between ☰ and 🕘 (fitBar, 0520) */
-.bar.chipscroll .chips { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bar.chipscroll .chips { flex: 1 1 auto; min-width: 48px; overflow-x: auto; scrollbar-width: none; padding: 10px 1px; margin: -10px 0; } /* (10 px above and below: the touch areas of the chips are not cut) */
 .bar.chipscroll .chips::-webkit-scrollbar { display: none; }
 .bar.chipscroll .chip { flex: 0 0 auto; }
 /* ((2.2.1, CA06) the field's area as high as the screen leaves above the keys, scrolling (fitEntry, 0520) */
 .entry.capped { overflow-y: auto; overscroll-behavior: contain; }
+/* ((2.2.2, NG-152) the names to choose at its bottom, always in sight (names: there is room for a line above them) */
+.entry.capped.names .suggest { position: sticky; bottom: -6px; z-index: 2; }
 .chip { white-space: nowrap; }
 
 /* (1.15.0) the kinds of lines of the 2D graph, and the length and area of a parametric or polar line */
@@ -2452,13 +2540,12 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .wv-res { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .wv-res .mx, .wv-val .mx { max-width: none; overflow: visible; }
 .wv-forms { margin-top: .8em; }
-.wv-head { font-weight: 700; color: var(--text); margin-bottom: .2em; }
-.wv-row { display: flex; gap: .8em; align-items: baseline; padding: .25em 0; border-top: 1px solid var(--line); }
+/* ((2.2.2, the owner's phone 12-24 11:36) a value that does not fit beside its name goes under it, over the whole width: a third of the screen stood empty beside the digits) */
+.wv-row { display: flex; flex-wrap: wrap; column-gap: .8em; align-items: baseline; padding: .25em 0; border-top: 1px solid var(--line); }
 .wv-lbl { flex: 0 0 auto; color: var(--muted); font-size: .65em; min-width: 5em; }
-.wv-val { flex: 1 1 auto; text-align: right; font-size: .85em; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.wv-btns { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
-.wv-btns .btn { min-height: 48px; }
-.wv-btns .wv-x { margin-left: auto; min-width: 48px; }
+.wv-val { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: .85em; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.wv-btns { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
+.wv-btns .btn { flex: 1 1 0; min-width: min-content; min-height: 48px; padding: 4px 8px; line-height: 1.2; white-space: normal; overflow-wrap: break-word; }
 #wholebtn { font-size: 16px; position: relative; }
 #wholebtn::before { content: ""; position: absolute; inset: -10px -5px; } /* ((2.2.1, UI-01) 30 px high to see, 48 to tap) */
 
@@ -2966,7 +3053,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .bar { background: transparent; border-bottom-color: transparent; }
 :root[data-skin] .title { color: var(--sk-title); }
 /* the history and the input field: the display, an LCD in a frame (its own colors for everything written in it) */
-:root[data-skin] #history, :root[data-skin] .entry {
+:root[data-skin] #history, :root[data-skin] :is(.entry, .convpane) {
   --text: var(--sk-lcd-text); --muted: var(--sk-lcd-muted); --num: var(--sk-lcd-muted); --line: var(--sk-lcd-line);
   --accent: var(--sk-lcd-accent); --accent-text: var(--sk-lcd-accent-text); --accent-soft: var(--sk-lcd-soft); --surface-2: var(--sk-lcd-soft);
   --danger: var(--sk-lcd-danger); --warn: var(--sk-lcd-warn); --ok: var(--sk-lcd-ok); --key-press: var(--sk-lcd-soft);
@@ -2975,7 +3062,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 }
 /* (a shallow shadow at the top of the display: a deeper one darkened the line under it (the muted numbers 4.3:1 on Silver and Navy)) */
 :root[data-skin] #history { --surface: var(--sk-lcd-top); background: var(--sk-lcd-top); border-radius: 14px 14px 0 0; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .16); }
-:root[data-skin] .entry { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
+:root[data-skin] :is(.entry, .convpane) { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
 :root[data-skin] #cform { margin-left: 8px; margin-right: 8px; border-radius: 0 0 14px 14px; }
 /* the keys */
 :root[data-skin] .keypad { background: transparent; border-top-color: transparent; }
@@ -2992,7 +3079,8 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .ptab.on { background: var(--sk-tab-on); color: var(--sk-tab-on-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 :root[data-skin] .tb-toggle, :root[data-skin] .kb-fold, :root[data-skin] .kb-bar { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
-:root[data-skin] .chip { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
+/* (not the one chosen: its own rule, .cad-unit.on, says how it looks; this one was stronger, and the unit chosen for a drawing looked like the others, NG-236: test-chosen230.js) */
+:root[data-skin] .chip:where(:not(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"])) { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .icon-btn { color: var(--sk-title); }
 /* (the chosen chips and toggles of the tools and the graph: the operator keys' text on the soft accent in the standard look; in a theme
    --sk-soft-text, checked on it by skins.py (Retro's operator keys are light with dark letters: 1.84:1 there)) */
@@ -3345,7 +3433,7 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-tm-state { font-weight: 700; }
 /* (2.0.0, group 2, item 10) the ruler and the protractor on the screen */
 .it-ruler { margin: 6px 0; }
-.it-ruler-svg { display: block; touch-action: none; }
+.it-ruler-svg { display: block; touch-action: none; zoom: calc(1 / var(--pfs, 1)); }
 .it-ruler-m { background: var(--surface); outline: 1px solid var(--line); border-radius: 8px; }
 .it-ruler-tick { stroke: var(--text); stroke-width: 1; }
 .it-ruler-num { fill: var(--text); font: 11px sans-serif; }
@@ -3789,9 +3877,23 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
    12: "…" over the soft edge where a notation wider than its place is cut */
 body.typing-next #history .h-steps { display: none; }
 .entry.natural #expr { min-height: 0; }
-.entry.natural.nat-same .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
-.entry.natural.nat-same #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
-.entry.natural.nat-same .wscroll #expr { left: 0; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) .wscroll #expr { left: 0; }
+/* ((2.3.0, NG-654, fitEntry) a low screen on which the history would have less than a line: what is there twice goes; ⤢, ↶ and "Next box" stay */
+.entry.low-tip .hedit-tip { display: none; }
+.entry.low-field:not(.natural) :is(#mathview, #parsed) { display: none; }
+.entry.low-field:not(.natural) .parsed-row { justify-content: flex-end; }
+.entry.low-answer .preview { max-height: 48px; }
+.entry.low-answer .preview.two .r-line.math { display: none; } /* (its decimal is under it) */
+.entry.low-answer .preview:not(.two) .r-line.math { font-size: .68em; }
+.entry.low-row:not(.natural) .parsed-row { position: absolute; right: 14px; top: 6px; z-index: 1; width: auto; }
+.entry.low-row:not(.natural, .textbook) .wscroll { width: auto; margin-right: var(--row, 46px); }
+.entry.low-row.textbook:not(.natural) #mlfield { width: calc(100% - var(--row, 46px)); }
+.entry.low-tight.textbook:not(.natural) #mlfield { font-size: calc(20px * var(--fs, 1)); }
+.entry.low-msg .msg { max-height: 2.9em; overflow-y: auto; }
+.entry.low-tight { padding-top: 2px; padding-bottom: 2px; }
+.entry.low-tight .msg { max-height: 1.45em; }
 .mv-more { position: absolute; display: flex; align-items: center; font-size: calc(17px * var(--fs)); font-weight: 600; color: var(--muted); pointer-events: none; z-index: 1; }
 .mv-more[hidden] { display: none; }
 .mv-l { padding: 0 12px 0 1px; background: linear-gradient(to right, var(--surface) 50%, transparent); }
@@ -3822,6 +3924,7 @@ body.typing-next #history .h-steps { display: none; }
 .arghint.ah-small .ah-sig { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ah-more { flex: 0 0 auto; width: 40px; height: 36px; margin: -4px 0; border: 0; border-radius: 18px; background: transparent; color: var(--accent); font-size: 16px; position: relative; }
 .ah-more::before, .ah-x::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.ah-more::before { left: -5px; right: -3px; } .arghint.ah-small :is(.ah-more, .ah-x)::before { top: -14px; } /* ((2.3.0) one line of help while typing: the keys below take what is under it, 41 px were left to touch) */
 .ah-x { position: relative; }
 /* (2.0.0) the two-player game: a best reply underlined, P for a Pareto optimal cell */
 .it-g2 { white-space: nowrap; }
@@ -3838,8 +3941,77 @@ body.typing-next #history .h-steps { display: none; }
 .panel-body :is(.digits-all, .dev-review-now, .dev-try3d) { max-width: 100%; white-space: normal; height: auto; }
 /* ((2.2.1, UI-13) what is on top has the focus when it opens: no frame around the whole of it */
 :is(.panel, .sheet, .drawer):focus { outline: none; }
+/* ((2.3.0, D-122, proposal 2) "Paste" at the right end of the empty field, where the answer comes: under its placeholder, so that nothing moves;
+   36 px to see, 48 px to touch) */
+.clip-btn { position: absolute; right: 14px; bottom: 8px; min-height: 36px; max-width: 70%; padding: 4px 18px; border: 0; border-radius: 18px; background: var(--key-op); color: var(--key-op-text); font-size: 15px; font-weight: 600; z-index: 2; }
+.clip-btn::after { content: ""; position: absolute; inset: -6px 0; }
+.clip-btn:active { background: var(--key-press); }
+/* ((2.3.0, D-122 and D-129, proposal 1) Simple, Functions, Convert (app.js KM, page/app/0086), chosen at the top left. On a phone the keys of Functions are
+   48 px high with 4 px between the rows, as on a low screen before: some 28 px more for the history and the field than in 2.2.1 */
+@media (max-width: 599px) {
+  .grid { row-gap: 4px; } .key { height: 48px; }
+  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -4px; bottom: -6px; } /* (⌄ took 2 px of AC, which is 48 px high now) */
+}
+/* ((2.3.0, D-165) the list of the chip DEG: the angles, the form, the base and the digits of the answers, a row of values each */
+#sheet .quick-head { display: none; }
+#sheet .quick-set { padding: 6px 16px 4px; text-align: left; }
+#sheet .quick-t { padding: 2px 2px 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+#sheet .quick-row { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+#sheet .quick-row button { flex: 1 1 0; width: auto; min-width: 48px; min-height: 48px; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; }
+#sheet .quick-row button[data-key="precision:other"] { flex: 1 0 auto; padding-inline: 10px; } /* ("1234 · Andere …" whole: on a phone on its side it was cut) */
+#sheet .quick-row button small { display: block; font-size: 12.5px; font-weight: 400; }
+:root:lang(it) #sheet .quick-row button[data-key^="angle:"] small { font-size: 11.5px; letter-spacing: -.02em; } /* ((2.3.0) "gradi centesimali" at 360 px: 5 px of it were cut) */
+#sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+html:is(.km-easy, .km-conv) :is(.toolbar, #keypad .pages-row) { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
+html.km-conv .memrow { display: none; }
+.grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid.easy-grid .key { height: 56px; }
+.easy-grid .key.fn { background: var(--key-num); }
+html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .easy-grid .khint { display: none; } /* (a calculator of QCalc Pro: no small letters over these keys, and no room for them) */
+.easy-grid .key:is(.fn, .op, .ctl, .eq) { font-size: 24px; }
+html.km-conv .grid.easy-grid { gap: 5px 6px; }
+html.km-conv .grid.easy-grid .key { height: 50px; }
+@media (max-height: 640px) { .grid.easy-grid, html.km-conv .grid.easy-grid { row-gap: 4px; } .grid.easy-grid .key { height: 52px; } html.km-conv .grid.easy-grid .key { height: 48px; } }
+/* ((2.3.0, NG-847) a very low screen (a split screen, a small phone; fitLowKeys, 0085): the rows of the keys as high as there is room for, or the row of 0 and = went under the screen */
+.keypad.low-keys { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+.keypad.low-keys .grid { row-gap: 4px; }
+.keypad.low-keys .grid .key { height: var(--low-key, 48px) !important; }
+/* ((2.3.0, NG-848, the rest of NG-152) and the names to choose over the row of the tabs, which are back when one is chosen: under the field they had no room, and were out of sight */
+html.low-screen .entry .suggest { position: fixed; left: 0; right: 0; bottom: calc(var(--keys-h, 280px) - 45px); z-index: 6; margin: 0; padding: 3px 10px; border-top: 0; border-bottom: 1px solid var(--line); }
+/* the pane of Convert in the place of the field: the kinds in one row (scrolled sideways), a unit and its value on each of two lines, ⇅ beside them */
+html.km-conv .entry { display: none; }
+body:is(.cform-open, .hselect) .convpane { display: none; }
+.convpane { flex: 0 0 auto; min-width: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 0 14px 4px; }
+.convpane[hidden] { display: none; }
+.convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }
+.convpane .conv-kinds::-webkit-scrollbar { display: none; }
+.convpane .geo-chip::before { top: -7px; bottom: -7px; }
+.convpane .geo-chip { flex: 0 0 auto; min-height: 38px; padding: 4px 14px; border-radius: 19px; font-size: 14px; white-space: nowrap; }
+:root[data-skin] .convpane .geo-chip.on { color: var(--text); }
+.convpane .conv-kinds select { flex: 0 0 auto; max-width: 160px; height: 48px; margin: -6px 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; }
+.cp-rows { position: relative; padding-right: 54px; }
+.cp-row { display: flex; align-items: center; gap: 8px; height: 52px; }
+.cp-row + .cp-row { border-top: 1px solid var(--line); }
+.cp-row select { flex: 0 1 auto; width: 54%; min-width: 0; height: 48px; padding: 0 4px 0 8px; border: 0; border-radius: 12px; background: var(--key-op); color: var(--key-op-text); font-size: 14px; text-overflow: ellipsis; }
+.cp-row input { flex: 1 1 0; width: 0; min-width: 0; height: 48px; padding: 0 4px; border: 0; background: transparent; color: var(--text); font-size: 25px; text-align: right; caret-color: var(--accent); }
+.cp-row.on input { font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); outline: none; }
+.convpane .conv-swap { position: absolute; right: 0; top: 28px; min-width: 48px; width: 48px; min-height: 48px; padding: 0; border-radius: 24px; }
+.convpane .geo-msg:empty, .convpane .conv-rates:empty { display: none; }
+.convpane .conv-rates { margin: 2px 0 0; font-size: 12px; }
+@media (min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
+  .convpane { grid-area: entry; }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
+  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -6px; bottom: -8px; }
+  #expr { min-height: 48px; }
+  .grid.easy-grid .key, html.km-conv .grid.easy-grid .key { height: auto; }
+}
 /* ((2.2.1, refactor/ui-all-screens-221) "Update now" after the time of the rates: 48 px to touch */
 .conv-rates a { display: inline-block; padding: 16px 6px; }
 /* ((2.2.1, UL-11) the range of an area: its boxes 44 px wide or more, the choice of the axis whole */
 .area-box .plot-range > input { min-width: 44px; }
-.area-common .plot-range > select { padding-inline: 4px; min-width: 44px; }
+.area-common .plot-range { flex-wrap: wrap; }
+.area-common .plot-range > select { flex: 1 0 auto; width: auto; max-width: 100%; padding-inline: 4px; min-width: 44px; }
+@media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
+/* ((2.3.0, NG-853) the button of the cards wraps rather than go past the edge (French, 320 px, text 200 %) */
+.btn.sd-practice { white-space: normal; max-width: 100%; }

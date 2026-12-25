@@ -1,6 +1,7 @@
 // The screens of fix/review8-graph for ui-review/review8-graph (QCalc実装2, 12-21): the note of a line of a graph that defines (WW-3, 2D
 // and 3D) and the graph after the angle unit changed (WW-5), in Japanese and German at 360 × 740.
 // Run: BASE=http://127.0.0.1:8877/ WHEN=before|after node tests/ui/shots-review8graph.js   (NODE_PATH with playwright)
+const NEXT_ANGLE = require('./next-angle.js');
 const path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', WHEN = process.env.WHEN || 'after';
@@ -40,7 +41,7 @@ const toLegend = async (page) => { await page.evaluate(() => { const p = Array.f
       const G = await open(browser, BASE, C, { lang, numfmt, locale: lang === 'ja' ? 'ja-JP' : 'de-DE', w: 360, h: 740, store: { 'plot.exprs': 'sin(x)', 'plot.mode': '2d', 'plot.min': '-10', 'plot.max': '10' } });
       await graph(G.page);
       await back(G.page);
-      await G.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800);
+      await G.page.evaluate(NEXT_ANGLE); await sleep(800);
       await graph(G.page);
       await G.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); p.querySelector('.area-toggle').click(); });
       await sleep(600);

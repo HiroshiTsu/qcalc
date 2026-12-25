@@ -15,6 +15,9 @@ test('AN1 a complex number in polar form is an answer (NG-42)', () => {
 });
 test('AN2 "Always exact": what has a value is the answer (NG-43)', () => {
   for (const t of ['cos(2)', 'tan(2)', 'gamma(1.2)', 'gamma(0.2)', 'zeta(3)', 'digamma(2)', '1 / sin(2)', '1 + cos(2)', 'sin(1E30)', 'mod(π, 2)', 'tan(1) / tan(90)', '2 × cos(π / 7)']) assert.equal(why(t, { exact: true }), '', t);
+  // (NG-456) beside an unknown the sine of 1 is a number, not something left; a point without a value stays one
+  for (const t of ['cos(1) − sin(1)(x − 1) − (cos(1)(x − 1)²) / 2 + O((x − 1)³)', 'tan(1) + (1 + tan(1)²)(x − 1) + O((x − 1)²)', 'sin(2) × x + C']) assert.equal(why(t), '', t);
+  for (const [t, w] of [['tan(0.5π) + x', 'pole'], ['sin(1)', 'none'], ['tan(1)', 'pole'], ['sin(1E30) × x', 'large']] as const) assert.equal(why(t), w, t);
   for (const [t, w, name] of [['tan(0.5π)', 'pole', 'tan'], ['tan(π / 2)', 'pole', 'tan'], ['tan((3π) / 2)', 'pole', 'tan'], ['zeta(1)', 'pole', 'zeta'], ['gamma(−1)', 'pole', 'gamma'], ['digamma(0)', 'pole', 'digamma'], ['mod(7, 0)', 'zero', undefined],
     ['factorial(−2)', 'negfact', undefined], ['factorial(100000000000)', 'large', undefined], ['cos(2) + zeta(1)', 'pole', 'zeta'], ['0⁰', 'zeropow', undefined], ['∞ − ∞', 'notdefined', undefined], ['∫(x^x, 0, 1)', 'integral', undefined]] as const) {
     const u = undone(t, { exact: true }); assert.equal(u.why, w, t); assert.equal(u.name, name, t);
@@ -131,6 +134,11 @@ test('RK9 the forms of a text, whether one came, and what the messages are about
   assert.deepEqual([ok('integrate(x^x)'), ok(''), null, ok('2', { timeout: true }), ok('2', { deferred: true }), { ok: false, result: '2' }].map((r) => came(r as { ok: true })), [true, false, false, false, false, false]);
   assert.deepEqual(['Misplaced operator(s) "*/" ignored', "Misplaced ')' ignored.", 'x'].map((text) => leftOut({ text })), ['*/', ')', null]);
   const m = [null, { type: 'warning', text: 'limit() is incomplete and unreliable.' }, { type: 'error', text: 'Argument 1 in factorial2() must be an integer.' }];
+  // (NG-462) the solution of a differential equation for one x alone
+  assert.ok(noted([{ text: 'The solution requires that x = 0.' }], 'onlyAt') && !noted([{ text: 'The solution requires that x != 0.' }], 'onlyAt'));
   assert.ok(noted(m, 'limit') && noted({ ok: true, messages: m }, 'dfact') && !noted(m, 'zero') && !noted(null, 'zero') && isNote(m[1], 'limit') && !isNote(null, 'limit'));
 });
 test('RK10 a comparison', () => { assert.deepEqual([ok('true'), ok('1'), ok('false'), ok('0'), ok('x > 1'), ok('true', { timeout: true }), null].map((r) => truthOf(r as { ok: true })), [true, true, false, false, null, null, null]); });
+test('AN-C the constant that the engine has marked is left as it is, and the coulombs beside it (NG-576)', () => {
+  for (const t of ["2x C + 'C'", "3'C'x + 5 C", 'x² + \\C + 2 C']) assert.equal(constantKept(t), t);
+});

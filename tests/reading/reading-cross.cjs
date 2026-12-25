@@ -323,7 +323,7 @@ async function decided(E) {
   return all;
   async function read([t, want, why]) {
     if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); return; }
-    const at = !/∫|where/.test(t) && /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
+    const at = !/∫|integral|where/.test(t) && /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
     const r = await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
     // (a text: the last form of the answer, for one that is no number; SAID: the engine must say that it cannot, never answer without a word)
     if (want === SAID) { if (!(r.messages || []).length) bad.push([t, why, 'no word, and ' + r.result]); return; }
@@ -331,7 +331,7 @@ async function decided(E) {
     if (typeof want === 'string') { const s = String(r.result).split(/ [≈=] /).pop(); if (s !== want) bad.push([t, why, 'want ' + want + ', got ' + s]); return; }
     const got = valueOf(r);
     if (got === null || !close(got, [want, 0])) bad.push([t, why, 'want ' + want + ', got ' + (got && got[0]) + ' of ' + forEngine(t)]);
-    else if (!/x.*where|∫/.test(t)) for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
+    else if (!/x.*where|∫|integral/.test(t)) for (const d of await look(E, t, null)) bad.push([t, why, d.reader + ' ' + d.got]);
   }
 }
 

@@ -17,12 +17,12 @@ const ROWS: readonly (readonly [string, string, string])[] = [
   ['2 m/s±0.1 m/s', '((2*m)/s)±((0.1*m)/s)', '2\\mathrm{m}/\\mathrm{s}\\pm0.1\\mathrm{m}/\\mathrm{s}'], ['3×2 m/s±0.1 m/s', '3*(((2*m)/s)±((0.1*m)/s))', '3\\times2\\mathrm{m}/\\mathrm{s}\\pm0.1\\mathrm{m}/\\mathrm{s}'],
   ['9 m²±1 m²', '(9*(m^2))±(1*(m^2))', '9\\mathrm{m}^{2}\\pm1\\mathrm{m}^{2}'], ['9 m/2±1', '(9*m)/(2±1)', '9\\mathrm{m}/2\\pm1'], ['6/x±1', '6/(x±1)', '6/x\\pm1'],
   ['2x±1', '(2*x)±1', '2x\\pm1'], ['3(4+5)±1', '(3*(4+5))±1', '3(4+5)\\pm1'], ['30°±1°', '(30*deg)±(1*deg)', '30^{\\circ}\\pm1^{\\circ}'], ['5!±1', '(5!)±1', '5!\\pm1'], ['sin(x)±1', 'sin(x)±1', '\\sin(x)\\pm1'],
-  ['9±1%', 'uncertainty(9,1/100)', '9\\pm1\\%'], ['9±1‰', 'uncertainty(9,1/1000)', '9\\pm1‰'], ['9±1‱', 'uncertainty(9,1/10000)', '9\\pm1‱'], ['9 m±1%', 'uncertainty(9*m,1/100)', '9\\mathrm{m}\\pm1\\%'], ['9‰±1‰', 'uncertainty(9/1000,1/1000)', '9‰\\pm1‰']
+  ['9±1%', 'uncertainty(9,1/100)', '9\\pm1\\%'], ['9±1‰', 'uncertainty(9,1/1000)', '9\\pm1‰'], ['9±1‱', 'uncertainty(9,1/10000)', '9\\pm1‱'], ['9 m±1%', 'uncertainty(9*m,1/100)', '9\\mathrm{m}\\pm1\\%'], ['9‰±1‰', 'uncertainty(9/(10^3),1/1000)', '9‰\\pm1‰']
 ];
 // (a ± b ± c as it stands, NG-331: in brackets x ± 5 ± 2 was x ± √29, not x ± 7 as in 2.2.0 and as 10 ± 5 ± 2 is; the numbers are the same)
 test('SP1 what ± is of: the number before it, or all that stands side by side (typed, and in the notation)', () => {
   for (const [t, want, tex] of ROWS) { assert.equal(sent(read(t)), want, t); assert.equal(sent(readTeX(tex)), want, tex); }
-  for (const [t, want] of [['2^3±1', '(2^3)±1'], ['9 m^2±1 m^2', '(9*(m^2))±(1*(m^2))'], ['9 m^-2±1', '(9*(m^(-2)))±1'], ['9 m/s^2±1 m/s^2', '((9*m)/(s^2))±((1*m)/(s^2))'], ['sin x±1', 'sin(x±1)'], ['30°15′±1′', '((30*deg)+(15*arcmin))±(1*arcmin)'], ['5 ft±3″', '(5*ft)±(3*in)'], ['x^2±1', '(x^2)±1'], ['(3 m)^2±1 m^2', '((3*m)^2)±(1*(m^2))'], ['x^2±1 m', '(x^2)±(1*m)'], ['√9±2', 'sqrt(9±2)'], ['√9 ± 2', 'sqrt(9)±2'], ['9±1 %', '(9±1)/100'], ['9 m ± 1 %', 'uncertainty(9*m,1/100)'], ['9±1% m', 'rem((9±1),m)']] as const) assert.equal(sent(read(t)), want, t);
+  for (const [t, want] of [['2^3±1', '(2^3)±1'], ['9 m^2±1 m^2', '(9*(m^2))±(1*(m^2))'], ['9 m^-2±1', '(9*(m^(-2)))±1'], ['9 m/s^2±1 m/s^2', '((9*m)/(s^2))±((1*m)/(s^2))'], ['sin x±1', 'sin(x±1)'], ['30°15′±1′', '((30*deg)+(15*arcmin))±(1*arcmin)'], ['5 ft±3″', '(5*ft)±(3*in)'], ['x^2±1', '(x^2)±1'], ['(3 m)^2±1 m^2', '((3*m)^2)±(1*(m^2))'], ['x^2±1 m', '(x^2)±(1*m)'], ['√9±2', 'sqrt(9±2)'], ['√9 ± 2', 'sqrt(9)±2'], ['9±1 %', '(9±1)/(10^2)'], ['9 m ± 1 %', 'uncertainty(9*m,1/100)'], ['9±1% m', 'rem((9±1),m)']] as const) assert.equal(sent(read(t)), want, t);
 });
 // the tree without its places and without brackets that change nothing
 const shape = (n: Tree): string => JSON.stringify(n, (k, v) => { if (['a', 'b', 'spaced', 'lone', 'wide', 'typed', 'plus'].includes(k)) return undefined; while (v && v.k === 'group') v = v.x; return v; });
@@ -48,10 +48,11 @@ test('SP4 the textbook input reads as the field: degrees after ±, a quantity by
   for (const [tex, want] of rows) assert.equal(sent(readTeX(tex)), want, tex);
   // (a text of the field for each, that reads the same)
   for (const [tex, want] of rows) assert.equal(sent(read(typedText(readTeX(tex)))).replace(/[()]/g, ''), want.replace(/[()]/g, ''), tex);
-  assert.equal(sent(read(typedText(readTeX(T`9!=2\%`)))), '(9!)=(2/100)');
+  assert.equal(sent(read(typedText(readTeX(T`9!=2\%`)))), '(9!)=(2/(10^2))');
 });
 test('SP5 the key ×10ⁿ in the field, with spaces or after what is no plain number; the minutes of a time with decimals', () => {
-  for (const [t, want] of [['1.5 E 3', '1.5E3'], ['1.5E 3', '1.5E3'], ['1.5 E −3', '1.5E-3'], ['1000 E 3 m', '1000E3*m'], ['(2)E-3', '(2)*1E-3'], ['π E 3', 'pi*1E3'], ['1.5E', '1.5'], ['1:30.5', '1+30.5/60'], ['1.5E3', '1.5E3']] as const) assert.equal(sent(read(t)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), t);
+  for (const [t, want] of [['1.5 E 3', '1.5E3'], ['1.5E 3', '1.5E3'], ['1.5 E −3', '1.5E-3'], ['1000 E 3 m', '1000E3*m'], ['(2)E-3', '(2)*1E-3'], ['π E 3', 'pi*1E3'], ['1:30.5', '1+30.5/60'], ['1.5E3', '1.5E3']] as const) assert.equal(sent(read(t)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), t);
+  assert.equal(parse('1.5E').k, 'refused'); // (a number not typed to its end: it was 1.5 with a note, 2.2.0 gave no answer, NG-346)
   useDefined(() => ['E']);
   try { assert.equal(sent(read('2 E 3')), '2*E*3'); assert.equal(sent(readTeX('2E3')), '2*E*3'); } finally { useDefined(null); }
 });
@@ -73,6 +74,8 @@ test('SP7 ± is weaker than a power and is of all of it; 1.5×10^3 is one number
     ['2x^2 ± 1', '(2*(x^2))±1', '2x^{2}\\pm1'], ['3×2^2 ± 1', '3*((2^2)±1)', '3\\times2^{2}\\pm1'], ['2^(3±1)', '2^(3±1)', '2^{3\\pm1}'], ['(2±1)^2', '(2±1)^2', '\\left(2\\pm1\\right)^{2}'], ['x^2 ± 5%', 'uncertainty(x^2,5/100)', 'x^{2}\\pm5\\%'],
     ['1.5×10^3 ± 5', '(1.5*(10^3))±5', '1.5\\times10^{3}\\pm5'], ['1.5·10³ ± 5', '(1.5*(10^3))±5', '1.5\\cdot10^3\\pm5'], ['-1.5×10^3 ± 5', '((-1.5)*(10^3))±5', '-1.5\\times10^{3}\\pm5'], ['1.5×10^-3 ± 2×10^-5', '(1.5*(10^(-3)))±(2*(10^(-5)))', '1.5\\times10^{-3}\\pm2\\times10^{-5}'],
     ['1500 ± 5×10^1', '1500±(5*(10^1))', '1500\\pm5\\times10^{1}'], ['1500 ± 5×2', '(1500±5)*2', '1500\\pm5\\times2'], ['2×1.5×10^3 ± 5', '2*((1.5*(10^3))±5)', '2\\times1.5\\times10^{3}\\pm5'], ['1.5×10^3 ± 5 + 1', '((1.5*(10^3))±5)+1', '1.5\\times10^{3}\\pm5+1'],
+    // (NG-820: the unit after it is of all, as in 1500 ± 5 m)
+    ['1.5×10^3 ± 5 m', '((1.5*(10^3))±5)*m', '1.5\\times10^{3}\\pm5\\mathrm{m}'], ['10^3 ± 5 m', '((10^3)±5)*m', '10^{3}\\pm5\\mathrm{m}'], ['2×1.5×10^3 ± 5 m', '2*(((1.5*(10^3))±5)*m)', '2\\times1.5\\times10^{3}\\pm5\\mathrm{m}'],
     ['1.5×10^3 ± 5 × 2', '((1.5*(10^3))±5)*2', '1.5\\times10^{3}\\pm5\\times2'], ['1.5×(10^3 ± 5)', '1.5*((10^3)±5)', '1.5\\times\\left(10^{3}\\pm5\\right)'], ['3 m×10^3 ± 5', '(3*m)*((10^3)±5)', '3\\mathrm{m}\\times10^{3}\\pm5'], ['1.5×10^3 ± 5%', 'uncertainty(1.5*(10^3),5/100)', '1.5\\times10^{3}\\pm5\\%'],
     ['1.5×10^3 m ± 5 m', '(1.5*((10^3)*m))±(5*m)', '1.5\\times10^{3}\\mathrm{m}\\pm5\\mathrm{m}'], ['9.1×10^-31 kg ± 2×10^-33 kg', '(9.1*((10^(-31))*kg))±(2*((10^(-33))*kg))', '9.1\\times10^{-31}\\mathrm{kg}\\pm2\\times10^{-33}\\mathrm{kg}'],
     ['1.5×10^3 m/s ± 5 m/s', '(1.5*((10^3)*m)/s)±((5*m)/s)', '1.5\\times10^{3}\\mathrm{m}/\\mathrm{s}\\pm5\\mathrm{m}/\\mathrm{s}'], ['1.5×10^3 m/s ± 5×10^1 m/s', '(1.5*((10^3)*m)/s)±(5*((10^1)*m)/s)', '1.5\\times10^{3}\\mathrm{m}/\\mathrm{s}\\pm5\\times10^{1}\\mathrm{m}/\\mathrm{s}'], ['5 ± 2 ± 1', '5±(2±1)', '5\\pm2\\pm1'], ['x ± 5 ± 2', 'x±(5±2)', 'x\\pm5\\pm2'], ['1.5×10^3 ± 5 ± 2', '(1.5*(10^3))±(5±2)', '1.5\\times10^{3}\\pm5\\pm2']
@@ -93,7 +96,7 @@ test('SP7 ∫ and its dx, wherever a page has it: in brackets, over a line, with
 test('SP8 the textbook input: a binomial, digits that come again, groups as they are printed, the comma of a keyboard, mod as a word, a definition (NG-527, NG-528, NG-531 to NG-534)', () => {
   const all = (rows: readonly (readonly [string, string])[], comma: boolean): void => { for (const [tex, want] of rows) assert.equal(loose(sent(readTeX(tex, undefined, comma))), loose(want), tex); };
   all([[T`\binom{5}{2}`, 'comb(5,2)'], [T`{}_5C_2+1`, 'comb(5,2)+1'], [T`2\times{}_{5}\mathrm{P}_{2}`, '2*perm(5,2)'], [T`0.\overline{3}`, '1/3'], [T`1.1\overline{6}`, '7/6'], [T`2\times0.\overline3`, '2*1/3'], [T`1{,}234.5`, '1234.5'], [T`1{,}234{,}567`, '1234567'], [T`1{,}5`, '1.5'],
-    [T`\left|\begin{matrix}1&2\\3&4\end{matrix}\right|`, 'det([1,2;3,4])'], [T`7\operatorname{mod}3`, 'mod(7,3)'], [T`7\mathbin{\mathrm{mod}}3`, 'mod(7,3)'], [T`\operatorname{mod}\left(7,3\right)`, 'mod(7,3)'], [T`a:=5`, 'a:=5']], false);
+    [T`\left|\begin{matrix}1&2\\3&4\end{matrix}\right|`, 'det([1,2;3,4])'], [T`7\operatorname{mod}3`, 'mod(7,3)'], [T`7\mathbin{\mathrm{mod}}3`, 'mod(7,3)'], [T`\operatorname{mod}\left(7,3\right)`, 'mod(7,3)'], [T`a:=5`, 'a__v:=5']], false);
   all([['1.234,5', '1234.5'], ['1.234.567,8', '1234567.8'], ['1.234.567', '1234567'], ['1,5+2', '1.5+2'], [T`1.234{,}5^2`, '1234.5^2'], [T`\max\left(1,5;2\right)`, 'max(1.5,2)'], [T`0{,}1\overline{6}`, '1/6'], [T`0,\overline{3}`, '1/3'], [T`1{,}234`, '1.234'], ['1.234', '1\u2024234']], true);
 });
 // found by tests/reading/explore.cjs (QCalc実装7, 12-23)

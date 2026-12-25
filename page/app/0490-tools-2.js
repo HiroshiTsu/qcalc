@@ -206,8 +206,8 @@
       const levelSeg = seg(PR_LEVELS(), () => st.lv, (v) => { st.lv = v; }, tr('t.difficulty.7945d3', 'Difficulty', '難しさ'));
       const badge = el('div', { class: 'pr-badge', hidden: true, text: tr('t.a-problem-you-got-wrong-once.740609', 'A problem you got wrong, once more', 'まちがえた問題をもう一度') });
       const what = el('div', { class: 'pr-what' }), math = el('div', { class: 'pr-math' });
-      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('t.your-answer.3ae5ff', 'Your answer', 'あなたの答え') });
-      const bCheck = tapButton({ class: 'btn pr-check', text: tr('t.check.4b5e84', 'Check', '答え合わせ') }, () => check());
+      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': 'x', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('t.your-answer.3ae5ff', 'Your answer', 'あなたの答え') });
+      const bCheck = tapButton({ class: 'btn pr-check', 'data-fk-do': '', text: tr('t.check.4b5e84', 'Check', '答え合わせ') }, () => check());
       const bNext = tapButton({ class: 'btn pr-next', text: tr('t.next-problem.2012be', 'Next problem', '次の問題') }, () => next());
       const res = el('div', { class: 'pr-res', 'aria-live': 'polite' });
       const hint = el('div', { class: 'pr-hint', hidden: true });
@@ -298,7 +298,7 @@
   const LEARN_CARDS = () => [
     { id: 'order', lv: 'jh', t: tr('t.order-of-operations.6d40b0', 'Order of operations', '計算の順序'), one: tr('t.parentheses-first-then.28f4ee', 'Parentheses first, then powers, then × and ÷, then + and − from left to right.', 'かっこ → 累乗 → × と ÷ → + と − の順に、左から計算します。'), life: tr('t.three-cakes-at-300-and-a.0e28b5', 'Three cakes at 300 and a drink at 150: 3 × 300 + 150 = 1050.', 'ケーキ 300 円を 3 個と飲み物 150 円：3 × 300 + 150 = 1050 円。'), f: '2 + 3 × 4 = 2 + 12 = 14', ex: ['2 + 3 × 4', '(2 + 3) × 4', '6 / 2 × 3'], err: tr('t.working-from-left-to-right.b20974', 'Working from left to right only: 2 + 3 × 4 is 14, not 20.', '左から順に計算してしまう：2 + 3 × 4 は 20 ではなく 14。'), rel: ['neg', 'pow', 'frac'] },
     { id: 'neg', lv: 'jh', t: tr('t.negative-numbers.0b247e', 'Negative numbers', '正負の数'), one: tr('t.a-number-below-0-minus-times.5b0fbd', 'A number below 0. Minus times minus is plus.', '0 より小さい数。マイナス × マイナスはプラスです。'), life: tr('t.3-c-at-noon-and-8-degrees.deab6c', '3 °C at noon and 8 degrees colder at night: 3 − 8 = −5 °C.', '昼 3 °C、夜は 8 度下がる：3 − 8 = −5 °C。'), f: '(−3) × (−4) = 12,   −2² = −(2²) = −4', ex: ['-3 - 5', '(-3) × (-4)', '-2^2'], err: tr('t.2-is-4-the-square-comes.c6c619', '−2² is −4: the square comes before the minus. (−2)² is 4.', '−2² は −4（2 乗が先）。(−2)² は 4。'), rel: ['order', 'abs', 'pow'] },
-    { id: 'frac', lv: 'jh', t: tr('t.fractions.9f62f4', 'Fractions', '分数'), one: tr('t.a-part-of-a-whole-the-top.601a30', 'A part of a whole: the top counts the parts, the bottom says into how many the whole is cut.', '全体を何等分したうちのいくつか。上が個数、下が分け方です。'), life: tr('t.a-pizza-in-8-slices-you-eat.b442a0', 'A pizza in 8 slices, you eat 3: 3/8 of it.', '8 切れのピザを 3 切れ食べた：3/8。'), f: 'a/b + c/d = (ad + bc) / (bd)', ex: ['1/3 + 1/6', '(2/3) / (4/9)', '3/8 × 40'], err: tr('t.adding-the-tops-and-the.97d2a2', 'Adding the tops and the bottoms: 1/2 + 1/3 is 5/6, not 2/5.', '分子どうし・分母どうしを足す：1/2 + 1/3 は 2/5 ではなく 5/6。'), rel: ['gcd', 'percent', 'order'] },
+    { id: 'frac', lv: 'jh', t: tr('t.fractions.9f62f4 (numbers)', 'Fractions', '分数'), one: tr('t.a-part-of-a-whole-the-top.601a30', 'A part of a whole: the top counts the parts, the bottom says into how many the whole is cut.', '全体を何等分したうちのいくつか。上が個数、下が分け方です。'), life: tr('t.a-pizza-in-8-slices-you-eat.b442a0', 'A pizza in 8 slices, you eat 3: 3/8 of it.', '8 切れのピザを 3 切れ食べた：3/8。'), f: 'a/b + c/d = (ad + bc) / (bd)', ex: ['1/3 + 1/6', '(2/3) / (4/9)', '3/8 × 40'], err: tr('t.adding-the-tops-and-the.97d2a2', 'Adding the tops and the bottoms: 1/2 + 1/3 is 5/6, not 2/5.', '分子どうし・分母どうしを足す：1/2 + 1/3 は 2/5 ではなく 5/6。'), rel: ['gcd', 'percent', 'order'] },
     { id: 'percent', lv: 'jh', t: tr('t.percent.bf5539', 'Percent (%)', 'パーセント（%）'), one: tr('t.per-hundred-15-is-15-100-0.b85c3e', 'Per hundred: 15% is 15/100 = 0.15.', '100 あたりいくつか。15% は 15/100 = 0.15。'), life: tr('t.30-off-2000-2000-1-0-3-1400.2dde54', '30% off 2000: 2000 × (1 − 0.3) = 1400.', '2000 円の 3 割引：2000 × (1 − 0.3) = 1400 円。'), f: 'x% = x / 100,   A + B% = A × (1 + B/100)', ex: ['200 × 15%', '50 + 10%', '2000 × (1 - 30%)'], err: tr('t.20-off-and-then-20-more-is.798d65', '20% off and then 20% more is not the first price: 100 → 80 → 96.', '20% 引いてから 20% 足しても元に戻らない：100 → 80 → 96。'), rel: ['frac', 'price', 'pnl'] },
     { id: 'pow', lv: 'jh', t: tr('t.powers.236656', 'Powers', '累乗'), one: tr('t.a-is-a-multiplied-by-itself.960a5b', 'aⁿ is a multiplied by itself n times.', 'aⁿ は a を n 回かけた数です。'), life: tr('t.a-sheet-folded-10-times-is-2.96800d', 'A sheet folded 10 times is 2¹⁰ = 1024 sheets thick.', '紙を 10 回折ると 2¹⁰ = 1024 枚分の厚さ。'), f: 'aᵐ × aⁿ = aᵐ⁺ⁿ,   a⁰ = 1,   a⁻ⁿ = 1 / aⁿ', ex: ['2^10', '10^(-3)', '2^0.5'], err: tr('t.2-is-2-2-2-8-not-2-3-6.370567', '2³ is 2 × 2 × 2 = 8, not 2 × 3 = 6.', '2³ は 2 × 3 = 6 ではなく 2 × 2 × 2 = 8。'), rel: ['sqrt', 'sci', 'log'], g: ['2^x', -3, 3] },
     { id: 'sqrt', lv: 'jh', t: tr('t.square-root.f1b6e7', 'Square root (√)', '平方根（√）'), one: tr('t.a-is-the-number-not-negative.fbf747', '√a is the number (not negative) whose square is a.', '√a は 2 乗すると a になる数（負でないほう）です。'), life: tr('t.a-square-room-of-50-m-has.d3d526', 'A square room of 50 m² has sides of √50 ≈ 7.07 m.', '50 m² の正方形の部屋の 1 辺は √50 ≈ 7.07 m。'), f: '(√a)² = a,   √(ab) = √a × √b  (a, b ≥ 0)', ex: ['sqrt(2)', 'sqrt(144)', 'sqrt(8)'], err: tr('t.a-b-is-not-a-b-9-16-5-but-3.8151ff', '√(a + b) is not √a + √b: √(9 + 16) = 5, but 3 + 4 = 7.', '√(a + b) ≠ √a + √b：√(9 + 16) = 5 だが 3 + 4 = 7。'), rel: ['pow', 'pythag', 'cbrt'], g: ['sqrt(x)', 0, 9] },
@@ -432,6 +432,7 @@
     const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
     box.textContent = ''; // await-ok: the engine answers in order: the newest graph's answer comes last
     box.append(c);
+    const paint = () => {
     const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -452,6 +453,8 @@
       pen = true;
     }
     g.stroke();
+    };
+    paint(); onSize(c, paint);
     box.append(el('div', { class: 'lc-graph-cap', text: 'y = ' + prettyExpr(toDisplay(fx)) + tr('t.x-from.e24053', '  (x from ', '（x は ') + toDisplay(String(a)).replace('-', '−') + tr('t.to.3a59c4', ' to ', ' 〜 ') + toDisplay(String(b)).replace('-', '−') + tr('t.x.e7064f', ')', '）') }));
     return true;
   }
@@ -498,11 +501,9 @@
   function symDictInto(list, count) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     count.textContent = trf('t.symbols.59f7fb', '{0} symbols', '{0} 個の記号', sy.SYMBOLS.length);
-    const wait = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
-    list.append(wait);
-    symDictLoad().then((D) => {
-      if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
+    // (another level chosen in the meantime: the list is not this one's any more, QC.listing)
+    QC.listing(list, { wait: tr('t.loading.33ce41', 'Loading…', '読み込み中…'), failed: tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, symDictLoad, (D) => {
+      const made = [];
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -511,15 +512,16 @@
       day.append(el('span', { class: 'sd-day-t', text: tr('t.symbol-of-the-day.275a01', 'Symbol of the day', '今日の記号') }), el('span', { class: 'sd-big', text: s0.chars[0] }),
         el('span', { class: 'sd-day-n', text: sy.textIn(s0.name, lang) + ' — ' + (D.s[s0.id] || [''])[0] }));
       const done = symLearned();
-      list.append(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
+      made.push(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
       for (const f of sy.FIELDS) {
         const syms = sy.SYMBOLS.filter((s) => s.field === f);
         if (!syms.length) continue;
         const row = el('div', { class: 'sd-syms' });
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
-        list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
+        made.push(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
+      return made;
+    });
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, shown as typed in the dictionary; a tap puts it into
   // the field (as the engine reads it). One of an angle says "(in radians)" and is worked out in them ((2.2.1, SD-1, the owner's decision of
@@ -543,6 +545,9 @@
       const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = cardGen.next();
       out.textContent = '';
       cardExample(out, expr, () => cardGen.current(g0), isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
+      paint(n); onSize(c, () => paint(n));
+    };
+    const paint = (n) => {
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw
@@ -655,24 +660,15 @@
     return p;
   }
   // a card made from the list (a function of the engine without a card of its own; a constant)
-  function autoArgs(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    if (!m) return 1;
-    let n = 0, d = 0, cur = '';
-    const parts = [];
-    for (const ch of m[1]) { if (ch === '[' || ch === '(') d++; else if (ch === ']' || ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; }
-    parts.push(cur);
-    n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    return n;
-  }
+  const autoArgs = (it) => (it.syntax ? syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length : 1);
   function openAutoCard(kind, it) {
     const id = (kind === 'variables' ? 'var-' : 'fn-') + it.name;
-    const p = panel('card-' + id, it.title || it.name, (p) => {
+    const p = panel('card-' + id, it._own || it.title || it.name, (p) => {
       const exList = el('div', { class: 'lc-exs' }), graphBox = el('div', { class: 'lc-graph-box' });
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
-        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : it.syntax || it.name + '()' })),
+        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));
       if (kind === 'variables') { cardExample(exList, it.name, live); graphBox.remove(); return; }
@@ -791,7 +787,7 @@
       ['to', tr('t.type-to-and-a-unit-after-it.ccb8c3', 'Type "to" and a unit after it (→)', 'うしろに「to 単位」を打つ（→）')]]);
     if (a === 'card') openCard('units');
     else if (a === 'convert') convertWith(src);
-    else if (a === 'to' && src.expr) { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }
+    else if (a === 'to' && src.expr) QC.turn.put(() => { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }, '→');
   }
   // ---- (1.18.0, the owner's request of 11-30 06:43, 3) Learn → "Using QCalc": cards of QCalc's own features: what it does in one
   // line, where it is, Try it (the feature opened, or an example put in) and its section of the manual. The features of QCalc Pro
@@ -858,7 +854,7 @@
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
-  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || rpnBusy;
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || QC.turn.busy();
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {

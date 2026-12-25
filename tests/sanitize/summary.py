@@ -57,7 +57,8 @@ for f in glob.glob(os.path.join(O, 'refcheck', '*.json')):
         pass
 out = {'memory': dict(errors), 'undefined': dict(ub), 'leaks': dict(leaks), 'first': first,
        'requests': len(req), 'requestsStopped': [r['what'] for r in req if r.get('stopped')], 'refcheck': rc,
-       'ok': not errors and not ub}
+       # (2.3.0, NG-435: a request that ended the engine without a reply is a fault too: abort() of MPFR gives no report of a sanitizer)
+       'ok': not errors and not ub and not any(r.get('stopped') for r in req)}
 json.dump(out, open(os.path.join(O, 'summary.json'), 'w'), indent=1, ensure_ascii=False)
 print(json.dumps(out, ensure_ascii=False, indent=1)[:4000])
 sys.exit(0 if out['ok'] else 1)

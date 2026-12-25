@@ -24,8 +24,9 @@ const X = '1.7';
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
   window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: (QalcCore.answer && QalcCore.answer.fullInput) || ((input) => input), normalizeJa, connect: (f) => { native = f; }, refused: (t) => Bridge.refused(t), send: (cmd, p) => Bridge.send(cmd, p), refreshDefined, refine: (e, n, prec) => (typeof refineRefs === 'function' ? refineRefs(e, n, prec, (typeof clock === 'undefined' ? Date.now() : clock.now()) + 8000, 0) : null), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, inputNotes: typeof inputNotes === 'undefined' ? null : inputNotes, settleUnc, settleLoss, refineRefs, lineRefs, insertText, casKind, keptValue: typeof keptValue === 'undefined' ? null : keptValue, memory: typeof memRecall === 'undefined' ? null : memRecall,
-    defs: { refresh: refreshDefined, made: definitionMade, again: defineAgain, list: userDefs, vars: definedVars, temp: tempFuncs, expand: noteExpand, assign: NOTE_ASSIGN, refs: expandLineRefs, giac: withGiac },
-    rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
+    defs: { refresh: refreshDefined, made: definitionMade, again: defineAgain, list: userDefs, vars: definedVars, temp: tempFuncs, expand: noteExpand, assign: typeof NOTE_ASSIGN !== 'undefined' ? NOTE_ASSIGN /* (2.2.0) */ : { exec: (s) => { const m = QalcCore.names.noteLine(s); return m && [s, m.name, m.body]; } }, refs: expandLineRefs, giac: withGiac },
+    own: Bridge.formulaOf || null,
+    rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !keyTurn.busy(), work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 // set: settings that the page starts with, beside the usual ones of a test ({ angle: 'deg' }); history: the lines kept
 function pages(root, set, history) {
   const assets = path.join(root, 'app/assets'), one = (locale, numfmt) => pageVm(assets, locale, numfmt, 'en', history || [], HOOK, set ? { 'qalc.settings': Object.assign({ natural: false, auto_rates: false, angle: 'rad', numfmt }, set) } : {});
@@ -34,6 +35,8 @@ function pages(root, set, history) {
 function script(root, files, ctx) { vm.createContext(ctx); for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, 'app/assets', f), 'utf8'), ctx); return ctx; }
 const says = (r) => ((r && r.messages) || []).map((m) => String(m.text)).join(' / ');
 
+// (the page of a test has its settings, and more = { angle: 'deg' } goes to the engine beside them: what is written of a line is for that unit too, NG-172)
+const atUnit = (P, more, f) => (P.core.value.inUnit ? P.core.value.inUnit((more && more.angle) || 'rad', f) : f());
 // what a field of the app says to a text before anything is worked out
 function field(P, typed) {
   const stop = P.formatProblem(typed);
@@ -151,7 +154,7 @@ const refs = {
     P.histStore.set([h]);
     const now = P.normalizeJa(typed).replace(/#1/, '#' + n), no = field(P, now);
     if (no) return no;
-    const rx = P.expandHistRefs(P.normalizeExpr(now), n + 1);
+    const rx = atUnit(P, more, () => P.expandHistRefs(P.normalizeExpr(now), n + 1));
     if (rx.error) return { refused: String(rx.error) };
     return { reply: await P.send('calc', { expr: rx.expr + (x ? ' where x = ' + X : ''), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000, max_chars: 4000 }), sent: rx.expr, line: first + ' = ' + r1.result, loose: /±/.test(rx.expr) || (r1.approx && !(h.input && !/^[−-]?[\d.]+(?:E[−-]?\d+)?$/.test(h.input))) };
   }
@@ -254,7 +257,7 @@ const settings = {
         out.push({ sign: forms[i], t, reply: back, ulp: -1 });
       }
       P.histStore.set([h]);
-      const rx = P.expandHistRefs('#' + h.n, h.n + 1), ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
+      const rx = atUnit(P, more, () => P.expandHistRefs('#' + h.n, h.n + 1)), ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
       return { check: { forms: out, ref, refExpr: rx.expr || rx.error, digits: Number(P.S.precision), places: Number(P.S.max_decimals), base, text }, sent: at, word: says(r) };
     } finally { Object.assign(P.S, was); P.busy = null; free1(); }
   }

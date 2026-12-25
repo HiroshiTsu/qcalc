@@ -52,8 +52,8 @@
     const wb = RV[8] > 1e-9 ? EZ : -EZ;
     const stx = niceStep(x1 - x0, 4), sty = niceStep(y1 - y0, 4), stz = niceStep(z1 - z0, 4);
     const gx = gridValues(x0, x1, stx, 40), gy = gridValues(y0, y1, sty, 40), gz = gridValues(z0, z1, stz, 40);
-    // a path on the floor of the box (z at its bottom), from points (u, v)
-    const pane0 = (pts) => { pts.forEach(([u, v], i) => { proj(u, v, -EZ); if (i) g.lineTo(T[0], T[1]); else g.moveTo(T[0], T[1]); }); g.closePath(); };
+    // a path on the floor of the box (z at its bottom, or at its top when it is upside down), from points (u, v)
+    const pane0 = (pts) => { pts.forEach(([u, v], i) => { proj(u, v, wb); if (i) g.lineTo(T[0], T[1]); else g.moveTo(T[0], T[1]); }); g.closePath(); };
     const pane = (corners) => { g.beginPath(); corners.forEach(([u, v, w], i) => { proj(u, v, w); if (i) g.lineTo(T[0], T[1]); else g.moveTo(T[0], T[1]); }); g.closePath(); g.fill(); g.stroke(); };
     // (feature/3d-view: the box, its grid and axes can be turned off, "Box and axes"; every 3D view since 11-22 20:40)
     const boxOff = !!(Q3.see && Q3.see.box === false);
@@ -441,7 +441,8 @@
     // ending at once at 3°: turning the graph made it come and go)
     let shadowFaces = 0, shadowArea = 0;
     const outline = [];  // (the closed paths of the shadow, 1.11.0: drawn as a line too for the enclosed part)
-    const volFade = smoothStep(0.02, 0.3, -RV[8]);
+    // ((2.3.0, NG-153) also the box upside down, its top the floor then: as far as its top is the lower face on the screen, seen from below it has no shadow on its ceiling)
+    const volFade = wb < 0 ? smoothStep(0.02, 0.3, -RV[8]) : smoothStep(0.02, 0.3, RV[8]) * smoothStep(-0.05, 0.2, -RV[5]);
     if (vc && volFade > 0.004) {
       g.save();
       g.globalAlpha = volFade;
@@ -606,7 +607,7 @@
     tb.k = 8;
     const mt0 = performance.now(), mMesh = MD ? (MD.tank ? MD.tank.liquid(MD.tank.hShow) : MD.mesh(mGrow)) : null, mTris = MD ? meshToTris(mMesh, tb, MX) : 0, mMs = { tris: performance.now() - mt0 };
     // shadows from the lamp of the highlight (1.11.0): on the floor of the box (while it is at the
-    // back, seen from above) and of the surfaces on themselves and on each other. Not while "Volume and
+    // back, seen from above; its top when it is upside down, NG-153) and of the surfaces on themselves and on each other. Not while "Volume and
     // surface" shows the measured solid, which keeps its own look (the liquid casts no shadow from the
     // lamp, and the shadows of the other surfaces alone looked out of place there); that solid has its
     // own soft shadow on the floor, above. While the graph is turned they are drawn too (1.12.0, BG08: until
@@ -626,11 +627,14 @@
       }
     }
     const tf = performance.now();
-    const floorO = { RV, EX, EY, EZ, cam: { cx, cy, S }, dark, cache: Q3, k: shK, lamp: LKS ? LKS.lamp : null, layer: LKS && LKS.floor && LKS.floor.lampKey === String(LKS.lamp) ? LKS.floor : null };
-    const floor = shadows && wb === -EZ ? floorShadow(g, tb, floorO) : null;
+    // ((2.3.0, NG-153) a see-through thing: a shadow as strong as it is not see-through; until then the whole one under a surface of 20 %)
+    const groups3 = gl3dWanted() && tb.n > 0 ? gl3dGroups(D, MD).groups : null, dim = groups3 && groups3.some((q) => q.see > 0) ? groups3.map((q) => (q.see > 0 ? q.see : 1)) : null;
+    const up = wb > 0 ? 1 : -1, floorKey = (l) => [String(l), up, dim ? dim.join() : ''].join('|');
+    const floorO = { RV, EX, EY, EZ, cam: { cx, cy, S }, dark, cache: Q3, k: shK, lamp: LKS ? LKS.lamp : null, layer: LKS && LKS.floor && LKS.floor.lampKey === floorKey(LKS.lamp) ? LKS.floor : null, up, dim };
+    const floor = shadows ? floorShadow(g, tb, floorO) : null;
     // (the layer of the floor: kept for a turn, BG19)
     if (floor && floor.layer) {
-      floor.layer.lampKey = String(LKS ? LKS.lamp : lampInBox(RV));
+      floor.layer.lampKey = floorKey(LKS ? LKS.lamp : lampInBox(RV));
       if (LKS) LKS.floor = floor.layer;
     }
     const floorLayerNow = floor ? floor.layer : null;
@@ -650,7 +654,7 @@
       const lamp = LKS && shadows ? camN(LKS.lamp[0], LKS.lamp[1], LKS.lamp[2]) : LAMP;
       // (coarser while turning when a drawing is slow: fewer pixels, and fewer layers of the see-through)
       const q = Q3.captureQ || (Q3.turning && (GL3D.lastMs || 0) > 24 ? Math.min(dpr, 1.25) : Math.min(dpr, 3));
-      glR = gl3dPaint(g, tb, { W, H, q, cx, cy, S, ZR: Math.hypot(EX, EY, EZ) * 1.3, lamp, dark, mesh: meshLines, groups: gl3dGroups(D, MD).groups, shadow: shadows,
+      glR = gl3dPaint(g, tb, { W, H, q, cx, cy, S, ZR: Math.hypot(EX, EY, EZ) * 1.3, lamp, dark, mesh: meshLines, groups: groups3 || gl3dGroups(D, MD).groups, shadow: shadows,
         layers: Q3.turning ? 4 : 6, fade: fadeTo ? [fadeTo[0], fadeTo[1], fadeTo[2], VOL_FADE] : null, finish: devFlag('ms3d'), probe: !!c.dataset.shProbe });
       // (the glass out of the triangles again: what follows, as the sizes on a solid, is of the liquid only)
       tb.n -= nGlass;
@@ -818,7 +822,7 @@
   function pick3d(clientX, clientY) {
     const D = Q3.data;
     if (!D) return;
-    const r = Q3.canvas.getBoundingClientRect(), mx = clientX - r.left, my = clientY - r.top;
+    const r = Q3.canvas.getBoundingClientRect(), z = QC.ui.drawn(Q3.canvas), mx = (clientX - r.left) / z, my = (clientY - r.top) / z; // num-ok: draw
     // ((2.0.0, item 30) a model that measures on itself: the tap is its own while it measures)
     if (Q3.model && Q3.model.tap && Q3.model.tap(mx, my)) return;
     let best = null;
@@ -858,7 +862,7 @@
       // (D6) a tank of "Shapes": a drag that starts at the level of the liquid moves it (up and down), not the graph
       if (!pts.size && !lv && Q3.model && Q3.model.tank && nearLevel3d(e.clientX, e.clientY) && Q3.levelHit && Q3.levelHit.perH) {
         if (Q3.fill) { Q3.fill = null; Q3.model.tank.hShow = Q3.model.tank.h; }
-        lv = { id: e.pointerId, y: e.clientY, h: Q3.model.tank.h, per: Q3.levelHit.perH, at: { x: e.clientX, y: e.clientY } };
+        lv = { id: e.pointerId, y: e.clientY, h: Q3.model.tank.h, per: Q3.levelHit.perH * QC.ui.drawn(Q3.canvas), at: { x: e.clientX, y: e.clientY } };
         if (Q3.canvas) Q3.canvas.dataset.drag = 'level';
         return;
       }
@@ -903,9 +907,9 @@
         const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y);
         keepLast();
         if (d0 < 10 || d1 < 10) return;
-        const r = Q3.canvas ? Q3.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
-        const m0 = [(a0.x + b0.x) / 2 - r.left - r.width / 2, (a0.y + b0.y) / 2 - r.top - r.height / 2];
-        const m1 = [(a1.x + b1.x) / 2 - r.left - r.width / 2, (a1.y + b1.y) / 2 - r.top - r.height / 2];
+        const r = Q3.canvas ? Q3.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, z = Q3.canvas ? QC.ui.drawn(Q3.canvas) : 1;
+        const m0 = [((a0.x + b0.x) / 2 - r.left - r.width / 2) / z, ((a0.y + b0.y) / 2 - r.top - r.height / 2) / z];
+        const m1 = [((a1.x + b1.x) / 2 - r.left - r.width / 2) / z, ((a1.y + b1.y) / 2 - r.top - r.height / 2) / z];
         const pan = (Q3.pan || [0, 0]).slice();
         // pinch: the point between the fingers stays where it is
         const z1 = Math.max(0.4, Math.min(6, Q3.zoom * d1 / d0)), f = z1 / Q3.zoom;

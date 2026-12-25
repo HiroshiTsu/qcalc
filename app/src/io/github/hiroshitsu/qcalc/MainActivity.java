@@ -3,6 +3,7 @@ package io.github.hiroshitsu.qcalc;
 import android.app.Activity;
 import android.app.LocaleManager;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -629,6 +630,13 @@ public class MainActivity extends Activity {
         if (web != null) web.onResume();
         // a purchase may have been made or completed outside the app (a pending payment, a promo code)
         if (pro != null) pro.refresh();
+    }
+
+    /** (2.3.0) What another app copied can be asked about only while this window has the focus (Android 10 and later). */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) runScript("window.qalcClip && window.qalcClip()");
     }
 
     @Override
@@ -1467,6 +1475,37 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT < 33) Toast.makeText(MainActivity.this, tr("Copied", "コピーしました", "Copiado", "Kopiert", "Copié", "복사했습니다", "已複製", "Copiado", "Disalin", "Copiato"), Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        /**
+         * When a text was last copied in another app (milliseconds), or "" (2.3.0, D-122): only the description is asked for,
+         * not what was copied, so that Android 12 and later tell the user nothing. What QCalc copied itself is left out.
+         */
+        @JavascriptInterface
+        public String clipState() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipDescription d = cm == null ? null : cm.getPrimaryClipDescription();
+                if (d == null || !d.hasMimeType("text/*") || "QCalc".contentEquals(d.getLabel() == null ? "" : d.getLabel())) return "";
+                return Build.VERSION.SDK_INT >= 26 ? String.valueOf(d.getTimestamp()) : "";
+            } catch (RuntimeException e) {
+                Log.e(TAG, "clipState", e);
+                return "";
+            }
+        }
+
+        /** The text that was copied (2.3.0): read only when the user taps "Paste". */
+        @JavascriptInterface
+        public String clipText() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData c = cm == null ? null : cm.getPrimaryClip();
+                CharSequence t = c == null || c.getItemCount() == 0 ? null : c.getItemAt(0).getText();
+                return t == null ? "" : t.toString();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "clipText", e);
+                return "";
+            }
         }
 
         @JavascriptInterface

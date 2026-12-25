@@ -1,0 +1,65 @@
+- status
+- dialog "Graph":
+  - button "Back":
+    - img
+  - heading "Graph" [level=1]
+  - 'button "More: digits shown"': ⋯
+  - button "The math of this, and how to use it": "?"
+  - group "Type of graph":
+    - button "2D y = f(x)"
+    - button "3D z = f(x, y)" [pressed]
+  - textbox "Functions (one per line, up to 4, variables x and y)": sin(x) cos(y)
+  - text: "x:"
+  - 'textbox "Graph: x from"': "-5"
+  - text: to
+  - 'textbox "Graph: x to"': "5"
+  - text: "y:"
+  - 'textbox "Graph: y from"': "-5"
+  - text: to
+  - 'textbox "Graph: y to"': "5"
+  - text: "Grid:"
+  - combobox "Grid":
+    - option "Coarse (25×25)"
+    - option "Normal (41×41)" [selected]
+    - option "Fine (61×61)"
+  - button "Draw"
+  - button "Drawn with WebGL 2 · Vulkan. Opens the list of technologies in use": WebGL 2 · Vulkan
+  - img "3D graph"
+  - button "Zoom in": +
+  - button "Zoom out": −
+  - button "Reset the view": ⟲
+  - button "Set views (front, top, side)"
+  - button "The same scale on the x, y and z axes": 1:1
+  - button "Share the graph": ↗
+  - button "See-through"
+  - slider "How opaque (%)": "35"
+  - text: 35%
+  - button "Box and axes" [pressed]
+  - text: "sin(x) cos(y) z: −1.0 1.0"
+  - button "Partial derivatives ▾"
+  - button "Volume and surface ▾"
+  - button "Measure ▾"
+  - text: Work and daily life (tap one to draw it)
+  - group "Work and daily life":
+    - button "Best price"
+    - button "Box with least material"
+    - button "Heat in a plate"
+  - text: Samples (tap one to draw it)
+  - group "Samples":
+    - button "Mountains"
+    - button "Solid heart"
+    - button "Egg carton"
+    - button "Ripple"
+    - button "Sphere"
+    - button "Doughnut"
+    - button "Saddle"
+    - button "Bowl and lid"
+    - button "Hill"
+    - button "Peaks"
+    - button "Double cone"
+    - button "Monkey saddle"
+    - button "Crossing waves"
+    - button "Twisted plane"
+    - button "Pyramid"
+    - button "Rings"
+  - text: Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).

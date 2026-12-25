@@ -1,0 +1,126 @@
+- status
+- dialog "Settings":
+  - button "Back":
+    - img
+  - heading "Settings" [level=1]
+  - button "How to use this (opens the user manual)": "?"
+  - heading "Language" [level=2]
+  - text: Language When QCalc does not have the language of the device, it is in English
+  - combobox "Language":
+    - option "Same as device (now English)"
+    - option "English" [selected]
+    - option "日本語"
+    - option "Español"
+    - option "Deutsch"
+    - option "Français"
+    - option "Italiano"
+    - option "Português (Brasil)"
+    - option "Bahasa Indonesia"
+    - option "한국어"
+    - option "繁體中文"
+  - heading "Calculation" [level=2]
+  - text: Angle unit
+  - combobox "Angle unit":
+    - option "Radians" [selected]
+    - option "Degrees"
+    - option "Gradians"
+  - text: Exact or approximate Automatic also shows an approximate value for results with √2, π and the like
+  - combobox "Exact or approximate":
+    - option "Automatic (exact and approximate)" [selected]
+    - option "Always exact"
+    - option "Always approximate (decimals)"
+  - heading "Display" [level=2]
+  - text: "Number format The decimal sign of the numbers you type and see. With 1,5 the arguments are separated by \";\": max(1,5; 2)"
+  - combobox "Number format":
+    - 'option "Automatic: as in your region (1,234.5)"'
+    - option "1,234.5" [selected]
+    - option "1.234,5"
+    - option "1 234,5"
+  - text: Fractions
+  - combobox "Fractions":
+    - option "Automatic" [selected]
+    - option "Decimal"
+    - option "Decimal (when exact)"
+    - option "Fraction"
+    - option "Mixed fraction"
+  - text: Precision (significant digits) 2 to 200000 digits (default 15; above 1000 with QCalc Pro). Higher values take longer to calculate
+  - spinbutton "Precision (significant digits)": "15"
+  - text: "Theme The look of the whole calculator: the keys, their places and the calculations stay the same"
+  - radiogroup "Theme":
+    - radio "Black & Gold (recommended)": Black & Gold Recommended
+    - radio "Silver"
+    - radio "Navy"
+    - radio "Rose gold"
+    - radio "Retro"
+    - radio "Carbon"
+    - radio "Standard" [checked]: Standard Light or dark as set below
+  - text: Light or dark With a theme other than Standard, the colors of the theme are used
+  - combobox "Light or dark":
+    - option "Same as the phone" [selected]
+    - option "Light"
+    - option "Dark"
+  - text: "Text size: history Also with two fingers on the history"
+  - 'slider "Text size: history"': "100"
+  - text: "Text size: input field and result Also with two fingers on the input field"
+  - 'slider "Text size: input field and result"': "100"
+  - text: "Wrap \"After a number of characters\": as many digits wide; it can be longer than the screen, and what goes past the right edge scrolls sideways. A matrix is not wrapped: it gets smaller or scrolls sideways"
+  - combobox "Wrap":
+    - option "At the right edge" [selected]
+    - option "After 80 characters"
+    - option "Never (scroll sideways)"
+  - text: Signs of logic and sets (IT tools) How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed
+  - combobox "Signs of logic and sets (IT tools)":
+    - option "X・Y, X＋Y, X̄, Ā (the IT exams of Japan)"
+    - option "p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)" [selected]
+  - text: Color theme The color of the keys and the highlights of the Standard theme, in the light and the dark look
+  - combobox "Color theme":
+    - option "Blue" [selected]
+    - option "Green"
+    - option "Teal"
+    - option "Purple"
+    - option "Rose"
+    - option "Orange"
+    - option "Graphite"
+  - heading "Input" [level=2]
+  - text: Show the result while typing
+  - checkbox "Show the result while typing" [checked]
+  - text: "After =, keep the expression in the field with its answer A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0"
+  - checkbox "After =, keep the expression in the field with its answer" [checked]
+  - text: "Natural display: fractions, roots and powers in boxes xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box"
+  - 'checkbox "Natural display: fractions, roots and powers in boxes" [checked]'
+  - text: "Textbook input (MathLive): fractions, powers and roots typed as in a textbook Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display"
+  - 'checkbox "Textbook input (MathLive): fractions, powers and roots typed as in a textbook"'
+  - text: "Hide the keys when scrolling back the history More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns"
+  - checkbox "Hide the keys when scrolling back the history" [checked]
+  - text: "Suggest the next steps under the newest answer Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like"
+  - checkbox "Suggest the next steps under the newest answer" [checked]
+  - text: "Show the arguments of a function while typing After a function name and \"(\", above the keys: its arguments (the one being typed in bold), what it does and an example"
+  - checkbox "Show the arguments of a function while typing" [checked]
+  - heading "Exchange rates" [level=2]
+  - text: Update exchange rates automatically (when the app is opened; not while roaming or in Data Saver)
+  - checkbox "Update exchange rates automatically (when the app is opened; not while roaming or in Data Saver)"
+  - 'button "Update exchange rates now Last updated: <date>"'
+  - group: More settings ▾
+  - heading "Digits shown by each tool" [level=2]
+  - text: "Calculator, forms and notes \"Precision (significant digits)\" above: 15"
+  - 'button "Price: discount and tax Recommended"'
+  - button "Percentages Recommended"
+  - 'button "Unit price: which is cheaper Recommended"'
+  - button "Split the bill Recommended"
+  - button "Loan Recommended"
+  - button "Savings and compound interest Recommended"
+  - button "Stock profit and loss Recommended"
+  - button "Average cost Recommended"
+  - 'button "Margin: maintenance ratio Recommended"'
+  - button "Position size from a stop Recommended"
+  - button "Yield, PER, PBR, growth Recommended"
+  - button "Margin interest and lending fee Recommended"
+  - button "Foreign stocks in your money Recommended"
+  - button "Statistics Recommended"
+  - button "Convert units and currencies Recommended"
+  - button "Volume from measured values Recommended"
+  - button "Shapes, tanks, solids and the graph (shared) Recommended"
+  - button "All back to the default (recommended)"
+  - heading "This phone" [level=2]
+  - 'button "Technologies in use The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not"'
+  - button "Reset all settings"

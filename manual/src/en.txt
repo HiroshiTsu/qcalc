@@ -28,6 +28,22 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
+## new-2-3 | New in 2.3
+In QCalc 2.3 the top left changes the screen, which leaves more room for the history. There are graphs for work and daily life, and formulas are typed with the calculator’s own keys in the graphs too.
+- **Simple, Scientific, Conversion**: press [[Scientific]] ▾ at the top left and choose the screen from a list. [[Simple]] has twenty large keys, [[Scientific]] is the screen as it was, and [[Conversion]] converts units and currencies. It starts with [[Scientific]], and what you choose is kept ([Simple, Scientific, Conversion](#key-modes)).
+- **A wheel for the history**: turn the ridged wheel at the right edge of the history up or down with a finger to move quickly through a long history; flick it and it goes on turning, touch it and it stops. It shows when there are more lines than fit. The line numbers (#5) are now buttons: a tap puts #5 into the expression ([History and memory](#history)).
+- **Graphs for work and daily life**: the row [[Work and daily life]] under the 2D graph has [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] and [[Length of the day]]. Tap one and move its sliders; the answer is under the graph. The 3D graph (QCalc Pro) has [[Best price]], [[Box with least material]] and [[Heat in a plate]]. There are new samples to look at too: [[Butterfly]], [[Flower pattern]], [[Mountains]] and [[Solid heart]] ([2D graph](#graph-2d)).
+- **Keys for formulas**: tap a box for a formula, in the graphs, the tools, statistics, calculation notes or your variables, and the keys of the calculator come up. With the phone’s keyboard too, a row with ^, =, √ and the signs of mathematics stays above it ([Keys for the box of a formula](#field-keys)).
+- **[[View whole]]**: the digits of a long answer use the whole width of the screen, with the expression shown once and one row of buttons ([Reading the answer](#results)).
+- **A Paste button**: after you copy a number or an expression in another app, [[Paste]] appears under the empty field. What you copied is not read until you press it ([Typing an expression](#typing)).
+- **Names of variables**: a variable with the name of a unit or a constant (m, s, c) no longer changes the others. After `m := 5 kg`, `2 km to m` could not be worked out in earlier versions; now it is 2000 m. Names with small digits, such as `x₁ = 5`, now work in calculation notes too ([Your variables and functions](#variables)).
+- **Messages in your language**: some messages of the calculation engine came in English. All the messages the engine can give were checked, and those shown on the screen are now in the language you chose.
+- **Screen readers**: with TalkBack and others you can move by headings in the settings and the calculator. The button of the angle says what it is (“Angle unit: RAD”), and ⋯ in the history says the number of its line.
+- **The buttons at the top**: in [[Scientific]], besides the angle and the digits, only those you changed from the first setting are shown.
+- **The button of the angle and the digits**: “RAD · 15 dig ▾” at the top opens a list with the angle unit, exact or approximate, the base of the results and the precision. Each is changed with two taps. In [[Simple]] and [[Conversion]] it shows the digits alone, “15 dig ▾” ([The screen](#screen)).
+- **Names in the lists**: functions, units and constants show the name in your language first, where there is one ([Lists](#lists)).
+- **Answers corrected**: after `5`, `a := ans` and `7`, `a × 3` is 15 (earlier versions gave 21). `∫x² dx where x = 2` is 8/3 + C (it was 4x + C). Answers of earlier versions in the history stay as they are, so work out the important ones again.
+
 ## new-2-2-1 | New in 2.2.1
 QCalc 2.2.1 starts in degrees on a new phone, and uses the exact value where an answer is shown rounded.
 - **Read as in textbooks**: `sin^2 x` is (sin x)², `ln²(x)` is (ln x)², `√5e-2` is √0.05, `50%²` is 1/4 and `√|-16|` is 4. Earlier versions could read them in another way and give a wrong answer. `2 gcd(12, 8)`, which gave 24, now gives 8. Answers of earlier versions in the history stay as they are, so work out the important ones again ([How expressions are read](#reading)).
@@ -194,13 +210,14 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :svg: main | The parts of the main screen (the numbers are those of the table)
 | No. | Name | What it is for |
 | 1 | ☰ (menu) | Opens the tools, the graphs, the lists, the settings and more |
-| 2 | Chips | Switch the angle unit (RAD, DEG), exact or approximate ([[!EXACT]] and others), decimal or hexadecimal, with one tap; “15 dig” lets you choose the precision |
+| 2 | Chips | “RAD · 15 dig ▾” is the angle unit and the precision now. A tap opens a list with the angle unit, exact or approximate, the base and the precision; it closes when you choose. In [[Simple]] and [[Conversion]] it shows the digits alone. The chips for exact or approximate and decimal or hexadecimal are shown only when changed from the first setting |
 | 3 | 🕘 (history menu) | Search the history, select lines, export, clear |
 | 4 | History | The expressions and their answers, the newest at the bottom |
 | 5 | Input field | Where you type. The answer while you type (the preview) shows under it |
 | 6 | Key pages | Switch between the five pages 123, Functions, Calculus, Matrix and ≦∈α (symbols) |
 | 7 | Keys | Digits, operators and functions |
 | 8 | = key | Calculates and keeps the expression and the answer in the history |
+| 9 | [[Scientific]] ▾ | Changes the screen: a list of [[Simple]], [[Scientific]] and [[Conversion]] ([Simple, Scientific, Conversion](#key-modes)) |
 :shot: main | The main screen (the numbers are those of the table)
 :tip: On a phone with a large text size, the top row of keys (x, ans, the arrows, ⌨) is hidden. ⌨ at the right end of the tabs shows it.
 :tip: The keys are 48 dp or more, to be easy to touch. On screens narrower than 394 dp (most phones held upright, a phone of 640 × 360 dp turned sideways, tablets 600 to 729 dp wide held upright), the eight keys of the top row are 37 to 46 dp wide; they are 48 dp high, and a touch around them counts.
@@ -215,7 +232,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Write units and currencies by name (`5 km`, `100 USD`). Convert with "to" (`5 km to mi`).
 :step: Press [[!=]] to calculate.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
-:tip: The chip RAD or DEG at the top is the angle unit: `sin(30)` is 1/2 in degrees and ≈ −0.988 in radians. In radians, a line under the answer says so for angles usual in degrees (15, 30, 45 … 360). For degrees, tap RAD, or write `sin(30°)`, which is in degrees with either.
+:tip: The chip RAD or DEG at the top is the angle unit: `sin(30)` is 1/2 in degrees and ≈ −0.988 in radians. In radians, a line under the answer says so for angles usual in degrees (15, 30, 45 … 360). For degrees, tap RAD and choose DEG from the list, or write `sin(30°)`, which is in degrees with either.
 :tip: “in” between a value and a unit is the inch, as the engine reads it: `5 km in m` is 5 km × 1 in × 1 m = 127 m³. A line under the answer says so and offers `5 km to m`; a tap puts it into the field. To convert, write “to”.
 :tip: An operator with nothing to work on, as in `2+*3`, stops the calculation, and a message says where a value is missing. One left at the end, as in `5+`, is left out (= 5) and said under the answer.
 :tip: ÷ × + and the like in an empty input field continue from the last answer, "ans".
@@ -224,6 +241,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: Brackets that do not pair up are made up: `(2+3` is worked out as (2+3) = 5. Look above the field at how it was read when there are several.
 :mistake: A space between digits (`2 3/4`, `1 2`) is not worked out: a message shows how to write it (`2 + 3/4`, `1 × 2`). Groups of three, as `1 000`, are read as one number.
 :tip: A `=` typed first, as in a spreadsheet, is left out: `=2+3` → `= 5`
+:tip: When you copy text in another app and come back to QCalc, [[Paste]] appears under the field if it is empty (for 10 minutes after copying, on Android 8 or later). Press it to put in the number or expression you copied. QCalc does not read what you copied until you press it.
 
 ## reading | How expressions are read
 :what: Where calculators read an expression in different ways, QCalc follows the rules below. The way it was read is shown small above the field (as the engine reads it) and under the answer.
@@ -251,8 +269,8 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 - `2^200` → `≈ 1.606 938 044 258 99 × 10⁶⁰` (a very large number)
 - `2.5`, `0.1 + 0.2` → `= 2.5`, `= 0.3` (an expression of decimals only has a decimal answer; [[As a fraction]] shows the fraction)
 - `10/4` → `= 5/2 = 2.5` (two forms at most)
-:step: The chip at the top switches between [[!EXACT]], approximate and automatic.
-:step: The precision (15 digits by default) can be changed with the chip “15 dig” in the row at the top. It offers 10, 15, 20, 30, 50, 100 and Other… (type a number); the answer of the expression being typed is worked out again at once, and the answers in the history stay as they are. [[Precision (significant digits)]] in [[Settings]] changes it too. Results are shown with their digits in groups of three ([[Digit grouping (1,000)]] turns it off).
+:step: [[Exact or approximate]] in [[Settings]] chooses automatic, exact or approximate. When it is not the first setting, its chip is at the top too.
+:step: [[Precision (significant digits)]] in [[Settings]] changes the precision (15 digits by default). A chip with the number of digits, such as “30 dig”, is then at the top, and offers 10, 15, 20, 30, 50, 100 and Other… (type a number). The answer of the expression being typed is worked out again at once, and the answers in the history stay as they are. Results are shown with their digits in groups of three ([[Digit grouping (1,000)]] turns it off).
 :step: To see one line of the history with more digits, choose 30, 50, 100 or Other… in its ⋯ → [[Work it out with other digits]]. The answer shows in a sheet with [[Put the expression into the input field]], [[Keep it in the history]] and [[Copy the result]]. The precision of the settings and the line stay as they are.
 :pro: Up to 1000 digits are free. More than 1000, up to 200000 digits, is a QCalc Pro feature.
 :tip: A very long answer scrolls in the history so that every digit can be read; copying it copies every digit, without digit grouping.
@@ -283,8 +301,9 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: The expressions and answers stay in the history, up to 300 lines. 🕘 at the top right searches, adds up chosen lines, exports and clears.
 :step: A line works in two ways, by where you tap it: **tap its answer** to use the value ([[!=]] makes a new line; [Tap to insert a result](#tap-insert)); **tap its expression** to edit the line ([[!=]] replaces it; [Editing a line of the history](#edit-line)).
 :step: ⋯ at the left of a line offers [[☆ Pin at the top]] and [[Add a short note]].
-:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] and [[Clear the whole history]].
+:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] and [[Clear the whole history]].
 :shot: history | The history menu of 🕘
+:tip: To move quickly through a long history, turn the wheel at its right edge up or down with a finger. Flick it and it goes on turning; touch it and it stops. It shows when there are more lines than fit; a swipe on the lines works as before.
 :tip: Lines pinned with a star stay when the history is full.
 :tip: A short calculation whose expression and answer fit in one row at the text size of now shows in one row: "#12  12 × 7 = 84". A line that does not fit, a matrix, the exact and the approximate answers, a line with a note and the line being edited keep two rows. In one row too, a tap on the expression edits the line, a tap on the answer puts it in, and the number, touching and holding and ⋯ work as before.
 
@@ -368,6 +387,21 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 
 # keys | Keys and typing help
 
+## key-modes | Simple, Scientific, Conversion
+:what: [[Scientific]] ▾ at the top left chooses the screen that suits what you do. The choice is kept when you open the app again.
+| Screen | What it has |
+| [[Simple]] | Twenty large keys: digits, + − × ÷, ( ), %, ⌫, AC and =. For everyday calculations |
+| [[Scientific]] | The screen as it was, with five pages of keys ([The pages of keys](#key-pages)). It starts with this one |
+| [[Conversion]] | Units and currencies: length, weight, temperature, money and more, typed with the same number keys |
+:step: Press [[Scientific]] ▾ at the top left (it has the name of the screen you are on) and choose from the list.
+:step: In [[Conversion]], choose the kind of quantity at the top, then the two units.
+:step: Type a number and the other side shows it at once. [[!=]] keeps it in the history. `ans` is then that value.
+:shot: modes | The [[Conversion]] screen
+:example: [[Conversion]]: 5 km → 3.106856 mi
+:tip: ( ) in [[Simple]] is one key: it types an opening or a closing bracket, as the expression needs.
+:tip: The history is the same on every screen. The keys of functions and signs, and ⌨, are in [[Scientific]]. While a form with boxes □ is open the keys are those of [[Scientific]]; your screen comes back when it is closed.
+:tip: While a form with boxes □ is open, the button at the top left cannot be pressed.
+
 ## key-pages | The pages of keys
 :what: The keys are on five pages, switched with the tabs above them.
 | Page | Main keys |
@@ -396,6 +430,16 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: [[Practice with cards]] shows a sign; [[Show]] tells its name and meaning. A sign marked [[I knew it]] comes again only when all have been learned.
 :note: Signs for writing (≈, ∀, ⊥ …) stop a calculation with the reason; in quotes, as a note, they can be written ([How expressions are read](#reading)).
 
+## field-keys | Keys for the box of a formula
+:what: Every box for a formula is typed in with the keys of the calculator: the graphs and their ranges, the tools, statistics, your variables and functions, calculation notes. The formula being typed is drawn in mathematical notation under the box.
+:step: Tap the box of the formula. The keys 123, [[Functions]], [[Calculus]] and ≦∈α come up at the bottom.
+:step: ^ and = at the left are always in sight. After them come the letters of that formula (x and y, t, θ, z). ⏎ goes on to the next formula.
+:step: The key at the bottom right has the name of what the screen does: [[Draw]] in the graphs.
+:step: ⌨ changes to the phone’s keyboard. A row with ^, =, √ and more stays above it, and [[Symbols]] shows ∫, Σ, ∞, ≦, ≧, ≠ and others. 123 goes back to the keys of the calculator.
+:shot: fieldkeys | The keys for a formula (2D graph)
+:tip: In boxes where words are typed too, such as calculation notes, the phone’s keyboard comes up first, with the row for formulas above it. 123 changes to the keys of the calculator.
+:tip: The keys you used last come up the next time. ⌄ or back puts away only the keys.
+
 ## boxes | Boxes □ (the forms)
 :what: The integral and limit keys open a form with boxes □. Fill in the boxes and the expression is made.
 :step: Press ∫ on the [[Calculus]] page.
@@ -414,7 +458,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: √ and xʸ make boxes too. xʸ after a number, a letter or ")" makes the box of its exponent; with nothing before it, a box for the base too. With a part of the expression selected, that part in brackets is the base. ∛, eˣ and |x| on the page of functions make boxes, and holding ÷ makes a fraction.
 :tip: The box the caret is in (a numerator, a denominator, an exponent, what is under a root) is framed with a dotted line. ◀ ▶ go to the next place of the expression above (the brackets and the "/" of a fraction are stepped over at once). A tap on the expression above puts the caret there too.
 :tip: ⌫ does not break a fraction or a power: at the start of a box it goes to the place before, and a fraction or a power whose boxes are all empty goes as a whole.
-:tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. Type a=b with the phone's keyboard (⌨), or turn the natural display off for it.
+:tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. The = of an equation is on the key page ≦∈α (and on the phone's keyboard, ⌨); with the natural display off, the a=b key is there again.
 :tip: The input field under the drawing is put out of sight when it says the same (no fraction, power or root, all of it in sight), and the answer comes right under the drawing. A drawing wider than its place shows “…” on the side where it is cut.
 :mistake: A box □ left empty cannot be calculated. [[!=]] selects the box that is left.
 
@@ -488,6 +532,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: Tap an item to read about it; [[Insert]] puts it into the input field.
 :tip: The tab of your own definitions is the list of your variables and functions ([Your variables and functions](#variables)). Variables (r = 5 cm) and functions saved with the fields at its bottom are kept for the next time.
 :tip: 📖 at a row opens the card of that function, unit or variable ([Learn: the math of each calculation](#learn)).
+:tip: The name in your language comes first where there is one, then the English name used in expressions. You can search for either.
 
 ## variables | Your variables and functions
 :what: The variables you set with `k := 2` or `r = 5 cm` and the functions you set with `f(x) := x^2 + 1`, with their values, on one screen. When you have at least one, a button such as [[!Variables 2]] (the number of variables and functions) is above the input field.
@@ -498,7 +543,10 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :example: `k := 2` → [[Variables]] → ⋯ of k → [[Change the value]] → 3. Now `k + 1` is 4.
 :tip: What `:=` or `=` sets is marked "temporary" and is gone when the app is closed. What you save with [[Save variable]] in the fields at the bottom stays. A change of the value or the name keeps it temporary or saved.
 :tip: The names in the calculation notes (`rent = 85000 JPY`) work only in their memo and are not variables of the calculator. They are listed at the bottom, memo by memo; a tap opens the memo at that line.
+:tip: Names with small digits, such as `x₁` and `v₀`, can be used: after `v₀ := 20`, `v₀ × 3` → `= 60`. They work in [Calculation notes](#notes) too.
+:tip: When `:=` gives a value to the name of a unit or a constant (m, s, c), only that letter becomes the variable. The other units (km, cm) and constants do not change.
 :mistake: A name that QCalc already uses (m for the meter, pi …) cannot be given: choose another.
+:mistake: The words of expressions (to, where, and, or, not, mod …) cannot be names.
 
 ## currencies | Currencies and exchange rates
 :what: Currencies convert like `100 USD to EUR`. The exchange rates are updated by themselves when the app is opened (when it starts or when you come back to it; an internet connection is needed). While roaming abroad or in Data Saver they are not updated by themselves; press [[Update now]] when you need new rates.
@@ -666,6 +714,7 @@ The formulas:
 :tip: Tap the result row to put "5 km to mi" into the input field or keep it in the history.
 :tip: Opened from [[Convert…]] under an answer of the history, the conversion starts with the value and the unit of that answer (the currency for money).
 :tip: Rarely used units (Planck units, atomic units, old French measures and the like) are left out of the lists; typed in the input field, they still work.
+:tip: To convert without leaving the calculator, press [[Scientific]] ▾ at the top left and choose [[Conversion]] ([Simple, Scientific, Conversion](#key-modes)).
 
 ## shapes | Shapes: area, volume, length
 :what: Choose a shape from its picture and type its sizes: the area, the perimeter, the volume and the surface area appear.
@@ -782,6 +831,7 @@ The formulas:
 :step: A line "total" adds up the answers above it.
 :shot: notes | [[Calculation notes]] with an example
 :example: rent 85000, electricity 6200, water 3100 (JPY) → the line "total" shows "Total = ¥94,300"
+:tip: A name can have small digits, such as `x₁` or `price₂`: `x₁ = 5` on the first line, `2x₁` on the second → `= 10`
 :pro: The first memo is free, and so is reading a file or a share into it (into an empty memo, or at its end). More memos (also reading in as a new memo), and saving as text or CSV, are QCalc Pro features.
 :tip: A line that begins with # (but not # and a digit) or with // is a note (it is not calculated). #3, with a digit just after #, is the result of line 3.
 :step: To read a file, press [[Open a file]] under [[More ▾]] and choose a .txt or .csv file. A .txt gives one line for each line; a .csv saved by QCalc gives its column “Calculation”, another .csv its first column. UTF-8 and Shift_JIS (a Japanese CSV made by Excel) can be read.
@@ -832,6 +882,7 @@ The formulas:
 :tip: The letters with sliders are a to z and A to Z, one letter each, but e, i, t, x, y and E, I, X, Y. Their values are used in this graph only: in the calculator a stays the are, c the speed of light and g the gram. A variable with a value of your own (as k := 2) keeps that value, and a letter used as a function, as f in f(x), gets no slider. Write a letter apart from x: `a x` or `a*x` (`ax` is one name).
 :tip: [[Calculus ▾]] gives the derivative, tangents, zeros and extrema.
 :tip: Tap a sample below the graph to draw an example. When the graph is out of sight, the page goes back up to it.
+:tip: Set the sliders of a graph in the row [[Work and daily life]] to your own numbers. In [[Monthly savings]], a is the amount each month and r the interest a year (%). What the letters mean and a line with the answer are under the graph. Taxes and fees are not included.
 :tip: With the phone turned sideways, the fields and buttons are on the left and the graph on the right, so that both are in sight. The 3D graph and area and length are the same.
 
 ## area-length | Area and length
@@ -880,6 +931,7 @@ The formulas:
 :tip: On a device without WebGL 2, 3D is drawn as before; then [[See-through]] cannot be pressed and says "[[Not available on this device]]".
 :tip: [[Partial derivatives ▾]] draws ∂f/∂x and ∂f/∂y.
 :tip: The letters of the formulas get sliders in the 3D graph too (QCalc Pro).
+:tip: The row [[Work and daily life]] under the graph has [[Best price]], [[Box with least material]] and [[Heat in a plate]]. What x, y and the height mean is written under the graph.
 
 ## volume-3d | Volume and surface (3D)
 :what: The volume under a surface of the 3D graph (or between two surfaces) and the surface area.
@@ -926,7 +978,7 @@ The formulas:
 :step: The answer shows below; [[!=]] keeps it in the history.
 :shot: form | The form of an integral
 :example: ∫ x² sin(x) dx from 0 to π → `= π² − 4`, then `≈ 5.869 604 401 089 36`
-:note: The examples with sin on this page are in radians. In degrees (DEG), x counts as degrees and π/180 comes into the answers: the derivative of sin(x) is then π cos(x)/180. Tap the chip at the top until it shows RAD, or write `sin(x rad)`, which is in radians with any setting.
+:note: The examples with sin on this page are in radians. In degrees (DEG), x counts as degrees and π/180 comes into the answers: the derivative of sin(x) is then π cos(x)/180. Tap DEG at the top and choose RAD from the list, or write `sin(x rad)`, which is in radians with any setting.
 :tip: A limit can be [[Both sides]], [[From the right (+)]] or [[From the left (−)]].
 :step: taylor ([[Taylor series]]) on the [[Calculus]] page takes a function f(x), a center a (0 at first) and a degree n (5 at first, up to 20) and gives the Taylor polynomial from its lowest degree up, as `x − x³/6 + x⁵/120 + O(x⁶)`. The coefficients stay exact where they can (fractions, √, π). `taylor(sin(x), x, 0, 5)` typed in the input field works too.
 :step: [[Compare in a graph]] draws the function and its Taylor polynomial together in the 2D graph.

@@ -1,0 +1,1940 @@
+{
+ "field": "max(1,5; 2) + ",
+ "history": [
+  {
+   "expr": "2^664385",
+   "result": "200000 65113226206651567816…45944026103002693632",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102279293,
+   "prec": 200000,
+   "ansAt": [],
+   "n": 1,
+   "big": true,
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "1/7",
+   "result": "200002 0.142857142857142857…14285714285714285714",
+   "approx": true,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102284764,
+   "prec": 200000,
+   "ansAt": [
+    1
+   ],
+   "n": 2,
+   "uses": {
+    "names": [],
+    "ans": []
+   },
+   "input": "1/7"
+  },
+  {
+   "expr": "#1 mod 1000007",
+   "result": "583076",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102301289,
+   "prec": 200000,
+   "ansAt": [
+    2,
+    1
+   ],
+   "input": "583076",
+   "n": 3
+  },
+  {
+   "expr": "1/3",
+   "result": "0.333333333",
+   "approx": true,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102305708,
+   "prec": 12,
+   "ansAt": [
+    3,
+    2,
+    1
+   ],
+   "n": 4,
+   "input": "1/3",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "0.1 + 0.2",
+   "result": "0.3",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102306762,
+   "prec": 12,
+   "ansAt": [
+    4,
+    3,
+    2,
+    1
+   ],
+   "n": 5,
+   "input": "0.3",
+   "uses": {
+    "names": [],
+    "ans": []
+   },
+   "star": true
+  },
+  {
+   "expr": "1234567.891 * 2",
+   "result": "2469135.782",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102308764,
+   "prec": 12,
+   "ansAt": [
+    5,
+    4,
+    3,
+    2,
+    1
+   ],
+   "n": 6,
+   "input": "2469135.782",
+   "uses": {
+    "names": [],
+    "ans": []
+   },
+   "note": "memo 1,5; 2.5"
+  },
+  {
+   "expr": "sqrt(2)",
+   "result": "1.414213562",
+   "approx": true,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102309769,
+   "prec": 12,
+   "ansAt": [
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "n": 7,
+   "input": "√(2)",
+   "uses": {
+    "names": [
+     "√",
+     "sqrt"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "sin(30)",
+   "result": "1/2 = 0.5",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102310789,
+   "prec": 12,
+   "ansAt": [
+    7,
+    6,
+    5,
+    4,
+    3
+   ],
+   "input": "0.5",
+   "n": 8,
+   "uses": {
+    "names": [
+     "sin"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "kv := 2.5",
+   "result": "2.5",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102311818,
+   "prec": 12,
+   "ansAt": [
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "input": "2.5",
+   "n": 9,
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "fq(x) := x^2 + 0.5",
+   "result": "\"\\x^2+(1/2)\"",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102312855,
+   "prec": 12,
+   "ansAt": [
+    9,
+    8,
+    7,
+    6,
+    5
+   ],
+   "n": 10,
+   "input": "\"\\x^2+(1/2)\"",
+   "uses": {
+    "names": [
+     "x"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "fq(kv) * 2",
+   "result": "27/2 = 13.5",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102313877,
+   "prec": 12,
+   "ansAt": [
+    10,
+    9,
+    8,
+    7,
+    6
+   ],
+   "input": "13.5",
+   "n": 11,
+   "uses": {
+    "names": [
+     "fq",
+     "kv"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "#4 * 3",
+   "result": "1",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102314904,
+   "prec": 12,
+   "ansAt": [
+    11,
+    10,
+    9,
+    8,
+    7
+   ],
+   "n": 12,
+   "input": "1",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "ans + 1.5",
+   "result": "2.5",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102315930,
+   "prec": 12,
+   "ansAt": [
+    12,
+    11,
+    10,
+    9,
+    8
+   ],
+   "n": 13,
+   "input": "2.5",
+   "uses": {
+    "names": [],
+    "ans": [
+     1
+    ]
+   }
+  },
+  {
+   "expr": "3.5 km to m",
+   "result": "3500 m",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102317164,
+   "units": {
+    "base": "3500 m",
+    "dim": "m1",
+    "approx": false
+   },
+   "prec": 12,
+   "ansAt": [
+    13,
+    12,
+    11,
+    10,
+    9
+   ],
+   "n": 14,
+   "input": "3500 m",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "[1.5 2; 3 4]",
+   "result": "[1.5  2; 3  4]",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102317995,
+   "prec": 12,
+   "ansAt": [
+    14,
+    13,
+    12,
+    11,
+    10
+   ],
+   "n": 15,
+   "input": "[1.5  2; 3  4]",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "max(1.5, 2.25)",
+   "result": "2.25",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102319025,
+   "prec": 12,
+   "ansAt": [
+    15,
+    14,
+    13,
+    12,
+    11
+   ],
+   "n": 16,
+   "input": "2.25",
+   "uses": {
+    "names": [
+     "max"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "x^2 = 2.25",
+   "result": "x = 1.5 or x = −1.5",
+   "approx": false,
+   "cmp": true,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102320054,
+   "prec": 12,
+   "ansAt": [
+    16,
+    15,
+    14,
+    13,
+    12
+   ],
+   "n": 17,
+   "input": "[1.5  −1.5]",
+   "uses": {
+    "names": [
+     "x"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "12345678901234567890.5 + 1",
+   "result": "12345678901234567891.5",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102321083,
+   "prec": 12,
+   "ansAt": [
+    17,
+    16,
+    15,
+    14,
+    13
+   ],
+   "n": 18,
+   "input": "24691357802469135783/2",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "1e-30 * 1.5",
+   "result": "1.5E−30",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102322109,
+   "prec": 12,
+   "ansAt": [
+    18,
+    17,
+    16,
+    15,
+    14
+   ],
+   "n": 19,
+   "input": "0.0000000000000000000000000000015",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "\"text; 1,5\"",
+   "result": "\"text; 1,5\"",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102323150,
+   "prec": 12,
+   "ansAt": [
+    19,
+    18,
+    17,
+    16,
+    15
+   ],
+   "n": 20,
+   "input": "\"text; 1,5\"",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "(2.5 + 1.5 i)^2",
+   "result": "4 + 7.5i",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102324181,
+   "prec": 12,
+   "ansAt": [
+    20,
+    19,
+    18,
+    17,
+    16
+   ],
+   "n": 21,
+   "input": "4 + 7.5i",
+   "uses": {
+    "names": [
+     "i"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "integrate(x^2, 0, 1.5)",
+   "result": "1.125",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102325213,
+   "prec": 12,
+   "ansAt": [
+    21,
+    20,
+    19,
+    18,
+    17
+   ],
+   "input": "1.125",
+   "n": 22,
+   "uses": {
+    "names": [
+     "integrate",
+     "integral",
+     "∫",
+     "x",
+     "undefined"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "1.5 h + 20 min",
+   "result": "1 h + 50 min",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102326251,
+   "units": {
+    "base": "6600 s",
+    "dim": "s1",
+    "approx": false
+   },
+   "prec": 12,
+   "ansAt": [
+    22,
+    21,
+    20,
+    19,
+    18
+   ],
+   "n": 23,
+   "input": "1 h + 50 min",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "255 to hex",
+   "result": "0xFF",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102327276,
+   "prec": 12,
+   "ansAt": [
+    23,
+    22,
+    21,
+    20,
+    19
+   ],
+   "input": "255",
+   "n": 24,
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "5'3\" to cm",
+   "result": "160.02 cm",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102328306,
+   "units": {
+    "base": "1.6002 m",
+    "dim": "m1",
+    "approx": false
+   },
+   "prec": 12,
+   "ansAt": [
+    24,
+    23,
+    22,
+    21,
+    20
+   ],
+   "n": 25,
+   "input": "160.02 cm",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "7.25%",
+   "result": "0.0725",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102329356,
+   "prec": 12,
+   "ansAt": [
+    25,
+    24,
+    23,
+    22,
+    21
+   ],
+   "n": 26,
+   "input": "0.0725",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "200 + 7.25%",
+   "result": "214.5",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102330385,
+   "prec": 12,
+   "ansAt": [
+    26,
+    25,
+    24,
+    23,
+    22
+   ],
+   "n": 27,
+   "input": "214.5",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "pi",
+   "result": "3.141592654",
+   "approx": true,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102331428,
+   "prec": 12,
+   "ansAt": [
+    27,
+    26,
+    25,
+    24,
+    23
+   ],
+   "n": 28,
+   "input": "π",
+   "uses": {
+    "names": [
+     "π",
+     "pi"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "log10(2)",
+   "result": "ln(2) / ln(10) ≈ 0.301029996",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102332464,
+   "prec": 12,
+   "ansAt": [
+    28,
+    27,
+    26,
+    25,
+    24
+   ],
+   "n": 29,
+   "input": "ln(2) / ln(10)",
+   "uses": {
+    "names": [
+     "log10",
+     "lg",
+     "log_10"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "m := 3",
+   "result": "3",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [
+    {
+     "type": "warning",
+     "text": "A global unit or variable was deactivated. It will be restored after the new variable has been removed."
+    }
+   ],
+   "t": 1798102333494,
+   "prec": 12,
+   "ansAt": [
+    29,
+    28,
+    27,
+    26,
+    25
+   ],
+   "input": "3",
+   "n": 30,
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "5 m",
+   "result": "15",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102334531,
+   "prec": 12,
+   "ansAt": [
+    30,
+    29,
+    28,
+    27,
+    26
+   ],
+   "n": 31,
+   "input": "15",
+   "uses": {
+    "names": [
+     "m"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "5 cm to mm",
+   "result": "499.654096667(m × m km) / ms",
+   "approx": true,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102335771,
+   "prec": 12,
+   "ansAt": [
+    31,
+    30,
+    29,
+    28,
+    27
+   ],
+   "n": 32,
+   "input": "(149896229/300000) × (m × m km) / ms",
+   "uses": {
+    "names": [
+     "c",
+     "speed_of_light",
+     "m"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "L := 2",
+   "result": "2",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [
+    {
+     "type": "warning",
+     "text": "A global unit or variable was deactivated. It will be restored after the new variable has been removed."
+    }
+   ],
+   "t": 1798102336611,
+   "prec": 12,
+   "ansAt": [
+    32,
+    31,
+    30,
+    29,
+    28
+   ],
+   "input": "2",
+   "n": 33,
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  },
+  {
+   "expr": "5 L",
+   "result": "10",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102337649,
+   "prec": 12,
+   "ansAt": [
+    33,
+    32,
+    31,
+    30,
+    29
+   ],
+   "n": 34,
+   "input": "10",
+   "uses": {
+    "names": [
+     "L"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "m × #31",
+   "result": "45",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102338693,
+   "prec": 12,
+   "ansAt": [
+    34,
+    33,
+    32,
+    31,
+    30
+   ],
+   "n": 35,
+   "input": "45",
+   "uses": {
+    "names": [
+     "m"
+    ],
+    "ans": []
+   }
+  },
+  {
+   "expr": "12.75",
+   "result": "12.75",
+   "approx": false,
+   "cmp": false,
+   "base": 10,
+   "angle": "deg",
+   "msgs": [],
+   "t": 1798102352381,
+   "prec": 12,
+   "ansAt": [
+    35,
+    34,
+    33,
+    32,
+    31
+   ],
+   "n": 36,
+   "input": "12.75",
+   "uses": {
+    "names": [],
+    "ans": []
+   }
+  }
+ ],
+ "settings": {
+  "angle": "deg",
+  "approx": "auto",
+  "fraction": "auto",
+  "precision": 12,
+  "max_decimals": 9,
+  "time_limit": 20,
+  "math_view": true,
+  "base": 10,
+  "notation": "auto",
+  "units": "optimal",
+  "mixed_units": true,
+  "complex": "rect",
+  "grouping": true,
+  "structuring": "simplify",
+  "preview": true,
+  "keep_eq": true,
+  "fold_scroll": true,
+  "show_units": true,
+  "haptics": true,
+  "auto_ans": true,
+  "auto_rates": false,
+  "text_size": "normal",
+  "lang": "de",
+  "theme": "green",
+  "skin": "standard",
+  "appearance": "system",
+  "numfmt": "comma",
+  "memkeys": true,
+  "prog_keys": false,
+  "rpn": false,
+  "next_steps": true,
+  "arg_hints": true,
+  "wrap": "edge",
+  "wrap_chars": 80,
+  "natural": false,
+  "textbook": false,
+  "share_mark": false,
+  "ar_filament": true,
+  "ar_fps": false,
+  "real_vulkan": true,
+  "real_fps": false,
+  "it_sym": "math",
+  "text_size_h": "normal",
+  "text_custom": 1,
+  "text_custom_h": 1
+ },
+ "memory": "12.75",
+ "defs": {
+  "variables": [
+   {
+    "name": "svv",
+    "value": "12.625",
+    "title": "",
+    "temporary": false
+   }
+  ],
+  "functions": [
+   {
+    "name": "svf",
+    "expr": "x^2 + 1.5",
+    "title": ""
+   }
+  ]
+ },
+ "price": {
+  "boxes": [
+   "1234,5",
+   "12,5",
+   "19",
+   "2,5"
+  ],
+  "on": [
+   "ohne Steuer",
+   "Runden"
+  ],
+  "lines": [
+   "1500, 10 % Rabatt, Steuer 8 %",
+   "Inkl. Steuer 1100 → ohne Steuer",
+   "19",
+   "7",
+   "Aus „Mehr“: Zweiter Rabatt (%): 2,5",
+   "1.253,29",
+   "1.053,18",
+   "200,11",
+   "215,77",
+   "Nur zur Orientierung (nicht für Handel, Nachweise, Planung, Bau oder Steuern). Annahme: Die Steuersätze sind die üblichen Sätze (Stand November 2026); prüfe den geltenden Satz."
+  ]
+ },
+ "percent": {
+  "boxes": [
+   "37,5",
+   "250,25"
+  ],
+  "on": [
+   "A ist wie viel % von B"
+  ],
+  "lines": [
+   "30 von 120",
+   "Von 80 auf 100",
+   "14,985 %"
+  ]
+ },
+ "unitprice": {
+  "boxes": [
+   "198,5",
+   "450",
+   "298",
+   "1,5"
+  ],
+  "on": [],
+  "lines": [
+   "298 für 500 g / 498 für 1 kg",
+   "158 für 1 L / 98 für 500 mL",
+   "198,226 weniger pro 1 Stück (etwa 99,8 %)",
+   "A pro 1 Stück",
+   "0,4411",
+   "B pro 1 Stück",
+   "198,667"
+  ]
+ },
+ "split": {
+  "boxes": [
+   "12345,5",
+   "3"
+  ],
+  "on": [
+   "0,01"
+  ],
+  "lines": [
+   "10000 für 3",
+   "7777 für 4",
+   "0,01",
+   "0,10",
+   "1",
+   "4.115,17",
+   "0,01",
+   "eine Person zahlt 0,02 mehr",
+   "4.115,16",
+   "Genau aufgeteilt, in Schritten von 0,01",
+   "zusammen 12.345,50",
+   "4.115,17 × 2 Personen, 4.115,16 × 1 Person"
+  ]
+ },
+ "loan": {
+  "boxes": [
+   "30000000",
+   "1,25",
+   "35"
+  ],
+  "on": [
+   "Gleiche Raten (Annuität)"
+  ],
+  "lines": [
+   "30.000.000 zu 1 % für 35 Jahre",
+   "2.000.000 zu 3 % für 5 Jahre",
+   "88.225,88",
+   "7.054.871,63",
+   "37.054.871,63",
+   "1 88.225,88 56.975,88 31.250,00 29.943.024,12",
+   "2 88.225,88 57.035,23 31.190,65 29.885.988,88",
+   "3 88.225,88 57.094,65 31.131,24 29.828.894,23",
+   "4 88.225,88 57.154,12 31.071,76 29.771.740,11",
+   "5 88.225,88 57.213,66 31.012,23 29.714.526,46",
+   "6 88.225,88 57.273,25 30.952,63 29.657.253,21",
+   "7 88.225,88 57.332,91 30.892,97 29.599.920,29",
+   "8 88.225,88 57.392,63 30.833,25 29.542.527,66",
+   "9 88.225,88 57.452,42 30.773,47 29.485.075,24",
+   "10 88.225,88 57.512,26 30.713,62 29.427.562,97",
+   "11 88.225,88 57.572,17 30.653,71 29.369.990,80",
+   "12 88.225,88 57.632,14 30.593,74 29.312.358,66",
+   "Alle 420 Zeilen ▾",
+   "Die angezeigten Raten ergeben zusammen 37.054.869,60; berechnet 37.054.871,63: 2,03 Unterschied, da jeder Monat gerundet angezeigt wird",
+   "Monatliche Raten; der Monatszins ist der Jahreszins geteilt durch 12. Bei gleicher Tilgung ist die erste Rate am höchsten."
+  ]
+ },
+ "savings": {
+  "boxes": [
+   "100000,5",
+   "2,5",
+   "10",
+   "1000"
+  ],
+  "on": [],
+  "lines": [
+   "30.000 im Monat, 3 %, 20 Jahre",
+   "1.000.000 zu 5 % für 10 Jahre",
+   "Aus „Mehr“: Am Anfang: 1000",
+   "13.618.545,80",
+   "12.001.060,00",
+   "1.617.485,80",
+   "1 1.201.006,00 13.871,29 1.214.877,29",
+   "2 2.401.012,00 58.439,67 2.459.451,67",
+   "3 3.601.018,00 134.481,41 3.735.499,41",
+   "4 4.801.024,00 242.792,43 5.043.816,43",
+   "5 6.001.030,00 384.188,77 6.385.218,77",
+   "6 7.201.036,00 559.507,11 7.760.543,11",
+   "7 8.401.042,00 769.605,27 9.170.647,27",
+   "8 9.601.048,00 1.015.362,79 10.616.410,79",
+   "9 10.801.054,00 1.297.681,45 12.098.735,45",
+   "10 12.001.060,00 1.617.485,80 13.618.545,80",
+   "Zinsen jeden Monat (Jahreszins geteilt durch 12); eingezahlt wird am Ende jedes Monats."
+  ]
+ },
+ "pnl": {
+  "boxes": [
+   "1234,5",
+   "1300,25",
+   "100",
+   "",
+   "",
+   "20,315"
+  ],
+  "on": [
+   "Steuerpflichtig"
+  ],
+  "lines": [
+   "1000 → 1200, 100 Aktien",
+   "Gebühren 0,1 %, steuerfrei",
+   "+6.575,00",
+   "+5,33 %",
+   "15,315 % und 5 % des Gewinns, je abgerundet",
+   "1.335,71",
+   "+5.239,29",
+   "128.689,29",
+   "1.234,50",
+   "Eine Rechnung zur Orientierung, keine Anlageberatung. Die Steuer wird nur für diesen Handel berechnet (20,315 %: der japanische Satz für börsennotierte Aktien, seine Teile von 15,315 % und 5 % je für sich abgerundet); Verlustverrechnung im Jahr wird nicht berücksichtigt.",
+   "Gewinn = (Verkauf − Kauf) × Aktien − Gebühren. Eine Gebühr kann ein Betrag oder ein % des Handels sein. Steuer nur auf einen Gewinn, abgerundet (bei 20,315 % die Einkommensteuern von 15,315 % und die Einwohnersteuer von 5 % je für sich abgerundet, wie ein Broker sie einbehält); „Gewinnschwelle“ ist der Kurs, bei dem nach den Gebühren kein Verlust bleibt."
+  ]
+ },
+ "avgcost": {
+  "boxes": [
+   "1000,5",
+   "100"
+  ],
+  "on": [
+   "Durchschnitt der Käufe"
+  ],
+  "lines": [
+   "1000 × 100, 900 × 200",
+   "100 zu 1200 → Durchschnitt 1000 durch Kauf zu 900",
+   "Zeile 1: Kurs und Aktien schreiben, z. B. 1000 100",
+   "Aus „Mehr“: Gebühren insgesamt: 100"
+  ]
+ },
+ "margin": {
+  "boxes": [
+   "1000000",
+   "2000000,5",
+   "1000000",
+   "",
+   "",
+   "",
+   "20",
+   "",
+   ""
+  ],
+  "on": [
+   "Gekauft",
+   "Nicht gezählt"
+  ],
+  "lines": [
+   "1.000.000 bar, 3.000 Aktien zu 1000 gekauft",
+   "1000 zu 2500 leerverkauft",
+   "20",
+   "25",
+   "30"
+  ]
+ },
+ "possize": {
+  "boxes": [
+   "1000000",
+   "1,5",
+   "1234,5",
+   "1200",
+   "",
+   "100"
+  ],
+  "on": [],
+  "lines": [
+   "3.000.000, 1 %, 1000 → Stop 950",
+   "Leerverkauf zu 2000, Stop 2080",
+   "0,5",
+   "1",
+   "2",
+   "1",
+   "100",
+   "400",
+   "erlaubt: 15.000,00",
+   "13.800,00",
+   "49,4 % des Kapitals",
+   "493.800,00",
+   "Aktien = Kapital × Risiko % / |Einstieg − Stop|, auf die Handelseinheit abgerundet. Ein Stop unter dem Einstieg ist ein Kauf, darüber ein Leerverkauf. Chance-Risiko = 1 : |Gewinnziel − Einstieg| / |Einstieg − Stop|."
+  ]
+ },
+ "yield": {
+  "boxes": [
+   "50,5",
+   "2000,5",
+   "150,25",
+   "1200"
+  ],
+  "on": [
+   "Rendite, KGV, KBV"
+  ],
+  "lines": [
+   "Kurs 2000, Dividende 60, EPS 150, BPS 1600",
+   "1.000.000 + 30.000 im Monat, 5 %, 20 Jahre",
+   "1.000.000 → 1.800.000 in 6 Jahren",
+   "3.961,39 %",
+   "0,34 ×",
+   "0,04 ×",
+   "12,52 %",
+   "Rendite = Dividende / Kurs; KGV = Kurs / EPS; KBV = Kurs / BPS; ROE = EPS / BPS. Bei jährlicher Verzinsung wächst ein Monat um (1 + r)^(1/12), bei monatlicher um 1 + r/12. Wachstum pro Jahr = (Ende / Anfang)^(1 / Jahre) − 1."
+  ]
+ },
+ "carry": {
+  "boxes": [
+   "1234,5",
+   "100",
+   "2,8",
+   "30"
+  ],
+  "on": [
+   "Zinsen (Kauf)",
+   "365"
+  ],
+  "lines": [
+   "3.000.000 zu 2,8 % für 30 Tage",
+   "Leihgebühr 1,1 %, 2.500.000, 14 Tage",
+   "365",
+   "360",
+   "Der Satz muss zwischen 0 und 100 % liegen",
+   "Aus „Mehr“: Aktien (für je Aktie): 30"
+  ]
+ },
+ "fxstock": {
+  "boxes": [
+   "150,25",
+   "10",
+   "147,5",
+   "",
+   "",
+   ""
+  ],
+  "on": [],
+  "lines": [
+   "10 Aktien zu 150 USD",
+   "Gekauft zu 120 (Kurs 140), jetzt 150 (Kurs 155)",
+   "Kurs jetzt (1 = … EUR)"
+  ]
+ },
+ "date": {
+  "boxes": [
+   "2026-12-22",
+   "100"
+  ],
+  "on": [
+   "n Tage danach"
+  ],
+  "lines": [
+   "100 Tage ab heute",
+   "Tage bis 2027-01-01",
+   "100 Tage danach",
+   "2027-04-01 (Do)",
+   "Datum als 2026-11-19 (oder „heute“). „Tage dazwischen“ zählt vom ersten bis zum zweiten Datum; das Alter in vollen Jahren am zweiten Datum (heute, wenn leer)."
+  ]
+ },
+ "time": {
+  "boxes": [
+   "8:45",
+   "18:15",
+   "0:45",
+   "1250,5"
+  ],
+  "on": [
+   "Arbeitszeit"
+  ],
+  "lines": [
+   "Gearbeitet 9:00–17:30, Pause 1:00",
+   "1:45 + 2:30",
+   "8,75 Stunden",
+   "8:45",
+   "10.941,88",
+   "Zeiten als 9:00 oder 1:45 (auch 2h 30m). Ein Ende vor dem Beginn zählt als nächster Tag (Nachtschicht)."
+  ]
+ },
+ "physics": {
+  "boxes": [
+   "uam3",
+   "1,5",
+   "2,5",
+   "10,25"
+  ],
+  "on": [
+   "v"
+  ],
+  "lines": [
+   "Gleichmäßige Beschleunigung: ohne die Zeit — v² − v₀² = 2ax",
+   "Freier Fall: Geschwindigkeit und Höhe — v = √(2gh)",
+   "Kreisbewegung: Periode — T = 2πr / v",
+   "Federschwinger: Periode — T = 2π√(m / k)",
+   "Pendel: Periode (kleine Auslenkung) — T = 2π√(L / g)",
+   "Pendel: genaue Periode (große Auslenkung) — T = 4√(L / g) K(sin²(θ₀/2))",
+   "Frequenz und Periode — f = 1 / T",
+   "Dünne Linse — 1/a + 1/b = 1/f",
+   "Coulombsches Gesetz — F = q₁q₂ / (4πε₀r²)",
+   "v² − v₀² = 2ax",
+   "2 geltende Ziffern, wie die eingegebenen Werte",
+   "v = 7,3 m/s",
+   "v = √(v₀² + 2ax)",
+   "≈ 7,3143694191639 m/s",
+   "v₀ = 1,5 m/s, a = 2,5 m/s², x = 10,25 m",
+   "(√((1,5 m/s)² + 2 × (2,5 m/s²) × (10,25 m))) to m/s",
+   "Häufiger Fehler: Das Quadrat von v₀ oder die 2 von 2ax vergessen",
+   "Werte können in jeder Einheit eingegeben werden (72 km/h, 30 cm, 2 eV, 27 °C); eine Zahl allein hat die Einheit neben ihrem Feld. Das Ergebnis steht in dieser Einheit, gerundet auf so viele geltende Ziffern wie die eingegebenen Werte (die wenigsten)."
+  ]
+ },
+ "stats": {
+  "boxes": [
+   "1,234",
+   "2,5",
+   "1000,75",
+   "-3",
+   "4,5e3",
+   "73",
+   "68",
+   "85",
+   "77",
+   "70",
+   "1.000"
+  ],
+  "on": [
+   "Daten",
+   "1 Spalte",
+   "Histogramm"
+  ],
+  "lines": [
+   "Testergebnisse (1 Spalte)",
+   "Größe und Gewicht (2 Spalten)",
+   "Temperatur und Umsatz (2 Spalten)",
+   "1 Spalte",
+   "2 Spalten (x und y)",
+   "587,44840",
+   "10",
+   "5.874,484",
+   "71,50000",
+   "s, geteilt durch n − 1",
+   "1.407,46297",
+   "1.335,23661",
+   "Q1",
+   "2,50000",
+   "Q3",
+   "85,00000",
+   "6 Klassen der Breite 1.000 (ab −1.000) – automatisch",
+   "Die Standardabweichung der Stichprobe teilt durch n − 1 (für einen Teil aller Daten), die der Grundgesamtheit durch n (für alle). Die Quartile sind die Mediane der unteren und der oberen Hälfte (ohne den Median, wenn n ungerade ist), wie in Schulbüchern."
+  ]
+ },
+ "convert": {
+  "boxes": [
+   "",
+   "12,75",
+   "km_c",
+   "7,9224827",
+   "mi"
+  ],
+  "on": [
+   "Länge",
+   "km → mi"
+  ],
+  "lines": [
+   "thou Thou/mil (1/1000 in)",
+   "thou Thou/mil (1/1000 in)",
+   "12,75 km",
+   "= 7,9224827 mi",
+   "Gib in eines der Felder ein: das andere folgt. Ein Wert darf ein Ausdruck sein (1/3, 2 + 3). Tippe auf das Ergebnis, um es zu behalten, ins Eingabefeld zu setzen oder zu kopieren."
+  ]
+ },
+ "flat": {
+  "boxes": [
+   "1,25",
+   "",
+   "",
+   "",
+   "2,5"
+  ],
+  "on": [
+   "Ebene Figuren",
+   "Kreis",
+   "Radius",
+   "Höhe → Menge"
+  ],
+  "lines": [
+   "Weitere Formen (3) ▾",
+   "≈ 4,908 74",
+   "2π r",
+   "≈ 7,853 98",
+   "2 r",
+   "= 2,5",
+   "Die Ergebnisse folgen den Größen beim Tippen. Eine Größe kann ein Ausdruck sein oder eine eigene Einheit haben (1/3, √2, 2 cm, 5 in). Tippe auf ein Ergebnis, um seinen Ausdruck ins Eingabefeld zu setzen oder es zu kopieren."
+  ]
+ },
+ "solids": {
+  "boxes": [
+   "1,25",
+   "",
+   "",
+   "",
+   "",
+   "2,5"
+  ],
+  "on": [
+   "Körper",
+   "Kugel",
+   "Radius",
+   "Höhe → Menge"
+  ],
+  "lines": [
+   "Weitere Formen (7) ▾",
+   "3D",
+   "4/3 π r³",
+   "≈ 8,181 23",
+   "4π r²",
+   "≈ 19,635",
+   "Wasser 1,000 g/cm³",
+   "Meerwasser 1,025 g/cm³ (Richtwert)",
+   "Petroleum etwa 0,80 g/cm³ (Richtwert)",
+   "Benzin etwa 0,75 g/cm³ (Richtwert)",
+   "Beton etwa 2,3 t/m³ (Richtwert)",
+   "Holz etwa 0,5 g/cm³ (Richtwert; je nach Holzart und Trocknung 0,3 bis 0,9)",
+   "Eisen 7,85 g/cm³ (Richtwert)",
+   "Edelstahl (SUS304) 7,93 g/cm³ (Richtwert)",
+   "Aluminium 2,70 g/cm³ (Richtwert)",
+   "Kupfer 8,96 g/cm³ (Richtwert)",
+   "Messing 8,5 g/cm³ (Richtwert)",
+   "PLA (3D-Druck) 1,24 g/cm³ (Richtwert)",
+   "ABS 1,05 g/cm³ (Richtwert)",
+   "Acrylglas 1,19 g/cm³ (Richtwert)",
+   "Die Ergebnisse folgen den Größen beim Tippen. Eine Größe kann ein Ausdruck sein oder eine eigene Einheit haben (1/3, √2, 2 cm, 5 in). Tippe auf ein Ergebnis, um seinen Ausdruck ins Eingabefeld zu setzen oder es zu kopieren."
+  ]
+ },
+ "tanks": {
+  "boxes": [
+   "1,25",
+   "2,5",
+   "0,75",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "2,5"
+  ],
+  "on": [
+   "Behälter",
+   "Liegender Zylinder",
+   "Flach",
+   "Radius",
+   "Höhe → Menge"
+  ],
+  "lines": [
+   "Halbelliptisch 2:1",
+   "3D",
+   "L (r² acos((r − h)/r) − (r − h) √(2rh − h²))",
+   "≈ 3,096 38",
+   "≈ 25,2 %",
+   "≈ 12,2718",
+   "Wasser 1,000 g/cm³",
+   "Meerwasser 1,025 g/cm³ (Richtwert)",
+   "Petroleum etwa 0,80 g/cm³ (Richtwert)",
+   "Benzin etwa 0,75 g/cm³ (Richtwert)",
+   "Beton etwa 2,3 t/m³ (Richtwert)",
+   "Holz etwa 0,5 g/cm³ (Richtwert; je nach Holzart und Trocknung 0,3 bis 0,9)",
+   "Eisen 7,85 g/cm³ (Richtwert)",
+   "Edelstahl (SUS304) 7,93 g/cm³ (Richtwert)",
+   "Aluminium 2,70 g/cm³ (Richtwert)",
+   "Kupfer 8,96 g/cm³ (Richtwert)",
+   "Messing 8,5 g/cm³ (Richtwert)",
+   "PLA (3D-Druck) 1,24 g/cm³ (Richtwert)",
+   "ABS 1,05 g/cm³ (Richtwert)",
+   "Acrylglas 1,19 g/cm³ (Richtwert)",
+   "Die Ergebnisse folgen den Größen beim Tippen. Eine Größe kann ein Ausdruck sein oder eine eigene Einheit haben (1/3, √2, 2 cm, 5 in). Tippe auf ein Ergebnis, um seinen Ausdruck ins Eingabefeld zu setzen oder es zu kopieren."
+  ]
+ },
+ "sections": {
+  "boxes": [
+   "m",
+   "0,5",
+   "1,25",
+   "1,5",
+   "2,75",
+   "2",
+   "4",
+   "3",
+   "9",
+   "4",
+   "16"
+  ],
+  "on": [
+   "Querschnitte"
+  ],
+  "lines": [
+   "Σ (Aᵢ + Aᵢ₊₁)/2 · Δx",
+   "= 22,6875 m³ = 22687,5 L",
+   "h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)",
+   "Querschnitte x² (0 bis 4)",
+   "Konstant 10 m² über 5 m",
+   "3 × 3 Punkte, 10-m-Raster"
+  ]
+ },
+ "profile": {
+  "boxes": [
+   "mm",
+   "0,5",
+   "20,25",
+   "30,5",
+   "20",
+   "30",
+   "12",
+   "70",
+   "12",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "iron"
+  ],
+  "on": [
+   "Durchmesser",
+   "Gerade (Kegelstümpfe)"
+  ],
+  "lines": [
+   "Wasser 1,000 g/cm³",
+   "Meerwasser 1,025 g/cm³ (Richtwert)",
+   "Petroleum etwa 0,80 g/cm³ (Richtwert)",
+   "Benzin etwa 0,75 g/cm³ (Richtwert)",
+   "Beton etwa 2,3 t/m³ (Richtwert)",
+   "Holz etwa 0,5 g/cm³ (Richtwert; je nach Holzart und Trocknung 0,3 bis 0,9)",
+   "Eisen 7,85 g/cm³ (Richtwert)",
+   "Edelstahl (SUS304) 7,93 g/cm³ (Richtwert)",
+   "Aluminium 2,70 g/cm³ (Richtwert)",
+   "Kupfer 8,96 g/cm³ (Richtwert)",
+   "Messing 8,5 g/cm³ (Richtwert)",
+   "PLA (3D-Druck) 1,24 g/cm³ (Richtwert)",
+   "ABS 1,05 g/cm³ (Richtwert)",
+   "Acrylglas 1,19 g/cm³ (Richtwert)",
+   "Zeile 3: die Positionen dürfen von Zeile zu Zeile nicht kleiner werden (zweimal dieselbe Position ergibt eine Stufe)"
+  ]
+ },
+ "memo": {
+  "boxes": [
+   "2",
+   "Brot, Käse",
+   "3",
+   "1,5",
+   "22.12.2026",
+   "2,5",
+   "1234,5",
+   "Version 2.2",
+   "4",
+   "0,75",
+   ""
+  ],
+  "on": [
+   "Tabelle"
+  ],
+  "lines": [
+   "Notiz 1",
+   "Notiz 2",
+   "1",
+   "4,5",
+   "2",
+   "3086,25",
+   "3",
+   "3",
+   "≈ 47,841 760 181in rWb·bits",
+   "9,5",
+   "1236,75",
+   "3093,75",
+   "≈ 47,841 76in rWb·bits",
+   "≈ 3,166 666 7",
+   "412,25",
+   "1031,25",
+   "Eine Zelle kann eine Einheit oder Währung haben (3 kg, 120 JPY). Tippe auf den Namen einer Spalte für ihre Formel („Menge × Preis“), auf eine Zeilennummer oder einen Spaltennamen zum Einfügen, Verschieben oder Löschen; auf ein Ergebnis oder eine Summe für die drei Aktionen. Wörter (der Name eines Artikels) zählen nicht zu den Summen.",
+   "Eine Rechnung pro Zeile. „Name = …“ gibt einen Namen für die Zeilen darunter (in dieser Notiz), „ans“ ist die Zeile darüber, „#3“ ist das Ergebnis von Zeile 3, und „Summe“ addiert die Zeilen darüber. Tippe auf eine Zeilennummer zum Einfügen, Verschieben oder Löschen; auf ein Ergebnis für die drei Aktionen."
+  ]
+ },
+ "area2d": {
+  "boxes": [
+   "x^2/4 + 1,5\nmax(x; 0,5)",
+   "-2,5",
+   "3,5",
+   "0",
+   "1",
+   "-2,5",
+   "3,5",
+   "circle",
+   "2",
+   "8"
+  ],
+  "on": [
+   "2D  y = f(x)",
+   "y = f(x)",
+   "Fläche",
+   "Rotationskörper (um eine Achse gedreht)",
+   "x-Achse",
+   "Methode mit Linien zeigen"
+  ],
+  "lines": [
+   "2D y = f(x)",
+   "3D z = f(x, y)",
+   "1:1",
+   "3D",
+   "x^2/4 + 1,5",
+   "max(x; 0,5)",
+   "x^2/4 + 1,5",
+   "max(x; 0,5)",
+   "x^2/4 + 1,5",
+   "max(x; 0,5)",
+   "≈ 65,693 648",
+   "R = x²/4 + 1.5, r = max(x, 0.5)",
+   "Guldinsche Regel: A = ≈ 6,375, d = 1,6400735, V = 2π d A ≈ 65,693648 ✓ gleich dem Integral",
+   "8",
+   "In 3D ansehenAls STL speichern",
+   "≈ 65,693 648"
+  ]
+ },
+ "revolution": {
+  "boxes": [
+   "x^2/4 + 1,5\nmax(x; 0,5)",
+   "-2,5",
+   "3,5",
+   "0",
+   "1",
+   "-2,5",
+   "3,5",
+   "circle",
+   "2",
+   "8"
+  ],
+  "on": [
+   "2D  y = f(x)",
+   "y = f(x)",
+   "Fläche",
+   "Rotationskörper (um eine Achse gedreht)",
+   "x-Achse",
+   "Methode mit Linien zeigen"
+  ],
+  "lines": [
+   "2D y = f(x)",
+   "3D z = f(x, y)",
+   "1:1",
+   "3D",
+   "x^2/4 + 1,5",
+   "max(x; 0,5)",
+   "x^2/4 + 1,5",
+   "max(x; 0,5)",
+   "x^2/4 + 1,5",
+   "max(x; 0,5)",
+   "≈ 65,693 648",
+   "R = x²/4 + 1.5, r = max(x, 0.5)",
+   "Guldinsche Regel: A = ≈ 6,375, d = 1,6400735, V = 2π d A ≈ 65,693648 ✓ gleich dem Integral",
+   "8",
+   "In 3D ansehenAls STL speichern",
+   "≈ 65,693 648"
+  ]
+ },
+ "3d": {
+  "boxes": [
+   "x^2/4 + 1,5 y",
+   "-1,5",
+   "1,5",
+   "-2,5",
+   "2,5",
+   "41",
+   "35"
+  ],
+  "on": [
+   "3D  z = f(x, y)",
+   "Kasten und Achsen"
+  ],
+  "lines": [
+   "2D y = f(x)",
+   "3D z = f(x, y)",
+   "Grob (25×25)",
+   "Normal (41×41)",
+   "Fein (61×61)",
+   "1:1",
+   "WebGL 2 · Vulkan",
+   "35%",
+   "x^2/4 + 1,5 y z: -3,84,3"
+  ]
+ },
+ "sets": {
+  "boxes": [
+   "U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}",
+   "(A ∪ B) ∩ C"
+  ]
+ },
+ "logic": {
+  "boxes": [
+   "(p → q) ∧ (q → r) → (p → r)",
+   ""
+  ]
+ },
+ "simplify": {
+  "boxes": [
+   "Σm(0, 2, 5, 7, 8, 10, 13, 15)",
+   "A, B, C, D"
+  ]
+ },
+ "automata": {
+  "boxes": [
+   "# die Anzahl der 1 ist ein Vielfaches von 3\nstart a\naccept a\na 0 a\na 1 b\nb 0 b\nb 1 c\nc 0 c\nc 1 a",
+   "1011"
+  ]
+ },
+ "regex": {
+  "boxes": [
+   "0\\d{1,4}-\\d{1,4}-\\d{4}",
+   "03-1234-5678\n090-1234-5678\n0120-12-3456\n03-1234-567\n3-1234-5678",
+   "",
+   "",
+   ""
+  ]
+ },
+ "machines": {
+  "boxes": [
+   "# die Ausgabe ist 1, wenn die letzten zwei Eingaben 1 sind\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B",
+   "0110111"
+  ]
+ },
+ "pcm": {
+  "boxes": [
+   "44.1 kHz",
+   "16",
+   "2",
+   "1 min",
+   "20 kHz"
+  ]
+ },
+ "graph": {
+  "boxes": [
+   "R1 - R2 4\nR1 - R3 2\nR2 - R3 1\nR2 - R4 5\nR3 - R4 8\nR3 - R5 10\nR4 - R5 2\nR4 - R6 6\nR5 - R6 3",
+   "5",
+   "",
+   "",
+   "2",
+   ""
+  ]
+ },
+ "pert": {
+  "boxes": [
+   "Anforderungen 3\nEntwurf 5 Anforderungen\nBau 8 Entwurf\nTestplan 2 Entwurf\nTest 4 Bau Testplan\nHandbuch 3 Entwurf\nFreigabe 1 Test Handbuch",
+   "2026-12-24",
+   ""
+  ]
+ },
+ "pda": {
+  "boxes": [
+   "start: q0\naccept: q0, q3\nq0, a, Z → q1, AZ\nq1, a, A → q1, AA\nq1, b, A → q2, ε\nq2, b, A → q2, ε\nq2, ε, Z → q3, Z",
+   "aaabbb"
+  ]
+ },
+ "turing": {
+  "boxes": [
+   "start: right\naccept: done\nright, 0 → right, 0, R\nright, 1 → right, 1, R\nright, _ → carry, _, L\ncarry, 1 → carry, 0, L\ncarry, 0 → done, 1, S\ncarry, _ → done, 1, S",
+   "1011",
+   "10000"
+  ]
+ },
+ "numrep": {
+  "boxes": [
+   "0.1",
+   "10",
+   "2"
+  ]
+ },
+ "circuit": {
+  "boxes": [
+   "∀x (x^2 ≥ x)",
+   "{1..10}"
+  ]
+ },
+ "coding": {
+  "boxes": [
+   "A 0.5\nB 0.25\nC 0.125\nD 0.125"
+  ]
+ },
+ "syntax": {
+  "boxes": [
+   "(A + B) * (C - D)"
+  ]
+ },
+ "algo": {
+  "boxes": [
+   "5 3 8 1 9 2 7 4 6"
+  ]
+ },
+ "sysperf": {
+  "boxes": [
+   "6/h",
+   "6 min"
+  ]
+ },
+ "mgmt": {
+  "boxes": [
+   "max 3x + 2y",
+   "x + y <= 4\nx + 3y <= 6\n2x + y <= 7"
+  ]
+ },
+ "ntheory": {
+  "boxes": [
+   "123 × 456 + 789",
+   "7",
+   ""
+  ]
+ },
+ "prac": {
+  "boxes": [
+   "10.20.0.0/22",
+   "Tokyo 400\nOsaka 200\nLab 50\nWAN link 2"
+  ]
+ },
+ "testd": {
+  "boxes": [
+   "Alter",
+   "Kind 0..12\nJugendliche 13..17\nErwachsene 18..64\nSenioren 65..120",
+   "1"
+  ]
+ },
+ "emb": {
+  "boxes": [
+   "3.14159",
+   "Q3.12",
+   "-0.75"
+  ]
+ },
+ "gfx": {
+  "boxes": [
+   "T 2 1\nR 90",
+   "0 0\n2 0\n2 1\n0 1"
+  ]
+ },
+ "prob": {
+  "boxes": [
+   "0.01",
+   "0.9",
+   "0.05",
+   "krank",
+   "positiv"
+  ]
+ },
+ "ml": {
+  "boxes": [
+   "42 8\n6 144",
+   "Spam Normal"
+  ]
+ },
+ "linalg": {
+  "boxes": [
+   "2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3"
+  ]
+ },
+ "form": [
+  "x^2 + 0,5",
+  "0,5",
+  "2,5"
+ ],
+ "after": [
+  [
+   4,
+   "2/3",
+   "0.666666667"
+  ],
+  [
+   12,
+   "#4 * 3",
+   "2"
+  ],
+  [
+   13,
+   "ans + 1.5",
+   "3.5"
+  ],
+  [
+   "#4 + #12",
+   "8/3 ≈ 2.666666667"
+  ],
+  [
+   "ans * 2",
+   "16/3 ≈ 5.333333333"
+  ],
+  [
+   "svf(2.5) + svv",
+   "20.375"
+  ],
+  [
+   "#1 mod 1000007",
+   "583076"
+  ],
+  [
+   "#2 * 7 - 1",
+   "0"
+  ],
+  [
+   "#31 * 2",
+   "30"
+  ],
+  [
+   "5 m",
+   "5 m"
+  ],
+  [
+   "5 L to mL",
+   "5000 mL"
+  ],
+  [
+   "#35 + 1",
+   "46"
+  ]
+ ]
+}

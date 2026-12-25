@@ -16,7 +16,7 @@
       pic: '<circle class="g" cx="80" cy="55" r="42"/><path class="d" d="M80 55H122"/><circle class="c" cx="80" cy="55" r="2.5"/><text x="97" y="49">r</text>' },
     { k: 'ellipse', d: 2, name: tr('t.ellipse.8580e3', 'Ellipse', '楕円'), graph: true, p: [['a', tr('t.half-width.876c27', 'Half width', '横の半径')], ['b', tr('t.half-height.bcbb52', 'Half height', '縦の半径')]], def: ['3', '2'],
       out: [[tr('t.area.2745de', 'Area', '面積'), 'π a b', 'π × {a} × {b}', 2],
-        [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.no-simple-formula-by-a-sum.a9548a', 'no simple formula: by a sum', '簡単な公式がないため数値で計算'), 'sum(√({a}^2 × sin(\\k × {turn}/360)^2 + {b}^2 × cos(\\k × {turn}/360)^2), 1, 360, \\k) × 2π/360', 1, true]],
+        [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.no-simple-formula-by-a-sum.a9548a', 'no simple formula: by a sum', '簡単な公式がないため数値で計算'), 'sum(√({a}^2 × sin(\\k × {turn}/360)^2 + {b}^2 × cos(\\k × {turn}/360)^2), 1, 360, \\k) × 2π/360', 1, true, '', thinEllipse]],
       pic: '<ellipse class="g" cx="80" cy="55" rx="62" ry="38"/><path class="d" d="M80 55H142M80 55V17"/><circle class="c" cx="80" cy="55" r="2.5"/><text x="108" y="50">a</text><text x="66" y="38">b</text>' },
     { k: 'sector', d: 2, name: tr('t.sector.39fd20', 'Sector', '扇形'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['t', tr('t.angle-degrees.f961ef', 'Angle (degrees)', '中心角（度）'), 'deg', 'θ']], def: ['3', '60'],
       out: [[tr('t.area.2745de', 'Area', '面積'), 'π r² × θ/360', 'π × {r}^2 × {t} / 360', 2], [tr('t.arc-length.a38527', 'Arc length', '弧の長さ'), '2π r × θ/360', '2π × {r} × {t} / 360', 1], [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.arc-2-r.652b7e', 'arc + 2 r', '弧 + 2 r'), '2π × {r} × {t} / 360 + 2 × {r}', 1]],
@@ -203,7 +203,7 @@
     if (headCache.has(key)) return headCache.get(key);
     const s = {};
     for (const n of Object.keys(v)) {
-      const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
+      const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${QalcCore.vars.unitsKept(ctx.base)})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
       s[n] = numberOr(await askNumber(e), NaN, () => NaN);
     }
     // ((2.2.1, PG-4) a size with no value (the engine did not answer, or a text half typed) is not kept: asked again
@@ -223,13 +223,13 @@
     let val = x, unit = '';
     if (dim === 3 && ctx.base) {
       unit = ' ' + ctx.base + '³';
-      if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${ctx.base}^3) / (1 ${ctx.vu})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
+      if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${QalcCore.vars.unitsKept(ctx.base)}^3) / (1 ${QalcCore.vars.unitsKept(ctx.vu)})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
     } else if (dim === 1 && ctx.base) unit = ' ' + ctx.base;
     if (pct) unit = ' %';
     // (the number worked out here: rounded from all its digits for the shared digits, its kind by its power)
     const t = String(+val.toPrecision(10)), text = '≈ ' + t + unit, kind = pct ? 'pct' : dim === 3 ? 'vol' : dim === 2 ? 'area' : 'len';
     return { result: text, shown: '≈ ' + rowDigits('shapes', val, kind) + unit, num: val, expr: t + (dim === 3 && ctx.base ? (ctx.vu ? ' ' + ctx.vu : ' ' + ctx.base + '^3') : dim === 1 && ctx.base ? ' ' + ctx.base : ''),
-      vol: what === 'liq' && ctx.base ? `(${+x.toPrecision(12)} ${ctx.base}^3)` : '' };
+      vol: what === 'liq' && ctx.base ? `(${+x.toPrecision(12)} ${QalcCore.vars.unitsKept(ctx.base)}^3)` : '' };
   }
   // the picture of a tank with heads, filled to the level typed
   function tankHeadPic(lying, type, v) {
@@ -296,30 +296,41 @@
     }
     return (glCache[n] = { x, w });
   }
-  // the surface area of an ellipsoid with half axes a, b, c (numbers): there is no formula with
-  // elementary functions, so ∫₀^2π ∫₋₁¹ √(a²b²u² + c²(1 − u²)(b² cos²φ + a² sin²φ)) du dφ is taken by the
-  // Gauss–Legendre rule in u and evenly spaced points in φ (the integrand is periodic), twice; the
-  // difference tells the digits that can be trusted. { v, digits }
+  // ((2.3.0, NG-742) Carlson's integral R_G(x, y, z) (numbers ≥ 0, at most one of them 0) by his duplication theorem, about 15 digits whatever
+  // the proportions are: the surface of an ellipsoid is 4π R_G(a²b², a²c², b²c²), the perimeter of an ellipse 8 R_G(a², b², 0). Until then
+  // the surface was summed over 48 × 96 points, with only 3 digits left for a flat one (39.96, 418.7, 380.6 m: ≈ 1030000 m² for 1031547)
+  function carlsonG(p, q, r) {
+    const [X, Z, Y] = [p, q, r].sort((a, b) => b - a); // (the middle one as the third: no digits are lost in the last line)
+    let x = X, y = Y, z = Z, sum = 0, f = 1;
+    for (let n = 0; n < 200; n++) {
+      const a = Math.sqrt(x), b = Math.sqrt(y), c = Math.sqrt(z), l = a * b + a * c + b * c;
+      sum += f / (c * (z + l)); f /= 4;
+      x = (x + l) / 4; y = (y + l) / 4; z = (z + l) / 4;
+      if (Math.max(x, y, z) - Math.min(x, y, z) < 1e-3 * Math.min(x, y, z)) break; // (the series below leaves the 6th power of it)
+    }
+    const A = (x + y + z) / 3, d = 1 - x / A, e = 1 - y / A, g = -d - e, e2 = d * e - g * g, e3 = d * e * g;
+    const F = (1 - e2 / 10 + e3 / 14 + e2 * e2 / 24 - 3 * e2 * e3 / 44) / Math.sqrt(A);
+    const B = (x + y + 3 * z) / 5, h = 1 - x / B, k = 1 - y / B, m = -(h + k) / 3, hk = h * k, mm = m * m;
+    const s2 = hk - 6 * mm, s3 = (3 * hk - 8 * mm) * m, s4 = 3 * (hk - mm) * mm, s5 = hk * mm * m;
+    const D = 3 * sum + f * (1 - 3 * s2 / 14 + s3 / 6 + 9 * s2 * s2 / 88 - 3 * s4 / 22 - 9 * s2 * s3 / 52 + 3 * s5 / 26) / (B * Math.sqrt(B));
+    return (Z * F + (X - Z) * (Z - Y) / 3 * D + Math.sqrt(X * Y / Z)) / 2;
+  }
+  // the surface area of an ellipsoid with half axes a, b, c (numbers): { v, digits } (the largest as 1, so that nothing overflows)
   function ellipsoidAreaNum(a, b, c) {
-    const rule = (n, m) => {
-      const { x, w } = gaussLegendre(n);
-      let s = 0;
-      for (let j = 0; j < m; j++) {
-        const ph = 2 * Math.PI * (j + 0.5) / m, q = b * b * Math.cos(ph) ** 2 + a * a * Math.sin(ph) ** 2;
-        for (let i = 0; i < n; i++) { const u = x[i]; s += w[i] * Math.sqrt(a * a * b * b * u * u + c * c * (1 - u * u) * q); }
-      }
-      return s * 2 * Math.PI / m;
-    };
-    const v1 = rule(24, 48), v2 = rule(48, 96);
-    return { v: v2, digits: trustedDigits(Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300)) };
+    const m = Math.max(a, b, c), p = (a / m) ** 2, q = (b / m) ** 2, r = (c / m) ** 2;
+    return { v: 4 * Math.PI * carlsonG(p * q, p * r, q * r) * m * m, digits: 10 };
+  }
+  // a size of a shape as a number, in the unit of the panel (or in metres when the sizes have units of their own); NaN when it is none
+  async function geoNumber(t, ctx) {
+    const e = ctx.base ? `(${geoValue(t, '', ctx.unit)}) / (1 ${QalcCore.vars.unitsKept(ctx.base)})` : geoValue(t, '', ''); // (BG22: a number without a unit)
+    return numberOr(await askNumber(e), NaN, () => NaN);
   }
   // the row "Surface area" of the ellipsoid: the sizes as numbers in the unit of the panel (or in
   // metres when they have units of their own), then the rule above: { result, shown } or null
   async function ellipsoidArea(v, ctx) {
     const nums = [];
     for (const n of ['a', 'b', 'c']) {
-      const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      const x = numberOr(await askNumber(e), NaN, () => NaN);
+      const x = await geoNumber(v[n], ctx);
       if (!(x > 0)) return null;
       nums.push(x);
     }
@@ -327,6 +338,19 @@
     if (!isFinite(r.v)) return null;
     const t = String(+r.v.toPrecision(Math.min(10, r.digits))), unit = ctx.base ? ' ' + ctx.base + '²' : '', text = '≈ ' + t + unit;
     return { result: text, shown: valueShown(text, 'shapes', 'area', true), num: r.v, expr: t + (ctx.base ? ' ' + ctx.base + '^2' : '') };
+  }
+  // ((2.3.0, NG-742) the perimeter of a thin ellipse. The sum of 360 points in the row "Perimeter" has more than 12 right digits while one
+  // half axis is not over 12 times the other; at 100 : 1 its 6th digit was wrong (400.109389, 400.109833 is right) and nothing said so
+  const ellipsePerimeterNum = (a, b) => { const m = Math.max(a, b); return 8 * carlsonG((a / m) ** 2, (b / m) ** 2, 0) * m; };
+  async function thinEllipse(v, ctx) {
+    const nums = [];
+    for (const n of ['a', 'b']) nums.push(await geoNumber(v[n], ctx));
+    const [a, b] = nums;
+    if (!(a > 0 && b > 0) || Math.max(a, b) <= 12 * Math.min(a, b)) return null; // (null: the sum of the row)
+    const r = ellipsePerimeterNum(a, b);
+    if (!isFinite(r)) return null;
+    const t = String(+r.toPrecision(14)), unit = ctx.base ? ' ' + ctx.base : '', text = '≈ ' + t + unit; // num-ok: approx
+    return { result: text, shown: valueShown(text, 'shapes', 'len', true), num: r, expr: t + unit };
   }
   // the volume of the liquid in a tank at height h (numbers in one unit), for the height from an amount
   const TANK_V = {
@@ -362,8 +386,9 @@
   // a size as it goes into an expression: with the unit of the panel when it has none of its own
   // ((2.2.1, fix/random-walk-221, RW-16) whether it has one: QalcCore.box.unitWords, not every letter; 2e3 was 2000 of the unit e, the area 4.9 × 10⁴⁴ e²)
   function geoValue(v, kind, unit) {
-    v = normalizeExpr(v);
+    v = QalcCore.vars.unitsBeside(normalizeExpr(v)); // ((2.3.0, NG-364) with m := 2 a side of 3 m was 6, without a word)
     v += ')'.repeat(scanBox(v).open); // a "(" that was not closed
+    unit = unit && QalcCore.vars.unitsKept(unit);
     if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit})`;
     if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
     return /^[\d.]+$/.test(v) ? v : `(${v})`;
@@ -466,7 +491,7 @@
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       dens.value = G.dens; QC.ui.wholeChoice(dens); // (UL-02)
-      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
+      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       // (1.16.0, fix/geo-weight: the owner looked for the weight) the weight is the last row of the results, as the others
       // are (its formula, its value; a tap gives the sheet of a result), with the material and a density typed just
       // under it; without a unit or a material its value says what to do, and a tap does it (the units in a sheet, or
@@ -476,7 +501,7 @@
       wRow.node = tapButton({ class: 'geo-row geo-wrow' }, () => weightTap());
       wRow.node.append(wName, wVal);
       const weightRow = el('div', { class: 'geo-weight' }, dens, densIn);
-      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
+      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
       const amtVal = el('span', { class: 'geo-val' });
       const amtRow = el('label', { class: 'geo-amt' }, el('span', { class: 'geo-lbl', text: tr('t.height-for-the-amount.eee4c8', 'Height for the amount', '液量から高さ') }), amtIn, amtVal);
       const chips = el('div', { class: 'geo-chips', role: 'group', 'aria-label': tr('t.shape.ea5c1a', 'Shape', '図形') });
@@ -521,7 +546,7 @@
         if (HEAD_MORE().some(([t]) => t === now)) headMore.open = true;
       };
       const quickBox = el('div', { class: 'quick-box' });
-      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
+      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
       const qUnit = el('span', { class: 'geo-unit' });
       const qByH = tapButton({ text: tr('t.height-amount.84aa06', 'Height → amount', '高さ → 液量') }, () => setQ('h')), qByV = tapButton({ text: tr('t.amount-height.526583', 'Amount → height', '液量 → 高さ') }, () => setQ('v'));
       const quick = el('details', { class: 'sec-more quick-tank' }, el('summary', { text: tr('t.quick-reference-table.1ea613', 'Quick-reference table ▾', '早見表 ▾') + (PRO_GATES.tank_heads === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }),
@@ -536,7 +561,7 @@
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, () => NaN);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${QalcCore.vars.unitsKept(base)})` : e), NaN, () => NaN);
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -544,13 +569,13 @@
         if (!Object.values(s).every((x) => x > 0)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         let f = 1, vName = base ? base + '³' : '';
-        if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${base}^3) / (1 ${G.vu})`), NaN, () => NaN); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+        if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${QalcCore.vars.unitsKept(base)}^3) / (1 ${QalcCore.vars.unitsKept(G.vu)})`), NaN, () => NaN); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
         // (the steps as typed or chosen; the heights, the amounts and the % with the shared digits of their kind)
         const n6 = (x) => statNum(x, 6), pct = (x) => fmtDigits('shapes', x / full * 100, null, 'pct'), nh = (x) => fmtDigits('shapes', x, null, 'len'), nv = (x) => fmtDigits('shapes', x, null, 'vol');
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
         const heightOf = (want) => { let lo = 0, hi = top; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; } return (lo + hi) / 2; };
         const span = G.q === 'h' ? top : full * f;
-        let step = boxAmount(G.qs), note = '';
+        let step = boxAmount(G.qs, QalcCore.numbers.POLICY.money), note = '';
         if (!(step > 0)) step = nice(span);
         if (span / step > 200) { step = nice(span / 20); note = trf('t.up-to-200-rows-the-step-is.64a2a1', 'Up to 200 rows: the step is {0}', '200 行までにするため、刻みを {0} にしました', n6(step)); }
         // (D7: the heights, the amounts and the % with the digits set; raw: all their digits, for CSV)
@@ -590,12 +615,12 @@
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, Bridge.noAnswer);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${QalcCore.vars.unitsKept(base)})` : e), NaN, Bridge.noAnswer);
           if (!G.gen.current(seq)) return;
           if (typeof x === 'string') { amtVal.textContent = x; return; } // (NG-303)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
-        const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
+        const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${QalcCore.vars.unitsKept(base)}^3)` : !withUnit && base && G.vu ? `(${a} ${QalcCore.vars.unitsKept(G.vu)}) / (1 ${QalcCore.vars.unitsKept(base)}^3)` : a;
         const want = numberOr(await askNumber(ve), NaN, Bridge.noAnswer);
         if (!G.gen.current(seq)) return;
         if (typeof want === 'string') { amtVal.textContent = want; return; } // (NG-303)
@@ -633,7 +658,7 @@
         if (k.kind !== 'value' || !k.last.endsWith(' kg')) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
         const kg = Number(numberPart(k.last.slice(0, -3)));
         // (D7: the weight with the digits set for weights; feature/screen-digits: the engine's answer rounded as a string)
-        const wtxt = resultText(Object.assign({}, r, { result: digitsText('shapes', r.result, null, 'mass', false, !!r.approx) }));
+        const wtxt = resultText(roundedResult('shapes', r, 'mass'));
         const tons = kg >= 1000 ? ' = ' + fmtDigits('shapes', kg / 1000, null, 'mass') + ' t' : '';
         const typical = G.dens !== 'own' && G.dens !== 'water' ? tr('t.typical.ef0c1b', ' (typical)', '（目安）') : '';
         wRow.expr = expr; wRow.shown = wtxt + tons + typical; wRow.copy = wtxt.replace(/^[=≈]\s*/, '');
@@ -694,13 +719,16 @@
           // a diameter is halved where a radius goes (1.11.0)
           const sub = (unit) => row.def[2].replace(/\{(\w+)\}/g, (m, n) => { if (n === 'turn') return fullTurn(); const q = sh.p.find((x) => x[0] === n) || [], g = geoValue(v[n], q[2], unit); return G.dia && q[4] ? `(${g} / 2)` : g; });
           // a row worked out by the page itself (the surface of an ellipsoid, 1.11.0)
-          if (typeof row.def[2] === 'function') {
-            const rr = await row.def[2](G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
+          const own2 = typeof row.def[2] === 'function' ? row.def[2] : row.def[6]; // (def[6], 2.3.0: tried first; null: the expression of the row)
+          if (own2) {
+            const rr = await own2(G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
             if (!G.gen.current(seq)) return;
-            if (!rr) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
-            row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
-            row.node.dataset.value = row.shown; showResult(row.val, row.shown);
-            continue;
+            if (!rr && own2 === row.def[2]) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
+            if (rr) {
+              row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
+              row.node.dataset.value = row.shown; showResult(row.val, row.shown);
+              continue;
+            }
           }
           let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
@@ -717,7 +745,7 @@
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
           if ((k.kind !== 'value' && k.kind !== 'form') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(k.text)) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
           // (the shared digits of its kind: 6 significant digits after "≈" when recommended, % with 1 decimal)
-          const r = Object.assign({}, r0, { result: digitsText('shapes', r0.result, null, kind, false, !!r0.approx) });
+          const r = roundedResult('shapes', r0, kind);
           row.expr = full; row.vol = pow === 3 && (G.unit || own.length) ? `(${sub(G.unit || target)})` : ''; row.result = r.result + suffix; row.shown = resultText(r) + suffix;
           row.num = NaN;
           row.node.dataset.value = row.shown;
@@ -765,7 +793,7 @@
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
+          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
@@ -811,7 +839,7 @@
         const s = {}, { target, base } = baseOf(sh, v);
         for (const [n, , kind, , dl] of sh.p) {
           const e = geoValue(v[n], kind, G.unit || target), pw = kind === 'a2' ? 2 : 1;
-          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, Bridge.noAnswer);
+          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${QalcCore.vars.unitsKept(base)}${pw > 1 ? '^' + pw : ''})` : e), NaN, Bridge.noAnswer);
           if (typeof x === 'string') return x; // ((NG-303) no answer came: why, in words)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -857,7 +885,7 @@
         let scale = null;
         if (model.tank) {
           let f = 1, unit = base ? base + '³' : '';
-          if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${base}^3) / (1 ${G.vu})`), NaN, () => NaN); if (x > 0) { f = x; unit = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+          if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${QalcCore.vars.unitsKept(base)}^3) / (1 ${QalcCore.vars.unitsKept(G.vu)})`), NaN, () => NaN); if (x > 0) { f = x; unit = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
           const span = model.tank.full * f, raw = span / 10, p10 = Math.pow(10, Math.floor(Math.log10(raw)));
           let step = 10 * p10;
           for (const m of [1, 2, 2.5, 5]) if (m * p10 >= raw * 0.999) { step = m * p10; break; }

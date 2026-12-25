@@ -13,9 +13,9 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8790/';
 const LANGS = (process.argv[3] || 'ja,en,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',');
 const ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 const OUT = process.env.SHOTS_OUT || path.join(__dirname, '..', 'docs', 'manual'); // (SHOTS_OUT: another folder, to try the script without touching the photos)
-const LOCALE = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-MX', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID' }; // ((2.0.0, group 6) ten languages
+const LOCALE = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID' }; // ((2.0.0, group 6) ten languages
 // ((2.2.1) numbers typed as the language writes them: 1.08 with a point is not taken where the comma is the decimal sign)
-const COMMA = ['de', 'fr', 'it', 'pt-BR', 'id'];
+const COMMA = ['de', 'es', 'fr', 'it', 'pt-BR', 'id'];
 const num = (page, t) => (COMMA.includes(page.lang) ? t.replace(/(\d)\.(\d)/g, '$1,$2') : t);
 const W = 360, H = 720;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -91,7 +91,7 @@ const SHOTS = {
   async main(page) {
     for (const x of ['1/3 + 1/4', '60 mph to km/h', 'sqrt(2)']) { await type(page, x); await eq(page); }
     await type(page, '2 + 3 × 4');
-    return centres(page, ['#btn-menu', '.chips', '#btn-hist', '#history', '#expr', '.pages-row', '#grid', '#grid .key:last-child']);
+    return centres(page, ['#btn-menu', '.chips', '#btn-hist', '#history', '#expr', '.pages-row', '#grid', '#grid .key:last-child', '#mode-btn']);
   },
   async tools(page) { await menu(page, 'tools'); },
   async price(page) {
@@ -100,6 +100,20 @@ const SHOTS = {
   },
   async loan(page) { await tool(page, 'loan', 0); },
   async convert(page) { await tool(page, 'convert'); await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); const i = b.querySelector('.conv-row input'); i.value = '5'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await until(page, () => /3[.,]106/.test(Array.from(document.querySelectorAll('.panel.open .panel-body')).pop().textContent), '3.106 mi'); await sleep(500); },
+  // ((2.3.0) the screen Conversion, chosen at the top left: 5 km typed with its keys)
+  async modes(page) {
+    await page.locator('#mode-btn').click(); await page.locator('#sheet.open [data-key="mode-conv"]').click(); await sleep(800);
+    await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.offsetParent && x.textContent.trim() === '5'); k.click(); });
+    await until(page, () => Array.from(document.querySelectorAll('#convpane input')).some((x) => x.offsetParent && /3[.,]106/.test(x.value)), '3.106 mi');
+  },
+  // ((2.3.0) the keys of the calculator for the formula of a graph, and the formula in mathematical notation under its box)
+  async fieldkeys(page) {
+    await menu(page, 'plot');
+    const box = page.locator('.panel.open .plot-form textarea:visible');
+    await box.click(); await until(page, () => { const k = document.querySelector('.panel.open .fieldpad'); return !!k && !!k.offsetParent; }, 'the keys for the formula');
+    await box.fill('x^2+y^2=1'); await until(page, () => { const v = document.querySelector('.panel.open .fp-view'); return !!v && !v.hidden && !!v.querySelector('.katex, .mx'); }, 'the notation under the box');
+    await sleep(500);
+  },
   async stats(page) { await tool(page, 'stats', 0); },
   async notes(page) { await tool(page, 'memo', 0); await sleep(1500); },
   async tanks(page) {

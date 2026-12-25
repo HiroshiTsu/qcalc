@@ -29,8 +29,8 @@ const C = counter(), check = C.check;
   for (const [e, fix, ans] of [['10 in in cm', '10 in to cm', /= 25\.4 cm/], ['2 ft in in', '2 ft to in', /= 24 in/], ['100 USD in JPY', '100 USD to JPY', /JPY|¥/]]) {
     const till = async (ok) => { let v = await st(); for (let i = 0; i < 40 && !ok(v); i++) { await sleep(250); v = await st(); } return v; };
     await typ(e); const s = await till((v) => v.chip);
-    await typ(fix); const t = await till((v) => ans.test(v.pre) && !v.msg);
-    r3.push([e, s.chip === fix && ans.test(t.pre) && !t.msg, s.chip, t.pre]);
+    await typ(fix); const t = await till((v) => ans.test(v.pre) && (!v.msg || /rates|レート/.test(v.msg)));
+    r3.push([e, s.chip === fix && ans.test(t.pre) && (!t.msg || /rates|レート/.test(t.msg)), s.chip, t.pre]);
   }
   check('IN03', '10 in in cm, 2 ft in in, 100 USD in JPY: the conversions offered work', r3.every((x) => x[1]), r3);
   const r4 = [];

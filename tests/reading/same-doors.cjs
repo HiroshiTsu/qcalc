@@ -21,6 +21,7 @@ const PART = /[+\-−]\s*(?:x(?![\p{L}\d²³⁻^!°(])|10%)/u;
     if (v === '10%' && PART.test(t)) continue;
     const want = await field(t + ' where x = ' + v), put = (n) => t.replace(/(?<![a-zA-Z])x(?![a-df-zA-Z])/g, n);
     const doors = { notes: async () => sent(P.defs.expand(P.normalizeExpr(t), { x: P.normalizeExpr(v) }, null).expr), table: async () => sent(P.defs.expand(P.normalizeExpr(put('A1')), { A1: P.normalizeExpr(v) }, null).expr) };
+    if (!/[=<>≥,;[]/.test(t)) doors.formula = async () => sent(P.own('y = ' + t, 'y', { x: '(' + P.normalizeExpr(v) + ')' })); // (a formula of one's own, y = …: what is asked for with it is y)
     if (v === '3' || v === '-2') doors['#1'] = async () => { const n = v.replace('-', '−'); P.histStore.set([{ n: 1, expr: v, result: n, input: n, base: 10, msgs: [], t: 0, prec: 15 }]); const r = P.expandHistRefs(P.normalizeExpr(put('#1')), 2); P.histStore.set([]); return r.error ? 'none' : sent(r.expr); };
     for (const [door, run] of Object.entries(doors)) {
       const got = await run(), ok = got === 'none' || want === 'none' || near(want, got); // (what is refused says why: no wrong value)

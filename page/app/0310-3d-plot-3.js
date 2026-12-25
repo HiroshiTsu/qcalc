@@ -73,7 +73,7 @@
         for (let ix = 0; ix < NL; ix++) {
           let cx = ix / (NL - 1) * 2 - 1, cy = iy / (NL - 1) * 2 - 1, r2 = cx * cx + cy * cy;
           if (r2 > 1) { const r = Math.sqrt(r2); cx /= r; cy /= r; r2 = 1; }
-          const cz = -Math.sqrt(1 - r2), cosT = -cz, om = 1 - cosT, fr = F0 + (1 - F0) * om * om * om * om * om;
+          const cz = -Math.sqrt(1 - r2), cosT = -cz, om = Math.min(0.9, 1 - cosT), fr = F0 + (1 - F0) * om * om * om * om * om;
           const rx = 2 * cosT * cx, ry = 2 * cosT * cy, rz = 2 * cosT * cz + 1;
           const rl = rx * Lx + ry * Ly + rz * Lz;
           const env = groundI + (skyI - groundI) * sm(-0.3, 0.45, RV[2] * rx + RV[5] * ry + RV[8] * rz) + lampI * lampAt(rx, ry, rz) + (rl > 0.99 ? 60 * Math.pow(rl, 1500) : 0);
@@ -145,8 +145,9 @@
         // (with no face left before what is drawn behind: an odd number of faces in all is a gap at an
         // edge, not counted; otherwise the liquid goes on to what is drawn behind)
         if (end && (!inl || m === n0)) break;
-        // two faces at nearly the same depth (a sliver, where two sheets meet at an edge): neither counts
-        if (!end && m + 1 < n0 && dep[i * K + idx[m + 1]] - d < 0.004 && dep[i * K + idx[m + 1]] < z) { m++; continue; }
+        // two faces at nearly the same depth, both seen edge-on (a sliver at the rim, where two sheets meet): neither counts. ((2.3.0, NG-154) seen from the front they count: where the
+        // surface goes through z = 0 the solid is as thin as nothing, but its two skins are there, as beside it; left out, the white page showed as a dotted line)
+        if (!end && m + 1 < n0 && dep[i * K + idx[m + 1]] - d < 0.004 && dep[i * K + idx[m + 1]] < z && lut[shd[k] * 4 + 2] > 11 && lut[shd[i * K + idx[m + 1]] * 4 + 2] > 11) { m++; continue; }
         if (inl) {
           // a stretch of gelatin: it scatters its pale color, and what comes through is less by that and by what it absorbs
           const len = (end ? z : d) - from, s = SCAT * (1 - ex(BETA * len));

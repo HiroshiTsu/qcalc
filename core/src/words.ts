@@ -2,9 +2,10 @@
 // engine, and cost is cos(t). The answer stays; after = it is said once. Said of 4 letters or more, when the whole is no unit, constant, function or name of the
 // user's, and it was read as 3 parts or more, or as the name of a function and the rest.
 // The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
-import { isUnit, kiloOf, VARIABLE_AT } from './vars.ts';
+import { isEngineUnit, isUnit, kiloOf, unitsKept, VARIABLE_AT } from './vars.ts';
+import { isBare } from './functions.ts';
 import { givenNames } from './symbols.ts';
-import { parts } from './tree.ts';
+import { parts, whereGives } from './tree.ts';
 import type { Tree } from './tree.ts';
 
 /** read: how the tree read it, "cos(t)"; '': the engine is to be asked (readingOf). */
@@ -19,7 +20,7 @@ export function wordsOf(n: Tree, s: string): Word[] {
   // the user's names, and those that the expression itself gives a meaning: where cost = 3, integrate(cost, cost)
   const own = new Set<string>(givenNames()), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
   same(n, (x) => {
-    if (x.k === 'where') x.by.forEach((b) => name(b.k === 'rel' ? b.l : undefined));
+    if (x.k === 'where') whereGives(x.by).forEach((b) => name(b.l));
     if (x.k === 'call') (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));
   });
   const put = (word: string, read: string): void => { if (!out.some((w) => w.word === word)) out.push({ word, read }); };
@@ -74,3 +75,31 @@ export function readingOf(word: string, parsed: string): string {
   });
   return out;
 }
+
+/** The user's variables written as the unit of a number: 2 m/s after m = 5 kg is 2 × m a second (as it was always read), and it is said, with the name that the unit has beside a variable (meter), NG-369.
+ * Only beside a unit of the engine in the same product (the s), so that 2 m, and 2 d/t with both given, are used without a word. s: the text that n was read from. */
+export function ownAsUnits(n: Tree, s: string): { readonly name: string; readonly unit: string }[] {
+  const out: { name: string; unit: string }[] = [];
+  const factors = (x: Tree): Tree[] => (x.k === 'prod' ? x.x.flatMap((f) => factors(f.v)) : [x]), base = (x: Tree): Tree => (x.k === 'pow' ? base(x.base) : x);
+  const look = (x: Tree): void => {
+    if (x.k !== 'prod') { parts(x).forEach(look); return; }
+    const l = factors(x), unit = l.some((f) => { const y = base(f); return y.k === 'name' && y.as === 'word' && isEngineUnit(y.name) || (y.k === 'name' && y.as === 'word' && y.name.length === 1 && isUnitLetter(y.name)); });
+    l.forEach((f, i) => {
+      const y = base(f), q = l[i - 1], long = y.k === 'name' && y.as === 'own' && !y.unit ? unitsKept(y.name) : '';
+      if (unit && long && y.k === 'name' && long !== y.name && q && q.k === 'num' && /^\s?$/.test(s.slice(q.b, y.a)) && !out.some((o) => o.name === y.name)) out.push({ name: y.name, unit: long });
+      if (f.k !== 'name' && f.k !== 'num') parts(f).forEach(look);
+    });
+  };
+  look(n);
+  return out;
+}
+/** The user's variables with the name of a function, written as that function is: sin 30 after sin := 3 is 3 × 30, and it is said (NG-375). Not sin + 1 or 2 sin. */
+export function ownAsFunctions(n: Tree): string[] {
+  const out: string[] = [], look = (x: Tree): void => {
+    if (x.k === 'prod' && x.side) x.x.forEach((f, i) => { const next = x.x[i + 1]; if (f.v.k === 'name' && f.v.as === 'own' && isBare(f.v.name) && next && next.op === '×' && !out.includes(f.v.name)) out.push(f.v.name); });
+    parts(x).forEach(look);
+  };
+  look(n);
+  return out;
+}
+const isUnitLetter = (c: string): boolean => /^[gmstLJWVNACKFHTSBdhl]$/.test(c);

@@ -98,7 +98,7 @@
     const d = histToEnd();
     // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
     if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
     if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
     // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
     // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
@@ -222,7 +222,7 @@
   // a fraction: numerator and denominator as boxes to fill in (a selection becomes the numerator)
   const FRACTION = '(□)/(□)';
   const PAGES = {
-    get sym() { return symPage(); }, // ((2.2.0, D-054 S2) made when shown: symPage below
+    get sym() { return symPage(); }, get easy() { return KM_KEYS(); }, // ((2.2.0, D-054 S2) made when shown: symPage below; (2.3.0) Simple: 0086
     num: [
       ['(', { ins: '(' }], [')', { ins: ')' }], ['%', { ins: '%' }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['7'], ['8'], ['9'], ['÷', { ins: '÷', op: true, cls: 'op has-more', long: () => insert(FRACTION, 0, false), hint: 'a/b', title: tr('t.divide-touch-and-hold-for-a.ce3604', 'Divide (touch and hold for a fraction □/□)', '割る（長押しで分数 □/□）') }], ['xʸ', { ins: '^', op: true, cls: 'op' }],
@@ -337,22 +337,24 @@
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
     // ((1.22.0, 7) RPN: = is ENTER)
-    if (o.act === 'eq' && rpnKeys) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
-    if (o.act === 'eq' && rpnKeys) cls += ' rpn-enter';
+    if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
+    if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
+    if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
     if (o.small) b.append(el('small', { text: o.label }));
     else if (o.html) b.innerHTML = '<span>' + o.html + '</span>'; // a fixed label with <sub>/<sup>, from the tables above
     else b.textContent = o.label || label;
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
+      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
-      if (rpnKeys && !editTarget && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
+      if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
       // in a form's box the template is typed instead; formEmpty: only when the input field is empty
       // ((1.17.1) after =, a key of a form is a new calculation, as a function typed: the line kept goes back to the history and the
       // form opens empty (not filled in with the expression kept, which a tap on it, then the key, still does))
-      if (o.form && !editTarget && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
+      if (o.form && !boxed() && (!o.formEmpty || !exprEl.value.trim() || kept)) { if (kept) releaseKept('clear'); openForm(o.form, o.init); }
       else if (o.run) o.run(b, o); // ((2.2.0, D-054 S2) a key of the page of symbols (o: as made for the number format, QRF-48)
       else if (o.act) action(o.act);
       else {
@@ -375,11 +377,10 @@
   // press handling: keep the caret in the expression field, support key repeat, or another action
   // when the key is touched and held (onLong)
   function bindPress(b, run, repeat, onLong) {
-    let timer = null, rep = null, fired = false, viaPointer = false;
+    let timer = null, rep = null, fired = false, viaPointer = false, over = null;
     const stop = () => { clearTimeout(timer); clearInterval(rep); timer = rep = null; b.classList.remove('pressed'); };
     b.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      viaPointer = true;
+      e.preventDefault(); viaPointer = true; clearTimeout(over);
       b.classList.add('pressed');
       fired = false;
       if (repeat) {
@@ -392,7 +393,7 @@
       e.preventDefault();
       const was = fired;
       stop();
-      if (!was) run();
+      QC.press.lifted(b); over = setTimeout(() => { viaPointer = false; }, 700); if (!was) run(); // (NG-650: its click only here)
     });
     b.addEventListener('pointerleave', stop);
     b.addEventListener('pointercancel', () => { viaPointer = false; stop(); });
@@ -413,8 +414,12 @@
       varPopEl.append(b);
     }
     varPopEl.hidden = false;
-    const r = xKey.getBoundingClientRect(), w = varPopEl.offsetWidth;
-    varPopEl.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 6)) + 'px';
+    placeVarPop(xKey);
+  }
+  function placeVarPop(key) {
+    if (!key || !key.isConnected || !key.offsetParent) { closeVarPop(); return; } // (its key is drawn no more: another screen)
+    const r = key.getBoundingClientRect(), wide = varPopEl.classList.contains('sym-fields');
+    varPopEl._key = key; varPopEl.style.left = (wide ? 6 : Math.max(6, Math.min(r.left, window.innerWidth - varPopEl.offsetWidth - 6))) + 'px';
     varPopEl.style.top = Math.max(6, r.top - varPopEl.offsetHeight - 6) + 'px';
   }
   function closeVarPop() { varPopEl.hidden = true; }
@@ -425,9 +430,9 @@
     const sy = QalcCore.symbols, F = sy.KEY_FIELDS, lang = document.documentElement.lang, mine = { pins: store.get('qalc.sympins', []), recent: store.get('qalc.symrecent', []) };
     const saved = store.get('qalc.symfield', ''), cur = F.indexOf(saved) > 0 || (saved === 'mine' && sy.keysOf('mine', mine, lang).length) ? saved : sy.keysOf('mine', mine, lang).length ? 'mine' : 'relation';
     // (drawn again: the click that follows the touch would land on the new key under the finger, ▶ twice; swallowed for 400 ms)
-    const redraw = () => { const g = $('#grid'), stop = (e) => { e.stopPropagation(); e.preventDefault(); }; g.addEventListener('click', stop, true); setTimeout(() => g.removeEventListener('click', stop, true), 400); renderPage(); };
+    const redraw = () => { const g = EK.box ? EK.nodes.grid : $('#grid'), stop = (e) => { e.stopPropagation(); e.preventDefault(); }; g.addEventListener('click', stop, true); setTimeout(() => g.removeEventListener('click', stop, true), 400); if (EK.box) EK.redraw(); else renderPage(); };
     const go = (f) => { store.persist('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
-    const use = (k, o) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(o && o.ins !== undefined ? o.ins : toDisplay(k.ins), k.back, false); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); }; // ((QRF-48) as typed in the number format: the key . as "," (makeKey), comb(; ) with ";")
+    const use = (k, o) => { if (k.form && !boxed()) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(o && o.ins !== undefined ? o.ins : toDisplay(k.ins), k.back, false); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); }; // ((QRF-48) as typed in the number format: the key . as "," (makeKey), comb(; ) with ";")
     const pin = (k) => {
       const was = store.get('qalc.sympins', []), now = sy.pinned(was, k.id), on = now.includes(k.id), off = on && sy.pinDropped(was, k.id), gone = off ? sy.keyOf(sy.symbolById(off), lang).label : ''; // ((R-4) the 21st: the oldest comes off, said)
       store.persist('qalc.sympins', now);
@@ -437,7 +442,7 @@
     const keys = sy.keysOf(cur, mine, lang);
     /** @type {Array<[string, Object]>} */
     const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
-      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
+      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', pop: true, title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
       ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
@@ -455,10 +460,10 @@
       varPopEl.append(b);
     }
     varPopEl.hidden = false;
-    varPopEl.style.left = '6px';
-    varPopEl.style.top = Math.max(6, key.getBoundingClientRect().top - varPopEl.offsetHeight - 6) + 'px';
+    placeVarPop(key);
   }
   // a touch anywhere else closes the letters
+  onScreen(2, () => { if (!kept) autosize(); }); onScreen(6, fitRpn); onScreen(8, () => { if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); })); }); // (the last: its key is where the parts above leave it)
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
 
   let rpnKeys = false; // ((1.22.0, 7) the keys made with ENTER in the place of =)
@@ -498,10 +503,8 @@
       $('#keypad').insertBefore(bar, $('#keypad').firstChild);
       bindKeySwipes();
     }
-    renderPage();
-    updateToolbar();
     applyCompactKeys();
-    applyDualKeys();
+    kmBuild(); // ((2.3.0) the band of Simple, Functions and Convert, and the pages drawn (applyDualKeys))
   }
   // ((1.17.1, the owner's request of 11-29 16:03 (C③)) A large screen (a tablet, a foldable opened, a wide window of a Chromebook):
   // 840 dp wide or more, the keys beside the history, and room for two pages of keys with every key 48 dp or more: "123" and the
@@ -510,13 +513,13 @@
   // again
   let page2 = 'fn', dualKeys = false;
   const DUAL_PAD = 79; // (the padding of the keypad 16, its border 1, the gap between the pages 14, the gaps between the keys 8 × 6)
-  function applyDualKeys() {
+  function applyDualKeys(again) {
     const W = window.innerWidth;
     const twoCol = window.matchMedia('(min-width: 600px) and (min-height: 300px)').matches, low = window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches;
     const keysW = Math.round(Math.min(W * 0.64, Math.max(W * 0.5, 10 * 52 + DUAL_PAD)));
-    const on = W >= 840 && twoCol && !low && (keysW - DUAL_PAD) / 10 >= 48;
+    const on = !KM.alt() && W >= 840 && twoCol && !low && (keysW - DUAL_PAD) / 10 >= 48;
     if (on) document.documentElement.style.setProperty('--keys-w', keysW + 'px');
-    if (on === dualKeys) return;
+    if (on === dualKeys) { if (again === true) { renderPage(); updateToolbar(); } return; }
     dualKeys = on;
     document.documentElement.classList.toggle('dual-keys', on);
     let g2 = $('#grid2');
@@ -537,10 +540,10 @@
   function applyCompactKeys() {
     const kp = $('#keypad'), t = $('#tb-toggle');
     if (!kp || !t) return;
-    const on = compactKeys(), open = on && store.get('qalc.tbopen', false) === true;
+    const big = compactKeys(), on = big || lowScreen(), open = on && store.get('qalc.tbopen', false) === true;
     kp.classList.toggle('kb-compact', on);
     kp.classList.toggle('tb-open', open);
-    document.documentElement.classList.toggle('big-keys', on);
+    document.documentElement.classList.toggle('big-keys', big);
     try { applyKeyHints(); } catch (e) { } // ((1.19.0) no small letters with the compact keys; at the start the themes come later: applyTheme)
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));
@@ -604,7 +607,7 @@
     kp.addEventListener('pointercancel', (e) => { if (e.isTrusted && sw && e.pointerId === sw.id) sw = null; }, true);
     kp.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
-  function setPage(id) {
+  function setPage(id) { kmLeave(true);
     if (dualKeys) { // ((1.17.1, C③) the functions side only; "123" is always in sight)
       if (id === 'num' || page2 === id || !PAGES[id] || (id === 'prog' && (!S.prog_keys || !proGate('prog')))) return;
       page2 = id;
@@ -619,12 +622,12 @@
   }
   function renderPage() {
     const fill = (g, pg) => {
-      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === pg) || [])[2] || '');
+      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === (pg === 'easy' ? 'num' : pg)) || [])[2] || ''); // ((2.3.0, NG-637) the keys of Simple and Conversion are figures too)
       g.textContent = '';
-      g.classList.toggle('prog-grid', pg === 'prog');
+      g.classList.toggle('prog-grid', pg === 'prog'); g.classList.toggle('easy-grid', pg === 'easy');
       for (const d of PAGES[pg]) g.append(makeKey(d, false));
     };
-    fill($('#grid'), dualKeys ? 'num' : page);
+    fill($('#grid'), KM.alt() ? 'easy' : dualKeys ? 'num' : page);
     const g2 = $('#grid2');
     if (g2) { if (dualKeys) fill(g2, page2); else { g2.textContent = ''; g2.classList.remove('prog-grid'); } }
     progBand();
@@ -650,7 +653,7 @@
   if ([8, 16, 32, 64].indexOf(PROG.w) < 0) PROG.w = 32;
   const PROG_PREFIX = { 16: '0x', 2: '0b', 8: '0o' };
   let progLast = null; const progGen = QalcCore.async.latest('programmer');
-  const progOn = () => S.prog_keys && (dualKeys ? page2 : page) === 'prog';
+  const progOn = () => S.prog_keys && !KM.alt() && (dualKeys ? page2 : page) === 'prog';
   function progDigitOk(ch) {
     const d = parseInt(ch, 16);
     return !(d >= PROG.ib);
@@ -744,7 +747,7 @@
     rpnSave(); rpnPaint();
   }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
-  let rpnBusy = false;
+  const keyTurn = QC.turn = QC.inTurn((t) => toast(t, 1000)); // ((2.3.0, NG-659) one step at a time; the keys pressed meanwhile wait and come after it, in their order)
   function rpnSave() { store.persist('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
   function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
   const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
@@ -800,12 +803,13 @@
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
-    if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
+    if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.length > raw.length && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
+    else if (exprEl.gen.current(edits)) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
-  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
-    if (rpnBusy) return;
-    rpnBusy = true;
+  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
+    if (keyTurn.wait(() => rpnOp(make, n), '…')) return;
+    keyTurn.start();
     try {
       rpnSnap();
       if (!(await rpnTake())) { RPN.undo.pop(); return; }
@@ -826,38 +830,38 @@
       if (!it) { RPN.stack.push(...args); RPN.undo.pop(); return; } // (as it was: the error says itself under the field)
       RPN.stack.push(it);
       rpnSave();
-    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+    } finally { rpnSave(); rpnPaint(); keyTurn.end(); }
   }
-  async function rpnEnter() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
-    if (rpnBusy) return;
-    rpnBusy = true;
+  async function rpnEnter() { // await-ok(1): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
+    if (keyTurn.wait(rpnEnter, 'ENTER')) return;
+    keyTurn.start();
     try {
       rpnSnap();
       if (exprEl.value.trim()) { if (!(await rpnTake())) RPN.undo.pop(); }
       else if (RPN.stack.length) RPN.stack.push(Object.assign({}, RPN.stack[RPN.stack.length - 1])); // (an empty field: X again, as on a calculator with RPN)
       else { RPN.undo.pop(); toast(tr('t.type-a-number-then-enter.1907e1', 'Type a number, then ENTER', '数を入れてから ENTER'), 1600); }
       rpnSave();
-    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+    } finally { rpnSave(); rpnPaint(); keyTurn.end(); }
   }
-  async function rpnSwap() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
-    if (rpnBusy) return;
-    rpnBusy = true;
+  async function rpnSwap() { // await-ok(1): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
+    if (keyTurn.wait(rpnSwap, 'x↔y')) return;
+    keyTurn.start();
     try {
       rpnSnap();
       if (!(await rpnTake()) || RPN.stack.length < 2) { RPN.undo.pop(); return; }
       const n = RPN.stack.length;
       [RPN.stack[n - 2], RPN.stack[n - 1]] = [RPN.stack[n - 1], RPN.stack[n - 2]];
       rpnSave();
-    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+    } finally { rpnSave(); rpnPaint(); keyTurn.end(); }
   }
   function rpnDrop() {
-    if (rpnBusy) return;
+    if (keyTurn.wait(rpnDrop, 'Drop')) return;
     if (exprEl.value.trim() && !histEditing()) { if (kept) releaseKept('clear'); setExpr(''); rpnPaint(); return; }
     if (!RPN.stack.length) return;
     rpnSnap(); RPN.stack.pop(); rpnSave(); rpnPaint();
   }
   function rpnUndo() {
-    if (rpnBusy) return;
+    if (keyTurn.wait(rpnUndo, '↶')) return;
     const s = RPN.undo.pop();
     if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
     try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
@@ -907,8 +911,9 @@
     rpnEl.append(rows);
     // ((1.22.0, the review of 12-06) a long value (≈ and 15 digits in groups, beside a long "Drop" in some languages: Descartar at 360 px)
     // smaller until it fits, rather than cut with "…")
-    for (const v of rows.querySelectorAll('.rpn-v')) for (const f of [0.9, 0.8, 0.72]) { if (v.scrollWidth <= v.clientWidth + 1) break; v.style.fontSize = f + 'em'; }
+    fitRpn();
   }
+  function fitRpn() { if (rpnEl) for (const v of rpnEl.querySelectorAll('.rpn-v')) for (const f of [1, 0.9, 0.8, 0.72]) { v.style.fontSize = f === 1 ? '' : f + 'em'; if (v.scrollWidth <= v.clientWidth + 1) break; } }
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
   function openProgKeys() {
@@ -993,27 +998,33 @@
   // Replaces the whole expression (a history entry, an example). What was typed can be brought back.
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
-    text = toDisplay(text);
-    const prev = exprEl.value;
-    exprEl.value = text; exprEl.gen.next(); // ((A9))
-    exprEl.setSelectionRange(text.length, text.length);
+    kmLeave(); text = toDisplay(text);
+    const prev = exprEl.value; exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
   }
 
   // The keys type into the input field, or into the box of a calculus form that has the focus
-  // (editTarget, see "calculus forms").
+  // (editTarget, see "calculus forms"), or into a box for a formula on a panel (EK.box: qc-keys.js).
   let editTarget = null;
-  const tgt = () => editTarget || exprEl;
-  function targetChanged() { if (editTarget) { CF.reveal = true; CF.typing = true; CF.navSel = null; formChanged(); } else exprChanged(); }
+  const nfOpts = (o) => Object.assign({ nf: NF }, o); // the options of the notation, in the number format chosen
+  // (qc-keys.js; the page run without its screen by the tests of tests/refactor has no such keys)
+  const EK = QC.exprKeys ? QC.exprKeys({ el, tr, store, vibrate, bindPress, makeKey, pages: PAGES, tabs: PAGE_TABS, names: KEY_NAMES,
+    draw: (node, t, rich) => { const ok = !!window.QMath && QMath.render(node, normalizeExpr(t), nfOpts({ richOnly: rich })); if (ok) commaMath(node); return ok; } }) : { box: null };
+  const tgt = () => EK.box || KM.field() || editTarget || exprEl, boxed = () => !!(EK.box || editTarget);
+  // ((2.3.0, NG-376) a step on the field that waited, with another box in front by then (Conversion, a form, a panel): the field as it was meant; that box as it was after it
+  keyTurn.type = (k) => (mlOn() ? mlText(k) : insert(k, 0, /^[-+*/^!%]/.test(k))); keyTurn.field = { is: () => tgt() === exprEl, go: (f) => { const box = editTarget, was = KM.now; editTarget = null; KM.now = 'func'; EK.aside = true; try { f(); } finally { EK.aside = false; if (!editTarget) editTarget = box; KM.now = was; kmSync(); } } };
+  function targetChanged() { if (EK.box) EK.box.dispatchEvent(new InputEvent('input', { bubbles: true })); else if (KM.field()) KM.pane.typed(); else if (editTarget) { CF.reveal = true; CF.typing = true; CF.navSel = null; formChanged(); } else exprChanged(); }
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
-  function insert(text, back, isOp) {
+  // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
+  insert.done = null;
+  function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { dropUndo(); exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
-    if (boxSelected(f)) f.value = '';
+    if (boxSelected(f)) { if (!EK.box && KM.field() && (isOp || text === '%')) f.setSelectionRange(f.value.length, f.value.length); else f.value = ''; } // (Convert: an operator goes on from the value)
     // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
     let goesOn = false;
     if (kept && f === exprEl) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); f.value = ''; f.setSelectionRange(0, 0); }
@@ -1021,7 +1032,7 @@
     let s = f.selectionStart, e = f.selectionEnd;
     if (s === undefined || s === null) { s = e = v.length; }
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
-      text = 'ans' + text;
+      text = keptGoesOn.from(text);
     }
     const sel = v.slice(s, e);
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
@@ -1033,11 +1044,13 @@
       text = text.slice(0, text.length - back) + sel + text.slice(text.length - back);
       back = 0;
     }
+    text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
     const pos = s + text.length - (back || 0);
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
+    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -1046,7 +1059,7 @@
   // before it, a box for the base too; with a part of the expression selected, that part in brackets is the base)
   const OPERAND_END = /[\p{L}\p{N}_)\]²³¹⁰⁴⁵⁶⁷⁸⁹!%°′□π∞"]$/u;
   function naturalKey(label) {
-    if (!S.natural || editTarget || mlOn()) return null;
+    if (!S.natural || boxed() || mlOn()) return null;
     switch (label) {
       case 'xʸ': {
         const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
@@ -1065,7 +1078,7 @@
   // ((1.20.0) ◀ ▶ in the natural display: from one place of the notation to the next (QMath.stops), a □ selected as a whole; the
   // brackets and "/" drawn as a fraction are stepped over at once ("(1)/(|2)" after "(1|)/(2)"). false: the arrows as before)
   function naturalMove(dir) {
-    if (!S.natural || editTarget || mlOn() || !window.QMath || !QMath.stops) return false;
+    if (!S.natural || boxed() || mlOn() || !window.QMath || !QMath.stops) return false;
     const f = exprEl, v = f.value, s = f.selectionStart, e = f.selectionEnd;
     if (s !== e && v.slice(s, e) !== '□') return false;
     const st = QMath.stops(v);
@@ -1081,8 +1094,9 @@
   // out, made from the math-field's LaTeX by Bridge.readTeX (core/src/texread.ts), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
-  const ML = { el: null, error: '', sync: false, bad: '', last: null };
-  const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
+  // plain: the expression is one that the math-field cannot hold (NG-640): it is typed in the field, as without the textbook input, until it can
+  const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null, key: null, seen: '', typed: null, drawn: null, text: null };
+  const mlOn = () => !!S.textbook && !!ML.el && !ML.error && !ML.plain;
   // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
   // closed)
   const mlLoad = QalcCore.async.once(() => {
@@ -1095,7 +1109,7 @@
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
-      if (ML.el) { ML.el.remove(); ML.el = null; entryEl.classList.remove('textbook'); exprEl.removeAttribute('aria-describedby'); autosize(); updateMathView(); }
+      if (ML.el) { ML.el.remove(); ML.el = null; ML.plain = false; entryEl.classList.remove('textbook'); exprEl.removeAttribute('aria-describedby'); autosize(); updateMathView(); }
       return;
     }
     if (ML.el) return;
@@ -1110,7 +1124,8 @@
       entryEl.querySelector('.parsed-row').after(mf); // (in the page first: MathLive's options need a math-field that is mounted)
       mf.mathVirtualKeyboardPolicy = 'manual';
       mf.menuItems = [];
-      mf.addEventListener('input', mlChanged);
+      mf.addEventListener('input', () => { if (!ML.typed || ML.typed !== exprEl.value || mf.getValue('latex') !== ML.seen) mlChanged(); }); // (what was typed as a text stays as typed: MathLive says a word composed again, later; NG-663)
+      mlKeyboard(mf);
       // (a tap on the field under it puts the caret in the math-field)
       exprEl.addEventListener('focus', mlTakeFocus);
       ML.el = mf;
@@ -1119,89 +1134,89 @@
       exprEl.setAttribute('aria-describedby', 'mlwords');
       ML.last = null;
       mlFromField();
+      mlTakeFocus(); // (NG-643: the focus stayed on the field under it when the app was opened)
       autosize(); updateMathView();
     }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
   }
-  function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) ML.el.focus({ preventScroll: true }); }, 0); }
+  function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) QC.textbook.focus(ML.el); }, 0); }
   // the notation of a text typed; null: it has none
-  const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
+  const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), nfOpts({ unk: true }));
   // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
-  // (mathview.js), the decimal comma as MathLive writes it ({,}); what the notation cannot read stays only in the field
+  // (mathview.js), the decimal comma as MathLive writes it ({,}). ((2.2.2, NG-640) Only when it is read back from there as the same expression: until
+  // then "2+#1", which has no notation, was in the field alone, and the next key, typed into the empty math-field, took its place: ans+7 for 2+#1+7)
   function mlFromField() {
     if (!ML.el) return;
-    const t = exprEl.value;
-    if (t === ML.last) return;
-    ML.last = t;
-    const r = t.trim() && window.QMath ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
-    const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
+    const t = exprEl.value, phone = exprEl.inputMode === 'text'; // (the phone's keyboard, ⌨, types into the field: the math-field does not open it)
+    if (t === ML.last && phone === ML.phone) return;
+    ML.phone = phone; ML.last = t;
+    // (typed in the field: not taken away under a word being composed, nor from a caret in the middle)
+    if (ML.plain && (ML.composing || (t.trim() && document.activeElement === exprEl && exprEl.selectionEnd < t.length))) return;
+    let tex = '', ok = !phone; if (ok && t.trim()) {
+      const r = window.QMath && t.length < 3000 && !QC.textbook.open(t) ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
+      tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
+      if (!t.includes('□')) tex = tex.replace(/\s*\\placeholder\{\}$/, ''); // (2+: nothing is there yet)
+      ok = !!r && !/\\text\{[^}]*[\d“]/.test(tex); // (a time, a text in quotes: MathLive's caret is inside its \text, where the next key would go)
+    }
     ML.sync = true;
-    try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
-    ML.bad = t.trim() && !r ? 'text' : '';
+    try {
+      QC.textbook.set(ML.el, ok ? tex : '');
+      if (ok && tex) { try { ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true)); } catch (e) { ok = false; } }
+    } finally { ML.sync = false; }
+    if (ML.plain && ok) ML.typed = t; ML.bad = ''; mlPlain(!ok);
+    if (ok && tex) for (const c of t.includes('□') ? ['moveToMathfieldStart', 'moveToNextPlaceholder'] : ['moveToMathfieldEnd']) ML.el.executeCommand(c); ML.seen = ML.el.getValue('latex'); ML.drawn = ok && !t.includes('□') ? t : null; // (and in sight)
     mlWords();
   }
-  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it
+  function mlPlain(on) {
+    if (ML.plain === on) return; const had = document.activeElement === ML.el || document.activeElement === exprEl;
+    ML.plain = ML.el.hidden = on; entryEl.classList.toggle('textbook', !on);
+    if (had) { if (on) exprEl.focus({ preventScroll: true }); else { QC.textbook.focus(ML.el); mlTakeFocus(); } }
+  }
+  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it, a box still empty as □ (NG-641: the field was
+  // empty until every box was filled in, and 12+√□ was gone when the app was closed)
   function mlChanged() {
-    if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
-    const latex = ML.el.getValue('latex');
-    let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (ML.sync || ML.ime || !ML.el || ML.plain) return;
+    const latex = ML.el.getValue('latex'); if (latex !== ML.seen) exprEl.gen.next(); ML.seen = latex; // ((A9); MathLive says some changes a second time, later: not an edit, NG-660)
+    let expr = '', bad = ''; if (latex.trim()) { try { expr = Bridge.readTeX(latex, true); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
-    ML.last = v;
-    ML.sync = true;
-    try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
+    ML.last = v; ML.sync = true; try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
+  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (how === 'insertFromPaste' && kept && releaseKept('clear'), QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value); // (pasted after =: a new calculation, as in the field; NG-378: 4+4 went behind 12+3, 12+34+4 = 50)
+  const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), del: () => action('del'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
+    step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {
     if (!ML.words) return;
     const t = exprEl.value.trim();
     ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'An empty box is still to be filled in', 'まだ空の箱があります') : '';
   }
-  // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
-  // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
-  const ML_ONE = { '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
-    '≥': '\\ge ', '≠': '\\ne ', 'π': '\\pi ', '∞': '\\infty ', '!': '!', '%': '\\%', '°': '\\degree ', '(': '(', ')': ')', '[': '\\lbrack ', ']': '\\rbrack ',
-    '^': '^{#0}', '²': '^{2}', '³': '^{3}', '→': '\\to ', ' to ': '\\to ', ' ': '' };
-  function mlTeX(text, back) {
-    let t = String(text);
-    if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
-    if (Object.prototype.hasOwnProperty.call(ML_ONE, t)) return ML_ONE[t];
-    if (/^[;,]\s*$/.test(t)) return commaMode ? (t[0] === ',' ? '{,}' : ';') : ',';
-    if (/^\.$/.test(t)) return '.';
-    if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
-    // (a power after what is there: x², x⁻¹, xʸ)
-    const pw = /^\^(.*)$/.exec(t);
-    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
-    const r = mlDrawn(t);
-    if (!r) return null;
-    let k = 0;
-    return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
-  }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
-    dropUndo();
-    let goesOn = false;
+    if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); dropUndo(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
-    if ((isOp || goesOn) && S.auto_ans && !ML.el.getValue('latex').trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
-    const tex = mlTeX(text, back);
-    if (tex === null) ML.el.executeCommand(['typedText', String(text)]);
-    else if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
-    if (document.activeElement !== ML.el) ML.el.focus({ preventScroll: true });
+    const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
+    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
+    const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
+    if (tex === null) { mlText(on ? String(text) : from + String(text).trimStart()); if (on) ML.text = exprEl.value; put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    QC.textbook.math(ML.el);
+    if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
+    put();
+    if (document.activeElement !== ML.el && !keyTurn.aside) QC.textbook.focus(ML.el);
     mlChanged();
   }
   // ⌫ ◀ ▶ AC in the textbook input
   function mlAction(a) {
-    const mf = ML.el;
-    if (a === 'del') mf.executeCommand('deleteBackward');
+    if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf); return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
-    else if (a === 'clear') { offerUndo(exprEl.value); mf.setValue('', { silenceNotifications: true }); }
-    if (document.activeElement !== mf) mf.focus({ preventScroll: true });
+    else if (a === 'clear') { offerUndo(exprEl.value); QC.textbook.set(mf, ''); }
+    if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf);
     mlChanged();
   }
   function action(a) {
-    if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
+    if (a === 'eq' && !EK.box && KM.field()) { KM.pane.keep(); return; } if (a === 'eq' && rpnKeys && !boxed() && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
     const f = tgt(); if (f === exprEl && (a === 'del' || a === 'clear')) exprEl.gen.next(); // ((A9) ⌫ and AC edit it)
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
@@ -1213,15 +1228,19 @@
     // ((2.1.0, feature/mathlive) the textbook input: ⌫ ◀ ▶ AC in the math-field; = with a box still empty says so)
     if (mlOn() && f === exprEl && !editTarget) {
       if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
-      if (a === 'eq' && ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()) {
-        msgEl.className = 'msg error'; msgEl.textContent = ML.bad === 'text' ? tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません') : tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください');
+      const box = exprEl.value.includes('□');
+      if (a === 'eq' && (box || (ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()))) {
+        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
+        if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); QC.textbook.focus(ML.el); }
         return;
       }
     }
     const v = f.value;
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
-      case 'del':
+      case 'del': {
+        const k = insert.done; insert.done = null;
+        if (k && k.f === f && k.now === v && k.at === s && k.to === e) { if (f === exprEl) dropUndo(); f.value = k.was; f.setSelectionRange(k.s, k.e); targetChanged(); break; }
         // ((1.20.0) the natural display: ⌫ after a "(" of a box, a "/", a "^" or the name of √ does not break the fraction or the
         // power: a structure whose boxes are empty goes as a whole, else the caret goes to the place before (as ◀))
         if (S.natural && f === exprEl && !editTarget && window.QMath && QMath.backspace && (s === e || v.slice(s, e) === '□')) {
@@ -1230,28 +1249,24 @@
           if (b && b.move) { naturalMove(-1); updateNextBox(); updateMathView(); break; }
         }
         if (v && f === exprEl) dropUndo();
-        if (s !== e) { f.value = v.slice(0, s) + v.slice(e); f.setSelectionRange(s, s); }
+        // what one key put in goes as a whole while nothing is typed in it: sin(|), integrate(|, 0, 1), (|)/(□), ans, " = " (QalcCore.typed.erased: NG-155, NG-156, NG-158)
+        const all = s === e || v.slice(s, e) === '□' ? QalcCore.typed.erased(v, s) : null;
+        if (all) { f.value = v.slice(0, all[0]) + v.slice(all[1]); f.setSelectionRange(all[0], all[0]); }
+        else if (s !== e) { f.value = v.slice(0, s) + v.slice(e); f.setSelectionRange(s, s); }
         else if (s > 0) {
-          // delete a whole surrogate pair, or a whole template that is still empty when the caret
-          // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
-          let n = 1;
-          const before = v.slice(0, s);
-          let w = s - 1; while (v[s - 1] === '(' && w > 0) { const c = /[\uDC00-\uDFFF]/.test(v[w - 1]) && w > 1 ? v.slice(w - 2, w) : v[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
-          const m = v[s - 1] === '(' && before.slice(Math.max(0, w - 1)).match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u); // ((A12) the name before "(" from its start found once, from the end
-          // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
-          // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
-          const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
-          if (rest) { n = m[0].length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
+          let n = 1; // (a whole surrogate pair)
           if (/[\uDC00-\uDFFF]/.test(v[s - 1] || '')) n = 2;
           f.value = v.slice(0, s - n) + v.slice(e);
           f.setSelectionRange(s - n, s - n);
         }
         targetChanged();
         break;
+      }
       case 'clear':
         // (1.16.0, the review of 11-24, R2: AC while a line of the history is edited stops the editing, as ✕ does: the history
         // stays as it was, the field is empty; until then the editing went on, and the next new calculation took that line's place)
         if (f === exprEl && histEdit) { endHistEdit(false); f.value = ''; targetChanged(); break; }
+        if (EK.box) { EK.clearLine(); targetChanged(); break; } // (its line)
         if (f === exprEl) offerUndo(v); // AC is next to ⌫: a long expression cleared by mistake can be brought back
         f.value = '';
         targetChanged();
@@ -1266,7 +1281,7 @@
       case 'kbd': toggleKeyboard(); break;
       case 'left': {
         // in a form: from the start of a box (or from a box selected as a whole) to the box before
-        if (editTarget && (boxSelected(f) || (s === 0 && e === 0)) && formMove(f, 'prev')) break;
+        if (f === editTarget && (boxSelected(f) || (s === 0 && e === 0)) && formMove(f, 'prev')) break;
         CF.navSel = null;
         if (naturalMove(-1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
         // a selection collapses to its start; otherwise one character back (a surrogate pair counts as one)
@@ -1277,7 +1292,7 @@
         break;
       }
       case 'right': {
-        if (editTarget && (boxSelected(f) || (s === v.length && e === v.length)) && formMove(f, 'next')) break;
+        if (f === editTarget && (boxSelected(f) || (s === v.length && e === v.length)) && formMove(f, 'next')) break;
         CF.navSel = null;
         if (naturalMove(1)) { updateSuggest(false); updateNextBox(); updateMathView(); break; }
         let p = e;
@@ -1300,11 +1315,12 @@
     const f = !editTarget && liveCellOn && histEdit && histEdit.cell && histEdit.cell.isConnected ? histEdit.cell : tgt();
     f.blur();
     setTimeout(text ? () => f.focus() : focusExpr, 30);
+    if (ML.el) mlFromField(); // (NG-644: with ⌨ the textbook input had no keyboard at all)
     updateToolbar();
   }
   // When the phone keyboard is closed (for example with the back gesture) the page grows
   // again; bring the on-screen keypad back instead of leaving an empty area.
-  window.addEventListener('resize', () => {
+  window.addEventListener('resize', () => { // (the carets kept in sight: caretKept)
     if (exprEl.inputMode !== 'text') return;
     if (window.innerWidth !== kbdW) { kbdW = window.innerWidth; kbdMinH = window.innerHeight; return; }
     kbdMinH = Math.min(kbdMinH, window.innerHeight);
@@ -1353,7 +1369,7 @@
         e.preventDefault();
         const on = keptGoesOn(e.data, false);
         releaseKept('type');
-        exprEl.value = (on && S.auto_ans && history.length ? 'ans' : '') + e.data;
+        exprEl.value = on && S.auto_ans && history.length ? keptGoesOn.from(e.data) : e.data;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
         normalizeField();
         exprChanged(true);
@@ -1401,7 +1417,7 @@
   exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
   // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
   // (no click then))
-  exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); });
+  exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && getSelection().isCollapsed) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)
   // the caret was put somewhere else by touching the field
   exprEl.addEventListener('click', () => { updateSuggest(false); updateNextBox(); });
 
@@ -1424,7 +1440,7 @@
   }
   function autosize() {
     const wb = document.getElementById('wholebtn'); // (1.16.2, W: ⤢ while the field holds something, also after =)
-    if (wb) wb.hidden = !exprEl.value.trim();
+    if (wb) wb.hidden = !exprEl.value.trim(); if (window.qalcClip) window.qalcClip.show(); // ((2.3.0) "Paste" only over an empty field)
     if (kept) { keptFit(); return; } // ((1.17.1, the owner's request of 11-29 15:48) one gray line after =)
     // ((1.20.0) in the natural display the field is the expression's reading, smaller: the notation above it is the display)
     // ((2.0.0, the review of 12-07 14:46, 11) not smaller than 13 px when it is shown; a longer one wraps and scrolls)
@@ -1473,22 +1489,12 @@
     const sc = mode === 'chars' ? ta.parentNode : ta;
     if (!sc || !sc.clientWidth) return;
     if (sc.scrollWidth > sc.clientWidth + 1) {
-      const x = cellSpot(ta, ta.selectionEnd || 0).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
+      const x = cellSpot(ta, QC.caretAt(ta)).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
       let left = sc.scrollLeft;
       if (x < left + pad) left = Math.max(0, x - pad);
       else if (x > left + view - pad) left = x - view + pad;
       if (Math.abs(left - sc.scrollLeft) >= 1) sc.scrollLeft = left;
     }
     edgeFade(sc);
-  }
-  function focusExpr() {
-    // with inputmode="none" this only shows the caret, not the system keyboard
-    // (the box of an open calculus form gets the focus instead of the input field)
-    // ((1.16.2, E2) or the box of the line being edited, when the caret is there)
-    const c = !editTarget && liveCellOn && histEdit && histEdit.cell && histEdit.cell.isConnected ? histEdit.cell : null;
-    const f = c || tgt();
-    if (document.activeElement !== f) {
-      try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
-    }
   }
 

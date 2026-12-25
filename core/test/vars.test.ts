@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
+import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf, inWord } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -88,4 +88,35 @@ test('unitOf: a unit written of more than one, with a capital K, or by a name th
 test('NG-837 the variable in what is run on after a function: sinx, sin2t, xlnx, and it alone', () => {
   for (const [t, v, x] of [['sinx', 'x', 'sin(5)'], ['xsinx', 'x', '(5)sin(5)'], ['sin2t', 't', 'sin2 × (5)'], ['cost', 't', 'cos(5)'], ['xlnx', 'x', '(5)ln(5)'], ['tany', 'y', 'tan(5)'], ['tant', 't', 'tan(5)'], ['expx', 'x', 'exp(5)'], ['sinπx', 'x', 'sinπ × (5)']] as const) { assert.equal(uses(t, v), true, t); assert.equal(put(t, v, '(5)'), x, t); }
   for (const [t, v] of [['sin', 's'], ['cot', 't'], ['tan', 't'], ['asinx', 'a'], ['cosine', 'e'], ['since', 'c'], ['costs', 't'], ['sinh', 'h']] as const) assert.equal(uses(t, v), false, t);
+});
+test('VR-J a first word of letters that all are given is their product, unless it is given too; a letter alone stays (NG-548, NG-557)', () => {
+  for (const [t, want] of [['pV where p = 1, V = 2', ['V', 'p']], ['pV where p = 1, V = 2, pV = 7', ['V', 'p', 'pV']], ['kx + 1 where x = 4, kx = 5', ['kx', 'x']], ['pV = nRT where p = 1 and V = 2 and pV = 3', ['V', 'p', 'pV']],
+    ['x + diff(x², x)', ['x']], ['ab + diff(ab, ab) where a = 1, b = 2', ['a', 'b']], ['ab + diff(ab, ab) where a = 1', ['a', 'ab']], ['ab ab = 5 + diff(ab, ab) where a = 1, b = 2', ['a', 'b']]] as const) assert.deepEqual([...decidedNames(t)].sort(), [...want], t);
+});
+test('VR-U with names typed with \\ the letters of a value are its units (NG-568)', () => {
+  const at = (s: string, names: string[]) => [...unitsOfValues(s, names)].map((a) => s.slice(a).match(/^\p{L}+/u)![0]);
+  assert.deepEqual(at('\\q where \\q = (2*cm) and \\c = 1 and \\m = 3', ['q', 'c', 'm']), ['cm']);
+  assert.deepEqual(at('\\v where \\m = (2*kg) and \\v = ((3*m)/s)', ['m', 'v']), ['kg', 'm', 's']);
+  assert.deepEqual(at('x where x = (2*m) and \\m = 3', ['x', 'm']), ['m']);
+  assert.deepEqual(at('\\q where \\q = 2*\\m and \\m = 3', ['q', 'm']), []);
+  assert.deepEqual(at('q where q = 2*m and m = 3', ['q', 'm']), []);
+});
+test('DF7 ansπ is written apart for the engine, but not in a name, in a text or in a name of the user\'s (NG-439)', () => {
+  const no = (): boolean => false;
+  for (const [t, want] of Object.entries({ 'ansπ': 'ans π', '2ans2π + 1': '2ans2 π + 1', 'πans + 1': 'πans + 1', 'πansα': 'π ans α', 'trans + answer + ans + ans3': 'trans + answer + ans + ans3', '"ansπ" + ansπ': '"ansπ" + ans π' })) assert.equal(ansApart(t, no), want, t);
+  assert.equal(ansApart('ansπ + ansα', (w) => w === 'ansπ'), 'ansπ + ans α');
+});
+test('DF8 the name and the body of a definition, and who keeps the value (NG-439)', () => {
+  assert.deepEqual(nameAndBody('kk := ans*2'), { name: 'kk', body: 'ans*2', kept: false, saves: false });
+  assert.deepEqual(nameAndBody(' kk = ans*2'), { name: 'kk', body: 'ans*2', kept: true, saves: false });
+  assert.deepEqual(nameAndBody('kk = (j := ans)'), { name: 'kk', body: '(j := ans)', kept: false, saves: true });
+  assert.deepEqual(nameAndBody('kk = save(ans, j)'), { name: 'kk', body: 'save(ans, j)', kept: false, saves: true });
+  assert.deepEqual(nameAndBody('ans*2'), { name: '', body: '', kept: false, saves: false });
+  assert.deepEqual(nameAndBody('kk == 2'), { name: '', body: '', kept: false, saves: false });
+});
+test('lettersBefore: one letter, or letters that all are factors, before a bracket; a name with its base; nothing before a bracket is asked less (the changes that no test noticed)', () => {
+  const at = (w: string, after = '(', mine?: (c: string) => boolean): number => lettersBefore(w, after, mine);
+  assert.deepEqual([at('nsin'), at('absin'), at('xysin'), at('xnsin'), at('xnsin', '(', (c) => c === 'n'), at('absin', '')], [1, 0, 2, 0, 2, 2]);
+  assert.deepEqual([at('Nsin'), at('Asin'), at('_sin'), at('1sin'), at('nlog₂'), at('nlog12'), at('nnCr'), at('xrem'), at('xrem', '')], [1, 0, 0, 0, 1, 1, 1, 1, 0]);
+  assert.deepEqual([inWord('xtsin', 't', '('), inWord('tsin', 't', '(')], [[1], [0]]);
 });

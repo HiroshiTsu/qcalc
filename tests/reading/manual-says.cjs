@@ -20,6 +20,7 @@ const SAYS = [
   ['sin 2x', 'sin(2x)'], ['sin 2 x', 'sin(2) × x'], ['3²!', '(3²)!'], ['3²!', '362880'], ['3^2!', '3^(2!)'], ['3^2!', '9'], ['log_3(9)', '2'], ['7//2', '3'], ['-7//2', '−3'], ['-7 mod 3', '2'], ['-7 rem 3', '−1'],
   // the rest of the manual
   ['#4 / 2', '94300 / 2', { quiet: true, alone: '94300 / 2' }], ['round(3.14159, 2)', '3.14'], ['0xF3', '243', { quiet: true }], ['9!!', '9 × 7 × 5 × 3 × 1'], ['9!!!', '9 × 6 × 3'], ['5!', '5 × 4 × 3 × 2 × 1', { quiet: true }], ['5!', '120', { quiet: true }],
+  ['v₀ × 3', '60', { alone: 'v₀ × 3 where v₀ = 20' }], ['2x₁', '10', { alone: '2x₁ where x₁ = 5' }], // (names of one's own, given in the example before it: v₀ := 20)
   ['0.9 (0.8 | 0.8) 0.95', '0.8208', { alone: '0.9 × (1 − (1 − 0.8)^2) × 0.95' }], ['(x + 1)(x − 2)', 'x² − x − 2'], ['5 kg × 9.8 m/s^2', '49 N', { text: true }],
   ['solve(x^2 − 5x + 6 = 0)', '[3, 2]', { quiet: true, text: true }], ['2(x − 3) = x + 4', 'x = 10', { quiet: true, text: true, gives: 'x = 10' }], ['3x + 5 = 20', 'x = 5', { quiet: true, text: true, gives: 'x = 5' }], ['x^2 − 5x + 6 = 0', '(x − 2)(x − 3) = 0', { quiet: true, text: true }],
   ['diff(x^3)', '3x^2', { quiet: true }], ['integrate(x^2, 0, 1)', '1/3', { quiet: true }], ['sum(k, k, 1, 10)', '55', { quiet: true }], ['integrate(sin(3x + 1))', '−(1/3) cos(3x + 1) + C', { quiet: true, text: true, angle: 'rad', gives: '−cos(3x + 1) / 3 + C' }],
@@ -30,7 +31,7 @@ const SAYS = [
 // refused, and said so by the manual
 const REFUSED = ['1 000 2 000', '2+*3', '2 3/4', '1 2', '1000 2000', '2|-3|4|-5|'];
 // `= …` and `≈ …`: the expression that gives it, when it is not on the same line (or has no value of its own there, as #12 × #13)
-const FROM = { '= 1/1260 ≈ 0.000793650793650794': '1/1260', '= 8': '(2 × √(2))^2', '= 250': '250', '= 3': '3', '= 750': '250 × 3', '= 5/6': '2/3 + 1/6', '= 360': '120 × 3', '= π² − 4': 'integrate(x² × sin(x rad), 0, π)', '≈ 5.86960440108936': 'integrate(x² × sin(x rad), 0, π)' };
+const FROM = { '= 1/1260 ≈ 0.000793650793650794': '1/1260', '= 8': '(2 × √(2))^2', '= 250': '250', '= 3': '3', '= 750': '250 × 3', '= 5/6': '2/3 + 1/6', '= 360': '120 × 3', '= 60': 'v₀ × 3 where v₀ = 20', '= 10': '2x₁ where x₁ = 5', '= π² − 4': 'integrate(x² × sin(x rad), 0, π)', '≈ 5.86960440108936': 'integrate(x² × sin(x rad), 0, π)' };
 // typed with a decimal comma in every language: the section on the number format
 const WITH_COMMA = ['2,5', '2,5 + 3,75', '= 6,25', 'max(1,5; 2)'];
 // not an expression to be worked out in the field, and what it is instead
@@ -39,6 +40,7 @@ const NOT_ONE = [
   [/^\p{L}+$/u, 'a word'], [/#\d/, 'a line of the history or of a note'], [/^ans$/, 'the last answer'],
   [/^\S+ :?= |^F = |^r = |^x = cos|^\(.*cos\(t\)/, 'a definition, a formula, a line of a graph'], [/(?:JPY|EUR|USD|IDR|BRL|KRW|TWD)|^\p{L}{2,} × 12$/u, 'money, at the rate of the day, or a name of a note'],
   [/[∪∩∈ΔΣ∨∧⊢]|p → q|\{x/u, 'for the tools of sets and logic'], [/q0|q1|^state a b$|^A (?:-|→|1\/0)|\[\[:alpha|\\d\{|2001:db8/, 'for the tools of IT'], [/^\\frac/, 'LaTeX'], [/ = 12$/, 'a line of the history: expression and answer'],
+  [/^\p{L}+[₀-₉]+$/u, 'a name of one’s own with small digits, without a value: refused alone, as it says (NG-371)'], [/^(?:v₀ × 3|2x₁)$/, 'with a name given in the example before it (SAYS)'],
   [/^(?:k \+ 1|‖v‖|a x|a\*x|ax|w := 3 k)$/, 'with a name that has no value here'], [/^laplace\(/, 'worked out by Giac'], [/O\(x⁶\)/, 'an answer'], [/^(?:ζ\(s\)|ψ\(x\)|β\(a, b\)|Γ\(x\)|totient\(n\)|heaviside\(x\)|dirac\(x\))$/, 'the names of functions'], [/^1\.5$/, 'typed with the decimal comma'], [/"≈ 0\.333"$/, 'with a note (NG-712: a point in the note makes the answer a rounded one)']
 ];
 // the equations in the texts (the manual, Learn, the examples, the dictionary of signs) that the reader of this test cuts at a wrong place, or that are no equation:

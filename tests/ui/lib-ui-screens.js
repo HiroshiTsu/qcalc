@@ -74,7 +74,7 @@ const fill = async (H) => { await go(H.page, async () => {
 
 // what the screens of this file open: 'panel <id>', or the function that opens the sheet (tests/refactor/ui-screens-listed.cjs)
 const OPENS = {
-  'hist-menu': ['historyActions'], 'hist-clear': ['menuAction', 'confirmSheet'], 'line-menu': ['historyMenu', 'sheet'], 'chip-prec': ['precisionSheet'], examples: ['panel examples'], tools: ['panel tools'], pro: ['panel pro'],
+  'hist-menu': ['historyActions'], 'hist-clear': ['menuAction', 'confirmSheet'], 'line-menu': ['historyMenu', 'sheet'], 'chip-angle': ['quickSheet'], examples: ['panel examples'], tools: ['panel tools'], pro: ['panel pro'],
   settings: ['panel settings'], language: ['chooseLanguage'], about: ['panel about'], manual: ['panel manual'], 'list-defs': ['panel defs'], 'list-functions': ['panel cat-*'], 'learn-jh': ['panel learn'], 'learn-card': ['panel card-*'],
   'cad-plate': ['panel cad'], 'graph-2d': ['panel plot'], whole: ['panel whole'], reset: ['resetSheet'], 'tool-stats': ['panel stats'], 'tool-memo': ['panel notes'], 'tool-convert': ['panel convert'], 'tool-solids': ['panel shapes'],
   'tool-sections': ['panel sections'], 'tool-profile': ['panel profile'], 'tool-physics': ['panel physics'], 'tool-practice': ['panel practice'], 'tool-itmath': ['panel itindex'], 'tool-ar': ['panel ar'], 'tool-price': ['panel *'], 'tool-sets': ['panel it-*']
@@ -90,9 +90,9 @@ function screens(tools) {
   add('keys-first', async (H) => { await go(H.page, () => document.querySelectorAll('#pages .ptab')[0].click()); }, { quiet: true });
   add('menu', async (H) => { await tap(H.page, '#btn-menu', 0, true); await sleep(350); });
   add('hist-menu', async (H) => { await tap(H.page, '#btn-hist', 0, true); await sleep(350); });
-  for (const k of ['h-search', 'h-select', 'clear']) add('hist-' + k.replace('h-', ''), async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="' + k + '"]', 0, true); await sleep(400); if (k === 'h-select') for (let i = 0; i < 3; i++) { const it = H.page.locator('#history .h-item').filter({ visible: true }).nth(-1 - i); await it.tap(); if (!await it.evaluate((x) => x.classList.contains('sel') || /true/.test(x.getAttribute('aria-selected') || ''))) throw new Error('a line tapped is not chosen'); } await sleep(500); });
+  for (const k of ['h-search', 'h-select', 'clear']) add('hist-' + k.replace('h-', ''), async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="' + k + '"]', 0, true); await sleep(400); if (k === 'h-select') for (let i = 0; i < 3; i++) { const it = H.page.locator('#history .h-item').filter({ visible: true }).nth(-1 - i); await it.scrollIntoViewIfNeeded(); await still(H.page); await it.tap(); if (!await it.evaluate((x) => x.classList.contains('sel') || /true/.test(x.getAttribute('aria-selected') || ''))) throw new Error('a line tapped is not chosen'); } await sleep(500); });
   add('line-menu', async (H) => { await H.page.locator('#history .h-more').filter({ visible: true }).last().tap(); await H.page.waitForFunction(() => document.querySelector('#sheet.open'), null, { timeout: 20000 }); await sleep(500); });
-  for (const c of ['angle', 'approx', 'base', 'prec']) add('chip-' + c, async (H) => { await go(H.page, () => { window.__chips = window.__chips || ['chip-angle', 'chip-approx', 'chip-base'].map((k) => [k, document.getElementById(k).textContent]); }); const ok = await go(H.page, (c) => { const b = document.getElementById('chip-' + c); if (!b || !b.offsetParent) return false; b.click(); return !!document.querySelector('#sheet.open'); }, c); await sleep(350); if (ok) return true; await go(H.page, () => { for (const [k, v] of window.__chips || []) { const b = document.getElementById(k); for (let i = 0; i < 6 && b && b.textContent !== v; i++) b.click(); } }); return false; });
+  for (const c of ['angle', 'approx', 'base']) add('chip-' + c, async (H) => { await go(H.page, () => { window.__chips = window.__chips || ['chip-angle', 'chip-approx', 'chip-base'].map((k) => [k, document.getElementById(k).textContent]); }); const ok = await go(H.page, (c) => { const b = document.getElementById('chip-' + c); if (!b || !b.offsetParent) return false; b.click(); return !!document.querySelector('#sheet.open'); }, c); await sleep(350); if (ok) return true; await go(H.page, () => { for (const [k, v] of window.__chips || []) { const b = document.getElementById(k); for (let i = 0; i < 6 && b && b.textContent !== v; i++) b.click(); } }); return false; });
   for (const k of ['examples', 'tools', 'pro', 'settings', 'language', 'about']) add(k, menu(k));
   add('settings-all', async (H) => { await menu('settings')(H); await go(H.page, () => document.querySelectorAll('.panel.open details').forEach((d) => { d.open = true; })); await sleep(400); });
   add('manual', async (H) => { await menu('about')(H); await go(H.page, () => { const b = Array.from(document.querySelectorAll('.panel.open .help-btn')).pop(); if (b) b.click(); }); await sleep(1500); }, { tap: false });
@@ -135,6 +135,13 @@ const STARTS = [
   ['defs-row', { opens: ['openDefs.actions'], run: async (H) => { await type(H.page, 'zk := 2'); await equals(H.page); await type(H.page, 'zk'); await go(H.page, () => localStorage.setItem('qalc.lists.tab', JSON.stringify('defs'))); await menu('lists')(H); await tap(H.page, '.dv-more', 0); await sleep(500); } }],
   ['defs-field', { tap: false, run: async (H) => { await type(H.page, 'zk := 2'); await equals(H.page); await type(H.page, 'zk'); } }],
   ['news', { lines: true, store: { news: '2.0' } }],
+  // ((2.3.0) the four chips of the top, shown when they are not as at first; the sheet of the digits)
+  // (2.3.0: the two other uses of the keys, with an answer)
+  ['mode-easy', { lines: true, hist: false, store: { keymode: 'easy' } }],
+  ['mode-conv', { lines: true, hist: false, store: { keymode: 'conv' }, run: async (H) => { await H.page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 30000 }); await sleep(900); } }],
+  ['calc-chips', { store: { settings: { base: 16, precision: 30, approx: 'approx', natural: false, auto_rates: false } } }],
+  ['chip-list-easy', { store: { keymode: 'easy', settings: { precision: 1234, natural: false, auto_rates: false } }, run: async (H) => { await go(H.page, () => { document.getElementById('chip-angle').click(); }); await sleep(500); } }],
+  ['calc-paste', { run: async (H) => { await go(H.page, () => { window.__clip = { stamp: Date.now(), text: '1980' }; window.qalcClip(); }); await sleep(400); } }],
   ['pro-offer', { url: '?pro=play', run: async (H) => { await menu('pro')(H); } }],
   ['pro-prompt', { lines: true, url: '?pro=play', opens: ['proPrompt', 'exportHistory'], run: async (H) => { await tap(H.page, '#btn-hist', 0, true); await tap(H.page, '#sheet.open button[data-key="export"]', 0, true); await sleep(700); } }]
 ];
@@ -143,5 +150,5 @@ const GIAC = [['giac-answer', 'laplace(sin(a*t),t,s)'], ['giac-integral', 'integ
   .map(([id, e]) => ({ id, run: async (H) => { await type(H.page, e); await equals(H.page); await sleep(4000); await settle(H.page); } }));
 // the looks: the colours (light and dark) and the six calculators of QCalc Pro, on the screens where their colours differ
 const LOOKS = ['green', 'teal', 'purple', 'rose', 'orange', 'graphite'].flatMap((t) => ['theme:' + t, 'theme:' + t + '/dark']).concat(['black/dark', 'silver', 'navy/dark', 'rose', 'retro/dark', 'carbon/dark'].map((s) => 'skin:' + s));
-const LOOK_SCREENS = /^(calc|calc-typing|calc-error|calc-kept|keys-[1-6]|menu|hist-select|hist-search|line-menu|chip-prec|settings|pro|list-units|learn-card|form-integral|graph-2d-calculus|tool-(price|price\+|convert\+|stats\+|flat\+|algo|logic|mgmt|memo\+|prog|practice)|news|first|pro-offer)$/;
+const LOOK_SCREENS = /^(mode-easy|mode-conv|calc|calc-typing|calc-error|calc-kept|keys-[1-6]|menu|hist-select|hist-search|line-menu|chip-angle|chip-list-easy|settings|pro|list-units|learn-card|form-integral|graph-2d-calculus|tool-(price|price\+|convert\+|stats\+|flat\+|algo|logic|mgmt|memo\+|prog|practice)|news|first|pro-offer)$/;
 module.exports = { still, tap, tool, GIAC, LOOKS, LOOK_SCREENS, STARTS, screens, home, LINES, go, sleep };

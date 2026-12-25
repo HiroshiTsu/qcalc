@@ -1,7 +1,8 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
+import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
+import { useDefined } from '../src/symbols.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -32,6 +33,10 @@ test('AK04 what is worth a line', () => {
     ['true 1,234', 'true 20,000', 'true ', 'true ', 'true 1,000', 'true 1,000', 'false ', 'false ', 'false ', 'false ', 'false ']);
   assert.deepEqual([...N('foo(3) + 2sni²(x) + km²(3)').calls], [['foo', true], ['sni', false], ['km', false]]); assert.equal(N('ln x').calls.size, 0);
 });
+test('AK05 a temperature below absolute zero (NG-755)', () => {
+  const cold = ['−300 °C', '-300 °C to K', '−300 °C to °F', '(−300) °C', '−500 °F to °C', '−273.16 °C', '(−300 °C)'], well = ['−273.15 °C to K', '−459.67 °F', '−459 °F', '300 °C to K', '−5 K', '−300 K', '20 °C − 300 °C', '−300', '−300 m', '−300 / °C'];
+  assert.deepEqual(cold.filter((t) => !notices(t)!.cold), []); assert.deepEqual(well.filter((t) => notices(t)!.cold), []);
+});
 test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {
   for (const t of ['₅C₂', '₅P₂ + 1', '₃H₂', '5 nCr 2', '|x|', '∑(k, 1, 3, k)', '⌊2.5⌋']) assert.equal(notices(t)!.calls.size, 0, t);
   assert.deepEqual([...notices('foo(3) + ₅C₂')!.calls], [['foo', true]]);
@@ -54,7 +59,8 @@ test('what is asked of an expression, at the edges of each rule', () => {
       ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitand(1,2)", true],
     ],
     lettersAt: [
-      ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", ""],
+      ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", "x1-2"],
+      ["ax", "a0-1 x1-2"], ["xa²", "x0-1 a1-2"], ["mx+b", "m0-1 x1-2 b3-4"], ["xsina", "x0-1 a4-5"], ["sen x", "x4-5"], ["tg x", "x3-4"], ["ab", ""], ["km x", "x3-4"], ["xa(x)", "x3-4"], ["sum(kx, k, 1, 3)", ""], // (NG-839)
       ["(−x)^(1/2)−rate^x integrate(ln(x)/x, undefined, π)", "x2-3 x16-17 x31-32 x34-35"],
     ],
     notices: [
@@ -85,4 +91,38 @@ test('converted: what is done to all of an expression apart from what it is done
   // (after a + or a − it is a part of what is before it: 100 − 20 percent is 80, NG-341)
   for (const t of ['100-(20*percent)', '100 - 20 percent', '2*(100-(20*percent))', '100+(5+3)*percent']) assert.deepEqual(converted(t), ['', t, '']);
   assert.deepEqual(converted('(3*percent)+5'), ['', '(3*(1/100))+5', '']); assert.deepEqual(converted('((3-1)*percent) to hex'), ['', '((3-1)*(1/100))', ' to hex']); assert.deepEqual(converted('5+sqrt(4*percent)'), ['', '5+sqrt(4*(1/100))', '']);
+});
+test('converted: each of several, and after what is done to all of it; 1.5×10-3 is said, as the subtraction that it is (NG-343)', () => {
+  assert.deepEqual(converted('max(3 percent, 4 permille, 5 percent)'), ['', 'max(3 (1/100), 4 (1/1000), 5 (1/100))', '']);
+  assert.deepEqual(converted('expand max(3 percent, 4 permille) to hex'), ['expand ', 'max(3 (1/100), 4 (1/1000))', ' to hex']);
+  assert.deepEqual(converted('3 percent to percent'), ['', '3 (1/100)', ' to percent']); assert.deepEqual(converted('max(3 percent, * 2)'), ['', 'max(3 percent, * 2)', '']);
+  assert.deepEqual(converted('expand 3 percent'), ['expand ', '3 (1/100)', '']);
+  const said = (t: string) => readings(t).map((r) => [r.kind, r.part, r.name]);
+  assert.deepEqual(said('1.5×10-3'), [['minus-ten', '1.5×10-3', '1.5×10 − 3']]); assert.deepEqual(said('2*(6.02×10−23)'), [['minus-ten', '6.02×10−23', '6.02×10 − 23']]);
+  for (const t of ['1.5×10 - 3', '1.5×10^-3', '15×10-3', '5×10-2', '1.5×10+3', '1.5×10-300', '1.5×10', '2+1.5×10-3']) assert.deepEqual(said(t), [], t);
+});
+test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; not of how far a decimal is right', () => {
+  assert.deepEqual(['4.5±2.3', '9 ± 1%', '3', '#1 * 3'].map((t) => spread(t)), [true, true, false, false]);
+  assert.deepEqual([spread('#1*3', '(uncertainty(4.5, 2.3, 0)*m)*3'), spread('#1*3', '(1.13±5E-15)*3')], [true, false]);
+  const V: Record<string, string> = { a: '4.5±2.3', b: '1.13±5E-15', c: 'interval(1, 2)' };
+  useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);
+  try { assert.deepEqual(['a*3', 'b*3', 'c+1', 'a+b', '2'].map((t) => spread(t)), [true, false, true, true, false]); } finally { useDefined(null); }
+});
+test('AK-S one “,” right between digits after a function without brackets is said: total 100,01 is 101 (2.3.0)', () => {
+  const at = (t: string): unknown => { const n = notices(t); return n && n.apart; };
+  assert.deepEqual(['total 100,01', 'mean 2,5; 3,5', 'max 1,5'].map(at), [{ name: 'total', n: 2 }, { name: 'mean', n: 4 }, { name: 'max', n: 2 }]);
+  for (const t of ['total 1,2,3', 'total 2, 5', 'log 8,2', 'gcd 12,18', 'total(1,5)', 'total 1,000', '[1,5]']) assert.equal(at(t), null, t);
+});
+test('AK-C the C of an answer is the constant only where an integral without limits or a differential equation is in it; else it is coulombs (NG-731, NG-738)', () => {
+  for (const t of ['∫x² dx', 'integrate(x^2)', 'integrate(x^2, x) + 1', 'dsolve(diff(y, x) = y)', '3 ∫x dx']) assert.equal(constantIn(t), true, t);
+  for (const t of ['(4/3) C', 'sqrt(2) C', '2 A × 1 s / 3', 'integrate(2 C x, x, 0, 1)', '#1 × 3', 'ans + 1']) assert.equal(constantIn(t), false, t);
+});
+test('AK-U the base an answer is written in is left out of what it is worth', () => {
+  assert.deepEqual(['0.1 to hex', '(1/3 + 1) to base 12', '3 km to m', '5'].map(unbased), ['0.1', '(1/3 + 1)', '3 km to m', '5']);
+});
+test('AS-D the value of a definition, as = answers it: with x defined too (NG-566)', () => {
+  for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', 'd = 5 km to m': '5 km to m', 'v = 2x where x = 3': '2x where x = 3', '(d = 5 km) to m': '', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
+});
+test('AS-B a function that is defined answers its body as typed (NG-584)', () => {
+  assert.deepEqual([['f(t) := t^2 × 110%', '"\\x^2*(110*(10^2)^-1)"'], ['"a\\x"', '"a\\x"'], ['f(2)', '4'], ['x := 3', '3']].map(([t, a]) => bodyShown(t, a)), ['t^2 × 110%', '', '', '']);
 });

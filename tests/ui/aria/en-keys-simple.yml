@@ -1,0 +1,44 @@
+- banner:
+  - button "Menu"
+  - 'heading "What the keys are for: Simple" [level=1]':
+    - 'button "What the keys are for: Simple"': Simple
+  - 'button "Precision: 15 significant digits"': 15 dig ▾
+  - button "History"
+- main "History":
+  - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
+  - 'button "#1: put it into the expression (this line by its number)"': "#1"
+  - 'button "#1: Menu of this result"': ⋯
+  - 'button "#1: view whole"': ⤢
+  - text: (its answer is in the expression) x²=4 x = 2 or x = −2
+  - 'button "#2: put it into the expression (this line by its number)"': "#2"
+  - 'button "#2: Menu of this result"': ⋯
+  - text: 2+5 = 7
+  - 'button "#3: put it into the expression (this line by its number)"': "#3"
+  - 'button "#3: Menu of this result"': ⋯
+- status: 2+5, = 7
+- text: 7 / 12
+- button "View whole": ⤢
+- textbox "Enter an expression": "#1"
+- text: ≈ 0.583 333 333 333 333
+- group "Digit and arithmetic keys":
+  - button "Clear all": AC
+  - button "Parentheses": ( )
+  - button "Percent": "%"
+  - button "Divide": ÷
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "Multiply": ×
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "Minus": −
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "Plus": +
+  - button "0"
+  - button "Decimal point": .
+  - button "Backspace": ⌫
+  - button "Calculate": =
+- status

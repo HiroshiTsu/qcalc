@@ -18,7 +18,7 @@ const textCache = {};
 function textOf(id, lang) {
   const key = (lang || 'en') + ' ' + id;
   if (key in textCache) return textCache[key];
-  const src = textCache.app || (textCache.app = fs.readFileSync(path.join(ASSETS, 'app.js'), 'utf8'));
+  const src = textCache.app || (textCache.app = ['app.js', 'qc-keys.js'].map((f) => path.join(ASSETS, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n'));
   const q = "'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"";
   const m = new RegExp("trf?\\('" + id.replace(/\./g, '\\.') + "',\\s*(" + q + "),\\s*(" + q + ")").exec(src);
   const un = (x) => (x ? eval(x) : ''); // (a quoted text of the page's own source)
@@ -48,7 +48,7 @@ function counter(test) {
     const k = known[id];
     if (!ok && k) C.knownFails.push(id);
     if (ok && k) C.fixed.push(id);
-    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : 1200) : ''));
+    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : Number(process.env.LONG) || 1200) : ''));
   };
   C.skip = (id, name, why) => console.log('SKIP ' + id + '  ' + name + '  | ' + why);
   // ((2.2.1, stage 3, K8) the keys a page left in its storage that the page's registry does not know (QalcCore.persist.PAGE_KEYS): a key
@@ -103,10 +103,10 @@ async function open(browser, BASE, C, o) {
   H.defs = () => H.page.evaluate(() => new Promise((resolve) => {
     const B = window.QalcBridge, id = 900000000 + Date.now() % 1e6 * 100 + (window.__askNo = ((window.__askNo || 0) + 1) % 100), orig = B.receiveText;
     const t = setTimeout(() => { B.receiveText = orig; resolve(null); }, 90000);
-    B.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id === id) { clearTimeout(t); B.receiveText = orig; resolve(o); return undefined; } } catch (e) { } return orig(line); };
+    B.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id === id) { clearTimeout(t); B.receiveText = orig; for (const v of [].concat(o.variables || [], o.functions || [])) for (const n of ['name', 'value', 'expr', 'title']) if (typeof v[n] === 'string') v[n] = v[n].replace(/__v(?![\p{L}\p{N}_])/gu, ''); /* (b is b__v in the engine, NG-844) */ resolve(o); return undefined; } } catch (e) { } return orig(line); };
     window.QalcDev.send(JSON.stringify({ id, cmd: 'user_defs' }));
   }));
-  H.defined = async (name) => { const d = await H.defs(); return !!d && [].concat(d.variables || [], d.functions || []).some((v) => v.name === name); };
+  H.defined = async (name) => { const d = await H.defs(); return !!d && [].concat(d.variables || [], d.functions || []).some((v) => v.name.replace(/__v$/, '') === name); };
   // the value of a name, worked out in the input field ('' when it has none: not defined)
   H.value = async (name) => { const r = await H.calc(name); return r.result == null ? '' : String(r.result); };
   H.back = () => H.page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(300); } });

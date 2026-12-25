@@ -252,7 +252,7 @@
     }
     const v1 = s1 * h * h, v2 = s2 * 4 * h * h;
     if (!isFinite(v1)) return null;
-    return { v: v1, digits: trustedDigits(Math.abs(v1 - v2) / Math.max(Math.abs(v1), 1e-300)), pos, neg, bad };
+    return Object.assign(trusted(v1, Math.abs(v1 - v2) / Math.max(Math.abs(v1), 1e-300)), { pos, neg, bad });
   }
   const TS_T = (u) => `tanh(π/2 × sinh(${u}))`, TS_W = (u) => `π/2 × cosh(${u}) / cosh(π/2 × sinh(${u}))^2`;
   // a piece as an iterated integral of F for the engine, and as the integrand of the rule above
@@ -263,8 +263,9 @@
     if (p.t === 'xs') return `integrate(integrate(${F}, ${p.lo}, ${p.hi}, y), ${p.a}, ${p.b}, x)`;
     return `integrate(integrate(${F}, ${p.lo}, ${p.hi}, x), ${p.a}, ${p.b}, y)`;
   }
-  function pieceGrid(p, F) {
-    const lin = (a, b, u) => `(${a}) + ((${b}) − (${a})) × (1 + ${TS_T(u)}) / 2`, wt = (a, b, u) => `((${b}) − (${a})) / 2 × ${TS_W(u)}`;
+  // (flat: over 0 … 1 in x and y, with even steps)
+  function pieceGrid(p, F, flat) {
+    const lin = (a, b, u) => `(${a}) + ((${b}) − (${a})) × ` + (flat ? u : `(1 + ${TS_T(u)}) / 2`), wt = (a, b, u) => `((${b}) − (${a}))` + (flat ? '' : ` / 2 × ${TS_W(u)}`);
     if (p.t === 'rect') return `(${subXY(F, lin(p.x0, p.x1, 'x'), lin(p.y0, p.y1, 'y'))}) × ${wt(p.x0, p.x1, 'x')} × ${wt(p.y0, p.y1, 'y')}`;
     if (p.t === 'polar') {
       const r = `(${lin(p.r0, p.r1, 'x')})`, q = `(${lin(p.t0, p.t1, 'y')})`, turn = fullTurn();
@@ -287,7 +288,7 @@
   }
   // the exact value when it agrees with the numeric one as far as that can be trusted, else the numeric one
   function cusBest(ex, n) {
-    if (ex && n && Math.abs(ex.v - n.v) <= Math.max(1e-5, 3 * Math.pow(10, -n.digits)) * Math.max(1, Math.abs(n.v))) return ex;
+    if (ex && n && Math.abs(ex.v - n.v) <= Math.max(1e-5, 3 * Math.pow(10, -n.digits)) * Math.abs(n.v) + 1e-13) return ex; // (NG-261)
     return n && isFinite(n.v) ? { text: '≈ ' + fmtV(+n.v.toPrecision(Math.min(10, Math.max(2, n.digits)))), exact: '', v: n.v, digits: n.digits } : null;
   }
   // ∬ F over the pieces: { val, expr, bad } (abs: F is |s| for the signed integrand s, whose exact
@@ -313,8 +314,9 @@
       }
       // (a kink inside, where s changes sign: the rule is good to fewer digits; a rectangle is also
       // measured by Simpson's rule on 101 × 101 points, which copes better with it)
-      if (n.digits < 7 && p.t === 'rect') {
-        const s2 = await simpsonRect(F, p.x0, p.x1, p.y0, p.y1, null, false);
+      // ((2.3.0, NG-272) and any other piece on a grid laid over it: |x y| over a ring could not be calculated)
+      if (n.digits < 7) {
+        const s2 = p.t === 'rect' ? await simpsonRect(F, p.x0, p.x1, p.y0, p.y1, null) : await simpsonRect(pieceGrid(p, F, true), '0', '1', '0', '1', null, p.t === 'polar' ? 'turn' : [121, 121]);
         if (seq()) return null;
         if (s2 && isFinite(s2.v) && !s2.missing && s2.digits > n.digits) { n.v = s2.v; n.digits = s2.digits; }
       }

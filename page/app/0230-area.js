@@ -5,8 +5,8 @@
   // secantsolve(); tapping one of the ranges between them puts it into a and b.
   function buildArea2d() {
     const f1 = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') }), f2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
-    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
-    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
+    const a = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
+    const b = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
     const cross = el('div', { class: 'area-cross' });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
     const ins = el('button', { class: 'btn', text: tr('t.put-into-the-input-field.ac9626', 'Put into the input field', '式を入力欄に入れる'), hidden: true });
@@ -178,7 +178,7 @@
       const d = defs.find((x) => x[0] === sel.value);
       d[2].forEach((n, i) => {
         const key = d[0] + ':' + n;
-        inputs[key] = inputs[key] || el('input', { inputmode: 'text', autocapitalize: 'off', value: toDisplay(d[3][i]) });
+        inputs[key] = inputs[key] || el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', value: toDisplay(d[3][i]) });
         inputs[key].setAttribute('aria-label', d[1] + ' ' + (d[4] ? d[4][i] : PARAM_NAMES[n] || n));
         params.append(el('span', { text: n + ' =' }), inputs[key]);
       });
@@ -191,7 +191,7 @@
       if (d[2].some((n) => !v[n])) { toast(tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください'), 1800); return null; }
       return v;
     };
-    const go = tapButton({ class: 'btn', text: tr('t.draw.bfa50c', 'Draw', '描く') }, () => { const v = sizes(); if (v) run(sel.value, v); });
+    const go = tapButton({ class: 'btn', 'data-fk-do': '', text: tr('t.draw.bfa50c', 'Draw', '描く') }, () => { const v = sizes(); if (v) run(sel.value, v); });
     const second = more ? tapButton({ class: 'btn shape-more', text: more.text }, () => { const v = sizes(); if (v) more.fn(sel.value, v); }) : null;
     return el('div', { class: 'plot-range shapes' }, el('span', { text: tr('t.example.0f01ed', 'Example', '図形の例') }), sel, params, go, ...(second ? [second] : []));
   }
@@ -333,7 +333,7 @@
   async function findCrossings(f, g, o) {
     // the functions are sampled at different points: g is read at the points of f
     const gy = (k) => seriesY(g, f.x[k]);
-    const found = [], max = o && o.max ? o.max : 12;
+    const found = /** @type {any[]} */ ([]), max = o && o.max ? o.max : 12;
     let steep = false, to = f.x[f.x.length - 1];
     for (let k = 1; k < f.x.length; k++) {
       const d0 = f.y[k - 1] - gy(k - 1), d1 = f.y[k] - gy(k);
@@ -341,8 +341,9 @@
       if (d0 === 0 || (d0 < 0) !== (d1 < 0)) {
         // not across a pole (tan(x)): the values on both sides stay moderate
         const span = o ? o.span : P.view ? (P.view.y1 - P.view.y0) : 1;
-        if (Math.abs(d0 - d1) > span * 2) { steep = true; continue; }
-        found.push({ lo: f.x[k - 1], hi: f.x[k], x: d0 === 0 ? f.x[k - 1] : f.x[k - 1] + (f.x[k] - f.x[k - 1]) * d0 / (d0 - d1) });
+        const far = Math.abs(d0 - d1) > span * 2;
+        if (far) { if (d0 !== 0 && await P.lineShape.breakIn(`(${f.expr}) − (${g ? g.expr : '0'})`, f.x[k - 1], f.x[k]) !== null) { steep = true; continue; } } // ((2.3.0, NG-248) a steep line that crosses is a crossing: the break decides)
+        found.push({ lo: f.x[k - 1], hi: f.x[k], d: Math.max(Math.abs(d0), Math.abs(d1)), x: d0 === 0 ? f.x[k - 1] : f.x[k - 1] + (f.x[k] - f.x[k - 1]) * d0 / (d0 - d1) });
         if (found.length > max) { to = f.x[k]; break; }
       }
     }
@@ -357,12 +358,20 @@
     for (const p of pts) {
       const e = exact.find((r) => Math.abs(r.v - p.x) < Math.max(1e-6, Math.abs(p.x) * 1e-6) || (Math.abs(r.v - p.x) < (p.hi - p.lo)));
       if (e) { p.text = e.text; p.x = e.v; continue; }
+      // (a value too small for a double, exp(1/x) at −0.001: not a zero)
+      if (p.hi !== p.lo && p.x === p.lo && /E[-−]\d{3}/.test(textOr(await askText(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), '', () => ''))) { p.jump = 'small'; p.text = short(p.x); continue; }
       const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
       const v = numberOr(numberOf(kindOf(r)), NaN, () => NaN);
       p.x = isFinite(v) ? v : p.x;
+      // ((2.3.0, NG-248) the sign changes, but there is no zero: a jump (floor(x) − 1/2 at 1). Kept as the place where the area is cut
+      const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
+      if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
       p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
     }
+    // (the same crossing found from two neighbours: once; in order)
+    pts.sort((p, q) => p.x - q.x);
+    for (let i = pts.length - 1; i > 0; i--) if (pts[i].x - pts[i - 1].x <= 1e-9 * Math.max(1e-3, Math.abs(pts[i].x))) pts.splice(pts[i].jump ? i : i - (pts[i - 1].jump ? 1 : 0), 1);
     return pts;
   }
   // ((2.2.1, GR-14) the crossing points of f and g over lo … hi (texts a, b), or null when they cannot be told: those of the graph when they
@@ -397,11 +406,6 @@
     return '';
   }
   const short = (v) => String(+(+v).toPrecision(5));
-  // "≈ 0.7390851332", "= 1" … -> the number
-  function numberPart(t) {
-    const m = String(t).split('≈').pop().split('=').pop().trim().replace(/−/g, '-').replace(/\s/g, '');
-    return m;
-  }
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');
@@ -499,7 +503,7 @@
       }
       return;
     }
-    const pieces = [];
+    const pieces = [], spans = real ? real.parts : nums.length === 2 && nums.every(isFinite) && nums[0] !== nums[1] ? [{ lo: Math.min(...nums), hi: Math.max(...nums), a: nums[0] <= nums[1] ? a : b, b: nums[0] <= nums[1] ? b : a }] : [];
     const known = nums.length === 2 && nums.every(isFinite), up = known && nums[0] <= nums[1];
     const cross = known && nums[0] !== nums[1] ? await crossingsOver(f, g, up ? a : b, up ? b : a, Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])) : [];
     if (!live()) return;
@@ -521,10 +525,30 @@
     // (where the sign changes cannot be told: the integral of |f − g|, not |∫(f − g)|, which would take one half from the other)
     const expr = cross && pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
     // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits). ((2.2.1, SH-1) max_decimals -1: the digits of the tool, not the decimal places of the calculator: with 0 of them the area 1/9 was ≈ 0)
-    const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
+    // (over a break the engine finds nothing, and looks for it all its time: floor(x))
+    const broken = !auto && spans.length ? await P.areaParts.byPieces(d, spans, live, true) : null;
+    if (!live()) return;
+    const r = broken ? { ok: false } : await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
     if (!live()) return;
     const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
-    if (k.kind !== 'value' && k.kind !== 'form') {
+    // ((2.3.0, NG-258) the engine's value against the numeric one: ∫ sgn(x − 1) dx from 0 to 3 is 3 for the engine and not 1, and sin(x + 1)² has a
+    // form without a number. When they do not agree, piece by piece as below, where each piece is checked again)
+    const wrong = (k.kind === 'value' || k.kind === 'form') && spans.length > 0 && !await P.areaParts.agrees(numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN), d, spans, crossIn, expr);
+    if (!live()) return;
+    // ((2.3.0, NG-251) the engine finds no integral over a pole or a jump (1/x, floor(x), 1/∛x): cut there and worked out piece by piece, as the solids
+    const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late)) ? await P.areaParts.byPieces(d, spans, live) : null);
+    if (!live()) return;
+    if (own) {
+      U.out.textContent = '';
+      U.areaText = own.inf ? tr('t.infinite.1937d7', 'infinite', '無限大') : valueShown(shownValue(own), 'graph', 'area');
+      showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
+      if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
+      P.areaExpr = expr; U.areaKey = key; showAreaMode();
+      P.area = own.inf ? null : { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('t.area.2745de', 'Area', '面積'), own.text, true), lenText: P.area && P.area.lenText };
+      draw();
+      return;
+    }
+    if (wrong || k.kind !== 'value' && k.kind !== 'form') {
       U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
         : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
@@ -534,7 +558,7 @@
     U.out.textContent = '';
     // (an integral that has no exact form, ∫(…) ≈ 0.7468: its value)
     const shown = QalcCore.answer.leftCall(k.first) ? '≈ ' + k.last : k.text;
-    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', shown, null, 'area') })); // (as shown: BG13)
+    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(roundedResult('graph', Object.assign({}, r, { result: shown }), 'area')); // (as shown: BG13)
     showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;

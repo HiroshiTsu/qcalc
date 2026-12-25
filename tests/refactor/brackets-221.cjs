@@ -17,7 +17,7 @@ const { alike, read } = require('../lib/alike.cjs')(W), back = (e) => read(W.QMa
 // ((2.2.1, S5) drawn and read back: a bracket that LaTeX has as a box (the parts of a fraction, a power) goes when it holds one thing; one that is typed stays)
 const same = (list) => { for (const [e, want] of list) { const t = back(e); assert.equal(t, want, e); alike(t, e, e); } };
 test('BR01 what goes and what stays', () => same([
-  ['((1)/(4))', '(1/4)'], ['x^(2)', 'x^2'], ['x^(2)3', 'x^2 × 3'], ['(f)(2)', '(f)(2)'], ['x^(12.5)', 'x^12.5'], ['(x+1)*(2)', '(x+1)×(2)'], ['sqrt(2)^2', '√(2)^2'], ['asqrt(2)', 'asqrt(2)'],
+  ['((1)/(4))', '(1/4)'], ['x^(2)', 'x^2'], ['x^(2)3', 'x^2 × 3'], ['(f)(2)', '(f)(2)'], ['x^(12.5)', 'x^12.5'], ['(x+1)*(2)', '(x+1)×(2)'], ['sqrt(2)^2', '√(2)^2'], ['asqrt(2)', 'a√(2)'] /* (2.3.0, NG-159) a × √2, as it is worked out */,
   ['f(2)', 'f(2)'], ['2(3)', '2(3)'], ['[1, 2](3)', '[1, 2](3)'], ['(ab)', '(ab)'], ['(-1)^(2)', '(-1)^2'], ['(π)*(e)', '(π)×(e)']]));
 test('BR02 one place: the typed text is written from the tree (core/src/typed.ts)', () => {
   assert.ok(!/function mlTidy|QalcLatex/.test(T.read('app/assets', 'app.js')));

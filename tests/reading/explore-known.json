@@ -15,7 +15,6 @@
  {"what": "drawn", "form": "∫\\s*dx.*where", "why": "∫ dx beside a where of the same letter"},
  {"what": "spaces", "form": "(?:d/d\\p{L}|per)\\s*\\+", "why": "d/dx+2: the + is a sign of what is differentiated, d/dx + 2 is a sum: refused or said where both are likely (NG-133)"},
  {"what": "spaces", "form": "(?:to|→).*(?:to|→)", "why": "two to in a row"},
- {"what": "comma", "form": "\\[[^\\]]*,", "why": "with a decimal comma the elements of a row stand apart by spaces alone, and [1, s] is then [1  s], one second: a unit, or a function without brackets, right after a number (to be decided: a ; or brackets)"},
  {"what": "comma", "form": "\\p{L}[\\p{L}\\d]*\\.\\d", "why": "sqrt2g.5: a number that begins with its point inside the operand of a function without brackets"},
  {"what": "brackets", "form": "\\^\\s*\\||\\p{L}{4,}\\p{N}*²", "why": "a power with nothing after it; a name and a function run into one word (plancksin²)"},
  {"what": "drawn", "form": "\\p{L} ?\\d+[eE][+\\-−]?\\d", "why": "partial 1e2, thefloor 1e-2: the operand of a function in a longer word is 1 × 10² in the notation, and only the 1 is taken back"},

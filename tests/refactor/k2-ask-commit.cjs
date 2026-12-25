@@ -55,7 +55,7 @@ test('K2 Bridge.ask sends preview true and store false whatever it is given; Bri
   q.Bridge.commit('calc', { expr: 'a := 5', opts: {} }, false);
   q.Bridge.commit('calc', { expr: '3 + 3', opts: {}, store: false }, true);
   await new Promise((r) => setTimeout(r, 20));
-  assert.deepEqual(q.sent.map((m) => [m.expr, m.preview, m.store]), [['1+1', true, false], ['2+2', true, false], ['a := 5', false, false], ['3+3', false, true]]);
+  assert.deepEqual(q.sent.map((m) => [m.expr, m.preview, m.store]), [['1+1', true, false], ['2+2', true, false], ['a__v := 5', false, false], ['3+3', false, true]]);
 });
 
 test('K2 no request of the page may change something outside engineCommit (preview not true, store not false): the ratchet effects is 0', () => {

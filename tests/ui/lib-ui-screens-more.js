@@ -11,12 +11,18 @@ module.exports = function more(add, t) {
   const value = (H, sel, v, i) => go(P(H), ([sel, v, i]) => { const p = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document, x = Array.from(p.querySelectorAll(sel)).filter((e) => e.offsetParent)[i || 0]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v, i]);
   const last = async (H) => { await P(H).locator('#history .h-more').filter({ visible: true }).last().tap(); await top(H); };
   const pick = async (H, key) => { await tap(P(H), '#sheet.open button[data-key="' + key + '"]', 0, true); await sleep(400); };
+  // ---- the top row (2.3.0): the list of Simple, Scientific and Conversion; the digits typed, from the list of the chip
+  add('mode-list', async (H) => { await tap(P(H), '#mode-btn', 0, true); await top(H); }, { opens: ['kmChoose'] });
+  add('digits-typed', async (H) => { await tap(P(H), '#chip-angle', 0, true); await top(H); await tap(P(H), '#sheet.open [data-key="precision:other"]', 0, true); await sleep(500); await top(H); }, { opens: ['precisionOther'] });
   // ---- a line of the history
   for (const [id, key, opens, sel] of [['details', 'details', 'openDetails', '#sheet.open .dt-row'], ['whole-line', 'whole', 'panel whole', '.panel.open'], ['digits', 'digits', 'recalcWithDigits', '#sheet.open'], ['note', 'note', 'promptSheet', '#sheet.open .sheet-input'], ['size', 'l-size', 'lineSizeSheet', '#sheet.open']])
     add('line-' + id, async (H) => { await last(H); await pick(H, key); await top(H, sel); }, { opens: [opens, 'historyMenu', 'sheet'] });
   add('line-details-row', async (H) => { await last(H); await pick(H, 'details'); await top(H, '#sheet.open .dt-row'); for (let i = 0; i < 10; i++) { await sleep(700); if (await go(P(H), () => { if (document.querySelector('#sheet.open button[data-key]')) return true; const r = document.querySelector('#sheet.open .dt-row'); if (r) r.click(); return false; })) break; } await top(H, '#sheet.open button[data-key]'); }, { opens: ['rowActions'] });
   // (its keys and its field are those of the calculator, counted on calc)
   add('line-edit', async (H) => { await last(H); await pick(H, 'edit'); await P(H).waitForFunction(() => document.querySelector('.h-item.editing'), null, { timeout: 20000 }); }, { tap: false });
+  // (2.3.0: the choice of the keys at the top left; the box of another number of digits, from the list of RAD)
+  add('keys-choice', async (H) => { await go(P(H), () => document.getElementById('mode-btn').click()); await top(H); }, { opens: ['kmChoose'] });
+  add('digits-other', async (H) => { await go(P(H), () => document.getElementById('chip-angle').click()); await sleep(500); await tap(P(H), '#sheet.open [data-key="precision:other"]', 0, true); await top(H); }, { opens: ['precisionOther'] });
   add('steps', async (H) => { await type(P(H), '2x+3=7'); await equals(P(H)); await P(H).evaluate(() => window.qalcBack()); await tap(P(H), '.h-steps [data-step="steps"]', -1, true); await top(H); }, { opens: ['openSteps'] });
   // ---- lines chosen
   const choose = async (H) => { await tap(P(H), '#btn-hist', 0, true); await tap(P(H), '#sheet.open button[data-key="h-select"]', 0, true); await sleep(300); for (let i = 0; i < 2; i++) await P(H).locator('#history .h-item').filter({ visible: true }).nth(-1 - i).tap(); };
@@ -30,7 +36,7 @@ module.exports = function more(add, t) {
   add('licenses', async (H) => { await menu('about')(H); await go(P(H), () => document.querySelector('.panel.open .tech-link').parentNode.previousElementSibling.querySelector('a').click()); await sleep(800); }, { opens: ['panel licenses'], long: true, tap: false });
   // ---- the tools
   add('tool-digits', async (H) => { await tool(P(H), 'convert'); await tap(P(H), '.digits-btn', 0); await top(H); await tap(P(H), '#sheet.open .digits-item', 0, true); await sleep(500); await top(H); }, { opens: ['digitsSheet', 'digitsButton'] });
-  add('tool-answer', async (H) => { await tool(P(H), 'price'); await sleep(500); await value(H, 'input', '1980'); await tap(P(H), '.tool-main', 0); await top(H); }, { opens: ['resultSheet'] });
+  add('tool-answer', async (H) => { await tool(P(H), 'price'); await sleep(500); await value(H, 'input', '1980'); await until(H, () => tap(P(H), '.tool-main', 0)); }, { opens: ['resultSheet'] }); // (the answer of before, still shown while the new one is worked out, opens nothing)
   add('convert-rates', async (H) => { await tool(P(H), 'convert'); await tap(P(H), '[data-kind="Currency"]', 0); await sleep(800); });
   add('shapes-weight', async (H) => { await tool(P(H), 'solids'); await sleep(500); await go(P(H), () => { const u = Array.from(document.querySelectorAll('.panel.open select')).find((x) => Array.from(x.options).some((o) => o.value === '') && Array.from(x.options).some((o) => o.value === 'cm')); u.value = ''; u.dispatchEvent(new Event('change', { bubbles: true })); const m = document.querySelector('.panel.open .geo-weight select'); m.value = 'iron'; if (!m.value) m.selectedIndex = 3; m.dispatchEvent(new Event('change', { bubbles: true })); }); await fill(H); await sleep(800); await tap(P(H), '.geo-wrow', 0); await top(H); }, { opens: ['openShapes.weightTap'] });
   add('profile-stl', async (H) => { await tool(P(H), 'profile'); await sleep(1500); await tap(P(H), '.stl-btn', 0); await top(H); }, { opens: ['openStlSheet'] });

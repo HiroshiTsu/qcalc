@@ -1,0 +1,21 @@
+- 'dialog "#1: Menu of this result"':
+  - text: <date> 1/3+1/4 7/12 ≈ 0.583333333333333
+  - button "Steps of the working"
+  - 'button "📖 The math of this: Fractions"'
+  - button "Details"
+  - button "View whole"
+  - button "Copy result"
+  - button "Copy expression"
+  - button "Copy as LaTeX"
+  - button "Share as a picture"
+  - button "Edit expression"
+  - button "Work it out with other digits"
+  - button "Insert result"
+  - 'button "Insert #1 (this line by its number)"'
+  - 'button "Select: sum and average"'
+  - button "☆ Pin at the top"
+  - button "Add a short note"
+  - button "Text size of this line"
+  - button "Delete this line"
+  - button "Cancel"
+- status

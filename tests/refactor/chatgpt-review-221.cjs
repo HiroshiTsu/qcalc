@@ -158,7 +158,7 @@ test('A14 quoted text does not schedule unrelated dependents when a variable cha
 });
 test('A12 controls: deletion after numerical coefficient, original empty parentheses and symbols',()=>{
  const q=setup();
- for(const [t,idx,expected] of [['2sin()',5,'2'],['1+func2()',8,'1+'],['123()',4,'123)'],['1+√()',4,'1+'],['a1b2+',5,'a1b2']]){
+ for(const [t,idx,expected] of [['2sin()',5,'2'],['1+func2()',8,'1+'],['123()',4,'123'] /* (2.3.0, NG-156) an empty pair goes as a whole */,['1+√()',4,'1+'],['a1b2+',5,'a1b2']]){
  q.input(t,idx);q.action('del');assert.equal(q.exprEl.value,expected,t)}
  for(const [s,w] of [['123sin','sin'],['α23_1','α23_1'],['abc1+',''],['１２sin','sin'],['a1b2','a1b2'],['123','']]){
  q.input(s);assert.equal(q.sugContext().word,w,s)}

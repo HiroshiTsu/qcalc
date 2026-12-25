@@ -21,7 +21,7 @@ on:
           - ubuntu-24.04
         default: ubuntu-24.04-arm
       groups:
-        description: 'How many runners share the tests of the page (1 to 40; the phase tests, the engines, the sanitizers and the screens take four more)'
+        description: 'How many runners share the tests of the page (1 to 40; the phase tests, the engines, the sanitizers and the screens take six more)'
         type: number
         default: 8
       just:

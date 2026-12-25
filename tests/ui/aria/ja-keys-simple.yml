@@ -1,0 +1,44 @@
+- banner:
+  - button "メニュー"
+  - heading "キーの使い方：かんたん" [level=1]:
+    - button "キーの使い方：かんたん": かんたん
+  - button "有効桁数 15 桁": 15桁 ▾
+  - button "履歴"
+- main "計算の履歴":
+  - text: 1/3+1/4 イコール 12 分の 7 ≈ 0.583 333 333 333 333
+  - button "#1：式に入れる（番号でこの行を使う）": "#1"
+  - button "#1：この結果のメニュー": ⋯
+  - button "#1：全体を見る": ⤢
+  - text: （この答えを式で使っています） x²=4 x = 2 or x = −2
+  - button "#2：式に入れる（番号でこの行を使う）": "#2"
+  - button "#2：この結果のメニュー": ⋯
+  - text: 2+5 = 7
+  - button "#3：式に入れる（番号でこの行を使う）": "#3"
+  - button "#3：この結果のメニュー": ⋯
+- status: 2+5、= 7
+- text: 7 / 12
+- button "全体を見る": ⤢
+- textbox "式を入力": "#1"
+- text: ≈ 0.583 333 333 333 333
+- group "数字と四則演算のキー":
+  - button "すべて消去": AC
+  - button "かっこ": ( )
+  - button "パーセント": "%"
+  - button "割る": ÷
+  - button "7"
+  - button "8"
+  - button "9"
+  - button "掛ける": ×
+  - button "4"
+  - button "5"
+  - button "6"
+  - button "引く": −
+  - button "1"
+  - button "2"
+  - button "3"
+  - button "足す": +
+  - button "0"
+  - button "小数点": .
+  - button "1文字削除": ⌫
+  - button "計算する": =
+- status

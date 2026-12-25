@@ -8,7 +8,7 @@
   // ((2.0.0, group 6) a word whose translation depends on where it is used: the edge of a model is not the edge of a graph
   // (Indonesian "Sisi" was both Face and Edge, Italian "Arco" is the edge of a graph). "Edge (CAD)" is looked up first, then "Edge".)
   // ((2.2.0, D-060【１】) "<ID> (CAD)" first, then the ID)
-  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = A.tr(k, k, ja); return t === k ? A.tr(id, en, ja) : t; };
+  const TC = (ctx, id, en, ja) => A.tr(id + ' (' + ctx + ')', en, ja);
   const el = (...a) => A.el(...a);
   const NS = 'http://www.w3.org/2000/svg';
   const fin = (x) => typeof x === 'number' && isFinite(x);
@@ -466,12 +466,15 @@
       const w = Math.max(b[1] - b[0], 1e-9), h = Math.max(b[3] - b[2], 1e-9);
       V.k = Math.min((W - 24) / w, (H - 24) / h);
       V.ox = W / 2 - (b[0] + b[1]) / 2 * V.k; V.oy = H / 2 + (b[2] + b[3]) / 2 * V.k;
+      V.fitted = [V.k, V.ox, V.oy].join();
       V.draw();
     };
     V.toScreen = (p) => [V.ox + p[0] * V.k, V.oy - p[1] * V.k];
     V.toWorld = (x, y) => [(x - V.ox) / V.k, (V.oy - y) / V.k];
     V.draw = () => {
       const W = wrap.clientWidth || 320, H = wrap.clientHeight || 300, dpr = window.devicePixelRatio || 1;
+      // ((2.2.2, NG-846) the phone turned: all of the drawing again, or, moved or made larger by hand, what was in the middle there still; it was stretched to the new box)
+      window.QC.ui.onSize(wrap, () => { if (V.fitted === [V.k, V.ox, V.oy].join()) { V.fit(); return; } V.ox += ((wrap.clientWidth || W) - W) / 2; V.oy += ((wrap.clientHeight || H) - H) / 2; V.draw(); });
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -509,11 +512,11 @@
     cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: V.k, ox: V.ox, oy: V.oy, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; } e.preventDefault(); });
     cv.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
-      const prev = pts.get(e.pointerId), cur = [e.clientX, e.clientY];
+      const prev = pts.get(e.pointerId), cur = [e.clientX, e.clientY], z = window.QC.ui.drawn(cv); // (NG-858)
       pts.set(e.pointerId, cur);
-      if (pts.size === 1) { V.ox += cur[0] - prev[0]; V.oy += cur[1] - prev[1]; moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]); V.draw(); }
+      if (pts.size === 1) { V.ox += (cur[0] - prev[0]) / z; V.oy += (cur[1] - prev[1]) / z; moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]); V.draw(); }
       else if (pts.size === 2 && pinch) {
-        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect(), m = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top], m0 = [pinch.m[0] - r.left, pinch.m[1] - r.top];
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect(), m = [((a[0] + b[0]) / 2 - r.left) / z, ((a[1] + b[1]) / 2 - r.top) / z], m0 = [(pinch.m[0] - r.left) / z, (pinch.m[1] - r.top) / z];
         const f = d / (pinch.d || 1), k = Math.max(1e-9, pinch.k * f);
         V.ox = m[0] - (m0[0] - pinch.ox) * k / pinch.k; V.oy = m[1] - (m0[1] - pinch.oy) * k / pinch.k; V.k = k; moved += 10; V.draw();
       }
@@ -526,11 +529,11 @@
         const r = cv.getBoundingClientRect(), now = Date.now();
         if (now - lastTap < 300 && !V.onTap) { V.fit(); lastTap = 0; return; }
         lastTap = now;
-        if (V.onTap) V.onTap(e.clientX - r.left, e.clientY - r.top);
+        const z = window.QC.ui.drawn(cv); if (V.onTap) V.onTap((e.clientX - r.left) / z, (e.clientY - r.top) / z);
       }
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = Math.exp(-e.deltaY * 0.0015); V.ox = x - (x - V.ox) * f; V.oy = y - (y - V.oy) * f; V.k *= f; V.draw(); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), z = window.QC.ui.drawn(cv), x = (e.clientX - r.left) / z, y = (e.clientY - r.top) / z, f = Math.exp(-e.deltaY * 0.0015); V.ox = x - (x - V.ox) * f; V.oy = y - (y - V.oy) * f; V.k *= f; V.draw(); }, { passive: false });
     return V;
   }
 
@@ -1273,7 +1276,7 @@
     sel.addEventListener('change', () => { mat.k = sel.value; own.hidden = mat.k !== 'own'; draw(); if (onChange) onChange(); });
     own.addEventListener('input', () => { mat.own = own.value; draw(); if (onChange) onChange(); });
     box.append(el('div', { class: 'cad-mtitle', text: T('t.values-on-all-the-triangles.36a328', 'Values (on all the triangles)', '値（すべての三角形で）') }), rows,
-      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('t.material.d81697', 'Material', '材料') }), sel, own),
+      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
       el('div', { class: 'form-hint', text: T('t.a-mesh-is-flat-faces.27b594', 'A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
     draw();
     box.redraw = draw;

@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, exam } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, clipT, exam } = H;
   const L = () => Q._.logic;
 
   // ------------------------------------------------------------ predicate logic over finite ranges
@@ -465,7 +465,7 @@
   const sym = () => exam();
   const MODES = () => [
     { k: 'pred', label: T('t.and.bb6396', '∀ and ∃', '∀ と ∃（述語論理）'),
-      fields: [['f', T('t.formula.720f58', 'Formula', '論理式'), '∀x (x^2 ≥ x)', { ph: '∀x ∃y (x + y = 10)', signs: [['∀', T('t.for-all.878a10', 'for all', 'すべての')], ['∃', T('t.there-is.aa37b7', 'there is', 'ある')], ['¬', T('t.not.557f25', 'not', '否定')], ['∧', T('t.and.cffa50', 'and', 'かつ')], ['∨', T('t.or.175835', 'or', 'または')], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['≤'], ['≥'], ['≠'], ['( )']] }],
+      fields: [['f', TC('logic', 't.formula.720f58', 'Formula', '論理式'), '∀x (x^2 ≥ x)', { ph: '∀x ∃y (x + y = 10)', signs: [['∀', T('t.for-all.878a10', 'for all', 'すべての')], ['∃', T('t.there-is.aa37b7', 'there is', 'ある')], ['¬', T('t.not.557f25', 'not', '否定')], ['∧', TC('logic', 't.and.cffa50', 'and', 'かつ')], ['∨', T('t.or.175835', 'or', 'または')], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['≤'], ['≥'], ['≠'], ['( )']] }],
         ['d', T('t.range-of-the-names.526e3a', 'Range of the names', '変数の範囲'), '{1..10}', { ph: '{1..10}, {−3..3}, {2, 3, 5}' }]],
       ex: [['∀x (x² ≥ x)', { f: '∀x (x^2 ≥ x)', d: '{1..10}' }], ['∃x (x mod 7 = 0 ∧ x > 10)', { f: '∃x (x mod 7 = 0 ∧ x > 10)', d: '{1..20}' }], ['∀x ∃y (x + y = 10)', { f: '∀x ∃y (x + y = 10)', d: '{0..10}' }],
         ['∃y ∀x (x + y = 10)', { f: '∃y ∀x (x + y = 10)', d: '{0..10}' }], ['∀x (prime(x) → odd(x))', { f: '∀x (prime(x) → odd(x))', d: '{1..30}' }], ['∀x ∀y (x < y → x² < y²)', { f: '∀x ∀y (x < y → x^2 < y^2)', d: '{−3..3}' }]],
@@ -567,7 +567,7 @@
           answer: 'Y = ' + L().logShow(tree) + ' (' + lay.gates.length + ' ' + T('t.gates.742998', 'gates', 'ゲート') + ')', table: { head, rows: rows.map((r) => r.map(String)), title: L().logShow(tree) } };
       } },
     { k: 'adder', label: T('t.adders.c41f09', 'Adders', '加算器'),
-      fields: [['a', 'A', '1011', { ph: '1011 (0b) / 11' }], ['b', 'B', '0110', { ph: '0110' }], ['base', T('t.written-in.1d73e9', 'Written in', '入力の形'), '2', { pick: [['2', T('t.binary.66639f', 'Binary', '2 進数')], ['10', T('t.decimal.e4c3a2', 'Decimal', '10 進数')]] }]],
+      fields: [['a', 'A', '1011', { ph: '1011 (0b) / 11' }], ['b', 'B', '0110', { ph: '0110' }], ['base', T('t.written-in.1d73e9', 'Written in', '入力の形'), '2', { pick: [['2', T('t.binary.66639f', 'Binary', '2 進数')], ['10', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進数')]] }]],
       ex: [['1 + 1', { a: '1', b: '1', base: '2' }], ['1011 + 0110', { a: '1011', b: '0110', base: '2' }], ['1111 + 0001', { a: '1111', b: '0001', base: '2' }], ['200 + 100', { a: '200', b: '100', base: '10' }]],
       hint: T('t.half-adder-s-a-b-c-a-b-full.abfae2', 'Half adder: S = A ⊕ B, C = A·B. Full adder: S = A ⊕ B ⊕ Cin, Cout = A·B + Cin·(A ⊕ B). n full adders in a row add n bits (a ripple-carry adder); a carry out of the top bit is an overflow of n bits (unsigned).',
         '半加算器：S = A ⊕ B、C = A・B。全加算器：S = A ⊕ B ⊕ Cin、Cout = A・B ＋ Cin・(A ⊕ B)。全加算器を n 個つなぐと n ビットの加算（リプルキャリー加算器）。最上位からの桁上がりは、n ビット（符号なし）のあふれです。'),

@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn } = H;
   Q._.code = Q._.code || {};
 
   // ------------------------------------------------------------ the symbols and their weights (probabilities, counts, or a text counted)
@@ -368,7 +368,7 @@
           blocks: [block(T('t.long-division-xor.5036aa', 'Long division (XOR)', '筆算（XOR）'), mono(lines.join('\n')))], answer: x + ' / ' + polyText(g) + ' → CRC ' + c.rem + ', ' + x + c.rem, copy: x + c.rem };
       } },
     { k: 'sum', label: T('t.checksum.d8fcd1', 'Checksum', 'チェックサム'),
-      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46' }], ['m', T('t.way.1b4a70', 'Way', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
+      fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46' }], ['m', TC('method', 't.way.1b4a70', 'Way', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
       ex: [['45 00 00 3C 1C 46', { x: '45 00 00 3C 1C 46', m: 'mod256' }], ['01 02 03 FF', { x: '01 02 03 FF', m: 'twos' }], [T('t.a-header-of-20-bytes.664bbc', 'A header of 20 bytes', '20 バイトのヘッダー'), { x: '45 00 00 54 1A 2B 40 00 40 01 00 00 0A 00 00 01 0A 00 00 02', m: 'inet' }]],
       hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit turned over.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
       input: (v) => v.x,
@@ -409,7 +409,7 @@
         else if (v.w === 'luhn') o = { luhn: true };
         else {
           const [ws, ...rest] = String(v.ww || '').split('/'), ms = rest.join('/');
-          const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => countIn(t, T('t.weight.69c0b8', 'Weight', '重み'), { min: 0, max: 99 }));
+          const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => countIn(t, TC('factor', 't.weight.69c0b8', 'Weight', '重み'), { min: 0, max: 99 }));
           if (!w.length) throw SetErr('t.weights-are-needed-3-2-7-11.72ac39', 'Weights are needed: 3 2 7 … / 11', '重みを入れてください：3 2 7 … / 11');
           o = { w, m: countIn((ms || '10').trim(), T('t.modulus.58a0f2', 'Modulus', '法'), { min: 2, max: 97 }), minus: true };
         }
@@ -418,7 +418,7 @@
         const steps = [TF('t.weighted-sum.08beff', 'Weighted sum = {0}', '重みつきの合計 = {0}', r.rows.map((q) => q.dg + '×' + q.w).join(' + ') + ' = ' + r.sum)];
         steps.push(o.luhn ? TF('t.mod-10-10.dce456', '{0} mod 10 = {1}, 10 − {1} → {2}', '{0} mod 10 = {1}、10 − {1} → {2}', r.sum, r.rem, r.c) : TF('t.mod.b00478', '{0} mod {1} = {2}, {1} − {2} → {3}', '{0} mod {1} = {2}、{1} − {2} → {3}', r.sum, o.m, r.rem, r.c));
         return { ans: TF('t.check-digit.9efd25', 'Check digit {0}', 'チェックディジット {0}', r.c), sub: '→ ' + x + r.c, steps, note: r.big ? TF('t.the-check-digit-needs-two.603633', 'The check digit {0} needs two digits: this number cannot be used with these weights', 'チェックディジットが {0} で 2 桁になるので、この重みでは使えない番号です', r.c) : '',
-          blocks: [table([T('t.digit.2f093c', 'Digit', '桁'), T('t.weight.69c0b8', 'Weight', '重み'), T('t.product.dd3b86', 'Product', '積')], rows)], answer: x + ' → ' + x + r.c, copy: x + r.c };
+          blocks: [table([T('t.digit.2f093c', 'Digit', '桁'), TC('factor', 't.weight.69c0b8', 'Weight', '重み'), TC('times', 't.product.dd3b86', 'Product', '積')], rows)], answer: x + ' → ' + x + r.c, copy: x + r.c };
       } }
   ];
   Q.add('coding', (arg) => H.modeTool('coding', T('t.information-theory-and-codes.61223e', 'Information theory and codes', '情報理論と符号'), MODES(), arg));

@@ -45,7 +45,7 @@ async function open(browser, o) {
   H.state = () => page.evaluate((u) => {
     const get = (k) => { const t = localStorage.getItem(k); return t === null ? null : JSON.parse(((x) => (x && x.charCodeAt(0) === 1 ? x.slice(x.indexOf('\u0001', 2) + 1) : x))(t)); };
     const s = get('qalc.settings');
-    return { chip: (document.getElementById('chip-angle') || {}).textContent, angle: s ? s.angle : null, mark: get('qalc.angle221') };
+    return { chip: (document.querySelector('#chip-angle .chip-unit') || {}).textContent, angle: s ? s.angle : null, mark: get('qalc.angle221') };
   });
   // types an expression and presses =; the last line of the history (its result and notes)
   H.calc = async (expr) => {

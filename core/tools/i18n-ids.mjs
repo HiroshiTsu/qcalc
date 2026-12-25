@@ -40,9 +40,9 @@ const IT_FORMS = { T: 0, TF: 0, SetErr: 0, TC: 1 };
 export function scope() {
   const out = readdirSync(PARTS).filter((f) => f.endsWith('.js')).sort().map((f) => ({ file: join(PARTS, f), name: 'page/app/' + f, forms: PAGE_FORMS }));
   const tool = (f, forms) => ({ file: join(ASSETS, f), name: 'app/assets/' + f, forms });
-  out.push(tool('engine-bridge.js', { tr: 0 }));
+  out.push(tool('engine-bridge.js', { tr: 0 }), tool('qc-keys.js', { tr: 0 }));
   for (const f of readdirSync(ASSETS).filter((x) => /^it(-[a-z]+)?\.js$/.test(x)).sort()) out.push(tool(f, f === 'it-trace.js' ? Object.assign({ err: 1 }, IT_FORMS) : IT_FORMS));
-  out.push(tool('cad.js', { T: 0, TF: 0, TC: 1 }), tool('ar.js', { T: 0, TF: 0 }), tool('tech.js', { T: 0, TF: 0 }));
+  out.push(tool('cad.js', { T: 0, TF: 0, TC: 1 }), tool('ar.js', { T: 0, TF: 0, TC: 1 }), tool('tech.js', { T: 0, TF: 0 }));
   return out;
 }
 // the languages' files: the page's (its texts) and the tools'
@@ -69,7 +69,9 @@ export function calls(file, forms) {
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && Object.prototype.hasOwnProperty.call(forms, n.expression.text)) {
       const k = forms[n.expression.text], a = n.arguments, first = a[k] ? textOf(a[k]) : null;
       const c = { form: n.expression.text, line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, ctx: n.expression.text === 'TC' && a[0] ? textOf(a[0]) : null };
-      if (first !== null && ID_RE.test(first)) Object.assign(c, { id: first, en: a[k + 1] ? textOf(a[k + 1]) : null, ja: a[k + 2] ? textOf(a[k + 2]) : null });
+      const at = first !== null ? CTX_RE.exec(first) : null; // (tr('<ID> (<ctx>)', …): the page's form of TC, NG-620)
+      if (at) Object.assign(c, { id: at[1], ctx: at[2], en: a[k + 1] ? textOf(a[k + 1]) : null, ja: a[k + 2] ? textOf(a[k + 2]) : null });
+      else if (first !== null && ID_RE.test(first)) Object.assign(c, { id: first, en: a[k + 1] ? textOf(a[k + 1]) : null, ja: a[k + 2] ? textOf(a[k + 2]) : null });
       else Object.assign(c, { id: null, en: first, ja: a[k + 1] ? textOf(a[k + 1]) : null, at: a[k] ? a[k].getStart(sf) : -1 });
       if (a.length > k) out.push(c);
     }

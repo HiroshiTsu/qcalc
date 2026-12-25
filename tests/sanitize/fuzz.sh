@@ -36,6 +36,8 @@ echo "=== $(date +%T) $T seconds"
 tail -3 log.txt | cut -c1-300
 n=$(find "$O" -maxdepth 1 -name 'crash-*' | wc -l)
 echo "=== $(date +%T) crashes: $n, not stopped in time: $(find slow -type f | wc -l), ooms: $(find "$O" -maxdepth 1 -name 'oom-*' | wc -l), new units: $(find new -type f | wc -l)"
+# (2.2.1, NG-430: what was asked, to be read in the log without the files)
+find "$O" -maxdepth 1 -name 'crash-*' | sort | head -20 | while read -r f; do printf '  %s kind %d: ' "$(basename "$f" | cut -c1-18)" "$(od -An -tu1 -N1 "$f")"; tail -c +2 "$f" | tr -c '[:print:]' '?' | cut -c1-300; echo; done
 grep -aE "SUMMARY|runtime error|no reply that can be read" log.txt | sort | uniq -c | sort -rn | head -30 | cut -c1-240
 grep -qE '^#[0-9]+: cov' log.txt || { echo "it did not run"; tail -20 log.txt | cut -c1-300; exit 2; }
 [ "$n" = 0 ]

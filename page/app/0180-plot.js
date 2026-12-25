@@ -115,7 +115,7 @@
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
     const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
-    C.xs = []; C.ys = []; C.ts = [];
+    C.xs = []; C.ys = []; C.ts = []; C.rs = C.kind === 'polar' ? [] : null; // (rs: r with its sign, for polarCover)
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
     // (the engine may take another number of points for each expression: y(t) is read at the t of x(t), between its points)
@@ -135,6 +135,7 @@
       if (C.kind === 'param') { x = s0.y[i]; y = s1 ? at(s1, t) : null; }
       else if (s0.y[i] !== null) { x = s0.y[i] * Math.cos(t); y = s0.y[i] * Math.sin(t); }
       const ok = x !== null && y !== null && isFinite(x) && isFinite(y);
+      if (C.rs) C.rs.push(ok ? s0.y[i] : null);
       C.ts.push(t); C.xs.push(ok ? x : null); C.ys.push(ok ? y : null);
     }
   }
@@ -253,32 +254,3 @@
   // the colors in the order of the lines
   // a formula of the 2D graph as written (with its letters, not the values of their sliders)
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
-  function setItems(text) {
-    P.itemsText = text;
-    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
-    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
-    items.more = all.more;
-    P.refused = all.filter(itemDefines).map((q) => q.text);
-    items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
-    // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
-    // written stay for what is shown (P.slLabels: the formula with the values → as written)
-    const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
-    const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
-    P.slLabels = new Map(); // cache-ok: elements on screen
-    if (vals) {
-      for (const q of items) {
-        const raw = q.f;
-        for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
-        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
-        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
-      }
-    }
-    P.slVals = vals;
-    if (P.sl) P.sl.set(letters);
-    P.items = items;
-    const fx = items.filter((q) => q.kind === 'fx');
-    P.exprs = fx.map((q) => q.f);
-    P.exprs.more = items.more;
-    P.exprColors = fx.map((q) => q.color);
-    P.curves = items.filter((q) => q.kind !== 'fx');
-  }

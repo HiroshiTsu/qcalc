@@ -10,7 +10,7 @@
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TF, el, svg, table, SetErr, showN, realIn, engOpts } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
-  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
+  const TC = H.TC; // ((2.2.0, D-060【１】) by the ID
   Q._.gfx = Q._.gfx || {};
   const cl = (x) => (Math.abs(x) < 1e-11 ? 0 : Number(x.toPrecision(12)));
   const SA = (x, d) => showN(cl(x), d || 6);
@@ -553,7 +553,7 @@
     return { L, digits: err > 0 ? Math.max(3, Math.min(8, Math.floor(-Math.log10(err)))) : 8 };
   };
   let bezRefocus = -1;
-  const bezNames = (n) => { const a = ['', TC('Bézier', 't.linear.af502f', 'Linear', '1 次'), T('t.quadratic.0691e7', 'Quadratic', '2 次'), T('t.cubic.7a120f', 'Cubic', '3 次'), T('t.quartic.71eb48', 'Quartic', '4 次'), T('t.quintic.feb447', 'Quintic', '5 次')]; return Object.assign(a, { [n]: a[n] || TF('t.degree.56460b', 'Degree {0}', '{0} 次', n) }); };
+  const bezNames = (n) => { const a = ['', TC('Bézier', 't.linear.af502f', 'Linear', '1 次'), TC('Bézier', 't.quadratic.0691e7', 'Quadratic', '2 次'), TC('Bézier', 't.cubic.7a120f', 'Cubic', '3 次'), TC('Bézier', 't.quartic.71eb48', 'Quartic', '4 次'), T('t.quintic.feb447', 'Quintic', '5 次')]; return Object.assign(a, { [n]: a[n] || TF('t.degree.56460b', 'Degree {0}', '{0} 次', n) }); };
   // ((2.0.0) a Bézier curve in 3D: the same values from x, y and z (the length ∫₀¹ |B′(t)| dt with three parts, checked by the engine), drawn
   // in the oblique view of the 3D transforms; its points are changed in the box (they cannot be dragged in a drawing of 3D)
   async function bezier3(v, ctx, P, t) {
@@ -766,7 +766,7 @@
       compute: (v, ctx) => xform(v, ctx, 3) },
     { k: 'vec', label: T('t.vectors.c4d8fa', 'Vectors', 'ベクトル'),
       fields: [['a', 'a', '1 2 3', {}], ['b', 'b', '4 5 6', {}]],
-      ex: [[T('t.3d.64fe85', '3D', '3D'), { a: '1 2 3', b: '4 5 6' }], [T('t.perpendicular.83ba3a', 'Perpendicular', '垂直'), { a: '2 1', b: '-1 2' }], [T('t.game-turn-left-or-right.0dd165', 'Game: turn left or right?', 'ゲーム：左右どちらへ'), { a: '3 1', b: '1 2' }], [T('t.parallel.afc129', 'Parallel', '平行'), { a: '1 2 3', b: '2 4 6' }]],
+      ex: [[T('t.3d.64fe85', '3D', '3D'), { a: '1 2 3', b: '4 5 6' }], [T('t.perpendicular.83ba3a', 'Perpendicular', '垂直'), { a: '2 1', b: '-1 2' }], [T('t.game-turn-left-or-right.0dd165', 'Game: turn left or right?', 'ゲーム：左右どちらへ'), { a: '3 1', b: '1 2' }], [TC('lines', 't.parallel.afc129', 'Parallel', '平行'), { a: '1 2 3', b: '2 4 6' }]],
       hint: T('t.a-b-a-b-a-b-cos-0-when.b4978b', 'a · b = Σ aᵢbᵢ = |a| |b| cos θ: 0 when perpendicular, its sign tells whether b points forward (+) or back (−) from a. a × b (3D) is perpendicular to both, its length |a| |b| sin θ = the area of the parallelogram; in 2D, the z part ax·by − ay·bx tells left (+, counterclockwise) or right (−), as games use to turn towards a target. The projection of a on b is (a·b ÷ |b|²) b. 2 or 3 parts, written 1 2 3.',
         'a・b = Σ aᵢbᵢ = |a| |b| cos θ：垂直なら 0、符号で b が a の前向き（+）か後ろ向き（−）か分かります。a × b（3D）は両方に垂直で、長さ |a| |b| sin θ = 平行四辺形の面積。2D では z 成分 ax・by − ay・bx の符号で左（+、反時計回り）か右（−）か分かります（ゲームで目標に向きを変えるとき）。a の b への正射影は (a・b ÷ |b|²) b。成分は 2 つか 3 つ、1 2 3 のように。'),
       input: (v) => 'a ' + v.a + ', b ' + v.b,
@@ -788,7 +788,7 @@
       compute: lerp },
     { k: 'bez', label: T('t.b-zier.9ddc91', 'Bézier', 'ベジェ'),
       fields: [['p', T('t.control-points-x-y-or-x-y-z.2effb5', 'Control points x y (or x y z), one a line (2 to 10)', '制御点 x y（または x y z）、1 行に 1 つ、2〜10 点'), '0 0\n1 3\n4 3\n5 0', { multi: true, rows: 4 }], ['t', 't', '0.5', {}]],
-      ex: [[T('t.cubic.7a120f', 'Cubic', '3 次'), { p: '0 0\n1 3\n4 3\n5 0', t: '0.5' }], [T('t.quadratic.0691e7', 'Quadratic', '2 次'), { p: '0 0\n2 4\n4 0', t: '0.25' }], [T('t.an-s-curve.ff1085', 'An S curve', 'S 字'), { p: '0 0\n4 0\n0 4\n4 4', t: '0.5' }], [T('t.line-lerp.603a9b', 'Line (lerp)', '直線（lerp）'), { p: '0 0\n6 2', t: '0.3' }], [T('t.3d-x-y-z.326695', '3D (x y z)', '3D（x y z）'), { p: '0 0 0\n2 0 3\n4 4 3\n4 6 0', t: '0.5' }]],
+      ex: [[TC('Bézier', 't.cubic.7a120f', 'Cubic', '3 次'), { p: '0 0\n1 3\n4 3\n5 0', t: '0.5' }], [TC('Bézier', 't.quadratic.0691e7', 'Quadratic', '2 次'), { p: '0 0\n2 4\n4 0', t: '0.25' }], [T('t.an-s-curve.ff1085', 'An S curve', 'S 字'), { p: '0 0\n4 0\n0 4\n4 4', t: '0.5' }], [T('t.line-lerp.603a9b', 'Line (lerp)', '直線（lerp）'), { p: '0 0\n6 2', t: '0.3' }], [T('t.3d-x-y-z.326695', '3D (x y z)', '3D（x y z）'), { p: '0 0 0\n2 0 3\n4 4 3\n4 6 0', t: '0.5' }]],
       hint: T('t.b-t-c-n-i-1-t-n-i-t-p-for-t.355fc2', 'B(t) = Σ C(n, i) (1 − t)^(n − i) tⁱ Pᵢ for t from 0 to 1: it starts at P0, ends at Pn and leaves along P0 → P1. de Casteljau finds B(t) by lerp again and again: each level mixes neighbours by t until one point is left; the last two points give the tangent B′(t) = n (Q1 − Q0). The length is ∫₀¹ |B′(t)| dt (no formula for a cubic: worked out by Gauss–Legendre and the engine). The curve stays inside the polygon of the control points. Drag the points (and B(t)) with a finger; the arrow keys move a chosen point.',
         'B(t) = Σ C(n, i) (1 − t)^(n − i) tⁱ Pᵢ（t は 0〜1）：P0 から出て Pn で終わり、出るときは P0 → P1 の向き。ド・カステリョの方法は lerp をくり返して B(t) を求めます：隣どうしを t で混ぜて 1 点になるまで。最後の 2 点から接線 B′(t) = n (Q1 − Q0)。長さは ∫₀¹ |B′(t)| dt（3 次では式で書けないので、ガウス・ルジャンドルとエンジンで計算）。曲線は制御点の多角形の中に収まります。点（と B(t)）は指で動かせます。矢印キーでも選んだ点が動きます。') + ' ' + T('t.in-3d-x-y-z-on-each-line.627c60', 'In 3D, x y z on each line: drawn in the oblique view, changed in the box.', '3D なら各行に x y z：斜めの図で描き、値は欄で変えます。'),
       input: (v) => H.oneLine(v.p) + ', t ' + v.t,

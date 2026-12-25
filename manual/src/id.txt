@@ -28,6 +28,22 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-3 | Yang baru di 2.3
+Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas. Ada grafik untuk pekerjaan dan kehidupan sehari-hari, dan rumus di grafik juga diketik dengan tombol kalkulator.
+- **Sederhana, Ilmiah, Konversi**: ketuk [[Scientific (keys)]] ▾ di kiri atas, lalu pilih layar dari daftar. [[Simple]] punya 20 tombol besar, [[Scientific (keys)]] adalah layar seperti sebelumnya, dan [[Conversion]] mengonversi satuan dan mata uang. Awalnya [[Scientific (keys)]], dan pilihan Anda disimpan ([Sederhana, Ilmiah, Konversi](#key-modes)).
+- **Roda untuk riwayat**: putar roda bergerigi di tepi kanan riwayat ke atas atau ke bawah dengan jari untuk bergerak cepat di riwayat yang panjang. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat. Nomor baris (#5) kini menjadi tombol: satu ketukan memasukkan #5 ke ekspresi ([Riwayat dan memori](#history)).
+- **Grafik untuk pekerjaan dan sehari-hari**: baris [[Work and daily life]] di bawah grafik 2D berisi [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]], dan [[Length of the day]]. Ketuk salah satu dan geser penggesernya; hasilnya ada di bawah grafik. Grafik 3D (QCalc Pro) punya [[Best price]], [[Box with least material]], dan [[Heat in a plate]]. Ada juga contoh baru untuk dilihat: [[Butterfly]], [[Flower pattern]], [[Mountains]], dan [[Solid heart]] ([Grafik 2D](#graph-2d)).
+- **Tombol untuk rumus**: ketuk kolom rumus di grafik, alat, statistik, catatan perhitungan, atau variabel Anda, dan tombol kalkulator muncul. Dengan papan ketik ponsel pun, satu baris berisi ^, =, √, dan simbol matematika tetap ada di atasnya ([Tombol untuk kolom rumus](#field-keys)).
+- **[[View whole]]**: digit jawaban yang panjang memakai seluruh lebar layar, dengan ekspresi sekali saja dan satu baris tombol ([Membaca jawaban](#results)).
+- **Tombol Tempel**: setelah Anda menyalin angka atau ekspresi di aplikasi lain, [[Paste]] muncul di bawah kolom yang kosong. Isi salinan tidak dibaca sebelum tombol itu diketuk ([Mengetik ekspresi](#typing)).
+- **Nama variabel**: variabel dengan nama satuan atau konstanta (m, s, c) tidak lagi mengubah yang lain. Setelah `m := 5 kg`, `2 km to m` tidak bisa dihitung di versi sebelumnya; kini hasilnya 2000 m. Nama dengan angka kecil seperti `x₁ = 5` kini juga bisa dipakai di catatan perhitungan ([Variabel dan fungsi Anda](#variables)).
+- **Pesan dalam bahasa Anda**: sebagian pesan mesin hitung muncul dalam bahasa Inggris. Semua pesan yang bisa diberikannya sudah diperiksa, dan yang tampil di layar kini memakai bahasa pilihan Anda.
+- **Pembaca layar**: dengan TalkBack dan lainnya, Anda bisa berpindah antarjudul di pengaturan dan kalkulator. Tombol sudut menyebutkan apa itu (“Satuan sudut: RAD”), dan ⋯ di riwayat menyebutkan nomor barisnya.
+- **Tombol di atas**: di [[Scientific (keys)]], selain sudut dan digit, yang tampil hanya yang Anda ubah dari pengaturan awal.
+- **Tombol sudut dan digit**: “RAD · 15 dig ▾” di atas membuka daftar berisi satuan sudut, eksak atau pendekatan, basis hasil, dan presisi. Semuanya diubah dengan dua ketukan. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil, “15 dig ▾” ([Layar](#screen)).
+- **Nama di daftar**: untuk fungsi, satuan, dan konstanta, nama dalam bahasa Anda ditampilkan lebih dulu jika ada ([Daftar](#lists)).
+- **Jawaban yang diperbaiki**: setelah `5`, `a := ans`, dan `7`, `a × 3` menghasilkan 15 (dulu 21). `∫x² dx where x = 2` menghasilkan 8/3 + C (dulu 4x + C). Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
+
 ## new-2-2-1 | Yang baru di 2.2.1
 QCalc 2.2.1 mulai dengan derajat di ponsel baru, dan memakai nilai yang tepat meskipun jawabannya ditampilkan dibulatkan.
 - **Dibaca seperti di buku pelajaran**: `sin^2 x` adalah (sin x)², `ln²(x)` adalah (ln x)², `√5e-2` adalah √0,05, `50%²` adalah 1/4, dan `√|-16|` adalah 4. Versi sebelumnya bisa membacanya dengan cara lain dan memberi jawaban yang salah. `2 gcd(12; 8)`, yang dulu 24, sekarang 8. Jawaban versi sebelumnya di riwayat tidak berubah, jadi hitung ulang yang penting ([Cara ekspresi dibaca](#reading)).
@@ -194,13 +210,14 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :svg: main | Bagian-bagian layar utama (nomornya sesuai tabel)
 | No. | Nama | Kegunaan |
 | 1 | ☰ (menu) | Membuka alat, grafik, daftar, setelan, dan lainnya |
-| 2 | Chip | Mengganti dengan satu ketukan satuan sudut (RAD, DEG), eksak atau pendekatan ([[!EXACT]] dan lainnya), desimal atau heksadesimal; “15 dig” untuk memilih presisi |
+| 2 | Chip | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau pendekatan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Chip eksak atau pendekatan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
 | 3 | 🕘 (menu riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
 | 4 | Riwayat | Ekspresi dan jawabannya, yang terbaru di bawah |
 | 5 | Kolom input | Tempat Anda mengetik. Jawaban selama mengetik (pratinjau) tampil di bawahnya |
 | 6 | Halaman tombol | Berpindah di antara lima halaman 123, Fungsi, Kalkulus, Matriks, dan ≦∈α (simbol) |
 | 7 | Tombol | Digit, operator, dan fungsi |
 | 8 | Tombol = | Menghitung dan menyimpan ekspresi serta jawabannya di riwayat |
+| 9 | [[Scientific (keys)]] ▾ | Mengganti layar: daftar [[Simple]], [[Scientific (keys)]], dan [[Conversion]] ([Sederhana, Ilmiah, Konversi](#key-modes)) |
 :shot: main | Layar utama (nomornya sesuai tabel)
 :tip: Di ponsel dengan ukuran teks besar, baris tombol teratas (x, ans, tanda panah, ⌨) disembunyikan. ⌨ di ujung kanan tab memunculkannya.
 :tip: Tombol berukuran 48 dp atau lebih agar mudah disentuh. Di layar yang lebih sempit dari 394 dp (kebanyakan ponsel dalam posisi tegak, ponsel 640 × 360 dp yang dimiringkan, tablet selebar 600 sampai 729 dp dalam posisi tegak), delapan tombol di baris teratas selebar 37 sampai 46 dp; tingginya 48 dp, dan sentuhan di sekitarnya juga dihitung.
@@ -215,7 +232,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Tulis satuan dan mata uang dengan namanya (`5 km`, `100 USD`). Konversi dengan “to” (`5 km to mi`).
 :step: Tekan [[!=]] untuk menghitung.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
-:tip: RAD atau DEG di bagian atas adalah satuan sudut: `sin(30)` adalah 1/2 dalam derajat dan ≈ −0,988 dalam radian. Dalam radian, sebuah baris di bawah jawaban memberi tahu untuk sudut yang lazim dalam derajat (15, 30, 45 … 360). Untuk derajat, ketuk RAD, atau tulis `sin(30°)`, yang dihitung dalam derajat pada kedua setelan.
+:tip: RAD atau DEG di bagian atas adalah satuan sudut: `sin(30)` adalah 1/2 dalam derajat dan ≈ −0,988 dalam radian. Dalam radian, sebuah baris di bawah jawaban memberi tahu untuk sudut yang lazim dalam derajat (15, 30, 45 … 360). Untuk derajat, ketuk RAD dan pilih DEG dari daftar, atau tulis `sin(30°)`, yang dihitung dalam derajat pada kedua setelan.
 :tip: “in” di antara nilai dan satuan adalah inci, sesuai cara mesin membacanya: `5 km in m` adalah 5 km × 1 in × 1 m = 127 m³. Satu baris di bawah jawaban mengatakannya dan menawarkan `5 km to m`; ketuk untuk memasukkannya ke kolom. Untuk konversi, tulis “to”.
 :tip: Operator yang kekurangan nilai, seperti dalam `2+*3`, menghentikan perhitungan, dan pesan menunjukkan di mana nilainya kurang. Operator yang tersisa di akhir, seperti dalam `5+`, diabaikan (= 5) dan disebutkan di bawah jawaban.
 :tip: ÷ × + dan sejenisnya di kolom input yang kosong melanjutkan dari jawaban terakhir, “ans”.
@@ -224,6 +241,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Tanda kurung yang tidak berpasangan dilengkapi: `(2+3` dihitung sebagai (2+3) = 5. Jika ada beberapa, lihat di atas kolom bagaimana ekspresi itu dibaca.
 :mistake: Spasi di antara angka (`2 3/4`, `1 2`) tidak dihitung: sebuah pesan menunjukkan cara menulisnya (`2 + 3/4`, `1 × 2`). Kelompok tiga angka seperti `1 000` dibaca sebagai satu bilangan.
 :tip: Tanda `=` di awal, seperti di spreadsheet, diabaikan: `=2+3` → `= 5`
+:tip: Jika Anda menyalin teks di aplikasi lain lalu kembali ke QCalc, [[Paste]] muncul di bawah kolom saat kolom kosong (sampai 10 menit setelah menyalin, di Android 8 atau lebih baru). Ketuk untuk memasukkan angka atau ekspresi yang disalin. Sebelum itu QCalc tidak membaca isi salinan.
 
 ## reading | Cara ekspresi dibaca
 :what: Bila kalkulator membaca sebuah ekspresi dengan cara yang berbeda-beda, QCalc mengikuti aturan di bawah. Cara ekspresi dibaca ditampilkan kecil di atas kolom (seperti mesin hitung membacanya) dan di bawah jawaban.
@@ -251,8 +269,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (bilangan yang sangat besar)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (ekspresi yang hanya berisi desimal punya jawaban desimal; [[As a fraction]] menampilkan pecahannya)
 - `10/4` → `= 5/2 = 2,5` (paling banyak dua bentuk)
-:step: Chip di atas berganti antara [[!EXACT]], pendekatan, dan otomatis.
-:step: Presisi (bawaannya 15 digit) bisa diubah dengan chip “15 dig” di baris atas. Pilihannya 10, 15, 20, 30, 50, 100, dan Lainnya… (ketik angka); jawaban ekspresi yang sedang diketik langsung dihitung ulang, dan jawaban di riwayat tetap seperti semula. [[Precision (significant digits)]] di [[Settings]] juga mengubahnya. Hasil ditampilkan dengan digit dalam kelompok tiga ([[Digit grouping (1,000)]] mematikannya).
+:step: [[Exact or approximate]] di [[Settings]] memilih otomatis, eksak, atau pendekatan. Jika bukan pengaturan awal, chip-nya juga ada di atas.
+:step: [[Precision (significant digits)]] di [[Settings]] mengubah presisi (bawaannya 15 digit). Chip dengan jumlah digit, misalnya “30 dig”, lalu tampil di atas, dengan pilihan 10, 15, 20, 30, 50, 100, dan Lainnya… (ketik angka). Jawaban ekspresi yang sedang diketik langsung dihitung ulang, dan jawaban di riwayat tetap seperti semula. Hasil ditampilkan dengan digit dalam kelompok tiga ([[Digit grouping (1,000)]] mematikannya).
 :step: Untuk melihat satu baris riwayat dengan lebih banyak digit, pilih 30, 50, 100, atau Lainnya… di ⋯ baris itu → [[Work it out with other digits]]. Jawabannya tampil di lembar dengan [[Put the expression into the input field]], [[Keep it in the history]], dan [[Copy the result]]. Presisi di setelan dan barisnya tetap seperti semula.
 :pro: Sampai 1000 digit gratis. Lebih dari 1000, sampai 200000 digit, adalah fitur QCalc Pro.
 :tip: Jawaban yang sangat panjang bisa digulir di riwayat sehingga setiap digit terbaca; menyalinnya menyalin semua digit, tanpa pemisah ribuan.
@@ -283,8 +301,9 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Ekspresi dan jawaban tersimpan di riwayat, sampai 300 baris. 🕘 di kanan atas untuk mencari, menjumlahkan baris yang dipilih, mengekspor, dan menghapus.
 :step: Satu baris bekerja dengan dua cara, tergantung di mana Anda mengetuknya: **ketuk jawabannya** untuk memakai nilainya ([[!=]] membuat baris baru; [Ketuk untuk menyisipkan hasil](#tap-insert)); **ketuk ekspresinya** untuk mengedit baris itu ([[!=]] menggantinya; [Mengedit baris riwayat](#edit-line)).
 :step: ⋯ di kiri baris menawarkan [[☆ Pin at the top]] dan [[Add a short note]].
-:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], dan [[Clear the whole history]].
+:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]], dan [[Clear the whole history]].
 :shot: history | Menu riwayat di 🕘
+:tip: Untuk bergerak cepat di riwayat yang panjang, putar roda di tepi kanan ke atas atau ke bawah dengan jari. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat; mengusap baris tetap seperti biasa.
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
 :tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan pendekatan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.
 
@@ -368,6 +387,21 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 
 # keys | Tombol dan bantuan mengetik
 
+## key-modes | Sederhana, Ilmiah, Konversi
+:what: [[Scientific (keys)]] ▾ di kiri atas memilih layar sesuai keperluan. Pilihan itu tetap berlaku saat aplikasi dibuka lagi.
+| Layar | Isi |
+| [[Simple]] | 20 tombol besar: angka, + − × ÷, ( ), %, ⌫, AC, dan =. Untuk hitungan sehari-hari |
+| [[Scientific (keys)]] | Layar seperti sebelumnya, dengan lima halaman tombol ([Halaman tombol](#key-pages)). Ini layar awalnya |
+| [[Conversion]] | Satuan dan mata uang: panjang, berat, suhu, uang, dan lainnya, dengan tombol angka yang sama |
+:step: Ketuk [[Scientific (keys)]] ▾ di kiri atas (namanya sesuai layar yang sedang dipakai) dan pilih dari daftar.
+:step: Di [[Conversion]], pilih jenis besaran di atas, lalu dua satuannya.
+:step: Ketik angka, dan sisi lainnya langsung menampilkan hasilnya. [[!=]] menyimpannya di riwayat. Setelah itu `ans` adalah nilai tersebut.
+:shot: modes | Layar [[Conversion]]
+:example: [[Conversion]]: 5 km → 3,106856 mi
+:tip: ( ) di [[Simple]] adalah satu tombol: kurung buka atau kurung tutup dimasukkan sesuai ekspresinya.
+:tip: Riwayatnya sama di semua layar. Tombol fungsi dan simbol serta ⌨ ada di [[Scientific (keys)]]. Selama formulir dengan kotak □ terbuka, tombolnya adalah tombol [[Scientific (keys)]]; layar Anda kembali setelah formulir ditutup.
+:tip: Selama formulir dengan kotak □ terbuka, tombol di kiri atas tidak bisa ditekan.
+
 ## key-pages | Halaman tombol
 :what: Tombol-tombol ada di lima halaman, yang diganti dengan tab di atasnya.
 | Halaman | Tombol utama |
@@ -396,6 +430,16 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: [[Practice with cards]] menampilkan sebuah tanda; [[Show]] memberi nama dan artinya. Tanda yang ditandai [[I knew it]] baru muncul lagi setelah semua dipelajari.
 :note: Tanda untuk menulis (≈, ∀, ⊥ …) menghentikan perhitungan dengan alasannya; di dalam tanda kutip, sebagai catatan, tanda itu dapat ditulis ([Cara ekspresi dibaca](#reading)).
 
+## field-keys | Tombol untuk kolom rumus
+:what: Semua kolom rumus diisi dengan tombol kalkulator: grafik dan rentangnya, alat, statistik, variabel dan fungsi Anda, catatan perhitungan. Rumus yang sedang diketik digambar dalam notasi matematika di bawah kolom.
+:step: Ketuk kolom rumus. Tombol 123, [[Functions]], [[Calculus]], dan ≦∈α muncul di bawah.
+:step: ^ dan = di ujung kiri selalu terlihat. Setelah itu ada huruf untuk rumus tersebut (x dan y, t, θ, z). ⏎ pindah ke rumus berikutnya.
+:step: Tombol di kanan bawah bernama sesuai yang dilakukan layar itu: [[Draw]] di grafik.
+:step: ⌨ berganti ke papan ketik ponsel. Satu baris berisi ^, =, √, dan lainnya tetap di atasnya, dan [[Symbols]] menampilkan ∫, Σ, ∞, ≦, ≧, ≠, dan lainnya. 123 kembali ke tombol kalkulator.
+:shot: fieldkeys | Tombol untuk rumus (grafik 2D)
+:tip: Di kolom yang juga diisi kata-kata, seperti catatan perhitungan, papan ketik ponsel muncul lebih dulu dengan baris rumus di atasnya. 123 berganti ke tombol kalkulator.
+:tip: Tombol yang terakhir dipakai muncul lagi berikutnya. ⌄ atau kembali hanya menutup tombolnya.
+
 ## boxes | Kotak □ (formulir)
 :what: Tombol integral dan limit membuka formulir dengan kotak □. Isi kotaknya dan ekspresi pun terbentuk.
 :step: Tekan ∫ di halaman [[Calculus]].
@@ -414,7 +458,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: √ dan xʸ juga membuat kotak. xʸ setelah angka, huruf, atau “)” membuat kotak pangkatnya; tanpa apa pun sebelumnya, juga kotak untuk bilangan pokoknya. Jika sebagian ekspresi dipilih, bagian itu dalam tanda kurung menjadi bilangan pokoknya. ∛, eˣ, dan |x| di halaman fungsi membuat kotak, dan menahan ÷ membuat pecahan.
 :tip: Kotak tempat kursor berada (pembilang, penyebut, pangkat, isi di bawah akar) dibingkai garis putus-putus. ◀ ▶ pindah ke posisi berikutnya pada ekspresi di atas (tanda kurung dan “/” pada pecahan langsung dilewati). Ketukan pada ekspresi di atas juga menaruh kursor di sana.
 :tip: ⌫ tidak merusak pecahan atau pangkat: di awal kotak, ⌫ pindah ke posisi sebelumnya, dan pecahan atau pangkat yang semua kotaknya kosong terhapus seluruhnya.
-:tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Ketik a=b dengan keyboard ponsel (⌨), atau matikan tampilan alami untuk itu.
+:tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Tanda = persamaan ada di halaman tombol ≦∈α (dan di keyboard ponsel, ⌨); saat tampilan alami mati, tombol a=b muncul lagi.
 :tip: Kolom input di bawah gambar disembunyikan bila isinya sama (tanpa pecahan, pangkat, atau akar, dan semuanya terlihat), dan jawaban muncul tepat di bawah gambar. Gambar yang lebih lebar dari tempatnya menampilkan “…” di sisi yang terpotong.
 :mistake: Kotak □ yang dibiarkan kosong tidak bisa dihitung. [[!=]] memilih kotak yang tersisa.
 
@@ -488,6 +532,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Ketuk item untuk membaca penjelasannya; [[Insert]] memasukkannya ke kolom input.
 :tip: Tab definisi Anda adalah daftar variabel dan fungsi Anda ([Variabel dan fungsi Anda](#variables)). Variabel (r = 5 cm) dan fungsi yang disimpan dengan kolom di bagian bawahnya tetap ada untuk lain kali.
 :tip: 📖 di suatu baris membuka kartu fungsi, satuan, atau variabel itu ([Belajar: matematika di balik setiap perhitungan](#learn)).
+:tip: Nama dalam bahasa Anda ditampilkan lebih dulu jika ada, lalu nama Inggris yang dipakai dalam ekspresi. Anda bisa mencari keduanya.
 
 ## variables | Variabel dan fungsi Anda
 :what: Variabel yang Anda tetapkan dengan `k := 2` atau `r = 5 cm` dan fungsi yang Anda tetapkan dengan `f(x) := x^2 + 1`, beserta nilainya, dalam satu layar. Jika Anda punya setidaknya satu, tombol seperti [[!Variables 2]] (jumlah variabel dan fungsi) ada di atas kolom input.
@@ -498,7 +543,10 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :example: `k := 2` → [[Variables]] → ⋯ pada k → [[Change the value]] → 3. Sekarang `k + 1` bernilai 4.
 :tip: Yang ditetapkan dengan `:=` atau `=` ditandai “sementara” dan hilang saat aplikasi ditutup. Yang Anda simpan dengan [[Save variable]] di kolom bawah tetap ada. Mengubah nilai atau nama tetap mempertahankan status sementara atau tersimpan.
 :tip: Nama di catatan perhitungan (`sewa = 2500000 IDR`) hanya berlaku di catatannya dan bukan variabel kalkulator. Nama-nama itu didaftar di bagian bawah, per catatan; ketukan membuka catatan di baris itu.
+:tip: Nama dengan angka kecil seperti `x₁` dan `v₀` bisa dipakai: setelah `v₀ := 20`, `v₀ × 3` → `= 60`. Nama itu juga berlaku di [Catatan perhitungan](#notes).
+:tip: Jika `:=` memberi nilai pada nama satuan atau konstanta (m, s, c), hanya huruf itu yang menjadi variabel. Satuan lain (km, cm) dan konstanta tidak berubah.
 :mistake: Nama yang sudah dipakai QCalc (m untuk meter, pi …) tidak bisa diberikan: pilih nama lain.
+:mistake: Kata-kata dalam ekspresi (to, where, and, or, not, mod …) tidak bisa menjadi nama.
 
 ## currencies | Mata uang dan kurs
 :what: Mata uang dikonversi seperti `100 USD to EUR`. Kurs diperbarui dengan sendirinya saat aplikasi dibuka (saat mulai atau saat Anda kembali ke aplikasi; perlu koneksi internet). Saat roaming di luar negeri atau dalam Penghemat Data, kurs tidak diperbarui dengan sendirinya; tekan [[Update now]] saat Anda butuh kurs baru.
@@ -666,6 +714,7 @@ Rumus-rumusnya:
 :tip: Ketuk baris hasil untuk menaruh “5 km to mi” di kolom input atau menyimpannya di riwayat.
 :tip: Jika dibuka dari [[Convert…]] di bawah jawaban riwayat, konversi dimulai dengan nilai dan satuan jawaban itu (mata uang untuk uang).
 :tip: Satuan yang jarang dipakai (satuan Planck, satuan atom, ukuran Prancis lama, dan sejenisnya) tidak dimasukkan ke daftar; jika diketik di kolom input, satuan itu tetap berfungsi.
+:tip: Untuk mengonversi tanpa meninggalkan kalkulator, ketuk [[Scientific (keys)]] ▾ di kiri atas dan pilih [[Conversion]] ([Sederhana, Ilmiah, Konversi](#key-modes)).
 
 ## shapes | Bangun: luas, volume, panjang
 :what: Pilih bangun dari gambarnya dan ketik ukurannya: luas, keliling, volume, dan luas permukaan pun muncul.
@@ -782,6 +831,7 @@ Rumus-rumusnya:
 :step: Baris “total” menjumlahkan jawaban di atasnya.
 :shot: notes | [[Calculation notes]] dengan contoh
 :example: sewa 85000, listrik 6200, air 3100 (JPY) → baris “total” menampilkan “Total = ¥94.300”
+:tip: Nama bisa memakai angka kecil, misalnya `x₁` atau `harga₂`: `x₁ = 5` di baris pertama, `2x₁` di baris kedua → `= 10`
 :pro: Catatan pertama gratis, begitu juga membaca file atau kiriman bagikan ke dalamnya (ke catatan kosong, atau di akhirnya). Catatan tambahan (juga membaca sebagai catatan baru), serta menyimpan sebagai teks atau CSV, adalah fitur QCalc Pro.
 :tip: Baris yang diawali # (tetapi bukan # yang diikuti digit) atau // adalah komentar (tidak dihitung). #3, dengan digit tepat setelah #, adalah hasil baris 3.
 :step: Untuk membaca file, tekan [[Open a file]] di bawah [[More ▾]] dan pilih file .txt atau .csv. File .txt menghasilkan satu baris untuk setiap baris; file .csv yang disimpan QCalc memberikan kolom “Perhitungan”-nya, file .csv lain kolom pertamanya. UTF-8 dan Shift_JIS (CSV Jepang buatan Excel) bisa dibaca.
@@ -832,6 +882,7 @@ Rumus-rumusnya:
 :tip: Huruf yang mendapat penggeser adalah a sampai z dan A sampai Z, satu huruf masing-masing, kecuali e, i, t, x, y dan E, I, X, Y. Nilainya hanya berlaku di grafik ini: di kalkulator, a tetap are, c kecepatan cahaya, dan g gram. Variabel dengan nilai Anda sendiri (seperti k := 2) tetap memakai nilai itu, dan huruf yang dipakai sebagai fungsi, seperti f pada f(x), tidak mendapat penggeser. Tulis huruf terpisah dari x: `a x` atau `a*x` (`ax` adalah satu nama).
 :tip: [[Calculus ▾]] memberikan turunan, garis singgung, titik nol, dan titik ekstrem.
 :tip: Ketuk contoh di bawah grafik untuk menggambarnya. Jika grafik tidak terlihat, halaman kembali naik ke grafik.
+:tip: Atur penggeser grafik di baris [[Work and daily life]] ke angka Anda sendiri. Di [[Monthly savings]], a adalah jumlah per bulan dan r bunga per tahun (%). Arti huruf dan baris hasilnya ada di bawah grafik. Pajak dan biaya tidak termasuk.
 :tip: Saat ponsel dimiringkan mendatar, kolom isian dan tombol ada di kiri dan grafik di kanan, sehingga keduanya terlihat. Grafik 3D serta luas dan panjang juga begitu.
 
 ## area-length | Luas dan panjang
@@ -880,6 +931,7 @@ Rumus-rumusnya:
 :tip: Di perangkat tanpa WebGL 2, 3D digambar seperti dulu; dalam hal itu [[See-through]] tidak bisa ditekan dan menampilkan “[[Not available on this device]]”.
 :tip: [[Partial derivatives ▾]] menggambar ∂f/∂x dan ∂f/∂y.
 :tip: Huruf dalam rumus juga mendapat penggeser di grafik 3D (QCalc Pro).
+:tip: Baris [[Work and daily life]] di bawah grafik berisi [[Best price]], [[Box with least material]], dan [[Heat in a plate]]. Arti x, y, dan tinggi tertulis di bawah grafik.
 
 ## volume-3d | Volume dan permukaan (3D)
 :what: Volume di bawah permukaan grafik 3D (atau di antara dua permukaan) dan luas permukaannya.
@@ -926,7 +978,7 @@ Rumus-rumusnya:
 :step: Jawabannya tampil di bawah; [[!=]] menyimpannya di riwayat.
 :shot: form | Formulir integral
 :example: ∫ x² sin(x) dx dari 0 sampai π → `= π² − 4`, lalu `≈ 5,869 604 401 089 36`
-:note: Contoh dengan sin di halaman ini memakai radian. Dalam derajat (DEG), x dihitung sebagai derajat dan π/180 masuk ke jawabannya: turunan sin(x) menjadi π cos(x)/180. Ketuk satuan sudut di bagian atas sampai muncul RAD, atau tulis `sin(x rad)`, yang memakai radian pada setelan apa pun.
+:note: Contoh dengan sin di halaman ini memakai radian. Dalam derajat (DEG), x dihitung sebagai derajat dan π/180 masuk ke jawabannya: turunan sin(x) menjadi π cos(x)/180. Ketuk DEG di atas dan pilih RAD dari daftar, atau tulis `sin(x rad)`, yang memakai radian pada setelan apa pun.
 :tip: Limit bisa [[Both sides]], [[From the right (+)]], atau [[From the left (−)]].
 :step: taylor ([[Taylor series]]) di halaman [[Calculus]] menerima fungsi f(x), pusat a (awalnya 0), dan derajat n (awalnya 5, sampai 20) lalu memberikan polinomial Taylor dari derajat terendah ke atas, seperti `x − x³/6 + x⁵/120 + O(x⁶)`. Koefisiennya tetap eksak bila memungkinkan (pecahan, √, π). `taylor(sin(x); x; 0; 5)` yang diketik di kolom input juga bisa.
 :step: [[Compare in a graph]] menggambar fungsi dan polinomial Taylor-nya bersama di grafik 2D.

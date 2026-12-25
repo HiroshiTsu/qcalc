@@ -5,6 +5,9 @@
 //   MK03  5 M+ and MC in the same moment: the memory stays empty (it was M = 5)                                            (CW-2)
 //   MK04  save(7, "zz") in the field, M+: the definition is not run (zz is not 7), the memory stays empty (CW-1 asked with preview)
 //   MK06  3 km to m and M+: 3000 m; another in cm (NG-327)
+//   MK07  x = 3 and =, 5 + 5 and =, x = 3 typed again and M+: 3 (it was 1: yes, x is 3) (NG-566)
+//   MK08  an answer whose digits are lost (∫₀¹ x⁴⁰ eˣ dx) and M+: its value, not 0 ± 2048 (NG-566)
+//   MK09  9 ± 1% and =, M+: 9 ± 0.09, not 9 ± 0.5 (NG-569)
 //   MK--  no page errors
 // Usage: node tests/ui/test-memkeys221.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
 const { chromium } = require('playwright');
@@ -81,6 +84,19 @@ function check(id, name, ok, detail) {
   await setExpr('5 ft → cm'); await sleep(300); await press('M+'); await sleep(3000);
   const inCm = String(await stored());
   check('MK06', '3 km to m M+: 3000 m; 5 ft → cm M+: 300152.4 cm', /^3000 ?m$/.test(inM) && /^300152\.4 ?cm$/.test(inCm), { inM, inCm });
+  // MK07, MK08, MK09 (2.2.2)
+  const equals = async (v) => { await setExpr(v); await sleep(300); await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '='); k.click(); }); await sleep(4000); };
+  const plus = async (v) => { await press('MC'); await sleep(500); if (v) await setExpr(v); await sleep(300); await press('M+'); for (let i = 0; i < 60 && /empty/.test(await memText()); i++) await sleep(300); return String(await stored()); };
+  const lost = await plus('integrate(x^40 × e^x, 0, 1)');
+  await setExpr(''); await press('MR'); await sleep(500); await equals(await page.evaluate(() => document.getElementById('expr').value) + ' × 1');
+  const lostAns = await page.evaluate(() => Array.from(document.querySelectorAll('.h-res')).pop().textContent.replace(/\s/g, ''));
+  check('MK08', '∫₀¹ x⁴⁰ eˣ dx M+: 0.06475689…', /0\.06475689/.test(lostAns), { lost: lost.slice(0, 80), lostAns });
+  await equals('x = 3'); await equals('5 + 5');
+  const three = await plus('x = 3');
+  check('MK07', 'x = 3 M+, x is 3 already: the memory is 3', three === '3', { three });
+  await equals('9 ± 1%');
+  const wide = await plus('');
+  check('MK09', '9 ± 1% = M+: 9 ± 0.09', /^(?:9(\.0+)?±0\.090?|uncertainty\(9(\.0+)?, 0\.090?, 0\))$/.test(wide), { wide });
   check('MK--', 'no page errors', errs.length === 0, errs);
   console.log(`\n${passed} passed, ${failed} failed`);
   await browser.close();

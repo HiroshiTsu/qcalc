@@ -2,13 +2,16 @@
 // decimals are approximate and how far they are right, with how many digits and from what it was worked out. #n, ans, M+, RPN, a line edited or worked out
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
+import { isName } from './names.ts';
 import { lastForm, lastPlain } from './answer.ts';
+import { unsure } from './asks.ts';
 import { ansIn, fromAnswer } from './lex.ts';
+import { unitsKept } from './vars.ts';
 import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
 export type Row = { readonly input?: unknown; readonly result?: unknown; readonly approx?: unknown; readonly base?: unknown; readonly cmp?: unknown; readonly prec?: unknown;
-  readonly expr?: unknown; readonly shownRound?: unknown; readonly big?: unknown; readonly cut?: unknown; readonly tool?: unknown; readonly near?: unknown };
+  readonly expr?: unknown; readonly shownRound?: unknown; readonly big?: unknown; readonly cut?: unknown; readonly tool?: unknown; readonly near?: unknown; readonly angle?: unknown };
 export const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
 const namesAns = (t: unknown): boolean => ansIn(String(t == null ? '' : t)).length > 0;
 
@@ -52,7 +55,7 @@ export function legacyInsertText(h: Row): string | null {
     if (namesAns(t)) { const l = lastForm(String(h.result)); t = l !== String(h.result) ? l : ''; }
     if (!t || namesAns(t)) return null;
   }
-  return wrapValue(fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
+  return wrapValue(unitsKept(fromAnswer(t.replace(/[\u202f\u2009]/g, '')))); // (5 m with a variable m: 5 meter, NG-844)
 }
 
 /** The decimal of a value that is approximate with no exact form, or '' ('' for "3/7", "√(2)", and for an exact one). */
@@ -64,13 +67,47 @@ export function approxDecimal(text: unknown, approx: unknown): string {
 /** The decimal of an approximate line as it is kept, with the zeros at its end that are sure, or ''. */
 export function wideDec(h: Row): string { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
 
+// (NG-172) atan(2) in degrees is 63.43…, kept as arctan(2): after the angle unit was changed #1 × 2 was 2.21, and #n of ∫₀² 1/(1 + x²) dx, kept as (π × arctan(2)) / 180, another number altogether.
+// The value of a line is a number, so arctan(2) of a line of another unit is given with the ratio of the two. unitNow: the unit that what is written will be worked out in ('' : not told)
+let unitNow = (): string => '';
+/** The angle unit of now is asked of the page. */
+export const unitBy = (f: () => string): void => { unitNow = f; };
+/** What f writes will be worked out in unit u (a line worked out again, in the unit of its own). */
+export function inUnit<T>(u: string, f: () => T): T { const was = unitNow; if (u) unitNow = () => u; try { return f(); } finally { unitNow = was; } }
+const RATIO: Readonly<Record<string, string>> = { 'rad deg': '180 / π', 'deg rad': 'π / 180', 'rad gra': '200 / π', 'gra rad': 'π / 200', 'deg gra': '10 / 9', 'gra deg': '9 / 10' };
+/**
+ * An expression whose value was kept in the unit from, for the unit to: arcsin, arccos and arctan (all that the engine writes: arc and three letters) times the ratio of the two; one that has its ratio already
+ * (the memory, turned before) gets the one of the unit it came from.
+ */
+export function turned(text: string, from: string, to: string): string {
+  if (from === to || !RATIO[to + ' ' + from] || !/(?<![\p{L}_])arc[a-z]{3}\(/u.test(text)) return text;
+  let out = '', i = 0;
+  for (const m of text.matchAll(/(?<![\p{L}_])arc[a-z]{3}\(/gu)) {
+    if (m.index < i) continue; // (inside one that is written already)
+    let k = m.index + m[0].length, deep = 1;
+    for (; k < text.length && deep; k++) deep += text[k] === '(' ? 1 : text[k] === ')' ? -1 : 0;
+    out += text.slice(i, m.index); i = k;
+    const had = out.endsWith('(') ? ['rad', 'deg', 'gra'].find((u) => u !== from && text.startsWith(' × ' + RATIO[from + ' ' + u] + ')', k)) : undefined, of = had || from, by = RATIO[to + ' ' + of];
+    if (had) { out = out.slice(0, -1); i = k + (' × ' + RATIO[from + ' ' + had] + ')').length; }
+    const call = m[0] + turned(text.slice(m.index + m[0].length, k), from, to);
+    out += by ? '(' + call + ' × ' + by + ')' : call;
+  }
+  return out + text.slice(i);
+}
+/** Whether the value of a line is written another way for the unit of now: ans of the engine is worked out in the unit of now, so it is put in. */
+export const isTurned = (h: Row): boolean => insertText(h) !== asKept(h);
+
 /** What a line of the history gives as one term, in the engine's form; null when it cannot be used. */
-export function insertText(h: Row): string | null {
-  if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
+export function insertText(h: Row): string | null { const t = asKept(h); return t && forUnit(t, h); }
+/** A text of line h (its exact form) for the unit of now. */
+export const forUnit = (t: string, h: Row): string => (t.includes('arc') ? turned(t, String(h.angle || ''), unitNow()) : t);
+function asKept(h: Row): string | null {
+  if (h.big || h.cut || (h.tool && typeof h.input !== 'string')) return null; // ((2.0.0) a line of a tool of IT: its answer is text; (NG-735) or a number beside it, 1 (true))
+  if (typeof h.input === 'string' && /[=<>≤≥≠] ?[^=]* (?:and|or) .*[=<>≤≥≠]/.test(h.input)) return null; // (x = 1 and y = 6: no one value; #n × 3 was 3(x = 1 and y = 6); x = 0 or 2^x × x² = 1: it was 3(x = 1), NG-171)
   // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
   // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
   if (wideDec(h)) return bare(String(h.input)); // ((2.2.1, NG-97) without the zeros kept for its width
-  if (h.input && !namesAns(h.input)) return wrapValue(fromAnswer(String(h.input)).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+  if (h.input && !namesAns(h.input)) return wrapValue(unitsKept(fromAnswer(String(h.input))).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
   return legacyInsertText(h);
 }
 
@@ -146,6 +183,17 @@ export function decAgree(a: string, b: string): boolean {
 /** Without the zeros at its end. */
 export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
 
+// ((2.3.0, NG-234) two kinds of ± go to the engine: how far an approximate decimal is right, which the page adds (0.78±5E-9) and takes out of the answer again (settleUnc), and
+// the one that a value has of its own, 4.5±2.3 m, which is the answer. Until then nothing told them apart, and 4.5±2.3 m, then #1 × 3, had "no digit that is sure". The page's
+// own is written a±b, the value's uncertainty(a, b, 0): the same for the engine)
+const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)', 'g');
+/** A value kept (its ± is its own) for the engine. */
+export const ownSpread = (t: string): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
+/** The value of a name without its ±, where that is only how far the digits of an approximate line are right (a := #1 of 0.84147): what uses it has no ± of its own (NG-578). */
+export const withoutWidth = (t: string): string => t.replace(SPREAD, '$1');
+/** The same as it is shown and typed. */
+export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
+
 /** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
 export type Kept = { readonly text: string; readonly exact: boolean; readonly near: readonly string[]; readonly digits: number; readonly from: string };
 /** As a line of the history keeps it: input, and near where it is more than one decimal (1.13 m), or one that is known further than its digits. */
@@ -173,8 +221,23 @@ export function ofRow(h: Row): Kept | null {
   const near = long ? [long] : partsOf(h);
   return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
 }
+/** What is kept of an answer whose exact form is not (own: that form, else ''): the decimal of "2 a ≈ 10.00±0.20", not the name in it; and whether it is approximate (NG-579). */
+export const shownForm = (result: string, own: string): { readonly result: string; readonly approx: boolean } => ({ result: own ? result : result.split(' ≈ ').pop()!, approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
 /** 5 m ± 1 cm: the engine's exact form of 5.000±0.010 m is 5.0 m, and M+ and #n had the 5 m as exact; the answer shown is kept then, as in 2.2.0 (NG-733). */
-export const widthLost = (result: unknown, input: string, base: unknown): boolean => String(base || 10) === '10' && String(result).includes('±') && !input.includes('±');
+export const widthLost = (result: unknown, input: string, base: unknown): boolean => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
+  // (5 °F², 66641.4225 K²: a power of °F is worked out from its zero, and 3 × 5 °F² is not 15 °F²; the answer is kept, NG-570)
+  || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
+/**
+ * x ≈ 1.8115900829825 or x = 0, whose text of the engine is again an equation (x = 0 or e^(3 − x) − x² = 0): #n × 3 of it was 3(x = 0), and so was ans × 3 after the line was edited. The solutions
+ * as they are shown with prec digits (not rounded to places: x ≈ −19.35 is no value for the next line), each ≈ with its width; one alone, or a list as of x² = 2. null: the engine's text is the value, or no numbers are shown (NG-171).
+ */
+export function solutions(result: unknown, input: string, base: unknown, prec: unknown): Fields | null {
+  if (String(base || 10) !== '10' || !/[=≈≠<>≤≥]/.test(input)) return null;
+  const of = String(result).split(' or ').map((t) => /^(\S+) ([=≈]) ([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)$/.exec(t));
+  if (!of.every((m) => m && isName(m[1]!) && m[1] === of[0]![1] && (m[2] === '=' || sigDigits(m[3]!) > Number(prec) - 3))) return null; // num-ok: count
+  const near = of.filter((m) => m![2] === '≈').map((m) => m![3]!), text = of.map((m) => m![3]).join('  ');
+  return { input: of.length > 1 ? '[' + text + ']' : text, ...(near.length && of.length > 1 ? { near } : {}) };
+}
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
  * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).
@@ -197,13 +260,23 @@ export function replied(input: string, far: string, h: Row): Fields {
 /** Whether how far it may be is worth asking: one approximate decimal, with fewer digits than it was worked out with. */
 export const asksFar = (input: unknown, h: Row): boolean => { const d = approxDecimal(input, h.approx); return !!d && sigDigits(d) < digitsOf(h); };
 
+/**
+ * A width that is the value's own (5 ± 0.1 as typed, and what was worked out of it), not one the page gives an approximate decimal: the answers of it keep their ±
+ * (NG-734: #1 × 3 was 15 where ans × 3 is 15.00±0.30, and sin of it "no digit is sure"). As a use of the line: text, and plain without the width.
+ */
+export function measured(k: Kept): Given | null {
+  return k.exact && unsure(k.text) ? { text: k.text.replace(/^\(([^()]*)\)$/, '$1'), plain: k.text.replace(/^\(([^()]*)\)$/, '$1').replace(/±\d+(?:\.\d+)?(?:E[−+-]?\d+)?/g, ''), p: 0, low: false } : null;
+}
+/** The same of a text of the memory: its width is one typed (5.00±0.10) unless it is written as the page writes those of its decimals (±5E-11). */
+export const measuredText = (t: string): boolean => /±\d+(?:\.\d+)?(?![\d.]|E)/.test(t);
+
 /** What the engine is given: text, its approximate decimals with their width; plain, without; p, the digits it was worked out with; low: fewer than prec. */
 export type Given = { readonly text: string; readonly plain: string; readonly p: number; readonly low: boolean };
 /** again: the decimal of it worked out again with more digits, or ''. A decimal with many more digits than prec is rounded (10 more are kept). */
 export function forEngine(k: Kept, prec: number, again = ''): Given {
-  if (k.exact) return { text: k.text, plain: k.text, p: k.digits, low: false };
+  if (k.exact) return { text: ownSpread(k.text), plain: k.text, p: k.digits, low: false };
   const own = decOf(k.near[0]), span = again ? '' : spanIn(k.near[0]);
-  if (!APPROX_DEC.test(k.text)) return { text: applyUnc(k.text, k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
+  if (!APPROX_DEC.test(k.text)) return { text: applyUnc(ownSpread(k.text), k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
   const p = k.digits || sigDigits(own);
   if (span) { const [mid, far] = span.split('±') as [string, string]; return { text: mid + '±' + far, plain: mid, p, low: p < prec }; }
   let use = again || own, u = halfUlp(use);
@@ -217,4 +290,14 @@ export const toItem = (k: Kept): { x: string; w?: readonly string[] } => (!k.exa
 export function ofItem(x: string, approx: boolean, w: unknown, digits: number): Kept {
   const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0]! : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
   return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
+}
+/** 1 and 0 of the answers true and false, '' of any other: 1.5±0.1 > 0 went into the memory as 1±5E−14. */
+export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : answer === 'false' ? '0' : '');
+/** An answer in plainer signs: 0 for −0 (−1E−9 with two decimal places), and no ≈ for a power of ten or a number that is shown whole, 1E400001 as it was typed: the engine says
+ * "approximate" of every number of which it does not write all the zeros. e: the expression sent. */
+export function plainAnswer(e: string, answer: string, approx: boolean): { readonly result: string; readonly approx: boolean } {
+  const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
+  const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
+  // (−0 is 0, but −0x4 is −4: NG-168)
+  return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, '$10'), approx: approx && !whole };
 }

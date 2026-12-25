@@ -196,28 +196,30 @@
   // is seen more and more edge-on, instead of ending at once; until then it came and went while turning)
   // (1.12.0, BG19: the layer is the floor itself, in the box's axes, so that it is drawn again with only a
   // new projection while the graph is turned: the lamp then stays on the box, see draw3d)
+  // ((2.3.0, NG-153) the box turned upside down: its top is the floor then (o.up: 1, the face at +EZ; else −1, at −EZ), and the lamp is on its other side)
+  // ((2.3.0, NG-153) o.dim: how strong the shadow of each group is, its share of what is not see-through; null when all are whole)
   function floorShadow(g, tb, o) {
-    const { RV, EX, EY, EZ, cam } = o;
+    const { RV, EX, EY, EZ, cam } = o, dn = o.up === 1 ? 1 : -1;
     // the direction of the lamp in the box's axes (u, v, w): the camera's axes turned back (camN)
-    const lp = o.lamp || lampInBox(RV), lw = lp[2];
+    const lp = o.lamp || lampInBox(RV), lw = -dn * lp[2];
     if (!(lw > 0.2)) return null;
-    const fadeIn = smoothStep(0.2, 0.35, lw) * smoothStep(0, 0.15, -RV[8]);
+    const fadeIn = smoothStep(0.2, 0.35, lw) * smoothStep(0, 0.15, dn * RV[8]) * (dn > 0 ? smoothStep(-0.05, 0.2, -RV[5]) : 1); // (the top only where it is the lower face on the screen: no shadow on the ceiling of a box seen from below)
     if (!(fadeIn > 0.004)) return null;
     const Lr = o.layer || floorLayer(tb, o, lp);
     if (!Lr.px) return { px: 0, layer: Lr };
     const alpha = fadeIn * (o.k === undefined ? 1 : o.k), S = cam.S, Ru = Lr.Ru, Rv = Lr.Rv;
     g.save();
-    // (a cell (i, j) of the layer is the point u = i / Ru − EX, v = j / Rv − EY of the floor, w = −EZ: the
+    // (a cell (i, j) of the layer is the point u = i / Ru − EX, v = j / Rv − EY of the floor, w = −EZ (or EZ): the
     // projection is parallel, so the layer is laid on the floor by one affine map, and it covers the floor
     // and nothing else: no clip, which made every frame of a turn slower)
-    g.transform(S * RV[0] / Ru, -S * RV[3] / Ru, S * RV[1] / Rv, -S * RV[4] / Rv, cam.cx - S * (RV[0] * EX + RV[1] * EY + RV[2] * EZ), cam.cy + S * (RV[3] * EX + RV[4] * EY + RV[5] * EZ));
+    g.transform(S * RV[0] / Ru, -S * RV[3] / Ru, S * RV[1] / Rv, -S * RV[4] / Rv, cam.cx - S * (RV[0] * EX + RV[1] * EY - RV[2] * dn * EZ), cam.cy + S * (RV[3] * EX + RV[4] * EY - RV[5] * dn * EZ));
     g.globalAlpha = alpha;
     g.imageSmoothingEnabled = true;
     // (only the part of the layer with a shadow, BG19)
     const b = Lr.box;
     g.drawImage(Lr.canvas, b[0], b[1], b[2], b[3], b[0], b[1], b[2], b[3]);
     g.restore();
-    return { px: Lr.px, cells: [Lr.LW, Lr.LH], fade: Math.round(fadeIn * 1000) / 1000, alpha: Math.round(alpha * 1000) / 1000, kept: !!o.layer, layer: Lr };
+    return { px: Lr.px, cells: [Lr.LW, Lr.LH], fade: Math.round(fadeIn * 1000) / 1000, alpha: Math.round(alpha * 1000) / 1000, up: dn, top: Lr.top, kept: !!o.layer, layer: Lr };
   }
   // the lamp (LAMP, in the camera's axes) in the box's axes for the view RV (its columns)
   function lampInBox(RV) {
@@ -228,14 +230,17 @@
   // wide; a whole number of cells across the floor), lp the lamp in the box's axes; the triangles are in the
   // camera's axes of o
   function floorLayer(tb, o, lp) {
-    const { RV, EX, EY, EZ, cam } = o, [lu, lv, lw] = lp;
+    const { RV, EX, EY, EZ, cam } = o, [lu, lv] = lp, dn = o.up === 1 ? 1 : -1, lw = -dn * lp[2], dim = o.dim || null;
     const T = tb.f, nt = tb.n, R = Math.max(8, cam.S / 2), LW = Math.ceil(2 * EX * R), LH = Math.ceil(2 * EY * R), n = LW * LH, Ru = LW / (2 * EX), Rv = LH / (2 * EY);
     const C = o.cache;
-    if (!C.floorBuf || C.floorBuf.n < n) C.floorBuf = { n, h: new Float32Array(n), a: new Float32Array(n), m: new Float32Array(n), b1: new Float32Array(n), b2: new Float32Array(n), b3: new Float32Array(n), hb: new Float32Array(n), t: new Float32Array(n) };
-    const B = C.floorBuf, fh = B.h;
+    if (!C.floorBuf || C.floorBuf.n < n) C.floorBuf = { n, h: new Float32Array(n), a: new Float32Array(n), m: new Float32Array(n), b1: new Float32Array(n), b2: new Float32Array(n), b3: new Float32Array(n), hb: new Float32Array(n), op: new Float32Array(n), t: new Float32Array(n) };
+    const B = C.floorBuf, fh = B.h, op = B.op;
     fh.fill(Infinity, 0, n);
+    if (dim) op.fill(0, 0, n);
     let h0 = 0, h1 = 0, h2 = 0;
+    let k0 = 1;
     const px = (i, l0, l1, l2) => { const h = l0 * h0 + l1 * h1 + l2 * h2; if (h < fh[i]) fh[i] = h; };
+    const pxDim = (i, l0, l1, l2) => { px(i, l0, l1, l2); if (k0 > op[i]) op[i] = k0; }, put = dim ? pxDim : px;
     const fx = [0, 0, 0], fy = [0, 0, 0], fz = [0, 0, 0], iS = 1 / cam.S;
     for (let t = 0; t < nt; t++) {
       for (let m = 0; m < 3; m++) {
@@ -243,11 +248,12 @@
         const xc = (T[k] - cam.cx) * iS, yc = (cam.cy - T[k + 1]) * iS, zc = T[k + 2];
         const u = RV[0] * xc + RV[3] * yc + RV[6] * zc, v = RV[1] * xc + RV[4] * yc + RV[7] * zc, w = RV[2] * xc + RV[5] * yc + RV[8] * zc;
         // along the light down to the floor, on the layer
-        const h = w + EZ > 0 ? w + EZ : 0, f = h / lw;
+        const h = EZ - dn * w > 0 ? EZ - dn * w : 0, f = h / lw;
         fx[m] = (u - lu * f + EX) * Ru; fy[m] = (v - lv * f + EY) * Rv; fz[m] = h;
       }
       h0 = fz[0]; h1 = fz[1]; h2 = fz[2];
-      rasterTri(fx[0], fy[0], fx[1], fy[1], fx[2], fy[2], LW, LH, px);
+      if (dim) { k0 = dim[tb.gk[t]]; if (!(k0 > 0)) continue; }
+      rasterTri(fx[0], fy[0], fx[1], fy[1], fx[2], fy[2], LW, LH, put);
     }
     // the strength (1 under a surface on the floor, 0.28 under one at the top of the box) and the height
     const A = B.a, M = B.m, H2 = 2 * EZ;
@@ -256,11 +262,11 @@
       const h = fh[i];
       if (h === Infinity) { A[i] = 0; M[i] = 0; fh[i] = 0; continue; }
       const f = h < H2 ? h / H2 : 1;
-      A[i] = 1 - 0.72 * f; M[i] = 1; fh[i] = h; any++;
+      A[i] = (1 - 0.72 * f) * (dim ? op[i] : 1); M[i] = 1; fh[i] = h; any++;
     }
     const L = C.floorLayer || (C.floorLayer = document.createElement('canvas'));
     if (L.width !== LW || L.height !== LH) { L.width = LW; L.height = LH; }
-    const out = { canvas: L, Ru, Rv, LW, LH, px: any, box: [0, 0, LW, LH] };
+    const out = { canvas: L, Ru, Rv, LW, LH, px: any, top: 0, box: [0, 0, LW, LH] };
     if (!any) return out;
     const img = new ImageData(LW, LH), d = img.data, col = o.dark ? [0, 0, 0] : [28, 38, 66], A0 = (o.dark ? 0.5 : 0.3) * 255;
     let bx0 = LW, bx1 = -1, by0 = LH, by1 = -1;
@@ -274,7 +280,7 @@
       f = f < 0 ? 0 : f > 1 ? 1 : f;
       const s = f < 0.5 ? B.b1[i] + (B.b2[i] - B.b1[i]) * f * 2 : B.b2[i] + (B.b3[i] - B.b2[i]) * (f * 2 - 1);
       const o4 = i * 4;
-      d[o4] = col[0]; d[o4 + 1] = col[1]; d[o4 + 2] = col[2]; d[o4 + 3] = s * A0;
+      d[o4] = col[0]; d[o4 + 1] = col[1]; d[o4 + 2] = col[2]; d[o4 + 3] = s * A0; if (d[o4 + 3] > out.top) out.top = d[o4 + 3];
       if (d[o4 + 3]) { const y = (i / LW) | 0, x = i - y * LW; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
     }
     L.getContext('2d').putImageData(img, 0, 0);
@@ -541,7 +547,7 @@
     if (MD) {
       const name = (Q3.link && Q3.link.title) || tr('t.solid.d00635', 'Solid', '立体');
       if (MD.tank) {
-        list.push({ key: 'glass', k: 9, label: tr('t.container.e6443a', 'Container', '容器') }, { key: 'liquid', k: 8, label: tr('t.liquid.4ad3e2', 'Liquid', '液体'), color: MD.liquidMat ? rgbCss(MD.liquidMat.base.map((x) => Math.min(255, x * 255))) : '' });
+        list.push({ key: 'glass', k: 9, label: tr('t.container.e6443a', 'Container', '容器') }, { key: 'liquid', k: 8, label: tr('t.liquid.4ad3e2 (matter)', 'Liquid', '液体'), color: MD.liquidMat ? rgbCss(MD.liquidMat.base.map((x) => Math.min(255, x * 255))) : '' });
         const g9 = chosen('glass', true);
         groups[9] = on && !g9 ? { mat: OPAQUE_TANK, see: 0, cast: true } : { mat: GLASS, see: on ? a : 0, cast: false };
         const sl = chosen('liquid', false) ? a : 0;
@@ -584,7 +590,7 @@
     let b = wrap.querySelector(':scope > .tech-badge');
     if (!b) {
       b = el('button', { class: 'tech-badge', type: 'button', onclick: (e) => { e.stopPropagation(); openTech(); } }, el('span'));
-      wrap.append(b);
+      wrap.prepend(b); // (the first of the graph, as it is on the screen: a screen reader came to it after the buttons)
     }
     const t = techBadgeText();
     if (b.textContent !== t) {

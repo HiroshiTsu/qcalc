@@ -1,0 +1,126 @@
+- status
+- dialog "設定":
+  - button "戻る":
+    - img
+  - heading "設定" [level=1]
+  - button "使い方（説明書を開く）": "?"
+  - heading "言語" [level=2]
+  - text: 言語 / Language 端末の言語に QCalc がないときは英語になります
+  - combobox "言語 / Language":
+    - option "端末の設定に合わせる / Same as device（今は English）"
+    - option "English"
+    - option "日本語" [selected]
+    - option "Español"
+    - option "Deutsch"
+    - option "Français"
+    - option "Italiano"
+    - option "Português (Brasil)"
+    - option "Bahasa Indonesia"
+    - option "한국어"
+    - option "繁體中文"
+  - heading "計算" [level=2]
+  - text: 角度の単位
+  - combobox "角度の単位":
+    - option "ラジアン" [selected]
+    - option "度"
+    - option "グラード"
+  - text: 厳密計算と近似 自動では √2 や π を含む結果に近似値も並べて表示します
+  - combobox "厳密計算と近似":
+    - option "自動（厳密値と近似値）" [selected]
+    - option "常に厳密"
+    - option "常に近似（小数）"
+  - heading "表示" [level=2]
+  - text: 数の書き方 入力・表示する数の小数点。1,5 の書き方では、引数を「;」で区切ります：max(1,5; 2)
+  - combobox "数の書き方":
+    - option "自動：地域の書き方（1,234.5）"
+    - option "1,234.5" [selected]
+    - option "1.234,5"
+    - option "1 234,5"
+  - text: 分数の表示
+  - combobox "分数の表示":
+    - option "自動" [selected]
+    - option "小数"
+    - option "小数（厳密なときだけ）"
+    - option "分数"
+    - option "帯分数"
+  - text: 有効桁数 計算の精度（2〜200000桁、既定 15。1000 桁を超えるには QCalc Pro）。大きくするほど計算に時間がかかります
+  - spinbutton "有効桁数": "15"
+  - text: テーマ 電卓全体の見た目です。キーの並びと計算は変わりません
+  - radiogroup "テーマ":
+    - radio "ブラック＆ゴールド（おすすめ）": ブラック＆ゴールド おすすめ
+    - radio "シルバー"
+    - radio "ネイビー"
+    - radio "ローズゴールド"
+    - radio "レトロ"
+    - radio "カーボン"
+    - radio "標準" [checked]: 標準 下のライト／ダークに合わせる
+  - text: ライト／ダーク 標準以外のテーマを選んでいる間は、テーマの色を使います
+  - combobox "ライト／ダーク":
+    - option "端末の設定と同じ" [selected]
+    - option "ライト"
+    - option "ダーク"
+  - text: 文字の大きさ：履歴 履歴の上で 2 本指でも変えられます
+  - slider "文字の大きさ：履歴": "100"
+  - text: 文字の大きさ：入力欄・結果 入力欄の上で 2 本指でも変えられます
+  - slider "文字の大きさ：入力欄・結果": "100"
+  - text: 折り返し 「文字数で折り返す」は、数字の幅でその文字数のところで折り返します。右端より長くできます。はみ出た分は横にスクロールします。行列は折り返さず、小さくするか横にスクロールします
+  - combobox "折り返し":
+    - option "右端で折り返す" [selected]
+    - option "80 文字で折り返す"
+    - option "折り返さない（横にスクロール）"
+  - text: 論理・集合の記号（IT の道具） IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます
+  - combobox "論理・集合の記号（IT の道具）":
+    - option "X・Y、X＋Y、X̄、Ā（情報処理技術者試験）" [selected]
+    - option "p ∧ q、p ∨ q、¬p、Aᶜ（数学）"
+  - text: 配色テーマ テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）
+  - combobox "配色テーマ":
+    - option "ブルー" [selected]
+    - option "グリーン"
+    - option "ティール"
+    - option "パープル"
+    - option "ローズ"
+    - option "オレンジ"
+    - option "グラファイト"
+  - heading "操作" [level=2]
+  - text: 入力中に結果を表示
+  - checkbox "入力中に結果を表示" [checked]
+  - text: ＝ のあと、入力欄に式と答えを残す 続けて数字や関数を打つと新しい計算、演算子を打つと答え（ans）から続けます。⌫ や式のタップで直せます。オフにすると、1.17.0 までのように ＝ のあと入力欄を空にします
+  - checkbox "＝ のあと、入力欄に式と答えを残す" [checked]
+  - text: 自然表示：分数・根号・べき乗を箱で入力 xʸ・√・∛・eˣ・|x| で、埋める箱 □ ができます（分数は ÷ の長押し）。入力欄の上に、式を書いたとおりの形で、カーソルと今の箱を出します。◀ ▶ で箱から箱へ動きます
+  - checkbox "自然表示：分数・根号・べき乗を箱で入力" [checked]
+  - text: 教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力 入力欄の上で、式を教科書の形のままキーで入れます（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を出します。自然表示の代わりに使います
+  - checkbox "教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力"
+  - text: さかのぼるとキーを隠す 指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません
+  - checkbox "さかのぼるとキーを隠す" [checked]
+  - text: 次の操作の候補を出す いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを出します
+  - checkbox "次の操作の候補を出す" [checked]
+  - text: 関数の引数のヒントを出す 関数の名前と「(」のあとに、キーの上に引数（入力中の引数は太字）・説明・例を出します
+  - checkbox "関数の引数のヒントを出す" [checked]
+  - heading "為替レート" [level=2]
+  - text: 為替レートを自動更新（アプリを開いたとき。海外ローミング中とデータセーバー中は除く）
+  - checkbox "為替レートを自動更新（アプリを開いたとき。海外ローミング中とデータセーバー中は除く）"
+  - button "為替レートを今すぐ更新 最終更新：<date>"
+  - group: 詳しい設定 ▾
+  - heading "画面ごとの表示桁数" [level=2]
+  - text: 計算の画面・式の画面・計算メモ 上の「有効桁数」：15 桁
+  - button "値段：割引と税 おすすめ"
+  - button "割合 おすすめ"
+  - button "単価の比較 おすすめ"
+  - button "割り勘 おすすめ"
+  - button "ローン おすすめ"
+  - button "積立と複利 おすすめ"
+  - button "株の損益と税 おすすめ"
+  - button "平均取得単価 おすすめ"
+  - button "信用取引：維持率と追証 おすすめ"
+  - button "損切りから株数 おすすめ"
+  - button "利回り・PER・PBR・複利 おすすめ"
+  - button "金利・貸株料（日割り） おすすめ"
+  - button "外国株を自国通貨で おすすめ"
+  - button "統計 おすすめ"
+  - button "単位・通貨の換算 おすすめ"
+  - button "測った値から体積 おすすめ"
+  - button "図形・容器・立体・グラフ（共通） おすすめ"
+  - button "すべて初期値（おすすめ）に戻す"
+  - heading "この端末" [level=2]
+  - button "使っている技術 計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか"
+  - button "設定を初期値に戻す"

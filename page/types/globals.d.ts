@@ -27,8 +27,10 @@ declare const QalcCore: {
   clock: typeof import('../../core/src/clock.ts');
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+  spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
+  names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
@@ -36,8 +38,11 @@ declare const QalcCore: {
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
-  text: { clip(t: unknown, n: number): string };
-  ui: { wholeChoice(sel: HTMLSelectElement): void };
+  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string };
+  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any };
+  /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
+  exprKeys(p: any): any;
+  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;
@@ -47,6 +52,12 @@ declare const QC: {
     decDivText(a: QcDec, b: bigint | number | string, n: number): string;
     decText(a: QcDec): string;
   };
+  inTurn(say: (text: string) => void): Turn; turn: Turn; // ((2.3.0, NG-659) one step at a time, the rest in its order
+  listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
+  caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
+  press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
+  grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)
+  textbook: { [name: string]: (...args: any[]) => any }; // ((2.2.2) the textbook input: tex, open, put, keyboard)
 };
 // (the Android app's objects and the scripts of the page without types yet)
 declare const QalcNative: any;
@@ -58,3 +69,9 @@ declare const MathLive: any;
 declare const occtimportjs: any;
 declare const Filament: any;
 interface Window { [name: string]: any }
+// (2.3.0, NG-659, NG-376) the steps that wait for the engine, one at a time (QC.inTurn, qc-num.js)
+interface Turn {
+  field: { is(): boolean; go(f: () => void): void } | null; type: ((k: string) => void) | null; aside: boolean;
+  at(f: () => void, name: string): boolean; put(f: () => void, name: string): void; busy(): boolean; asked(): number; next(): string;
+  start(): void; wait(f: () => void, name: string, own?: boolean, first?: boolean): boolean; drop(): void; end(): void;
+}

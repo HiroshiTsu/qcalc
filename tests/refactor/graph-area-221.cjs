@@ -33,8 +33,12 @@ async function area(expr, drawn, a, b, o = {}) {
   const asks = [];
   q.Bridge.send = async (cmd, p) => {
     asks.push(Object.assign({ cmd }, p));
-    if (cmd === 'plot') return o.noPlot ? { ok: false, error: 'stopped' } : { ok: true, series: p.exprs.map((e) => samples(e, num(p.min), num(p.max), p.steps)), messages: [] };
-    const list = /^\[(.*), (.*)\]$/.exec(p.expr);
+    if (cmd === 'plot') {
+      // (2.3.0: samples beside the ends and of pieces are asked for too, with x put in or ends worked out by the engine: not here)
+      if (o.noPlot || p.exprs.some((e) => !FN[e]) || /[×()]/.test(p.min + p.max)) return { ok: false, error: 'stopped' };
+      return { ok: true, series: p.exprs.map((e) => samples(e, num(p.min), num(p.max), p.steps)), messages: [] };
+    }
+    const list = /sum\(/.test(p.expr) ? null : /^\[(.*), (.*)\]$/.exec(p.expr);
     if (list) { // (the two ends, in the form asked for)
       const form = (v) => (p.opts.base === 16 ? '0x' + v.toString(16) : p.opts.fraction === 'fraction' && v % 1 ? v * 2 + '/2' : String(v));
       return { ok: true, result: '[' + list.slice(1).map((t) => form(num(t))).join('  ') + ']', messages: [] };
@@ -50,7 +54,7 @@ async function area(expr, drawn, a, b, o = {}) {
   q.P.areaCross = await q.findCrossings(q.P.series[0], null);
   const n0 = asks.length;
   await q.computeAreaOnly(false);
-  const mine = asks.slice(n0), last = mine[mine.length - 1];
+  const mine = asks.slice(n0), last = mine.filter((a) => /^(abs\(integrate|integrate\(abs)/.test(a.expr || '')).pop();
   return { q, mine, expr: last.expr, cuts: Array.from(last.expr.matchAll(/integrate\([^,]*, ([^,]+), ([^)]+)\)/g)).map((m) => [num(m[1]), num(m[2])]) };
 }
 const near = (got, want) => assert.ok(got.length === want.length && got.every((p, i) => Math.abs(p[0] - want[i][0]) < 1e-6 && Math.abs(p[1] - want[i][1]) < 1e-6), JSON.stringify(got) + ' for ' + JSON.stringify(want));
@@ -63,7 +67,7 @@ test('GA-02 after the first 12 changes', async () => {
 test('GA-03 inside the drawn range', async () => {
   const r = await area('sin(x)', [-10, 10], '1', '5');
   near(r.cuts, [[1, Math.PI], [Math.PI, 5]]);
-  assert.equal(r.mine.filter((a) => a.cmd === 'plot').length, 1); // (only that of the real values, as before)
+  assert.equal(r.mine.filter((a) => a.cmd === 'plot').length, 6); // (that of the real values, and since 2.3.0, NG-251, those which look for a pole or a jump: none for the crossings)
 });
 test('GA-04 the engine did not answer', async () => { const r = await area('sin(x)', [0, 3], '0', '2π', { noPlot: true }); assert.match(r.expr, /^integrate\(abs\(sin\(x\)\), 0, 2π\)$/); });
 test('GA-05 fractions, base 16', async () => { for (const S of [{ fraction: 'fraction' }, { base: 16 }]) near((await area('x − 1', [-3, 3], '0.5', '2.5', { S })).cuts, [[0.5, 1], [1, 2.5]]); });

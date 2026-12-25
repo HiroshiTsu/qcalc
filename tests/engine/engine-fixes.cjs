@@ -1,7 +1,7 @@
 // The patches of 2.2.1 to libqalculate (patches/, D-135, D-137): the engine alone, without the page or a server. The answers are from mpmath (60 digits)
 // or worked out by hand; every group fails without its patch (51 of 94 are right with none of them). Written for spike/engine-fixes-221.
 //   node tests/engine/engine-fixes.cjs [engine] [group …]     (no engine: the app's, app/jniLibs/arm64-v8a, under qemu where the computer is not arm64)
-// values.json: the patches "values", "wide-arguments" and "integrals" (NG-86 to NG-90, NG-100, NG-115, NG-429, D-141, D-142), [group, expression, value]: distributions from scipy, money from the balance period by period, coupons and
+// values.json: the patches "values", "wide-arguments" and "integrals" (NG-86 to NG-90, NG-100, NG-115, NG-429, NG-430, NG-432, NG-433, D-141, D-142), [group, expression, value]: distributions from scipy, money from the balance period by period, coupons and
 // months counted on a calendar, the rest by hand; a text is the answer as written (a refusal: the expression itself).
 // The exit code is 0 only when every one is right.
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path');

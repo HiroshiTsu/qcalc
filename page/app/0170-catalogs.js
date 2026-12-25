@@ -1,7 +1,16 @@
   // ---------------------------------------------------------- catalogs
   const catalogs = {};
-  async function loadCatalog(kind) {
-    if (catalogs[kind]) return catalogs[kind];
+  // ((2.3.0, NG-856) a list asked for by two parts at once (the names offered and the converter) is read once: the second reading took the place of the one that the names offered are made
+  // of, whose units then had no text, and typing stopped with an error until the app was started again. The reading under way is kept beside the lists, and is emptied with them)
+  function loadCatalog(kind) {
+    if (catalogs[kind]) return Promise.resolve(catalogs[kind]);
+    const way = '?' + kind;
+    if (!catalogs[way]) {
+      const mine = catalogs[way] = readCatalog(kind).then((items) => { if (catalogs[way] === mine) { delete catalogs[way]; catalogs[kind] = items; } return items; }, (e) => { if (catalogs[way] === mine) delete catalogs[way]; throw e; }); // await-ok: kept only while this reading is the one under way
+    }
+    return catalogs[way];
+  }
+  async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
     const hidden = HIDDEN_ITEMS[kind] || [];
@@ -11,7 +20,7 @@
     // out (bridge/qalc-engine.cc, not changed). Its entry as the engine would give it (functions.xml of libqalculate 5.13.2)
     if (kind === 'functions') for (const it of SHOWN_HIDDEN) if (!items.some((x) => x.name === it.name)) items.push(Object.assign({}, it));
     // Japanese names: shown beside the English title and used by the search
-    const names = !JA ? {} : kind === 'functions' ? FUNC_JA : kind === 'variables' ? VAR_JA : JA_NAMES;
+    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
     if (kind === 'units') await addRegionCurrency(items);
     for (const it of items) {
@@ -21,12 +30,16 @@
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
+      // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
-      it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
+      if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
+      it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
+      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
-    catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
     return items;
   }
   // (1.16.2) The money of the region in the list of units, also when the engine keeps it out: the engine hides the
@@ -77,7 +90,7 @@
     'Physical Constants': '物理定数', 'Special Numbers': '特別な数', 'Traditional Numbers': '昔からの数え方'
   };
   // the categories in the other languages (categories in i18n-es.js …): shown in the lists and found by the search
-  const CATEGORIES = I18N.categories || {};
+  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {}, FUNC_NAMES = I18N.functions || {}; // (functions: 2.3.0, those without a hint of their arguments)
   // a category of the engine in the language of the user interface (English when there is no name for it)
   const catName = (c) => (JA ? own(CATEGORY_JA, c) : own(CATEGORIES, c)) || c;
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
@@ -134,6 +147,40 @@
     mmWC_c: '水柱ミリメートル', cmWC_c: '水柱センチメートル', inWC: '水柱インチ', bel: 'ベル'
   };
   // functions and variables (constants): the first word is shown, all words are found by the search
+  // ((2.3.0, docs/function-names-230, D-165 ③) the names of the functions that had only the engine's English one. Apart from FUNC_JA, whose keys are also the words that
+  // a pasted note takes for mathematics (notePasteRead): time, title, message and select are words of a pay slip or a memo
+  const FUNC_JA_MORE = {
+    slice: 'ベクトルの一部を取り出す', combine: 'ベクトルをつなぐ', matrix2vector: '行列をベクトルに変換', replacePart: '行列の一部を置き換える', elements: '行列・ベクトルの要素の個数 要素数', flip: '順序を逆にする 反転',
+    circshift: '巡回シフト', intersect: '共通部分（積集合）', setdiff: '差集合', isMember: '要素に含まれるかどうか', isSubset: '部分集合かどうか', union: '和集合', multifactorial: '多重階乗', lxor: '論理の排他的論理和',
+    bitset: 'ビットを設定', bitget: 'ビットを取り出す', setbits: '複数のビットを設定', bitrot: 'ビットの回転（循環シフト）', popCount: '1のビットの個数', integerDigits: '整数の各桁', digitGet: '指定した桁の数字を取り出す',
+    digitSet: '指定した桁の数字を変える', punit: '多項式の単元部（符号）', primpart: '多項式の原始部分', pcontent: '多項式の内容（係数の最大公約数） 容量', lcoeff: '最高次の係数', tcoeff: '最低次の係数', ldegree: '多項式の最低次数',
+    lowerEndpoint: '区間の下端', upperEndpoint: '区間の上端', midpoint: '区間の中点', errorPart: '不確かさの大きさを取り出す', allroots: 'n乗根をすべて求める', powertower: 'テトレーション（べき乗の塔）',
+    cis: 'cis関数（複素数の指数関数）', radtodef: 'ラジアンを今の角度の単位に変換', deftorad: '今の角度の単位をラジアンに変換', airy: 'エアリー関数', bessely: 'ベッセル関数（第2種）', erfi: '虚誤差関数', erfinv: '逆誤差関数',
+    randpoisson: '乱数（ポアソン分布）', randuniform: '乱数（一様分布）', randexp: '乱数（指数分布）', randrayleigh: '乱数（レイリー分布）', datetime: '日付と時刻を作る', timevalue: '日時の時刻の部分（時間の数）',
+    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Zの26進数（全単射記数法）', bcd: '二進化十進数（BCD）',
+    float: '浮動小数点数として読む（IEEE754）', floatBits: '浮動小数点数のビット列（IEEE754）', floatParts: '浮動小数点数の符号・指数・仮数（IEEE754）', floatValue: '浮動小数点数で表せる一番近い値（IEEE754）',
+    floatError: '浮動小数点数にしたときの誤差（IEEE754）', qFormat: '固定小数点数の変換（Q形式）', qError: '固定小数点数にしたときの誤差（Q形式）', string: '文字列に変換', characters: '1文字ずつのベクトルに分ける', replace: '式の中の値を置き換える',
+    process: 'ベクトルの各要素に式を当てはめる', processm: '行列の各要素に式を当てはめる', csum: '要素を順に集計（式を指定）', function: '式に値を入れて計算', select: '条件に合う要素を選ぶ', find: '条件に合う要素の位置', title: '関数・単位・変数の名称',
+    isNumber: '数かどうか', isReal: '実数かどうか', isRational: '有理数かどうか', isInteger: '整数かどうか', representsNumber: '数を表す式かどうか', representsReal: '実数を表す式かどうか',
+    representsRational: '有理数を表す式かどうか', representsInteger: '整数を表す式かどうか', error: 'エラーを表示', warning: '警告を表示', message: 'メッセージを表示', foreach: '要素ごとの繰り返し', while: '条件が成り立つ間の繰り返し',
+    register: 'RPNスタックの値を取り出す', stack: 'RPNスタック全体のベクトル', Li: '多重対数関数（ポリログ） ポリログ', Shi: '双曲線正弦積分', Chi: '双曲線余弦積分', betainc: '正則化された不完全ベータ関数',
+    betaincinv: '正則化された不完全ベータ関数の逆関数', latex: 'LaTeXの式を読む', setxor: '対称差（集合）', hyperfactorial: '超階乗（ハイパー階乗）', superfactorial: '上階乗（スーパー階乗）', multiples: '範囲内の倍数',
+    digitalRoot: '数字根', subtract: '引き算', kronecker: 'クロネッカーのデルタ', logit: 'ロジット変換', probit: 'プロビット関数', sigmoid: 'シグモイド関数', ramp: 'ランプ関数', rectangular: '矩形関数',
+    triangular: '三角形関数（三角パルス）', sqrtpi: 'x×πの平方根', sech: '双曲線正割', csch: '双曲線余割', coth: '双曲線余接', arcsec: '逆正割', arccsc: '逆余割', arccot: '逆余接', arsech: '逆双曲線正割',
+    arcsch: '逆双曲線余割', arcoth: '逆双曲線余接', raid: 'RAIDの使える容量', ramlatency: 'メモリー（RAM）の遅延時間', dof: '被写界深度', awg: '電線の断面積（AWG番号から）', awgd: '電線の直径（AWG番号から）',
+    drillbit: 'ドリルの番手と直径（米国の規格）', decile: '十分位数', iqr: '四分位範囲', trimmean: 'トリム平均（刈り込み平均） 調整平均', winsormean: 'ウィンザー化平均', weighmean: '加重平均', meandev: '平均偏差（平均絶対偏差）',
+    poolvar: '合併分散（プールした分散）', quadraticfit: '2次関数の当てはめ（回帰）', cubicfit: '3次関数の当てはめ（回帰）', ttest: 't検定のt値（対応なし）', pttest: 't検定のt値（対応あり）', expondist: '指数分布',
+    expinv: '指数分布の逆累積分布関数', logistic: 'ロジスティック分布', normdistinv: '正規分布の逆累積分布関数', pareto: 'パレート分布', rayleigh: 'レイリー分布', rayleightail: 'レイリー分布の裾（下限を指定）', gammadist: 'ガンマ分布',
+    chisqdistinv: 'カイ二乗分布の逆累積分布関数', weibulldist: 'ワイブル分布', wblinv: 'ワイブル分布の逆累積分布関数', betadist: 'ベータ分布', tdistinv: 't分布の逆累積分布関数', fdist: 'F分布', fdistinv: 'F分布の逆累積分布関数',
+    cauchydist: 'コーシー分布', linearfunction: '2点を通る直線の式', triangle_perimeter: '三角形の周の長さ', cylinder_sa: '円柱の表面積', cone_sa: '円錐の表面積', square_perimeter: '正方形の周の長さ',
+    cube_sa: '立方体の表面積', rect_perimeter: '長方形の周の長さ', rectprism: '直方体の体積', rectprism_sa: '直方体の表面積', triangleprism: '三角柱の体積', tetrahedron: '正四面体の体積',
+    tetrahedron_sa: '正四面体の表面積', tetrahedron_height: '正四面体の高さ', sqpyramid: '正四角錐の体積（辺がすべて等しい）', sqpyramid_sa: '正四角錐の表面積（辺がすべて等しい）', sqpyramid_height: '正四角錐の高さ（辺がすべて等しい）',
+    parallelogram: '平行四辺形の面積', parallelogram_perimeter: '平行四辺形の周の長さ', syd: '減価償却費（級数法）', sln: '減価償却費（定額法）', zero_coupon: '割引債（ゼロクーポン債）の価格', tbillyield: '米国短期国債の利回り',
+    tbillprice: '米国短期国債の価格（額面100あたり）', tbilleq: '米国短期国債の債券換算利回り', ispmt: '元金均等の利息（指定した期）', g_duration: '目標額に達するまでの期間数', ppmt: '返済額のうちの元金分', ipmt: '返済額のうちの利息分',
+    continuous: '連続複利の元利合計', intrate: '証券の利率（満期まで全額投資）', dollarfr: '小数のドル価格を分数の表記にする', dollarde: '分数の表記のドル価格を小数にする', received: '満期に受け取る金額（割引証券）', disc: '証券の割引率',
+    accrintm: '経過利息（満期に一括で利払い）', accrint: '経過利息（定期的に利払い）', coupnum: '満期までの利払いの回数', pricedisc: '割引証券の価格（額面100あたり）', pricemat: '満期に利払いの証券の価格（額面100あたり）',
+    level_coupon: '固定利付債の価格', elasticity: '需要の価格弾力性', atom: '元素のデータ', planet: '惑星のデータ'
+  };
   const FUNC_JA = {
     solve: '方程式を解く', multisolve: '連立方程式を解く', solve2: '2元連立方程式を解く', dsolve: '微分方程式を解く',
     newtonsolve: 'ニュートン法で解く', secantsolve: '割線法で解く', sum: '総和 シグマ', product: '総乗',
@@ -161,7 +208,7 @@
     genvector: 'ベクトルを生成', colon: '等間隔の数のベクトル', entrywise: '要素ごとに関数を適用',
     multilimit: '多変数の極限', Si: '正弦積分', Ci: '余弦積分', Ei: '指数積分', li: '対数積分', erfc: '相補誤差関数',
     digamma: 'ディガンマ関数', igamma: '不完全ガンマ関数（上側）', gammainc: '不完全ガンマ関数（下側）',
-    fresnels: 'フレネル積分 S', fresnelc: 'フレネル積分 C',
+    fresnels: 'フレネル積分S', fresnelc: 'フレネル積分C',
     total: '合計', mean: '平均', median: '中央値', mode: '最頻値', min: '最小値', max: '最大値', range: '範囲（最大と最小の差）',
     number: 'データの個数', stdev: '標準偏差（標本）', stdevp: '標準偏差（母集団）', var: '分散（標本）', varp: '分散（母集団）',
     stderr: '標準誤差', percentile: 'パーセンタイル', quartile: '四分位数', harmmean: '調和平均', geomean: '幾何平均',
@@ -206,7 +253,7 @@
       const list = el('div');
       p.body.append(listTabs(kind), search, cats, count, list);
       p.state = { cat: kind === 'units' ? 'Currency' : '', q: '' };
-      const render = () => {
+      const rows = () => {
         const items = catalogs[kind] || [];
         const q = p.state.q.trim().toLowerCase();
         const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || it._q.indexOf(q) >= 0));
@@ -215,8 +262,8 @@
         if (q) {
           const rank = (it) => {
             const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
-            const title = String(it.title || '').toLowerCase(), ja = it._ja.toLowerCase();
-            if (name === q || abbr === q || ja.split(' ').indexOf(q) >= 0) return 0;
+            const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
+            if (name === q || abbr === q || ja === q || (it._ja && ja.split(' ').indexOf(q) >= 0)) return 0; // (Japanese: other names after a space; elsewhere a word of the name: Monat is month, not the days in it)
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
           };
@@ -224,11 +271,9 @@
           shown.sort((x, y) => ranks.get(x) - ranks.get(y));
         }
         count.textContent = (shown.length === 1 ? trf('t.item.08db3d', '{0} item', '{0} 件', 1) : trf('t.items.026a1b', '{0} items', '{0} 件', shown.length));
-        list.textContent = '';
         const frag = document.createDocumentFragment();
         for (const it of shown.slice(0, 400)) frag.append(catalogRow(kind, it));
         if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('t.showing-the-first-400-items.2ce42d', 'Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
-        list.append(frag);
         for (const b of cats.children) {
           const on = b.dataset.cat === p.state.cat;
           b.classList.toggle('on', on);
@@ -238,6 +283,7 @@
             if (br.left < cr.left || br.right > cr.right) cats.scrollLeft += br.left - cr.left - (cr.width - br.width) / 2;
           }
         }
+        return frag;
       };
       // a search looks in all the categories (the units start with the currencies, and "more…" opens
       // one category); a category can then be chosen to narrow the results down
@@ -252,68 +298,96 @@
         p.body.scrollTop = 0;
         if (catalogs[kind]) render();
       };
-      const load = () => { list.textContent = ''; list.append(el('div', { class: 'spinner' })); loadCatalog(kind).then(show).catch(failed); };
-      const failed = (e) => {
-        list.textContent = '';
-        list.append(el('div', { class: 'card muted', text: tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）') }),
-          el('button', { class: 'btn primary', text: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む'), onclick: load }));
-      };
-      const show = (items) => {
+      // (NG-656: also what fails while the rows are made, at first or for a category or a search, says so with "Try again")
+      const load = () => QC.listing(list, { failed: (e) => tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, () => loadCatalog(kind), (items) => {
         cats.textContent = '';
         const tops = Array.from(new Set(items.map((i) => i._top))).sort((a, b) => a.localeCompare(b));
         if (p.state.cat && tops.indexOf(p.state.cat) < 0) p.state.cat = '';
         cats.append(el('button', { 'data-cat': '', text: tr('t.all.6a7208', 'All', 'すべて'), onclick: () => { p.state.cat = ''; render(); } }));
         for (const t of tops) cats.append(el('button', { 'data-cat': t, text: catName(t), onclick: () => { p.state.cat = t; render(); } }));
-        render();
-      };
+        return rows();
+      });
+      const render = () => { try { list.replaceChildren(rows()); } catch (e) { load(); } };
       load();
     });
     if (cat) p.setCategory(cat);
     return p;
   }
+  // ((2.3.0, D-122, proposal 3) the name of an item in the user's language, '' when there is none: in Japanese its name of the tables above; in the
+  // other languages, for a function that has a hint of its arguments (about 60), the first words of the hint, which is translated:
+  // "Größter gemeinsamer Teiler", "Kombinationen" (what comes after a colon, in brackets or as a formula left out; not those whose first words
+  // say nothing without the rest)
+  const NO_HINT_NAME = ['atan2', 'normdistinv', 'isprime'];
+  function localName(kind, it) {
+    if (JA) return it._ja ? it._ja.split(' ')[0] : '';
+    if (kind !== 'functions' || LANG === 'en') return '';
+    const n = own(FUNC_NAMES, it.name);
+    if (n) return n;
+    const h = NO_HINT_NAME.includes(it.name) ? null : own(HINT_NAMES, own(ARG_ALIAS, it.name) || it.name);
+    return h ? h[1].split(/\s*(?:[(（:：√]|n! =)/)[0].trim() : '';
+  }
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
+    // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
+    const own1 = it._own || '', en = it._en || it.title || it.name;
+    // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
+    // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
+    const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
+    named.of = kind === 'units' && it.abbr || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none)
-      el('div', { class: 't', lang: 'en' }, it.title || it.name, it._ja ? el('span', { class: 'ja', lang: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none);
+      // the name in the user's language in his
+      el('div', { class: 't', lang: own1 ? LANG : 'en' }, ...(own1 && own1 !== en && en.indexOf(own1) < 0 ? [own1 + ' ', el('span', { class: 'ja', lang: 'en', text: en })] : [own1 || en])), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
-    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', named.of), onclick: (e) => {
       e.stopPropagation();
       if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
       else if (kind === 'units') openCard('units');
       else openAutoCard(kind, it);
     } }));
     if (kind === 'functions') {
-      row.append(el('div', { class: 'n', text: it.syntax }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
+      row.append(el('div', { class: 'n', text: syntaxText(it) }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
       const text = it.abbr || it.name;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
-      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
-      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
+      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
+      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
     } else {
       row.append(el('div', { class: 'n', text: it.name + (it.display && it.display !== it.name ? '  (' + it.display + ')' : '') + (it.value ? '  = ' + it.value : '') }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
     row.addEventListener('click', () => row.classList.toggle('expanded'));
     return row;
   }
+  // the arguments in the engine's line of a function: "date(Year, [Month=1])" → Year, [Month=1]
+  function syntaxArgs(it) {
+    const m = /\((.*)\)$/.exec(it.syntax || ''), parts = [];
+    let d = 0, cur = '';
+    for (const c of m ? m[1] : '') { if (c === '[' || c === '(') d++; else if (c === ']' || c === ')') d--; if (c === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += c; }
+    return m ? parts.concat(cur.trim()) : parts;
+  }
+  // ((2.3.0, the owner's yes of 12-24 16:57) how a function is written, with the names of its arguments in the language of the page and the separator that is typed there
+  // (";" with a decimal comma). What the engine takes when an argument is left out stays ("=1"), but not "undefined": it finds the variable itself
+  const argSep = () => (commaMode ? '; ' : ', ');
+  function syntaxText(it) {
+    const one = (s) => {
+      if (s[0] !== '[') return argName(s);
+      const [, name, was] = /** @type {RegExpExecArray} */ (/^\[(.*?)(?:=(.*))?\]$/.exec(s) || ['', s, '']);
+      return '[' + argName(name) + (was && was !== 'undefined' ? '=' + (/^-?\d+\.\d+$/.test(was) ? decSign(was) : was).replace(/^-(?=[\di])/, '−').replace('infinity', '∞') : '') + ']';
+    };
+    return it.syntax ? it.syntax.replace(/\(.*$/, '') + '(' + syntaxArgs(it).map(one)
+      .join(argSep()) + ')' : it.name + '()';
+  }
   // A function from the list: name(□, □) with a box for each needed argument when it has two or more
   // (the syntax "log(x, [base=e])" tells which are needed), else name() with the caret inside.
   function functionTemplate(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    let n = 0, d = 0, cur = '';
-    if (m) {
-      const parts = [];
-      for (const c of m[1]) { if (c === '[' || c === '(') d++; else if (c === ']' || c === ')') d--; if (c === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += c; }
-      parts.push(cur);
-      n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    }
+    const n = syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length;
     return n >= 2 ? [it.name + '(' + Array(n).fill('□').join(', ') + ')', 0] : [it.name + '()', 1];
   }
   function useItem(text, back) {
@@ -463,10 +537,14 @@
   // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
   // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
   Bridge.wordNotes = async (expr) => {
-    const e = Bridge.typedOf(String(expr || '')), out = [];
-    if (!/[A-Za-z]{4}|K[A-Za-zΩ]/.test(e)) return out;
+    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{4}|K[A-Za-zΩ]/.test(e);
+    if (!words && !definedVars.size) return out;
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
+    // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
+    for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
+    for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
+    if (!words) return out;
     for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
       let read = w.read;
       if (!read) {
@@ -561,10 +639,16 @@
       if (v[cx.end] !== '(') text += '()';
       pos += 1; // between the parentheses
     }
-    dropUndo();
-    exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
-    exprEl.setSelectionRange(pos, pos);
-    exprChanged();
+    if (cx.end === v.length && pos < cx.start + text.length) { // ((NG-658) a function, at the end: put in as its key does. In the textbook input its caret came after the brackets, and 3 typed then gave sin()3)
+      exprEl.value = v.slice(0, cx.start); exprEl.setSelectionRange(cx.start, cx.start);
+      exprChanged();
+      insert(text, cx.start + text.length - pos);
+    } else {
+      dropUndo();
+      exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
+      exprEl.setSelectionRange(pos, pos);
+      exprChanged();
+    }
     showSuggest([]);
     focusExpr();
   }
@@ -677,6 +761,7 @@
     hypot: ['sidea sideb', tr('t.the-hypotenuse-a-b.948ee5', 'The hypotenuse √(a² + b²)', '斜辺 √(a² + b²)'), 'hypot(3, 4) = 5'],
     isprime: ['n', tr('t.1-when-the-number-is-prime.04c3ad', '1 when the number is prime, else 0', '素数なら 1、そうでなければ 0'), 'isprime(97) = 1'],
   });
+  const HINT_NAMES = ARG_FUNCS('rad'); // ((2.3.0) localName)
   const ARG_ALIAS = {'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'inv': 'inverse'};
   const ahEl = $('#arghint');
   let ahHidden = ''; // the call whose hint was closed with ✕ ("name@position of its parenthesis")
@@ -714,7 +799,7 @@
     const at = more && cx.arg >= parts.length - 1 ? parts.length - 2 : cx.arg;
     const sig = el('div', { class: 'ah-sig' }, el('span', { class: 'ah-name', text: cx.name }), '(');
     parts.forEach((p, i) => {
-      if (i) sig.append(commaMode ? '; ' : ', ');
+      if (i) sig.append(argSep());
       const opt = /\?$/.test(p), w = p.replace(/\?$/, ''), word = p === '…' ? '…' : own(W, w) ? W[w] : w;
       const t = opt ? '[' + word + ']' : word;
       sig.append(i === at ? el('b', { text: t }) : t);
@@ -734,6 +819,7 @@
   }
   // (a touch on the row keeps the caret in the field)
   if (ahEl) ahEl.addEventListener('pointerdown', (e) => { if (!e.target.closest('.ah-x')) e.preventDefault(); });
+  onScreen(5, () => { if (ahEl && !ahEl.hidden) updateArgHint(); });
   // typed: the last change was typed with the phone's keyboard. The on-screen keys write whole
   // names, so for them only the conversions after "to" are offered.
   function updateSuggest(typed) {
@@ -746,6 +832,10 @@
       if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
-    showSuggest(cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src), cx);
+    const chips = cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src);
+    // ((NG-657) letters that are factors before the word: 2πsi, xsq, anssi had no suggestions)
+    const own = !chips.length && !cx.conv && QalcCore.typed.factorsFirst(cx.word);
+    if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
+    showSuggest(chips, cx);
   }
 

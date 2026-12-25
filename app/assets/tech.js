@@ -171,20 +171,22 @@
     {
       p.body.textContent = '';
       const seq = (p.techSeq = (p.techSeq || 0) + 1);
-      const hint = el('div', { class: 'form-hint', text: T('t.checking.820d60', 'Checking…', '確かめています…') });
       const list = el('div', { class: 'tech-list' });
       const dev = el('div', { class: 'card tech-dev' });
       let text = '';
       const copy = el('button', { class: 'btn tech-copy', text: T('t.copy-the-information.b6fe1c', 'Copy the information', '情報をコピー'), disabled: 'disabled', onclick: () => { if (text) A.copyText(text); } });
       p.body.append(el('div', { class: 'card', text: T('t.what-qcalc-is-built-with-and.0f1fcd', 'What QCalc is built with, and what this phone lets it use. "Copy the information" puts the list on the clipboard, for a bug report.', 'QCalc が使っている技術と、この端末で使えるかどうかです。「情報をコピー」で、この一覧を不具合の報告などに貼り付けられます。') }),
-        dev, hint, list, el('div', { class: 'tech-actions' }, copy));
-      const D = deviceLines();
-      dev.append(...D.map((s) => el('div', { text: s })));
-      rows().then((R) => {
-        if (seq !== p.techSeq) return; // (opened again meanwhile)
-        hint.remove();
+        dev, list, el('div', { class: 'tech-actions' }, copy));
+      let D = [];
+      // ((2.3.0, NG-656) read and made in QC.listing: an error on the way, NG-903, left "Checking…" for good)
+      QC.listing(list, { wait: T('t.checking.820d60', 'Checking…', '確かめています…'), failed: T('t.could-not-check-the.54b07c', 'Could not check the technologies', '技術を確かめられませんでした'), again: T('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, () => {
+        D = deviceLines();
+        dev.replaceChildren(...D.map((s) => el('div', { text: s })));
+        return rows();
+      }, (R) => {
+        const made = [];
         for (const r of R) {
-          list.append(el('div', { class: 'card tech-row', 'data-id': r.id, 'data-state': r.state },
+          made.push(el('div', { class: 'card tech-row', 'data-id': r.id, 'data-state': r.state },
             el('div', { class: 'tech-head' }, el('span', { class: 'tech-name', text: r.name }), el('span', { class: 'tech-state ' + r.state, text: stateText(r.state) })),
             r.version ? el('div', { class: 'tech-ver', text: r.version }) : null,
             r.why ? el('div', { class: 'muted tech-why', text: r.why }) : null,
@@ -193,7 +195,8 @@
         text = asText(R, D);
         copy.removeAttribute('disabled');
         p.body.dataset.tech = JSON.stringify(R.map((r) => ({ id: r.id, state: r.state, version: r.version }))); // (for the tests)
-      }).catch(() => { hint.textContent = T('t.could-not-check-the.54b07c', 'Could not check the technologies', '技術を確かめられませんでした'); });
+        return made;
+      }, () => seq === p.techSeq); // (opened again meanwhile)
     }
   }
   window.QTECH = { open, glBackend };

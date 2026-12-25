@@ -1,0 +1,24 @@
+--- a/src/giac/cpp/usual.cc
++++ b/src/giac/cpp/usual.cc
+@@ -11526,7 +11526,9 @@
+     int newprec,nbitsz=int(z._DOUBLE_val/std::log(2.)),prec2=int(prec*std::log(10.0)/std::log(2.0)+.5);
+     if (nbitsz>prec2){ 
+       // use asymptotic expansion at z=inf
+-      z = accurate_evalf(z0,prec2);
++      // (QCalc, NG-824: it holds for re(z)>=0 only; Si is odd, and Ci(z)=Ci(-z)+/-i*pi, as for the low precision above)
++      bool p=is_positive(re(z0,contextptr),contextptr);
++      z = accurate_evalf(p?z0:-z0,prec2);
+       gen sinz=sin(z,contextptr),cosz=cos(z,contextptr);
+       gen invc=1,invs=0,pi=1,eps=accurate_evalf(pow(10,-prec,contextptr),prec2)/2;
+       for (int n=1;;++n){
+@@ -11548,6 +11550,10 @@
+       }
+       siz=m_pi(prec2)/2-cosz/z*invc-sinz/z*invs;
+       ciz=sinz/z*invc-cosz/z*invs;
++      if (!p){
++	siz = -siz;
++	ciz = is_positive(im(z0,contextptr),contextptr)?ciz+cst_i*m_pi(prec2):ciz-cst_i*m_pi(prec2);
++      }
+       return true;
+     }
+     // use series expansion at z=0

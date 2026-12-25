@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 
 const root = resolve(process.argv[2] || '.');
 const tool = join(root, 'core', 'tools', 'i18n-ids.mjs');
-const ASSETS = /^(it(-[a-z]+)?|cad|ar|tech|engine-bridge|i18n-[A-Za-z-]+)\.js$/;
+const ASSETS = /^(it(-[a-z]+)?|cad|ar|tech|engine-bridge|qc-keys|i18n-[A-Za-z-]+)\.js$/;
 const NEW_PART = "\n;(function (tr) { return tr('A text of the guard 20261220', '見張りの文'); })(function (a) { return a; });\n";
 const NEW_TOOL = "\n;(function (T) { return T('A tool text of the guard 20261220', '道具の見張りの文'); })(function (a) { return a; });\n";
 const ENGLISH_KEY = ['"A text of the guard 20261220": "Ein Text des Wächters",', '"t.'];

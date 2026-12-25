@@ -93,8 +93,8 @@ const settle = async (H) => { await H.defs(); await sleep(1500); };
       await type(H, '1 + i3slow'); await sleep(300); await key(H, '=');
       await sleep(400); await type(H, '789'); await sleep(300); await type(H, '1 + i3slow');
       await settle(H); await sleep(2000);
-      const s7 = await state();
-      C.check('I3-07', '= on 1 + i3slow, then 789, then 1 + i3slow again while it waits: the field stays as typed after =, not the line kept', s7.field === '1 + i3slow' && !s7.kept, s7);
+      const s7 = await state(); // (2.3.0, NG-660: the keys of a person wait for the =; the same text put in at once meanwhile is that of the line, which may be kept with its answer)
+      C.check('I3-07', '= on 1 + i3slow, then 789, then 1 + i3slow again while it waits: the field stays as typed, one line', s7.field === '1 + i3slow' && s7.lines.filter((x) => x === '1 + i3slow').length === 1, s7);
       await type(H, ''); await settle(H);
       await type(H, '2 + i3slow'); await sleep(300); await key(H, '=');
       await sleep(400); await type(H, '789');

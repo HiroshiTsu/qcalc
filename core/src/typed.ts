@@ -3,8 +3,9 @@
 // written with every bracket instead (write.ts), so that a rule missed here costs a bracket, never a value.
 import { isUnitName, parse, other, type Factor, type Tree } from './tree.ts';
 import { forEngine, ordered } from './write.ts';
-import { isBare, isPowered } from './functions.ts';
-import { LIMITS } from './vars.ts';
+import { INFIX_NAMES, isBare, isPowered } from './functions.ts';
+import { KEY_FIELDS, keysOf, own, ownFunction } from './symbols.ts';
+import { LIMITS, lettersBefore } from './vars.ts';
 
 const OPEN = '\uE000'; // (nothing typed yet)
 const word = (c: string): boolean => /[\p{L}\p{N}_.]/u.test(c);
@@ -66,14 +67,15 @@ function write(n: Tree): string {
       // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)
       for (const [i, q] of n.x.entries()) {
         if (!i) continue;
-        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; s = (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
+        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; const near = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && !pc && n.x[i - 1].v.b === q.v.a && n.x[i - 1].v.k === 'pow' && beside(s, t) !== s + t;
+          s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (near: 3 − erf^x(2)60%, right after it: 60% of the 3, not of erf(2)^x as with a space, NG-840) // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
         const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? (ofUnit(q.v) ? '·' : '×') : ' ' + q.op + ' ';
         s += op + f(q, i);
       }
       return s;
     }
     case 'sum': return n.x.map((t) => (t.v.plus && t.v.k === 'post' && /^[%‰‱]$/.test(t.v.op) ? { sign: t.sign, v: { ...t.v, plus: undefined } as Tree } : t)).map((t, i) => (i ? (t.sign === '−' ? '-' : '+') : t.sign === '−' ? '-' : '') + (t.v.k === 'neg' && t.v.x.k === 'post' && t.v.x.op === '%' ? write(t.v) : at(i ? 5 : 4)(t.v))).join(''); // (100 + -10%: in brackets it is a number)
-    case 'rel': { const l = at(3)(n.l); return l + (n.op === '=' && l.endsWith('!') ? ' = ' : n.op) + at(3)(n.r); } // (9! = 2, not 9 ≠ 2)
+    case 'rel': { const l = at(3)(n.l); return l + (n.op === '=' && l.endsWith('!') ? ' = ' : n.asks ? '==' : n.op) + at(3)(n.r); } // (9! = 2, not 9 ≠ 2)
     case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
     case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
     case 'not': return (n.op === '~' || /^(?:rel|logic|not)$/.test(n.x.k === 'group' ? n.x.x.k : n.x.k) ? '¬(' : 'not (') + write(n.x.k === 'group' ? n.x.x : n.x) + ')'; // (¬x turns the bits of x over, not x is false or true)
@@ -151,6 +153,77 @@ function meaning(n: Tree): string {
       return f + '(' + a.join(', ') + ')';
     }
   }
+}
+/** Do two texts of the field mean the same expression? (not when one of them is not read) */
+export function sameText(a: string, b: string): boolean {
+  const x = parse(a, true), y = parse(b, true);
+  return x.k !== 'other' && x.k !== 'refused' && y.k !== 'other' && y.k !== 'refused' && meaning(x) === meaning(y);
+}
+// the letters at the end of s, from where they begin: a name, with its digits (found from the end: the text may be long)
+const nameAt = (s: string, end: number): number => { let i = end; while (i > 0) { const c = /[\uDC00-\uDFFF]/.test(s[i - 1]) && i > 1 ? 2 : 1; if (!/^[\p{L}\p{N}_]$/u.test(s.slice(i - c, i))) break; i -= c; } while (i < end && /^\p{N}/u.test(s.slice(i, i + 2))) i += /[\uD800-\uDBFF]/.test(s[i]) ? 2 : 1; return i; };
+// what the keys of the page of symbols put in: the names before a bracket (min, trace, Re, Γ), and the words without one (arcmin, rad)
+const KEYS = KEY_FIELDS.flatMap((f) => keysOf(f, { pins: [], recent: [] }, 'en')).map((k) => k.ins), KEY_NAMES: ReadonlySet<string> = new Set(KEYS.filter((t) => t.includes('(')).map((t) => t.slice(0, t.indexOf('('))));
+const KEY_WORD = new RegExp('(?:^|[^\\p{L}_\\\\]|[xyzπ])(' + KEYS.filter((t) => /^\p{L}{2,}$/u.test(t)).concat('ans').join('|') + ')$', 'u');
+// how many of the letters w before "(" are factors before the function's name: 1 of πsin; 0: all of w is the name
+function factors(w: string): number {
+  if (ownFunction(w) || KEY_NAMES.has(w)) return 0;
+  for (let i = 1; i < w.length; i++) if (ownFunction(w.slice(i)) || (KEY_NAMES.has(w.slice(i)) && /^(?:[xyzπei]+|[xyzπ]*ans)$/.test(w.slice(0, i)))) return i;
+  const m = /^[xyzπ]*ans(?=.)/.exec(w); // (ansln: ans and ln, not an and sln)
+  if (m && lettersBefore(w.slice(m[0].length), '(') === 0) return m[0].length;
+  return lettersBefore(w, '(');
+}
+/**
+ * What ⌫ takes away at p of the field's text s, [from, to]: what one key put in, while nothing is typed in it; null: one character. (2.3.0, NG-155, NG-156, NG-158) Until then the
+ * page took all the letters before "(" for the name of the function: ⌫ after 2 π sin took the π too, without a word, after ans ln everything; and it broke the fraction of a key
+ * after a number, 5(□)/(□) → 5)/(□), whose rest it could not take away any more.
+ */
+export function erased(s: string, p: number): readonly [number, number] | null {
+  const r = takenBack(s, p) || (/\p{L}$/u.test(s.slice(Math.max(0, p - 2), p)) ? [p - (/[\uDC00-\uDFFF]/.test(s[p - 1]) ? 2 : 1), p] as const : null);
+  if (!r) return null;
+  // (the space that keyBeside put before it: n sin(|) → n)
+  const w = r[0] > 1 && s[r[0] - 1] === ' ' && /^[\p{L}√∛∜]/u.test(s.slice(r[0], r[0] + 2)) ? s.slice(nameAt(s, r[0] - 1), r[0] - 1) : '';
+  return w && !INFIX_NAMES.includes(w) ? [r[0] - 1, r[1]] : r;
+}
+const PAIRS: Readonly<Record<string, string>> = { '|': '|', '‖': '‖', '⌊': '⌋', '⌈': '⌉', '[': ']', '{': '}', '(': ')' };
+function takenBack(s: string, p: number): readonly [number, number] | null {
+  const near = s.slice(Math.max(0, p - 12), p), z = s.slice(p, p + 200), c = s[p - 1] || '';
+  // (the signs that a key puts in with their spaces, ⁻¹; ans, and the words of a key: 5 arcmin)
+  const sign = /(?: (?:[^\s\p{L}\p{N}()]{1,2}|to|mod) |[,;] |⁻¹)$/u.exec(near), word = sign ? sign[0] : (KEY_WORD.exec(near) || ['', ''])[1];
+  if (word) return [p - word.length, p];
+  // (xʸ after a sign: □^(□), nothing typed yet)
+  const pow = /^□?\^\(□?\)/.exec(z);
+  if (pow && !/[\p{L}\p{N}_)\]!°%]$/u.test(near)) return [p, p + pow[0].length];
+  if (c !== '(') return PAIRS[c] !== undefined && z[0] === PAIRS[c] ? [p - 1, p + 1] : null;
+  const root = /[√∛∜]/.test(s[p - 2] || ''), a = root ? p - 2 : nameAt(s, p - 1), w = s.slice(a, p - 1), of = root ? 0 : factors(w), name = w.slice(of);
+  // (brackets after a number, a sign, a letter or ans are no function's: a fraction, or a pair)
+  if (!root && (!w || (/^(?:.|pi|[xyzπei]+|[xyzπ]*ans\d?)$/u.test(w) && !KEY_NAMES.has(w)) || own(w)) && !ownFunction(w)) {
+    const over = /^□?\)\/\(□?\)/.exec(z);
+    if (over) return [p - 1, p + over[0].length];
+    // (the empty lower half: the upper one stays, in its brackets)
+    if (/\)\/\($/.test(near) && /^□?\)/.test(z)) return [p - 2, p + (z[0] === '□' ? 2 : 1)];
+    return z[0] === ')' ? [p - 1, p + 1] : null;
+  }
+  // ((2.2.0, QRF-71) with the function only its empty places: separators, spaces and □, and what the key itself put there, log(|, 2), diff(|, x, 2); what is typed after them stays,
+  // 1+comb(, 123))
+  const rest = /^(?:□\s*)?(?:[,;]\s*(?:□\s*)?)*\)/.exec(z) || (name === 'log' ? /^□?[,;] 2\)/ : name === 'diff' ? /^□?[,;] [xy](?:[,;] \d)?\)/ : /^(?!)/).exec(z);
+  return rest ? [a + of, p + rest[0].length] : null;
+}
+/** How long the factors are at the start of letters typed in one go, before a word of two letters or more: 2 of "πxsq", 0 of "sq" (for the names suggested; NG-657). */
+export function factorsFirst(w: string): number {
+  const m = /^(?:ans|[πxyz])+(?=\p{L}{2,}$)/u.exec(w);
+  return m ? m[0].length : 0;
+}
+/**
+ * What a key puts in after the text before: with a space before it where the two would run into another word. (2.3.0, NG-157) The keys n and sin were "nsin(2)", nano · s · in for the
+ * engine, a and sin asin, i and n the inch, and \\a and sin could not be read.
+ */
+export function keyBeside(before: string, text: string): string {
+  if (!/^\\?\p{L}/u.test(text)) return text;
+  if (/^[a-f]$/i.test(text) && /(?<![\p{L}\p{N}_])0x[\da-f]*$/iu.test(before)) return text; // (the next digit of 0xF: it was 0xF F, NG-166)
+  const a = nameAt(before, before.length), w = before.slice(before[a - 1] === '\\' ? a - 1 : a);
+  if (!w || w.length > 40 || text.length > 200) return text;
+  const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');
+  return sameText(w + t, w + ' ' + t) ? text : ' ' + text;
 }
 /** The text of a tree for the field. Throws for one that has none. */
 export function typedText(n: Tree): string {

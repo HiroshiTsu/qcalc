@@ -12,7 +12,8 @@ const textOf = (q) => q.steps.map(show).join('  |  ');
 // the steps in one app V (Version of against-old.cjs); its last answer
 async function run(V, q) {
   let P = V.P.dot, D = P.defs, out = null;
-  const names = async () => { const r = await V.E.send({ cmd: 'user_defs' }); return r && r.ok ? (r.variables || []).map((v) => v.name).concat((r.functions || []).map((f) => f.name + '()'), Array.from(D.temp.entries()).map(([n]) => n + '()')) : null; };
+  // (a variable with the name of a unit is m__v in the engine, NG-844: its name is m)
+  const names = async () => { const r = await V.E.send({ cmd: 'user_defs' }); return r && r.ok ? (r.variables || []).map((v) => v.name.replace(/__v$/, '')).concat((r.functions || []).map((f) => f.name + '()'), Array.from(D.temp.entries()).map(([n]) => n + '()')) : null; };
   for (const s of q.steps) {
     if (typeof s === 'string') {
       out = await V.line(P, s);

@@ -24,15 +24,19 @@ const run = async ([expr, kind]) => {
   if (kind === 'undo') {
     const undo = await until(() => Array.from(document.querySelectorAll('#toast.show button')).find((b) => /Undo/.test(text(b))), 10000);
     got = await equals(expr, async () => { await wait(40); undo.click(); });
+  } else if (kind === 'mem') {
+    type(expr); Array.from(document.querySelectorAll('button.key')).find((b) => b.textContent.trim() === 'M+').click();
+    got = await until(() => (/=/.test(text(document.getElementById('mem-val'))) ? text(document.getElementById('mem-val')) : ''), 10000); type('');
   } else got = await equals(expr);
   await wait(500);
   return { seen, got, next: await equals('ans × 1'), all: rows().map((r) => text(r.querySelector('.h-res'))) };
 };
 (async () => {
-  const b = await chromium.launch(), of = async (a) => { const H = await open(b, BASE, C, { lang: 'en', store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', math_view: false } } }), r = await H.page.evaluate(run, a); await H.ctx.close(); return r; };
+  const b = await chromium.launch(), of = async (a) => { const H = await open(b, BASE, C, { lang: 'en', store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', math_view: false, memkeys: true } } }), r = await H.page.evaluate(run, a); await H.ctx.close(); return r; };
   const one = await of(['100 + 1', '']); C.check('AR01', '100 + 1 at once after an edit, then ans × 1', one.got === '= 101' && one.next === '= 101', one);
   const two = await of(['ans + 1', '']); C.check('AR02', 'ans + 1 at once after an edit', two.got === '= 20' && two.next === '= 20', two);
   const ref = await of(['#3 + 1', '']); C.check('AR02b', '#3 + 1 at once after an edit', ref.got === '= 20' && ref.next === '= 20', ref);
+  const mem = await of(['#3', 'mem']); C.check('AR05', 'M+ of #3 at once after an edit', mem.got === 'M = 19', mem);
   const three = await of([LONG, 'undo']); C.check('AR03', 'Undo while a long calculation is worked out', three.got === three.next && /1\.2020/.test(three.got.replace(/ /g, '')), three);
   await b.close();
   C.check('AR04', 'no error of the page', !C.errors.length, C.errors.slice(0, 3));

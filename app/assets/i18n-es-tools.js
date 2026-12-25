@@ -1,6 +1,26 @@
 // Spanish texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-es.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["es"] = () => ({
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.range.a16c5b (values)": "Intervalo",
+    "t.network.53ebc5 (IP)": "Red",
+    "t.graph.9a7405 (theory)": "Grafo",
+    "t.way.1b4a70 (method)": "Método",
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.counter.f40180 (timer)": "Contador",
+    "t.code.adac69 (converter)": "Código",
+    "t.linear.af502f (congruence)": "Lineal",
+    "t.negative.c70827 (number)": "Negativo",
+    "t.order.1d7577 (growth)": "Orden",
+    "t.out.220e06 (bits)": "Salida",
+    "t.parallel.afc129 (lines)": "Paralelos",
+    "t.rate.3a9c73 (percent)": "Tasa",
+    "t.weight.afe044 (edge)": "peso",
+    "t.base.1405df (numeral)": "base",
+    "t.quadratic.0691e7 (Bézier)": "Cuadrática",
+    "t.cubic.7a120f (Bézier)": "Cúbica",
+    "t.quartic.71eb48 (Bézier)": "Cuártica",
+    "t.colours.eb4e91 (count)": "Colores",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.needs-a-number-before-it-and.2592fb": "\"…\" necesita un número antes y otro después (1, …, 10 o 1, 3, …, 9)",
     "t.not-understood-in-the-rule.b89554": "No se entiende en la regla: {0}",
@@ -1963,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) exacta para comparar (opcional)",
     "t.cooling.5569ac": "Enfriamiento",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): la pendiente al inicio de cada paso. El error de un paso es de orden h², al final de orden h (h a la mitad, error a la mitad). Al lado, el método mejorado (Heun).",
+    "t.h-is-longer-than-the-way.fd884c": "h es más largo que el camino de x₀ al final",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h debe ir de x₀ hasta el final",
     "t.up-to-steps.8a9479": "Hasta {0} pasos",
     "t.exact-error-of-euler-of-heun.c106dc": "Exacto {0}: error de Euler {1}, de Heun {2}",

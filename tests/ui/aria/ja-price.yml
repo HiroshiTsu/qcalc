@@ -1,0 +1,55 @@
+- status
+- dialog "値段：割引と税":
+  - button "戻る":
+    - img
+  - heading "値段：割引と税" [level=1]
+  - button "その他（表示桁数）": ⋯
+  - button "この計算の数学と使い方": "?"
+  - text: 例：
+  - button "1500 円・1割引・税 8%"
+  - button "税込 1100 円 → 税抜"
+  - status:
+    - text: 例「1500 円・1割引・税 8%」を表示しています（自分の値はそのままです）
+    - button "自分の値に戻る"
+    - button "この例から始める"
+  - text: 値段は
+  - group "値段は":
+    - button "税抜" [pressed]
+    - button "税込"
+  - text: 値段
+  - textbox "値段":
+    - /placeholder: 例：19.99
+    - text: "1500"
+  - group "値の後ろに付ける":
+    - button "値段：「万」を付ける": 万
+    - button "値段：「億」を付ける": 億
+  - text: 割引（% か ○割）
+  - textbox "割引（% か ○割）":
+    - /placeholder: 例：10、3割
+    - text: "10"
+  - group "値の後ろに付ける":
+    - button "割引（% か ○割）：「%」を付ける": "%"
+    - button "割引（% か ○割）：「割」を付ける": 割
+  - text: 税率（%）
+  - textbox "税率（%）":
+    - /placeholder: 例：10
+    - text: "8"
+  - group "値の後ろに付ける":
+    - button "税率（%）：「%」を付ける": "%"
+    - button "税率（%）：「割」を付ける": 割
+  - button "税率（%）：10": "10"
+  - button "税率（%）：8": "8"
+  - text: 端数
+  - group "端数":
+    - button "切り捨て" [pressed]
+    - button "四捨五入"
+    - button "切り上げ"
+  - group: 詳しく ▾
+  - button "税込 割引のあと 1,458.00"
+  - button "「税込」を履歴に残す": 履歴に残す
+  - button "「税込」をコピー": コピー
+  - button "割引後（税抜） 1,350.00"
+  - button "税 108.00"
+  - button "安くなった額（税込） 162.00"
+  - note: 参考値です（取引・証明、設計・施工、税務には使えません）。前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。
+  - text: 割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。

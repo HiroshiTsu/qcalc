@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, qty, show, showN, numIn, countIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, qty, show, showN, numIn, countIn, realIn } = H;
   Q._.sys = Q._.sys || {};
   const S = (x, d) => showN(x, d || 6);
 
@@ -521,7 +521,7 @@
           answer: T('t.average-access-time.9cca1d', 'Average access time', '平均アクセス時間') + ' ' + eqv(rs(tot)) + ' ms' };
       } },
     { k: 'raid', label: 'RAID',
-      fields: [['lv', T('t.level.7c7f5d', 'Level', 'レベル'), '5', { pick: [['0', 'RAID 0'], ['1', 'RAID 1'], ['5', 'RAID 5'], ['6', 'RAID 6'], ['10', 'RAID 10']] }], ['n', T('t.disks.2b90b6', 'Disks', 'ディスクの台数'), '4', { mode: 'numeric' }],
+      fields: [['lv', TC('grade', 't.level.7c7f5d', 'Level', 'レベル'), '5', { pick: [['0', 'RAID 0'], ['1', 'RAID 1'], ['5', 'RAID 5'], ['6', 'RAID 6'], ['10', 'RAID 10']] }], ['n', T('t.disks.2b90b6', 'Disks', 'ディスクの台数'), '4', { mode: 'numeric' }],
         ['size', T('t.size-of-a-disk-4-tb.35e42e', 'Size of a disk (4 TB)', '1 台の容量（4 TB）'), '4 TB', {}], ['r', T('t.availability-of-a-disk.caae75', 'Availability of a disk (optional)', '1 台の稼働率（なくてもよい）'), '0.99', {}]],
       ex: [['RAID 5 × 4', { lv: '5', n: '4', size: '4 TB', r: '0.99' }], ['RAID 6 × 6', { lv: '6', n: '6', size: '8 TB', r: '0.98' }], ['RAID 10 × 4', { lv: '10', n: '4', size: '2 TB', r: '0.99' }], ['RAID 1 × 2', { lv: '1', n: '2', size: '1 TB', r: '0.95' }], ['RAID 0 × 3', { lv: '0', n: '3', size: '500 GB', r: '0.99' }]],
       hint: T('t.raid-0-striping-all-the.b88aed', 'RAID 0: striping, all the capacity, no disk may fail. RAID 1: mirroring, one disk’s capacity. RAID 5: one disk’s worth of parity spread over all, one may fail. RAID 6: two parities, two may fail. RAID 10: mirrored pairs striped, half the capacity, one of each pair may fail. The availability counts the states in which the data survive.', 'RAID 0：ストライピング、容量はすべて、1 台も壊れてはいけない。RAID 1：ミラーリング、容量は 1 台分。RAID 5：1 台分のパリティを分散、1 台まで壊れてよい。RAID 6：パリティ 2 つ、2 台まで。RAID 10：ミラーの組をストライピング、容量は半分、各組の 1 台まで。稼働率は、データが残る状態の確率です。'),
@@ -614,7 +614,7 @@
         const x = ipIn(v.ip);
         if (!x) return null;
         const { ip, p } = x, I = ipInfo(ip, p);
-        const rows = [[T('t.address.d70f93', 'Address', 'アドレス'), ip], [T('t.mask.8aadf1', 'Mask', 'マスク') + ' /' + p, I.mask], [T('t.network.53ebc5', 'Network', 'ネットワーク'), I.net], [T('t.broadcast.77ca3f', 'Broadcast', 'ブロードキャスト'), I.bc], [T('t.first-host.c9f3b9', 'First host', '最初のホスト'), I.first], [T('t.last-host.b15ba3', 'Last host', '最後のホスト'), I.last]];
+        const rows = [[T('t.address.d70f93', 'Address', 'アドレス'), ip], [T('t.mask.8aadf1', 'Mask', 'マスク') + ' /' + p, I.mask], [TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), I.net], [T('t.broadcast.77ca3f', 'Broadcast', 'ブロードキャスト'), I.bc], [T('t.first-host.c9f3b9', 'First host', '最初のホスト'), I.first], [T('t.last-host.b15ba3', 'Last host', '最後のホスト'), I.last]];
         const notes = [];
         if (String(v.test || '').trim()) {
           const t = ipNum(v.test);
@@ -626,12 +626,12 @@
         const o1 = ip >>> 24, priv = o1 === 10 || (o1 === 172 && (ip >>> 16 & 255) >= 16 && (ip >>> 16 & 255) <= 31) || (o1 === 192 && (ip >>> 16 & 255) === 168);
         notes.push((o1 < 128 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'A') : o1 < 192 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'B') : o1 < 224 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'C') : o1 < 240 ? T('t.multicast-class-d.bc5583', 'Multicast (class D)', 'マルチキャスト（クラス D）') : T('t.reserved-class-e.d26273', 'Reserved (class E)', '予約（クラス E）')) + (priv ? ' · ' + T('t.a-private-address.434cb5', 'a private address', 'プライベートアドレス') : ''));
         const hostsT = p === 32 ? T('t.one-address.b10a50', 'one address', 'アドレス 1 つ') : p === 31 ? T('t.2-a-point-to-point-link.133e1d', '2 (a point-to-point link)', '2（1 対 1 の回線）') : '2^' + (32 - p) + ' − 2 = ' + S(I.hosts);
-        return { ans: T('t.network.53ebc5', 'Network', 'ネットワーク') + ' ' + ipStr(I.net) + '/' + p, sub: TF('t.hosts.066cb4', '(hosts {0}–{1}: {2})', '（ホスト {0}〜{1}：{2} 台）', ipStr(I.first), ipStr(I.last), S(I.hosts)), note: notes.join(' · '),
+        return { ans: TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク') + ' ' + ipStr(I.net) + '/' + p, sub: TF('t.hosts.066cb4', '(hosts {0}–{1}: {2})', '（ホスト {0}〜{1}：{2} 台）', ipStr(I.first), ipStr(I.last), S(I.hosts)), note: notes.join(' · '),
           steps: [TF('t.ones.fbf822', '/{0}: {0} ones = {1}', '/{0}：1 が {0} 個 = {1}', p, ipStr(I.mask)), TF('t.network-address-and-mask.080177', 'Network = address AND mask = {0}', 'ネットワーク = アドレス AND マスク = {0}', ipStr(I.net)), TF('t.broadcast-network-or-not.984236', 'Broadcast = network OR (NOT mask) = {0}', 'ブロードキャスト = ネットワーク OR（NOT マスク）= {0}', ipStr(I.bc)), TF('t.hosts.d33cb0', 'Hosts: {0}', 'ホスト数：{0}', hostsT)],
           // (each: the name and the decimal above its 32 bits, to fit a narrow screen)
           blocks: [block(T('t.decimal-and-binary-network.1a588a', 'Decimal and binary (network part marked)', '10 進と 2 進（ネットワーク部に色）'), el('div', { class: 'it-tw it-iplist' }, ...rows.map(([l, n]) => el('div', { class: 'it-iprow' }, el('div', {}, el('span', { class: 'it-iplbl', text: l + ' ' }), el('span', { class: 'it-ipdec', text: ipStr(n) })), bits(n, p)))))],
           answer: ipStr(ip) + '/' + p + ': ' + T('t.network.c112e8', 'network', 'ネットワーク') + ' ' + ipStr(I.net) + ', ' + T('t.broadcast.b58ccb', 'broadcast', 'ブロードキャスト') + ' ' + ipStr(I.bc) + ', ' + S(I.hosts) + ' ' + T('t.hosts.abba35', 'hosts', 'ホスト'),
-          table: { head: ['', T('t.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進')], rows: rows.map(([l, n]) => [l, ipStr(n), bits(n, p).textContent]), title: ipStr(ip) + '/' + p } };
+          table: { head: ['', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進')], rows: rows.map(([l, n]) => [l, ipStr(n), bits(n, p).textContent]), title: ipStr(ip) + '/' + p } };
       } },
     { k: 'media', label: T('t.images-and-video.cf0628', 'Images and video', '画像・動画のデータ量'),
       fields: [['w', T('t.width-pixels.e73a0a', 'Width (pixels)', '横（画素）'), '1920', { mode: 'numeric' }], ['h', T('t.height-pixels.f81c3e', 'Height (pixels)', '縦（画素）'), '1080', { mode: 'numeric' }], ['bits', T('t.bits-a-pixel-24-full-colour.193623', 'Bits a pixel (24 = full colour)', '1 画素のビット数（24 = フルカラー）'), '24', { mode: 'numeric' }],
@@ -644,7 +644,7 @@
         const w = BigInt(countIn(v.w, T('t.width.a58ddf', 'Width', '横'), { min: 1, max: 1e6 })), hh = BigInt(countIn(v.h, T('t.height.3f608b', 'Height', '縦'), { min: 1, max: 1e6 }));
         let b, steps = [];
         if (String(v.colors || '').trim()) {
-          const c = countIn(v.colors, T('t.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
+          const c = countIn(v.colors, TC('count', 't.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
           let k = 0; while (2 ** k < c) k++;
           b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colours: 2^{1} ≥ {0}, so {1} bits a pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
         } else { if (!String(v.bits).trim()) return null; b = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 128 }); }
@@ -658,7 +658,10 @@
           rate = mul(R(frameBits), fps);
         }
         if (String(v.ratio || '').trim()) {
-          const rt = String(v.ratio).trim(), m = /^1\s*\/\s*(.+)$/.exec(rt), k = rIn(m ? m[1] : rt, T('t.compression.46ead4', 'Compression', '圧縮率'), { pos: true });
+          // ((2.3.0, NG-743) below 1 (2/100, 0.4) and with % it is the size left, as 1/100: the size times it; 1 or more what the size is
+          // divided by (100, 10:1). Only 1/… was read so: 40 % made the video 2.5 times as large
+          const what = T('t.compression.46ead4', 'Compression', '圧縮率'), rt = String(v.ratio).trim(), two = /^([^:]+):([^:]+)$/.exec(rt);
+          const x = two ? div(rIn(two[1], what, { pos: true }), rIn(two[2], what, { pos: true })) : rIn(rt, what, { pos: true }), k = !two && (/%$/.test(rt) || num(x) < 1) ? div(ONE, x) : x;
           total = div(total, k); if (rate) rate = div(rate, k);
           steps.push(TF('t.compression-b.65646a', '÷ {0} (compression) = {1} B', '÷ {0}（圧縮）= {1} B', rs(k), rs(total)));
         }

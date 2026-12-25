@@ -18,6 +18,8 @@
 //   format   the decimal sign changed (Settings) while the page is used: a line or the field says another number
 // From the seed 5200 (fix/walk-b2-221) also: odd texts in the tools of money and shapes, the keys of the calculator pressed (×10ⁿ, then a function), the textbook input, a
 // long calculation left while it is worked out (a tool, the screen turned, the language, a start), the decimal sign, the history as a file. The seeds before it walk as they did.
+// From the seed 5600 (fix/walk-222): a line edited in its place (its number, the lines that use it, the others), the settings of an answer, and
+// every line of the history as it was after each start; the file, the starts, the languages and the kept answers more often.
 // Known and right as they are: KNOWN below, each with its reason. RW00: a fault of each kind put into the page is found.
 const fs = require('fs');
 const path = require('path');
@@ -114,13 +116,14 @@ const loaded = async (p) => { await p.waitForFunction(() => /\d+\.\d+/.test((doc
 // the numbers a text says ("= 64/3 m³ ≈ 21.3333 m³ ≈ 21,333.3 L"): each with one unit of its last digit and its unit; what is no plain decimal is left out
 function numbersOf(text, comma) {
   const out = [];
-  for (const part of String(text).split(/[=≈\n]/)) {
+  for (const piece of String(text).split(/(?=[=≈\n])/)) {
+    const about = piece[0] === '≈', part = piece.replace(/^[=≈\n]/, '');
     let t = part.replace(/[\s\u2009\u202f\u00a0]+/g, ' ').replace(/−/g, '-').trim();
     if (comma) t = t.replace(/\./g, '\u0001').replace(/,/g, '.').replace(/\u0001/g, ',');
     const m = /^(-?\d{1,3}(?:[ ,]\d{3})+(?!\d)|-?\d+)(?:\.(\d[\d ]*))?(?: ?[×·] ?10(?:\^(-?\d+)|([⁻⁰¹²³⁴-⁹]+)))?(.*)$/.exec(t);
     if (!m || /^ ?[/^:°√(+×·*±πe%…]|^ ?[-,.;]|^i\b/.test(m[5])) continue;
     const frac = (m[2] || '').replace(/ /g, ''), e = m[3] ? Number(m[3]) : m[4] ? Number(m[4].replace(/⁻/, '-').replace(/[⁰¹²³⁴-⁹]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))) : 0;
-    out.push({ n: Number(m[1].replace(/[ ,]/g, '') + '.' + (frac || '0')) * 10 ** e, unit: 10 ** (e - frac.length), of: m[5].trim() });
+    out.push({ n: Number(m[1].replace(/[ ,]/g, '') + '.' + (frac || '0')) * 10 ** e, unit: 10 ** (e - frac.length + (about && !frac ? /0*$/.exec(m[1].replace(/[ ,]/g, ''))[0].length : 0)), of: m[5].trim() });
   }
   return out;
 }
@@ -128,6 +131,7 @@ function numbersOf(text, comma) {
 const differ = (A, B) => { const pairs = A.flatMap((a) => B.filter((b) => b.of === a.of).map((b) => [a, b])); return pairs.length > 0 && !pairs.some(([a, b]) => same(a, b)); };
 const same = (a, b) => !isFinite(a.n) || !isFinite(b.n) || Math.abs(a.n - b.n) <= Math.max(a.unit, b.unit) * 0.51 + Math.abs(a.n) * 1e-12;
 
+let edits = 0;
 async function walk(browser, seed, plan) {
   const R = rng(seed), pick = (a) => a[Math.floor(R() * a.length)], log = [], faults = [], errors = [];
   const JUNKS = JUNK.slice();
@@ -171,12 +175,16 @@ async function walk(browser, seed, plan) {
   const how = new Map(); // (of a line: the settings it was made with, as the page has them after the step that made it)
   const noted = async () => { const [l, s] = await p.evaluate(() => [window.__rw.hist().map((x) => x.n), window.__rw.how()]); for (const n of l) if (!how.has(n)) how.set(n, s); };
   const last = () => p.evaluate(() => { const h = window.__rw.hist(); return h[h.length - 1] || null; });
-  const equals = async () => { await p.evaluate(() => { const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
+  const equals = async () => { if (await p.evaluate(() => { const no = !document.querySelector('#grid .key.eq') && !window.__rw.key('^ENTER$'), t = document.querySelector('[role=tab]'); if (no && t) t.click(); return no; })) await sleep(120); await p.evaluate(() => { // (the pages of the signs have no key =)
+     const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
   const typed = async (x) => { await p.evaluate((x) => window.__rw.type(document.getElementById('expr'), x), x); };
   const local = (e) => (comma() ? e.replace(/(\d)\.(?=\d)/g, '$1,') : e.replace(/;/g, ','));
   const valueOf = async (n) => { await typed('#' + n + ' '); await settle(); await sleep(250); const t = await p.evaluate(() => document.getElementById('preview').innerText); await typed(''); return t; };
   const SETTING = async (o) => { await p.evaluate((o) => { window.qalcPause(); const t = localStorage.getItem('qalc.settings') || '{}', S = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); localStorage.setItem('qalc.settings', JSON.stringify(Object.assign(S, o))); }, o); await reload(); };
   const raw = (t) => numbersOf(String(t).replace(/(?<=\d)E([−+-]?\d+)/g, (_a, e) => '×10^' + e.replace('+', '')), false); // (an answer as the history keeps it: 2.1E−3)
+  // (from the seed 5600) every line as it was after a start: all that is kept of it but what the page may add
+  const LINE = ['n', 'expr', 'result', 'approx', 'input', 'noans', 'formula', 'star', 'note', 'tool', 'tin', 'cut', 'base', 'angle', 'prec', 'unc', 'cmp', 'shownHow', 'ansAt'];
+  const kept = async (a, when) => { const b = await p.evaluate(() => window.__rw.hist()); if (a.length !== b.length) return fault('lost', { when, lines: [a.length, b.length] }); for (let i = 0; i < a.length; i++) for (const k of LINE) if (JSON.stringify(a[i][k]) !== JSON.stringify(b[i][k])) return fault('lost', { when, line: a[i].n, key: k, was: a[i][k], now: b[i][k] }); };
   // what changes each time, or what it is asked with: not worked out again as it was
   const VARIES = /\b(?:rand\w*|now|today|time|date|timestamp|ans\d?)\b|ans|:=|(?:^|[^<>=!])=(?!=)|save|#\?/i;
   const MORE = {
@@ -206,6 +214,29 @@ async function walk(browser, seed, plan) {
       await settle(); await equals();
     },
     async textbook() { const on = R() < 0.7; log.push('textbook input ' + (on ? 'on' : 'off')); await SETTING({ textbook: on }); },
+    // ---- (from the seed 5600)
+    // a line of the history edited in its place: its number stays, the lines that use it follow, the others stay as they are
+    async edit() {
+      const h0 = await p.evaluate(() => window.__rw.hist()), c = h0.filter((x) => x.n && x.expr && !x.tool && !x.noans && !x.formula && String(x.expr).length < 400); if (!c.length) return DO.calc();
+      const l = pick(c), [e, v] = pick([['3.5*2', 7], ['10/4', 2.5], ['2^10', 1024], ['1/8', 0.125], ['12+30', 42]]); await home(); await typed(''); await settle(); const S0 = await p.evaluate(() => window.__rw.how());
+      await typed('#' + l.n + '*2+1'); await settle(); await equals(); await settle(); const d = await last(); await typed(''); await settle(); await noted();
+      const at = await await p.evaluate(async (n) => { const it = Array.from(document.querySelectorAll('#history > .h-item')).find((x) => x._h && x._h.n === n); if (!it) return 'no line'; it.scrollIntoView({ block: 'center' }); const e = it.querySelector('.h-expr'), q = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, clientX: q.left + 5, clientY: q.top + q.height / 2, detail: 1 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); await new Promise((r) => setTimeout(r, 700)); const b = document.querySelector('.hedit-new'); if (!b || !b.offsetParent) return 'no band: ' + document.getElementById('expr').value; return ''; }, l.n);
+      log.push('#' + l.n + ' edited: ' + local(e)); if (at) { log[log.length - 1] += ' (' + at + ')'; return; }
+      const h1 = await p.evaluate(() => window.__rw.hist()); await typed(local(e)); await settle(); await equals(); await settle(); await sleep(400);
+      if (await p.evaluate(() => { const b = document.querySelector('#sheet.open button'); if (b) b.click(); return !!b; })) { await settle(); await sleep(900); await settle(); } // (the lines below use it: worked out again too)
+      const h2 = await p.evaluate(() => window.__rw.hist()), m = h2.find((x) => x.n === l.n), d2 = d && d.expr === '#' + l.n + '*2+1' ? h2.find((x) => x.n === d.n) : null; edits++;
+      if (h2.length !== h1.length || !m) return fault('edit', { line: '#' + l.n, lines: [h1.length, h2.length], said: await p.evaluate(() => document.getElementById('msg').textContent) });
+      const isIt = (x, w) => { if (x.base !== 10) return true; const f = /^(-?\d+)\/(\d+)$/.exec(String(x.result).split(' ≈ ')[0]); if (f) return Math.abs(f[1] / f[2] - w) < 1e-9; const g = raw(x.result).pop(); return g && Math.abs(g.n - w) <= Math.max(g.unit, 1e-9) * 0.51 + 1e-9; };
+      if (!isIt(m, v)) await fault('edit', { line: '#' + l.n, edited: local(e), result: m.result, want: v, S0 });
+      if (d2 && !isIt(d2, v * 2 + 1)) await fault('edit', { uses: '#' + l.n + '*2+1', result: d2.result, want: v * 2 + 1, was: d.result });
+      const uses = new Set([l.n]); for (let k = 0; k < 9; k++) for (const x of h2) if (Array.from(String(x.expr).matchAll(/#(\d+)/g)).some((q) => uses.has(Number(q[1])))) uses.add(x.n);
+      for (const x of h1) { const y = h2.find((q) => q.n === x.n); if (!y || (!uses.has(x.n) && !/ans/.test(x.expr) && !x.ansAt && (y.result !== x.result || y.expr !== x.expr))) await fault('edit', { other: '#' + x.n, was: [x.expr, x.result], now: y ? [y.expr, y.result] : null, edited: '#' + l.n }); }
+    },
+    // the settings that change how an answer is made or written: the lines there are stay as they are
+    async settings() {
+      const o = pick([{ angle: 'deg' }, { angle: 'rad' }, { angle: 'gra' }, { approx: 'exact' }, { approx: 'approx' }, { approx: 'auto' }, { precision: 5 }, { precision: 15 }, { precision: 40 }, { max_decimals: 2 }, { max_decimals: -1 }, { fraction: 'decimal' }, { fraction: 'fraction' }, { fraction: 'auto' }, { base: 16 }, { base: 2 }, { base: 10 }, { base: 10 }, { notation: 'sci' }, { notation: 'auto' }, { grouping: false }, { grouping: true }, { rpn: false }]);
+      log.push('settings ' + JSON.stringify(o)); const a = await p.evaluate(() => window.__rw.hist()); await SETTING(o); await kept(a, 'settings ' + JSON.stringify(o));
+    },
     async natural() { const on = R() < 0.6; log.push('natural display ' + (on ? 'on' : 'off')); await SETTING({ natural: on, textbook: false }); },
     // = on a long one, and away while it is worked out: then its line, if there is one, is right
     async midway() {
@@ -235,7 +266,8 @@ async function walk(browser, seed, plan) {
       if (tapped) { if (!/^no line/.test(tapped)) DO.noband = (DO.noband || 0) + 1; log[log.length - 1] += ' (' + tapped + ')'; return; }
       await settle(); const now = await p.evaluate(() => [window.__rw.how(), document.getElementById('expr').value, window.__rw.hist().map((x) => x.n)]), t0 = Date.now(); await equals(); await settle();
       const h = await p.evaluate(() => window.__rw.hist()), m = h[h.length - 1]; DO.agains = (DO.agains || 0) + 1;
-      if (!m || now[2].includes(m.n)) { if (Date.now() - t0 < 15000 && !/^\s*$/.test(now[1])) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], result: String(l.result).slice(0, 160), said: await p.evaluate(() => document.getElementById('msg').textContent) }); return; }
+      // (no answer: a fault with the settings of the line only: with "exact" an integral that has decimals alone has none)
+      if (!m || now[2].includes(m.n)) { if (how.get(l.n) === now[0] && Date.now() - t0 < 15000 && !/^\s*$/.test(now[1])) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], result: String(l.result).slice(0, 160), said: await p.evaluate(() => document.getElementById('msg').textContent) }); return; }
       const alike = how.get(l.n) === now[0] && l.angle === m.angle && l.base === m.base && l.prec === m.prec && !l.edited;
       if (alike ? m.result !== l.result || !!m.approx !== !!l.approx : l.base === 10 && m.base === 10 && differ(raw(l.result), raw(m.result)) && l.angle === m.angle) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], was: String(l.result).slice(0, 160), now: String(m.result).slice(0, 160), approx: [l.approx, m.approx], alike, prec: [l.prec, m.prec] });
     },
@@ -243,7 +275,8 @@ async function walk(browser, seed, plan) {
     async file() {
       const h0 = await p.evaluate(() => window.__rw.hist()); if (h0.length < 2 || h0.length > 60) return DO.calc(); log.push('the history as a file'); await home();
       const sheet = (k) => p.evaluate(async (k) => { document.getElementById('btn-hist').click(); await new Promise((r) => setTimeout(r, 600)); const b = document.querySelector('#sheet.open button[data-key="' + k + '"]'); if (b) b.click(); return !!b; }, k);
-      const [dl, a] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }).catch(() => null), sheet('export')]); if (!dl) return fault('file', 'nothing written ' + a);
+      const [dl, a] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }).catch(() => null), sheet('export')]); if (!dl && h0.some((x) => (x.base && x.base !== 10) || x.unc || /\[[^\]]*,/.test(x.expr)) && await p.evaluate(() => !!document.querySelector('#sheet.open'))) { log[log.length - 1] += ' (said: a line not the same)'; await p.evaluate(() => { const b = document.querySelectorAll('#sheet.open button'); b[b.length - 1].click(); }); return; } // (an answer in another base without its prefix, ± (2.2.1, A5); [1,2,3] with the decimal comma: NG-619)
+      if (!dl) return fault('file', 'nothing written ' + a);
       const text = fs.readFileSync(await dl.path(), 'utf8'); await settle(); const i = Math.floor(R() * h0.length), look = !(h0[i].cut || h0[i].big || h0[i].tool); if (look) await home(); const x = look ? await valueOf(h0[i].n) : '';
       const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 20000 }).catch(() => null), sheet('import')]); if (!fc) return fault('file', 'no file asked for');
       // (in place of the history: lines that are there already are not added a second time)
@@ -304,9 +337,10 @@ async function walk(browser, seed, plan) {
     // the app started again: what was typed in the tool is there
     async restart() {
       const id = await p.evaluate(() => (window.__rw.top().dataset || {}).panel || ''), tool = id && DO.id, one = id && id === DO.panel;
-      const was = one ? await p.evaluate(() => window.__rw.state()) : null, h = await p.evaluate(() => window.__rw.hist().length), e = await p.evaluate(() => document.getElementById('expr').value);
+      const was = one ? await p.evaluate(() => window.__rw.state()) : null, h = await p.evaluate(() => window.__rw.hist().length), e = await p.evaluate(() => document.getElementById('expr').value), whole = seed >= 5600 ? await p.evaluate(() => window.__rw.hist()) : null;
       log.push('start again' + (one ? ' in ' + tool : '')); await reload();
       const h2 = await p.evaluate(() => window.__rw.hist().length), e2 = await p.evaluate(() => document.getElementById('expr').value);
+      if (whole) await kept(whole, 'start');
       if (h2 !== h) await fault('lost', 'lines of the history: ' + h + ' → ' + h2);
       if (e2 !== e) await fault('lost', { expr: e, after: e2 });
       if (!was) return;
@@ -319,6 +353,7 @@ async function walk(browser, seed, plan) {
   };
   const WEIGHTS = [['tool', 10], ['menu', 3], ['tap', 24], ['answer', 5], ['type', 18], ['fill', 9], ['choose', 9], ['calc', 6], ['keep', 7], ['ref', 2], ['back', 6], ['turn', 4], ['language', 2], ['restart', 6]];
   if (seed >= 5200) { Object.assign(DO, MORE); WEIGHTS.push(['odd', 12], ['oddhere', 6], ['keys', 16], ['textbook', 3], ['natural', 1], ['midway', 7], ['decimal', 4], ['again', 14], ['file', 4], ['calc', 6], ['language', 2], ['restart', 3]); JUNKS.push(...NOTHING); }
+  if (seed >= 5600) WEIGHTS.push(['edit', 12], ['settings', 10], ['file', 10], ['restart', 8], ['language', 6], ['decimal', 4], ['keep', 14], ['tool', 6]);
   const total = WEIGHTS.reduce((a, x) => a + x[1], 0);
   try {
     await loaded(p);
@@ -386,6 +421,6 @@ if (require.main === module) (async () => {
   const all = []; let steps = 0, refs = 0, agains = 0, files = 0, noband = 0, bad = await selfCheck(browser) ? 0 : 1;
   await Promise.all(Array.from({ length: JOBS }, async () => { while (seeds.length) { const r = await walk(browser, seeds.shift()); steps += r.steps; refs += r.refs; agains += r.agains; files += r.files; noband += r.noband; bad += r.faults.length ? 1 : 0; all.push(...r.faults); console.log((r.faults.length ? 'FAIL' : 'PASS') + ' RW  seed ' + r.seed + ': ' + r.steps + ' steps'); for (const f of r.faults) console.log('  ' + JSON.stringify(f)); } }));
   await browser.close();
-  console.log('\n' + steps + ' steps, ' + refs + ' lines looked at by #n, ' + (agains || files ? agains + ' lines worked out again (' + noband + ' that cannot be edited), ' + files + ' files, ' : '') + all.length + ' faults in ' + bad + ' walks');
+  console.log('\n' + steps + ' steps, ' + refs + ' lines looked at by #n, ' + (agains || files ? agains + ' lines worked out again (' + noband + ' that cannot be edited), ' + files + ' files, ' + (edits ? edits + ' lines edited, ' : '') : '') + all.length + ' faults in ' + bad + ' walks');
   process.exitCode = bad ? 1 : 0;
 })();

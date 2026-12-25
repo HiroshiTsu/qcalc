@@ -2,9 +2,11 @@
   {"steps": "^(?:C\\(r\\)|f\\(k\\)|f\\(n\\) := n!/2|γ\\(v\\)|φ\\(z\\)|T\\(L\\)|S\\(r\\))[^|]*\\|  ", "d": "value names refused", "why": "2.2.0 read the body wrong with x in it (2πr was 2π, k^2 + k was k^2) or took γ( and φ( for the letter times the bracket: worked out by hand"},
   {"steps": "^(?:Vmax = 3  \\|  (?:delete Vmax|QCalc opened again)|(?:mean = 50|total = 100)  \\|  (?:delete|QCalc opened again)|f\\(x\\) := diff\\(x\\^3, x\\)|a = 3[;,] b = 4  \\|)", "d": "value refused names next memory", "why": "a name that is gone, or no definition: 2.2.0 left a sign out of the expression (0); read now, or said"},
   {"steps": "'\\(2\\)$", "d": "value refused names", "why": "NG-832: f'(2) is no derivative in the field: 2.2.0 gave f · 1 ft · 2; said now"},
-  {"steps": "^(?:g = 9\\.8  \\|  5 kg|m = 3  \\|  5 km)$", "d": "refused value", "why": "the letter of the unit is the user's: 2.2.0 gave 5 · k · m (15000), now the engine says that it does not know k (NG-835, 2.3.0)"},
+  {"steps": "^(?:g = 9\\.8  \\|  5 kg|m = 3  \\|  5 km)$", "d": "refused value", "why": "the letter of the unit is the user's: 2.2.0 gave 5 · k · m (15000); 5 km is five kilometres now, as the unit is not put out of use (NG-835, NG-844)"},
   {"steps": "^(?:a = b  \\|  b = 3  \\|  a|5 = a  \\|  a|a = b = 3  \\|  a|m = 5 kg  \\|  a = 2 m/s\\^2  \\|  m × a)$", "d": "next memory value", "why": "D-137: an answer in names is written with its units, or a is the are; the value shown is the same"},
-  {"steps": "^notes: (?:x = 3 ⏎ y = 4 ⏎ xy|θ = 0\\.5 ⏎ 2sinθ|a = 2 ⏎ x = 3 ⏎ ax \\+ 1)$", "d": "WRONG", "why": "NG-836 (2.3.0): in the notes a name run into another word is not taken, as in 2.2.0; the letters are in the answer, seen"},
   {"steps": "^r = 5 cm  \\|  πr² to m²$", "d": "memory", "why": "how far an approximate value is known goes with it in the memory; the same value"},
-  { "steps": "^(?:F\\(m, a\\) := ma|f\\(a, b\\) := ab)  ", "d": "value", "why": "NG-548: the letters of a word that all are arguments are their product, 6; 2.2.0 had a unit" }
+  { "steps": "^(?:F\\(m, a\\) := ma|f\\(a, b\\) := ab)  ", "d": "value", "why": "NG-548: the letters of a word that all are arguments are their product, 6; 2.2.0 had a unit" },
+  { "steps": "^V = 6 V  \\|  R = 3 ohm  \\|  V/R$", "d": "value", "why": "NG-844: 6 V / 3 Ω is 2 A; the volt was out of use while a variable had its name" },
+  { "steps": "^m = 5 kg  \\|  v = 2 m/s  \\|  1/2 m v\\^2$", "d": "next", "why": "NG-844: the mm of the answer (250 kN·g²/mm) is the millimetre in the next line; it was m · m, 25 kg²" },
+  {"steps": "^a = 5 ± 0\\.1  \\|  2a$", "d": "value next memory", "why": "NG-577: 2 × (5 ± 0.1) is 10.0 ± 0.2; 2.2.0 showed 10 without its ±"}
 ]

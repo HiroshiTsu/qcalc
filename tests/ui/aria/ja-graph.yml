@@ -1,0 +1,76 @@
+- status
+- dialog "グラフ":
+  - button "戻る":
+    - img
+  - heading "グラフ" [level=1]
+  - button "その他（表示桁数）": ⋯
+  - button "この計算の数学と使い方": "?"
+  - group "グラフの種類":
+    - button "2D y = f(x)" [pressed]
+    - button "3D z = f(x, y)"
+  - group "線の種類":
+    - button "y = f(x)" [pressed]
+    - button "媒介変数"
+    - button "極座標"
+    - button "陰関数"
+  - textbox "関数（1行に1つ、変数は x）": sin(x)
+  - text: x：
+  - textbox "グラフの x の始め": "-10"
+  - text: 〜
+  - textbox "グラフの x の終わり": "10"
+  - button "描画"
+  - img "2D グラフ"
+  - button "拡大": +
+  - button "縮小": −
+  - button "入力した範囲に戻す": ⟲
+  - button "x と y の目盛りの間隔をそろえる": 1:1
+  - button "回して立体にする（3D で表示）"
+  - button "グラフの画像を共有": ↗
+  - text: sin(x)
+  - button "微分・接線・極値 ▾"
+  - button "面積・長さ ▾"
+  - button "立体にする ▾"
+  - button "計測 ▾"
+  - text: 仕事とくらし（タップして、スライダーを動かします）
+  - group "仕事とくらし":
+    - button "毎月の積立"
+    - button "何個で黒字か"
+    - button "ローンの残高"
+    - button "車が止まる距離"
+    - button "昼の長さ"
+  - text: サンプル（タップすると描きます）
+  - group "サンプル":
+    - button "ちょうちょ"
+    - button "花の模様"
+    - button "波"
+    - button "放物線と直線"
+    - button "3 次関数"
+    - button "ハート"
+    - button "円"
+    - button "円（陰関数）"
+    - button "カージオイド"
+    - button "バラ曲線"
+    - button "リサジュー曲線"
+    - button "正葉線（デカルト）"
+    - button "ベルカーブ"
+    - button "減衰する波"
+    - button "矩形波に近づく"
+    - button "うなり"
+    - button "sin(x) / x"
+    - button "波のかたまり"
+    - button "指数と対数"
+    - button "5 つの零点"
+    - button "S 字カーブ"
+    - button "懸垂線と放物線"
+    - button "だんだん速い波"
+    - button "広がる波"
+  - text: 動かして学ぶ（タップして、スライダーを動かします）
+  - group "動かして学ぶ":
+    - button "二次関数"
+    - button "三角関数の波"
+    - button "接線と傾き"
+    - button "区分求積"
+    - button "テイラー展開"
+    - button "放物運動"
+    - button "単振動・減衰振動"
+  - text: ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。

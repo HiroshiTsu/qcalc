@@ -173,7 +173,7 @@ test('A9 typed while ENTER waits: 789 stays in the field, 3 goes onto the stack'
 });
 test('A9 1+2, then 789, then 1+2 typed again while ENTER waits: the 1+2 typed stays (an edit, though the same text)', async () => {
   const q = setup();
-  await enterWaiting(q, () => { q.input('1+2', 0, 3); q.insert('789'); q.input('789', 0, 3); q.insert('1+2'); });
+  await enterWaiting(q, () => { q.input('789', 3, 3); q.input('1+2', 3, 3); }); // (2.3.0, NG-376: a key waits for ENTER; what still goes in at once is a word being composed: input)
   assert.equal(q.RPN.stack.at(-1).v, '3'); assert.equal(q.exprEl.value, '1+2');
 });
 test('A9 control: nothing typed meanwhile: the field is emptied as before', async () => {
@@ -259,7 +259,8 @@ test('A12 controls: the decimal sign, the trailing spaces, ⌫ after a name and 
   const c = setup([], {}, 'comma'), q = setup();
   assert.match(c.formatProblem('1,'.repeat(100) + '+1.2'), /1,2/); assert.equal(c.formatProblem('max(1,5;2)'), '');
   same(c.pastedValues('7\n2\t  ').vals, [['7'], ['2']]);
-  for (const [t, at, want] of [['2sin()', 5, '2'], ['1+func2()', 8, '1+'], ['123()', 4, '123)'], ['1+√()', 4, '1+'], ['a1b2+', 5, 'a1b2'], ['x_1(, )', 4, ''], ['1+comb(, 123)', 7, '1+comb, 123)']]) {
+  // (123(|): '123)' until 2.3.0; the pair goes as a whole now, NG-156: the bracket left could not be taken away with ⌫)
+  for (const [t, at, want] of [['2sin()', 5, '2'], ['1+func2()', 8, '1+'], ['123()', 4, '123'], ['1+√()', 4, '1+'], ['a1b2+', 5, 'a1b2'], ['x_1(, )', 4, ''], ['1+comb(, 123)', 7, '1+comb, 123)']]) {
     q.input(t, at); q.action('del'); assert.equal(q.exprEl.value, want, t);
   }
   for (const [s, w] of [['123sin', 'sin'], ['α23_1', 'α23_1'], ['abc1+', ''], ['１２sin', 'sin'], ['a1b2', 'a1b2'], ['123', ''], ['_x2', '_x2'], ['2 to km', 'km']]) {

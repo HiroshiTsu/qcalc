@@ -1,6 +1,26 @@
 // Indonesian texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-id.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["id"] = () => ({
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.range.a16c5b (values)": "Rentang",
+    "t.network.53ebc5 (IP)": "Jaringan",
+    "t.graph.9a7405 (theory)": "Graf",
+    "t.way.1b4a70 (method)": "Cara",
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.counter.f40180 (timer)": "Pencacah",
+    "t.code.adac69 (converter)": "Kode",
+    "t.linear.af502f (congruence)": "Linear",
+    "t.negative.c70827 (number)": "Negatif",
+    "t.order.1d7577 (growth)": "Orde",
+    "t.out.220e06 (bits)": "Keluaran",
+    "t.parallel.afc129 (lines)": "Sejajar",
+    "t.rate.3a9c73 (percent)": "Tingkat",
+    "t.weight.afe044 (edge)": "bobot",
+    "t.base.1405df (numeral)": "basis",
+    "t.quadratic.0691e7 (Bézier)": "Kuadrat",
+    "t.cubic.7a120f (Bézier)": "Kubik",
+    "t.quartic.71eb48 (Bézier)": "Kuartik",
+    "t.colours.eb4e91 (count)": "Warna",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.needs-a-number-before-it-and.2592fb": "“…” memerlukan satu angka sebelum dan satu sesudahnya (1, …, 10 atau 1, 3, …, 9)",
     "t.not-understood-in-the-rule.b89554": "Tidak dipahami dalam aturan: {0}",
@@ -143,7 +163,7 @@
     "t.from-300-to-300-db.887627": "{0}: dari −300 sampai 300 dB",
     "t.in-linear-light-each-of-r-g.787869": "Dalam cahaya linear: masing-masing R G B ÷ 255 → c ≤ 0,04045 ? c ÷ 12,92 : ((c + 0,055) ÷ 1,055)^2,4, dicampur, lalu kembali ke sRGB; pada {0} = {1}: {2} (dalam angka sRGB: {3})",
     "t.degree.56460b": "Derajat {0}",
-    "t.linear.af502f (Bézier)": "Linier",
+    "t.linear.af502f (Bézier)": "Linear",
     "t.length-x-t-y-t-z-t-dt.01e4db": "Panjang = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}",
     "t.bounding-box-3d.5e91d9": "Kotak pembatas (3D)",
     "t.from-2-to-10-points.7e851e": "{0}: 2 sampai 10 titik",
@@ -1963,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) tepat sebagai pembanding (opsional)",
     "t.cooling.5569ac": "Pendinginan",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): kemiringan di awal tiap langkah. Galat satu langkah sekitar h², di akhir sekitar h (h separuh, galat separuh). Metode yang diperbaiki (Heun) ditampilkan di sebelahnya.",
+    "t.h-is-longer-than-the-way.fd884c": "h lebih panjang daripada jarak dari x₀ ke akhir",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h harus menuju dari x₀ ke akhir",
     "t.up-to-steps.8a9479": "Paling banyak {0} langkah",
     "t.exact-error-of-euler-of-heun.c106dc": "Tepat {0}: galat Euler {1}, Heun {2}",

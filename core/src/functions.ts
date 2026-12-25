@@ -4,6 +4,7 @@
 // tests/refactor/function-names-221.cjs fails when a list is written by hand again, or when a reader that keeps its own table (app/assets/it.js FX_FN,
 // mltex.js) has a name that is not here.
 
+import { scan } from './lex.ts';
 /** The functions of an angle; with h the hyperbolic ones; sin⁻¹ is the inverse of each. */
 export const CIRCULAR: readonly string[] = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
 const hyper = (l: readonly string[]): string[] => l.map((f) => f + 'h');
@@ -117,3 +118,15 @@ export const takingOf = (name: string): Taking | undefined => TAKES.get(name);
 const OF_EXPRESSION: ReadonlySet<string> = new Set('sum product integrate integral romberg montecarlo diff derivative limit solve solve2 dsolve extremum newtonsolve secantsolve taylor if for foreach while'.split(' '));
 /** Those whose first value is an expression, whatever signs and spaces are in it, not a number: sum x^2 + 1, 1, 5; limit sin(x)/x, 0; if 1 < 2, 3, 4. */
 export const isOfExpression = (name: string): boolean => OF_EXPRESSION.has(name);
+
+const CALLED: ReadonlySet<string> = new Set(CALL_NAMES);
+/** The quantities of a formula of one's own (C = 2πr), with their places: every name but π, pi, e and the functions; π in a name is the number (2πr: r, NG-352), a function before a Greek
+ * letter or a number is that function (sinθ₁: θ₁, sin2θ: θ), and m before brackets is a quantity times them, as in the field; \μ is μ. Asked for and put in by this one reading. */
+export function quantities(t: string): { readonly name: string; readonly a: number; readonly b: number }[] {
+  const out: { name: string; a: number; b: number }[] = [];
+  for (const k of scan(t)) if (k.k === 'name') for (const m of t.slice(k.a, k.b).matchAll(/(?:_π|[^π])+/gu)) {
+    const fn = /^([a-z]+)(?:(\d+)|[α-ωΑ-Ω])/u.exec(m[0]), skip = fn && isBare(fn[1]) ? (fn[1] + (fn[2] || '')).length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
+    if (name && !isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b)))) out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
+  }
+  return out;
+}

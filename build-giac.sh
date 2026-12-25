@@ -24,6 +24,12 @@ esac
 [ -f "$PFX/lib/libmpfr.a" ] && [ -f "$PFX/lib/libgmp.a" ] || { echo "no GMP/MPFR in $PFX (build-engine.sh first)" >&2; exit 1; }
 grep -q " ${TARBALL##*/}\$" "$P/third_party/SHA256SUMS" && (cd "$P/third_party" && grep " ${TARBALL##*/}\$" SHA256SUMS | sha256sum -c --quiet -) || { echo "the Giac source does not match SHA256SUMS" >&2; exit 1; }
 [ -d "$W/giac-geogebra-${GIAC_COMMIT:0:8}" ] || tar -xJf "$TARBALL" -C "$W"
+# (the patches of QCalc, patches/giac-<commit>-*.patch, each put in once: NG-824)
+for q in "$P"/patches/giac-${GIAC_COMMIT:0:8}-*.patch; do
+  [ -f "$q" ] || continue
+  m=$W/giac-geogebra-${GIAC_COMMIT:0:8}/.patched-$(basename "$q")
+  [ -f "$m" ] || { patch -d "$W/giac-geogebra-${GIAC_COMMIT:0:8}" -p1 -N < "$q" && touch "$m"; }
+done
 SRC=$W/giac-geogebra-${GIAC_COMMIT:0:8}/src/giac
 OUT=$W/obj-$ARCH-${GIAC_COMMIT:0:8}  # (the objects of each commit in their own folder: a newer Giac in the same work folder is not linked with the old ones)
 mkdir -p "$OUT"

@@ -276,7 +276,7 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
     'qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot.polar.min', 'qalc.plot.sliders', 'qalc.plot3d.equal', 'qalc.plot3d.exprs', 'qalc.plot3d.res',
     'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.sliders', 'qalc.plot3d.xmax', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.plot3d.ymin', 'qalc.prog',
     'qalc.profile', 'qalc.rev', 'qalc.sections', 'qalc.settings', 'qalc.shapes', 'qalc.stats', 'qalc.stl', 'qalc.symfield', 'qalc.sympins', 'qalc.symrecent',
-    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
+    'qalc.symreplace', 'qalc.tablecopy', 'qalc.tbopen', 'qalc.keymode' /* 2.3.0, the way of the keys */, 'qalc.fieldkeys', 'qalc.fieldpage', 'qalc.fieldwords' /* 2.3.0, the keys of a box for a formula */, 'qalc.tool.fmt0', 'qalc.tool.loan', 'qalc.tool.vtable', 'qalc.tools.recent', 'qalc.touched',
     'qalc.vol.custom', 'qalc.vol.signed'].sort());
   const file = Object.fromEntries(keys.map((k) => [k, q.backupPartOf(k)]));
   assert.equal(file['qalc.rev'], 'settings');
