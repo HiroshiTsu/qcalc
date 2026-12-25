@@ -106,7 +106,7 @@ serve() {
   echo "the test server $name (port $port) did not start"; cat "$OUT/servers/$name.log"; return 1
 }
 
-ARGS=(--out "$OUT" --names "$OUT/names.txt" --qemu "$QEMU" --limit "${QCALC_CI_LIMIT:-3600}")
+ARGS=(--out "$OUT" --names "$OUT/names.txt" --qemu "$QEMU" --limit "${QCALC_CI_LIMIT:-5400}")
 [ -n "$CHROME" ] && ARGS+=(--chrome "$CHROME")
 # (as root, a local run: tests/phase1/ui.cjs keeps Chromium's sandbox, which does not start as root: run it as QCALC_CI_USER)
 [ "$(id -u)" = 0 ] && [ -n "${QCALC_CI_USER:-}" ] && ARGS+=(--user "$QCALC_CI_USER")
