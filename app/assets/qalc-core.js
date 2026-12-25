@@ -3902,14 +3902,15 @@ if ((f === 'mod' || f === 'rem') && b === 0)
 return { why: 'zero' };
 if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle))
 continue;
-if (!(exact && trig) && (!Number.isFinite(a) || Math.abs(a) >= 1e15))
+const stays = exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f));
+if (!stays && (!Number.isFinite(a) || Math.abs(a) >= 1e15))
 return { why: 'large' };
 if (pole(f, a, b, arg, angle))
 return { why: 'pole', ...at };
 if (trig && LETTERS.test(noCoulombs(last)))
 continue;
 const whole = Number.isInteger(a);
-if (exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f) || (/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1)))
+if (stays || (exact && ((/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1))))
 continue;
 if (/^(?:tan|sec|cot|csc)$/.test(f))
 return { why: 'pole', ...at };

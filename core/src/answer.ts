@@ -108,12 +108,14 @@ export function undone(result: string, asked: Asked = {}): Undone {
     if ((f === 'mod' || f === 'rem') && b === 0) return { why: 'zero' };
     // (1/7 of π and the like: the engine gives the decimals beside it, but with "Always exact")
     if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
-    if (!(exact && trig) && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
+    // ((2.3.1, NG-183) those that stay with "Always exact" whatever their size: rem(10^30 π, π) was "too large")
+    const stays = exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f));
+    if (!stays && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
     if (pole(f, a, b, arg, angle)) return { why: 'pole', ...at };
     // (2.3.0, NG-456: taylor(cos(x), x, 1, 3) = cos(1) − sin(1)(x − 1) − …: with an unknown beside it sin(1) is the exact number, not one left. It was "no answer was found", and tan(1) "a point with no value")
     if (trig && LETTERS.test(noCoulombs(last))) continue;
     const whole = Number.isInteger(a);
-    if (exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f) || (/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1))) continue;
+    if (stays || (exact && ((/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1)))) continue;
     // (tan(1.5707963267949): the decimals of a point with no value)
     if (/^(?:tan|sec|cot|csc)$/.test(f)) return { why: 'pole', ...at };
     if (/^(?:factorial|gamma|lgamma|fibonacci|lucas)$/.test(f) && (f !== 'factorial' || whole)) return { why: 'large' };

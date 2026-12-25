@@ -14,7 +14,7 @@ test('AN1 a complex number in polar form is an answer (NG-42)', () => {
   assert.equal(why('cos(2)'), 'none');
 });
 test('AN2 "Always exact": what has a value is the answer (NG-43)', () => {
-  for (const t of ['cos(2)', 'tan(2)', 'gamma(1.2)', 'gamma(0.2)', 'zeta(3)', 'digamma(2)', '1 / sin(2)', '1 + cos(2)', 'sin(1E30)', 'mod(π, 2)', 'tan(1) / tan(90)', '2 × cos(π / 7)']) assert.equal(why(t, { exact: true }), '', t);
+  for (const t of ['cos(2)', 'tan(2)', 'gamma(1.2)', 'gamma(0.2)', 'zeta(3)', 'digamma(2)', '1 / sin(2)', '1 + cos(2)', 'sin(1E30)', 'mod(π, 2)', 'rem(1E30π, π)', '1 + mod(1E30π, π)', 'zeta(1E30)', 'tan(1) / tan(90)', '2 × cos(π / 7)']) assert.equal(why(t, { exact: true }), '', t);
   // (NG-456) beside an unknown the sine of 1 is a number, not something left; a point without a value stays one
   for (const t of ['cos(1) − sin(1)(x − 1) − (cos(1)(x − 1)²) / 2 + O((x − 1)³)', 'tan(1) + (1 + tan(1)²)(x − 1) + O((x − 1)²)', 'sin(2) × x + C']) assert.equal(why(t), '', t);
   for (const [t, w] of [['tan(0.5π) + x', 'pole'], ['sin(1)', 'none'], ['tan(1)', 'pole'], ['sin(1E30) × x', 'large']] as const) assert.equal(why(t), w, t);

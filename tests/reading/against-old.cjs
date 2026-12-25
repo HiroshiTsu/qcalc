@@ -337,9 +337,12 @@ async function saved(T, sets) {
       await P0.refreshDefined();
       for (const d of D) if (d.ok) { const u = await O.type({ t: d.n + arg(d), stay: true }); if (!u.no) got.push(Object.assign(d, { u })); }
       const N = new Version(ROOT); N.from = path.join(O.E.home, 'q'); await N.start(); await N.P.dot.refreshDefined();
+      // (what its engine lost itself, started again after a value that took too long: it is not in its file, and no user of it had it any more. (47 593.372 593)^(11:42:35) was named here for that, 2.3.1)
+      const dir = path.join(O.E.home, 'q'), file = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => fs.readFileSync(path.join(e.parentPath, e.name), 'utf8')).join('\n') : '';
       for (const d of got) {
+        if (!file.includes(d.n)) { add('definition, not in the file of 2.2.0'); continue; }
         const w = await N.type({ t: d.n + arg(d), stay: true });
-        if (!w.no && sameValue(d.u.raw, w.raw)) add('definition'); else if (SAVED_OK.some(([re]) => re.test(d.q.t))) add('definition, looked at'); else { add('DEFINITION'); rows.push({ kind: d.f ? 'function' : 'value', set: d.q.set, t: d.q.t, old: d.u.text, now: w.no ? 'no: ' + w.no : w.text }); }
+        if (!w.no && sameValue(d.u.raw, w.raw)) add('definition'); else if (SAVED_OK.some(([re]) => re.test(d.q.t))) add('definition, looked at'); else { add('DEFINITION'); rows.push({ kind: (d.f ? 'function ' : 'value ') + d.n, set: d.q.set, t: d.q.t, old: d.u.text, now: w.no ? 'no: ' + w.no : w.text }); }
       }
       N.E.p.kill(); O.E.p.kill('SIGKILL'); await O.start();
     }
