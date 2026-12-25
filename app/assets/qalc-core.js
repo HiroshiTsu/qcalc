@@ -7596,10 +7596,10 @@ return Object.freeze({ text: text === null ? long : text, exact: !near.length, n
 const shownForm = (result, own) => ({ result: own ? result : result.split(' ≈ ').pop(), approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
 const widthLost = (result, input, base) => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
 || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
-function solutions(result, input, base) {if (String(base || 10) !== '10' || !/[=≈≠<>≤≥]/.test(input))
+function solutions(result, input, base, prec) {if (String(base || 10) !== '10' || !/[=≈≠<>≤≥]/.test(input))
 return null;
 const of = String(result).split(' or ').map((t) => /^(\S+) ([=≈]) ([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)$/.exec(t));
-if (!of.every((m) => m && isName(m[1]) && m[1] === of[0][1]))
+if (!of.every((m) => m && isName(m[1]) && m[1] === of[0][1] && (m[2] === '=' || sigDigits(m[3]) > Number(prec) - 3)))
 return null;
 const near = of.filter((m) => m[2] === '≈').map((m) => m[3]), text = of.map((m) => m[3]).join('  ');
 return { input: of.length > 1 ? '[' + text + ']' : text, ...(near.length && of.length > 1 ? { near } : {}) }

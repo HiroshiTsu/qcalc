@@ -6066,7 +6066,7 @@
     const used = [];
     input = ansResolved(h, input, used);
     if (input === null) return;
-    const f = QalcCore.value.solutions(h.result, input, h.base) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
+    const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
     if (f.input.length > MAX_INPUT) h.big = true;
     else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
@@ -8036,7 +8036,7 @@
     if (!r || !r.ok || !r.result) return '';
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
-    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base) : null; // (NG-171)
+    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
     const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
@@ -11636,7 +11636,7 @@
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
-    const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
+    const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
       if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
       if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }

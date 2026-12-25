@@ -216,7 +216,8 @@ function agrees(n, n0, set) {
   return sure ? 'yes' : '';
 }
 // (looked at and worked out, 12-24)
-const SET_OK = [...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
+const SET_OK = [['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
+  ...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
   ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
   ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
   ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],

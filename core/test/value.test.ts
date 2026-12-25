@@ -166,8 +166,8 @@ test('insertText in the unit of now, and in the one of a line worked out again (
   } finally { unitBy(() => ''); }
 });
 test('solutions: what is shown, where the text of the engine is an equation again (NG-171)', () => {
-  assert.deepEqual(solutions('x ≈ 1.81159008298246 or x = 0', 'x = 0 or e^(3 − x) − x^2 = 0', 10), { input: '[1.81159008298246  0]', near: ['1.81159008298246'] });
-  assert.deepEqual(solutions('x ≈ −19.35', 'x⁵ = −17', undefined), { input: '−19.35' }); assert.deepEqual(solutions('x = 2 or x = −3', 'x² = 4', 10), { input: '[2  −3]' });
-  for (const [r, i, b] of [['x ≈ 1.8', '1.8', 10], ['x ≈ 1.8 or y = 0', 'x = 0', 10], ['x > 2 or x < −2', 'x > 2 or x < −2', 10], ['x = 10', 'x = 0', 16], ['x = 0 or 2^x × x^2 = 1', 'x = 0 or 2^x × x^2 = 1', 10]] as const) assert.equal(solutions(r, i, b), null, r);
+  assert.deepEqual(solutions('x ≈ 1.81159008298246 or x = 0', 'x = 0 or e^(3 − x) − x^2 = 0', 10, 15), { input: '[1.81159008298246  0]', near: ['1.81159008298246'] });
+  assert.deepEqual(solutions('x ≈ −19.35', 'x⁵ = −17', undefined, 5), { input: '−19.35' }); assert.deepEqual(solutions('x = 2 or x = −3', 'x² = 4', 10, 15), { input: '[2  −3]' });
+  for (const [r, i, b] of [['x ≈ 1.8', '1.8', 10], ['x ≈ −19.35', 'x⁵ = −17', 10], ['x ≈ 1.8 or y = 0', 'x = 0', 10], ['x > 2 or x < −2', 'x > 2 or x < −2', 10], ['x = 10', 'x = 0', 16], ['x = 0 or 2^x × x^2 = 1', 'x = 0 or 2^x × x^2 = 1', 10]] as const) assert.equal(solutions(r, i, b, 15), null, r);
   assert.equal(insertText({ input: 'x = 0 or 2^x × x^2 = 1', result: '', base: 10 }), null);
 });

@@ -229,12 +229,12 @@ export const widthLost = (result: unknown, input: string, base: unknown): boolea
   || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
 /**
  * x ≈ 1.8115900829825 or x = 0, whose text of the engine is again an equation (x = 0 or e^(3 − x) − x² = 0): #n × 3 of it was 3(x = 0), and so was ans × 3 after the line was edited. The solutions
- * as they are shown, each ≈ with its width; one alone, or a list as of x² = 2. null: the engine's text is the value, or no numbers are shown (NG-171).
+ * as they are shown with prec digits (not rounded to places: x ≈ −19.35 is no value for the next line), each ≈ with its width; one alone, or a list as of x² = 2. null: the engine's text is the value, or no numbers are shown (NG-171).
  */
-export function solutions(result: unknown, input: string, base: unknown): Fields | null {
+export function solutions(result: unknown, input: string, base: unknown, prec: unknown): Fields | null {
   if (String(base || 10) !== '10' || !/[=≈≠<>≤≥]/.test(input)) return null;
   const of = String(result).split(' or ').map((t) => /^(\S+) ([=≈]) ([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)$/.exec(t));
-  if (!of.every((m) => m && isName(m[1]!) && m[1] === of[0]![1])) return null;
+  if (!of.every((m) => m && isName(m[1]!) && m[1] === of[0]![1] && (m[2] === '=' || sigDigits(m[3]!) > Number(prec) - 3))) return null; // num-ok: count
   const near = of.filter((m) => m![2] === '≈').map((m) => m![3]!), text = of.map((m) => m![3]).join('  ');
   return { input: of.length > 1 ? '[' + text + ']' : text, ...(near.length && of.length > 1 ? { near } : {}) };
 }

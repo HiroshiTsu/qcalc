@@ -1336,7 +1336,7 @@
     const used = [];
     input = ansResolved(h, input, used);
     if (input === null) return;
-    const f = QalcCore.value.solutions(h.result, input, h.base) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
+    const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
     if (f.input.length > MAX_INPUT) h.big = true;
     else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
