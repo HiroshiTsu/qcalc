@@ -1125,6 +1125,11 @@
     if ((given || KM.pane) && p.conv.ready) p.conv.load(); // (else it is read when the units have come)
     return p;
   }
+  // ((2.3.1) from the card of what is new: the converter on money, with the list of the first currency open)
+  QC.findCurrency = () => {
+    const p = openConverter(), go = () => { for (const s of ['[data-kind=Currency]', '.cur-btn']) { const b = p.body.querySelector(s); if (b instanceof HTMLElement) b.click(); } };
+    if (p.conv.ready) go(); else p.conv.then = go; // (the units are read the first time)
+  };
   // ((2.3.0, feature/ui-230, proposal 1) the converter in the place of the input field, typed in with the keys (KM, 0086): the same boxes,
   // digits and answers as the tool, and = keeps the answer in the history, as "Keep it in the history" of the tool's sheet does
   function convertPane(entry) {
@@ -1376,8 +1381,9 @@
         showRecent();
         p.conv.ready = true;
         load();
+        if (p.conv.then) { p.conv.then(); p.conv.then = null; }
       });
-      p.conv = { vA, vB, uA, uB, setKind, load, ready: false, field, keep,
+      p.conv = { vA, vB, uA, uB, setKind, load, ready: false, then: null, field, keep,
         typed: () => { CF.navSel = null; field().dispatchEvent(new Event('input', { bubbles: true })); } };
   }
 

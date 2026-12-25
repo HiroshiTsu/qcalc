@@ -15,6 +15,11 @@
     "t.asia-and-the-middle-east.ba09bc": "Asia dan Timur Tengah",
     "t.europe.576347": "Eropa",
     "t.south-america.b1ffb4": "Amerika Selatan",
+    // 2.3.1: the card of what is new
+    "t.84-currencies-south-america.34bf1a": "84 mata uang: Amerika Selatan, Asia, Timur Tengah, dan Eropa ditambahkan. Cari mata uang dan satuan dengan nama negara, nama, atau simbol",
+    "t.in-between-two-amounts.1353f0": "“in” di antara dua besaran berarti konversi: 5 ft in cm adalah 152,4 cm. Untuk 6:2 dan 9 to cm, QCalc bertanya mana yang dimaksud. Juga diperbaiki: 0,5 °C/W + 1,2 K/W adalah 1,7 K/W. Jawaban di riwayat tetap seperti semula",
+    "t.what-is-new-in-2-3-1-user.dce172": "Yang baru di 2.3.1 (panduan) ›",
+    "t.also-new-in-2-3.1d6be1": "Juga baru di 2.3",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
     "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",

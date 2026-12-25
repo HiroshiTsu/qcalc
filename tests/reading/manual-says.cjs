@@ -5,6 +5,8 @@
 // [as typed, what the manual says it is, options]: the two have the same value by the engine, and the second one is on the same line, in every language, unless
 // it is given as { quiet: true } (told in words). angle: for the ones said of radians; x, θ … are given a value (at)
 const SAYS = [
+  // new-2-3-1
+  ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }],
   // new-2-2-1, new-2-2
   ['√|-16|', '4'], ['50%²', '1/4'], ['2 gcd(12, 8)', '8'], ['₅C₂', '10', { quiet: true }], ['₅P₂', '20', { quiet: true }], ['₃H₂', '6', { quiet: true }], ['ℯ', 'e'], ['golden', '(1+√5)/2', { quiet: true }],
   // typing
@@ -29,7 +31,7 @@ const SAYS = [
   ['normdistinv(0.975, 0, 1)', '1.959963984540054235524594', { quiet: true }], ['binomdist(3, 10, 0.5)', '120/1024', { quiet: true }]
 ];
 // refused, and said so by the manual
-const REFUSED = ['1 000 2 000', '2+*3', '2 3/4', '1 2', '1000 2000', '2|-3|4|-5|'];
+const REFUSED = ['1 000 2 000', '2+*3', '2 3/4', '1 2', '1000 2000', '2|-3|4|-5|', '6:2', '9 to cm'];
 // `= …` and `≈ …`: the expression that gives it, when it is not on the same line (or has no value of its own there, as #12 × #13)
 const FROM = { '= 1/1260 ≈ 0.000793650793650794': '1/1260', '= 8': '(2 × √(2))^2', '= 250': '250', '= 3': '3', '= 750': '250 × 3', '= 5/6': '2/3 + 1/6', '= 360': '120 × 3', '= 60': 'v₀ × 3 where v₀ = 20', '= 10': '2x₁ where x₁ = 5', '= π² − 4': 'integrate(x² × sin(x rad), 0, π)', '≈ 5.86960440108936': 'integrate(x² × sin(x rad), 0, π)' };
 // typed with a decimal comma in every language: the section on the number format

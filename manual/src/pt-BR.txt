@@ -28,6 +28,14 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 :tip: Toque em uma resposta do histórico: ela vai para o campo de entrada, na posição do cursor ([Tocar para inserir um resultado](#tap-insert)).
 :mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
 
+## new-2-3-1 | Novidades da 2.3.1
+O QCalc 2.3.1 tem mais moedas, encontra moedas e unidades por uma busca e corrige algumas respostas.
+- **84 moedas**: foram incluídas 53, da América do Sul, da Ásia, do Oriente Médio e da Europa ([Converter unidades e moedas](#convert)).
+- **Procurar moedas e unidades**: na conversão, toque no botão da unidade de uma linha e digite um país, um nome, um código ou um símbolo (Peru, sol, PEN; psi). As últimas escolhidas aparecem primeiro.
+- **“in” converte**: `5 ft in cm` é 152,4 cm, como com “to”; uma linha embaixo da resposta avisa. Nos outros casos, “in” continua sendo a polegada.
+- **O QCalc pergunta o que você quer dizer**: em `6:2` (6:02 ou 6 ÷ 2) e `9 to cm` (9 m to cm ou 9 cm), ele mostra as duas formas de escrever ([Como as expressões são lidas](#reading)).
+- **Respostas corrigidas**: `0,5 °C/W + 1,2 K/W` é 1,7 K/W (as versões anteriores davam 274,85 K/W). As respostas em dB voltam a ficar no histórico. As respostas de versões anteriores no histórico ficam como estão: refaça as importantes.
+
 ## new-2-3 | Novidades da 2.3
 No QCalc 2.3 você troca de tela no canto superior esquerdo, e assim sobra mais espaço para o histórico. Há gráficos para o trabalho e o dia a dia, e as fórmulas dos gráficos também são digitadas com as teclas da calculadora.
 - **Simples, Científica, Conversão**: toque em [[Scientific (keys)]] ▾, no canto superior esquerdo, e escolha a tela na lista. [[Simple]] tem vinte teclas grandes, [[Scientific (keys)]] é a tela de antes e [[Conversion]] converte unidades e moedas. Começa em [[Scientific (keys)]], e a sua escolha é mantida ([Simples, Científica, Conversão](#key-modes)).

@@ -16,6 +16,11 @@
     "t.asia-and-the-middle-east.ba09bc": "亞洲與中東",
     "t.europe.576347": "歐洲",
     "t.south-america.b1ffb4": "南美洲",
+    // 2.3.1: the card of what is new
+    "t.84-currencies-south-america.34bf1a": "84 種貨幣：新增南美洲、亞洲、中東與歐洲的貨幣。貨幣與單位都可以用國家、名稱或符號搜尋",
+    "t.in-between-two-amounts.1353f0": "兩個量之間的「in」是換算：5 ft in cm 是 152.4 cm。6:2 和 9 to cm 會詢問是哪個意思。也修正了 0.5 °C/W + 1.2 K/W（1.7 K/W）。歷史紀錄的答案保持不變",
+    "t.what-is-new-in-2-3-1-user.dce172": "2.3.1 的新功能（使用說明書）›",
+    "t.also-new-in-2-3.1d6be1": "2.3 的新功能",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "用左上方的按鈕切換畫面：簡易（大按鍵）、工程計算、換算。歷史紀錄看得更多",
     "t.graphs-for-work-and-daily.7c5887": "工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離。可把滑桿調成自己的數字",

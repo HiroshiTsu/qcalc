@@ -28,6 +28,14 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-3-1 | Yang baru di 2.3.1
+QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan pencarian, dan memperbaiki beberapa jawaban.
+- **84 mata uang**: 53 ditambahkan, dari Amerika Selatan, Asia, Timur Tengah, dan Eropa ([Konversi satuan dan mata uang](#convert)).
+- **Mencari mata uang dan satuan**: di layar konversi, tekan tombol satuan pada sebuah baris lalu ketik negara, nama, kode, atau simbol (Peru, sol, PEN; psi). Yang terakhir dipilih muncul paling atas.
+- **“in” berarti konversi**: `5 ft in cm` adalah 152,4 cm, sama seperti “to”; satu baris di bawah jawaban mengatakannya. Di tempat lain “in” tetap inci.
+- **QCalc bertanya mana yang dimaksud**: untuk `6:2` (6:02 atau 6 ÷ 2) dan `9 to cm` (9 m to cm atau 9 cm), kedua cara menulisnya ditampilkan ([Cara ekspresi dibaca](#reading)).
+- **Jawaban yang diperbaiki**: `0,5 °C/W + 1,2 K/W` adalah 1,7 K/W (versi sebelumnya 274,85 K/W). Jawaban dengan dB kembali disimpan di riwayat. Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
+
 ## new-2-3 | Yang baru di 2.3
 Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas. Ada grafik untuk pekerjaan dan kehidupan sehari-hari, dan rumus di grafik juga diketik dengan tombol kalkulator.
 - **Sederhana, Ilmiah, Konversi**: ketuk [[Scientific (keys)]] ▾ di kiri atas, lalu pilih layar dari daftar. [[Simple]] punya 20 tombol besar, [[Scientific (keys)]] adalah layar seperti sebelumnya, dan [[Conversion]] mengonversi satuan dan mata uang. Awalnya [[Scientific (keys)]], dan pilihan Anda disimpan ([Sederhana, Ilmiah, Konversi](#key-modes)).

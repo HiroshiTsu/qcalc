@@ -28,6 +28,14 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :tip: Tocca una risposta nella cronologia: va nel campo di inserimento, al punto del cursore ([Toccare per inserire un risultato](#tap-insert)).
 :mistake: La lettera x è una variabile, non “per”. Moltiplica con il tasto × (o *).
 
+## new-2-3-1 | Novità della 2.3.1
+QCalc 2.3.1 ha più valute, trova valute e unità con una ricerca e corregge alcune risposte.
+- **84 valute**: ne sono state aggiunte 53, di Sud America, Asia, Medio Oriente ed Europa ([Convertire unità e valute](#convert)).
+- **Cercare valute e unità**: nella conversione tocca il pulsante dell’unità di una riga e scrivi un paese, un nome, un codice o un simbolo (Perù, sol, PEN; psi). Le ultime scelte sono in alto.
+- **“in” converte**: `5 ft in cm` è 152,4 cm, come con “to”; una riga sotto la risposta lo dice. Altrove “in” resta il pollice.
+- **QCalc chiede che cosa intendi**: per `6:2` (6:02 o 6 ÷ 2) e `9 to cm` (9 m to cm o 9 cm) mostra i due modi di scriverlo ([Come vengono lette le espressioni](#reading)).
+- **Risposte corrette**: `0,5 °C/W + 1,2 K/W` è 1,7 K/W (le versioni precedenti davano 274,85 K/W). Le risposte in dB restano di nuovo nella cronologia. Le risposte delle versioni precedenti nella cronologia restano come sono: rifai i calcoli importanti.
+
 ## new-2-3 | Novità della 2.3
 In QCalc 2.3 cambi schermata in alto a sinistra, così resta più spazio per la cronologia. Ci sono grafici per il lavoro e la vita quotidiana, e anche le formule dei grafici si scrivono con i tasti della calcolatrice.
 - **Semplice, Scientifica, Conversione**: tocca [[Scientific (keys)]] ▾ in alto a sinistra e scegli la schermata dall’elenco. [[Simple]] ha venti tasti grandi, [[Scientific (keys)]] è la schermata di prima e [[Conversion]] converte unità e valute. Si parte da [[Scientific (keys)]] e la tua scelta resta ([Semplice, Scientifica, Conversione](#key-modes)).

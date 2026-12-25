@@ -15,6 +15,11 @@
     "t.asia-and-the-middle-east.ba09bc": "Ásia e Oriente Médio",
     "t.europe.576347": "Europa",
     "t.south-america.b1ffb4": "América do Sul",
+    // 2.3.1: the card of what is new
+    "t.84-currencies-south-america.34bf1a": "84 moedas: foram incluídas as da América do Sul, da Ásia, do Oriente Médio e da Europa. Procure moedas e unidades por país, nome ou símbolo",
+    "t.in-between-two-amounts.1353f0": "“in” entre duas quantidades converte: 5 ft in cm é 152,4 cm. Em 6:2 e 9 to cm, o QCalc pergunta o que você quer dizer. Também corrigido: 0,5 °C/W + 1,2 K/W é 1,7 K/W. As respostas do histórico ficam como estão",
+    "t.what-is-new-in-2-3-1-user.dce172": "Novidades da 2.3.1 (manual) ›",
+    "t.also-new-in-2-3.1d6be1": "Também novo na 2.3",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "O botão no canto superior esquerdo troca a tela: Simples (teclas grandes), Científica ou Conversão. Aparece mais do histórico",
     "t.graphs-for-work-and-daily.7c5887": "Gráficos para o trabalho e o dia a dia: poupança mensal, um empréstimo, o ponto de equilíbrio, a distância de parada. Ajuste os controles para os seus números",

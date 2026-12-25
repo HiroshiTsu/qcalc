@@ -28,6 +28,14 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 :tip: Tippe auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multipliziere mit der Taste × (oder *).
 
+## new-2-3-1 | Neu in 2.3.1
+QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche und korrigiert einige Ergebnisse.
+- **84 Währungen**: 53 sind dazugekommen, aus Südamerika, Asien, dem Nahen Osten und Europa ([Einheiten und Währungen umrechnen](#convert)).
+- **Währungen und Einheiten suchen**: Tippe beim Umrechnen auf die Einheit einer Zeile und gib ein Land, einen Namen, einen Code oder ein Zeichen ein (Peru, Sol, PEN; Pferdestärke, psi). Zuletzt gewählte stehen oben.
+- **„in“ rechnet um**: `5 ft in cm` ist 152,4 cm, wie mit „to“; eine Zeile unter dem Ergebnis sagt es. Sonst ist „in“ weiter der Zoll.
+- **QCalc fragt, was gemeint ist**: Bei `6:2` (6:02 oder 6 ÷ 2) und `9 to cm` (9 m to cm oder 9 cm) zeigt es beide Schreibweisen ([Wie Ausdrücke gelesen werden](#reading)).
+- **Korrigierte Ergebnisse**: `0,5 °C/W + 1,2 K/W` ist 1,7 K/W (frühere Versionen: 274,85 K/W). Ergebnisse mit dB bleiben wieder im Verlauf. Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
+
 ## new-2-3 | Neu in 2.3
 In QCalc 2.3 wechselst du den Bildschirm oben links; so bleibt mehr Platz für den Verlauf. Dazu kommen Graphen für Beruf und Alltag, und Formeln gibst du auch bei den Graphen mit den Tasten des Rechners ein.
 - **Einfach, Wissenschaftlich, Umrechnen**: Tippe oben links auf [[Scientific (keys)]] ▾ und wähle den Bildschirm aus der Liste. [[Simple]] hat 20 große Tasten, [[Scientific (keys)]] ist der bisherige Bildschirm, [[Conversion]] rechnet Einheiten und Währungen um. Am Anfang gilt [[Scientific (keys)]]; deine Wahl bleibt erhalten ([Einfach, Wissenschaftlich, Umrechnen](#key-modes)).

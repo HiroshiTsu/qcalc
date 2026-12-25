@@ -15,6 +15,11 @@
     "t.asia-and-the-middle-east.ba09bc": "Asien und Naher Osten",
     "t.europe.576347": "Europa",
     "t.south-america.b1ffb4": "Südamerika",
+    // 2.3.1: the card of what is new
+    "t.84-currencies-south-america.34bf1a": "84 Währungen: Südamerika, Asien, der Nahe Osten und Europa sind dazugekommen. Währungen und Einheiten findest du über Land, Name oder Zeichen",
+    "t.in-between-two-amounts.1353f0": "„in“ zwischen zwei Angaben rechnet um: 5 ft in cm ist 152,4 cm. Bei 6:2 und 9 to cm fragt QCalc, was gemeint ist. Auch korrigiert: 0,5 °C/W + 1,2 K/W ist 1,7 K/W. Die Ergebnisse im Verlauf bleiben unverändert",
+    "t.what-is-new-in-2-3-1-user.dce172": "Neu in 2.3.1 (Handbuch) ›",
+    "t.also-new-in-2-3.1d6be1": "Auch neu in 2.3",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "Der Schalter oben links wechselt den Bildschirm: Einfach (große Tasten), Wissenschaftlich oder Umrechnen. Vom Verlauf ist mehr zu sehen",
     "t.graphs-for-work-and-daily.7c5887": "Graphen für Beruf und Alltag: monatlich sparen, ein Kredit, der Break-even-Punkt, der Anhalteweg. Stelle die Schieberegler auf deine eigenen Zahlen",

@@ -15,6 +15,11 @@
     "t.asia-and-the-middle-east.ba09bc": "아시아·중동",
     "t.europe.576347": "유럽",
     "t.south-america.b1ffb4": "남미",
+    // 2.3.1: the card of what is new
+    "t.84-currencies-south-america.34bf1a": "84개 통화: 남미, 아시아, 중동, 유럽 통화를 추가했습니다. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다",
+    "t.in-between-two-amounts.1353f0": "두 양 사이의 ‘in’은 환산입니다: 5 ft in cm는 152.4 cm. 6:2와 9 to cm는 어떤 뜻인지 묻습니다. 0.5 °C/W + 1.2 K/W도 바로잡았습니다(1.7 K/W). 기록의 답은 그대로입니다",
+    "t.what-is-new-in-2-3-1-user.dce172": "2.3.1의 새 기능(사용 설명서) ›",
+    "t.also-new-in-2-3.1d6be1": "2.3의 새 기능도",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "왼쪽 위 버튼으로 화면을 고릅니다: 간단(큰 키), 공학용, 환산. 기록이 전보다 넓게 보입니다",
     "t.graphs-for-work-and-daily.7c5887": "일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리. 슬라이더를 자신의 수에 맞출 수 있습니다",

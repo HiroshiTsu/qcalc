@@ -28,6 +28,14 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-3-1 | Nouveautés de la 2.3.1
+QCalc 2.3.1 a plus de monnaies, trouve monnaies et unités par une recherche et corrige certains résultats.
+- **84 monnaies** : 53 ont été ajoutées, d’Amérique du Sud, d’Asie, du Moyen-Orient et d’Europe ([Convertir des unités et des devises](#convert)).
+- **Chercher monnaies et unités** : dans la conversion, touchez le bouton de l’unité d’une ligne et écrivez un pays, un nom, un code ou un symbole (Pérou, sol, PEN ; psi). Les dernières choisies sont en tête.
+- **« in » convertit** : `5 ft in cm` vaut 152,4 cm, comme avec « to » ; une ligne sous le résultat le dit. Ailleurs, « in » reste le pouce.
+- **QCalc demande ce que vous voulez dire** : pour `6:2` (6:02 ou 6 ÷ 2) et `9 to cm` (9 m to cm ou 9 cm), il montre les deux écritures ([Comment les expressions sont lues](#reading)).
+- **Résultats corrigés** : `0,5 °C/W + 1,2 K/W` vaut 1,7 K/W (274,85 K/W dans les versions précédentes). Les résultats en dB sont de nouveau gardés dans l’historique. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les plus importants.
+
 ## new-2-3 | Nouveautés de la 2.3
 Dans QCalc 2.3, vous changez d’écran en haut à gauche, ce qui laisse plus de place à l’historique. Il y a des graphiques pour le travail et la vie quotidienne, et les formules des graphiques se saisissent aussi avec les touches de la calculatrice.
 - **Simple, Scientifique, Conversion** : touchez [[Scientific (keys)]] ▾ en haut à gauche et choisissez l’écran dans la liste. [[Simple]] a vingt grandes touches, [[Scientific (keys)]] est l’écran habituel et [[Conversion]] convertit les unités et les monnaies. L’app commence par [[Scientific (keys)]], et votre choix est conservé ([Simple, Scientifique, Conversion](#key-modes)).
