@@ -60,7 +60,7 @@ test('GV08 what is no product: a unit, a function, a long word; a power after a 
   ['max(1, 2) where m = 1 and a = 2 and x = 3', 'max(1, 2) where \\m = 1 and \\a = 2 and x = 3'],
   ['ln(5) where l = 1 and n = 2', 'ln(5) where \\l = 1 and \\n = 2'],
   ['2 × 3 m ± 1 m', '2*((3*m)±(1*m))'],
-  ['abcdefabcdefabcdefabcdef where a=1, b=2, c=3, d=4, f=5', 'abcdefabcdefabcdefabcdef where \\a = 1 and \\b = 2 and \\c = 3 and \\d = 4 and \\f = 5'],
+  ['abcdefabcdefabcdefabcdef where a=1, b=2, c=3, d=4, f=5', 'refused'], ['abcdf where a=1, b=2, c=3, d=4, f=5', '(\\a*\\b*\\c*\\d*\\f) where \\a = 1 and \\b = 2 and \\c = 3 and \\d = 4 and \\f = 5'],
   ['6 m/s · 1/2 s', '(6*m)/s*1/(2*s)'],
   ['3 m² x/2 kg', '(3*(m^2)*x)/(2*kg)'],
   ['x^2-mv where m = 2 and v = 3', '((x^2)-(\\m*\\v)) where \\m = 2 and \\v = 3'],
@@ -70,7 +70,7 @@ test('GV08 what is no product: a unit, a function, a long word; a power after a 
 test('GV09 a name of the user\'s followed by a digit, letters that all are the user\'s, a function of the user\'s', () => {
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k', 'h'], (n) => n === 'mn');
   all([
-  ['at12 where a = 3', 'at12 where \\a = 3'],
+  ['at12 where a = 3', 'refused'],
   ['gk + a where a = 2', '((g__v*k)+\\a) where \\a = 2'],
   ['1h30m', '1*h__v*30*m'],
   ['mn(3) where m = 1 and n = 2', 'mn(3) where \\m = 1 and \\n = 2'],

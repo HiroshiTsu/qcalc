@@ -69,7 +69,7 @@ test('VA18 the names that an expression decides itself: where gives them a value
 });
 test('VA20 a unit, in capitals too when it is a word; the longest name of a function at the end of a word', () => {
   for (const u of ['km', 'atm', 'second', 'Second', 'SECONDS', 'Arcseconds']) assert.ok(isUnit(u), u);
-  for (const u of ['acre', 'Acres', 'sqkm', 'SQKM', 'cucm', 'picosecond', 'KiloCup', 'μBa', 'kpsi', 'kΩ']) assert.ok(isUnit(u), u);
+  for (const u of ['acre', 'Acres', 'sqkm', 'SQKM', 'sqft', 'picosecond', 'KiloCup', 'μBa', 'kpsi', 'kΩ']) assert.ok(isUnit(u), u);
   for (const u of ['Atm', 'KM', 'DAY', 'Cup', 'secon', 'kilosqkm', 'kacre', 'kilo', 'kn', 'me', '']) assert.ok(!isUnit(u), u);
   assert.equal(lettersBefore('xarcsin', ''), 1); assert.equal(lettersBefore('xlog10', ''), 1); assert.equal(lettersBefore('arcsin', ''), 0); assert.equal(lettersBefore('xgamma', ''), 0); assert.equal(lettersBefore('xgamma', '('), 1);
   for (const f of ['randpoisson', 'superfactorial', 'matrix2vector', 'timevalue', 'rounding', 'hyperfactorial']) if (isOther(f)) assert.equal(lettersBefore('x' + f, '('), 1, f);
@@ -86,7 +86,7 @@ test('unitOf: a unit written of more than one, with a capital K, or by a name th
   assert.deepEqual(['lbs', 'mins', 'kgs', 'qt', 'pints', 'Kg', 'Km', 'kg', 'foo', 'Ns', 'K'].map(unitOf), ['lb', 'min', 'kg', 'liq_qt', 'liq_pt', 'kg', 'km', '', '', '', '']);
 });
 test('kmh is a speed, km/h, whatever its capitals (D-183); with a power below zero after it, km h⁻¹ written together: that of the hour', () => {
-  assert.deepEqual(['kmh', 'Kmh', 'KMH', 'kWh', 'mAh', 'kmhr'].map(unitOf), ['kph', 'kph', 'kph', '', '', '']);
+  assert.deepEqual(['kmh', 'Kmh', 'KMH', 'kWh', 'mAh', 'kmhr'].map((w) => unitMeant(w, '')), ['kph', 'kph', 'kph', '', '', 'kph']);
   assert.deepEqual([['kmh', ''], ['kmh', '^2'], ['kmh', '⁻¹'], ['Kmh', '^-1'], ['kmh', '^(−1)'], ['kmh', ' - 1'], ['Kg', '^-1']].map(([w, after]) => unitMeant(w, after)), ['kph', 'kph', 'kmh', 'kmh', 'kmh', 'kph', 'kg']);
 });
 test('NG-837 the variable in what is run on after a function: sinx, sin2t, xlnx, and it alone', () => {

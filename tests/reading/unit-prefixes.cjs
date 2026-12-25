@@ -9,6 +9,8 @@ const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), at0 = process.argv.indexOf('--every'), EVERY = at0 > 0 ? Number(process.argv[at0 + 1]) : 1;
 // the rule: a whole word that is a name goes before a prefix and a unit. Words that are both, and what they are; a name has its usual meaning, a short one of a currency too (100 php)
+// (2.3.1, D-184: not taken for a unit with its prefix, as they are words, pin, fin, kin, Gift, Kid; and Mb, which is asked: 5 MB or 5 Mbit?)
+const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || /^(?:Mb|Gb|kb|Cm)$/.test(p + n);
 const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil ' // (units: the pascal is no peta-are)
   + 'qt ' // (a quart, as people write it, not 10^-30 tonnes, NG-542)
   + 'doz ppt no ' // (dozen, 10^-12, false)
@@ -29,7 +31,7 @@ const factor = (p) => { const l = OF[p] || (/^[A-Z]i$/.test(p) ? E2.find((e) => 
   const O = Object.assign({}, OPTS, { units: 'base' });
   const ask = async (expr) => { if (!seen.has(expr)) { const r = await E.ask({ cmd: 'calc', expr, opts: O, store: false, timeout: 3000, max_chars: 200 }); seen.set(expr, r && r.ok ? String(r.result) : ''); } return seen.get(expr); };
   // (dB, dBm, dBW: a level, 2 kdBm is no 1000 times 2 dBm)
-  const words = [], add = (prefixes, names) => { let k = 0; for (const n of names) { if (/^dB/.test(n)) continue; k++; prefixes.forEach((p, i) => { if ((i + k) % EVERY === 0) words.push([p + n, factor(p), n]); }); } };
+  const words = [], add = (prefixes, names) => { let k = 0; for (const n of names) { if (/^dB/.test(n)) continue; k++; prefixes.forEach((p, i) => { if ((i + k) % EVERY === 0 && !WORDS(p, n)) words.push([p + n, factor(p), n]); }); } };
   add(U.SHORT_PREFIXES, [...U.SHORT, 'A', 'B', 'C', 'F', 'H', 'J', 'K', 'L', 'N', 'S', 'T', 'V', 'W', 'b', 'g', 'm', 's', 't']);
   add(U.LONG_PREFIXES, [...U.LONG]);
   let compared = 0, bad = 0, whole = 0;

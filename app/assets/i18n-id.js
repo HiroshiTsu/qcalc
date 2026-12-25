@@ -2374,6 +2374,8 @@
     "t.a-cell-can-have-a-unit-or-a.769711": "Sel bisa bersatuan atau bermata uang (3 kg, 120 JPY). Ketuk nama kolom untuk rumusnya (“Jml × Harga”), nomor baris atau nama kolom untuk menyisipkan, memindahkan, atau menghapus; ketuk hasil atau total untuk tiga tindakan. Kata (nama barang) tidak masuk ke total.",
     "t.a-value-is-missing-at.df56d7": "Ada nilai yang kurang di “{0}”",
     "t.cannot-be-read-here-check.d4bce9": "“{0}” tidak dapat dibaca di sini: periksa cara menulisnya",
+    "t.is-not-a-known-unit-or-name.372fb9": "“{0}” bukan satuan atau nama yang dikenal. Periksa ejaannya, atau ketik {1} untuk perkalian",
+    "t.is-not-a-known-unit-or-name.644b98": "“{0}” bukan satuan atau nama yang dikenal. Periksa ejaannya",
     "t.is-nothing-to-convert-to.28999d": "“{0}” bukan tujuan konversi: setelah “to”, ketik satuan atau bentuk seperti hex, fraction, atau factors",
     "t.this-version-reads-this.a68d19": "Versi ini membaca ekspresi ini dengan cara lain: dengan nilai yang sama, {0} sekarang menjadi {1}",
     "t.is-read-as-the-variable.52a099": "{0} dibaca sebagai variabel",

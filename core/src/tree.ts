@@ -6,7 +6,7 @@ import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, withTwins
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
-import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, nameOf, ownTyped as typedName, unitMeant, unitOf } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, nameOf, ownTyped as typedName, EITHER, decidedNames, isAlgebra, isKnownName, isKnownWord, unitMeant, unitOf } from './vars.ts';
 import { runTogether } from './mixed.ts';
 import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
@@ -43,8 +43,9 @@ export type Unread = { readonly k: 'other'; readonly why: string };
 /** An expression that is not worked out, by decision, and why (the page says it): 'value': text is no value (0xG, 10%%); 'bars': text can be read in two ways, first or
  * second; 'digits': a space between two numbers, first: joined, second: multiplied; 'target': text is nothing to convert to; 'inverse': ln⁻¹;
  * 'name': text is a word of an expression, no name (to := 5; to × 2 with a variable to of an earlier version: NG-357);
+ * 'word': a word that is not known (text), first: as a product, k·w, when it is short;
  * 'hole': a value is missing at text (8 + %, 7 ×× 3, max(5,)), open: at the end, more may come, first: 'd/dx' when it is what is to be differentiated; 'unread': text is no form that is read (D-140: nothing goes to the engine unread). */
-export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'name' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
+export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'name' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread' | 'word'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
 function refuse(why: Refused['why'], text: string, first = '', second = '', open?: boolean): never { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 // ---------------------------------------------------------------- readings that the owner has decided (D-181)
 // (⊕ is xor, of the bits as ∧ and ∨ are: 5 ⊕ 3 is 6; D-181. 6:2 is asked about, a time or a quotient)
@@ -149,6 +150,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const row = (): boolean => nest[nest.length - 1] === '[' && !commas.has(line);
   let sp = false;
   const last = (): Tok | undefined => out[out.length - 1];
+  const ofPart = (): boolean => { const x = last(), o = out[out.length - 2]; return !!x && ((x.k === 'num' && !!o && isOp(o, '/')) || (x.k === 'name' && /^per(?:cent|mille)$/.test(x.v)) || isOp(x, '%')); }; // (2/3, 10 percent, 10%)
   // (a Greek letter alone is an unknown, decided here or not)
   const markOf = (n: string): Partial<Tok> | undefined => (!dec.includes(n) ? undefined : /^[α-ορ-ωϕϑϵϱ]$/u.test(n) ? { mine: true, unk: true } : { mine: true });
   const push = (k: Kind, v: string, a: number, b: number, more?: Partial<Tok>): void => { out.push(Object.assign({ k, v, a, b, sp }, more)); sp = false; };
@@ -206,19 +208,19 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (erf2%, zeta2!, erf2.5: of the number, as sin2% and erf 2%; for the engine erf2 was one word, NG-319)
       if (i === 0 && whole && next !== '(' && !functionOf(r) && (m = /^([A-Za-z]{2,}?)\d+$/.exec(r)) && !longUnit(m[1])) { const f = functionOf(m[1]); if (ONE_VALUE.has(f)) { put('fn', m[1].length, f); continue; } }
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
-      // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3)
-      if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
+      // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3; and of after a part, 2/3 of 9, 10 percent of 200: it was 6 bytes)
+      if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3), and mln is a million)
       if (whole && r.length < 24 && !CALLS.has(r)) {
         const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest); // (nsin²(2), nsin^2(2), nsin^(2)(3), nsin^{2}(3) too; 5 mpsi²(3) is the unit)
-        const alone = !call && !/^[mb]ln$/.test(r) && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
+        const alone = !call && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest) && !unitMeant(r, '') && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
         const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
         if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r)) && !(rest[0] !== '(' && /(?:min|psi|rem|arcsec)$/.test(r))) { word(r.slice(0, k), at, ' '); i += k; continue; }
       }
       if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
-      if (i === 0 && whole && unitOf(r)) { const k = next === '(' || (!last() && /^\s*=/.test(s.slice(a + r.length, a + r.length + 20))) || Array.from(r).some((c) => letters().has(c)) ? '' : unitMeant(r, s.slice(a + r.length, a + r.length + 8)); if (k) { put('name', r.length, k); continue; } } // (5 Kg is 5 kg, D-147; not where K or g is a variable)
+      if (i === 0 && whole && unitMeant(r, '')) { const k = next === '(' || (!last() && /^\s*=/.test(s.slice(a + r.length, a + r.length + 20))) || Array.from(r).some((c) => letters().has(c)) ? '' : unitMeant(r, s.slice(a + r.length, a + r.length + 8)); if (k) { put('name', r.length, k); continue; } } // (5 Kg is 5 kg, D-147; not where K or g is a variable)
       if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
       if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) { put('name', r.length); continue; }
@@ -1553,11 +1555,11 @@ function parseIn(typed: string, holes: boolean): Tree {
   const word = h && !holes ? wordNamed(h) : '';
   if (word && (h!.sign === ':=' || h!.args === null || !knownCall(h!.name))) refuse('name', word); // (mod(5, 3) = 2 is a comparison)
   // (its expression read at its own place in the text: the names were cut out of f(x) := 1 + integrate(…) 7 letters late, “egrate” is not a function, NG-737)
-  const body = d ? d.head.replace(/[^]/g, ' ') + d.body : '';
+  const body = d ? d.head.replace(/[^]/g, ' ') + d.body : '', noStranger = (n: Tree, names?: readonly string[]): Tree => { if (!holes) strangers(n, s, names); return n; };
   // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
-  if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: new Reader(tokens(body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes).read(), a: 0, b: s.length };
+  if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: noStranger(new Reader(tokens(body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes).read(), argsOf(d.args).concat(d.name)), a: 0, b: s.length };
   const name = d && !holes && d.args === null ? d.name : '';
-  if (name && !/=|[,;]/.test(d!.body) && d!.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d!.body))) && newName(name)) return { k: 'define', head: d!.head.trim(), x: new Reader(tokens(body), body, holes).read(), a: 0, b: s.length };
+  if (name && !/=|[,;]/.test(d!.body) && d!.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d!.body))) && newName(name)) return { k: 'define', head: d!.head.trim(), x: noStranger(new Reader(tokens(body), body, holes).read()), a: 0, b: s.length };
   const t = asMeant(closed(tokens(s)), s), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)
@@ -1576,7 +1578,32 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
   if (!holes) seconds(t, s);
   const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
+  noStranger(n);
   return cut ? { ...n, cut } : n;
+}
+// (D-184) A word that is no unit, no value and no name is not taken apart into units of one letter each and worked out: 5 choose 2 was 27.18 s·ch·B², 5 gm grams times metres, most of them without a word. It is said, with what a
+// product is written as when it is short (k·w); and one that is written for two units is asked, 5 Mb. open: it stands at the end, more letters may come (5 gra).
+const NO_WORDS: ReadonlySet<string> = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
+function strangers(n: Tree, s: string, names: readonly string[] = []): void {
+  const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names)); // (rate where rate = 3, diff(rate², rate))
+  const look = (x: Tree, from: Tree | null): void => {
+    if (x.k === 'name') {
+      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name)) return;
+      const typed = s.slice(x.a, x.b), two = typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed) ? EITHER[typed] : null, before = two ? (/\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(s.slice(0, x.a)) || [''])[0] : '';
+      if (two) refuse('bars', before + typed, before + two[0].replace('*', '·'), before + two[1].replace('*', '·'), x.b >= end);
+      const whole = from && from.k === 'call' && from.bare && s.slice(from.a, from.b).endsWith(typed) && /^\w+$/.test(s.slice(from.a, from.b)) ? s.slice(from.a, from.b) : typed; // (length is len(gth) for the engine)
+      if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, /[\d\p{L}/÷·*×)][ \u00a0]?$/u.test(s.slice(0, x.a)))) return;
+      if (s[x.b] === '(') refuse('hole', typed + '(', '', '', /^[\s([{]*$/.test(s.slice(x.b))); // (foo(: what is in its brackets is missing)
+      if (/^[A-Za-z]e$/.test(typed) && /^[ \u00a0]?(?:\^|[⁰¹²³⁴-⁹⁻])/.test(s.slice(x.b))) return; // (Pe^(0.05 × 3), Ae²: a letter, and e to its power, as the engine reads it)
+      const m = /^m(\d+)s$/.exec(typed), n = /\d+[ \u00a0]?$/.exec(s.slice(0, x.a)); // (5m30s: 5 min 30 s, or 5 m × 30 s; it was 150 m·s)
+      if (m && n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m[1] + ' s', n[0].trim() + ' m × ' + m[1] + ' s');
+      refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', x.b >= end);
+    }
+    if (x.k === 'call' && NO_WORDS.has(x.name)) { x.args.forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (atom(Fe), planet(earth, mass))
+    if (x.k === 'rel' && x.op === '=') { [x.l, x.r].forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (rate = 5, x + rate where rate = 3: the name that is given)
+    parts(x).forEach((y) => look(y, x));
+  };
+  look(n, null);
 }
 /**
  * ¬ beside "and" and "or" is their "not", not the bits turned over: ¬1 and 1 is 0. The engine did so for a whole expression only: 3 × (¬1 and 1) was 3, and the memory

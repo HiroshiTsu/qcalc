@@ -1,4 +1,7 @@
 [
+  {"form": "\\bkmh\\b|^5 gm$|^3 HP$|^10 mps$", "right": "new", "why": "D-183, D-184: the unit that is meant, km/h, g, hp, m/s; the old way multiplied the letters"},
+  {"form": "^aluguel × 12$", "right": "new", "why": "D-184: the variable of the example, which is not defined here"},
+  {"form": "^(?:5 Mb|FF|abc|input)$", "right": "new", "why": "D-184: a word that is no unit and no name is not worked out, and 5 Mb is asked (5 MB or 5 Mbit); the old way multiplied the letters"},
   {"form": "^diff\\(x!", "right": "new", "why": "the derivative of x!: gamma(x + 1) and factorial(x) are one value; the old way wrote x! as gamma, the engine now works out x! itself (R16)"},
   { "form": "^(?:(?:factor|factori[sz]e|expand) .+|.+ to expand)$", "right": "new", "why": "NG-134: said to the engine as a word before the expression; the old way took expand for the letters e x p a n d" },
   {"form": "^2[∗﹢]3$", "right": "new", "why": "decided (S1): the signs ∗ and ﹢ are × and +; the old way left out the rest, and said so"},

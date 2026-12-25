@@ -1,0 +1,369 @@
+# What is typed for a unit or a value, and what it is (2.3.1, D-184): the unit; ask: it can be two; stop: it is not worked out. said: told after =, as it is another word than the unit's own
+mps	m/s	said
+fps	ask
+kph	km/h
+kmph	km/h
+kmhr	km/h	said
+kts	knot	said
+kt	1000*t
+kn	ask
+knots	knot
+rpm	turn/min
+RPM	turn/min	said
+rps	turn/s	said
+bpm	1/min	said
+cps	stop
+cpm	stop
+MPH	mph
+KPH	km/h
+mtr	m	said
+mtrs	m	said
+metre	m
+Meter	m
+ins	inch	said
+inches	inch
+feet	ft
+FT	ft	said
+Ft	ft	said
+yds	yd
+YD	yd	said
+kms	km
+KM	km	said
+Km	km	said
+MM	mm	said
+Mm	1000000*m
+CM	cm	said
+Cm	ask
+cms	cm
+mms	mm
+NM	ask
+nmi	1852*m
+mil	inch/1000
+mils	inch/1000
+thou	inch/1000
+ly	light_year
+AU	au
+um	µm
+UM	stop
+sqm	m^2
+sqft	ft^2
+sqkm	km^2
+sqin	inch^2
+sqyd	yd^2	said
+sqmi	mi^2
+sqcm	cm^2	said
+sqmm	mm^2	said
+m2	m^2
+cm2	cm^2
+ft2	ft^2
+M2	m^2
+ha	10000*m^2
+HA	10000*m^2	said
+ac	stop
+acres	acre
+cc	cm^3
+CC	cm^3
+ml	mL
+ltr	L	said
+ltrs	L	said
+lit	L	said
+gals	gal
+Gal	cm/s^2
+GAL	gal	said
+cuft	ft^3	said
+cuin	inch^3	said
+cum	m^3	said
+cbm	m^3	said
+CBM	m^3	said
+m3	m^3
+M3	m^3
+cups	cup
+TBSP	tbsp	said
+Tbsp	tbsp	said
+tbs	tbsp	said
+TSP	tsp	said
+Tsp	tsp	said
+OZ	oz	said
+bbl	bbl
+bbls	bbl	said
+gpm	gal/min
+GPM	gal/min
+lpm	L/min	said
+LPM	L/min	said
+lps	L/s	said
+cfm	ft^3/min
+CFM	ft^3/min
+cms3	cm^3	said
+KG	kg	said
+Kg	kg	said
+kgs	kg
+KGS	KGS
+kilo	kg	said
+kilos	kg	said
+gm	g	said
+gms	g	said
+GM	g	said
+grs	stop
+mgs	mg
+MG	mg	said
+Mg	1000*kg
+mcg	µg	said
+ug	µg
+LB	lb	said
+LBS	lb	said
+Lbs	lb	said
+Lb	lb	said
+ozs	oz
+MT	1000000*T
+mt	t/1000
+tons	t
+tonnes	t
+st	stop
+cts	ask
+sec	ask
+secs	s
+Sec	ask
+SEC	ask
+hr	h
+hrs	h
+HR	h	said
+Hrs	h	said
+Hr	h	said
+mins	min
+MIN	min	said
+Min	min	said
+wk	week	said
+wks	week	said
+yrs	year
+mos	month	said
+msec	ms	said
+usec	µs	said
+nsec	ns	said
+us	µs
+days	d
+KN	kN	said
+Kn	kN	said
+kgF	kgf	said
+KGF	kgf	said
+Kgf	kgf	said
+lbF	lbf	said
+PSI	psi
+Psi	psi
+psig	stop
+KSI	ksi
+Bar	bar
+BAR	bar
+bars	bar
+mBar	mbar	said
+MBAR	mbar	said
+HPA	hPa	said
+hpa	hPa	said
+kpa	kPa	said
+KPA	kPa	said
+Kpa	kPa	said
+KPa	kPa	said
+mpa	ask
+MPA	MPa	said
+Mpa	MPa	said
+gpa	GPa	said
+GPA	GPa	said
+Gpa	GPa	said
+ATM	atm	said
+mmhg	mmHg	said
+MMHG	mmHg	said
+inhg	inHg	said
+torr	Torr
+pa	Pa	said
+PA	10^15*A
+kj	kJ	said
+KJ	kJ	said
+Kj	kJ	said
+mj	ask
+kwh	kWh	said
+KWH	kWh	said
+Kwh	kWh	said
+kWH	kWh	said
+kwhr	kWh	said
+kWhr	kWh	said
+wh	Wh	said
+WH	Wh	said
+Kcal	kcal	said
+KCAL	kcal	said
+kcals	kcal
+Cal	kcal	said
+CAL	cal	said
+cals	cal
+ev	stop
+EV	10^18*V
+kev	keV	said
+KeV	keV	said
+mev	MeV	said
+Mev	MeV	said
+gev	GeV	said
+Gev	GeV	said
+ftlb	ft*lbf	said
+ftlbs	ft*lbf	said
+inlb	inch*lbf	said
+inlbs	inch*lbf	said
+Nm	N*m
+nm	nm
+nM	stop
+kNm	kN*m
+kgm	kg*m
+kgfm	kgf*m
+watt	W
+watts	W
+Watts	W
+kw	kW	said
+KW	kW	said
+Kw	kW	said
+mw	ask
+HP	hp	said
+Hp	hp	said
+bhp	hp	said
+BHP	hp	said
+ps	s/10^12
+kva	kV*A	said
+kVA	kV*A
+KVA	kV*A	said
+mva	MVA	said
+MVA	MV*A
+va	stop
+VA	V*A
+amp	A
+amps	A	said
+Amps	A	said
+AMP	A
+ma	mA	said
+MA	1000000*A
+mah	mAh	said
+MAH	mAh	said
+maH	mAh	said
+ah	Ah	said
+AH	Ah	said
+volt	V
+volts	V
+Volts	V
+kv	kV	said
+KV	kV	said
+mv	stop
+MV	1000000*V
+uv	stop
+ohm	ohm
+ohms	ohm
+Ohm	ohm
+Ohms	ohm
+kohm	kohm
+kohms	kohm
+Kohm	kohm	said
+Mohm	Mohm
+uf	stop
+uF	µF
+UF	µF	said
+nf	stop
+NF	nF	said
+pf	stop
+PF	10^15*F
+mfd	µF	said
+mh	mH	said
+uh	µH	said
+uH	µH
+hz	Hz	said
+HZ	Hz	said
+khz	kHz	said
+KHZ	kHz	said
+Khz	kHz	said
+mhz	MHz	said
+MHZ	MHz	said
+Mhz	MHz	said
+ghz	GHz	said
+GHZ	GHz	said
+Ghz	GHz	said
+kb	ask
+KB	kB	said
+Kb	ask
+mb	ask
+gb	GB	said
+Gb	ask
+tb	TB	said
+kbps	kbit/s
+Kbps	kbit/s	said
+KBPS	ask
+mbps	Mbit/s	said
+Mbps	Mbit/s
+MBPS	ask
+MBps	MB/s	said
+gbps	Gbit/s	said
+Gbps	Gbit/s
+bps	bit/s
+kBps	kB/s	said
+bytes	byte
+Bytes	byte
+degs	deg
+Deg	deg	said
+DEG	deg	said
+rads	rad	said
+rev	turn
+revs	turn	said
+mpg	mi/gal
+MPG	mi/gal
+kmpl	km/L	said
+kpl	km/L	said
+Lux	lux
+lux	lx
+Mol	mol	said
+MOL	mol	said
+moles	mol
+mmol	mmol
+umol	µmol
+uL	µL
+ul	µL
+UL	µL	said
+dl	dL
+DL	dL	said
+cl	cL
+ugm	µg	said
+PPM	ppm
+Ppm	ppm
+pct	1/100	said
+dz	12
+doz	12
+dozen	12
+pcs	stop
+ea	stop
+Kph	km/h
+btu	Btu
+Btu	Btu
+BTU	Btu
+tex	stop
+ct	ask
+nmile	nmi	said
+Mio	ask
+mio	1000000	said
+mln	1000000	said
+millions	1000000	said
+Mrd	1000000000	said
+mrd	1000000000	said
+bln	1000000000	said
+billions	1000000000	said
+cucm	cm^3	said
+light_year	stop
+T_room	stop
+CO2	stop
+H2O	stop
+of	stop
+half	stop
+choose	stop
+sen	stop
+h75	stop
+m30s	ask
+pin	stop
+µin	µin
+gra	gra
+gn	stop
+kg10	stop
+ampere90	stop
+Ncm	N*cm
+Ns	N*s
+tkm	t*km
+VAh	VA*h

@@ -1,0 +1,52 @@
+// NG-185 to NG-192 (D-184): which words are known, which unit a spelling means, and that a word that is not known is named instead of taken apart. With the engine: tests/reading/words-known.cjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse } from '../src/tree.ts';
+import { forEngine } from '../src/write.ts';
+import { useDefined } from '../src/symbols.ts';
+import { isAlgebra, isKnownName, isKnownWord, isPairWord, meantBy, unitMeant } from '../src/vars.ts';
+
+const sent = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' | ' + n.first : '') + (n.second ? ' | ' + n.second : '') + (n.open ? ' …' : ''); if (n.k === 'other') return 'other'; const e = forEngine(n); return typeof e === 'string' ? e : 'other'; };
+const all = (o: Record<string, string>): void => { for (const [t, want] of Object.entries(o)) assert.equal(sent(t), want, t); };
+
+test('KN01 the words that are known: units, values, currencies, two units together, in the case that the engine takes', () => {
+  for (const w of ['km', 'kilometer', 'Meter', 'usd', 'PEN', 'Usd', 'PSI', 'Mph', 'Mpsi', 'hbar', 'ppt', 'ml', 'dal', 'µl', 'Go', 'mR', 'Nm', 'kNm', 'kgm', 'tkm', 'kmh', 'GiB', 'Kibyte', 'Mib', 'bps', 'Gbps', 'million', 'novemdecillion', 'dozen', 'percent', 'Thousand', 'googol', 'Googol', 'Euler', 'milliarcsec', 'Millirem', 'kmeter', 'kton', 'Mton', 'KiN', 'picosecond', 'uin', 'tsubo', 'Mb', 'mps', 'lbs'])
+    assert.equal(isKnownWord(w), true, w);
+  for (const w of ['choose', 'gn', 'pin', 'kin', 'Kid', 'Ki', 'Gift', 'prod', 'Mare', 'tex', 'millio', 'illion', 'zillion', 'of', 'half', 'usdx', 'mega', 'Pins', 'dol']) assert.equal(isKnownWord(w), false, w);
+});
+test('KN02 the names with a line or a number in them, as the engine has them: with the line and without it, in any case where the case does not matter', () => {
+  for (const w of ['speed_of_light', 'SpeedOfLight', 'Speed_Of_Light', 'k_B', 'm_e', 'a_0', 'a0', 'g0', 'c_2', 'fl_oz', 'floz', 'US_ft', 'US_cups', 'uscups', 'nautical_mile', 'nauticalmiles', 'ata_pica', 'mu_N', 'x_1', 'x_12', 'x2', 'x2y', 'ax10', 'x2k', 'cm3', 'second2', 'm2', 's2', 'm3', 'µ0', 'μ0', 'km']) assert.equal(isKnownName(w, false), true, w);
+  for (const w of ['T_room', 'light_year', 'v_max', 'x_max', 'm_1', 'k_b', 'mu_n', 'MU_N', 'atapica', 'kb_', 'USft', 'c1', 'c2', 'A4', 'T1', 'T2', 'h75', 'm4', 'CO2', 'H2O', 'km10', 'kg5', 'second1', 'foo2', 'foo2x', 'abc2y', 'ab12']) assert.equal(isKnownName(w, false), false, w);
+  for (const w of ['J2', 'T3', 'A2']) assert.equal(isKnownName(w, true), true, w); // (5 J2: a square)
+  for (const w of ['J4', 'T1', 'A22']) assert.equal(isKnownName(w, true), false, w);
+});
+test('KN03 letters of a formula: x, y, z with one other, or with two that are no vowels but a; the user\'s', () => {
+  for (const w of ['ax', 'xk', 'ex', 'xy', 'xyz', 'abx', 'abxy', 'axyz', 'kmx', 'ax10', '2x2y3']) assert.equal(isAlgebra(w), true, w);
+  for (const w of ['six', 'box', 'mix', 'abcx', 'abcxy', 'abxyzz', 'ab', 'a', 'yen', 'fox', 'foo2x', 'abc2y']) assert.equal(isAlgebra(w), false, w);
+  useDefined(() => ['p', 'q', 'o'], () => false, () => null);
+  try { assert.deepEqual(['pq', 'pqo', 'pqa', 'pqab', 'pqei', 'oax'].map(isAlgebra), [true, true, true, true, false, true]); } finally { useDefined(null); }
+});
+test('KN04 the unit that is meant: spellings, their squares, km h⁻¹ written together; none for a sign that is a unit itself', () => {
+  assert.deepEqual(['gm', 'GM', 'HP', 'mtr', 'cbm', 'btu', 'mln', 'Kg', 'lbs', 'kilos', 'cuin', 'Mm', 'ps', 'gn', 'Mb', 'Gal', 'kb', 'Kb', 'Rad'].map(meantBy), ['g', 'g', 'hp', 'm', 'm3', 'Btu', 'million', 'kg', 'lb', 'kg', 'in3', '', '', '', '', '', '', '', 'rad']);
+  assert.deepEqual(['mtr2', 'cms3', 'lbs2', 'cbm2', 'cm2', 'gm', 'gm4'].map((w) => unitMeant(w, '')), ['m2', 'cm3', 'lb2', '', '', 'g', '']);
+  assert.deepEqual(['Nm', 'kNm', 'VAh', 'mNs', 'daNm', 'kgfm', 'kgm', 'tm', 'gcm', 'kmh', 'pkm', 'Mm', 'mN', 'NmN', 'xNm'].map(isPairWord), [true, true, true, true, true, true, true, true, true, true, true, false, false, false, false]);
+});
+test('KN05 what is said of a word that is not known, and of one that is written for two units; … it may go on', () => {
+  all({
+    '5 choose 2': 'word: choose', '5 gn': 'word: gn | g·n …', '5 gn + 1': 'word: gn | g·n', '3 apples': 'word: apples …', '2 of 3': 'word: of', 'E := mgh': 'word: mgh | m·g·h …', 'length': 'word: length …', 'cotton': 'word: cotton …', 'lnfoo': 'word: lnfoo …', 'sin foo': 'word: foo …',
+    '5 Mb': 'bars: 5 Mb | 5 MB | 5 Mbit …', '60 fps to m/s': 'bars: 60 fps | 60 ft/s | 60 1/s', '1.5e3 Cm': 'bars: 1.5e3 Cm | 1.5e3 cm | 1.5e3 C·m …', '5 Gal': '5*Gal', 'NM': 'bars: NM | N·m | nmi …', '5m30s': 'bars: 5m30s | 5 min 30 s | 5 m × 30 s', 'x m30s': 'word: m30s …',
+    'foo(': 'hole: foo( …', '5 foo((': 'hole: foo( …', 'tan_area': 'word: tan_area …'
+  });
+});
+test('KN06 what stays: names that are given, letters of the expression, e to a power after a letter, a name in quotes, the objects of atom and planet', () => {
+  all({
+    'x + rate where rate = 3': '(x+"rate") where "rate" = 3', 'rate = 5': 'rate = 5', 'per = 3': 'per = 3', 'diff(rate^2, rate)': 'diff("rate"^2, "rate")', 'f(rate, time) := rate × time': 'f("rate", "time") := "rate"*"time"', 'Ae^(-3)': 'Ae^(-3)', 'Pe²': 'Pe^2', 'mgh where m = 1, g = 2, h = 3': '(\\m*\\g*\\h) where \\m = 1 and \\g = 2 and \\h = 3',
+    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+bx', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*Nm', '5 kg(': '5*kg'
+  });
+  assert.equal(parse('atom(Fe, weight)').k, 'call'); assert.equal(parse('planet(earth, mass)').k, 'call'); assert.equal(parse('planet Mars').k, 'call');
+  useDefined(() => ['gn', 'T_room'], () => false, () => null);
+  try { all({ '5 gn': '5*gn', 'T_room + 1': 'T_room+1' }); } finally { useDefined(null); }
+});
+test('KN07 of after a part is times; a letter before a function, with a letter or a bracket after it', () => {
+  all({ '2/3 of 9': '2/3*9', '10 percent of 200': '(10*percent)*200', '1/2 of 5 kg': '1/2*(5*kg)', '5 km of 3': 'word: of', 'nsin x': 'n*sin(x)', 'aln x': 'a*ln(x)', 'nsin (2)': 'n*sin(2)', 'btan θ': 'b*tan(\\θ)', '5 msec x': '5*ms*x', '3 nsec to s': '(3*ns) to s', 'mln x': 'million*x' });
+});

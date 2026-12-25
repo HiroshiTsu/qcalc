@@ -2383,6 +2383,8 @@
     "t.a-cell-can-have-a-unit-or-a.769711": "儲存格可寫單位或貨幣（3 kg、120 JPY）。點欄名稱可設定算式（「數量 × 價格」），點列號或欄名稱可插入、移動、刪除；點結果或合計可進行三種操作。文字（品項名稱等）不計入合計。",
     "t.a-value-is-missing-at.df56d7": "「{0}」處缺少數值",
     "t.cannot-be-read-here-check.d4bce9": "無法讀取此處的「{0}」：請檢查寫法",
+    "t.is-not-a-known-unit-or-name.372fb9": "「{0}」不是已知的單位或名稱。請檢查拼法；若是乘法，請輸入 {1}",
+    "t.is-not-a-known-unit-or-name.644b98": "「{0}」不是已知的單位或名稱。請檢查拼法",
     "t.is-nothing-to-convert-to.28999d": "無法轉換為「{0}」：請在 to 後面輸入單位，或 hex、fraction、factors 等形式",
     "t.this-version-reads-this.a68d19": "這個版本對此算式的讀法不同：用相同的值計算，{0} 現在是 {1}",
     "t.is-read-as-the-variable.52a099": "將 {0} 視為變數",

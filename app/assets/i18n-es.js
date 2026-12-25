@@ -2394,6 +2394,8 @@
     "t.a-cell-can-have-a-unit-or-a.769711": "Una celda puede tener una unidad o una moneda (3 kg, 120 JPY). Toca el nombre de una columna para su fórmula («Cantidad × Precio»), un número de fila o un nombre de columna para insertar, mover o eliminar; un resultado o un total para las tres acciones. Las palabras (el nombre de un artículo) no entran en los totales.",
     "t.a-value-is-missing-at.df56d7": "Falta un valor en «{0}»",
     "t.cannot-be-read-here-check.d4bce9": "«{0}» no se puede leer aquí: comprueba cómo está escrito",
+    "t.is-not-a-known-unit-or-name.372fb9": "«{0}» no es una unidad ni un nombre conocido. Comprueba cómo está escrito o, para un producto, escribe {1}",
+    "t.is-not-a-known-unit-or-name.644b98": "«{0}» no es una unidad ni un nombre conocido. Comprueba cómo está escrito",
     "t.is-nothing-to-convert-to.28999d": "«{0}» no es algo a lo que convertir: después de «to» escribe una unidad o una forma como hex, fraction o factors",
     "t.this-version-reads-this.a68d19": "Esta versión lee esta expresión de otra manera: con los mismos valores, {0} es ahora {1}",
     "t.is-read-as-the-variable.52a099": "{0} se lee como la variable",

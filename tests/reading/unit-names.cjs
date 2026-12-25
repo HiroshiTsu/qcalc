@@ -6,7 +6,7 @@ const path = require('node:path');
 const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..');
-const KNOWN = { rem: 'the remainder: 5 rem 2 (manual)' };
+const KNOWN = { rem: 'the remainder: 5 rem 2 (manual)', cum: 'm³ (D-184): the engine takes the three letters apart', cuin: 'in³, the same', cucm: 'cm³, the same', rad: 'Rad, with the capital of a phone, is the radian, not Ra·d (D-184)' };
 (async () => {
   const at = engineOf(ROOT), P = pages(ROOT).dot, E = new Engine(at), names = new Set(['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years', 'meters', 'feet', 'inches', 'grams', 'liters', 'pounds', 'arcseconds']);
   if (!at.there) { console.error('no engine to ask'); process.exit(2); }

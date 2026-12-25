@@ -572,27 +572,16 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
-  // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
-  // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
+  // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr) => {
-    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{3}|K[A-Za-zΩ]/.test(e); // (what may be told at all; which words, wordsOf says: kmh, D-183)
-    if (!words && !definedVars.size) return out;
+    const e = Bridge.typedOf(String(expr || '')), out = [];
+    if (!/[A-Za-z]{2}|KΩ/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
-    if (!words) return out;
-    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
-      let read = w.read;
-      if (!read) {
-        try { if (!sugData) await loadSugData(); } catch (er) { }
-        if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
-        const r = await askEngine(w.word, engineOpts.value(), 800);
-        if (r.kind === 'value' || r.kind === 'form') read = QalcCore.words.readingOf(w.word, r.parsed);
-      }
-      if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
-    }
+    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, w.read));
     return out;
   };
   // after "to", before anything is typed

@@ -5,7 +5,7 @@ import { radians, fullTurn } from '../src/angles.ts';
 
 test('AG01 in radians as it is written; in another unit, and for every setting (""), each angle says rad', () => {
   for (const [t, want] of [['sin(x)', 'sin(x rad)'], ['x sin(3x) / 2', 'x sin(3x rad) / 2'], ['cos(x^2)', 'cos(x^2 rad)'], ['tan(√(x + 1))', 'tan(√(x + 1) rad)'], ['cot(π/4)', 'cot(π/4 rad)'], ['sec(x/2) + csc(2)', 'sec((x/2) rad) + csc(2 rad)'], ['sin(x + 1)', 'sin((x + 1) rad)'], ['sin(-x)', 'sin((-x) rad)'],
-    ['sin(sin(x))', 'sin(sin(x rad) rad)'], ['limit(sin(x)/x, 0, x)', 'limit(sin(x rad)/x, 0, x)'], ['sin(x)^2', 'sin(x rad)^2'], ['sin(30°) + sin(x rad) + sin(2 deg)', 'sin(30°) + sin(x rad) + sin(2 deg)'], ['sinh(x) + ln(x)', 'sinh(x) + ln(x)'], ['sin(grade)', 'sin(grade rad)'],
+    ['sin(sin(x))', 'sin(sin(x rad) rad)'], ['limit(sin(x)/x, 0, x)', 'limit(sin(x rad)/x, 0, x)'], ['sin(x)^2', 'sin(x rad)^2'], ['sin(30°) + sin(x rad) + sin(2 deg)', 'sin(30°) + sin(x rad) + sin(2 deg)'], ['sinh(x) + ln(x)', 'sinh(x) + ln(x)'], ['sin(gram)', 'sin(gram rad)'],
     ['{L}*sin({th0}/2)*sin(x)', '{L}*sin({th0}/2)*sin(x rad)'], ['{a} + {b}', '{a} + {b}'], ['arcsin(1)', 'arcsin(1)'], ['sin⁻¹(1)', 'sin⁻¹(1)']]) {
     assert.equal(radians(t, 'rad'), t); for (const u of ['deg', 'gra', ''] as const) assert.equal(radians(t, u), want, t);
   }

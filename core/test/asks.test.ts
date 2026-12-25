@@ -53,18 +53,18 @@ test('what is asked of an expression, at the edges of each rule', () => {
     ],
     giacKind: [
       ["integrate(1, 1, a)", "fallback"], ["integrate(ln(1+t)/t, 0, 1)", "rule"], ["integrate(ln(1+t)/x, 0, 1)", "fallback"], ["integrate(ln(cos x), 0, 1)", "rule"],
-      ["integrate(ln(tant), π, a2, θ)", "fallback"], ["sum(1, 1)", "fallback"], ["integrate(2ln(1+x)/x, 0, 1)", "rule"], ["integrate(exp(sin(x)), 0, 1)", "fallback"],
+      ["integrate(ln(tant), π, a, θ)", "fallback"], ["sum(1, 1)", "fallback"], ["integrate(2ln(1+x)/x, 0, 1)", "rule"], ["integrate(exp(sin(x)), 0, 1)", "fallback"],
     ],
     bitwise: [
       ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitand(1,2)", true],
     ],
     lettersAt: [
       ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", "x1-2"],
-      ["ax", "a0-1 x1-2"], ["xa²", "x0-1 a1-2"], ["mx+b", "m0-1 x1-2 b3-4"], ["xsina", "x0-1 a4-5"], ["sen x", "x4-5"], ["tg x", "x3-4"], ["ab", ""], ["km x", "x3-4"], ["xa(x)", "x3-4"], ["sum(kx, k, 1, 3)", ""], // (NG-839)
+      ["ax", "a0-1 x1-2"], ["xa²", "x0-1 a1-2"], ["mx+b", "m0-1 x1-2 b3-4"], ["xsina", "x0-1 a4-5"], ["sen x", ""], ["tg x", ""], ["ab", ""], ["km x", "x3-4"], ["xa(x)", "x3-4"], ["sum(kx, k, 1, 3)", ""], // (NG-839)
       ["(−x)^(1/2)−rate^x integrate(ln(x)/x, undefined, π)", "x2-3 x16-17 x31-32 x34-35"],
     ],
     notices: [
-      ["1 1", null], ["(1,00)", ""], ["f(1)", ""], ["aπ×(x)", ""], ["a2 (kθ)", "a2:false"], ["a2θ", ""], ["ab(limit(i, ab, 2k))", "limit:true ab:true"],
+      ["1 1", null], ["(1,00)", ""], ["f(1)", ""], ["aπ×(x)", ""], ["a2 (kθ)", null], ["m2 (kθ)", "m2:false"], ["a2θ", null], ["m2θ", ""], ["ab(limit(i, ab, 2k))", "limit:true ab:true"],
       ["(−8)^(1/3)", "8 3"], ["1²", ""], ["1^(1/3)", ""], ["(1)²", ""], ["(−8)^(1/2)", ""],
     ],
     readings: [

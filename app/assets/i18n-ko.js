@@ -2382,6 +2382,8 @@
     "t.a-cell-can-have-a-unit-or-a.769711": "셀에는 단위나 통화도 쓸 수 있습니다(3 kg, 120 JPY). 열 이름을 탭하면 식(\"수량 × 가격\"), 행 번호나 열 이름으로 행·열 넣기·옮기기·삭제, 결과나 합계를 탭하면 세 가지 동작. 단어(품목 이름 등)는 합계에 들어가지 않습니다.",
     "t.a-value-is-missing-at.df56d7": "“{0}”에 값이 빠져 있습니다",
     "t.cannot-be-read-here-check.d4bce9": "“{0}” 부분을 읽을 수 없습니다. 쓰는 방법을 확인해 주세요",
+    "t.is-not-a-known-unit-or-name.372fb9": "“{0}”은(는) 알 수 없는 단위 또는 이름입니다. 철자를 확인하세요. 곱셈이면 {1}(으)로 입력하세요",
+    "t.is-not-a-known-unit-or-name.644b98": "“{0}”은(는) 알 수 없는 단위 또는 이름입니다. 철자를 확인하세요",
     "t.is-nothing-to-convert-to.28999d": "‘{0}’(으)로는 변환할 수 없습니다. to 뒤에는 단위나 hex, fraction, factors 같은 형식을 입력하세요",
     "t.this-version-reads-this.a68d19": "이 버전에서는 이 식을 다르게 읽습니다. 같은 값으로 계산해도 {0}이(가) {1}이(가) 됩니다",
     "t.is-read-as-the-variable.52a099": "{0}을(를) 변수로 읽었습니다",
