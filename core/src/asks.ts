@@ -177,8 +177,8 @@ export function notices(t: string): Notice | null {
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
- * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1; minus-ten: 1.5×10-3 as 1.5×10 − 3, NG-343). */
-export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten' | 'minus-ten'; readonly part: string; readonly name?: string };
+ * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1; minus-ten: 1.5×10-3 as 1.5×10 − 3, NG-343; in-to: 5 ft in cm as 5 ft to cm, D-181). */
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten' | 'minus-ten' | 'in-to'; readonly part: string; readonly name?: string };
 // the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
 const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 /** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
@@ -225,7 +225,8 @@ export function readings(t: string): readonly Reading[] {
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
   if (word) out.push({ kind: 'word', part: word });
-  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr'];
+  if (tree && tree.tree.k === 'to' && /\sin\s/.test(t) && !/(?:\sto\s|→|->)/.test(t)) out.push({ kind: 'in-to', part: t.trim(), name: of(tree.tree.x).trim() + ' to ' + tree.tree.to });
+  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
 }

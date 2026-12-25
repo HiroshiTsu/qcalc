@@ -88,7 +88,7 @@ export const INFIX_NAMES: readonly string[] = Object.freeze(['mod', 'rem', 'div'
  * The others take one value, and a comma ends them: sin 1, 2 is a row.
  */
 const TAKING: Readonly<Record<string, string>> = Object.freeze({
-  'all 0': 'horzcat vector vertcat add average dimension geomean harmmean magnitude max mean meandev median mode number range rms stderr stdev stdevp subtract total unique var varp',
+  'all 0': 'horzcat vector vertcat add average dimension geomean harmmean magnitude max min mean meandev median mode number range rms stderr stdev stdevp subtract total unique var varp',
   'one 0': 'combine concatenate cubicfit function hadamard linearfit mergevectors multiply quadraticfit strcat string times',
   'one 2': 'atom bernoulli bijective dec digitSum digitalRoot errorPart extremum flip iqr kronecker kronecker_delta lambertw latex lcoeff ldegree log '
     + 'nextlunarphase norm oct pcontent planet primpart productlog punit rand randexp randpoisson randrayleigh rank roman sgn solve sort tcoeff weekday zeta',

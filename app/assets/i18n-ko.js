@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.1 fix/roots-231 (D-181)
+    "t.alone-is-not-a-value-write.7210c6": "{0}만으로는 계산할 수 없습니다. 미분할 식을 함께 쓰세요: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "단위 선택",
     "t.search-all-units-name-or.5b1cb5": "모든 단위 검색: 이름, 기호",

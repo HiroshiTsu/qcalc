@@ -1,6 +1,8 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.3.1 fix/roots-231 (D-181)
+    "t.alone-is-not-a-value-write.7210c6": "{0} allein ist kein Wert. Schreibe, was abgeleitet werden soll: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "Einheit wählen",
     "t.search-all-units-name-or.5b1cb5": "Alle Einheiten: Name oder Zeichen",

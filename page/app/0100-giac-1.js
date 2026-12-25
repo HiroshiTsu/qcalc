@@ -647,6 +647,9 @@
     if (!s || s.length > 200 || !/\sin\s/.test(s) || /\sto\s|→|->/.test(s)) return null;
     const m = /^(.*\S)\s+in\s+(\S.*)$/.exec(s);
     if (!m || /[+\-−=,;:()[\]{}<>!?]/.test(m[2]) || !/^[\p{L}°µΩÅ$€£¥][\p{L}\p{Nd}°µΩÅ$€£¥_²³⁻¹/·*^ ]*$/u.test(m[2].trim())) return null;
+    // ((2.3.1, D-181) two amounts that measure the same are converted already; here are those that are not known to: 5 kg in cm is offered no conversion that cannot be)
+    const n = QalcCore.tree.parse(s), to = QalcCore.tree.parse(m[1] + ' to ' + m[2].trim()), l = to.k === 'to' ? QalcCore.measures.measureOf(to.x) : null, by = QalcCore.tree.parse(m[2].trim()), r = by.k === 'refused' || by.k === 'other' ? null : QalcCore.measures.measureOf(by);
+    if (n.k === 'to' || (l !== null && r !== null)) return null;
     return m[1] + ' to ' + m[2].trim();
   }
   // ((2.2.0, D-054 S1, D-058) how the symbols were read, small under the answer: small Greek letters as letters, ¬ as not or as the NOT of
@@ -672,7 +675,7 @@
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
       if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
-      if (r.kind === 'ncr' || r.kind === 'power-of-ten' || r.kind === 'minus-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (/^(?:ncr|power-of-ten|minus-ten|in-to)$/.test(r.kind)) return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');

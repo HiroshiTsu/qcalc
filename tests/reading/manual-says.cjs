@@ -8,7 +8,7 @@ const SAYS = [
   // new-2-2-1, new-2-2
   ['√|-16|', '4'], ['50%²', '1/4'], ['2 gcd(12, 8)', '8'], ['₅C₂', '10', { quiet: true }], ['₅P₂', '20', { quiet: true }], ['₃H₂', '6', { quiet: true }], ['ℯ', 'e'], ['golden', '(1+√5)/2', { quiet: true }],
   // typing
-  ['5 km in m', '127 m³', { text: true }], ['1 000', '1000', { quiet: true }], ['2 + 3/4', '11/4', { quiet: true }], ['5+', '5'], ['(2+3', '5'], ['sin(30)', '1/2'], ['sin(30°)', '1/2', { quiet: true, angle: 'rad' }],
+  ['5 km in m', '5000 m', { text: true }], ['5 ft in cm', '152.4 cm', { text: true }], ['5 in to cm', '12.7 cm'], ['1 000', '1000', { quiet: true }], ['2 + 3/4', '11/4', { quiet: true }], ['5+', '5'], ['(2+3', '5'], ['sin(30)', '1/2'], ['sin(30°)', '1/2', { quiet: true, angle: 'rad' }],
   // reading: how expressions are read
   ['log(x)', 'ln(x)', { quiet: true }], ['lg(x)', 'log10(x)', { quiet: true }], ['log₁₀(x)', 'log10(x)', { quiet: true }], ['lb(x)', 'ln(x)/ln(2)', { quiet: true }], ['log₂ x', 'ln(x)/ln(2)', { quiet: true }], ['log x + 1', 'log(x) + 1'],
   ['6 ÷ 2(1 + 2)', '1'], ['6 ÷ 2(1 + 2)', '6 ÷ (2(1 + 2))'], ['6÷2 (1+2)', '(6 ÷ 2) × (1 + 2)', { quiet: true }], ['6÷2 (1+2)', '9'], ['6 ÷ 2 (1 + 2)', '1'], ['1/2π', '1/(2π)'], ['1/2 π', 'π/2'], ['1 / 2 π', '1/(2π)'],

@@ -1,6 +1,8 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.3.1 fix/roots-231 (D-181)
+    "t.alone-is-not-a-value-write.7210c6": "{0} saja bukan nilai. Tulis apa yang diturunkan: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "Pilih satuan",
     "t.search-all-units-name-or.5b1cb5": "Cari satuan: nama atau simbol",

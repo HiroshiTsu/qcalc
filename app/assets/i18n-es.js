@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.3.1 fix/roots-231 (D-181)
+    "t.alone-is-not-a-value-write.7210c6": "{0} solo no es un valor. Escribe lo que se deriva: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "Elegir unidad",
     "t.search-all-units-name-or.5b1cb5": "Buscar unidad: nombre o símbolo",

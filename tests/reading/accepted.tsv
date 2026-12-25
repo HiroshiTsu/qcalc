@@ -6154,7 +6154,7 @@ x xor 2i	x xor (2i)
 3+4i xor 10 °C	(10 °C) xor (3 + 4i)
 3+4i xor 2 min	(2 min) xor (3 + 4i)
 3+4i xor 2i	(3 + 4i) xor (2i)
-dy/dx	REFUSED A value is missing at “dy/dx”
+dy/dx	REFUSED dy/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
 ∂x²/∂x	REFUSED “x” cannot be read here: check how it is written
 f'(x)	0 ft { "f" is not a valid variable/function/unit. }
 lim x→0 sin(x)/x	(limit(x) × x(0 × sin(x rad))) / (0x) { You need at least 2 argument (Function, Value to approach) in function limit(). }
@@ -6275,9 +6275,9 @@ kg·m/s²	1 N
 1 atm in Pa	2.573655 kN·Pa/m
 70°F in °C	80671.683611111111111 in·K²
 70 °F to °C	21.111111111111111111 °C
-5 ft in cm	387096 mm³
-10 in in cm	64516 mm³
-10 inch in cm	64516 mm³
+5 ft in cm	152.4 cm
+10 in in cm	25.4 cm
+10 inch in cm	25.4 cm
 3 h 20 min in s	304.8 kg/Pa
 3h20m	3 h + 20 min
 3h 20min	3 h + 20 min
@@ -6695,7 +6695,7 @@ pH	1 pH
 18/24 to %	75%
 45/60	3/4 = 0.75
 45:60	46
-3:4	46/15 = 3 + 1/15 ≈ 3.0666666666666666667
+3:4	REFUSED 3:4 can be read in two ways: type 3:04 or 3 ÷ 4
 3/4 = x/12	x = 9
 3/4=x/12	x = 9
 x/12 = 3/4	x = 9
@@ -6832,7 +6832,7 @@ H₂O	1 H { "₂O" is not a valid variable/function/unit. }
 ∠30°	(−1)^(1/6) ≈ 0.86602540378443864676 + 0.5i
 cis 30°	(−1)^(1/6) ≈ 0.86602540378443864676 + 0.5i
 cis(30°)	(−1)^(1/6) ≈ 0.86602540378443864676 + 0.5i
-1:3	21/20 = 1 + 1/20 = 1.05
+1:3	REFUSED 1:3 can be read in two ways: type 1:03 or 1 ÷ 3
 5 ⊻ 3	6
 5 ⊼ 3	REFUSED “⊼” cannot be read here: check how it is written
 5 ⊽ 3	REFUSED “⊽” cannot be read here: check how it is written
@@ -6932,7 +6932,7 @@ d/dx x sin x	cos(x) × x + sin(x)
 d/dx x/2	1/2 = 0.5
 d/dx x!	digamma(x + 1) × factorial(x)
 d/dt t²	2't'
-d/dx	REFUSED A value is missing at “d/dx”
+d/dx	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
 d/dx + 1	REFUSED A value is missing at “d/dx”
 5 d/dx	REFUSED A value is missing at “d/dx”
 d/dx(x²) + 1	2x + 1

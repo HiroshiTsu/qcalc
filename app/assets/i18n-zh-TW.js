@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.1 fix/roots-231 (D-181)
+    "t.alone-is-not-a-value-write.7210c6": "只有 {0} 無法計算。請寫出要微分的式子：d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "選擇單位",
     "t.search-all-units-name-or.5b1cb5": "搜尋所有單位：名稱或符號",

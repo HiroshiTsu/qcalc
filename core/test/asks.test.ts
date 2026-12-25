@@ -49,7 +49,7 @@ test('what is asked of an expression, at the edges of each rule', () => {
     lettersAt: (t) => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' '), notices: (t) => said(notices(t)), readings: (t) => readings(t).map((r) => r.kind + ':' + r.part + (r.name ? '=' + r.name : '')).join(' | ') };
   const T: Record<string, readonly (readonly [string, unknown])[]> = {
     calls: [
-      ["|1| to m", "abs:1:false:true:|1|:"], ["1!", ""],
+      ["|1 m| to cm", "abs:1 m:false:true:|1 m|:"], ["|1| to m", ""], ["1!", ""],
     ],
     giacKind: [
       ["integrate(1, 1, a)", "fallback"], ["integrate(ln(1+t)/t, 0, 1)", "rule"], ["integrate(ln(1+t)/x, 0, 1)", "fallback"], ["integrate(ln(cos x), 0, 1)", "rule"],

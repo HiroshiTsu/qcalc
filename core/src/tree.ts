@@ -11,6 +11,7 @@ import { runTogether } from './mixed.ts';
 import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
 import { SHORT } from './units.ts';
+import { measureOf, usualFor } from './measures.ts';
 
 /** [a, b): the place in the text that was typed. */
 export type At = { readonly a: number; readonly b: number; readonly plus?: true; readonly cut?: string }; // (plus: a + is typed before it, +5; cut, of the whole: the signs at its end that were left out, 5 +)
@@ -45,10 +46,8 @@ export type Unread = { readonly k: 'other'; readonly why: string };
  * 'hole': a value is missing at text (8 + %, 7 ×× 3, max(5,)), open: at the end, more may come; 'unread': text is no form that is read (D-140: nothing goes to the engine unread). */
 export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'name' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
 function refuse(why: Refused['why'], text: string, first = '', second = '', open?: boolean): never { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
-// ---------------------------------------------------------------- readings that the owner is still asked about, each in one place (2026-12-23)
-/** 5 ⊕ 3 as the engine reads ⊕ (0, whether one of them only is true); 'xor': of the bits, 6. */
-const CIRCLED_PLUS = '⊕';
-// (6:2 is a time, 6 h 2 min, not a quotient)
+// ---------------------------------------------------------------- readings that the owner has decided (D-181)
+// (⊕ is xor, of the bits as ∧ and ∨ are: 5 ⊕ 3 is 6; D-181. 6:2 is asked about, a time or a quotient)
 // is all of t one call of a function that gives a text, its first bracket closed at the end? char(87), not char(5) & char(6)
 const GIVING = new RegExp('^(?:' + TEXT_GIVING.join('|') + ')\\s*\\(');
 const oneCall = (t: string): boolean => { if (!GIVING.test(t)) return false; let d = 0; for (let i = t.indexOf('('); i < t.length; i++) { if ('([{'.includes(t[i])) d++; else if (')]}'.includes(t[i]) && --d === 0) return i === t.length - 1; } return false; };
@@ -324,6 +323,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
       }
       const h = /^\d{1,9}$/.test(v) && c === ':' && s[t.a - 1] !== ':' ? /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?(?![\d:.\p{L}_])/u.exec(s.slice(t.a, t.a + 40)) : null;
+      // (6:2, one figure after ":": a time has two there, a quotient is written so in some countries: asked, not 6.033; not while it is still being typed, nor in [1:3]; D-181)
+      if (h && /^\d+:\d$/.test(h[0]) && !nest.includes('[')) refuse('bars', h[0], h[0].replace(':', ':0'), h[0].replace(':', ' ÷ '), !s.slice(t.a + h[0].length).trim());
       if (h) { push('time', h[0], t.a, t.a + h[0].length); while (n + 1 < L.length && L[n + 1].a < t.a + h[0].length) n++; continue; }
       const d = /^\d{4}$/.test(v) && !/[\d."\p{L}_]/u.test(s.charAt(t.a - 1)) ? dateIn(s.slice(t.a, t.a + 11)) : null;
       if (d) {
@@ -756,6 +757,7 @@ class Reader {
         const end = this.peek();
         e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])k?(?:BTU|btu|Btus)s?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
+        if (!this.holes) unitLeftOut(this.s, e);
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {
         const by = this.values(true);
@@ -873,7 +875,8 @@ class Reader {
       if (x.unk) return x.quoted ? { k: 'name', name: x.v, as: 'unknown', quoted: true, ...at } : { k: 'name', name: x.v, as: 'unknown', ...at };
       if (x.v === 'not' && this.holes && !this.peek()) return this.letters(x);
       if (x.v === 'not') return this.put({ k: 'not' as const, op: '!', x: this.expr(4.75) as Tree }, x.a); // (not 1 > 2 is not (1 > 2); not 1 ∧ 0 is (not 1) ∧ 0, as not 1 and 0, NG-317)
-      if (this.taking && !x.mine && CALLS.has(x.v) && takingOf(x.v) && this.peek() && this.peek()!.sp && this.commaAt(false)) return this.called(x); // (taylor e^x, x, 3)
+      // (taylor e^x, x, 3; min 3, 5 is the smaller one, D-181, but 5 min + 3, 5 has minutes)
+      if (this.taking && !x.mine && CALLS.has(x.v) && takingOf(x.v) && !(x.v === 'min' && this.peek(-2) && (this.peek(-2)!.k === 'num' || this.peek(-2)!.k === 'name')) && this.peek() && this.peek()!.sp && this.commaAt(false)) return this.called(x);
       if (INFIX.has(x.v) && !x.mine) return TIMES.has(x.v) && ((this.taking && takingOf(x.v) && this.peek() && this.peek()!.sp && this.commaAt(false)) || this.op('(') || (this.peek() && this.peek()!.k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong(x.v);
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);
       const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) && !(x.v === 'π' && own('π')) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
@@ -1158,7 +1161,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         const n = logic === 'xor' ? 4.2 : logic === 'and' ? 3.2 : 3; // (and before or, as in mathematics; the engine has or first) (5 xor 3 & 1 is 5 xor (3 & 1), 5 xor 3 | 2 (5 xor 3) | 2)
         if (rbp >= n) break;
         this.p++;
-        left = this.row(left, x.v === '⊕' ? CIRCLED_PLUS : x.v, this.expr(n), from);
+        left = this.row(left, x.v === '⊕' ? 'xor' : x.v, this.expr(n), from);
         continue;
       }
       if (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where')) break;
@@ -1523,6 +1526,24 @@ const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s
 // Not a name of the user's, int_0 := 5
 const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
 const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
+// 9 to cm: 9 of what? It was 9 m, 900 cm, and 9 to kg was 9 kg, without a word. Asked: 9 m to cm, or 9 cm (D-181)
+function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): void {
+  const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && parts(n).every(plainNumber));
+  if (!plainNumber(e.x)) return;
+  const u = readOnce(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u as Tree), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;
+  if (from) refuse('bars', x + ' to ' + e.to, v + ' ' + from + ' to ' + e.to, v + ' ' + e.to);
+}
+// A word that is meant otherwise than the engine has it, by what stands around it (D-181). 5 ft in cm: "in" between two amounts that measure the same is "to", not the inch (it was a volume;
+// 12 in, 5 in cm and 5 kg in cm stay inches).
+function asMeant(t: Tok[], s: string): Tok[] {
+  const word = (x: Tok | undefined, w: string): boolean => !!x && x.k === 'name' && x.v === w && !x.unk && !x.mine;
+  if (t.some((x) => word(x, 'in')) && !t.some((x) => word(x, 'to'))) for (let j = t.length - 2; j > 0; j--) {
+    if (!word(t[j], 'in') || !t[j].sp || !t[j + 1].sp) continue;
+    const l = readOnce(s.slice(0, t[j].a), true), r = readOnce(s.slice(t[j].b), true), m = l.k === 'other' || l.k === 'refused' ? null : measureOf(l as Tree);
+    if (m && r.k !== 'other' && r.k !== 'refused' && !t.slice(j + 1).some((x) => x.k === 'num') && measureOf(r as Tree) === m) { t[j] = { ...t[j], v: 'to' }; break; }
+  }
+  return t;
+}
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
   const s = signed(plain(withTwins(String(typed == null ? '' : typed)))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
@@ -1537,7 +1558,7 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: new Reader(tokens(body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes).read(), a: 0, b: s.length };
   const name = d && !holes && d.args === null ? d.name : '';
   if (name && !/=|[,;]/.test(d!.body) && d!.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d!.body))) && newName(name)) return { k: 'define', head: d!.head.trim(), x: new Reader(tokens(body), body, holes).read(), a: 0, b: s.length };
-  const t = closed(tokens(s)), Z = t[t.length - 1];
+  const t = asMeant(closed(tokens(s)), s), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)
   if (!holes && t.length && (t.every((x) => x.k === 'op' && /^[()[\]{}|]$/.test(x.v)) || (t.length === 1 && t[0].v === 'undefined')) && !/^\s*\[\s*\]\s*$/.test(s)) refuse('value', s.trim());

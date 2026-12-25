@@ -506,6 +506,18 @@ test('TR64 degrees per unit (0.5 °C/W, 3 °C/min) are a difference beside a K, 
   all({ '0.5 °C/W + 1.2 K/W': '((0.5*kelvin)/W)+((1.2*K)/W)', '1.2 K/W − 0.5 °C/W': '((1.2*K)/W)-((0.5*kelvin)/W)', '9 °F/h + 1 K/h': '((9*rankine)/h)+((1*K)/h)', '10 K/W + 1 m°C/W': '((10*K)/W)+((1*mkelvin)/W)', '2.5 °C/W × 20 W/(5 K)': '(2.5*kelvin)/W*(20*W)/(5*K)', '25 °C + 10 °C/W × 5 W + 2 K': '(25*°C)+((10*kelvin)/W*(5*W))+(2*K)' });
   all({ '0.5 °C/W + 0.7 °C/W': '((0.5*°C)/W)+((0.7*°C)/W)', '3 °C/min × 20 min + 25 °C': '((3*°C)/min*(20*min))+(25*°C)', '25 °C/eV × 1.38e-23 J/K': '(25*°C)/eV*(1.38e-23*J)/K', '25 °C + 5 K': '(25*°C)+(5*K)', '3 °C/min × 2 h': '(3*°C)/min*(2*h)' });
 });
+test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsewhere the inch', () => {
+  all({ '5 ft in cm': '(5*ft) to cm', '5 km in m': '(5*km) to m', '10 in in cm': '(10*in) to cm', '2 ft in in': '(2*ft) to in', '100 km/h in m/s': '((100*km)/h) to m/s', '20 °C in °F': '(20*°C) to °F', '5 USD in EUR': '(5*USD) to EUR', '(5 ft + 3 in) in cm': '((5*ft)+(3*in)) to cm' });
+  all({ '12 in': '12*in', '5 in cm': '5*in*cm', '5 kg in cm': '5*kg*in*cm', '3 in + 2 in': '(3*in)+(2*in)', '5 in to cm': '(5*in) to cm' });
+});
+test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a number form, an angle and a unit that is there go on', () => {
+  const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
+  assert.deepEqual(['9 to cm', '100 to km', '100 to m', '2+3 to kg', '20 to K', '10 to USD', '6:2', '4:3 + 1'].map(ask), ['9 m to cm | 9 cm', '100 m to km | 100 km', '100 km to m | 100 m', '(2+3) g to kg | (2+3) kg', '20 °C to K | 20 K', '10 EUR to USD | 10 USD', '6:02 | 6 ÷ 2', '4:03 | 4 ÷ 3']);
+  assert.deepEqual(['9 m to cm', '0.5 to %', '9 to hex', '45 to deg', '255 to bin', 'x to cm', 'ans to cm', '6:02', '12:30', '10:30 + 1:15', '1:2:3', 'total([1:3])'].map(ask), ['to', 'to', 'to', 'to', 'to', 'to', 'to', 'time', 'time', 'sum', 'time', 'call']);
+});
+test('TR67 ⊕ is xor of the bits; min before values and a comma is the function (D-181), after a number and alone the minute', () => {
+  all({ '5 ⊕ 3': '5 xor 3', 'min 3, 5': 'min(3, 5)', 'min 3, 5, 1': 'min(3, 5, 1)', '1 + min 3, 5': '1+min(3, 5)', '3 min': '3*min', 'min 3': 'min*3', '5 min 3, 5': '[5*min*3, 5]', '[min 3, 5]': '[min*3, 5]', '1 h 5 min + 3, 5': '[((1*h)+(5*min))+3, 5]' });
+});
 test('TR62 (2.5 °C/W) that a K is divided by is per kelvin (NG-173); not without a K, beside a °C, in a sum, or a temperature alone', () => {
   all({ '50 K/(2.5 °C/W)': '(50*K)/((2.5*kelvin)/W)', '50 K/(90 °F/h)': '(50*K)/((90*rankine)/h)', '(400 K − 350 K)/(2.5 °C/(W m))': '((400*K)-(350*K))/((2.5*kelvin)/(W*m))' });
   all({ '1/(2.5 °C/W)': '1/((2.5*°C)/W)', '125 °C/(2.5 °C/W)': '(125*°C)/((2.5*°C)/W)', '50 K/(2.5 °C)': '(50*K)/(2.5*°C)', '50 K/(25 °C/2 W)': '(50*K)/((25*°C)/(2*W))', '1.38e-23 J/K × 25 °C / eV': '(1.38e-23*J)/K*(25*°C)/eV', '2 L/(20 °C) × 300 K': '(2*L)/(20*°C)*(300*K)', '2.5 °C/W': '(2.5*°C)/W' });
