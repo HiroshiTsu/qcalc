@@ -2096,7 +2096,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .rev-n input[type="range"] { min-width: 60px; }
 .rev-n-v { min-width: 2em; text-align: right; }
 /* the small choices inside a field (tax rates, "today"): touch areas of 48 dp */
-.tool-mini-chips .area-chip { min-height: 48px; min-width: 48px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; }
+:is(.tool-mini-chips .area-chip, .tool-pick) { min-height: 48px; min-width: 48px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 14px; }
 /* the first screen fits again at 360 × 740 (the keys became taller in A4, for 48 dp): on short screens
    the empty history is tighter, without the line on tapping results (also in the tips) */
 @media (max-height: 780px) {
@@ -2129,7 +2129,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
    number, and the choices go under it when the row is too narrow */
 .geo-size:has(.tool-mini-chips) input { min-width: 88px; }
 .tool-mini-chips { margin-left: auto; }
-:is(.tool-mini-chips, .tool-units) .area-chip::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
+:is(.tool-mini-chips .area-chip, .tool-units .area-chip, .tool-pick)::before { content: none; } /* ((2.2.1, UI-01) 48 px as drawn: the area around them took 3 to 6 px of the boxes above and below) */
 /* ((2.2.0, D-053) the words a box may end with (円 万 億, % 割): beside the box, as its examples are, 48 px to the finger) */
 .tool-units { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .tool-units .area-chip { min-height: 48px; min-width: 48px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; }
@@ -4013,7 +4013,8 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 .area-common .plot-range { flex-wrap: wrap; }
 .area-common .plot-range > select { flex: 1 0 auto; width: auto; max-width: 100%; padding-inline: 4px; min-width: 44px; }
 @media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
-/* ((2.3.1, D-180) the currencies: the button in the converter in the place of the phone's list, and the screen it opens */
+/* ((2.3.1, D-180) .tool-pick: a button beside a box that opens the screen to choose from, at the right under the values offered. The currencies: the button in the converter in the place of the phone's list, and the screen it opens */
+.tool-pick { margin-left: auto; }
 .cur-btn { display: flex; align-items: center; gap: 6px; min-width: 0; height: 48px; padding: 0 22px 0 8px; border: 0; border-radius: 12px; background: var(--key-op); color: var(--key-op-text); font-size: 14px; text-align: left; position: relative; }
 .cur-btn[hidden] { display: none; }
 .cur-btn::after { content: ''; position: absolute; right: 9px; top: 50%; margin-top: -4px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; }
