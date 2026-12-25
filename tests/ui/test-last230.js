@@ -4,6 +4,7 @@
 //   LT03  two quick taps somewhere, and later a click without a finger (a keyboard, TalkBack) on the steps of another line: they open (NG-169)
 //   LT04  atan(2) in degrees is 63.43…: #1 × 2, ans, an integral kept with arctan are the same numbers after the unit is changed     LT05  the memory too (NG-172)
 //   LT06  M+ of d = 5 km to m is 5000 m, not 1 (yes); of x⁵ + x = 5 its solution; #n × 3 of two solutions is a list of two numbers (NG-167, NG-171)
+//   LT07  lines of degrees chosen while the unit is radians: the sum of what they show (NG-172)
 //   LT--  no page errors
 // Run: node tests/ui/test-last230.js http://127.0.0.1:PORT/
 'use strict';
@@ -37,6 +38,15 @@ const lib = require('./lib-review210.js'), C = lib.counter(), BASE = process.arg
     const v = (l) => l.map((t) => Number((/[≈=] ([−-]?\d[\d.]*)$/.exec(t) || ['', t])[1].replace('−', '-')).toFixed(6)).join(' '), rad = (Math.atan(2) * 180 / Math.PI).toFixed(6), two = (Math.atan(2) * 360 / Math.PI).toFixed(6);
     C.check('LT04', 'an answer kept in degrees is the same number in radians and in gradians (NG-172)', v(deg) === rad + ' 1.107149 0.185129 0.342020' && v(r) === '0.342020 ' + two + ' 2.214297 0.370258 0.684040' && v(g) === two + ' 2.214297' && v(back) === two, [deg, r, g, back]);
     C.check('LT05', 'the memory too, and back as it was', m1 === 'arctan(2)' && m2 === '(arctan(2) × 180 / π)' && m3 === '(arctan(2) × 9 / 10)' && m4 === m1, [m1, m2, m3, m4]);
+    // (the lines of degrees used while the unit is radians: chosen for their sum, and one of them worked out again in its own unit)
+    await calc(H, ['#1 × 2']); const nd = (await lines(q)).length; await unit('rad'); await q.evaluate(() => window.qalcBack()); await sleep(400);
+    const it = (n) => 'Array.from(document.querySelectorAll(".h-item")).find((x) => x._h && x._h.n === ' + n + ')';
+    await q.evaluate('(() => { const m = ' + it(1) + '.querySelector(".h-more"); m.scrollIntoView({ block: "center" }); m.click(); })()'); await sleep(800);
+    await q.evaluate(() => { const o = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /^Select/.test(x.textContent.trim())); if (o) o.click(); }); await sleep(800);
+    await q.evaluate('(() => { const m = ' + it(nd) + '; m.scrollIntoView({ block: "center" }); m.querySelector(".h-expr").click(); })()'); await sleep(2500);
+    const sum = await q.evaluate(() => { const b = document.querySelector('.hselbar'); return b && !b.hidden ? b.textContent.replace(/[^\x20-\x7e]+/g, ' ').trim() : 'no bar'; });
+    C.check('LT07', 'two lines of degrees chosen while the unit is radians: their sum is that of what they show, 190.3048…', /190.304.?8/.test(sum) && /95.152.?4/.test(sum), sum);
+    for (let i = 0; i < 3; i++) { await q.evaluate(() => window.qalcBack()); await sleep(300); }
     await press('', 'MC'); await press('d = 5 km to m', 'M+'); const md = await mem(); await press('', 'MC'); await press('x^5+x=5', 'M+'); const mx = await mem(); const sol = await calc(H, ['x*e^(3-x)=x^3']), n = (await lines(q)).length, use = await calc(H, ['#' + n + ' × 3']); await H.ctx.close();
     C.check('LT06', 'the value of a definition with "to" and the solution of an equation go into the memory and into the next line (NG-167, NG-171)', md === '5000 m' && /^1\.29915279219022/.test(mx) && sol[0] === 'x ≈ 1.81159008298246 or x = 0' && /^\[5\.4347702489\d* {2}0\]$/.test(use[0]), [md, mx, sol, use]);
   } catch (e) { C.check('LT..', String((e && e.stack) || e).slice(0, 400), false); }

@@ -35,6 +35,8 @@ function pages(root, set, history) {
 function script(root, files, ctx) { vm.createContext(ctx); for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, 'app/assets', f), 'utf8'), ctx); return ctx; }
 const says = (r) => ((r && r.messages) || []).map((m) => String(m.text)).join(' / ');
 
+// (the page of a test has its settings, and more = { angle: 'deg' } goes to the engine beside them: what is written of a line is for that unit too, NG-172)
+const atUnit = (P, more, f) => (P.core.value.inUnit ? P.core.value.inUnit((more && more.angle) || 'rad', f) : f());
 // what a field of the app says to a text before anything is worked out
 function field(P, typed) {
   const stop = P.formatProblem(typed);
@@ -152,7 +154,7 @@ const refs = {
     P.histStore.set([h]);
     const now = P.normalizeJa(typed).replace(/#1/, '#' + n), no = field(P, now);
     if (no) return no;
-    const rx = P.expandHistRefs(P.normalizeExpr(now), n + 1);
+    const rx = atUnit(P, more, () => P.expandHistRefs(P.normalizeExpr(now), n + 1));
     if (rx.error) return { refused: String(rx.error) };
     return { reply: await P.send('calc', { expr: rx.expr + (x ? ' where x = ' + X : ''), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000, max_chars: 4000 }), sent: rx.expr, line: first + ' = ' + r1.result, loose: /±/.test(rx.expr) || (r1.approx && !(h.input && !/^[−-]?[\d.]+(?:E[−-]?\d+)?$/.test(h.input))) };
   }
@@ -255,7 +257,7 @@ const settings = {
         out.push({ sign: forms[i], t, reply: back, ulp: -1 });
       }
       P.histStore.set([h]);
-      const rx = P.expandHistRefs('#' + h.n, h.n + 1), ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
+      const rx = atUnit(P, more, () => P.expandHistRefs('#' + h.n, h.n + 1)), ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
       return { check: { forms: out, ref, refExpr: rx.expr || rx.error, digits: Number(P.S.precision), places: Number(P.S.max_decimals), base, text }, sent: at, word: says(r) };
     } finally { Object.assign(P.S, was); P.busy = null; free1(); }
   }
