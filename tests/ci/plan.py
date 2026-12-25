@@ -2,7 +2,7 @@
 """The plan of the full test on GitHub Actions (ci/full-test, D-050): which jobs of tests/server/run_all.py each runner runs.
 
 The jobs are those run_all.py lists for this tree (--list): the phase tests in one group ("phase", one after another, as run_all.py
-runs them: they measure times), the engines' long ones in "engine" and the build with the sanitizers in "sanitize" (this one on an x64
+runs them: they measure times), the engines' long ones in "engine", "engine-old" and "engine-doors" (beside the version that is out) and the build with the sanitizers in "sanitize" (this one on an x64
 runner: full-test.yml), the measures of the screens (test-uiaudit221) alone in "screens", the other tests of the page shared out among N groups ("ui-1" … "ui-N") by their seconds in the last full
 test (tests/ci/timings.tsv; the longest first, each to the group with the least so far). The same tree and N always give the same plan,
 so each runner works out its own part and the summary knows every job that should have run.
@@ -56,6 +56,11 @@ def plan(n):
     t = timings()
     js = jobs()
     groups = {k: [j['name'] for j in js if j['kind'] == k] for k in ('phase', 'engine', 'sanitize', 'screens')}
+    # (2.3.0: the engine's jobs took 97 minutes of one runner, the last to end: three runners share them, about 35 each)
+    old = [x for x in groups['engine'] if x.startswith('EN-against') or x == 'EN-tree-settings']
+    doors = [x for x in groups['engine'] if x in ('EN-doors-old', 'EN-screen-old')]
+    groups['engine'] = [x for x in groups['engine'] if x not in old and x not in doors]
+    groups['engine-old'], groups['engine-doors'] = old, doors
     ui = [j['name'] for j in js if j['kind'] == 'ui']
     load = {'ui-%d' % (k + 1): 0 for k in range(n)}
     for g in load:

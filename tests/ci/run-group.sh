@@ -3,7 +3,7 @@
 #
 #   bash tests/ci/run-group.sh GROUP OUT [GROUPS]
 #
-# GROUP is "phase", "engine", "sanitize", "screens" or "ui-K" (tests/ci/plan.py), OUT a new folder for the results (summary.tsv and logs/ of run_all.py, and
+# GROUP is "phase", "engine", "engine-old", "engine-doors", "sanitize", "screens" or "ui-K" (tests/ci/plan.py), OUT a new folder for the results (summary.tsv and logs/ of run_all.py, and
 # group.txt, names.txt, env.txt, exit.txt, servers/), GROUPS how many groups share the tests of the page (default 8, as the plan).
 # QCALC_CI_NAMES (a file of job names, one a line) runs those jobs instead of the group's: for a short local check.
 #
@@ -117,7 +117,7 @@ elif [ "$GROUP" = sanitize ]; then
 elif [ "$GROUP" = screens ]; then
   serve 8787 main || exit 3   # (without Giac, and nothing else running: as tests/ci/ui-audit.sh)
   ARGS+=(--only ui --url http://127.0.0.1:8787/ --jobs 1)
-elif [ "$GROUP" = engine ]; then
+elif [[ "$GROUP" = engine* ]]; then
   serve 8787 main DEV_GIAC="$GIAC" || exit 3
   ARGS+=(--only engine --url http://127.0.0.1:8787/)
 else
