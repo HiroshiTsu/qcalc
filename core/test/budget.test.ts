@@ -87,9 +87,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.3.0, plan/names-230, steps 2 to 4; the reviewer of 12-24 12:19) the reasons that several symbols share written once in symbols.ts, and the rest of the names: 498,024 bytes and what the names need → under 494,000. The budget 499,000 → 494,000)
 // (2.3.0, the reviewer of 12-24 20:30, D-175) 493,360 after the third round: the reading mended for the faults found on that day (NG-159, NG-164, NG-165, NG-371 …), not a table that could be
 // written shorter. 500,000 (1.2 % more), so that no fault waits for room; what is added has its test
-test('the core script app/assets/qalc-core.js stays under 500,000 bytes', () => {
+// (2.3.1, the reviewer of 12-25, D-182) 499,582 at the start of 2.3.1: 510,000 (2 % more) for the faults mended at their root (D-180): the rules are written in one place, in the core
+test('the core script app/assets/qalc-core.js stays under 510,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 500000, n + ' bytes');
+  assert.ok(n < 510000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

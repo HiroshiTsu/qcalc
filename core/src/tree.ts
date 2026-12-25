@@ -99,6 +99,12 @@ function unitSign(c: string): readonly [string, string] | null {
   const m = /^[℃℉㍱-㏟㏿]$/.test(c) ? /^(°?\p{L}+)([23]?)$/u.exec(c.normalize('NFKC')) : null;
   return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
+// m°C is a thousandth of a degree (50 m°C, 10 m°C/W); after a slash, or in brackets after one, a metre times °C, as people write it there (W/m°C, J/(kg m°C)). One reading for what is worked
+// out, for the unit after "to" and for an answer put in again (NG-175: 10 K/W to m°C/W was 10000 m°C/W, and the next calculation took that for metres)
+const perMetre = (s: string, at: number): boolean => {
+  const h = s.slice(0, at), g = h.replace(/\([^()]*\)/g, (x) => ' '.repeat(x.length)).lastIndexOf('(');
+  return /[/÷][^/÷×*·⋅+,;=−-]*$/.test(h.slice(g + 1)) || (g > 0 && /[/÷]\s*$/.test(h.slice(0, g)));
+};
 // 5 degrees celsius, 72 deg F, 25 ° C at the start of t: the length of that text and the unit, °C or °F; alone: C or F as a letter (NG-165: the engine takes an angle times it, "41°·°F")
 const DEGREES = /^(?:°|[Dd]eg(?:rees?)?)[ \u00a0\u202f\u2009]*(?:([CF])|([Cc])(?:elsius|entigrade)|([Ff])ahrenheit)(?![\p{L}\p{N}_(])/u;
 function degreesIn(t: string): { readonly n: number; readonly unit: string; readonly alone: string } | null {
@@ -109,7 +115,7 @@ function degreesIn(t: string): { readonly n: number; readonly unit: string; read
 export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 // … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
 // refused, as a function kWh with a power)
-const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
+const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 // functions of one number, without brackets only before a space or a number right after them (max2.5 may go on: max2.5, 3)
 const ONE_VALUE: ReadonlySet<string> = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
@@ -459,7 +465,11 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     if (v === ';' && nest[nest.length - 1] !== '[') { push('op', ',', t.a, t.b); continue; }
     { const u = unitSign(v); if (u) { push('name', u[0], t.a, t.b); if (u[1]) push('sup', u[1], t.a, t.b); continue; } }
     if (v === '°' && s.startsWith('Ra', t.b) && L[n + 1].b === t.b + 2) { push('name', '°R', t.a, t.b + 2); n++; continue; }
-    if (v === '°' && /^[CFR]$/.test(c) && L[n + 1] && L[n + 1].b === t.b + 1) { push('name', '°' + c, t.a, t.b + 1); n++; continue; }
+    if (v === '°' && /^[CFR]$/.test(c) && L[n + 1] && L[n + 1].b === t.b + 1) {
+      const m = last(), milli = m && m.k === 'name' && m.b === t.a && /^[mµμ]$/.test(m.v) && !ownSet.has(m.v) && !perMetre(s, m.a);
+      if (milli) { out.pop(); sp = m.sp; }
+      push('name', (milli ? m.v : '') + '°' + c, milli ? m.a : t.a, t.b + 1); n++; continue;
+    }
     if (v === "'") { push('op', '′', t.a, t.b); continue; }
     if (v === '"') { push('op', '″', t.a, t.b); continue; }
     push('op', v, t.a, t.b);
@@ -744,7 +754,7 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])k?(?:BTU|btu|Btus)s?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])k?(?:BTU|btu|Btus)s?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {

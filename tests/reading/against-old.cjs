@@ -304,7 +304,7 @@ async function withSettings(T, sets, kept) {
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
 const SAVED_OK = [
   [/^(?=.*°[CF])(?=.*(?<!\p{L})K(?!\p{L}))/u, 'NG-379, NG-173: per °C beside a K is per kelvin'],
-  [/^sqrt\(y\)<z$/, 'a square root is under z only for z over 0: 2.2.0 left that out'], [/^2<=e\^\(5-x\)<6$/, 'NG-457: 3.2082… < x ≤ 4.3068…; 2.2.0: x ≥ 4.3068…'], [/^(?:33 m\/°C\*11 °F|5 W\/\(°C·m²\))$/, 'NG-379: per °C is per kelvin'], [/ to .*[mk]°[CF]/, 'NG-175, open: an answer in m°C is read as m · °C when it is used again, as in 2.2.1'],
+  [/^sqrt\(y\)<z$/, 'a square root is under z only for z over 0: 2.2.0 left that out'], [/^2<=e\^\(5-x\)<6$/, 'NG-457: 3.2082… < x ≤ 4.3068…; 2.2.0: x ≥ 4.3068…'], [/^(?:33 m\/°C\*11 °F|5 W\/\(°C·m²\))$/, 'NG-379: per °C is per kelvin'],
   [/^\[\[\(?(?:max|total)\(\[(?:1:3|colon\(|genvector\()/, 'a function of a list in a matrix is one number: 8, 3 and 5.1 (3 × 1.7)'],
   [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|\bint_|integral|derivative|diff\(|[Σ∑∏Π]|sum\(|product\(/, 'NG-725'], [/^betainc\(/, 'all of its digits: 2.2.0 kept 0.79 of 0.78980…'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],

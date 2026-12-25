@@ -1367,9 +1367,13 @@
 ".4−integrate(gcd(20, −round(β)), 0, 5, β)": {"calc":"-33/2"},
 ".10 °C/min": {"calc":"K/(6*s)"},
 ".10 K/W to m°C/W": {"calc":"T('10000 m°C/W')"},
-".4 W/(m K) to W/(m m°C)": {"calc":"T('0.004 W/(m°C·m)')"},
+".4 W/(m K) to W/(m m°C)": {"calc":"T('4 W/(K·m)')"},
+".0.5 °C/W + 1.2 K/W": {"calc":"T('1.7 K/W')"},
+".9 °F/h + 1 K/h": {"calc":"T('6 K/h')"},
+".2.5 °C/W × 20 W/(5 K)": {"calc":"10"},
+".50 m°C + 1 K": {"calc":"T('274.2 K')"},
 ".5 K/h to h m°C": {"calc":"T('5000 m°C/h')"},
 ".5 W to h m°F": {"calc":"T('2.5 m°F·W·h/(K·s)')"},
-".5 kg to W/m°C": {"calc":"T('0.005 K·W·s/(m°C·Sv)')"},
-".0.6 W/(m K) to W/m°C": {"calc":"T('0.0006 W/(m°C·m)')"}
+".5 kg to W/m°C": {"calc":"T('5 W·s^3/m^2')"},
+".0.6 W/(m K) to W/m°C": {"calc":"T('0.6 W/(K·m)')"}
 }

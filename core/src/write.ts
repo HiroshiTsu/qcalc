@@ -71,8 +71,10 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
     i++;
     // (2k, 3M: a thousand and a million right after a number; 2k² is 2000²)
     const u = v.k === 'pow' ? v.base : v, big = side && last.k === 'num' && u.k === 'name' && u.as === 'word' && /^[kM]$/.test(u.name);
+    const small = side && last.k === 'num' && u.k === 'name' && /^([mµμ])(°[CF])$/.exec(u.name); // (NG-175: 50 m°C + 1 K; with its prefix the engine took 50 × 273.15 K for it)
     last = v;
-    if (big) { const n = s + '*' + ((u as { name: string }).name === 'k' ? '1000' : '1000000'); s = v.k === 'pow' ? '(' + n + ')^' + raised(v.exp, w) : n; }
+    if (small && v === u) s += (small[1] === 'm' ? '*0.001*' : '*0.000001*') + small[2];
+    else if (big) { const n = s + '*' + ((u as { name: string }).name === 'k' ? '1000' : '1000000'); s = v.k === 'pow' ? '(' + n + ')^' + raised(v.exp, w) : n; }
     else if (op === '×') s += '*' + noDay(as(v, w), i, '/', x, w);
     else if (op === '/') { s += '/' + as(v, w); if (v.k === 'prod' && v.side && !v.x.every((q) => ofUnit(q.v))) w.said.ambiguous = true; }
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
@@ -87,7 +89,7 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
 // the units of a level: a number before them is no factor (3 dBm + 3 dBm is not 6 dBm)
 const LEVELS: ReadonlySet<string> = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
 // the units with a zero of their own: −5 °C is 268.15 K, −(5 °C) is −278.15 K (NG-164: −5 °C + 10 K was −268.15 K, and −40 °C = −40 °F false)
-const SHIFTED = /^(?:°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenheit)$/;
+const SHIFTED = /^(?:[mµμ]?°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenheit)$/;
 /** Has a unit a zero of its own: °C, °F? */
 export const hasZero = (u: string): boolean => SHIFTED.test(u);
 // 3 dBm or 5 °C with a minus before it, as (−3) dBm, (−5) °C, and with its spread (−5 °C ± 1 K); null: something else
@@ -105,15 +107,20 @@ function leveled(n: Tree): Tree | null {
 // engine divides out), an answer or a name of the user's, whose value may be one, and not in what defines a name, whose next use may be × 10 °C.
 const ABSOLUTE = /^[mkµμ]?K$|^°(?:R|Ra)$|^(?:kelvins?|rankine|oR|oRa)$/, isF = (n: string): boolean => /F$|℉|ahrenheit/.test(n);
 const shiftedName = (n: Tree): boolean => n.k === 'name' && n.as !== 'own' && SHIFTED.test(n.name);
-const LOWER = (n: string): string => (isF(n) ? 'rankine' : 'kelvin');
-interface PerDegree { below: number; above: boolean; kelvin: boolean; units: Set<string>; rate?: number }
-// (2.5 °C/W), (5 °C/min) that something is divided by: a number of degrees per unit, a difference; beside a K the engine took it from 0 K, 50 K/(2.5 °C/W) was 0.18 W, not 20 W (NG-173)
+const LOWER = (n: string): string => (/^[mµμ]/.test(n) ? n[0] : '') + (isF(n) ? 'rankine' : 'kelvin');
+interface PerDegree { below: number; above: boolean; kelvin: boolean; units: Set<string> }
+// A number of degrees per unit (0.5 °C/W, 3 °C/min) is a difference, wherever it stands: beside a K it goes as kelvin, as the engine took it from 0 K. 50 K/(2.5 °C/W) was 0.18 W, not 20 W (NG-173), and
+// 0.5 °C/W + 1.2 K/W was 274.85 K/W, not 1.7 (NG-181). Per energy it may be a temperature (25 °C/eV × k): left as it is. all: also what is not divided by
 const onlyUnits = (n: Tree): boolean => (n.k === 'name' ? n.as !== 'own' : n.k === 'pow' ? onlyUnits(n.base) : n.k === 'group' ? onlyUnits(n.x) : n.k === 'prod' && n.x.every((f) => onlyUnits(f.v)));
-function rate(n: Tree): Tree | null {
-  const [t, by] = n.k === 'prod' && n.x.length === 2 ? n.x : [], q = t && t.v.k === 'prod' && t.v.x.length === 2 ? t.v : null, d = q && q.x[1].v;
-  return n.k === 'prod' && t && by && by.op === '/' && onlyUnits(by.v) && q && q.x[0].v.k === 'num' && d && d.k === 'name' && shiftedName(d) ? { ...n, x: [{ ...t, v: { ...q, x: [q.x[0], { ...q.x[1], v: { ...d, name: LOWER(d.name) } }] } }, by] } : null;
+const ofEnergy = (n: Tree): boolean => n.k === 'name' && /^[mkMG]?(?:J|eV|cal|Wh|joules?)$/.test(n.name);
+const hasKelvin = (n: Tree): boolean => (n.k === 'name' ? n.as !== 'own' && ABSOLUTE.test(n.name) : parts(n).some(hasKelvin));
+function perUnit(n: Tree, all: boolean, below = false): Tree {
+  if (n.k === 'group' || n.k === 'neg') return { ...n, x: perUnit(n.x, all, below) };
+  if (n.k === 'sum' && all) return { ...n, x: n.x.map((t) => ({ ...t, v: perUnit(t.v, all) })) };
+  if (n.k !== 'prod') return n;
+  const [t, by] = n.x, q = t.v.k === 'prod' && t.v.x.length === 2 ? t.v : null, d = q && q.x[1].v, is = (all || below) && !!q && q.x[0].v.k === 'num' && !!d && d.k === 'name' && shiftedName(d) && !!by && by.op === '/' && onlyUnits(by.v) && !ofEnergy(by.v);
+  return { ...n, x: n.x.map((f, i) => ({ ...f, v: i === 0 && is ? { ...q!, x: [q!.x[0], { ...q!.x[1], v: { ...d!, name: LOWER((d as { name: string }).name) } as Tree }] } : perUnit(f.v, all, f.op === '/') })) };
 }
-const stands = (o: PerDegree): boolean => o.above || (!!o.rate && !o.kelvin);
 const negative = (e: Tree): boolean => e.k === 'neg' || (e.k === 'group' && negative(e.x)) || (e.k === 'num' && /^[−-]/.test(e.text));
 function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
   const down = (x: Tree, under: boolean, b = true): Tree => perDegree(x, under, b, o);
@@ -124,8 +131,6 @@ function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
   }
   if (n.k === 'prod') return { ...n, x: n.x.map((f, i) => ({ ...f, v: down(f.v, f.op === '/' ? !below : below, !(i > 0 && f.op === '×' && n.x[i - 1].v.k === 'num' && (f.v.k === 'name' || below))) })) };
   if (n.k === 'pow') return { ...n, base: down(n.base, negative(n.exp) ? !below : below, true) };
-  const r = n.k === 'group' && below ? rate(n.x) : null;
-  if (r) { o.rate = (o.rate || 0) + 1; return { ...n, x: r } as Tree; }
   if (n.k === 'group' || n.k === 'neg') return { ...n, x: down(n.x, below, bare) };
   if (n.k === 'num') return n;
   parts(n).forEach((x) => down(x, false, false)); // (a sum, a function: what is in it stands, and may hold a °C or a K)
@@ -139,16 +144,18 @@ function perKelvin(n: Tree, to = ''): Tree {
     const mixed = /[/·*^⁻]|\S \S/.test(n.to) && !/^expand|"|'|^[\d.]/.test(n.to), T = /(?<![\p{L}\p{N}_])(?:°[CF]|[CcFf](?:elsius|ahrenheit)|o[CF])(?![\p{L}\p{N}_])|[℃℉]/gu, x = perKelvin(n.x, mixed ? n.to : '');
     if (!mixed || !T.test(n.to)) return x === n.x ? n : { ...n, x };
     const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; perDegree(n.x, false, true, o);
-    return stands(o) ? n : { ...n, x, to: n.to.replace(T, LOWER) };
+    return o.above ? n : { ...n, x, to: n.to.replace(T, LOWER) };
   }
-  if (n.k === 'sum') return { ...n, x: n.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) };
+  if (n.k === 'sum') { const s = hasKelvin(n) ? perUnit(n, true) as typeof n : n; return { ...s, x: s.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) }; }
   if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' ? n.r : perKelvin(n.r) };
   if (n.k === 'group' || n.k === 'neg') return { ...n, x: perKelvin(n.x, to) };
-  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above || o.rate ? n : { ...n, x: perKelvin(n.x, to) }; }
+  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above ? n : { ...n, x: perKelvin(n.x, to) }; }
   if (n.k === 'call' && !VARIABLE_AT[n.name]) return { ...n, args: n.args.map((x) => perKelvin(x)) };
   if (n.k !== 'prod' && n.k !== 'pow') return n;
-  const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }, m = perDegree(n, false, true, o);
-  return (o.below || o.rate) && !stands(o) && (to || o.kelvin || together(o.units)) ? m : n;
+  const seen = (): PerDegree => ({ below: 0, above: false, kelvin: false, units: new Set() }), first = seen();
+  perDegree(n, false, true, first);
+  const u = to || first.kelvin || together(first.units) ? perUnit(n, first.kelvin) : n, o = seen(), m = perDegree(u, false, true, o);
+  return o.below && !o.above && (to || o.kelvin || together(o.units)) ? m : u;
 }
 // ---------------------------------------------------------------- the variable of integrate, sum, limit …
 // tln t, kln 2k with the variable t, k: t · ln(t), as xln x is read without being told (the letters before the name of a function are factors when one of them is

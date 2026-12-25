@@ -498,6 +498,14 @@ test('TR61 a value given with "to" or "where" is given to its name: not in brack
   all({ 'd = 5 km to m': 'd = (5*km) to m', 'v = 36 km/h to m/s': 'v = ((36*km)/h) to m/s', 'v = 2x where x = 3': 'v = (2*x)/.(x = 3)', 'v = 2x + y where x = 3 and y = 2 m': 'v = ((2*x)+y)/.(x = 3 and y = (2*m))', 'v = x to m where x = 3 km': 'v = x/.(x = (3*km)) to m' });
   all({ 'x = 5 km to m': '(x = (5*km)) to m', 'd == 5 km to m': '(d = (5*km)) to m', '(d = 5 km) to m': '(d = (5*km)) to m', '5 km = 5000 m to m': '((5*km) = (5000*m)) to m', 'x + 2 = 5 where x = 3': '((x+2) = 5) where x = 3', 'v = 2x where x = 3 and v = 6': '(\\v = (2*x)) where x = 3 and \\v = 6' });
 });
+test('TR63 m°C is a thousandth of a degree, after a slash a metre times °C: in a value, after "to" and in an answer used again (NG-175)', () => {
+  all({ '50 m°C': '50*0.001*°C', '50 m°C + 1 K': '(50*0.001*°C)+(1*K)', '10000 m°C/W': '(10000*0.001*°C)/W', '5 µ°C': '5*0.000001*°C', '(5 m°C)/W': '(5*0.001*°C)/W', '5 K to m°C': '(5*K) to m°C', '10 K/W to m°C/W': '((10*K)/W) to m°C/W' });
+  all({ '0.6 W/m°C': '(0.6*W)/(m*kelvin)', '5 J/(kg m°C)': '(5*J)/(kg*m*kelvin)', '5 J/(kg·m°C)': '(5*J)/(kg*(m*kelvin))', '0.6 W/(m K) to W/m°C': '((0.6*W)/(m*K)) to W/m*kelvin', '5 m °C': '5*m*°C', '2 mm°C': '2*mm*°C', '2 kg°C': '2*kg*°C', '5 k°C': '5*1000*°C' });
+});
+test('TR64 degrees per unit (0.5 °C/W, 3 °C/min) are a difference beside a K, wherever they stand (NG-181); per energy they may be a temperature; without a K they stay', () => {
+  all({ '0.5 °C/W + 1.2 K/W': '((0.5*kelvin)/W)+((1.2*K)/W)', '1.2 K/W − 0.5 °C/W': '((1.2*K)/W)-((0.5*kelvin)/W)', '9 °F/h + 1 K/h': '((9*rankine)/h)+((1*K)/h)', '10 K/W + 1 m°C/W': '((10*K)/W)+((1*mkelvin)/W)', '2.5 °C/W × 20 W/(5 K)': '(2.5*kelvin)/W*(20*W)/(5*K)', '25 °C + 10 °C/W × 5 W + 2 K': '(25*°C)+((10*kelvin)/W*(5*W))+(2*K)' });
+  all({ '0.5 °C/W + 0.7 °C/W': '((0.5*°C)/W)+((0.7*°C)/W)', '3 °C/min × 20 min + 25 °C': '((3*°C)/min*(20*min))+(25*°C)', '25 °C/eV × 1.38e-23 J/K': '(25*°C)/eV*(1.38e-23*J)/K', '25 °C + 5 K': '(25*°C)+(5*K)', '3 °C/min × 2 h': '(3*°C)/min*(2*h)' });
+});
 test('TR62 (2.5 °C/W) that a K is divided by is per kelvin (NG-173); not without a K, beside a °C, in a sum, or a temperature alone', () => {
   all({ '50 K/(2.5 °C/W)': '(50*K)/((2.5*kelvin)/W)', '50 K/(90 °F/h)': '(50*K)/((90*rankine)/h)', '(400 K − 350 K)/(2.5 °C/(W m))': '((400*K)-(350*K))/((2.5*kelvin)/(W*m))' });
   all({ '1/(2.5 °C/W)': '1/((2.5*°C)/W)', '125 °C/(2.5 °C/W)': '(125*°C)/((2.5*°C)/W)', '50 K/(2.5 °C)': '(50*K)/(2.5*°C)', '50 K/(25 °C/2 W)': '(50*K)/((25*°C)/(2*W))', '1.38e-23 J/K × 25 °C / eV': '(1.38e-23*J)/K*(25*°C)/eV', '2 L/(20 °C) × 300 K': '(2*L)/(20*°C)*(300*K)', '2.5 °C/W': '(2.5*°C)/W' });
