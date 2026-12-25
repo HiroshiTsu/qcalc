@@ -3565,7 +3565,7 @@ const knownCall = (w) => functionOf(w) !== '' || CALLS.has(w);
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
 const signed = (s) => s.replace(LIMITED, (w, at) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
-function unitLeftOut(s, e) {const plainNumber = (n) => (n.k === 'name' ? n.as === 'const' : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && parts(n).every(plainNumber));
+function unitLeftOut(s, e) {const plainNumber = (n) => (n.k === 'name' ? n.as === 'const' : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) && parts(n).every(plainNumber));
 if (/^[\d.]/.test(e.to) || !plainNumber(e.x))
 return;
 const u = readOnce(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;

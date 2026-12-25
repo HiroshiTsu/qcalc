@@ -3,6 +3,7 @@
 //   node tests/reading/bare-args.cjs                          the readings alone (no engine)
 //   READ_ENGINE=… node tests/reading/bare-args.cjs --engine    the answers too
 //   node --experimental-strip-types tests/reading/bare-args.cjs --make <the tree of 2.2.0>
+// (min 12, 5 was a row in 2.2.0, twelve minutes and 5: the function since 2.3.1, D-181)
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const { pageVm } = require('../lib/page-vm.cjs');

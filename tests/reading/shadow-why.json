@@ -18,5 +18,9 @@
   {"form": "^3 kg 200 g$|^1h30m$", "right": "new", "why": "NG-537, NG-538: a larger and a smaller unit of one kind side by side are added; in the manual"},
   {"form": "^2\\|-3\\|4\\|-5\\|$", "right": "new", "why": "NG-136: two ways to pair the bars, so it is refused and both are shown; in the manual"},
   {"form": "^x = cos\\(t\\), y = sin\\(2t\\)$", "right": "new", "why": "a line of the 2D graph (the manual), not for the field: the old way gave nothing there, the new one two equations"},
-  {"form": "^∫x² dx where x = 2$", "right": "new", "why": "NG-728: the integral first, then x = 2: 8/3 + C; the old way put the 2 in first; in the manual"}
+  {"form": "^∫x² dx where x = 2$", "right": "new", "why": "NG-728: the integral first, then x = 2: 8/3 + C; the old way put the 2 in first; in the manual"},
+  {"form": "^6:2$", "right": "new", "why": "D-181: a time (6:02) or a quotient (6 ÷ 2): asked"},
+  {"form": "^9 to cm$", "right": "new", "why": "D-181: 9 m to cm or 9 cm: asked"},
+  {"form": "^5 ⊕ 3$", "right": "new", "why": "D-181: ⊕ is the exclusive or of the bits: 6"},
+  {"form": "^5 (?:km in m|ft in cm)$", "right": "new", "why": "D-181: in between two amounts that measure the same is to: 5000 m, 152.4 cm"}
 ]

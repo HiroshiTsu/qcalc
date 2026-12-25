@@ -45,12 +45,14 @@ const DEFAULT = (label, i) => {
   // (no object is called 1+2i; the page works out gcd and lcm with a 0, which the engine of 2.2.1 refuses; 3 m sinc(3 m): the m is cut in the one that has all the brackets; 2sec -3 is asked: 2 s or 2 sec; factor before an expression without brackets is done to all of it, TR40)
   // (a unit with its prefix, nday, nCi, narcsec, and the words of other programs and of texts, nlen, are no letter and a function: vars.ts, lettersBefore)
   const known = (t) => /^(?:n|3m)(?:len|lb|li|date|char|atom|planet|Ci|days?|weeks?|months?|years?|degree|code|if|im|re|norm|var|mean|median|mode|stdev|total|text|time|dist|rand)\(|(?:atom|planet).*1\+2i|(?:gcd|gcf|hcf|lcm)\((?:0|.* 0)[,)]|^3 m sinc\(3 m\)$|^date\(5, 1, 1, 1\+2i|^2sec -3$|^\d?(?:factor|factorize|expand)(?:²|\^2)? |^\(?log_\d+\(.*\)\)? to cm$/i.test(t); // (log_2(5) to cm: a number without a unit; the engine takes it for metres when it is a decimal, log(5, 2), and leaves the exact log2(5) as it is; 2.2.0 too)
-  const same = (t) => String(t).replace(/[\s  ·]/g, ''), opts = { ...OPTS, angle: argv.includes('--deg') ? 'deg' : 'rad' }, count = { functions: names.length, expressions: 0, same: 0, late: 0, wrong: 0 }, bad = [];
+  const same = (t) => String(t).replace(/[\s  ·]/g, ''), opts = { ...OPTS, angle: argv.includes('--deg') ? 'deg' : 'rad' }, count = { functions: names.length, expressions: 0, same: 0, asked: 0, late: 0, wrong: 0 }, bad = [];
   for (let i = SEED % EVERY; i < L.length; i += EVERY) {
     const [typed, want0] = L[i], want = /replace\(/.test(want0) ? want0.replace(/\(20\/\(10\^2\)\)/g, '(20/100)') : want0; if (known(typed)) continue; // (the 2 of 10^2 is not the user's, NG-573)
     const ask = async (e) => { const r = await E.ask({ cmd: 'calc', expr: e, opts, store: false, timeout: 4000, max_chars: 4000 }); return r && !r.timeout ? r : null; };
     count.expressions++;
     let sent = ''; try { const why = page.formatProblem(typed); sent = why ? '(' + why + ')' : page.engineForm(page.normalizeExpr(typed)).expr; } catch (e) { sent = '(' + e.message + ')'; }
+    // (2.3.1, D-181: the number of sin, ln, √ … has no unit to convert from: asked, sin(5) m to cm or sin(5) cm. Not of a function that may give a unit: isBare)
+    const r = page.core.tree.parse(typed); if (r.k === 'refused' && r.why === 'bars' && / to cm$/.test(typed) && F.isBare(/^[\p{L}\p{N}_]+/u.exec(typed)[0])) { count.asked++; continue; }
     const a = await ask(sent), b = await ask(want);
     if (!a || !b) { count.late++; continue; }
     if (same(a.result) === same(b.result) || /gamma\((?:.*[^\d.].*)\)|factorial\(/.test(b.result + a.result)) { count.same++; continue; } // (x! of what has no number: factorial(x), gamma(x + 1))
