@@ -1,5 +1,6 @@
 // (2.3.1, D-180) The currencies of South America, Asia and Europe that the app offers in its lists: the page does not ask the engine whether it can convert each of them, so this does.
 // And the everyday units with a prefix that the page adds to them (PREFIXED: hPa, mg, kW, mA): each is its unit times the prefix.
+// And what the usual units measure (core/src/measures.ts), as the engine has them.
 // Read from the page (CURRENCY_TITLES of page/app/0170-catalogs.js, CURRENCY_AREAS of 0470-statistics-2.js): each is converted to dollars and back with the rates the engine comes with (a home of its own, no network).
 //   node tests/engine/listed-units-231.cjs [engine]      (no engine: the app's, app/jniLibs/arm64-v8a, under qemu where the computer is not arm64)
 // Exit code 0: every one is a number of dollars, one of it to dollars and back is one, and each currency of the areas is one the engine lists or the page adds.
@@ -35,7 +36,15 @@ const late = setTimeout(() => { console.log('no answer in 120 s'); p.kill('SIGKI
   const all = areas.flat();
   for (const c of all) if (!listed.includes(c) && !added.includes(c)) bad.push(c + ' is in an area, but nobody offers it');
   for (const c of added) if (all.filter((x) => x === c).length !== 1) bad.push(c + ' is in ' + all.filter((x) => x === c).length + ' areas');
+  // (what the usual units measure, TABLE of core/src/measures.ts, by which "in" is read as "to" (D-181): the engine must say the same of every one. pt was written there as the pint; for the engine it is the point, a length)
+  const src = fs.readFileSync(path.join(TREE, 'core/src/measures.ts'), 'utf8'), table = /const TABLE[^{]*\{([^}]*)\}/.exec(src)[1], DIM = { L: 'm', M: 'kg', T: 's', K: 'K' };
+  const P = require('../reading/tree-doors.cjs').pages(TREE).dot, sent = (n) => P.engineForm('1 ' + n).expr; // (as the app writes it: lbs is lb)
+  const dims = (s) => s.split(' ').map((d) => { const m = /^(\D)(.*)$/.exec(d); return DIM[m[1]] + (m[2] || 1); }).sort().join(' '); let usual = 0;
+  for (const [, m, names] of table.matchAll(/'([^']*)': '([^']*)'/g)) for (const n of names.split(' ').flatMap((x) => (x.endsWith('+') ? [x.slice(0, -1), x.slice(0, -1) + 's'] : [x]))) {
+    const r = await ask(calc(m === 'D' ? `(${sent(n)}) / (1 bit)` : m === '$' ? `(${sent(n)}) / (1 (USD))` : sent(n))), got = r.units ? String(r.units.dim).split(' ').sort().join(' ') : ''; usual++;
+    if (m === 'D' || m === '$' ? !(number(r) > 0) : got !== dims(m)) bad.push(`${n}: ${m} in measures.ts, for the engine ${got || r.result || r.error}`);
+  }
   for (const b of bad) console.log('FAIL', b);
-  console.log(`${bad.length ? 'FAIL' : 'PASS'}: ${prefixed.length} units with a prefix, ${added.length} currencies added, ${listed.length} of the engine, ${areas.map((a) => a.length).join(' + ')} in the areas, ${bad.length} wrong`);
-  clearTimeout(late); p.kill(); fs.rmSync(home, { recursive: true, force: true }); process.exit(bad.length || added.length < 50 || prefixed.length < 40 || areas.length !== 3 ? 1 : 0);
+  console.log(`${bad.length ? 'FAIL' : 'PASS'}: ${prefixed.length} units with a prefix, ${usual} names of usual units, ${added.length} currencies added, ${listed.length} of the engine, ${areas.map((a) => a.length).join(' + ')} in the areas, ${bad.length} wrong`);
+  clearTimeout(late); p.kill(); fs.rmSync(home, { recursive: true, force: true }); process.exit(bad.length || added.length < 50 || prefixed.length < 40 || areas.length !== 3 || usual < 150 ? 1 : 0);
 })();

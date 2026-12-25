@@ -89,6 +89,12 @@
 - mutate 2/5 の生き残り：意味のない比べ（n.length < w.length）だったので、式から消した。
 - tests/phase2/apk.py：スクリプトの並びを版ごとに手で書いていて、2.3.0 の qc-keys.js が抜けていた。元の index.html と比べる形にし、守る順番（core が先、app.js が最後）だけを書いた。抜いた APK で失敗することを確かめた。
 
+## 直した後の試験で見つけて直した物（stage/2.3.1、12-25 22 時台）
+
+- **単位の表をエンジンに確かめる試験を足した**（tests/engine/listed-units-231.cjs。表の 194 の名前を 1 つずつエンジンに聞き、何を測る単位かを比べる）。すぐに 4 つ見つかった：`pt` を体積（パイント）と書いていたが、エンジンではポイント（長さ）。`pint`・`quart` は、読んだ後の名前（liq_pt・liq_qt）が表に無かった。`kmh` はエンジンでは km × h だった（表から外した。`100 kmh` が 100 km·h になるのは前から。km/h と読むかは、オーナーに聞く時の候補）。
+- `9 to cm` の聞き返しは、必ず数になる式だけにした（√2、sin 1、5! など）。`dewpoint(20, 50) to °F`、`uptime() to min`、自分で決めた関数 `f(2) to cm` は、単位の付いた答えかもしれないので聞かない（function-forms の 5,439 の式で見つけた）。
+- measures.ts・mixed.ts も、変異の試験（わざと 1 か所を変えて、試験が気づくかを見る）に入れた。気づかなかった 10 か所のうち 7 つは試験を足し、3 つは同じ動き（理由を書いた）。
+
 ## 新しい機能のチェックリスト（まとまり G）
 
 - N：値を JavaScript の数にしていない（measures.ts の Number は、指数 1〜9 の数え上げだけ）。
@@ -101,4 +107,4 @@
 
 ## 流した試験（12-25、このブランチ）
 
-npm test 554/0、check:core・app・types、ratchet、parts、i18n（7,906 の番号）、accepted（12,486）、still-read（8,005＋772）、same-doors（4,639）、read-twice、words-said、unit-prefixes、own-units、spelled-units 1/6、engine-read、tree-broken（20,000）、explore（2 回）、manual-answers（3,555）、manual-says、decided、against-old（table 7,463、units 1/4、--saved 1/16、alwaysexact 11）、test-inch200（5）、test-graphvalues230 の零点（7）。qemu の実エンジン。**未実施：GitHub の全体試験、実機。**
+npm test 554/0、check:core・app・types、ratchet、parts、i18n（7,906 の番号）、accepted（12,486）、still-read（8,005＋772）、same-doors（4,639）、read-twice、words-said、unit-prefixes、own-units、spelled-units 1/6、engine-read、tree-broken（20,000）、explore（2 回）、manual-answers（3,555）、manual-says、decided、against-old（table 7,463、units 1/4、--saved 1/16、alwaysexact 11）、test-inch200（5）、test-graphvalues230 の零点（7）。qemu の実エンジン。GitHub の全体試験（51780567789、5d113ac1）は、engine（function-forms）と engine-old（against-old・against-saved）のほかは全部合格。その 2 つは、読み方を変えた式の正しい値を書いて合格にした（stage/2.3.1）。**未実施：最後のコミットの全体試験、実機。**

@@ -4,10 +4,10 @@ import type { Tree } from './tree.ts';
 import { mixed } from './mixed.ts';
 import { FIXED, MONEY } from './units.ts';
 const TABLE: Readonly<Record<string, string>> = {
-  'L': 'm km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au',
-  'L2': 'ha hectare+ acre+ sqm sqft sqkm sqmi sqin', 'L3': 'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp pt pint+ qt quart+ cc bbl fl_oz',
-  'M': 'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+', 'T': 's sec second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr',
-  'L T-1': 'mph kph kmh knot+', 'T-1': 'Hz kHz MHz GHz', 'K': '°C °F °R K celsius fahrenheit kelvin+', 'D': 'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB',
+  'L': 'm km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au pt',
+  'L2': 'ha hectare+ acre+ sqm sqft sqkm sqmi sqin', 'L3': 'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp liq_pt liq_qt cc bbl fl_oz floz',
+  'M': 'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+', 'T': 's second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr',
+  'L T-1': 'mph kph knot+', 'T-1': 'Hz kHz MHz GHz', 'K': '°C °F °R K celsius fahrenheit kelvin+', 'D': 'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB',
   'L M T-2': 'N kN lbf kgf', 'L2 M T-2': 'J kJ MJ cal kcal Wh kWh MWh Btu eV', 'L2 M T-3': 'W kW MW hp PS', 'L-1 M T-2': 'Pa hPa kPa MPa bar mbar atm psi mmHg Torr', '$': '€ $ £ ¥ ₩ ₹'
 };
 /** The unit meant most often when none was written: 9 to cm, 9 m to cm; the second when the first is the one asked for (100 to m) */
@@ -33,9 +33,9 @@ function powers(n: Tree): Powers | null {
 export function measureOf(n: Tree): string | null {
   if (n.k === 'time') return 'T'; // (1:30 in min, 1:30 + 0:45 in min: hours, as before "to"; in a product it is a number: 100 km/1:30)
   const p = powers(n);
-  return p && Array.from(p).filter(([, e]) => e).sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([d, e]) => d + (e === 1 ? '' : e)).join(' ');
+  return p && Array.from(p).filter(([, e]) => e).map(([d, e]) => d + (e === 1 ? '' : e)).sort().join(' ');
 }
 /** No number stands in it but as a power: ft^2, km/h; a target, as after "to". */
-export const isUnits = (n: Tree): boolean => n.k === 'name' || ((n.k === 'group' || n.k === 'neg') && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));
+export const isUnits = (n: Tree): boolean => n.k === 'name' || (n.k === 'group' && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));
 /** The unit that may have been left out before "to": 9 (m) to cm; '' when it is not known what is measured. */
 export const usualFor = (measure: string | null, to: string): string => { const u = measure ? USUAL[measure] : undefined; return u ? (u[0] === to ? u[1] : u[0]) : ''; };

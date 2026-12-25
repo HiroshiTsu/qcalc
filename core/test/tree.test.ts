@@ -510,15 +510,21 @@ test('TR64 degrees per unit (0.5 °C/W, 3 °C/min) are a difference beside a K, 
 test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsewhere the inch', () => {
   all({ '5 ft in cm': '(5*ft) to cm', '5 km in m': '(5*km) to m', '10 in in cm': '(10*in) to cm', '2 ft in in': '(2*ft) to in', '100 km/h in m/s': '((100*km)/h) to m/s', '20 °C in °F': '(20*°C) to °F', '5 USD in EUR': '(5*USD) to EUR', '(5 ft + 3 in) in cm': '((5*ft)+(3*in)) to cm' });
   // (two amounts side by side, a time, areas and volumes on both sides)
-  all({ '5 ft 6 in in cm': '((5*ft)+(6*in)) to cm', '1 h 30 min in min': '((1*h)+(30*min)) to min', '1:30 in min': '(1+(30/60))*h to min', '100 m² in ft²': '(100*(m^2)) to ft²', '100 cm2 in in2': '(100*cm2) to in2', '10 ft³ in L': '(10*(ft^3)) to L', '5 N m in J': '(5*N*m) to J' });
+  all({ '5 ft 6 in in cm': '((5*ft)+(6*in)) to cm', '1 h 30 min in min': '((1*h)+(30*min)) to min', '1:30 in min': '(1+(30/60))*h to min', '100 m² in ft²': '(100*(m^2)) to ft²', '100 cm2 in in2': '(100*cm2) to in2', '10 ft³ in L': '(10*(ft^3)) to L', '5 N m in J': '(5*N*m) to J', '60 km/h in (m/s)': '((60*km)/h) to (m/s)' });
   all({ '30 min in 1:30': '30*min*in*(1+(30/60))', '3 kg in 2 lb': '3*kg*in*2*lb', '9 m 3 in in cm': '9*m*3*in*in*cm', '3 m in m^2': '3*m*in*(m^2)' });
   all({ '12 in': '12*in', '5 in cm': '5*in*cm', '5 kg in cm': '5*kg*in*cm', '3 in + 2 in': '(3*in)+(2*in)', '5 in to cm': '(5*in) to cm' });
+});
+test('TR69 amounts side by side: added from the largest, also after a factor; the same unit twice, or a larger one after, is a product', () => {
+  all({ 'x 5 ft 3 in': 'x*((5*ft)+(3*in))', '2 kg 1 h 5 min 3 s': '2*kg*((1*h)+(5*min)+(3*s))', '5 ft 3 ft': '5*ft*3*ft', '3 m 2 m': '3*m*2*m', '3 in 5 ft': '3*in*5*ft', '20 cm 3 m': '20*cm*3*m', '3 m 20 cm 5 mm': '(3*m)+(20*cm)+(5*mm)' });
 });
 test('TR68 what an expression measures: every part must be known, and the terms of a sum the same', () => {
   const of = (s: string): string | null => measureOf(parse(s) as Tree);
   assert.deepEqual(['5 ft + 3 in', '100 km/h', '5', '2 m^2', '3 m^-1', '1 h 30 min', '1:30', '(5 kg m)/s²', '4 m³ / 2 m'].map(of), ['L', 'L T-1', '', 'L2', 'L-1', 'T', 'T', 'L M T-2', 'L2']);
   assert.deepEqual(['5 ft + 3 kg', 'x + 3 ft', '3 ft + x', 'x^2', '2 x^2 m', '5 m^x', '5 furlong', '100 km/1:30', 'sin(3 m)'].map(of), Array(9).fill(null));
+  assert.deepEqual(['5 s2', '5 kg3', '5 x2'].map(of), [null, null, null]); // (a power is written so of a length only: cm2, ft3)
   all({ '5 ft + 3 kg in cm': '(5*ft)+(3*kg*in*cm)' });
+  // (plural names, ′ and ″, the names that the reading itself gives: a pint is liq_pt, and pt the point)
+  all({ '5 meters in cm': '(5*meters) to cm', '3 pounds in kg': '(3*pounds) to kg', '5′ in cm': '(5*ft) to cm', '6″ in cm': '(6*in) to cm', '2 pints in L': '(2*liq_pt) to L', '2 qt in L': '(2*liq_qt) to L', '12 pt in mm': '(12*pt) to mm', '2 cups in mL': '(2*cups) to mL' });
 });
 test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a number form, an angle and a unit that is there go on', () => {
   const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
