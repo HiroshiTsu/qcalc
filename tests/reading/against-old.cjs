@@ -216,7 +216,8 @@ function agrees(n, n0, set) {
   return sure ? 'yes' : '';
 }
 // (looked at and worked out, 12-24)
-const SET_OK = [['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
+const SET_OK = [...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
+  ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
   ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
   ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],
   ...['base2', 'base8', 'base16'].flatMap((b) => [[b, /^3\+4i to polar$/, 'the same numbers, in that base; no answer in 2.2.0'], [b, /^(?:stdev|var)\(1,2,3\)$/, 'typed where the comma is the decimal sign: 1,2,3 is no number there; 2.2.0: 0 / 0. Refused, and said'], [b, /^log₂\(x\) = 3$/, 'x is 8']])];
@@ -376,6 +377,7 @@ if (require.main === module) (async () => {
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
   const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
+  if (opt('list', '')) { fs.writeFileSync(opt('list', ''), Array.from(new Set(T.map((q) => (q.comma ? ',\t' : '') + (q.first ? q.first + ' ⏎ ' : '') + q.t))).join('\n') + '\n'); return; } // (the texts alone: what a test added since a version is asked by --also)
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
   if (argv.includes('--saved')) { await saved(T, opt('set', '') ? opt('set', '').split(',').filter((x) => x !== 'comma') : []); return; }
   if (opt('set', '')) { await withSettings(T, opt('set', '').split(','), kept); return; }

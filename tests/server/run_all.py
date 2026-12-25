@@ -72,7 +72,7 @@ def run(job, out):
     p, f, state = count(text, code)
     fails = [l[:200] for l in text.splitlines() if re.match(r'^\s*FAIL\b', l)][:20]
     if state != 'OK' and not fails and not (p and not f):  # (no FAIL line: how it ended, 'EN-against-old-settings STOPPED? exit 1' said nothing of what differed)
-        fails = [l[:300] for l in text.splitlines() if l.strip()][-20:]
+        fails = [l[:300] for l in text.splitlines() if l.strip()][-60:]
     return name, p, f, state, round(time.time() - t0), fails
 
 
@@ -85,7 +85,7 @@ def main():
     a.add_argument('--qemu', default='/usr/bin/qemu-aarch64-static')
     a.add_argument('--chrome', default='')
     a.add_argument('--audit', default='', help='a folder with the exported trees a4a20f2, 442dc9a and fixed (handoff/integration/audit.cjs)')
-    a.add_argument('--limit', type=int, default=3600)
+    a.add_argument('--limit', type=int, default=5400)  # (test-staleshape222 takes 3,420 s of a runner: 3,600 was too near, 12-25)
     a.add_argument('--user', default='', help='as root: an ordinary user for the tests that keep the sandbox of Chromium (tests/phase1/ui.cjs)')
     a.add_argument('--base', default='c68b3a9', help='the commit whose 3D rotation is compared (tests/phase2/rotation.cjs)')
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
