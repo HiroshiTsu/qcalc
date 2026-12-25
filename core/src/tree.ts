@@ -1588,16 +1588,20 @@ function strangers(n: Tree, s: string, names: readonly string[] = []): void {
   const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names)); // (rate where rate = 3, diff(rate², rate))
   const look = (x: Tree, from: Tree | null): void => {
     if (x.k === 'name') {
-      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name)) return;
-      const typed = s.slice(x.a, x.b), two = typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed) ? EITHER[typed] : null, before = two ? (/\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(s.slice(0, x.a)) || [''])[0] : '';
-      if (two) refuse('bars', before + typed, before + two[0].replace('*', '·'), before + two[1].replace('*', '·'), x.b >= end);
-      const whole = from && from.k === 'call' && from.bare && s.slice(from.a, from.b).endsWith(typed) && /^\w+$/.test(s.slice(from.a, from.b)) ? s.slice(from.a, from.b) : typed; // (length is len(gth) for the engine)
-      if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, /[\d\p{L}/÷·*×)][ \u00a0]?$/u.test(s.slice(0, x.a)))) return;
+      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || isAlgebra(x.name, (c) => given.has(c) || own(c))) return; // (mab where m = 2, ea with a in the notes)
+      const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n: number): string => s.slice(Math.max(0, x.a - n), x.a);
+      // (written for two units: with the number before it, 5 Mb)
+      if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {
+        const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => n + u.replace('*', '·'));
+        refuse('bars', n + typed, one, two, open);
+      }
+      const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', whole = /^\w+$/.test(call) && call.endsWith(typed) ? call : typed; // (length is len(gth) for the engine, cotton cot(ton))
+      if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, /[\d\p{L}/÷·*×)][ \u00a0]?$/u.test(before(2)))) return;
       if (s[x.b] === '(') refuse('hole', typed + '(', '', '', /^[\s([{]*$/.test(s.slice(x.b))); // (foo(: what is in its brackets is missing)
-      if (/^[A-Za-z]e$/.test(typed) && /^[ \u00a0]?(?:\^|[⁰¹²³⁴-⁹⁻])/.test(s.slice(x.b))) return; // (Pe^(0.05 × 3), Ae²: a letter, and e to its power, as the engine reads it)
-      const m = /^m(\d+)s$/.exec(typed), n = /\d+[ \u00a0]?$/.exec(s.slice(0, x.a)); // (5m30s: 5 min 30 s, or 5 m × 30 s; it was 150 m·s)
-      if (m && n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m[1] + ' s', n[0].trim() + ' m × ' + m[1] + ' s');
-      refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', x.b >= end);
+      if (/^[A-Za-z]e$/.test(typed) && /^[ \u00a0]?(?:\^|[⁰¹²³⁴-⁹⁻])/.test(s.slice(x.b, x.b + 2))) return; // (Pe^(0.05 × 3), Ae²: a letter, and e to its power, as the engine reads it)
+      const m = /^m(\d+)s$/.exec(typed), n = m && /(?<!\d)\d+[ \u00a0]?$/.exec(before(60)); // (5m30s: 5 min 30 s, or 5 m × 30 s; it was 150 m·s)
+      if (n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m![1] + ' s', n[0].trim() + ' m × ' + m![1] + ' s');
+      refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
     if (x.k === 'call' && NO_WORDS.has(x.name)) { x.args.forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (atom(Fe), planet(earth, mass))
     if (x.k === 'rel' && x.op === '=') { [x.l, x.r].forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (rate = 5, x + rate where rate = 3: the name that is given)

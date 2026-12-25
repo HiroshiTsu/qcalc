@@ -64,7 +64,7 @@ test('ON8 where the one-letter names stand in a word: all of it, or run on with 
 });
 test('ON9 the letters for the sliders, with their places; not a function\'s before a bracket, two others together are a word', () => {
   const at = (t: string): string => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' ');
-  for (const [t, want] of Object.entries({ 'ax + b': 'a0-1 x1-2 b5-6', 'sin(a)x': 'a4-5 x6-7', 'axa': 'a0-1 x1-2 a2-3', '2kx': 'k1-2 x2-3', 'θa': 'a1-2', 'ab': '', 'xk(2)': '', 'k(x+1)': 'x2-3', '2xa (3)': 'x1-2', 'a = 2x': 'a0-1 x5-6', 'x(3)a': 'a4-5' })) assert.equal(at(t), want, t);
+  for (const [t, want] of Object.entries({ 'ax + b': 'a0-1 x1-2 b5-6', 'sin(a)x': 'a4-5 x6-7', 'axa': 'a0-1 x1-2 a2-3', '2kx': 'k1-2 x2-3', 'θa': 'a1-2', 'ab': '', 'xk(2)': '', 'abx': '', 'k(x+1)': 'x2-3', '2xa (3)': 'x1-2', 'a = 2x': 'a0-1 x5-6', 'x(3)a': 'a4-5' })) assert.equal(at(t), want, t);
 });
 test('ON10 the names that an expression decides: the variable alone at its start too; a word of them before = is a product', () => {
   assert.deepEqual(['x + integrate(x^2, x)', 'ab = integrate(x, ab) where a = 1, b = 2', 'ab ab = integrate(x, ab) where a = 1, b = 2'].map((t) => decidedNames(t)), [['x'], ['a', 'b'], ['a', 'b']]);

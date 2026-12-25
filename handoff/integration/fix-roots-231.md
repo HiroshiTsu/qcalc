@@ -188,3 +188,15 @@ npm test 565/0、words-known（2 文字の全部、3 文字の 23 分の 1、6 �
 ## 流した試験（12-25、このブランチ）
 
 npm test 554/0、check:core・app・types、ratchet、parts、i18n（7,906 の番号）、accepted（12,486）、still-read（8,005＋772）、same-doors（4,639）、read-twice、words-said、unit-prefixes、own-units、spelled-units 1/6、engine-read、tree-broken（20,000）、explore（2 回）、manual-answers（3,555）、manual-says、decided、against-old（table 7,463、units 1/4、--saved 1/16、alwaysexact 11）、test-inch200（5）、test-graphvalues230 の零点（7）。qemu の実エンジン。GitHub の全体試験（51780567789、5d113ac1）は、engine（function-forms）と engine-old（against-old・against-saved）のほかは全部合格。その 2 つは、読み方を変えた式の正しい値を書いて合格にした（stage/2.3.1）。**未実施：最後のコミットの全体試験、実機。**
+
+## 途中の状態（2026-12-26 02:50、週の使用量の上限のため中断。D-184）
+
+このコミットは作業の途中で、stage/2.3.1 にはまだ入れない（stage/2.3.1 は e86b31f0 のまま）。
+
+- 通ったもの：names-put 74/0、own-units 1,773/0。
+- 失敗しているもの：
+  - 型の確認（core/test/known.test.ts 27 行。isAlgebra に mine を足したので、map(isAlgebra) を map((w) => isAlgebra(w)) に直す）。
+  - npm test の 4 件（known.test.ts のほか、`at12 where a = 3`、`ab to cm where a = 2 m and …`、`aa bb dd` の期待と違う。tree.ts の noStranger に足した isAlgebra の条件が広すぎないかを先に見る）。
+  - function-forms --every 4：27,198 のうち 13 が違う。全部 `date(…, gregorian)`（関数に渡す選択の言葉を通す）。
+- まだ手を付けていないもの：against-old の表と定義の理由（D-184）、manual-answers と manual-says の例、test-freshloop221 の FL01・FL03（あわせて test-ui230-modes の U114、test-randomwalk221）。
+- そのあと：読み取りの試験を全部、checkall、accepted、still-read、words-known を流し、stage/2.3.1 に入れて GitHub の全体試験を流す。

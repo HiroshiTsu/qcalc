@@ -1240,14 +1240,14 @@ const LINED = Object.freeze(('E_h= G_0= Ha_constant= Hz_to_J|to_K|to_kg|to_m J_t
 + ' ideal_gas|gas_molar|gas_molar_100|gas_molar_101!|gas_molar_atm imperial_bushel+|fluid_drachm+|fluid_ounce+|fluid_scruple+|fluid_scuple!|gallon+|gill+|minim+|pint+|quart+ in_US='
 + ' inverse_conductance_quantum johnson_pica josephson_conventional k_B=|Bunit=|e= kg_to_Hz|to_J|to_K|to_m klitzing_conventional l_N=|P=|cwt=|ton= lambda_C!='
 + ' lattice_parameter_Si|spacing_Si220 lb_t= light_hour+|minute+|second+ liq_pt=|qt= liquid_pint+|quart+ long_hundred|hundredweight+|thousand|ton+ loschmidt_100|atm'
-+ ' m_P=|alpha!=|e=|eunit=|h=|mu!=|n=|p=|tau!=|to_Hz|to_J|to_K|to_kg|u= magnetic_constant|flux_quantum mi_US= minus_infinity molar_mass|planck mu_0!=|B!=|N!='
++ ' m_P=|alpha!=|e=|eunit=|h=|mu!=|n=|p=|tau!=|to_Hz|to_J|to_K|to_kg|u=|µ!=|μ= magnetic_constant|flux_quantum mi_US= minus_infinity molar_mass|planck mu_0!=|B!=|N!='
 + ' muon_compton_wavelength|compton_wavelength_2pi|eV|mass|u n_0!=|0100!= nautical_mile+ neutron_compton_wavelength|compton_wavelength_2pi|eV|mass|u new_didot newtonian_constant'
 + ' nuclear_magneton octal_digit+ ounce_force oz_t= pauli_0|1|2|3 phi_0!= pied_du_roi pieds_du_roi planck_charge|length|mass|temperature|time|unit plus_infinity pound_force'
 + ' proton_compton_wavelength|compton_wavelength_2pi|eV|mass|u pt_TeX=|UK=|US= q_A=|P=|e= qt_UK= quantum_circulation|circulation_2 quark_b|c|d|s|t|u r_e= rack_unit+ rad_radioactivity'
 + ' rd_US= rem_radioactivity! rydberg_unit s_ton= sackur_tetrode|tetrode_100|tetrode_101!|tetrode_atm second_radiation short_ton+ sigma_t!= sin2_theta_W!= solar_luminosity|mass|radius'
 + ' sp_TeX= speed_of_light standard_gravity|gravity_unit t_P= tau_compton_wavelength|compton_wavelength_2pi|eV|mass|u tbsp_US= ternary_digit+ tex_bp!=|point+|pt!=|scaled_point+|sp!='
 + ' therm_ISO|US therms_ISO|US thm_ISO=|US= thomson_cross_section ton_refrigaration trinary_digit+ triton_mass|u tropical_year+ troy_ounce+|pound+ tsp_US='
-+ ' vacuum_permeability|permittivity w_boson|z_ratio weak_mixing_angle wien_displacement|frequency z_boson').split(' ').flatMap((g) => { const at = g.indexOf('_') + 1; return g.slice(at).split('|').flatMap((n) => (n.includes('+') ? [n.replace('+', ''), n.replace('+', 's')] : [n])).map((n) => g.slice(0, at) + n) }));
++ ' vacuum_permeability|permittivity w_boson|z_ratio weak_mixing_angle wien_displacement|frequency z_boson µ_0!=|B!=|N!= μ_0=|B=|N=').split(' ').flatMap((g) => { const at = g.indexOf('_') + 1; return g.slice(at).split('|').flatMap((n) => (n.includes('+') ? [n.replace('+', ''), n.replace('+', 's')] : [n])).map((n) => g.slice(0, at) + n) }));
 const LONG_PREFIXES = Object.freeze(['atto', 'centi', 'deca', 'deci', 'exa', 'exbi', 'femto', 'gibi', 'giga', 'hecto', 'kibi', 'kilo', 'mebi', 'mega', 'micro', 'milli', 'nano', 'pebi', 'peta', 'pico', 'quebi', 'quecto', 'quetta', 'robi', 'ronna', 'ronto', 'tebi', 'tera', 'yobi', 'yocto', 'yotta', 'zebi', 'zepto', 'zetta']);
 const SHORT_PREFIXES = Object.freeze(['E', 'Ei', 'G', 'Gi', 'Ki', 'M', 'Mi', 'P', 'Pi', 'Q', 'Qi', 'R', 'Ri', 'T', 'Ti', 'Y', 'Yi', 'Z', 'Zi', 'a', 'c', 'd', 'da', 'f', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'y', 'z', 'µ', 'μ']);
 return Object.freeze({ LONG, COMPOSITE, SHORT, FIXED, MONEY, K_WHOLE, LINED, LONG_PREFIXES, SHORT_PREFIXES })
@@ -1490,7 +1490,7 @@ const VALUE = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?
 const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
 const isEngineWord = (w) => isEngineUnit(w) || isConstant(w) || VALUE.test(w);
 const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
-const isAlgebra = (w) => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !given(c)); return !o.length || (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join(''))))) };
+const isAlgebra = (w, mine = given) => { const l = Array.from(w.replace(/^ans[1-9]?(?=\D)|\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join(''))))) };
 const isPairWord = (w) => PAIRS.test(w);
 const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
 const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w) => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
@@ -1508,7 +1508,7 @@ LOW.add(w.toLowerCase());
 const isLined = (w) => LINES.has(w) || LOW.has(w.toLowerCase());
 const isKnownName = (w, after) => {if (w.includes('_') || isLined(w))
 return isLined(w) || /^[xyz]_\d+$/.test(w);
-const base = w.replace(/\d+$/, '');
+const base = w.replace(/(?<!\d)\d+$/, '');
 return isKnownWord(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? isKnownWord(base) : after || /^[ms]/.test(w)))
 };
 const everyOwn = (w) => Array.from(w).every(given);
@@ -3679,22 +3679,23 @@ return cut ? { ...n, cut } : n
 }
 const NO_WORDS = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
 function strangers(n, s, names = []) {const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names));
-const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name))
+const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || isAlgebra(x.name, (c) => given.has(c) || own(c)))
 return;
-const typed = s.slice(x.a, x.b), two = typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed) ? EITHER[typed] : null, before = two ? (/\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(s.slice(0, x.a)) || [''])[0] : '';
-if (two)
-refuse('bars', before + typed, before + two[0].replace('*', '·'), before + two[1].replace('*', '·'), x.b >= end);
-const whole = from && from.k === 'call' && from.bare && s.slice(from.a, from.b).endsWith(typed) && /^\w+$/.test(s.slice(from.a, from.b)) ? s.slice(from.a, from.b) : typed;
-if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, /[\d\p{L}/÷·*×)][ \u00a0]?$/u.test(s.slice(0, x.a))))
+const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n) => s.slice(Math.max(0, x.a - n), x.a);
+if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => n + u.replace('*', '·'));
+refuse('bars', n + typed, one, two, open)
+}
+const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', whole = /^\w+$/.test(call) && call.endsWith(typed) ? call : typed;
+if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, /[\d\p{L}/÷·*×)][ \u00a0]?$/u.test(before(2))))
 return;
 if (s[x.b] === '(')
 refuse('hole', typed + '(', '', '', /^[\s([{]*$/.test(s.slice(x.b)));
-if (/^[A-Za-z]e$/.test(typed) && /^[ \u00a0]?(?:\^|[⁰¹²³⁴-⁹⁻])/.test(s.slice(x.b)))
+if (/^[A-Za-z]e$/.test(typed) && /^[ \u00a0]?(?:\^|[⁰¹²³⁴-⁹⁻])/.test(s.slice(x.b, x.b + 2)))
 return;
-const m = /^m(\d+)s$/.exec(typed), n = /\d+[ \u00a0]?$/.exec(s.slice(0, x.a));
-if (m && n)
+const m = /^m(\d+)s$/.exec(typed), n = m && /(?<!\d)\d+[ \u00a0]?$/.exec(before(60));
+if (n)
 refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m[1] + ' s', n[0].trim() + ' m × ' + m[1] + ' s');
-refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', x.b >= end)
+refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open)
 }
 if (x.k === 'call' && NO_WORDS.has(x.name)) {x.args.forEach((y) => { if (y.k !== 'name')
 look(y, x); });
