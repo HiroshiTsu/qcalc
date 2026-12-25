@@ -130,5 +130,6 @@ test('AS-I "in" read as "to" is said with both texts, the "in" that was meant (D
   const said = (t: string): string => readings(t).filter((r) => r.kind === 'in-to').map((r) => r.part + ' | ' + r.name).join('; ');
   assert.deepEqual(['5 ft in cm', ' 5 ft 6 in in cm ', '2 ft in in', '1:30 in min', '100 m² in ft²'].map(said),
     ['5 ft in cm | 5 ft to cm', '5 ft 6 in in cm | 5 ft 6 in to cm', '2 ft in in | 2 ft to in', '1:30 in min | 1:30 to min', '100 m² in ft² | 100 m² to ft²']);
+  assert.deepEqual(['3 L in quarts', '30 mph in kmh', '60 km/h in (m/s) '].map(said), ['3 L in quarts | 3 L to quarts', '30 mph in kmh | 30 mph to kmh', '60 km/h in (m/s) | 60 km/h to (m/s)']);
   assert.deepEqual(['5 in to cm', '5 kg in cm', '12 in', '5 ft to cm', '5 in cm'].map(said), ['', '', '', '', '']);
 });

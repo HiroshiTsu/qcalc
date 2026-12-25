@@ -33,6 +33,7 @@ QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche
 - **84 Währungen**: 53 sind dazugekommen, aus Südamerika, Asien, dem Nahen Osten und Europa ([Einheiten und Währungen umrechnen](#convert)).
 - **Währungen und Einheiten suchen**: Tippe beim Umrechnen auf die Einheit einer Zeile und gib ein Land, einen Namen, einen Code oder ein Zeichen ein (Peru, Sol, PEN; Pferdestärke, psi). Zuletzt gewählte stehen oben.
 - **„in“ rechnet um**: `5 ft in cm` ist 152,4 cm, wie mit „to“; eine Zeile unter dem Ergebnis sagt es. Sonst ist „in“ weiter der Zoll.
+- **kmh ist km/h**: `100 kmh` ist 100 km/h und `300 km / 100 kmh` ist 3 h; eine Zeile unter dem Ergebnis sagt es. Frühere Versionen haben km und h multipliziert.
 - **QCalc fragt, was gemeint ist**: Bei `6:2` (6:02 oder 6 ÷ 2) und `9 to cm` (9 m to cm oder 9 cm) zeigt es beide Schreibweisen ([Wie Ausdrücke gelesen werden](#reading)).
 - **Korrigierte Ergebnisse**: `0,5 °C/W + 1,2 K/W` ist 1,7 K/W (frühere Versionen: 274,85 K/W). Ergebnisse mit dB bleiben wieder im Verlauf. Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
 

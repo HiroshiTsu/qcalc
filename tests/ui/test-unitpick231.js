@@ -47,7 +47,7 @@ const num = (t) => Number(String(t).replace(/−/g, '-').replace(/[^\d.-]/g, '')
       await p.evaluate(() => window.qalcBack()); await sleep(300);
       if (L === 'ja' || L === 'en') {
         await setKind(p, 'Length'); await openPick(p, 0);
-        const U = L === 'ja' ? { 馬力: 'hp PS', 坪: '坪', hPa: 'hPa', ヘクトパスカル: 'hPa', m2: 'sqm', 平米: 'sqm', mg: 'mg', マイル: 'mi', ポンド: 'GBP lb', 圧力: 'Pa', 燃費: 'km/L', 摂氏: 'oC', しゃく: '尺', Ω: 'ohm', kw: 'kW', 円: 'JPY' } : { horse: 'hp', psi: 'psi', pound: 'GBP lb', kwh: 'kW_h', celsius: 'oC', mpg: 'mpgUS', pressure: 'Pa', mi: 'mi', milligram: 'mg', μm: 'um_c', um: 'um_c' }, wrong = [];
+        const U = L === 'ja' ? { 馬力: 'hp PS', 坪: '坪', hPa: 'hPa', ヘクトパスカル: 'hPa', m2: 'sqm', 平米: 'sqm', mg: 'mg', マイル: 'mi', ポンド: 'GBP lb', 圧力: 'Pa', 燃費: 'km/L', 摂氏: 'oC', しゃく: '尺', Ω: 'ohm', kw: 'kW', kmh: 'km_p_h', 円: 'JPY' } : { horse: 'hp', psi: 'psi', pound: 'GBP lb', kwh: 'kW_h', celsius: 'oC', mpg: 'mpgUS', pressure: 'Pa', mi: 'mi', milligram: 'mg', μm: 'um_c', um: 'um_c', kmh: 'km_p_h' }, wrong = [];
         for (const [q, want] of Object.entries(U)) { const r = (await find(p, q)).map((x) => x[0]); if (!want.split(' ').every((w, i) => r[i] === w)) wrong.push(q + ': ' + r.slice(0, 4)); }
         const none2 = await p.evaluate(() => { const f = document.querySelector('.panel.open .cur-head input'); f.value = 'qqqq'; f.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelector('.panel.open .cur-list').textContent; });
         C.check('UP04 ' + L, Object.keys(U).length + ' words find their unit; nothing for qqqq: “' + none2 + '”', !wrong.length && none2.length > 5, wrong);

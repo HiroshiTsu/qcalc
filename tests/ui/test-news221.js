@@ -76,7 +76,7 @@ async function open(browser, o) {
     }
     const P = await open(browser, { seen: '2.3' }); await P.page.evaluate(() => document.querySelector('.news-card .news-more .linkish').click()); await sleep(1500);
     const sec = await P.page.evaluate(() => { const x = document.querySelector('.panel.open [data-sec="new-2-3-1"]'); if (!x) return null; const r = x.getBoundingClientRect(); return { seen: r.top < innerHeight && r.bottom > 0, items: x.querySelectorAll('li').length }; }); await P.ctx.close();
-    check('NX02', 'Try it of each row, and the link', got.every((g) => g[1] && !g[2]) && !!sec && sec.seen && sec.items === 5, { got, sec }); }
+    check('NX02', 'Try it of each row, and the link', got.every((g) => g[1] && !g[2]) && !!sec && sec.seen && sec.items === 6, { got, sec }); }
   // NX03
   { const got = {}; for (const seen of ['2.3', '2.2.1', '2.2', '2.1', '2.0', '1.22', '']) { const P = await open(browser, { seen }); const c = await P.card(); got[seen] = c && [c.icons, c.subs.join(' | '), c.links.length].join(' / '); await P.ctx.close(); }
     const all = '💱 ✓ ▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α ✏️ ∫ 📊 / Also new in 2.3 | Also new in 2.2.1 | Also new in 2.2 | Also new in 2.1 / 4';

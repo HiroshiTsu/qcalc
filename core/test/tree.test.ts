@@ -514,6 +514,10 @@ test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsew
   all({ '30 min in 1:30': '30*min*in*(1+(30/60))', '3 kg in 2 lb': '3*kg*in*2*lb', '9 m 3 in in cm': '9*m*3*in*in*cm', '3 m in m^2': '3*m*in*(m^2)' });
   all({ '12 in': '12*in', '5 in cm': '5*in*cm', '5 kg in cm': '5*kg*in*cm', '3 in + 2 in': '(3*in)+(2*in)', '5 in to cm': '(5*in) to cm' });
 });
+test('TR70 kmh is km/h, before and after "to" alike (D-183); km h and km·h are products, and a name given stays', () => {
+  all({ '100 kmh': '100*kph', '100kmh to m/s': '(100*kph) to m/s', '60 mph to kmh': '(60*mph) to kph', '10 m/s to KMH': '((10*m)/s) to kph', '30 mph in kmh': '(30*mph) to kph', '300 km / 100 kmh': '(300*km)/(100*kph)', '(100 kmh)^2': '(100*kph)^2', '100 kmh/s': '(100*kph)/s' });
+  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(kmh^(-1))', '5 kWh': '5*kWh', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
+});
 test('TR69 amounts side by side: added from the largest, also after a factor; the same unit twice, or a larger one after, is a product', () => {
   all({ 'x 5 ft 3 in': 'x*((5*ft)+(3*in))', '2 kg 1 h 5 min 3 s': '2*kg*((1*h)+(5*min)+(3*s))', '5 ft 3 ft': '5*ft*3*ft', '3 m 2 m': '3*m*2*m', '3 in 5 ft': '3*in*5*ft', '20 cm 3 m': '20*cm*3*m', '3 m 20 cm 5 mm': '(3*m)+(20*cm)+(5*mm)' });
 });

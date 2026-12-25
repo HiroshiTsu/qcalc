@@ -28,6 +28,7 @@ export function wordsOf(n: Tree, s: string): Word[] {
   const kilo = (word: string, read?: string): void => { const k = kiloOf(word); if (k && (read === undefined || read === k)) put(word, k); };
   same(n, (x) => {
     if (x.k === 'name' && s[x.a] === 'K' && x.name !== s.slice(x.a, x.b)) kilo(s.slice(x.a, x.b), x.name);
+    if (x.k === 'name' && x.name === 'kph' && /^kmh$/i.test(s.slice(x.a, x.b))) put(s.slice(x.a, x.b), 'km/h'); // (D-183)
     if (x.k === 'to') for (const m of s.slice(x.x.b, x.b).matchAll(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu)) kilo(m[0]);
     if (x.k === 'name' && x.as === 'word' && RUN.test(x.name) && !isUnit(x.name) && !own.has(x.name)) put(x.name, '');
     if (x.k !== 'call' || !x.bare || x.args.length !== 1) return;

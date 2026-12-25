@@ -41,9 +41,12 @@ export function kiloOf(w: string): string {
 const MANY = /^(lb|oz|yd|yr|min|deg|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
 // (2 quarts, 2 pints, 5 qt: qu · a · r · ts, pi · nt and quectotonnes for the engine, which has them as liq_qt and liq_pt; NG-542)
 const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
-  BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' }); // (12000 BTU/h: b · T · u for the engine, NG-380)
+  BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu', // (12000 BTU/h: b · T · u for the engine, NG-380)
+  kmh: 'kph', Kmh: 'kph', KMH: 'kph' }); // (100 kmh is a speed, D-183: km · h for the engine, but km/h after "to"; said, words.ts)
 /** A unit written in another way than the engine has it: Kg, lbs, quarts; '': no such word. */
 export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
+/** The same by what is after it: in kmh⁻¹ and kmh^-1, km h⁻¹ written together, the power is that of the hour. */
+export const unitMeant = (w: string, after: string): string => { const u = unitOf(w); return u === 'kph' && /^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after) ? 'kmh' : u; };
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => own(w) || twinOf(w) !== '';

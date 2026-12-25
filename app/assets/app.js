@@ -13257,7 +13257,7 @@
   // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
   // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
   Bridge.wordNotes = async (expr) => {
-    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{4}|K[A-Za-zΩ]/.test(e);
+    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{3}|K[A-Za-zΩ]/.test(e); // (what may be told at all; which words, wordsOf says: kmh, D-183)
     if (!words && !definedVars.size) return out;
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;

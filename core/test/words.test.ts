@@ -8,7 +8,7 @@ import { wordsOf, readingOf } from '../src/words.ts';
 const of = (s: string): string => { const n = parse(s); return n.k === 'other' || n.k === 'refused' ? n.k : wordsOf(n, s).map((w) => w.word + (w.read ? ':' + w.read : '?')).join(' '); };
 
 test('WS1 the words of an expression that may have been divided', () => {
-  for (const [s, want] of [['2 sixteen', 'sixteen?'], ['cost + 1', 'cost:cos(t)'], ['costs', 'costs:cos(ts)'], ['5 light days to ly', 'light?'], ['5 Kg + 3Km', 'Kg:kg Km:km'], ['2 lb to Kg', 'Kg:kg'], ['5 K·g', ''], ['100 KHR', ''], ['Km where m = 3', ''], ['sixteen + 2sixteen', 'sixteen?'],
+  for (const [s, want] of [['2 sixteen', 'sixteen?'], ['cost + 1', 'cost:cos(t)'], ['costs', 'costs:cos(ts)'], ['5 light days to ly', 'light?'], ['5 Kg + 3Km', 'Kg:kg Km:km'], ['100 kmh + 5 Kmh', 'kmh:km/h Kmh:km/h'], ['60 mph to kmh', ''], ['100 kph', ''], ['100 kmh⁻¹', ''], ['2 lb to Kg', 'Kg:kg'], ['5 K·g', ''], ['100 KHR', ''], ['Km where m = 3', ''], ['sixteen + 2sixteen', 'sixteen?'],
     ['sinx', ''], ['xsinx + lnxy', ''], ['kWh + mAh', ''], ['xyz', ''], ['six', ''], ['sint where t = 2', ''], ['cost where cost = 3', ''], ['integrate(width^2, width)', ''], ['"sixteen"', ''], ['width := 3', ''], ['cos(t) + sin 30', '']]) assert.equal(of(s), want, s);
 });
 test('WS1b not a name of the user\'s', () => {

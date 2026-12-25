@@ -225,7 +225,7 @@ export function readings(t: string): readonly Reading[] {
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
   if (word) out.push({ kind: 'word', part: word });
-  if (tree && tree.tree.k === 'to' && /\sin\s/.test(t) && !/(?:\sto\s|→|->)/.test(t)) out.push({ kind: 'in-to', part: t.trim(), name: of(tree.tree.x).trim() + ' to ' + tree.tree.to });
+  if (tree && tree.tree.k === 'to' && /\sin\s/.test(t) && !/(?:\sto\s|→|->)/.test(t)) out.push({ kind: 'in-to', part: t.trim(), name: of(tree.tree.x).trim() + t.slice(tree.tree.x.b).replace(/^\s*in\s+/, ' to ').trimEnd() }); // (as typed: 3 L to quarts, not to liq_qt)
   const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;

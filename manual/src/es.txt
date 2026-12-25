@@ -33,6 +33,7 @@ QCalc 2.3.1 tiene más monedas, encuentra monedas y unidades con una búsqueda y
 - **84 monedas**: se añadieron 53, de América del Sur, Asia, Oriente Medio y Europa ([Convertir unidades y monedas](#convert)).
 - **Buscar monedas y unidades**: en la conversión, toca el botón de la unidad de una fila y escribe un país, un nombre, un código o un símbolo (Perú, sol, PEN; caballo, psi). Las últimas que elegiste salen primero.
 - **«in» convierte**: `5 ft in cm` es 152,4 cm, igual que con «to»; una línea bajo el resultado lo dice. En los demás casos «in» sigue siendo la pulgada.
+- **kmh es km/h**: `100 kmh` es 100 km/h y `300 km / 100 kmh` es 3 h; una línea bajo el resultado lo dice. Las versiones anteriores multiplicaban km y h.
 - **QCalc pregunta qué quieres decir**: con `6:2` (6:02 o 6 ÷ 2) y `9 to cm` (9 m to cm o 9 cm) muestra las dos formas de escribirlo ([Cómo se leen las expresiones](#reading)).
 - **Resultados corregidos**: `0,5 °C/W + 1,2 K/W` es 1,7 K/W (las versiones anteriores daban 274,85 K/W). Los resultados con dB vuelven a guardarse en el historial. Los resultados de versiones anteriores siguen igual en el historial: repite los importantes.
 

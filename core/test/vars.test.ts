@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf, inWord } from '../src/vars.ts';
+import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitMeant, unitOf, inWord } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -84,6 +84,10 @@ test('VA22 a function of the engine given a value by = is a name (NG-210), whate
 
 test('unitOf: a unit written of more than one, with a capital K, or by a name the engine has another one for; no other word (D-147, NG-539, NG-542)', () => {
   assert.deepEqual(['lbs', 'mins', 'kgs', 'qt', 'pints', 'Kg', 'Km', 'kg', 'foo', 'Ns', 'K'].map(unitOf), ['lb', 'min', 'kg', 'liq_qt', 'liq_pt', 'kg', 'km', '', '', '', '']);
+});
+test('kmh is a speed, km/h, whatever its capitals (D-183); with a power below zero after it, km h⁻¹ written together: that of the hour', () => {
+  assert.deepEqual(['kmh', 'Kmh', 'KMH', 'kWh', 'mAh', 'kmhr'].map(unitOf), ['kph', 'kph', 'kph', '', '', '']);
+  assert.deepEqual([['kmh', ''], ['kmh', '^2'], ['kmh', '⁻¹'], ['Kmh', '^-1'], ['kmh', '^(−1)'], ['kmh', ' - 1'], ['Kg', '^-1']].map(([w, after]) => unitMeant(w, after)), ['kph', 'kph', 'kmh', 'kmh', 'kmh', 'kph', 'kg']);
 });
 test('NG-837 the variable in what is run on after a function: sinx, sin2t, xlnx, and it alone', () => {
   for (const [t, v, x] of [['sinx', 'x', 'sin(5)'], ['xsinx', 'x', '(5)sin(5)'], ['sin2t', 't', 'sin2 × (5)'], ['cost', 't', 'cos(5)'], ['xlnx', 'x', '(5)ln(5)'], ['tany', 'y', 'tan(5)'], ['tant', 't', 'tan(5)'], ['expx', 'x', 'exp(5)'], ['sinπx', 'x', 'sinπ × (5)']] as const) { assert.equal(uses(t, v), true, t); assert.equal(put(t, v, '(5)'), x, t); }

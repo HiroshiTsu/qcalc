@@ -33,6 +33,7 @@ QCalc 2.3.1 has more currencies, finds currencies and units by searching, and co
 - **84 currencies**: 53 were added, from South America, Asia, the Middle East and Europe ([Convert units and currencies](#convert)).
 - **Currencies and units found by searching**: press the unit button of a row in the conversion and type a country, a name, a code or a sign (Peru, sol, PEN; horsepower, psi). Those you chose last come first.
 - **“in” converts**: `5 ft in cm` is 152.4 cm, as with “to”; a line under the answer says so. In other places “in” is still the inch.
+- **kmh is km/h**: `100 kmh` is 100 km/h, and `300 km / 100 kmh` is 3 h; a line under the answer says so. Earlier versions multiplied km and h.
 - **QCalc asks which you mean**: for `6:2` (6:02 or 6 ÷ 2) and `9 to cm` (9 m to cm or 9 cm) it shows both ways to type it ([How expressions are read](#reading)).
 - **Answers corrected**: `0.5 °C/W + 1.2 K/W` is 1.7 K/W (earlier versions gave 274.85 K/W). Answers with dB are kept in the history again. Answers of earlier versions in the history stay as they are, so work out the important ones again.
 

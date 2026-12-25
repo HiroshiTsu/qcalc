@@ -6,7 +6,7 @@
 // it is given as { quiet: true } (told in words). angle: for the ones said of radians; x, θ … are given a value (at)
 const SAYS = [
   // new-2-3-1
-  ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }],
+  ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }], ['100 kmh', '100 km/h', { text: true, gives: '100 km/h' }], ['300 km / 100 kmh', '3 h', { text: true, gives: '3 h' }],
   // new-2-2-1, new-2-2
   ['√|-16|', '4'], ['50%²', '1/4'], ['2 gcd(12, 8)', '8'], ['₅C₂', '10', { quiet: true }], ['₅P₂', '20', { quiet: true }], ['₃H₂', '6', { quiet: true }], ['ℯ', 'e'], ['golden', '(1+√5)/2', { quiet: true }],
   // typing

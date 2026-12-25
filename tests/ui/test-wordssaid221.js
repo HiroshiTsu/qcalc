@@ -19,7 +19,7 @@ const C = counter('WD');
     const enter = async (page) => { await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1300); for (let i = 0; i < 100 && await page.evaluate(() => /\d s |\d 秒|\d 초/.test(document.getElementById('preview').textContent) && !document.getElementById('preview').textContent.includes('=') && !/[≈]/.test(document.getElementById('preview').textContent)); i++) await wait(100); return shown(page); }; // (the first answer of a page reads the lists of names: 2 s on a slow PC)
     const page = await page0({}), a = [], b = [], c = [];
     for (const [t, word, read] of [['2 sixteen', 'sixteen', 's × i × x × t × e × e × n'], ['3 light + 2 light', 'light', 'li × g × ht'], ['cost', 'cost', 'cos(t)'], ['2 length', 'length', 'len(gth)'],
-      ['2 Kg + 3 Kg', 'Kg', 'kg'], ['3 Khz', 'Khz', 'kHz'], ['2 lb to Kg', 'Kg', 'kg'], ['4 KΩ', 'KΩ', 'kΩ']]) {
+      ['2 Kg + 3 Kg', 'Kg', 'kg'], ['3 Khz', 'Khz', 'kHz'], ['2 lb to Kg', 'Kg', 'kg'], ['4 KΩ', 'KΩ', 'kΩ'], ['100 kmh to m/s', 'kmh', 'km/h']]) {
       const p = await type(page, t), e = await enter(page), n = e.msg.split('"' + word + '" was read as ' + read).length - 1;
       if (!e.pv || n !== 1) a.push([t, e]);
       if (/was read as/.test(p.msg)) c.push([t, p]);
