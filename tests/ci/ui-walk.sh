@@ -22,7 +22,7 @@ trap 'kill $S $SG 2>/dev/null' EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$P/" && break; sleep 1; done
 export BASE="http://127.0.0.1:$P/"
 code=0
-# (UI_PART=1/3: every third test, 2.3.1: one after another they had grown past the 35 minutes of the job, and what came last was not run at all. The heavy ones stand beside each other in the list, so that each part gets some)
+# (UI_PART=1/5: every fifth test, 2.3.1: one after another they had grown past the 35 minutes of the job, and what came last was not run at all. The heavy ones stand beside each other in the list, so that each part gets some)
 PART=${UI_PART:-1/1}; OF=${PART#*/}; NTH=$((${PART%/*} % OF)); at=0; ran=0
 run() { # name, then the command; its log is shown when it is done
   at=$((at + 1)); [ $((at % OF)) = "$NTH" ] || return 0

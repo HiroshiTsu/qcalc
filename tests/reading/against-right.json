@@ -1429,5 +1429,15 @@
 ".Kmh": {"calc":"1000*m/(3600*s)","why":"D-183"},
 ".kmh": {"calc":"1000*m/(3600*s)","why":"D-183"},
 ".100 kmh": {"calc":"100*1000*m/(3600*s)","why":"D-183"},
-".300 km / 100 kmh": {"calc":"3*3600*s","why":"D-183"}
+".300 km / 100 kmh": {"calc":"3*3600*s","why":"D-183"},
+".60 km/h in (m/s)": {"calc":"60000*m/(3600*s)","why":"D-181"},
+".12 pt in mm": {"calc":"12*inch/72","why":"D-181"},
+".2 cups in mL": {"calc":"480*m**3/10**6","why":"D-181"},
+".2 kg 1 h 5 min 3 s": {"calc":"2*kg*3903*s"},
+".2 qt in L": {"calc":"2*57.75*inch**3","why":"D-181"},
+".3 pounds in kg": {"calc":"3*0.45359237*kg","why":"D-181"},
+".5 meters in cm": {"calc":"5*m","why":"D-181"},
+".5′ in cm": {"calc":"5*ft","why":"D-181"},
+".6″ in cm": {"calc":"6*inch","why":"D-181"},
+".x 5 ft 3 in": {"calc":"x*63*inch"}
 }
