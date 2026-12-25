@@ -15977,6 +15977,12 @@
     }
     return cornerIn(e, lo, hi, max);
   }
+  // ((2.3.1, NG-182) has every function in e a value at x = t? 1/ln(x) is 0 there for the engine, 1/(−∞), and has no value at 0: no zero, and the line does not reach it
+  async function partsAt(e, t) {
+    const asked = QalcCore.asks.asked(e), calls = asked ? asked.calls.filter((c) => c.trees.length === 1) : [];
+    const ys = await Promise.all(calls.map(async (c) => numberOr(await askNumber(`(${c.text}) where x = ${t}`), NaN, () => NaN)));
+    return ys.every((y) => isFinite(y));
+  }
   // ((2.3.0, NG-250) the zeros of f with no change of sign, added to zeros: where the line touches the axis (x² − 2x + 1 at 1; ext, ys: its extrema and
   // their values), and where its real values begin (√(x − 1) at 1)
   async function zerosTouched(f, ext, ys, zeros, live) {
@@ -15988,7 +15994,8 @@
       if (!(Math.abs(f.y[i]) <= 0.05 * size)) continue;
       const edge = await realEdge(f.expr, f.x[on(k) ? k - 1 : k], f.x[i]), y = numberOr(await askNumber(`(${f.expr}) where x = ${edge.text}`), NaN, () => NaN);
       if (!live()) return;
-      if (Math.abs(y) <= 1e-11 * size) more.push({ x: edge.v, text: edge.text });
+      if (Math.abs(y) <= 1e-11 * size && await partsAt(f.expr, edge.text)) more.push({ x: edge.v, text: edge.text });
+      if (!live()) return;
     }
     for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
   }
