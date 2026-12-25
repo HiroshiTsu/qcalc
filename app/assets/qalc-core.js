@@ -4781,7 +4781,7 @@ if (given.length === n.by.length && given.some((l) => openIntegral(n.x, l.name))
 return write1(putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep), w)
 }
 const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x) => names.reduce(free, x);
-if (gives(n.x))
+if (gives(n.x) && !given.some((l) => l.name === n.x.l.name))
 return write1(n.x.l, w) + ' = ' + as(f(n.x.r), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + '/.(' + n.by.map((x) => write1(f(x), w)).join(' and ') + ')';
 return as(f(n.x), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ')
 }

@@ -514,7 +514,7 @@ function write1(n: Tree, w: Where): string {
       if (given.length === n.by.length && given.some((l) => openIntegral(n.x, l.name))) { const v = given.map((l) => l.name); return write1(putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep), w); }
       // (the letters given a value are unknowns in it: 2k where k = 3)
       const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x: Tree): Tree => names.reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
-      if (gives(n.x)) return write1(n.x.l, w) + ' = ' + as(f(n.x.r), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + '/.(' + n.by.map((x) => write1(f(x), w)).join(' and ') + ')'; // (NG-167)
+      if (gives(n.x) && !given.some((l) => l.name === (n.x as { l: { name?: string } }).l.name)) return write1(n.x.l, w) + ' = ' + as(f(n.x.r), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + '/.(' + n.by.map((x) => write1(f(x), w)).join(' and ') + ')'; // (NG-167)
       return as(f(n.x), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
     case 'define': return define(n, w);
