@@ -1588,7 +1588,8 @@ unitAt: (a) => (values || (values = unitsOfValues(s, all))).has(a) }
 return Object.freeze({ scopeOf })
 })();
 // ---- core/src/measures.ts
-core.measures = (function () {var FIXED = core.units.FIXED, MONEY = core.units.MONEY;
+core.measures = (function () {var mixed = core.mixed.mixed;
+var FIXED = core.units.FIXED, MONEY = core.units.MONEY;
 const TABLE = {
 L: 'm km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au',
 L2: 'ha hectare+ acre+ sqm sqft sqkm sqmi sqin', L3: 'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp pt pint+ qt quart+ cc bbl fl_oz',
@@ -1601,36 +1602,40 @@ const USUAL = { L: ['m', 'km'], L2: ['m^2', 'ha'], L3: ['L', 'mL'], M: ['kg', 'g
 const OF = new Map(Object.entries(TABLE).flatMap(([m, names]) => names.split(' ').flatMap((n) => (n.endsWith('+') ? [[n.slice(0, -1), m], [n.slice(0, -1) + 's', m]] : [[n, m]]))));
 const times = (into, by, k) => { for (const [d, p] of by)
 into.set(d, (into.get(d) || 0) + p * k); return into };
+const of = (m) => new Map(m.split(' ').filter(Boolean).map((d) => { const q = /^(\D)(.*)$/.exec(d); return [q[1], Number(q[2] || 1)] }));
 function powers(n) {switch (n.k) {
 case 'num': return new Map();
 case 'group':
 case 'neg': return powers(n.x);
 case 'post': return n.op === '′' || n.op === '″' ? new Map([['L', 1]]) : null;
-case 'name': {const m = n.as === 'word' ? OF.get(n.name) || (FIXED.has(n.name) || MONEY.has(n.name) ? '$' : '') : '';
-return m ? new Map(m.split(' ').map((d) => { const q = /^(\D)(.*)$/.exec(d); return [q[1], Number(q[2] || 1)] })) : null
+case 'name': {const m = n.as === 'word' ? OF.get(n.name) || (/^[a-zµμ]+[23]$/.test(n.name) && OF.get(n.name.slice(0, -1)) === 'L' ? 'L' + n.name.slice(-1) : FIXED.has(n.name) || MONEY.has(n.name) ? '$' : '') : '';
+return m ? of(m) : null
 }
 case 'pow': {const b = powers(n.base), e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x.k === 'num' ? '-' + e.x.text : e.k === 'num' ? e.text.replace('−', '-') : '';
 return b && /^-?\d$/.test(t) ? times(new Map(), b, Number(t)) : null
 }
 case 'prod': {const all = new Map();
-for (const f of n.x) {const p = powers(f.v);
+for (const f of n.side ? mixed(n.x) : n.x) {const p = powers(f.v);
 if (!p)
 return null;
 times(all, p, f.op === '/' ? -1 : 1)
 }
 return all
 }
-case 'sum': {const l = n.x.map((t) => measureOf(t.v));
-return l.every((m) => m !== null && m === l[0]) ? powers(n.x[0].v) : null
+case 'sum': {const l = n.x.map((t) => measureOf(t.v)), m = l[0];
+return m !== null && l.every((x) => x === m) ? of(m) : null
 }
 default: return null;
 }
 }
-function measureOf(n) {const p = powers(n);
+function measureOf(n) {if (n.k === 'time')
+return 'T';
+const p = powers(n);
 return p && Array.from(p).filter(([, e]) => e).sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([d, e]) => d + (e === 1 ? '' : e)).join(' ')
 }
+const isUnits = (n) => n.k === 'name' || ((n.k === 'group' || n.k === 'neg') && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));
 const usualFor = (measure, to) => { const u = measure ? USUAL[measure] : undefined; return u ? (u[0] === to ? u[1] : u[0]) : '' };
-return Object.freeze({ measureOf, usualFor })
+return Object.freeze({ measureOf, isUnits, usualFor })
 })();
 // ---- core/src/tree.ts
 core.tree = (function () {var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts, scan = core.lex.scan;
@@ -1642,7 +1647,7 @@ var runTogether = core.mixed.runTogether;
 var argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
 var scopeOf = core.scope.scopeOf;
 var SHORT = core.units.SHORT;
-var measureOf = core.measures.measureOf, usualFor = core.measures.usualFor;
+var isUnits = core.measures.isUnits, measureOf = core.measures.measureOf, usualFor = core.measures.usualFor;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }) }
 const GIVING = new RegExp('^(?:' + TEXT_GIVING.join('|') + ')\\s*\\(');
 const oneCall = (t) => { if (!GIVING.test(t))
@@ -3572,7 +3577,7 @@ if (t.some((x) => word(x, 'in')) && !t.some((x) => word(x, 'to')))
 for (let j = t.length - 2; j > 0; j--) {if (!word(t[j], 'in') || !t[j].sp || !t[j + 1].sp)
 continue;
 const l = readOnce(s.slice(0, t[j].a), true), r = readOnce(s.slice(t[j].b), true), m = l.k === 'other' || l.k === 'refused' ? null : measureOf(l);
-if (m && r.k !== 'other' && r.k !== 'refused' && !t.slice(j + 1).some((x) => x.k === 'num') && measureOf(r) === m) {t[j] = { ...t[j], v: 'to' };
+if (m && r.k !== 'other' && r.k !== 'refused' && isUnits(r) && measureOf(r) === m) {t[j] = { ...t[j], v: 'to' };
 break
 }
 }

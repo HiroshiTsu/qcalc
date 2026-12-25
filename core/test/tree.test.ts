@@ -508,6 +508,9 @@ test('TR64 degrees per unit (0.5 °C/W, 3 °C/min) are a difference beside a K, 
 });
 test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsewhere the inch', () => {
   all({ '5 ft in cm': '(5*ft) to cm', '5 km in m': '(5*km) to m', '10 in in cm': '(10*in) to cm', '2 ft in in': '(2*ft) to in', '100 km/h in m/s': '((100*km)/h) to m/s', '20 °C in °F': '(20*°C) to °F', '5 USD in EUR': '(5*USD) to EUR', '(5 ft + 3 in) in cm': '((5*ft)+(3*in)) to cm' });
+  // (two amounts side by side, a time, areas and volumes on both sides)
+  all({ '5 ft 6 in in cm': '((5*ft)+(6*in)) to cm', '1 h 30 min in min': '((1*h)+(30*min)) to min', '1:30 in min': '(1+(30/60))*h to min', '100 m² in ft²': '(100*(m^2)) to ft²', '100 cm2 in in2': '(100*cm2) to in2', '10 ft³ in L': '(10*(ft^3)) to L', '5 N m in J': '(5*N*m) to J' });
+  all({ '30 min in 1:30': '30*min*in*(1+(30/60))', '3 kg in 2 lb': '3*kg*in*2*lb', '9 m 3 in in cm': '9*m*3*in*in*cm', '3 m in m^2': '3*m*in*(m^2)' });
   all({ '12 in': '12*in', '5 in cm': '5*in*cm', '5 kg in cm': '5*kg*in*cm', '3 in + 2 in': '(3*in)+(2*in)', '5 in to cm': '(5*in) to cm' });
 });
 test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a number form, an angle and a unit that is there go on', () => {

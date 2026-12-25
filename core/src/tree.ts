@@ -11,7 +11,7 @@ import { runTogether } from './mixed.ts';
 import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
 import { SHORT } from './units.ts';
-import { measureOf, usualFor } from './measures.ts';
+import { isUnits, measureOf, usualFor } from './measures.ts';
 
 /** [a, b): the place in the text that was typed. */
 export type At = { readonly a: number; readonly b: number; readonly plus?: true; readonly cut?: string }; // (plus: a + is typed before it, +5; cut, of the whole: the signs at its end that were left out, 5 +)
@@ -1540,7 +1540,7 @@ function asMeant(t: Tok[], s: string): Tok[] {
   if (t.some((x) => word(x, 'in')) && !t.some((x) => word(x, 'to'))) for (let j = t.length - 2; j > 0; j--) {
     if (!word(t[j], 'in') || !t[j].sp || !t[j + 1].sp) continue;
     const l = readOnce(s.slice(0, t[j].a), true), r = readOnce(s.slice(t[j].b), true), m = l.k === 'other' || l.k === 'refused' ? null : measureOf(l as Tree);
-    if (m && r.k !== 'other' && r.k !== 'refused' && !t.slice(j + 1).some((x) => x.k === 'num') && measureOf(r as Tree) === m) { t[j] = { ...t[j], v: 'to' }; break; }
+    if (m && r.k !== 'other' && r.k !== 'refused' && isUnits(r as Tree) && measureOf(r as Tree) === m) { t[j] = { ...t[j], v: 'to' }; break; }
   }
   return t;
 }

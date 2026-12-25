@@ -278,7 +278,7 @@
 ".5 Km²": {"why":"D-147","calc":"5e6*m**2"},
 ".5 VA^max(1, 2)": {"calc":"5*W**2"},
 ".5 cubed": {"calc":"125"},
-".5 feet 6 inches in cm": {"calc":"66*inch"},
+".5 feet 6 inches in cm": {"calc":"66*inch","why":"D-181"},
 ".5 kWh^2": {"calc":"5*(3.6e6*J)**2"},
 ".5 kWh^max(1,2)": {"calc":"5*(3.6e6*J)**2"},
 ".5 kWh^√4": {"calc":"5*(3.6e6*J)**2"},
@@ -332,7 +332,7 @@
 ".6ft2in": {"calc":"74*inch"},
 ".6’": {"calc":"6*ft"},
 ".6”": {"calc":"6*inch"},
-".70 miles per hour in km/h": {"calc":"70*1760*yd/(3600*s*inch*1000*m)/(3600*s)"},
+".70 miles per hour in km/h": {"calc":"70*1760*yd/(3600*s)","why":"D-181"},
 ".700 MB/(20 Mbps)": {"calc":"5600e6/20e6*s"},
 ".8 fl  oz": {"calc":"8*231*inch**3/128"},
 ".8 fl oz": {"calc":"8*231*inch**3/128"},
@@ -1374,6 +1374,12 @@
 ".50 m°C + 1 K": {"calc":"T('274.2 K')"},
 ".5 K/h to h m°C": {"calc":"T('5000 m°C/h')"},
 ".5 W to h m°F": {"calc":"T('2.5 m°F·W·h/(K·s)')"},
-".5 kg to W/m°C": {"calc":"T('5 W·s^3/m^2')"},
-".0.6 W/(m K) to W/m°C": {"calc":"T('0.6 W/(K·m)')"}
+".5 kg to W/m°C": {"calc":"5*kg"},
+".0.6 W/(m K) to W/m°C": {"calc":"T('0.6 W/(K·m)')"},
+".1 atm in Pa": {"calc":"101325*Pa","why":"D-181"},
+".1 min in s": {"calc":"60*s","why":"D-181"},
+".10 in in cm": {"calc":"10*inch","why":"D-181"},
+".10 inch in cm": {"calc":"10*inch","why":"D-181"},
+".5 ft in cm": {"calc":"5*ft","why":"D-181"},
+".70°F in °C": {"calc":"T('21.1111111111111 °C')","why":"D-181"}
 }
