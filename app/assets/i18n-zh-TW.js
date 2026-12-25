@@ -5,7 +5,7 @@
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "選擇單位",
     "t.search-all-units-name-or.5b1cb5": "搜尋所有單位：名稱或符號",
-    "t.used-last.49defc": "最近使用",
+    "t.recently-used.cc5bc9": "最近使用",
     "t.often-used.b4b8d1": "常用",
     "t.other-currencies.1aba38": "其他貨幣",
     "t.choose-a-currency.be859f": "選擇貨幣",

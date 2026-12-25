@@ -4,7 +4,7 @@
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "Pilih satuan",
     "t.search-all-units-name-or.5b1cb5": "Cari satuan: nama atau simbol",
-    "t.used-last.49defc": "Terakhir dipakai",
+    "t.recently-used.cc5bc9": "Terakhir dipakai",
     "t.often-used.b4b8d1": "Sering dipakai",
     "t.other-currencies.1aba38": "Mata uang lain",
     "t.choose-a-currency.be859f": "Pilih mata uang",

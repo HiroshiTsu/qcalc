@@ -4,7 +4,7 @@
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "단위 선택",
     "t.search-all-units-name-or.5b1cb5": "모든 단위 검색: 이름, 기호",
-    "t.used-last.49defc": "최근 사용",
+    "t.recently-used.cc5bc9": "최근 사용",
     "t.often-used.b4b8d1": "자주 사용",
     "t.other-currencies.1aba38": "기타 통화",
     "t.choose-a-currency.be859f": "통화 선택",

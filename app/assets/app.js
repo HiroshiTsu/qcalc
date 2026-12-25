@@ -33107,7 +33107,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const unitParts = (kind) => {
     const list = convUnits(kind), last = lastUnits().map((n) => list.find((it) => it.name === n)).filter(Boolean).slice(0, 5), byCode = (x, y) => (unitShort(x) < unitShort(y) ? -1 : 1);
     /** @type {[string, string, any[]][]} */
-    const parts = [['last', tr('t.used-last.49defc', 'Used last', '最近使った'), last]];
+    const parts = [['last', tr('t.recently-used.cc5bc9', 'Recently used', '最近使った'), last]];
     if (list.length > 8) parts.push(['usual', tr('t.often-used.b4b8d1', 'Often used', 'よく使う'), usualUnits(kind, list)]);
     if (kind === 'Currency') {
       const A = CURRENCY_AREAS, of = (codes) => list.filter((it) => codes.includes(it.name)).sort(byCode);
@@ -33146,7 +33146,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (typed) {
           const found = unitFind(p.o.kind, typed, !!p.o.only);
           cats.hidden = true;
-          list.append(found.length ? el('div', { class: 'cur-rows' }, ...found.map(row)) : el('div', { class: 'count', role: 'status', text: tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。別の言葉で検索してください。') }));
+          list.append(found.length ? el('div', { class: 'cur-rows' }, ...found.map(row)) : el('div', { class: 'count', role: 'status', text: tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') }));
           return;
         }
         const parts = unitParts(p.o.kind), go = parts.filter(([id]) => id !== 'last' && id !== 'usual');

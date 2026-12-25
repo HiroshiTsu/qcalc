@@ -4,7 +4,7 @@
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
     "t.choose-a-unit.57dcff": "Escolher unidade",
     "t.search-all-units-name-or.5b1cb5": "Buscar unidade: nome ou símbolo",
-    "t.used-last.49defc": "Usadas recentemente",
+    "t.recently-used.cc5bc9": "Usadas recentemente",
     "t.often-used.b4b8d1": "Mais usadas",
     "t.other-currencies.1aba38": "Outras moedas",
     "t.choose-a-currency.be859f": "Escolher moeda",
