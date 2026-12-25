@@ -126,3 +126,9 @@ test('AS-D the value of a definition, as = answers it: with x defined too (NG-56
 test('AS-B a function that is defined answers its body as typed (NG-584)', () => {
   assert.deepEqual([['f(t) := t^2 × 110%', '"\\x^2*(110*(10^2)^-1)"'], ['"a\\x"', '"a\\x"'], ['f(2)', '4'], ['x := 3', '3']].map(([t, a]) => bodyShown(t, a)), ['t^2 × 110%', '', '', '']);
 });
+test('AS-I "in" read as "to" is said with both texts, the "in" that was meant (D-181); not with "to", nor of the inch', () => {
+  const said = (t: string): string => readings(t).filter((r) => r.kind === 'in-to').map((r) => r.part + ' | ' + r.name).join('; ');
+  assert.deepEqual(['5 ft in cm', ' 5 ft 6 in in cm ', '2 ft in in', '1:30 in min', '100 m² in ft²'].map(said),
+    ['5 ft in cm | 5 ft to cm', '5 ft 6 in in cm | 5 ft 6 in to cm', '2 ft in in | 2 ft to in', '1:30 in min | 1:30 to min', '100 m² in ft² | 100 m² to ft²']);
+  assert.deepEqual(['5 in to cm', '5 kg in cm', '12 in', '5 ft to cm', '5 in cm'].map(said), ['', '', '', '', '']);
+});

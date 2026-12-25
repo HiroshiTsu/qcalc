@@ -114,6 +114,12 @@ test('DF8 the name and the body of a definition, and who keeps the value (NG-439
   assert.deepEqual(nameAndBody('ans*2'), { name: '', body: '', kept: false, saves: false });
   assert.deepEqual(nameAndBody('kk == 2'), { name: '', body: '', kept: false, saves: false });
 });
+test('lettersBefore: nothing of a name given by the user, though it ends with a function (xsin); a letter before it when it is not given', () => {
+  const both = (): number[] => ['', '('].map((after) => lettersBefore('xsin', after));
+  useDefined(() => ['xsin']);
+  try { assert.deepEqual(both(), [0, 0]); } finally { useDefined(null); }
+  assert.deepEqual(both(), [1, 1]);
+});
 test('lettersBefore: one letter, or letters that all are factors, before a bracket; a name with its base; nothing before a bracket is asked less (the changes that no test noticed)', () => {
   const at = (w: string, after = '(', mine?: (c: string) => boolean): number => lettersBefore(w, after, mine);
   assert.deepEqual([at('nsin'), at('absin'), at('xysin'), at('xnsin'), at('xnsin', '(', (c) => c === 'n'), at('absin', '')], [1, 0, 2, 0, 2, 2]);

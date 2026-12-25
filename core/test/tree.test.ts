@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
 import { parse, takesAnswer, type Tree } from '../src/tree.ts';
+import { measureOf } from '../src/measures.ts';
 import { typedText } from '../src/typed.ts';
 import { forEngine, hundreds, letters, slidersPut, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
@@ -512,6 +513,12 @@ test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsew
   all({ '5 ft 6 in in cm': '((5*ft)+(6*in)) to cm', '1 h 30 min in min': '((1*h)+(30*min)) to min', '1:30 in min': '(1+(30/60))*h to min', '100 m² in ft²': '(100*(m^2)) to ft²', '100 cm2 in in2': '(100*cm2) to in2', '10 ft³ in L': '(10*(ft^3)) to L', '5 N m in J': '(5*N*m) to J' });
   all({ '30 min in 1:30': '30*min*in*(1+(30/60))', '3 kg in 2 lb': '3*kg*in*2*lb', '9 m 3 in in cm': '9*m*3*in*in*cm', '3 m in m^2': '3*m*in*(m^2)' });
   all({ '12 in': '12*in', '5 in cm': '5*in*cm', '5 kg in cm': '5*kg*in*cm', '3 in + 2 in': '(3*in)+(2*in)', '5 in to cm': '(5*in) to cm' });
+});
+test('TR68 what an expression measures: every part must be known, and the terms of a sum the same', () => {
+  const of = (s: string): string | null => measureOf(parse(s) as Tree);
+  assert.deepEqual(['5 ft + 3 in', '100 km/h', '5', '2 m^2', '3 m^-1', '1 h 30 min', '1:30', '(5 kg m)/s²', '4 m³ / 2 m'].map(of), ['L', 'L T-1', '', 'L2', 'L-1', 'T', 'T', 'L M T-2', 'L2']);
+  assert.deepEqual(['5 ft + 3 kg', 'x + 3 ft', '3 ft + x', 'x^2', '2 x^2 m', '5 m^x', '5 furlong', '100 km/1:30', 'sin(3 m)'].map(of), Array(9).fill(null));
+  all({ '5 ft + 3 kg in cm': '(5*ft)+(3*kg*in*cm)' });
 });
 test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a number form, an angle and a unit that is there go on', () => {
   const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
