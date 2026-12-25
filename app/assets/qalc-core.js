@@ -1543,7 +1543,24 @@ return a[0] === b[0] && a[1] < b[1];
 const p = metric(unit), q = metric(next);
 return !!p && !!q && p[0] === q[0] && p[1] < q[1]
 }
-return Object.freeze({ unitAfter, runTogether, follows })
+function mixed(x) {const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×', name = (i) => x[i].v.name;
+const out = [];
+for (let i = 0; i < x.length;) {let j = i + 2;
+const units = pair(i) ? [name(i + 1)] : [];
+for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2)
+units.push(unitAfter(units[units.length - 1], name(j + 1)));
+if (j - i < 4) {out.push(x[i++]);
+continue
+}
+const terms = [];
+for (let q = i; q < j; q += 2)
+terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } }], a: x[q].v.a, b: x[q + 1].v.b } });
+out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
+i = j
+}
+return out
+}
+return Object.freeze({ unitAfter, runTogether, follows, mixed })
 })();
 // ---- core/src/scope.ts
 core.scope = (function () {var givenNames = core.symbols.givenNames;
@@ -4359,7 +4376,7 @@ return Object.freeze({ fractionOf, unitTail })
 core.write = (function () {var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped, single = core.tree.single, valued = core.tree.valued, letter = core.tree.letter, parts = core.tree.parts, uses = core.tree.uses, variableFirst = core.tree.variableFirst, whereGives = core.tree.whereGives;
 var scan = core.lex.scan;
-var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
+var mixed = core.mixed.mixed;
 var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEXTS;
 var inBrackets = core.names.inBrackets;
 var own = core.symbols.own, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
@@ -4377,23 +4394,6 @@ return l.op === '×' && !l.typed && v.k === 'post' && /^[%‰‱]$/.test(v.op) &
 };
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base) => (base || '') + '0.') }
 const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
-function mixed(x) {const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×', name = (i) => x[i].v.name;
-const out = [];
-for (let i = 0; i < x.length;) {let j = i + 2;
-const units = pair(i) ? [name(i + 1)] : [];
-for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2)
-units.push(unitAfter(units[units.length - 1], name(j + 1)));
-if (j - i < 4) {out.push(x[i++]);
-continue
-}
-const terms = [];
-for (let q = i; q < j; q += 2)
-terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } }], a: x[q].v.a, b: x[q + 1].v.b } });
-out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
-i = j
-}
-return out
-}
 const raised = (e, w) => (plain(bare(e)) ? as(e, w) : '(' + write1(bare(e), w) + ')');
 const tight = (n, w) => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
 const noDay = (s, i, sign, x, w) => {const one = x[i + 1], two = x[i + 2], is = (t) => !!t && (t.op === sign || t.sign === sign);

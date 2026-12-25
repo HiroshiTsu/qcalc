@@ -1,9 +1,9 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
-import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor, type Term } from './tree.ts';
+import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor } from './tree.ts';
 import { scan } from './lex.ts';
-import { follows, unitAfter } from './mixed.ts';
+import { mixed } from './mixed.ts';
 import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
@@ -36,22 +36,6 @@ function number(t: string): string { return t.replace('−', '-').replace(/\.$/,
 // as an operand: in brackets, unless it is one word
 const as = (n: Tree, w: Where): string => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 
-// 4 h 7 min, 5 ft 3 in: the parts of one kind are added (mixed.ts), in one bracket; those that are not, 9 m 3 in, are factors as any others
-function mixed(x: readonly Factor[]): readonly Factor[] {
-  const pair = (i: number): boolean => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && (x[i + 1].v as { as: string }).as === 'word' && x[i + 1].op === '×', name = (i: number): string => (x[i].v as { name: string }).name;
-  const out: Factor[] = [];
-  for (let i = 0; i < x.length;) {
-    let j = i + 2;
-    const units = pair(i) ? [name(i + 1)] : [];
-    for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2) units.push(unitAfter(units[units.length - 1], name(j + 1)));
-    if (j - i < 4) { out.push(x[i++]); continue; }
-    const terms: Term[] = [];
-    for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } as Tree }], a: x[q].v.a, b: x[q + 1].v.b } });
-    out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
-    i = j;
-  }
-  return out;
-}
 const raised = (e: Tree, w: Where): string => (plain(bare(e)) ? as(e, w) : '(' + write1(bare(e), w) + ')');
 // before ! and ^: a number with an exponent in brackets too, (1e+1)!
 const tight = (n: Tree, w: Where): string => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));

@@ -1,5 +1,6 @@
 // QCalc core: units written one after another, each with its number, that are parts of one value: 5 ft 3 in, 4 h 7 min, 3 m 20 cm (2.2.1, R19). Until then they were sent
 // side by side, and the engine decided whether to add them or to multiply them.
+import type { Factor, Term, Tree } from './tree.ts';
 
 // every kind, from the largest: a unit adds those after it in its own kind
 const KINDS: readonly string[] = [
@@ -38,4 +39,20 @@ export function follows(unit: string, next: string): boolean {
   if (a && b) return a[0] === b[0] && a[1] < b[1];
   const p = metric(unit), q = metric(next);
   return !!p && !!q && p[0] === q[0] && p[1] < q[1];
+}
+/** 4 h 7 min, 5 ft 3 in among the factors of a product written side by side: the parts of one kind are added, in one bracket; those that are not, 9 m 3 in, are factors as any others. */
+export function mixed(x: readonly Factor[]): readonly Factor[] {
+  const pair = (i: number): boolean => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && (x[i + 1].v as { as: string }).as === 'word' && x[i + 1].op === '×', name = (i: number): string => (x[i].v as { name: string }).name;
+  const out: Factor[] = [];
+  for (let i = 0; i < x.length;) {
+    let j = i + 2;
+    const units = pair(i) ? [name(i + 1)] : [];
+    for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2) units.push(unitAfter(units[units.length - 1], name(j + 1)));
+    if (j - i < 4) { out.push(x[i++]); continue; }
+    const terms: Term[] = [];
+    for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } as Tree }], a: x[q].v.a, b: x[q + 1].v.b } });
+    out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
+    i = j;
+  }
+  return out;
 }
