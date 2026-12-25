@@ -1,6 +1,18 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
+    "t.choose-a-unit.57dcff": "Pilih satuan",
+    "t.search-all-units-name-or.5b1cb5": "Cari satuan: nama atau simbol",
+    "t.used-last.49defc": "Terakhir dipakai",
+    "t.often-used.b4b8d1": "Sering dipakai",
+    "t.other-currencies.1aba38": "Mata uang lain",
+    "t.choose-a-currency.be859f": "Pilih mata uang",
+    "t.search-country-name-or-code.2ad3fe": "Cari: negara, nama, atau kode",
+    "t.go-to-a-part-of-the-list.d7f11e": "Ke bagian daftar",
+    "t.asia-and-the-middle-east.ba09bc": "Asia dan Timur Tengah",
+    "t.europe.576347": "Eropa",
+    "t.south-america.b1ffb4": "Amerika Selatan",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
     "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",
@@ -5036,7 +5048,18 @@
     "a/b": "Pecahan (kotak untuk pembilang dan penyebut)"
   },
   // ((2.3.0, NG-623) the names of the usual units, by the engine's names (page/app/0170, as JA_NAMES)
-  units: { m: 'Meter', km_c: 'Kilometer', cm_c: 'Sentimeter', mm_c: 'Milimeter', um_c: 'Mikrometer', nm_c: 'Nanometer', in: 'Inci', ft: 'Kaki', yd: 'Yard', mi: 'Mil', nmi: 'Mil laut', ly: 'Tahun cahaya', sqm: 'Meter persegi', sqkm: 'Kilometer persegi', a: 'Are', ha: 'Hektare', acre: 'Ekar (acre)', sqft: 'Kaki persegi', cum: 'Meter kubik', L: 'Liter', ml_c: 'Mililiter', dl_c: 'Desiliter', cucm: 'Sentimeter kubik', gal: 'Galon', cup: 'Cangkir', tsp: 'Sendok teh', tbsp: 'Sendok makan', g: 'Gram', kg_c: 'Kilogram', t: 'Ton', lb: 'Pon', oz: 'Ons (oz)', s: 'Detik', min: 'Menit', h: 'Jam', d: 'Hari', week: 'Minggu', month: 'Bulan', year: 'Tahun', m_p_s: 'Meter per detik', km_p_h: 'Kilometer per jam', mph: 'Mil per jam', knot: 'Knot', oC: 'Derajat Celsius', oF: 'Derajat Fahrenheit', K: 'Kelvin', J: 'Joule', kJ_c: 'Kilojoule', cal: 'Kalori', kcal_c: 'Kilokalori', W_h: 'Watt-jam', kW_h: 'Kilowatt-jam', W: 'Watt', hp: 'Tenaga kuda (hp)',
+  units: {
+    // the currencies (2.3.1, D-180): the ISO codes, and what the engine calls the cents
+    EUR: 'Euro', USD: 'Dolar Amerika Serikat', JPY: 'Yen Jepang', CZK: 'Koruna Ceko', DKK: 'Krone Denmark', GBP: 'Pound Inggris', HUF: 'Forint Hungaria', PLN: 'Zloty Polandia', RON: 'Leu Rumania', SEK: 'Krona Swedia', CHF: 'Franc Swiss', ISK: 'Krona Islandia',
+    NOK: 'Krone Norwegia', TRY: 'Lira Turki', AUD: 'Dolar Australia', BRL: 'Real Brasil', CAD: 'Dolar Kanada', CNY: 'Yuan Tiongkok', HKD: 'Dolar Hong Kong', IDR: 'Rupiah Indonesia', ILS: 'Shekel Baru Israel', INR: 'Rupee India', KRW: 'Won Korea Selatan', MXN: 'Peso Meksiko',
+    MYR: 'Ringgit Malaysia', NZD: 'Dolar Selandia Baru', PHP: 'Peso Filipina', SGD: 'Dolar Singapura', THB: 'Baht Thailand', ZAR: 'Rand Afrika Selatan', ARS: 'Peso Argentina', BOB: 'Boliviano Bolivia', CLP: 'Peso Cile', COP: 'Peso Kolombia', GYD: 'Dolar Guyana', PEN: 'Sol Peru',
+    PYG: 'Guarani Paraguay', SRD: 'Dolar Suriname', UYU: 'Peso Uruguay', VES: 'Bolivar Venezuela', AED: 'Dirham Uni Emirat Arab', AFN: 'Afghani Afganistan', AMD: 'Dram Armenia', AZN: 'Manat Azerbaijan', BDT: 'Taka Bangladesh', BHD: 'Dinar Bahrain', BND: 'Dolar Brunei', GEL: 'Lari Georgia',
+    IQD: 'Dinar Irak', IRR: 'Rial Iran', JOD: 'Dinar Yordania', KGS: 'Som Kirgizstan', KHR: 'Riel Kamboja', KPW: 'Won Korea Utara', KWD: 'Dinar Kuwait', KZT: 'Tenge Kazakhstan', LAK: 'Kip Laos', LBP: 'Pound Lebanon', LKR: 'Rupee Sri Lanka', MMK: 'Kyat Myanmar',
+    MNT: 'Tugrik Mongolia', MOP: 'Pataca Makau', MVR: 'Rufiyaa Maladewa', NPR: 'Rupee Nepal', OMR: 'Rial Oman', PKR: 'Rupee Pakistan', QAR: 'Riyal Qatar', SAR: 'Riyal Arab Saudi', SYP: 'Pound Suriah', TJS: 'Somoni Tajikistan', TMT: 'Manat Turkmenistan', TWD: 'Dolar Taiwan',
+    UZS: 'Som Uzbekistan', VND: 'Dong Vietnam', YER: 'Rial Yaman', ALL: 'Lek Albania', BAM: 'Mark Konvertibel Bosnia-Herzegovina', BYN: 'Rubel Belarusia', MDL: 'Leu Moldova', MKD: 'Denar Makedonia Utara', RSD: 'Dinar Serbia', RUB: 'Rubel Rusia', UAH: 'Hryvnia Ukraina', BTC: 'Bitcoin',
+    eurocent: 'Sen euro', US_cent: 'Sen dolar AS',
+    Pa: 'Pascal', bar: 'Bar', N: 'Newton', eV: 'Elektronvolt', A: 'Ampere', V: 'Volt', ohm: 'Ohm', F: 'Farad', H: 'Henry', Sv: 'Sievert', Bq: 'Becquerel', Gy: 'Gray', mol: 'Mol', T: 'Tesla', C: 'Coulomb', atm: 'Atmosfer', mmHg: 'Milimeter air raksa',
+    m: 'Meter', km_c: 'Kilometer', cm_c: 'Sentimeter', mm_c: 'Milimeter', um_c: 'Mikrometer', nm_c: 'Nanometer', in: 'Inci', ft: 'Kaki', yd: 'Yard', mi: 'Mil', nmi: 'Mil laut', ly: 'Tahun cahaya', sqm: 'Meter persegi', sqkm: 'Kilometer persegi', a: 'Are', ha: 'Hektare', acre: 'Ekar (acre)', sqft: 'Kaki persegi', cum: 'Meter kubik', L: 'Liter', ml_c: 'Mililiter', dl_c: 'Desiliter', cucm: 'Sentimeter kubik', gal: 'Galon', cup: 'Cangkir', tsp: 'Sendok teh', tbsp: 'Sendok makan', g: 'Gram', kg_c: 'Kilogram', t: 'Ton', lb: 'Pon', oz: 'Ons (oz)', s: 'Detik', min: 'Menit', h: 'Jam', d: 'Hari', week: 'Minggu', month: 'Bulan', year: 'Tahun', m_p_s: 'Meter per detik', km_p_h: 'Kilometer per jam', mph: 'Mil per jam', knot: 'Knot', oC: 'Derajat Celsius', oF: 'Derajat Fahrenheit', K: 'Kelvin', J: 'Joule', kJ_c: 'Kilojoule', cal: 'Kalori', kcal_c: 'Kilokalori', W_h: 'Watt-jam', kW_h: 'Kilowatt-jam', W: 'Watt', hp: 'Tenaga kuda (hp)',
     dm_c: 'Desimeter', micron: 'Mikron', 'Å': 'Ångström', US_in: 'Inci survei AS', hand: 'Hand (tinggi kuda)', US_ft: 'Kaki survei AS', li: 'Link (survei)',
     rd: 'Rod (galah)', fathom: 'Depa (fathom)', ch: 'Chain (survei)', fur: 'Furlong', US_mi: 'Mil survei AS', thou: 'Seperseribu inci (mil)', au: 'Satuan astronomi',
     light_second: 'Detik cahaya', light_minute: 'Menit cahaya', light_hour: 'Jam cahaya', pc: 'Parsec', '寸': 'Sun (寸, Jepang)', '尺': 'Shaku (尺, Jepang)',
@@ -5199,6 +5222,36 @@
     Planet: 'planet'
   },
   categories: {
+    // the parts of a kind (2.3.1: the screen where a unit is chosen)
+    "Plane Angle": "Sudut bidang",
+    "Electric Current": "Arus listrik",
+    "Electric Charge": "Muatan listrik",
+    "Substance Concentration": "Konsentrasi",
+    "Catalytic Activity": "Aktivitas katalitik",
+    "Luminous Intensity": "Intensitas cahaya",
+    "Luminance": "Luminansi",
+    "Luminous Flux": "Fluks cahaya",
+    "Illuminance": "Iluminansi",
+    "Cooking": "Memasak",
+    "Imperial Capacity": "Kapasitas Inggris",
+    "U.S. Capacity": "Kapasitas AS",
+    "Magnetic Field Strength": "Kuat medan magnet",
+    "Power": "Daya",
+    "Absorbed Dose": "Dosis serap",
+    "Dose Equivalent": "Dosis ekuivalen",
+    "Exposure": "Paparan",
+    "Absorbed Dose Rate": "Laju dosis serap",
+    "Angular Velocity": "Kecepatan sudut",
+    "Electric Potential": "Tegangan listrik",
+    "Capacitance": "Kapasitansi",
+    "Electric Resistance": "Hambatan listrik",
+    "Electric Conductance": "Konduktansi",
+    "Electric Field Strength": "Kuat medan listrik",
+    "Radiant Intensity": "Intensitas radiasi",
+    "Irradiance": "Iradiansi",
+    "Magnetic Flux": "Fluks magnetik",
+    "Magnetic Flux Density": "Kerapatan fluks magnetik",
+    "Inductance": "Induktansi",
     "Currency": "Mata uang",
     "Length": "Panjang",
     "Area": "Luas",
@@ -5260,5 +5313,7 @@
     "Traditional Numbers": "Bilangan tradisional"
   },
   currencies: ['IDR', 'USD', 'SGD', 'EUR', 'JPY', 'CNY', 'MYR', 'AUD', 'GBP'],
+  // the prefixes of the units that are made here: hPa, mg (2.3.1)
+  prefixes: { p: 'Piko', n: 'Nano', μ: 'Mikro', m: 'Mili', h: 'Hekto', k: 'Kilo', M: 'Mega', G: 'Giga' },
   date: "{d}/{m}/{y} {H}.{M}"
 });

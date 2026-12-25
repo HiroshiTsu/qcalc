@@ -9088,7 +9088,7 @@
     try { units = await loadCatalog('units'); } catch (e) { units = []; }
     const it = units.find((u) => u.name === x.unit || u.abbr === x.unit || u.display === x.unit);
     if (!it) { openConverter(); return; }
-    const kind = JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
+    const kind = unitKind(it);
     const saved = store.kept('qalc.conv', null) || {};
     store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) });
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
@@ -12691,16 +12691,16 @@
     // Japanese names: shown beside the English title and used by the search
     const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
-    if (kind === 'units') await addRegionCurrency(items);
+    if (kind === 'units') { addPrefixed(items); await addCurrencies(items); }
     for (const it of items) {
       it._cat = it.category || tr('t.other.6e6a6f', 'Other', 'その他');
       it._top = it._cat.split('/')[0];
-      it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || '';
+      it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
-      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) || it.made : undefined, en = it.title;
       if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
@@ -12715,14 +12715,44 @@
   // currencies that only the second source of rates has (the New Taiwan dollar, the pesos of Argentina, Chile and
   // Colombia…), though it converts them. Without it a phone in Taiwan opened the converter on EUR → USD, with no TWD to
   // choose (the converter, the list of units and its search). A currency the engine cannot convert stays out.
-  const CURRENCY_TITLES = { TWD: 'New Taiwan Dollar', ARS: 'Argentine Peso', CLP: 'Chilean Peso', COP: 'Colombian Peso', PEN: 'Peruvian Sol',
-    UYU: 'Uruguayan Peso', VND: 'Vietnamese Dong' };
-  async function addRegionCurrency(items) {
-    const c = regionCurrency();
-    if (!/^[A-Z]{3}$/.test(c) || items.some((it) => it.name === c || it.abbr === c)) return;
-    if (!(await fxRateText(c, c === 'USD' ? 'EUR' : 'USD'))) return;
-    items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
-      composite: false, insert: true, _i: -1 });
+  // ((2.3.1, D-180, the owner's request of 12-25) those of South America, Asia and Europe on every phone. The engine converts each of these with the rates it comes with
+  // (tests/engine/listed-units-231.cjs), so that it is not asked for them; it has none for Bhutan (BTN). Left out: the pounds that are the British one under another code
+  // (FKP, GIP, GGP), and the lev and the kuna, which the euro has replaced)
+  const CURRENCY_TITLES = {
+    ARS: 'Argentine Peso', BOB: 'Bolivian Boliviano', CLP: 'Chilean Peso', COP: 'Colombian Peso', GYD: 'Guyanese Dollar', PEN: 'Peruvian Sol',
+    PYG: 'Paraguayan Guarani', SRD: 'Surinamese Dollar', UYU: 'Uruguayan Peso', VES: 'Venezuelan Bolívar', AED: 'United Arab Emirates Dirham', AFN: 'Afghan Afghani',
+    AMD: 'Armenian Dram', AZN: 'Azerbaijani Manat', BDT: 'Bangladeshi Taka', BHD: 'Bahraini Dinar', BND: 'Brunei Dollar', GEL: 'Georgian Lari',
+    IQD: 'Iraqi Dinar', IRR: 'Iranian Rial', JOD: 'Jordanian Dinar', KGS: 'Kyrgyz Som', KHR: 'Cambodian Riel', KPW: 'North Korean Won',
+    KWD: 'Kuwaiti Dinar', KZT: 'Kazakhstani Tenge', LAK: 'Laotian Kip', LBP: 'Lebanese Pound', LKR: 'Sri Lankan Rupee', MMK: 'Myanmar Kyat',
+    MNT: 'Mongolian Tugrik', MOP: 'Macanese Pataca', MVR: 'Maldivian Rufiyaa', NPR: 'Nepalese Rupee', OMR: 'Omani Rial', PKR: 'Pakistani Rupee',
+    QAR: 'Qatari Riyal', SAR: 'Saudi Riyal', SYP: 'Syrian Pound', TJS: 'Tajikistani Somoni', TMT: 'Turkmenistani Manat', TWD: 'New Taiwan Dollar',
+    UZS: 'Uzbekistani Som', VND: 'Vietnamese Dong', YER: 'Yemeni Rial', ALL: 'Albanian Lek', BAM: 'Bosnian Convertible Mark', BYN: 'Belarusian Ruble',
+    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia'
+  };
+  // the parts of the world, for the converter's list (the Caucasus and Turkey with Asia, as the United Nations have them)
+  const CURRENCY_AREAS = {
+    asia: 'AED AFN AMD AZN BDT BHD BND CNY GEL HKD IDR ILS INR IQD IRR JOD JPY KGS KHR KPW KRW KWD KZT LAK LBP LKR MMK MNT MOP MVR MYR NPR OMR PHP PKR QAR SAR SGD SYP THB TJS TMT TRY TWD UZS VND YER'.split(' '),
+    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
+    south: 'ARS BOB BRL CLP COP GYD PEN PYG SRD UYU VES'.split(' ')
+  };
+  // ((2.3.1, D-180, the owner's request of 12-25: units easy to find) everyday units that the engine reads (hPa, mg, kW, mA) but does not list, so that nobody could choose them: each with the
+  // name of its unit and of its prefix, in the language of the page. All of them converted by tests/engine/listed-units-231.cjs
+  const PREFIXED = 'mg μg kL μL ms μs ns kHz MHz GHz hPa kPa MPa mbar kN mN MJ GJ kW MW GW mW keV MeV GeV mA μA kA mV kV kohm Mohm μF nF pF mH μH mSv μSv kBq MBq mGy mmol mT μT'.split(' ');
+  const PREFIX_EN = { p: 'Pico', n: 'Nano', μ: 'Micro', m: 'Milli', h: 'Hecto', k: 'Kilo', M: 'Mega', G: 'Giga' }, PREFIX_OWN = JA ? { p: 'ピコ', n: 'ナノ', μ: 'マイクロ', m: 'ミリ', h: 'ヘクト', k: 'キロ', M: 'メガ', G: 'ギガ' } : I18N.prefixes || {};
+  function addPrefixed(items) {
+    PREFIXED.forEach((t, k) => {
+      const p = t[0], b = items.find((it) => it.abbr === t.slice(1));
+      if (!b || items.some((it) => it.abbr === t)) return;
+      const base = JA ? (own(JA_NAMES, b.name) || '').split(' ')[0] : own(UNIT_NAMES, b.name) || '';
+      items.push(Object.assign({}, b, { name: t, abbr: t, display: p + b.display, title: PREFIX_EN[p] + b.title.toLowerCase(), made: base && PREFIX_OWN[p] ? PREFIX_OWN[p] + base.toLowerCase() : '', _i: b._i + (k + 1) / 100 }));
+    });
+  }
+  async function addCurrencies(items) {
+    const mine = regionCurrency(), has = (c) => items.some((it) => it.name === c || it.abbr === c), first = items.length;
+    const put = (c) => items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
+      composite: false, insert: true, _i: c === mine ? -1 : first + items.length });
+    for (const c of Object.keys(CURRENCY_TITLES)) if (!has(c)) put(c);
+    if (/^[A-Z]{3}$/.test(mine) && !has(mine) && (await fxRateText(mine, mine === 'USD' ? 'EUR' : 'USD'))) put(mine);
   }
   const CATALOG_TITLE = { functions: tr('t.functions.2b961d', 'Functions', '関数の一覧'), units: tr('t.units-and-currencies.561e69', 'Units and currencies', '単位・通貨の一覧'), variables: tr('t.variables-and-constants.1f644d', 'Variables and constants', '変数・定数の一覧') };
   // titles and descriptions of the traditional Japanese units in Japanese (the engine has them in English)
@@ -12743,6 +12773,10 @@
   const SHOWN_HIDDEN = [{ name: 'montecarlo', title: 'Monte Carlo Integration', category: 'Calculus', description: '',
     syntax: 'montecarlo(Function, Lower limit, Upper limit, Number of samples, [Variable of integration=undefined])', local: false }];
   const CATEGORY_JA = {
+    'Plane Angle': '角度（平面角）', 'Electric Current': '電流', 'Electric Charge': '電気量', 'Substance Concentration': '濃度', 'Catalytic Activity': '触媒活性', 'Luminous Intensity': '光度', 'Luminance': '輝度', 'Luminous Flux': '光束',
+    'Illuminance': '照度', 'Cooking': '料理の計量', 'Imperial Capacity': '英国の容量', 'U.S. Capacity': '米国の容量', 'Magnetic Field Strength': '磁界の強さ', 'Power': '仕事率・電力', 'Absorbed Dose': '吸収線量', 'Dose Equivalent': '線量当量',
+    'Exposure': '照射線量', 'Absorbed Dose Rate': '吸収線量率', 'Angular Velocity': '角速度・回転数', 'Electric Potential': '電圧', 'Capacitance': '静電容量', 'Electric Resistance': '電気抵抗', 'Electric Conductance': 'コンダクタンス', 'Electric Field Strength': '電界の強さ',
+    'Radiant Intensity': '放射強度', 'Irradiance': '放射照度', 'Magnetic Flux': '磁束', 'Magnetic Flux Density': '磁束密度', 'Inductance': 'インダクタンス',
     'Currency': '通貨', 'Length': '長さ', 'Area': '面積', 'Volume': '体積', 'Mass': '質量', 'Time': '時間',
     'Speed': '速さ', 'Velocity': '速さ', 'Temperature': '温度', 'Energy': 'エネルギー', 'Pressure': '圧力', 'Force': '力',
     'Information': '情報量', 'Angle': '角度', 'Acceleration': '加速度', 'Density': '密度', 'Electricity': '電気',
@@ -12766,15 +12800,24 @@
   // the first word is shown beside the English title, all words are found by the search
   const JA_NAMES = {
     JPY: '円 日本円', USD: 'ドル 米ドル アメリカドル', EUR: 'ユーロ', GBP: 'ポンド 英ポンド イギリス', CNY: '元 人民元 中国',
-    KRW: 'ウォン 韓国', TWD: '台湾ドル', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
-    CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ソル ペルー', BRL: 'レアル ブラジル', INR: 'ルピー インド',
-    THB: 'バーツ タイ', VND: 'ドン ベトナム', PHP: 'ペソ フィリピン', MXN: 'ペソ メキシコ', SGD: 'シンガポールドル',
-    NZD: 'ニュージーランドドル', RUB: 'ルーブル ロシア', IDR: 'ルピア インドネシア', MYR: 'リンギット マレーシア',
-    SEK: 'クローナ スウェーデン', NOK: 'クローネ ノルウェー', DKK: 'クローネ デンマーク', CZK: 'コルナ チェコ',
-    PLN: 'ズロチ ポーランド', HUF: 'フォリント ハンガリー', TRY: 'リラ トルコ', ILS: 'シェケル イスラエル', ZAR: 'ランド 南アフリカ',
+    KRW: 'ウォン 韓国ウォン 韓国', TWD: '台湾ドル 新台湾ドル 台湾元', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
+    CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ペルー・ソル ソル', BRL: 'ブラジル・レアル レアル', INR: 'インド・ルピー ルピー',
+    THB: 'タイ・バーツ バーツ', VND: 'ベトナム・ドン ドン', PHP: 'フィリピン・ペソ ペソ', MXN: 'メキシコ・ペソ ペソ', SGD: 'シンガポールドル',
+    NZD: 'ニュージーランドドル', RUB: 'ロシア・ルーブル ルーブル', IDR: 'インドネシア・ルピア ルピア', MYR: 'マレーシア・リンギット リンギット',
+    SEK: 'スウェーデン・クローナ クローナ', NOK: 'ノルウェー・クローネ クローネ', DKK: 'デンマーク・クローネ クローネ', CZK: 'チェコ・コルナ コルナ',
+    PLN: 'ポーランド・ズロチ ズロチ', HUF: 'ハンガリー・フォリント フォリント', TRY: 'トルコ・リラ リラ', ILS: 'イスラエル・シェケル シェケル', ZAR: '南アフリカ・ランド ランド',
+    ARS: 'アルゼンチン・ペソ ペソ', BOB: 'ボリビアーノ ボリビア', CLP: 'チリ・ペソ ペソ', COP: 'コロンビア・ペソ ペソ', GYD: 'ガイアナ・ドル', PYG: 'グアラニー パラグアイ',
+    SRD: 'スリナム・ドル', UYU: 'ウルグアイ・ペソ ペソ', VES: 'ベネズエラ・ボリバル ボリバル', AED: 'ディルハム アラブ首長国連邦 UAE ドバイ', AFN: 'アフガニ アフガニスタン', AMD: 'アルメニア・ドラム ドラム',
+    AZN: 'アゼルバイジャン・マナト マナト', BDT: 'タカ バングラデシュ', BHD: 'バーレーン・ディナール ディナール', BND: 'ブルネイ・ドル', GEL: 'ラリ ジョージア グルジア', IQD: 'イラク・ディナール ディナール',
+    IRR: 'イラン・リアル リアル', JOD: 'ヨルダン・ディナール ディナール', KGS: 'キルギス・ソム ソム', KHR: 'リエル カンボジア', KPW: '北朝鮮ウォン', KWD: 'クウェート・ディナール ディナール',
+    KZT: 'テンゲ カザフスタン', LAK: 'キープ ラオス', LBP: 'レバノン・ポンド ポンド', LKR: 'スリランカ・ルピー ルピー', MMK: 'チャット ミャンマー', MNT: 'トゥグルグ トグログ モンゴル',
+    MOP: 'パタカ マカオ', MVR: 'ルフィヤ モルディブ', NPR: 'ネパール・ルピー ルピー', OMR: 'オマーン・リアル リアル', PKR: 'パキスタン・ルピー ルピー', QAR: 'カタール・リヤル リヤル リアル',
+    SAR: 'サウジアラビア・リヤル リヤル リアル', SYP: 'シリア・ポンド ポンド', TJS: 'ソモニ タジキスタン', TMT: 'トルクメニスタン・マナト マナト', UZS: 'ウズベキスタン・スム スム', YER: 'イエメン・リアル リアル',
+    ALL: 'レク アルバニア', BAM: '兌換マルク ボスニア・ヘルツェゴビナ ボスニア', BYN: 'ベラルーシ・ルーブル ルーブル', MDL: 'モルドバ・レウ レウ', MKD: 'デナル 北マケドニア マケドニア', RSD: 'セルビア・ディナール ディナール',
+    UAH: 'フリヴニャ ウクライナ',
     m: 'メートル', km_c: 'キロメートル', cm_c: 'センチメートル', mm_c: 'ミリメートル', um_c: 'マイクロメートル', nm_c: 'ナノメートル',
     in: 'インチ', ft: 'フィート', yd: 'ヤード', mi: 'マイル', nmi: '海里', au: '天文単位', ly: '光年', pc: 'パーセク',
-    sqm: '平方メートル', sqkm: '平方キロメートル', a: 'アール', ha: 'ヘクタール', acre: 'エーカー', sqft: '平方フィート',
+    sqm: '平方メートル 平米 へいべい', sqkm: '平方キロメートル', a: 'アール', ha: 'ヘクタール', acre: 'エーカー', sqft: '平方フィート',
     cum: '立方メートル', L: 'リットル', ml_c: 'ミリリットル', dl_c: 'デシリットル', cucm: '立方センチメートル cc', gal: 'ガロン',
     cup: 'カップ', tsp: '小さじ', tbsp: '大さじ', bbl: 'バレル',
     g: 'グラム', kg_c: 'キログラム', t: 'トン', lb: 'ポンド', oz: 'オンス', carat: 'カラット',
@@ -13079,7 +13122,7 @@
   // the units of a category that are used most come first; the rest follow in the engine's order
   const COMMON_UNITS = {
     'Length': ['m', 'km', 'cm', 'mm', 'mi', 'ft', 'in', 'yd', 'nmi'],
-    'Mass': ['kg', 'g', 'lb', 'oz', 't'],
+    'Mass': ['kg', 'g', 'mg', 'lb', 'oz', 't'],
     'Temperature': ['°C', '°F', 'K'],
     'Speed': ['km/h', 'm/s', 'mph', 'knot'],
     'Area': ['m²', 'km²', 'ha', 'acre', 'ft²'],
@@ -13088,8 +13131,9 @@
     'Currency': JA ? ['JPY', 'USD', 'EUR', 'GBP', 'CNY', 'KRW', 'AUD', 'CAD', 'CHF'] : I18N.currencies || ['USD', 'EUR', 'JPY', 'GBP', 'CNY', 'CAD', 'AUD', 'CHF', 'KRW'],
     'Information': ['B', 'kB', 'MB', 'GB', 'TB', 'bit', 'KiB', 'MiB', 'GiB'],
     'Energy': ['J', 'kJ', 'cal', 'kcal', 'kW⋅h', 'W⋅h', 'eV', 'Btu'],
-    'Energy/Power': ['W', 'hp', 'PS'],
-    'Force/Pressure': ['Pa', 'bar', 'atm', 'psi', 'mmHg', 'Torr'],
+    'Energy/Power': ['W', 'kW', 'hp', 'PS'],
+    'Force/Pressure': ['hPa', 'Pa', 'kPa', 'MPa', 'bar', 'atm', 'psi', 'mmHg', 'Torr'],
+    'Time/Frequency': ['Hz', 'kHz', 'MHz', 'GHz'], 'Force': ['N', 'kN', 'kgf', 'lbf'],
     'Angle/Plane Angle': ['rad', 'deg', 'gra', 'arcmin', 'arcsec']
   };
   // the traditional Japanese units have a category of their own in the unit list; what they measure:
@@ -14587,10 +14631,10 @@
   // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
   // ((2.2.1, refactor/reply-kinds-221, R5, R6) the reply by its kind (QalcCore.answer.kindOf): a value, one without, or no answer that came. Until then a number
   // that never came was NaN and a text '', as one that has no value
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string }>} */
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string, messages: any[] }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
+    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || ''), messages: (r && r.messages) || [] }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
   // the number of an expression (π/2, √2, 1/3): { kind: 'number', x }, 'novalue' or 'absent' (numberOr: what is done with each)
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
@@ -29151,7 +29195,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (!addUnit(inp, u)) return;
             mine(); save(); showExtra(); run();
           }))));
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c), 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
+        const put = (v) => { inp.value = decSign(v); mine(); save(); showExtra(); run(); };
+        // (f.pick, 2.3.1: a button that opens a screen to choose the value from, as the currencies)
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c), 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + decSign(c) }, () => put(c))),
+          f.pick ? tapButton({ class: 'area-chip', 'data-pick': f.k, 'aria-haspopup': 'dialog', text: '🔍 ' + f.pick.name }, () => f.pick.open(inp.value, put)) : null));
         row._f = f;
         return row;
       };
@@ -30274,11 +30321,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // loss split into the part of the price and the part of the exchange rate
   const FX_CURS = ['USD', 'EUR', 'GBP', 'CNY', 'HKD', 'KRW', 'TWD', 'AUD', 'CAD', 'CHF', 'SGD', 'INR', 'JPY'];
   // ((2.2.0, D-060【３】) the rate as the engine gave it (a decimal text above 0, for the expressions), or ''
-  async function fxRateText(cur, home) {
+  // ((2.3.1, NG-176) by "to", as a typed conversion and the line of the history: the engine then takes both currencies from the same source of rates. The ratio of the two goes through the euro, with
+  // the rates of two sources, which may be of two days: 100 PEN was 4612.23 JPY in the converter and 4641.88 JPY in the history. The ratio only says whether both are currencies that it knows.
+  // 1E25 of it: an amount of money has 4 decimals, whatever the digits asked for)
+  /** @param {string} cur @param {string} home @param {any[]} [notes] takes what the engine says beside it, which it says once: the rates are old @returns {Promise<string>} */
+  async function fxRateText(cur, home, notes = []) {
     // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine), as the unit price's amounts
-    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), 3000);
-    const t = r.kind === 'value' ? r.last.replace(/−/g, '-') : '';
-    return /^[\d.]+(E[-+]?\d+)?$/.test(t) && decIs(QalcCore.numbers.parseDec(t), '>', 0) ? t : '';
+    const opts = engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 30 });
+    const rate = (t) => (/^[\d.]+(E[-+]?\d+)?$/.test(t) && decIs(QalcCore.numbers.parseDec(t), '>', 0) ? t : '');
+    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, opts, 3000), ratio = rate(r.kind === 'value' ? r.last.replace(/−/g, '-') : '');
+    notes.push(...r.messages);
+    if (!ratio) return '';
+    const w = await askEngine(`1E25 ${cur} to ${home}`, opts, 3000), m = notes.push(...w.messages) >= 0 && w.kind === 'value' ? /(\d[\d.]*)(?:E([-+−]?\d+))?/.exec(w.last) : null;
+    return (m && rate(m[1] + 'E' + (Number((m[2] || '0').replace('−', '-')) - 25))) || ratio; // num-ok: count (the exponent)
   }
   function openFxStockTool() {
     // (the money of the region by its code, the yen as 円 in Japanese)
@@ -30291,7 +30346,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[trf('t.10-shares-at-150.ed9a48', '10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
         [trf('t.bought-at-120-rate-140-now.46f3c6', 'Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
-        { k: 'cur', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
+        { k: 'cur', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3),
+          pick: { name: tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ'), open: (now, put) => { loadCatalog('units').then(() => pickUnit({ kind: 'Currency', now: now.trim().toUpperCase(), only: true }, (it) => put(it.name)), () => {}); } } },
         { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10') },
         { k: 'rate', read: FP.money, label: trf('t.rate-now-1.d10ffe', 'Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
@@ -30518,6 +30574,110 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const KIND_ALIASES = { Speed: ['Speed', 'Velocity'], Mass: ['Mass', 'Weight'] };
   const JP_UNIT_KIND = { 坪: 'Area', 反: 'Area', 畝: 'Area', 町歩: 'Area', 歩: 'Area', 寸: 'Length', 尺: 'Length', 間: 'Length', 丈: 'Length', 里: 'Length', 町: 'Length',
     合: 'Volume', 升: 'Volume', 斗: 'Volume', 石: 'Volume', 勺: 'Volume', 匁: 'Mass', 貫: 'Mass', 斤: 'Mass', 両: 'Mass' };
+  /** The kind of a unit in the converter: 坪 is an area, though the engine has it with the Japanese units @param {any} it @returns {string} */
+  const unitKind = (it) => it._kind || JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
+  const FUEL_UNITS = FUEL.map(([n, label]) => ({ name: n, abbr: label, title: '', _kind: 'fuel', _cat: 'fuel', _i: 0 }));
+  // every unit to choose from; those of a kind, in the engine's order: the common ones first (a mile of the Japanese units with their kind)
+  const convUnits = (kind) => (kind === 'fuel' ? FUEL_UNITS : (catalogs.units || []).filter((it) => (!kind || unitKind(it) === kind || it._top === kind) && !CONV_HIDE.has(it.name) && it._cat !== 'Volume/Fuel Economy').sort((x, y) => x._i - y._i));
+  // ((2.3.0, NG-749) °C and °F as they are written, not oC and oF, the engine's names; Ω, not ohm)
+  const unitShort = (it) => (/^[A-Z]{3}$/.test(it.name) && it.currency ? it.name : { eurocent: '¢ EUR', US_cent: '¢ USD' }[it.name] || (it.display && /[°Ω]/.test(it.display) ? it.display : it.abbr) || it.name);
+  /** The name to show: キロメートル, ペルー・ソル, Sol peruano @param {any} it @returns {string} */
+  const unitName = (it) => (JA && it._ja ? it._ja.split(' ')[0] : it.title) || '';
+  /** What a unit measures, in words: pressure (not force, the kind it is in) @param {any} it */
+  const unitMeasures = (it) => { const g = unitGroup(it); return g.includes('/') ? catName(g.split('/').pop()) : unitKindName(unitKind(it)); };
+  const unitKindName = (kind) => (CONV_KINDS().find((k) => k[0] === kind) || [])[1] || catName(kind);
+  // what can be converted into each other has one text here: a kind of the engine holds several (force and pressure, energy and power), all volumes are one (L, gal, cups)
+  const unitGroup = (it) => (/^Volume\/(?:Cooking|Imperial Capacity|U\.S\. Capacity)$/.test(it._cat) ? 'Volume' : it._cat === 'Japanese Units' ? unitKind(it) : it._cat);
+  /** The unit to put beside another when none was chosen, or one that it cannot be converted into: the usual ones first (PS: W, not J) @param {any} it @param {any[]} [of] the units to take it from */
+  const unitBeside = (it, of) => {
+    const list = (of || convUnits(unitKind(it))).filter((u) => u.name !== it.name && unitGroup(u) === unitGroup(it)), usual = own(COMMON_UNITS, unitGroup(it)) || [];
+    return usual.map((s) => list.find((u) => (u.currency ? u.name : unitShort(u)) === s)).find(Boolean) || list[0] || it;
+  };
+
+  // ((2.3.1, D-180, the owner's requests of 12-25: currencies and units easy to find) choosing a unit, or one of the 86 currencies: a screen of its own in the place of the phone's long list. A box to
+  // search in (the name or the sign, of every kind; for money also the country: Germany finds the euro, for every country goes with its currency), those chosen last, the usual ones, then all of the kind:
+  // the units by what they measure, the currencies by part of the world
+  const unitPick = { places: null, signs: new Map() }; // cache-ok: work (the names of the countries, and the signs, do not change while the app is open)
+  /** What is typed and what it is looked for in, made alike: m² as m2, μ as u, no accents, small letters, hiragana as katakana, nothing between words @param {string} t */
+  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’/^_°()（）-]/g, '');
+  /** The countries of each currency, in the language of the page and in English (none where the phone does not know their names) @returns {Map<string, string[]>} */
+  const currencyPlaces = () => {
+    if (unitPick.places) return unitPick.places;
+    const names = [LANG, 'en'].map((l) => { try { return new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); } catch (e) { return null; } }), out = new Map();
+    for (const [region, code] of Object.entries(REGION_CURRENCY)) { if (!out.has(code)) out.set(code, []); for (const n of names) { const w = n && n.of(region); if (w) out.get(code).push(w); } }
+    return (unitPick.places = out);
+  };
+  /** $, ₫, ₹: the sign of a currency @param {string} code @returns {string} */
+  const currencySign = (code) => {
+    if (!unitPick.signs.has(code)) { let s = ''; try { s = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0).filter((x) => x.type === 'currency').map((x) => x.value).join(''); } catch (e) { s = ''; } unitPick.signs.set(code, s); }
+    return unitPick.signs.get(code);
+  };
+  /** The flag: the first two letters of a code are those of its country (PEN: PE), the euro has that of the EU @param {any} it */
+  const unitFlag = (it) => (!it.currency || /^X/.test(it.name) ? '' : it.name === 'BTC' ? '₿' : String.fromCodePoint(...Array.from({ eurocent: 'EU', US_cent: 'US' }[it.name] || it.name.slice(0, 2), (c) => 0x1F1E6 + c.charCodeAt(0) - 65)));
+  /** The usual ones of a kind: for money that of the region first @param {string} kind @param {any[]} list */
+  const usualUnits = (kind, list) => (kind === 'Currency' ? [MY_CURRENCY].concat(COMMON_UNITS.Currency).map((c) => list.find((it) => it.name === c)) : [].concat(...Array.from(new Set(list.map(unitGroup)), (g) => own(COMMON_UNITS, g) || [])).map((s) => list.find((it) => unitShort(it) === s)))
+    .filter((it, i, all) => it && all.indexOf(it) === i);
+  /** What is shown of a kind, in parts: [what the part is, its name, its units] @returns {[string, string, any[]][]} */
+  const unitParts = (kind) => {
+    const list = convUnits(kind), last = (store.get('qalc.units.recent', []) || []).map((n) => list.find((it) => it.name === n)).filter(Boolean).slice(0, 5), byCode = (x, y) => (unitShort(x) < unitShort(y) ? -1 : 1);
+    /** @type {[string, string, any[]][]} */
+    const parts = [['last', tr('t.used-last.49defc', 'Used last', '最近使った'), last]];
+    if (list.length > 8) parts.push(['usual', tr('t.often-used.b4b8d1', 'Often used', 'よく使う'), usualUnits(kind, list)]);
+    if (kind === 'Currency') {
+      const A = CURRENCY_AREAS, of = (codes) => list.filter((it) => codes.includes(it.name)).sort(byCode);
+      parts.push(['asia', tr('t.asia-and-the-middle-east.ba09bc', 'Asia and the Middle East', 'アジア・中東'), of(A.asia)], ['europe', tr('t.europe.576347', 'Europe', 'ヨーロッパ'), of(A.europe)], ['south', tr('t.south-america.b1ffb4', 'South America', '南米'), of(A.south)],
+        ['other', tr('t.other-currencies.1aba38', 'Other currencies', 'その他の通貨'), list.filter((it) => !A.asia.includes(it.name) && !A.europe.includes(it.name) && !A.south.includes(it.name)).sort(byCode)]);
+    } else for (const c of Array.from(new Set(list.map((it) => (it._cat === 'Japanese Units' ? 'Japanese Units' : it._cat))))) parts.push([c, catName(c.split('/').pop()), list.filter((it) => it._cat === c)]);
+    return parts.filter((p) => p[2].length);
+  };
+  /** The units that what is typed fits, those of the kind first, each with its kind or the country it was found by, when that is not plain @param {string} kind @param {string} typed @param {boolean} only @returns {[any, string][]} */
+  const unitFind = (kind, typed, only) => {
+    const q = plainText(typed), usual = [MY_CURRENCY].concat(COMMON_UNITS.Currency), found = [];
+    if (!q && !typed.trim()) return [];
+    for (const it of only ? convUnits(kind) : convUnits('').concat(FUEL_UNITS)) {
+      const code = plainText(unitShort(it)), codes = [code, plainText(it.abbr), plainText(it.name)], names = [unitName(it), it._en, it.title].concat(it._ja ? it._ja.split(' ') : []).filter(Boolean);
+      const whole = names.map(plainText), words = whole.concat(...names.map((n) => n.split(/[\s・（）()-]+/).map(plainText))).filter(Boolean), places = it.currency ? currencyPlaces().get(it.name) || [] : [];
+      const begins = q && places.find((p) => plainText(p).startsWith(q)), has = q && places.find((p) => plainText(p).includes(q)), mine = unitKind(it) === kind, often = usual.includes(it.name);
+      const rank = unitShort(it) === typed.trim() ? 0 : it.currency && currencySign(it.name) === typed.trim() ? 0.5 : !q ? -1 : codes.includes(q) ? 0.5 : words.includes(q) ? 1 : codes.some((c) => c.startsWith(q)) ? 2 : words.some((w) => w.startsWith(q)) ? 3 : begins ? 4
+        : whole.some((w) => w.includes(q)) ? (often ? 3 : 5) : has || q && (plainText(unitMeasures(it)) === q || plainText(unitKindName(unitKind(it))) === q) ? 6 : -1; // (圧力: the units of pressure)
+      if (rank >= 0) found.push({ it, rank: rank + (mine ? 0 : rank <= 1 ? 0.9 : 2.5), by: !mine ? unitMeasures(it) : rank === 4 ? begins : rank === 6 ? has || '' : '', at: often ? usual.indexOf(it.name) : 99 });
+    }
+    return found.sort((x, y) => x.rank - y.rank || x.at - y.at || unitShort(x.it).length - unitShort(y.it).length || x.it._i - y.it._i).slice(0, 60).map((f) => [f.it, f.by]);
+  };
+  /** Opens the screen; done gets what is tapped (Back: nothing) @param {{kind: string, now: string, only?: boolean}} o the kind, the one chosen now; only: no unit of another kind is found @param {(it: any) => void} done */
+  function pickUnit(o, done) {
+    const money = o.kind === 'Currency';
+    const p = panel(money ? 'pick-currency' : 'pick-unit', money ? tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ') : tr('t.choose-a-unit.57dcff', 'Choose a unit', '単位を選ぶ'), (p) => {
+      const search = el('input', { class: 'search', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
+        placeholder: money ? tr('t.search-country-name-or-code.2ad3fe', 'Search: country, name or code', '検索（国・通貨の名前・記号）') : tr('t.search-all-units-name-or.5b1cb5', 'Search all units: name or sign', '全部の単位から検索（名前・記号）') });
+      const cats = el('div', { class: 'cats', role: 'group', 'aria-label': tr('t.go-to-a-part-of-the-list.d7f11e', 'Go to a part of the list', '一覧の場所へ移動') }), list = el('div', { class: 'cur-list' });
+      p.body.append(el('div', { class: 'cur-head' }, search, cats), list);
+      const row = ([it, by]) => { const on = it.name === p.o.now; return el('button', { class: 'cur-row' + (on ? ' on' : ''), 'data-code': it.name, 'aria-current': on ? 'true' : null, onclick: () => { vibrate(); p.choose(it); } },
+        ...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: unitShort(it) }), el('span', { class: 'cur-name' }, unitName(it), by ? el('small', { text: by }) : null)); };
+      p.render = () => {
+        const typed = search.value.trim();
+        list.textContent = '';
+        if (typed) {
+          const found = unitFind(p.o.kind, typed, !!p.o.only);
+          cats.hidden = true;
+          list.append(found.length ? el('div', { class: 'cur-rows' }, ...found.map(row)) : el('div', { class: 'count', role: 'status', text: tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。別の言葉で検索してください。') }));
+          return;
+        }
+        const parts = unitParts(p.o.kind), go = parts.filter(([id]) => id !== 'last' && id !== 'usual');
+        cats.hidden = go.length < 2;
+        cats.replaceChildren(...go.map(([id, name]) => el('button', { 'data-part': id, text: name, onclick: () => { const at = Array.from(list.children).find((x) => x instanceof HTMLElement && x.dataset.part === id); if (at) p.body.scrollTop += at.getBoundingClientRect().top - cats.getBoundingClientRect().bottom; } })));
+        list.append(...parts.map(([id, name, its]) => el('section', { class: 'cur-part', 'data-part': id }, el('h2', { text: name }), el('div', { class: 'cur-rows' }, ...its.map((it) => row([it, '']))))));
+      };
+      search.addEventListener('input', () => { p.render(); p.body.scrollTop = 0; });
+      search.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); const b = list.querySelector('.cur-row'); if (search.value.trim() && b instanceof HTMLElement) b.click(); }); // (the first found)
+      p.search = search;
+    });
+    p.o = o; p.search.value = ''; p.render(); p.body.scrollTop = 0;
+    p.choose = (it) => {
+      store.persist('qalc.units.recent', [it.name].concat((store.get('qalc.units.recent', []) || []).filter((c) => c !== it.name)).slice(0, 30));
+      closePanel(); done(it);
+    };
+  }
   // ------------------------------------------------------- statistics (1.12.0, C4)
   // "Statistics" in Tools ("Data"): one column (count, sum, mean, median, mode, the standard deviations
   // of a sample and of a population, the quartiles) or two (the regression line first, the other
@@ -33027,10 +33187,28 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const vA = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
+      // ((2.3.1, D-180) a button in the place of each of the phone's lists: it opens the screen where a unit is found by its name or sign, and a currency by its country (pickUnit). The list
+      // stays behind it, and holds what is chosen as before
+      const faces = [uA, uB].map((sel, i) => ({ sel, btn: tapButton({ class: 'cur-btn', 'aria-haspopup': 'dialog' }, () => { if (ready()) pickUnit({ kind: C.kind, now: sel.value }, (it) => picked(i, it)); }) }));
+      // (the other box follows where it must: a unit of another kind, or one that the other cannot be converted into, as PS beside J)
+      const picked = (i, it) => {
+        const kind = unitKind(it), other = [uB, uA][i], was = C.units.find((u) => u.name === other.value);
+        if (kind === C.kind && it.name === faces[i].sel.value) return;
+        const beside = kind === C.kind && was && unitGroup(was) === unitGroup(it) ? was : unitBeside(it);
+        if (kind !== C.kind) C.from = C.at = 'a';
+        setKind(kind, i ? [beside.name, it.name] : [it.name, beside.name]); choose(); save(); convert();
+      };
+      const face = () => { for (const { sel, btn } of faces) {
+        const it = C.units.find((u) => u.name === sel.value);
+        sel.hidden = true;
+        if (!it || btn.dataset.code === it.name) continue;
+        btn.dataset.code = it.name; btn.setAttribute('aria-label', sel.getAttribute('aria-label') + tr('t.x.ceca32', ': ', '：') + (unitName(it) ? unitName(it) + ' (' + shortOf(it) + ')' : shortOf(it)));
+        btn.replaceChildren(...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: shortOf(it) }), el('span', { class: 'cur-name', text: unitName(it) }));
+      } };
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
         const va = vA.value; vA.value = vB.value || va; C.from = C.at = 'a';
-        choose(); save(); convert();
+        face(); choose(); save(); convert();
       });
       const kinds = el('div', { class: 'geo-chips conv-kinds', role: 'group', 'aria-label': tr('t.kind-of-units.0021bf', 'Kind of units', '単位の種類') });
       const other = el('select', { 'aria-label': tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') });
@@ -33038,10 +33216,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const rates = el('div', { class: 'form-hint conv-rates' });
-      const rowA = el('div', { class: 'conv-row' }, vA, uA), rowB = el('div', { class: 'conv-row' }, vB, uB);
+      const rowA = el('div', { class: 'conv-row' }, vA, uA, faces[0].btn), rowB = el('div', { class: 'conv-row' }, vB, uB, faces[1].btn);
       if (pane) {
         kinds.append(other);
-        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, vA), el('div', { class: 'cp-row' }, uB, vB), swap), msg, rates);
+        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, faces[0].btn, vA), el('div', { class: 'cp-row' }, uB, faces[1].btn, vB), swap), msg, rates);
       } else p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
         rowA, el('div', { class: 'conv-mid' }, swap), rowB, msg, outs, rates, recentRow,
         el('div', { class: 'form-hint', text: tr('t.type-in-either-box-the-other.7ad83a', 'Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));
@@ -33049,20 +33227,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (!pane) digitsButton(p, 'convert');
       const others = digitsRefresh.convert; // (the tool and the pane: both follow the digits chosen)
       digitsRefresh.convert = () => { if (others) others(); convert(); };
-      // the units of a kind (the engine's order: the common ones first)
-      const unitsOf = (kind) => {
-        if (kind === 'fuel') return FUEL.map(([n, label]) => ({ name: n, abbr: label, title: '' }));
-        const names = KIND_ALIASES[kind] || [kind];
-        // (the Japanese units are a category of their own in the engine: here also with their kind)
-        return (catalogs.units || []).filter((it) => (names.indexOf(it._top) >= 0 || JP_UNIT_KIND[it.name] === kind || JP_UNIT_KIND[it.abbr] === kind) && !CONV_HIDE.has(it.name)).slice().sort((x, y) => x._i - y._i);
-      };
-      // ((2.3.0, NG-749) °C and °F as they are written, not oC and oF, the engine's names)
-      const shortOf = (it) => (/^o[A-Z][a-z]?$/.test(it.abbr) ? '°' + it.abbr.slice(1) : it.abbr);
-      const label = (it) => {
-        if (!it.title) return it.abbr;
-        const ja = JA && it._ja ? it._ja.split(' ')[0] : '';
-        return shortOf(it) + '  ' + (ja || it.title);
-      };
+      const unitsOf = convUnits, shortOf = unitShort;
+      const label = (it) => shortOf(it) + (unitName(it) ? '  ' + unitName(it) : '');
       const findUnit = (list, wants) => list.find((it) => wants.some((w) => it.name === w || it.abbr === w)) || null;
       const setKind = (kind, keepUnits) => {
         C.kind = kind;
@@ -33072,13 +33238,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         C.units = list;
         for (const sel of [uA, uB]) { sel.textContent = ''; for (const it of list) sel.append(el('option', { value: it.name, text: label(it) })); }
         const def = CONV_KINDS().find((k) => k[0] === kind);
-        const a0 = keepUnits && list.some((u) => u.name === keepUnits[0]) ? keepUnits[0] : (def && findUnit(list, def[2]) || list[0] || {}).name;
-        const b0 = keepUnits && list.some((u) => u.name === keepUnits[1]) ? keepUnits[1] : (def && findUnit(list, def[3]) || list[1] || list[0] || {}).name;
-        if (a0) uA.value = a0; if (b0) uB.value = b0 === a0 && !(keepUnits && keepUnits[1]) ? ((def && [findUnit(list, def[2])].concat(list) || list).find((u) => u && u.name !== a0) || { name: b0 }).name : b0;
+        const kept = (i) => keepUnits && list.find((u) => u.name === keepUnits[i]), a0 = kept(0) || def && findUnit(list, def[2]) || (usualUnits(kind, list)[0] || list[0]), d0 = def && findUnit(list, def[3]);
+        const b0 = kept(1) || (a0 && (d0 && d0 !== a0 && unitGroup(d0) === unitGroup(a0) ? d0 : unitBeside(a0, list)));
+        if (a0) uA.value = a0.name; if (b0) uB.value = b0.name;
         kinds.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
         if (pane) { const on = kinds.querySelector('.on'); if (on) kinds.scrollLeft = on.offsetLeft - (kinds.clientWidth - on.offsetWidth) / 2; }
+        face();
         if (kind === 'Currency') ratesLine();
         save();
       };
@@ -33130,15 +33297,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const temp = C.kind === 'Temperature';
         // ((2.3.0, NG-361) the units chosen are units, whatever names the user has given: with m := 2 the metre was the 2, and 7.5 m was 3.75 cm. One whose whole name is the user's and
         // that has no longer one (mi := 11) cannot be written: not converted)
-        const unit = QalcCore.vars.unitsKept, ua = unit(A.abbr), ub = unit(B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
-        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
+        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : A.abbr), ub = unit(C.kind === 'Currency' ? B.name : B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
+        // ((2.3.1, NG-176) money by the rate that "to" gives (fxRateText): the line that = keeps in the history is worked out so
+        const money = C.kind === 'Currency', notes = /** @type {any[]} */ ([]), rate = money && !taken ? await fxRateText(ua, ub, notes) : '';
+        if (!C.gen.current(seq)) return;
+        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : rate ? `${v} * ${rate}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
         const expr = `${v} ${ua} to ${ub}`;
         // the digits (feature/screen-digits): currencies with 2 decimals more than the smallest unit of the
         // currency converted to (the zeros at the end shown up to that unit, as money: 0.60 USD, 155.2 JPY), the
         // other kinds 8 significant digits (an exact answer in full); the engine works with 12 digits more (with
         // decimals: also as many as the size of the answer, found the first time)
-        const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
-        const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
+        // ((2.3.1, NG-177) by its code: the dollar is "$" in the engine's list, and had 8 digits. (NG-178) An amount below one with 4 significant digits: 1 Iranian rial was 0 yen)
+        const cur = money && /^[A-Z]{3}$/.test(B.name);
+        let auto = cur ? { m: 'dec', n: currencyDecimals(B.name) + 2 } : { m: 'sig', n: 8 };
         // ((2.3.0, NG-755) below absolute zero: said, not converted (−300 °C was −26.85 K)
         if (temp) {
           const pk = await Bridge.kelvins(`(${v} (${ua}))`);
@@ -33151,17 +33322,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let r = taken ? { ok: false, refused: true, messages: [] } : await ask(p1);
         if (!C.gen.current(seq)) return;
         let m = answer(r);
+        if (m && cur && /^[−-]?0\./.test(m[1]) || m && cur && /E[−-]/.test(m[1])) auto = { m: 'sig', n: 4 };
         if (m) {
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
           if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
         const none = kindOf(r);
         if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? Bridge.noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; C.keep = false; return; }
-        leftOut(r);
+        leftOut({ messages: notes.concat(r.messages || []).filter((x, i, all) => x && all.findIndex((y) => y && y.text === x.text) === i) });
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
-        if (cur && !rule.chosen) { const k = currencyDecimals(B.abbr), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
+        if (cur && !rule.chosen) { const k = currencyDecimals(B.name), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
         showRow(toDisplay(v) + ' ' + shortOf(A), fmtOut(num) + ' ' + shortOf(B), expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
       }, 150);
@@ -33210,8 +33382,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         f.addEventListener('click', () => { if (CF.navSel !== f || f.selectionStart === f.selectionEnd) CF.navSel = null; });
         f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); keep(); } });
       }
-      uA.addEventListener('change', () => { save(); convert(); });
-      uB.addEventListener('change', () => { save(); convert(); });
+      uA.addEventListener('change', () => { face(); save(); convert(); });
+      uB.addEventListener('change', () => { face(); save(); convert(); });
       // ((2.2.1, fix/random-walk-221, RW-3) the first box is the one converted from before the kind is kept (setKind): it was kept with the second box
       // typed in before, and the app started again showed that box, not the values seen
       other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });

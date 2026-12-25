@@ -552,6 +552,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: Currencies convert like `100 USD to EUR`. The exchange rates are updated by themselves when the app is opened (when it starts or when you come back to it; an internet connection is needed). While roaming abroad or in Data Saver they are not updated by themselves; press [[Update now]] when you need new rates.
 :step: To update them now, press [[Update exchange rates now]] in [[Settings]].
 :step: The time of the last update is on the same row.
+:tip: The conversion screen offers more than 80 currencies. They are found by the country, too (Peru → sol, Germany → euro).
 :mistake: Without the internet the rates cannot be updated; the last ones are used.
 
 The prices of Bitcoin (BTC) and of gold (XAU), silver (XAG), platinum (XPT) and palladium (XPD) are updated with the exchange rates, too.
@@ -706,7 +707,7 @@ The formulas:
 ## convert | Convert units and currencies
 :what: Type a number in either of two rows; the other one converts. Length, weight, volume, temperature, fuel economy, currencies and more.
 :step: Open [[Convert units and currencies]] and choose the kind of quantity with the chips at the top.
-:step: Choose the units of the two rows.
+:step: Press the unit button of a row to choose its unit. The search box finds it by its name, its sign or, for money, its country (horsepower, psi, Peru, PEN), also units of another kind.
 :step: Type a number in either row.
 :step: ⇅ swaps the rows.
 :shot: convert | The conversion screen

@@ -449,6 +449,10 @@ jobs:
       - name: What went round for ever ends, and what takes too much memory is told so (tests/engine/no-end.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/no-end.cjs
+      # (2.3.1, D-180: the page offers them without asking the engine)
+      - name: The currencies and the units with a prefix that the page adds to the engine's lists (tests/engine/listed-units-231.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/listed-units-231.cjs
       # (2.3.0, NG-447 to NG-459: compared with mpmath)
       - name: The solutions of equations, inequalities and systems, put back and looked for (tests/engine/solutions.py)
         if: always() && !matrix.variant

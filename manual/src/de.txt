@@ -552,6 +552,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :what: Währungen werden wie `100 USD to EUR` umgerechnet. Die Wechselkurse werden beim Öffnen der App von selbst aktualisiert (beim Start oder wenn du zur App zurückkehrst; eine Internetverbindung ist nötig). Beim Roaming im Ausland und im Datensparmodus geschieht das nicht von selbst; drücke bei Bedarf [[Update now]].
 :step: Zum sofortigen Aktualisieren drücke [[Update exchange rates now]] in den [[Settings]].
 :step: Der Zeitpunkt der letzten Aktualisierung steht in derselben Zeile.
+:tip: Die Umrechnung bietet über 80 Währungen. Sie lassen sich auch über das Land finden (Peru → Sol, Deutschland → Euro).
 :mistake: Ohne Internet lassen sich die Kurse nicht aktualisieren; es gelten die zuletzt geladenen.
 
 Die Preise von Bitcoin (BTC) und von Gold (XAU), Silber (XAG), Platin (XPT) und Palladium (XPD) werden zusammen mit den Wechselkursen aktualisiert.
@@ -706,7 +707,7 @@ Die Formeln:
 ## convert | Einheiten und Währungen umrechnen
 :what: Gib in einer von zwei Zeilen eine Zahl ein; die andere rechnet um. Länge, Gewicht, Volumen, Temperatur, Verbrauch, Währungen und mehr.
 :step: Öffne [[Convert units and currencies]] und wähle die Größe mit den Chips oben.
-:step: Wähle die Einheiten der beiden Zeilen.
+:step: Drücke die Einheitentaste einer Zeile, um die Einheit zu wählen. Das Suchfeld findet sie über Name, Zeichen oder bei Geld über das Land (Pferdestärke, psi, Peru, PEN), auch Einheiten anderer Art.
 :step: Gib in einer Zeile eine Zahl ein.
 :step: ⇅ tauscht die Zeilen.
 :shot: convert | Der Umrechnungsbildschirm

@@ -1,6 +1,18 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
+    "t.choose-a-unit.57dcff": "단위 선택",
+    "t.search-all-units-name-or.5b1cb5": "모든 단위 검색: 이름, 기호",
+    "t.used-last.49defc": "최근 사용",
+    "t.often-used.b4b8d1": "자주 사용",
+    "t.other-currencies.1aba38": "기타 통화",
+    "t.choose-a-currency.be859f": "통화 선택",
+    "t.search-country-name-or-code.2ad3fe": "검색: 나라, 이름, 코드",
+    "t.go-to-a-part-of-the-list.d7f11e": "목록의 위치로 이동",
+    "t.asia-and-the-middle-east.ba09bc": "아시아·중동",
+    "t.europe.576347": "유럽",
+    "t.south-america.b1ffb4": "남미",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "왼쪽 위 버튼으로 화면을 고릅니다: 간단(큰 키), 공학용, 환산. 기록이 전보다 넓게 보입니다",
     "t.graphs-for-work-and-daily.7c5887": "일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리. 슬라이더를 자신의 수에 맞출 수 있습니다",
@@ -5049,7 +5061,18 @@
     "a/b": "분수(분자와 분모 칸)"
   },
   // ((2.3.0, NG-623) the names of the usual units, by the engine's names (page/app/0170, as JA_NAMES)
-  units: { m: '미터', km_c: '킬로미터', cm_c: '센티미터', mm_c: '밀리미터', um_c: '마이크로미터', nm_c: '나노미터', in: '인치', ft: '피트', yd: '야드', mi: '마일', nmi: '해리', ly: '광년', sqm: '제곱미터', sqkm: '제곱킬로미터', a: '아르', ha: '헥타르', acre: '에이커', sqft: '제곱피트', cum: '세제곱미터', L: '리터', ml_c: '밀리리터', dl_c: '데시리터', cucm: '세제곱센티미터', gal: '갤런', cup: '컵', tsp: '작은술', tbsp: '큰술', g: '그램', kg_c: '킬로그램', t: '톤', lb: '파운드', oz: '온스', s: '초', min: '분', h: '시간', d: '일', week: '주', month: '월', year: '년', m_p_s: '미터 매 초', km_p_h: '킬로미터 매 시', mph: '마일 매 시', knot: '노트', oC: '섭씨', oF: '화씨', K: '켈빈', J: '줄', kJ_c: '킬로줄', cal: '칼로리', kcal_c: '킬로칼로리', W_h: '와트시', kW_h: '킬로와트시', W: '와트', hp: '마력',
+  units: {
+    // the currencies (2.3.1, D-180): the ISO codes, and what the engine calls the cents
+    EUR: '유로', USD: '미국 달러', JPY: '일본 엔', CZK: '체코 코루나', DKK: '덴마크 크로네', GBP: '영국 파운드', HUF: '헝가리 포린트', PLN: '폴란드 즈워티', RON: '루마니아 레우', SEK: '스웨덴 크로나', CHF: '스위스 프랑', ISK: '아이슬란드 크로나',
+    NOK: '노르웨이 크로네', TRY: '튀르키예 리라', AUD: '호주 달러', BRL: '브라질 레알', CAD: '캐나다 달러', CNY: '중국 위안', HKD: '홍콩 달러', IDR: '인도네시아 루피아', ILS: '이스라엘 셰켈', INR: '인도 루피', KRW: '한국 원', MXN: '멕시코 페소',
+    MYR: '말레이시아 링깃', NZD: '뉴질랜드 달러', PHP: '필리핀 페소', SGD: '싱가포르 달러', THB: '태국 바트', ZAR: '남아프리카 랜드', ARS: '아르헨티나 페소', BOB: '볼리비아 볼리비아노', CLP: '칠레 페소', COP: '콜롬비아 페소', GYD: '가이아나 달러', PEN: '페루 솔',
+    PYG: '파라과이 과라니', SRD: '수리남 달러', UYU: '우루과이 페소', VES: '베네수엘라 볼리바르', AED: '아랍에미리트 디르함', AFN: '아프가니스탄 아프가니', AMD: '아르메니아 드람', AZN: '아제르바이잔 마나트', BDT: '방글라데시 타카', BHD: '바레인 디나르', BND: '브루나이 달러', GEL: '조지아 라리',
+    IQD: '이라크 디나르', IRR: '이란 리얄', JOD: '요르단 디나르', KGS: '키르기스스탄 솜', KHR: '캄보디아 리엘', KPW: '북한 원', KWD: '쿠웨이트 디나르', KZT: '카자흐스탄 텡게', LAK: '라오스 키프', LBP: '레바논 파운드', LKR: '스리랑카 루피', MMK: '미얀마 짯',
+    MNT: '몽골 투그릭', MOP: '마카오 파타카', MVR: '몰디브 루피야', NPR: '네팔 루피', OMR: '오만 리알', PKR: '파키스탄 루피', QAR: '카타르 리얄', SAR: '사우디아라비아 리얄', SYP: '시리아 파운드', TJS: '타지키스탄 소모니', TMT: '투르크메니스탄 마나트', TWD: '대만 달러',
+    UZS: '우즈베키스탄 숨', VND: '베트남 동', YER: '예멘 리알', ALL: '알바니아 레크', BAM: '보스니아 태환 마르크', BYN: '벨라루스 루블', MDL: '몰도바 레우', MKD: '북마케도니아 데나르', RSD: '세르비아 디나르', RUB: '러시아 루블', UAH: '우크라이나 그리브나', BTC: '비트코인',
+    eurocent: '유로 센트', US_cent: '미국 센트',
+    Pa: '파스칼', bar: '바', N: '뉴턴', eV: '전자볼트', A: '암페어', V: '볼트', ohm: '옴', F: '패럿', H: '헨리', Sv: '시버트', Bq: '베크렐', Gy: '그레이', mol: '몰', T: '테슬라', C: '쿨롱', atm: '기압', mmHg: '수은주밀리미터',
+    m: '미터', km_c: '킬로미터', cm_c: '센티미터', mm_c: '밀리미터', um_c: '마이크로미터', nm_c: '나노미터', in: '인치', ft: '피트', yd: '야드', mi: '마일', nmi: '해리', ly: '광년', sqm: '제곱미터', sqkm: '제곱킬로미터', a: '아르', ha: '헥타르', acre: '에이커', sqft: '제곱피트', cum: '세제곱미터', L: '리터', ml_c: '밀리리터', dl_c: '데시리터', cucm: '세제곱센티미터', gal: '갤런', cup: '컵', tsp: '작은술', tbsp: '큰술', g: '그램', kg_c: '킬로그램', t: '톤', lb: '파운드', oz: '온스', s: '초', min: '분', h: '시간', d: '일', week: '주', month: '월', year: '년', m_p_s: '미터 매 초', km_p_h: '킬로미터 매 시', mph: '마일 매 시', knot: '노트', oC: '섭씨', oF: '화씨', K: '켈빈', J: '줄', kJ_c: '킬로줄', cal: '칼로리', kcal_c: '킬로칼로리', W_h: '와트시', kW_h: '킬로와트시', W: '와트', hp: '마력',
     dm_c: '데시미터', micron: '미크론', 'Å': '옹스트롬', US_in: '측량 인치(미국)', hand: '핸드(말의 키)', US_ft: '측량 피트(미국)', li: '링크(측량)', rd: '로드', fathom: '패덤', ch: '체인(측량)', fur: '펄롱',
     US_mi: '측량 마일(미국)', thou: '밀(1/1000인치)', au: '천문단위', light_second: '광초', light_minute: '광분', light_hour: '광시', pc: '파섹', '寸': '촌(寸, 일본)', '尺': '척(尺, 일본)',
     '間': '간(間, 일본)', '里': '리(里, 일본)', hg_c: '헥토그램', gr: '그레인', pwt: '페니웨이트', oz_t: '트로이온스', lb_t: '트로이파운드', dr: '드램', cwt: '쇼트 헌드레드웨이트(100 lb)', l_cwt: '롱 헌드레드웨이트(112 lb)',
@@ -5159,6 +5182,36 @@
     'Coupons per year': '연간 이자 지급 횟수', 'Market interest rate': '시장 이율', 'Demand function': '수요 함수', Price: '가격', Element: '원소', Planet: '행성'
   },
   categories: {
+    // the parts of a kind (2.3.1: the screen where a unit is chosen)
+    "Plane Angle": "평면각",
+    "Electric Current": "전류",
+    "Electric Charge": "전하량",
+    "Substance Concentration": "농도",
+    "Catalytic Activity": "촉매 활성도",
+    "Luminous Intensity": "광도",
+    "Luminance": "휘도",
+    "Luminous Flux": "광속",
+    "Illuminance": "조도",
+    "Cooking": "요리 계량",
+    "Imperial Capacity": "영국 용량",
+    "U.S. Capacity": "미국 용량",
+    "Magnetic Field Strength": "자기장의 세기",
+    "Power": "일률·전력",
+    "Absorbed Dose": "흡수선량",
+    "Dose Equivalent": "등가선량",
+    "Exposure": "조사선량",
+    "Absorbed Dose Rate": "흡수선량률",
+    "Angular Velocity": "각속도",
+    "Electric Potential": "전압",
+    "Capacitance": "전기용량",
+    "Electric Resistance": "전기저항",
+    "Electric Conductance": "컨덕턴스",
+    "Electric Field Strength": "전기장의 세기",
+    "Radiant Intensity": "복사 세기",
+    "Irradiance": "복사 조도",
+    "Magnetic Flux": "자기선속",
+    "Magnetic Flux Density": "자기선속밀도",
+    "Inductance": "인덕턴스",
     "Currency": "통화",
     "Length": "길이",
     "Area": "넓이",
@@ -5220,5 +5273,7 @@
     "Traditional Numbers": "전통적인 수"
   },
   currencies: ['KRW', 'USD', 'EUR', 'JPY', 'CNY', 'GBP', 'AUD', 'CAD', 'CHF'],
+  // the prefixes of the units that are made here: hPa, mg (2.3.1)
+  prefixes: { p: '피코', n: '나노', μ: '마이크로', m: '밀리', h: '헥토', k: '킬로', M: '메가', G: '기가' },
   date: "{y}. {m}. {d}. {H}:{M}"
 });

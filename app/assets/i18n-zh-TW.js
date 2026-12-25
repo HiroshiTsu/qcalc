@@ -2,6 +2,18 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
+    "t.choose-a-unit.57dcff": "選擇單位",
+    "t.search-all-units-name-or.5b1cb5": "搜尋所有單位：名稱或符號",
+    "t.used-last.49defc": "最近使用",
+    "t.often-used.b4b8d1": "常用",
+    "t.other-currencies.1aba38": "其他貨幣",
+    "t.choose-a-currency.be859f": "選擇貨幣",
+    "t.search-country-name-or-code.2ad3fe": "搜尋：國家、名稱或代碼",
+    "t.go-to-a-part-of-the-list.d7f11e": "移到清單的某一部分",
+    "t.asia-and-the-middle-east.ba09bc": "亞洲與中東",
+    "t.europe.576347": "歐洲",
+    "t.south-america.b1ffb4": "南美洲",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "用左上方的按鈕切換畫面：簡易（大按鍵）、工程計算、換算。歷史紀錄看得更多",
     "t.graphs-for-work-and-daily.7c5887": "工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離。可把滑桿調成自己的數字",
@@ -5050,7 +5062,18 @@
     "a/b": "分數（分子與分母的欄）"
   },
   // ((2.3.0, NG-623) the names of the usual units, by the engine's names (page/app/0170, as JA_NAMES)
-  units: { m: '公尺', km_c: '公里', cm_c: '公分', mm_c: '公釐', um_c: '微米', nm_c: '奈米', in: '英寸', ft: '英尺', yd: '碼', mi: '英里', nmi: '海里', ly: '光年', sqm: '平方公尺', sqkm: '平方公里', a: '公畝', ha: '公頃', acre: '英畝', sqft: '平方英尺', cum: '立方公尺', L: '公升', ml_c: '毫升', dl_c: '分升', cucm: '立方公分', gal: '加侖', cup: '杯', tsp: '茶匙', tbsp: '湯匙', g: '公克', kg_c: '公斤', t: '公噸', lb: '磅', oz: '盎司', s: '秒', min: '分', h: '小時', d: '日', week: '週', month: '月', year: '年', m_p_s: '公尺每秒', km_p_h: '公里每小時', mph: '英里每小時', knot: '節', oC: '攝氏度', oF: '華氏度', K: '克耳文', J: '焦耳', kJ_c: '千焦耳', cal: '卡路里', kcal_c: '大卡', W_h: '瓦時', kW_h: '千瓦時', W: '瓦特', hp: '馬力',
+  units: {
+    // the currencies (2.3.1, D-180): the ISO codes, and what the engine calls the cents
+    EUR: '歐元', USD: '美元', JPY: '日圓', CZK: '捷克克朗', DKK: '丹麥克朗', GBP: '英鎊', HUF: '匈牙利福林', PLN: '波蘭茲羅提', RON: '羅馬尼亞列伊', SEK: '瑞典克朗', CHF: '瑞士法郎', ISK: '冰島克朗',
+    NOK: '挪威克朗', TRY: '土耳其里拉', AUD: '澳幣', BRL: '巴西雷亞爾', CAD: '加幣', CNY: '人民幣', HKD: '港幣', IDR: '印尼盾', ILS: '以色列新謝克爾', INR: '印度盧比', KRW: '韓元', MXN: '墨西哥披索',
+    MYR: '馬來西亞令吉', NZD: '紐西蘭幣', PHP: '菲律賓披索', SGD: '新加坡幣', THB: '泰銖', ZAR: '南非蘭特', ARS: '阿根廷披索', BOB: '玻利維亞諾', CLP: '智利披索', COP: '哥倫比亞披索', GYD: '圭亞那元', PEN: '秘魯索爾',
+    PYG: '巴拉圭瓜拉尼', SRD: '蘇利南元', UYU: '烏拉圭披索', VES: '委內瑞拉玻利瓦', AED: '阿拉伯聯合大公國迪爾汗', AFN: '阿富汗尼', AMD: '亞美尼亞德拉姆', AZN: '亞塞拜然馬納特', BDT: '孟加拉塔卡', BHD: '巴林第納爾', BND: '汶萊元', GEL: '喬治亞拉里',
+    IQD: '伊拉克第納爾', IRR: '伊朗里亞爾', JOD: '約旦第納爾', KGS: '吉爾吉斯索姆', KHR: '柬埔寨瑞爾', KPW: '北韓圓', KWD: '科威特第納爾', KZT: '哈薩克堅戈', LAK: '寮國基普', LBP: '黎巴嫩鎊', LKR: '斯里蘭卡盧比', MMK: '緬甸元',
+    MNT: '蒙古圖格里克', MOP: '澳門幣', MVR: '馬爾地夫盧非亞', NPR: '尼泊爾盧比', OMR: '阿曼里亞爾', PKR: '巴基斯坦盧比', QAR: '卡達里亞爾', SAR: '沙烏地里亞爾', SYP: '敘利亞鎊', TJS: '塔吉克索莫尼', TMT: '土庫曼馬納特', TWD: '新台幣',
+    UZS: '烏茲別克索姆', VND: '越南盾', YER: '葉門里亞爾', ALL: '阿爾巴尼亞列克', BAM: '波士尼亞可兌換馬克', BYN: '白俄羅斯盧布', MDL: '摩爾多瓦列伊', MKD: '北馬其頓代納爾', RSD: '塞爾維亞第納爾', RUB: '俄羅斯盧布', UAH: '烏克蘭格里夫納', BTC: '比特幣',
+    eurocent: '歐分', US_cent: '美分',
+    Pa: '帕斯卡', bar: '巴', N: '牛頓', eV: '電子伏特', A: '安培', V: '伏特', ohm: '歐姆', F: '法拉', H: '亨利', Sv: '西弗', Bq: '貝克', Gy: '戈雷', mol: '莫耳', T: '特斯拉', C: '庫侖', atm: '大氣壓', mmHg: '毫米汞柱', mg: '毫克', 'μg': '微克', 'μL': '微升',
+    m: '公尺', km_c: '公里', cm_c: '公分', mm_c: '公釐', um_c: '微米', nm_c: '奈米', in: '英寸', ft: '英尺', yd: '碼', mi: '英里', nmi: '海里', ly: '光年', sqm: '平方公尺', sqkm: '平方公里', a: '公畝', ha: '公頃', acre: '英畝', sqft: '平方英尺', cum: '立方公尺', L: '公升', ml_c: '毫升', dl_c: '分升', cucm: '立方公分', gal: '加侖', cup: '杯', tsp: '茶匙', tbsp: '湯匙', g: '公克', kg_c: '公斤', t: '公噸', lb: '磅', oz: '盎司', s: '秒', min: '分', h: '小時', d: '日', week: '週', month: '月', year: '年', m_p_s: '公尺每秒', km_p_h: '公里每小時', mph: '英里每小時', knot: '節', oC: '攝氏度', oF: '華氏度', K: '克耳文', J: '焦耳', kJ_c: '千焦耳', cal: '卡路里', kcal_c: '大卡', W_h: '瓦時', kW_h: '千瓦時', W: '瓦特', hp: '馬力',
     dm_c: '公寸（分米）', micron: '微米（micron）', 'Å': '埃', US_in: '測量英寸（美）', hand: '掌（量馬高）', US_ft: '測量英尺（美）', li: '令（測量）', rd: '桿（rod）', fathom: '英尋', ch: '鏈（測量）', fur: '弗隆',
     US_mi: '測量英里（美）', thou: '密耳（千分之一英寸）', au: '天文單位', light_second: '光秒', light_minute: '光分', light_hour: '光時', pc: '秒差距', '寸': '寸（日本）', '尺': '尺（日本）', '間': '間（日本）',
     '里': '里（日本）', hg_c: '百克（公兩）', gr: '格令', pwt: '英錢（pennyweight）', oz_t: '金衡盎司', lb_t: '金衡磅', dr: '打蘭', cwt: '美擔（100 磅）', l_cwt: '英擔（112 磅）', s_ton: '短噸（美噸）',
@@ -5153,6 +5176,36 @@
     'Coupon rate': '票面利率', 'Coupons per year': '每年付息次數', 'Market interest rate': '市場利率', 'Demand function': '需求函數', Price: '價格', Element: '元素', Planet: '行星'
   },
   categories: {
+    // the parts of a kind (2.3.1: the screen where a unit is chosen)
+    "Plane Angle": "平面角",
+    "Electric Current": "電流",
+    "Electric Charge": "電荷",
+    "Substance Concentration": "濃度",
+    "Catalytic Activity": "催化活性",
+    "Luminous Intensity": "光強度",
+    "Luminance": "亮度",
+    "Luminous Flux": "光通量",
+    "Illuminance": "照度",
+    "Cooking": "烹飪計量",
+    "Imperial Capacity": "英制容量",
+    "U.S. Capacity": "美制容量",
+    "Magnetic Field Strength": "磁場強度",
+    "Power": "功率",
+    "Absorbed Dose": "吸收劑量",
+    "Dose Equivalent": "等效劑量",
+    "Exposure": "暴露量",
+    "Absorbed Dose Rate": "吸收劑量率",
+    "Angular Velocity": "角速度",
+    "Electric Potential": "電壓",
+    "Capacitance": "電容",
+    "Electric Resistance": "電阻",
+    "Electric Conductance": "電導",
+    "Electric Field Strength": "電場強度",
+    "Radiant Intensity": "輻射強度",
+    "Irradiance": "輻照度",
+    "Magnetic Flux": "磁通量",
+    "Magnetic Flux Density": "磁通密度",
+    "Inductance": "電感",
     "Currency": "貨幣",
     "Length": "長度",
     "Area": "面積",
@@ -5214,5 +5267,7 @@
     "Traditional Numbers": "傳統數字"
   },
   currencies: ['TWD', 'USD', 'JPY', 'EUR', 'CNY', 'HKD', 'KRW', 'GBP', 'AUD'],
+  // the prefixes of the units that are made here: hPa, mg (2.3.1)
+  prefixes: { p: '皮', n: '奈', μ: '微', m: '毫', h: '百', k: '千', M: '百萬', G: '十億' },
   date: "{y}/{m}/{d} {H}:{M}"
 });

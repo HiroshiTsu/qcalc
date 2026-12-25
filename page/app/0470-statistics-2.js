@@ -1021,10 +1021,28 @@
       const vA = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: mode, autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
+      // ((2.3.1, D-180) a button in the place of each of the phone's lists: it opens the screen where a unit is found by its name or sign, and a currency by its country (pickUnit). The list
+      // stays behind it, and holds what is chosen as before
+      const faces = [uA, uB].map((sel, i) => ({ sel, btn: tapButton({ class: 'cur-btn', 'aria-haspopup': 'dialog' }, () => { if (ready()) pickUnit({ kind: C.kind, now: sel.value }, (it) => picked(i, it)); }) }));
+      // (the other box follows where it must: a unit of another kind, or one that the other cannot be converted into, as PS beside J)
+      const picked = (i, it) => {
+        const kind = unitKind(it), other = [uB, uA][i], was = C.units.find((u) => u.name === other.value);
+        if (kind === C.kind && it.name === faces[i].sel.value) return;
+        const beside = kind === C.kind && was && unitGroup(was) === unitGroup(it) ? was : unitBeside(it);
+        if (kind !== C.kind) C.from = C.at = 'a';
+        setKind(kind, i ? [beside.name, it.name] : [it.name, beside.name]); choose(); save(); convert();
+      };
+      const face = () => { for (const { sel, btn } of faces) {
+        const it = C.units.find((u) => u.name === sel.value);
+        sel.hidden = true;
+        if (!it || btn.dataset.code === it.name) continue;
+        btn.dataset.code = it.name; btn.setAttribute('aria-label', sel.getAttribute('aria-label') + tr('t.x.ceca32', ': ', '：') + (unitName(it) ? unitName(it) + ' (' + shortOf(it) + ')' : shortOf(it)));
+        btn.replaceChildren(...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: shortOf(it) }), el('span', { class: 'cur-name', text: unitName(it) }));
+      } };
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
         const va = vA.value; vA.value = vB.value || va; C.from = C.at = 'a';
-        choose(); save(); convert();
+        face(); choose(); save(); convert();
       });
       const kinds = el('div', { class: 'geo-chips conv-kinds', role: 'group', 'aria-label': tr('t.kind-of-units.0021bf', 'Kind of units', '単位の種類') });
       const other = el('select', { 'aria-label': tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') });
@@ -1032,10 +1050,10 @@
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const rates = el('div', { class: 'form-hint conv-rates' });
-      const rowA = el('div', { class: 'conv-row' }, vA, uA), rowB = el('div', { class: 'conv-row' }, vB, uB);
+      const rowA = el('div', { class: 'conv-row' }, vA, uA, faces[0].btn), rowB = el('div', { class: 'conv-row' }, vB, uB, faces[1].btn);
       if (pane) {
         kinds.append(other);
-        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, vA), el('div', { class: 'cp-row' }, uB, vB), swap), msg, rates);
+        p.body.append(kinds, el('div', { class: 'cp-rows' }, el('div', { class: 'cp-row' }, uA, faces[0].btn, vA), el('div', { class: 'cp-row' }, uB, faces[1].btn, vB), swap), msg, rates);
       } else p.body.append(kinds, el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.other-kinds.c8a22e', 'Other kinds', 'ほかの種類') }), other),
         rowA, el('div', { class: 'conv-mid' }, swap), rowB, msg, outs, rates, recentRow,
         el('div', { class: 'form-hint', text: tr('t.type-in-either-box-the-other.7ad83a', 'Type in either box: the other follows. A value can be an expression (1/3, 2 + 3). Tap the result to keep it, put it into the field or copy it.', 'どちらの欄に入れても、もう一方が換算されます。値は式でもかまいません（1/3、2 + 3）。結果をタップすると、履歴に残す・入力欄に入れる・コピーができます。') }));
@@ -1043,20 +1061,8 @@
       if (!pane) digitsButton(p, 'convert');
       const others = digitsRefresh.convert; // (the tool and the pane: both follow the digits chosen)
       digitsRefresh.convert = () => { if (others) others(); convert(); };
-      // the units of a kind (the engine's order: the common ones first)
-      const unitsOf = (kind) => {
-        if (kind === 'fuel') return FUEL.map(([n, label]) => ({ name: n, abbr: label, title: '' }));
-        const names = KIND_ALIASES[kind] || [kind];
-        // (the Japanese units are a category of their own in the engine: here also with their kind)
-        return (catalogs.units || []).filter((it) => (names.indexOf(it._top) >= 0 || JP_UNIT_KIND[it.name] === kind || JP_UNIT_KIND[it.abbr] === kind) && !CONV_HIDE.has(it.name)).slice().sort((x, y) => x._i - y._i);
-      };
-      // ((2.3.0, NG-749) °C and °F as they are written, not oC and oF, the engine's names)
-      const shortOf = (it) => (/^o[A-Z][a-z]?$/.test(it.abbr) ? '°' + it.abbr.slice(1) : it.abbr);
-      const label = (it) => {
-        if (!it.title) return it.abbr;
-        const ja = JA && it._ja ? it._ja.split(' ')[0] : '';
-        return shortOf(it) + '  ' + (ja || it.title);
-      };
+      const unitsOf = convUnits, shortOf = unitShort;
+      const label = (it) => shortOf(it) + (unitName(it) ? '  ' + unitName(it) : '');
       const findUnit = (list, wants) => list.find((it) => wants.some((w) => it.name === w || it.abbr === w)) || null;
       const setKind = (kind, keepUnits) => {
         C.kind = kind;
@@ -1066,13 +1072,14 @@
         C.units = list;
         for (const sel of [uA, uB]) { sel.textContent = ''; for (const it of list) sel.append(el('option', { value: it.name, text: label(it) })); }
         const def = CONV_KINDS().find((k) => k[0] === kind);
-        const a0 = keepUnits && list.some((u) => u.name === keepUnits[0]) ? keepUnits[0] : (def && findUnit(list, def[2]) || list[0] || {}).name;
-        const b0 = keepUnits && list.some((u) => u.name === keepUnits[1]) ? keepUnits[1] : (def && findUnit(list, def[3]) || list[1] || list[0] || {}).name;
-        if (a0) uA.value = a0; if (b0) uB.value = b0 === a0 && !(keepUnits && keepUnits[1]) ? ((def && [findUnit(list, def[2])].concat(list) || list).find((u) => u && u.name !== a0) || { name: b0 }).name : b0;
+        const kept = (i) => keepUnits && list.find((u) => u.name === keepUnits[i]), a0 = kept(0) || def && findUnit(list, def[2]) || (usualUnits(kind, list)[0] || list[0]), d0 = def && findUnit(list, def[3]);
+        const b0 = kept(1) || (a0 && (d0 && d0 !== a0 && unitGroup(d0) === unitGroup(a0) ? d0 : unitBeside(a0, list)));
+        if (a0) uA.value = a0.name; if (b0) uB.value = b0.name;
         kinds.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
         if (pane) { const on = kinds.querySelector('.on'); if (on) kinds.scrollLeft = on.offsetLeft - (kinds.clientWidth - on.offsetWidth) / 2; }
+        face();
         if (kind === 'Currency') ratesLine();
         save();
       };
@@ -1124,15 +1131,19 @@
         const temp = C.kind === 'Temperature';
         // ((2.3.0, NG-361) the units chosen are units, whatever names the user has given: with m := 2 the metre was the 2, and 7.5 m was 3.75 cm. One whose whole name is the user's and
         // that has no longer one (mi := 11) cannot be written: not converted)
-        const unit = QalcCore.vars.unitsKept, ua = unit(A.abbr), ub = unit(B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
-        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
+        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : A.abbr), ub = unit(C.kind === 'Currency' ? B.name : B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
+        // ((2.3.1, NG-176) money by the rate that "to" gives (fxRateText): the line that = keeps in the history is worked out so
+        const money = C.kind === 'Currency', notes = /** @type {any[]} */ ([]), rate = money && !taken ? await fxRateText(ua, ub, notes) : '';
+        if (!C.gen.current(seq)) return;
+        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : rate ? `${v} * ${rate}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
         const expr = `${v} ${ua} to ${ub}`;
         // the digits (feature/screen-digits): currencies with 2 decimals more than the smallest unit of the
         // currency converted to (the zeros at the end shown up to that unit, as money: 0.60 USD, 155.2 JPY), the
         // other kinds 8 significant digits (an exact answer in full); the engine works with 12 digits more (with
         // decimals: also as many as the size of the answer, found the first time)
-        const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
-        const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
+        // ((2.3.1, NG-177) by its code: the dollar is "$" in the engine's list, and had 8 digits. (NG-178) An amount below one with 4 significant digits: 1 Iranian rial was 0 yen)
+        const cur = money && /^[A-Z]{3}$/.test(B.name);
+        let auto = cur ? { m: 'dec', n: currencyDecimals(B.name) + 2 } : { m: 'sig', n: 8 };
         // ((2.3.0, NG-755) below absolute zero: said, not converted (−300 °C was −26.85 K)
         if (temp) {
           const pk = await Bridge.kelvins(`(${v} (${ua}))`);
@@ -1145,17 +1156,18 @@
         let r = taken ? { ok: false, refused: true, messages: [] } : await ask(p1);
         if (!C.gen.current(seq)) return;
         let m = answer(r);
+        if (m && cur && /^[−-]?0\./.test(m[1]) || m && cur && /E[−-]/.test(m[1])) auto = { m: 'sig', n: 4 };
         if (m) {
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
           if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
         const none = kindOf(r);
         if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? Bridge.noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; C.keep = false; return; }
-        leftOut(r);
+        leftOut({ messages: notes.concat(r.messages || []).filter((x, i, all) => x && all.findIndex((y) => y && y.text === x.text) === i) });
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
-        if (cur && !rule.chosen) { const k = currencyDecimals(B.abbr), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
+        if (cur && !rule.chosen) { const k = currencyDecimals(B.name), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
         showRow(toDisplay(v) + ' ' + shortOf(A), fmtOut(num) + ' ' + shortOf(B), expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
       }, 150);
@@ -1204,8 +1216,8 @@
         f.addEventListener('click', () => { if (CF.navSel !== f || f.selectionStart === f.selectionEnd) CF.navSel = null; });
         f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); keep(); } });
       }
-      uA.addEventListener('change', () => { save(); convert(); });
-      uB.addEventListener('change', () => { save(); convert(); });
+      uA.addEventListener('change', () => { face(); save(); convert(); });
+      uB.addEventListener('change', () => { face(); save(); convert(); });
       // ((2.2.1, fix/random-walk-221, RW-3) the first box is the one converted from before the kind is kept (setKind): it was kept with the second box
       // typed in before, and the app started again showed that box, not the values seen
       other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });

@@ -3837,6 +3837,7 @@ return { why: '' }
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v) => String(v === null || v === undefined ? '' : v);
 const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
+const isError = (m) => !!m && m.type === 'error' && !/^Logarithmic/.test(text(m.text));
 function kindOf(r, want = 0) {if (!r)
 return { kind: 'absent', why: 'lost' };
 if (r.timeout || r.code === 'timeout')
@@ -3849,7 +3850,7 @@ return { kind: 'absent', why: 'lost' }
 }
 if (r.deferred)
 return { kind: 'absent', why: 'later' };
-const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
+const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find(isError);
 if (noted(messages, 'overflow') && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0)))
 return { kind: 'large' };
 if (error)
@@ -3896,7 +3897,7 @@ function textOr(t, none, absent) { return t.kind === 'text' ? t.text : t.kind ==
 function cellsOf(r) {const k = r && r.ok && !r.timeout ? null : kindOf(r);
 if (k && k.kind === 'absent')
 return k;
-const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
+const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some(isError);
 return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error }
 }
 const came = (r) => !!r && !!r.ok && !r.timeout && !r.deferred && !!r.result;
@@ -5677,7 +5678,7 @@ const PAGE_KEYS = Object.freeze({
 'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
 'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
 'qalc.langsys': k('text', 'settings', { file: false }),
-'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+'qalc.conv.recent': k('data', 'settings'), 'qalc.units.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
 'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
 'qalc.tbopen': k('flag', 'settings'), 'qalc.keymode': k('text', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
 'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'), 'qalc.fieldwords': k('text', 'settings'),

@@ -474,11 +474,19 @@
   // loss split into the part of the price and the part of the exchange rate
   const FX_CURS = ['USD', 'EUR', 'GBP', 'CNY', 'HKD', 'KRW', 'TWD', 'AUD', 'CAD', 'CHF', 'SGD', 'INR', 'JPY'];
   // ((2.2.0, D-060【３】) the rate as the engine gave it (a decimal text above 0, for the expressions), or ''
-  async function fxRateText(cur, home) {
+  // ((2.3.1, NG-176) by "to", as a typed conversion and the line of the history: the engine then takes both currencies from the same source of rates. The ratio of the two goes through the euro, with
+  // the rates of two sources, which may be of two days: 100 PEN was 4612.23 JPY in the converter and 4641.88 JPY in the history. The ratio only says whether both are currencies that it knows.
+  // 1E25 of it: an amount of money has 4 decimals, whatever the digits asked for)
+  /** @param {string} cur @param {string} home @param {any[]} [notes] takes what the engine says beside it, which it says once: the rates are old @returns {Promise<string>} */
+  async function fxRateText(cur, home, notes = []) {
     // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine), as the unit price's amounts
-    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), 3000);
-    const t = r.kind === 'value' ? r.last.replace(/−/g, '-') : '';
-    return /^[\d.]+(E[-+]?\d+)?$/.test(t) && decIs(QalcCore.numbers.parseDec(t), '>', 0) ? t : '';
+    const opts = engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 30 });
+    const rate = (t) => (/^[\d.]+(E[-+]?\d+)?$/.test(t) && decIs(QalcCore.numbers.parseDec(t), '>', 0) ? t : '');
+    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, opts, 3000), ratio = rate(r.kind === 'value' ? r.last.replace(/−/g, '-') : '');
+    notes.push(...r.messages);
+    if (!ratio) return '';
+    const w = await askEngine(`1E25 ${cur} to ${home}`, opts, 3000), m = notes.push(...w.messages) >= 0 && w.kind === 'value' ? /(\d[\d.]*)(?:E([-+−]?\d+))?/.exec(w.last) : null;
+    return (m && rate(m[1] + 'E' + (Number((m[2] || '0').replace('−', '-')) - 25))) || ratio; // num-ok: count (the exponent)
   }
   function openFxStockTool() {
     // (the money of the region by its code, the yen as 円 in Japanese)
@@ -491,7 +499,8 @@
       chips: [[trf('t.10-shares-at-150.ed9a48', '10 shares at 150 {0}', '150 {0}の株を 10 株', defName), { cur: def, price: '150', n: '10', rate: '', bought: '', boughtRate: '' }],
         [trf('t.bought-at-120-rate-140-now.46f3c6', 'Bought at 120 (rate 140), now 150 (rate 155)', '120 {0}（140 {1}）で買い、今 150 {0}（155 {1}）', defName, homeName), { cur: def, price: '150', n: '10', rate: '155', bought: '120', boughtRate: '140' }]],
       fields: [
-        { k: 'cur', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3) },
+        { k: 'cur', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3),
+          pick: { name: tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ'), open: (now, put) => { loadCatalog('units').then(() => pickUnit({ kind: 'Currency', now: now.trim().toUpperCase(), only: true }, (it) => put(it.name)), () => {}); } } },
         { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10') },
         { k: 'rate', read: FP.money, label: trf('t.rate-now-1.d10ffe', 'Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },

@@ -1,6 +1,18 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
+    "t.choose-a-unit.57dcff": "Scegli un’unità",
+    "t.search-all-units-name-or.5b1cb5": "Cerca unità: nome o simbolo",
+    "t.used-last.49defc": "Usate di recente",
+    "t.often-used.b4b8d1": "Più usate",
+    "t.other-currencies.1aba38": "Altre valute",
+    "t.choose-a-currency.be859f": "Scegli una valuta",
+    "t.search-country-name-or-code.2ad3fe": "Cerca: Paese, nome o codice",
+    "t.go-to-a-part-of-the-list.d7f11e": "Vai a una parte dell’elenco",
+    "t.asia-and-the-middle-east.ba09bc": "Asia e Medio Oriente",
+    "t.europe.576347": "Europa",
+    "t.south-america.b1ffb4": "America del Sud",
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "Il pulsante in alto a sinistra cambia schermata: Semplice (tasti grandi), Scientifica o Conversione. Si vede più cronologia",
     "t.graphs-for-work-and-daily.7c5887": "Grafici per il lavoro e la vita quotidiana: risparmio mensile, un prestito, il punto di pareggio, lo spazio di arresto. Porta i cursori sui tuoi numeri",
@@ -5041,7 +5053,18 @@
     "a/b": "Frazione (caselle per numeratore e denominatore)"
   },
   // ((2.3.0, NG-623) the names of the usual units, by the engine's names (page/app/0170, as JA_NAMES)
-  units: { m: 'Metro', km_c: 'Chilometro', cm_c: 'Centimetro', mm_c: 'Millimetro', um_c: 'Micrometro', nm_c: 'Nanometro', in: 'Pollice', ft: 'Piede', yd: 'Iarda', mi: 'Miglio', nmi: 'Miglio nautico', ly: 'Anno luce', sqm: 'Metro quadrato', sqkm: 'Chilometro quadrato', a: 'Ara', ha: 'Ettaro', acre: 'Acro', sqft: 'Piede quadrato', cum: 'Metro cubo', L: 'Litro', ml_c: 'Millilitro', dl_c: 'Decilitro', cucm: 'Centimetro cubo', gal: 'Gallone', cup: 'Tazza', tsp: 'Cucchiaino', tbsp: 'Cucchiaio', g: 'Grammo', kg_c: 'Chilogrammo', t: 'Tonnellata', lb: 'Libbra', oz: 'Oncia', s: 'Secondo', min: 'Minuto', h: 'Ora', d: 'Giorno', week: 'Settimana', month: 'Mese', year: 'Anno', m_p_s: 'Metro al secondo', km_p_h: 'Chilometro all’ora', mph: 'Miglio all’ora', knot: 'Nodo', oC: 'Grado Celsius', oF: 'Grado Fahrenheit', K: 'Kelvin', J: 'Joule', kJ_c: 'Kilojoule', cal: 'Caloria', kcal_c: 'Chilocaloria', W_h: 'Wattora', kW_h: 'Kilowattora', W: 'Watt', hp: 'Cavallo vapore (hp)',
+  units: {
+    // the currencies (2.3.1, D-180): the ISO codes, and what the engine calls the cents
+    EUR: 'Euro', USD: 'Dollaro statunitense', JPY: 'Yen giapponese', CZK: 'Corona ceca', DKK: 'Corona danese', GBP: 'Sterlina britannica', HUF: 'Fiorino ungherese', PLN: 'Zloty polacco', RON: 'Leu rumeno', SEK: 'Corona svedese', CHF: 'Franco svizzero', ISK: 'Corona islandese',
+    NOK: 'Corona norvegese', TRY: 'Lira turca', AUD: 'Dollaro australiano', BRL: 'Real brasiliano', CAD: 'Dollaro canadese', CNY: 'Yuan cinese', HKD: 'Dollaro di Hong Kong', IDR: 'Rupia indonesiana', ILS: 'Nuovo siclo israeliano', INR: 'Rupia indiana', KRW: 'Won sudcoreano', MXN: 'Peso messicano',
+    MYR: 'Ringgit malese', NZD: 'Dollaro neozelandese', PHP: 'Peso filippino', SGD: 'Dollaro di Singapore', THB: 'Baht thailandese', ZAR: 'Rand sudafricano', ARS: 'Peso argentino', BOB: 'Boliviano', CLP: 'Peso cileno', COP: 'Peso colombiano', GYD: 'Dollaro della Guyana', PEN: 'Sol peruviano',
+    PYG: 'Guaraní paraguayano', SRD: 'Dollaro del Suriname', UYU: 'Peso uruguayano', VES: 'Bolívar venezuelano', AED: 'Dirham degli Emirati Arabi Uniti', AFN: 'Afghani afghano', AMD: 'Dram armeno', AZN: 'Manat azero', BDT: 'Taka bangladese', BHD: 'Dinaro del Bahrein', BND: 'Dollaro del Brunei', GEL: 'Lari georgiano',
+    IQD: 'Dinaro iracheno', IRR: 'Rial iraniano', JOD: 'Dinaro giordano', KGS: 'Som kirghiso', KHR: 'Riel cambogiano', KPW: 'Won nordcoreano', KWD: 'Dinaro kuwaitiano', KZT: 'Tenge kazako', LAK: 'Kip laotiano', LBP: 'Lira libanese', LKR: 'Rupia di Sri Lanka', MMK: 'Kyat di Myanmar',
+    MNT: 'Tugrik mongolo', MOP: 'Pataca di Macao', MVR: 'Rufiyaa delle Maldive', NPR: 'Rupia nepalese', OMR: 'Rial omanita', PKR: 'Rupia pakistana', QAR: 'Riyal del Qatar', SAR: 'Riyal saudita', SYP: 'Lira siriana', TJS: 'Somoni tagiko', TMT: 'Manat turkmeno', TWD: 'Dollaro taiwanese',
+    UZS: 'Sum uzbeco', VND: 'Dong vietnamita', YER: 'Riyal yemenita', ALL: 'Lek albanese', BAM: 'Marco convertibile della Bosnia', BYN: 'Rublo bielorusso', MDL: 'Leu moldavo', MKD: 'Denar macedone', RSD: 'Dinaro serbo', RUB: 'Rublo russo', UAH: 'Grivnia ucraina', BTC: 'Bitcoin',
+    eurocent: 'Centesimo di euro', US_cent: 'Centesimo di dollaro statunitense',
+    Pa: 'Pascal', bar: 'Bar', N: 'Newton', eV: 'Elettronvolt', A: 'Ampere', V: 'Volt', ohm: 'Ohm', F: 'Farad', H: 'Henry', Sv: 'Sievert', Bq: 'Becquerel', Gy: 'Gray', mol: 'Mole', T: 'Tesla', C: 'Coulomb', atm: 'Atmosfera', mmHg: 'Millimetro di mercurio',
+    m: 'Metro', km_c: 'Chilometro', cm_c: 'Centimetro', mm_c: 'Millimetro', um_c: 'Micrometro', nm_c: 'Nanometro', in: 'Pollice', ft: 'Piede', yd: 'Iarda', mi: 'Miglio', nmi: 'Miglio nautico', ly: 'Anno luce', sqm: 'Metro quadrato', sqkm: 'Chilometro quadrato', a: 'Ara', ha: 'Ettaro', acre: 'Acro', sqft: 'Piede quadrato', cum: 'Metro cubo', L: 'Litro', ml_c: 'Millilitro', dl_c: 'Decilitro', cucm: 'Centimetro cubo', gal: 'Gallone', cup: 'Tazza', tsp: 'Cucchiaino', tbsp: 'Cucchiaio', g: 'Grammo', kg_c: 'Chilogrammo', t: 'Tonnellata', lb: 'Libbra', oz: 'Oncia', s: 'Secondo', min: 'Minuto', h: 'Ora', d: 'Giorno', week: 'Settimana', month: 'Mese', year: 'Anno', m_p_s: 'Metro al secondo', km_p_h: 'Chilometro all’ora', mph: 'Miglio all’ora', knot: 'Nodo', oC: 'Grado Celsius', oF: 'Grado Fahrenheit', K: 'Kelvin', J: 'Joule', kJ_c: 'Kilojoule', cal: 'Caloria', kcal_c: 'Chilocaloria', W_h: 'Wattora', kW_h: 'Kilowattora', W: 'Watt', hp: 'Cavallo vapore (hp)',
     dm_c: 'Decimetro', micron: 'Micron', 'Å': 'Ångström', US_in: 'Pollice topografico (USA)', hand: 'Mano (altezza dei cavalli)', US_ft: 'Piede topografico (USA)',
     li: 'Link (topografia)', rd: 'Pertica (rod)', fathom: 'Braccio (fathom)', ch: 'Catena (topografia)', fur: 'Furlong', US_mi: 'Miglio topografico (USA)',
     thou: 'Millesimo di pollice (mil)', au: 'Unità astronomica', light_second: 'Secondo luce', light_minute: 'Minuto luce', light_hour: 'Ora luce', pc: 'Parsec',
@@ -5217,6 +5240,36 @@
     'Demand function': 'funzione di domanda', Price: 'prezzo', Element: 'elemento', Planet: 'pianeta'
   },
   categories: {
+    // the parts of a kind (2.3.1: the screen where a unit is chosen)
+    "Plane Angle": "Angolo piano",
+    "Electric Current": "Corrente elettrica",
+    "Electric Charge": "Carica elettrica",
+    "Substance Concentration": "Concentrazione",
+    "Catalytic Activity": "Attività catalitica",
+    "Luminous Intensity": "Intensità luminosa",
+    "Luminance": "Luminanza",
+    "Luminous Flux": "Flusso luminoso",
+    "Illuminance": "Illuminamento",
+    "Cooking": "Cucina",
+    "Imperial Capacity": "Capacità (Regno Unito)",
+    "U.S. Capacity": "Capacità (Stati Uniti)",
+    "Magnetic Field Strength": "Intensità del campo magnetico",
+    "Power": "Potenza",
+    "Absorbed Dose": "Dose assorbita",
+    "Dose Equivalent": "Dose equivalente",
+    "Exposure": "Esposizione",
+    "Absorbed Dose Rate": "Rateo di dose assorbita",
+    "Angular Velocity": "Velocità angolare",
+    "Electric Potential": "Tensione elettrica",
+    "Capacitance": "Capacità elettrica",
+    "Electric Resistance": "Resistenza elettrica",
+    "Electric Conductance": "Conduttanza",
+    "Electric Field Strength": "Intensità del campo elettrico",
+    "Radiant Intensity": "Intensità radiante",
+    "Irradiance": "Irradianza",
+    "Magnetic Flux": "Flusso magnetico",
+    "Magnetic Flux Density": "Densità di flusso magnetico",
+    "Inductance": "Induttanza",
     "Currency": "Valute",
     "Length": "Lunghezza",
     "Area": "Area",
@@ -5278,5 +5331,7 @@
     "Traditional Numbers": "Numerali tradizionali"
   },
   currencies: ['EUR', 'USD', 'CHF', 'GBP', 'JPY', 'CNY', 'CAD', 'AUD', 'BRL'],
+  // the prefixes of the units that are made here: hPa, mg (2.3.1)
+  prefixes: { p: 'Pico', n: 'Nano', μ: 'Micro', m: 'Milli', h: 'Etto', k: 'Kilo', M: 'Mega', G: 'Giga' },
   date: "{d}/{m}/{y} {H}:{M}"
 });

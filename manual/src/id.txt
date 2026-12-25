@@ -552,6 +552,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Mata uang dikonversi seperti `100 USD to EUR`. Kurs diperbarui dengan sendirinya saat aplikasi dibuka (saat mulai atau saat Anda kembali ke aplikasi; perlu koneksi internet). Saat roaming di luar negeri atau dalam Penghemat Data, kurs tidak diperbarui dengan sendirinya; tekan [[Update now]] saat Anda butuh kurs baru.
 :step: Untuk memperbaruinya sekarang, tekan [[Update exchange rates now]] di [[Settings]].
 :step: Waktu pembaruan terakhir ada di baris yang sama.
+:tip: Layar konversi menyediakan lebih dari 80 mata uang. Mata uang juga bisa dicari lewat negaranya (Peru → sol, Jerman → euro).
 :mistake: Tanpa internet kurs tidak bisa diperbarui; kurs terakhir yang dipakai.
 
 Harga Bitcoin (BTC) serta emas (XAU), perak (XAG), platina (XPT), dan paladium (XPD) juga diperbarui bersama kurs.
@@ -706,7 +707,7 @@ Rumus-rumusnya:
 ## convert | Konversi satuan dan mata uang
 :what: Ketik angka di salah satu dari dua baris; baris lainnya mengonversi. Panjang, berat, volume, suhu, efisiensi bahan bakar, mata uang, dan lainnya.
 :step: Buka [[Convert units and currencies]] dan pilih jenis besaran dengan chip di atas.
-:step: Pilih satuan kedua baris.
+:step: Tekan tombol satuan pada baris untuk memilih satuannya. Kotak pencarian menemukannya lewat nama, simbol, atau untuk uang lewat negaranya (tenaga kuda, psi, Peru, PEN), juga satuan jenis lain.
 :step: Ketik angka di salah satu baris.
 :step: ⇅ menukar baris.
 :shot: convert | Layar konversi

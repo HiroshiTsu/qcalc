@@ -22,16 +22,16 @@
     // Japanese names: shown beside the English title and used by the search
     const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
-    if (kind === 'units') await addRegionCurrency(items);
+    if (kind === 'units') { addPrefixed(items); await addCurrencies(items); }
     for (const it of items) {
       it._cat = it.category || tr('t.other.6e6a6f', 'Other', 'その他');
       it._top = it._cat.split('/')[0];
-      it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || '';
+      it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
       // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
-      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) || it.made : undefined, en = it.title;
       if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
@@ -46,14 +46,44 @@
   // currencies that only the second source of rates has (the New Taiwan dollar, the pesos of Argentina, Chile and
   // Colombia…), though it converts them. Without it a phone in Taiwan opened the converter on EUR → USD, with no TWD to
   // choose (the converter, the list of units and its search). A currency the engine cannot convert stays out.
-  const CURRENCY_TITLES = { TWD: 'New Taiwan Dollar', ARS: 'Argentine Peso', CLP: 'Chilean Peso', COP: 'Colombian Peso', PEN: 'Peruvian Sol',
-    UYU: 'Uruguayan Peso', VND: 'Vietnamese Dong' };
-  async function addRegionCurrency(items) {
-    const c = regionCurrency();
-    if (!/^[A-Z]{3}$/.test(c) || items.some((it) => it.name === c || it.abbr === c)) return;
-    if (!(await fxRateText(c, c === 'USD' ? 'EUR' : 'USD'))) return;
-    items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
-      composite: false, insert: true, _i: -1 });
+  // ((2.3.1, D-180, the owner's request of 12-25) those of South America, Asia and Europe on every phone. The engine converts each of these with the rates it comes with
+  // (tests/engine/listed-units-231.cjs), so that it is not asked for them; it has none for Bhutan (BTN). Left out: the pounds that are the British one under another code
+  // (FKP, GIP, GGP), and the lev and the kuna, which the euro has replaced)
+  const CURRENCY_TITLES = {
+    ARS: 'Argentine Peso', BOB: 'Bolivian Boliviano', CLP: 'Chilean Peso', COP: 'Colombian Peso', GYD: 'Guyanese Dollar', PEN: 'Peruvian Sol',
+    PYG: 'Paraguayan Guarani', SRD: 'Surinamese Dollar', UYU: 'Uruguayan Peso', VES: 'Venezuelan Bolívar', AED: 'United Arab Emirates Dirham', AFN: 'Afghan Afghani',
+    AMD: 'Armenian Dram', AZN: 'Azerbaijani Manat', BDT: 'Bangladeshi Taka', BHD: 'Bahraini Dinar', BND: 'Brunei Dollar', GEL: 'Georgian Lari',
+    IQD: 'Iraqi Dinar', IRR: 'Iranian Rial', JOD: 'Jordanian Dinar', KGS: 'Kyrgyz Som', KHR: 'Cambodian Riel', KPW: 'North Korean Won',
+    KWD: 'Kuwaiti Dinar', KZT: 'Kazakhstani Tenge', LAK: 'Laotian Kip', LBP: 'Lebanese Pound', LKR: 'Sri Lankan Rupee', MMK: 'Myanmar Kyat',
+    MNT: 'Mongolian Tugrik', MOP: 'Macanese Pataca', MVR: 'Maldivian Rufiyaa', NPR: 'Nepalese Rupee', OMR: 'Omani Rial', PKR: 'Pakistani Rupee',
+    QAR: 'Qatari Riyal', SAR: 'Saudi Riyal', SYP: 'Syrian Pound', TJS: 'Tajikistani Somoni', TMT: 'Turkmenistani Manat', TWD: 'New Taiwan Dollar',
+    UZS: 'Uzbekistani Som', VND: 'Vietnamese Dong', YER: 'Yemeni Rial', ALL: 'Albanian Lek', BAM: 'Bosnian Convertible Mark', BYN: 'Belarusian Ruble',
+    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia'
+  };
+  // the parts of the world, for the converter's list (the Caucasus and Turkey with Asia, as the United Nations have them)
+  const CURRENCY_AREAS = {
+    asia: 'AED AFN AMD AZN BDT BHD BND CNY GEL HKD IDR ILS INR IQD IRR JOD JPY KGS KHR KPW KRW KWD KZT LAK LBP LKR MMK MNT MOP MVR MYR NPR OMR PHP PKR QAR SAR SGD SYP THB TJS TMT TRY TWD UZS VND YER'.split(' '),
+    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
+    south: 'ARS BOB BRL CLP COP GYD PEN PYG SRD UYU VES'.split(' ')
+  };
+  // ((2.3.1, D-180, the owner's request of 12-25: units easy to find) everyday units that the engine reads (hPa, mg, kW, mA) but does not list, so that nobody could choose them: each with the
+  // name of its unit and of its prefix, in the language of the page. All of them converted by tests/engine/listed-units-231.cjs
+  const PREFIXED = 'mg μg kL μL ms μs ns kHz MHz GHz hPa kPa MPa mbar kN mN MJ GJ kW MW GW mW keV MeV GeV mA μA kA mV kV kohm Mohm μF nF pF mH μH mSv μSv kBq MBq mGy mmol mT μT'.split(' ');
+  const PREFIX_EN = { p: 'Pico', n: 'Nano', μ: 'Micro', m: 'Milli', h: 'Hecto', k: 'Kilo', M: 'Mega', G: 'Giga' }, PREFIX_OWN = JA ? { p: 'ピコ', n: 'ナノ', μ: 'マイクロ', m: 'ミリ', h: 'ヘクト', k: 'キロ', M: 'メガ', G: 'ギガ' } : I18N.prefixes || {};
+  function addPrefixed(items) {
+    PREFIXED.forEach((t, k) => {
+      const p = t[0], b = items.find((it) => it.abbr === t.slice(1));
+      if (!b || items.some((it) => it.abbr === t)) return;
+      const base = JA ? (own(JA_NAMES, b.name) || '').split(' ')[0] : own(UNIT_NAMES, b.name) || '';
+      items.push(Object.assign({}, b, { name: t, abbr: t, display: p + b.display, title: PREFIX_EN[p] + b.title.toLowerCase(), made: base && PREFIX_OWN[p] ? PREFIX_OWN[p] + base.toLowerCase() : '', _i: b._i + (k + 1) / 100 }));
+    });
+  }
+  async function addCurrencies(items) {
+    const mine = regionCurrency(), has = (c) => items.some((it) => it.name === c || it.abbr === c), first = items.length;
+    const put = (c) => items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
+      composite: false, insert: true, _i: c === mine ? -1 : first + items.length });
+    for (const c of Object.keys(CURRENCY_TITLES)) if (!has(c)) put(c);
+    if (/^[A-Z]{3}$/.test(mine) && !has(mine) && (await fxRateText(mine, mine === 'USD' ? 'EUR' : 'USD'))) put(mine);
   }
   const CATALOG_TITLE = { functions: tr('t.functions.2b961d', 'Functions', '関数の一覧'), units: tr('t.units-and-currencies.561e69', 'Units and currencies', '単位・通貨の一覧'), variables: tr('t.variables-and-constants.1f644d', 'Variables and constants', '変数・定数の一覧') };
   // titles and descriptions of the traditional Japanese units in Japanese (the engine has them in English)
@@ -74,6 +104,10 @@
   const SHOWN_HIDDEN = [{ name: 'montecarlo', title: 'Monte Carlo Integration', category: 'Calculus', description: '',
     syntax: 'montecarlo(Function, Lower limit, Upper limit, Number of samples, [Variable of integration=undefined])', local: false }];
   const CATEGORY_JA = {
+    'Plane Angle': '角度（平面角）', 'Electric Current': '電流', 'Electric Charge': '電気量', 'Substance Concentration': '濃度', 'Catalytic Activity': '触媒活性', 'Luminous Intensity': '光度', 'Luminance': '輝度', 'Luminous Flux': '光束',
+    'Illuminance': '照度', 'Cooking': '料理の計量', 'Imperial Capacity': '英国の容量', 'U.S. Capacity': '米国の容量', 'Magnetic Field Strength': '磁界の強さ', 'Power': '仕事率・電力', 'Absorbed Dose': '吸収線量', 'Dose Equivalent': '線量当量',
+    'Exposure': '照射線量', 'Absorbed Dose Rate': '吸収線量率', 'Angular Velocity': '角速度・回転数', 'Electric Potential': '電圧', 'Capacitance': '静電容量', 'Electric Resistance': '電気抵抗', 'Electric Conductance': 'コンダクタンス', 'Electric Field Strength': '電界の強さ',
+    'Radiant Intensity': '放射強度', 'Irradiance': '放射照度', 'Magnetic Flux': '磁束', 'Magnetic Flux Density': '磁束密度', 'Inductance': 'インダクタンス',
     'Currency': '通貨', 'Length': '長さ', 'Area': '面積', 'Volume': '体積', 'Mass': '質量', 'Time': '時間',
     'Speed': '速さ', 'Velocity': '速さ', 'Temperature': '温度', 'Energy': 'エネルギー', 'Pressure': '圧力', 'Force': '力',
     'Information': '情報量', 'Angle': '角度', 'Acceleration': '加速度', 'Density': '密度', 'Electricity': '電気',
@@ -97,15 +131,24 @@
   // the first word is shown beside the English title, all words are found by the search
   const JA_NAMES = {
     JPY: '円 日本円', USD: 'ドル 米ドル アメリカドル', EUR: 'ユーロ', GBP: 'ポンド 英ポンド イギリス', CNY: '元 人民元 中国',
-    KRW: 'ウォン 韓国', TWD: '台湾ドル', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
-    CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ソル ペルー', BRL: 'レアル ブラジル', INR: 'ルピー インド',
-    THB: 'バーツ タイ', VND: 'ドン ベトナム', PHP: 'ペソ フィリピン', MXN: 'ペソ メキシコ', SGD: 'シンガポールドル',
-    NZD: 'ニュージーランドドル', RUB: 'ルーブル ロシア', IDR: 'ルピア インドネシア', MYR: 'リンギット マレーシア',
-    SEK: 'クローナ スウェーデン', NOK: 'クローネ ノルウェー', DKK: 'クローネ デンマーク', CZK: 'コルナ チェコ',
-    PLN: 'ズロチ ポーランド', HUF: 'フォリント ハンガリー', TRY: 'リラ トルコ', ILS: 'シェケル イスラエル', ZAR: 'ランド 南アフリカ',
+    KRW: 'ウォン 韓国ウォン 韓国', TWD: '台湾ドル 新台湾ドル 台湾元', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
+    CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ペルー・ソル ソル', BRL: 'ブラジル・レアル レアル', INR: 'インド・ルピー ルピー',
+    THB: 'タイ・バーツ バーツ', VND: 'ベトナム・ドン ドン', PHP: 'フィリピン・ペソ ペソ', MXN: 'メキシコ・ペソ ペソ', SGD: 'シンガポールドル',
+    NZD: 'ニュージーランドドル', RUB: 'ロシア・ルーブル ルーブル', IDR: 'インドネシア・ルピア ルピア', MYR: 'マレーシア・リンギット リンギット',
+    SEK: 'スウェーデン・クローナ クローナ', NOK: 'ノルウェー・クローネ クローネ', DKK: 'デンマーク・クローネ クローネ', CZK: 'チェコ・コルナ コルナ',
+    PLN: 'ポーランド・ズロチ ズロチ', HUF: 'ハンガリー・フォリント フォリント', TRY: 'トルコ・リラ リラ', ILS: 'イスラエル・シェケル シェケル', ZAR: '南アフリカ・ランド ランド',
+    ARS: 'アルゼンチン・ペソ ペソ', BOB: 'ボリビアーノ ボリビア', CLP: 'チリ・ペソ ペソ', COP: 'コロンビア・ペソ ペソ', GYD: 'ガイアナ・ドル', PYG: 'グアラニー パラグアイ',
+    SRD: 'スリナム・ドル', UYU: 'ウルグアイ・ペソ ペソ', VES: 'ベネズエラ・ボリバル ボリバル', AED: 'ディルハム アラブ首長国連邦 UAE ドバイ', AFN: 'アフガニ アフガニスタン', AMD: 'アルメニア・ドラム ドラム',
+    AZN: 'アゼルバイジャン・マナト マナト', BDT: 'タカ バングラデシュ', BHD: 'バーレーン・ディナール ディナール', BND: 'ブルネイ・ドル', GEL: 'ラリ ジョージア グルジア', IQD: 'イラク・ディナール ディナール',
+    IRR: 'イラン・リアル リアル', JOD: 'ヨルダン・ディナール ディナール', KGS: 'キルギス・ソム ソム', KHR: 'リエル カンボジア', KPW: '北朝鮮ウォン', KWD: 'クウェート・ディナール ディナール',
+    KZT: 'テンゲ カザフスタン', LAK: 'キープ ラオス', LBP: 'レバノン・ポンド ポンド', LKR: 'スリランカ・ルピー ルピー', MMK: 'チャット ミャンマー', MNT: 'トゥグルグ トグログ モンゴル',
+    MOP: 'パタカ マカオ', MVR: 'ルフィヤ モルディブ', NPR: 'ネパール・ルピー ルピー', OMR: 'オマーン・リアル リアル', PKR: 'パキスタン・ルピー ルピー', QAR: 'カタール・リヤル リヤル リアル',
+    SAR: 'サウジアラビア・リヤル リヤル リアル', SYP: 'シリア・ポンド ポンド', TJS: 'ソモニ タジキスタン', TMT: 'トルクメニスタン・マナト マナト', UZS: 'ウズベキスタン・スム スム', YER: 'イエメン・リアル リアル',
+    ALL: 'レク アルバニア', BAM: '兌換マルク ボスニア・ヘルツェゴビナ ボスニア', BYN: 'ベラルーシ・ルーブル ルーブル', MDL: 'モルドバ・レウ レウ', MKD: 'デナル 北マケドニア マケドニア', RSD: 'セルビア・ディナール ディナール',
+    UAH: 'フリヴニャ ウクライナ',
     m: 'メートル', km_c: 'キロメートル', cm_c: 'センチメートル', mm_c: 'ミリメートル', um_c: 'マイクロメートル', nm_c: 'ナノメートル',
     in: 'インチ', ft: 'フィート', yd: 'ヤード', mi: 'マイル', nmi: '海里', au: '天文単位', ly: '光年', pc: 'パーセク',
-    sqm: '平方メートル', sqkm: '平方キロメートル', a: 'アール', ha: 'ヘクタール', acre: 'エーカー', sqft: '平方フィート',
+    sqm: '平方メートル 平米 へいべい', sqkm: '平方キロメートル', a: 'アール', ha: 'ヘクタール', acre: 'エーカー', sqft: '平方フィート',
     cum: '立方メートル', L: 'リットル', ml_c: 'ミリリットル', dl_c: 'デシリットル', cucm: '立方センチメートル cc', gal: 'ガロン',
     cup: 'カップ', tsp: '小さじ', tbsp: '大さじ', bbl: 'バレル',
     g: 'グラム', kg_c: 'キログラム', t: 'トン', lb: 'ポンド', oz: 'オンス', carat: 'カラット',
@@ -410,7 +453,7 @@
   // the units of a category that are used most come first; the rest follow in the engine's order
   const COMMON_UNITS = {
     'Length': ['m', 'km', 'cm', 'mm', 'mi', 'ft', 'in', 'yd', 'nmi'],
-    'Mass': ['kg', 'g', 'lb', 'oz', 't'],
+    'Mass': ['kg', 'g', 'mg', 'lb', 'oz', 't'],
     'Temperature': ['°C', '°F', 'K'],
     'Speed': ['km/h', 'm/s', 'mph', 'knot'],
     'Area': ['m²', 'km²', 'ha', 'acre', 'ft²'],
@@ -419,8 +462,9 @@
     'Currency': JA ? ['JPY', 'USD', 'EUR', 'GBP', 'CNY', 'KRW', 'AUD', 'CAD', 'CHF'] : I18N.currencies || ['USD', 'EUR', 'JPY', 'GBP', 'CNY', 'CAD', 'AUD', 'CHF', 'KRW'],
     'Information': ['B', 'kB', 'MB', 'GB', 'TB', 'bit', 'KiB', 'MiB', 'GiB'],
     'Energy': ['J', 'kJ', 'cal', 'kcal', 'kW⋅h', 'W⋅h', 'eV', 'Btu'],
-    'Energy/Power': ['W', 'hp', 'PS'],
-    'Force/Pressure': ['Pa', 'bar', 'atm', 'psi', 'mmHg', 'Torr'],
+    'Energy/Power': ['W', 'kW', 'hp', 'PS'],
+    'Force/Pressure': ['hPa', 'Pa', 'kPa', 'MPa', 'bar', 'atm', 'psi', 'mmHg', 'Torr'],
+    'Time/Frequency': ['Hz', 'kHz', 'MHz', 'GHz'], 'Force': ['N', 'kN', 'kgf', 'lbf'],
     'Angle/Plane Angle': ['rad', 'deg', 'gra', 'arcmin', 'arcsec']
   };
   // the traditional Japanese units have a category of their own in the unit list; what they measure:

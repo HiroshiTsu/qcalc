@@ -155,6 +155,9 @@ const text = (v: unknown): string => String(v === null || v === undefined ? '' :
 // letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C; the coulombs are taken out before), a name in quotes or with \ (not "2026-12-23", a date)
 const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
 
+// ((2.3.1, NG-179) the engine's word about dB and bel is a notice, though it sends it as an error: 1 bel to dB is 10 dB, and the converter gave nothing)
+const isError = (m: { readonly type?: string, readonly text?: unknown } | null | undefined): boolean => !!m && m.type === 'error' && !/^Logarithmic/.test(text(m.text));
+
 /**
  * The kind of a reply. want: the digits that are needed: a value with fewer that are certain (a±b) is unsure (else its certain digits). The settings it was asked with
  * are taken from the reply (asked, put by the bridge).
@@ -169,7 +172,7 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
     return { kind: 'absent', why: 'lost' };
   }
   if (r.deferred) return { kind: 'absent', why: 'later' };
-  const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
+  const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find(isError);
   if (noted(messages, 'overflow') && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0))) return { kind: 'large' };
   if (error) return { kind: 'novalue', why: 'error', message: text(error.text) };
   if (!t0) return { kind: 'novalue', why: 'empty' };
@@ -216,7 +219,7 @@ export type Cells = { readonly kind: 'cells'; readonly cells: readonly string[];
 export function cellsOf(r: Reply | null | undefined): Cells {
   const k = r && r.ok && !r.timeout ? null : kindOf(r);
   if (k && k.kind === 'absent') return k;
-  const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
+  const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some(isError);
   return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error };
 }
 

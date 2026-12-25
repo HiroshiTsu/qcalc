@@ -552,6 +552,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :what: As moedas se convertem como `100 USD to EUR`. As taxas de câmbio se atualizam sozinhas quando o app é aberto (ao iniciar ou quando você volta a ele; é preciso conexão com a internet). Em roaming no exterior ou no modo Economia de dados elas não se atualizam sozinhas; pressione [[Update now]] quando precisar de taxas novas.
 :step: Para atualizá-las agora, pressione [[Update exchange rates now]] nas [[Settings]].
 :step: O horário da última atualização fica na mesma linha.
+:tip: A conversão oferece mais de 80 moedas. Elas também são encontradas pelo país (Peru → sol, Alemanha → euro).
 :mistake: Sem internet, as taxas não podem ser atualizadas; as últimas são usadas.
 
 Os preços do Bitcoin (BTC) e do ouro (XAU), da prata (XAG), da platina (XPT) e do paládio (XPD) também são atualizados com as taxas de câmbio.
@@ -706,7 +707,7 @@ As fórmulas:
 ## convert | Converter unidades e moedas
 :what: Digite um número em qualquer uma das duas linhas; a outra converte. Comprimento, peso, volume, temperatura, consumo de combustível, moedas e mais.
 :step: Abra [[Convert units and currencies]] e escolha o tipo de grandeza com os chips do topo.
-:step: Escolha as unidades das duas linhas.
+:step: Toque no botão da unidade de uma linha para escolhê-la. A busca a encontra pelo nome, pelo símbolo ou, no caso de moedas, pelo país (cavalo, psi, Peru, PEN), também unidades de outro tipo.
 :step: Digite um número em qualquer uma das linhas.
 :step: ⇅ troca as linhas.
 :shot: convert | A tela de conversão
