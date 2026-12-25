@@ -1,4 +1,4 @@
-QCalc 2.3.0 (NG-258, NG-259, NG-379, NG-447 to NG-459, NG-463, NG-464, NG-466, NG-467): solutions that were wrong, missing or no solutions, and differences of temperature, without a message.
+QCalc 2.3.0 (NG-174, NG-258, NG-259, NG-379, NG-447 to NG-459, NG-463, NG-464, NG-466, NG-467): solutions that were wrong, missing or no solutions, and differences of temperature, without a message.
 - MathStructure::isolate_x_sub(): a/x <= -b gave the interval of a/x >= -b when the border is below 0 (1/x <= -1 is -1 <= x < 0, it was x < -1 or x > 0); x^(-2) < 0 has no solution (NG-447).
 - RealRoots, used with newton_raphson(): the solutions of a polynomial were looked for from a few points, and what was not found was not said: x^5 + 20x^4 + 14x^3 + 30x^2 + 23x + 17 = 0 was "false", its solution is -19.35.
   All of them are found now, between the zeros of the derivative, up to the 60th power (NG-448).
@@ -21,6 +21,7 @@ QCalc 2.3.0 (NG-258, NG-259, NG-379, NG-447 to NG-459, NG-463, NG-464, NG-466, N
 - convert_temperature_units(), Calculator::convert(), convertToBaseUnits(), convertToOptimalUnit(): °C and °F written with other units (J/(kg °C), °C/min, 1/°C) are a difference, 1 K and
   5/9 K. They were taken from 0 K beside a K and in a conversion: 4186 J/(kg °C) * 2 kg * 10 K was 305 J (83.72 kJ), 5 °C/min to K/min was 278.15 K/min. A °C with a number before it stays a
   temperature: 1 mol * 8.314 J/(mol K) * 25 °C, 2 L/(20 °C) * 300 K, -5 °C + 10 K (NG-379).
+- set_temperature_differences(): with a prefix too (m°C, k°C); 5 kg to W/m°C and 1 to h k°C called convert() without end, and 5 K/h to h m°C was named mK/h (NG-174, came in with NG-379).
 - isolate_x_sub(): stopped at the limit of time, it freed the wrong one of four conditions, and the engine ended (NG-467, found by UBSan).
 - separate_vector_vars(): a variable made by "where" was freed before its value was read (NG-466, found by AddressSanitizer).
 Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-solutions).
@@ -767,7 +768,7 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  	return b ? 1 : -1;
 --- a/libqalculate/Calculator-convert.cc
 +++ b/libqalculate/Calculator-convert.cc
-@@ -876,8 +876,68 @@
+@@ -876,8 +876,73 @@
  	return false;
  }
  
@@ -795,9 +796,14 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
 +	}
 +	return b && n > 1;
 +}
++// (NG-174) with its prefix too: m°C and k°C stayed as they were, and 1 to h m°C, 5 kg to W/m°C had no end
++static void change_unit(MathStructure &m, Unit *u_from, Unit *u_to) {
++	if(m.isUnit()) {if(m.unit() == u_from) m.setUnit(u_to);}
++	else for(size_t i = 0; i < m.size(); i++) change_unit(m[i], u_from, u_to);
++}
 +static void set_temperature_differences(MathStructure &m) {
-+	if(CALCULATOR->getUnitById(UNIT_ID_CELSIUS)) m.replace(CALCULATOR->getUnitById(UNIT_ID_CELSIUS), CALCULATOR->getUnitById(UNIT_ID_KELVIN));
-+	if(CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT)) m.replace(CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT), CALCULATOR->getUnitById(UNIT_ID_RANKINE));
++	if(CALCULATOR->getUnitById(UNIT_ID_CELSIUS)) change_unit(m, CALCULATOR->getUnitById(UNIT_ID_CELSIUS), CALCULATOR->getUnitById(UNIT_ID_KELVIN));
++	if(CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT)) change_unit(m, CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT), CALCULATOR->getUnitById(UNIT_ID_RANKINE));
 +}
 +static bool use_temperature_differences(const MathStructure &m) {
 +	return CALCULATOR->getTemperatureCalculationMode() == TEMPERATURE_CALCULATION_HYBRID && CALCULATOR->getUnitById(UNIT_ID_KELVIN) && CALCULATOR->getUnitById(UNIT_ID_RANKINE) && has_temperature_difference(m);
@@ -828,15 +834,15 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
 +			else if(u_c) u_new = getUnitById(UNIT_ID_KELVIN);
 +			else if(u_f) u_new = getUnitById(UNIT_ID_RANKINE);
 +			m = convert(m, u_new, eo, always_convert, convert_to_mixed_units, transform_orig, parsed_struct);
-+			if(u_c) m.replace(getUnitById(UNIT_ID_KELVIN), u_c);
-+			if(u_f) m.replace(getUnitById(UNIT_ID_RANKINE), u_f);
++			if(u_c) change_unit(m, getUnitById(UNIT_ID_KELVIN), u_c);
++			if(u_f) change_unit(m, getUnitById(UNIT_ID_RANKINE), u_f);
 +			return m;
 +		}
 +	}
  	if(to_unit->subtype() == SUBTYPE_COMPOSITE_UNIT) cu = (CompositeUnit*) to_unit;
  	if(cu && cu->countUnits() == 0) return mstruct;
  	int exp1, exp2;
-@@ -1372,6 +1432,7 @@
+@@ -1372,6 +1437,7 @@
  MathStructure Calculator::convertToBaseUnits(const MathStructure &mstruct, const EvaluationOptions &eo) {
  	if(!mstruct.containsType(STRUCT_UNIT, true)) return mstruct;
  	MathStructure mstruct_new(mstruct);
@@ -844,7 +850,7 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  	if(mstruct.isFunction() && (mstruct.function()->id() == FUNCTION_ID_UNCERTAINTY || mstruct.function()->id() == FUNCTION_ID_INTERVAL)) {
  		EvaluationOptions eo2 = eo;
  		if(eo.interval_calculation != INTERVAL_CALCULATION_NONE) eo2.interval_calculation = INTERVAL_CALCULATION_SIMPLE_INTERVAL_ARITHMETIC;
-@@ -1955,6 +2016,19 @@
+@@ -1955,6 +2021,19 @@
  }
  MathStructure Calculator::convertToOptimalUnit(const MathStructure &mstruct, const EvaluationOptions &eo, bool convert_to_si_units) {
  	if(has_great_unit_power(mstruct)) return mstruct;
