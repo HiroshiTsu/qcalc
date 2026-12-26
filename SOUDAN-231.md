@@ -317,4 +317,9 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **実装7**：(1) engine の function-forms：`2pigamma(5)`・`2pipmt(5,2,3)`・`2pihadamard(5)` が「知らない関数」で止まる（20 件。`2pisin(5)`・`2piEi(5)` は読める。gate.ts の、関数の前の `pi` の決まり）。似た組（`2e…(`、`2ans…(`）も全部の関数で確かめる。(2) ui-4 の bareargs221：`gcd 12, 18` の途中の答え（preview）が空になる（＝ では 6 が出る。BA01）。教科書の入力の `\log 8,2` が空になる（BA05）。(3) ui-5 の engineuses221 の EU08：行についての問い（uses）に、その行の設定（opts）が付いていない。(4) `#1π` も `5π ≈` と出すかは、**今回はしない**（次の版の候補）。
   - **実装5**：(1) ui-7 の aria230：「x = 2 **または** x = −2」になった 3 か所の期待値（理由を記録に書く）。(2) **20 万桁の回帰試験**を、2.3.0（730dbd4f）と ce44bf7b で比べる（tests/phase4/precision.sh ほか）。keptgate231 を全部流す。(3) 2.3.1 の実機の確かめ方（handoff/integration/device-231.md）と、10 言語のリリースノートの下書き（store/2.3.1/、言語ごとに 500 文字以内。利用者が見て分かる直しから書く）。
   - **実装4**：engine-old の 5 組と engine-doors の 2 組（against-right.json の理由、doors-old の表）。今の仕事の続き。`pouce3`・`pouces2`・`pouces3` は「no decision and no text of 2.2.0」で止まっている。
+- （12-27 04:53、レビュー担当）**feature/names-231 = a88e5440**（fix/reasons-4-231 86ba7026、fix/release-5-231 bde20d28、fix/reading-7c-231 09e1ca07、fix/spelling-2-231 911adcc2 を合流。core の試験 601、不合格 0）。この先端で全体試験 51999483411 を流した。次の仕事は、この先端から始めてください。
+  - **前の先端 a08eb020 の CI の不合格と、担当**：
+    - **実装7**：(1) **`60 rpm to Bq` が ≈ 6.28 Bq·rad、`2 rad/s to Bq` が 2 Bq·rad と答える**（test の TN01。止めるのが正しい。`5 Hz to Bq` は止まる）。U-20 で足した回転の速さとラジアンの扱いが広すぎる。`3000 rpm to rad/s`、`60 rpm to Hz`、`5 N m × 3000 rpm to W` は今のまま通す（W·rad の rad も消せるなら消す）。(2) check の regex-scan：長い数字で時間が 2 乗に増える正規表現 3 つ（`/([\d.]+(?:\p{Sc}|…/gu`、`/-?\d+$/`、`\overline` の物）。正規表現を使わない読み方に替える。(3) shape 1/3 の SS02。(4) reading の cover（tree.ts 91.7 %、要 92.1 %：試験を足す。基準は下げない）、still-read、against-old の table（`integrate(mln m, m)`）と saved。
+    - **実装2**：(1) **mutate**：生き残った変異（1/5 23、2/5 29、3/5 30、4/5 30、5/5 27）。意味のある物に core の試験を足す。同じ意味の物だけを equivalent にし、理由を書く。基準は下げない。(2) スペイン語の残り（道具・グラフ・IT・CAD・AR と、説明書の本文）の読み直し。ストアの文の「gráficas」と画面の「gráfico」は、中南米で自然な方にそろえる。
+    - **実装4・5**：今の仕事を続けてください。
 
