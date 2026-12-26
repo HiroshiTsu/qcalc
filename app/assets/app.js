@@ -659,11 +659,15 @@
       delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
+      if (q.opts && q.opts.told && cmd !== 'calc') { q.opts = Object.assign({}, q.opts); delete q.opts.told; } // (uses: a question about the text)
       if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
       // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
       // number is written so that it is read again as it is (NG-44)
-      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+      // ((2.3.1, D-196) told: the exact form too where it is what was typed, 1/3: sent as 1 × (1/3), a value, as an ans that is put in (UW02). The same number, exact as before; what was read is said as typed)
+      const asValue = (o) => { if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
+      const asked = (o) => Promise.resolve(raw(cmd, asValue(o))).then((r) => {
         if (!r || typeof r !== 'object') return r;
+        if (o.opts && o.opts.told && r.parsed) r.parsed = String(r.parsed).replace(/^1 × \((.*)\)$/, '$1');
         const O = o.opts || {};
         // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
         // that is a decimal as "ans"; worked out with decimals then; what it
@@ -1502,9 +1506,11 @@
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
+  // ((2.3.1, D-196) 1 ÷ 3 with its fraction, as 2/6 and 1/3 + 1/4: the engine is asked for it as a value (told, page/app/0030), and the forms are chosen by the same rules, plainerForms)
+  const withFraction = (expr, o) => (o.fraction === 'auto' && o.approx === 'auto' && o.base === 10 && QalcCore.asks.endless(String(expr || '')) ? Object.assign(o, { told: true }) : o);
   const optsFor = (expr, base) => {
     const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
-    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
+    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : withFraction(expr, o);
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
   // (2^−20 ≈ 0.000000954; 1/1048576 is the next step "As a fraction"); at most two forms (10/4 = 5/2 = 2.5, not 5/2 = 2 + 1/2 = 2.5)
@@ -12617,7 +12623,7 @@
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
-      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
+      const ex = rx.expr, opts = withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
       const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
       return own ? own(work) : work();
     };
@@ -31853,7 +31859,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.shown(), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
