@@ -18,3 +18,23 @@ release-notes.txt：17 言語（今までの 15 に、ストアの掲載情報�
 外した事：hPa・mg などの単位、dB の計算が履歴に残らない、小さい金額が 0、1/ln x の零点（文字数のため）。
 
 sign-2.3.1.sh：2.3.0 の物と同じ（ファイル名と番号だけを変えた）。
+
+## D-196 と言葉の書き足し（2026-12-27、下書き。母語の人の確かめはまだ）
+
+- 入れた物：1 ÷ 3 = 1/3 ≈ 0.333…（全言語）、その言語の書き方の例（ja・de・es・fr・ko・zh・it・pt-BR・id。例はどれも tests/ui/test-wordslang231.js にある物）。場所を空けるため、sen(30°)・tg(45°) の行を消し、道具と通貨の行を短くした（de・es・fr・pt-BR・id は道具の行をなくした）。英語とヒンディー語は、足す言葉がないので例はない。
+- **まだ入れていない物**：sin などを押すと「123」に戻る（feature/first-minute-231 の (8)）。まだ合流していないので、合流したら下の 1 行を通貨の行の前に足す（足しても、どの言語も 500 文字以内）。
+- 入れない物：最初の画面の「かんたん・関数電卓・換算」の行（同 (9)）。前から使っている人には出ないので、更新のお知らせには書かない。
+
+| 言語 | 足す 1 行 |
+|---|---|
+| en | • After sin, the keys go back to 123 |
+| hi-IN | • sin के बाद कुंजियाँ 123 पर लौटती हैं |
+| ja-JP | ・sin などを押すと、キーが 123 に戻ります（設定で切れます） |
+| de-DE | • Nach sin zurück zu den Tasten 123 |
+| es | • Tras sin, las teclas vuelven a 123 |
+| fr | • Après sin, retour aux touches 123 |
+| ko-KR | • sin 등을 누르면 키가 123으로 돌아갑니다 |
+| zh | • 按 sin 等之後，按鍵會回到 123 |
+| it-IT | • Dopo sin i tasti tornano a 123 |
+| pt-BR | • Depois de sin, as teclas voltam a 123 |
+| id | • Setelah sin, tombol kembali ke 123 |
