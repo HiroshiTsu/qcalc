@@ -5761,7 +5761,7 @@
   // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
   function numParts(raw, sep) {
     const words = raw.split(/[;\s]+/).map((x) => x.replace(/^,+|,+$/g, '')).filter(Boolean);
-    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0/.test(x))))
+    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0|\./.test(x)))) // ((2.3.1, T-16) 1,234.5 alone too: it was 1 and 234.5, with no word)
       || (/(?:^|[;,\s])([-+−]?[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]0\d\d(?:[ \u00a0\u202f]0\d\d)*)(?![\d.,]\d)/.exec(raw) || [])[1];
     if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
     return raw.split(sep).filter(Boolean);

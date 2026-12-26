@@ -54,7 +54,7 @@ async function open(browser, state) {
     const title = (document.querySelector('#sheet.open .sheet-title, #sheet.open h2, #sheet.open .title') || {}).textContent || '';
     const c = choose ? Array.from(document.querySelectorAll('#sheet.open button')).find((x) => x.textContent.trim() === choose) : null;
     if (c) c.click(); else window.qalcBack();
-    await wait(700);
+    await wait(c ? 1500 : 700); // (kept: the line is worked out again first, 2.3.1)
     return { opts, title, h: box.height, label: b.getAttribute('aria-label') };
   }, [name, lab, choose]);
   return { ctx, page, hist, tool, value };

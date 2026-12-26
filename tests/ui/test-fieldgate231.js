@@ -8,7 +8,9 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
 const C = counter('FG');
 // the boxes where a text is not one number: [tool, mode or '', the key or label, why]
-const NOT_ONE = [['prob', 'oc', '', 'a list of rates'], ['ml', 'scale', '', 'a list'], ['ml', 'act', '', 'a list'], ['turing', '', '', 'the symbols of a tape'], ['graph', '', '', 'Make a graph: read when its button is pressed'],
+const NOT_ONE = [['prob', 'oc', '', 'a list of rates'], ['ml', 'scale', '', 'a list'], ['ml', 'act', '', 'a list'], ['turing', '', '', 'the symbols of a tape'],
+  ...'sort:a search:a hash:k bst:k heap:k btree:k greedy:c'.split(' ').map((x) => ['algo', ...x.split(':'), 'a list of keys']), ['emb', 'filt', 'x', 'a list'], ['emb', 'timer', 'pre', 'a list'], ['gfx', 'pl', 'p', 'a point'], ['gfx', 'pl', 'a', 'a point'], ['gfx', 'pl', 'b', 'a point'], ['gfx', 'lerp', 't', 'a list'],
+  ['mgmt', 'abc', 'cut', 'a list'], ['mgmt', 'evm', 'pv', 'a list'], ['sysperf', 'mtbf', 'mtbf', 'a list'], ['ntheory', 'rsa', 'm', 'a text'], ['graph', '', '', 'Make a graph: read when its button is pressed'],
   ['linalg', 'root', 'b', 'the end of the interval: Newton does not use it'], ['regex', '', '', 'an expression of characters']];
 const texts = (dec, grp) => [['1' + grp + '234' + dec + '5', ['1234.5']], ['1 234' + dec + '5', ['1234.5']], ['１２', ['12']], ['1e2', ['100']], ['1/2', ['0.5']], ['2+3', ['5']], ['12abc', []], ['3' + dec + '5' + dec + '2', []], ['$100', ['100']], ['5%', ['5', '0.05']],
   ['1_000', ['1000']], ['1' + dec + '234' + grp + '5', ['1.2345', '1234.5']], ['(4', ['4']], ['--5', ['5']], ['-5', ['-5']], ['∞', []], ['1' + grp + '23', ['123', '1.23']], ['twelve', []], ['1e999', ['1e999']]];
@@ -65,7 +67,8 @@ const texts = (dec, grp) => [['1' + grp + '234' + dec + '5', ['1234.5']], ['1 23
       await H.ctx.close();
     }));
   }
-  C.check('FG01', n + ' texts: the answer of the number meant, or a word', !bad.length, process.argv.includes('--all') ? bad : bad.slice(0, 25).concat(bad.length));
+  C.check('FG01', n + ' texts: the answer of the number meant, or a word', !bad.length, bad.slice(0, 12).concat(bad.length));
+  if (process.argv.includes('--all')) for (const x of bad) console.log('  ' + x);
   C.check('FG02', boxes + ' boxes', boxes > (arg('--only', '') ? 0 : 200), boxes);
   C.check('FG--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

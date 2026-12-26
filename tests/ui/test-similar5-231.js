@@ -5,6 +5,8 @@
 //   T02 the converter: 1,234.5 is 1234.5 (1.234,5 with a comma)      T04 a tank: −5 as the height is not positive (not "higher than the tank")
 //   T05 a tank: how full, in % only, no fraction beside it      T12 the physics formulas: 10^999 and 10^−999 are written, not left out
 //   T14 statistics of 1e-10, 1 and 1e10: every digit shown is right (no zeros past those of the calculation)
+//   T15 the equations of a regression, as they are shown (10 digits), give the values of the curve at the data: x near 1, 1000002, 1.7 × 10^9, 0.0002
+//   T16 a box of a list: 1,234.5 alone is said (it was 1 and 234.5); 100,200 and 1, 234.5 are lists
 //   T-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -77,6 +79,30 @@ const C = counter('T'), want = (id) => !ONLY || ONLY === id;
     const right = { Mean: '3333333333.6666666667', Sum: '10000000001.0000000001', 'Standard deviation (sample)': '5773502691.6075825', 'Standard deviation (population)': '4714045207.6746146' }, off = [];
     for (const k of Object.keys(right)) { const t = String(r[k]).replace(/,/g, ''), d = (t.split('.')[1] || '').length; if (!/^\d+\.\d+$/.test(t) || Math.abs(Number(t.split('.')[0]) - Number(right[k].split('.')[0])) > 0 || Math.abs(Number('0.' + t.split('.')[1]) - Number('0.' + right[k].split('.')[1])) > 1.01 * 10 ** -d) off.push([k, r[k], right[k]]); }
     C.check('T14', 'the digits of a mean', !off.length, off); await G.ctx.close();
+  }
+  if (want('T15')) {
+    const bad = [], seen = [];
+    for (const [x0, dx, ys] of [[1, 1, [2.1, 3.9, 6.2, 7.8, 9]], [1000001, 1, [5, 7, 8, 12, 11]], [1700000000, 60, [1, 4, 9, 15, 27]], [0.0001, 0.0001, [2e-5, 5e-5, 7e-5, 6e-5, 9e-5]], [-2000, 7, [3, 1, 0, 2, 8]]]) {
+      const xs = ys.map((_y, i) => Number((x0 + i * dx).toPrecision(12)));
+      const G = await open(b, BASE, C, { lang: 'en', pro: true, settings: { natural: false, auto_rates: false, numfmt: 'dot' }, store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' }, stats: { cols: 2, rows: xs.map((x, i) => [String(x), String(ys[i])]), px: '', mode: 'data', model: 'linear', fmt: '.,' } } }); await sleep(900); await G.page.evaluate(L.inPage);
+      const rows = await G.page.evaluate(async () => { const S = window.__sw; await S.tool('stats'); return S.settle(() => { const q = S.read().rows; return q.length > 5 ? q : S.notYet(); }, 15000); }); await G.ctx.close();
+      for (const [name, d] of [['Regression line', 1], ['Quadratic', 2], ['Cubic', 3]]) {
+        // the least squares here: orthogonal polynomials on equal steps (no large x)
+        const n = ys.length, u = ys.map((_y, i) => i - (n - 1) / 2), P = [u.map(() => 1)];
+        for (let k = 1; k <= d; k++) { let q = u.map((v) => v ** k); for (const p of P) { const t = q.reduce((a, v, i) => a + v * p[i], 0) / p.reduce((a, v) => a + v * v, 0); q = q.map((v, i) => v - t * p[i]); } P.push(q); }
+        const fit = u.map((_v, i) => P.reduce((a, p) => a + p[i] * p.reduce((s, v, j) => s + v * ys[j], 0) / p.reduce((s, v) => s + v * v, 0), 0)), spread = Math.max(...ys) - Math.min(...ys);
+        const t = (rows.find((q) => q[0] === name) || [])[1] || ''; seen.push(name + ' ' + t);
+        const js = t.replace(/^y = /, '').replace(/[,\u202f]/g, '').replace(/−/g, '-').replace(/ × 10\^(-?\d+)/g, 'e$1').replace(/([\d.]) ?(?=x|\()/g, '$1*').replace(/²/g, '**2').replace(/³/g, '**3').replace(/(^|[ (])-(x|\()/g, '$1-1*$2');
+        let f = null; try { f = new Function('x', 'return ' + js); } catch (e) { /* said below */ }
+        if (!f || xs.some((x, i) => !(Math.abs(f(x) - fit[i]) <= 2e-6 * spread))) bad.push([xs[0], name, t, f ? xs.map(f) : js, fit]);
+      }
+    }
+    C.check('T15', 'the equations as shown', !bad.length && seen.length === 15, bad.length ? bad.slice(0, 5) : seen.slice(3, 9));
+  }
+  if (want('T16')) {
+    const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('sysperf'); await S.wait(900); const s = S.top().querySelector('.it-mode-pick'); s.value = 'mtbf'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(300); const out = [];
+      for (const t of ['1,234.5', '1234.5', '100,200', '1, 234.5']) { const x = Array.from(S.top().querySelectorAll('input.it-in[data-k="mtbf"], [data-k="mtbf"] input')).filter((q) => q.offsetParent)[0]; S.set(x, t); await S.wait(300); await S.settle(() => Array.from(S.top().querySelectorAll('.it-out, .it-ans-v')).map((q) => q.textContent), 4000); const see = (c) => Array.from(S.top().querySelectorAll(c)).filter((q) => q.offsetParent), m = see('.it-msg, .geo-msg, .it-err').map((q) => q.textContent).join(''), v = see('.it-ans-v')[0]; out.push([t, m, v ? v.textContent.slice(0, 40) : '']); } return out; });
+    C.check('T16', 'a grouped number in a list', /thousands separators/.test(r[0][1]) && !r[0][2] && r.slice(1).every((q) => !q[1] && !!q[2]), r);
   }
   C.check('T--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
