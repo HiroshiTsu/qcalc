@@ -1512,6 +1512,8 @@ LOW.add(w.toLowerCase());
 }
 }
 const isLined = (w) => LINES.has(w) || LOW.has(w.toLowerCase());
+const ADDED = new Set('坪反寸尺間里合升匁貫');
+const isForeign = (w) => /(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek})\p{L}/u.test(w) && !FIXED.has(w) && !ADDED.has(w) && !isUnit(w);
 const isKnownName = (w, after) => {if (w.includes('_') || isLined(w))
 return isLined(w) || /^[xyz]_\d+$/.test(w);
 const base = w.replace(/(?<!\d)\d+$/, '');
@@ -1565,7 +1567,7 @@ function definitionRead(s, names) {if (!names.size)
 return s;
 return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w }).join('')
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, MADE, EITHER, meantBy, unitMeant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, isEngineWord, isAlgebra, isPairWord, isUnitWord, isKnownWord, isKnownName, ownFactors, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, MADE, EITHER, meantBy, unitMeant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, isEngineWord, isAlgebra, isPairWord, isUnitWord, isKnownWord, isForeign, isKnownName, ownFactors, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {const KINDS = [
@@ -1698,7 +1700,7 @@ core.tree = (function () {var fromAnswer = core.lex.fromAnswer, mapOutsideTexts 
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, own = core.symbols.own, ownFunction = core.symbols.ownFunction, withTwins = core.symbols.withTwins;
 var unclearInverse = core.forms.unclearInverse;
 var SPELT = core.functions.SPELT, CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
-var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, isEngineWord = core.vars.isEngineWord, longUnit = core.vars.isUnit, lettersBefore = core.vars.lettersBefore, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, EITHER = core.vars.EITHER, decidedNames = core.vars.decidedNames, isAlgebra = core.vars.isAlgebra, isKnownName = core.vars.isKnownName, isKnownWord = core.vars.isKnownWord, isUnitWord = core.vars.isUnitWord, unitMeant = core.vars.unitMeant, unitOf = core.vars.unitOf;
+var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, isEngineWord = core.vars.isEngineWord, longUnit = core.vars.isUnit, lettersBefore = core.vars.lettersBefore, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, EITHER = core.vars.EITHER, decidedNames = core.vars.decidedNames, isAlgebra = core.vars.isAlgebra, isKnownName = core.vars.isKnownName, isKnownWord = core.vars.isKnownWord, isForeign = core.vars.isForeign, isUnitWord = core.vars.isUnitWord, unitMeant = core.vars.unitMeant, unitOf = core.vars.unitOf;
 var runTogether = core.mixed.runTogether;
 var argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
 var scopeOf = core.scope.scopeOf;
@@ -3735,7 +3737,10 @@ const FORM = /^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:a
 const LESS = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's', m: 'cm' });
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n, s, names = []) {const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names));
-const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && !Object.prototype.hasOwnProperty.call(EITHER, x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c))))
+const look = (x, from) => {if (x.k === 'name') {if (x.as === 'word' && !x.quoted && !given.has(x.name) && !ownRow(x.name) && isForeign(x.name)) {const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', typed = s.slice(x.a, x.b) || x.name;
+refuse('word', /^[\p{L}\p{N}_]+$/u.test(call) && call.endsWith(typed) ? call : typed, '', '', x.b >= end)
+}
+if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && !Object.prototype.hasOwnProperty.call(EITHER, x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c))))
 return;
 const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n) => s.slice(Math.max(0, x.a - n), x.a);
 if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => n + u.replace('*', '·'));
@@ -3758,8 +3763,8 @@ look(y, x); });
 return
 }
 if (x.k === 'to')
-for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu))
-if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !isKnownName(m[0], true))
+for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[\p{L}µ_][\p{L}\p{N}_]*(?![\p{L}\p{N}_(])/gu))
+if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && (isForeign(m[0]) || (/^[A-Za-zµμ_][\wµμ]+$/.test(m[0]) && !isKnownName(m[0], true))))
 refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
 if (x.k === 'rel' && x.op === '=') {[x.l, x.r].forEach((y) => { if (y.k !== 'name')
 look(y, x); });
