@@ -5437,7 +5437,7 @@
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
     const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
     // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings)
-    const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, text = unitsNamed(lastForm(String((plain && plain.ok && plain.result) || '')));
+    const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, written = lastForm(String((plain && plain.ok && plain.result) || '')), text = unitsNamed(written);
     const named = of ? of.named : text, came = text, same = got && want.dim ? is(got) : came === want.named, money = !!of && !of.dim && !of.named && /^(?:[A-Z]{3}|[¥$€£₩₹])1$/.test(want.named), /* (100 USD to EUR with USD := 3 is 300, and no money) */ equal = same && (!of || is(of.dim)) && !money, unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
     // (one over it, and the engine converts that; not a time and a frequency. The answer is in the unit then: its own dimension is the one of the unit)
     const over = same && !equal && from && want.dim && powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from);
@@ -5457,8 +5457,8 @@
       return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
     }
     // (… and asked once more without it: 1571 W, 150 m/s, 20 rad/s. The answer is one to go on with, + 1 W too)
-    const cut = expr.indexOf(' to '), turns = (t) => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? parseInt(m[1], 10) : 0; }, one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
-    const deg = /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/, k = !one || over ? 0 : flat && !equal ? turns(came) - turns(want.named) : came === 's-1' && came === want.named && deg.test(unit) && !deg.test(r.result) ? -1 : 0; // num-ok: count (2π × 50 Hz to deg/s was 314 s⁻¹, not 18,000 deg/s)
+    const cut = expr.indexOf(' to '), turns = (t) => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? parseInt(m[1], 10) : 0; }, one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to '); // num-ok: count
+    const deg = /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/, k = !one || over ? 0 : flat && !equal ? turns(came) - turns(want.named) : came === 's-1' && came === want.named && deg.test(unit) && !deg.test(written) ? -1 : 0; // num-ok: count (2π × 50 Hz to deg/s was 314 s⁻¹, not 18,000 deg/s)
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
