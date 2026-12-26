@@ -21,6 +21,11 @@ export const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=co
 
 /** A pattern (its source, no groups) that matches any of the names. */
 export const oneOf = (names: readonly string[]): string => names.join('|');
+/** (2.3.1, D-186) The same functions as they are written elsewhere: sen, tg and cotg of the schools of Spain, Latin America, Brazil and Italy, ctg, cotan, cosec; senh, arcsen, arctgh, argsinh.
+ *  sen(30) was s · e · n · 30, tg(45) 45 t·g, arccosec(2) arccos(ec(2)). A name of the user's comes first (tg = 5). */
+export const SPELT: ReadonlyMap<string, string> = Object.freeze(new Map(Object.entries({ sen: 'sin', tg: 'tan', ctg: 'cot', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
+  .flatMap(([w, f]) => [[w, f], [w + 'h', f + 'h'], ['arc' + w, 'arc' + f]].concat(['ar', 'arc', 'arg'].map((p) => [p + w + 'h', 'ar' + f + 'h'])))
+  .concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['acosec', 'acsc']]) as [string, string][]));
 const BARE_SET: ReadonlySet<string> = new Set(BARE_NAMES), POWERED_SET: ReadonlySet<string> = new Set(POWERED_NAMES);
 /** Is it the name of a function read without brackets? */
 export const isBare = (name: string): boolean => BARE_SET.has(name);

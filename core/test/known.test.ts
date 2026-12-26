@@ -67,6 +67,19 @@ test('KN10 after "to": every form that the engine takes there (Calculator-calcul
   for (const f of forms.split('|')) assert.equal(parse('5 to ' + f).k, 'to', f);
   for (const c of ['3 km to m to cm', 'factorize 360 to hex', 'expand (x+1)^2 to hex']) assert.equal(parse(c).k, 'to', c);
   for (const u of ['km', 'ft + in', 'mtr', '?km', 'b?m', 'km/h', 'mph', 'arcsec', 'rem', 'jpy', 'EUR', 'nautical_mile', 'kWh', 'fl oz', 'm2']) assert.notEqual(parse('x to ' + u).k, 'refused', u);
-  for (const [t, w] of [['now to JST', 'JST'], ['5 m to apples', 'apples'], ['255 to int8', 'int8'], ['5 to unit', 'unit'], ['5 kWh to foo J', 'foo']]) { const n = parse(t); assert.equal(n.k === 'refused' && n.why + ':' + n.text, 'word:' + w, t); }
+  for (const [t, w] of [['now to IST', 'IST'], ['5 m to apples', 'apples'], ['255 to int8', 'int8'], ['5 to unit', 'unit'], ['5 kWh to foo J', 'foo']]) { const n = parse(t); assert.equal(n.k === 'refused' && n.why + ':' + n.text, 'word:' + w, t); }
 });
-
+test('KN11 sen, tg, cotg, ctg, cotan, cosec, with arc, h, arg: the functions of the schools of Spain, Latin America, Brazil, Italy; a name of the user\'s first; no word is cut at them', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
+  for (const [t, w] of [['sen(30)', 'sin(30)'], ['sen 30', 'sin(30)'], ['Sen 30', 'sin(30)'], ['sen² x', 'sin(x)^2'], ['sen⁻¹(1)', 'arcsin(1)'], ['tg 45°', 'tan(45*deg)'], ['cotg(1)', 'cot(1)'], ['ctg(1)', 'cot(1)'], ['cotan 1', 'cot(1)'], ['arcsen(1)', 'arcsin(1)'],
+    ['arctg 1', 'arctan(1)'], ['arcctg(1)', 'arccot(1)'], ['arccosec(2)', 'arccsc(2)'], ['acosec(2)', 'acsc(2)'], ['senh(1)', 'sinh(1)'], ['tgh 1', 'tanh(1)'], ['ctgh(1)', 'coth(1)'], ['argsenh(1)', 'arsinh(1)'], ['argtgh(0.5)', 'artanh(0.5)'], ['argcosh(2)', 'arcosh(2)'],
+    ['2senx', '2*sin(x)'], ['x sen(x)', 'x*sin(x)'], ['tg2x', 'tan(2*x)'], ['5 Tg', '5*Tg'], ['tg + 1 where tg = 5', '("tg"+1) where "tg" = 5'], ['send', 'word'], ['tgv', 'word'], ['sense', 'word']]) assert.equal(sent(t), w, t);
+  assert.deepEqual(['tg = 5', 'sen := 3'].map((t) => parse(t).k), ['define', 'define']);
+  useDefined(() => ['tg'], () => false, () => null);
+  try { assert.match(sent('2tg + 1'), /"?tg/); assert.doesNotMatch(sent('2tg + 1'), /tan/); } finally { useDefined(null); }
+});
+test('KN12 now to JST: the short names of times that mean one time only; the others are said', () => {
+  const to = (t: string): string => { const n = parse(t); return n.k === 'to' ? n.to : n.k; };
+  assert.deepEqual(['now to JST', 'now → KST', 'now to PET', 'now to BRT', 'now to EST', 'now to CET', 'now to UTC'].map(to), ['utc+9', 'utc+9', 'utc-5', 'utc-3', 'utc-5', 'CET', 'UTC']);
+  assert.deepEqual(['now to CST', 'now to IST', 'now to jst2'].map(to), ['refused', 'refused', 'refused']);
+});

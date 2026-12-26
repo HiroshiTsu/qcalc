@@ -1103,7 +1103,7 @@
   function digitSpaces(raw) {
     // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
     let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && QalcCore.functions.isBare(l.slice(k).join('').replace('cosec', 'csc'))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
+    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && ((n) => QalcCore.functions.isBare(n) || QalcCore.functions.SPELT.has(n))(l.slice(k).join(''))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
     t = QalcCore.functions.outsideTextCalls(t, '§'); // ((2.2.1, NG-412, NG-413) len(12 34), bin(1010 1100): a text, not a number with a space)
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
     // ((2.3.0, NG-564) a row with commas has no elements parted by spaces: [234 .5, 7] was [117, 7] and [1:30 2, 7] was [3, 7], without a word, and 234 .5 alone is asked about)
@@ -4384,7 +4384,7 @@
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
   // such as sin; not units (km, mph, m/s: 1.15.0), dates, texts, matrices or very long numbers. A number with an
   // exponent alone (1.2E32) is plain text since 1.15.0 (× 10³² in the same letters as the other results).
-  const isMathWord = (w) => QalcCore.functions.isBare(w) || ['or', 'and', 'where'].includes(w);
+  const isMathWord = (w) => QalcCore.functions.isBare(w) || QalcCore.functions.SPELT.has(w) || ['or', 'and', 'where'].includes(w);
   // ((2.0.0, found by the monkey of the full suite f200d) not digits with a space between them: the groups of a number in binary or
   // octal as the engine writes them (0^x in base 2 is 0000 0000^x), which were drawn as the product 0000 · 0000^x)
   function mathResult(t) {

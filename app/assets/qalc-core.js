@@ -268,6 +268,9 @@ const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cb
 const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
 const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
 const oneOf = (names) => names.join('|');
+const SPELT = Object.freeze(new Map(Object.entries({ sen: 'sin', tg: 'tan', ctg: 'cot', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
+.flatMap(([w, f]) => [[w, f], [w + 'h', f + 'h'], ['arc' + w, 'arc' + f]].concat(['ar', 'arc', 'arg'].map((p) => [p + w + 'h', 'ar' + f + 'h'])))
+.concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['acosec', 'acsc']])));
 const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
 const isBare = (name) => BARE_SET.has(name);
 const isPowered = (name) => POWERED_SET.has(name);
@@ -346,7 +349,7 @@ out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
 }
 return out
 }
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES, takingOf, isOfExpression, quantities })
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, SPELT, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES, takingOf, isOfExpression, quantities })
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {var BARE_NAMES = core.functions.BARE_NAMES, CALL_START = core.functions.CALL_START, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, oneOf = core.functions.oneOf;
@@ -534,13 +537,13 @@ name: { en: "least common multiple", ja: "最小公倍数", de: "kleinstes gemei
 name: { en: "gamma function", ja: "ガンマ関数", de: "Gammafunktion", es: "función gamma", fr: "fonction gamma", it: "funzione gamma", "pt-BR": "função gama", id: "fungsi gamma", ko: "감마 함수", "zh-TW": "伽瑪函數" }, reading: { en: "gamma", ja: "がんま", de: "Gamma", es: "gamma", fr: "gamma", it: "gamma", "pt-BR": "gama", id: "gamma", ko: "감마", "zh-TW": "伽瑪" } },
 { id: "exp", chars: ["exp"], ascii: [], latex: ["\\exp"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "exp()",
 name: { en: "exponential function", ja: "指数関数", de: "Exponentialfunktion", es: "función exponencial", fr: "fonction exponentielle", it: "funzione esponenziale", "pt-BR": "função exponencial", id: "fungsi eksponensial", ko: "지수 함수", "zh-TW": "指數函數" }, reading: { en: "exp", ja: "えくすぽ", de: "exp", es: "exp", fr: "exp", it: "exp", "pt-BR": "exp", id: "exp", ko: "익스포넨셜", "zh-TW": "exp" } },
-{ id: "sin", chars: ["sin"], ascii: [], latex: ["\\sin"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "sin()",
+{ id: "sin", chars: ["sin", "sen"], ascii: [], latex: ["\\sin"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "sin()",
 name: { en: "sine", ja: "正弦（サイン）", de: "Sinus", es: "seno", fr: "sinus", it: "seno", "pt-BR": "seno", id: "sinus", ko: "사인", "zh-TW": "正弦" }, reading: { ja: "さいん" } },
 { id: "cos", chars: ["cos"], ascii: [], latex: ["\\cos"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "cos()",
 name: { en: "cosine", ja: "余弦（コサイン）", de: "Kosinus", es: "coseno", fr: "cosinus", it: "coseno", "pt-BR": "cosseno", id: "kosinus", ko: "코사인", "zh-TW": "餘弦" }, reading: { ja: "こさいん" } },
-{ id: "tan", chars: ["tan"], ascii: [], latex: ["\\tan"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "tan()",
+{ id: "tan", chars: ["tan", "tg"], ascii: [], latex: ["\\tan"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "tan()",
 name: { en: "tangent", ja: "正接（タンジェント）", de: "Tangens", es: "tangente", fr: "tangente", it: "tangente", "pt-BR": "tangente", id: "tangen", ko: "탄젠트", "zh-TW": "正切" }, reading: { ja: "たんじぇんと" } },
-{ id: "cot", chars: ["cot"], ascii: [], latex: ["\\cot"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cot()",
+{ id: "cot", chars: ["cot", "cotg", "ctg"], ascii: [], latex: ["\\cot"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cot()",
 name: { en: "cotangent", ja: "余接（コタンジェント）", de: "Kotangens", es: "cotangente", fr: "cotangente", it: "cotangente", "pt-BR": "cotangente", id: "kotangen", ko: "코탄젠트", "zh-TW": "餘切" }, reading: { ja: "こたんじぇんと" } },
 { id: "sec", chars: ["sec"], ascii: [], latex: ["\\sec"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sec()",
 name: { en: "secant", ja: "正割（セカント）", de: "Sekans", es: "secante", fr: "sécante", it: "secante", "pt-BR": "secante", id: "sekan", ko: "시컨트", "zh-TW": "正割" }, reading: { ja: "せかんと" } },
@@ -1690,7 +1693,7 @@ return Object.freeze({ measureOf, isUnits, usualFor })
 core.tree = (function () {var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts, scan = core.lex.scan;
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, own = core.symbols.own, ownFunction = core.symbols.ownFunction, withTwins = core.symbols.withTwins;
 var unclearInverse = core.forms.unclearInverse;
-var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
+var SPELT = core.functions.SPELT, CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, isEngineWord = core.vars.isEngineWord, longUnit = core.vars.isUnit, lettersBefore = core.vars.lettersBefore, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, EITHER = core.vars.EITHER, decidedNames = core.vars.decidedNames, isAlgebra = core.vars.isAlgebra, isKnownName = core.vars.isKnownName, isKnownWord = core.vars.isKnownWord, unitMeant = core.vars.unitMeant, unitOf = core.vars.unitOf;
 var runTogether = core.mixed.runTogether;
 var argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
@@ -1738,7 +1741,7 @@ default: return null;
 }
 const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s) => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
-const ALIAS = { ...OTHER_NAME, cosec: 'csc', cosech: 'csch', 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' };
+const ALIAS = { ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' };
 const CALLS = new Set(CALL_NAMES), RESTS = new Set(REST_NAMES), INFIX = new Set(INFIX_NAMES);
 const CONST = new Set(['pi', 'π', 'e', 'i', 'inf', 'infinity', '∞', 'undefined', 'true', 'false']);
 const NO_VALUE = new Set(['time', 'rand', 'randnorm', 'timestamp', 'timevalue', 'weekday', 'yearday', 'daysInMonth', 'lunarphase']);
@@ -2442,7 +2445,7 @@ st[n] = t.a;
 return out
 }
 function longest(w) {for (let n = Math.min(w.length, 7); n > 1; n--) {const h = w.slice(0, n), f = functionOf(h);
-if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))))
+if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))) && !(SPELT.has(h) && !/^[xyzπθ\d]/.test(w.slice(n))))
 return h;
 }
 return ''
@@ -2503,6 +2506,7 @@ out.push(x)
 });
 return out
 }
+const ZONE = new Map(Object.entries({ JST: '+9', KST: '+9', HKT: '+8', SGT: '+8', WITA: '+8', WIB: '+7', CEST: '+2', ART: '-3', BRT: '-3', EDT: '-4', EST: '-5', PET: '-5', COT: '-5' }));
 const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate)$/i;
 function target(t, to) {if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v)))
 return true;
@@ -2644,7 +2648,7 @@ for (;;) {if (this.word('to') || this.op('→')) {const x = this.t[this.p++], fr
 while (this.peek() && !this.word('where'))
 this.p++;
 const end = this.peek();
-e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
 if (e.to === '' && !this.holes)
 this.wrong('to');
 if (!this.holes)
@@ -3610,7 +3614,8 @@ return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: '
 }
 }
 const newName = (n) => { if (!isTypedName(n))
-return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n) };
+return false; if (SPELT.has(n))
+return true; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n) };
 const knownCall = (w) => functionOf(w) !== '' || CALLS.has(w);
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
@@ -6600,7 +6605,7 @@ return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that 
 return Object.freeze({ sameText, erased, factorsFirst, keyBeside, typedText })
 })();
 // ---- core/src/texread.ts
-core.texread = (function () {var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
+core.texread = (function () {var SPELT = core.functions.SPELT, BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var GREEK_FN = core.symbols.GREEK_FN, owns = core.symbols.own;
 var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, beginsMeasured = core.tree.beginsMeasured, logical = core.tree.logical;
 var typedText = core.typed.typedText;
@@ -7162,7 +7167,7 @@ return mk({ k: 'time', text: s });
 if (v === 'mathit')
 return name(s, true);
 if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call'))
-return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
+return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : SPELT.get(s) || s);
 if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s)))
 return { ...name(s), unit: true };
 return s ? name((!owns(s) && unitMeant(s, ch('^') && ch('{', 1) && ch('-', 2) ? '^-' : '')) || s) : fail('\\' + v + ' without a word')

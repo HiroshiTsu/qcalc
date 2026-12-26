@@ -322,6 +322,7 @@ async function decided(E) {
   for (const [t, w, n] of wait) console.log((n ? 'waits  ' : 'RIGHT NOW, take its mark away  ') + t + '  (' + w + ')');
   return all;
   async function read([t, want, why]) {
+    if (want === SAID && refused(t)) return; // (said by the page itself, 6:2)
     if (want === null || refused(t)) { if (want !== null || !refused(t)) bad.push([t, why, want === null ? 'worked out: ' + forEngine(t) : 'refused: ' + page.formatProblem(t)]); return; }
     const at = !/∫|integral|where/.test(t) && /(^|[^a-z])x|(?:log|ln|round)x/i.test(t) ? 1.7 : null;
     const r = await E.ask({ cmd: 'calc', expr: forEngine(t) + (at === null ? '' : ' where x = ' + at), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 });
