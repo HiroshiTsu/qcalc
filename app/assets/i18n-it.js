@@ -2273,6 +2273,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "Una tabella ha al massimo {0} colonne e {1} righe: la parte che non ci stava è stata esclusa",
     "t.put-into-lines.001c54": "Inserite in «{0}»: {1} righe",
     "t.is-not-a-function-check-the.abf508": "«{0}» non è una funzione: controlla come è scritto",
+    "t.angle-in-degrees-is-of.439665": "Angolo in gradi: {0} è di {1} gradi. Per i radianti, scrivi ({1}) rad",
     "t.angle-in-radians-is-not-for.376e9f": "Angolo in radianti: {0} non è {1}°. Per i gradi, tocca RAD in alto o scrivi {1}°",
     "t.angle-in-radians-is-not-for.b72cc4": "Angolo in radianti: {0} non è {1}°. Per i gradi, scrivi {1}°",
     "t.could-not-calculate-is-for.deb111": "Impossibile calcolare: !! è solo per interi da −1 in su",

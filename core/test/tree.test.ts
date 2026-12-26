@@ -545,7 +545,7 @@ test('TR84 the words found by the tests of the reading on 12-26: LN(5), aπ, lim
   all({ 'LN(5)': 'ln(5)', 'Ln(5)': 'ln(5)', 'aπ': 'a*pi', 'nπ/2': '(n*pi)/2' });
   for (const t of ['lim x→0 sin(x)/x', 'lim x → 0 (1/x)']) { const n = parse(t); assert.deepEqual(n.k === 'refused' && [n.why, n.text], ['unread', '→'], t); }
   useDefined(() => ['g', 'm2', 'a'], () => false, () => null);
-  try { all({ 'gm2': 'g__v*m2', 'am2': 'a__v*m2', '5 gm2': '5*g__v*m2' }); } finally { useDefined(null); }
+  try { all({ 'foo(p, k2) := pk2': 'foo(\\p, "k2") := \\p*"k2"', 'gm2': 'g__v*m2', 'am2': 'a__v*m2', '5 gm2': '5*g__v*m2' }); } finally { useDefined(null); }
 });
 test('TR83 what stands after "to" is asked about and read as before it: 1 MB to Mb, 5 mpg to L/100 km', () => {
   for (const [t, one, two] of [['1 MB to Mb', 'to MB', 'to Mbit'], ['5 kN to kn', 'to kN', 'to knot'], ['1 GB to Gb', 'to GB', 'to Gbit'], ['3 m to dry', 'to d·r·y', 'to dr·y']]) { const n = parse(t); assert.deepEqual(n.k === 'refused' ? [n.why, n.first, n.second] : n.k, ['bars', one, two], t); }

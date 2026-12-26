@@ -2287,6 +2287,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "Una tabla tiene como máximo {0} columnas y {1} filas: lo que no cabía se dejó fuera",
     "t.put-into-lines.001c54": "Puesto en «{0}»: {1} líneas",
     "t.is-not-a-function-check-the.abf508": "\"{0}\" no es una función: revisa la ortografía",
+    "t.angle-in-degrees-is-of.439665": "Ángulo en grados: {0} es de {1} grados. Para radianes, escribe ({1}) rad",
     "t.angle-in-radians-is-not-for.376e9f": "Ángulo en radianes: {0} no es {1}°. Para grados, toca RAD arriba o escribe {1}°",
     "t.angle-in-radians-is-not-for.b72cc4": "Ángulo en radianes: {0} no es {1}°. Para grados, escribe {1}°",
     "t.could-not-calculate-is-for.deb111": "No se pudo calcular: !! es solo para enteros desde −1",

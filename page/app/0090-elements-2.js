@@ -341,6 +341,8 @@
       if (da) notes.push(engineOpts.shown().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
         : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
+    // ((2.3.1, S-29) the other way round, sin(π/6) with degrees set)
+    if ((opts || engineOpts.shown()).angle === 'deg' && N.pi) notes.push(trf('t.angle-in-degrees-is-of.439665', 'Angle in degrees: {0} is of {1} degrees. For radians, type ({1}) rad', '角度は度です。{0} の {1} は、ラジアンではなく度として計算しました。ラジアンなら ({1}) rad と書いてください', ...N.pi));
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
     const neg = N.root;

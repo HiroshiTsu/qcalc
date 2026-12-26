@@ -2275,6 +2275,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "표는 {0}열·{1}행까지입니다. 들어가지 않는 부분은 넣지 않았습니다",
     "t.put-into-lines.001c54": "‘{0}’에 {1}줄을 넣었습니다",
     "t.is-not-a-function-check-the.abf508": "‘{0}’(이)라는 함수는 없습니다. 철자를 확인하세요",
+    "t.angle-in-degrees-is-of.439665": "각도 단위가 도입니다: {0}은(는) {1}도로 계산했습니다. 라디안이면 ({1}) rad로 쓰세요",
     "t.angle-in-radians-is-not-for.376e9f": "각도 단위가 라디안입니다: {0}은(는) {1}°가 아닙니다. 도로 계산하려면 위의 RAD를 누르거나 {1}°로 쓰세요",
     "t.angle-in-radians-is-not-for.b72cc4": "각도 단위가 라디안입니다: {0}은(는) {1}°가 아닙니다. 도로 계산하려면 {1}°로 쓰세요",
     "t.could-not-calculate-is-for.deb111": "계산할 수 없습니다(!!는 −1 이상의 정수에만 씁니다)",

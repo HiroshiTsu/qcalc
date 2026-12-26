@@ -2276,6 +2276,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "表格最多 {0} 欄、{1} 列，放不下的部分沒有放入",
     "t.put-into-lines.001c54": "已在「{0}」放入 {1} 行",
     "t.is-not-a-function-check-the.abf508": "沒有「{0}」這個函數，請確認拼字",
+    "t.angle-in-degrees-is-of.439665": "角度單位是度：{0} 以 {1} 度計算。要用弧度，請寫成 ({1}) rad",
     "t.angle-in-radians-is-not-for.376e9f": "角度單位是弧度：{0} 不是 {1}°。要用度，請點上方的 RAD，或寫成 {1}°",
     "t.angle-in-radians-is-not-for.b72cc4": "角度單位是弧度：{0} 不是 {1}°。要用度，請寫成 {1}°",
     "t.could-not-calculate-is-for.deb111": "無法計算（!! 只能用於 −1 以上的整數）",
