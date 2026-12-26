@@ -5162,7 +5162,7 @@ return Object.freeze({ bare, hasZero, free, ordered, variables, opened, withOwn,
 core.asks = (function () {var own = core.symbols.own;
 var parse = core.tree.parse, parts = core.tree.parts, whereGives = core.tree.whereGives, wordForName = core.tree.wordForName;
 var variables = core.write.variables, bare = core.write.bare, withOwn = core.write.withOwn, hasZero = core.write.hasZero;
-var CIRCULAR = core.functions.CIRCULAR, takingOf = core.functions.takingOf;
+var CIRCULAR = core.functions.CIRCULAR, isBare = core.functions.isBare, takingOf = core.functions.takingOf;
 var decIs = core.numbers.decIs, parseDec = core.numbers.parseDec;
 var hasOwnSpread = core.engine.hasOwnSpread, pmRight = core.engine.pmRight;
 var inWord = core.vars.inWord;
@@ -5312,7 +5312,13 @@ many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
 parts(n).forEach(look)
 })(top);
 const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
-const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+let apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+if (!list && !apart)
+for (const c of a.calls) {const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0'), k = takingOf(c.name);
+if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !(k && k.most > 1)))) {apart = { name: c.named || c.text.split('(')[0], n: c.trees.length };
+break
+}
+}
 return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) }
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
