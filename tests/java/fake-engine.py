@@ -7,7 +7,7 @@ log = open('requests.log', 'a')
 for line in sys.stdin:
     r = json.loads(line)
     e = str(r.get('expr', ''))
-    log.write(r['cmd'] + ' ' + e + '\n'); log.flush()
+    log.write(r['cmd'] + ' ' + e + ('' if r['cmd'] != 'set_ans' or r.get('opts', {}).get('whole_words') is True else ' (not through the gate: whole_words)') + '\n'); log.flush()
     if 'slow' in e: time.sleep(3)
     if 'die' in e: sys.exit(1)
     out = '{"id":%s,"ok":true' % json.dumps(r['id'])

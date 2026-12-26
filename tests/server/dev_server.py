@@ -322,7 +322,7 @@ class Session:
         if ans:
             reply = None
             try:
-                self.write(json.dumps({'id': -1, 'cmd': 'set_ans', 'expr': ans}, ensure_ascii=False))
+                self.write(json.dumps({'id': -1, 'cmd': 'set_ans', 'expr': ans, 'opts': {'whole_words': True}}, ensure_ascii=False))
                 # (Engine.java waits 20 s; an engine under qemu is many times slower)
                 reply = self.await_reply(-1, 20 if not QEMU else 300)
             except OSError:

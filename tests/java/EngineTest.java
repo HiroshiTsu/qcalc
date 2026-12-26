@@ -126,6 +126,7 @@ public class EngineTest {
             has(e.call(calc(2, "restart")), "\"restart\":true");
             has(e.call(calc(3, "4+4")), "\"result\":\"4+4\"");
             same(asked(c).contains("set_ans store3"), true);
+            same(asked(c).contains("not through the gate"), false); // (2.3.1, D-189: with whole_words, a word that is no name now is refused)
         });
         test("JE-05", "stop pressed in a calculation, an engine that ends: said, and the next calculation works", () -> {
             Context c = app();
