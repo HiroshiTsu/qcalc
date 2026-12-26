@@ -220,6 +220,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - （12-27）**fix/similar-5b-231（fa2993e1f）で (1)〜(4) が終わり。** 記録は handoff/integration/fix-similar-5b-231.md。答えの or・and は、見る所と聞く所だけを 10 言語にした（履歴の中・コピー・CSV は or・and のまま）。画面に答えの文を出す時は `displayResult(h, true)` を使う。履歴に行を書く所は `keepResultLine` に分けた（呼ぶのは keepResult の関所の後だけ）。
 
 ## QCalc実装7
+- **12-27、fix/reading-7b-231（84a6ebc0 から）：(1)〜(4) は終わり。統合してください。** 記録は handoff/integration/fix-reading-7b-231.md。
+  - (1) 設定の書き方で読める表は聞かない。(2) 2 進・16 進の設定でも正しい換算は通る。(3) 単位の名前の変数があっても、to の後はいつも単位（344 の名前で違う値 0）。(4) UW02 は 5π が出る。U107 は終わりの 0 が残る。
+  - ほかに 1 つ直した：名前の一覧が変わる直前に書いた文が、古い読み方のまま残ることがあった（84a6ebc0 で own-units.cjs の 4 つが不合格）。
+  - 前の版で作って保存した USD・ft・min などの変数が残っている間は、その単位への換算を理由を言って止める。
+  - tests/refactor の 16 本は 84a6ebc0 と同じ不合格（実装5 の担当）。GitHub の全体試験と実機はまだ。
+  - 決めてほしい事：`#1π` も「= 5π ≈ 15.7…」と出すか（今は小数だけ）。
 - （12-27 00:10）fix/reading-7b-231 を始めた。(1)〜(4)。触る所：core/src/vars.ts（taken：単位と同じ名前の変数）、units.ts、page/app/0100（量の関所）、qc-num.js（貼り付け）。tree.ts は触らない予定。
 **（12-27、fix/reading-7-231 は終わり。記録は handoff/integration/fix-reading-7-231.md）**
 
