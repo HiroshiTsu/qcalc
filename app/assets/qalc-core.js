@@ -3681,6 +3681,7 @@ const NO_WORDS = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJ
 const ownRow = (w) => { const at = [0]; for (let i = 1; i <= w.length && w.length < 60; i++)
 if (at.some((a) => { const p = w.slice(a, i); return own(p) || /^ans[1-9]?$/.test(p) }))
 at.push(i); return at.length > 1 && at.includes(w.length) };
+const FORM = /^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units?|(?:utc|gmt)\d*|cet)$/i;
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n, s, names = []) {const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names));
 const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c))))
@@ -3705,6 +3706,10 @@ if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) {x.args.forEa
 look(y, x); });
 return
 }
+if (x.k === 'to')
+for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu))
+if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !isKnownName(m[0], true))
+refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
 if (x.k === 'rel' && x.op === '=') {[x.l, x.r].forEach((y) => { if (y.k !== 'name')
 look(y, x); });
 return

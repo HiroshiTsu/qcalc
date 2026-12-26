@@ -62,3 +62,11 @@ test('KN09 the key ×10ⁿ alone, and names of the user\'s and answers run on', 
     for (const t of ['bqup + 0', 'answer']) assert.equal(parse(t).k, 'refused', t);
   } finally { useDefined(null); }
 });
+test('KN10 after "to": every form that the engine takes there (Calculator-calculate.cc), units, codes and names; another word is said', () => {
+  const forms = 'angle|b26|base 7|bases|bcd|bijective|bin|binary|binary128|binary16|binary32|binary64|bin8|bin16|hex32|oct9|calendars|cartesian|cis|dec|decimal|decimals|double|doz|dozenal|duo|duodecimal|eng|engineering|exp|exponential|factor|factors|float|fp128|fp16|fp32|fp64|fp80|gmt|golden|golden ratio|hex|hexadecimal|latitude|latitude2|longitude|latex|mixed|oct|octal|optimal|partial fraction|phasor|pi|polar|prefix|rect|rectangular|roman|sci|scientific|sexa|sexa2|sexa3|sexagesimal|simple|sqrt(2)|sqrt2|supergolden|supergolden ratio|time|unicode|units|utc|UTC+9|utc-3:30|GMT+1|CET|fraction|dms|1/8';
+  for (const f of forms.split('|')) assert.equal(parse('5 to ' + f).k, 'to', f);
+  for (const c of ['3 km to m to cm', 'factorize 360 to hex', 'expand (x+1)^2 to hex']) assert.equal(parse(c).k, 'to', c);
+  for (const u of ['km', 'ft + in', 'mtr', '?km', 'b?m', 'km/h', 'mph', 'jpy', 'EUR', 'nautical_mile', 'kWh', 'fl oz', 'm2']) assert.notEqual(parse('x to ' + u).k, 'refused', u);
+  for (const [t, w] of [['now to JST', 'JST'], ['5 m to apples', 'apples'], ['255 to int8', 'int8'], ['5 kWh to foo J', 'foo']]) { const n = parse(t); assert.equal(n.k === 'refused' && n.why + ':' + n.text, 'word:' + w, t); }
+});
+
