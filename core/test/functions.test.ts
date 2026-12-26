@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BARE_NAMES, OTHER_NAMES, isBare, outsideTextCalls, quantities, takingOf } from '../src/functions.ts';
+import { BARE_NAMES, OTHER_NAMES, SPELT, isBare, outsideTextCalls, quantities, takingOf } from '../src/functions.ts';
 
 test('FU1 every name written in the list of the other functions is in it, once', () => {
   const src = readFileSync(new URL('../src/functions.ts', import.meta.url), 'utf8');
@@ -45,4 +45,15 @@ test('FN-Q the quantities of a formula of one\'s own: π is the number, sinθ₁
   // (a function before a number is that function: sin2θ asked for a quantity "sin2θ")
   assert.deepEqual(['sin2θ', '2cos3a', 'ln2x', 'tan2πθ', 'x1 + a2', 'log2x', 'sin2'].map((t) => quantities(t).map((q) => q.name).join(' ')), ['θ', 'a', 'x', 'θ', 'x1 a2', 'x', '']);
   assert.deepEqual(quantities('2\\μ'), [{ name: 'μ', a: 1, b: 3 }]);
+});
+test('FU9 (2.3.1, D-186) the whole table of the other ways to write the functions of an angle; arctgh is the inverse of tgh (NG-382)', () => {
+  const table: Readonly<Record<string, string>> = {
+    sin: 'sen sine', cos: 'cosine', tan: 'tg tangent', cot: 'ctg cotg cotan ctan cotangent', sec: 'secant', csc: 'cosec cosecant',
+    sinh: 'senh sh', cosh: 'ch', tanh: 'tgh th', coth: 'ctgh cotgh cotanh cth', csch: 'cosech',
+    arcsin: 'arcsen arcsine', arccos: 'arccosine', arctan: 'arctg arctangent', arccot: 'arcctg arccotg arccotan', arccsc: 'arccosec', acsc: 'acosec',
+    arsinh: 'arsenh arcsenh argsenh argsinh', arcosh: 'argcosh', artanh: 'artgh arctgh argtgh argtanh', arsech: 'argsech', arcsch: 'arcosech arccosech argcosech argcsch',
+    arcoth: 'arcctgh argctgh arcotgh arccotgh argcotgh arcotanh arccotanh argcotanh argcoth',
+  };
+  const want = Object.entries(table).flatMap(([f, l]) => l.split(' ').map((w) => w + ' ' + f)).sort();
+  assert.deepEqual([...SPELT].map(([w, f]) => w + ' ' + f).sort(), want);
 });
