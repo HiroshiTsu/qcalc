@@ -62019,6 +62019,46 @@
    "table": null
   }
  },
+ "lang/es/avgcost.chip1": {
+  "reasons": [
+   "SP2"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Acciones a comprar",
+     "small": "redondeado hacia arriba a 100 acciones",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Costo de la compra",
+     "small": "",
+     "value": "180.000,00",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Promedio después",
+     "small": "",
+     "value": "1.000,00",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Acciones después",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/es/fxstock.chip0": {
   "reasons": [
    "T10-231"

@@ -661,15 +661,15 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 ### margin | Margen: ratio de mantenimiento
 :what: Con la garantía y la posición: el ratio de mantenimiento y el precio al que cae a la llamada de margen.
 :step: Abre [[Margin: maintenance ratio]] y escribe el efectivo y, si hay, las acciones en garantía (tras el descuento).
-:step: Elige [[Bought]] o [[Sold short]] y escribe el precio de entrada, las acciones y el precio actual. También se pueden escribir los costes (intereses, comisiones).
+:step: Elige [[Bought]] o [[Sold short]] y escribe el precio de entrada, las acciones y el precio actual. También se pueden escribir los costos (intereses, comisiones).
 :step: La línea de llamada de margen es 20 % salvo que escribas otra.
 :example: 1.000.000 en efectivo, 3000 acciones compradas a 1000, ahora 900 → 23,33 %, llamada de margen a 866,67 (−3,70 % desde ahora)
 Las fórmulas:
-- Ratio = (efectivo + acciones en garantía + ganancia o pérdida − costes) / valor de las posiciones × 100
+- Ratio = (efectivo + acciones en garantía + ganancia o pérdida − costos) / valor de las posiciones × 100
 - Valor de las posiciones = precio de entrada × acciones (en [[More ▾]] se pueden sumar otras posiciones con su ganancia o pérdida)
 - Ganancia o pérdida: compra (actual − entrada) × acciones, venta en corto (entrada − actual) × acciones. Una ganancia no se cuenta salvo que se elija en [[More ▾]], [[Unrealized gains]]
-- Precio de llamada de margen: compra, entrada − (efectivo + acciones en garantía − costes − línea × valor) / acciones; venta en corto, entrada + (lo mismo) / acciones
-:note: Los brókeres cuentan de forma distinta las ganancias, los descuentos y los costes, y comprueban a horas distintas (normalmente al cierre).
+- Precio de llamada de margen: compra, entrada − (efectivo + acciones en garantía − costos − línea × valor) / acciones; venta en corto, entrada + (lo mismo) / acciones
+:note: Los brókeres cuentan de forma distinta las ganancias, los descuentos y los costos, y comprueban a horas distintas (normalmente al cierre).
 :pro:
 
 ### position-size | Tamaño de posición desde el stop
@@ -693,7 +693,7 @@ Las fórmulas:
 :step: Abre [[Margin interest and lending fee]] y escribe el valor de la posición, el tipo anual y los días.
 :step: Elige los días del año (365 o 360).
 :example: 3.000.000 al 2,8 % durante 30 días → 6.904,10 (230,14 al día)
-- Coste = valor × tipo anual × días / días del año (redondeado hacia abajo)
+- Costo = valor × tipo anual × días / días del año (redondeado hacia abajo)
 :pro:
 
 ### fx-stock | Acciones extranjeras en su moneda
@@ -1251,7 +1251,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 ## mgmt | IO, proyectos y contabilidad
 :what: Programación lineal, juegos de suma cero, decisiones bajo incertidumbre, árboles de decisión, cantidades de pedido, análisis ABC, estimación de tres puntos, EVM, puntos de función, COCOMO, punto de equilibrio, amortización, VAN y TIR, y ratios financieros.
 :step: Abre [[OR, projects and accounting]] y elige un modo.
-:example: Ventas 5000, costes variables 3000, costes fijos 1500: ventas de equilibrio 3750; max 3x + 2y con x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 en x = 3, y = 1.
+:example: Ventas 5000, costos variables 3000, costos fijos 1500: ventas de equilibrio 3750; max 3x + 2y con x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 en x = 3, y = 1.
 :tip: La estimación de tres puntos, EVM, la amortización y los puntos de función se dibujan: arrastra la fecha límite sobre la curva normal para ver cambiar la probabilidad.
 :tip: [[Two-player games (non-zero-sum)]] encuentra las mejores respuestas, los equilibrios de Nash, las estrategias dominantes y las casillas óptimas de Pareto, y en 2 × 2 el equilibrio mixto. En el dilema del prisionero ambos confiesan (−2, −2), lo que no es óptimo de Pareto. En los juegos de suma cero las jugadas dominadas se quitan paso a paso.
 :mistake: La amortización sigue las fórmulas generales lineal y de saldo decreciente; las reglas fiscales de cada país no están incluidas.

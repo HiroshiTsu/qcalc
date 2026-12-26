@@ -600,11 +600,11 @@ th { background: var(--box); }
 <section class="m-sub" id="margin">
 <h4>Margen: ratio de mantenimiento</h4>
 <p class="m-what"><span class="m-lbl">Qué hace</span> Con la garantía y la posición: el ratio de mantenimiento y el precio al que cae a la llamada de margen.</p>
-<div class="m-steps"><div class="m-lbl">Pasos</div><ol><li>Abre <b class="ui">Margen: ratio de mantenimiento</b> y escribe el efectivo y, si hay, las acciones en garantía (tras el descuento).</li><li>Elige <b class="ui">Comprada</b> o <b class="ui">Venta en corto</b> y escribe el precio de entrada, las acciones y el precio actual. También se pueden escribir los costes (intereses, comisiones).</li><li>La línea de llamada de margen es 20 % salvo que escribas otra.</li></ol></div>
+<div class="m-steps"><div class="m-lbl">Pasos</div><ol><li>Abre <b class="ui">Margen: ratio de mantenimiento</b> y escribe el efectivo y, si hay, las acciones en garantía (tras el descuento).</li><li>Elige <b class="ui">Comprada</b> o <b class="ui">Venta en corto</b> y escribe el precio de entrada, las acciones y el precio actual. También se pueden escribir los costos (intereses, comisiones).</li><li>La línea de llamada de margen es 20 % salvo que escribas otra.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Ejemplo</div><p>1.000.000 en efectivo, 3000 acciones compradas a 1000, ahora 900 → 23,33 %, llamada de margen a 866,67 (−3,70 % desde ahora)</p></div>
 <p>Las fórmulas:</p>
-<ul><li>Ratio = (efectivo + acciones en garantía + ganancia o pérdida − costes) / valor de las posiciones × 100</li><li>Valor de las posiciones = precio de entrada × acciones (en <b class="ui">Más ▾</b> se pueden sumar otras posiciones con su ganancia o pérdida)</li><li>Ganancia o pérdida: compra (actual − entrada) × acciones, venta en corto (entrada − actual) × acciones. Una ganancia no se cuenta salvo que se elija en <b class="ui">Más ▾</b>, <b class="ui">Ganancias no realizadas</b></li><li>Precio de llamada de margen: compra, entrada − (efectivo + acciones en garantía − costes − línea × valor) / acciones; venta en corto, entrada + (lo mismo) / acciones</li></ul>
-<div class="m-box m-note"><div class="m-lbl">Nota</div><p>Los brókeres cuentan de forma distinta las ganancias, los descuentos y los costes, y comprueban a horas distintas (normalmente al cierre).</p></div>
+<ul><li>Ratio = (efectivo + acciones en garantía + ganancia o pérdida − costos) / valor de las posiciones × 100</li><li>Valor de las posiciones = precio de entrada × acciones (en <b class="ui">Más ▾</b> se pueden sumar otras posiciones con su ganancia o pérdida)</li><li>Ganancia o pérdida: compra (actual − entrada) × acciones, venta en corto (entrada − actual) × acciones. Una ganancia no se cuenta salvo que se elija en <b class="ui">Más ▾</b>, <b class="ui">Ganancias no realizadas</b></li><li>Precio de llamada de margen: compra, entrada − (efectivo + acciones en garantía − costos − línea × valor) / acciones; venta en corto, entrada + (lo mismo) / acciones</li></ul>
+<div class="m-box m-note"><div class="m-lbl">Nota</div><p>Los brókeres cuentan de forma distinta las ganancias, los descuentos y los costos, y comprueban a horas distintas (normalmente al cierre).</p></div>
 <p class="m-pro"><span class="m-badge">Pro</span> Es una función de QCalc Pro. </p>
 </section>
 <section class="m-sub" id="position-size">
@@ -628,7 +628,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">Qué hace</span> Los intereses de una compra con margen, o la comisión de préstamo de una venta en corto, por día.</p>
 <div class="m-steps"><div class="m-lbl">Pasos</div><ol><li>Abre <b class="ui">Intereses de margen y comisión de préstamo</b> y escribe el valor de la posición, el tipo anual y los días.</li><li>Elige los días del año (365 o 360).</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Ejemplo</div><p>3.000.000 al 2,8 % durante 30 días → 6.904,10 (230,14 al día)</p></div>
-<ul><li>Coste = valor × tipo anual × días / días del año (redondeado hacia abajo)</li></ul>
+<ul><li>Costo = valor × tipo anual × días / días del año (redondeado hacia abajo)</li></ul>
 <p class="m-pro"><span class="m-badge">Pro</span> Es una función de QCalc Pro. </p>
 </section>
 <section class="m-sub" id="fx-stock">
@@ -1173,7 +1173,7 @@ th { background: var(--box); }
 <h3>IO, proyectos y contabilidad</h3>
 <p class="m-what"><span class="m-lbl">Qué hace</span> Programación lineal, juegos de suma cero, decisiones bajo incertidumbre, árboles de decisión, cantidades de pedido, análisis ABC, estimación de tres puntos, EVM, puntos de función, COCOMO, punto de equilibrio, amortización, VAN y TIR, y ratios financieros.</p>
 <div class="m-steps"><div class="m-lbl">Pasos</div><ol><li>Abre <b class="ui">IO, proyectos y contabilidad</b> y elige un modo.</li></ol></div>
-<div class="m-box m-ex"><div class="m-lbl">Ejemplo</div><p>Ventas 5000, costes variables 3000, costes fijos 1500: ventas de equilibrio 3750; max 3x + 2y con x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 en x = 3, y = 1.</p></div>
+<div class="m-box m-ex"><div class="m-lbl">Ejemplo</div><p>Ventas 5000, costos variables 3000, costos fijos 1500: ventas de equilibrio 3750; max 3x + 2y con x + y ≤ 4, x + 3y ≤ 6, 2x + y ≤ 7: 11 en x = 3, y = 1.</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Consejo</div><p>La estimación de tres puntos, EVM, la amortización y los puntos de función se dibujan: arrastra la fecha límite sobre la curva normal para ver cambiar la probabilidad.</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Consejo</div><p><b class="ui">Juegos de dos jugadores (suma no cero)</b> encuentra las mejores respuestas, los equilibrios de Nash, las estrategias dominantes y las casillas óptimas de Pareto, y en 2 × 2 el equilibrio mixto. En el dilema del prisionero ambos confiesan (−2, −2), lo que no es óptimo de Pareto. En los juegos de suma cero las jugadas dominadas se quitan paso a paso.</p></div>
 <div class="m-box m-mis"><div class="m-lbl">Errores frecuentes</div><ul><li>La amortización sigue las fórmulas generales lineal y de saldo decreciente; las reglas fiscales de cada país no están incluidas.</li></ul></div>
