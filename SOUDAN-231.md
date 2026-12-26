@@ -203,6 +203,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 読む中で見つけて直した物：`3000 rpm to rad/s`・`5 N m × 3000 rpm to W` が量の関所で断られていた（U-20、0100-giac-1.js）、`3 lbsθ` がポンド × 秒（U-21）、答えの qm が次の式で平方メートル（U-22）。
   - QCalc実装7 へ：量の関所の quantityGate に、回転の速さとラジアンの扱いを足した。試験は gate-quantity.cjs の GQ4。
 
+- （12-27 05:4x、触る所）枝 feature/words-lang-231。新しいファイル：言語ごとの言葉の表（app/assets の言語ごとのファイル）と、それを読む core/src/localwords.ts。core の tree.ts の言葉を切る所（plus・times・of と同じ場所）、spellings.ts の meantBy、page/app の言語を選ぶ所と、読み方の知らせ。fix/reasons-4-231 は d7707714 で終わり。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
