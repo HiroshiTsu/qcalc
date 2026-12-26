@@ -104,7 +104,7 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
     const w = {}; new Function('window', read('app/assets/symdict/' + lang + '.js'))(w);
     for (const [id, s] of Object.entries(w.QCSymDict[lang].s)) texts.push([lang, 'sign ' + id, s[0]], [lang, 'sign ' + id, s[1]]);
   }
-  const RUN = /(?:[0-9 .,+−×÷/^()√∛∜π²³¹⁰⁴⁵⁶⁷⁸⁹⁻%‰°!·|\u202f\u00a0]|(?:sin|cos|tan|ln|log₁₀|log10|log₂|gcd|lcm|mod|sqrt|round|trunc|asin|atan|acos)|(?<=[0-9 )])[=≈](?=[ −(√0-9]))+/g;
+  const RUN = /(?:[0-9 .,+−×÷/^()√∛∜π²³¹⁰⁴⁵⁶⁷⁸⁹⁻%‰°!·|\u202f\u00a0]|(?:arcsin|arccos|arctan|sin|cos|tan|ln|log₁₀|log10|log₂|gcd|lcm|mod|sqrt|round|trunc|asin|atan|acos)|(?<=[0-9 )])[=≈](?=[ −(√0-9]))+/g;
   const balanced = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; if (c === ')' && --d < 0) return false; } return d === 0; }, found = new Map();
   for (const [lang, where, text] of texts) for (const m of text.matchAll(RUN)) {
     let t = m[0].replace(/(\d)[\u202f\u00a0 ](?=\d{3}(?!\d))/g, '$1').replace(/([.,]\d{6}) (?=\d)/g, '$1');
@@ -126,7 +126,7 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
   await Promise.all(Array.from(found, async ([k, where]) => {
     count.equations++;
     if (NO_EQUATION.includes(k)) return;
-    const [, a, sign, b] = /^(.*) ([=≈]) (.*)$/.exec(k), [x, y] = await Promise.all([value(a), value(/^asin|^acos|^atan/.test(a) ? b.replace(/°$/, '') : b)]), places = (/\.(\d+)$/.exec(b) || ['', ''])[1].length;
+    const [, a, sign, b] = /^(.*) ([=≈]) (.*)$/.exec(k), [x, y] = await Promise.all([value(a), value(/^a(?:rc)?(?:sin|cos|tan)/.test(a) ? b.replace(/°$/, '') : b)]), places = (/\.(\d+)$/.exec(b) || ['', ''])[1].length;
     // (= : the same value; ≈ : within half a unit of the last digit written)
     if (!x || !y || Math.hypot(x[0] - y[0], x[1] - y[1]) > (sign === '=' ? 1e-9 * Math.max(1, Math.hypot(...x)) : 0.5001 * 10 ** -places)) wrong(Array.from(where).slice(0, 3).join(', ') + '  ' + k, 'left ' + (x && x[0]) + ', right ' + (y && y[0]));
   }));
