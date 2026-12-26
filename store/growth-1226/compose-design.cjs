@@ -1,0 +1,48 @@
+// The second design (12-26 22:13), two of them to choose from: each picture its own colour, the headline in two lines (20 % of the picture at most, with the small line), the
+// answer cut out of the screen of the app and made large enough to be read when the picture is 110 px wide.
+//   A: the telephone, and over it a card with the answer. B: the application across the whole picture, as a calculator in the hand; the answer in a band of its own.
+// Usage: node compose-design.cjs <raw dir> <out dir> <listing> <A|B>
+const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright'), { D } = require('./texts-design.cjs');
+const [RAW, OUT, ID, KIND] = process.argv.slice(2), t = D[ID], dir = path.join(RAW, 'design', ID), B = JSON.parse(fs.readFileSync(path.join(dir, 'boxes.json'), 'utf8'));
+const FONT = { ja: '"Noto Sans CJK JP",', ko: '"Noto Sans CJK KR",', 'zh-TW': '"Noto Sans CJK TC",' }[t.lang] || '', esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), cache = {};
+const png = (k) => cache[k] || (cache[k] = 'data:image/png;base64,' + fs.readFileSync(path.join(dir, k + '.png')).toString('base64'));
+const cut = (k, [x, y, w, h], s, style) => `<div style="overflow:hidden;position:relative;flex:none;width:${w * s}px;height:${h * s}px;${style || ''}"><img src="${png(k)}" style="position:absolute;left:${-x * s}px;top:${-y * s}px;width:${393 * s}px"></div>`;
+const at = (l, tp, html, style) => `<div style="position:absolute;left:${l}px;top:${tp}px;${style || ''}">${html}</div>`;
+const html = (w, h, bg, body) => `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><style>html,body{margin:0;width:${w}px;height:${h}px;overflow:hidden}body{position:relative;background:${bg};color:#fff;font-family:Inter,${FONT}"Noto Sans CJK JP",sans-serif}.fit{white-space:nowrap}</style></head><body>${body}</body></html>`;
+const C = { 1: ['#2f66f5', '#1535b5'], 2: ['#0c9a68', '#04603f'], 3: ['#e8590c', '#b23a00'], 4: ['#8b3ff0', '#561bb0'] }, grad = (n) => `linear-gradient(165deg,${C[n][0]},${C[n][1]})`;
+// the headline: both lines as large as the longer one lets them be
+const head = (n, room, max) => { const [a, s] = t.p[n]; return `<div style="position:absolute;left:0;right:0;top:0;height:384px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div class="fit" data-room="${room}" data-max="${max}" style="font-weight:800;line-height:1.04;letter-spacing:-0.025em">${a.map(esc).join('<br>')}</div><div class="fit" data-room="${room}" data-max="45" style="margin-top:16px;font-weight:600;line-height:1.2;opacity:.96">${esc(s)}</div></div>`; };
+const SCENE = { 1: 'sum', 2: 'steps', 3: 'sell', 4: KIND === 'A' ? 'split' : 'simple' };
+// the question over its answer, both cut out of the app
+const qa = (n, w, kq, ka) => { const k = SCENE[n], b = B[k], fit = (q, s) => Math.min(s, (w - 90) / q[2]);
+  if (n === 3) return cut(k, b.first, fit(b.first, ka));
+  if (k === 'split') return cut(k, b.name, fit(b.name, kq), 'align-self:flex-start') + cut(k, b.ans, fit(b.ans, ka), 'align-self:flex-end;margin-top:14px');
+  const q = k === 'steps' ? b.eq : b.ask; return cut(k, q, fit(q, kq), 'align-self:flex-start') + cut(k, b.ans, fit(b.ans, ka), `align-self:flex-end;margin-top:${k === 'steps' ? 26 : 4}px`); };
+const A = (n) => { const k = SCENE[n], w = 980, H = { sum: 770, steps: 1300, sell: 872, split: 640 }[k], PW = { sum: 912, steps: 820, sell: 872, split: 862 }[k], s = PW / 393;
+  const card = `<div style="width:${w}px;box-sizing:border-box;padding:34px 45px;border-radius:52px;background:${k === 'sell' ? '#f5f7fa' : '#fff'};display:flex;flex-direction:column;align-items:center;box-shadow:0 30px 70px rgba(0,0,0,.34)">${qa(n, w, { sum: 5, steps: 5, split: 3.8 }[k], { sum: 7, steps: 7.6, sell: 8, split: 9 }[k])}</div>`;
+  // (the part of the screen that is seen under the card)
+  const last = { sum: 770, sell: 786, split: B.split.rows[3][1] + B.split.rows[3][3] + 10 }[k], top = { sum: 760, steps: 700, sell: 560, split: 760 }[k], end = k === 'split' ? 1864 : 1920, from = k === 'steps' ? B.steps.sheet[1] + 110 : last - (end - top) / s;
+  const phone = `<div style="width:${PW}px;height:${end - top}px;overflow:hidden;position:relative;border-radius:60px 60px ${end < 1920 ? '60px 60px' : '0 0'};box-shadow:0 0 0 16px #0f1530,0 30px 80px rgba(0,0,0,.4);background:#f5f7fa">${`<img src="${png(k)}" style="position:absolute;left:0;top:${-from * s}px;width:${PW}px">`}</div>`;
+  return html(1080, 1920, grad(n), head(n, 990, 134) + at((1080 - PW) / 2, top, phone) + at(50, 410, card)); };
+const Bp = (n) => { const k = SCENE[n], s = 1080 / 393, y0 = 384, zone = (h, inner, bg) => `<div style="width:1080px;height:${h}px;background:${bg || '#fff'};box-sizing:border-box;padding:0 50px;display:flex;flex-direction:column;align-items:center;justify-content:center">${inner}</div>`;
+  let body;
+  if (k === 'sum' || k === 'simple') { const g = [0, B[k].grid[1] - 8, 393, 770 - B[k].grid[1] + 8], h = g[3] * s; body = zone(1920 - y0 - h, qa(n, 1070, 6.2, k === 'sum' ? 8.4 : 8.4)) + cut(k, g, s); }
+  else if (k === 'steps') { const g = B.steps.sheet, h = (g[3] - 76) * s + 22; body = `<div style="background:#fff;padding-top:22px">${cut(k, [g[0], g[1] + 42, g[2], g[3] - 76], s)}</div>` + zone(1920 - y0 - h, cut(k, B.steps.ans, 9.3), '#fff'); }
+  else { const q = 1080 / 365, h = 1920 - y0 - 222, g = [14, B.sell.first[1] - 138 - h / q, 365, h / q]; // (down to the slider of the price)
+    body = zone(222, cut(k, B.sell.first, 7.6), '#f5f7fa') + `<div style="height:${h}px;overflow:hidden">${cut(k, g, q)}</div>`; }
+  return html(1080, 1920, '#fff', `<div style="position:absolute;left:0;top:0;width:1080px;height:${y0}px;background:${grad(n)}"></div>` + head(n, 1000, 136) + at(0, y0, body)); };
+// ---- the big picture: 1024 × 500 and 1280 × 720. The list of Google Play cuts about 7 % off each side of it: nothing within 80 px of the sides
+const big = (W, H) => { const u = W / 1024, [a, s] = t.big, b = B.sum, txt = (room) => `<div style="display:flex;align-items:center;gap:${16 * u}px"><img src="data:image/png;base64,${fs.readFileSync(path.join(__dirname, 'icon-E.png')).toString('base64')}" style="width:${68 * u}px;border-radius:${16 * u}px;box-shadow:0 0 0 ${2 * u}px rgba(255,255,255,.3)"><span style="font:800 ${50 * u}px Inter;letter-spacing:-0.03em">QCalc</span></div>
+    <div class="fit" data-room="${room}" data-max="${98 * u}" style="margin-top:${24 * u}px;font-weight:800;line-height:1.02;letter-spacing:-0.03em">${a.map(esc).join('<br>')}</div><div class="fit" data-room="${room}" data-max="${32 * u}" style="margin-top:${20 * u}px;font-weight:600">${esc(s)}</div>`;
+  if (KIND === 'A') { const s2 = 330 * u / 393, top = 232 * u, phone = `<div style="width:${330 * u}px;height:${H - top}px;overflow:hidden;position:relative;border-radius:${26 * u}px ${26 * u}px 0 0;box-shadow:0 0 0 ${8 * u}px #0f1530;background:#f5f7fa"><img src="${png('sum')}" style="position:absolute;left:0;top:${-Math.min(b.grid[1] - 100, 770 - (H - top) / s2) * s2}px;width:${330 * u}px"></div>`;
+    const card = `<div style="width:${372 * u}px;box-sizing:border-box;padding:${14 * u}px ${20 * u}px;border-radius:${26 * u}px;background:#fff;display:flex;flex-direction:column;box-shadow:0 ${14 * u}px ${34 * u}px rgba(0,0,0,.35)">${cut('sum', b.ask, 2.5 * u, 'align-self:flex-start')}${cut('sum', b.ans, 3.6 * u, 'align-self:flex-end')}</div>`;
+    return html(W, H, grad(1), `<div style="position:absolute;left:${82 * u}px;top:0;height:${H}px;display:flex;flex-direction:column;justify-content:center">${txt(440 * u)}</div>` + at(W - (82 + 351) * u, top, phone) + at(W - (82 + 372) * u, (H - 440 * u) / 2, card)); }
+  // (B: the right half is the application itself: the answer and the keys to the edge)
+  const w = 470 * u, s2 = w / 393, gh = b.grid[3] * s2, g = [0, b.grid[1] - 6, 393, b.grid[3] + 10];
+  return html(W, H, grad(1), `<div style="position:absolute;left:${82 * u}px;top:0;height:${H}px;display:flex;flex-direction:column;justify-content:center">${txt(430 * u)}</div>` + at(W - w, 0, `<div style="height:${H - g[3] * s2}px;background:#fff;box-sizing:border-box;padding:0 ${74 * u}px 0 ${30 * u}px;display:flex;align-items:center;justify-content:space-between">${cut('sum', b.ask, 1.75 * u)}${cut('sum', b.ans, 2.75 * u)}</div>` + cut('sum', g, s2), `width:${w}px;box-shadow:0 0 ${40 * u}px rgba(0,0,0,.35)`)); };
+const FIT = () => Array.from(document.querySelectorAll('.fit'), (e) => { let f = +e.dataset.max; const w = () => { e.style.display = 'inline-block'; return e.getBoundingClientRect().width; }; e.style.fontSize = f + 'px'; while (w() > +e.dataset.room && f > 12) { f -= 1; e.style.fontSize = f + 'px'; } return Math.round(f); });
+(async () => { const b = await chromium.launch(), out = path.join(OUT, ID, KIND); fs.mkdirSync(out, { recursive: true });
+  const save = async (h, W, H, f) => { const p = await b.newPage({ viewport: { width: W, height: H } }); await p.setContent(h); await p.evaluate(() => document.fonts.ready); await new Promise((r) => setTimeout(r, 400)); const fit = await p.evaluate(FIT); await p.screenshot(Object.assign({ path: path.join(out, f) }, /jpg$/.test(f) ? { type: 'jpeg', quality: 92 } : {})); await p.close(); console.log(KIND, f, Math.round(fs.statSync(path.join(out, f)).size / 1024) + ' KB', fit.join(' / ')); };
+  for (const n of [1, 2, 3, 4]) await save((KIND === 'A' ? A : Bp)(n), 1080, 1920, `phone-${n}.jpg`);
+  await save(big(1024, 500), 1024, 500, 'feature-1024x500.jpg'); await save(big(1280, 720), 1280, 720, 'video-cover-1280x720.jpg'); await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });

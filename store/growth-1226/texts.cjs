@@ -25,8 +25,8 @@ const EN = {
 };
 const simple = ['450 + 10%', '495 / 3', '12 × (3 + 4)'], inch = '5 in to cm';
 const V = {
-  'es-419': { lang: 'es', locale: 'es-MX', tz: 'America/Mexico_City', vat: '16%', unit: inch, cur: ['USD', 'MXN'], easy: simple, t: ES },
-  'es-ES': { lang: 'es', locale: 'es-ES', tz: 'Europe/Madrid', vat: '21%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: ES },
+  'es-419': { upto: ' las ventas', lang: 'es', locale: 'es-MX', tz: 'America/Mexico_City', vat: '16%', unit: inch, cur: ['USD', 'MXN'], easy: simple, t: ES },
+  'es-ES': { upto: ' las ventas', lang: 'es', locale: 'es-ES', tz: 'Europe/Madrid', vat: '21%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: ES },
   'en-US': { lang: 'en', locale: 'en-US', tz: 'America/New_York', vat: '10%', unit: '6 ft to cm', cur: ['EUR', 'USD'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
   'en-GB': { lang: 'en', locale: 'en-GB', tz: 'Europe/London', vat: '20%', unit: '6 ft to cm', cur: ['EUR', 'GBP'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
   ja: { lang: 'ja', locale: 'ja-JP', tz: 'Asia/Tokyo', vat: '10%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'JPY'], easy: ['1980 + 10%', '2178 / 3', '12 × (3 + 4)'], t: {
