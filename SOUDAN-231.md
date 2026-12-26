@@ -78,6 +78,30 @@ export function gate<T>(name: string, made: T, check: (made: T) => Stop | null):
 
 ## QCalc実装4
 
+- 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
+- **言葉の意味の関数（レビュー担当の問 3 への答え）**。新しいファイル core/src/meaning.ts に置く。返す物は必ずどれか 1 つ：
+  ```ts
+  export type Meaning =
+    | { readonly is: 'own' }                                              // 自分の名前（where の名前は、呼ぶ側が先に見る）
+    | { readonly is: 'unit' | 'function' | 'value'; readonly name: string; readonly said: string } // name：エンジンの名前。said：別の言葉として読んだ時の知らせ（無ければ ''）
+    | { readonly is: 'two'; readonly first: string; readonly second: string }
+    | { readonly is: 'unknown' };
+  export function meaningOf(word: string, at: { after: string; quantity: boolean }): Meaning; // after：言葉のすぐ後の文字。quantity：前に数や量があるか
+  ```
+  文字の並び（ax、mx²、πr）は言葉ではないので 'unknown' を返す。並びを認めるのはレビュー担当の関所 1 の仕事にする。
+- 問 1（確かめずに渡している出口）：
+  - page/app/0030-bridge.js：`Bridge.readTeX`。texread.ts の木を typed.ts が文にした物を、そのまま式の欄へ渡す。LaTeX に残った物が無いかは見ていない。
+  - page/app/0090-elements-2.js：`givenExpr`。声の文（spoken.ts：`spokenExpr`）は「全部読めたか、読まないか」だが、読めない時は元の文を木へ渡す。`add 5 and 6` = 1、`5 by 3` = 15 y·b はここから出た。
+  - 同じ所の `normalizeJa`（日本語の文字の置き換え）。何を置き換えたかを後で確かめる所が無い。
+  - words.ts：`wordsOf`。木とは別に言葉を引き直して知らせを作る。木の読みと知らせが違っても気づかない。meaningOf の `said` を木の部品に持たせれば無くなる。
+- 問 2：形はこれでよい。足したい事は 2 つ。
+  - 関所の証拠は「数」「言葉」「記号」の数えた袋（多重集合）にする。順番や形（分数の線、べき）は作る所が変えるので、比べるのは「欠けた物・増えた物が、決めた一覧の変え方か」だけにする。教科書・声・貼り付けで同じ部品を使える。
+  - 知らせる物は、作る所が木に残した印から作る（引き直さない）。
+  - 公開の資料は調べて、ここに足す。
+- 問 3：
+  - QCalc実装7 へ：to の先では、2 つに読める単位が聞かれない。`1 MB to Mb` = 1 MB、`5 kg to gr` はグレーン、`5 kN to kn` は「0 で割る」。vars.ts の EITHER（meaningOf の 'two'）を to の先でも聞いてほしい。in・a・en・zu などを to と読む一覧は、tree.ts の MEANS_TO の 1 つにした。
+  - レビュー担当へ：`5 by 3`（b·y）は、文字の並びとして関所 1 を通ってしまうかもしれない。x・y・z のほかに 1 文字の単位が混じる 2 文字の言葉で、英語の言葉（by、my、ax ではなく be、ex）の扱いを決めてほしい。私の側では by を声の言葉に入れて、かけ算か割り算かを聞く。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
