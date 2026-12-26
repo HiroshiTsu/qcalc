@@ -38,7 +38,7 @@ cms	cm
 mms	mm
 NM	ask
 nmi	1852*m
-mil	inch/1000
+mil	ask
 mils	inch/1000
 thou	inch/1000
 ly	light_year
@@ -115,7 +115,7 @@ Lbs	lb	said
 Lb	lb	said
 ozs	oz
 MT	1000000*T
-mt	t/1000
+mt	ask
 tons	t
 tonnes	t
 st	stop
@@ -366,3 +366,19 @@ Ncm	N*cm
 Ns	N*s
 tkm	t*km
 VAh	VA*h
+Md	billion	said
+Mds	billion	said
+pouce	inch	said
+pouces	inch	said
+EL	tbsp	said
+Upm	rpm	said
+rb	thousand	said
+jt	million	said
+sek	ask
+mnt	ask
+TL	ask
+gr	ask
+ch	ask
+Billion	ask
+Trillion	ask
+Ztr	stop

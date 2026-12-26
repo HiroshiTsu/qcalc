@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
+import { readings } from '../src/asks.ts';
 
 const got = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' → ' + n.first + ' | ' + n.second : ''); const e = n.k === 'other' ? 'other: ' + n.why : forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
 const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(got(t), want, t); };
@@ -10,4 +11,18 @@ const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, w
 test('LA1 a word with a letter that is no sign is one word, known or not: it is named whole, after "to" and in a function too (U-01)', () => {
   all({ '5 año': 'word: año', '5 kilómetros': 'word: kilómetros', 'Größe × 2': 'word: Größe', '5 кг': 'word: кг', '5평': 'word: 평', '5 lenço': 'word: lenço', '5 recommandée': 'word: recommandée', '5 m to pés': 'word: pés', '5 m to mètre': 'word: mètre', 'sin día': 'word: día' });
   all({ '5坪 to m²': '(5*坪) to m²', '3升': '3*升', '100 Kč': '100*Kč', '5 zł': '5*zł', '5 pferdestärke': '5*pferdestärke', '2 kΩ': '2*kΩ', '5 Å': '5*Å', 'm_α': 'm_α', 'año where año = 3': '"año" where "año" = 3', 'Größe = 5': 'Größe = 5', '3αβ where α = 2, β = 1': '(3*\\α*\\β) where \\α = 2 and \\β = 1' });
+});
+
+test('LA2 the "to" of the other languages, between two amounts of the same kind (U-02)', () => {
+  all({ '5 m a cm': '(5*m) to cm', '5 m en cm': '(5*m) to cm', '5 m em cm': '(5*m) to cm', '5 m zu cm': '(5*m) to cm', '5 m à cm': '(5*m) to cm', '5 m ke cm': '(5*m) to cm', '5 m para cm': '(5*m) to cm', '100 km/h in m/s': '((100*km)/h) to m/s', '(5 m) a cm': '(5*m) to cm' });
+  all({ '5 a': '5*a', '5 a to m²': '(5*a) to m²', '5 a in m²': '(5*a) to m²', '5 kg a cm': '5*kg*a*cm', 'ħ': 'ℏ', '2ħ': '2*ℏ' });
+  const said = (t: string): string => { const r = readings(t).find((x) => x.kind === 'in-to'); return r ? r.name! : ''; };
+  assert.equal(said('5 m a cm'), '5 m to cm'); assert.equal(said('5 ft in cm'), '5 ft to cm'); assert.equal(said('(5 m) in cm'), '(5 m) to cm'); assert.equal(said('5 m to cm'), ''); assert.equal(said('5 m → cm'), '');
+});
+
+test('LA3 units and big numbers as other languages write them: one meaning is read, two are asked (U-03)', () => {
+  all({ '5 Md': '5*billion', '3 Mds': '3*billion', '5 pouces': '5*inch', '2 EL': '2*tbsp', '3000 U/min': '(3000*turn)/min', '5 U': '5*U', '5 rb': '5*thousand', '5 jt': '5*million', '5 Ztr': 'word: Ztr → Z·t·r | ' });
+  all({ '30 sek': 'bars: 30 sek → 30 s | 30 SEK', '5 mnt': 'bars: 5 mnt → 5 min | 5 MNT', '2 TL': 'bars: 2 TL → 2 tsp | 2 TRY', '5 mt': 'bars: 5 mt → 5 m | 5 t', '500 gr': 'bars: 500 gr → 500 g | 500 grain', '5 mil': 'bars: 5 mil → 5 thousand | 5 thou', '100 ch': 'bars: 100 ch → 100 PS | 100 chain', '5 Billion': 'bars: 5 Billion → 5 × 10^9 | 5 × 10^12' });
+  all({ '5 mil to mm': '(5*mil) to mm', '5 ch to m': '(5*ch) to m', '100 ch to kW': 'bars: 100 ch → 100 PS | 100 chain', '5 billion': '5*billion', '5 SEK': '5*SEK' });
+  all({ 'sh(1)': 'sinh(1)', 'ch(1)': 'cosh(1)', 'th(1)': 'tanh(1)', 'cth(2)': 'coth(2)', 'ch²(1) − sh²(1)': '(cosh(1)^2)-(sinh(1)^2)', '5 th': '5*th', '5 ch2': '5*ch2' });
 });

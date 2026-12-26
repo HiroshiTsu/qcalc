@@ -6747,8 +6747,8 @@ x̄	REFUSED “x̄” is not a value
 m̂	REFUSED “̂” cannot be read here: check how it is written
 f''(x)	0 ft² { "f" is not a valid variable/function/unit. }
 ℏ	1.0545718176461563913E−34 J·s
-ħ	0 { "ħ" is not a valid variable/function/unit. }
-2ħ	2 { "ħ" is not a valid variable/function/unit. }
+ħ	1.0545718176461563913E−34 J·s
+2ħ	2.1091436352923127825E−34 J·s
 ℎ	6.62607015E−34 J·s
 Å	100 pm
 5 Å	500 pm

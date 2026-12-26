@@ -680,9 +680,9 @@
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
   }
-  // ((2.3.1, D-181) what "in" was read as, while typing and after =: "to" between two amounts of the same kind, or the inch)
+  // ((2.3.1, D-181) what "in" (a, en, zu …) was read as, while typing and after =: "to" between two amounts of the same kind, or the inch)
   function inNote(expr) {
-    const r = / in /.test(expr) ? QalcCore.asks.readings(normalizeExpr(expr, true)).find((x) => x.kind === 'in-to') : null;
+    const r = / \S{1,4} /.test(expr) ? QalcCore.asks.readings(normalizeExpr(expr, true)).find((x) => x.kind === 'in-to') : null;
     return r ? el('span', { class: 'inch-note', text: trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', toDisplay(r.part), toDisplay(r.name)) }) : inchNote(expr);
   }
   function inchNote(expr) {
