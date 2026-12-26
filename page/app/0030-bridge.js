@@ -36,6 +36,8 @@
     if (QalcCore.gate.isStop(passed)) throw new Error('not read: ' + passed.what); // (said at =)
     return passed;
   };
+  // ((2.3.1, D-189) whether the engine made the answer of a calculation of = its ans: not one with an error (kept: false), which changes nothing in the engine
+  Bridge.wasKept = (r) => came(r) && r.kept !== false;
   // what is said when no answer came
   /** @param {import('../../core/src/answer.ts').Absent} why */
   Bridge.noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
@@ -200,7 +202,7 @@
           // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
           // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
           const a = ansLater, res = Promise.resolve(send(cmd, p));
-          const g = res.then((r) => { if (ansLater === a && came(r)) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
+          const g = res.then((r) => { if (ansLater === a && Bridge.wasKept(r)) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
           gate = g;
           g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return res;

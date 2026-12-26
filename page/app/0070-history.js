@@ -159,14 +159,14 @@
       const h = first || await keep(), t = h ? insertText(h) : '';
       if (!h) return;
       const r = t ? await Bridge.newAns(t) : null;
-      if (!came(r)) { delete h.isans; saveHistory(); return; }
+      if (!Bridge.wasKept(r)) { delete h.isans; saveHistory(); return; }
       unkeptAns.add(r.id); // (its event "ans": the page gives the line's value itself)
       setAnsNos([h.n].concat(ansNos));
       await ansOfNow();
     } finally { done(); }
   }
   function ansAgain(r) {
-    if (!came(r)) return; // (the engine kept no new ans)
+    if (!Bridge.wasKept(r)) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
     if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
     // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records

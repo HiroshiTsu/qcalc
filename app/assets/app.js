@@ -556,6 +556,8 @@
     if (QalcCore.gate.isStop(passed)) throw new Error('not read: ' + passed.what); // (said at =)
     return passed;
   };
+  // ((2.3.1, D-189) whether the engine made the answer of a calculation of = its ans: not one with an error (kept: false), which changes nothing in the engine
+  Bridge.wasKept = (r) => came(r) && r.kept !== false;
   // what is said when no answer came
   /** @param {import('../../core/src/answer.ts').Absent} why */
   Bridge.noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
@@ -720,7 +722,7 @@
           // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
           // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
           const a = ansLater, res = Promise.resolve(send(cmd, p));
-          const g = res.then((r) => { if (ansLater === a && came(r)) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
+          const g = res.then((r) => { if (ansLater === a && Bridge.wasKept(r)) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
           gate = g;
           g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return res;
@@ -1737,14 +1739,14 @@
       const h = first || await keep(), t = h ? insertText(h) : '';
       if (!h) return;
       const r = t ? await Bridge.newAns(t) : null;
-      if (!came(r)) { delete h.isans; saveHistory(); return; }
+      if (!Bridge.wasKept(r)) { delete h.isans; saveHistory(); return; }
       unkeptAns.add(r.id); // (its event "ans": the page gives the line's value itself)
       setAnsNos([h.n].concat(ansNos));
       await ansOfNow();
     } finally { done(); }
   }
   function ansAgain(r) {
-    if (!came(r)) return; // (the engine kept no new ans)
+    if (!Bridge.wasKept(r)) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
     if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
     // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
@@ -5736,7 +5738,7 @@
     // (r itself with those settings; the line shows r)
     const rP = casK && !stopping ? await casPlainReply(r, again, casOpts, limit * 1000) : r;
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
-      const r0 = r, kept0 = came(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
+      const r0 = r, kept0 = Bridge.wasKept(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
       const c = await casTry(again, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {

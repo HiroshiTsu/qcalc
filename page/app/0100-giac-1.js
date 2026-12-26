@@ -967,7 +967,7 @@
     // (r itself with those settings; the line shows r)
     const rP = casK && !stopping ? await casPlainReply(r, again, casOpts, limit * 1000) : r;
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
-      const r0 = r, kept0 = came(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
+      const r0 = r, kept0 = Bridge.wasKept(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
       const c = await casTry(again, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
