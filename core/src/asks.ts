@@ -3,7 +3,7 @@
 import { own } from './symbols.ts';
 import { parse, parts, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
-import { CIRCULAR, takingOf } from './functions.ts';
+import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight } from './engine.ts';
 import { inWord } from './vars.ts';
@@ -172,7 +172,12 @@ export function notices(t: string): Notice | null {
   })(top);
   // (total 100,01 is 101, of 100 and 01; not total 1, 2 nor 1,2,3, which are meant so. apart: the function without brackets, and how many values it has)
   const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
-  const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+  let apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+  // (S-27: sin(0,5) is of 0 and 5, max(1,5;2,5) of four values, and no word was said: a "," right between digits in a function of one value, or beside a ";", the brackets in it aside)
+  if (!list && !apart) for (const c of a.calls) {
+    const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0'), k = takingOf(c.name);
+    if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !(k && k.most > 1)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
+  }
   return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) };
 }
 

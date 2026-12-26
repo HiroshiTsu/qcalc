@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11599 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11601 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7931 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8146 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8172 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8327 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7933 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8148 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8174 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8329 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（203）
 
@@ -48,7 +48,7 @@
 | QalcCore.functions.REST_NAMES | core の中で 2 回 | ない |
 | QalcCore.functions.isOther | core の中で 10 回 | ある |
 | QalcCore.functions.INFIX_NAMES | core の中で 11 回 | ない |
-| QalcCore.functions.takingOf | core の中で 11 回 | ある |
+| QalcCore.functions.takingOf | core の中で 12 回 | ある |
 | QalcCore.functions.isOfExpression | core の中で 2 回 | ない |
 | QalcCore.symbols.LANGS | core の中で 1 回 | ある |
 | QalcCore.symbols.FIELDS | — | ある |
@@ -58,7 +58,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 138 回 | ある |
+| QalcCore.symbols.own | core の中で 141 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |

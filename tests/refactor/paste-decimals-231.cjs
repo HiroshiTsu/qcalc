@@ -5,7 +5,7 @@
 const path = require('node:path'), assert = require('node:assert/strict'), test = require('node:test');
 const { pageVm } = require('../lib/page-vm.cjs'), { treeOf } = require('../lib/tree.cjs');
 const fs = require('node:fs');
-const at = (locale, fmt, lang) => pageVm(treeOf().at('app/assets'), locale, fmt, lang, [], 'window.qa = { ways: (rows) => QC.text.tableWays(() => rows, ["\\t"], NF.dec, true), num: statVal, fits: tableIn.fits };', {});
+const at = (locale, fmt, lang) => pageVm(treeOf().at('app/assets'), locale, fmt, lang, [], 'window.qa = { ways: (rows) => QC.text.tableWays(() => rows, ["\\t"], NF.dec, true), num: statVal, fits: tableIn.fits, problem: formatProblem };', {});
 const dot = at('en-US', 'dot', 'en'), comma = at('de-DE', 'comma', 'de'), space = at('fr-FR', 'space', 'fr');
 // the numbers that a table is read as in the statistics; two ways: "or" between them; none: the two numbers that do not go together
 const nums = (P, s) => { const T = P.ways(s.split(' ').map((x) => [x])); return T.clash ? 'clash ' + T.clash.join(' ') : T.ways.map((w) => w.map((r) => P.num(r[0])).join(' ')).join(' or '); };
@@ -47,4 +47,8 @@ test('PD03 every paste and every CSV goes through the one door', () => {
     '0460 paste tableIn', '0460 paste pasteCells', '0470 paste tableIn', '0470 csv tableIn',
     '0550 csv const rows = importCsvRows(text).filter(', // (a history file of QCalc: its own form, by its headings)
   ].sort());
+});
+test('PD04 the number to type in the words of the decimal comma is the one that was meant (S-28)', () => {
+  const says = (t) => (/type (\S+), and/.exec(at('en-US', 'comma', 'en').problem(t)) || [])[1];
+  assert.deepEqual(['1,234.56', '1.5', '1.234', '1,5.2', '12,345,678.9'].map(says), ['1234,56', '1,5', '1234', '1,5', '12345678,9']);
 });
