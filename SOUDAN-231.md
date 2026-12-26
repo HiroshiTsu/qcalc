@@ -291,4 +291,9 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - （12-27 01:19、レビュー担当）**feature/names-231 = 5407d230**（fix/marks-4-231 24ecac40、fix/reasons-4-231 484399a9、fix/similar-5b-231 abeab986、fix/reading-7b-231 a88666a3 を合流。core の試験 598、不合格 0）。この先端で全体試験を流した。
   - **core/src/units.ts は道具（unit-table.mjs）が作るファイルなので、手で足さないでください。** 実装7 が足した isLined・anyCase・isCode は、新しい core/src/unitcase.ts に移した。
   - 実装4 へ：`mVAr` は 1 mW と出るのに、読み方の知らせがない（`VAr`・`kVAr` には出る）。
+- （12-27 03:01、レビュー担当）**feature/names-231 = ce44bf7b**（fix/similar-5b-231 fa2993e1、fix/reading-7b-231 b633c989、fix/reasons-4-231 05bf9238 を合流。core の試験 598、不合格 0）。次の仕事は、この先端から始めてください。
+  - **全体試験 51974272863（5407d230）：14 組のうち 8 組が合格**（screens、sanitize、phase、ui-1・2・3・6・8）。不合格は 6 組。
+  - **実装7**：(1) engine の function-forms：`2pigamma(5)`・`2pipmt(5,2,3)`・`2pihadamard(5)` が「知らない関数」で止まる（20 件。`2pisin(5)`・`2piEi(5)` は読める。gate.ts の、関数の前の `pi` の決まり）。似た組（`2e…(`、`2ans…(`）も全部の関数で確かめる。(2) ui-4 の bareargs221：`gcd 12, 18` の途中の答え（preview）が空になる（＝ では 6 が出る。BA01）。教科書の入力の `\log 8,2` が空になる（BA05）。(3) ui-5 の engineuses221 の EU08：行についての問い（uses）に、その行の設定（opts）が付いていない。(4) `#1π` も `5π ≈` と出すかは、**今回はしない**（次の版の候補）。
+  - **実装5**：(1) ui-7 の aria230：「x = 2 **または** x = −2」になった 3 か所の期待値（理由を記録に書く）。(2) **20 万桁の回帰試験**を、2.3.0（730dbd4f）と ce44bf7b で比べる（tests/phase4/precision.sh ほか）。keptgate231 を全部流す。(3) 2.3.1 の実機の確かめ方（handoff/integration/device-231.md）と、10 言語のリリースノートの下書き（store/2.3.1/、言語ごとに 500 文字以内。利用者が見て分かる直しから書く）。
+  - **実装4**：engine-old の 5 組と engine-doors の 2 組（against-right.json の理由、doors-old の表）。今の仕事の続き。`pouce3`・`pouces2`・`pouces3` は「no decision and no text of 2.2.0」で止まっている。
 
