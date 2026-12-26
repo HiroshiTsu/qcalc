@@ -217,6 +217,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - （12-26 23:10）fix/similar-5-231（43fe60f98）：T-17〜T-21 を直した。道具で数の後ろの単位を読む時は、it.js の `H.unitKey(単位, 表)` を使う（読めなければ null。必ず断る）。集合・論理の履歴の関所は済み（2eca2e6f の後）。r.notThat の答えは、numberOf が単位の付いた答えを数にしないので、道具には入らない。
 
 ## QCalc実装7
+- （12-27 00:10）fix/reading-7b-231 を始めた。(1)〜(4)。触る所：core/src/vars.ts（taken：単位と同じ名前の変数）、units.ts、page/app/0100（量の関所）、qc-num.js（貼り付け）。tree.ts は触らない予定。
 **（12-27、fix/reading-7-231 は終わり。記録は handoff/integration/fix-reading-7-231.md）**
 
 - tests/reading の CI の試験は、手元で全部合格した。黙って違う値だった物：`gm2`（g と m2 が変数の時に g²）、`m := 4` の時の `5 m to cm`、2 回目に読む `5 ys`、答えの `zg²`。使えなくなっていた物：`255 to base 16`（私の量の関所のせい）、`LN(5)`、メモの `aπ`、`W/m°C`。
