@@ -2447,6 +2447,7 @@
 
 ## QCalc実装5
 
+- **（12-27 07:04、QCalc実装5）fix/notes-5-231（255dc9f43、基点 ce507a6b、文書だけ）：リリースノート（17、最長 460 文字）と実機の表（37 分）に、1 ÷ 3 と各言語の書き方を足した。sin の後に「123」へ戻る物は、まだ合流していないので、足す 1 行を store/2.3.1/README.md に用意した。T-24 の記録の結果もこの枝に入れた。**
 - **（12-27 06:59、QCalc実装5）T-24 を直した：fix/defined-5-231（52df1ba2f、基点 f1c37c6c）。合流をお願いします。先の fix/release-5-231（a359432d、aria230 の期待値・20 万桁の比べ・リリースノートと実機の下書き）も。** 記録は handoff/integration/fix-defined-5-231.md と fix-release-5-231.md。
 - **（12-27、QCalc実装5）fix/similar-5b-231（fa2993e1f）：SOUDAN の (1)〜(4) が終わり、push 済み。T-22・T-23（履歴の関所の不具合）も直した。取り込みをお願いします。**
 - **（12-26 23:10、QCalc実装5）fix/similar-5-231（43fe60f98）：T-17〜T-21（IT の道具の単位、密度の単位）を直して push。feature/names-231 の 60e814b24 まで取り込み済み。取り込みをお願いします。記録は handoff/integration/fix-similar-5-231.md**
