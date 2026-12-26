@@ -7877,7 +7877,7 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 })();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
-var givenNames=core.symbols.givenNames,own=core.symbols.own;
+var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var isUnit=core.tree.isUnit;
 let words=null,most=1,glued=null,big=/(?!)/uy;
 function useWords(t){words=null;
@@ -7892,6 +7892,11 @@ for(const w of p.slice(0,i).split(',')){m.set(w,[k,p.slice(i + 1)]);
 most=Math.max(most,t.digits===undefined ? w.split(' ').length:w.length)
 }
 }
+if(t.digits===undefined)
+for(const w of['celsius','fahrenheit'])
+for(const d of['degree ','degrees '])
+if(m.has(w))
+m.set(d + w,m.get(w));
 words=m;
 if(t.digits===undefined)
 return;
@@ -7899,9 +7904,10 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
+const mine=(w)=>own(w)||ownFunction(w);
 function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:words.get(w.replace(/ /g,'').toLowerCase());
 if(is&&!(/[a-z]$/i.test(w)&&/^[a-z]/i.test(t.slice(j))))
-return own(w)? null:{n:j - i,is};
+return mine(w)? null:{n:j - i,is};
 }
 return null
 }
@@ -7911,9 +7917,9 @@ for(let m;ends.length < most&&(m=re.exec(t));){ends.push(m.index + m[0].trimEnd(
 if(!m[0].endsWith(' '))
 break;
 }
-for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.toLowerCase());
+for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.length > 1 ? w.toLowerCase():w);
 if(is)
-return w.split(' ').some((x)=>own(x))? null:{n:w.length,is};
+return w.split(' ').some(mine)? null:{n:w.length,is};
 }
 return null
 }
@@ -7947,9 +7953,12 @@ return out
 }
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
-if(glued&&Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n)))
+if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f]+)\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
 return '';
 const l=tokens(t.replace(/[¿?？]/g,' ').trim());
+if(l)
+l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
+l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
@@ -7992,7 +8001,7 @@ else if(x.k==='post'&&x.v.endsWith('(')){if(!a||a.k!=='num')
 return '';
 out=out.slice(0,from)+ x.v + out.slice(from)+ ')'
 }
-else if(x.k==='post'){if(!ended(a))
+else if(x.k==='post'){if(!ended(a)||(b&&(b.v==='('||b.k==='num')))
 return '';
 put(x.v,false)
 }
@@ -8041,6 +8050,13 @@ else if(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')
 put('×');
 else
 return '';
+}
+else if(x.v==='rate'){if(!a||!(a.k==='unit'||/^[°€$£¥]$/.test(a.v))||!b||!(b.k==='unit'||(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')))
+return '';
+put('/',false);
+if(b.k==='num'){put('(',false);
+shut.push(i + 2)
+}
 }
 else if(x.v==='and'){if(!a||a.k!=='unit'||!b||b.k!=='num'||!l[i + 2]||l[i + 2].k!=='unit')
 return '';

@@ -70,3 +70,27 @@ test('LW3 a name of the user\'s, or of a note, is that name; without a table not
     useDefined(() => ['de'], () => false, () => null); assert.equal(localExpr('15% de 200'), '');
   } finally { useDefined(null); useWords(null); }
 });
+test('LW4 (R-04, R-05 of fix-regress-4-231.md) ans is the answer before in every language, the years of French only before en and et; pro and per 3 s divide; 5 degrees celsius', () => {
+  for (const lang of Object.keys(READ)) {
+    useWords(wordsOf(lang));
+    try { for (const t of ['ans', 'ans × 2', 'ans+1', '5 ans', '√ans', '(ans)', 'ans + 10%', 'ans to cm', 'Ans']) assert.equal(localExpr(t), '', lang + ' ' + t); } finally { useWords(null); }
+  }
+  for (const [lang, t, want] of [['fr', '2 ans en jours', '2 year to day'], ['fr', '3 ans et 6 mois', '3 year + 6 month'], ['fr', 'ans plus 3', ''], ['fr', '5 fois ans', '5 × ans'], ['de', '5 m pro 3 s', '5 m/(3 s)'], ['de', '3 € pro kg', '3 €/kg'], ['de', '10 pro 2', ''],
+    ['id', 'A per 100 g', 'A/(100 g)'], ['id', '60 km per jam', '60 km/h'], ['zh-TW', '5公尺每3秒', '5 m/(3 s)'], ['fr', '5 m par 3 m', '5 m × 3 m'], ['de', '5 degrees celsius', '5 °C'], ['es', '2factorial (x)', ''], ['es', '3 km Y 2 m', ''], ['fr', '2 cube 3', '']]) {
+    useWords(wordsOf(lang!)); try { assert.equal(localExpr(t!), want, lang + ' ' + t); } finally { useWords(null); }
+  }
+});
+test('LW5 every word of every table that is a name of the user\'s is that name: with it nothing is read in the words of the language', () => {
+  let n = 0;
+  for (const lang of Object.keys(READ)) {
+    const t = wordsOf(lang), words = new Set([t.ops, t.lead, t.post, t.units].flatMap((l) => l.split('|').flatMap((p) => p.slice(0, p.lastIndexOf('=')).split(','))).flatMap((w) => w.split(' ')));
+    useWords(t);
+    try {
+      for (const w of words) for (const fn of [false, true]) {
+        useDefined(() => (fn ? [] : [w]), (x) => fn && x === w, () => null);
+        for (const e of fn ? [w + '(2)', '3 ' + w + '(2)', w + '(2) + 1'] : [w, '5 ' + w, w + ' + 1', '15% ' + w + ' 200', '5 m ' + w + ' cm']) { n++; const r = localExpr(e); assert.ok(r === '' || !new RegExp('(?<!\\p{L})' + w + '(?!\\p{L})', 'u').test(e) || r.includes(w), lang + ' ' + e + ' → ' + r); }
+      }
+    } finally { useDefined(null); useWords(null); }
+  }
+  assert.ok(n > 5000, String(n));
+});

@@ -10,7 +10,7 @@
     + 'pouce,pouces=in|pied,pieds=ft|verge,verges=yd|mille marin,milles marins,mille nautique,milles nautiques=nautical_mile|'
     + 'gramme,grammes=g|kilogramme,kilogrammes,kilo,kilos=kg|milligramme,milligrammes=mg|tonne,tonnes=t|once,onces=oz|'
     + 'litre,litres=L|millilitre,millilitres=mL|centilitre,centilitres=cL|décilitre,décilitres,decilitre,decilitres=dL|gallon,gallons=gal|tasse,tasses=cup|cuillère à soupe,cuillères à soupe,cuillere à soupe,cuilleres à soupe=tbsp|cuillère à café,cuillères à café,cuillere à café,cuilleres à café=tsp|'
-    + 'seconde,secondes=s|minute,minutes=min|heure,heures=h|jour,jours=day|semaine,semaines=week|mois=month|an,ans,année,années,annee,annees=year|milliseconde,millisecondes=ms|'
+    + 'seconde,secondes=s|minute,minutes=min|heure,heures=h|jour,jours=day|semaine,semaines=week|mois=month|an,année,années,annee,annees=year|ans=ans|milliseconde,millisecondes=ms|'
     + 'hectare,hectares=ha|acre,acres=acre|degré,degrés,degre,degres=deg|degrés celsius,degré celsius,degres celsius,celsius=°C|degrés fahrenheit,degré fahrenheit,degres fahrenheit,fahrenheit=°F|'
     + 'kilowatt,kilowatts=kW|kilowatt heure,kilowatts heure=kWh|calorie,calories=cal|kilocalorie,kilocalories=kcal|dollar,dollars=USD|euro,euros=EUR|livre sterling,livres sterling=GBP|yen,yens=JPY|'
     + 'mille=thousand|million,millions=million|milliard,milliards=billion|billion,billions=trillion|douzaine,douzaines=dozen'

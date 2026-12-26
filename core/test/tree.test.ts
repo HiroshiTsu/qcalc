@@ -566,6 +566,6 @@ test('TR-R1 (R-01, R-03 of fix-regress-4-231.md) with a letter of the user\'s: k
   const own = (names: string[], want: Record<string, string>): void => { useDefined(() => names, () => false, () => null); try { all(want); } finally { useDefined(null); } };
   own(['m'], { '7850 kg/m3': '(7850*kg)/m3', '5 m2': '5*m2', '5 cm2': '5*cm2', '9.8 m/s2': '(9.8*m__v)/s2', '7850 kg/m^3': '(7850*kg)/(m__v^3)', '2m2': 'bars: 2m2 | 2m^2 | 2m × 2', 'm2 + 1': 'bars: m2 | m^2 | m × 2' });
   own(['s'], { '9.8 m/s2': '(9.8*m)/s2', '5 km/s2': '(5*km)/s2', 's2': 'bars: s2 | s^2 | s × 2' });
-  own(['R'], { '1/R1 + 1/R2': 'word: R1', 'R2': 'bars: R2 | R^2 | R × 2', '2R': '2*R__v' });
+  own(['R'], { '1/R1 + 1/R2': 'word: R1 | R·1', 'R2': 'bars: R2 | R^2 | R × 2', '2R': '2*R__v' });
   own(['l', 'a', 'p', 'c', 'e', 'v', 't', 's'], { 'laplace(v t, t, s)': 'word: laplace', 'pace(2, 3)': 'word: pace', 'cap(2)': 'c__v*a__v*p*(2)' });
 });
