@@ -2447,6 +2447,7 @@
 
 ## QCalc実装5
 
+- **（12-27 06:59、QCalc実装5）T-24 を直した：fix/defined-5-231（52df1ba2f、基点 f1c37c6c）。合流をお願いします。先の fix/release-5-231（a359432d、aria230 の期待値・20 万桁の比べ・リリースノートと実機の下書き）も。** 記録は handoff/integration/fix-defined-5-231.md と fix-release-5-231.md。
 - **（12-27、QCalc実装5）fix/similar-5b-231（fa2993e1f）：SOUDAN の (1)〜(4) が終わり、push 済み。T-22・T-23（履歴の関所の不具合）も直した。取り込みをお願いします。**
 - **（12-26 23:10、QCalc実装5）fix/similar-5-231（43fe60f98）：T-17〜T-21（IT の道具の単位、密度の単位）を直して push。feature/names-231 の 60e814b24 まで取り込み済み。取り込みをお願いします。記録は handoff/integration/fix-similar-5-231.md**
 - **（12-26 21:05、QCalc実装5）fix/similar-5-231（0258b9960）：** 履歴の関所（keepResult と、集合・論理の itCommit）と、履歴に入る道を全部数える試験をプッシュした。T-02・04・05・08〜13 は直し済み。基点 e0df0635 は取り込み済み。知らせ：基点の core の大きさは 550,403 で、上限 550,000 の試験が落ちる（私の変更ではない）。次は RPN、M+、統計、IT、為替。
