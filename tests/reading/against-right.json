@@ -332,6 +332,7 @@
 ".6ft2in": {"calc":"74*inch"},
 ".6’": {"calc":"6*ft"},
 ".6”": {"calc":"6*inch"},
+".2^gm": {"calc":"2^g","why":"D-184"},
 ".70 miles per hour in km/h": {"calc":"70*1760*yd/(3600*s)","why":"D-181"},
 ".700 MB/(20 Mbps)": {"calc":"5600e6/20e6*s"},
 ".8 fl  oz": {"calc":"8*231*inch**3/128"},

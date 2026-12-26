@@ -8,5 +8,6 @@
   { "steps": "^(?:F\\(m, a\\) := ma|f\\(a, b\\) := ab)  ", "d": "value", "why": "NG-548: the letters of a word that all are arguments are their product, 6; 2.2.0 had a unit" },
   { "steps": "^V = 6 V  \\|  R = 3 ohm  \\|  V/R$", "d": "value", "why": "NG-844: 6 V / 3 Ω is 2 A; the volt was out of use while a variable had its name" },
   { "steps": "^m = 5 kg  \\|  v = 2 m/s  \\|  1/2 m v\\^2$", "d": "next", "why": "NG-844: the mm of the answer (250 kN·g²/mm) is the millimetre in the next line; it was m · m, 25 kg²" },
-  {"steps": "^a = 5 ± 0\\.1  \\|  2a$", "d": "value next memory", "why": "NG-577: 2 × (5 ± 0.1) is 10.0 ± 0.2; 2.2.0 showed 10 without its ±"}
+  {"steps": "^a = 5 ± 0\\.1  \\|  2a$", "d": "value next memory", "why": "NG-577: 2 × (5 ± 0.1) is 10.0 ± 0.2; 2.2.0 showed 10 without its ±"},
+  {"steps": "^(?:(?:h1|n1|s1|ab1) = \\d  \\|  QCalc opened again|sd = 10  \\|  delete sd)  \\|  ", "d": "refused", "why": "D-184: the name is gone, and is said; 2.2.0 worked it out as units of one letter (h1 + 1 was 1 h + 1)"}
 ]

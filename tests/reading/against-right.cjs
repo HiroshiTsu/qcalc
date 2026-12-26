@@ -11,7 +11,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { OPTS, valueOf } = require('./engine.cjs');
 const TABLE = require('./against-right.json');
-const DECIDED = { 'D-137': '% in brackets, or with a power, is a number; the letter after the expression of integrate, limit and diff is the variable', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said', 'D-181': '"in" between two amounts that measure the same is "to", said', 'D-183': 'kmh is km/h, said' };
+const DECIDED = { 'D-137': '% in brackets, or with a power, is a number; the letter after the expression of integrate, limit and diff is the variable', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said', 'D-181': '"in" between two amounts that measure the same is "to", said', 'D-183': 'kmh is km/h, said', 'D-184': 'gm is g, said; a word that is not known is said' };
 const near = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-8 * Math.max(1e-300, Math.hypot(...b));
 const key = (r) => (r.comma ? ',' : '.') + r.t;
 const PY = process.env.QCALC_CI_VENV ? path.join(process.env.QCALC_CI_VENV, 'bin/python3') : 'python3';
