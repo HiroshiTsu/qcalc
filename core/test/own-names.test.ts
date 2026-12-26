@@ -86,3 +86,12 @@ test('ON-F a name of the user\'s before a function: A of Asin(2), only when it h
   all(['A', 'rate'], { 'Asin(2)': 'A__v*sin(2)', 'Asin 2': 'A__v*sin(2)', 'ratesin(2)': 'rate*sin(2)', 'asin(2)': 'asin(2)', 'Acos²(2)': 'A__v*(cos(2)^2)' });
   assert.equal(sent('Asin(2)'), 'asin(2)');
 });
+test('U-17 the arguments of a function that is defined are not the variables of the same name with a line in it', () => {
+  useDefined(() => ['x_2'], () => false, () => null);
+  try {
+    assert.equal(String(forEngine(parse('dist(x1, x2) := abs(x2 - x1)') as Tree)).includes('x_2'), false);
+    assert.equal(forEngine(parse('x2 + 1') as Tree), forEngine(parse('x_2 + 1') as Tree));
+    for (const [names, t, e] of [[['t', 'g', 'price'], 'tg·t*price', 't·g·t*price'], [['t', 'g'], '5tg', '5t·g'], [['t', 'g'], 'tg + 1', 't·g + 1'], [['t', 'g'], 'tg² + 1', 't·g² + 1']] as [string[], string, string][]) { useDefined(() => names, () => false, () => null); assert.equal(String(forEngine(parse(t) as Tree)).replace(/[()]/g, ''), String(forEngine(parse(e) as Tree)).replace(/[()]/g, ''), t); }
+    assert.equal(parse('tg 2').k, 'refused'); assert.equal(parse('tg(2)').k, 'call');
+  } finally { useDefined(null); }
+});

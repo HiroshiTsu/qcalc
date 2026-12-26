@@ -187,6 +187,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (dx && i === 0 && whole && /^d[a-z]$/.test(r) && !ownSet.has(r)) { put('name', 2); continue; } // (∫ x dx beside a variable d: it was the integral times d × x)
       if (i === 0 && whole && NUMBER_WORD.test(r) && !ownSet.has(r)) { put('name', r.length); continue; } // (inf with variables n and f was i × n × f, 5 million with m, l, o and n seven letters)
       if (whole && /^ans[1-9]?$/.test(r) && !ownSet.has(r) && (i === 0 || (last() && last()!.k === 'fn') || /^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0, i)))) { put('name', r.length); continue; } // (the last answer, whatever the variables are: with n and s it was a × n × s; sinans, πans, xans)
+      // (tg·t*price with t and g of the user's: t · g, as 2.2.0 had it; tg(2) is the tangent, and tg 2 may be either)
+      if (i === 0 && whole && SPELT.has(r) && next !== '(' && !ownSet.has(r) && !longUnit(r) && !isMeasure(r) && !(r in EITHER) && Array.from(r).every((c) => here(c) || letters().has(c))) {
+        const l = Array.from(r);
+        if (!NO_OPERAND.test(s.slice(a + r.length, a + r.length + 12))) refuse('bars', r, SPELT.get(r)!, l.join(' × '));
+        l.forEach((c, k) => push('name', c, a + k, a + k + 1, markOf(c))); return;
+      }
       if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
@@ -613,6 +619,7 @@ function longest(w: string): string {
 
 // a matrix written with spaces, [1 2; 3 4]: a space between two elements of a row parts them as "," does, when the row has none ([1, 2 3] is 1 and 23). A unit
 // stays with its number ([5 m 3 m]); a sign right before an element begins it ([1 -2]), one with a space after it does not ([1 - 2])
+const NO_OPERAND = /^(?:[⁻¹²³]+|\^\d+)?[ \u00a0]*(?:$|[-+−–·⋅×*÷/)\]},;=<>≤≥!%]|(?:where|to|and|or|xor|mod)\b)/;
 const NO_UNIT = /^(?:[cefijknpqrvwxyzEGIMOQXYZπ]|pi|phi)$/;
 function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   if (!t.some((x) => x.k === 'op' && x.v === '[')) return t;
@@ -784,6 +791,8 @@ class Reader {
         if (told.length) e = { ...e, said: told };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (e.x.k === 'call' && e.x.name === 'limit' && e.x.args.length < 2) refuse('unread', '→'); // (lim x→0 sin(x)/x)
+        // (5 M to mol/L: a molar solution, 5 mol/L, and told; five millions are converted to no concentration)
+        if (/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u.test(e.to) && !own('M')) e = { ...e, x: mapped(e.x, function molar(n: Tree): Tree { return n.k !== 'name' || n.name !== 'M' || n.quoted ? mapped(n, molar) : { k: 'group', a: n.a, b: n.b, x: { k: 'prod', side: false, a: n.a, b: n.b, x: [{ op: '', v: { ...n, name: 'mol', said: 'mol/L' } }, { op: '/', v: { ...n, name: 'L' } }] } }; }) };
         if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
@@ -1609,7 +1618,7 @@ const ofTheDay = (s: string): string => s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(
 });
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
-  const s = ofTheDay(signed(plain(withTwins(String(typed == null ? '' : typed))))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
+  const t0 = String(typed == null ? '' : typed), h0 = headOf(t0), s = ofTheDay(signed(plain(withTwins(t0, h0 && h0.args ? h0.args.split(/[,;]/).map((x) => x.trim()) : [])))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');

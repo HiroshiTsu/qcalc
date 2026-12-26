@@ -1,12 +1,13 @@
 // What people type whose language is not English (2.3.1, D-184; fix/similar-4-231, U-01 …): no word of theirs is taken apart into units, and a sign that means two things is asked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse } from '../src/tree.ts';
+import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { readings } from '../src/asks.ts';
 import { ofTeX } from '../src/evidence.ts';
 import { meaningOf } from '../src/meaning.ts';
 import { useDefined } from '../src/symbols.ts';
+import { wordsOf } from '../src/words.ts';
 
 const got = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' → ' + n.first + ' | ' + n.second : ''); const e = n.k === 'other' ? 'other: ' + n.why : forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
 const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(got(t), want, t); };
@@ -55,4 +56,9 @@ test('LA6 two units in one word are written out for the engine, which took some 
 test('LA7 a prefix goes before the units that people put one before: the other words are words (U-10)', () => {
   for (const w of ['Ein', 'Egal', 'finch', 'kau', 'mau', 'pau', 'ami', 'ali', 'abu', 'amin', 'Ma', 'ka', 'pd']) assert.match(got('5 ' + w), /^word: /, w);
   all({ '5 kft': '5*kft', '5 Mgal': '5*Mgal', '5 µin': '5*µin', '5 ha': '5*ha', '5 ca': '5*ca', '5 kt': '5*kt', '5 cd': '5*cd', '5 Pa': '5*Pa', '5 pt': '5*pt', '5 kyr': '5*kyr', '2 kyd': '2*kyd', '5 ppt': '5*ppt', '5 AU': '5*AU', '5 au': '5*au', '5 hs': '5*h', '3 doz': '3*dozen', '3 Tau': '3*Tau' });
+});
+test('LA6 5 M to mol/L is molar, and told; elsewhere M is a million', () => {
+  const e = (t: string): string => String(forEngine(parse(t) as Tree));
+  assert.match(e('5 M to mol/L'), /5\*\(mol\/L\)\)? to mol\/L/); assert.match(e('0.5 M to mmol/L'), /mol\/L\)\)? to mmol\/L/); assert.match(e('5 M'), /1000000/); assert.match(e('5 M to thousand'), /1000000/);
+  assert.deepEqual(wordsOf(parse('5 M to mol/L') as Tree, '5 M to mol/L').map((w) => [w.word, w.read]), [['M', 'mol/L']]);
 });

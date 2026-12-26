@@ -59,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 141 回 | ある |
+| QalcCore.symbols.own | core の中で 142 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -88,7 +88,7 @@
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 7 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |
-| QalcCore.spellings.EITHER | core の中で 11 回 | ない |
+| QalcCore.spellings.EITHER | core の中で 12 回 | ない |
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
 | QalcCore.vars.isUnit | core の中で 22 回 | ある |
@@ -199,7 +199,7 @@
 | QalcCore.real.neg | core の中で 70 回 | ある |
 | QalcCore.real.div | core の中で 21 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 92 回 | ある |
+| QalcCore.real.whole | core の中で 93 回 | ある |
 | QalcCore.real.gcd | core の中で 11 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
