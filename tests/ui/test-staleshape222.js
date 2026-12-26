@@ -146,7 +146,11 @@ if (require.main !== module) return;
     const list = screens(tools).filter((s) => !ONLY || new RegExp(ONLY).test(s.id)).filter((s) => !/^sym-practice$/.test(s.id)) // (its sign is drawn by lot)
       .filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1); // num-ok: a part of the list
     for (const s of list) {
-      const go = async (h) => { await home(h.page); if (await s.run(h) === false) return false; await h.page.evaluate(() => document.getElementById('toast').classList.remove('show')); return true; };
+      const go = async (h) => { await home(h.page); if (await s.run(h) === false) return false; await h.page.evaluate(() => document.getElementById('toast').classList.remove('show'));
+        // (each from the same place: the list at its end, the panel at its top. Where a low screen was scrolled to by the screens before, a box brought into sight by its focus, is no shape: the answer of
+        // the statistics was in sight there, with no line of it at the bottom, and out of sight on the first one; and the mark of the list's grip stood higher)
+        await h.page.evaluate(() => { const l = document.getElementById('history'), p = Array.from(document.querySelectorAll('.panel.open')).pop(), b = p && p.querySelector('.panel-body'); if (l) l.scrollTop = l.scrollHeight; if (b) b.scrollTop = 0; });
+        return true; };
       try {
         const on = await go(H) !== false;
         if (s.quiet) for (const l of L) await go(l); // (what only puts the page back for the next ones: on each of them)
