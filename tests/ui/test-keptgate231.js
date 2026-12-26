@@ -55,9 +55,9 @@ const MORE = [['as it is', null], ['small', (t) => String(Number(t) * 0.0123)], 
         const shown = String(h.result).split(/[=≈]/).pop().replace(/[\u202f\u2009 ]/g, '').replace(/−/g, '-').replace(/（.*|\(.*/, '').replace(/^\+|^1:|円$/g, ''), q = /^(-?\d+(?:\.(\d+))?)(?:×10\^(-?\d+)|E(-?\d+))?(.*)$/.exec(shown);
         if (!q) continue;
         // (the stock in the money of the user, at the app's rate: the row and #n are the number, as in every tool of money; its expression has the currency)
-        if (id === 'fxstock' && / to [A-Z]{3}$/.test(h.expr)) continue;
+        const cur = id === 'fxstock' ? (/ to ([A-Z]{3})$/.exec(h.expr) || [])[1] : '';
         const ex = Number(q[3] || q[4] || 0), unit = q[5] ? ' × (1 ' + q[5] + ')' : '', zeros = q[2] ? 0 : Math.max(0, Math.min(/0*$/.exec(q[1])[0].length, q[1].replace(/\D/g, '').length - 2)), step = 10 ** (ex - (q[2] || '').length + zeros);
-        const e0 = h.expr.replace(/ to [^()]*$/, ''), r = await engine(BASE, { cmd: 'calc', expr: `((${e0}) − (${q[1]}E${ex}${unit})) / (1${unit})`, opts: Object.assign({ units: 'base' }, opts) });
+        const e0 = cur ? `(${h.expr.replace(/ to [A-Z]{3}$/, '')}) / (1 ${cur})` : h.expr.replace(/ to [^()]*$/, ''), r = await engine(BASE, { cmd: 'calc', expr: `((${e0}) − (${q[1]}E${ex}${unit})) / (1${unit})`, opts: Object.assign({ units: 'base' }, opts) });
         const d = Number(String(r.result || '').replace(/^[≈=]\s*/, '').replace('−', '-').replace('E−', 'E-').replace(/\u202f/g, '')); m++;
         if (!(Math.abs(d) <= 1.01 * step)) bad.push(tag + ': ' + h.expr.slice(0, 80) + ' against ' + h.result + ', apart ' + r.result);
         if (h.input) { const r2 = await engine(BASE, { cmd: 'calc', expr: `((${h.input}) − (${q[1]}E${ex}${unit})) / (1${unit})`, opts: Object.assign({ units: 'base' }, opts) }), d2 = Number(String(r2.result || '').replace(/^[≈=]\s*/, '').replace('−', '-').replace('E−', 'E-').replace(/\u202f/g, '')); if (!(Math.abs(d2) <= 1.01 * step)) next.push(tag + ': #n is ' + h.input.slice(0, 60) + ' against ' + h.result + ', apart ' + r2.result); }

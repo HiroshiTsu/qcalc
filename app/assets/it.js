@@ -5696,6 +5696,14 @@
   // ((2.2.1, R20) the two places where a number typed becomes a JavaScript number. realIn: a value of a tool that works with the computer's numbers
   // and shows at most 15 digits of its answer; countIn: a whole number, a count or a key
   const realIn = (t, what, o) => Number(numIn(t, what, o));
+  // ((2.3.1, T-17) the one reader of a unit typed after a number: the key of the table it stands for, or null. As it is written first; else without minding capitals (KW, HZ, MIN),
+  // but never with m for M, which are two prefixes: 5 Ms is not 5 ms. What is null is refused by the tool with its message, and never left out: 2 MW was 2 times, 3 dB)
+  const unitKey = (u, table) => {
+    const own = (k) => Object.prototype.hasOwnProperty.call(table, k), low = String(u).toLowerCase(), keys = Object.keys(table);
+    if (own(u)) return u;
+    const like = keys.filter((x) => x.toLowerCase() === low), k = like.find((x) => x[0] === u[0]);
+    return k || (like.length && !(low[0] === 'm' && keys.some((x) => x.toLowerCase() === low.slice(1))) ? like[0] : null);
+  };
   const countIn = (t, what, o) => {
     const x = realIn(t, what, Object.assign({}, o, { int: true }));
     if (!Number.isSafeInteger(x)) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
@@ -5761,7 +5769,7 @@
   // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
   function numParts(raw, sep) {
     const words = raw.split(/[;\s]+/).map((x) => x.replace(/^,+|,+$/g, '')).filter(Boolean);
-    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0/.test(x))))
+    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0|\./.test(x)))) // ((2.3.1, T-16) 1,234.5 alone too: it was 1 and 234.5, with no word)
       || (/(?:^|[;,\s])([-+−]?[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]0\d\d(?:[ \u00a0\u202f]0\d\d)*)(?![\d.,]\d)/.exec(raw) || [])[1];
     if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
     return raw.split(sep).filter(Boolean);
@@ -6013,7 +6021,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
@@ -6052,6 +6060,16 @@
       return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };
     }
     throw new Error('no kind ' + kind);
+  };
+  // ((2.3.1, the gate of the history, D-189) what a line of sets or of logic answers when it is opened again: from its state alone, as it was saved and read
+  window.QIT.again = function (kind, state, api) {
+    A = api;
+    if (kind === 'sets') {
+      const v = setEval(setParse(state.ex), setDefs(state.defs).defs, [], { none: [], push() { } }), one = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*$/u.test(state.ex);  // regex-ok: the name of a set
+      return [setText(v)].concat(one ? [state.ex.trim() + ' = ' + setText(v)] : []);
+    }
+    const r = window.QIT.calc('logic', state.ex, api, true);
+    return [r.answer];
   };
   // the small picture of a line: a Venn diagram of 2 or 3 sets, or the rows of a truth table (true filled)
   window.QIT.mini = function (m, api) {

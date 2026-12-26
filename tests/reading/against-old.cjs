@@ -303,6 +303,7 @@ async function withSettings(T, sets, kept) {
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
 const SAVED_OK = [
+  [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],
   [/^(?=.*°[CF])(?=.*(?<!\p{L})K(?!\p{L}))/u, 'NG-379, NG-173: per °C beside a K is per kelvin'],
   [/m°[CF]/, 'NG-175: m°C is a thousandth of a °C, and metre × °C after a "/": 2.2.0 worked out a temperature from the absolute zero (0.004 W/(m°C·m), 5 kg to W/m°C, 5 W to h m°F)'],
   [/^sqrt\(y\)<z$/, 'a square root is under z only for z over 0: 2.2.0 left that out'], [/^2<=e\^\(5-x\)<6$/, 'NG-457: 3.2082… < x ≤ 4.3068…; 2.2.0: x ≥ 4.3068…'], [/^(?:33 m\/°C\*11 °F|5 W\/\(°C·m²\))$/, 'NG-379: per °C is per kelvin'],

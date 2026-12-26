@@ -183,7 +183,9 @@
   // ((2.3.1, T-01) a value (a decimal text) rounded by a rule of digitsRule: the one place where the rule is put to use. least (true): a recommended rule
   // of decimals for a price (not for an amount of money, which ends at its smallest unit) shows at least SMALL_SIG significant digits below 1: an
   // average cost of 0.00010667 was "0.00". No zeros are added for them
+  // (r: the rule, or [the screen, its recommended rule] for the rule of that screen)
   function ruleDigits(t, r, how) {
+    if (Array.isArray(r)) r = digitsRule(r[0], r[1], null, 'js');
     const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, how || r.round);
     if (!r.least || r.m !== 'dec' || p === null) return p;
     const q = roundDigits(t, 'sig', SMALL_SIG, false, 0, false, how || r.round);
@@ -206,7 +208,10 @@
     if (v && typeof v === 'object') return fmtDigitsDec(key, v, auto, kind, small);
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
-    const p = ruleDigits(jsDigits(v), r);
+    // ((2.3.1, T-14) no more decimals than a JavaScript number has digits (15 in all): the mean of 1e-10, 1 and 1e10 was 3,333,333,333.666667000000, its last
+    // six zeros made up)
+    const most = v === 0 || r.m !== 'dec' ? r.n : Math.max(0, 14 - Math.floor(Math.log10(Math.abs(v))));
+    const p = ruleDigits(jsDigits(v), most < r.n && r.zeros ? Object.assign({}, r, { n: most }) : r);
     const tiny = !!small && !r.chosen && v !== 0 && p !== null && !/[1-9]/.test(p);
     const out = tiny ? statNum(v, SMALL_SIG) : groupedNum(p);
     if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });

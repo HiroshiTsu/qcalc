@@ -7,7 +7,7 @@ import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight } from './engine.ts';
 import { inWord } from './vars.ts';
-import { defines } from './names.ts';
+import { has, defines } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -64,7 +64,7 @@ export function converted(t: string): readonly [string, string, string] {
   // (3 percent added to 5 is 5.03, as 3% is; the engine took it as 3 % of the 5, and of nothing, 0. 100 − 20 percent stays: there it is 20 % of the 100, 80, and M+ kept 99.8, NG-341)
   const n = parse(t), at: [number, number][] = [];
   const look = (x: Tree, after: boolean): void => {
-    if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) { if (!after) at.push([x.a, x.b]); } else if (x.k === 'sum') x.x.forEach((q, i) => look(q.v, i > 0));
+    if (x.k === 'name' && has(PARTS, x.name)) { if (!after) at.push([x.a, x.b]); } else if (x.k === 'sum') x.x.forEach((q, i) => look(q.v, i > 0));
     else for (const p of parts(x)) look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
   };
   if (n.k !== 'other' && n.k !== 'refused') look(n, false);
@@ -148,20 +148,23 @@ function tooCold(n0: Tree): boolean {
   return (n.k === 'neg') !== (v.k === 'neg') && w.k === 'num' && u.k === 'name' && u.as !== 'own' && hasZero(u.name) && decIs(parseDec(w.text), '>', parseDec(/[Ff℉]/.test(u.name) ? '459.67' : '273.15')!);
 }
 /** What is worth a line under the answer. cold: a temperature below absolute zero; list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
- * right after it, not xy²(3)); angle: sin(30); root: (−8)^(1/3); many: 5!!, (n)!!! */
-export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly cold: boolean };
+ * right after it, not xy²(3)); angle: sin(30); pi: sin(π/6); root: (−8)^(1/3); many: 5!!, (n)!!! */
+export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly pi: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly cold: boolean };
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
   // (1,234.5 USD to JPY, x := 20,000, 2,5 x where x = 3: the values are inside of these; total 1,000 is of 1 and 000. 2.2.0 said it, NG-723)
   const within = (n: Tree): Tree => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
   const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map<string, boolean>();
-  let angle: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
+  let angle: readonly [string, string] | null = null, pi: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };
   for (const c of a.calls) {
     if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named)) name(c.named, /* (₅C₂ has no name of a function to look for) */ c.text.slice(c.named.length).trimStart()[0] === '(');
     const s: readonly [string, string] | null = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
+    // (sin(π/6) in degrees is of 0.52°: S-29)
+    const of1 = CIRCULAR.includes(c.name) && !c.inverse && c.trees.length === 1 ? c.text.slice(c.named.length).replace(/^\s*\((.*)\)$/, '$1').trim() : '';
+    if (!pi && /π|pi/.test(of1) && /^(?:pi|[\dπ.\s()+\-−*×·/÷])+$/.test(of1)) pi = [c.text, of1];
     if (s && ANGLES.has(s[1])) angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
   }
   (function look(n: Tree): void {
@@ -178,7 +181,7 @@ export function notices(t: string): Notice | null {
     const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0'), k = takingOf(c.name);
     if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !(k && k.most > 1)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
   }
-  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) };
+  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, cold: tooCold(of) };
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was

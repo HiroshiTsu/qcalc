@@ -134,7 +134,16 @@
     const see = () => { const old = of.some((t, i) => t !== null && t !== now(boxes[i])); for (const x of nodes()) if (x) x.inert = old; };
     return { made: (i) => { of[i] = now(boxes[i]); see(); }, see };
   }
-  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor });
+  // ((2.3.1, T-12) an engine's decimal beyond the numbers of JavaScript (1.2E999): its mantissa with n digits (trim: without the zeros at the end) and its
+  // exponent; null: an ordinary number (near)
+  function farNumber(x, n, trim) {
+    const q = typeof x === 'string' && /^(-?\d+(?:\.\d+)?)E([+-]?\d+)$/.exec(x); // regex-ok: the engine's decimal, not an expression
+    if (!q || Math.abs(Number(q[2])) <= 290) return null; // num-ok: count (an exponent)
+    const [m, e] = Number(q[1]).toExponential(n - 1).split('e'); // num-ok: approx (15 digits at most are shown)
+    return { m: trim && m.includes('.') ? m.replace(/0+$/, '').replace(/\.$/, '') : m, e: Number(e) + Number(q[2]) }; // num-ok: count
+  }
+  const near = (x) => Number(x); // num-ok: approx (a value shown with 15 digits at most)
+  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor, farNumber, near });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of

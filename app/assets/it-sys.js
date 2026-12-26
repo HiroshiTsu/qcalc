@@ -23,7 +23,7 @@
   // units typed: Mbps as Mbit/s, KB as kB (1000 B), and Japanese words for time and data
   // (no change of the decimal sign here: qty() and numIn() do it)
   const unitFix = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/マイクロ秒/g, ' µs').replace(/ナノ秒/g, ' ns').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d')
-    .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
+    .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])m(?=(?:bps|bits?)\b)/g, 'M').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
   const hasU = (t) => /[a-zµ]/i.test(t);
   const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { return null; } };
   // a time in seconds shown in a fitting unit
@@ -400,7 +400,7 @@
           bs = [div(up, n)]; rs_ = [div(dn, n)];
           steps.push(TF('t.mtbf-h-h.9e70ec', 'MTBF = {0} h ÷ {1} = {2} h', 'MTBF = {0} h ÷ {1} 回 = {2} h', rs(up), L.length, rs(bs[0])), TF('t.mttr-h-h.377e4c', 'MTTR = {0} h ÷ {1} = {2} h', 'MTTR = {0} h ÷ {1} 回 = {2} h', rs(dn), L.length, rs(rs_[0])));
         } else {
-          const p = (t, nm) => String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean).map((x) => rIn(x, nm, { pos: true }));
+          const p = (t, nm) => H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/).map((x) => rIn(x, nm, { pos: true })); // ((2.3.1, T-16) as every list of numbers)
           bs = p(v.mtbf, 'MTBF'); rs_ = p(v.mttr, 'MTTR');
           if (!bs.length || !rs_.length) return null;
           if (bs.length > 50) throw SetErr('t.up-to-devices.c7b022', 'Up to {0} devices', '装置は {0} 個までです', 50);
