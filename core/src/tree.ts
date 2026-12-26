@@ -793,7 +793,7 @@ class Reader {
         if (e.to === '' && !this.holes) this.wrong('to');
         if (e.x.k === 'call' && e.x.name === 'limit' && e.x.args.length < 2) refuse('unread', '→'); // (lim x→0 sin(x)/x)
         // (5 M to mol/L: a molar solution, 5 mol/L, and told; five millions are converted to no concentration)
-        if (/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u.test(e.to) && !own('M')) e = { ...e, x: mapped(e.x, function molar(n: Tree): Tree { return n.k !== 'name' || n.name !== 'M' || n.quoted ? mapped(n, molar) : { k: 'group', a: n.a, b: n.b, x: { k: 'prod', side: false, a: n.a, b: n.b, x: [{ op: '', v: { ...n, name: 'mol', said: 'mol/L' } }, { op: '/', v: { ...n, name: 'L' } }] } }; }) };
+        if (MOLAR.test(e.to) && !own('M')) e = { ...e, x: mapped(e.x, function molar(n: Tree): Tree { return n.k !== 'name' || n.name !== 'M' || n.quoted ? mapped(n, molar) : { k: 'group', a: n.a, b: n.b, x: { k: 'prod', side: false, a: n.a, b: n.b, x: [{ op: '', v: { ...n, name: 'mol', said: 'mol/L' } }, { op: '/', v: { ...n, name: 'L' } }] } }; }) };
         if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
@@ -1595,6 +1595,7 @@ function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): v
 // A word that is meant otherwise than the engine has it, by what stands around it (D-181). 5 ft in cm: "in" between two amounts that measure the same is "to", not the inch (it was a volume;
 // 12 in, 5 in cm and 5 kg in cm stay inches).
 // The same word in the other languages of the app: 5 m a cm was 5 m · are · cm, 5 m en cm an unknown (U-02); the words that are asked about and told are these, asks.ts.
+const MOLAR = /^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO = 'in|a|à|en|em|para|zu|nach|ke';
 /** The place of such a word in an expression: before it, the word, after it. */
 const toWord = (s: string): { readonly a: number; readonly b: number }[] => [...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)', 'g'))].map((m) => ({ a: m.index, b: m.index + m[0].length }));
@@ -1604,6 +1605,7 @@ function asMeant(t: Tok[], s: string): Tok[] {
     const i = t.findIndex((x) => x.a === a), k = i > 0 ? t.findIndex((x) => x.b === b) : -1;
     if (k < i || !t[k + 1] || t.slice(i, k + 1).some((x) => x.k !== 'name' || x.unk || x.mine)) continue;
     const l = readOnce(s.slice(0, a), true), r = readOnce(s.slice(b), true), m = l.k === 'other' || l.k === 'refused' ? null : measureOf(l as Tree);
+    if (MOLAR.test(s.slice(b).trim()) && /\d[ \u00a0]?M\s*$/.test(s.slice(0, a)) && !own('M')) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; } // (5 M a mol/L was 5 million ares × mol/L)
     if (m && r.k !== 'other' && r.k !== 'refused' && isUnits(r as Tree) && measureOf(r as Tree) === m) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; }
   }
   return t;

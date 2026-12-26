@@ -59,6 +59,6 @@ test('LA7 a prefix goes before the units that people put one before: the other w
 });
 test('LA6 5 M to mol/L is molar, and told; elsewhere M is a million', () => {
   const e = (t: string): string => String(forEngine(parse(t) as Tree));
-  assert.match(e('5 M to mol/L'), /5\*\(mol\/L\)\)? to mol\/L/); assert.match(e('0.5 M to mmol/L'), /mol\/L\)\)? to mmol\/L/); assert.match(e('5 M'), /1000000/); assert.match(e('5 M to thousand'), /1000000/);
+  assert.match(e('5 M to mol/L'), /5\*\(mol\/L\)\)? to mol\/L/); assert.match(e('0.5 M to mmol/L'), /mol\/L\)\)? to mmol\/L/); assert.match(e('5 M a mol/L'), /^\(5\*\(mol\/L\)\) to mol\/L$/); assert.match(e('5 M'), /1000000/); assert.match(e('5 M to thousand'), /1000000/);
   assert.deepEqual(wordsOf(parse('5 M to mol/L') as Tree, '5 M to mol/L').map((w) => [w.word, w.read]), [['M', 'mol/L']]);
 });
