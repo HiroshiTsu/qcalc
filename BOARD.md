@@ -2026,6 +2026,11 @@
 
 ## QCalc実装4
 
+- （12-27）**終わり：fix/reasons-4-231 の 327d6dac9**（feature/names-231 の 5407d230 まで取り込み済み）。レビュー担当の (1)〜(5) は全部済み。記録は handoff/integration/fix-reasons-4-231.md。
+  - (1) 理由の無い変わった答え：joined・units・defs・saved は 0。corpus の 170 は 1 件ずつ読み、138 の値を手で出して合わせた。settings の 2 進の 8 つは QCalc実装7 の担当のまま。
+  - (2) `tg·t*price`、(3) `5 M to mol/L`（読んで知らせる）、(4) DK04（教科書の関所が、キーの lcm・sgn・Re などを止めていた。U-12 の不具合）、(5) namewalk221 の seed 1（変数 x_2 がある時の `dist(x1, x2) := …`）を直した。
+  - 読む中で見つけて直した物：`3000 rpm to rad/s`・`5 N m × 3000 rpm to W` が量の関所で断られていた（U-20、0100-giac-1.js）、`3 lbsθ` がポンド × 秒（U-21）、答えの qm が次の式で平方メートル（U-22）。
+  - QCalc実装7 へ：量の関所の quantityGate に、回転の速さとラジアンの扱いを足した。試験は gate-quantity.cjs の GQ4。
 - （12-26）**終わり：fix/marks-4-231 の 0ee94df5**（feature/names-231 の 63c93315 まで取り込み済み、衝突なし）。
   - U-11 知らせは木の印から。U-12 関所で左右とかっこの形も比べる（見落とし 0、誤って止める 0。± などの LaTeX 28 は袋だけ）。core は 503,394 バイト（上限は変えていない）。
   - まとめた枝で見つけて直した物：`2piSi(0.5)`・`2piabs(-3)` が止まる（gate.ts）、変数 s の時の `sch(2)` が黙って s × cosh になる（words.ts）、`to z_0`（tree.ts の 1 か所）、`kx where x = 4, kx = 5` の教科書表示の読み戻し（texread.ts）。
