@@ -9,6 +9,7 @@ const has = (re) => (r) => re.test(r.t) || re.test(r.t.normalize('NFKC')); // (t
 const REFUSED = [
   ['D-140: a value is missing, nothing goes to the engine unread', (r) => /missing at|fehlt|is not a value|kein Wert|cannot be read here|nicht gelesen/.test(r.now.no)],
   ['D-137, D-140: it can be read in two ways: both are said', (r) => /two ways|zwei Arten|space between digits|Leerzeichen zwischen/.test(r.now.no)],
+  ['D-184: a word that is no unit, no value and no name is said, and is not taken apart', (r) => /is not a known unit or name|ist keine bekannte Einheit und kein bekannter Name/.test(r.now.no)],
   ['NG-68: no unit and no form after "to"', (r) => /nothing to convert|kann nicht/.test(r.now.no)],
   ['D-140: a function without its value, or with too few', (r) => /at least \d argument|requires that elements|requires at least/.test(r.now.no)],
   ['engine patch (whole numbers): and, or, xor, ¬ of what is no whole number', (r) => /work on whole numbers/.test(r.now.no)],

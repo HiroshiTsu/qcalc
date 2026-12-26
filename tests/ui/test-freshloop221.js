@@ -30,12 +30,13 @@ const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C 
   try {
     const l = []; let H, last = '';
     for (const [i, v] of [[1, '2 apples'], [1, ''], [0, '2 apples']]) { H = await page('area2d'); await range(H.page, i, v); await angle(H.page); l.push([v, await after(H.page), await said(H.page)]); if (i === 1 && v) { last = H; } else await H.ctx.close(); }
-    C.check('FL01', 'the range cannot be read', l.every((r) => r[1] === 0 && /range of x/.test(r[2])), l);
+    // (2.3.1, D-184: a word that is not known is said by its name, more than "Check the range of x")
+    C.check('FL01', 'the range cannot be read', l.every((r) => r[1] === 0 && (r[0] ? /range of x|“apples” is not a known unit or name/ : /range of x/).test(r[2])), l);
     H = last; await range(H.page, 1, '10'); await H.page.evaluate(() => Array.from(document.querySelectorAll('.plot-form button')).find((b) => b.classList.contains('primary') || /^Draw/.test(b.textContent.trim())).click()); // text-ok: the page is in English
     let n = await after(H.page), t = await said(H.page); await H.ctx.close();
     C.check('FL02', 'the range put right', n === 0 && /\d/.test(t) && !/range of x/.test(t), { n, t });
     H = await page('revolution'); await range(H.page, 1, '2 apples'); await angle(H.page); n = await after(H.page); t = await H.page.evaluate(() => Array.from(document.querySelectorAll('.area-box .area-out'), (e) => e.textContent).join('|')); await H.ctx.close();
-    C.check('FL03', 'a solid', n === 0 && /range of x/.test(t), { n, t });
+    C.check('FL03', 'a solid', n === 0 && /range of x|“apples” is not a known unit or name/.test(t), { n, t });
     H = await page('area2d'); const t0 = await said(H.page); await angle(H.page); n = await after(H.page); t = await said(H.page); await H.ctx.close();
     C.check('FL04', 'a range that can be read', n === 0 && /\d/.test(t) && t !== t0, { n, t0, t });
     H = await open(browser, BASE, C, { store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' }, 'plot.mode': '3d' } });
