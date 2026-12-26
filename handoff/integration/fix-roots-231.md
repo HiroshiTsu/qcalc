@@ -270,4 +270,30 @@ QCalc実装7 が見つけた表（review/similar-231 の handoff/reviews/similar
 - 効果確認：npm test（core）575/0。受け入れ済みの 12,486 式のうち変わった 14 を 1 つずつ読んで認めた（`5 ft 2`、`9 h 2`、`5 lb 3`、`5 min 3`、`5C2`、`5P2` の形が 12、`200 at 15%`、`d/dx x² at 3`）。words-known KW1–KW4、own-units 1,773/0、still-read 違い 0。
 - 残り：S-09・S-14〜S-16・S-20・S-23・S-24 は QCalc実装7（fix/similar-7-231）、S-25 と言語は QCalc実装4（fix/similar-4-231）、道具・グラフ・計算メモ・履歴は QCalc実装5（fix/similar-5-231）。
 
+## 言葉と出口の関所（オーナーの依頼、12-26 18:14〜18:24。D-189、D-190）
+
+作り：core/src/gate.ts（`gate`・`Passed`・`Stop`・`badCut`）。木の読み手（`Reader`）は、関所を通った言葉の並びしか受け取らない。エンジンへの出口（page/app/0030-bridge.js の `forms`）は、木が書いた文だけを通す。言葉を切る所は木の `word()` の 1 か所にし、write.ts と `valued`・`uses` にあった 2 つ目・3 つ目の切り方（`ownFactors`、`inWord`）を取った。
+
+| 番号 | 前（知らせなし） | 今 | 見つけた人 |
+|---|---|---|---|
+| G-01（高） | 変数 `t` があると `(5) Ft`・`ans Ft`・`#1 Ft` が 5 F × t | どの値の後でも 5 ft | ChatGPT |
+| G-02（高） | 変数 `d` があると `∫ x dx` が（積分）× d × x | 積分のまま | 試験 |
+| G-03（高） | `a2x`（a = 2、x = 5）が 5 a²（アール） | 2 × 2 × 5 | 試験 |
+| G-04 | `xyt` が x × 10⁻²⁴ t、`yt`・`ys` がヨクト | 1 文字ずつの積。数の後の `5 ys` は単位 | 試験 |
+| G-05 | `abx` がアトビット × x、`mgx` がミリグラム × x | 聞く | 試験 |
+| G-06 | `x2` が 2x、`x1 + x2` が 3x、`2x3` が 6x、`3x4` | x² か x × 2、2x³ か 2 × 3 を聞く。x1 は知らない名前 | 試験 |
+| G-07 | `Asinωt` が asin(ωt)、`loge 2` が log(e) × 2、`Abstand` が ｜tan d｜、`sechs` が sech(s) | 聞く・止まる・知らせる | 試験 |
+| G-08 | `1 = ABC`、`x + 1 where x = zqw`、`q9 := speed × 2 where speed = kk`（= の右） | 知らない言葉として止まる | 試験、ChatGPT |
+| G-09 | グラフと道具の `foo(3)`・`sind(x)` を文字の積として描く | 「関数ではない」と知らせる | 試験 |
+| G-10 | `5 km to` で = を押すと 5 km、グラフの `x+` が x | 足りない所を知らせる | ChatGPT |
+| G-11 | 前に通った文を、名前が消えた・変わった後も通す | 定義が変わったら、もう一度読む | ChatGPT |
+| G-12 | `1 m to zqw(1)`、`5 km/h to m/sx` | 止まる | ChatGPT |
+| G-13 | `5xyt²`、`5sind`（数のすぐ後の言葉） | 言葉として見る | ChatGPT、試験 |
+| G-14 | `integrate(x dx)`、`integral(x²) dx` が × d·x | 止まる | 試験 |
+
+- 根本原因：言葉を切る所が 3 つあり（木、書き手、エンジン）、関所の後でもう一度切っていた。= の右、to の先、定義の中、書きかけの式は、例外として見ていなかった。
+- 見つからなかった理由：試験 KW1 は x・y・z を含む言葉と、関数になった言葉を、式の候補として外していた。変数がある時の試験は、単位のつづりだけだった。
+- 再発防止試験：core/test/gate.test.ts（関所を壊して試す）、known.test.ts の KN18、tests/reading/gate-exit.cjs（エンジンへの口 17 と、知らない言葉 13,933 × 26 の場所 × 変数 2 通りの 108 万の文）、tests/ui/test-gate231.js（画面）。
+- 効果確認：core の試験 586 のうち 585 が合格（残り 1 つは大きさの上限：550,403 バイト、上限 550,000）。gate-exit は 4 項目とも合格。画面の試験は test-gate231 の 4 項目と test-graphlow221 の 8 項目が合格。tests/reading の全部と GitHub の全体試験は、これから。
+
 GitHub の全体試験の結果は、終わったらここに足す。
