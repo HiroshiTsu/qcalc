@@ -484,7 +484,7 @@
    "answer": "= 12 7 ​ igual a 7 sobre 12 ≈ 0,583 333 333 333 333",
    "entry": "⤢ ✓ #1 registrada = 12 7 ​ igual a 7 sobre 12 ≈ 0,583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ igual a 5 vezes raiz quadrada de 2 ≈ 7,071 067 811 865 48",
@@ -502,19 +502,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 igual a 3 x ao quadrado",
    "entry": "⤢ #5 =3x 2 igual a 3 x ao quadrado",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2; 0; 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "850 + 10%": {
    "answer": "= 935",
@@ -558,7 +558,7 @@
    "answer": "= 12 7 ​ gleich 7 durch 12 ≈ 0,583 333 333 333 333",
    "entry": "⤢ ✓ #1 gespeichert = 12 7 ​ gleich 7 durch 12 ≈ 0,583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ gleich 5 mal Quadratwurzel aus 2 ≈ 7,071 067 811 865 48",
@@ -576,19 +576,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 gleich 3 x Quadrat",
    "entry": "⤢ #5 =3x 2 gleich 3 x Quadrat",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2; 0; 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "850 + 19%": {
    "answer": "=1011+ 2 1 ​ =1011,5 gleich 1011 plus 1 durch 2 gleich 1011,5",
@@ -632,7 +632,7 @@
    "answer": "= 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
    "entry": "⤢ ✓ #1 enregistré = 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48",
@@ -650,19 +650,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 égale 3 x au carré",
    "entry": "⤢ #5 =3x 2 égale 3 x au carré",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2; 0; 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "850 + 20%": {
    "answer": "= 1020",
@@ -706,7 +706,7 @@
    "answer": "= 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
    "entry": "⤢ ✓ #1 enregistré = 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48",
@@ -724,19 +724,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 égale 3 x au carré",
    "entry": "⤢ #5 =3x 2 égale 3 x au carré",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2; 0; 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "850 + 5%": {
    "answer": "=892+ 2 1 ​ =892,5 égale 892 plus 1 sur 2 égale 892,5",
@@ -780,7 +780,7 @@
    "answer": "= 12 7 ​ uguale 7 fratto 12 ≈ 0,583 333 333 333 333",
    "entry": "⤢ ✓ #1 registrata = 12 7 ​ uguale 7 fratto 12 ≈ 0,583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ uguale 5 per radice quadrata di 2 ≈ 7,071 067 811 865 48",
@@ -798,19 +798,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 uguale 3 x al quadrato",
    "entry": "⤢ #5 =3x 2 uguale 3 x al quadrato",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2; 0; 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "850 + 22%": {
    "answer": "= 1037",
@@ -854,7 +854,7 @@
    "answer": "= 12 7 ​ sama dengan 7 per 12 ≈ 0,583 333 333 333 333",
    "entry": "⤢ ✓ #1 dicatat = 12 7 ​ sama dengan 7 per 12 ≈ 0,583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ sama dengan 5 kali akar kuadrat dari 2 ≈ 7,071 067 811 865 48",
@@ -872,19 +872,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 sama dengan 3 x kuadrat",
    "entry": "⤢ #5 =3x 2 sama dengan 3 x kuadrat",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2; 0; 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "85000 + 10%": {
    "answer": "= 93.500",
@@ -928,7 +928,7 @@
    "answer": "= 12 7 ​ 이퀄 12 분의 7 ≈ 0.583 333 333 333 333",
    "entry": "⤢ ✓ #1 기록됨 = 12 7 ​ 이퀄 12 분의 7 ≈ 0.583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ 이퀄 5 곱하기 루트 2 ≈ 7.071 067 811 865 48",
@@ -946,19 +946,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 이퀄 3 x 제곱",
    "entry": "⤢ #5 =3x 2 이퀄 3 x 제곱",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2, 0, 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "19800 + 10%": {
    "answer": "= 21,780",
@@ -1002,7 +1002,7 @@
    "answer": "= 12 7 ​ 等於 12 分之 7 ≈ 0.583 333 333 333 333",
    "entry": "⤢ ✓ #1 已記錄 = 12 7 ​ 等於 12 分之 7 ≈ 0.583 333 333 333 333",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "sqrt(8) + sqrt(18)": {
    "answer": "=5× 2 ​ 等於 5 乘 根號 2 ≈ 7.071 067 811 865 48",
@@ -1020,19 +1020,19 @@
    "answer": "= [3 2]",
    "entry": "⤢ #4 = [3 2]",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "diff(x^3)": {
    "answer": "=3x 2 等於 3 x 的平方",
    "entry": "⤢ #5 =3x 2 等於 3 x 的平方",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "integrate(x^2, 0, 3)": {
    "answer": "= 9",
    "entry": "⤢ #6 = 9",
    "msg": "",
-   "steps": false
+   "steps": true
   },
   "1980 + 5%": {
    "answer": "= 2079",
