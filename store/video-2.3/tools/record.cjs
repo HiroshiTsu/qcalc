@@ -1,18 +1,18 @@
-// The screens of the video of 2.3.0: the app of release/2.3.0 itself on the test server (the real engine), its own keys touched one by one,
+// The screens of the video: the app itself (the tree QCALC) on the test server (the real engine), its own keys touched one by one,
 // a picture after each touch. compose.py lays them out in time. What stands on the screen is kept in <out>/<listing>/answers.json.
-// Usage: QCALC=<tree of 730dbd4f> node record.cjs <url of the test server> <out dir> <listing,…> [scene,…]
+// Usage: QCALC=<tree of the app> node record.cjs <url of the test server> <out dir> <listing,…> [scene,…]
 const fs = require('node:fs'), path = require('node:path'), lib = require(path.join(process.env.QCALC, 'tests/ui/lib-review210.js')), { V } = require('./texts.cjs'), { sleep } = lib;
 const [BASE, OUT, LIST, ONLY] = process.argv.slice(2), C = lib.counter('VI'), W = 393, HH = 700, DPR = 2.6;
 const P0 = async (R) => { await R.page.evaluate(() => { let e = document.querySelector('#history'); while (e && e.scrollHeight <= e.clientHeight + 2) e = e.parentElement; if (e) e.scrollTop = 0; }); await sleep(500); }; // (the first lines of the history in view)
 const SCENES = Object.assign({
   open: async (R, v) => { await R.f(6); await R.type('1200+' + v.vat); await R.key('='); await R.wait(); await R.f(30); await R.said(); },
-  work: async (R, v) => { const P = R.page, id419 = v.locale === 'es-MX'; // (Latin America says costos and the app's Spanish says costes: only "Desde 100 unidades" is made large there)
+  work: async (R, v) => { const P = R.page; let id419 = false; // (Latin America says costos: while the app says costes, only "Desde 100 unidades" is made large there)
     await P.evaluate(() => document.querySelector('#drawer button[data-menu="plot"]').click()); await sleep(1500);
     await P.evaluate(() => { const Q = Array.from(document.querySelectorAll('.panel.open')).pop(), g = Array.from(Q.querySelectorAll('.graph-cards')).filter((x) => x.offsetParent)[0]; g.querySelectorAll('.samples')[0].children[1].click(); }); await sleep(5000);
     await P.evaluate(() => { const Q = Array.from(document.querySelectorAll('.panel.open')).pop(), b = Array.from(Q.querySelectorAll('.panel-body')).pop(), g = Q.querySelector('.sliders'), n = Q.querySelector('.lesson-info') || g; b.scrollTop += Math.min(g.getBoundingClientRect().top - 452, n.getBoundingClientRect().bottom - innerHeight + 12); }); await sleep(900);
     const thumb = () => P.evaluate(() => { const r = document.querySelector('.panel.open .sliders input[type=range]'), q = r.getBoundingClientRect(); return [q.left + 9 + (q.width - 18) * (r.value - r.min) / (r.max - r.min), q.top + q.height / 2]; });
     const note = () => P.evaluate(() => { const n = Array.from(document.querySelectorAll('.panel.open .lesson-info')).filter((x) => x.offsetParent).pop(); return n ? n.textContent.trim() : ''; });
-    await R.f(40); R.says.push(await note()); await R.crop('.panel.open .lesson-info', 'note1', id419);
+    await R.f(40); R.says.push(await note()); id419 = v.locale === 'es-MX' && /costes/.test(R.says[0]); await R.crop('.panel.open .lesson-info', 'note1', id419);
     const c0 = await P.evaluate(() => +document.querySelector('.panel.open .sliders input[type=range]').value); // (the price of the example: 5, in Japanese 500 yen; it goes up to 1.6 times)
     for (let i = 1; i <= 15; i++) { const x = (c0 * (1 + .04 * i)).toFixed(c0 < 100 ? 1 : 0);
       await P.evaluate((x) => { const r = document.querySelector('.panel.open .sliders input[type=range]'); r.value = x; r.dispatchEvent(new Event('input', { bubbles: true })); }, x); await sleep(260); await R.f(3, await thumb(), true); }
@@ -39,6 +39,7 @@ const SCENES = Object.assign({
     for (let i = 0; i < L.length; i++) await R.line(i, 'card' + (i + 1));
     for (const e of ['1500 × 3', '450 × 10', '1200 × 5', '#7 + #8 + #9']) await R.H.calc(e); },
 }, require('./details.cjs'));
+let BAD = 0;
 (async () => {
   const b = await lib.chromium.launch(), nc = b.newContext.bind(b); let DAY = '', dpr = DPR;
   b.newContext = async (o) => { const c = await nc(Object.assign({}, o, { deviceScaleFactor: dpr })); if (DAY) await c.clock.setSystemTime(new Date(DAY)); return c; }; // (the day of the rates that come with 2.3.0, as in store/growth-1226: here is no network for newer ones)
@@ -67,10 +68,10 @@ const SCENES = Object.assign({
         line: async (i, name, only) => { const q = await P.evaluate(([i, only]) => { const h = document.querySelectorAll('#history > .h-item')[i], p = []; h.scrollIntoView({ block: 'center' });
           for (const x of h.querySelectorAll(only || '.h-expr, .h-res')) { const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const t = w.currentNode, e = t.parentElement, g = document.createRange(); g.selectNodeContents(t); const q = g.getBoundingClientRect(), s = getComputedStyle(e); if (t.data.trim() && q.width > 2 && q.height > 4 && !e.closest('.sr, .sr-only, .katex-mathml, [hidden]') && s.clipPath === 'none' && +s.opacity > 0 && q.height < 60) p.push(q); } for (const l of x.querySelectorAll('.frac-line')) p.push(l.getBoundingClientRect()); }
           const l = Math.min(...p.map((q) => q.left)) - 2, r = Math.max(...p.map((q) => q.right)) + 2, t = Math.min(...p.map((q) => q.top)), b = Math.max(...p.map((q) => q.bottom)); return { q: [l, t, r - l, b - t], s: h.innerText.replace(/\s+/g, ' ').trim() }; }, [i, only]); R.says.push(name + ': ' + q.s); await P.screenshot({ path: path.join(dir, name + '.png'), clip: { x: q.q[0], y: q.q[1], width: q.q[2], height: q.q[3] } }); } };
-      try { await SCENES[k](R, v); if (k === 'history') { await H.calc('1'); await sleep(500); await R.line(4, 'card6'); } } catch (e) { console.log(id, k, 'ERROR', e.message.split('\n')[0]); await P.screenshot({ path: path.join(dir, 'error-' + k + '.png') }); }
+      try { R.id = id; await SCENES[k](R, v); if (k === 'history') { await H.calc('1'); await sleep(500); await R.line(4, 'card6'); } } catch (e) { BAD++; console.log(id, k, 'ERROR', e.message.split('\n')[0]); await P.screenshot({ path: path.join(dir, 'error-' + k + '.png') }); }
       if (list.length) all[k] = list; ans[k] = R.says; console.log(id, k, list.length, JSON.stringify(R.says).slice(0, 700)); await H.ctx.close();
     }
     fs.writeFileSync(jf, JSON.stringify(all)); fs.writeFileSync(af, JSON.stringify(ans, null, 1) + '\n');
   }
-  await b.close(); if (C.errors.length) console.log('PAGE ERRORS', C.errors.slice(0, 3));
+  await b.close(); if (C.errors.length) console.log('PAGE ERRORS', C.errors.slice(0, 3)); if (BAD) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -9,7 +9,7 @@ const ES = {
   easy: ['Para el día a día', 'Modo Simple: solo lo necesario, con teclas grandes'],
   history: ['Reutiliza cada resultado', 'Escribe #4 + {vat}: el historial es una hoja de cálculo'],
   graphs: ['Gráficas 2D y 3D', 'Áreas, ceros y tangentes; 3D con QCalc Pro'],
-  units: ['Unidades y monedas', 'Millas, pulgadas, °F, dólares: escríbelo y listo'],
+  units: ['Unidades y monedas', 'Elige la unidad o escribe 60 mph to km/h'],
   it: ['Circuitos y tablas de verdad', 'Con pasos: lógica, subredes, bases, regex y más'],
 };
 const EN = {
@@ -20,7 +20,7 @@ const EN = {
   easy: ['For everyday use', 'Simple mode: only what you need, with big keys'],
   history: ['Use every answer again', 'Type #4 + {vat}: the history works like a spreadsheet'],
   graphs: ['2D and 3D graphs', 'Areas, zeros and tangents; 3D with QCalc Pro'],
-  units: ['Units and currencies', 'Miles, inches, °F, dollars: just type them'],
+  units: ['Units and currencies', 'Pick the units, or type 60 mph to km/h'],
   it: ['Circuits and truth tables', 'With steps: logic, subnets, number bases, regex and more'],
 };
 const simple = ['450 + 10%', '495 / 3', '12 × (3 + 4)'], inch = '5 in to cm';
@@ -28,7 +28,7 @@ const V = {
   'es-419': { lang: 'es', locale: 'es-MX', tz: 'America/Mexico_City', vat: '16%', unit: inch, cur: ['USD', 'MXN'], easy: simple, t: ES },
   'es-ES': { lang: 'es', locale: 'es-ES', tz: 'Europe/Madrid', vat: '21%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: ES },
   'en-US': { lang: 'en', locale: 'en-US', tz: 'America/New_York', vat: '10%', unit: '6 ft to cm', cur: ['EUR', 'USD'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
-  'en-GB': { lang: 'en', locale: 'en-GB', tz: 'Europe/London', vat: '20%', unit: '6 ft to cm', cur: ['EUR', 'GBP'], conv: ['5', 'mi', 'km_c'], easy: simple, t: Object.assign({}, EN, { units: ['Units and currencies', 'Miles, inches, °F, euros: just type them'] }) },
+  'en-GB': { lang: 'en', locale: 'en-GB', tz: 'Europe/London', vat: '20%', unit: '6 ft to cm', cur: ['EUR', 'GBP'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
   ja: { lang: 'ja', locale: 'ja-JP', tz: 'Asia/Tokyo', vat: '10%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'JPY'], easy: ['1980 + 10%', '2178 / 3', '12 × (3 + 4)'], t: {
     big: ['関数電卓', '仕事・学校・毎日の計算に'],
     all: ['仕事・学校・毎日の計算に', '分数のまま正確。履歴は番号で使い回せます'],
@@ -37,7 +37,7 @@ const V = {
     easy: ['毎日の計算に', '「かんたん」は、使うキーだけを大きく'],
     history: ['前の答えを、番号でもう一度', '#4 + {vat} と打つだけ。履歴が表計算になります'],
     graphs: ['2D・3D のグラフ', '面積・零点・接線も。3D は QCalc Pro'],
-    units: ['単位と通貨', 'マイル・インチ・°F・ドルを、そのまま打つだけ'],
+    units: ['単位と通貨', '単位を選ぶか、60 mph to km/h と打つだけ'],
     it: ['論理回路と真理値表', '途中式つき：論理・サブネット・基数変換・正規表現など'] } },
   'pt-BR': { lang: 'pt-BR', locale: 'pt-BR', tz: 'America/Sao_Paulo', vat: '10%', unit: inch, cur: ['USD', 'BRL'], easy: simple, t: {
     big: ['Calculadora científica', 'Trabalho · escola · casa'],
@@ -47,7 +47,7 @@ const V = {
     easy: ['Para o dia a dia', 'Modo Simples: só o necessário, com teclas grandes'],
     history: ['Reutilize cada resultado', 'Digite #4 + {vat}: o histórico é uma planilha'],
     graphs: ['Gráficos 2D e 3D', 'Áreas, zeros e tangentes; 3D com QCalc Pro'],
-    units: ['Unidades e moedas', 'Milhas, polegadas, °F, dólares: é só digitar'],
+    units: ['Unidades e moedas', 'Escolha a unidade ou digite 60 mph to km/h'],
     it: ['Circuitos e tabelas-verdade', 'Com passos: lógica, sub-redes, bases, regex e mais'] } },
   de: { lang: 'de', locale: 'de-DE', tz: 'Europe/Berlin', vat: '19%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: {
     big: ['Wissenschaftlicher\nTaschenrechner', 'Beruf · Schule · Alltag'],
@@ -57,7 +57,7 @@ const V = {
     easy: ['Für den Alltag', 'Modus „Einfach“: nur das Nötige, mit großen Tasten'],
     history: ['Jedes Ergebnis weiterverwenden', '#4 + {vat} eintippen: der Verlauf rechnet wie eine Tabelle'],
     graphs: ['2D- und 3D-Graphen', 'Flächen, Nullstellen, Tangenten; 3D mit QCalc Pro'],
-    units: ['Einheiten und Währungen', 'Meilen, Zoll, °F, Dollar: einfach eintippen'],
+    units: ['Einheiten und Währungen', 'Einheit wählen oder 60 mph to km/h eintippen'],
     it: ['Schaltungen, Wahrheitstabellen', 'Mit Schritten: Logik, Subnetze, Zahlensysteme, Regex'] } },
   fr: { lang: 'fr', locale: 'fr-FR', tz: 'Europe/Paris', vat: '20%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: {
     big: ['Calculatrice scientifique', 'Travail · études · maison'],
@@ -67,7 +67,7 @@ const V = {
     easy: ['Pour tous les jours', 'Mode Simple : l’essentiel, avec de grandes touches'],
     history: ['Réutilisez chaque résultat', 'Tapez #4 + {vat} : l’historique devient un tableur'],
     graphs: ['Graphiques 2D et 3D', 'Aires, zéros et tangentes ; 3D avec QCalc Pro'],
-    units: ['Unités et devises', 'Miles, pouces, °F, dollars : tapez, c’est converti'],
+    units: ['Unités et devises', 'Choisissez l’unité ou tapez 60 mph to km/h'],
     it: ['Circuits, tables de vérité', 'Avec les étapes : logique, sous-réseaux, bases, regex'] } },
   it: { lang: 'it', locale: 'it-IT', tz: 'Europe/Rome', vat: '22%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: {
     big: ['Calcolatrice scientifica', 'Lavoro · studio · casa'],
@@ -77,7 +77,7 @@ const V = {
     easy: ['Per ogni giorno', 'Modalità Semplice: solo l’essenziale, tasti grandi'],
     history: ['Riusa ogni risultato', 'Scrivi #4 + {vat}: la cronologia è un foglio di calcolo'],
     graphs: ['Grafici 2D e 3D', 'Aree, zeri e tangenti; 3D con QCalc Pro'],
-    units: ['Unità e valute', 'Miglia, pollici, °F, dollari: basta scriverli'],
+    units: ['Unità e valute', 'Scegli l’unità o scrivi 60 mph to km/h'],
     it: ['Circuiti e tabelle di verità', 'Con i passaggi: logica, sottoreti, basi, regex e altro'] } },
   id: { lang: 'id', locale: 'id-ID', tz: 'Asia/Jakarta', vat: '11%', unit: inch, cur: ['USD', 'IDR'], easy: simple, t: {
     big: ['Kalkulator ilmiah', 'Kerja · sekolah · sehari-hari'],
@@ -87,7 +87,7 @@ const V = {
     easy: ['Untuk sehari-hari', 'Mode Sederhana: hanya yang perlu, tombol besar'],
     history: ['Pakai lagi setiap hasil', 'Ketik #4 + {vat}: riwayat bekerja seperti spreadsheet'],
     graphs: ['Grafik 2D dan 3D', 'Luas, akar, garis singgung; 3D dengan QCalc Pro'],
-    units: ['Satuan dan mata uang', 'Mil, inci, °F, dolar: tinggal ketik'],
+    units: ['Satuan dan mata uang', 'Pilih satuan atau ketik 60 mph to km/h'],
     it: ['Rangkaian & tabel kebenaran', 'Dengan langkah: logika, subnet, basis, regex, dll.'] } },
   ko: { lang: 'ko', locale: 'ko-KR', tz: 'Asia/Seoul', vat: '10%', unit: inch, cur: ['USD', 'KRW'], easy: simple, easyName: '간단', t: {
     big: ['공학용 계산기', '업무 · 학교 · 일상'],
@@ -97,7 +97,7 @@ const V = {
     easy: ['일상 계산에', '‘{easy}’ 모드: 필요한 키만 크게'],
     history: ['앞의 답을 번호로 다시', '#4 + {vat}만 입력하세요. 기록이 스프레드시트처럼'],
     graphs: ['2D·3D 그래프', '넓이·근·접선까지. 3D는 QCalc Pro'],
-    units: ['단위와 통화', '마일·인치·°F·달러를 그대로 입력하면 변환'],
+    units: ['단위와 통화', '단위를 고르거나 60 mph to km/h 입력'],
     it: ['논리 회로와 진리표', '풀이 과정과 함께: 논리·서브넷·진법·정규 표현식'] } },
   'zh-TW': { lang: 'zh-TW', locale: 'zh-TW', tz: 'Asia/Taipei', vat: '5%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'TWD'], easy: simple, easyName: '簡易', t: {
     big: ['工程計算機', '工作・學校・日常'],
@@ -107,7 +107,7 @@ const V = {
     easy: ['日常用', '「{easy}」模式：只留需要的按鍵，又大又清楚'],
     history: ['每個答案都能再用', '輸入 #4 + {vat} 就能接著算，歷史紀錄就像試算表'],
     graphs: ['2D 與 3D 圖形', '面積、零點、切線；3D 圖形為 QCalc Pro'],
-    units: ['單位與貨幣', '英里、英寸、°F、美元，直接輸入就能換算'],
+    units: ['單位與貨幣', '選擇單位，或直接輸入 60 mph to km/h'],
     it: ['邏輯電路與真值表', '附步驟：邏輯、子網路、進位轉換、正規表示式'] } },
 };
 module.exports = { V };

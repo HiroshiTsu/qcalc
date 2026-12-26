@@ -1,24 +1,29 @@
-# Google Play の紹介動画（2.3.0 の画面、30 秒、声なし）
+# Google Play・YouTube の紹介動画（約 2 分、声なし、11 の掲載言語）
 
-1920×1080、30 fps、900 コマ、音なし。画面と答えは release/2.3.0（730dbd4f）のアプリを試験用サーバー（tests/server/dev_server.py、エンジンと Giac）で動かし、本物のキーを押して撮ったもの。端末では撮っていない。
+1920×1080、30 fps、音なし。最初の 30 秒は要点（Google Play で自動で流れる部分）、そのあとに 8 つの詳しい場面、最後に 1 回だけアイコン。画面と答えは、アプリそのものを試験用サーバー（tests/server/dev_server.py、エンジンと Giac）で動かし、キーを 1 つずつ押して撮ったもの。端末では撮っていない。
 
-- `<言語>/video.mp4` 動画、`overview.jpg` 2 秒おきの絵 15 枚、`answers.json` アプリが出した答え、`youtube.md` 題と説明
-- `<言語>/video-long.mp4` 約 2 分の版（最初の 30 秒は要点、そのあとに 8 つの詳しい場面、最後に 1 回だけアイコン）、`overview-long.jpg` 4 秒おきの絵、`subtitles.srt` 字幕ファイル。`youtube.md` は長い版のもの（時刻つきの目次入り）。今は es-419 だけ
-- 詳しい場面は `tools/details.cjs`（d1 分数と√、d2 方程式、d3 微分と積分、d4 グラフ、d5 3D、d6 単位と通貨、d7 割引と割り勘、d8 論理回路）、言葉は `more.cjs` の `d` と `say`。字幕ファイルは `srt.cjs`、つづりは `spell.py`（phunspell、道具だけ）
-- `tools/record.cjs` 画面を撮る → `captions.cjs` 字幕と札 → `compose.py` 動画にする。言葉は `texts.cjs`（store/growth-1226 の写し）と `more.cjs`（途中の式と割り勘の 2 行）
-- 札の絵はアプリの画面の切り抜き。キーを打つ間は短くしてある
-- 通貨の換算は同梱のレート（2026-09-27）
+## 全部を作り直す（命令 1 つ）
 
 ```
-export QCALC=<release/2.3.0 の worktree> NODE_PATH=<tests/ci/node_modules>
-node tools/record.cjs http://127.0.0.1:8791/ <作業場所> es-419
-node tools/captions.cjs <作業場所> es-419
-python3 tools/compose.py <作業場所> es-419 <作業場所>/es-419.mp4
-# 長い版（撮る場面に d1,…,d8 を足す）
-node tools/record.cjs http://127.0.0.1:8791/ <作業場所> es-419 d1,d2,d3,d4,d5,d6,d7,d8
-python3 tools/compose.py <作業場所> es-419 <作業場所>/es-419-long.mp4 long
-node tools/srt.cjs <作業場所>/es-419-long-times.json es-419 es-419/subtitles.srt
-python3 tools/spell.py es-419 es_MX es-419/subtitles.srt es-419/youtube.md
+bash store/video-2.3/tools/make.sh <アプリの worktree> [作業場所] [言語 …]
 ```
 
-今あるもの（`video.mp4`、30 秒）：es-419、es-ES、en-US、ja、pt-BR、de、fr、it、id、ko、zh-TW。12-26 22:18 の連絡により、30 秒の後ろに詳しい部分を足した約 2 分の版（`video-long.mp4`）を es-419 から作る。
+- 言語を書かなければ 11 言語全部。1 言語に約 6 分（CPU 2 つのとき）。サーバーを起動し、撮影 → 答えの点検 → 字幕と札 → 動画 → 字幕ファイル → YouTube の題と説明 → つづりの点検の順に進む。どれかで止まった言語はコピーせず、最後に名前を出して終了コード 1 で終わる
+- 版の番号はアプリの version.properties から入る。通貨のレートの日は `RATES=2026-09-27`（アプリに入っているレートの日。変わったら指定する）
+- 1 場面だけ撮り直す：`SCENES=d4,d6`。撮らずに字幕と動画だけ作る：`SKIP=1`
+- 要るもの：node と Playwright、python3 の opencv・numpy・phunspell、ffmpeg、qemu-aarch64-static、韓国語のつづりに apt の hunspell と hunspell-ko（どれも道具だけで、製品には入れない）
+- 流したあと、`overview-long.jpg` を目で見る（文字の欠け、折り返し）。日本語と中国語は辞書がないので読み直す
+
+## 中身（`<言語>/`）
+
+- `video-long.mp4` 動画、`overview-long.jpg` 4 秒おきの絵、`subtitles.srt` 字幕ファイル、`youtube.md` 題と説明（時刻つきの目次入り）、`answers.json` アプリが出した答え
+- `video.mp4`、`overview.jpg`：前に作った 30 秒だけの版（2.3.0 の画面。使わない）
+
+## 道具（`tools/`）
+
+- `texts.cjs` 国ごとの値と言葉（store/growth-1226 とそろえる）、`more.cjs` 動画だけの言葉（場面の題、字幕ファイルの文）、`youtube.cjs` 題と説明
+- `record.cjs`・`details.cjs` 撮影、`check.cjs` 字幕の数と画面の答えの照合、`captions.cjs` 字幕と札の絵、`compose.py` 動画、`srt.cjs` 字幕ファイル、`spell.py` つづり
+
+## 今の様子
+
+2026-12-27：feature/names-231（f1c37c6c、2.3.1 の途中）で試しに撮ったもの。2.3.1 の最後の版で、もう一度全部を作り直して差し替える。
