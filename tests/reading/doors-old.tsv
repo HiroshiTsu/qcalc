@@ -406,7 +406,7 @@
 .	N a,b⏎1,2⏎3,4	a,b → = [(100 m²)  (100 fm²)]⚠ "," separates values, so the result is a list of values (the decimal point is ".") ¦ 1,2 → = [1  2]⚠ "," separates values, so the result is a list of values (the decimal point is ".") ¦ 3,4 → = [3  4]⚠ "," separates values, so the result is a list of values (the decimal point is ".")	the "," that makes a list is said in the notes too (D-144)
 ,	N 1,5⏎2,5⏎1,5 + 2,5
 ,	N 1.200,50 €⏎300,25 €
-,	N Miete 1.200,50⏎Strom 80,25
+,	N Miete 1.200,50⏎Strom 80,25	Miete 1.200,50 → “Miete” is not a known unit or name. Check the spelling ¦ Strom 80,25 → “Strom” is not a known unit or name. Check the spelling	D-184: a word that is no unit, no value and no name is said; 80,25 of the electricity was 64,2 qGy·bit·m·s
 .	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 =	≈ 10.0±5.0 ¦ ≈ 20±10	the line below goes on from it: it is asked first which is meant, nothing is changed until then
 .	K 5 + 3 = × 2 = ⏵ E1 ⏵ K + 1 =
 .r	T -2 ⏵ K ENTER 2 xʸ	= 4	(−2)², as the key x² (NG-351)
