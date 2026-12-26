@@ -2147,6 +2147,7 @@
     "t.unit-of-the-gravitational.593cbc": "satuan konstanta gravitasi",
     "t.a-number-without-a-unit.dbcfda": "angka tanpa satuan",
     "t.units-that-do-not-match-are.b09dbb": "Satuan yang tidak cocok dijumlahkan ({0} dan {1}): hasilnya bukan satu besaran",
+    "t.is-not-a-unit-of-this-the.4c3bb8": "{0} bukan satuan besaran ini ({1}): hasilnya bukan dalam {0}",
     "t.si-units.e388b9": " (satuan SI)",
     "t.si.52c7ae": " · SI: ",
     "t.si.03dd11": "SI: ",

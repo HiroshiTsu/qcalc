@@ -2154,6 +2154,7 @@
     "t.unit-of-the-gravitational.593cbc": "만유인력 상수의 단위",
     "t.a-number-without-a-unit.dbcfda": "단위 없는 수",
     "t.units-that-do-not-match-are.b09dbb": "단위가 맞지 않는 양을 더하고 있습니다({0}, {1}). 답은 하나의 양이 되지 않습니다",
+    "t.is-not-a-unit-of-this-the.4c3bb8": "{0}은(는) 이 양({1})의 단위가 아닙니다. 답은 {0}(으)로 되어 있지 않습니다",
     "t.si-units.e388b9": " (SI 단위)",
     "t.si.52c7ae": " · SI: ",
     "t.si.03dd11": "SI: ",

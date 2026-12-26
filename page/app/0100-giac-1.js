@@ -555,6 +555,29 @@
     return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
+  // ((2.3.1, S-15, S-24) the one place where a conversion to a unit of another quantity is said: 70 kg to N was 70 N·m/Sv, 5 m to kg 5 m and 5 mg/dL to mmol/L 0.05 g/L, without a word. What
+  // both measure is asked of the engine (units.dim: what is converted has it in its own answer), so that every unit it knows is known here; data (bits) by the table of the core
+  const targetDims = new Map(); // cache-ok: state (what a unit of the engine measures never changes; not kept while there are names of the user's)
+  async function targetDim(to) {
+    if (targetDims.has(to)) return targetDims.get(to);
+    const f = engineForm(normalizeExpr('1 ' + to)), u = f.error ? null : await casAsks.calc(f.expr, {});
+    if (!u || !u.ok) return ''; // (no answer: nothing is said, and it is asked again the next time)
+    const dim = (u.units && u.units.dim) || '';
+    if (!definedVars.size) targetDims.set(to, dim); // await-ok: the same for every asking
+    return dim;
+  }
+  Bridge.targetNote = async (expr, r) => {
+    const n = QalcCore.tree.parse(Bridge.typedOf(String(expr || ''))), M = QalcCore.measures;
+    if (n.k !== 'to' || /^(?:expand|factors)/.test(n.to)) return '';
+    const to = QalcCore.tree.parse(n.to);
+    if (to.k === 'refused' || to.k === 'other' || !M.isUnits(to)) return '';
+    const from = (r.units && r.units.dim) || '', told = M.measureOf(to), powers = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k < 0 ? (x[0] === '-' ? x.slice(1) : '-' + x) : x))).sort().join(' ');
+    const say = (what) => trf('t.is-not-a-unit-of-this-the.4c3bb8', '{0} is not a unit of this ({1}): the answer is not in {0}', '{0} はこの量（{1}）の単位ではありません。答えは {0} になっていません', toDisplay(n.to), what);
+    if (!from) return told && told !== 'D' && M.measureOf(n.x) === 'D' ? say('bit') : '';
+    const dim = told === 'D' ? 'bit1' : await targetDim(n.to);
+    // (100 Ω to S, 5 L/100km to mpg: one over it, and the engine converts that; not a time and a frequency)
+    return !dim || powers(dim, 1) === powers(from, 1) || (powers(dim, -1) === powers(from, 1) && !/^s-?1$/.test(from)) ? '' : say(quantityName(from) || dimText(from));
+  };
   // the line for an answer (units: from the engine; result: the answer's text)
   function showUnitLine(units, result, src) {
     unitEl.textContent = '';

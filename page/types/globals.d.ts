@@ -39,7 +39,7 @@ declare const QalcCore: {
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
-  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string };
+  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string; decimalsAs(rows: string[][], dec: string): string[][] };
   fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;

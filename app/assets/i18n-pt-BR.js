@@ -2147,6 +2147,7 @@
     "t.unit-of-the-gravitational.593cbc": "unidade da constante gravitacional",
     "t.a-number-without-a-unit.dbcfda": "um número sem unidade",
     "t.units-that-do-not-match-are.b09dbb": "Unidades que não combinam são somadas ({0} e {1}): o resultado não é uma só grandeza",
+    "t.is-not-a-unit-of-this-the.4c3bb8": "{0} não é uma unidade desta grandeza ({1}): o resultado não está em {0}",
     "t.si-units.e388b9": " (unidades SI)",
     "t.si.52c7ae": " · SI: ",
     "t.si.03dd11": "SI: ",

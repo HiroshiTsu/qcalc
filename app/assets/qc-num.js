@@ -50,7 +50,23 @@
   function engineNum(v) {
     return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum });
+  // ((2.3.1, S-09) the decimal sign of a table that comes from elsewhere (a spreadsheet, a CSV file), decided once from all of its cells, whatever the sign of the page (dec). A number shows which of
+  // "." and "," it takes for the decimal sign when there are not three digits after it (1.5, 0,25), more than three or a single 0 before it (1234.567, 0.125), or the other sign as groups
+  // (1,234.5; 1,234,567). When some show the other sign and none the page's own, the whole table is written with the sign of the page (3.125 beside 1.5 is not 3125); else it is as it was
+  const CELL = /^([−+-]?[¥$€£₩]?\s?)(\d[\d.,]*)(\s?[%¥$€£₩]|[eE][−+-]?\d+)?$/;
+  function signIn(t) { // "." or "," or '' (not shown, or no number)
+    const m = /^(\d+)([.,])(\d+)$/.exec(t);
+    if (m) return m[3].length !== 3 || m[1].length > 3 || m[1] === '0' ? m[2] : '';
+    if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(t)) return '.';
+    return /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t) ? ',' : '';
+  }
+  function decimalsAs(rows, dec) {
+    const other = dec === ',' ? '.' : ',', signs = new Set();
+    for (const r of rows) for (const x of r) { const m = CELL.exec(x); if (m) signs.add(signIn(m[2])); }
+    if (!signs.has(other) || signs.has(dec)) return rows;
+    return rows.map((r) => r.map((x) => { const m = CELL.exec(x); return !m ? x : m[1] + m[2].split(dec).join('').replace(other, dec) + (m[3] || ''); }));
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, decimalsAs });
   QC.fn = Object.freeze({ debounce, own });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its

@@ -363,7 +363,7 @@
   async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); const other = await Bridge.targetNote(expr, r); if (other) notes.unshift(other); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);

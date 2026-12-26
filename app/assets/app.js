@@ -3803,7 +3803,7 @@
   async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); const other = await Bridge.targetNote(expr, r); if (other) notes.unshift(other); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -5293,6 +5293,29 @@
     return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
+  // ((2.3.1, S-15, S-24) the one place where a conversion to a unit of another quantity is said: 70 kg to N was 70 N·m/Sv, 5 m to kg 5 m and 5 mg/dL to mmol/L 0.05 g/L, without a word. What
+  // both measure is asked of the engine (units.dim: what is converted has it in its own answer), so that every unit it knows is known here; data (bits) by the table of the core
+  const targetDims = new Map(); // cache-ok: state (what a unit of the engine measures never changes; not kept while there are names of the user's)
+  async function targetDim(to) {
+    if (targetDims.has(to)) return targetDims.get(to);
+    const f = engineForm(normalizeExpr('1 ' + to)), u = f.error ? null : await casAsks.calc(f.expr, {});
+    if (!u || !u.ok) return ''; // (no answer: nothing is said, and it is asked again the next time)
+    const dim = (u.units && u.units.dim) || '';
+    if (!definedVars.size) targetDims.set(to, dim); // await-ok: the same for every asking
+    return dim;
+  }
+  Bridge.targetNote = async (expr, r) => {
+    const n = QalcCore.tree.parse(Bridge.typedOf(String(expr || ''))), M = QalcCore.measures;
+    if (n.k !== 'to' || /^(?:expand|factors)/.test(n.to)) return '';
+    const to = QalcCore.tree.parse(n.to);
+    if (to.k === 'refused' || to.k === 'other' || !M.isUnits(to)) return '';
+    const from = (r.units && r.units.dim) || '', told = M.measureOf(to), powers = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k < 0 ? (x[0] === '-' ? x.slice(1) : '-' + x) : x))).sort().join(' ');
+    const say = (what) => trf('t.is-not-a-unit-of-this-the.4c3bb8', '{0} is not a unit of this ({1}): the answer is not in {0}', '{0} はこの量（{1}）の単位ではありません。答えは {0} になっていません', toDisplay(n.to), what);
+    if (!from) return told && told !== 'D' && M.measureOf(n.x) === 'D' ? say('bit') : '';
+    const dim = told === 'D' ? 'bit1' : await targetDim(n.to);
+    // (100 Ω to S, 5 L/100km to mpg: one over it, and the engine converts that; not a time and a frequency)
+    return !dim || powers(dim, 1) === powers(from, 1) || (powers(dim, -1) === powers(from, 1) && !/^s-?1$/.test(from)) ? '' : say(quantityName(from) || dimText(from));
+  };
   // the line for an answer (units: from the engine; result: the answer's text)
   function showUnitLine(units, result, src) {
     unitEl.textContent = '';
@@ -7168,20 +7191,9 @@
   // lines pasted into the equations form are one equation each. Returns false for anything else
   // (the text is then pasted as usual).
   const NUM_RE = /^[−+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][−+-]?\d+)?$/;
-  // A table pasted from a spreadsheet of a region with a decimal comma (3,5 TAB 2,1) while the
-  // number format has a decimal point (1.12.0): when every number with a "," has a decimal part that
-  // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
-  function pastedDecimals(rows) {
-    if (commaMode) return rows;
-    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
-    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
-    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
-    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
-    // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
-    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
-    if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
-    return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
-  }
+  // A table pasted from a spreadsheet, or read from a file, of a region with the other decimal sign (3,5 TAB 2,1 while the format has a decimal point, 1.12.0; 3.5 with a decimal comma, 2.3.1,
+  // S-09): written with the sign of the page. The sign is decided in one place, from the whole table: QC.text.decimalsAs. ((2.2.0, A8) a cell of full-width digits (３，０) made half-width first)
+  const pastedDecimals = (rows) => QC.text.decimalsAs(rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[.,，．][0-9０-９]+$/.test(x) ? normalizeJa(x) : x))), NF.dec);
   // (P1) a pasted cell as a value in the engine's form, or null for a word (a heading, the name of an item): the groups of
   // digits of a spreadsheet left out (1,200 / 1.200,50 with a decimal comma / 1 200), (300) of accounting as −300
   function pasteValue(x) {

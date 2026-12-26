@@ -1077,20 +1077,9 @@
   // lines pasted into the equations form are one equation each. Returns false for anything else
   // (the text is then pasted as usual).
   const NUM_RE = /^[−+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][−+-]?\d+)?$/;
-  // A table pasted from a spreadsheet of a region with a decimal comma (3,5 TAB 2,1) while the
-  // number format has a decimal point (1.12.0): when every number with a "," has a decimal part that
-  // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
-  function pastedDecimals(rows) {
-    if (commaMode) return rows;
-    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
-    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
-    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
-    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
-    // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
-    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
-    if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
-    return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
-  }
+  // A table pasted from a spreadsheet, or read from a file, of a region with the other decimal sign (3,5 TAB 2,1 while the format has a decimal point, 1.12.0; 3.5 with a decimal comma, 2.3.1,
+  // S-09): written with the sign of the page. The sign is decided in one place, from the whole table: QC.text.decimalsAs. ((2.2.0, A8) a cell of full-width digits (３，０) made half-width first)
+  const pastedDecimals = (rows) => QC.text.decimalsAs(rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[.,，．][0-9０-９]+$/.test(x) ? normalizeJa(x) : x))), NF.dec);
   // (P1) a pasted cell as a value in the engine's form, or null for a word (a heading, the name of an item): the groups of
   // digits of a spreadsheet left out (1,200 / 1.200,50 with a decimal comma / 1 200), (300) of accounting as −300
   function pasteValue(x) {

@@ -2155,6 +2155,7 @@
     "t.unit-of-the-gravitational.593cbc": "萬有引力常數的單位",
     "t.a-number-without-a-unit.dbcfda": "沒有單位的數",
     "t.units-that-do-not-match-are.b09dbb": "正在相加單位不一致的量（{0} 和 {1}）：答案不是單一的量",
+    "t.is-not-a-unit-of-this-the.4c3bb8": "{0} 不是這種量（{1}）的單位：答案不是以 {0} 表示",
     "t.si-units.e388b9": "（SI 單位）",
     "t.si.52c7ae": " · SI：",
     "t.si.03dd11": "SI：",
