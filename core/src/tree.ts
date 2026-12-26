@@ -195,7 +195,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       let m: RegExpExecArray | null;
       if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r)) { put('fn', r.length, SPELT.get(r)); continue; }
-      // (NG-198 to NG-201) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
+      // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
@@ -229,7 +229,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (some === 0 || (some === 1 && (r.length > 2 || (!!last() && last()!.k === 'num')))) {
         const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
         if (k) { put('name', r.length, k, some ? { unit: true } : undefined); continue; }
-        if (some && next !== '(' && isUnitWord(r)) { put('name', r.length, undefined, { unit: true }); continue; }
+        if ((some || (r === 'pie' && !!last() && last()!.k === 'num')) && next !== '(' && isUnitWord(r)) { put('name', r.length, undefined, { unit: true }); continue; }
       }
       if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
@@ -573,6 +573,10 @@ function digitsThen(w: string, call: boolean): string | null {
 function seconds(t: Tok[], s: string): void {
   t.forEach((x, j) => {
     const p = t[j - 1], n = t[j + 1];
+    // (S-21, 9.8 m/sec2 was 9.8 m by the secant of 2)
+    if (x.k === 'fn' && x.v === 'sec' && p && p.v === '/' && j > 1 && n && n.k === 'num' && n.a === x.b && /^[23]$/.test(n.v)) refuse('bars', s.slice(t[j - 2].a, n.b), s.slice(t[j - 2].a, p.b) + 's' + (n.v === '2' ? '²' : '³'), s.slice(t[j - 2].a, x.b) + '(' + n.v + ')');
+    const pw = t[j + 2], over = !!n && n.v === '^' && !!pw && pw.k === 'num' && !(t[j + 3] && /^(?:name|num|fn)$/.test(t[j + 3].k)) && !(t[j + 3] && t[j + 3].v === '(');
+    if (x.k === 'fn' && x.v === 'sec' && p && p.v === '/' && j > 1 && over) refuse('bars', s.slice(t[j - 2].a, pw!.b), s.slice(t[j - 2].a, p.b) + 's^' + pw!.v, s.slice(t[j - 2].a, x.b) + '(…)^' + pw!.v); // (m/sec^2)
     if (x.k !== 'fn' || x.v !== 'sec' || !/^sec$/i.test(s.slice(x.a, x.b)) || !p || !(p.k === 'num' || (p.k === 'name' && isUnit(p.v)) || (p.k === 'op' && p.v === '/'))) return;
     if (n && !(n.k === 'sup' && !(t[j + 2] && t[j + 2].v === '(')) && !(n.k === 'op' && !/^[([{√∛∜|‖⌊⌈^□]$/.test(n.v)) && !(n.k === 'name' && (n.v === 'to' || n.v === 'where' || INFIX.has(n.v)))) return;
     const q = p.v === '/' && j > 1 ? t[j - 2] : p, b = s.slice(q.a, p.b), gap = p.v === '/' ? '' : ' ';
@@ -1559,9 +1563,15 @@ function asMeant(t: Tok[], s: string): Tok[] {
   }
   return t;
 }
+// (S-07) 5:15 pm is 17:15, and 12:30 am 0:30: the letters were picometres and attometres. As long as it was: every place in the text stays
+const NOON: Readonly<Record<string, string>> = Object.freeze({ 1: '13', 2: '14', 3: '15', 4: '16', 5: '17', 6: '18', 7: '19', 8: '20', 9: '21', 10: '22', 11: '23' });
+const ofTheDay = (s: string): string => s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(:[0-5]\d(?::[0-5]\d)?)([ \u00a0]?(?:[ap]m|[AP]M|[ap]\.m\.))(?![\p{L}\p{N}_])/gu, (w, h: string, rest: string, half: string) => {
+  const n = h.replace(/^0/, ''), pm = /p/i.test(half); // (12 pm is 12, 12 am 0)
+  return ((n === '12' ? (pm ? '12' : '0') : pm ? NOON[n] : n) + rest).padEnd(w.length);
+});
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
-  const s = signed(plain(withTwins(String(typed == null ? '' : typed)))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
+  const s = ofTheDay(signed(plain(withTwins(String(typed == null ? '' : typed))))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');
@@ -1589,12 +1599,16 @@ function parseIn(typed: string, holes: boolean): Tree {
     if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), 'd/dx', '', !t[j + 3]);
   });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
-  // (NG-202, 5 ft 6 was 5 ft × 6, and 5 h 30 thirty times 5 h: the smaller unit left out, or a product? NG-203, 5C2 was 5 C², coulombs)
+  // (S-06, S-22: 5 ft 6 was 5 ft × 6, and 5 h 30 thirty times 5 h: the smaller unit left out, or a product? S-08, 5C2 was 5 C², coulombs)
+  if (!holes) t.forEach((x, j) => {
+    // (S-18, S-19: x² at x = 3, 5 km as m, 5 at 3 €: a word between two values, no attotonne and no attosecond; 5 as alone is one)
+    if (x.k === 'name' && /^(?:at|as)$/.test(x.v) && !x.mine && !own(x.v) && x.sp && t[j + 1] && t[j + 1].sp && /^(?:num|name|fn)$/.test(t[j + 1].k) && !/^(?:to|where|and|or|per)$/.test(t[j + 1].v)) refuse('word', x.v);
+  });
   if (!holes) t.forEach((x, j) => {
     const u = t[j + 1], y = t[j + 2], z = t[j + 3], n = s.slice(x.a, x.b), unit = !!u && u.k === 'name' && !u.mine && !own(u.v);
     if (x.k !== 'num' || !unit) return;
     const less = LESS[u.v], c = u.a === x.b && /^\d+$/.test(n) ? /^([CP])(\d+)$/.exec(u.v) : null;
-    if (less && y && y.k === 'num' && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
+    if (less && y && y.k === 'num' && (u.v !== 'm' || /^[1-9]\d$/.test(y.v)) && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
     if (c && !own(c[1])) refuse('bars', n + u.v, (c[1] === 'C' ? 'comb(' : 'perm(') + n + (s.includes(';') ? '; ' : ', ') + c[2] + ')', n + ' ' + c[1] + '^' + c[2]);
   });
   if (!holes) seconds(t, s);
@@ -1617,7 +1631,7 @@ const mixed = (w: string, mine: (c: string) => boolean): number => { const l = A
 const ownRow = (w: string): boolean => { const at = [0]; for (let i = 1; i <= w.length && w.length < 60; i++) if (at.some((a) => { const p = w.slice(a, i); return own(p) || /^ans[1-9]?$/.test(p); })) at.push(i); return at.length > 1 && at.includes(w.length); };
 // (the forms that the engine takes after "to": Calculator-calculate.cc of libqalculate 5.13.2; what else stands there is a unit: now to JST was × J·S·T, 5 m to apples a number)
 const FORM = /^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units|(?:utc|gmt)\d*|cet)$/i;
-const LESS: Readonly<Record<string, string>> = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's' });
+const LESS: Readonly<Record<string, string>> = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's', m: 'cm' });
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n: Tree, s: string, names: readonly string[] = []): void {
   const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names)); // (rate where rate = 3, diff(rate², rate))

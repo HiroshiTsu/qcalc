@@ -104,3 +104,9 @@ test('KN16 (NG-197) a variable of one letter takes no unit apart after a number'
     useDefined(() => [c], () => false, () => null); try { assert.equal(sent(t), w, c + ': ' + t); } finally { useDefined(null); } }
   useDefined(() => ['m', 'a', 'g'], () => false, () => null); try { assert.equal(sent('ma').replace(/__v/g, ''), 'm*a'); assert.equal(sent('gm').replace(/__v/g, ''), '(g*m)'); } finally { useDefined(null); }
 });
+test('KN17 the similar faults S-07 to S-22: am and pm, Grad, Sek, qm, pie, db, at and as, m/sec2, 1 m 80', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.first, n.second].filter(Boolean).join(' | ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
+  for (const [t, w] of [['12:30 pm', '(12+(30/60))'], ['5:15 pm - 8:30 am', '(17+(15/60))-(8+(30/60))'], ['12:05 am', '(0+(05/60))'], ['5:15pm', '(17+(15/60))'], ['13:05 pm', '(13+(05/60))*pm'], ['3 pm', '3*pm'], ['30 Grad', 'bars | 30 deg | 30 gra'], ['5 Sek', 'bars | 5 s | 5 SEK'], ['100 sek', '100*sek'], ['5 qm', '5*m2'],
+    ['5 pie', 'bars | 5 ft | 5 π·e'], ['6 pies', '6*ft'], ['85 db', '85*dB'], ['x^2 at x = 3', 'word'], ['5 km as m', 'word'], ['5 at 3 €', 'word'], ['5 as', '5*as'], ['5 as + 1 s', '(5*as)+(1*s)'], ['9.8 m/sec2', 'bars | m/s² | m/sec(2)'], ['9.8 m/sec^2', 'bars | m/s^2 | m/sec(…)^2'],
+    ['1 m 80 to cm', 'bars | 1 m 80 cm | 1 m × 80'], ['5 m 2', '5*m*2'], ['5 pinch', 'word']]) assert.equal(sent(t), w, t);
+});
