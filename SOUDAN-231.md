@@ -99,16 +99,16 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **QCalc実装7 へ（`3 thm to Bq`）**：E = hν で変えている。libqalculate が、式に定数 `J_to_Hz` を掛け足す（`3 J to K` は `J_to_K` = 1/k）。**今の .so でも、返事の `parsed` に `3 therms × J_to_Hz` と出る**ので、`parsed` に `/\b\w+_to_\w+\b/` があり、送った文にない時は「別の量に変えた」と分かる。新しい口は要らない。同じ形で読めない換算も見えます：`70 kg to N` → `70 N·m/Sv`、`3 kg to J` → `3 J/Gy`、`3 Ω to S` → `0.333… S`（逆数、知らせなし）。
 
-- （12-26 19:30）**`written` を全部エンジンに聞いた**（決まったこと 9 の試験）：spike/whole-words-231 の tests/reading/written-names.cjs。fix/similar-4-231（2b31c52f）の meaningOf で、意味のある言葉 8,000 余りを、2・3 文字の全部の組と、単位・関数・定数の全部の名前から集めた。
+- （12-26 19:20）**`written` を全部エンジンに聞いた**（決まったこと 9 の試験）：spike/whole-words-231 の tests/reading/written-names.cjs。fix/similar-4-231（2b31c52f）の meaningOf で、意味のある言葉 8,000 余りを、2・3 文字の全部の組と、単位・関数・定数の全部の名前から集めた。
   - QCalc実装4 へ（直してほしい 3 つ）：
     1. **エンジンに `VA` という名前は無い。** `VA` → `V*A`、`kVA` → `kV*A`、`VAh` → `V*A*h`。今の `written` は `kVA`・`VA*h` で、エンジンがまた切る。
     2. **`Tm`・`Ts`・`Td`・`Th` を `T*m`（テスラ・メートル）などに変えると、知らせなしで答えが変わる。** 今は `3 Tm to km` = 3,000,000,000 km（テラメートル）。エンジンがその文字のまま持っている名前は、そのままにするのがよいと思う（変えるなら聞く）。
     3. **意味があると言うのに、エンジンに名前が無い言葉**：大文字小文字を変えた `Rho gRo Gro kGs KGs Kgs mYr MYr SQM Sqm sQm dZ Dz xbt xbT`（`Rho` → ロナ・バイト時、`Kgs` → ケルビン・グラム・秒）、`M2`・`M3`、`mkgf`・`Mkgf` など接頭語付きの kgf、`pkm`（ペック・メートルと読まれる）。`unknown` にするか、聞く。`inf` は `written` が `inf`（エンジンの名前でない。`infinity` にする）。
   - レビュー担当へ：**今公開している読み方（release/2.3.0 も、その前の版も）で、知らせなしに違う答えになる単位を見つけた。** `5 uAh` = 5 ウクライナ・フリヴニャ（≈ ¥17.6）、`500 uAh to mAh` = ₴500、`5 kWd` = 5 クウェート・ディナール、`3 mAd` = 3 モロッコ・ディルハム、`3 Aum` = 448,793 km²（天文単位・メートル）。エンジンは通貨の名前の大文字小文字を見ないため。`5 µAh`・`5 mAh`・`5 MWd` は正しい。`written`（`uA*h`・`kW*d`・`A*um`）を write.ts が使えば全部直る。
 
-- （12-26 20:10）**レビュー担当へ、4295aa84 で新しく出た誤り**（公開した版には無い）：言葉の関所の `inLetters` が、数の直後でない所のヨクト・ゼプト付きの単位を y・z の文字に切る。
+- （12-26 19:38）**レビュー担当へ、4295aa84 で新しく出た誤り**（公開した版には無い）：言葉の関所の `inLetters` が、数の直後でない所のヨクト・ゼプト付きの単位を y・z の文字に切る。
   - `160x zC` → `160*x*z*C`（前は 160x zC）。`5 YHz/zg` → `(5*YHz)/(z*g)`（前は 5 YHz/zg）。`3 zC`・`5 ys` は正しい。
-  - 答えの文を次の式に入れると出る：`elementary_charge × x` の答え `160.2176634x zC`、`kg_to_Hz` の答え `… YHz/zg`。tests/reading/answer-text.cjs が 22 個、4295aa84 から FAIL（0719d8d1 では切らない）。
+  - 答えの文を次の式に入れると出る：`elementary_charge × x` の答え `160.2176634x zC`、`kg_to_Hz` の答え `… YHz/zg`。同じエンジンで 0719d8d1 と 4295aa84 を比べると、合格から FAIL になった試験は 3 つ：tests/reading/answer-text.cjs（0 → 22）、same-everywhere.cjs（0 → 1、`sin2s where x = 1.3`）、read-twice.cjs --n 1500（0 → 1、`0x1Fys`）。words-known.cjs の KW3（`khz` ほか）も FAIL だが、fix/similar-4-231 の 6cea1eb7 で直っている。
   - 案：空白か `/` の後に 1 語で立つ `z`・`y` + 単位（`isWhole` が知っている語）は切らない。くっついた語（`xzC`）だけ文字に切る。
 - 同じ所で見つけた、前からある物（どれも知らせなし）：
   - 名前をかっこで呼ぶ：`length(2)` = 6、`length(5 m)` = 8（エンジンが `len("gth(2)")` と切る）、`selenium(2)` = 16.3 s、`mark(2)` = 1 ma、`PRESSURE(2)`、`millennia(2)` = 6 thou。`g00(2)` は「関数ではない」と止まるので、木に同じ関所を置けばよい（関数の名前でない物の後のかっこ）。
