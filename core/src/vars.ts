@@ -266,8 +266,8 @@ export const isValueName = (w: string): boolean => VALUES.test(w);
 export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || isValueName(w);
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
-// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader)
-const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
+// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader; qm is a quectometre, and a square metre to a German: 1/c × 1 C D × 3 was C²·m², U-22)
+const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 export function unitsKept(s: string): string {
   if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {

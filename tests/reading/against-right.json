@@ -1581,6 +1581,9 @@
 ".cbm": {"calc":"m**3","why":"D-184"},
 ".gm": {"calc":"g","why":"D-184"},
 ".mps": {"calc":"m/s","why":"D-184"},
-".integrate(mln m, m)": {"calc":"m**2*ln(m)/2 - m**2/4 + var('C')"},
-".5 M to mol/L": {"calc":"5*shown('1 mol')/L","why":"D-184"}
+".integrate(mln m, m)": {"calc":"m**2*ln(m)/2 - m**2/4 + C"},
+".5 M to mol/L": {"calc":"5*shown('1 mol')/L","why":"D-184"},
+".0.5 M to mmol/L": {"calc":"500*shown('1 mmol')/L","why":"D-184"},
+".5tg": {"calc":"5","why":"D-144"},
+".tg 2": {"calc":"M.tan(2)","why":"D-184"}
 }
