@@ -16,6 +16,9 @@
     "t.europe.576347": "Europa",
     "t.south-america.b1ffb4": "America del Sud",
     // 2.3.1: the card of what is new
+    "t.5-inches-to-cm.2cedf8": "5 pollici in cm",
+    "t.everyday-words-can-be-typed.1770f1": "Puoi scrivere i calcoli anche con parole italiane: {0}",
+    "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 ora mostra anche la frazione: 1/3 ≈ 0,333…",
     "t.84-currencies-south-america.34bf1a": "84 valute: aggiunte quelle di Sud America, Asia, Medio Oriente ed Europa. Cerca valute e unità per paese, nome o simbolo",
     "t.in-between-two-amounts.1353f0": "“in” tra due quantità converte: 5 ft in cm è 152,4 cm. Con 6:2 e 9 to cm, QCalc chiede che cosa intendi. Corretto anche: 0,5 °C/W + 1,2 K/W è 1,7 K/W. Le risposte nella cronologia restano come sono",
     "t.what-is-new-in-2-3-1-user.dce172": "Novità della 2.3.1 (manuale) ›",

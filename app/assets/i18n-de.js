@@ -16,6 +16,9 @@
     "t.europe.576347": "Europa",
     "t.south-america.b1ffb4": "Südamerika",
     // 2.3.1: the card of what is new
+    "t.5-inches-to-cm.2cedf8": "5 Zoll in cm",
+    "t.everyday-words-can-be-typed.1770f1": "Alltagswörter kannst du auch auf Deutsch in Rechnungen tippen: {0}",
+    "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 zeigt jetzt auch den Bruch: 1/3 ≈ 0,333…",
     "t.84-currencies-south-america.34bf1a": "84 Währungen: Südamerika, Asien, der Nahe Osten und Europa sind dazugekommen. Währungen und Einheiten findest du über Land, Name oder Zeichen",
     "t.in-between-two-amounts.1353f0": "„in“ zwischen zwei Angaben rechnet um: 5 ft in cm ist 152,4 cm. Bei 6:2 und 9 to cm fragt QCalc, was gemeint ist. Auch korrigiert: 0,5 °C/W + 1,2 K/W ist 1,7 K/W. Die Ergebnisse im Verlauf bleiben unverändert",
     "t.what-is-new-in-2-3-1-user.dce172": "Neu in 2.3.1 (Handbuch) ›",

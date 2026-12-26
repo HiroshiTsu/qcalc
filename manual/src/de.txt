@@ -30,6 +30,8 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 
 ## new-2-3-1 | Neu in 2.3.1
 QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche und korrigiert einige Ergebnisse.
+- **Rechnen mit Wörtern**: `15% von 200`, `5 Zoll in cm` und `10 geteilt durch 4` kannst du so eintippen ([Wie Ausdrücke gelesen werden](#reading)).
+- **Der Bruch einer Division**: `1 ÷ 3` zeigt 1/3 ≈ 0,333…, so wie bisher schon `2 ÷ 6`.
 - **84 Währungen**: 53 sind dazugekommen, aus Südamerika, Asien, dem Nahen Osten und Europa ([Einheiten und Währungen umrechnen](#convert)).
 - **Währungen und Einheiten suchen**: Tippe beim Umrechnen auf die Einheit einer Zeile und gib ein Land, einen Namen, einen Code oder ein Zeichen ein (Peru, Sol, PEN; Pferdestärke, psi). Zuletzt gewählte stehen oben.
 - **„in“ rechnet um**: `5 ft in cm` ist 152,4 cm, wie mit „to“; eine Zeile unter dem Ergebnis sagt es. Sonst ist „in“ weiter der Zoll.
@@ -37,7 +39,7 @@ QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche
 - **QCalc fragt, was gemeint ist**: Bei `6:2` (6:02 oder 6 ÷ 2) und `9 to cm` (9 m to cm oder 9 cm) zeigt es beide Schreibweisen ([Wie Ausdrücke gelesen werden](#reading)).
 - **Korrigierte Ergebnisse**: `0,5 °C/W + 1,2 K/W` ist 1,7 K/W (frühere Versionen: 274,85 K/W). Ergebnisse mit dB bleiben wieder im Verlauf. Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
 - **Zurück zu den Ziffern**: Nach einer Taste wie sin auf der Seite [[Functions]] erscheinen die Ziffern (123) von selbst wieder ([Tastenseiten](#key-pages)).
-- **Der erste Bildschirm**: Nach dem Installieren wählen Sie in der letzten Zeile [[Simple]], [[Scientific (keys)]] oder [[Conversion]].
+- **Der erste Bildschirm**: Nach dem Installieren wählst du in der letzten Zeile [[Simple]], [[Scientific (keys)]] oder [[Conversion]].
 
 ## new-2-3 | Neu in 2.3
 In QCalc 2.3 wechselst du den Bildschirm oben links; so bleibt mehr Platz für den Verlauf. Dazu kommen Graphen für Beruf und Alltag, und Formeln gibst du auch bei den Graphen mit den Tasten des Rechners ein.
@@ -264,6 +266,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 - **±**: gilt nach Potenzen und nach einer Zehnerpotenz: `x^2 ± 1` ist (x²) ± 1, und `1,5×10^3 ± 5` ist 1500 ± 5. Für einen unsicheren Exponenten `2^(3±1)` schreiben.
 - **Größen nebeneinander**: Größere und kleinere Einheiten derselben Art werden addiert: `1h30m` ist 1 h + 30 min, `6 ft 2 in` ist 6 ft + 2 in, und `3 kg 200 g` ist 3,2 kg. `1:30` ist 1,5 (Stunden und Minuten). Andere Einheiten nebeneinander werden multipliziert: `9 m 3 in` ist eine Fläche.
 - **Schreibweisen und unbekannte Wörter**: Übliche Schreibweisen werden als die Einheit gelesen: `100 kmh` als 100 km/h, `5 gm` als 5 g, `3 HP` als 3 hp, `10 mps` als 10 m/s; eine Zeile unter dem Ergebnis sagt es. `5 Mb` kann 5 MB oder 5 Mbit sein: QCalc fragt nach. Ein Wort, das keine Einheit, kein Wert und kein eigener Name ist (`5 apples`, `T_room`), wird nicht berechnet, und die Meldung nennt es. Ein Produkt aus Buchstaben mit einem Zeichen dazwischen schreiben, `m·g·h`, oder die Buchstaben vorher festlegen (`m := 2 kg`).
+- **Wörter des Alltags**: `15% von 200`, `5 Zoll in cm` und `10 geteilt durch 4` werden berechnet. Gelesen werden die Wörter der Sprache, in der QCalc angezeigt wird. Der Verlauf zeigt den Ausdruck so, wie er gelesen wurde. Ein Wort mit zwei Bedeutungen wird nicht gelesen, und die Meldung nennt es; eigene Namen gehen vor.
 - **Leerzeichen nach einer Funktion, und !**: `sin 2x` ist sin(2x), und `sin 2 x` ist sin(2) × x. `3²!` ist (3²)! = 362880, aber `3^2!` ist 3^(2!) = 9.
 - **Basis eines Logarithmus, Quotient und Rest**: `log_3(9)` ist der Logarithmus von 9 zur Basis 3 (= 2). `7//2` ist der Quotient ohne Nachkommastellen (= 3; `-7//2` = −3), `-7 mod 3` ist 2 und `-7 rem 3` ist −1.
 - **Zwei Lesarten**: Lassen sich Striche auf zwei Arten paaren, wie in `2|-3|4|-5|`, wählt QCalc nicht: Eine Meldung zeigt beide Schreibweisen mit abs( ).

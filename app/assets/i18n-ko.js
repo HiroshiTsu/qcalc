@@ -16,6 +16,9 @@
     "t.europe.576347": "유럽",
     "t.south-america.b1ffb4": "남미",
     // 2.3.1: the card of what is new
+    "t.5-inches-to-cm.2cedf8": "5인치를 cm로",
+    "t.everyday-words-can-be-typed.1770f1": "계산식에 일상적인 우리말도 쓸 수 있습니다: {0}",
+    "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3의 답에 분수도 표시됩니다: 1/3 ≈ 0.333…",
     "t.84-currencies-south-america.34bf1a": "84개 통화: 남미, 아시아, 중동, 유럽 통화를 추가했습니다. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다",
     "t.in-between-two-amounts.1353f0": "두 양 사이의 ‘in’은 환산입니다: 5 ft in cm는 152.4 cm. 6:2와 9 to cm는 어떤 뜻인지 묻습니다. 0.5 °C/W + 1.2 K/W도 바로잡았습니다(1.7 K/W). 기록의 답은 그대로입니다",
     "t.what-is-new-in-2-3-1-user.dce172": "2.3.1의 새 기능(사용 설명서) ›",
