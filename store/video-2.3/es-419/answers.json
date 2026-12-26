@@ -32,5 +32,44 @@
   "card3: 450 + 10% = 495 #3",
   "card4: 495 / 3 = 165 #4",
   "card5: 27 in to cm = 68.58 cm #5"
+ ],
+ "d1": [
+  "⤢ ✓ #1 guardado = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667",
+  "3÷8+5÷12 = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667 #1 ⤢ ¦ ⤢ ✓ #2 guardado =5× 3 ​ igual a 5 por raíz cuadrada de 3 ≈ 8.660 254 037 844 39",
+  "d1a: 3÷8+5÷12 = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667 #1 ⤢",
+  "d1b: √(12)+√(27) =5× 3 ​ igual a 5 por raíz cuadrada de 3 ≈ 8.660 254 037 844 39 #2 ⤢"
+ ],
+ "d2": [
+  "⤢ ✓ #1 guardado x = 2 or x = −1/2 = −0.5",
+  "La ecuación 2x² − 3x − 2 = 0 | Los coeficientes de ax² + bx + c = 0 a = 2; b = −3; c = −2 | El discriminante D = b² − 4ac D = b² − 4ac = (−3)² − 4 × 2 × (−2) = 25 | Dos soluciones reales distintas D > 0 | Sustituir en la fórmula general x = (−b ± √(b² − 4ac)) / (2a) x = (3 ± √25) / 4 | Calcular la raíz: √25 = 5 x = (3 ± 5) / 4 | Calcular cada solución x = −1/2 o x = 2"
+ ],
+ "d3": [
+  "⤢ ✓ #1 guardado = cos(x) × x + sin(x)",
+  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ ✓ #2 guardado = 2",
+  "d3b: diff(x×sin(x)) = cos(x) × x + sin(x) #1",
+  "d3d: integrate(sin(x), 0, π) = 2 #2"
+ ],
+ "d4": [
+  "En x = −1.5: f(−1.5) = 1.125, pendiente f′(−1.5) = 3a² − 3 = 3.75",
+  "4 - x^2 y el eje x 4 - x^2 x: a Puntos de corte: -2, 2 -2 〜 2 Área Longitud Área = 32/3 = 10 + 2/3 ≈ 10.666 667 Poner en el campo de entrada El área se sombrea en el gráfico. Arrastra uno de sus dos bordes (↔) para cambiar el rango, o toca un rango entre puntos de corte. Las partes debajo del eje x "
+ ],
+ "d5": [
+  "z = sin(x) × cos(y)"
+ ],
+ "d6": [
+  "150 lb Libra = 68.0388555 kg Kilogramo",
+  "250 $ U.S. Dollar = 4441.3122 MXN Mexican Peso",
+  "d6b: 250 USD to MXN ≈ MXN 4,441.3122 #1"
+ ],
+ "d7": [
+  "Con impuesto 1,392.00 | Tras el descuento (sin impuesto) 1,200.00 | Impuesto 192.00 | Ahorras (con impuesto) 348.00",
+  "1392 / 4: Cada uno (hacia arriba) 348.00 | Pagado de más 0.00 | Hacia abajo: cada uno 348.00 | Exacto, en pasos de 0.01 348.00 × 4 personas"
+ ],
+ "d8": [
+  "A = 0, B = 0, C = 1 → 0",
+  "A = 1, B = 0, C = 1 → 0",
+  "A = 1, B = 1, C = 1 → 1",
+  "A = 1, B = 1, C = 0 → 1",
+  "A = 0, B = 1, C = 0 → 1"
  ]
 }

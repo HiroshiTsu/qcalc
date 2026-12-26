@@ -1,0 +1,104 @@
+1
+00:00:00,133 --> 00:00:03,267
+QCalc: calculadora científica para
+el trabajo, el estudio y la casa.
+
+2
+00:00:03,467 --> 00:00:09,100
+Punto de equilibrio: cambia el precio y
+mira cuántas ventas cubren los gastos.
+
+3
+00:00:09,300 --> 00:00:12,433
+Resultados exactos: sin 30° = 1/2.
+
+4
+00:00:12,633 --> 00:00:16,433
+La ecuación, resuelta línea por línea.
+
+5
+00:00:16,633 --> 00:00:21,267
+Modo Simple, con teclas grandes: la
+cuenta con 10% de propina, entre 3.
+
+6
+00:00:21,467 --> 00:00:26,767
+Cada resultado tiene un número:
+escribe #4 + 16% y úsalo otra vez.
+
+7
+00:00:26,967 --> 00:00:29,933
+Pulgadas, millas, °F y
+dólares: escribe y listo.
+
+8
+00:00:30,133 --> 00:00:36,267
+Fracciones exactas: 3/8 + 5/12 = 19/24.
+
+9
+00:00:36,333 --> 00:00:39,933
+Raíces simplificadas: √12 + √27 = 5√3.
+
+10
+00:00:40,133 --> 00:00:48,933
+Ecuaciones paso a paso: 2x² − 3x − 2 = 0
+con la fórmula general.
+
+11
+00:00:49,000 --> 00:00:51,933
+Las soluciones: x = −1/2 y x = 2.
+
+12
+00:00:52,133 --> 00:01:01,600
+Derivadas: la derivada de x · sin(x).
+
+13
+00:01:01,667 --> 00:01:05,267
+Integrales: la integral de
+sin(x), de 0 a π, es 2.
+
+14
+00:01:05,467 --> 00:01:15,600
+Gráficas de funciones: mueve el punto
+y la recta tangente se mueve con él.
+
+15
+00:01:15,667 --> 00:01:19,267
+El área entre 4 − x² y el eje x es 32/3.
+
+16
+00:01:19,467 --> 00:01:29,267
+Gráficas 3D con QCalc Pro: gira
+la superficie con el dedo.
+
+17
+00:01:29,467 --> 00:01:36,600
+Conversor de unidades: 150
+libras son 68.04 kilogramos.
+
+18
+00:01:36,667 --> 00:01:40,267
+Conversor de monedas: de
+dólares a pesos mexicanos.
+
+19
+00:01:40,467 --> 00:01:48,333
+Descuentos e impuestos: 1500 con 20% de
+descuento, más 16% de impuesto, son 1,392.
+
+20
+00:01:48,400 --> 00:01:52,267
+Entre 4 personas, cada una paga 348.
+
+21
+00:01:52,467 --> 00:02:00,267
+Circuitos lógicos: toca una entrada
+y mira cómo cambia la salida.
+
+22
+00:02:00,333 --> 00:02:03,267
+Debajo está la tabla de verdad completa.
+
+23
+00:02:03,467 --> 00:02:06,267
+QCalc: calculadora científica.
