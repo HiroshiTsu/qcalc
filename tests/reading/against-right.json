@@ -1581,9 +1581,14 @@
 ".cbm": {"calc":"m**3","why":"D-184"},
 ".gm": {"calc":"g","why":"D-184"},
 ".mps": {"calc":"m/s","why":"D-184"},
-".integrate(mln m, m)": {"calc":"m**2*ln(m)/2 - m**2/4 + C"},
+".integrate(mln m, m)": {"calc":"m**2*ln(m)/2 - m**2/4 + shown(\"'C'\")"},
 ".5 M to mol/L": {"calc":"5*shown('1 mol')/L","why":"D-184"},
 ".0.5 M to mmol/L": {"calc":"500*shown('1 mmol')/L","why":"D-184"},
 ".5tg": {"calc":"5","why":"D-144"},
-".tg 2": {"calc":"M.tan(2)","why":"D-184"}
+".tg 2": {"calc":"M.tan(2)","why":"D-184"},
+".2 hs": {"calc":"2*3600*s","why":"D-184"},
+".3 qm": {"calc":"3*m**2","why":"D-184"},
+".3 qt": {"calc":"3*231*inch**3/4","why":"D-184"},
+".4 db": {"calc":"4*UNITS['dB']","why":"D-184"},
+".7 Md": {"calc":"7e9","why":"D-184"}
 }
