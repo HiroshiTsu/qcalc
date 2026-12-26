@@ -2148,6 +2148,7 @@
     "t.a-number-without-a-unit.dbcfda": "um número sem unidade",
     "t.units-that-do-not-match-are.b09dbb": "Unidades que não combinam são somadas ({0} e {1}): o resultado não é uma só grandeza",
     "t.is-not-a-unit-of-this-the.4c3bb8": "{0} não é uma unidade desta grandeza ({1}): o resultado não está em {0}",
+    "t.was-turned-into-a-unit-of.88c35b": "{1} foi convertida para {0}, uma unidade de outra grandeza: confira se é isso que você quer",
     "t.si-units.e388b9": " (unidades SI)",
     "t.si.52c7ae": " · SI: ",
     "t.si.03dd11": "SI: ",

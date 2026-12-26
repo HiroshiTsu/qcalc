@@ -652,12 +652,14 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        return Bridge.ratesTold(r, o.expr);
+        // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
+        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr));
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    Bridge.quantityGate = (r) => r; // (given by 0100)
     Bridge.refused = () => ''; // (why an expression is not sent, given by 0100: formatProblem of what goes to the engine)
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
@@ -3803,7 +3805,7 @@
   async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); const other = await Bridge.targetNote(expr, r); if (other) notes.unshift(other); } catch (e) { notes = []; } // (NG-104)
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -5293,28 +5295,61 @@
     return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
-  // ((2.3.1, S-15, S-24) the one place where a conversion to a unit of another quantity is said: 70 kg to N was 70 N·m/Sv, 5 m to kg 5 m and 5 mg/dL to mmol/L 0.05 g/L, without a word. What
-  // both measure is asked of the engine (units.dim: what is converted has it in its own answer), so that every unit it knows is known here; data (bits) by the table of the core
-  const targetDims = new Map(); // cache-ok: state (what a unit of the engine measures never changes; not kept while there are names of the user's)
-  async function targetDim(to) {
-    if (targetDims.has(to)) return targetDims.get(to);
-    const f = engineForm(normalizeExpr('1 ' + to)), u = f.error ? null : await casAsks.calc(f.expr, {});
-    if (!u || !u.ok) return ''; // (no answer: nothing is said, and it is asked again the next time)
-    const dim = (u.units && u.units.dim) || '';
-    if (!definedVars.size) targetDims.set(to, dim); // await-ok: the same for every asking
-    return dim;
+  // ((2.3.1, S-15, S-24; gate 3 of handoff/plan/no-silent-reading.md, D-189) GATE 3: every answer of the engine (Bridge.send) comes through here, and is not taken at its word: is it the quantity that
+  // "to" asked for? 70 kg to N was 70 N·m/Sv, 5 m to kg 5 m and 5 mg/dL to mmol/L 0.05 g/L, without a word. The unit asked for is asked of the engine by itself (1 N to N), so that every
+  // unit it knows is known here, with no table: its dimension, and its units as an answer has them, for those that have no dimension in the engine (money, data, lm, rad)
+  const targets = new Map(), byItself = new Set(); // cache-ok: state (what a unit of the engine measures never changes; not kept while there are names of the user's)
+  // the units of an answer, each with its power: km/h → h-1 km1; (a sum, a list: those of all its values)
+  /** @param {string} t @returns {string} */
+  function unitsNamed(t) {
+    const out = new Set();
+    (/** @param {any} n @param {number} k */ function walk(n, k) {
+      if (n.k === 'name') { if (n.as === 'word' && !'xyz'.includes(n.name)) out.add((n.name.length > 3 && n.name.endsWith('s') ? n.name.slice(0, -1) : n.name) + k); }
+      else if (n.k === 'prod') n.x.forEach((f) => walk(f.v, f.op === '/' ? -k : k));
+      else if (n.k === 'pow') { const e = n.exp.k === 'group' ? n.exp.x : n.exp; walk(n.base, k * (e.k === 'num' ? Number(e.text) : e.k === 'neg' && e.x.k === 'num' ? -Number(e.x.text) : 1)); } // num-ok: count
+      else if (n.k !== 'refused' && n.k !== 'other') QalcCore.tree.parts(n).forEach((x) => walk(x, k));
+    })(QalcCore.tree.parse(t), 1);
+    return Array.from(out).sort().join(' ');
   }
-  Bridge.targetNote = async (expr, r) => {
-    const n = QalcCore.tree.parse(Bridge.typedOf(String(expr || ''))), M = QalcCore.measures;
-    if (n.k !== 'to' || /^(?:expand|factors)/.test(n.to)) return '';
+  async function targetOf(to) {
+    if (targets.has(to)) return targets.get(to);
+    const self = '1 ' + to + ' to ' + to, f = engineForm(normalizeExpr(self));
+    if (f.error) return null;
+    byItself.add(f.expr);
+    const u = await casAsks.calc(f.expr, {});
+    if (!u || !u.ok) return null; // (no answer: asked again the next time)
+    const v = { dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) };
+    if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
+    return v;
+  }
+  // the units of what is converted, 5 thm/h → thm h^-1, by its first term; '' when a name of the user's, a function or a line stands in it
+  function unitsOf(n) {
+    if (n.k === 'group' || n.k === 'neg') return unitsOf(n.x);
+    if (n.k === 'sum') return unitsOf(n.x[0].v);
+    const plain = (m) => (m.k === 'name' ? m.as === 'word' : /^(?:num|prod|pow|group|neg)$/.test(m.k) && QalcCore.tree.parts(m).every(plain));
+    return plain(n) ? QalcCore.typed.typedText(n) : '';
+  }
+  const powersOf = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k > 0 ? x : x[0] === '-' ? x.slice(1) : '-' + x))).sort().join(' ');
+  Bridge.quantityGate = async (r, typed, expr) => {
+    if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ')) return r;
+    const n = QalcCore.tree.parse(typed);
+    if (n.k !== 'to') return r;
     const to = QalcCore.tree.parse(n.to);
-    if (to.k === 'refused' || to.k === 'other' || !M.isUnits(to)) return '';
-    const from = (r.units && r.units.dim) || '', told = M.measureOf(to), powers = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k < 0 ? (x[0] === '-' ? x.slice(1) : '-' + x) : x))).sort().join(' ');
-    const say = (what) => trf('t.is-not-a-unit-of-this-the.4c3bb8', '{0} is not a unit of this ({1}): the answer is not in {0}', '{0} はこの量（{1}）の単位ではありません。答えは {0} になっていません', toDisplay(n.to), what);
-    if (!from) return told && told !== 'D' && M.measureOf(n.x) === 'D' ? say('bit') : '';
-    const dim = told === 'D' ? 'bit1' : await targetDim(n.to);
+    if (to.k === 'refused' || to.k === 'other' || !QalcCore.measures.isUnits(to)) return r;
+    const want = await targetOf(n.to), from = (r.units && r.units.dim) || '';
+    if (!want) return r;
     // (100 Ω to S, 5 L/100km to mpg: one over it, and the engine converts that; not a time and a frequency)
-    return !dim || powers(dim, 1) === powers(from, 1) || (powers(dim, -1) === powers(from, 1) && !/^s-?1$/.test(from)) ? '' : say(quantityName(from) || dimText(from));
+    const named = unitsNamed(lastForm(r.result)), same = from && want.dim ? powersOf(want.dim, 1) === powersOf(from, 1) || (powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from)) : named === want.named;
+    // (the engine turns energy into a frequency or a temperature by a relation of physics, 3 thm to Bq: its answer is in Bq, and the dimension it tells is that of the answer. So what is converted is
+    // asked for by itself too. An ounce as a measure of volume is its other reading)
+    const src = same && from ? unitsNamed(unitsOf(n.x)) : '', had = src && src !== want.named && !src.startsWith('oz') ? await targetOf(src.split(' ').map((u) => u.replace(/-?\d+$/, '^$&')).join(' ')) : null;
+    const turned = !!had && !!had.dim && powersOf(had.dim, 1) !== powersOf(want.dim, 1) && powersOf(had.dim, 1) !== powersOf(want.dim, -1);
+    if (same && !turned) return r;
+    r.notThat = true; // (for a place that needs a number)
+    const what = (from && (quantityName(from) || dimText(from))) || named.replace(/(?<![-\d])1(?= |$)/g, '').replace(/ /g, '·') || dimText('');
+    r.messages = [{ type: 'warning', text: turned ? trf('t.was-turned-into-a-unit-of.88c35b', '{1} was turned into {0}, a unit of another quantity: check that this is what is meant', '{1}を、別の量の単位 {0} に換算しました。この意味でよいか確かめてください', toDisplay(n.to), quantityName(had.dim) || dimText(had.dim))
+      : trf('t.is-not-a-unit-of-this-the.4c3bb8', '{0} is not a unit of this ({1}): the answer is not in {0}', '{0} はこの量（{1}）の単位ではありません。答えは {0} になっていません', toDisplay(n.to), what) }].concat(r.messages || []);
+    return r;
   };
   // the line for an answer (units: from the engine; result: the answer's text)
   function showUnitLine(units, result, src) {

@@ -2167,6 +2167,7 @@
     "t.a-number-without-a-unit.dbcfda": "un número sin unidad",
     "t.units-that-do-not-match-are.b09dbb": "Se suman unidades que no coinciden ({0} y {1}): el resultado no es una sola magnitud",
     "t.is-not-a-unit-of-this-the.4c3bb8": "{0} no es una unidad de esta magnitud ({1}): el resultado no está en {0}",
+    "t.was-turned-into-a-unit-of.88c35b": "{1} se convirtió a {0}, una unidad de otra magnitud: comprueba que es lo que quieres",
     "t.si-units.e388b9": " (unidades del SI)",
     "t.si.52c7ae": " · SI: ",
     "t.si.03dd11": "SI: ",

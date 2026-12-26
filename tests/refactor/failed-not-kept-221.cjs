@@ -97,7 +97,7 @@ test('FN-06 the parts of a range with real values: no answer about a run is not 
 // file and store → what is done with an answer that did not come
 const KEPT = {
   '0090 callKind': 'kept only when the engine answered (known)',
-  '0100 targetDims': 'kept only when the engine answered',
+  '0100 targets': 'kept only when the engine answered',
   '0100 sessionEntries': 'not an answer kept: the line waiting for its exact form',
   '0100 definedVars.bodies': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
   '0100 definedVars.values': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
