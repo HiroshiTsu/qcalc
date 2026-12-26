@@ -18,7 +18,7 @@ function inPage() {
     let t = null, same = 0;
     for (let i = 0; i < (ms || 20000) / 60; i++) {
       await wait(60);
-      const p = top(), busy = p && p.querySelector('.tool-out') && p.querySelector('.tool-out').inert, u = busy ? null : JSON.stringify(f());
+      const p = top(), busy = p && Array.from(p.querySelectorAll('.tool-out, .geo-out, .it-out')).some((o) => o.inert), u = busy ? null : JSON.stringify(f());
       if (u !== null && u === t && !/…"/.test(u)) { if (++same >= 4) return JSON.parse(u); } else same = 0;
       t = u;
     }

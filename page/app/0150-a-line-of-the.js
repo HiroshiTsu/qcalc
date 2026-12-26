@@ -99,7 +99,19 @@
   // preview under the field is).
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
+  // ((2.3.1, D-189) the gate of a line of a tool (its answer a text, not an expression of the engine): an answer with a value, the number that ans and #n
+  // take that of the answer, and what was put in the same after it was saved and read; for sets and logic of the input field (again) the answer
+  // once more, worked out from what was saved. A Stop: no line, and ans stays (itCommit asks before the engine is given it)
+  function toolLinePassed(/** @type {any} */ o) {
+    return QalcCore.gate.gate('history', o, () => {
+      const key = 'qalc.it.' + o.tool, st = o.state ? store.saved.decode(key, store.saved.encode(key, o.state, store.form()), store.form()) : null, a = String(o.answer || '');
+      const right = !!a.trim() && !/\b(?:NaN|undefined)\b|\[object /.test(a) && JSON.stringify(st) === JSON.stringify(o.state || null) && (o.value === undefined || a.split(' ')[0] === String(o.value)) && (!o.again || o.again(st).includes(a));
+      return right ? null : { what: tr('t.not-kept-worked-out-again.a44b3a', 'Not kept: worked out again, the expression does not give the answer shown', '履歴に残しませんでした：式を計算し直すと、画面の答えと合いません') };
+    });
+  }
   function addToolLine(o) {
+    const passed = toolLinePassed(o);
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and a number for the line, said before (until then "Kept" while 300 ★ lines took it away)
     if (!histStore.room()) return;
     if (histEdit) endHistEdit(true);

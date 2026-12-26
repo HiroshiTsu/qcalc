@@ -437,6 +437,7 @@
     const up = 1 + tol;
     for (const [n, , kind] of sh.p) {
       if (!isFinite(num[n])) continue;
+      if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください'); // ((2.3.1, T-04) first: −5 was "higher than the tank")
       if (kind === 'n' && (num[n] < 3 - tol || Math.abs(num[n] - Math.round(num[n])) > tol * num[n])) return tr('t.the-number-of-sides-is-a.2a3de3', 'The number of sides is a whole number from 3', '辺の数は 3 以上の整数にしてください');
       if (kind === 'deg' && num[n] > 360 * up) return tr('t.the-angle-is-from-0-to-360.60a8a6', 'The angle is from 0 to 360 degrees', '中心角は 0〜360 度にしてください');
     }

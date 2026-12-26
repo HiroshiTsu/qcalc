@@ -11373,7 +11373,19 @@
   // preview under the field is).
   // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
   // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
+  // ((2.3.1, D-189) the gate of a line of a tool (its answer a text, not an expression of the engine): an answer with a value, the number that ans and #n
+  // take that of the answer, and what was put in the same after it was saved and read; for sets and logic of the input field (again) the answer
+  // once more, worked out from what was saved. A Stop: no line, and ans stays (itCommit asks before the engine is given it)
+  function toolLinePassed(/** @type {any} */ o) {
+    return QalcCore.gate.gate('history', o, () => {
+      const key = 'qalc.it.' + o.tool, st = o.state ? store.saved.decode(key, store.saved.encode(key, o.state, store.form()), store.form()) : null, a = String(o.answer || '');
+      const right = !!a.trim() && !/\b(?:NaN|undefined)\b|\[object /.test(a) && JSON.stringify(st) === JSON.stringify(o.state || null) && (o.value === undefined || a.split(' ')[0] === String(o.value)) && (!o.again || o.again(st).includes(a));
+      return right ? null : { what: tr('t.not-kept-worked-out-again.a44b3a', 'Not kept: worked out again, the expression does not give the answer shown', '履歴に残しませんでした：式を計算し直すと、画面の答えと合いません') };
+    });
+  }
   function addToolLine(o) {
+    const passed = toolLinePassed(o);
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and a number for the line, said before (until then "Kept" while 300 ★ lines took it away)
     if (!histStore.room()) return;
     if (histEdit) endHistEdit(true);
@@ -25830,6 +25842,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const up = 1 + tol;
     for (const [n, , kind] of sh.p) {
       if (!isFinite(num[n])) continue;
+      if (!(num[n] > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください'); // ((2.3.1, T-04) first: −5 was "higher than the tank")
       if (kind === 'n' && (num[n] < 3 - tol || Math.abs(num[n] - Math.round(num[n])) > tol * num[n])) return tr('t.the-number-of-sides-is-a.2a3de3', 'The number of sides is a whole number from 3', '辺の数は 3 以上の整数にしてください');
       if (kind === 'deg' && num[n] > 360 * up) return tr('t.the-angle-is-from-0-to-360.60a8a6', 'The angle is from 0 to 360 degrees', '中心角は 0〜360 度にしてください');
     }
@@ -28745,7 +28758,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1, T-01) a value (a decimal text) rounded by a rule of digitsRule: the one place where the rule is put to use. least (true): a recommended rule
   // of decimals for a price (not for an amount of money, which ends at its smallest unit) shows at least SMALL_SIG significant digits below 1: an
   // average cost of 0.00010667 was "0.00". No zeros are added for them
+  // (r: the rule, or [the screen, its recommended rule] for the rule of that screen)
   function ruleDigits(t, r, how) {
+    if (Array.isArray(r)) r = digitsRule(r[0], r[1], null, 'js');
     const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, how || r.round);
     if (!r.least || r.m !== 'dec' || p === null) return p;
     const q = roundDigits(t, 'sig', SMALL_SIG, false, 0, false, how || r.round);
@@ -28768,7 +28783,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (v && typeof v === 'object') return fmtDigitsDec(key, v, auto, kind, small);
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
-    const p = ruleDigits(jsDigits(v), r);
+    // ((2.3.1, T-14) no more decimals than a JavaScript number has digits (15 in all): the mean of 1e-10, 1 and 1e10 was 3,333,333,333.666667000000, its last
+    // six zeros made up)
+    const most = v === 0 || r.m !== 'dec' ? r.n : Math.max(0, 14 - Math.floor(Math.log10(Math.abs(v))));
+    const p = ruleDigits(jsDigits(v), most < r.n && r.zeros ? Object.assign({}, r, { n: most }) : r);
     const tiny = !!small && !r.chosen && v !== 0 && p !== null && !/[1-9]/.test(p);
     const out = tiny ? statNum(v, SMALL_SIG) : groupedNum(p);
     if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
@@ -30251,8 +30269,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // decimals as typed, rounded down ("at or below") or up ("at or above") at the digits shown, not to the nearest (86.666… for 90
         // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
         // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
-        const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
-        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = ruleDigits(exactT, rule, down ? 'down' : 'up');
+        const X_ = decOf;
+        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = ruleDigits(exactT, ['avgcost', priceAuto()], down ? 'down' : 'up');
         if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), XD), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), XD), bound) === 0 ? '' : '…');
@@ -33511,8 +33529,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
-          const fr = digitsRule('convert', { m: 'dec', n: 2, least: true }, null, 'js');
-          const t = ruleDigits(jsDigits(y), fr);
+          const t = ruleDigits(jsDigits(y), ['convert', { m: 'dec', n: 2, least: true }]);
           dst.value = fmtOut(t);
           const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
           showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), Number(t) !== y); // num-ok: approx (12 digits at most, as shown)
@@ -33520,7 +33537,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
-        const v0 = asRead(raw);
+        // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
+        const N = QalcCore.numbers, box = N.readAmount(raw, NF, N.POLICY.money), v0 = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) && box.kind === 'num' ? N.exprText(box.dec) : asRead(raw); // regex-ok: only digits and separators
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
         const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };
@@ -34073,6 +34091,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the tool had read 1 as true and 10 as two bits)
     if (/[<>≤≥≦≧≠=]/.test(t.replace(/[⇔⇒↔→]/g, ''))) return null;
     if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words.replace(/[πℯ]/g, '')) || (/^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t) && /[∧∨⊕↔⇔⇒↑↓→]/.test(t)))) return 'logic';
+    // ((2.3.1, T-13) 0 and 1 joined by → alone: p → q of values, as 1 ⇒ 0; it was a conversion "to 0", and 1 → 0 was 1)
+    if (/^[\s01()→]+$/.test(t) && /[01)]\s*→\s*[01(]/.test(t) && !/[01]\s*[01]/.test(t)) return 'logic';
     if (/→/.test(t) && /^[\s()A-Za-z¬→↔∧∨]+$/.test(t) && !/[A-Za-z]{2}/.test(t)) return 'logic';
     return null;
   }
@@ -34095,8 +34115,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     // ((2.3.0, NG-735) its answer a number (1 (true), |{1, 2, 3}| = 3): the engine keeps it as ans, as of any line; until then ans × 3 after it went on
     // from the line before it, and #n of it could not be used
+    const line = Object.assign({}, w.r, { again: (st) => window.QIT.again(kind, st, itApi()) }), passed = toolLinePassed(line); // (before ans is given it)
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; } // (not in msgEl: the live answer that comes a moment later empties it)
     const kept1 = w.r.value !== undefined && histStore.room() ? await Bridge.eqCalc(w.r.value, engineOpts.value(), 0, true) : null;
-    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
+    addToolLine(Object.assign({}, line, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
     if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
@@ -34390,7 +34412,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // a value rounded to n significant digits, in the number format: 2.0, 0.0031, 2.5 × 10⁴ (an integer part longer than the digits, or
   // a very large or small value, with a power of ten); trim: no zeros at the end (the value not rounded)
+  // ((2.3.1, T-12) x may be the engine's decimal (a text): beyond the numbers of JavaScript (1.2E999, 1E-999) it is written from its digits; v = 10^999 was
+  // shown as "v =  m/s")
   function sigRound(x, n, trim) {
+    const far = QC.fn.farNumber(x, n, trim);
+    if (far) return decSign(far.m).replace(/^-/, '−') + ' × 10' + supNum(far.e);
+    if (typeof x === 'string') x = QC.fn.near(x);
     if (!isFinite(x)) return '';
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
@@ -34611,7 +34638,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         outs.hidden = false;
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
-        const value = sigRound(res.pr.num, res.nd) + unitShown;
+        const value = sigRound(res.pr.dec, res.nd) + unitShown;
         const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { ask: res.expr, near: true } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
@@ -34625,7 +34652,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         row(tr('t.units.127482 (CAD)', 'Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr('t.x.d21048', ' (', '（') + q + tr('t.x.e7064f', ')', '）') : '') : tr('t.no-unit.2d85d8', 'no unit', '単位なし'))
           : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
         if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
-        row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.num, 15, true) + unitShown);
+        row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.dec, 15, true) + unitShown);
         if (res.assumed.length) row(tr('t.taken-in-the-units-shown.cd6c9b', 'Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr('t.x.d3bc9a', ', ', '、')));
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
