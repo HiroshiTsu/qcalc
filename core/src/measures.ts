@@ -39,3 +39,9 @@ export function measureOf(n: Tree): string | null {
 export const isUnits = (n: Tree): boolean => n.k === 'name' || (n.k === 'group' && isUnits(n.x)) || (n.k === 'pow' && isUnits(n.base)) || (n.k === 'prod' && n.x.every((f) => isUnits(f.v)));
 /** The unit that may have been left out before "to": 9 (m) to cm; '' when it is not known what is measured. */
 export const usualFor = (measure: string | null, to: string): string => { const u = measure ? USUAL[measure] : undefined; return u ? (u[0] === to ? u[1] : u[0]) : ''; };
+/** The powers of the radian that an answer has over the unit that was asked for: 5 N m × 3000 rpm to W comes in W·rad, 1; 2π × 50 Hz to deg/s in s⁻¹, −1 (it was 314 s⁻¹, not 18,000 °/s).
+ * came, want: the units of the answer and of the target, each with its power (m1 rad1 s-1); flat: they differ by the radian alone; unit, result: the target and the answer as they are written. */
+export function radiansOver(came: string, want: string, flat: boolean, unit: string, result: string): number {
+  const turns = (t: string): number => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? Number(m[1]) : 0; }, degrees = (t: string): boolean => /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t); // num-ok: count
+  return flat ? turns(came) - turns(want) : came === 's-1' && came === want && degrees(unit) && !degrees(result) ? -1 : 0;
+}

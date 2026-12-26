@@ -2,6 +2,7 @@
 // the names that are one for the engine, x_2 and x2 (twinOf, withTwins of core/src/symbols.ts, NG-628).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { radiansOver } from '../src/measures.ts';
 import { converted } from '../src/asks.ts';
 import { settlePM } from '../src/engine.ts';
 import { parse } from '../src/tree.ts';
@@ -66,4 +67,8 @@ test('CV02 the name of the user\'s that is this one for the engine, and a text w
   try { assert.equal(withTwins('T0'), 'T_0'); } finally { useDefined(null); }
   useDefined(() => ['cost']);
   try { assert.equal(withTwins('T0 + x_2'), 'T0 + x_2'); } finally { useDefined(null); }
+});
+test('CV-R1 the radians that an answer has over its target: taken out, or put in', () => {
+  assert.equal(radiansOver('W1 rad1', 'W1', true, 'W', '1571 W·rad'), 1); assert.equal(radiansOver('N1 m1 rad-1', 'N1 m1', true, 'N m', '0.3 N·m/rad'), -1);
+  assert.equal(radiansOver('s-1', 's-1', false, 'deg/s', '314 s^−1'), -1); assert.equal(radiansOver('s-1', 's-1', false, '°/s', '18000°/s'), 0); assert.equal(radiansOver('K1', 'K1', false, '°C', '5 °C'), 0); assert.equal(radiansOver('m1', 'm1', false, 'm', '5 m'), 0);
 });

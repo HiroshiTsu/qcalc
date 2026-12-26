@@ -2,6 +2,7 @@
 //   WL01 each language: its texts give the answer of the same in signs; the line has the expression as it was read
 //   WL02 a word that is not known is named as it was typed, and nothing comes into the history
 //   WL03 in English, and in another language, the same words are not read
+//   WL04 each language: 5 + 2, then ans × 2 is 14 and the sign + goes on with the answer (R-04: ans was a year in French)
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordslang231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
@@ -30,6 +31,14 @@ const TEXTS = {
       await H.ctx.close();
     }
   }
+  const after = [];
+  for (const lang of Object.keys(TEXTS)) {
+    if (ONLY && ONLY !== lang) continue;
+    const H = await open(b, BASE, C, { lang, numfmt: 'dot' }); await H.calc('5+2');
+    for (const [t, want] of [['ans × 2', '14'], ['ans+1', '15'], ['#1 × 3', '21']]) { const r = await H.calc(t); if (!digits(String(r.shown || '')).endsWith('=' + want) && !digits(String(r.shown || '')).endsWith(want)) after.push([lang, t, r.shown]); }
+    await H.ctx.close();
+  }
+  C.check('WL04', 'ans is the answer before', !after.length, after);
   C.check('WL01', 'the words of the language are read', !bad.length, bad);
   C.check('WL02', 'a word that is not known is named', !left.length, left);
   const E = await open(b, BASE, C, { lang: 'en' }), en = []; for (const [lang, T] of Object.entries(TEXTS)) { if (lang === 'ja') continue; /* (足す and の are read in every language, spoken.ts) */ const r = await E.calc(T.ok[0][0]); if (r.added) en.push([T.ok[0][0], r]); }

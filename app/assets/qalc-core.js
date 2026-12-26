@@ -270,8 +270,8 @@ const BARE_NAMES=Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES,PLAIN).sort((a
 const CALL_START='(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
 const oneOf=(names)=>names.join('|');
 const SPELT=Object.freeze(new Map(Object.entries({sen:'sin',ctg:'cot',tg:'tan',cotg:'cot',cotan:'cot',cosec:'csc'})
-.flatMap(([w,f])=>[[w,f],[w + 'h',f + 'h'],['arc' + w,'arc' + f]].concat(['ar','arc','arg'].map((p)=>[p + w + 'h','ar' + f + 'h'])))
-.concat(CIRCULAR.map((f)=>['arg' + f + 'h','ar' + f + 'h']),[['acosec','acsc'],['ctan','cot'],['sh','sinh'],['ch','cosh'],['th','tanh'],['cth','coth'],['sine','sin'],['cosine','cos'],['tangent','tan'],['cotangent','cot'],['secant','sec'],['cosecant','csc'],['arcsine','arcsin'],['arccosine','arccos'],['arctangent','arctan']])));
+.flatMap(([w,f])=>[[w,f],[w + 'h',f + 'h'],['arc' + w,'arc' + f],['a' + w,'a' + f],['a' + w + 'h','a' + f + 'h']].concat(['ar','arc','arg'].map((p)=>[p + w + 'h','ar' + f + 'h'])))
+.concat(CIRCULAR.map((f)=>['arg' + f + 'h','ar' + f + 'h']),[['ctan','cot'],['sh','sinh'],['ch','cosh'],['th','tanh'],['cth','coth'],['sine','sin'],['cosine','cos'],['tangent','tan'],['cotangent','cot'],['secant','sec'],['cosecant','csc'],['arcsine','arcsin'],['arccosine','arccos'],['arctangent','arctan']])));
 const BARE_SET=new Set(BARE_NAMES),POWERED_SET=new Set(POWERED_NAMES);
 const isBare=(name)=>BARE_SET.has(name);
 const isPowered=(name)=>POWERED_SET.has(name);
@@ -947,9 +947,13 @@ const ownFunction=(n)=>functionOf!==null&&functionOf(n);
 function ncrStopped(s){const runs=Array.from(s.matchAll(/[^\s+\-−×÷*/()[\]{}]+/g)),num=/^\d+(?:\.\d+)?$/;
 const beside=(i,j)=>(runs[j]&&/^[ \u00a0]*$/.test(s.slice(runs[Math.min(i,j)].index + runs[Math.min(i,j)][0].length,runs[Math.max(i,j)].index))? runs[j][0]:'');
 for(let i=0;i < runs.length;i++)
-for(const m of runs[i][0].matchAll(/n([CP])r/g)){const w=runs[i][0],l=w.slice(0,m.index),r=w.slice(m.index + 3),from=l ? '':beside(i,i - 1),to=r ? '':beside(i,i + 1);
+for(const m of runs[i][0].matchAll(/n([CP])r|^choose$/g)){if(i&&runs[i - 1][0]==='to'&&m[0]===runs[i][0])
+continue;
+if(!m[1]&&(own(m[0])||s[runs[i].index + 6]==='('))
+continue;
+const w=runs[i][0],l=w.slice(0,m.index),r=w.slice(m.index + m[0].length),from=l ? '':beside(i,i - 1),to=r ? '':beside(i,i + 1);
 if(!num.test(l||from)||!num.test(r||to))
-return{text:(from&&from + ' ')+ w +(to&&' ' + to),k:m[1]};
+return{text:(from&&from + ' ')+ w +(to&&' ' + to),k:m[1]||'C'};
 }
 return null
 }
@@ -986,7 +990,7 @@ if(s)
 return{sym:s,char:c};
 }
 for(const p of partsOf(src))
-if(!p.quoted&&p.s.includes('n')){const x=ncrStopped(p.s);
+if(!p.quoted&&(p.s.includes('n')||p.s.includes('choose'))){const x=ncrStopped(p.s);
 if(!x)
 continue;
 const sym=symbolById(x.k==='C' ? 'combination':'permutation');
@@ -1650,7 +1654,7 @@ var FIXED=core.units.FIXED,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PR
 var anyCase=core.unitcase.anyCase,isCode=core.unitcase.isCode,isLined=core.unitcase.isLined;
 var LETTERS=core.vars.LETTERS,OTHER_NAME=core.vars.OTHER_NAME,isConstant=core.vars.isConstant,isPair=core.vars.isPair,isEngineWord=core.vars.isEngineWord,isUnit=core.vars.isUnit,isValueName=core.vars.isValueName;
 const given=(w)=>own(w)||twinOf(w)!=='';
-const ALIAS=Object.freeze({...OTHER_NAME,...Object.fromEntries(SPELT),'Γ':'gamma',nCr:'comb',nPr:'perm',Re:'re',Im:'im','ℜ':'re','ℑ':'im'});
+const ALIAS=Object.freeze({...OTHER_NAME,...Object.fromEntries(SPELT),'Γ':'gamma',nCr:'comb',nPr:'perm',choose:'nCr',Re:'re',Im:'im','ℜ':'re','ℑ':'im'});
 const canon=(w)=>(has(ALIAS,w)? ALIAS[w]:w);
 const known=(w)=>isBare(w)||isOther(w)||w==='Re'||w==='Im'||has(ALIAS,w);
 function functionOf(w){if(MADE.has(w))
@@ -1847,7 +1851,10 @@ return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d +(e===1 ? '':e)).sort()
 }
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure ? USUAL[measure]:undefined;return u ?(u[0]===to ? u[1]:u[0]):''};
-return Object.freeze({measureOf,isUnits,usualFor})
+function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m ? Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
+return flat ? turns(came)- turns(want):came==='s-1'&&came===want&&degrees(unit)&&!degrees(result)? -1:0
+}
+return Object.freeze({measureOf,isUnits,usualFor,radiansOver})
 })();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
@@ -2010,6 +2017,9 @@ if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!dec.includes(r)&&(!longUnit(r)||
 continue
 }
 if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&noFunction(r,longest(r),(c)=>letters().has(c))){put('name',r.length);
+continue
+}
+if(i===0&&whole&&/^[ms][23]$/.test(r)&&!ownSet.has(r)&&(unitAt(a)||isOp(last(),'/')||(sp&&!!last()&&last().k==='num'))){put('name',2,undefined,{unit:true});
 continue
 }
 const R=whole||w.length - i > longOwn ? r:w.slice(i);
@@ -2565,6 +2575,9 @@ j=D.last;
 continue
 }
 const o=t[j + 1]&&t[j + 1].k==='sup' ? j + 2:is(j + 1,'^')&&t[j + 2]&&t[j + 2].k==='num' ? j + 3:j + 1;
+if(x.k==='fn'&&x.v==='nCr'){out.push(is(o,'(')&&t[o].many===2 ?{...x,v:'comb'}:{...x,k:'name',v:'nCr'});
+continue
+}
 if(x.k==='name'&&/^n[CP]r$/.test(x.v)&&is(o,'(')&&t[o].many===2){out.push({...x,k:'fn',v:x.v==='nCr' ? 'comb':'perm'});
 continue
 }
@@ -2710,8 +2723,10 @@ out.push(x)
 });
 return out
 }
-const ZONE=new Map(Object.entries({JST:'+9',KST:'+9',HKT:'+8',SGT:'+8',WITA:'+8',WIB:'+7',CEST:'+2',ART:'-3',BRT:'-3',EDT:'-4',EST:'-5',PET:'-5',COT:'-5'}));
-const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate)$/i;
+const ZONE=new Map(Object.entries({JST:'+9',KST:'+9',HKT:'+8',SGT:'+8',WITA:'+8',WIB:'+7',CEST:'+2',ART:'-3',BRT:'-3',EDT:'-4',EST:'-5',PET:'-5',COT:'-5',
+WET:'+0',WEST:'+1',WAT:'+1',CAT:'+2',EET:'+2',SAST:'+2',EAT:'+3',EEST:'+3',MSK:'+3',TRT:'+3',PKT:'+5',NPT:'+5:45',ICT:'+7',AWST:'+8',MYT:'+8',PHT:'+8',WIT:'+9',ACST:'+9:30',AEST:'+10',ACDT:'+10:30',AEDT:'+11',NZST:'+12',NZDT:'+13',
+UYT:'-3',CLST:'-3',BOT:'-4',CLT:'-4',VET:'-4',MDT:'-6',PDT:'-7',AKDT:'-8',AKST:'-9',HST:'-10'}));
+const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
 function target(t,to){if(!t.some((x)=>x.k==='op'&&/^[+−×]$/.test(x.v)))
 return true;
 const n=readOnce(to),unit=(x)=>(x.k==='name' ? x.as!=='const':x.k==='prod' ? x.x.some((q)=>unit(q.v)):x.k==='pow' ? unit(x.base):x.k==='group'||x.k==='neg' ? unit(x.x):x.k!=='num');
@@ -3825,7 +3840,10 @@ const note=Array.from(all.matchAll(/#/g)).find((m)=>!t.some((x)=>x.a <= m.index&
 const given=new Set(decidedNames(s).concat(names)),c=badCut(of,t,(n)=>given.has(n)||own(n));
 if(c)
 return{what:c.word};
-const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine&&t[k - 1].b===x.a),y=t[i];
+const f=t.findIndex((x,k)=>k > 1&&x.v==='('&&(x.many||0)> 1&&t[k - 1].k==='name'&&t[k - 1].b - t[k - 1].a===1&&t[k - 1].b===x.a&&t[k - 2].k==='name'&&t[k - 2].b===t[k - 1].a),l=f < 0 ? null:/[A-Za-z]{3,}$/.exec(s.slice(0,t[f].a));
+if(l&&!own(l[0]))
+return{what:l[0]};
+const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&((/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine)||(/^\p{L}$/u.test(t[k - 1].v)&&own(t[k - 1].v)))&&t[k - 1].b===x.a),y=t[i];
 if(i < 0)
 return null;
 const n=i > 1&&t[i - 2].k==='num'&&t[i - 2].b===y.a - 1 ? t[i - 2]:null,from=s.slice(n ? n.a:y.a - 1,y.a);
@@ -4016,7 +4034,17 @@ if(n&&n.k!=='other'&&n.k!=='refused')
 look(n);
 return found
 }
-return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer})
+function awaits(s){const n=parse(s);
+if(n.k==='refused')
+return n.why==='hole'&&/^[([,;]\s*[,;)\]]$/.test(n.text);
+let empty=false;
+const look=(x)=>{if(x.k==='call'&&x.args.length===1&&x.args[0].k==='hole')
+empty=true;return mapped(x,look)};
+if(n.k!=='other')
+look(n);
+return empty
+}
+return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
 })();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
@@ -4443,7 +4471,7 @@ const firstForm=(t)=>t.split(' ≈ ')[0].split(' = ')[0].trim();
 const lastPlain=(t)=>lastForm(t.replace(/^[≈=]\s*/,'')).replace(/[\s\u202f\u2009]/g,'');
 const NOTES={
 ratio:/^Logarithmic ratio/,numbers:/^Definite integral was approximated/,limit:/^limit\(\) is incomplete/,zero:/^Division by zero/,onlyAt:/^The solution requires that x = /,overflow:/^Floating point (?:overflow|underflow)/,
-bits:/in shift\(\) must be an integer/,dfact:/in (?:factorial2|multifactorial)\(\)/,unnamed:/Empty expression in parentheses/,taken:/deactivated/,left:/ ignored\b/,probable:/probabl/i,rates:/since the exchange rates last were updated/
+few:/^You need at least \d+ arguments? /,bits:/in shift\(\) must be an integer/,dfact:/in (?:factorial2|multifactorial)\(\)/,unnamed:/Empty expression in parentheses/,taken:/deactivated/,left:/ ignored\b/,probable:/probabl/i,rates:/since the exchange rates last were updated/
 };
 const isNote=(m,what)=>!!m&&NOTES[what].test(text(m.text));
 const noted=(r,what)=>((Array.isArray(r)? r:r&&r.messages)||[]).some((m)=>isNote(m,what));
@@ -5176,6 +5204,32 @@ return o.k==='to'&&names.includes(o.to)? typed.slice(0,cut(typed))+ s.slice(cut(
 const w=readWith(s,all),t=parse(typed),same=t.k==='refused'||t.k==='other' ? '':forEngine(t);
 return w===null||w===same ? typed:w
 }
+const lettered=(t)=>/[\p{L}√∛∜]/u.test(t);
+function valuesRead(read,sent){let n=sent.split('(1*(').length - 1,out=read,at=0;
+for(;n > 0;n--){const i=out.indexOf('1 × ',at);
+if(i < 0)
+break;
+at=i + 1;
+if(i&&!/[(\[\s−-]/.test(out[i - 1])){n++;
+continue
+}
+let e=i + 4;
+while(e < out.length&&/[\d.,\u202f\u2009]/.test(out[e]))
+e++;
+if(out[e]==='('){let d=0;
+do{if(out[e]==='(')
+d++;
+else if(out[e]===')')
+d--;
+e++
+}while(d&&e < out.length);
+}
+const alone=out[i - 1]==='('&&out[e]===')'&&e > i + 4&&(i < 2||/[(\s,;−-]/.test(out[i - 2]));
+out=alone ? out.slice(0,i - 1)+ out.slice(i + 4,e)+ out.slice(e + 1):out.slice(0,i)+ out.slice(i + 4);
+at=alone ? Math.max(i - 1,0):i
+}
+return out
+}
 const hundreds=(t)=>t.replace(/\(10([²³⁴])\)/g,(_all,p)=>'1' + '0'.repeat('  ²³⁴'.indexOf(p)));
 const namesTyped=(t)=>t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu,(_all,_q,v)=>(/^[xyz]$/.test(v)? v:'\\' + v));
 const named=(n,v,to)=>(n.k!=='name' ? mapped(n,(x)=>named(x,v,to)):n.name===v&&n.as!=='const' ? to:n);
@@ -5227,6 +5281,8 @@ args=args.map((x,i)=>(i===1 ?{k:'text',text:'"' + engineName(t)+ '"',a:v.a,b:v.b
 }
 if(n.name==='root4')
 return args[0].k==='hole' ? 'root()':'root(' + arg(args[0])+ ', 4)';
+if(args.length===1&&args[0].k==='hole'&&/^(?:now|today|yesterday|tomorrow|uptime)$/.test(name))
+return name;
 if(n.base!==undefined)
 return 'log(' + arg(args[0])+ ', ' +(n.base==='π' ? 'pi':n.base)+ ')';
 if(name==='factorial'&&args.length===1&&args[0].k!=='hole')
@@ -5378,7 +5434,7 @@ parts(x).forEach((y)=>look(y,not,told,false))
 look(n,except,!calls,false);
 return out
 }
-return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,hundreds,namesTyped,forEngine,letters})
+return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,forEngine,letters})
 })();
 // ---- core/src/asks.ts
 core.asks=(function(){var own=core.symbols.own;
@@ -5599,7 +5655,7 @@ out.push({kind:'power-of-ten',part:E[0],name:E[1]+ ' × 10' + Array.from(E[3],(c
 let skip=null;
 if(n.k==='name'&&/^[α-ορ-ωϕϑϵϱ]$/u.test(of(n))&&n.as==='unknown'&&!letters.includes(n.name))
 letters.push(n.name);
-if(n.k==='call'){const w=of(n),m=/^\s*(n[CP]r)/.exec(t.slice(n.args[0]? n.args[0].b:n.a));
+if(n.k==='call'){const w=of(n),m=/^\s*(n[CP]r|choose)/.exec(t.slice(n.args[0]? n.args[0].b:n.a));
 if(/^[ζψβ]/.test(w))
 called('greek-fn',w[0],n.a,n.b,n.name);
 if(/^lb\s*\(/.test(w))
@@ -6077,6 +6133,25 @@ return text;
 const t=text.replace(/□/g,'1').replace(/\(\)/g,'(1)');
 return sameText(w + t,w + ' ' + t)? text:' ' + text
 }
+function closesThere(v,s,e,text){if(s===null||s!==e||text.length!==1||!')]}'.includes(text)||v[s]!==text)
+return false;
+const open='([{'[')]}'.indexOf(text)];
+let n=0,quote='';
+for(let i=0;i < v.length;i++){const c=v[i];
+if(i===s&&quote)
+return false;
+if(quote){if(c===quote)
+quote='';
+}
+else if(c==='"')
+quote=c;
+else if(c===open)
+n++;
+else if(c===text)
+n--;
+}
+return n <= 0
+}
 function typedText(n){const first=writer({short:true})(n),full=forEngine(n),want=meaning(n);
 const holes=/[□\uE000]/.test(first),done=(s)=>s.replace(/ ?\uE000/g,'').trim();
 const same=(s)=>{const back=parse(s.replace(/\uE000/g,'□'),holes);
@@ -6094,7 +6169,7 @@ if(holes)
 return done(first);
 return /^(?:other|refused)$/.test(parse(first).k)? first:other('no text that is read as this')
 }
-return Object.freeze({sameText,erased,factorsFirst,keyBeside,typedText})
+return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedText})
 })();
 // ---- core/src/texread.ts
 core.texread=(function(){var has=core.names.has;
@@ -7282,9 +7357,10 @@ else if(i < P.length)
 no();};
 const low=(n)=>{if(n===LOW.length)
 return sum();
-let out=low(n + 1);
-while(P[i]&&P[i].k==='sign'&&LOW[n].test(P[i].v)){const s=P[i++].v;
-out='(' + out + ' ' + s + ' ' + low(n + 1)+ ')'
+let out=low(n + 1),was=out,k=0;
+for(;P[i]&&P[i].k==='sign'&&LOW[n].test(P[i].v);k++){const s=P[i++].v,r=low(n + 1),chain=n===LOW.length - 1&&k > 0;
+out=chain ? '(' + out + ' and (' + was + ' ' + s + ' ' + r + '))':'(' + out + ' ' + s + ' ' + r + ')';
+was=r
 }
 return out
 };
@@ -7478,9 +7554,13 @@ if(T[i++]==='_')
 o.sub=group();
 else
 o.sup=group();return o};
-const body=()=>{let o='';blank();if(/^[-−]$/.test(T[i]||''))
-o=T[i++];while(i < T.length&&!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))
-o += item();return o};
+const body=()=>{let o='',d=0;blank();if(/^[-−]$/.test(T[i]||''))
+o=T[i++];while(i < T.length&&(d > 0||!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))){if(T[i]==='(')
+d++;
+else if(T[i]===')')
+d--;
+o += item()
+}return o};
 const applied=(f)=>' ' + f +(f==='min' ? '\u2061 ':' ');
 function item(){const t=T[i++],c=t.slice(1);
 if(t==='{'){const e=until((x)=>x==='}');
@@ -7926,7 +8006,7 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 })();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
-var givenNames=core.symbols.givenNames,own=core.symbols.own;
+var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var isUnit=core.tree.isUnit;
 let words=null,most=1,glued=null,big=/(?!)/uy;
 function useWords(t){words=null;
@@ -7941,6 +8021,11 @@ for(const w of p.slice(0,i).split(',')){m.set(w,[k,p.slice(i + 1)]);
 most=Math.max(most,t.digits===undefined ? w.split(' ').length:w.length)
 }
 }
+if(t.digits===undefined)
+for(const w of['celsius','fahrenheit'])
+for(const d of['degree ','degrees '])
+if(m.has(w))
+m.set(d + w,m.get(w));
 words=m;
 if(t.digits===undefined)
 return;
@@ -7948,9 +8033,10 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
+const mine=(w)=>own(w)||ownFunction(w);
 function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:words.get(w.replace(/ /g,'').toLowerCase());
 if(is&&!(/[a-z]$/i.test(w)&&/^[a-z]/i.test(t.slice(j))))
-return own(w)? null:{n:j - i,is};
+return mine(w)? null:{n:j - i,is};
 }
 return null
 }
@@ -7960,9 +8046,9 @@ for(let m;ends.length < most&&(m=re.exec(t));){ends.push(m.index + m[0].trimEnd(
 if(!m[0].endsWith(' '))
 break;
 }
-for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.toLowerCase());
+for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.length > 1 ? w.toLowerCase():w);
 if(is)
-return w.split(' ').some((x)=>own(x))? null:{n:w.length,is};
+return w.split(' ').some(mine)? null:{n:w.length,is};
 }
 return null
 }
@@ -7996,9 +8082,12 @@ return out
 }
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
-if(glued&&Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n)))
+if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f]+)\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
 return '';
 const l=tokens(t.replace(/[¿?？]/g,' ').trim());
+if(l)
+l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
+l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
@@ -8041,7 +8130,7 @@ else if(x.k==='post'&&x.v.endsWith('(')){if(!a||a.k!=='num')
 return '';
 out=out.slice(0,from)+ x.v + out.slice(from)+ ')'
 }
-else if(x.k==='post'){if(!ended(a))
+else if(x.k==='post'){if(!ended(a)||(b&&(b.v==='('||b.k==='num')))
 return '';
 put(x.v,false)
 }
@@ -8090,6 +8179,13 @@ else if(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')
 put('×');
 else
 return '';
+}
+else if(x.v==='rate'){if(!a||!(a.k==='unit'||/^[°€$£¥]$/.test(a.v))||!b||!(b.k==='unit'||(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')))
+return '';
+put('/',false);
+if(b.k==='num'){put('(',false);
+shut.push(i + 2)
+}
 }
 else if(x.v==='and'){if(!a||a.k!=='unit'||!b||b.k!=='num'||!l[i + 2]||l[i + 2].k!=='unit')
 return '';
@@ -8318,7 +8414,7 @@ const PAGE_KEYS=Object.freeze({
 'qalc.ar':t('settings','mat.own'),
 'qalc.ansFromPage':k('flag',null),'qalc.defaults115':k('flag',null),'qalc.hedittip':k('flag',null),'qalc.moved112':k('flag',null),
 'qalc.natural122':k('flag',null),'qalc.plot.ok':k('flag',null),'qalc.plot3d.ok':k('flag',null),'qalc.rev3dfree':k('flag',null),
-'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),
+'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),'qalc.first231':k('flag',null),
 'qalc.langinit':k('count',null),'qalc.rates.try':k('count',null),'qalc.backup.last':k('count',null),'qalc.backup.saving':k('count',null),
 'qalc.trycadon':k('count',null),'qalc.news':k('text',null),'qalc.mark122':k('text',null),'qalc.backuptip':k('text',null),
 'qalc.skintip':k('text',null),'qalc.try3d':k('text',null),'qalc.trycad':k('text',null),'qalc.review':k('data',null),

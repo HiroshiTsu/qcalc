@@ -1277,7 +1277,7 @@
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
-      const ex = rx.expr, opts = withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
+      const ex = rx.expr, opts = engineOpts.withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
       const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
       return own ? own(work) : work();
     };

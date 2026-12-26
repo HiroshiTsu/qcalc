@@ -1164,7 +1164,6 @@
     "t.copy-as-latex.d637cb": "Copier en LaTeX",
     "t.copied-as-latex.5e3ebf": "Copié en LaTeX",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "Pour saisir sur une ligne : Paramètres › Saisie › Affichage naturel",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "Exporter",
     "t.export-data.7a9ba0": "Exporter les données…",
@@ -2236,6 +2235,9 @@
     "t.touching-an-expression-edits.493e14": "Toucher une expression modifie sa ligne ; = la remplace. Annuler, Retour, AC ou Échap arrête (l’historique ne change pas).",
     "t.after-keep-the-expression-in.930460": "Après =, garder l’expression dans le champ avec sa réponse",
     "t.hide-the-keys-when-scrolling.236ae8": "Masquer les touches en remontant l’historique",
+    "t.go-back-to-123-after-a.f2ea5b": "Revenir à 123 après une touche de fonction (sin, ln…)",
+    "t.on-the-page-functions-after.3b7aeb": "Sur la page Fonctions, après une touche qui ouvre une parenthèse : les chiffres viennent ensuite. Pas en mode paysage ni avec deux pages de touches côte à côte",
+    "t.after-a-key-such-as-sin-on.f6828e": "Après une touche comme sin sur la page Fonctions, les chiffres (123) reviennent tout seuls : sin 30 demande moins d’appuis. À désactiver dans Paramètres › Saisie",
     "t.more-than-a-screen-above-the.d0682c": "Plus d’un écran au-dessus de la réponse la plus récente avec le doigt : les touches se replient (comme avec ⌄). Elles reviennent en bas de l’historique, en touchant le champ, avec ⌃ ou en mettant une réponse dans le champ. Pas en paysage ni avec deux colonnes",
     "t.go-to-the-result.cc94ca": "{0} {1} : aller au résultat",
     "t.a-number-or-a-function-typed.815308": "Un nombre ou une fonction commence alors un nouveau calcul, un opérateur continue à partir de la réponse (ans) ; ⌫ ou un toucher sur l’expression la modifie. Désactivé : le champ est vidé après =, comme jusqu’à la 1.17.0",

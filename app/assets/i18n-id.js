@@ -1159,7 +1159,6 @@
     "t.copy-as-latex.d637cb": "Salin sebagai LaTeX",
     "t.copied-as-latex.5e3ebf": "Disalin sebagai LaTeX",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "Untuk mengetik dalam satu baris: Setelan › Input › Tampilan alami",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "Ekspor",
     "t.export-data.7a9ba0": "Ekspor data…",
@@ -2229,6 +2228,9 @@
     "t.touching-an-expression-edits.493e14": "Menyentuh ekspresi mengedit barisnya; = menggantinya. Batal, Kembali, AC, atau Esc menghentikan (riwayat tetap seperti semula).",
     "t.after-keep-the-expression-in.930460": "Setelah =, biarkan ekspresi di kolom bersama hasilnya",
     "t.hide-the-keys-when-scrolling.236ae8": "Sembunyikan tombol saat menggulir riwayat ke belakang",
+    "t.go-back-to-123-after-a.f2ea5b": "Kembali ke 123 setelah tombol fungsi (sin, ln …)",
+    "t.on-the-page-functions-after.3b7aeb": "Di halaman Fungsi, setelah tombol yang membuka kurung: berikutnya angka. Tidak dalam posisi mendatar atau saat dua halaman tombol berdampingan",
+    "t.after-a-key-such-as-sin-on.f6828e": "Setelah tombol seperti sin di halaman Fungsi, angka (123) muncul lagi dengan sendirinya: sin 30 butuh lebih sedikit ketukan. Matikan di Setelan › Input",
     "t.more-than-a-screen-above-the.d0682c": "Lebih dari satu layar di atas hasil terbaru dengan jari: tombol terlipat (seperti dengan ⌄). Kembali ke akhir, ketuk kolom, ⌃, atau hasil yang dimasukkan ke kolom memunculkannya lagi. Tidak dalam mode lanskap atau dua kolom",
     "t.go-to-the-result.cc94ca": "{0} {1}: ke hasil",
     "t.a-number-or-a-function-typed.815308": "Angka atau fungsi yang diketik kemudian memulai perhitungan baru, operator melanjutkan dari hasil (ans); ⌫ atau ketukan pada ekspresi mengubahnya. Mati: kolom dikosongkan setelah =, seperti sampai 1.17.0",

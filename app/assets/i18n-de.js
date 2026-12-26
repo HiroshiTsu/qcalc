@@ -1164,7 +1164,6 @@
     "t.copy-as-latex.d637cb": "Als LaTeX kopieren",
     "t.copied-as-latex.5e3ebf": "Als LaTeX kopiert",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "Einzeilig eingeben: Einstellungen › Eingabe › Natürliche Anzeige",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "Exportieren",
     "t.export-data.7a9ba0": "Daten exportieren…",
@@ -2236,6 +2235,9 @@
     "t.touching-an-expression-edits.493e14": "Ein Tippen auf einen Ausdruck bearbeitet seine Zeile; = ersetzt sie. Abbrechen, Zurück, AC oder Esc beendet das Bearbeiten (der Verlauf bleibt, wie er ist).",
     "t.after-keep-the-expression-in.930460": "Nach = den Ausdruck mit seiner Antwort im Feld behalten",
     "t.hide-the-keys-when-scrolling.236ae8": "Tasten beim Zurückblättern im Verlauf ausblenden",
+    "t.go-back-to-123-after-a.f2ea5b": "Nach einer Funktionstaste (sin, ln …) zurück zu 123",
+    "t.on-the-page-functions-after.3b7aeb": "Auf der Seite Funktionen, nach einer Taste, die eine Klammer öffnet: danach kommen die Ziffern. Nicht im Querformat und nicht mit zwei Tastenseiten nebeneinander",
+    "t.after-a-key-such-as-sin-on.f6828e": "Nach einer Taste wie sin auf der Seite Funktionen erscheinen die Ziffern (123) von selbst wieder: sin 30 braucht weniger Tipps. Abschalten: Einstellungen › Eingabe",
     "t.more-than-a-screen-above-the.d0682c": "Mehr als einen Bildschirm über der neuesten Antwort mit dem Finger: Die Tasten klappen weg (wie mit ⌄). Zurück am Ende, ein Tippen auf das Feld, ⌃ oder eine Antwort im Feld holt sie zurück. Nicht im Querformat oder mit zwei Spalten",
     "t.go-to-the-result.cc94ca": "{0} {1}: zum Ergebnis",
     "t.a-number-or-a-function-typed.815308": "Eine Zahl oder Funktion beginnt dann eine neue Rechnung, ein Operator rechnet mit der Antwort (ans) weiter; ⌫ oder ein Tippen auf den Ausdruck ändert ihn. Aus: Das Feld wird nach = geleert, wie bis 1.17.0",

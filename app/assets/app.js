@@ -683,7 +683,7 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        if (typeof r.parsed === 'string') r.parsed = QalcCore.angles.anglesTyped(r.parsed); // (AN-1: arcsin(0.5) + 30° goes with one unit)
+        if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
@@ -790,7 +790,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, key_back: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, rpn: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
@@ -896,6 +896,9 @@
   // then a phone that had started in degrees was in radians after a reset
   Object.assign(DEFAULTS, angle221);
   let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
+  // ((2.3.1, D-196) the choice of Simple, Scientific and Conversion on the first screen: for those who install QCalc now, until something is worked out (historyChanged).
+  // Decided once, at the first start (qalc.first231)
+  if (store.get('qalc.first231', null) === null) store.persist('qalc.first231', store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null);
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)
@@ -1578,6 +1581,7 @@
   //                             request that is not a line, with "// shown-only: <why>" on the line
   // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
   engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
+  engineOpts.withFraction = withFraction; // (for the other parts: a name less that they take from this one)
   engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
@@ -2204,7 +2208,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
@@ -2862,7 +2866,7 @@
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
-  insert.done = null;
+  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
@@ -2878,7 +2882,7 @@
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
       text = keptGoesOn.from(text);
     }
-    const sel = v.slice(s, e);
+    const sel = v.slice(s, e); if (stepOver(f, text)) { targetChanged(); return; }
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
       // a template with boxes: the selection fills the first one ((□)/(□) + "3x" -> (3x)/(□))
       text = text.replace('□', sel);
@@ -3221,7 +3225,7 @@
       }
       if (t.indexOf('delete') === 0) releaseKept('edit');
     }
-    if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
+    if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
   // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
   exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
@@ -3446,6 +3450,12 @@
     }
     kmSync(true);
   }
+  // ((2.3.1, D-196) the last line of the first screen: which screen to use, for a new user until the first calculation
+  function firstModes(used) {
+    if (store.get('qalc.first231', false) !== true) return null;
+    if (used) { store.persist('qalc.first231', false); return null; }
+    return el('div', { class: 'first-modes', role: 'group', 'aria-label': kmTitle() }, ...KM_NAMES().map(([k, name]) => tapButton({ class: 'first-mode' + (k === KM.now ? ' on' : ''), 'data-mode': k, 'aria-pressed': String(k === KM.now), text: name }, () => kmSet(k))));
+  }
   const kmTitle = () => tr('t.what-the-keys-are-for.14c45b', 'What the keys are for', 'キーの使い方');
   async function kmChoose() {
     const what = { easy: tr('t.large-keys-for-everyday-sums.e977b8', 'large keys for everyday sums', '大きなキーで普段の計算'), func: tr('t.sin-calculus-matrices.126434', '√, sin, calculus, matrices …', '√・sin・微分積分・行列など'), conv: tr('t.units-and-money.2ab49e', 'units and money', '単位とお金') };
@@ -3473,6 +3483,7 @@
     KM.label.textContent = name; KM.btn.dataset.mode = now;
     KM.btn.setAttribute('aria-label', kmTitle() + tr('t.x.ceca32', ': ', '：') + name);
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
+    for (const b of histEl.querySelectorAll('.first-modes [data-mode]')) { b.classList.toggle('on', b.dataset.mode === now); b.setAttribute('aria-pressed', String(b.dataset.mode === now)); }
     if (KM.pane) KM.pane.show(now === 'conv');
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
@@ -3866,8 +3877,8 @@
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = asRead(raw);
     if (!expr) return {};
-    const fp = formatProblem(raw);
-    if (fp) return { note: fp, error: true };
+    const fp = formatProblem(raw), blank = QalcCore.tree.awaits(expr); // (sin(), gcd(12,): still being filled in, as runPreview)
+    if (fp) return blank ? {} : { note: fp, error: true };
     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
@@ -3880,7 +3891,7 @@
     if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (k.kind === 'absent' && k.why === 'late') return { note: '…' };
     const none = whyNone(r, r.srcExpr);
-    if (none) return { note: none, error: true };
+    if (none) return blank ? {} : { note: none, error: !(r.messages || []).some((m) => isNote(m, 'few')) };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     return { result: resultText(r), note: warns.join(' ') };
   }
@@ -3916,7 +3927,7 @@
     const expr = raw && asRead(raw);
     if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
-    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
+    if (fp && (isOpen(raw) || QalcCore.tree.awaits(asRead(raw)))) { showPreview(null); return; } // (more is coming; D-195: gcd(12,), an argument still to be typed)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
@@ -5437,7 +5448,7 @@
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
     const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
     // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings)
-    const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, text = unitsNamed(lastForm(String((plain && plain.ok && plain.result) || '')));
+    const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, written = lastForm(String((plain && plain.ok && plain.result) || '')), text = unitsNamed(written);
     const named = of ? of.named : text, came = text, same = got && want.dim ? is(got) : came === want.named, money = !!of && !of.dim && !of.named && /^(?:[A-Z]{3}|[¥$€£₩₹])1$/.test(want.named), /* (100 USD to EUR with USD := 3 is 300, and no money) */ equal = same && (!of || is(of.dim)) && !money, unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
     // (one over it, and the engine converts that; not a time and a frequency. The answer is in the unit then: its own dimension is the one of the unit)
     const over = same && !equal && from && want.dim && powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from);
@@ -5457,8 +5468,8 @@
       return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
     }
     // (… and asked once more without it: 1571 W, 150 m/s, 20 rad/s. The answer is one to go on with, + 1 W too)
-    const cut = expr.indexOf(' to '), turns = (t) => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? parseInt(m[1], 10) : 0; }, one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
-    const deg = /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/, k = !one || over ? 0 : flat && !equal ? turns(came) - turns(want.named) : came === 's-1' && came === want.named && deg.test(unit) && !deg.test(r.result) ? -1 : 0; // num-ok: count (2π × 50 Hz to deg/s was 314 s⁻¹, not 18,000 deg/s)
+    const cut = expr.indexOf(' to '), one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
+    const k = !one || over ? 0 : QalcCore.measures.radiansOver(came, want.named, flat && !equal, unit, written);
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
@@ -5528,6 +5539,9 @@
     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
     parsedEl.classList.toggle('same', sameAsTyped(parsedEl.textContent, exprEl.value));
     const err = (r.messages || []).find((m) => m.type === 'error');
+    // ((2.3.1, D-195) the key sin puts sin() with the caret inside: nothing is wrong yet, "=" says what is missing; and gcd(12): how many values it takes, as a note, not in red)
+    if (err && QalcCore.tree.awaits(asRead(exprEl.value.trim()))) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
+    if (err && isNote(err, 'few')) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg note'; return; }
     if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (kindOf(r).kind === 'absent') previewEl.textContent = '…';
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
@@ -8070,9 +8084,13 @@
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   // ((2.3.0, NG-172) for a line worked out again, in the angle unit of that line; else in the one of now)
   const resolveRefs = (expr, at, prec) => QalcCore.value.inUnit(String((at.h && at.h.angle) || ''), () => refsPut(expr, at, prec));
+  // an exact answer put in as a value and not as what was typed, 1 × (5): the engine does not tell what is as it was typed, and ansπ (2.3.1, UW02) and #1π (D-195)
+  // were 15.7… with no 5π. One with a unit or a name in it as it is
+  const asValue = (v) => (/^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '1*(' + v + ')' : v);
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function refsPut(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
+    const letters = QalcCore.write.lettered(expr); // (numbers and signs alone, #1 + 1, #2 ÷ 3: nothing in them that the engine leaves as it was typed)
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(bareOfRefs(expr), (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
@@ -8083,7 +8101,7 @@
       const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
       const v = QalcCore.result.operandText(rv.op);
-      return v !== null ? v : cannot(n);
+      return v === null ? cannot(n) : v.length <= 1000 && (letters || /pi|sqrt/.test(v)) ? asValue(v) : v;
     });
     rx.approx = used;
     rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
@@ -8104,7 +8122,7 @@
     return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, own = inner && rv && rv.approx ? Bridge.innerAns.get(p) : '', a = own ? null : rv && rv.approx, v = own ? own : a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
-      return v === null ? m : asAns && !a && /^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '(1*(' + v + '))' : '(' + v + ')';
+      return v === null ? m : '(' + (asAns && !a ? asValue(v) : v) + ')';
     }));
   }
   // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a
@@ -8758,13 +8776,13 @@
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
         tapButton({ class: 'btn ex-more', text: tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例を見る') }, () => openExamples()),
-        // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
-        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('t.to-type-on-one-line-settings.4f7e8e', 'To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
+        firstModes())); // ((2.3.1, D-196) in the place of the line that said where the natural display is turned off)
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
       histPinned = false;
       markHistScrolled();
       return;
     }
+    firstModes(true); // (there is a line: the choice of the screen does not come back when the history is cleared)
     // lines pinned with a star (1.12.0): at the top, in the order they were calculated
     const pinned = history.filter((h) => h && h.star);
     if (pinned.length) {
@@ -12640,7 +12658,7 @@
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
-      const ex = rx.expr, opts = withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
+      const ex = rx.expr, opts = engineOpts.withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
       const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
       return own ? own(work) : work();
     };
@@ -28557,6 +28575,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
   const NEWS_231 = () => [
+    // ((D-196) Try it: the page Functions, where sin is)
+    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the page Functions, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+      () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
     ['💱', tr('t.84-currencies-south-america.34bf1a', '84 currencies: South America, Asia, the Middle East and Europe were added. Search for currencies and units by country, name or symbol', '84 の通貨：南米・アジア・中東・ヨーロッパを増やしました。通貨も単位も、国・名前・記号で探せます'),
       () => QC.findCurrency()],
     ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
@@ -31878,7 +31899,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
@@ -36328,6 +36349,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('t.more-than-a-screen-above-the.d0682c', 'More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
           '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
+      // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
+      ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
+        tr('t.on-the-page-functions-after.3b7aeb', 'On the page Functions, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に打つ数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
       ['auto_ans', tr('t.an-operator-in-an-empty.5845c7', 'An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('t.vibrate-when-a-key-is.386a5c', 'Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
@@ -36580,7 +36604,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (!!$('#tab-prog') !== !!S.prog_keys) { if (!S.prog_keys && page === 'prog') page = 'num'; if (!S.prog_keys && page2 === 'prog') page2 = 'fn'; buildKeypad(); } // ((1.22.0, 6) the tab Bits
     else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
     if (!!S.textbook !== !!ML.el) mlSetup(); // ((2.1.0, feature/mathlive) the textbook input on or off
-    if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
     rpnPaint();
     if (NF !== wasNF) {
       numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too

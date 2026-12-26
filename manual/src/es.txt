@@ -36,6 +36,8 @@ QCalc 2.3.1 tiene más monedas, encuentra monedas y unidades con una búsqueda y
 - **Grafías y palabras desconocidas**: `100 kmh`, `5 gm` y `3 HP` se leen como 100 km/h, 5 g y 3 hp; una línea bajo el resultado lo dice. Si QCalc no conoce una palabra, ya no calcula y el mensaje dice cuál es. Las versiones anteriores multiplicaban sus letras.
 - **QCalc pregunta qué quieres decir**: con `6:2` (6:02 o 6 ÷ 2) y `9 to cm` (9 m to cm o 9 cm) muestra las dos formas de escribirlo ([Cómo se leen las expresiones](#reading)).
 - **Resultados corregidos**: `0,5 °C/W + 1,2 K/W` es 1,7 K/W (las versiones anteriores daban 274,85 K/W). Los resultados con dB vuelven a guardarse en el historial. Los resultados de versiones anteriores siguen igual en el historial: repite los importantes.
+- **Vuelta a las cifras**: tras una tecla como sin en la página [[Functions]], las teclas vuelven solas a 123 ([Las páginas de teclas](#key-pages)).
+- **La primera pantalla**: al instalar QCalc, en la última línea eliges [[Simple]], [[Scientific (keys)]] o [[Conversion]].
 
 ## new-2-3 | Novedades de la 2.3
 En QCalc 2.3 cambias de pantalla arriba a la izquierda, y así queda más espacio para el historial. Hay gráficas para el trabajo y la vida diaria, y las fórmulas de las gráficas también se escriben con las teclas de la calculadora.
@@ -424,6 +426,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :tip: Para ver más historial, pliega las teclas con ⌄ a la derecha de las pestañas, o desliza hacia abajo sobre la fila de pestañas. ⌃, deslizar hacia arriba o tocar el campo de entrada las devuelve (al volver a abrir la app vuelven a estar).
 :tip: Al volver atrás en el historial una pantalla o más con el dedo, las teclas se pliegan solas (como con ⌄). Vuelven al llegar al final del historial (también tras deslizarlo con impulso, o al deslizar el dedo hacia arriba allí), al tocar el campo de entrada, con ⌃ o al poner una respuesta del historial en el campo. No en horizontal ni con dos columnas. [[Hide the keys when scrolling back the history]] en los ajustes lo desactiva.
 :tip: En una pantalla de 840 dp de ancho o más en la que, con dos páginas, cada tecla sigue midiendo 48 dp o más (una tableta, un plegable abierto, una ventana ancha de un Chromebook), «123» y una página de funciones aparecen una junto a otra. Las pestañas cambian solo el lado de las funciones.
+:tip: Tras una tecla de [[Functions]] que abre un paréntesis (sin, ln, ∛…), las teclas vuelven solas a 123. Para evitarlo, desactiva [[Go back to 123 after a function key (sin, ln …)]] en [[Settings]] → [[Input]]. En horizontal y con dos páginas juntas no cambia nada.
 :tip: Una sexta página, [[Bits]], aparece con [[Show the Bits page of keys (for programmers)]] en [[More settings]] ([Teclas para programadores](#programmer)).
 
 ## symbol-keys | Teclas de símbolos y diccionario de símbolos
@@ -459,7 +462,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 
 ## natural | Visualización natural (fracciones, raíces y potencias en casillas)
 :what: Las fracciones, raíces y potencias se escriben en casillas □ con la forma de un libro de matemáticas. El campo de entrada sigue siendo una línea de texto; encima, la expresión se ve en grande, tal como se escribe.
-:tip: Desde la 1.22 está activada desde el inicio al instalar QCalc (un teléfono con los ajustes de una versión anterior los conserva). La primera pantalla tiene la línea [[To type on one line: Settings › Input › Natural display]], que abre el ajuste.
+:tip: Desde la 1.22 está activada desde el inicio al instalar QCalc (un teléfono con los ajustes de una versión anterior los conserva).
 :step: Activa [[Natural display: fractions, roots and powers in boxes]] en [[Settings]] → [[Input]].
 :step: La tecla de fracción (□/□) de la fila superior crea una fracción con la casilla del numerador seleccionada. Un número escrito ocupa el lugar de la casilla.
 :step: ▶ pasa al denominador; escribe un número, y ▶ otra vez sale de la fracción.

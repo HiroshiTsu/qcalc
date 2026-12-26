@@ -2,7 +2,7 @@
 // How it is written: words-es.js. Not here: 元 (of several countries), 除 without 以 (which divides which), 斤. Its words stand without spaces (digits: its signs of large numbers), and the longest is read first.
 (window.QCALC_WORDS = window.QCALC_WORDS || {})['zh-TW'] = {
   digits: '萬=万|億=億|兆=兆|千=千|百=百',
-  ops: '加,加上=+|減,減去=−|乘,乘以,乘上=×|除以=÷|的=ofr|換成,換算成,換算為,轉成,轉換成,轉為,等於多少,是多少,等於幾,是幾=to|倍=fold|多少,等於,是=what|每=each|的平方是,次方=what',
+  ops: '加,加上=+|減,減去=−|乘,乘以,乘上=×|除以=÷|的=ofr|換成,換算成,換算為,轉成,轉換成,轉為,等於多少,是多少,等於幾,是幾=to|倍=fold|多少,等於,是=what|每=rate|的平方是,次方=what',
   lead: '根號,平方根=√(|立方根=cbrt(|正弦=sin(|餘弦=cos(|正切=tan(|百分之=%',
   post: '的平方根=√(|的立方根=cbrt(|趴=%|的平方,平方=^2|的立方,立方=^3|的一半=×(1/2)|階乘,的階乘=!',
   units: '公尺,米=m|公里=km|公分,釐米,厘米=cm|公釐,毫米=mm|平方公尺,平方米=m^2|平方公里=km^2|平方公分=cm^2|立方公尺,立方米=m^3|立方公分=cm^3|英寸,英吋,吋=in|英尺,英呎,呎=ft|碼=yd|英里,英哩,哩=mi|海里,海浬,浬=nautical_mile|坪=坪|'

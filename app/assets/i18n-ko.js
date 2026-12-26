@@ -1164,7 +1164,6 @@
     "t.copy-as-latex.d637cb": "LaTeX로 복사",
     "t.copied-as-latex.5e3ebf": "LaTeX로 복사했습니다",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "한 줄로 입력하려면: 설정 › 입력 › 자연 표시",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "내보내기",
     "t.export-data.7a9ba0": "데이터 내보내기…",
@@ -2236,6 +2235,9 @@
     "t.touching-an-expression-edits.493e14": "식을 탭하면 그 줄을 고칩니다. =를 누르면 바뀝니다. 취소·뒤로·AC·Esc로 그만둘 수 있습니다(기록은 바뀌지 않습니다).",
     "t.after-keep-the-expression-in.930460": "= 뒤에 입력란에 식과 답을 남기기",
     "t.hide-the-keys-when-scrolling.236ae8": "기록을 거슬러 올라가면 키 숨기기",
+    "t.go-back-to-123-after-a.f2ea5b": "함수 키(sin, ln 등) 다음에 123으로 돌아가기",
+    "t.on-the-page-functions-after.3b7aeb": "함수 페이지에서 괄호를 여는 키를 누르면 다음에 칠 숫자 페이지로 돌아갑니다. 가로 화면이나 두 페이지가 나란한 화면에서는 바뀌지 않습니다",
+    "t.after-a-key-such-as-sin-on.f6828e": "함수 페이지에서 sin 같은 키를 누르면 숫자 페이지(123)로 저절로 돌아갑니다. sin 30을 더 적게 눌러 입력합니다. 설정 › 입력에서 끌 수 있습니다",
     "t.more-than-a-screen-above-the.d0682c": "손가락으로 가장 새 답보다 한 화면 이상 거슬러 올라가면 키를 숨깁니다(⌄와 같음). 맨 아래로 돌아가거나, 입력란을 탭하거나, ⌃를 누르거나, 기록의 답을 입력란에 넣으면 다시 나옵니다. 가로 화면이나 2열 화면에서는 숨기지 않습니다",
     "t.go-to-the-result.cc94ca": "{0} {1}: 결과로 이동",
     "t.a-number-or-a-function-typed.815308": "이어서 숫자나 함수를 입력하면 새 계산, 연산자를 입력하면 답(ans)에서 이어서 계산합니다. ⌫나 식을 탭하면 고칠 수 있습니다. 끄면 1.17.0까지처럼 = 뒤에 입력란을 비웁니다",

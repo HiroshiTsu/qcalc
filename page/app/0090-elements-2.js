@@ -383,8 +383,8 @@
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = asRead(raw);
     if (!expr) return {};
-    const fp = formatProblem(raw);
-    if (fp) return { note: fp, error: true };
+    const fp = formatProblem(raw), blank = QalcCore.tree.awaits(expr); // (sin(), gcd(12,): still being filled in, as runPreview)
+    if (fp) return blank ? {} : { note: fp, error: true };
     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
@@ -397,7 +397,7 @@
     if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (k.kind === 'absent' && k.why === 'late') return { note: '…' };
     const none = whyNone(r, r.srcExpr);
-    if (none) return { note: none, error: true };
+    if (none) return blank ? {} : { note: none, error: !(r.messages || []).some((m) => isNote(m, 'few')) };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     return { result: resultText(r), note: warns.join(' ') };
   }
@@ -433,7 +433,7 @@
     const expr = raw && asRead(raw);
     if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
-    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
+    if (fp && (isOpen(raw) || QalcCore.tree.awaits(asRead(raw)))) { showPreview(null); return; } // (more is coming; D-195: gcd(12,), an argument still to be typed)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);

@@ -36,6 +36,8 @@ QCalc 2.3.1 a plus de monnaies, trouve monnaies et unités par une recherche et 
 - **Orthographes et mots inconnus** : `100 kmh`, `5 gm` et `3 HP` sont lus 100 km/h, 5 g et 3 hp ; une ligne sous le résultat le dit. Si QCalc ne connaît pas un mot, il ne calcule plus et le message indique lequel. Les versions précédentes multipliaient ses lettres.
 - **QCalc demande ce que vous voulez dire** : pour `6:2` (6:02 ou 6 ÷ 2) et `9 to cm` (9 m to cm ou 9 cm), il montre les deux écritures ([Comment les expressions sont lues](#reading)).
 - **Résultats corrigés** : `0,5 °C/W + 1,2 K/W` vaut 1,7 K/W (274,85 K/W dans les versions précédentes). Les résultats en dB sont de nouveau gardés dans l’historique. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les plus importants.
+- **Retour aux chiffres** : après une touche comme sin sur la page [[Functions]], les chiffres (123) reviennent tout seuls ([Les pages de touches](#key-pages)).
+- **Le premier écran** : après l’installation, la dernière ligne permet de choisir [[Simple]], [[Scientific (keys)]] ou [[Conversion]].
 
 ## new-2-3 | Nouveautés de la 2.3
 Dans QCalc 2.3, vous changez d’écran en haut à gauche, ce qui laisse plus de place à l’historique. Il y a des graphiques pour le travail et la vie quotidienne, et les formules des graphiques se saisissent aussi avec les touches de la calculatrice.
@@ -424,6 +426,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Pour voir plus d’historique, repliez les touches avec ⌄ à droite des onglets, ou glissez vers le bas sur la rangée d’onglets. ⌃, un glissement vers le haut ou un toucher dans le champ de saisie les fait revenir (elles sont de retour à la prochaine ouverture).
 :tip: En remontant l’historique d’un écran ou plus avec le doigt, les touches se replient d’elles-mêmes (comme avec ⌄). Elles reviennent en bas de l’historique (aussi après un geste rapide, ou en faisant glisser le doigt vers le haut en bas), en touchant le champ de saisie, avec ⌃ ou en mettant une réponse de l’historique dans le champ. Pas en paysage ni avec deux colonnes. [[Hide the keys when scrolling back the history]] dans les réglages le désactive.
 :tip: Sur un écran de 840 dp de large ou plus où, avec deux pages, chaque touche garde 48 dp ou plus (une tablette, un pliable ouvert, une fenêtre large d’un Chromebook), « 123 » et une page de fonctions s’affichent côte à côte. Les onglets ne changent que le côté des fonctions.
+:tip: Après une touche de [[Functions]] qui ouvre une parenthèse (sin, ln, ∛…), la page 123 revient toute seule. Pour l’éviter, désactivez [[Go back to 123 after a function key (sin, ln …)]] dans [[Settings]] → [[Input]]. En mode paysage et avec deux pages côte à côte, rien ne change.
 :tip: Une sixième page, [[Bits]], vient avec [[Show the Bits page of keys (for programmers)]] dans [[More settings]] ([Touches pour programmeurs](#programmer)).
 
 ## symbol-keys | Touches de symboles et dictionnaire des symboles
@@ -459,7 +462,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 ## natural | Affichage naturel (fractions, racines et puissances dans des cases)
 :what: Les fractions, racines et puissances se tapent dans des cases □ dessinées comme dans un livre de maths. Le champ de saisie reste une ligne de texte ; au-dessus, l'expression s'affiche en grand, comme on l'écrit.
-:tip: Depuis la 1.22, il est activé dès l’installation de QCalc (un téléphone avec les réglages d’une version antérieure les garde). Le premier écran a la ligne [[To type on one line: Settings › Input › Natural display]], qui ouvre le réglage.
+:tip: Depuis la 1.22, il est activé dès l’installation de QCalc (un téléphone avec les réglages d’une version antérieure les garde).
 :step: Activez [[Natural display: fractions, roots and powers in boxes]] dans [[Settings]] → [[Input]].
 :step: La touche de fraction (□/□) de la rangée du haut crée une fraction dont la case du numérateur est sélectionnée. Un nombre tapé prend la place de la case.
 :step: ▶ passe au dénominateur ; tapez un nombre, et ▶ encore sort de la fraction.

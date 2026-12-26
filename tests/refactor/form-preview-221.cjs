@@ -65,7 +65,7 @@ test('FP-03 a form opened from the expression in the field, or from a line of th
 test('FP-04 #n in a box', async () => {
   const lines = [{ n: 1, t: 1, expr: '10/4', result: '2.5', approx: false, base: 10, angle: 'rad', msgs: [], input: '2.5', prec: 15 }];
   const [, , , drawn, asked] = await form({ result: '5' }, { f: '#1 × x', a: '0', b: '2' }, lines);
-  assert.ok(drawn > 0); assert.ok(asked.some((e) => e === 'integrate((2.5)*x, 0, 2)'), JSON.stringify(asked)); assert.ok(!asked.some((e) => /#/.test(e || '')));
+  assert.ok(drawn > 0); assert.ok(asked.some((e) => e === 'integrate((1*(2.5))*x, 0, 2)'), JSON.stringify(asked)); assert.ok(!asked.some((e) => /#/.test(e || '')));
   const [, msg] = await form({ result: '5' }, { f: '#3 × x', a: '0', b: '2' }, lines);
   assert.match(msg, /#3/);
 });

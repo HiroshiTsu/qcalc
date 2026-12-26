@@ -199,6 +199,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
+      // (7850 kg/m3, 9.8 m/s2, 5 m2 with an m or s of the user's: the square and the cube of the unit, as until 2.3.0; it was 7850 kg/(m × 3), without a word, R-01. m2 alone and 2m2 are asked, as x2 is)
+      if (i === 0 && whole && /^[ms][23]$/.test(r) && !ownSet.has(r) && (unitAt(a) || isOp(last(), '/') || (sp && !!last() && last()!.k === 'num'))) { put('name', 2, undefined, { unit: true }); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) { put('fn', 2, 'ln'); continue; } // (LN(5), as a spreadsheet writes it; not LN01)
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
@@ -541,6 +543,7 @@ function meant(t: Tok[]): Tok[] {
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
     // ((NG-823) with its power too, mean(2, nCr²(2, 1)), 3 + nCr^2(4, 2): alone it was read, and in another expression refused)
     const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+    if (x.k === 'fn' && x.v === 'nCr') { out.push(is(o, '(') && t[o].many === 2 ? { ...x, v: 'comb' } : { ...x, k: 'name', v: 'nCr' }); continue; } // (5 choose 2, choose(5, 2): D-195)
     if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
       const g = has(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
@@ -670,9 +673,11 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
 // (while it is read: what a divisor after it takes in, see over)
 type Made = Tree & { spaced?: boolean; lone?: boolean; wide?: boolean };
 // what is done to an expression, and no unit and no form of an answer: x^2 to solve (the engine took it for the letters s o l v e)
-// (2.3.1, D-187) the time of a country by its short name, now to JST, for the engine utc+9: those that mean one time everywhere and all the year (not CST, IST, which are three; CET the engine has)
-const ZONE: ReadonlyMap<string, string> = new Map(Object.entries({ JST: '+9', KST: '+9', HKT: '+8', SGT: '+8', WITA: '+8', WIB: '+7', CEST: '+2', ART: '-3', BRT: '-3', EDT: '-4', EST: '-5', PET: '-5', COT: '-5' }));
-const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate)$/i;
+// (2.3.1, D-187) the time of a country by its short name, now to JST, for the engine utc+9: those that mean one time everywhere and all the year (not CST, IST, BST, PST, MST, AST, GST, which are two or three; CET, UTC, GMT the engine has)
+const ZONE: ReadonlyMap<string, string> = new Map(Object.entries({ JST: '+9', KST: '+9', HKT: '+8', SGT: '+8', WITA: '+8', WIB: '+7', CEST: '+2', ART: '-3', BRT: '-3', EDT: '-4', EST: '-5', PET: '-5', COT: '-5',
+  WET: '+0', WEST: '+1', WAT: '+1', CAT: '+2', EET: '+2', SAST: '+2', EAT: '+3', EEST: '+3', MSK: '+3', TRT: '+3', PKT: '+5', NPT: '+5:45', ICT: '+7', AWST: '+8', MYT: '+8', PHT: '+8', WIT: '+9', ACST: '+9:30', AEST: '+10', ACDT: '+10:30', AEDT: '+11', NZST: '+12', NZDT: '+13',
+  UYT: '-3', CLST: '-3', BOT: '-4', CLT: '-4', VET: '-4', MDT: '-6', PDT: '-7', AKDT: '-8', AKST: '-9', HST: '-10' }));
+const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
 // is it a unit, or a form of an answer: h + min, m/s, base 7, 1/8; not m + 3, m × 2 (NG-68). What is not read is left to the engine
 function target(t: readonly Tok[], to: string): boolean {
   if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v))) return true;
@@ -1564,8 +1569,11 @@ function gated(t: Tok[], s: string, holes: boolean, names: readonly string[] = [
     const note = Array.from(all.matchAll(/#/g)).find((m) => !t.some((x) => x.a <= m.index && m.index < x.b)), of = note ? all.slice(0, note.index) : all;
     const given = new Set(decidedNames(s).concat(names)), c = badCut(of, t, (n) => given.has(n) || own(n));
     if (c) return { what: c.word };
+    // (laplace(v t, t, s) with values for l, a, p, c and e: letters are not multiplied by several values, it is a function that is not known, R-03)
+    const f = t.findIndex((x, k) => k > 1 && x.v === '(' && (x.many || 0) > 1 && t[k - 1].k === 'name' && t[k - 1].b - t[k - 1].a === 1 && t[k - 1].b === x.a && t[k - 2].k === 'name' && t[k - 2].b === t[k - 1].a), l = f < 0 ? null : /[A-Za-z]{3,}$/.exec(s.slice(0, t[f].a));
+    if (l && !own(l[0])) return { what: l[0] };
     // (x2: the square of x, its 2 not raised, as a text copied from a page has it, or 2x; and x1, y12 are names that nobody gave. It was 2x and x · 1, without a word)
-    const i = t.findIndex((x, k) => k > 0 && x.k === 'num' && !!x.run && /^\d+$/.test(x.v) && t[k - 1].k === 'name' && /^[xyz]$/.test(t[k - 1].v) && !t[k - 1].mine && t[k - 1].b === x.a), y = t[i];
+    const i = t.findIndex((x, k) => k > 0 && x.k === 'num' && !!x.run && /^\d+$/.test(x.v) && t[k - 1].k === 'name' && ((/^[xyz]$/.test(t[k - 1].v) && !t[k - 1].mine) || (/^\p{L}$/u.test(t[k - 1].v) && own(t[k - 1].v))) /* (R1 and R2 with an R of the user's: they were R × 1 and R × 2) */ && t[k - 1].b === x.a), y = t[i];
     if (i < 0) return null;
     const n = i > 1 && t[i - 2].k === 'num' && t[i - 2].b === y.a - 1 ? t[i - 2] : null, from = s.slice(n ? n.a : y.a - 1, y.a);
     // (2x3: 2x³, or 2 × 3 with the letter for the sign; 1920x1080 too)
@@ -1750,4 +1758,16 @@ export function takesAnswer(t: string): boolean {
   const look = (x: Tree): Tree => { if (x.k === 'call' && x.bare && x.args[0] && (x.args.length > 1 || !/^(?:ref|name)$/.test(x.args[0].k)) && /^(?:#|ans)/.test(t.slice(x.args[0].a))) found = true; return mapped(x, look); };
   if (n && n.k !== 'other' && n.k !== 'refused') look(n);
   return found;
+}
+/**
+ * ((2.3.1, D-195) An empty bracket or argument that is still being filled in: sin(), √(), gcd(12,), log(, 2), x^(), as the keys put it there with the caret inside. While
+ * typing it is no fault; "=" says what is missing. A function that takes no value (now(), rand()) has its answer, and is not asked here.
+ */
+export function awaits(s: string): boolean {
+  const n = parse(s);
+  if (n.k === 'refused') return n.why === 'hole' && /^[([,;]\s*[,;)\]]$/.test(n.text);
+  let empty = false;
+  const look = (x: Tree): Tree => { if (x.k === 'call' && x.args.length === 1 && x.args[0].k === 'hole') empty = true; return mapped(x, look); };
+  if (n.k !== 'other') look(n);
+  return empty;
 }
