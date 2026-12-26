@@ -99,7 +99,7 @@ const V = {
     graphs: ['2D·3D 그래프', '넓이·근·접선까지. 3D는 QCalc Pro'],
     units: ['단위와 통화', '단위를 고르거나 60 mph to km/h 입력'],
     it: ['논리 회로와 진리표', '풀이 과정과 함께: 논리·서브넷·진법·정규 표현식'] } },
-  'zh-TW': { upto: '（', bill: '2480', price: '80', lang: 'zh-TW', locale: 'zh-TW', tz: 'Asia/Taipei', vat: '5%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'TWD'], easy: simple, easyName: '簡易', t: {
+  'zh-TW': { upto: '（', bill: '2800', price: '80', lang: 'zh-TW', locale: 'zh-TW', tz: 'Asia/Taipei', vat: '5%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'TWD'], easy: simple, easyName: '簡易', t: {
     big: ['工程計算機', '工作・學校・日常'],
     all: ['工作、學校、日常都好用', '分數保持精確，答案可用編號再算，離線可用'],
     work: ['工作用', '損益兩平點：賣出多少才夠付成本？'],
