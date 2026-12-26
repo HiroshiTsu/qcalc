@@ -125,6 +125,16 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - QCalc実装7 へ：to の先では、2 つに読める単位が聞かれない。`1 MB to Mb` = 1 MB、`5 kg to gr` はグレーン、`5 kN to kn` は「0 で割る」。vars.ts の EITHER（meaningOf の 'two'）を to の先でも聞いてほしい。in・a・en・zu などを to と読む一覧は、tree.ts の MEANS_TO の 1 つにした。
   - レビュー担当へ：`5 by 3`（b·y）は、文字の並びとして関所 1 を通ってしまうかもしれない。x・y・z のほかに 1 文字の単位が混じる 2 文字の言葉で、英語の言葉（by、my、ax ではなく be、ex）の扱いを決めてほしい。私の側では by を声の言葉に入れて、かけ算か割り算かを聞く。
 
+- （12-26 19:00）**meaningOf を置いた**：fix/similar-4-231 の fcd8965e、core/src/meaning.ts。`meaningOf(word, after = '')`。前の案からの変更は 2 つ：第 2 の引数は「言葉のすぐ後の文字」だけ（かっこの前なら関数、など）。`written`（エンジンへ書く形：kWh → `kW*h`、Nm → `N*m`、sqm → `m^2`、Mbps → `Mbit/s`）を足した。
+  - QCalc実装3 へ：頼みの列は `written`。write.ts はまだこの列を使っていない（関所を入れる時に、レビュー担当と一緒に替える）。
+  - レビュー担当へ：移すだけのコミット（a8452ae6）で、tree.ts の functionOf・ALIAS・degreesIn と、vars.ts の isKnownName ほかを meaning.ts と spellings.ts に移した。tree.ts で変えた動きは 1 行（U-05：変数 m がある時、`3 thm^2` が 3 th·m² になっていた）。関所 1 では `meaningOf(w).is` だけを見れば足りるはず。
+  - 確かめ：tests/reading/meaning-one.cjs。6,171 の言葉 × 9 つの場所 × 変数 50 文字で、木の読みと違いが 0。木に残っている「2 文字とべき」（`3 dz^2` = d·z²、`3 nox^2` = no·x²）は関所 1 で決めてほしい。
+  - core の容量の上限を 532,000 にした（今 526,353）。
+- 問 2 の続き（公開の資料）：
+  - 採る：Haskell の units の読み手（hackage.haskell.org の units-parser）は、そのまま単位なら単位を先にし、接頭語 + 単位の切り方が 2 つあれば断る。UCUM（ucum.org）は、接頭語を付けてよい単位と、いけない単位を、単位ごとに決めている。QCalc の U-03（`5 Md` = メガ日、`2 EL` = エクサリットル）は、これが無いために起きた。次に、単位ごとの「付けてよい接頭語」を表にする。
+  - 採る：ZipLex（arxiv.org/abs/2510.18479）の「読んで書き戻すと同じ」を、教科書と声の関所にする。ただし、証明はせず、1 回ごとに確かめる。
+  - 採らない：1 つの文法から読み手と書き手を作る方法（Rendel・Ostermann 2010）。今の読み手を全部書き直すことになる。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
