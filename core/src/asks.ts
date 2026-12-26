@@ -131,7 +131,8 @@ export function lettersAt(t: string): { readonly name: string; readonly a: numbe
     if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a)) {
       seen.add(n.a);
       const other = new Set(Array.from(n.name).filter((c) => !'xyzθπ'.includes(c)));
-      if (other.size < 2) for (const name of new Set(n.name)) if (/[a-zA-Z]/.test(name)) for (const at of inWord(n.name, name, t[n.b] || '')) if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b)))) out.push({ name, a: n.a + at, b: n.a + at + 1 });
+      // (before a bracket: the name of a function, one letter by itself in the tree)
+      if (other.size < 2 && !/^\s*\(/.test(t.slice(n.b))) for (const name of new Set(n.name)) if (/[a-zA-Z]/.test(name)) for (const at of inWord(n.name, name, t[n.b] || '')) out.push({ name, a: n.a + at, b: n.a + at + 1 });
     }
     (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
   })(s.tree);
@@ -178,8 +179,8 @@ export function notices(t: string): Notice | null {
   let apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
   // (S-27: sin(0,5) is of 0 and 5, max(1,5;2,5) of four values, and no word was said: a "," right between digits in a function of one value, or beside a ";", the brackets in it aside)
   if (!list && !apart) for (const c of a.calls) {
-    const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0'), k = takingOf(c.name);
-    if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !(k && k.most > 1)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
+    const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0');
+    if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !takingOf(c.name)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
   }
   return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, cold: tooCold(of) };
 }

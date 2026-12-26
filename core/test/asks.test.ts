@@ -143,3 +143,12 @@ test('AS-I "in" read as "to" is said with both texts, the "in" that was meant (D
   assert.deepEqual(['3 L in quarts', '30 mph in kmh', '60 km/h in (m/s) '].map(said), ['3 L in quarts | 3 L to quarts', '30 mph in kmh | 30 mph to kmh', '60 km/h in (m/s) | 60 km/h to (m/s)']);
   assert.deepEqual(['5 in to cm', '5 kg in cm', '12 in', '5 ft to cm', '5 in cm'].map(said), ['', '', '', '', '']);
 });
+test('AK-L the letters run on with x, y and z, with their places inside of the word: not a function’s before a bracket, none where two others stand together', () => {
+  const at = (t: string): string => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' ');
+  assert.deepEqual(['2 + xya', '2 + ya (3)', '3 xa(2)', 'xax(2)', 'aax', 'a ya', 'ab', '5 + xab', 'abπθ'].map(at), ['x4-5 y5-6 a6-7', 'y4-5', 'x2-3', 'x0-1 a1-2', 'a0-1 a1-2 x2-3', 'a0-1 a3-4', '', '', '']);
+});
+test('AK-N a name before a bracket after × is no call; in a list and of a set no “,” is said a second time', () => {
+  const of = (t: string): unknown => { const n = notices(t)!; return [n.list, n.apart, [...n.calls]]; };
+  assert.deepEqual(['km × (3)', 'km(3)', '2 km (3)'].map(of), [[false, null, []], [false, null, [['km', true]]], [false, null, [['km', false]]]]);
+  assert.deepEqual(['sin(1,5), 3', '(1,5), sin(2,5)', 'abs({1,5})', 'total sin(1,5)'].map(of), [[true, null, [['sin', true]]], [true, null, [['sin', true]]], [false, null, [['abs', true]]], [false, { name: 'total', n: 2 }, [['sin', true]]]]);
+});
