@@ -215,6 +215,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 一緒に直した物：`5 M a mol/L` が 5 百万アール × mol/L だった（tree.ts）。
   - fix/reasons-4-231（d7707714）の全部の流し直し：table・units・cells・corpus・settings（comma と 2・8・16 進）・screen-old・doors-old は不合格 0。
 
+- （12-27 7 時、触る所）枝 fix/regress-4-231（ce507a6b から）。(1) 量の関所の `deg.test(r.result)`（page/app/0100-giac-1.js。答えの文を見る所を core に移す）と tests/ui/test-gate231.js。実装7 が触っていたら教えてください。(2) 新しい試験の道具 tests/reading/since-230.cjs。(3) core/test/localwords.test.ts。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
