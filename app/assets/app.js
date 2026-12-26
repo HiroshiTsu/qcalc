@@ -5361,8 +5361,8 @@
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
     // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. So it is asked in the engine's own words, where the variable has another name, L__v. One made in an older version may
-    // not have: then the same unit with a prefix, daL, is no name of the user's; and where there is none, mi, no unit comes back, and what is given is stopped)
-    const u0 = QalcCore.vars.standsApart(to) ? null : QalcCore.vars.notMine(to), inEngine = u0 === null, self = inEngine ? Bridge.asSent('1*(' + to + ') to ' + to) : (/^\d/.test(u0) ? '' : '1 ') + u0 + (fixed ? '' : ' to ' + u0), f = inEngine ? { expr: self } : engineForm(normalizeExpr(self));
+    // not have: then the same unit with a prefix, daL, is no name of the user's; and where there is none that is read, mi, ft, no unit comes back, and what is given is stopped)
+    const u0 = QalcCore.vars.standsApart(to) ? null : ((u) => (u !== null && u !== to && engineForm(normalizeExpr('1 ' + u)).error ? null : u))(QalcCore.vars.notMine(to)), inEngine = u0 === null, self = inEngine ? Bridge.asSent('1*(' + to + ') to ' + to) : (/^\d/.test(u0) ? '' : '1 ') + u0 + (fixed ? '' : ' to ' + u0), f = inEngine ? { expr: self } : engineForm(normalizeExpr(self));
     if (f.error) return null;
     byItself.add(f.expr);
     const u = await casAsks.calc(f.expr, {});

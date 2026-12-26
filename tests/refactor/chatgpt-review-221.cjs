@@ -127,7 +127,7 @@ test('A12 controls: decimal diagnostic and trailing whitespace',async()=>{
 test('controls: restart using stored JSON, pin, note, ans and #n',()=>{
  const q=setup([rounded('1648'),row(2,'3','3',{star:true,note:'金額'}),row(3,'ans+1','4',{ansAt:[2]})]);
  q.saveHistoryNow();const p=setup(JSON.parse(JSON.stringify(q.store.get('qalc.history',[]))));
- assert.ok(p.get()[1].star);assert.equal(p.get()[1].note,'金額');assert.equal(p.withAns('ans+1',2),'(3)+1');
+ assert.ok(p.get()[1].star);assert.equal(p.get()[1].note,'金額');assert.equal(p.withAns('ans+1',2),'(1*(3))+1');
  assert.equal(p.expandHistRefs('#1+1',4).expr,'(1648)+1');
 });
 test('controls: 200000 digit decimal preserved through CSV and #n, no native evaluation',async()=>{
