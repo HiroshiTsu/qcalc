@@ -9,8 +9,8 @@ import type { Taking } from './functions.ts';
 import { badCut, gate, isStop } from './gate.ts';
 import type { Passed } from './gate.ts';
 import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, nameOf, ownTyped as typedName, decidedNames } from './vars.ts';
-import { EITHER, unitMeant, unitOf } from './spellings.ts';
-import { ALIAS, degreesIn, functionOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
+import { EITHER, kiloOf, unitMeant, unitOf } from './spellings.ts';
+import { ALIAS, degreesIn, functionOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
 import { runTogether } from './mixed.ts';
 import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
@@ -23,7 +23,7 @@ export type Term = { readonly sign: '+' | '−'; readonly v: Tree };
 export type Factor = { readonly op: string; readonly v: Tree; readonly typed?: '÷' | '%' }; // (typed: the sign, where another one is meant too: ÷ for /, % for rem)
 export type Tree = At & (
   | { readonly k: 'num'; readonly text: string } // as typed, without the spaces of its groups; never a Number (200,000 digits)
-  | { readonly k: 'name'; readonly name: string; readonly as: 'const' | 'unknown' | 'own' | 'word' | 'ans'; readonly quoted?: boolean; readonly unit?: true } // word: a unit, or letters the engine knows
+  | { readonly k: 'name'; readonly name: string; readonly as: 'const' | 'unknown' | 'own' | 'word' | 'ans'; readonly quoted?: boolean; readonly unit?: true; readonly said?: string } // word: a unit, or letters the engine knows; said: the word typed was another one, gm, and what is told of it: g
   | { readonly k: 'text' | 'date' | 'ref'; readonly text: string }
   | { readonly k: 'call'; readonly name: string; readonly args: readonly Tree[]; readonly bare: boolean; readonly inverse?: boolean; readonly base?: string; readonly sure?: true } // sure: the variable is last, as a layout says it (∫ … dt), never guessed
   | { readonly k: 'pow'; readonly base: Tree; readonly exp: Tree }
@@ -39,7 +39,7 @@ export type Tree = At & (
   | { readonly k: 'group'; readonly x: Tree }
   | { readonly k: 'list'; readonly x: readonly Tree[]; readonly open?: boolean } // (1, 2), and 1, 2 without brackets (open)
   | { readonly k: 'matrix'; readonly rows: readonly (readonly Tree[])[] }
-  | { readonly k: 'to'; readonly x: Tree; readonly to: string }
+  | { readonly k: 'to'; readonly x: Tree; readonly to: string; readonly said?: readonly { readonly word: string; readonly read: string }[] }
   | { readonly k: 'where'; readonly x: Tree; readonly by: readonly Tree[] }
   | { readonly k: 'define'; readonly head: string; readonly x: Tree }
 );
@@ -87,7 +87,7 @@ function goesOn(e: Tree, s: string): Call | null {
     default: return null;
   }
 }
-type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean; readonly unit?: boolean }; // (mine: a name that the expression decides itself)
+type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean; readonly unit?: boolean; readonly said?: string }; // (mine: a name that the expression decides itself)
 
 const SUP: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s: string): string => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
@@ -227,7 +227,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {
         const ask = (u: string): void => { if (alone) refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
         const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
-        if (k) { ask(k); put('name', r.length, k, some ? { unit: true } : undefined); continue; }
+        if (k) { ask(k); put('name', r.length, k, { said: saidOf(r, k), ...(some ? { unit: true } : {}) }); continue; }
         if ((some || (r === 'pie' && !!last() && last()!.k === 'num')) && next !== '(' && isUnitWord(r)) { ask(r); put('name', r.length, undefined, { unit: true }); continue; }
       }
       if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
@@ -296,7 +296,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     if (t.k === 'space') { sp = true; continue; }
     if (t.k === 'ref') { push('ref', v, t.a, t.b); continue; }
     const dg = v === '°' || /^[Dd]eg/.test(v) ? degreesIn(s.slice(t.a, t.a + 40)) : null;
-    if (dg && !(v === '°' && dg.n === 2) && (!dg.alone || (!ownSet.has(dg.alone) && !!last() && last()!.k === 'num'))) { push('name', dg.unit, t.a, t.a + dg.n); while (L[n + 1] && L[n + 1].b <= t.a + dg.n) n++; continue; }
+    if (dg && !(v === '°' && dg.n === 2) && (!dg.alone || (!ownSet.has(dg.alone) && !!last() && last()!.k === 'num'))) { push('name', dg.unit, t.a, t.a + dg.n, v === '°' ? undefined : { said: dg.unit }); while (L[n + 1] && L[n + 1].b <= t.a + dg.n) n++; continue; }
     if (v === '#') break; // (5 + 3 # total: what is after it is a note, as the engine has it)
     if (t.k === 'text') {
       const q = /^'(\p{L}[\p{L}\p{N}_]*)'$/u.exec(v);
@@ -775,7 +775,9 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        const told: { word: string; read: string }[] = []; // (5 m to FT: the answer says ft; 5 J to KWH)
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => { const u = w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)); if (kiloOf(w)) told.push({ word: w, read: saidOf(w, u) }); return u || w; }).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        if (told.length) e = { ...e, said: told };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
@@ -903,7 +905,8 @@ class Reader {
       const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) && !(x.v === 'π' && own('π')) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
       if (x.mine && CALLS.has(x.v) && this.op('(') && (this.peek()!.many || 0) > 1) return this.called(x); // (min(1, 2) where min = 3)
       if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek()!.sp) || (!isMeasure(x.v) && this.poweredCall(true)))) return this.called(x); // (a function that is not the engine's: laplace( … ), foo²(3), tr([ … ]))
-      return x.unit ? { k: 'name', name: x.v, as: 'word', unit: true, ...at } : { k: 'name', name: x.v, as, ...at }; // (unit: of a value of where, never the variable of that name)
+      const said = x.said || (as === 'word' || x.unit ? saidOf(x.v, '') : ''), more = said ? { said, ...at } : at;
+      return x.unit ? { k: 'name', name: x.v, as: 'word', unit: true, ...more } : { k: 'name', name: x.v, as, ...more }; // (unit: of a value of where, never the variable of that name)
     }
     switch (x.v) {
       case '(': case '{': {
