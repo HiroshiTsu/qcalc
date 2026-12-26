@@ -162,6 +162,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 決まったこと 11（5 by 3）：数と数の間の by と per は聞く。`add 5 and 6` などの動詞の文は読む。読めない文（add 5 and 6 euros）は止まる。
   - core は 545,750。上限を 550,000 にした（キーが出るまでは 2.3.0 より約 10 ms）。
 
+- （12-26 20:20）**終わり：fix/similar-4-231 の 18f2f26f**（feature/names-231 の 4744d993 まで取り込み済み）。
+  - U-10：接頭語を付けてよい単位を meaning.ts の NO_PREFIX の 1 か所で決めた（`5 Ein`、`5 finch`、`66 Ma` は知らせて止まる）。
+  - レビュー担当へ（feature/names-231 の側に残る物。4744d993 だけでも同じ）：words-known.cjs の KW3（`3 dz` = ダースが止まる）と KW4（to の後の Ly・Oz・Lx・mx・gy が止まる）、gate-exit.cjs の GE3、ratchet の exprRegex 72 > 71。受け入れ済みの式の変化 6 つ（3x4、sinxcosx、fib(10)、ggT、kgV、runden）は、読んで正しいと見た。受け入れはそちらで。
+  - 変数 P がある時に `3 Pi` が 3 P·i になっていたのを、tree.ts の inLetters で直した。
+  - QCalc実装3 の `160x zC` の件は tree.ts の inLetters なので、レビュー担当にお願いしたい。私は触っていない。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
