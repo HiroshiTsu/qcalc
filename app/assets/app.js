@@ -5326,7 +5326,9 @@
     byItself.add(f.expr);
     const u = await casAsks.calc(f.expr, {});
     if (!u || !u.ok) return null; // (no answer: asked again the next time)
-    const v = { dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) };
+    // (an unknown is no unit: dry is dr · y)
+    const letter = (x) => (x.k === 'name' ? x.as === 'word' && 'xyz'.includes(x.name) : x.k !== 'refused' && x.k !== 'other' && QalcCore.tree.parts(x).some(letter));
+    const v = { free: letter(QalcCore.tree.parse(to)), dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) };
     if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
     return v;
   }
@@ -5365,7 +5367,7 @@
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
     const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) ? null : { what: unit, first: whatIs(want.dim, want.named), second: whatIs(from, named) }));
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) && !want.free ? null : { what: unit, first: whatIs(want.dim, want.named), second: whatIs(from, named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)

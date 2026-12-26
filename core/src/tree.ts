@@ -1681,11 +1681,9 @@ function strangers(n: Tree, s: string, names: readonly string[] = []): void {
     }
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
     if (x.k === 'to') {
-      for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu)) {
-        // (1 MB to Mb: written for two units there too)
-        if (Object.prototype.hasOwnProperty.call(EITHER, m[0]) && !given.has(m[0]) && !own(m[0])) refuse('bars', 'to ' + m[0], 'to ' + EITHER[m[0]][0], 'to ' + EITHER[m[0]][1], s.trimEnd().endsWith(m[0]));
-        if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !isKnownName(m[0], true)) refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
-      }
+      const w = Array.from(x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu), (m) => m[0]).filter((m) => !FORM.test(m) && !given.has(m) && !own(m) && !ownRow(m));
+      // (1 MB to Mb, 3 m to dry: read in two ways there as anywhere)
+      for (const m of w) { const t = parse(m); if (t.k === 'refused' && t.why === 'bars') refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, s.trimEnd().endsWith(m)); if (!isKnownName(m, true)) refuse('word', m, '', '', s.trimEnd().endsWith(m)); }
     }
     if (x.k === 'rel' && x.op === '=') { [x.l, x.r].forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (rate = 5, x + rate where rate = 3: the name that is given)
     parts(x).forEach((y) => look(y, x));

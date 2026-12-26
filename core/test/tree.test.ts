@@ -542,7 +542,7 @@ test('TR81 the target of a conversion is meant by what is converted (S-14, S-16,
   all({ '3000 rpm to Hz': '(3000*(1/min)) to Hz', '3000 RPM to kHz': '(3000*(1/min)) to kHz', '5 rev/s to Hz': '((5*1)/s) to Hz', '50 Hz to rpm': '((50*Hz)*rev) to rpm', '3000 rpm to rad/s': '(3000*rpm) to rad/s', '60 rpm to rev/s': '(60*rpm) to rev/s' });
 });
 test('TR83 what stands after "to" is asked about and read as before it: 1 MB to Mb, 5 mpg to L/100 km', () => {
-  for (const [t, one, two] of [['1 MB to Mb', 'to MB', 'to Mbit'], ['5 kN to kn', 'to kN', 'to knot'], ['1 GB to Gb', 'to GB', 'to Gbit']]) { const n = parse(t); assert.deepEqual(n.k === 'refused' ? [n.why, n.first, n.second] : n.k, ['bars', one, two], t); }
+  for (const [t, one, two] of [['1 MB to Mb', 'to MB', 'to Mbit'], ['5 kN to kn', 'to kN', 'to knot'], ['1 GB to Gb', 'to GB', 'to Gbit'], ['3 m to dry', 'to d·r·y', 'to dr·y']]) { const n = parse(t); assert.deepEqual(n.k === 'refused' ? [n.why, n.first, n.second] : n.k, ['bars', one, two], t); }
   all({ '5 mpg to L/100 km': '(5*mpg) to (L/(100*km))', '5 mpg to L/100km': '(5*mpg) to (L/(100*km))', '5 km to m/s': '(5*km) to m/s' });
 });
 test('TR82 the angle of cis is in the unit that is set, as after ∠ (S-20)', () => {

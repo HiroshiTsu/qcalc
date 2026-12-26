@@ -24,7 +24,7 @@
 
 ### S-15・S-24（中、ア）別の量の単位への換算を、何も言わずに答える（70 kg to N = 70 N·m/Sv、5 mg/dL to mmol/L = 0.05 g/L）
 
-1. 発生原因：エンジンは、合わない分をほかの単位で埋めるか、元のまま返す。2. 根本原因：答えが頼んだ単位かどうかを、どこも見ていなかった。3. 見つからなかった理由：換算の試験は、できる組だけだった。4. 暫定対策：なし。5. 恒久対策：関所 3（下の節）。6. 横展開：エンジンの全部の単位。`a := 70 kg to N`、`x to N where x = 70 kg`、`70 kg to N + 1 N`、`9 to mol/L`、`5 M to mol/L` も止まる。7. test-targetnote231（52 項目）、tests/reading/gate-quantity.cjs。8. 下の試験。9. 関数の定義の中の to（f(x) := x to N）は、エンジンが使わない（f(70 kg) = 70 kg。値は正しい）。
+1. 発生原因：エンジンは、合わない分をほかの単位で埋めるか、元のまま返す。2. 根本原因：答えが頼んだ単位かどうかを、どこも見ていなかった。3. 見つからなかった理由：換算の試験は、できる組だけだった。4. 暫定対策：なし。5. 恒久対策：関所 3（下の節）。6. 横展開：エンジンの全部の単位。`a := 70 kg to N`、`x to N where x = 70 kg`、`70 kg to N + 1 N`、`9 to mol/L`、`5 M to mol/L` も止まる。7. test-targetnote231（55 項目）、tests/reading/gate-quantity.cjs。8. 下の試験。9. 関数の定義の中の to（f(x) := x to N）は、エンジンが使わない（f(70 kg) = 70 kg。値は正しい）。
 
 ### S-16（中、イ。一部）5k to cm が 5000 m と読まれる
 
@@ -46,7 +46,7 @@
   - 同じ量 → 渡す。
   - 逆数（100 Ω to S、mpg と L/100 km）、E = hν、E = kT（返事の parsed に `J_to_Hz` と出る。QCalc実装3 の案） → 何で変えたかを知らせて渡す。印 r.notThat。
   - ほか → 止めて、2 つの量を言う。質量から力・圧力なら「地球での重さなら：70 kg × 9.80665 m/s² to N」も出す。
-- **一緒に直した物**：`1 MB to Mb`・`5 kN to kn` は 2 通りに読めると聞く（QCalc実装4 の頼み）。`5 mpg to L/100 km` は、to の後だけ L/100·km と読んでいて、意味のない答え（212571853.7/100 km·L/m⁶）だった。to の前と同じ読み方にした。
+- **一緒に直した物**：`1 MB to Mb`・`5 kN to kn` ・`3 m to dry` は 2 通りに読めると聞く（QCalc実装4 と 3 の指摘。to の後の言葉を、それだけで打った時と同じに読む）。この直しの後に流し直したのは、npm test、accepted、decided、same-doors、own-units、unit-names、function-forms、still-read（基点と同じ 4 件）、targetnote231。`5 mpg to L/100 km` は、to の後だけ L/100·km と読んでいて、意味のない答え（212571853.7/100 km·L/m⁶）だった。to の前と同じ読み方にした。
 - **残り**：`5 kg to gr` はグレーンのまま（`5 gr` と同じ読み方）。g のつもりかは聞いていない。
 
 ## 貼り付けと CSV の関所（S-09）
@@ -75,7 +75,7 @@
 
 - 不合格 0：npm test 578、accepted（12,486、変わった物 0）、same-doors、decided、against-right、words-said、own-angles、own-units、unit-names、manual-answers、manual-says、names-put、bare-args、own-inside、cell-texts、function-forms。
 - 関所の試験：gate-quantity は 334 の単位の組から 10,142 組（`--every 11 --from 3`）。4 つの見落とし（kayser。E = hc/λ）が見つかり、直して kayser の 334 組と `--every 97` で 0。**直した後に 10,142 組は流し直していない。** 全部の組（111,556）も流していない。
-- 画面：targetnote231 52、pastegate231 74、statguard210 11、csvappend210 10、csvresults210 6、notesd035210 9、notepaste210 6、kbinput230 6：不合格 0。
+- 画面：targetnote231 55、pastegate231 74、statguard210 11、csvappend210 10、csvresults210 6、notesd035210 9、notepaste210 6、kbinput230 6：不合格 0。
 - **不合格で、基点（names-231 の 4295aa84）でも同じ物**：still-read 4 件（`2^100000 + myv`・`agamma²(3)`・`kmx` 2 つ）、read-twice 2 件（`rem ⁻¹×y3`・`0x1Fys`）。言葉の関所の担当の分。
 - same-everywhere が 1 件違う：立体の断面の関数 A(s) に `sin2s` → `sin2 × x`。基点でも同じ。
 - tests/refactor の chatgpt-review-221（A5・A6）、function-names-221、i18n-ids、qc-num、qrf-sets-case、tree-draw-221、typed-before は、基点でも手元では不合格（どれが環境のためかは調べていない）。
