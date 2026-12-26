@@ -855,13 +855,13 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(2): one = at a time (committing, and those that wait for the names: QC.turn): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) QC.turn.start();
-    try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { if (QC.names.now()) await QC.names.done(); return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -1382,8 +1382,9 @@
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
-    const r = await Bridge.send('user_defs');
+  async function refreshDefined() { // await-ok(2): the engine answers in order: the answer of the newest request comes last
+    let r = await Bridge.send('user_defs');
+    if (!r.ok) r = await Bridge.send('user_defs'); // ((T-24) once more: without the list a name just made is not known)
     if (!r.ok) return;
     const named = () => JSON.stringify([Array.from(definedVars.as), Array.from(definedVars.funcs)]), before = named();
     for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as, definedVars.near]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last

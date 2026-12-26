@@ -364,7 +364,7 @@
   toast.undo = (msg, ms, c) => {
     const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
     const run = async () => {
-      const r = await o.take();
+      const r = await QC.names.hold(o.take()); // (T-24: = waits for it)
       if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
       else if (r.kind === 'failed') toast(r.why, 4000);
       else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
@@ -699,8 +699,8 @@
     Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
     // ((2.3.0, NG-904) a value that is ans from now on (the one of before ans2), for the one that holds what uses ans meanwhile: keepAsAns. As engineCommit below, not waiting for the hold
     Bridge.newAns = function engineCommit(expr) { return send('calc', { expr, preview: false, store: true, timeout: 4000 }); };
-    Bridge.heldNow = () => !!held;
-    Bridge.heldDone = async () => { while (held) await held; };
+    Bridge.heldNow = () => !!held || QC.names.now();
+    Bridge.heldDone = async () => { while (held || QC.names.now()) await (held || QC.names.done()); };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
       if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
@@ -741,7 +741,7 @@
   // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
   // defines or changes something (not QalcCore.engine.isAutoSafe) is not sent: the answer is refused, with Bridge.refusedNote as its error
   {
-    const send = Bridge.send;
+    const send = Bridge.send, NAMES = /^(?:user_defs|delete_def|define_(?:var|func))$/; // (T-24: what makes, takes away or lists the names of the user)
     const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
     // what is said of lines that are not drawn (as they are given: a box gives them as typed)
     /** @param {string[]} lines */
@@ -756,6 +756,7 @@
         const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
         if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
       }
+      if (NAMES.test(cmd)) return QC.names.hold(send(cmd, p));
       return send(cmd, p);
     };
   }
@@ -3901,6 +3902,7 @@
   async function runPreview() {
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
+    if (QC.names.now()) { QC.names.done().then(() => { if (!QC.turn.busy()) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
@@ -5645,13 +5647,13 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(2): one = at a time (committing, and those that wait for the names: QC.turn): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) QC.turn.start();
-    try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { if (QC.names.now()) await QC.names.done(); return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -6172,8 +6174,9 @@
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
-    const r = await Bridge.send('user_defs');
+  async function refreshDefined() { // await-ok(2): the engine answers in order: the answer of the newest request comes last
+    let r = await Bridge.send('user_defs');
+    if (!r.ok) r = await Bridge.send('user_defs'); // ((T-24) once more: without the list a name just made is not known)
     if (!r.ok) return;
     const named = () => JSON.stringify([Array.from(definedVars.as), Array.from(definedVars.funcs)]), before = named();
     for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as, definedVars.near]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last

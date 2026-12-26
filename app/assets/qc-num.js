@@ -277,6 +277,17 @@
     };
     return T;
   };
+  // ((2.3.1, T-24) while the names of the user are being made, taken away or listed (user_defs, delete_def, define_…, and an Undo): = , M+ and the preview wait. An expression was written
+  // with the names of before: a := √2 with 200,000 digits, whose ans the engine writes out before it lists the names, then a^2 at once was 10,000 m⁴ (the are), without a word; right
+  // after the start too. Let go a moment after the answer, when whoever asked has read it, or has asked on
+  let naming = null;
+  QC.names = Object.freeze({
+    hold: (p) => {
+      const mine = Promise.all([naming, Promise.resolve(p).catch(() => { })]).then(() => new Promise((r) => { setTimeout(r, 0); })).then(() => { if (naming === mine) naming = null; }); // await-ok: let go only by the promise that set it
+      naming = mine; return p;
+    },
+    now: () => !!naming, done: async () => { while (naming) await naming; }
+  });
   // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
   // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
   // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?
