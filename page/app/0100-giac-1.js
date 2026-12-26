@@ -795,7 +795,8 @@
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
     const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
-    const fp = formatProblem(raw);
+    // ((2.3.1, D-189) 5 km to, and =: the unit is still to be typed. The preview shows 5 km meanwhile; = kept 5 km as the answer, without a word)
+    const fp = formatProblem(raw) || (normalizeExpr(raw) !== expr ? trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', raw.trim().slice(raw.trim().lastIndexOf(' ') + 1)) : '');
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) {
       selectBox(false);

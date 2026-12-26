@@ -8,8 +8,13 @@
   // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
   // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
   const written = new Map(); // cache-ok: state (texts, no answers)
+  // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh, core/src/fresh.ts): the version of the
+  // user's definitions, and the caches of answers, emptied by themselves when the version or the settings they depend on are not those they were kept with (WW-4)
+  Bridge.fresh = QalcCore.fresh.scope();
+  // ((2.3.1, D-189) the texts that the tree wrote, which go through the gate of the exit below as they are. Only while the names mean what they meant then: a * x written before a := 3 is read again)
+  const passed = Bridge.fresh.derivedCache('passed', { defs: true }), pass = (t) => { passed.delete(t); passed.set(t, true); if (passed.size > 64) passed.delete(passed.keys().next().value); };
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
-  Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') written.set(t, {}); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
+  Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
   const treeForm = Bridge.treeForm = (e, inFunction) => {
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
@@ -18,7 +23,8 @@
     if (typeof expr !== 'string') return null;
     written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, percent: !!said.percent, cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
-    return { expr, said };
+    pass(expr);
+    return { expr, said, cut: n.cut || '' };
   };
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
@@ -27,10 +33,6 @@
     if (!boxes && t.includes('□')) throw new Error('a box is still empty');
     return t;
   };
-  // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
-  // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
-  // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
-  Bridge.fresh = QalcCore.fresh.scope();
   // what is said when no answer came
   /** @param {import('../../core/src/answer.ts').Absent} why */
   Bridge.noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
@@ -67,7 +69,17 @@
       const r = first(cmd, p);
       return !apart || cmd === 'user_defs' ? r : Promise.resolve(r).then((a) => { if (!a || typeof a !== 'object') return a; for (const k of ['result', 'parsed', 'messages', 'error', 'items', 'names']) if (a[k]) a[k] = back(a[k]); return a; });
     };
-    const forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
+    // ((2.3.1, D-189) the gate of the exit: what the tree refuses goes to no command of the engine, whoever asks. Until then its text went out as it was typed, and only the check of the line iv
+    // below stood before it. Nested deeper than the tree reads: numbers and signs alone go out, there is nothing in them to take for something else)
+    // whole: x+ in a graph or a tool is not typed to its end. = works out what stands before the sign and says so (D-144); a graph drew x without a word
+    const forms = (inFunction, whole, stop) => (t) => {
+      if (typeof t !== 'string' || !t.trim() || (passed.has(t) && !(whole && (written.get(t) || {}).cut))) return t;
+      const T = treeForm(t, inFunction);
+      if (whole && T && T.cut) stop(trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', T.cut));
+      if (T && !T.refused) return T.expr;
+      if (T || /\p{L}/u.test(t)) stop(Bridge.refused(t) || trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', String(T ? T.refused.text : t).slice(0, 40)));
+      return t;
+    };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
     const REPLACED = 'A global unit or variable was deactivated. It will be restored after the new variable has been removed.';
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
@@ -105,10 +117,12 @@
       if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
       if (cmd === 'delete_def' && p && p.kind === 'variable') return raw(cmd, Object.assign({}, p, { name: QalcCore.vars.engineName(p.name) }));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
-      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
+      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !passed.has(t) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
-      const q = {}, read = forms(cmd === 'define_func');
+      let no = '';
+      const q = {}, read = forms(cmd === 'define_func', cmd !== 'calc' && cmd !== 'uses', (why) => { no = no || why; });
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
+      if (no) return Promise.resolve({ ok: false, error: no, messages: [] });
       // ((2.3.0, NG-366) one with the name of a unit or a constant is kept too, by its name there: until then m := 3 was gone when the app was closed, and could not be saved)
       if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;

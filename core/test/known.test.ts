@@ -89,7 +89,7 @@ test('KN13 an answer put in a new expression keeps its units: 200 ma is 200 mill
 });
 test('KN14 a word before a bracket that only begins or ends as a function is no function: said by the page; the letters of a formula stay', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
-  for (const w of ['sind', 'cosd', 'tand', 'tang', 'loge', 'logn', 'expo', 'abso', 'cost', 'sint', 'nint', 'rint', 'idiv', 'mround', 'fabs', 'print', 'ngamma']) assert.match(sent(w + '(2)'), new RegExp('^' + w + '\\(2\\)$'), w);
+  for (const w of ['sind', 'cosd', 'tand', 'tang', 'loge', 'logn', 'expo', 'abso', 'cost', 'sint', 'nint', 'rint', 'idiv', 'mround', 'fabs', 'print', 'ngamma']) assert.match(sent(w + '(2)'), /^(?:function|word)$/, w);
   for (const [t, w] of [['sine(1)', 'sin(1)'], ['sine 30', 'sin(30)'], ['arcsine(1)', 'arcsin(1)'], ['ctan(1)', 'cot(1)'], ['sinx(x+1)', 'sin(x*(x+1))'], ['xsin(2)', 'x*sin(2)'], ['nsin(2)', 'n*sin(2)'], ['isqrt(3)', 'i*sqrt(3)'], ['mlog(2)', 'm*log(2)'], ['xgamma(5)', 'x*gamma(5)'], ['log3(9)', 'log(9, 3)'],
     ['sinpi(2)', 'sin(pi*(2))'], ['nmin(1, 3)', 'word']]) assert.equal(sent(t), w, t);
 });
@@ -102,11 +102,28 @@ test('KN16 (NG-197) a variable of one letter takes no unit apart after a number'
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
   for (const [c, t, w] of [['t', '5 Ft', '5*ft'], ['m', '5 ml', '5*ml'], ['l', '5 ml', '5*ml'], ['s', '10 mps', '10*(m/s)'], ['m', '5 Nm', '5*Nm'], ['b', '3 lbs', '3*lb'], ['P', '30 PSI', '30*PSI'], ['h', '100 kmh', '100*kph'], ['g', '5 gm', '5*g'], ['d', '100 usd', '100*usd'], ['s', '5 fps', 'bars']]) {
     useDefined(() => [c], () => false, () => null); try { assert.equal(sent(t), w, c + ': ' + t); } finally { useDefined(null); } }
-  useDefined(() => ['m', 'a', 'g'], () => false, () => null); try { assert.equal(sent('ma').replace(/__v/g, ''), 'm*a'); assert.equal(sent('gm').replace(/__v/g, ''), '(g*m)'); } finally { useDefined(null); }
+  useDefined(() => ['m', 'a', 'g'], () => false, () => null); try { assert.equal(sent('ma').replace(/__v/g, ''), 'm*a'); assert.equal(sent('gm').replace(/__v/g, ''), 'g*m'); } finally { useDefined(null); }
 });
 test('KN17 the similar faults S-07 to S-22: am and pm, Grad, Sek, qm, pie, db, at and as, m/sec2, 1 m 80', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.first, n.second].filter(Boolean).join(' | ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
   for (const [t, w] of [['12:30 pm', '(12+(30/60))'], ['5:15 pm - 8:30 am', '(17+(15/60))-(8+(30/60))'], ['12:05 am', '(0+(05/60))'], ['5:15pm', '(17+(15/60))'], ['13:05 pm', '(13+(05/60))*pm'], ['3 pm', '3*pm'], ['30 Grad', 'bars | 30 deg | 30 gra'], ['5 Sek', 'bars | 5 s | 5 SEK'], ['100 sek', '100*sek'], ['5 qm', '5*m2'],
     ['5 pie', 'bars | 5 ft | 5 π·e'], ['6 pies', '6*ft'], ['85 db', '85*dB'], ['x^2 at x = 3', 'word'], ['5 km as m', 'word'], ['5 at 3 €', 'word'], ['5 as', '5*as'], ['5 as + 1 s', '(5*as)+(1*s)'], ['9.8 m/sec2', 'bars | m/s² | m/sec(2)'], ['9.8 m/sec^2', 'bars | m/s^2 | m/sec(…)^2'],
     ['1 m 80 to cm', 'bars | 1 m 80 cm | 1 m × 80'], ['5 m 2', '5*m*2'], ['5 pinch', 'word']]) assert.equal(sent(t), w, t);
+});
+test('KN18 (D-189) a unit as it is spelled is the same after every value, whatever letter is a variable; a word that was cut otherwise than a formula is stopped', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
+  useDefined(() => ['t'], () => false, () => null);
+  try {
+    for (const v of ['5', '(5)', '((5))', '(2 + 3)', 'sqrt(25)', 'ans', '#1', 'π', '5!', '2^3', '[1, 2]']) assert.match(sent(v + ' Ft'), /\*ft$/, v + ' Ft');
+    for (const v of ['5', '(5)', 'ans']) for (const [w, u] of [['mps', '(m/s)'], ['Kmt', '']] as const) { if (u) assert.ok(sent(v + ' ' + w).endsWith(u), v + ' ' + w); else assert.match(sent(v + ' ' + w), /^(?:word|bars) /, v + ' ' + w); }
+    assert.equal(sent('Ft'), 'bars Ft'); assert.equal(sent('5/Ft'), 'bars Ft'); assert.equal(sent('5 F × t'), '(5*F)*t__v');
+  } finally { useDefined(null); }
+  for (const t of ['5xyz + 5arcsecs', '5sind', '5sind 30', 'cosd 60', 'sindx', '1 = zqw', 'x + 1 where x = zqw', 'q9 := speed × 2 where speed = kk', '2^nto']) assert.match(sent(t), /^word /, t);
+  // the letters of a formula one by one, here and nowhere else
+  for (const [t, w] of [['xyt', 'x*y*t'], ['1/ax', '1/(a*x)'], ['ax/bx', '(a*x)/(b*x)'], ['yr', 'yr'], ['5 ys', '5*ys'], ['ys', 'y*s'], ['khz', 'kHz'], ['x y', 'x*y'], ['a2x', 'a*2*x'], ['cost', 'cos(t)'], ['sinA', 'sin(A)']]) assert.equal(sent(t), w, t);
+  for (const t of ['abx', 'mgx', 'xcm', 'x2', 'xy2', '2x3', 'loge 2', 'Asinωt', 'AsinB']) assert.match(sent(t), /^bars /, t);
+  // (a variable d takes no integral apart)
+  useDefined(() => ['d'], () => false, () => null); try { assert.equal(sent('∫ x dx'), 'integrate(x)'); assert.equal(sent('∫ x² dx + 1'), 'integrate(x^2)+1'); } finally { useDefined(null); }
+  for (const t of ['integrate(x dx)', '3 dx']) assert.match(sent(t), /^word /, t);
+  for (const t of ['foo(3)', 'sind(30)', 'nint(2.6)']) assert.match(sent(t), /^(?:function|word) /, t);
 });
