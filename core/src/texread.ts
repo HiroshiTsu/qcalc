@@ -4,6 +4,7 @@
 //   to, where · or · and · = < > · + − · × ÷ mod rem %, from the left · a sign · factors side by side · ^ ! % ° · one thing
 // What follows ÷ is its divisor up to the next sign or space (7 ÷ 2π is 7 ÷ (2π); C7, the owner, 12-22). A box that is still empty is a hole; what is not typed
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
+import { has } from './names.ts';
 import { SPELT, BARE_NAMES, isPowered, takingOf } from './functions.ts';
 import { GREEK_FN, own as owns } from './symbols.ts';
 import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
@@ -133,7 +134,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   const prod = (side: boolean, x: readonly Factor[]): Tree => mk({ k: 'prod' as const, side, x });
   // a letter, or the function that it is before its values: f(x), Γ(5), ζ(2), β(1, 2)
   function letter(l: string): Tree {
-    const g = Object.prototype.hasOwnProperty.call(GREEK_FN, l) ? GREEK_FN[l] : l === 'Γ' ? { name: 'gamma', args: [1] } : null, from = p;
+    const g = has(GREEK_FN, l) ? GREEK_FN[l] : l === 'Γ' ? { name: 'gamma', args: [1] } : null, from = p;
     const a = LETTER.test(l) && (g || isFunction(l)) ? brackets() : null;
     if (a && (!g || g.args.includes(a.length))) return call(g ? g.name : l, a);
     p = from;

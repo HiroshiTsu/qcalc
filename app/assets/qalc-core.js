@@ -2,7 +2,8 @@
 (function () {'use strict';
 var core = window.QalcCore = window.QalcCore || {};
 // ---- core/src/names.ts
-core.names = (function () {const HEAD = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
+core.names = (function () {const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const HEAD = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
 function headOf(s) {const m = HEAD.exec(s);
 return m && { head: m[0], name: m[1], args: m[2] === undefined ? null : m[2], sign: m[3], body: s.slice(m[0].length) }
 }
@@ -30,7 +31,7 @@ const WORDS = new Set('to where and or xor nand nor not mod div cross dot hadama
 const usesOne = (e, names) => (e.match(/[\p{L}_][\p{L}\p{N}_]*/gu) || []).some((w) => names.includes(w));
 const isWord = (n) => WORDS.has(n);
 const wordNamed = (h) => [h.name].concat(argsOf(h.args)).find(isWord) || '';
-return Object.freeze({ headOf, argsOf, inBrackets, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs, usesOne, isWord, wordNamed })
+return Object.freeze({ has, headOf, argsOf, inBrackets, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs, usesOne, isWord, wordNamed })
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {var defines = core.names.defines, rightOf = core.names.rightOf;
@@ -1323,7 +1324,8 @@ const SHORT_PREFIXES = Object.freeze(['E', 'Ei', 'G', 'Gi', 'Ki', 'M', 'Mi', 'P'
 return Object.freeze({ LONG, COMPOSITE, SHORT, FIXED, MONEY, K_WHOLE, LINED, LONG_PREFIXES, SHORT_PREFIXES })
 })();
 // ---- core/src/spellings.ts
-core.spellings = (function () {var K_WHOLE = core.units.K_WHOLE, SHORT = core.units.SHORT;
+core.spellings = (function () {var has = core.names.has;
+var K_WHOLE = core.units.K_WHOLE, SHORT = core.units.SHORT;
 const KILO = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
 const ONE_LETTER = /^[gmstLJWVNACFHTSBdabhlΩ]$/;
 function kiloOf(w) {const m = /^K(\p{L}+)([23]?)$/u.exec(w);
@@ -1338,7 +1340,7 @@ return unit && 'k' + unit + m[2]
 const MANY = /^(lb|oz|yd|yr|min|deg|arcmin|arcsec|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
 const NAMED = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
 BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' });
-const unitOf = (w) => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : '' };
+const unitOf = (w) => { const m = MANY.exec(w); return has(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : '' };
 const MEANT = new Map(('kph kmh Kmh KMH kmhr|knot kts Kts KTS|nmi nmile|mbar mBar MBAR|min MIN Min|m mtr mtrs|inch ins pouce pouces|ft FT Ft pies|m2 qm M2|km2 qkm|cm2 qcm|dB db|yd YD|cm CM|mm MM|ha HA|L ltr ltrs Ltr lit|gal GAL|bbl bbls|m3 cbm CBM cum M3|cm3 cucm|ft3 cuft|in3 cuin|tbsp tbs TBSP Tbsp EL|tsp TSP Tsp|g gm gms GM|mg MG'
 + '|µg mcg ugm|lb LB LBS Lbs Lb|oz OZ|h HR HRS Hr Hrs hs|ms msec|µs usec|ns nsec|week wk wks|month mos|kgf kgF|lbf lbF|Pa pa|hPa hpa HPA|kPa kpa|MPa Mpa MPA|GPa gpa Gpa GPA|atm ATM|mmHg mmhg MMHG|inHg inhg INHG|kJ kj|Wh wh WH|kWh kwh kWH kwhr KWHR kWhr|cal CAL|kcal Cal'
 + '|keV kev|MeV mev Mev|GeV gev Gev|kW kw|hp HP Hp bhp BHP|kVA kva|MVA mva|A amps Amps AMPS|kg kilo kilos Kgs KGs|sqft SQFT Sqft SqFt|sqm SQM Sqm|sqin SQIN Sqin|sqkm SQKM Sqkm SqKm|sqmi SQMI Sqmi|XBT xbt Xbt|mA ma|Ah AH ah|mAh mah MAH maH|kV kv|µF UF mfd|nF NF|mH mh|µH uh|Hz hz HZ|kHz khz|MHz mhz Mhz MHZ|GHz ghz Ghz GHZ|GB gb|TB tb|kbps Kbps|Mbps mbps|Gbps gbps|deg Deg DEG|rad rads Rad RAD'
@@ -1595,21 +1597,22 @@ return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' |
 return Object.freeze({ isUnit, isConstant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, longOf, engineName, isPair, isEngineUnit, isValueName, isEngineWord, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
 })();
 // ---- core/src/meaning.ts
-core.meaning = (function () {var CALL_NAMES = core.functions.CALL_NAMES, SPELT = core.functions.SPELT, isBare = core.functions.isBare, isOther = core.functions.isOther;
+core.meaning = (function () {var has = core.names.has;
+var CALL_NAMES = core.functions.CALL_NAMES, SPELT = core.functions.SPELT, isBare = core.functions.isBare, isOther = core.functions.isOther;
 var own = core.symbols.own, twinOf = core.symbols.twinOf;
 var EITHER = core.spellings.EITHER, MADE = core.spellings.MADE, kiloOf = core.spellings.kiloOf, meantBy = core.spellings.meantBy, unitMeant = core.spellings.unitMeant, unitOf = core.spellings.unitOf;
 var FIXED = core.units.FIXED, LINED = core.units.LINED, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, MONEY = core.units.MONEY, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
 var LETTERS = core.vars.LETTERS, OTHER_NAME = core.vars.OTHER_NAME, isConstant = core.vars.isConstant, isPair = core.vars.isPair, isEngineWord = core.vars.isEngineWord, isUnit = core.vars.isUnit, isValueName = core.vars.isValueName;
 const given = (w) => own(w) || twinOf(w) !== '';
 const ALIAS = Object.freeze({ ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' });
-const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
-const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
+const canon = (w) => (has(ALIAS, w) ? ALIAS[w] : w);
+const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || has(ALIAS, w);
 function functionOf(w) {if (MADE.has(w))
 return '';
 if (known(w))
 return canon(w);
 const l = w.toLowerCase();
-return l !== w && (w.length > 2 || l === 'ln') && known(l) ? canon(l) : ''
+return l !== w && w.length > 2 && known(l) ? canon(l) : ''
 }
 const DEGREES = /^(?:°|[Dd]eg(?:rees?)?)[ \u00a0\u202f\u2009]*(?:([CF])|([Cc])(?:elsius|entigrade)|([Ff])ahrenheit)(?![\p{L}\p{N}_(])/u;
 function degreesIn(t) {const m = DEGREES.exec(t);
@@ -1660,7 +1663,7 @@ return OWN;
 const call = /^(?:\^[-−]?\d|[⁻¹²³]+)?\(/.test(after), f = functionOf(word) || (CALLED.has(word) ? word : ''), fn = () => ({ is: 'function', name: f, written: f, said: SPELT.has(word) ? f : '' });
 if (f && call)
 return fn();
-if (Object.prototype.hasOwnProperty.call(EITHER, word))
+if (has(EITHER, word))
 return { is: 'two', first: EITHER[word][0], second: EITHER[word][1] };
 const deg = degreesIn(word), meant = deg && deg.n === word.length ? deg.unit : unitMeant(word, after), name = meant || word, read = MADE.get(word) || (meant === word || (unitOf(word) && !kiloOf(word)) ? '' : meant);
 if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isWhole))))
@@ -1815,7 +1818,7 @@ var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = 
 var EITHER = core.spellings.EITHER, unitMeant = core.spellings.unitMeant, unitOf = core.spellings.unitOf;
 var ALIAS = core.meaning.ALIAS, degreesIn = core.meaning.degreesIn, functionOf = core.meaning.functionOf, isAlgebra = core.meaning.isAlgebra, isKnownName = core.meaning.isKnownName, isKnownWord = core.meaning.isKnownWord, isWhole = core.meaning.isWhole, isForeign = core.meaning.isForeign, isUnitWord = core.meaning.isUnitWord;
 var runTogether = core.mixed.runTogether;
-var argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
+var has = core.names.has, argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
 var scopeOf = core.scope.scopeOf;
 var SHORT = core.units.SHORT;
 var isUnits = core.measures.isUnits, measureOf = core.measures.measureOf, usualFor = core.measures.usualFor;
@@ -1952,6 +1955,9 @@ if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && n
 continue
 }
 const R = whole || w.length - i > longOwn ? r : w.slice(i);
+if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) {put('fn', 2, 'ln');
+continue
+}
 if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) {put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R));
 continue
 }
@@ -2025,9 +2031,6 @@ if (whole && next === '(' && CALLS.has(nameOf(r))) {put('fn', r.length, nameOf(r
 continue
 }
 if (/^[ℯⅇⅈⅉ]/.test(r)) {put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i');
-continue
-}
-if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) {put('name', r.length);
 continue
 }
 const parts = whole && r.length < 24 ? factorsOf(r) : null;
@@ -2503,7 +2506,7 @@ const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] 
 if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) {out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' });
 continue
 }
-if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) {const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
+if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) {const g = has(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
 if (g && g.args.includes(t[j + 1].many || 1)) {out.push({ ...x, k: 'fn', v: g.name, unk: undefined });
 continue
 }
@@ -3877,7 +3880,7 @@ const goal = n.k === 'to' ? measureOf(readOnce(n.to, true)) : null, told = goal 
 const look = (x, from) => {if (x.k === 'name') {if (x.as === 'word' && !x.quoted && !given.has(x.name) && !ownRow(x.name) && isForeign(x.name)) {const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', typed = s.slice(x.a, x.b) || x.name;
 refuse('word', /^[\p{L}\p{N}_]+$/u.test(call) && call.endsWith(typed) ? call : typed, '', '', x.b >= end)
 }
-const either = Object.prototype.hasOwnProperty.call(EITHER, x.name) && !own(x.name) && !told;
+const either = has(EITHER, x.name) && !own(x.name) && !told;
 if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || (!either && (knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && isAlgebra(x.name, mine) && foreign(x.name, mine).length < 2 && !/^d[xyz]$/.test(x.name)))))
 return;
 const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n) => s.slice(Math.max(0, x.a - n), x.a);
@@ -3911,15 +3914,10 @@ if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) {x.args.forEa
 look(y, x); });
 return
 }
-if (x.k === 'to') {const T = x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length));
-for (const { 0: m, index } of T.matchAll(/(?<![\p{L}\p{N}_\\])[\p{L}µ_][\p{L}\p{N}_]*(?![\p{L}\p{N}_])/gu)) {if (FORM.test(m) || given.has(m) || own(m) || ownRow(m))
-continue;
-const t = m.length > 1 && T[index + m.length] !== '(' ? parse(m) : null, last = s.trimEnd().endsWith(m);
-if (t && t.k === 'refused' && t.why === 'bars' && !t.first.startsWith('1 '))
-refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, last);
-if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || [m, m.toLowerCase(), m[0].toUpperCase() + m.slice(1)].some((w) => isWhole(w.replace(/\d/g, ''))))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m))))
-refuse('word', m, '', '', last);
-}
+if (x.k === 'to' && !(x.to.match(/[A-Za-z]+\d*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
+const to = (u) => (t.k === 'refused' && t.why === 'bars' && u ? 'to ' : '') + u.replace(/^1 /, '');
+if (t.k === 'refused' && /^(?:word|bars|function)$/.test(t.why))
+refuse(t.why, to(t.text), to(t.first), to(t.second), last);
 }
 if (x.k === 'rel' && x.op === '=') {if (x.l.k !== 'name')
 look(x.l, x);
@@ -5250,7 +5248,7 @@ var CIRCULAR = core.functions.CIRCULAR, isBare = core.functions.isBare, takingOf
 var decIs = core.numbers.decIs, parseDec = core.numbers.parseDec;
 var hasOwnSpread = core.engine.hasOwnSpread, pmRight = core.engine.pmRight;
 var inWord = core.vars.inWord;
-var defines = core.names.defines;
+var has = core.names.has, defines = core.names.defines;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x };
 let of = null, kept = null;
 function asked(t) {const tree = parse(t);
@@ -5288,7 +5286,7 @@ const own = withOwn(t).slice(t.length);
 return hasOwnSpread(own) || /(?<![\p{L}\p{N}_])interval\(/u.test(own) || (own.includes('±') && pmRight(own) < 10)
 };
 function converted(t) {const n = parse(t), at = [];
-const look = (x, after) => {if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) {if (!after)
+const look = (x, after) => {if (x.k === 'name' && has(PARTS, x.name)) {if (!after)
 at.push([x.a, x.b]);
 }
 else if (x.k === 'sum')
@@ -5924,7 +5922,8 @@ return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that 
 return Object.freeze({ sameText, erased, factorsFirst, keyBeside, typedText })
 })();
 // ---- core/src/texread.ts
-core.texread = (function () {var SPELT = core.functions.SPELT, BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
+core.texread = (function () {var has = core.names.has;
+var SPELT = core.functions.SPELT, BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var GREEK_FN = core.symbols.GREEK_FN, owns = core.symbols.own;
 var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, beginsMeasured = core.tree.beginsMeasured, logical = core.tree.logical;
 var typedText = core.typed.typedText;
@@ -6055,7 +6054,7 @@ const call = (n, args, inv) => mk(inv ? { k: 'call', name: n, args, bare: false,
 const sure = (n, args) => mk({ k: 'call', name: n, args, bare: false, sure: true });
 const group = (l) => (l.length === 1 ? mk({ k: 'group', x: l[0] }) : mk({ k: 'list', x: l }));
 const prod = (side, x) => mk({ k: 'prod', side, x });
-function letter(l) {const g = Object.prototype.hasOwnProperty.call(GREEK_FN, l) ? GREEK_FN[l] : l === 'Γ' ? { name: 'gamma', args: [1] } : null, from = p;
+function letter(l) {const g = has(GREEK_FN, l) ? GREEK_FN[l] : l === 'Γ' ? { name: 'gamma', args: [1] } : null, from = p;
 const a = LETTER.test(l) && (g || isFunction(l)) ? brackets() : null;
 if (a && (!g || g.args.includes(a.length)))
 return call(g ? g.name : l, a);
@@ -7548,7 +7547,8 @@ function said(name) {return !(Object.prototype.hasOwnProperty.call(CALLS, name) 
 return Object.freeze({ CALLS, said })
 })();
 // ---- core/src/persist.ts
-core.persist = (function () {var LINE_KINDS = core.history.ROW_KINDS;
+core.persist = (function () {var has = core.names.has;
+var LINE_KINDS = core.history.ROW_KINDS;
 const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
 const PARTS = ['history', 'notes', 'defs', 'settings', 'study'];
 const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
@@ -7561,7 +7561,7 @@ if (!isObject(v))
 return v;
 const [head, ...rest] = parts;
 const o = v;
-const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
+const names = head === '*' ? Object.keys(o) : has(o, head) ? [head] : [];
 for (const k of names)
 o[k] = mapPath(o[k], rest, f, at + '.' + k);
 return o
@@ -7627,7 +7627,7 @@ return some ? { t, d } : { t }
 const read = (e, t, kept, form) => {const d = isObject(kept.d) ? kept.d : {};
 let out = copy(t);
 for (const p of e.fields || [''])
-out = mapPath(out, p ? p.split('.') : [], (y, at) => {const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+out = mapPath(out, p ? p.split('.') : [], (y, at) => {const x = has(d, at) ? d[at] : null;
 return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown)
 });
 return out

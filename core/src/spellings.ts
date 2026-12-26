@@ -1,4 +1,5 @@
 // QCalc core: a unit as people write it, and the unit that is meant (D-147, D-183, D-184; 2.3.1: a file of its own, moved from vars.ts). The tables; what a word is, is said by meaning.ts.
+import { has } from './names.ts';
 import { K_WHOLE, SHORT } from './units.ts';
 
 // a capital K for the prefix k (D-147): Kg is kg, Khz kHz, KW kW, and it is said (words.ts). The rest is a unit, letter for letter, or whatever its case where it is one only (KHZ;
@@ -19,7 +20,7 @@ const MANY = /^(lb|oz|yd|yr|min|deg|arcmin|arcsec|k?cal|[kcm]m|kg|mg|m[lL]|gal|k
 const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
   BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' }); // (12000 BTU/h: b · T · u for the engine, NG-380)
 /** A unit written in another way than the engine has it: Kg, lbs, quarts; '': no such word. */
-export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
+export const unitOf = (w: string): string => { const m = MANY.exec(w); return has(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
 // (D-183, D-184) What people write for a unit in another way than its sign, where one unit alone can be meant; first the unit. It is read so, and said (words.ts): 5 gm, 2 ghz, 5 HP, 100 kmh. The engine took such a word apart
 // into units of one letter each and multiplied them, g · m, without a word. (Not here: what is itself a unit, a mega-metre Mm, a picosecond ps; and what the letters of a formula make, mv and uv.)
 const MEANT: ReadonlyMap<string, string> = new Map(('kph kmh Kmh KMH kmhr|knot kts Kts KTS|nmi nmile|mbar mBar MBAR|min MIN Min|m mtr mtrs|inch ins pouce pouces|ft FT Ft pies|m2 qm M2|km2 qkm|cm2 qcm|dB db|yd YD|cm CM|mm MM|ha HA|L ltr ltrs Ltr lit|gal GAL|bbl bbls|m3 cbm CBM cum M3|cm3 cucm|ft3 cuft|in3 cuin|tbsp tbs TBSP Tbsp EL|tsp TSP Tsp|g gm gms GM|mg MG'
