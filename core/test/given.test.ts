@@ -31,8 +31,8 @@ test('GV04 a product, then a fraction of numbers and a unit', () => all([
 test('GV05 a divisor with a sign', () => all([['6 m/s // -2 m/s', 'trunc((6*m)/s/((-(2*m))/s))'], ['6 m / -2 m/s', '(6*m)/((-(2*m))/s)'], ['12 m/s mod -5 m/s', 'mod((12*m)/s, (-(5*m))/s)'], ['6 m / -2 s', '(6*m)/(-(2*s))']]));
 test('GV06 names of the user\'s among them (NG-552, NG-553)', () => {
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k']);
-  all([['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
-    ['ab where a = 4 and b = 5', 'ab where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
+  all([['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab__v) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
+    ['ab where a = 4 and b = 5', 'ab__v where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
   useDefined(null);
 });
 test('GV07 written again as text, a unit keeps its space and its ·', () => {

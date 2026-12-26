@@ -40,6 +40,7 @@ openNotesTool = () => ({importLines: o => data.notes = o.lines});
 copyText = s => data.copy = s;
 userDefs = async () => null;
 itWork = async (kind,raw) => ({ok:true,r:{tool:kind,input:raw,answer:'1'}});
+window.QIT = { again: () => '1' }; // ((2.3.1, D-189) the gate of a line of a tool works its answer out once more: the stand-in's own)
 window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {

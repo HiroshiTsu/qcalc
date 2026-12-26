@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11639 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11674 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7959 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8174 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8200 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8355 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7976 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8193 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8219 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8374 | 1 | 0120-giac-3.js | qalc-core.js |
 
-## core の関数でページが呼ばないもの（206）
+## core の関数でページが呼ばないもの（208）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -59,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 141 回 | ある |
+| QalcCore.symbols.own | core の中で 143 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -79,16 +79,19 @@
 | QalcCore.units.LONG | core の中で 8 回 | ある |
 | QalcCore.units.COMPOSITE | core の中で 3 回 | ない |
 | QalcCore.units.SHORT | core の中で 16 回 | ある |
-| QalcCore.units.FIXED | core の中で 10 回 | ある |
+| QalcCore.units.FIXED | core の中で 11 回 | ある |
 | QalcCore.units.MONEY | core の中で 6 回 | ある |
 | QalcCore.units.K_WHOLE | core の中で 2 回 | ない |
 | QalcCore.units.LINED | core の中で 2 回 | ない |
 | QalcCore.units.LONG_PREFIXES | core の中で 4 回 | ない |
 | QalcCore.units.SHORT_PREFIXES | core の中で 4 回 | ない |
+| QalcCore.unitcase.isLined | core の中で 6 回 | ない |
+| QalcCore.unitcase.anyCase | core の中で 6 回 | ない |
+| QalcCore.unitcase.isCode | core の中で 9 回 | ない |
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 7 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |
-| QalcCore.spellings.EITHER | core の中で 11 回 | ない |
+| QalcCore.spellings.EITHER | core の中で 12 回 | ない |
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
 | QalcCore.vars.isUnit | core の中で 22 回 | ある |
@@ -107,9 +110,8 @@
 | QalcCore.vars.unitsOfValues | core の中で 2 回 | ある |
 | QalcCore.vars.longOf | core の中で 4 回 | ない |
 | QalcCore.vars.isPair | core の中で 6 回 | ある |
-| QalcCore.vars.isEngineUnit | core の中で 6 回 | ある |
+| QalcCore.vars.isEngineUnit | core の中で 7 回 | ある |
 | QalcCore.vars.isValueName | core の中で 6 回 | ない |
-| QalcCore.vars.isEngineWord | core の中で 7 回 | ない |
 | QalcCore.meaning.ALIAS | core の中で 6 回 | ない |
 | QalcCore.meaning.functionOf | core の中で 26 回 | ない |
 | QalcCore.meaning.degreesIn | core の中で 4 回 | ない |
@@ -198,7 +200,7 @@
 | QalcCore.real.neg | core の中で 70 回 | ある |
 | QalcCore.real.div | core の中で 21 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 92 回 | ある |
+| QalcCore.real.whole | core の中で 93 回 | ある |
 | QalcCore.real.gcd | core の中で 11 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

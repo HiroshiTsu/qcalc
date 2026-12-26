@@ -73,7 +73,7 @@
     probe.font = '17px system-ui, sans-serif';
     const ex = wrapText(probe, groupText(prettyExpr(toDisplay(h.expr)), true), W - 2 * pad);
     probe.font = '600 24px system-ui, sans-serif';
-    const res = [].concat(...resultLines(displayResult(h)).map((l) => wrapText(probe, l, W - 2 * pad)));
+    const res = [].concat(...resultLines(displayResult(h, true)).map((l) => wrapText(probe, l, W - 2 * pad)));
     const H = pad + ex.length * 24 + 10 + res.length * 32 + (mk ? 34 : pad);
     const { c, g, cs } = cardCanvas(W, H, full);
     g.textBaseline = 'top'; g.textAlign = 'left';

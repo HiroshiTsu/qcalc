@@ -89,8 +89,15 @@ test('64 do not resolve quoted references',()=>{
 test('control: repeat = with keep_eq and undo of clear',async()=>{
   const q=setup([row(1,'2'),row(2,'3')]);q.input('3');q.kept(q.get()[1]);await q.commitWork();
   same(q.calls,[]);assert.equal(q.get().length,2);
-  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult({expr:'9',engine:'9',value:undefined});p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();await p.keepResult({expr:'9',engine:'9',value:undefined});await p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();
   same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
+});
+// ((2.3.1) keepResult asks the engine whether the expression gives the answer shown (the gate of the history): waited for)
+test('T-22 (2.3.1) a line renumbered or gone while a result that names it is being kept',async()=>{
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();await p.keepResult({expr:'9',engine:'9',value:undefined});const k=p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();await k;
+  same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
+  const q=setup([row(1,'2')]),g=q.keepResult({expr:'#1+1',engine:'3',value:undefined});q.clearAllHistory();await g;
+  same(q.get().map(h=>h.expr),['#?+1']);
 });
 test('control: range excludes the pin between two unpinned numbers',()=>{
   const q=setup([row(1,'1'),row(2,'2','2',{star:true}),row(3,'3')]);
@@ -161,10 +168,10 @@ test('control: currency mismatch in stats and 20-digit decimal kept as text',asy
   const t='12345678901234567890';assert.equal((await q.answerNumber(row(3,t))).v,t);
 });
 // The other items of QCalc実装2 in ChatGPT's proposal (fix/qrf-52-78)
-test('52 Ctrl-Z after clear',()=>{
+test('52 Ctrl-Z after clear',async()=>{
   const q=setup([row(1,'2')]);
   q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
-  q.clearAllHistory();q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
+  q.clearAllHistory();await q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
   assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
 });
 test('54 CSV deleted ans, live ans2 and angle',async()=>{
@@ -250,12 +257,12 @@ test('63 typed while an edit is pending',async()=>{
   const p=q.commitWork();await tick();q.input('99');resolve({ok:true,result:'4',input:'4'});await p;
   assert.equal(q.exprEl.value,'99');assert.equal(q.get()[0].result,'2');
 });
-test('69 no false success with 300 pins',()=>{
+test('69 no false success with 300 pins',async()=>{
   const q=setup(Array.from({length:300},(_,i)=>row(i+1,'1','1',{star:true})));
-  q.keepResult({expr:'3',engine:'3',value:undefined});assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
+  await q.keepResult({expr:'3',engine:'3',value:undefined});assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
 });
 test('70 never allocate a previously deleted or ten-digit number',async()=>{
-  const q=setup([row(999999999,'#1+1','3')]);q.keepResult({expr:'9',engine:'9',value:undefined});q.choose('add');
+  const q=setup([row(999999999,'#1+1','3')]);await q.keepResult({expr:'9',engine:'9',value:undefined});q.choose('add');
   await q.readHistoryFile(setup([row(3,'4')]).historyFileText().text);
   same(q.get().map(h=>h.n),[999999999]);assert.ok(q.expandHistRefs('#1',999999999).error);
 });

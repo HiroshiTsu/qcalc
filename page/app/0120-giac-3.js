@@ -330,19 +330,21 @@
     // ((NG-734) a new line whose ans has a width of its own (5 ± 0.1): put in as #n is; ans × 3 of the engine's own ans is shown by it as 15, without the ±
     if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && (QalcCore.value.measured(v) || QalcCore.value.isTurned(history[k])) ? k : -1; }, pr, used);
     if (rx.error || !h) return rx;
-    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
+    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used, false, true), h.unc);
     return rx;
   }
   // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
   // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
   // for this session (bigExact), as #n of it
   // ((2.2.2, NG-439) inner: an approximate line with no exact form as the engine has it (Bridge.innerAns: every digit it keeps), not as it is shown)
-  function putAns(expr, at, prec, used, inner) {
+  // ((2.3.1, UW02) asAns: an exact number as the engine takes its own ans, a value and not what was typed, 1 × (5): what is as it was typed is not told, and ansπ worked out again was 15.7… with no 5π, ans + 1 after
+  // 5π 16.7… A value with a unit or a name in it as it is
+  function putAns(expr, at, prec, used, inner, asAns) {
     if (!ansUses(expr).length) return expr;
     return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, own = inner && rv && rv.approx ? Bridge.innerAns.get(p) : '', a = own ? null : rv && rv.approx, v = own ? own : a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
-      return v === null ? m : '(' + v + ')';
+      return v === null ? m : asAns && !a && /^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '(1*(' + v + '))' : '(' + v + ')';
     }));
   }
   // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a
@@ -761,22 +763,38 @@
   // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
   // ((2.3.1, the gate of the history, D-189) agrees: false when the expression of the line does not give the number shown (worked out by the engine, whatever
   // the tool did); null when that cannot be told (a duration, no answer in the time). keepResult keeps no line with false
+  // expr: ((2.3.1, T-22) with the numbers its lines have when the answer is there: a clear, its Undo or a file read meanwhile gives a line another number, and #1 was then
+  // another line, without a word (#?: it is gone)
   async function askExact(x, text, expr) {
+    const named = new Map(lineRefs(expr || '').map((k) => [String(k), history.find((h) => h && String(h.n) === String(k))])); // cache-ok: work (one text)
     const asked = !!x && typeof x.ask === 'string', got = asked ? await askValue(x, text) : Object.assign({}, x);
     // (asked for this very number already (near): not once more, an integral may take seconds)
-    if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true }, text)).agrees;
+    if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true, base: asked ? got.base : 10 }, text)).agrees;
+    got.expr = named.size ? replaceRefs(expr, (all, k) => { const l = named.get(String(k)); return !l ? all : history.includes(l) ? '#' + l.n : '#?'; }) : expr;
     return got;
   }
   async function askValue(x, text) {
     const now = engineOpts.shown(), o = engineOpts.value({ fraction: 'auto' }, x.opts || {}), r = x.ask ? await lineAgain(x.ask, o, 4000) : null;
     const given = came(r) && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
     const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
-    const agrees = x.near && input ? await sameAsShown(input, text) : null;
+    const agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
     if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
   // whether (true, false; null: it cannot be told) the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
-  async function sameAsShown(value, text) {
+  // base: that of the number shown (2: the notes with the settings in base 2: √2 is 1.0110…, and was refused as another number than 1.4142; T-23)
+  async function sameAsShown(value, text, base) {
+    if (base && String(base) !== '10') {
+      const b = Number(base); // num-ok: count (the base)
+      const d = /^(?:0[xo])?([\da-f]+)(?:\.([\da-f]+))?$/i.exec(String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/\s/g, '')); // regex-ok: an answer shown in another base
+      if (!d || !(b >= 2 && b <= 16)) return null; // (a unit, a power, a minus or the complement of two: it cannot be told)
+      const f = d[2] || '', digits = Array.from(d[1] + f, (c) => parseInt(c, 16)); // num-ok: count (one digit)
+      if (digits.some((x) => x >= b)) return null;
+      const n = digits.reduce((s, x) => s * BigInt(b) + BigInt(x), 0n), unit = '(' + b + '^' + f.length + ')';
+      const ask = async (/** @type {string} */ e) => QalcCore.answer.truthOf(await lineAgain(e, engineOpts.value({ approx: 'approx', precision: 30 }), 3000));
+      const same = await ask(`abs((${value}) − (${n}/${unit})) ≤ ${/≈/.test(String(text)) || f ? '1.01' : '0.999'}/${unit}`);
+      return same === false && (await ask(`(${value}) < 0`)) !== false ? null : same; // (−5 is 1111 1011, its complement of two)
+    }
     const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/(?:\s+\(|（)[^()（）]*[)）]$/, '').replace(/^\+|^1 : |円$/g, '').trim(); // (+20 %, a ratio 1 : 3, 1458円: the number of it)
     const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])(?:$| ?([\p{L}°%‰][^+=≈]*)$)/u.exec(t); // regex-ok: an answer shown, not an expression (a unit after it: m/s², J/(kg·K), K^−1)
     if (!m) return !/\d\.\d/.test(t) || null; // (an exact form: 4440π mm³)
@@ -1376,7 +1394,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
-      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result, false, true), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
       ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],

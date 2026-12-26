@@ -12,7 +12,14 @@
 // and against the values decided, is compared by tests/reading/tree-shadow.cjs --old and tree-oracle.cjs. The exceptions of the readings (D-119, NG-15, GC-1, K7) went)
 'use strict';
 const path = require('node:path');
-const root = path.resolve(process.argv[2] || '.'), before = path.resolve(process.argv[3]);
+const root = path.resolve(process.argv[2] || '.');
+// (no assets of before given: the page of release/2.1.1, out of git)
+const before = process.argv[3] ? path.resolve(process.argv[3]) : (() => {
+  const { execFileSync } = require('node:child_process'), git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 1 << 28 }), to = require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'prev211-'));
+  try { git('rev-parse', '-q', '--verify', 'origin/release/2.1.1'); } catch (e) { git('fetch', '-q', 'origin', '+refs/heads/release/2.1.1:refs/remotes/origin/release/2.1.1'); }
+  execFileSync('tar', ['-x', '-C', to], { input: git('archive', 'origin/release/2.1.1', 'app/assets') });
+  return path.join(to, 'app/assets');
+})();
 const N = Number(process.argv[4] || 100000), fmt = process.argv[6] || 'dot', lang = process.argv[7] || 'en';
 const { pageVm } = require(path.join(root, 'tests/lib/page-vm.cjs'));
 const hook = 'window.qa={normalizeExpr, engineForm, QalcCore: typeof QalcCore !== "undefined" ? QalcCore : null, lex: typeof QalcCore !== "undefined" && QalcCore.lex ? QalcCore.lex : null, forms: typeof QalcCore !== "undefined" && QalcCore.forms ? QalcCore.forms : null, symbols: typeof QalcCore !== "undefined" && QalcCore.symbols ? QalcCore.symbols : null, vars: typeof QalcCore !== "undefined" && QalcCore.vars ? QalcCore.vars : null};';

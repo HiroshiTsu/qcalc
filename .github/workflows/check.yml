@@ -173,7 +173,7 @@ jobs:
       - name: The memory keys keep the value the next calculation needs, one operation after another (the reviewer's whole review of 12-21, CW-1 and CW-2; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/memory-keys-221.cjs
       - name: Every wait of the page takes its generations from QalcCore.async.latest(lane), a lane of the one table LANES; no counter made by hand (refactor-prevention-221 stage 2, K3; QCalc実装)
-        run: node --test tests/refactor/async-lanes.cjs tests/refactor/history-doors-231.cjs
+        run: node --test tests/refactor/async-lanes.cjs tests/refactor/history-doors-231.cjs tests/refactor/or-words-231.cjs
       - name: A line worked out again for #n never runs a definition again, and a line of a history file is not worked out (the reviewer's whole review of 12-21, CW-4; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/refine-221.cjs
       - name: The graphs send no definition to the engine, empty every kept answer on a definition and are drawn again for other settings (QCalc実装2's whole review of 12-21, WW-3, WW-4, WW-5) - failed before its fix
@@ -564,6 +564,8 @@ jobs:
           r node tests/reading/names-put.cjs
           # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
           r node tests/reading/own-units.cjs
+          # (2.3.1, D-189: a unit after to is that unit, USD := 3 or not; a sixth of the names of the units)
+          r node tests/reading/names-target.cjs --part 1/6
           # (2.3.0, NG-443: 3 meters with m := 7; a sixth of the names, all of them in the full test)
           r node tests/reading/spelled-units.cjs --part 1/6
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test

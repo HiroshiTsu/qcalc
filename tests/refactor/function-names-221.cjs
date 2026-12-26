@@ -38,7 +38,8 @@ const HAND = {
   '0460-statistics-1.js': 1, // the words of a formula in a list of data
   '0490-tools-2.js': 1, // the cards of trigonometry: sin(…) alone, in radians
   'cas.js': 1, // what Giac is given: its own names
-  'functions.ts': 1 // the list
+  'functions.ts': 1, // the list
+  'tree.ts': 1 // Asinωt, AcosB: A times the wave, or the inverse function as a keyboard begins it with a capital: of these three only (2.3.1, U-07: asked)
 };
 test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {
   const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });

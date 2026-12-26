@@ -10,11 +10,12 @@ import { badCut, gate, isStop } from './gate.ts';
 import type { Passed } from './gate.ts';
 import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, nameOf, ownTyped as typedName, decidedNames } from './vars.ts';
 import { EITHER, kiloOf, unitMeant, unitOf } from './spellings.ts';
-import { ALIAS, degreesIn, functionOf, isCode, meaningOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
+import { ALIAS, degreesIn, functionOf, meaningOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
 import { runTogether } from './mixed.ts';
 import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
 import { SHORT } from './units.ts';
+import { isCode } from './unitcase.ts';
 import { isUnits, measureOf, usualFor } from './measures.ts';
 
 /** [a, b): the place in the text that was typed. */

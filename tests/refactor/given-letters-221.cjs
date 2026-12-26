@@ -25,7 +25,9 @@ test('GL02 letters that are all given are a product', () => all([
   ['abcd where a=2, b=3, c=4, d=5', '(\\a*\\b*\\c*\\d) where \\a = 2 and \\b = 3 and \\c = 4 and \\d = 5'], ['ma(3) where m=2, a=3', '(\\m*\\a*(3)) where \\m = 2 and \\a = 3'],
   ['solve(ma = 6, a) where m = 2', 'solve((\\m*\\a) = 6, \\a) where \\m = 2'], ['integrate(at, t, 0, 2) where a = 3', 'integrate(\\a*\\t, 0, 2, \\t) where \\a = 3'], ['sum(ab, a, 1, 3) where b = 2', 'sum(\\a*\\b, 1, 3, \\a) where \\b = 2'],
   ['f(m, a) := ma', 'f(\\m, \\a) := \\m*\\a'], ['f(a, t) := ½at²', 'f(\\a, \\t) := (1/2)*\\a*(\\t^2)'], ['f(m) := mg', 'f(\\m) := mg'],
-  ['pV = nRT where p=1, V=2, n=1, R=1, T=2', '((\\p*\\V) = (\\n*\\R*\\T)) where \\p = 1 and \\V = 2 and \\n = 1 and \\R = 1 and \\T = 2'], ['sum(ny1, 0, 4, n)', 'sum(\\n*y*1, 0, 4, \\n)'],
+  ['pV = nRT where p=1, V=2, n=1, R=1, T=2', '((\\p*\\V) = (\\n*\\R*\\T)) where \\p = 1 and \\V = 2 and \\n = 1 and \\R = 1 and \\T = 2'],
+  // ((2.3.1, G-06 of fix-roots-231.md) a digit right after x, y, z is asked about: y1 is y · 1 or y^1, as x2)
+  ['sum(ny1, 0, 4, n)', 'refused: “y1” is not a known unit or name. Check the spelling, or type y·1 for a product'],
   ['nt where n = 3', 'nt where \\n = 3'], ['ln x where l=2, n=3, x=5', 'ln(x) where \\l = 2 and \\n = 3 and x = 5'], ['x to cm where x = 2 m and c = 1', 'x where x = (2*m) and \\c = 1 to cm']]));
 test('GL03 a unit in a value', () => all([
   ['1/2 m v^2 where m = 2 kg and v = 3 m/s', '((1/2)*\\m*(\\v^2)) where \\m = (2*kg) and \\v = ((3*m)/s)'], ['VI where V = 12 V and I = 3 A', '(\\V*\\I) where \\V = (12*V) and \\I = (3*A)'], ['V where V = 12V', '\\V where \\V = (12*V)'],

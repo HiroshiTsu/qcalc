@@ -21,7 +21,7 @@
     const q = quickApi();
     if (!q || !q.setWidget) return;
     const h = history.length ? history[history.length - 1] : null;
-    const expr = h ? toDisplay(h.expr || '') : '', res = h && h.result ? displayResult(h) : '';
+    const expr = h ? toDisplay(h.expr || '') : '', res = h && h.result ? displayResult(h, true) : '';
     if (expr + '\n' + res === widgetSent) return;
     widgetSent = expr + '\n' + res;
     try { q.setWidget(expr.slice(0, 200), res.slice(0, 200)); } catch (e) { }

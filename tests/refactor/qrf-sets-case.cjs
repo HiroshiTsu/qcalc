@@ -4,6 +4,7 @@
 'use strict';
 const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const [dir, expr] = process.argv.slice(2);
+if (!expr) { console.log('usage: node tests/refactor/qrf-sets-case.cjs <assets folder> <expression>  (a part of qrf-symbols.cjs)'); process.exit(2); }
 const s = { console };
 s.window = s;
 vm.createContext(s);

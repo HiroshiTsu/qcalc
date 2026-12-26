@@ -151,14 +151,12 @@ test('A7 controls: other expressions are copied as before', async () => {
 });
 
 // ---- A8: full-width numbers with a comma pasted while the decimal sign is a point
-test('A8 full-width 3,0 and 1,50 are decimals as the same half-width ones; １，２３４ is still a group (asked about since 2.3.1: both ways)', async () => {
+test('A8 full-width 3,0 and 1,50 are decimals as the same half-width ones; １，２３４ is still a group (read with the setting, not asked about: the rule of the owner, 2026-12-26)', async () => {
   const a = setup(); a.choose('w0'); // (3,0 may be 3 and 0 too)
   same((await a.pastedCells(a.pastedValues('３，０\n１，５０'))).vals, [['3.0'], ['1.50']]);
   same((await a.pastedCells(a.pastedValues('3,0\n1,50'))).vals, [['3.0'], ['1.50']]);
-  a.choose('w0');
+  a.choose('w1'); // (nothing is asked: the second way is not taken)
   same((await a.pastedCells(a.pastedValues('１，２３４\n２，３４５'))).vals, [['1234'], ['2345']]);
-  a.choose('w1');
-  same((await a.pastedCells(a.pastedValues('１，２３４\n２，３４５'))).vals, [['1.234'], ['2.345']]);
 });
 
 // ---- A9: RPN ENTER while the engine works, and the field typed meanwhile

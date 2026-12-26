@@ -11,7 +11,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const BEFORE = process.argv[2] || execFileSync('git', ['log', '-n', '1', '--diff-filter=A', '--format=%H', '--', 'app/assets/math3d.js'], { encoding: 'utf8' }).trim() + '~1';
+// (".", the root as the other tests take it: the default)
+const BEFORE = (process.argv[2] === '.' ? '' : process.argv[2]) || execFileSync('git', ['log', '-n', '1', '--diff-filter=A', '--format=%H', '--', 'app/assets/math3d.js'], { encoding: 'utf8' }).trim() + '~1';
 const NAMES = ['rotAzEl', 'rotMul', 'rotAxis', 'rotFix', 'flipZ', 'rotQuat', 'quatRot', 'quatSlerp'];
 let passed = 0, failed = 0;
 function check(id, name, f) {

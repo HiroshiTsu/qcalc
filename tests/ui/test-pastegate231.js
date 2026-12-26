@@ -18,17 +18,21 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
     const tap = async (key) => { await page.evaluate((key) => { const b = document.querySelector('#sheet.open button[data-key="' + key + '"]') || document.querySelector('#sheet.open button'); if (b) b.click(); }, key); await sleep(600); };
     const boxes = (sel) => page.evaluate((sel) => Array.from((Array.from(document.querySelectorAll('.panel.open')).pop() || document).querySelectorAll(sel)).map((i) => i.value), sel);
     const toast = () => page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
-    // both: a text that has two ways here; other: one in the other form; mixed: no way
-    const both = dot ? '1,234\n2,345' : '1.234\n2.345', other = dot ? '1,5;2,25\n3,125;4,75' : '1.5;2.25\n3.125;4.75', mixed = '1,5\n2.25', own = (t) => (dot ? t : t.replace(/\./g, ','));
+    // both: a text that has two ways here (a value or two columns; with the decimal comma there is no such text any more but 1 234 in the statistics, tests/refactor/paste-gate-231.cjs); groups: the own form of the page, its groups with it: not asked about since 2026-12-26 (the owner's rule); other: one in the other form; mixed: no way
+    const both = '1,5\n2,6', groups = dot ? '1,234\n2,345' : '1.234\n2.345', other = dot ? '1,5;2,25\n3,125;4,75' : '1.5;2.25\n3.125;4.75', mixed = '1,5\n2.25', own = (t) => (dot ? t : t.replace(/\./g, ','));
     const place = async (name, sel, first, two = true) => {
       await paste(sel, mixed); let s = await sheet();
       C.check('PU01', lang + ' ' + name + ': 1,5 beside 2.25 refused, with both', /1,5/.test(s.t) && /2\.25/.test(s.t) && !s.keys.includes('w0'), s); await tap('cancel');
       const before = JSON.stringify(await boxes(sel));
+      if (dot && two) { // (the notes: a line or one column only, 1,5 is 1.5)
       await paste(sel, both); s = await sheet();
       C.check('PU02', lang + ' ' + name + ': two ways asked about', s.keys.includes('w0') && s.keys.includes('w1'), s); await tap('cancel');
       C.check('PU03', lang + ' ' + name + ': Cancel: nothing went in', JSON.stringify(await boxes(sel)) === before, await boxes(sel));
-      await paste(sel, both); await tap('w1');
-      C.check('PU04', lang + ' ' + name + ': the second way: ' + own('1.234'), (await first()).includes(own('1.234')) && (await first()).includes(own('2.345')), await first());
+      await paste(sel, both); await tap('w0');
+      C.check('PU04', lang + ' ' + name + ': the way tapped: 1.5', (await first()).includes('1.5') && (await first()).includes('2.6'), await first());
+      }
+      await paste(sel, groups.replace('234', '236')); s = await sheet();
+      C.check('PU06', lang + ' ' + name + ': the own form of the page with its groups: not asked, 1236', !s.keys.includes('w0') && (await first()).includes('1236'), [s, await first()]); if (s.keys.includes('w0')) await tap('cancel');
       if (!two) return;
       await paste(sel, other); const said = await toast(), got = await first();
       C.check('PU05', lang + ' ' + name + ': the other decimal sign, 3 decimals among them, read and said', ['1.5', '2.25', '3.125', '4.75'].every((x) => got.includes(own(x))) && said.includes(dot ? ',' : '.'), [got, said]);
@@ -50,9 +54,11 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
     const field = async (t) => { await page.evaluate((t) => { const x = document.getElementById('expr'); x.focus(); x.value = ''; const dt = new DataTransfer(); dt.setData('text/plain', t); x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, t); await sleep(500); };
     const text = () => page.evaluate(() => document.getElementById('expr').value);
     await field(mixed); let s = await sheet(); C.check('PU01', lang + ' the field: 1,5 beside 2.25 refused', /1,5/.test(s.t) && !s.keys.includes('sum'), s); await tap('cancel');
-    await field(both); s = await sheet(); C.check('PU02', lang + ' the field: two ways asked about', s.keys.includes('w1'), s); await tap('w1'); s = await sheet();
-    C.check('PU04', lang + ' the field: then what to do with them', s.keys.includes('sum') && s.t.includes(own('1.234')), s); await tap('sum');
-    C.check('PU04', lang + ' the field: the sum of the second way', (await text()).replace(/\s/g, '') === own('1.234+2.345'), await text());
+    if (dot) {
+    await field(both); s = await sheet(); C.check('PU02', lang + ' the field: two ways asked about', s.keys.includes('w1'), s); await tap('w0'); s = await sheet();
+    C.check('PU04', lang + ' the field: then what to do with them', s.keys.includes('sum') && s.t.includes('1.5'), s); await tap('sum');
+    C.check('PU04', lang + ' the field: the sum of the way tapped', (await text()).replace(/\s/g, '') === '1.5+2.6', await text());
+    }
     await field(dot ? '1.5\n3.125' : '1,5\n3,125'); s = await sheet(); C.check('PU06', lang + ' the field: the own form of the page is not asked about', s.keys.includes('sum') && !s.keys.includes('w0'), s); await tap('cancel');
     // a box of a matrix
     await field('1\t2\n3\t4'); await tap('mat'); await sleep(700);
@@ -60,7 +66,7 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
     C.check('PU08', lang + ' the matrix made of a paste', (await cells()).join(' ') === '1 2 3 4', await cells());
     await paste(cell, mixed); s = await sheet(); C.check('PU01', lang + ' a matrix: 1,5 beside 2.25 refused', /1,5/.test(s.t) && !s.keys.includes('w0'), s); await tap('cancel');
     await paste(cell, other); C.check('PU05', lang + ' a matrix: the other decimal sign', (await cells()).join(' ') === own('1.5 2.25 3.125 4.75'), await cells());
-    await paste(cell, dot ? '1,234\t2' : '1.234\t2'); s = await sheet(); await tap('w1'); C.check('PU04', lang + ' a matrix: the second way', s.keys.includes('w1') && (await cells())[0] === own('1.234'), [s, await cells()]);
+    await paste(cell, dot ? '1,234\t2' : '1.234\t2'); s = await sheet(); C.check('PU06', lang + ' a matrix: the groups of the page: not asked, 1234', !s.keys.includes('w1') && (await cells())[0] === '1234', [s, await cells()]);
     C.check('PU--', lang + ': no page errors', C.errors.length === 0, C.errors.slice(0, 5));
     await H.ctx.close();
   }

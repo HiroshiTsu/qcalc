@@ -29,7 +29,7 @@ module.exports = function more(add, t) {
   add('select-more', async (H) => { await choose(H); await tap(P(H), '.hs-more', 0, true); await top(H); }, { opens: ['selMore'] });
   add('select-table', async (H) => { await choose(H); await tap(P(H), '.hselbar .hs-btns .btn', 1, true); await top(H); }, { opens: ['copySelectedTable'] });
   add('paste-values', async (H) => { await go(P(H), () => { const x = document.getElementById('expr'), d = new DataTransfer(); x.focus(); d.setData('text', '1200\n850\n-300'); x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await top(H); }, { opens: ['pasteChoice'] });
-  add('paste-ways', async (H) => { await go(P(H), () => { const x = document.getElementById('expr'), d = new DataTransfer(); x.focus(); d.setData('text', '1,234\n2,345'); x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await top(H); }, { opens: ['tableIn'] });
+  add('paste-ways', async (H) => { await go(P(H), () => { const x = document.getElementById('expr'), d = new DataTransfer(); x.focus(); d.setData('text', '1,5\n2,5'); x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await top(H); }, { opens: ['tableIn'] });
   add('unit-line', async (H) => { await type(P(H), '100 km/h'); await tap(P(H), '#unitline', 0, true); await top(H); }, { opens: ['unitSheet'] });
   // ---- the settings
   add('settings-digits', async (H) => { await menu('settings')(H); await go(P(H), () => document.querySelectorAll('.panel.open details').forEach((d) => { d.open = true; })); await tap(P(H), '.digits-link', 0); await top(H); }, { opens: ['digitsSheet'] });

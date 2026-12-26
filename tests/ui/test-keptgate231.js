@@ -6,6 +6,7 @@
 //   HG02 no row is refused (the gate stops nothing that is right)
 //   HG03 a line whose expression is another number is not kept, and said so; the history stays as it was
 //   HG04 what #n gives in the next calculation is the answer shown, not rounded otherwise
+//   HG06 (T-23) with the settings in base 2 the notes show 0001.1 for √2, 1111 1011 for −5: kept, with the value; another number in base 2 is not kept
 //   HG05 the app opened again: the lines are as they were kept
 //   HG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-keptgate231.js [--only pnl] [--jobs 2]
@@ -76,6 +77,18 @@ const MORE = [['as it is', null], ['small', (t) => String(Number(t) * 0.0123)], 
       return out;
     });
     C.check('HG03', 'a line with another number is not kept, and said', r.every(([, d, h, t, right]) => (right ? d === 1 && h : d === 0 && !h && /^Not kept/.test(t))), r);
+    await H.ctx.close();
+  }
+  {
+    const lines = ['1/7', '2.5', 'sqrt(2)', '250', '100/3', '2.345 m', '-5'], H = await open(b, BASE, C, { lang: 'en', pro: true, store: { settings: { natural: false, auto_rates: false, base: 2, max_decimals: 1 }, notes: { cur: 1, memos: [{ id: 1, title: 'L', lines }] } } }); await sleep(1200); await H.page.evaluate(L.inPage);
+    const r = await H.page.evaluate(async () => {
+      const S = window.__sw, f = () => Array.from(S.top().querySelectorAll('.note-line .note-res')).filter(S.seen), out = []; await S.tool('memo');
+      await S.settle(() => (f().length && f().every((x) => S.text(x)) ? f().map((x) => S.text(x)) : S.notYet()), 40000);
+      for (let i = 0; i < f().length; i++) { const l = await S.keep(f()[i]); out.push([S.text(f()[i]), l && l.input]); }
+      const two = []; for (const t of ['= 0101', '= 0110']) two.push((await window.QalcKeep({ expr: '2 + 3', shown: t, value: { ask: '2 + 3' } })) ? 1 : 0);
+      return { out, two };
+    });
+    C.check('HG06', 'the notes in base 2', r.out.length === lines.length && r.out.every((x) => x[1]) && r.two.join() === '1,0', r);
     await H.ctx.close();
   }
   C.check('HG01', n + ' lines kept, ' + m + ' worked out again', !bad.length && m > (arg('--only', '') ? 3 : 300), bad.slice(0, 15).concat(bad.length));

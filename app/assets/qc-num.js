@@ -82,15 +82,16 @@
     if (g[0] === d || n[0] === '0') return null;
     return inGroups(n, g[0], 3) === int || (g[0] === ',' && inGroups(n, ',', 2) === int) ? [n, frac] : null;
   }
-  // the ways to read the cells of a table: { ways: [{ rows, sign, sure }], clash }. In the rows a number has no groups and the decimal sign of the page (dec); sure: written as the page writes, with no groups
-  function waysOf(rows, dec, units) {
+  // the ways to read the cells of a table: { ways: [{ rows, sign, sure }], clash }. In the rows a number has no groups and the decimal sign of the page (dec); sure: written as the page writes
+  function waysOf(rows, dec, units, group) {
     const cell = (x) => { const m = CELL.exec(x) || (units ? UNIT.exec(x) : null); return m && { m, '.': readAs(m[2], '.'), ',': readAs(m[2], ',') }; };
     const seen = rows.map((r) => r.map((x) => { const c = cell(x); return c && (c['.'] || c[',']) ? c : null; })), signs = [dec, dec === '.' ? ',' : '.'];
     const can = (cs) => signs.filter((d) => cs.every((c) => !c || c[d]));
     const wrote = (signAt) => rows.map((r, i) => r.map((x, j) => { const c = seen[i][j]; if (!c) return x; const v = c[signAt(j)]; return c.m[1] + v[0] + (v[1] ? dec + v[1] : '') + c.m[3]; }));
     const nums = seen.map((r) => r.filter(Boolean).length), all = can(seen.flat());
     if (all.length) {
-      const plain = all[0] === dec && seen.every((r) => r.every((c) => !c || /^\d*$/.test(c.m[2].replace(dec, ''))));
+      // (as the page writes: its decimal sign, and its own sign for the groups, 1,200 with a decimal point; a space is of the format that has it)
+      const plain = all[0] === dec && seen.every((r) => r.every((c) => !c || /^\d*$/.test(c.m[2].replace(dec, '').replace(/[\u202f\u2009\u00a0]/g, ' ').split(group).join(''))));
       return { nums, clash: null, ways: all.map((d) => ({ rows: wrote(() => d), sign: d, sure: plain && d === dec })) };
     }
     // (the times 9.30 beside the prices 1,5: a sign for each column, when no column can be read in two ways)
@@ -105,12 +106,12 @@
    * The ways to read a table. cut(sep): its rows and cells with that sign between the cells ('' none, null: as the place cuts what is no table); seps: the signs that may stand there; units: 12,5 kg is a
    * number too. { ways: [rows …], seps: the sign between the cells of each, sign: the decimal sign of the only way when it is not the page's, clash: two numbers that no one sign reads }
    */
-  function tableWays(cut, seps, dec, units) {
+  function tableWays(cut, seps, dec, units, group = dec === ',' ? '.' : ',') {
     const good = [], isNum = (x) => { const m = CELL.exec(x) || (units ? UNIT.exec(x) : null); return !!m && !!(readAs(m[2], '.') || readAs(m[2], ',')); };
     let clash = null;
     const take = (w, sep) => { if (w.clash) clash = clash || w.clash; good.push(...(w.ways[0] && w.ways[0].sure ? [w.ways[0]] : w.ways).map((x) => Object.assign(x, { sep }))); };
     for (const sep of seps) {
-      const rows = cut(sep), w = waysOf(rows, dec, units), from = rows.length > 1 ? 1 : 0;
+      const rows = cut(sep), w = waysOf(rows, dec, units, group), from = rows.length > 1 ? 1 : 0;
       if (sep === '\t' || sep === ';') {
         if (rows.some((r) => r.length > 1) && !(sep === ';' && w.nums.slice(from).some((n) => !n))) { good.length = 0; clash = null; take(w, sep); break; } // (nothing else in a table is written with these)
         continue;
@@ -121,7 +122,7 @@
       take(w, sep);
       if (!sep && w.ways[0] && w.ways[0].sure) break;
     }
-    if (!good.length && !clash) take(waysOf(cut(null), dec, units), null);
+    if (!good.length && !clash) take(waysOf(cut(null), dec, units, group), null);
     const seen = new Set(), ways = good.filter((w) => { const k = JSON.stringify(w.rows); return !seen.has(k) && !!seen.add(k); });
     return { ways: ways.map((w) => w.rows), seps: ways.map((w) => w.sep), sign: ways.length === 1 && ways[0].sign !== dec ? ways[0].sign : '', clash: ways.length ? null : clash };
   }

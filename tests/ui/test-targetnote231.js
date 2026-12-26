@@ -10,11 +10,23 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
   for (const [t, what] of said) { const r = await H.calc(t); C.check('TN01', t + ': no answer, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg) && r.msg.includes('this is: ' + what), [r.shown, r.msg.slice(0, 120)]); }
   for (const [t, a] of quiet) { const r = await H.calc(t); C.check('TN02', t + ': ' + a, r.added === 1 && r.shown.includes(a) && !/another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
   for (const [t, a] of [['100 Ω to S', '100 Ω was turned into S'], ['5 L/100km to mpg', 'one over it'], ['5 mpg to L/100 km', 'one over it'], ['3 J to Hz', '3 J was turned into Hz'], ['3 thm to Hz', '3 thm was turned into Hz'], ['5 J to N m', 'a torque has the same unit'], ['5 ft lbf to J', 'a torque has the same unit'], ['10 kVA to kW', 'power factor of 1'], ['1 eV to K', '1 eV was turned into K']]) { const r = await H.calc(t); C.check('TN04', t + ': a relation of physics, said', r.added === 1 && r.msg.includes(a), [r.shown, r.msg.slice(0, 120)]); }
-  for (const t of ['5k to cm', '1 MB to Mb', '5 kN to kn', '5 M to mol/L', '9 to mol/L', '3 m to dry', '3 m to cm,mm', '70 kg to N + 1 N', '5 m to kg to g', '70 kg to 5 N', 'x to N where x = 70 kg']) { const r = await H.calc(t); C.check('TN03', t + ': asked, or said that it is no unit of this', r.added === 0 && (/^(5k|1 MB|5 kN|3 m to dry)/.test(t) ? /two ways/ : /another quantity/).test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+  for (const t of ['5k to cm', '1 MB to Mb', '5 kN to kn', '9 to mol/L', '3 m to dry', '3 m to cm,mm', '70 kg to N + 1 N', '5 m to kg to g', '70 kg to 5 N', 'x to N where x = 70 kg']) { const r = await H.calc(t); C.check('TN03', t + ': asked, or said that it is no unit of this', r.added === 0 && (/^(5k|1 MB|5 kN|3 m to dry)/.test(t) ? /two ways/ : /another quantity/).test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
   // what stopped leaves nothing behind: ans, and a name that had a value
   await H.calc('6 + 1'); await H.calc('70 kg to N'); { const r = await H.calc('ans + 1'); C.check('TN05', 'after 70 kg to N ans is still 7', r.shown.includes('8'), r.shown); }
   await H.calc('qq := 4'); { const r = await H.calc('qq := 70 kg to N'), v = await H.calc('qq + 1'); C.check('TN05', 'qq := 70 kg to N leaves qq as it was', r.added === 0 && v.shown.includes('5'), [r.msg.slice(0, 90), v.shown]); }
   { const r = await H.calc('70 kg to N'); C.check('TN06', 'mass to force: its weight on Earth offered', r.msg.includes('70 kg × 9.80665 m/s² to N'), r.msg); const v = await H.calc('70 kg × 9.80665 m/s² to N'); C.check('TN06', 'and that is worked out', v.shown.includes('686.4655'), v.shown); }
+  // names of the user's that are units too (USD := 3 made 100 EUR to USD ¥5950 USD): after to it is the unit; what is converted has the variable in it
+  for (const t of ['USD := 3', 'min := 7', 'ft := 2', 'mph := 4']) await H.calc(t);
+  for (const [t, a] of [['100 EUR to USD', '$'], ['5 km to ft', '16,404.19'], ['60 km/h to mph', '37.28']]) { const r = await H.calc(t); C.check('TN07', t + ' beside a variable of that name: ' + a, r.added === 1 && r.shown.includes(a), [r.shown, r.msg.slice(0, 120)]); }
+  for (const t of ['5 km to ft/h', '5 km to s/ft', '90 min to h', '100 USD to EUR']) { const r = await H.calc(t); C.check('TN07', t + ' beside a variable of that name: no answer, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+  await H.ctx.close();
+  // the answers written in base 2 or 16: a right conversion is one there too
+  for (const base of [2, 16]) {
+    const B = await lib.open(browser, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', base } } });
+    for (const t of ['x = 5 km to m', '100 Mbps to MB/s', '100 euros to dollars', '5 GB to Mbit']) { const r = await B.calc(t); C.check('TN08', 'base ' + base + ', ' + t + ': an answer', r.added === 1 && !/another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+    for (const t of ['70 kg to N', '3 lm to lx']) { const r = await B.calc(t); C.check('TN08', 'base ' + base + ', ' + t + ': none, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+    await B.ctx.close();
+  }
   C.check('TN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
 })();
