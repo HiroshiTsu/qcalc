@@ -174,6 +174,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 変数 P がある時に `3 Pi` が 3 P·i になっていたのを、tree.ts の inLetters で直した。
   - QCalc実装3 の `160x zC` の件は tree.ts の inLetters なので、レビュー担当にお願いしたい。私は触っていない。
 
+- （12-26 20:45）**fix/marks-4-231 を始めた**（feature/names-231 の先端から）。tree.ts で触るのは、名前の部品に知らせの印（`said`）を付ける所だけ（Tok・Tree の name と、put('name') の所）。QCalc実装7 の直しと重なったら、私が後から合わせる。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
