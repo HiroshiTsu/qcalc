@@ -30971,7 +30971,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (L) {
       const c = [L0.mv - L0.a * L0.dm, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
       const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
-      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + sh, L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
+      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + (L0.flat ? sh : polyExpr(c, L0.u0, sh, (x) => digits10(L.a) * x + digits10(L.b), true)), L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
     }
     // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
     // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
@@ -30980,16 +30980,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (exprNum), as the engine reads them. With the values not rounded, the curve of degree 2 near x = 1000 kept its expression in x, and its
     // value in the history was 2 × 10⁻⁷ off)
     function written(v) { return Number(approxExpr(v).replace('−', '-')); }
+    function digits10(v) { return Number(v.toPrecision(10)); } // num-ok: approx (a coefficient as N shows it)
     function centered(b, m) { return (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); }; }
-    function polyExpr(b, m, exX, fx) {
-      const f = centered(b, m), tol = 1e-9 * yr;
+    // ((2.3.1, T-15) seen: the equation shown (10 digits), asked the same: near x = 1000002 the constant 500,000,300,005 was shown 500,000,300,000, and the
+    // equation gave 0.2 at a point of 5.2; then it is shown in (x − m) too
+    function polyExpr(b, m, exX, fx, seen) {
+      const f = centered(b, m), tol = (seen ? 1e-6 : 1e-9) * yr;
       if (xs.every((x) => Math.abs(fx(x) - f(x)) <= tol)) return exX;
-      const sh = '(x − ' + String(m).replace('-', '−') + ')';
+      const sh = '(x − ' + (seen ? toDisplay(String(m)) : String(m)).replace('-', '−') + ')';
       let t = '';
       for (let j = b.length - 1; j >= 0; j--) {
         if (b[j] === 0) continue;
-        const term = j === 0 ? '' : j === 1 ? sh : sh + '^' + j, v = b[j], neg = v < 0, a = approxExpr(Math.abs(v));
-        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + ' × ' + term) : a);
+        const term = j === 0 ? '' : j === 1 ? sh : sh + (seen ? ['', '', '²', '³', '⁴'][j] : '^' + j), v = b[j], neg = v < 0, a = seen ? N(Math.abs(v)) : approxExpr(Math.abs(v));
+        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + (seen ? ' ' : ' × ') + term) : a);
       }
       return t || '0';
     }
@@ -31008,18 +31011,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const c0 = A[0][3] / A[0][0], c1 = A[1][3] / A[1][1], c2 = A[2][3] / A[2][2];
       const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), fx = (x) => (written(p2) * x + written(p1)) * x + written(p0), f = centered([c0, c1, c2], m);
       const [sh, ex] = lead(p2, 'x²', signed(p1, 'x') + signed(p0, ''), signedE(p1, 'x') + signedE(p0, ''));
-      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), 'y = ' + sh, polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
+      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), 'y = ' + polyExpr([c0, c1, c2], m, sh, (x) => (digits10(p2) * x + digits10(p1)) * x + digits10(p0), true), polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
     } else out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), tr('t.needs-three-different-x.d2b57b', 'needs three different x', '異なる x が 3 つ必要です')]);
     // (1.16.0) polynomials of degree 3 and 4 (choosing them above the results is QCalc Pro: PRO_GATES.stats_fit)
     const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'];
     for (const [key, d, name] of [['cubic', 3, tr('t.cubic.7a120f', 'Cubic', '3 次式')], ['quartic', 4, tr('t.quartic.71eb48', 'Quartic', '4 次式')]]) {
       const c0 = distinct > d ? statPoly(xs, ys, d) : null;
       if (!c0) { out.push([key, name, distinct > d ? tr('t.cannot-be-worked-out-for.b425a0', 'cannot be worked out for these values', 'この値では求められません') : trf('t.needs-different-x.9c15dc', 'needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
-      const c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = centered(c0.b, c0.m); // (B-10 R4-07; I-08 N2-01 as written)
+      const inU = c0.b, mid = c0.m, c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = centered(inU, mid); // (B-10 R4-07; I-08 N2-01 as written)
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + sh, polyExpr(c0.b, c0.m, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
+      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the

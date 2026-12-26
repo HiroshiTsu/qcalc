@@ -12,6 +12,8 @@
 | T-04 | 低 | 容器の深さが負の時、知らせの文が違う | 直した |
 | T-12 | 中 | 物理の公式で、JavaScript の数を超える値（1e999）は「v =  m/s」と数が抜け、1e−999 は 0 と出る | 直した |
 | T-14 | 中 | 統計で、1e-10、1、1e10 の平均が 3,333,333,333.666667000000（正しくは …666666666667）。計算の桁を超えた 0 を並べる | 直した（JavaScript の数は、全部で 15 桁までしか出さない） |
+| T-15 | 中 | 2 列の統計で x が大きい時、2 次・3 次の式の係数を 10 桁に丸めて出すので、画面の式に x を入れると違う値になる（x = 1000001 で、5.2 のはずが 0.2） | 直した（見せる桁のままでデータの点に合うかを確かめ、合わなければ (x − 平均) の形で出す） |
+| T-16 | 低 | 値の並びの欄に 1,234.5 とだけ打つと、黙って 1 と 234.5 の 2 つに分かれる | 直した（ほかの桁区切りと同じく、知らせて止まる）。MTBF の欄だけ別の切り方をしていたので、共通の numParts にした |
 | T-13 | 低 | 式の欄の `1 → 0` は、換算「1 to 0」と読まれて 1（論理では 0 = 偽）。`0 → 1` は「0 × 1」 | 直した（0 と 1 だけを → でつないだ式は、論理） |
 | T-05 | 低 | 容器の「何 % か」に、% の付かない分数が並ぶ（= 108/5 = 21.6 %） | 直した |
 | T-06 | 高 | 等加速度運動の時刻に、別の解（負の時刻、2 回目の時刻）が出る | 直した |
@@ -82,7 +84,9 @@
 - 為替：8 組 × 3 つの額。画面の値を逆の欄に戻すと、元の額になる（見える桁まで）。PEN・KWD は、割り算で比べると 0.65 % と 0.04 % 違う。エンジンの `to` の値に合わせる NG-176 のとおり。
 - 割合・割引・割り勘・ローン・積立・株・日付・時間、換算の 20 種類、図形・立体・容器。
 
-まだ見ていない所：2 列の統計（回帰）、3D の値、AR と図面（CAD）の測った値、IT の道具の中身（例の値は、前からの試験 toolexamples221 が Python で確かめる）。
+- 2 列の統計：7 通りのデータで、直線・相関係数・決定係数・予測値を、分数の計算と比べた。T-15 のほかは合う。
+
+まだ見ていない所：3D の値、AR と図面（CAD）の測った値、IT の道具の中身（例の値は、前からの試験 toolexamples221 が Python で確かめる）。
 
 ## 記録
 
@@ -150,8 +154,9 @@
 
 ## 流した試験
 
-手元の PC、アプリのエンジン。全部合格：keptgate231、shapesizes221、nextvalue221、valueopts221、toolnumlines210、fullvalue221、keptapprox210、keepexact220、roundedrefs221、physgate231、freshanswers231、grapharea221、calcarea200、graph200、graphlow221、graphvalues230、polararea230、samples230、memoundo221、notesd035210、notenames210、notememos210、notecsv210、circ200、similar5-231、avgtarget210、unitdiff210、unithist210、unitcount210、pnlfee210、margin210、fuelexpr210、conv200、convertanswer221、shapesizes221、ownformula230、pendulum221、tests/refactor/money-tools.cjs（10,613 件）、npm test（575 件）、parts、types、ratchet。
+手元の PC、アプリのエンジン。全部合格：toollines231、history-doors-231、toolnum210、stattwo210、statsreview6、statnum210、statprop210、review6-top210、keptgate231、shapesizes221、nextvalue221、valueopts221、toolnumlines210、fullvalue221、keptapprox210、keepexact220、roundedrefs221、physgate231、freshanswers231、grapharea221、calcarea200、graph200、graphlow221、graphvalues230、polararea230、samples230、memoundo221、notesd035210、notenames210、notememos210、notecsv210、circ200、similar5-231、avgtarget210、unitdiff210、unithist210、unitcount210、pnlfee210、margin210、fuelexpr210、conv200、convertanswer221、shapesizes221、ownformula230、pendulum221、tests/refactor/money-tools.cjs（10,613 件）、npm test（575 件）、parts、types、ratchet。
 
 試験を直した物：unithist210・keepexact220・keptapprox210（残るまで待つ。決まった時間だけ待っていた）、fullvalue221（枠を開くボタンを、答えが見えるかでなく、開いているかで押す）。
 手元では不合格：graphvalues230 の GV05（曲線の長さ）。60 秒では終わらず、待つ時間を長くすると合格した。直す前の版（beb91754）でも同じ。ほかの項目は合格。
+stattwo210 は、残す所の待ち時間を 0.7 秒から 1.5 秒にした（手元が混むと ST02 が落ちた）。
 時間切れ（560 秒）で終わらず、結果なし：toolexamples221。流していない：GitHub の全体試験、実機。
