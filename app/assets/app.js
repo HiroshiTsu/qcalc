@@ -3928,8 +3928,10 @@
   // number and its unit. The groups before the decimal point are shown with commas (1,234,567);
   // the decimals and the space before a unit stay as they are (3.141 592 654, 12.345 km).
   // inDecimals: the text continues the decimals of a number (the end of a shortened preview).
-  function displayText(t, inDecimals) {
+  // said: with the or and and of the page's language (answerWords)
+  function displayText(t, inDecimals, said) {
     if (!t) return '';
+    if (said) return answerWords(displayText(t, inDecimals));
     // (1.12.0) the number format: the decimal sign and the separators first, then the digit groups
     t = answerDisplay(t);
     if (t.indexOf('\u202f') >= 0 || t.indexOf('\u2009') >= 0) {
@@ -3953,7 +3955,8 @@
     const head = t.replace(/…$/, '');
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
   }
-  function displayResult(h) {
+  function displayResult(h, said) {
+    if (said && !h.tool) return answerWords(displayResult(h));
     if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
     const t = shownText(h);
     if (h.cmp) return t;
@@ -4114,10 +4117,19 @@
     }
     return at;
   }
+  // ((2.3.1, the owner's list of 12-26) "x = 3 or x = 2": the engine's or and and in the language of the page, where an answer is seen or heard. What is kept, copied
+  // and written to a file has the engine's words, which QCalc reads in every language ("o" typed is a unit or a letter): back takes the page's away again
+  /** @param {string} t @param {boolean} [back] @returns {string} */
+  function answerWords(t, back) {
+    if (t.length > 20000 || t.includes('"')) return t;
+    const or = trf('t.or.d96658', '{0} or {1}', '{0} または {1}', '', ''), and = ' ' + AND_WORD() + ' '; // (Spanish: ∧, its y is a letter of the answer)
+    const put = (/** @type {string} */ x, /** @type {string} */ from, /** @type {string} */ to) => x.split(from).join(to);
+    return back ? put(put(t, or, ' or '), and, ' and ') : put(put(t, ' or ', or), ' and ', and);
+  }
   // "= exact ≈ approximation" (or "Volume V = exact ≈ approximation") → its two lines; anything else: one line
   function resultLines(text) {
     const at = topApprox(text);
-    if (at.length !== 1 || / \|\| | or /.test(text)) return [text];
+    if (at.length !== 1 || / \|\| | or /.test(answerWords(text, true))) return [text];
     const a = text.slice(0, at[0]).trimEnd(), b = text.slice(at[0]);
     if (!/(^|\s)=\s/.test(a)) return [text];
     return [a, b];
@@ -4355,7 +4367,7 @@
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
     if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
-    plainInto(line, t, approx);
+    plainInto(line, answerWords(t), approx);
     return line;
   }
   function showResult(node, text) {
@@ -6080,7 +6092,7 @@
       if (previewEl.scrollHeight <= room + 1) return;
       previewEl.classList.remove('kept-math', 'two');
       previewEl.textContent = '';
-      previewEl.append(el('span', { class: 'r-line nw', text: resultLines(displayResult(kept.h)).map((l) => l.trim()).join('  ') }));
+      previewEl.append(el('span', { class: 'r-line nw', text: resultLines(displayResult(kept.h, true)).map((l) => l.trim()).join('  ') }));
       previewEl.classList.add('kept-text');
     }
     const first = previewEl.querySelector('.r-line');
@@ -6287,7 +6299,7 @@
     const st = $('#status');
     // ((1.22.0, found while checking the new languages) the expression as shown: with the decimal comma it was read out as the engine
     // keeps it, "1.5 + 1" for 1,5 + 1)
-    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h), 200);
+    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h, true), 200);
     progRefresh({ ok: true, result: h.result, approx: h.approx, base: h.base }); // ((1.22.0, 6) the band of the programmer's page)
   }
 
@@ -8476,10 +8488,14 @@
   // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
   // ((2.3.1, the gate of the history, D-189) agrees: false when the expression of the line does not give the number shown (worked out by the engine, whatever
   // the tool did); null when that cannot be told (a duration, no answer in the time). keepResult keeps no line with false
+  // expr: ((2.3.1, T-22) with the numbers its lines have when the answer is there: a clear, its Undo or a file read meanwhile gives a line another number, and #1 was then
+  // another line, without a word (#?: it is gone)
   async function askExact(x, text, expr) {
+    const named = new Map(lineRefs(expr || '').map((k) => [String(k), history.find((h) => h && String(h.n) === String(k))])); // cache-ok: work (one text)
     const asked = !!x && typeof x.ask === 'string', got = asked ? await askValue(x, text) : Object.assign({}, x);
     // (asked for this very number already (near): not once more, an integral may take seconds)
     if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true }, text)).agrees;
+    got.expr = named.size ? replaceRefs(expr, (all, k) => { const l = named.get(String(k)); return !l ? all : history.includes(l) ? '#' + l.n : '#?'; }) : expr;
     return got;
   }
   async function askValue(x, text) {
@@ -9091,7 +9107,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
-      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result, false, true), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
       ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
@@ -9595,7 +9611,7 @@
     const forms = el('div', { class: 'wv-forms' });
     zoom.append(forms);
     for (const g of zoom.querySelectorAll('.mx')) g.style.fontSize = ''; // (their own size: the whole is made larger or smaller)
-    const copyAns = hh0 ? copyResultText(hh0) : String(previewEl.textContent || '').replace(/^\s*[=≈]\s*/, '').trim();
+    const copyAns = hh0 ? copyResultText(hh0) : r0 ? copyResultText({ result: r0.result, tail: r0.tail }) : String(previewEl.textContent || '').replace(/^\s*[=≈]\s*/, '').trim();
     // ((1.16.3, W3, the owner's wish of 11-25 05:38) "Edit expression": the expression edited here, in large letters (the size
     // of this screen, two fingers too, and the wrapping chosen), its answer under it at once (the preview's calculation);
     // "Done" puts it in the line (as = after editing a line: worked out again, with the time it was edited) or back into the
@@ -11482,7 +11498,7 @@
       holder.append(ans);
       fitMatrices(holder);
     }
-    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H);
+    box.querySelector('.h-live-old').textContent = tr('t.before.1fec3f', 'Before: ', '元：') + prettyExpr(toDisplay(H.expr)) + ' ' + displayResult(H, true);
     if (liveCellOn) revealCaret();
     else if (seen) revealHistLine(H, 400);
   }
@@ -26885,7 +26901,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     probe.font = '17px system-ui, sans-serif';
     const ex = wrapText(probe, groupText(prettyExpr(toDisplay(h.expr)), true), W - 2 * pad);
     probe.font = '600 24px system-ui, sans-serif';
-    const res = [].concat(...resultLines(displayResult(h)).map((l) => wrapText(probe, l, W - 2 * pad)));
+    const res = [].concat(...resultLines(displayResult(h, true)).map((l) => wrapText(probe, l, W - 2 * pad)));
     const H = pad + ex.length * 24 + 10 + res.length * 32 + (mk ? 34 : pad);
     const { c, g, cs } = cardCanvas(W, H, full);
     g.textBaseline = 'top'; g.textAlign = 'left';
@@ -27970,7 +27986,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const h = it._h;
       if (!h) continue;
       // ((2.2.0, QRF-76) a line of a tool by the input it shows (its expression is empty))
-      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + (h.note || ''));
+      const hay = toolNorm((h.tool ? String(h.tin || '') : toDisplay(h.expr)) + ' ' + displayResult(h) + ' ' + displayResult(h, true) + ' ' + (h.note || ''));
       // ((fix/input-hist-220, N-5) a number typed as the answers show it, with its groups (1,234,567): looked for without them too
       const ok = !words.length || words.every((w) => hay.indexOf(w) >= 0 || (/\d/.test(w) && hay.indexOf(ungroupText(w)) >= 0));
       it.hidden = !ok;
@@ -34903,7 +34919,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the parts of an answer typed: "2, −1/2", "x = 2 or x = 3", "2; 3" (the decimal comma read first)
   function prParts(t) {
-    return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
+    return toInternal(String(t || '')).split(/\s*(?:,|、|，|;|\bor\b|\boder\b|\boppure\b|\batau\b|\bou\b|\bo\b|\by\b|\band\b|\bund\b|\bet\b|또는|或|または|と)\s*/i)
       .map((s) => s.replace(/^\s*x\s*=\s*/i, '').trim()).filter(Boolean)
       // ((1.18.1, the review of 11-30) "±3" and "(5 ± 1)/2", as the two solutions are written in the textbooks, are both solutions: the
       // engine ignored the ± of "±3" (3 alone: "one of the two") and read "5 ± 1" as 5 with an uncertainty of 1)
@@ -36116,6 +36132,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.3.1, D-189) a line whose expression is another number than its answer is not kept: said so, and nothing changes
     const passed = QalcCore.gate.gate('history', exact, (x) => (x.agrees === false ? { what: tr('t.not-kept-worked-out-again.a44b3a', 'Not kept: worked out again, the expression does not give the answer shown', '履歴に残しませんでした：式を計算し直すと、画面の答えと合いません') } : null));
     if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
+    return keepResultLine({ expr: exact.expr, text, exact, note, isans });
+  }
+  // the line itself, at once: what the gate has let through (expr with its text in the engine's form, exact: what askExact found or was given)
+  /** @param {any} o */
+  function keepResultLine({ expr, text, exact, note, isans }) {
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');
@@ -37694,7 +37715,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const q = quickApi();
     if (!q || !q.setWidget) return;
     const h = history.length ? history[history.length - 1] : null;
-    const expr = h ? toDisplay(h.expr || '') : '', res = h && h.result ? displayResult(h) : '';
+    const expr = h ? toDisplay(h.expr || '') : '', res = h && h.result ? displayResult(h, true) : '';
     if (expr + '\n' + res === widgetSent) return;
     widgetSent = expr + '\n' + res;
     try { q.setWidget(expr.slice(0, 200), res.slice(0, 200)); } catch (e) { }

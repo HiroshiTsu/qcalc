@@ -43,6 +43,8 @@ function differ(was, now, parts) {
     if (k === 'convert') a = JSON.parse(JSON.stringify(a).replace(/"thou [^"]*1\/1000[^"]*",?/g, '').replace(/,\]/g, ']').replace(/= (7[.,]9224827 mi)/g, '≈ $1'));
     // (2.3.0: the area has a line of its own, and "A = ≈ 6.375" is A = 6.375)
     if (k === 'area2d' || k === 'revolution') { a = JSON.parse(JSON.stringify(a).replace(/A = ≈ (6[.,]375)/g, 'A = $1')); b = JSON.parse(JSON.stringify(b).replace(/"[^",=]* = 6[.,]375",?/g, '').replace(/,\]/g, ']')); }
+    // (2.3.1, T-01 of fix-similar-5-231.md: a price below 1 has three digits at least: 198.5 ÷ 450 = 0.44111… is 0.441, not 0.44)
+    if (k === 'unitprice') a = JSON.parse(JSON.stringify(a).replace('"0.44"', '"0.441"'));
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);

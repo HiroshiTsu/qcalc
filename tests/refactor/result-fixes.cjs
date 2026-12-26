@@ -8,7 +8,7 @@
 const path = require('node:path');
 const { pageVm } = require('../lib/page-vm.cjs');
 const root = path.resolve(process.argv[2] || '.', 'app/assets');
-const hook = 'window.qa = { keep: (expr, shown, exact) => { keepResult({ expr, engine: shown, value: exact }); return history[history.length - 1]; }, csv: () => historyCsv(),'
+const hook = 'window.qa = { keep: (expr, shown, exact) => { keepResultLine({ expr, text: shown, exact }); return history[history.length - 1]; }, csv: () => historyCsv(),'
   + ' read: (t) => { const g = parseHistoryFile(t); return g.lines; }, clear: () => { histStore.set([]); }, kindCell: (h) => histKindCell(h) };';
 const results = [];
 const check = (id, what, ok, info) => { results.push({ id, ok: !!ok }); console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + what + (ok ? '' : '  | ' + JSON.stringify(info).slice(0, 600))); };

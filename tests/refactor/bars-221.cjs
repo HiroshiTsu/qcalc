@@ -19,7 +19,7 @@ W.window = W;
 vm.createContext(W);
 for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
-const { alike, read } = require('../lib/alike.cjs')(W), { QMath } = W, tex = (f, o) => { const r = QMath.toTeX(f, o || { unk: true }); return r && r.tex; };
+const { alike, read, sent } = require('../lib/alike.cjs')(W), { QMath } = W, tex = (f, o) => { const r = QMath.toTeX(f, o || { unk: true }); return r && r.tex; };
 test('BV01 for the engine', () => {
   const q = pageVm(path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa={normalizeExpr,engineForm};');
   for (const [f, want] of [['2|-3|+1', '2abs(-3)+1'], ['√|-16|', '√(abs(-16))'], ['2ln|-8|', '2ln(abs(-8))'], ['5|3|1', '5|3|1'], ['x|y', 'x|y'], ['||[3, 4]||', '(||[3, 4]||)'], ['2||2|| - 2%', '2(||2||) - 2%'], ['"a|b|c"', '"a|b|c"'], ['1/x|y| z', '1/x(abs(y)) z']]) alike(q.engineForm(q.normalizeExpr(f)).expr, want, f);
@@ -38,7 +38,9 @@ test('BV03 not drawn, and the caret', () => {
   for (let i = 0; i <= 7; i++) { const t = tex('2|x+1|²', { sel: [i, i] }); assert.ok(t && /\\left\|/.test(t) && (t.match(/q-caret/g) || []).length === 1, 'at ' + i + ' ' + t); }
 });
 test('BV04 the operand of a name, as the engine takes it', () => {
-  for (const [f, back] of [['ln|x|y', 'ln(abs(x)) y'], ['ln|x|²', 'ln(abs(x)^2)'], ['ln-|x|y', 'ln(-abs(x) y)'], ['√|x|y', '√(abs(x)) y'], ['ln 2|x|', 'ln(2 abs(x))'], ['ln 2 |x|', 'ln(2) abs(x)'], ['ln2|x|', 'ln(2 abs(x))'], ['log2|x|', 'log(abs(x), 2)'], ['xln2|x|', 'x ln(2 abs(x))'], ['ln2.5x', 'ln(2.5 x)'], ['y2|x|', 'y2 abs(x)'], ['gamma|x|', 'gamma(abs(x))'], ['gamma²|x|', '(gamma(abs(x)))^2'], ['gamma 9 + 1', 'gamma(9)+1']]) {
+  for (const [f, back] of [['ln|x|y', 'ln(abs(x)) y'], ['ln|x|²', 'ln(abs(x)^2)'], ['ln-|x|y', 'ln(-abs(x) y)'], ['√|x|y', '√(abs(x)) y'], ['ln 2|x|', 'ln(2 abs(x))'], ['ln 2 |x|', 'ln(2) abs(x)'], ['ln2|x|', 'ln(2 abs(x))'], ['log2|x|', 'log(abs(x), 2)'], ['xln2|x|', 'x ln(2 abs(x))'], ['ln2.5x', 'ln(2.5 x)'], ['gamma|x|', 'gamma(abs(x))'], ['gamma²|x|', '(gamma(abs(x)))^2'], ['gamma 9 + 1', 'gamma(9)+1']]) {
     const t = tex(f); assert.ok(t, f); alike(read(t), back, f);
   }
+  // ((2.3.1) y2 is y · 2 or y^2: asked about, with | | after it too; it was the operand y · 2 without a word)
+  assert.match(sent('y2|x|'), /^bars /); assert.equal(sent('y2|x|'), sent('y2 abs(x)'));
 });

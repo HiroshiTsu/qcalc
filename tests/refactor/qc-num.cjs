@@ -11,7 +11,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const BEFORE = process.argv[2] || (execFileSync('git', ['log', '-n', '1', '--diff-filter=A', '--format=%H', '--', 'app/assets/qc-num.js'], { encoding: 'utf8' }).trim() || 'HEAD') + '~1';
+// (".", the root as the other tests take it: the default)
+const BEFORE = (process.argv[2] === '.' ? '' : process.argv[2]) || (execFileSync('git', ['log', '-n', '1', '--diff-filter=A', '--format=%H', '--', 'app/assets/qc-num.js'], { encoding: 'utf8' }).trim() || 'HEAD') + '~1';
 const NAMES = ['decAlign', 'decAdd', 'decMul', 'decNeg', 'decCmp', 'decDivText', 'decText'];
 let passed = 0, failed = 0;
 function check(id, name, f) {
@@ -38,12 +39,15 @@ check('QN02', 'app.js takes all seven from QC.num at the top of start() and defi
   const m = /\n  function start\(\) \{\n(?:  \/\/[^\n]*\n)*  const \{ ([^}]*) \} = QC\.num;/.exec(newApp);
   assert(m, 'no destructuring of QC.num at the top of start()');
   assert.deepEqual(m[1].split(',').map((s) => s.trim()).sort(), NAMES.slice().sort());
-  assert.match(html, /<script src="qalc-core\.js"><\/script>\s*<script src="qc-num\.js"><\/script>\s*<script src="app\.js">/);
+  // ((2.3.1) in this order; other scripts may stand between, as qc-keys.js and pro/ do since)
+  const at = ['qalc-core.js', 'qc-num.js', 'app.js'].map((f) => html.indexOf('<script src="' + f + '"'));
+  assert(at[0] > 0 && at[0] < at[1] && at[1] < at[2], JSON.stringify(at));
 });
 // the functions before (from the old app.js) and after (qc-num.js run as the page runs it)
 const old = vm.runInNewContext(NAMES.map((n) => piece(oldApp, n)).join('\n') + '\n({' + NAMES.join(',') + '})', { BigInt, Math });
 const win = {};
-vm.runInNewContext(qn, { window: win, BigInt, Math, Object });
+win.addEventListener = () => {};
+vm.runInNewContext(qn, { window: win, document: { addEventListener() {} }, BigInt, Math, Object }); // (the rest of the file listens to the page)
 const next = win.QC.num;
 check('QN03', 'the same answers on 20,000 random decimals and the edges', () => {
   let seed = 20261220;

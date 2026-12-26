@@ -1,7 +1,7 @@
 // fix/failed-not-kept-221 (2.2.1, T6 of appendix D of handoff/plan/refactor-prevention-221.md): an answer that did not come is not kept.
 //   FN-01  a name typed as a function while the engine is started again (the list of functions and the question about the name both fail):
 //          when the engine answers again, foo(3) is noted as no function (until then foo was kept as one until a definition was made: foo(3)
-//          was worked out as f × o × o × 3 without a word)
+//          was worked out as f × o × o × 3 without a word). ((2.3.1) the name is planck here, a constant: foo(3) is refused by the reader, S-10, and nothing is asked about it)
 //   FN-02  what the engine did answer is kept: asked once, for a function and for a name that is none
 //   FN-03  the guard: every value the page keeps after an await in a store of its own (store.set(key, value), store[key] = value) is in the list
 //          KEPT below, with what happens to an answer that did not come. A new one stops here until its reason is written
@@ -44,14 +44,14 @@ function setup() {
 test('FN-01 a name asked while the engine did not answer is asked again', async () => {
   const q = setup();
   q.up = false;
-  assert.equal(await q.noted('foo(3)'), false, 'nothing is known: nothing is said');
+  assert.equal(await q.noted('planck(3)'), false, 'nothing is known: nothing is said');
   q.up = true;
-  assert.equal(await q.noted('foo(3)'), true, 'foo is not a function');
+  assert.equal(await q.noted('planck(3)'), true, 'planck is not a function');
 });
 test('FN-02 what the engine answered is kept: asked once', async () => {
   const q = setup();
-  for (let i = 0; i < 3; i++) { assert.equal(await q.noted('foo(3)'), true); assert.equal(await q.noted('arcsin(1)'), false); assert.equal(await q.noted('sin(1)'), false); }
-  assert.equal(q.asks.filter((x) => x === 'foo()').length, 1);
+  for (let i = 0; i < 3; i++) { assert.equal(await q.noted('planck(3)'), true); assert.equal(await q.noted('arcsin(1)'), false); assert.equal(await q.noted('sin(1)'), false); }
+  assert.equal(q.asks.filter((x) => x === 'planck()').length, 1);
   assert.equal(q.asks.filter((x) => x === 'arcsin()').length, 1);
   assert.equal(q.asks.filter((x) => x === 'catalog functions').length, 1);
 });
