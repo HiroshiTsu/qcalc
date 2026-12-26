@@ -231,7 +231,7 @@ export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/,
 /** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
 const NOTES = {
   ratio: /^Logarithmic ratio/, numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
-  bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
+  few: /^You need at least \d+ arguments? /, bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
 } as const;
 export type Noted = keyof typeof NOTES;
 /** Whether a message is of this kind; whether a reply (or its messages) has one. */

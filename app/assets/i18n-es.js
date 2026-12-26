@@ -5271,7 +5271,7 @@
     Scale: 'escala', Shape: 'forma', 'Degrees of freedom': 'grados de libertad', 'Degrees of freedom (numerator)': 'grados de libertad (numerador)',
     'Degrees of freedom (denominator)': 'grados de libertad (denominador)', Location: 'posición', Time: 'tiempo', 'While condition': 'condición del bucle',
     'Value vector': 'vector de valores', 'Side A': 'lado a', 'Side B': 'lado b', 'Side C': 'lado c', Radius: 'radio', 'Length of side': 'longitud del lado',
-    Length: 'longitud', Width: 'anchura', 'Length of base': 'longitud de la base', 'Width of base': 'anchura de la base', Cost: 'coste', 'Salvage value': 'valor residual',
+    Length: 'longitud', Width: 'anchura', 'Length of base': 'longitud de la base', 'Width of base': 'anchura de la base', Cost: 'costo', 'Salvage value': 'valor residual',
     Life: 'vida útil', Period: 'periodo', 'Interest rate': 'tipo de interés', 'Number of periods': 'número de periodos', 'Payment made each period': 'pago por periodo',
     'Effective interest rate': 'tasa anual efectiva', Periods: 'periodos', 'Face value': 'valor nominal', 'Settlement date': 'fecha de liquidación',
     'Maturity date': 'fecha de vencimiento', 'Price per $100 face value': 'precio por 100 nominales', 'Discount rate': 'tasa de descuento',

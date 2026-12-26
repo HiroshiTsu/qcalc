@@ -36,7 +36,7 @@ test('KN04 the unit that is meant: spellings, their squares, km h⁻¹ written t
 });
 test('KN05 what is said of a word that is not known, and of one that is written for two units; … it may go on', () => {
   all({
-    '5 choose 2': 'word: choose', '5 gn': 'word: gn | g·n …', '5 gn + 1': 'word: gn | g·n', '3 apples': 'word: apples …', '2 of 3': 'word: of', 'E := mgh': 'word: mgh | m·g·h …', 'length': 'word: length …', 'cotton': 'word: cotton …', 'lnfoo': 'word: lnfoo …', 'sin foo': 'word: foo …',
+    '5 choose 2': 'comb(5, 2)', '5 chose 2': 'word: chose', '5 gn': 'word: gn | g·n …', '5 gn + 1': 'word: gn | g·n', '3 apples': 'word: apples …', '2 of 3': 'word: of', 'E := mgh': 'word: mgh | m·g·h …', 'length': 'word: length …', 'cotton': 'word: cotton …', 'lnfoo': 'word: lnfoo …', 'sin foo': 'word: foo …',
     '5 Mb': 'bars: 5 Mb | 5 MB | 5 Mbit …', '60 fps to m/s': 'bars: 60 fps | 60 ft/s | 60 1/s', '1.5e3 Cm': 'bars: 1.5e3 Cm | 1.5e3 cm | 1.5e3 C·m …', '5 Gal': '5*Gal', 'NM': 'bars: NM | N·m | nmi …', '5m30s': 'bars: 5m30s | 5 min 30 s | 5 m × 30 s', 'x m30s': 'word: m30s …',
     'foo(': 'hole: foo( …', '5 foo((': 'hole: foo( …', 'tan_area': 'word: tan_area …'
   });

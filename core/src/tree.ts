@@ -541,6 +541,7 @@ function meant(t: Tok[]): Tok[] {
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
     // ((NG-823) with its power too, mean(2, nCr²(2, 1)), 3 + nCr^2(4, 2): alone it was read, and in another expression refused)
     const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+    if (x.k === 'fn' && x.v === 'nCr') { out.push(is(o, '(') && t[o].many === 2 ? { ...x, v: 'comb' } : { ...x, k: 'name', v: 'nCr' }); continue; } // (5 choose 2, choose(5, 2): D-195)
     if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
       const g = has(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
@@ -670,9 +671,11 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
 // (while it is read: what a divisor after it takes in, see over)
 type Made = Tree & { spaced?: boolean; lone?: boolean; wide?: boolean };
 // what is done to an expression, and no unit and no form of an answer: x^2 to solve (the engine took it for the letters s o l v e)
-// (2.3.1, D-187) the time of a country by its short name, now to JST, for the engine utc+9: those that mean one time everywhere and all the year (not CST, IST, which are three; CET the engine has)
-const ZONE: ReadonlyMap<string, string> = new Map(Object.entries({ JST: '+9', KST: '+9', HKT: '+8', SGT: '+8', WITA: '+8', WIB: '+7', CEST: '+2', ART: '-3', BRT: '-3', EDT: '-4', EST: '-5', PET: '-5', COT: '-5' }));
-const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate)$/i;
+// (2.3.1, D-187) the time of a country by its short name, now to JST, for the engine utc+9: those that mean one time everywhere and all the year (not CST, IST, BST, PST, MST, AST, GST, which are two or three; CET, UTC, GMT the engine has)
+const ZONE: ReadonlyMap<string, string> = new Map(Object.entries({ JST: '+9', KST: '+9', HKT: '+8', SGT: '+8', WITA: '+8', WIB: '+7', CEST: '+2', ART: '-3', BRT: '-3', EDT: '-4', EST: '-5', PET: '-5', COT: '-5',
+  WET: '+0', WEST: '+1', WAT: '+1', CAT: '+2', EET: '+2', SAST: '+2', EAT: '+3', EEST: '+3', MSK: '+3', TRT: '+3', PKT: '+5', NPT: '+5:45', ICT: '+7', AWST: '+8', MYT: '+8', PHT: '+8', WIT: '+9', ACST: '+9:30', AEST: '+10', ACDT: '+10:30', AEDT: '+11', NZST: '+12', NZDT: '+13',
+  UYT: '-3', CLST: '-3', BOT: '-4', CLT: '-4', VET: '-4', MDT: '-6', PDT: '-7', AKDT: '-8', AKST: '-9', HST: '-10' }));
+const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
 // is it a unit, or a form of an answer: h + min, m/s, base 7, 1/8; not m + 3, m × 2 (NG-68). What is not read is left to the engine
 function target(t: readonly Tok[], to: string): boolean {
   if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v))) return true;
@@ -1750,4 +1753,16 @@ export function takesAnswer(t: string): boolean {
   const look = (x: Tree): Tree => { if (x.k === 'call' && x.bare && x.args[0] && (x.args.length > 1 || !/^(?:ref|name)$/.test(x.args[0].k)) && /^(?:#|ans)/.test(t.slice(x.args[0].a))) found = true; return mapped(x, look); };
   if (n && n.k !== 'other' && n.k !== 'refused') look(n);
   return found;
+}
+/**
+ * ((2.3.1, D-195) An empty bracket or argument that is still being filled in: sin(), √(), gcd(12,), log(, 2), x^(), as the keys put it there with the caret inside. While
+ * typing it is no fault; "=" says what is missing. A function that takes no value (now(), rand()) has its answer, and is not asked here.
+ */
+export function awaits(s: string): boolean {
+  const n = parse(s);
+  if (n.k === 'refused') return n.why === 'hole' && /^[([,;]\s*[,;)\]]$/.test(n.text);
+  let empty = false;
+  const look = (x: Tree): Tree => { if (x.k === 'call' && x.args.length === 1 && x.args[0].k === 'hole') empty = true; return mapped(x, look); };
+  if (n.k !== 'other') look(n);
+  return empty;
 }

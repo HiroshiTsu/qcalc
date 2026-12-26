@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11701 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11709 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8003 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8220 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8246 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8401 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 8007 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8228 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8254 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8409 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（210）
 
@@ -59,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 148 回 | ある |
+| QalcCore.symbols.own | core の中で 149 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -133,7 +133,7 @@
 | QalcCore.scope.scopeOf | core の中で 2 回 | ある |
 | QalcCore.measures.isUnits | core の中で 5 回 | ない |
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
-| QalcCore.tree.other | core の中で 57 回 | ある |
+| QalcCore.tree.other | core の中で 58 回 | ある |
 | QalcCore.tree.unread | core の中で 14 回 | ある |
 | QalcCore.tree.isUnit | core の中で 24 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
@@ -212,7 +212,7 @@
 | QalcCore.real.alike | — | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |
 | QalcCore.real.isNoValue | — | ある |
-| QalcCore.real.need | core の中で 15 回 | ある |
+| QalcCore.real.need | core の中で 16 回 | ある |
 | QalcCore.real.ratio | core の中で 11 回 | ある |
 | QalcCore.real.shown | core の中で 24 回 | ある |
 | QalcCore.real.bisect | — | ある |

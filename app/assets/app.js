@@ -683,6 +683,7 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(r.parsed, String(p.expr)); // (#1π: 5 × pi, not (1 × 5) × pi; D-195)
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
@@ -2861,7 +2862,7 @@
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
-  insert.done = null;
+  insert.done = null; const stepOver = (f, c) => { const s = f.selectionStart, y = QalcCore.typed.closesThere(f.value, s, f.selectionEnd, c); if (y) { f.setSelectionRange(s + 1, s + 1); insert.done = null; } return y; }; // (a bracket that the key of √ or sin has put there is not put twice: the caret goes past it; D-195)
   function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
@@ -2877,7 +2878,7 @@
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
       text = keptGoesOn.from(text);
     }
-    const sel = v.slice(s, e);
+    const sel = v.slice(s, e); if (stepOver(f, text)) { targetChanged(); return; }
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
       // a template with boxes: the selection fills the first one ((□)/(□) + "3x" -> (3x)/(□))
       text = text.replace('□', sel);
@@ -3220,7 +3221,7 @@
       }
       if (t.indexOf('delete') === 0) releaseKept('edit');
     }
-    if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
+    if (e.inputType === 'insertText' && stepOver(exprEl, e.data || '')) { e.preventDefault(); exprChanged(true); } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); commit(); }
   });
   // (1.17.1) a word being composed (a Japanese keyboard) takes the place of a kept expression
   exprEl.addEventListener('compositionstart', () => { if (kept) { releaseKept('type'); exprEl.select(); } });
@@ -3865,8 +3866,8 @@
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
     const expr = asRead(raw);
     if (!expr) return {};
-    const fp = formatProblem(raw);
-    if (fp) return { note: fp, error: true };
+    const fp = formatProblem(raw), blank = QalcCore.tree.awaits(expr); // (sin(), gcd(12,): still being filled in, as runPreview)
+    if (fp) return blank ? {} : { note: fp, error: true };
     if (expr.indexOf('□') >= 0) return { note: tr('t.fill-in-the-boxes.d376fb', 'Fill in the boxes □', '□ の欄を埋めてください'), error: true };
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
@@ -3879,7 +3880,7 @@
     if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (k.kind === 'absent' && k.why === 'late') return { note: '…' };
     const none = whyNone(r, r.srcExpr);
-    if (none) return { note: none, error: true };
+    if (none) return blank ? {} : { note: none, error: !(r.messages || []).some((m) => isNote(m, 'few')) };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     return { result: resultText(r), note: warns.join(' ') };
   }
@@ -3915,7 +3916,7 @@
     const expr = raw && asRead(raw);
     if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
-    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
+    if (fp && (isOpen(raw) || QalcCore.tree.awaits(asRead(raw)))) { showPreview(null); return; } // (more is coming; D-195: gcd(12,), an argument still to be typed)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
@@ -5527,6 +5528,9 @@
     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
     parsedEl.classList.toggle('same', sameAsTyped(parsedEl.textContent, exprEl.value));
     const err = (r.messages || []).find((m) => m.type === 'error');
+    // ((2.3.1, D-195) the key sin puts sin() with the caret inside: nothing is wrong yet, "=" says what is missing; and gcd(12): how many values it takes, as a note, not in red)
+    if (err && QalcCore.tree.awaits(asRead(exprEl.value.trim()))) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
+    if (err && isNote(err, 'few')) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg note'; return; }
     if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (kindOf(r).kind === 'absent') previewEl.textContent = '…';
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
@@ -8069,9 +8073,13 @@
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   // ((2.3.0, NG-172) for a line worked out again, in the angle unit of that line; else in the one of now)
   const resolveRefs = (expr, at, prec) => QalcCore.value.inUnit(String((at.h && at.h.angle) || ''), () => refsPut(expr, at, prec));
+  // an exact answer put in as a value and not as what was typed, 1 × (5): the engine does not tell what is as it was typed, and ansπ (2.3.1, UW02) and #1π (D-195)
+  // were 15.7… with no 5π. One with a unit or a name in it as it is
+  const asValue = (v) => (/^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '1*(' + v + ')' : v);
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function refsPut(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
+    const letters = QalcCore.write.lettered(expr); // (numbers and signs alone, #1 + 1, #2 ÷ 3: nothing in them that the engine leaves as it was typed)
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(bareOfRefs(expr), (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
@@ -8082,7 +8090,7 @@
       const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
       const v = QalcCore.result.operandText(rv.op);
-      return v !== null ? v : cannot(n);
+      return v === null ? cannot(n) : v.length <= 1000 && (letters || /pi|sqrt/.test(v)) ? asValue(v) : v;
     });
     rx.approx = used;
     rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
@@ -8103,7 +8111,7 @@
     return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, own = inner && rv && rv.approx ? Bridge.innerAns.get(p) : '', a = own ? null : rv && rv.approx, v = own ? own : a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
-      return v === null ? m : asAns && !a && /^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '(1*(' + v + '))' : '(' + v + ')';
+      return v === null ? m : '(' + (asAns && !a ? asValue(v) : v) + ')';
     }));
   }
   // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a

@@ -374,6 +374,26 @@ export function namesPut(s: string, names: readonly string[], typed: string): st
   const w = readWith(s, all), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
   return w === null || w === same ? typed : w;
 }
+/** Is there a letter or a root in it: something beside which the engine leaves a number as it was typed, (5)*pi (2.3.1, D-195)? */
+export const lettered = (t: string): boolean => /[\p{L}√∛∜]/u.test(t);
+/** What the engine read (its text), without the 1 × that an answer put in as a value has in what was sent, (1*(5))*pi: (1 × 5) × pi is 5 × pi. As many as were
+ *  sent, from the left; a number alone loses its brackets too. (2.3.1, D-195: the reading is told above the field when it says more than what was typed) */
+export function valuesRead(read: string, sent: string): string {
+  let n = sent.split('(1*(').length - 1, out = read, at = 0;
+  for (; n > 0; n--) {
+    const i = out.indexOf('1 × ', at);
+    if (i < 0) break;
+    at = i + 1;
+    if (i && !/[(\[\s−-]/.test(out[i - 1])) { n++; continue; } // (21 × 5)
+    let e = i + 4;
+    while (e < out.length && /[\d.,\u202f\u2009]/.test(out[e])) e++;
+    if (out[e] === '(') { let d = 0; do { if (out[e] === '(') d++; else if (out[e] === ')') d--; e++; } while (d && e < out.length); } // (1 × (1 / 3))
+    const alone = out[i - 1] === '(' && out[e] === ')' && e > i + 4 && (i < 2 || /[(\s,;−-]/.test(out[i - 2]));
+    out = alone ? out.slice(0, i - 1) + out.slice(i + 4, e) + out.slice(e + 1) : out.slice(0, i) + out.slice(i + 4);
+    at = alone ? Math.max(i - 1, 0) : i;
+  }
+  return out;
+}
 /** A text of the engine with such names as they were typed: "t__" is \t. */
 /** What the engine says it read of a percentage, 9 / (10²), as it is said: 9 / 100 (for a text written with said.percent). */
 export const hundreds = (t: string): string => t.replace(/\(10([²³⁴])\)/g, (_all, p: string) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
@@ -424,6 +444,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   // (save(3, "m"): the page brings a temporary variable back so, NG-844)
   if (n.name === 'save' && args.length > 1) { const v = bare(args[1]), t = v.k === 'text' ? v.text.slice(1, -1) : v.k === 'name' ? v.name : ''; if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(t) && engineName(t) !== t) args = args.map((x, i): Tree => (i === 1 ? { k: 'text', text: '"' + engineName(t) + '"', a: v.a, b: v.b } : x)); }
   if (n.name === 'root4') return args[0].k === 'hole' ? 'root()' : 'root(' + arg(args[0]) + ', 4)'; // (∜ alone was 0, where √ and ∛ say what is missing)
+  if (args.length === 1 && args[0].k === 'hole' && /^(?:now|today|yesterday|tomorrow|uptime)$/.test(name)) return name; // (now() was now × 0 for the engine, = 0: D-195)
   if (n.base !== undefined) return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
   if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
   // (integrate(2x, x, x, 3) is integrate(2*x, (x), 3, x): without the brackets it was read again as from 3 to x, and the memory kept −∫, NG-333)

@@ -729,6 +729,9 @@
     // says more than the field: "6 × 7" read as "6 × 7" was there twice. It keeps its place (no jump while typing), and its text)
     parsedEl.classList.toggle('same', sameAsTyped(parsedEl.textContent, exprEl.value));
     const err = (r.messages || []).find((m) => m.type === 'error');
+    // ((2.3.1, D-195) the key sin puts sin() with the caret inside: nothing is wrong yet, "=" says what is missing; and gcd(12): how many values it takes, as a note, not in red)
+    if (err && QalcCore.tree.awaits(asRead(exprEl.value.trim()))) { parsedEl.textContent = ''; previewEl.textContent = ''; return; }
+    if (err && isNote(err, 'few')) { parsedEl.textContent = ''; previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg note'; return; }
     if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (kindOf(r).kind === 'absent') previewEl.textContent = '…';
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }

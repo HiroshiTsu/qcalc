@@ -10,7 +10,7 @@ import { LETTERS, OTHER_NAME, isConstant, isPair, isEngineWord, isUnit, isValueN
 const given = (w: string): boolean => own(w) || twinOf(w) !== '';
 // ---- the functions
 /** The names that are written another way for the engine. */
-export const ALIAS: Readonly<Record<string, string>> = Object.freeze({ ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' });
+export const ALIAS: Readonly<Record<string, string>> = Object.freeze({ ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', choose: 'nCr', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' });
 const canon = (w: string): string => (has(ALIAS, w) ? ALIAS[w] : w);
 const known = (w: string): boolean => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || has(ALIAS, w);
 /** A function's name as the engine has it, in the letters it was typed with too (Sin); '' when it is none. */
