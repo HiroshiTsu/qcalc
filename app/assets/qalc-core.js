@@ -8568,8 +8568,8 @@ put(s.slice(x.a,x.b),x.said);
 if(x.k==='to'&&x.said)
 x.said.forEach((t)=>put(t.word,t.read));
 if(x.k==='prod')
-x.x.forEach((f,i)=>{const y=f.v,q=x.x[i + 1];if(y.k==='name'&&user.has(y.name)&&q&&q.v.k==='call'&&q.v.a===y.b&&!isBare(q.v.name))
-put(s.slice(y.a,y.b + q.v.name.length),y.name + ' × ' + q.v.name);});
+x.x.forEach((f,i)=>{const y=f.v,q=x.x[i + 1];if(y.k==='name'&&user.has(y.name)&&q&&q.v.k==='call'&&q.v.a===y.b&&(!isBare(q.v.name)||!s.startsWith(q.v.name,q.v.a)))
+put((/^\w+/.exec(s.slice(y.a))||[''])[0],y.name + ' × ' + q.v.name);});
 if(x.k!=='call'||!x.bare||x.args.length!==1)
 return;
 const t=s.slice(x.a,x.b),rest=s.slice(x.args[0].a,x.args[0].b);
