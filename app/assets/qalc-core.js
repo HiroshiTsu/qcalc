@@ -8321,7 +8321,7 @@ const PAGE_KEYS=Object.freeze({
 'qalc.ar':t('settings','mat.own'),
 'qalc.ansFromPage':k('flag',null),'qalc.defaults115':k('flag',null),'qalc.hedittip':k('flag',null),'qalc.moved112':k('flag',null),
 'qalc.natural122':k('flag',null),'qalc.plot.ok':k('flag',null),'qalc.plot3d.ok':k('flag',null),'qalc.rev3dfree':k('flag',null),
-'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),
+'qalc.revhint':k('flag',null),'qalc.shape3dfree':k('flag',null),'qalc.angle221':k('flag',null),'qalc.first231':k('flag',null),
 'qalc.langinit':k('count',null),'qalc.rates.try':k('count',null),'qalc.backup.last':k('count',null),'qalc.backup.saving':k('count',null),
 'qalc.trycadon':k('count',null),'qalc.news':k('text',null),'qalc.mark122':k('text',null),'qalc.backuptip':k('text',null),
 'qalc.skintip':k('text',null),'qalc.try3d':k('text',null),'qalc.trycad':k('text',null),'qalc.review':k('data',null),

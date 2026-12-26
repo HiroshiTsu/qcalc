@@ -1164,7 +1164,6 @@
     "t.copy-as-latex.d637cb": "Copia come LaTeX",
     "t.copied-as-latex.5e3ebf": "Copiato come LaTeX",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "Per scrivere su una riga: Impostazioni › Inserimento › Visualizzazione naturale",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "Esporta",
     "t.export-data.7a9ba0": "Esporta i dati…",
@@ -2234,6 +2233,9 @@
     "t.touching-an-expression-edits.493e14": "Toccare un’espressione modifica la sua riga; = la sostituisce. Annulla, Indietro, AC o Esc smettono (la cronologia resta com’è).",
     "t.after-keep-the-expression-in.930460": "Dopo =, tieni l’espressione nel campo con il suo risultato",
     "t.hide-the-keys-when-scrolling.236ae8": "Nascondi i tasti quando scorri indietro la cronologia",
+    "t.go-back-to-123-after-a.f2ea5b": "Torna a 123 dopo un tasto di funzione (sin, ln…)",
+    "t.on-the-page-functions-after.3b7aeb": "Nella pagina Funzioni, dopo un tasto che apre una parentesi: poi servono le cifre. Non in orizzontale né con due pagine di tasti affiancate",
+    "t.after-a-key-such-as-sin-on.f6828e": "Dopo un tasto come sin nella pagina Funzioni, le cifre (123) tornano da sole: sin 30 richiede meno tocchi. Si disattiva in Impostazioni › Inserimento",
     "t.more-than-a-screen-above-the.d0682c": "Più di una schermata sopra il risultato più recente con un dito: i tasti si ripiegano (come con ⌄). Tornando in fondo, un tocco sul campo, ⌃ o un risultato messo nel campo li fanno tornare. Non in orizzontale né con due colonne",
     "t.go-to-the-result.cc94ca": "{0} {1}: vai al risultato",
     "t.a-number-or-a-function-typed.815308": "Un numero o una funzione scritti dopo iniziano un nuovo calcolo, un operatore prosegue dal risultato (ans); ⌫ o un tocco sull’espressione la cambiano. Spento: il campo si svuota dopo =, come fino alla 1.17.0",

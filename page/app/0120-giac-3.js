@@ -1002,13 +1002,13 @@
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
         tapButton({ class: 'btn ex-more', text: tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例を見る') }, () => openExamples()),
-        // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
-        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('t.to-type-on-one-line-settings.4f7e8e', 'To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
+        firstModes())); // ((2.3.1, D-196) in the place of the line that said where the natural display is turned off)
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
       histPinned = false;
       markHistScrolled();
       return;
     }
+    firstModes(true); // (there is a line: the choice of the screen does not come back when the history is cleared)
     // lines pinned with a star (1.12.0): at the top, in the order they were calculated
     const pinned = history.filter((h) => h && h.star);
     if (pinned.length) {

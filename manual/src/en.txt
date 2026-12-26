@@ -36,6 +36,8 @@ QCalc 2.3.1 has more currencies, finds currencies and units by searching, and co
 - **Spellings and unknown words**: `100 kmh`, `5 gm` and `3 HP` are read as 100 km/h, 5 g and 3 hp; a line under the answer says so. A word that QCalc does not know now stops the calculation, and the message names it. Earlier versions multiplied its letters.
 - **QCalc asks which you mean**: for `6:2` (6:02 or 6 ÷ 2) and `9 to cm` (9 m to cm or 9 cm) it shows both ways to type it ([How expressions are read](#reading)).
 - **Answers corrected**: `0.5 °C/W + 1.2 K/W` is 1.7 K/W (earlier versions gave 274.85 K/W). Answers with dB are kept in the history again. Answers of earlier versions in the history stay as they are, so work out the important ones again.
+- **Back to the digits**: after a key such as sin on the page [[Functions]], the keys go back to 123 by themselves, for the digits come next ([The pages of keys](#key-pages)).
+- **The first screen**: after QCalc is installed, the last line of the first screen lets you choose [[Simple]], [[Scientific]] or [[Conversion]].
 
 ## new-2-3 | New in 2.3
 In QCalc 2.3 the top left changes the screen, which leaves more room for the history. There are graphs for work and daily life, and formulas are typed with the calculator’s own keys in the graphs too.
@@ -424,6 +426,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: To see more of the history, fold the keys away with ⌄ at the right end of the tabs, or swipe down on the row of tabs. ⌃, a swipe up or a tap on the input field brings them back (they are out again when the app is opened again).
 :tip: Scrolling the history back a screen or more with a finger folds the keys away by itself (as ⌄). They come back at the end of the history (after a fling too, or with the finger slid up there), with a tap on the input field, ⌃, or an answer of the history put into the field. Not in landscape or with two columns. [[Hide the keys when scrolling back the history]] in the settings turns it off.
 :tip: On a screen 840 dp wide or more where every key stays 48 dp or more with two pages (a tablet, a foldable opened, a wide window of a Chromebook), "123" and a page of functions show side by side. The tabs change the functions side only.
+:tip: After a key on [[Functions]] that opens a bracket (sin, ln, ∛ …), the keys go back to 123 by themselves. To stay on [[Functions]], turn off [[Go back to 123 after a function key (sin, ln …)]] in [[Settings]] → [[Input]]. In landscape and with two pages side by side nothing changes.
 :tip: A sixth page, [[Bits]], comes with [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Programmer keys](#programmer)).
 
 ## symbol-keys | Symbol keys and the dictionary of symbols
@@ -459,7 +462,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 
 ## natural | Natural display (fractions, roots and powers in boxes)
 :what: Fractions, roots and powers are typed in boxes □ shaped as in a math book. The input field stays one line of text; above it the expression is drawn large, as written.
-:tip: From 1.22 it is on at first when QCalc is installed (a phone with the settings of an earlier version keeps them). The first screen has the line [[To type on one line: Settings › Input › Natural display]], which opens the setting.
+:tip: From 1.22 it is on at first when QCalc is installed (a phone with the settings of an earlier version keeps them).
 :step: Turn on [[Natural display: fractions, roots and powers in boxes]] in [[Settings]] → [[Input]].
 :step: The fraction key (□/□) of the top row makes a fraction with its numerator box selected. A number typed takes the place of the box.
 :step: ▶ goes to the denominator; type a number, and ▶ again goes out of the fraction.

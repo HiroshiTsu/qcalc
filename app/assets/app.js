@@ -790,7 +790,7 @@
   const DEFAULTS = {
     angle: 'rad', approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1, time_limit: 20, math_view: true,
     base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect',
-    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
+    grouping: true, structuring: 'simplify', preview: true, keep_eq: true, fold_scroll: true, key_back: true, show_units: true, haptics: true, auto_ans: true, auto_rates: true,
     text_size: 'normal', lang: 'en', theme: 'blue', skin: 'standard', appearance: 'system', numfmt: 'auto', memkeys: false, prog_keys: false, rpn: false, next_steps: true, arg_hints: true,
     wrap: 'edge', wrap_chars: 80, // (1.16.3, F1)
     // ((1.20.0) the natural display: fractions, roots and powers typed in boxes; (1.22.0) on by default (the setting after "Reset
@@ -896,6 +896,9 @@
   // then a phone that had started in degrees was in radians after a reset
   Object.assign(DEFAULTS, angle221);
   let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
+  // ((2.3.1, D-196) the choice of Simple, Scientific and Conversion on the first screen: for those who install QCalc now, until something is worked out (historyChanged).
+  // Decided once, at the first start (qalc.first231)
+  if (store.get('qalc.first231', null) === null) store.persist('qalc.first231', store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null);
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)
@@ -2204,7 +2207,7 @@
       else {
         const nat = naturalKey(label); // ((1.20.0) the natural display: a power, a root … as a box to fill in)
         if (nat) insert(nat, 0, o.op);
-        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op);
+        else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
     bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
@@ -3446,6 +3449,12 @@
     }
     kmSync(true);
   }
+  // ((2.3.1, D-196) the last line of the first screen: which screen to use, for a new user until the first calculation
+  function firstModes(used) {
+    if (store.get('qalc.first231', false) !== true) return null;
+    if (used) { store.persist('qalc.first231', false); return null; }
+    return el('div', { class: 'first-modes', role: 'group', 'aria-label': kmTitle() }, ...KM_NAMES().map(([k, name]) => tapButton({ class: 'first-mode' + (k === KM.now ? ' on' : ''), 'data-mode': k, 'aria-pressed': String(k === KM.now), text: name }, () => kmSet(k))));
+  }
   const kmTitle = () => tr('t.what-the-keys-are-for.14c45b', 'What the keys are for', 'キーの使い方');
   async function kmChoose() {
     const what = { easy: tr('t.large-keys-for-everyday-sums.e977b8', 'large keys for everyday sums', '大きなキーで普段の計算'), func: tr('t.sin-calculus-matrices.126434', '√, sin, calculus, matrices …', '√・sin・微分積分・行列など'), conv: tr('t.units-and-money.2ab49e', 'units and money', '単位とお金') };
@@ -3473,6 +3482,7 @@
     KM.label.textContent = name; KM.btn.dataset.mode = now;
     KM.btn.setAttribute('aria-label', kmTitle() + tr('t.x.ceca32', ': ', '：') + name);
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
+    for (const b of histEl.querySelectorAll('.first-modes [data-mode]')) { b.classList.toggle('on', b.dataset.mode === now); b.setAttribute('aria-pressed', String(b.dataset.mode === now)); }
     if (KM.pane) KM.pane.show(now === 'conv');
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
@@ -8765,13 +8775,13 @@
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
         tapButton({ class: 'btn ex-more', text: tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例を見る') }, () => openExamples()),
-        // ((1.22.0, 1) the natural display is on for a new user: where to turn it off, one tap to its row in Settings)
-        S.natural ? el('div', { class: 'empty-nat' }, tapButton({ class: 'linkish', text: tr('t.to-type-on-one-line-settings.4f7e8e', 'To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') }, () => openSettingAt('natural'))) : null));
+        firstModes())); // ((2.3.1, D-196) in the place of the line that said where the natural display is turned off)
       histEl.scrollTop = 0; // read from the top (results are followed at the bottom)
       histPinned = false;
       markHistScrolled();
       return;
     }
+    firstModes(true); // (there is a line: the choice of the screen does not come back when the history is cleared)
     // lines pinned with a star (1.12.0): at the top, in the order they were calculated
     const pinned = history.filter((h) => h && h.star);
     if (pinned.length) {
@@ -28564,6 +28574,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
   const NEWS_231 = () => [
+    // ((D-196) Try it: the page Functions, where sin is)
+    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the page Functions, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+      () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
     ['💱', tr('t.84-currencies-south-america.34bf1a', '84 currencies: South America, Asia, the Middle East and Europe were added. Search for currencies and units by country, name or symbol', '84 の通貨：南米・アジア・中東・ヨーロッパを増やしました。通貨も単位も、国・名前・記号で探せます'),
       () => QC.findCurrency()],
     ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
@@ -36333,6 +36346,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('t.more-than-a-screen-above-the.d0682c', 'More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
           '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
+      // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
+      ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
+        tr('t.on-the-page-functions-after.3b7aeb', 'On the page Functions, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に打つ数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
       ['auto_ans', tr('t.an-operator-in-an-empty.5845c7', 'An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('t.vibrate-when-a-key-is.386a5c', 'Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
@@ -36585,7 +36601,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (!!$('#tab-prog') !== !!S.prog_keys) { if (!S.prog_keys && page === 'prog') page = 'num'; if (!S.prog_keys && page2 === 'prog') page2 = 'fn'; buildKeypad(); } // ((1.22.0, 6) the tab Bits
     else if (naturalRow !== !!S.natural) buildKeypad(); // ((1.20.0) the row above the keys of the natural display, or the usual one)
     if (!!S.textbook !== !!ML.el) mlSetup(); // ((2.1.0, feature/mathlive) the textbook input on or off
-    if (!history.length && !!histEl.querySelector('.empty-nat') !== !!S.natural) renderHistory(false); // ((1.22.0) the line on the natural display)
     rpnPaint();
     if (NF !== wasNF) {
       numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too

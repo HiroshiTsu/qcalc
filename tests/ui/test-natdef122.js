@@ -99,12 +99,12 @@ const settingNat = (page) => page.evaluate(() => {
     const s1 = await H.state();
     await page.evaluate(() => { const b = document.getElementById('menu-btn') || document.querySelector('[aria-label="Menu"], [aria-label="メニュー"]'); }); // (nothing: Settings is opened by the line below)
     check('ND01', 'a new phone: the natural display on, the row above the keys of the natural display, decided once (qalc.natural122 true)', s1.row && s1.mark === 'true' && s1.settings === null, s1);
-    check('ND02a', 'the first screen: "' + T('To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') + '", 48 px high',
-      s1.line === T('To type on one line: Settings › Input › Natural display', '1 行で入れたいときは：設定 › 操作 › 自然表示') && s1.lineH >= 47.5, s1);
-    await page.evaluate(() => document.querySelector('#history .empty .empty-nat .linkish').click());
-    await sleep(400);
+    // (2.3.1, D-196: the last line of the first screen is the choice of Simple, Scientific and Conversion, tests/ui/test-firstminute231.js; the line that said where to turn this off is gone)
+    check('ND02a', 'the first screen: no line about the natural display', !s1.line && await page.evaluate(() => !!document.querySelector('#history .empty > .first-modes:last-child')), s1);
+    await page.evaluate(() => { document.getElementById('btn-menu').click(); document.querySelector('#drawer [data-menu="settings"]').click(); });
+    await sleep(600);
     const n2 = await settingNat(page);
-    check('ND02b', 'a tap: Settings with the row of the natural display in sight (marked a moment), on', !!n2 && n2.row && n2.inSight && n2.checked && n2.hl, n2);
+    check('ND02b', 'Settings has the row of the natural display, on', !!n2 && n2.row && n2.checked, n2);
     // ND03: off there
     await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const row = Array.from(p.querySelectorAll('.setting')).find((r) => /(Natural display|自然表示)/.test(r.textContent)); const i = row.querySelector('input[type=checkbox]'); i.click(); });
     await sleep(300);
@@ -194,7 +194,7 @@ const settingNat = (page) => page.evaluate(() => {
       await H.ctx.close();
     }
     check('ND04', 'earlier versions stay as they were: ' + got.map((g) => g.name + ' → ' + (g.want ? 'on' : 'off')).join(', ') + '; no line on their first screen',
-      got.every((g) => g.row === g.want && g.mark === 'false') && got.slice(0, 3).every((g) => g.want ? g.line !== null : g.line === null), got);
+      got.every((g) => g.row === g.want && g.mark === 'false') && got.every((g) => g.line === null), got);
   }
   check('ND--', 'no page errors', errors.length === 0, errors.slice(0, 5));
   await browser.close();

@@ -1165,7 +1165,6 @@
     "t.copy-as-latex.d637cb": "以 LaTeX 複製",
     "t.copied-as-latex.5e3ebf": "已以 LaTeX 複製",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "想以一行輸入：設定 › 輸入 › 自然顯示",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "匯出",
     "t.export-data.7a9ba0": "匯出資料…",
@@ -2237,6 +2236,9 @@
     "t.touching-an-expression-edits.493e14": "點按算式會修改那一行，按 = 取代。按取消、返回、AC 或 Esc 可停止（歷史紀錄不變）。",
     "t.after-keep-the-expression-in.930460": "按 = 後，在輸入欄保留算式與答案",
     "t.hide-the-keys-when-scrolling.236ae8": "往回捲動歷史紀錄時隱藏按鍵",
+    "t.go-back-to-123-after-a.f2ea5b": "按下函數鍵（sin、ln 等）後回到 123",
+    "t.on-the-page-functions-after.3b7aeb": "在「函數」頁按下會開括號的按鍵後，回到接著要輸入的數字頁。橫向畫面或兩頁並排時不變",
+    "t.after-a-key-such-as-sin-on.f6828e": "在「函數」頁按下 sin 等按鍵後，會自動回到數字頁（123），輸入 sin 30 的次數變少。可在 設定 › 輸入 關閉",
     "t.more-than-a-screen-above-the.d0682c": "用手指往回捲動超過最新答案一個畫面時，會隱藏按鍵（與 ⌄ 相同）。捲回最底下、點輸入欄、按 ⌃，或把歷史紀錄的答案放進輸入欄時會再出現。橫向或兩欄畫面不會隱藏",
     "t.go-to-the-result.cc94ca": "{0} {1}：移到結果",
     "t.a-number-or-a-function-typed.815308": "接著輸入數字或函數會開始新的計算，輸入運算子會從答案（ans）接著算；按 ⌫ 或點按算式可以修改。關閉時，會像 1.17.0 以前一樣在按 = 後清空輸入欄",

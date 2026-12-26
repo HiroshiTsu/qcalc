@@ -36,6 +36,8 @@ QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan 
 - **Ejaan dan kata yang tidak dikenal**: `100 kmh`, `5 gm`, dan `3 HP` dibaca sebagai 100 km/h, 5 g, dan 3 hp; satu baris di bawah jawaban mengatakannya. Jika ada kata yang tidak dikenal QCalc, perhitungan tidak dilakukan dan pesan menyebutkan katanya. Versi sebelumnya mengalikan huruf-hurufnya.
 - **QCalc bertanya mana yang dimaksud**: untuk `6:2` (6:02 atau 6 ÷ 2) dan `9 to cm` (9 m to cm atau 9 cm), kedua cara menulisnya ditampilkan ([Cara ekspresi dibaca](#reading)).
 - **Jawaban yang diperbaiki**: `0,5 °C/W + 1,2 K/W` adalah 1,7 K/W (versi sebelumnya 274,85 K/W). Jawaban dengan dB kembali disimpan di riwayat. Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
+- **Kembali ke angka**: setelah tombol seperti sin di halaman [[Functions]], tombol kembali sendiri ke 123 ([Halaman tombol](#key-pages)).
+- **Layar pertama**: setelah QCalc dipasang, di baris terakhir Anda memilih [[Simple]], [[Scientific (keys)]], atau [[Conversion]].
 
 ## new-2-3 | Yang baru di 2.3
 Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas. Ada grafik untuk pekerjaan dan kehidupan sehari-hari, dan rumus di grafik juga diketik dengan tombol kalkulator.
@@ -424,6 +426,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Untuk melihat lebih banyak riwayat, lipat tombol dengan ⌄ di ujung kanan tab, atau geser ke bawah pada baris tab. ⌃, geser ke atas, atau ketukan pada kolom input memunculkannya kembali (tombol muncul lagi saat aplikasi dibuka kembali).
 :tip: Menggulir riwayat ke belakang satu layar atau lebih dengan jari melipat tombol dengan sendirinya (seperti ⌄). Tombol kembali di ujung riwayat (juga setelah gulir cepat, atau dengan menggeser jari ke atas di sana), dengan ketukan pada kolom input, ⌃, atau saat jawaban dari riwayat dimasukkan ke kolom. Tidak berlaku dalam posisi miring atau dengan dua kolom. [[Hide the keys when scrolling back the history]] di setelan mematikannya.
 :tip: Di layar selebar 840 dp atau lebih tempat setiap tombol tetap berukuran 48 dp atau lebih dengan dua halaman (tablet, ponsel lipat yang terbuka, jendela lebar di Chromebook), “123” dan satu halaman fungsi tampil berdampingan. Tab hanya mengganti sisi fungsi.
+:tip: Setelah tombol di [[Functions]] yang membuka kurung (sin, ln, ∛ …), tombol kembali sendiri ke 123. Untuk mencegahnya, matikan [[Go back to 123 after a function key (sin, ln …)]] di [[Settings]] → [[Input]]. Dalam posisi mendatar dan dengan dua halaman berdampingan tidak ada yang berubah.
 :tip: Halaman keenam, [[Bits]], muncul dengan [[Show the Bits page of keys (for programmers)]] di [[More settings]] ([Tombol pemrogram](#programmer)).
 
 ## symbol-keys | Tombol simbol dan kamus simbol
@@ -459,7 +462,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 
 ## natural | Tampilan alami (pecahan, akar, dan pangkat dalam kotak)
 :what: Pecahan, akar, dan pangkat diketik dalam kotak □ yang bentuknya seperti di buku matematika. Kolom input tetap satu baris teks; di atasnya ekspresi digambar besar, seperti ditulis.
-:tip: Sejak 1.22, tampilan ini menyala sejak awal saat QCalc dipasang (ponsel dengan setelan versi sebelumnya tetap memakainya). Layar pertama berisi baris [[To type on one line: Settings › Input › Natural display]], yang membuka setelannya.
+:tip: Sejak 1.22, tampilan ini menyala sejak awal saat QCalc dipasang (ponsel dengan setelan versi sebelumnya tetap memakainya).
 :step: Nyalakan [[Natural display: fractions, roots and powers in boxes]] di [[Settings]] → [[Input]].
 :step: Tombol pecahan (□/□) di baris atas membuat pecahan dengan kotak pembilang terpilih. Angka yang diketik menggantikan kotaknya.
 :step: ▶ pindah ke penyebut; ketik angka, lalu ▶ lagi keluar dari pecahan.

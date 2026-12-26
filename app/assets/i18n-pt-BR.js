@@ -1159,7 +1159,6 @@
     "t.copy-as-latex.d637cb": "Copiar como LaTeX",
     "t.copied-as-latex.5e3ebf": "Copiado como LaTeX",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "Para digitar em uma linha: Configurações › Entrada › Exibição natural",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "Exportar",
     "t.export-data.7a9ba0": "Exportar dados…",
@@ -2229,6 +2228,9 @@
     "t.touching-an-expression-edits.493e14": "Tocar numa expressão edita a linha dela; = a substitui. Cancelar, Voltar, AC ou Esc param (o histórico fica como está).",
     "t.after-keep-the-expression-in.930460": "Depois de =, manter a expressão no campo com o resultado",
     "t.hide-the-keys-when-scrolling.236ae8": "Esconder as teclas ao rolar o histórico para trás",
+    "t.go-back-to-123-after-a.f2ea5b": "Voltar a 123 depois de uma tecla de função (sin, ln…)",
+    "t.on-the-page-functions-after.3b7aeb": "Na página Funções, depois de uma tecla que abre um parêntese: em seguida vêm os algarismos. Não na horizontal nem com duas páginas de teclas lado a lado",
+    "t.after-a-key-such-as-sin-on.f6828e": "Depois de uma tecla como sin na página Funções, os algarismos (123) voltam sozinhos: sin 30 precisa de menos toques. Para desligar: Configurações › Entrada",
     "t.more-than-a-screen-above-the.d0682c": "Mais de uma tela acima do resultado mais recente com o dedo: as teclas se recolhem (como com ⌄). Voltar ao fim, tocar no campo, ⌃ ou um resultado colocado no campo as traz de volta. Não na horizontal nem com duas colunas",
     "t.go-to-the-result.cc94ca": "{0} {1}: ir para o resultado",
     "t.a-number-or-a-function-typed.815308": "Um número ou uma função digitados depois começam um novo cálculo, um operador continua a partir do resultado (ans); ⌫ ou um toque na expressão a muda. Desligado: o campo é esvaziado depois de =, como até a 1.17.0",

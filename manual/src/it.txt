@@ -36,6 +36,8 @@ QCalc 2.3.1 ha più valute, trova valute e unità con una ricerca e corregge alc
 - **Grafie e parole sconosciute**: `100 kmh`, `5 gm` e `3 HP` sono letti come 100 km/h, 5 g e 3 hp; una riga sotto la risposta lo dice. Se QCalc non conosce una parola, non calcola più e il messaggio dice quale. Le versioni precedenti moltiplicavano le sue lettere.
 - **QCalc chiede che cosa intendi**: per `6:2` (6:02 o 6 ÷ 2) e `9 to cm` (9 m to cm o 9 cm) mostra i due modi di scriverlo ([Come vengono lette le espressioni](#reading)).
 - **Risposte corrette**: `0,5 °C/W + 1,2 K/W` è 1,7 K/W (le versioni precedenti davano 274,85 K/W). Le risposte in dB restano di nuovo nella cronologia. Le risposte delle versioni precedenti nella cronologia restano come sono: rifai i calcoli importanti.
+- **Ritorno alle cifre**: dopo un tasto come sin nella pagina [[Functions]], le cifre (123) tornano da sole ([Le pagine dei tasti](#key-pages)).
+- **La prima schermata**: dopo l'installazione, nell'ultima riga scegli [[Simple]], [[Scientific (keys)]] o [[Conversion]].
 
 ## new-2-3 | Novità della 2.3
 In QCalc 2.3 cambi schermata in alto a sinistra, così resta più spazio per la cronologia. Ci sono grafici per il lavoro e la vita quotidiana, e anche le formule dei grafici si scrivono con i tasti della calcolatrice.
@@ -424,6 +426,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :tip: Per vedere più cronologia, ripiega i tasti con ⌄ all'estremità destra delle schede, o scorri verso il basso sulla riga delle schede. ⌃, uno scorrimento verso l'alto o un tocco sul campo di inserimento li riportano (alla successiva apertura dell'app sono di nuovo fuori).
 :tip: Scorrere la cronologia indietro di uno schermo o più con un dito ripiega i tasti da solo (come ⌄). Tornano alla fine della cronologia (anche dopo uno scorrimento rapido, o facendo scorrere lì il dito verso l'alto), con un tocco sul campo di inserimento, con ⌃ o mettendo nel campo una risposta della cronologia. Non in orizzontale né con due colonne. [[Hide the keys when scrolling back the history]] nelle impostazioni lo disattiva.
 :tip: Su uno schermo largo 840 dp o più, dove ogni tasto resta di 48 dp o più con due pagine (un tablet, un pieghevole aperto, una finestra larga di un Chromebook), “123” e una pagina di funzioni si mostrano affiancate. Le schede cambiano solo il lato delle funzioni.
+:tip: Dopo un tasto di [[Functions]] che apre una parentesi (sin, ln, ∛…), la pagina 123 torna da sola. Per evitarlo, disattiva [[Go back to 123 after a function key (sin, ln …)]] in [[Settings]] → [[Input]]. In orizzontale e con due pagine affiancate non cambia nulla.
 :tip: Una sesta pagina, [[Bits]], arriva con [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasti per programmatori](#programmer)).
 
 ## symbol-keys | Tasti dei simboli e dizionario dei simboli
@@ -459,7 +462,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 
 ## natural | Visualizzazione naturale (frazioni, radici e potenze in caselle)
 :what: Frazioni, radici e potenze si scrivono in caselle □ con la forma di un libro di matematica. Il campo di inserimento resta una riga di testo; sopra, l'espressione è disegnata in grande, come si scrive.
-:tip: Dalla 1.22 è attiva all'inizio quando si installa QCalc (un telefono con le impostazioni di una versione precedente le mantiene). La prima schermata ha la riga [[To type on one line: Settings › Input › Natural display]], che apre l'impostazione.
+:tip: Dalla 1.22 è attiva all'inizio quando si installa QCalc (un telefono con le impostazioni di una versione precedente le mantiene).
 :step: Attiva [[Natural display: fractions, roots and powers in boxes]] in [[Settings]] → [[Input]].
 :step: Il tasto della frazione (□/□) della riga in alto crea una frazione con la casella del numeratore selezionata. Un numero scritto prende il posto della casella.
 :step: ▶ va al denominatore; scrivi un numero, e ▶ di nuovo esce dalla frazione.
