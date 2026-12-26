@@ -54,6 +54,24 @@ for (const lang of Object.keys(READ)) {
     } finally { useWords(null); }
   });
 }
+// (2.3.1, the review before the release) what is one value in words is one value in signs. Until then each of these was worked out as another number, without a word
+const ONE: Record<string, readonly (readonly [string, string])[]> = {
+  es: [['10 entre la mitad de 4', '10 ÷ ((1/2)×4)'], ['100 entre el doble de 5', '100 ÷ (2×5)'], ['100 entre el doble de 5 más 1', '100 ÷ (2×5) + 1'], ['2 elevado a la mitad de 4', '2^((1/2)×4)'], ['2 elevado a raíz de 4', '2^(√(4))'], ['seno de 2π', 'sin(2π)'], ['seno de 30° más 1', 'sin(30°) + 1'], ['seno de 2^2', 'sin(2^2)'], ['seno de 3!', 'sin(3!)'], ['raíz de 4%', '√(4%)'], ['raíz de 2x más 1', '√(2x) + 1'], ['logaritmo natural de 2x', 'ln(2x)'],
+    ['3 horas y 30 minutos por 2', '(3 h + 30 min) × 2'], ['10 metros menos 3 metros y 20 centímetros', '10 m − (3 m + 20 cm)'], ['6 entre 2 horas y 30 minutos', '6 ÷ (2 h + 30 min)'], ['5 por 6 pies y 2 pulgadas a cm', '5 × (6 ft + 2 in) to cm'], ['2 horas y 3 minutos y 5 segundos por 2', '(2 h + 3 min + 5 s) × 2'], ['3 horas y 30 minutos a minutos', '3 h + 30 min to min'],
+    ['la mitad de 3 kg', '(1/2)×3 kg'], ['la mitad de 3 horas y 30 minutos', '(1/2)×(3 h + 30 min)'], ['raíz de 9 millones', '√(9 million)'], ['5 pies cuadrados a m²', '5 ft^2 to m²'], ['3 al cubo al cuadrado', '(3^3)^2']],
+  'pt-BR': [['10 dividido por metade de 4', '10 ÷ ((1/2)×4)'], ['3 horas e 30 minutos vezes 2', '(3 h + 30 min) × 2']], fr: [['10 divisé par la moitié de 4', '10 ÷ ((1/2)×4)'], ['3 heures et 30 minutes fois 2', '(3 h + 30 min) × 2'], ['sinus de 2π', 'sin(2π)']],
+  de: [['10 durch die Hälfte von 4', '10 ÷ ((1/2)×4)'], ['3 Stunden und 30 Minuten mal 2', '(3 h + 30 min) × 2'], ['Sinus von 30°', 'sin(30°)']], it: [['10 diviso la metà di 4', '10 ÷ ((1/2)×4)'], ['3 ore e 30 minuti per 2', '(3 h + 30 min) × 2']], id: [['10 dibagi setengah dari 4', '10 ÷ ((1/2)×4)'], ['3 jam dan 30 menit kali 2', '(3 h + 30 min) × 2']],
+  ko: [['10 나누기 4의 절반', '10 ÷ (4×(1/2))'], ['10 나누기 200의 15%', '10 ÷ (200×15%)'], ['100 나누기 2의 3배', '100 ÷ (2×3)'], ['3시간20분을 분으로', '3 h 20 min to min'], ['3의 제곱의 세제곱', '(3^2)^3']],
+  'zh-TW': [['10除以4的一半', '10 ÷ (4×(1/2))'], ['10除以200的15%', '10 ÷ (200×15%)'], ['100除以200的百分之15加1', '100 ÷ (200×15%) + 1'], ['3公尺50公分換成公分', '3 m 50 cm to cm'], ['3的平方的立方', '(3^2)^3']],
+  ja: [['10÷(1+3)の半分', '10 ÷ ((1+3)×(1/2))'], ['1時間30分を分に', '1 h 30 min to min'], ['6フィート2インチをcmに', '6 ft 2 in to cm'], ['3の2乗の3乗', '(3^2)^3']]
+};
+for (const lang of Object.keys(ONE)) test('LW4 ' + lang + ': what is one value in words is one value in signs', () => {
+  useWords(wordsOf(lang));
+  try { for (const [t, e] of ONE[lang]!) { const r = localExpr(t); assert.notEqual(r, '', t); assert.equal(String(forEngine(parse(r) as never)).replace(/\(\((.*)\)\)/g, '($1)'), String(forEngine(parse(e) as never)).replace(/\(\((.*)\)\)/g, '($1)'), t + ' → ' + r); } } finally { useWords(null); }
+});
+test('LW5 a word that is a function with its bracket, a root of a power', () => {
+  for (const [lang, t] of [['pt-BR', 'real(3+4i)'], ['pt-BR', '2 mais real(3+4i)'], ['ja', '2^2の平方根'], ['ko', '2^2의 제곱근']] as const) { useWords(wordsOf(lang)); try { assert.ok(!/BRL|\^√/.test(localExpr(t)), t + ' → ' + localExpr(t)); } finally { useWords(null); } }
+});
 test('LW2 every unit of a table is a unit of the engine, and no word stands twice', () => {
   for (const lang of Object.keys(READ)) {
     const t = wordsOf(lang), seen = new Set<string>();
