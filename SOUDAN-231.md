@@ -209,6 +209,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 05:4x、触る所）枝 feature/words-lang-231。新しいファイル：言語ごとの言葉の表（app/assets の言語ごとのファイル）と、それを読む core/src/localwords.ts。core の tree.ts の言葉を切る所（plus・times・of と同じ場所）、spellings.ts の meantBy、page/app の言語を選ぶ所と、読み方の知らせ。fix/reasons-4-231 は d7707714 で終わり。
 
+- （12-27）**feature/words-lang-231 の 0a2bbd01b：9 言語（es・pt-BR・fr・de・it・id・ko・zh-TW・ja）の言葉が済み**（f1c37c6c から。core 約 513,600 バイト）。記録は handoff/integration/feature-words-lang-231.md。
+  - 読む所は core/src/localwords.ts の 1 か所、表は app/assets/words-<言語>.js（画面の言語の分だけ読む）。履歴には読んだ式（`15% of 200`、`5 in to cm`）が出る。
+  - 2 つに読める言葉は入れず、名指しして止まるまま：pesos、livre・milles、Pfund、ons、元・斤、キロ。
+  - 一緒に直した物：`5 M a mol/L` が 5 百万アール × mol/L だった（tree.ts）。
+  - fix/reasons-4-231（d7707714）の全部の流し直し：table・units・cells・corpus・settings（comma と 2・8・16 進）・screen-old・doors-old は不合格 0。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
