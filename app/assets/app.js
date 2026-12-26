@@ -6056,7 +6056,8 @@
     // always the second argument, in single or double quotes. 1.15.0: until then a third argument was looked for,
     // which the engine does not always write, so from 1.8.0 the message and its Undo were never shown; and the name
     // is read as the second argument, not the last one in quotes, which is the title or the category "Temporary")
-    const args = saveArgs(r.parsed);
+    // ((2.3.1, D-184) a long one comes back cut, save(1111…: the name as it was typed. It was not in the list of the names, and k19 + 1 after 3,000 digits was said to be unknown)
+    const typed = QalcCore.names.defines(expr), args = saveArgs(r.parsed) || (typed && /^\s*save\(/.test(r.parsed) ? [typed.body, "'" + typed.name + (typed.args === null ? '' : '(' + typed.args + ')') + "'"] : null);
     const nm = args && args.length >= 2 ? /^(['"])(.+)\1$/.exec(args[1]) : null;
     if (!nm) return;
     const fm = /^\s*([^\s(]+)\s*\(/.exec(nm[2]);
