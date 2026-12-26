@@ -1120,7 +1120,7 @@ static string number_run_on(const string &t, const EvaluationOptions &eo) {
 		if(t[i] == '"' || t[i] == '\'') { const size_t e = t.find(t[i], i + 1); if(e == string::npos) return ""; i = e + 1; continue; }
 		if(t[i] == '\\') { for(i++; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) {} continue; }
 		if(digit(i)) {
-			if(t[i] == '0' && i + 1 < t.size() && strchr("xXbBoOdD", t[i + 1])) { for(i += 2; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) {} continue; }
+			if(t[i] == '0' && i + 1 < t.size() && strchr("xXbBoOdD", t[i + 1])) { for(i += 2; letter(i) || digit(i) || (i < t.size() && t[i] == '.'); i += letter(i) ? letter(i) : 1) {} continue; }  // (0x0.F7)
 			while(digit(i) || (i < t.size() && t[i] == '.')) i++;
 			if(i < t.size() && (t[i] == 'e' || t[i] == 'E') && (digit(i + 1) || (i + 1 < t.size() && (t[i + 1] == '-' || t[i + 1] == '+') && digit(i + 2)))) { for(i += 2; digit(i); i++) {} }
 			continue;
