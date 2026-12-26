@@ -2275,6 +2275,7 @@
     "t.a-table-has-up-to-columns.4dd1e6": "Eine Tabelle hat höchstens {0} Spalten und {1} Zeilen: was nicht passte, wurde weggelassen",
     "t.put-into-lines.001c54": "In „{0}“ eingefügt: {1} Zeilen",
     "t.is-not-a-function-check-the.abf508": "„{0}“ ist keine Funktion: Schreibweise prüfen",
+    "t.angle-in-degrees-is-of.439665": "Winkel in Grad: {0} ist für {1} Grad. Für das Bogenmaß ({1}) rad schreiben",
     "t.angle-in-radians-is-not-for.376e9f": "Winkel im Bogenmaß: {0} ist nicht {1}°. Für Grad oben auf RAD tippen oder {1}° schreiben",
     "t.angle-in-radians-is-not-for.b72cc4": "Winkel im Bogenmaß: {0} ist nicht {1}°. Für Grad {1}° schreiben",
     "t.could-not-calculate-is-for.deb111": "Konnte nicht berechnen: !! gilt nur für ganze Zahlen ab −1",

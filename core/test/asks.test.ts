@@ -108,6 +108,11 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
   useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);
   try { assert.deepEqual(['a*3', 'b*3', 'c+1', 'a+b', '2'].map((t) => spread(t)), [true, false, true, true, false]); } finally { useDefined(null); }
 });
+test('AK-U π in a sine, cosine or tangent, for the note with degrees set: sin(π/6) is of 0.52° there (S-29)', () => {
+  const at = (t: string) => { const n = notices(t); return n && n.pi; };
+  assert.deepEqual(['sin(π/6)', '2cos(2pi/3) + 1', 'tan(−π/4)', 'sin π'].map(at), [['sin(π/6)', 'π/6'], ['cos(2pi/3)', '2pi/3'], ['tan(−π/4)', '−π/4'], ['sin π', 'π']]);
+  assert.deepEqual(['sin(30)', 'sin((π/6) rad)', 'sin(πx)', 'asin(π/6)', 'π sin(30)', 'ln(π)', 'sin(π°)'].map(at), Array(7).fill(null));
+});
 test('AK-T a “,” right between digits in a function of one value, or beside a “;”, is said: sin(0,5), max(1,5;2,5) (S-27)', () => {
   const at = (t: string) => { const n = notices(t); return n && n.apart; };
   assert.deepEqual(['sin(0,5)', '1 + √(2,25)', 'max(1,5;2,5)', 'ln(2,5)'].map(at), [{ name: 'sin', n: 2 }, { name: '√', n: 2 }, { name: 'max', n: 4 }, { name: 'ln', n: 2 }]);

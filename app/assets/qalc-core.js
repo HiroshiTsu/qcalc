@@ -2011,7 +2011,7 @@ const some = i === 0 && whole && !(dx && /^d[a-z]$/.test(r)) ? mixed(r, (c) => l
 const L1 = out[out.length - 2], L0 = last(), value = !!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'), alone = some === 1 && r.length < 3 && !value;
 if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {const ask = (u) => { if (alone)
 refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
-const at0 = a + r.length, k = next === '(' || (/\d/.test(r) && ownRow(r)) || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
+const at0 = a + r.length, k = next === '(' || (/\d/.test(r) && factorsOf(r)) || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
 if (k) {ask(k);
 put('name', r.length, k, some ? { unit: true } : undefined);
 continue
@@ -5372,13 +5372,16 @@ if (!a)
 return null;
 const within = (n) => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
 const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map();
-let angle = null, root = null, many = null;
+let angle = null, pi = null, root = null, many = null;
 const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null };
 const name = (n, now) => { if (Array.from(n).length > 1)
 called.set(n, now || !!called.get(n)); };
 for (const c of a.calls) {if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named))
 name(c.named, c.text.slice(c.named.length).trimStart()[0] === '(');
 const s = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
+const of1 = CIRCULAR.includes(c.name) && !c.inverse && c.trees.length === 1 ? c.text.slice(c.named.length).replace(/^\s*\((.*)\)$/, '$1').trim() : '';
+if (!pi && /π|pi/.test(of1) && /^(?:pi|[\dπ.\s()+\-−*×·/÷])+$/.test(of1))
+pi = [c.text, of1];
 if (s && ANGLES.has(s[1]))
 angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
 }
@@ -5403,7 +5406,7 @@ if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || 
 break
 }
 }
-return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) }
+return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, cold: tooCold(of) }
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 function readings(t) {const word = wordForName(t);

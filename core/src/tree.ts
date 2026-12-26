@@ -226,7 +226,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const L1 = out[out.length - 2], L0 = last(), value = !!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'), alone = some === 1 && r.length < 3 && !value; // (nothing that it is the unit of)
       if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {
         const ask = (u: string): void => { if (alone) refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
-        const at0 = a + r.length, k = next === '(' || (/\d/.test(r) && ownRow(r)) /* (gm2 with a g and an m2 of the user's: it was g², grams) */ || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
+        const at0 = a + r.length, k = next === '(' || (/\d/.test(r) && factorsOf(r)) /* (gm2 with a g and an m2 of the user's: it was g², grams) */ || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
         if (k) { ask(k); put('name', r.length, k, some ? { unit: true } : undefined); continue; }
         if ((some || (r === 'pie' && !!last() && last()!.k === 'num')) && next !== '(' && isUnitWord(r)) { ask(r); put('name', r.length, undefined, { unit: true }); continue; }
       }
