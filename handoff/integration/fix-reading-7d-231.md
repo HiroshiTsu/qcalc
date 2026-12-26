@@ -68,4 +68,5 @@
 - npm test 602。読み方の試験 31 本のうち、不合格は against-old の table だけ（`integrate(mln m, m)` の 1 件。この基点に QCalc実装4 の直しが無いため）。reading-cross の `--names` は、ほかの試験と同時に流した時に polylog が時間切れになり、単独で流し直して合格。
 - cover：合格（tree.ts 92.6 %）。regex-scan（遅い物 0）、regex-same（15）：合格。
 - 画面：test-targetnote231（111）合格。test-staleshape222 の 1/3：CI で不合格だった `tool-stats+` と `tool-prog+` は合格。`graph-2d-calculus`・`graph-sliders`・`tool-revolution` が手元だけ不合格になる。CI では合格していて、手元では基点でも不合格になる（`tool-revolution` は流すたびに変わる）。原因は調べていない。
-- まだの物：GitHub の全体試験、20 万桁の回帰試験、実機。tests/refactor の全部は流していない。
+- まだの物：GitHub の全体試験、20 万桁の回帰試験、実機。
+- tests/refactor の 112 本：不合格は 5 本で、前の基点 ce44bf7b でも不合格だった物と同じ。tree-draw-221 の TD05 は、決まりで断る式を「描けない式」に数えていたので、数えない形に直した（上の 76 の式を足して上限を超えたため）。
