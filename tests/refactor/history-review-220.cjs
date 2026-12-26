@@ -74,7 +74,7 @@ const approx=()=>[row(1,'sqrt(2)','1.414',{approx:true}),row(2,'-1.4141')];
 test('53 editing preview and commit bind the same ans',async()=>{
   const q=setup([row(1,'2'),row(2,'ans+1','3',{ansAt:[1]}),row(3,'100')]);
   q.edit(q.get()[1]);q.input('ans+2');await q.runPreview();await q.recalcLine(1,'ans+2');
-  same(q.calls,['(2)+2','(2)+2']);
+  same(q.calls,['(1*(2))+2','(1*(2))+2']); // (2.3.1, UW02: an exact ans of the line is sent as a value, 1 × (2), as the engine's own ans is one)
 });
 test('53 more digits after deletion cannot use current ans',async()=>{
   const q=setup([row(2,'ans+1','3',{ansAt:[1]}),row(3,'100')]);
@@ -154,14 +154,14 @@ test('control: delete one row then undo keeps number, star and note',async()=>{
 });
 test('control: ans2 through ans5 on a saved row',()=>{
   const q=setup([...Array.from({length:5},(_,i)=>row(i+1,String(i+1))),row(6,'ans','5',{ansAt:[5,4,3,2,1]})]);
-  assert.equal(q.withAns('ans+ans2+ans3+ans4+ans5',5),'(5)+(4)+(3)+(2)+(1)');
+  assert.equal(q.withAns('ans+ans2+ans3+ans4+ans5',5),'(1*(5))+(1*(4))+(1*(3))+(1*(2))+(1*(1))');
 });
 test('control: CSV decimal comma and duplicate detection',async()=>{
   const q=setup([row(1,'1.2'),row(2,'ans+1','2.2',{ansAt:[1],star:true,note:'memo'})],{},'comma');
   const out=q.historyFileText();assert.ok(out.ok);
   const p=setup([],{},'comma');p.choose('add');await p.readHistoryFile(out.text);await p.readHistoryFile(out.text);
   assert.equal(p.get().length,2);assert.equal(p.get()[1].note,'memo');
-  assert.equal(p.withAns('ans+1',1),'(1.2)+1');
+  assert.equal(p.withAns('ans+1',1),'(1*(1.2))+1');
 });
 test('control: currency mismatch in stats and 20-digit decimal kept as text',async()=>{
   const q=setup([row(1,'1 USD'),row(2,'3 EUR')]);assert.ok((await q.numbersOf(q.get(),q.answerNumber)).msg);
@@ -178,7 +178,7 @@ test('54 CSV deleted ans, live ans2 and angle',async()=>{
   const q=setup([row(1,'2'),row(3,'ans+1','101',{ansAt:[2,1]}),row(4,'sin(30)','0.5',{angle:'deg'})]);
   const csv=q.historyFileText();assert.ok(csv.ok);
   const p=setup([row(7,'77')]);p.choose('add');await p.readHistoryFile(csv.text);
-  assert.ok(p.ansGone('ans+1',2));assert.equal(p.withAns('ans2+1',2),'(2)+1');
+  assert.ok(p.ansGone('ans+1',2));assert.equal(p.withAns('ans2+1',2),'(1*(2))+1');
   assert.equal(p.get()[3].angle,'deg');
 });
 test('54 angle also survives a round trip to an empty history',async()=>{
