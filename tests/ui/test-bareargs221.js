@@ -17,6 +17,10 @@ const seen = (H) => H.page.evaluate(() => ({ pre: document.getElementById('previ
   const browser = await chromium.launch();
   try {
     const H = await open(browser, BASE, C, { settings: { angle: 'rad', natural: true } }), bad = [], drawn = [];
+    // (2.5 s after the start the page asks for the lists of names, once; under qemu the engine writes the units for 1.5 s and answers nothing else meanwhile, and the answer under what is typed then comes
+    // that much later. In 2.2.0 too. So the lists first, and an answer after them)
+    for (let i = 0; i < 60 && (await H.asks()).filter((a) => a.cmd === 'catalog').length < 3; i++) await sleep(200);
+    await typed(H, '1 + 1'); for (let i = 0; i < 60 && last((await seen(H)).pre) !== '2'; i++) await sleep(200);
     for (const [t, v] of SAME) {
       await typed(H, t); await sleep(900);
       const s = await seen(H), r = await H.calc(t);
