@@ -3,7 +3,7 @@
 // with each definition (10 s) and the engine stops one past it (+3 s), saying so; a definition longer than 20,000 characters (the
 // page's MAX_INPUT) is refused at once.
 //   DL01 "Save function" sends define_func with timeout 10000
-//   DL02 a function of x + 19,998 ẋ (20 s on a computer to define; with an x since 2.2.1: one without x, y or z is refused, NG-354), sent with a limit of 1 s by the test: "定義に時間がかかりすぎたため
+//   DL02 a function that the engine needs over 40 s to define, sent with a limit of 1 s by the test: "定義に時間がかかりすぎたため
 //        中止しました（保存していません）" within 1 + 3 s (and a margin), and it is not in the list (not saved)
 //   DL03 then, on the new engine, f2 = x^2 is saved ("保存しました"), and f2(3) = 9
 //   DL04 a variable of 20,001 characters: "定義が長すぎます（2 万文字まで）" at once (1 s)
@@ -23,11 +23,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       window.__sent = [];
       const orig = window.QalcDev.send.bind(window.QalcDev);
       // (the time limit the page sent is recorded; then, for the test of the reply, made 1 s, so that the engine stops the definition
-      // on any computer: the page's 10 s could be enough for a fast one)
+      // on any computer: the page's 10 s could be enough for a fast one. ((2.3.1) And its expression made x + xxx…x run on, which the engine takes over 40 s to
+      // define: x + 19,998 ẋ, typed until 2.3.0, is a name nobody has given and refused before it is sent, and x's run on are sent with × between them, 6 s
+      // at most for any of 16 kinds of expressions of 20,000 characters)
       window.QalcDev.send = (m) => {
         try {
           const o = JSON.parse(m);
-          if (/^define_/.test(o.cmd)) { window.__sent.push({ cmd: o.cmd, timeout: o.timeout, len: String(o.expr || o.value || '').length }); if (window.__short) { o.timeout = 1000; m = JSON.stringify(o); } }
+          if (/^define_/.test(o.cmd)) { window.__sent.push({ cmd: o.cmd, timeout: o.timeout, len: String(o.expr || o.value || '').length }); if (window.__short) { o.timeout = 1000; o.expr = 'x+' + 'x'.repeat(19998); m = JSON.stringify(o); } }
         } catch (e) { }
         return orig(m);
       };
@@ -60,15 +62,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const J = await open(browser, BASE, C, { lang: 'ja', locale: 'ja-JP', store: { 'lists.tab': 'defs' } });
     await spy(J);
     const opened = await openDefs(J);
-    // (ẋ, U+1E8B, 3 bytes: 20,000 of them took 20 s on a computer, 20,000 x 7.9 s; sent with a limit of 1 s, see spy)
+    // (the engine gets another expression and a limit of 1 s, see spy)
     await J.page.evaluate(() => { window.__short = true; });
-    const [m2, s2] = await save(J, { 2: 'f20k', 3: 'x+' + '\u1e8b'.repeat(19998) }, '関数を保存', 40);
+    const [m2, s2] = await save(J, { 2: 'f20k', 3: 'x+' + 'x'.repeat(9990) }, '関数を保存', 40);
     await J.page.evaluate(() => { window.__short = false; });
     const sent = await J.page.evaluate(() => window.__sent.slice());
-    check('DL01', 'define_func sent with ' + JSON.stringify(sent[0] || null), opened && sent.length === 1 && sent[0].cmd === 'define_func' && sent[0].timeout === 10000 && sent[0].len === 20000, sent);
+    check('DL01', 'define_func sent with ' + JSON.stringify(sent[0] || null), opened && sent.length === 1 && sent[0].cmd === 'define_func' && sent[0].timeout === 10000 && sent[0].len > 19000 && sent[0].len <= 20000, sent);
     await sleep(800);
     const names2 = await listed(J);
-    check('DL02', 'x + 19,998 ẋ: "' + m2 + '" in ' + s2.toFixed(1) + ' s; listed ' + JSON.stringify(names2),
+    check('DL02', 'over 40 s: "' + m2 + '" in ' + s2.toFixed(1) + ' s; listed ' + JSON.stringify(names2),
       m2 === '定義に時間がかかりすぎたため中止しました（保存していません）' && s2 < 1 + 3 + 4 && !names2.some((n) => /f20k/.test(n)), { m2, s2, names2 });
     const [m3, s3] = await save(J, { 2: 'f2', 3: 'x^2' }, '関数を保存', 60);
     await sleep(800);

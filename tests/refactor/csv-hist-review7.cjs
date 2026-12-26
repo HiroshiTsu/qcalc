@@ -47,8 +47,8 @@ const eq = (x, y) => assert.deepEqual(JSON.parse(JSON.stringify(x)), y);
 
 test('A1 a file line with the same minute, expression and answer shown but another value for #n is a line of its own; adding twice adds nothing', async () => {
   const q = setup(), b = setup();
-  for (const [app, x] of [[q, '1648'], [b, '1649']]) { app.keepResult({ expr: 'price', engine: '1600', note: null, value: { value: x, input: x } }); app.saveHistoryNow(); }
-  b.keepResult({ expr: '#1+1', engine: '1650', value: undefined }); b.saveHistoryNow(); q.get()[0].t = b.get()[0].t;
+  for (const [app, x] of [[q, '1648'], [b, '1649']]) { await app.keepResult({ expr: 'price', engine: '1600', note: null, value: { value: x, input: x } }); app.saveHistoryNow(); }
+  await b.keepResult({ expr: '#1+1', engine: '1650', value: undefined }); b.saveHistoryNow(); q.get()[0].t = b.get()[0].t;
   const f = b.historyFileText();
   assert.ok(f.ok);
   await add(q, f.text);

@@ -417,7 +417,7 @@
     const forms = el('div', { class: 'wv-forms' });
     zoom.append(forms);
     for (const g of zoom.querySelectorAll('.mx')) g.style.fontSize = ''; // (their own size: the whole is made larger or smaller)
-    const copyAns = hh0 ? copyResultText(hh0) : String(previewEl.textContent || '').replace(/^\s*[=≈]\s*/, '').trim();
+    const copyAns = hh0 ? copyResultText(hh0) : r0 ? copyResultText({ result: r0.result, tail: r0.tail }) : String(previewEl.textContent || '').replace(/^\s*[=≈]\s*/, '').trim();
     // ((1.16.3, W3, the owner's wish of 11-25 05:38) "Edit expression": the expression edited here, in large letters (the size
     // of this screen, two fingers too, and the wrapping chosen), its answer under it at once (the preview's calculation);
     // "Done" puts it in the line (as = after editing a line: worked out again, with the time it was edited) or back into the

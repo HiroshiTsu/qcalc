@@ -5,6 +5,7 @@
 // One change, to the harness only: oneColumn gives the slice of the statistics' run() the functions statOneDec and statSqrt
 // (A16, the owner's decision D-082: values one number of JavaScript are worked out in decimals). It cuts the page's source by text,
 // so stage 4 of the refactoring (one entry to the statistics) replaces it with the shared function's answer (ChatGPT's plan, 7).
+// Another, of 2.3.1: A1 waits for keepResult, which asks the engine about the line before it is kept (the gate of the history, D-189).
 // Independent tests for HiroshiTsu/qcalc release/2.2.0@2fffed86, Node 24.
 // Run from repository root. Loads the unmodified page-vm harness and hook in tests/refactor.
 // No Android, engine evaluation, network access or user data required.
@@ -27,8 +28,8 @@ function add(q,t){q.choose('add');return q.readHistoryFile(t)}
 const rounded=(x)=>row(1,'x','1600',{input:x,noans:true,approx:true,shownRound:true});
 test('A1 append distinguishes same displayed result and different operand; second append is idempotent',async()=>{
  const q=setup(),b=setup();
- for(const [app,x] of [[q,'1648'],[b,'1649']]){app.keepResult({expr:'price',engine:'1600',note:null,value:{value:x,input:x}});app.saveHistoryNow()}
- b.keepResult({expr:'#1+1',engine:'1650',value:undefined});b.saveHistoryNow();q.get()[0].t=b.get()[0].t;
+ for(const [app,x] of [[q,'1648'],[b,'1649']]){await app.keepResult({expr:'price',engine:'1600',note:null,value:{value:x,input:x}});app.saveHistoryNow()}
+ await b.keepResult({expr:'#1+1',engine:'1650',value:undefined});b.saveHistoryNow();q.get()[0].t=b.get()[0].t;
  const f=b.historyFileText();
  assert.ok(f.ok);await add(q,f.text);assert.equal(q.expandHistRefs(q.get().at(-1).expr,999).expr,'(1649)+1');
  await add(q,f.text);assert.equal(q.get().length,3);assert.equal(q.get()[0].input,'1648');

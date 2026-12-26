@@ -66,6 +66,11 @@
     // ((2.3.1, D-189) a line whose expression is another number than its answer is not kept: said so, and nothing changes
     const passed = QalcCore.gate.gate('history', exact, (x) => (x.agrees === false ? { what: tr('t.not-kept-worked-out-again.a44b3a', 'Not kept: worked out again, the expression does not give the answer shown', '履歴に残しませんでした：式を計算し直すと、画面の答えと合いません') } : null));
     if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
+    return keepResultLine({ expr: exact.expr, text, exact, note, isans });
+  }
+  // the line itself, at once: what the gate has let through (expr with its text in the engine's form, exact: what askExact found or was given)
+  /** @param {any} o */
+  function keepResultLine({ expr, text, exact, note, isans }) {
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');

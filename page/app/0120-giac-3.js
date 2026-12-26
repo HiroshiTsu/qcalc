@@ -761,10 +761,14 @@
   // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
   // ((2.3.1, the gate of the history, D-189) agrees: false when the expression of the line does not give the number shown (worked out by the engine, whatever
   // the tool did); null when that cannot be told (a duration, no answer in the time). keepResult keeps no line with false
+  // expr: ((2.3.1, T-22) with the numbers its lines have when the answer is there: a clear, its Undo or a file read meanwhile gives a line another number, and #1 was then
+  // another line, without a word (#?: it is gone)
   async function askExact(x, text, expr) {
+    const named = new Map(lineRefs(expr || '').map((k) => [String(k), history.find((h) => h && String(h.n) === String(k))])); // cache-ok: work (one text)
     const asked = !!x && typeof x.ask === 'string', got = asked ? await askValue(x, text) : Object.assign({}, x);
     // (asked for this very number already (near): not once more, an integral may take seconds)
     if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true }, text)).agrees;
+    got.expr = named.size ? replaceRefs(expr, (all, k) => { const l = named.get(String(k)); return !l ? all : history.includes(l) ? '#' + l.n : '#?'; }) : expr;
     return got;
   }
   async function askValue(x, text) {
@@ -1376,7 +1380,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
-      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result, false, true), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
       ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],

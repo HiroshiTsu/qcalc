@@ -1309,7 +1309,7 @@
       if (previewEl.scrollHeight <= room + 1) return;
       previewEl.classList.remove('kept-math', 'two');
       previewEl.textContent = '';
-      previewEl.append(el('span', { class: 'r-line nw', text: resultLines(displayResult(kept.h)).map((l) => l.trim()).join('  ') }));
+      previewEl.append(el('span', { class: 'r-line nw', text: resultLines(displayResult(kept.h, true)).map((l) => l.trim()).join('  ') }));
       previewEl.classList.add('kept-text');
     }
     const first = previewEl.querySelector('.r-line');

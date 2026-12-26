@@ -460,8 +460,10 @@
   // number and its unit. The groups before the decimal point are shown with commas (1,234,567);
   // the decimals and the space before a unit stay as they are (3.141 592 654, 12.345 km).
   // inDecimals: the text continues the decimals of a number (the end of a shortened preview).
-  function displayText(t, inDecimals) {
+  // said: with the or and and of the page's language (answerWords)
+  function displayText(t, inDecimals, said) {
     if (!t) return '';
+    if (said) return answerWords(displayText(t, inDecimals));
     // (1.12.0) the number format: the decimal sign and the separators first, then the digit groups
     t = answerDisplay(t);
     if (t.indexOf('\u202f') >= 0 || t.indexOf('\u2009') >= 0) {
@@ -485,7 +487,8 @@
     const head = t.replace(/…$/, '');
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
   }
-  function displayResult(h) {
+  function displayResult(h, said) {
+    if (said && !h.tool) return answerWords(displayResult(h));
     if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
     const t = shownText(h);
     if (h.cmp) return t;
@@ -646,10 +649,19 @@
     }
     return at;
   }
+  // ((2.3.1, the owner's list of 12-26) "x = 3 or x = 2": the engine's or and and in the language of the page, where an answer is seen or heard. What is kept, copied
+  // and written to a file has the engine's words, which QCalc reads in every language ("o" typed is a unit or a letter): back takes the page's away again
+  /** @param {string} t @param {boolean} [back] @returns {string} */
+  function answerWords(t, back) {
+    if (t.length > 20000 || t.includes('"')) return t;
+    const or = trf('t.or.d96658', '{0} or {1}', '{0} または {1}', '', ''), and = ' ' + AND_WORD() + ' '; // (Spanish: ∧, its y is a letter of the answer)
+    const put = (/** @type {string} */ x, /** @type {string} */ from, /** @type {string} */ to) => x.split(from).join(to);
+    return back ? put(put(t, or, ' or '), and, ' and ') : put(put(t, ' or ', or), ' and ', and);
+  }
   // "= exact ≈ approximation" (or "Volume V = exact ≈ approximation") → its two lines; anything else: one line
   function resultLines(text) {
     const at = topApprox(text);
-    if (at.length !== 1 || / \|\| | or /.test(text)) return [text];
+    if (at.length !== 1 || / \|\| | or /.test(answerWords(text, true))) return [text];
     const a = text.slice(0, at[0]).trimEnd(), b = text.slice(at[0]);
     if (!/(^|\s)=\s/.test(a)) return [text];
     return [a, b];
@@ -887,7 +899,7 @@
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
     if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
-    plainInto(line, t, approx);
+    plainInto(line, answerWords(t), approx);
     return line;
   }
   function showResult(node, text) {

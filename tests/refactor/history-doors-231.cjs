@@ -5,6 +5,7 @@
 //   HD02 the gate named for it stands in the same function, before the call
 //   HD04 the list given anew (keep, set): the ways known
 //   HD03 the list itself is written nowhere else than in histStore
+//   HD05 keepResultLine, which writes a result of a tool, is called by keepResult only, after its gate
 // Run from the QCalc repository root with Node 24: node --test tests/refactor/history-doors-231.cjs
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { test } = require('node:test'), assert = require('node:assert/strict');
@@ -15,7 +16,7 @@ const DOORS = {
   'commitWork add': [/undoneMessage\(/, 'the answer of the engine to =, itself; not kept when the engine did not work it out'],
   'keepSteps add': [/k\.kind === 'novalue'/, 'each step worked out by the engine as it is kept'],
   'addToolLine add': [/isStop\(passed\)/, 'toolLinePassed: the answer once more from what was saved'],
-  'keepResult add': [/isStop\(passed\)/, 'askExact: the expression worked out again gives the answer shown'],
+  'keepResultLine add': ['', 'only what keepResult has let through (HD05)'],
   'historyMenu insertAt': ['', 'the same line back where it was (Undo)']
 };
 // the list given anew (keep, set): only by these: the lines trimmed after an add, those of before given back (Undo), none (cleared), those read at the
@@ -35,5 +36,10 @@ const found = [], writes = [], lists = [];
 })(file);
 test('HD01 every way in is in the table', () => assert.deepEqual(found.map((f) => f.key).sort(), Object.keys(DOORS).sort()));
 test('HD02 its gate stands before it', () => { for (const f of found) { const d = DOORS[f.key]; if (d && d[0]) assert.match(f.before, d[0], f.key + ': ' + d[1]); } });
+test('HD05 keepResultLine after the gate of keepResult only', () => {
+  const calls = [...text.matchAll(/\bkeepResultLine\(/g)].filter((m) => !/function $/.test(text.slice(0, m.index)));
+  assert.equal(calls.length, 1); const from = text.lastIndexOf('async function keepResult(', calls[0].index), body = text.slice(from, calls[0].index);
+  assert.ok(from > 0 && !/\n  \}\n/.test(body), 'inside keepResult'); assert.match(body, /await askExact\([\s\S]*isStop\(passed\)/);
+});
 test('HD04 the list is given anew only in the ways known', () => { assert.ok(lists.length > 8); assert.deepEqual(lists.filter((t) => !LISTS.test(t)), []); });
 test('HD03 the list is written in histStore only', () => assert.deepEqual(writes.filter((w) => !/^history\.(?:push\(\.\.\.rows\)|splice\(i, 1\)|splice\(Math\.min\(i, history\.length\), 0, row\))/.test(w) && !/^history = (?:list|trimHistory\(list\))$/.test(w)), []));
