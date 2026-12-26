@@ -45,9 +45,10 @@ const num = (t) => Number(String(t).replace(/−/g, '-').replace(/[^\d.-]/g, '')
       const bad = [], seen = []; for (const w of words.split(',')) { const [q, want] = w.split(' '), r = await find(p, q); seen.push(q + ': ' + r.slice(0, 3).map((x) => x[0] + (x[2] ? ' (' + x[2] + ')' : '')).join(' ')); if (!r[0] || r[0][0] !== want) bad.push(w); }
       C.check('UP03 ' + L, seen.join(' | '), !bad.length, { bad });
       await p.evaluate(() => window.qalcBack()); await sleep(300);
-      if (L === 'ja' || L === 'en') {
+      if (['ja', 'en', 'es', 'de', 'fr'].includes(L)) {
         await setKind(p, 'Length'); await openPick(p, 0);
-        const U = L === 'ja' ? { 馬力: 'hp PS', 坪: '坪', hPa: 'hPa', ヘクトパスカル: 'hPa', m2: 'sqm', 平米: 'sqm', mg: 'mg', マイル: 'mi', ポンド: 'GBP lb', 圧力: 'Pa', 燃費: 'km/L', 摂氏: 'oC', しゃく: '尺', Ω: 'ohm', kw: 'kW', kmh: 'km_p_h', 円: 'JPY' } : { horse: 'hp', psi: 'psi', pound: 'GBP lb', kwh: 'kW_h', celsius: 'oC', mpg: 'mpgUS', pressure: 'Pa', mi: 'mi', milligram: 'mg', μm: 'um_c', um: 'um_c', kmh: 'km_p_h' }, wrong = [];
+        const more = { es: { pulgadas: 'in', pies: 'ft', millas: 'mi', grado: 'deg', soles: 'PEN', 'S/': 'PEN', Bs: 'BOB', libras: 'lb', litros: 'L' }, de: { fuss: 'ft', Meilen: 'mi', Stunden: 'h', Grad: 'deg' }, fr: { pouces: 'in', pieds: 'ft', degrés: 'deg' } }[L]; // (as they are typed in a calculation, the plurals too)
+        const U = more || (L === 'ja' ? { '℃': 'oC', '°C': 'oC', えん: 'JPY', 馬力: 'hp PS', 坪: '坪', hPa: 'hPa', ヘクトパスカル: 'hPa', m2: 'sqm', 平米: 'sqm', mg: 'mg', マイル: 'mi', ポンド: 'GBP lb', 圧力: 'Pa', 燃費: 'km/L', 摂氏: 'oC', しゃく: '尺', Ω: 'ohm', kw: 'kW', kmh: 'km_p_h', 円: 'JPY' } : { horse: 'hp', psi: 'psi', pound: 'GBP lb', kwh: 'kW_h', celsius: 'oC', mpg: 'mpgUS', pressure: 'Pa', mi: 'mi', milligram: 'mg', μm: 'um_c', um: 'um_c', kmh: 'km_p_h', inches: 'in', feet: 'ft', miles: 'mi' }), wrong = [];
         for (const [q, want] of Object.entries(U)) { const r = (await find(p, q)).map((x) => x[0]); if (!want.split(' ').every((w, i) => r[i] === w)) wrong.push(q + ': ' + r.slice(0, 4)); }
         const none2 = await p.evaluate(() => { const f = document.querySelector('.panel.open .cur-head input'); f.value = 'qqqq'; f.dispatchEvent(new Event('input', { bubbles: true })); return document.querySelector('.panel.open .cur-list').textContent; });
         C.check('UP04 ' + L, Object.keys(U).length + ' words find their unit; nothing for qqqq: “' + none2 + '”', !wrong.length && none2.length > 5, wrong);

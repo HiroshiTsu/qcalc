@@ -5674,7 +5674,7 @@
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) QC.turn.start();
-    try { if (QC.names.now()) await QC.names.done(); return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -13071,7 +13071,7 @@
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
   // the first word is shown beside the English title, all words are found by the search
   const JA_NAMES = {
-    JPY: '円 日本円', USD: 'ドル 米ドル アメリカドル', EUR: 'ユーロ', GBP: 'ポンド 英ポンド イギリス', CNY: '元 人民元 中国',
+    JPY: '円 日本円 エン', USD: 'ドル 米ドル アメリカドル', EUR: 'ユーロ', GBP: 'ポンド 英ポンド イギリス', CNY: '元 人民元 中国',
     KRW: 'ウォン 韓国ウォン 韓国', TWD: '台湾ドル 新台湾ドル 台湾元', HKD: '香港ドル', AUD: '豪ドル オーストラリアドル', CAD: 'カナダドル',
     CHF: 'スイスフラン', BTC: 'ビットコイン', PEN: 'ペルー・ソル ソル', BRL: 'ブラジル・レアル レアル', INR: 'インド・ルピー ルピー',
     THB: 'タイ・バーツ バーツ', VND: 'ベトナム・ドン ドン', PHP: 'フィリピン・ペソ ペソ', MXN: 'メキシコ・ペソ ペソ', SGD: 'シンガポールドル',
@@ -33431,9 +33431,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1, D-180, the owner's requests of 12-25: currencies and units easy to find) choosing a unit, or one of the 86 currencies: a screen of its own in the place of the phone's long list. A box to
   // search in (the name or the sign, of every kind; for money also the country: Germany finds the euro, for every country goes with its currency), those chosen last, the usual ones, then all of the kind:
   // the units by what they measure, the currencies by part of the world
-  const unitPick = { places: null, signs: new Map() }; // cache-ok: work (the names of the countries, and the signs, do not change while the app is open)
+  const unitPick = { places: null, words: null, signs: new Map() }; // cache-ok: work (the names of the countries, and the signs, do not change while the app is open)
   /** What is typed and what it is looked for in, made alike: m² as m2, μ as u, no accents, small letters, hiragana as katakana, nothing between words @param {string} t */
-  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’/^_°()（）-]/g, '');
+  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’/^_°()（）-]/g, '');
   /** The countries of each currency, in the language of the page and in English (none where the phone does not know their names) @returns {Map<string, string[]>} */
   const currencyPlaces = () => {
     if (unitPick.places) return unitPick.places;
@@ -33443,6 +33443,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   };
   /** $, ₫, ₹: the sign of a currency @param {string} code @returns {string} */
   const currencySign = (code) => {
+    if (code === 'PEN') return 'S/'; // (Intl has none for the sol, nor for the boliviano: S/ found the seconds)
+    if (code === 'BOB') return 'Bs';
     if (!unitPick.signs.has(code)) { let s = ''; try { s = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0).filter((x) => x.type === 'currency').map((x) => x.value).join(''); } catch (e) { s = ''; } unitPick.signs.set(code, s); }
     return unitPick.signs.get(code);
   };
@@ -33466,17 +33468,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     } else for (const c of Array.from(new Set(list.map((it) => (it._cat === 'Japanese Units' ? 'Japanese Units' : it._cat))))) parts.push([c, catName(c.split('/').pop()), list.filter((it) => it._cat === c)]);
     return parts.filter((p) => p[2].length);
   };
+  /** pulgadas → in: the words of units of the language of the page (words-es.js) @returns {Record<string, string>} */
+  const unitWords = () => { if (!unitPick.words) { unitPick.words = {}; for (const p of String(((window.QCALC_WORDS || {})[LANG] || {}).units || '').split('|')) { const i = p.lastIndexOf('='); for (const w of p.slice(0, i).split(',')) unitPick.words[w] = p.slice(i + 1); } } return unitPick.words; };
   /** The units that what is typed fits, those of the kind first, each with its kind or the country it was found by, when that is not plain @param {string} kind @param {string} typed @param {boolean} only @returns {[any, string][]} */
   const unitFind = (kind, typed, only) => {
-    const q = plainText(typed), usual = [MY_CURRENCY].concat(COMMON_UNITS.Currency), found = [];
-    if (!q && !typed.trim()) return [];
+    const qs = plainText(typed), sign = typed.trim().normalize('NFKC'), usual = [MY_CURRENCY].concat(COMMON_UNITS.Currency), found = [];
+    if (!qs && !typed.trim()) return [];
+    // (the words of the calculation in this language find their units here too: pulgadas, grado)
+    const said = own(unitWords(), typed.trim().toLowerCase());
+    // (one of what is typed as many: soles, miles, pulgadas)
+    const alike = [qs].concat(qs === 'feet' ? ['foot'] : /[a-z]{2}s$/.test(qs) ? [qs.slice(0, -1)] : [], /[a-z]{3}es$/.test(qs) ? [qs.slice(0, -2)] : []);
     for (const it of only ? convUnits(kind) : convUnits('').concat(FUEL_UNITS)) {
       const code = plainText(unitShort(it)), codes = [code, plainText(it.abbr), plainText(it.name)], names = [unitName(it), it._en, it.title].concat(it._ja ? it._ja.split(' ') : []).filter(Boolean);
       const whole = names.map(plainText), words = whole.concat(...names.map((n) => n.split(/[\s・（）()-]+/).map(plainText))).filter(Boolean), places = it.currency ? currencyPlaces().get(it.name) || [] : [];
-      const begins = q && places.find((p) => plainText(p).startsWith(q)), has = q && places.find((p) => plainText(p).includes(q)), mine = unitKind(it) === kind, often = usual.includes(it.name);
-      const rank = unitShort(it) === typed.trim() ? 0 : it.currency && currencySign(it.name) === typed.trim() ? 0.5 : !q ? -1 : codes.includes(q) ? 0.5 : words.includes(q) ? 1 : codes.some((c) => c.startsWith(q)) ? 2 : words.some((w) => w.startsWith(q)) ? 3 : begins ? 4
-        : whole.some((w) => w.includes(q)) ? (often ? 3 : 5) : has || q && (plainText(unitMeasures(it)) === q || plainText(unitKindName(unitKind(it))) === q) ? 6 : -1; // (圧力: the units of pressure)
-      if (rank >= 0) found.push({ it, rank: rank + (mine ? 0 : rank <= 1 ? 0.9 : 2.5), by: !mine ? unitMeasures(it) : rank === 4 ? begins : rank === 6 ? has || '' : '', at: often ? usual.indexOf(it.name) : 99 });
+      const mine = unitKind(it) === kind, often = usual.includes(it.name), group = [plainText(unitMeasures(it)), plainText(unitKindName(unitKind(it)))];
+      const best = alike.map((q, i) => {
+        const begins = q && places.find((p) => plainText(p).startsWith(q)), has = q && places.find((p) => plainText(p).includes(q));
+        const rank = unitShort(it) === sign ? 0 : it.currency && currencySign(it.name).toLowerCase() === sign.toLowerCase() ? 0.5 : said && (it.abbr === said || it.name === said || unitShort(it) === said) ? 1 : !q ? -1 : codes.includes(q) ? 0.5 : words.includes(q) ? 1
+          : codes.some((c) => c.startsWith(q)) ? 2 : words.some((w) => w.startsWith(q)) ? 3 : begins ? 4 : whole.some((w) => w.includes(q)) ? (often ? 3 : 5) : has || q && group.includes(q) ? 6 : -1; // (圧力: the units of pressure)
+        return { rank: rank < 0 ? 99 : rank + (i ? 0.2 : 0), by: rank === 4 ? begins : rank === 6 ? has || '' : '' };
+      }).sort((x, y) => x.rank - y.rank)[0];
+      if (best.rank < 99) found.push({ it, rank: best.rank + (mine ? 0 : best.rank < 1.5 ? 0.9 : 2.5), by: !mine ? unitMeasures(it) : best.by, at: often ? usual.indexOf(it.name) : 99 });
     }
     return found.sort((x, y) => x.rank - y.rank || x.at - y.at || unitShort(x.it).length - unitShort(y.it).length || x.it._i - y.it._i).slice(0, 60).map((f) => [f.it, f.by]);
   };
