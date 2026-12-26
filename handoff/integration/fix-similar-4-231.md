@@ -191,3 +191,16 @@ to の先の `gr`・`Mb`・`kn` は聞かれない（`5 kg to gr` はグレー�
 - どこで防げたか：枝をまとめた後に function-forms.cjs と gate-exit.cjs を流していれば、その場で見えた。まとめた後に流す一覧に入れるとよい。
 - 数字に触れる変更は無い（エンジンに渡す数の文は同じ）。20 万桁の回帰試験は流していない。
 - 残り：ratchet の testTexts が 6 > 5（63c93315 で入った tests/ui/test-gate231.js 12 行目。キー「=」を文字で探している。レビュー担当の試験なので触っていない）。
+
+## U-15 エンジンが切っていた言葉（実装3 が見つけた物、実装4）
+
+| 場面 | 前 | 今 |
+|---|---|---|
+| `5 sqm2`、`cbm2`、`sqft3` | 5 m⁴、10⁶ nm⁴、ft⁶ | 知らない言葉と名指しして止まる |
+| `try1`、`try3` | 1 リラ、3 リラ | 同じ |
+| `ftlb(2)`、`inlb(2)`、`sqm(2)`、`cum(2)` | 1 ft（lb(2) を対数と読んだ）、4 m²、20 mm·u | 関数ではないと言って止まる |
+| `5 mVAr`、`5 GVAr` | r が残って「r は使えない」 | mV·A、GV·A と読む |
+
+- 直した所：meaning.ts（isKnownName、sent）と tree.ts の strangers の 2 行。試験 GT4（core/test/gate.test.ts）。
+- 残した物：`max1`・`max2` は、名前として読む決まり（tree.test.ts）のまま。`Th`（T·h）と `kkgfm` は変えていない。
+- 流した試験：npm test、evidence、words-said、gate-exit、tree-draw-221、function-forms（食い違い 2、sechdt と SQRTt の類）、accepted。画面の試験はこの直しの後には流していない。

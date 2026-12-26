@@ -1631,7 +1631,8 @@ const PAIRS=/^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmc
 const isAlgebra=(w,mine=given)=>{const l=Array.from(w.replace(/\d/g,'')),o=l.filter((c)=>!/[xyz]/.test(c)&&!mine(c));return !o.length||(!/^[fpt]ax$/.test(w)&&(o.length < l.length&&l.length < 6&&(o.length===1||(o.length===2&&!/[eiou]/.test(o.join(''))))))};
 const isPairWord=(w)=>PAIRS.test(w);
 const BYTES=/^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
-const ANY_CASE=/^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i,isCode=(w)=>/^[A-Za-z]{3}$/.test(w)&&FIXED.has(w.toUpperCase());
+const ANY_CASE=/^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
+const isCode=(w)=>/^[A-Za-z]{3}$/.test(w)&&FIXED.has(w.toUpperCase());
 const isUnitWord=(w)=>w in EITHER||MADE.has(w)||ANY_CASE.test(w)||isPairWord(w)||isCode(w)||BYTES.test(w)||w==='ml'||w==='AU';
 const NO_PREFIX=/^(?!µin|μin|uin|[cdh]a$|kyd$|[km]min$)(?:(?:da|[QRYZEPTGMkhdcmuµμnpfazyrq])(?:in|inch|yd|mi|li|ch|rd|fur|au|bu|min|d|wk|tr|rev|turn|u|pt|qt|gi|dr)|(?:da|[QRYZEhdcmuµμnpfazyrq])(?:ft|gal|lb|oz|bbl)|(?:da|[hcuµμnpfazyrq])t|[QRYZEPTGMkmuµμnpfazyrq]a)$/;
 const isWhole=(w)=>{if(/^(?:pinch|ztr)$/i.test(w)||(/^(?:sq(?:ft|m|in|km|mi)|xbt|myr|kgs)$/i.test(w)&&!/^(?:sq[a-z]+|XBT|KGS|MYR|myr|Myr|kgs)$/.test(w)&&!meantBy(w)))
@@ -1653,9 +1654,12 @@ LOW.add(w.toLowerCase());
 const isLined=(w)=>LINES.has(w)||LOW.has(w.toLowerCase());
 const ADDED=new Set('坪反寸尺間里合升匁貫');
 const isForeign=(w)=>/(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek})\p{L}/u.test(w)&&!FIXED.has(w)&&!ADDED.has(w)&&!isUnit(w);
+const POWERED=/^(?:sq|cu|cb)(?:[cmkd]?m|ft|in|yd|mi)$/;
 const isKnownName=(w,after,known=isKnownWord)=>{if(w.includes('_')||isLined(w))
 return isLined(w)||/^[xyz]_\d+$/.test(w);
 const base=w.replace(/(?<!\d)\d+$/,'');
+if(base!==w&&(POWERED.test(base)||isCode(base)))
+return false;
 return known(w)||/^[µμ]\d+$/.test(w)||(/^\D+[23]$/.test(w)&&(base.length > 1 ? known(base):(after&&LETTERS.unit.includes(base))||/^[ms]/.test(w)))
 };
 const isBig=(w)=>NUMBERS.test(w);
@@ -1663,7 +1667,7 @@ const CALLED=new Set(CALL_NAMES),OWN=Object.freeze({is:'own'}),UNKNOWN=Object.fr
 const HAS_VALUE=/^(?:[ceiGπ∞ℏ]|inf|infinity|undefined)$/,SQUARE=/^sq(m|cm|mm|km|ft|in|yd|mi|deg)$/,TWO_IN_ONE=/^((?:da|[kMGTmcnµμu])?(?:VA|kgf|gf|Pa|dyn|kg|[NJVAWCTgt]))(cm|mm|km|nm|[µμu]m|dm|[mhdr]|s)$/;
 const SHOWN=Object.freeze({kph:'km/h',inch:'in',m3:'m³',cm3:'cm³',million:'10⁶',billion:'10⁹',ft3:'ft³',in3:'in³',percent:'%','turn/s':'rev/s','yd^2':'yd²','cm^2':'cm²','mm^2':'mm²','ft*lbf':'ft·lbf','inch*lbf':'in·lbf'});
 const sent=(w)=>{const sq=SQUARE.exec(w),bps=/^([kMGT]?)bps$/.exec(w),two=!isUnit(w)&&(isPair(w)||isPairWord(w))? TWO_IN_ONE.exec(w):null,va=/^([kMGTmµμ]?V)A$/.exec(w);
-return MADE.get(w)||(sq ? sq[1]+ '^2':bps ? bps[1]+ 'bit/s':w==='kmh' ? 'km*h':two ?(two[1].endsWith('VA')? two[1].slice(0,-1)+ '*A':two[1])+ '*' + two[2]:va ? va[1]+ '*A':w)
+return MADE.get(w)||(sq ? sq[1]+ '^2':bps ? bps[1]+ 'bit/s':w==='kmh' ? 'km*h':two ?(two[1].endsWith('VA')? two[1].slice(0,-1)+ '*A':two[1])+(two[2]==='r' ? '':'*' + two[2]):va ? va[1]+ '*A':w)
 };
 const sentAs=(w,one=false)=>{const s=sent(w);return s!==w&&one ? '(' + s + ')':s};
 const saidOf=(word,unit)=>{const read=MADE.get(word)||(unit===word||(unitOf(word)&&!kiloOf(word))? '':unit);return SHOWN[read]||read};
@@ -1689,7 +1693,7 @@ if(isForeign(word)||!isKnownName(word,true,isWhole))
 return UNKNOWN;
 return{is:isLined(word)||isConstant(word.toLowerCase())||isValueName(word.toLowerCase())? 'value':'unit',name:word,written:sent(word),said:''}
 }
-return Object.freeze({ALIAS,functionOf,degreesIn,isAlgebra,isPairWord,isUnitWord,isWhole,isKnownWord,isForeign,isKnownName,sentAs,saidOf,meaningOf})
+return Object.freeze({ALIAS,functionOf,degreesIn,isAlgebra,isPairWord,isCode,isUnitWord,isWhole,isKnownWord,isForeign,isKnownName,sentAs,saidOf,meaningOf})
 })();
 // ---- core/src/mixed.ts
 core.mixed=(function(){const KINDS=[
@@ -1825,7 +1829,7 @@ var SPELT=core.functions.SPELT,CALL_NAMES=core.functions.CALL_NAMES,REST_NAMES=c
 var badCut=core.gate.badCut,gate=core.gate.gate,isStop=core.gate.isStop;
 var OTHER_NAME=core.vars.OTHER_NAME,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,inWord=core.vars.inWord,isConstant=core.vars.isConstant,isEngineWord=core.vars.isEngineWord,longUnit=core.vars.isUnit,lettersBefore=core.vars.lettersBefore,nameOf=core.vars.nameOf,typedName=core.vars.ownTyped,decidedNames=core.vars.decidedNames;
 var EITHER=core.spellings.EITHER,kiloOf=core.spellings.kiloOf,unitMeant=core.spellings.unitMeant,unitOf=core.spellings.unitOf;
-var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.meaning.functionOf,saidOf=core.meaning.saidOf,isAlgebra=core.meaning.isAlgebra,isKnownName=core.meaning.isKnownName,isKnownWord=core.meaning.isKnownWord,isWhole=core.meaning.isWhole,isForeign=core.meaning.isForeign,isUnitWord=core.meaning.isUnitWord;
+var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.meaning.functionOf,isCode=core.meaning.isCode,meaningOf=core.meaning.meaningOf,saidOf=core.meaning.saidOf,isAlgebra=core.meaning.isAlgebra,isKnownName=core.meaning.isKnownName,isKnownWord=core.meaning.isKnownWord,isWhole=core.meaning.isWhole,isForeign=core.meaning.isForeign,isUnitWord=core.meaning.isUnitWord;
 var runTogether=core.mixed.runTogether;
 var has=core.names.has,argsOf=core.names.argsOf,headOf=core.names.headOf,isTypedName=core.names.isTypedName,isWord=core.names.isWord,wordNamed=core.names.wordNamed;
 var scopeOf=core.scope.scopeOf;
@@ -3791,6 +3795,7 @@ const inLetters=(w,mine)=>foreign(w,mine).length < 2&&isAlgebra(w,mine)&&((/^[yz
 const newName=(n)=>{if(!isTypedName(n))
 return false;if(SPELT.has(n))
 return true;const t=tokens(n);return(t.length > 1||(t.length===1&&t[0].k==='name'&&/[₀-₉]$/.test(n)))&&!(t[0].k==='fn'&&(t[0].v===n||/^[xyz\d₀-₉]*$/.test(n.slice(t[0].b))))&&!unitOf(n)&&!isConstant(n)};
+const otherwise=(w)=>{const m=meaningOf(w,'');return m.is==='unit'&&(m.said!==''||w.startsWith('sq'))};
 const knownCall=(w)=>functionOf(w)!==''||CALLS.has(w);
 const plain=(s)=>(/[“”„‟«»‘’‚‛•ħ]/.test(s)? mapOutsideTexts(s,(p)=>p.replace(/[“”„‟«»]/g,'"').replace(/[‘’‚‛]/g,"'").replace(/•/g,'·').replace(/ħ/g,own('ħ')? 'ħ':'ℏ')):s);
 const LIMITED=/(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
@@ -3909,6 +3914,8 @@ if(typed===x.name&&either){const n=(/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \
 refuse('bars',n + typed,one,two,open)
 }
 const w0=typed.replace(/\d/g,''),f=/^[A-Za-z]+$/.test(w0)&&isAlgebra(typed,mine)&&!/^(?:d[xyz])+$/.test(typed)&&!isWhole(w0)&&!knownCall(w0)&&!unitMeant(w0,'')? foreign(typed,mine):'',letters=Array.from(typed).join('·');
+if(typed!==w0&&isCode(w0))
+refuse('word',typed,'','',open);
 if(/^d[xyz]$/.test(typed)&&!(typed==='dz'&&/\d[ \u00a0]?$/.test(before(3))))
 refuse('word',typed,letters,'',open);
 if(f.length > 1&&typed.includes(f)&&isUnit(f))
@@ -3929,7 +3936,7 @@ refuse('word',whole,/^[^\WoO\d_]{2,3}$/.test(whole)? Array.from(whole).join('·'
 }
 if(x.k==='call'&&x.bare&&x.args.length < 2&&/^(?:add|subtract|multiply|divide)$/.test(x.name))
 refuse('unread',s.slice(x.a,x.b));
-if(x.k==='call'&&/^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name)&&x.name!==made&&!knownCall(x.name)&&!isOther(x.name)&&nameOf(x.name)===''&&!GIACS.test(x.name)&&!isKnownName(x.name,false)&&!usersFunction(x.name)&&!own(x.name)&&!given.has(x.name))
+if(x.k==='call'&&/^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name)&&x.name!==made&&!knownCall(x.name)&&!isOther(x.name)&&nameOf(x.name)===''&&!GIACS.test(x.name)&&(!isKnownName(x.name,false)||otherwise(x.name))&&!usersFunction(x.name)&&!own(x.name)&&!given.has(x.name))
 refuse('function',x.name,'','',!s.slice(x.a).includes(')'));
 if(x.k==='call'&&(x.name==='date'||NO_WORDS.has(x.name))){x.args.forEach((y,i)=>{if(y.k!=='name'||(x.name==='date'&&!(i===3&&CALENDAR.test(y.name))))
 look(y,x);});

@@ -23,3 +23,7 @@ test('GT3 pi before a function is π times it (it stopped at “piSi” in the j
   product('2piSi(0.5)', 'Si'); product('2piabs(-3)', 'abs'); product('piaddDays(3, 2)', 'addDays'); product('2pisin(1)', 'sin');
   for (const t of ['nint(2.6)', 'krank(2)', 'mround(7, 3)']) assert.equal(parse(t).k, 'refused', t);
 });
+test('GT4 a word that the engine would take apart: a unit of area with a power, money with a number, a unit before a bracket (U-15)', () => {
+  for (const t of ['5 sqm2', 'cbm2', '5 sqft3', 'try1', '3 usd2', 'ftlb(2)', 'inlb(2)', 'sqm(2)', 'cum(2)']) assert.equal(parse(t).k, 'refused', t); // (they were 5 m⁴, 10⁶ nm⁴, ft⁶, a lira, …, ft × lb 2, …, 4 m², 20 mm·u)
+  for (const t of ['5 m2', '5 cm3', '5 sqm', '5 ftlb', '5 kWh', '5 mVAr', '5 GVAr', '20 try', '5 ft2', 'log2(8)', 'max(1, 2)']) assert.notEqual(parse(t).k, 'refused', t);
+});

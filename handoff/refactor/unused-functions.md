@@ -19,7 +19,7 @@
 | halfUlp | 8200 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8355 | 1 | 0120-giac-3.js | qalc-core.js |
 
-## core の関数でページが呼ばないもの（206）
+## core の関数でページが呼ばないもの（207）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -115,6 +115,7 @@
 | QalcCore.meaning.degreesIn | core の中で 4 回 | ない |
 | QalcCore.meaning.isAlgebra | core の中で 6 回 | ある |
 | QalcCore.meaning.isPairWord | core の中で 5 回 | ある |
+| QalcCore.meaning.isCode | core の中で 6 回 | ない |
 | QalcCore.meaning.isUnitWord | core の中で 2 回 | ない |
 | QalcCore.meaning.isWhole | core の中で 6 回 | ない |
 | QalcCore.meaning.isKnownWord | core の中で 3 回 | ある |
