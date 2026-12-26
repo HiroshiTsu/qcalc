@@ -1708,7 +1708,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
         // (1 MB to Mb, 3 m to dry: read in two ways there as anywhere; Ft beside a variable t is the unit there)
         const t = m.length > 1 && T[index + m.length] !== '(' ? parse(m) : null, last = s.trimEnd().endsWith(m);
         if (t && t.k === 'refused' && t.why === 'bars' && !t.first.startsWith('1 ')) refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, last);
-        if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || [m, m.toLowerCase(), m[0].toUpperCase() + m.slice(1)].some((w) => isWhole(w.replace(/\d/g, ''))))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m)))) refuse('word', m, '', '', last);
+        if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (m.includes('_') || !isAlgebra(m) || [m, m.toLowerCase(), m[0].toUpperCase() + m.slice(1)].some((w) => isWhole(w.replace(/\d/g, ''))))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m)))) refuse('word', m, '', '', last);
       }
     }
     if (x.k === 'rel' && x.op === '=') { if (x.l.k !== 'name') look(x.l, x); look(x.r, x); return; } // (rate = 5: the name that is given, on the left alone; 1 = ABC was 1 = A · B · C, false)

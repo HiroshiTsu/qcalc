@@ -3921,7 +3921,7 @@ continue;
 const t=m.length > 1&&T[index + m.length]!=='(' ? parse(m):null,last=s.trimEnd().endsWith(m);
 if(t&&t.k==='refused'&&t.why==='bars'&&!t.first.startsWith('1 '))
 refuse('bars','to ' + m,'to ' + t.first,'to ' + t.second,last);
-if((isForeign(m)||/^[A-Za-zµμ_][\wµμ]+$/.test(m))&&!(isKnownName(m,true)&&(!isAlgebra(m)||[m,m.toLowerCase(),m[0].toUpperCase()+ m.slice(1)].some((w)=>isWhole(w.replace(/\d/g,'')))))&&!(T[index + m.length]==='('&&(knownCall(m)||isOther(m))))
+if((isForeign(m)||/^[A-Za-zµμ_][\wµμ]+$/.test(m))&&!(isKnownName(m,true)&&(m.includes('_')||!isAlgebra(m)||[m,m.toLowerCase(),m[0].toUpperCase()+ m.slice(1)].some((w)=>isWhole(w.replace(/\d/g,'')))))&&!(T[index + m.length]==='('&&(knownCall(m)||isOther(m))))
 refuse('word',m,'','',last);
 }
 }
@@ -8561,8 +8561,8 @@ put(s.slice(x.a,x.b),x.said);
 if(x.k==='to'&&x.said)
 x.said.forEach((t)=>put(t.word,t.read));
 if(x.k==='prod')
-x.x.forEach((f,i)=>{const y=f.v,q=x.x[i + 1];if(y.k==='name'&&user.has(y.name)&&q&&q.v.k==='call'&&q.v.a===y.b&&!isBare(q.v.name))
-put(s.slice(y.a,y.b + q.v.name.length),y.name + ' × ' + q.v.name);});
+x.x.forEach((f,i)=>{const y=f.v,q=x.x[i + 1];if(y.k==='name'&&user.has(y.name)&&q&&q.v.k==='call'&&q.v.a===y.b&&(!isBare(q.v.name)||!s.startsWith(q.v.name,q.v.a)))
+put((/^\w+/.exec(s.slice(y.a))||[''])[0],y.name + ' × ' + q.v.name);});
 if(x.k!=='call'||!x.bare||x.args.length!==1)
 return;
 const t=s.slice(x.a,x.b),rest=s.slice(x.args[0].a,x.args[0].b);

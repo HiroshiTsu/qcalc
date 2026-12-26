@@ -2,7 +2,7 @@
 // and the same typed was refused. Now a number whose reading is certain is taken; the message of one that is not has the number typed as
 // its example.
 //   CM01 German: 1.000.000,25 + 1 = → 1.000.001,25 (the answer as shown: the same form); 1.000,5 × 2 → 2001; 1.000.000 / 4 → 250.000
-//   CM02 German: 1.000 + 1 (1000 or 1,0?) and 12.34,5 are refused, the example "1000" / "1234,5"; 1.5 + 1 refused with "1,5"; no line made
+//   CM02 German: 1.000 + 1 (1000 or 1,0?) and 12.34,5 are refused, the example "1000" / "1,5"; 1.5 + 1 refused with "1,5"; no line made
 //   CM03 French (groups with spaces): 1.5 + 1 refused with "1,5"; 1,5 + 1 = 2,5
 //   CM--  no page errors
 // Usage: node test-comma200.js <url>
@@ -51,8 +51,9 @@ async function open(browser, lang, locale) {
   const D = await open(browser, 'de', 'de-DE');
   const a = await D.eq('1.000.000,25 + 1'), b = await D.eq('1.000,5 × 2'), c = await D.eq('1.000.000 / 4');
   check('CM01', 'German: 1.000.000,25 + 1 = 1.000.001,25; 1.000,5 × 2 = 2001 (4 digits: no group); 1.000.000 / 4 = 250.000', a.added === 1 && a.shown === '= 1.000.001,25' && b.added === 1 && b.shown === '= 2001' && c.added === 1 && c.shown === '= 250.000', { a, b, c });
+  // ((2.3.1, S-28) 12.34,5 may be 12.345 or 1234.5: the example is 1,5, no guess at the number; until then it was 1234,5)
   const d = await D.eq('1.000 + 1'), e = await D.eq('12.34,5 + 1'), f = await D.eq('1.5 + 1');
-  check('CM02', 'German: 1.000 + 1 refused with "1000", 12.34,5 with "1234,5", 1.5 + 1 with "1,5"; no line', d.added === 0 && / 1000 /.test(d.msg) && e.added === 0 && / 1234,5 /.test(e.msg) && f.added === 0 && / 1,5 /.test(f.msg), { d, e, f });
+  check('CM02', 'German: 1.000 + 1 refused with "1000", 12.34,5 with "1,5", 1.5 + 1 with "1,5"; no line', d.added === 0 && / 1000 /.test(d.msg) && e.added === 0 && / 1,5 /.test(e.msg) && f.added === 0 && / 1,5 /.test(f.msg), { d, e, f });
   await D.ctx.close();
   const F = await open(browser, 'fr', 'fr-FR');
   const g = await F.eq('1.5 + 1'), h = await F.eq('1,5 + 1');

@@ -26,7 +26,7 @@ export function wordsOf(n: Tree, s: string): Word[] {
     if (x.k === 'name' && x.said) put(s.slice(x.a, x.b), x.said); // (the mark of the reader: gm as g, kmh as km/h, Kg as kg; D-147, D-183, D-184)
     if (x.k === 'to' && x.said) x.said.forEach((t) => put(t.word, t.read));
     // (pgcd(12, 18) with a p of the user's: p × gcd, and the French name of gcd)
-    if (x.k === 'prod') x.x.forEach((f, i) => { const y = f.v, q = x.x[i + 1]; if (y.k === 'name' && user.has(y.name) && q && q.v.k === 'call' && q.v.a === y.b && !isBare(q.v.name)) put(s.slice(y.a, y.b + q.v.name.length), y.name + ' × ' + q.v.name); });
+    if (x.k === 'prod') x.x.forEach((f, i) => { const y = f.v, q = x.x[i + 1]; if (y.k === 'name' && user.has(y.name) && q && q.v.k === 'call' && q.v.a === y.b && (!isBare(q.v.name) || !s.startsWith(q.v.name, q.v.a))) put((/^\w+/.exec(s.slice(y.a)) || [''])[0], y.name + ' × ' + q.v.name); }); // (sch(2) with an s: s × cosh)
     if (x.k !== 'call' || !x.bare || x.args.length !== 1) return;
     const t = s.slice(x.a, x.b), rest = s.slice(x.args[0].a, x.args[0].b); // (sinx, lnxy, sint where t = 2: as they are meant)
     if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t) && !user.has(t)) put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
