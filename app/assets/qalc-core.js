@@ -7925,12 +7925,21 @@ else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{
 return '';
 put('to')
 }
-else if(x.v==='per'){if(!ended(a)||!b)
+else if(x.v==='per'||x.v==='by'){if(!ended(a)||!b||(x.v==='by'&&b.k==='name'))
 return '';
 if(value(b))
 put('×');
 else if(b.k==='unit'&&a.k!=='num')
 put('/',false);
+else
+return '';
+}
+else if(x.v==='each'){if(!a||a.k!=='unit'||!b)
+return '';
+if(b.k==='unit')
+put('/',false);
+else if(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')
+put('×');
 else
 return '';
 }

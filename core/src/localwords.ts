@@ -4,7 +4,7 @@
 import { own } from './symbols.ts';
 import { isUnit } from './tree.ts';
 
-/** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) to (a cm) per (× or /) and (1 h y 30 min) what (nothing); lead: before their value; post: after it; units: as they are typed. */
+/** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, pro; × between two amounts, 5 m par 3 m) and (1 h y 30 min) what (nothing); lead: before their value; post: after it; units: as they are typed. */
 export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly name?: (w: string) => string };
 type Kind = 'op' | 'lead' | 'post' | 'unit';
 type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
@@ -72,7 +72,8 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     else if (x.v === 'what') { if (i) return ''; }
     else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; put('of'); }
     else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v)) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); }
-    else if (x.v === 'per') { if (!ended(a) || !b) return ''; if (value(b)) put('×'); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
+    else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put('×'); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
+    else if (x.v === 'each') { if (!a || a.k !== 'unit' || !b) return ''; if (b.k === 'unit') put('/', false); else if (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit') put('×'); else return ''; }
     else if (x.v === 'and') { if (!a || a.k !== 'unit' || !b || b.k !== 'num' || !l[i + 2] || l[i + 2].k !== 'unit') return ''; put('+'); }
     else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; put('^', false); if (b.v !== '(') { put('(', false); shut.push(i + 1 + (/[−-]/.test(b.v) ? 1 : 0)); } }
     else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); }

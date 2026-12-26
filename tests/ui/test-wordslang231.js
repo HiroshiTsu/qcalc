@@ -8,7 +8,11 @@ const { chromium, open, counter } = require('./lib-review210.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), ONLY = process.argv.slice(2).find((x) => /^[a-z]{2}(?:-[A-Z]{2})?$/.test(x));
 // [typed, the end of the answer, the number format]
 const TEXTS = {
-  es: { ok: [['15% de 200', '30'], ['5 pulgadas a cm', '12.7 cm'], ['10 entre 4', '2.5'], ['raíz cuadrada de 16 más 9', '13'], ['60 km por hora a m/s', '16.66666666666667 m/s'], ['2,5 más 3', '5,5', 'comma'], ['25 grados centígrados a grados Fahrenheit', '77 °F']], no: ['5 manzanas más 3', 'manzanas'] }
+  es: { ok: [['15% de 200', '30'], ['5 pulgadas a cm', '12.7 cm'], ['10 entre 4', '2.5'], ['raíz cuadrada de 16 más 9', '13'], ['60 km por hora a m/s', '16.66666666666667 m/s'], ['2,5 más 3', '5,5', 'comma'], ['25 grados centígrados a grados Fahrenheit', '77 °F']], no: ['5 manzanas más 3', 'manzanas'] },
+  'pt-BR': { ok: [['15% de 200', '30'], ['5 polegadas em cm', '12.7 cm'], ['10 dividido por 4', '2.5'], ['raiz quadrada de 16 mais 9', '13'], ['2 bilhões mais 1', '2000000001'], ['6 pés 2 polegadas em cm', '187.96 cm'], ['2,5 mais 3', '5,5', 'comma']], no: ['5 bananas mais 3', 'bananas'] },
+  fr: { ok: [['15% de 200', '30'], ['5 pouces en cm', '12.7 cm'], ['10 divisé par 4', '2.5'], ['racine carrée de 16 plus 9', '13'], ['2 milliards plus 1', '2000000001'], ['60 km par heure en m/s', '16.66666666666667 m/s'], ['2,5 fois 3', '7,5', 'comma']], no: ['5 pommes plus 3', 'pommes'] },
+  de: { ok: [['15% von 200', '30'], ['5 Zoll in cm', '12.7 cm'], ['10 geteilt durch 4', '2.5'], ['Wurzel aus 16 plus 9', '13'], ['2 Milliarden plus 1', '2000000001'], ['3 Billionen durch 3', '1000000000000'], ['2,5 mal 3', '7,5', 'comma']], no: ['5 Birnen plus 3', 'Birnen'] },
+  it: { ok: [['15% di 200', '30'], ['5 pollici in cm', '12.7 cm'], ['10 diviso 4', '2.5'], ['radice quadrata di 16 più 9', '13'], ['2 miliardi più 1', '2000000001'], ['1 ora e 30 minuti in minuti', '90 min'], ['2,5 per 3', '7,5', 'comma']], no: ['5 mele più 3', 'mele'] }
 };
 (async () => {
   const b = await chromium.launch(), digits = (t) => t.replace(/[\s\u2009\u202f\u00a0]/g, ''), bad = [], left = [];
@@ -17,7 +21,7 @@ const TEXTS = {
     for (const nf of ['dot', 'comma']) {
       const L = T.ok.filter((x) => (x[2] || 'dot') === nf); if (!L.length) continue;
       const H = await open(b, BASE, C, { lang, numfmt: nf });
-      for (const [t, want] of L) { const r = await H.calc(t), got = digits(String(r.shown || '')); if (r.added !== 1 || !got.replace(/(\.\d{12})\d+/, '$1').endsWith(digits(want).replace(/(\.\d{12})\d+/, '$1')) || r.expr === t) bad.push([lang, t, r.expr, r.shown, r.msg]); }
+      for (const [t, want] of L) { const r = await H.calc(t), got = digits(String(r.shown || '')).replace(nf === 'dot' ? /,(?=\d{3})/g : /\.(?=\d{3})/g, ''); if (r.added !== 1 || !got.replace(/(\.\d{12})\d+/, '$1').endsWith(digits(want).replace(/(\.\d{12})\d+/, '$1')) || r.expr === t) bad.push([lang, t, r.expr, r.shown, r.msg]); }
       if (nf === 'dot') { const r = await H.calc(T.no[0]); if (r.added || !r.msg.includes(T.no[1])) left.push([lang, T.no[0], r]); }
       await H.ctx.close();
     }
