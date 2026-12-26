@@ -5364,7 +5364,7 @@
     // (energy into a frequency or a temperature, 3 thm to Bq: the answer is in Bq, and so is the dimension it tells; the engine puts its constant J_to_Hz into what it has read, r.parsed: QCalc実装3)
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
-    const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²' })[law] || by[0] : '';
+    const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
     const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) ? null : { what: unit, first: whatIs(want.dim, want.named), second: whatIs(from, named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);

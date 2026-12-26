@@ -540,6 +540,8 @@ jobs:
           r $QCALC_CI_VENV/bin/python3 -c 'import mpmath'
           r node tests/reading/against-right.cjs --check
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
+          # (2.3.1, D-189, gate 3) every unit of the engine to every other: an amount of it, or stopped; one pair in 97 here (all of them, 111,556: without --every)
+          r node tests/reading/gate-quantity.cjs --every 97
           # (the same expression in the notes, their table and #n as in the field, NG-349)
           r node tests/reading/same-doors.cjs
           # (what stands in the cells of a row or a matrix and between the values of a function, NG-558 to 564; a quarter here, all in the full test)

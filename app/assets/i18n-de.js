@@ -2154,7 +2154,7 @@
     "t.unit-of-the-gravitational.593cbc": "Einheit der Gravitationskonstante",
     "t.a-number-without-a-unit.dbcfda": "eine Zahl ohne Einheit",
     "t.units-that-do-not-match-are.b09dbb": "Nicht zusammenpassende Einheiten werden addiert ({0} und {1}): das Ergebnis ist keine einzelne Größe",
-    "t.not-put-in-the-decimal-sign.290f98": "Nicht übernommen: Das Dezimalzeichen ist „,“ in {0} und „.“ in {1}. Schreiben Sie die Zahlen zuerst einheitlich",
+    "t.not-put-in-the-decimal-sign.290f98": "Nicht übernommen: Das Dezimalzeichen ist „,“ in {0} und „.“ in {1}. Schreib die Zahlen zuerst einheitlich",
     "t.these-numbers-can-be-read-in.eedcfe": "Diese Zahlen lassen sich auf mehr als eine Weise lesen. Welche ist richtig?",
     "t.columns.c53a13": "Spalten: {0} · {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "„{0}“ wurde als Dezimalzeichen gelesen",
