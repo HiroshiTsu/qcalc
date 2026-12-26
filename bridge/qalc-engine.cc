@@ -1101,6 +1101,49 @@ static string take_command(string &str) {
 	if(*command) str = str.substr(i + 1);
 	return command;
 }
+// what libqalculate says of a word that it does not know (says_unread)
+static string not_a_name(const string &word) { return "\"" + word + "\" is not a valid variable/function/unit."; }
+// (whole_words) a word with a number run on to it that libqalculate takes for the word times the number (cm4: 4 cm, A4, g00, c250) or for a power of ten (E1), or "". Limited or not, it cuts there;
+// what it has as a name (log10, c_2, a variable of the user) and a unit's square or cube (m2, cm3) are words. Not in quotes, after a "\\" (\x2 is an argument times 2) or in another base.
+static string number_run_on(const string &t, const EvaluationOptions &eo) {
+	if(eo.parse_options.base != BASE_DECIMAL) return "";
+	auto digit = [&](size_t i) { return i < t.size() && t[i] >= '0' && t[i] <= '9'; };
+	// (the bytes of a letter: A–Z, a–z, _, µ, and é, π, д …; no sign: × ÷ ¥ ° ² ′ ∠)
+	auto letter = [&](size_t i) -> size_t {
+		if(i >= t.size()) return 0;
+		const unsigned char c = t[i], d = i + 1 < t.size() ? t[i + 1] : 0;
+		if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_') return 1;
+		return (c == 0xc2 && d == 0xb5) || (c == 0xc3 && d != 0x97 && d != 0xb7) || (c >= 0xc4 && c <= 0xd3) ? 2 : 0;
+	};
+	vector<string> seen;
+	for(size_t i = 0; i < t.size();) {
+		if(t[i] == '"' || t[i] == '\'') { const size_t e = t.find(t[i], i + 1); if(e == string::npos) return ""; i = e + 1; continue; }
+		if(t[i] == '\\') { for(i++; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) {} continue; }
+		if(digit(i)) {
+			if(t[i] == '0' && i + 1 < t.size() && strchr("xXbBoOdD", t[i + 1])) { for(i += 2; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) {} continue; }
+			while(digit(i) || (i < t.size() && t[i] == '.')) i++;
+			if(i < t.size() && (t[i] == 'e' || t[i] == 'E') && (digit(i + 1) || (i + 1 < t.size() && (t[i + 1] == '-' || t[i + 1] == '+') && digit(i + 2)))) { for(i += 2; digit(i); i++) {} }
+			continue;
+		}
+		if(!letter(i)) { i++; continue; }
+		const size_t a = i;
+		bool has = false;
+		for(; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) if(digit(i)) has = true;
+		if(!has) continue;
+		const string w = t.substr(a, i - a);
+		if(CALCULATOR->getActiveExpressionItem(w) || std::find(seen.begin(), seen.end(), w) != seen.end()) continue;
+		seen.push_back(w);
+		MathStructure m;
+		vector<CalculatorMessage> said;
+		CALCULATOR->beginTemporaryStopMessages();
+		CALCULATOR->parse(&m, w, eo.parse_options);
+		CALCULATOR->endTemporaryStopMessages(false, &said);
+		bool named = false;
+		for(const CalculatorMessage &c : said) if(says_unread(c.message())) named = true;  // (m2s, H2O: libqalculate says it itself, where it reads the text)
+		if(!named && !m.isPower() && !m.isUnit()) return w;
+	}
+	return "";
+}
 // (whole_words) what libqalculate says of the first word of a text (already unlocalized) that it cannot read, or "". The part after "to" is read only when it is worked out: see cmd_calc
 static string unread_word(const string &text, const EvaluationOptions &eo) {
 	if(!whole_words(eo)) return "";
@@ -1111,12 +1154,17 @@ static string unread_word(const string &text, const EvaluationOptions &eo) {
 	MathStructure m, mwhere;
 	vector<CalculatorMessage> said;
 	CALCULATOR->beginTemporaryStopMessages();
-	transform_expression_for_equals_save(from, eo.parse_options);
+	// (what is defined, a1 := 5, a1 = 5, f2(x) := x: a name that is made)
+	const string typed = from;
+	const size_t is = typed.find(":=");
+	const string made = transform_expression_for_equals_save(from, eo.parse_options) ? typed.substr(typed.find('=', 1) + 1) : (is == string::npos ? "" : typed.substr(is + 2));
 	CALCULATOR->separateWhereExpression(from, where, eo);
 	CALCULATOR->parseExpressionAndWhere(&m, &mwhere, from, where, eo.parse_options);
 	CALCULATOR->endTemporaryStopMessages(false, &said);
 	for(const CalculatorMessage &c : said) if(says_unread(c.message())) return c.message();
-	return "";
+	string cut = number_run_on(made.empty() ? from : made, eo);
+	if(cut.empty() && made.empty()) cut = number_run_on(where, eo);
+	return cut.empty() ? "" : not_a_name(cut);
 }
 string Walk::refusal(const string &text, const EvaluationOptions &eo) const {
 	if(!unread.empty()) return refuse_unread(unread, unread_in);
@@ -1253,6 +1301,10 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 		if(binary_prefixes == 0) CALCULATOR->useBinaryPrefixes(0);
 		str = from_str;
 		if(!conv.empty()) {str += " to "; str += conv;}
+		if(whole_words(evalops)) {  // (the unit after "to": cm4 is 4 cm there too; said as libqalculate says it of a word, and refused by who collects the messages)
+			const string cut = number_run_on(conv, evalops);
+			if(!cut.empty()) CALCULATOR->error(true, "%s", not_a_name(cut).c_str(), NULL);
+		}
 	}
 
 	const string command = take_command(str);
@@ -2376,6 +2428,10 @@ static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 			if(problem.empty() && (m->type() == MESSAGE_ERROR || m->type() == MESSAGE_WARNING)) problem = m->message();
 		}
 		CALCULATOR->clearMessages();
+		if(problem.empty() && whole_words(eo)) {
+			problem = number_run_on(CALCULATOR->unlocalizeExpression(value, eo.parse_options), eo);
+			if(!problem.empty()) refuse_unread(problem = not_a_name(problem));
+		}
 		if(!problem.empty()) return "Check the value (" + problem + ")";
 	}
 	if(is_function) {
