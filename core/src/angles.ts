@@ -65,7 +65,7 @@ export const oneAngle = (n: Tree): Tree => (has(n, (x) => kind1(x) === 'number')
 function together(n: Tree, inside: boolean): Tree {
   // (the kinds of the parts as they are typed: what is changed below has none)
   const mixed = (l: readonly Tree[]): boolean => { const k = l.map(kind); return k.includes('unit') && k.includes('number') && !k.includes(''); };
-  const one = (x: Tree, inSum = false): Tree => { const k = kind(x), y = together(x, inside && inSum); return inside && inSum ? (k === 'number' ? asAngle(y) : y) : k === 'unit' ? asNumber(y) : y; };
+  const one = (x: Tree, inSum = false): Tree => { const k = kind(x), y = together(x, false); return inside && inSum ? (k === 'number' ? asAngle(y) : y) : k === 'unit' ? asNumber(y) : y; };
   if (n.k === 'sum') return mixed(n.x.map((t) => t.v)) ? { ...n, x: n.x.map((t) => ({ ...t, v: one(t.v, true) })) } : { ...n, x: n.x.map((t) => ({ ...t, v: together(t.v, inside) })) };
   if (n.k === 'rel' && mixed([n.l, n.r])) return { ...n, l: one(n.l), r: one(n.r) };
   if (n.k === 'call') {
@@ -80,17 +80,14 @@ function together(n: Tree, inside: boolean): Tree {
 /** What the engine says that it read, with the angles of oneAngle() as they were typed: arctan(1) + radtodef((45 degrees) / radian) is arctan(1) + (45 degrees). */
 export function anglesTyped(s: string): string {
   if (!s.includes('radtodef(')) return s;
-  const close = (i: number): number => { let d = 0; for (let k = i; k < s.length; k++) { if (s[k] === '(') d++; else if (s[k] === ')' && --d === 0) return k; } return -1; };
-  const open = (i: number): number => { let d = 0; for (let k = i; k >= 0; k--) { if (s[k] === ')') d++; else if (s[k] === '(' && --d === 0) return k; } return -1; };
-  let out = '', i = 0;
-  while (i < s.length) {
-    const at = s.indexOf('radtodef(', i); if (at < 0) break;
-    const end = close(at + 8), x = end < 0 ? '' : s.slice(at + 9, end), over = / \/ radtodef\($/.test(s.slice(0, at + 9)) ? open(at - 4) : -1;
-    const given = over >= i ? /^\((.*?)(?: ×)? radians?\)$/.exec(s.slice(over, at - 3)) : null;
-    if (x === '1' && given) out += s.slice(i, over) + given[1]; // ((X radians) / radtodef(1): X)
-    else if (/^\(.*\) \/ radian$/.test(x)) out += s.slice(i, at) + x.slice(0, -9);
-    else { out += s.slice(i, at + 9); i = at + 9; continue; } // (typed so)
-    i = end + 1;
+  const other = new Map<number, number>(), opened: number[] = []; // (the bracket that goes with each)
+  s.split('').forEach((c, k) => { const o = c === ')' ? opened.pop() : undefined; if (c === '(') opened.push(k); if (o !== undefined) other.set(o, k).set(k, o); });
+  for (const { index: at } of s.matchAll(/radtodef\(/g)) {
+    const end = other.get(at + 8), x = s.slice(at + 9, end), angle = /^(\(.*\)) \/ radian$/.exec(x), from = x === '1' ? other.get(at - 4) : undefined;
+    if (end === undefined) return s;
+    if (angle) return anglesTyped(s.slice(0, at) + angle[1] + s.slice(end + 1));
+    const number = from === undefined ? null : /^\((.*?)(?: ×)? radians?\) \/ $/.exec(s.slice(from, at)); // ((X × radians) / radtodef(1): X)
+    if (number) return anglesTyped(s.slice(0, from) + number[1] + s.slice(end + 1));
   }
-  return out + s.slice(i);
+  return s; // (any other was typed so)
 }

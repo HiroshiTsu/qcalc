@@ -33,6 +33,6 @@
 | accepted（12,486 式） | 変わった答え 0 |
 | powers（3,680）、integrals（143）、complex（6,082）、factgcd（521）、large（253）、solutions（927）、sici（120）、builtin（28,886）、cancel（202） | 誤り 0 |
 | npm test 601、check:app、ratchet、tests/java/run.sh | 合格 |
-| 画面の試験（ans・定義・Giac に関わる 46 本） | 流している途中（17 本まで合格。終わったら書く） |
+| 画面の試験（ans・定義・Giac に関わる 46 本） | 45 本が合格。freshanswers231 は時間が足りず終わっていない（fix/leftover-3-231 で流す） |
 
 流していない：全体試験、実機、AAB、サニタイザー（同じ bridge を spike/whole-words-231 で流し、報告 0）。

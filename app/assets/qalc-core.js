@@ -4067,7 +4067,7 @@ const TOGETHER=/^(?:max|min|mod|rem)$/;
 const has=(n,f)=>f(n)||parts(n).some((x)=>has(x,f));
 const oneAngle=(n)=>(has(n,(x)=>kind1(x)==='number')&&has(n,(x)=>kind1(x)==='unit')? together(n,false):n);
 function together(n,inside){const mixed=(l)=>{const k=l.map(kind);return k.includes('unit')&&k.includes('number')&&!k.includes('')};
-const one=(x,inSum=false)=>{const k=kind(x),y=together(x,inside&&inSum);return inside&&inSum ?(k==='number' ? asAngle(y):y):k==='unit' ? asNumber(y):y};
+const one=(x,inSum=false)=>{const k=kind(x),y=together(x,false);return inside&&inSum ?(k==='number' ? asAngle(y):y):k==='unit' ? asNumber(y):y};
 if(n.k==='sum')
 return mixed(n.x.map((t)=>t.v))?{...n,x:n.x.map((t)=>({...t,v:one(t.v,true)}))}:{...n,x:n.x.map((t)=>({...t,v:together(t.v,inside)}))};
 if(n.k==='rel'&&mixed([n.l,n.r]))
@@ -4088,33 +4088,20 @@ return mapped(n,(x)=>together(x,inside&&/^(?:group|neg|prod)$/.test(n.k)))
 }
 function anglesTyped(s){if(!s.includes('radtodef('))
 return s;
-const close=(i)=>{let d=0;for(let k=i;k < s.length;k++){if(s[k]==='(')
-d++;
-else if(s[k]===')'&&--d===0)
-return k;
-}return -1};
-const open=(i)=>{let d=0;for(let k=i;k >= 0;k--){if(s[k]===')')
-d++;
-else if(s[k]==='('&&--d===0)
-return k;
-}return -1};
-let out='',i=0;
-while(i < s.length){const at=s.indexOf('radtodef(',i);
-if(at < 0)
-break;
-const end=close(at + 8),x=end < 0 ? '':s.slice(at + 9,end),over=/ \/ radtodef\($/.test(s.slice(0,at + 9))? open(at - 4):-1;
-const given=over >= i ? /^\((.*?)(?: ×)? radians?\)$/.exec(s.slice(over,at - 3)):null;
-if(x==='1'&&given)
-out += s.slice(i,over)+ given[1];
-else if(/^\(.*\) \/ radian$/.test(x))
-out += s.slice(i,at)+ x.slice(0,-9);
-else{out += s.slice(i,at + 9);
-i=at + 9;
-continue
+const other=new Map(),opened=[];
+s.split('').forEach((c,k)=>{const o=c===')' ? opened.pop():undefined;if(c==='(')
+opened.push(k);if(o!==undefined)
+other.set(o,k).set(k,o);});
+for(const{index:at}of s.matchAll(/radtodef\(/g)){const end=other.get(at + 8),x=s.slice(at + 9,end),angle=/^(\(.*\)) \/ radian$/.exec(x),from=x==='1' ? other.get(at - 4):undefined;
+if(end===undefined)
+return s;
+if(angle)
+return anglesTyped(s.slice(0,at)+ angle[1]+ s.slice(end + 1));
+const number=from===undefined ? null:/^\((.*?)(?: ×)? radians?\) \/ $/.exec(s.slice(from,at));
+if(number)
+return anglesTyped(s.slice(0,from)+ number[1]+ s.slice(end + 1));
 }
-i=end + 1
-}
-return out + s.slice(i)
+return s
 }
 return Object.freeze({fullTurn,radians,oneAngle,anglesTyped})
 })();
