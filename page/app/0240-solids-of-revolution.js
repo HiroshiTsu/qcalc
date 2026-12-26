@@ -1359,7 +1359,7 @@
     const U = P.areaUI, R = U && U.rev;
     if (!R || R.box.hidden || U.box.hidden) return;
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
-    syncCurveMode();
+    P.fits.made(1); syncCurveMode();
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;
     if (R.kind === 'sec') return computeSections(auto);

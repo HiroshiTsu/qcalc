@@ -113,6 +113,7 @@
     const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
     for (const x of [xmin, xmax, ymin, ymax]) x.dataset.fk = ''; // ((2.3.0) the calculator's keys: qc-keys.js)
     ta.dataset.fk = 'x y z'; go.dataset.fkDo = '';
+    ta.addEventListener('input', () => { if (Q3.fits) Q3.fits.see(); });
     ta.addEventListener('fk', () => { ta.dataset.fk = fkLetters('x y z', ta.value, true); });
     const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ') });
     const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
@@ -229,6 +230,7 @@
     Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
       const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
+      if (Q3.fits) Q3.fits.made(0);
       Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
       Q3.res = Number(res.value) || 41;

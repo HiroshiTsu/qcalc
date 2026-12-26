@@ -727,6 +727,7 @@
         store.persist('qalc.plot.exprs', ta.value); store.persist(k + 'min', xmin.value); store.persist(k + 'max', xmax.value);
       };
       for (const x of [ta, xmin, xmax]) x.addEventListener('change', saveTyped);
+      ta.addEventListener('input', () => P.fits.see());
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
         saveTyped();
@@ -740,7 +741,7 @@
         }
         P.keep = false;
         if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.cards) P.cards.clear(); }
-        setItems(ta.value);
+        setItems(ta.value); P.fits.made(0);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
         compute(...P.xr());
@@ -767,7 +768,7 @@
       };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
-      setItems(ta.value);
+      setItems(ta.value); P.fits.made(0);
       syncKind(true);
       // ⋯: the digits of the graph's values (area, length, solids, volume and surface area in 3D)
       digitsButton(p, 'graph');

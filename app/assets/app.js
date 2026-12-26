@@ -14537,6 +14537,7 @@
         store.persist('qalc.plot.exprs', ta.value); store.persist(k + 'min', xmin.value); store.persist(k + 'max', xmax.value);
       };
       for (const x of [ta, xmin, xmax]) x.addEventListener('change', saveTyped);
+      ta.addEventListener('input', () => P.fits.see());
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
         saveTyped();
@@ -14550,7 +14551,7 @@
         }
         P.keep = false;
         if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.cards) P.cards.clear(); }
-        setItems(ta.value);
+        setItems(ta.value); P.fits.made(0);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
         compute(...P.xr());
@@ -14577,7 +14578,7 @@
       };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
-      setItems(ta.value);
+      setItems(ta.value); P.fits.made(0);
       syncKind(true);
       // ⋯: the digits of the graph's values (area, length, solids, volume and surface area in 3D)
       digitsButton(p, 'graph');
@@ -16178,6 +16179,7 @@
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
+    P.fits.made(1);
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
     if (!a || !b) { U.len.textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();
@@ -16301,6 +16303,9 @@
     P.areaUI.exprs = () => P.series.map((s) => s.expr).join('\n');
     P.areaUI.keep = (range) => { if (P.series && P.series.length) store.persist('qalc.area', Object.assign({ exprs: P.areaUI.exprs(), f1: f1.value, f2: f2.value }, range ? { a: a.value, b: b.value } : {})); };
     showAreaMode();
+    // ((2.3.1, T-09) the area, the length and the solid are of the functions drawn and of the range and k as they were worked out: with others in the boxes they cannot be tapped
+    P.fits = QC.fn.answersFor([() => [P.ta], () => Array.from(box.querySelectorAll('input:not([type=range]):not([type=checkbox])')).filter((x) => !x.closest('.shape-params'))], () => [out, ins, len, rev.msg, rev.outs, rev.moreOuts]);
+    box.addEventListener('input', P.fits.see);
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
   }
@@ -16662,6 +16667,7 @@
     if (!U) return;
     if (!auto) U.keep(true); // (a range of one's own, not the one found)
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
+    P.fits.made(1);
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
     else await computeAreaOnly(auto);
@@ -18303,7 +18309,7 @@
     const U = P.areaUI, R = U && U.rev;
     if (!R || R.box.hidden || U.box.hidden) return;
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
-    syncCurveMode();
+    P.fits.made(1); syncCurveMode();
     if (!(P.series && P.series.length)) return computeCurveSolid(auto); // ((1.18.1) a parametric or polar line)
     P.revCurve = null;
     if (R.kind === 'sec') return computeSections(auto);
@@ -18659,6 +18665,9 @@
     R.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); R.blur(); } });
     ins.addEventListener('click', () => { if (Q3.volExpr) useExample(Q3.volExpr); });
     Q3.volUI = { s1, s2, out, ins, box, rangeText, encText, R, toggle, setRegion, legend, gen: QalcCore.async.latest('volume'), timer: 0, cus: C, signed: false, setSigned, tools, solidBox };
+    // ((2.3.1, T-09) the volume and the surface are of the formulas drawn and of the region as they were worked out
+    Q3.fits = QC.fn.answersFor([() => [Q3.ta], () => box.querySelectorAll('.disk-row input, .cus-row input, .cus-row textarea')], () => [out, ins]);
+    box.addEventListener('input', Q3.fits.see);
     setRegion('rect', true);
     setSigned(store.get('qalc.vol.signed', false) === true, true);
     setUnit(C.unit);
@@ -18681,6 +18690,7 @@
   async function volumeAndSurface(seq) {
     { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const U = Q3.volUI;
+    Q3.fits.made(1);
     const v = await computeVolume(seq);
     if (U.gen.current(seq) && !U.box.hidden && !(v && v.reason)) await computeSurface(true, seq, v);
   }
@@ -20439,6 +20449,7 @@
     const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
     for (const x of [xmin, xmax, ymin, ymax]) x.dataset.fk = ''; // ((2.3.0) the calculator's keys: qc-keys.js)
     ta.dataset.fk = 'x y z'; go.dataset.fkDo = '';
+    ta.addEventListener('input', () => { if (Q3.fits) Q3.fits.see(); });
     ta.addEventListener('fk', () => { ta.dataset.fk = fkLetters('x y z', ta.value, true); });
     const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ') });
     const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
@@ -20555,6 +20566,7 @@
     Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
       const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
+      if (Q3.fits) Q3.fits.made(0);
       Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
       Q3.res = Number(res.value) || 41;
@@ -31522,8 +31534,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         };
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
+        // ((2.3.1, T-09) the results from there on are those of before until their turn comes: they do nothing (a line below one that was changed was
+        // tapped, and its sheet had the number of before)
+        const marks = Array.from(rows, (x) => x.querySelector('.note-res')), old = (/** @type {number} */ i, /** @type {boolean} */ on) => { if (marks[i]) marks[i].inert = on; };
+        for (let i = from; i < L.length; i++) old(i, true);
         for (let i = from; i < L.length; i++) {
           if (!N.gen.current(seq)) return;
+          if (i > from) old(i - 1, false);
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text }, was = N.cache[i];
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
@@ -31602,6 +31619,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
         }
+        old(L.length - 1, false);
         N.cache.length = L.length;
         msg.textContent = '';
       };
@@ -31789,7 +31807,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
           el('div', { class: 'form-hint', text: tr('t.a-cell-can-have-a-unit-or-a.769711', 'A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
       };
-      const runTableSoon = debounce(() => runTable(), 150);
+      const runTableSoon = QC.fn.answersOf(() => Array.from(tbox.querySelectorAll('.note-fx')), () => runTable(), 150);
       // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
       // tapped: it says why (its error again, or that there is nothing to work out)
       const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('t.this-column-has-no-numbers.0156ff', 'This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')
@@ -33711,7 +33729,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -34262,7 +34280,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
   const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
   const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
-  // null when the answer (calc: its expression) passes, else what is told instead of it; bad: the box it is about
+  // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
   async function physGate(F, find, known, calc, found) {
     // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
     // expression, which has the integral again, squared: too long)
@@ -34272,17 +34290,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
     const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
     const k = kindOf(r);
-    if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
+    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
     const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
     const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
-    if (got.length === asks.length + 1) {
-      for (let i = 1; i < asks.length; i++) if (/^-1$/.test(got[i])) {
-        const key = asks[i][0], v = vars.find((x) => x[0] === key) || vars[0], q = PH_RANGE[v[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
-        return key === find ? { msg: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { msg: can, bad: key };
+    return QalcCore.gate.gate('answer', found, () => {
+      const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;
+      if (i > 0) {
+        const key = String(asks[i][0]), q = PH_RANGE[(vars.find((x) => x[0] === key) || vars[0])[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
+        return key === find ? { what: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { what: can, first: key };
       }
-      if (/^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x))) return null;
-    }
-    return { msg: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+      return whole && /^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x)) ? null : { what: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+    });
   }
   async function physSolve(F, find, vals) {
     const PVn = PV();
@@ -34331,8 +34349,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
     // (an answer of another dimension is shown as such, not compared)
-    const stop = okUnit ? await physGate(F, find, known, calc, pr) : null;
-    if (stop) return stop;
+    const passed = okUnit ? await physGate(F, find, known, calc, pr) : pr;
+    if (QalcCore.gate.isStop(passed)) return { msg: passed.what, bad: passed.first };
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
     return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
   }

@@ -939,8 +939,13 @@
         };
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
+        // ((2.3.1, T-09) the results from there on are those of before until their turn comes: they do nothing (a line below one that was changed was
+        // tapped, and its sheet had the number of before)
+        const marks = Array.from(rows, (x) => x.querySelector('.note-res')), old = (/** @type {number} */ i, /** @type {boolean} */ on) => { if (marks[i]) marks[i].inert = on; };
+        for (let i = from; i < L.length; i++) old(i, true);
         for (let i = from; i < L.length; i++) {
           if (!N.gen.current(seq)) return;
+          if (i > from) old(i - 1, false);
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text }, was = N.cache[i];
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
@@ -1019,6 +1024,7 @@
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
         }
+        old(L.length - 1, false);
         N.cache.length = L.length;
         msg.textContent = '';
       };
@@ -1206,7 +1212,7 @@
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
           el('div', { class: 'form-hint', text: tr('t.a-cell-can-have-a-unit-or-a.769711', 'A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
       };
-      const runTableSoon = debounce(() => runTable(), 150);
+      const runTableSoon = QC.fn.answersOf(() => Array.from(tbox.querySelectorAll('.note-fx')), () => runTable(), 150);
       // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
       // tapped: it says why (its error again, or that there is nothing to work out)
       const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('t.this-column-has-no-numbers.0156ff', 'This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')

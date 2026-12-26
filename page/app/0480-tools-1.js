@@ -253,7 +253,7 @@
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -804,7 +804,7 @@
   // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
   const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
   const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
-  // null when the answer (calc: its expression) passes, else what is told instead of it; bad: the box it is about
+  // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
   async function physGate(F, find, known, calc, found) {
     // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
     // expression, which has the integral again, squared: too long)
@@ -814,17 +814,17 @@
     for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
     const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
     const k = kindOf(r);
-    if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
+    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
     const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
     const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
-    if (got.length === asks.length + 1) {
-      for (let i = 1; i < asks.length; i++) if (/^-1$/.test(got[i])) {
-        const key = asks[i][0], v = vars.find((x) => x[0] === key) || vars[0], q = PH_RANGE[v[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
-        return key === find ? { msg: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { msg: can, bad: key };
+    return QalcCore.gate.gate('answer', found, () => {
+      const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;
+      if (i > 0) {
+        const key = String(asks[i][0]), q = PH_RANGE[(vars.find((x) => x[0] === key) || vars[0])[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
+        return key === find ? { what: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { what: can, first: key };
       }
-      if (/^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x))) return null;
-    }
-    return { msg: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+      return whole && /^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x)) ? null : { what: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+    });
   }
   async function physSolve(F, find, vals) {
     const PVn = PV();
@@ -873,8 +873,8 @@
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
     // (an answer of another dimension is shown as such, not compared)
-    const stop = okUnit ? await physGate(F, find, known, calc, pr) : null;
-    if (stop) return stop;
+    const passed = okUnit ? await physGate(F, find, known, calc, pr) : pr;
+    if (QalcCore.gate.isStop(passed)) return { msg: passed.what, bad: passed.first };
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
     return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
   }

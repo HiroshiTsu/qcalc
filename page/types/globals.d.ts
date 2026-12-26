@@ -2,7 +2,7 @@
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
   angles: typeof import('../../core/src/angles.ts');
-  undo: typeof import('../../core/src/undo.ts');
+  gate: typeof import('../../core/src/gate.ts'); undo: typeof import('../../core/src/undo.ts');
   answer: typeof import('../../core/src/answer.ts');
   box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');
@@ -40,7 +40,7 @@ declare const QalcCore: {
 type QcDec = { m: bigint; e: number };
 declare const QC: {
   text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string };
-  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[], work: () => any, ms: number): () => void };
+  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number): () => void; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
   ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };
