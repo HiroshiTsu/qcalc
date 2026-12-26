@@ -195,6 +195,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 0 時すぎ）実装3 の「まだエンジンが切っている文」を fix/marks-4-231 で直し始めた：`sqm2`・`cbm2`・`sqft3`、`ftlb(2)`・`inlb(2)`・`cum(2)`、`mVAr`・`GVAr`、`try1`・`max1`。meaning.ts と、tree.ts の strangers の 2 行だけ。
 
+- （12-27）**fix/reasons-4-231 を始めた**（84a6ebc0 から。fix/marks-4-231 の 24ecac40 = U-15 も取り込み済み：`sqm2`・`try3`・`ftlb(2)` は止まる、`mVAr` は読む）。レビュー担当の (1)〜(5) を順に直す。tree.ts を触る時は、ここに書く。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
