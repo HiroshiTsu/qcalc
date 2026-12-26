@@ -22,8 +22,9 @@ export const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=co
 /** A pattern (its source, no groups) that matches any of the names. */
 export const oneOf = (names: readonly string[]): string => names.join('|');
 /** (2.3.1, D-186) The same functions as they are written elsewhere: sen, tg and cotg of the schools of Spain, Latin America, Brazil and Italy, ctg, cotan, cosec; senh, arcsen, arctgh, argsinh; sh, ch, th and cth of France, Italy, Russia (U-03).
- *  sen(30) was s · e · n · 30, tg(45) 45 t·g, arccosec(2) arccos(ec(2)). A name of the user's comes first (tg = 5). */
-export const SPELT: ReadonlyMap<string, string> = Object.freeze(new Map(Object.entries({ sen: 'sin', tg: 'tan', ctg: 'cot', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
+ *  sen(30) was s · e · n · 30, tg(45) 45 t·g, arccosec(2) arccos(ec(2)). A name of the user's comes first (tg = 5).
+ *  tg after ctg: arctgh is arc + tg + h, artanh, not ar + ctg + h, and the last of the two stays (NG-382: arctgh(0.5) was arcoth(0.5), a complex number). */
+export const SPELT: ReadonlyMap<string, string> = Object.freeze(new Map(Object.entries({ sen: 'sin', ctg: 'cot', tg: 'tan', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
   .flatMap(([w, f]) => [[w, f], [w + 'h', f + 'h'], ['arc' + w, 'arc' + f]].concat(['ar', 'arc', 'arg'].map((p) => [p + w + 'h', 'ar' + f + 'h'])))
   .concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['acosec', 'acsc'], ['ctan', 'cot'], ['sh', 'sinh'], ['ch', 'cosh'], ['th', 'tanh'], ['cth', 'coth'], ['sine', 'sin'], ['cosine', 'cos'], ['tangent', 'tan'], ['cotangent', 'cot'], ['secant', 'sec'], ['cosecant', 'csc'], ['arcsine', 'arcsin'], ['arccosine', 'arccos'], ['arctangent', 'arctan']]) as [string, string][]));
 const BARE_SET: ReadonlySet<string> = new Set(BARE_NAMES), POWERED_SET: ReadonlySet<string> = new Set(POWERED_NAMES);

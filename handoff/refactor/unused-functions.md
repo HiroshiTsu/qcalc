@@ -75,9 +75,9 @@
 | QalcCore.symbols.pinDropped | — | ある |
 | QalcCore.forms.unclearInverse | core の中で 2 回 | ある |
 | QalcCore.forms.bodyOf | core の中で 8 回 | ある |
-| QalcCore.units.LONG | core の中で 8 回 | ある |
-| QalcCore.units.COMPOSITE | core の中で 3 回 | ない |
-| QalcCore.units.SHORT | core の中で 16 回 | ある |
+| QalcCore.units.LONG | core の中で 7 回 | ある |
+| QalcCore.units.COMPOSITE | core の中で 2 回 | ない |
+| QalcCore.units.SHORT | core の中で 15 回 | ある |
 | QalcCore.units.FIXED | core の中で 11 回 | ある |
 | QalcCore.units.MONEY | core の中で 6 回 | ある |
 | QalcCore.units.K_WHOLE | core の中で 2 回 | ない |
