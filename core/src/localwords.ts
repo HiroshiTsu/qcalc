@@ -3,7 +3,8 @@
 // together. What has one reading is read; what may have two, or is a name of the user's, is left as it was typed, for the tree, which says which word it does not know (D-189).
 import { jaNumber } from './spoken.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
-import { isUnit } from './tree.ts';
+import { measureOf } from './measures.ts';
+import { isUnit, parse } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. */
@@ -85,6 +86,8 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (l[i].k !== 'num' && l[i].k !== 'name') return -1;
     return l[i + 1] && l[i + 1].k === 'unit' ? (l[i + 1].v === 'deg' ? i + 1 : -1) : i;
   };
+  // (5 m por 3 m and 60 km/h por 2 h are products; 250 kcal por 100 g, 90 km por 2 h may be a rate: asked, as 5 by 3 is, R-06)
+  const times = (i: number): string => { const a = l[i - 1], b = l[i + 2], unit = (x: Tok): string => { const n = parse('1 ' + x.v); return (n.k !== 'refused' && n.k !== 'other' && measureOf(n)) || x.v; }; return a.k === 'unit' && l[i + 1].k === 'num' && b && b.k === 'unit' && !(l[i - 2] && l[i - 2].v === '/') && !(i > 2 && l[i - 2].local && /^(?:per|each|rate|by)$/.test(l[i - 2].v)) && unit(a) !== unit(b) ? 'by' : '×'; };
   const shut: number[] = [], per = new Set<number>(); // (where the brackets that were opened end)
   for (let i = 0; i < l.length; i++) {
     const x = l[i], a = l[i - 1], b = l[i + 1], sp = x.sp || (!!a && !!a.local && a.k === 'op');
@@ -103,8 +106,8 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     else if (x.v === 'ofr') { if (!ended(a) || !b || !((b.k === 'num' && l[i + 2] && /^(?:%|fold)$/.test(l[i + 2].v)) || (b.k === 'lead' && b.v === '%'))) return ''; put('×'); } // (200의 15%, 200的百分之15, 3의 2배)
     else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; put('of'); }
     else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v)) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); }
-    else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put('×'); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
-    else if (x.v === 'each') { if (!a || a.k !== 'unit' || !b) return ''; if (b.k === 'unit') put('/', false); else if (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit') put('×'); else return ''; }
+    else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
+    else if (x.v === 'each') { if (!a || a.k !== 'unit' || !b) return ''; if (b.k === 'unit') put('/', false); else if (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit') put(times(i)); else return ''; }
     else if (x.v === 'rate') { if (!a || !(a.k === 'unit' || /^[°€$£¥]$/.test(a.v)) || !b || !(b.k === 'unit' || (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit'))) return ''; put('/', false); if (b.k === 'num') { put('(', false); shut.push(i + 2); } }
     else if (x.v === 'and') { if (!a || a.k !== 'unit' || !b || b.k !== 'num' || !l[i + 2] || l[i + 2].k !== 'unit') return ''; put('+'); }
     else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; put('^', false); if (b.v !== '(') { put('(', false); shut.push(i + 1 + (/[−-]/.test(b.v) ? 1 : 0)); } }
