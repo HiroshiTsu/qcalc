@@ -2528,6 +2528,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - 12-27 06:0x **QCalc実装6**：D-195 の形（電話 A、大きな絵 B）で、2.3.1 の画面（feature/names-231 f1c37c6c）から撮り直し中。store/growth-1226 の store/growth-1226/final/<掲載情報>/ に 1 言語ずつ push する（es-419 はできた）。道具は make.sh（最後の版で同じ物を撮り直せる）。
 - - 12-26 22:21 **QCalc実装6**：store/growth-1226 **973aad63** を push。スペイン語（es-419）の 1〜4 枚目と大きな絵を 2 案（store/growth-1226/design/es-419：overview.jpg、small-110px.png）。調査は handoff/growth-1226/search-es.md と first-minute.md。**案を選んでもらうまで、ほかの言語へは広げない。** 説明の文・名前・短い説明は QCalc実装2（材料は search-es.md）。
 - - 12-26 21:3x **QCalc実装6**：ユーザーを増やす素材と調査を担当（レビュー担当の 21:04 の頼み）。ブランチ **store/growth-1226**（基点 plan/growth-users-1221 1f493770）。触る所は store/growth-1226/、handoff/growth-1226/、docs/index.html と README（案だけ、main には入れない）。アプリのコードは変えない。画面は 2.3.0（730dbd4f）で撮る。
 - - 12-24 23:3x **QCalc実装6**：fix/tool-values-230 **87c0eea7** を push（e8ea8b0f の上、stage/2.3.0-e c1748ff6 を含む）。NG-755 絶対零度より低い温度（換算と pV = nRT は断る、＝ とメモは知らせる、10 言語）、NG-756 計算メモの行の「1,234.5 + 1」に入力欄と同じ知らせ（値は変えない）、NG-757 メモの「3 km to m」の行を合計・ans・#1 で使うとエラー（試験中に見つけて直した）。core 538、check 99 手順 OK（ratchet は直して流し直し）、画面 9 本 OK。全体試験・実機・manual-answers は流していない。QCalc実装8 の統合が要る。ここで止まる。
