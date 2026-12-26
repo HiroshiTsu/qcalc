@@ -10,7 +10,7 @@ const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), at0 = process.argv.indexOf('--every'), EVERY = at0 > 0 ? Number(process.argv[at0 + 1]) : 1;
 // the rule: a whole word that is a name goes before a prefix and a unit. Words that are both, and what they are; a name has its usual meaning, a short one of a currency too (100 php)
 // (2.3.1, D-184: not taken for a unit with its prefix, as they are words, pin, fin, kin, Gift, Kid; and Mb, which is asked: 5 MB or 5 Mbit?)
-const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || /^(?:Mb|Gb|kb|Cm)$/.test(p + n);
+const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || (/^[A-Z]$/.test(p) && n === 'iwg') || /^(?:Mb|Gb|kb|Cm|mb|ct|mtr|[Mm]rd)$/.test(p + n); // (mb: mbar or MB, ct: carat or cent, asked; mtr is the metre, Mrd a milliard)
 const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil ' // (units: the pascal is no peta-are)
   + 'qt ' // (a quart, as people write it, not 10^-30 tonnes, NG-542)
   + 'doz ppt no ' // (dozen, 10^-12, false)
@@ -41,7 +41,7 @@ const factor = (p) => { const l = OF[p] || (/^[A-Z]i$/.test(p) ? E2.find((e) => 
     const t = P.normalizeJa('2 ' + w), g = P.formatProblem(t) ? { error: 'refused' } : P.engineForm(P.normalizeExpr(t)), page = g.error ? g.error : await ask(g.expr);
     compared++;
     if (NAMED[w]) { whole++; if (page !== await ask('2*' + NAMED[w])) { bad++; console.log('NAMED   2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page); } continue; }
-    if (WHOLE.has(w)) { whole++; if (engine === want && !/^(?:Pa|cd|da|ha|dB|MiB|GiB)$/.test(w)) { bad++; console.log('WHOLE   ' + w + ' is read as the prefix and the unit: take it out of WHOLE'); } if (page !== engine && !/^(?:add|ramp|Ramp)$/.test(w)) { bad++; console.log('PAGE    2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page + ', the engine: ' + engine); } continue; }
+    if (WHOLE.has(w)) { whole++; if (engine === want && !/^(?:Pa|cd|da|ha|dB|MiB|GiB)$/.test(w)) { bad++; console.log('WHOLE   ' + w + ' is read as the prefix and the unit: take it out of WHOLE'); } if (page !== engine && !/^(?:add|ramp|Ramp|Min)$/.test(w)) /* (2 Min is 2 min, the engine's function min() otherwise) */ { bad++; console.log('PAGE    2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page + ', the engine: ' + engine); } continue; }
     for (const [who, v] of [['ENGINE', engine], ['PAGE', page]]) if (v !== want) { bad++; if (bad < 60) console.log(who.padEnd(7), '2 ' + w + ' = ' + v.slice(0, 70) + (who === 'PAGE' ? '  (' + (g.expr || '') + ')' : '') + '   not ' + want.slice(0, 50)); }
   }
   E.p.kill(); console.log(JSON.stringify({ compared, wrong: bad, whole }));
