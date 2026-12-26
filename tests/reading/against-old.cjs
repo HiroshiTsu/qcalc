@@ -220,6 +220,7 @@ const SET_OK = [['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved w
   ...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
   ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
   ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ...['digits', 'approx', 'base2', 'base8', 'base16'].map((b) => [b, /^e\^\(2\^29\)$/, 'the same in both, given a minute: #n × 3 has no digit that is sure, said; within the time of this test it was ready in one of them only']), ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
+  ...['base2', 'base8', 'base16'].map((b) => [b, /^-e\^\(7\*10\^8\)$/, 'the same answer; #n × 3 cannot be used, said, in both, and the memory × 3 is right here (2.2.0: none)']),
   ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],
   ...['base2', 'base8', 'base16'].flatMap((b) => [[b, /^3\+4i to polar$/, 'the same numbers, in that base; no answer in 2.2.0'], [b, /^(?:stdev|var)\(1,2,3\)$/, 'typed where the comma is the decimal sign: 1,2,3 is no number there; 2.2.0: 0 / 0. Refused, and said'], [b, /^log₂\(x\) = 3$/, 'x is 8']])];
 // true: the one value is the other in another unit (1500 A² and 15 abA², ¥2353.2255 and $15), by the engine; else what the one through the other is
@@ -304,6 +305,12 @@ async function withSettings(T, sets, kept) {
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
 const SAVED_OK = [
   [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],
+  [/^(?:\(7\)and 5|total\(\[1 and 0\]\))$/, 'D-184: the same: 105 na·d and 3 na·d were no answers'],
+  [/^\(1,458円\), the margin$/, 'D-184: a sentence; 2.2.0 kept the letters of margin as units'],
+  [/^\(x\+1\)[²^2]+ to expand$/, 'D-184: 2.2.0 kept 1^(a·d) of the letters of expand'],
+  [/^2 kasin\(x\)$/, 'D-184: 2.2.0 kept kilo-ares × sin(x); it is 2000 asin(x)'],
+  [/^(?:3517 W to BTU\/h|1 L to pints)$/, 'D-184: 2.2.0 did not know the unit, and kept the letters that it had taken it apart into'],
+  [/^rate\(10, -100, 1000\)$/, 'the same value, 0: 2.2.0 wrote it 0.00000000000000'],
   [/^(?=.*°[CF])(?=.*(?<!\p{L})K(?!\p{L}))/u, 'NG-379, NG-173: per °C beside a K is per kelvin'],
   [/m°[CF]/, 'NG-175: m°C is a thousandth of a °C, and metre × °C after a "/": 2.2.0 worked out a temperature from the absolute zero (0.004 W/(m°C·m), 5 kg to W/m°C, 5 W to h m°F)'],
   [/^sqrt\(y\)<z$/, 'a square root is under z only for z over 0: 2.2.0 left that out'], [/^2<=e\^\(5-x\)<6$/, 'NG-457: 3.2082… < x ≤ 4.3068…; 2.2.0: x ≥ 4.3068…'], [/^(?:33 m\/°C\*11 °F|5 W\/\(°C·m²\))$/, 'NG-379: per °C is per kelvin'],
