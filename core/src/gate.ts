@@ -61,8 +61,8 @@ function isFormula(s: string, l: readonly Part[], own: (n: string) => boolean): 
   for (let i = 0; i < l.length; i++) {
     const p = l[i], w = s.slice(p.a, p.b);
     if (p.k === 'fn') {
-      // (the keys x and integrate( one after the other: xintegrate(, 2kmax(; a letter of the user's before one of KEYS alone, not nint(2.6), mround(7, 3), krank(2), terms(2))
-      const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && (/^(?:ans[1-9]?|[xyzei\d]*)$/.test(before) || (/^.[xyz]{0,2}$/u.test(before) && KEYS.test(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
+      // (the keys x and integrate( one after the other: xintegrate(, 2kmax(, 2piEi(; a letter of the user's before one of KEYS alone, not nint(2.6), mround(7, 3), krank(2), terms(2))
+      const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && (/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(before) || (/^.[xyz]{0,2}$/u.test(before) && KEYS.test(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
       if (i > 0 && (foreign > 1 || !(keys || (ofFormula(p.v, w) && (i < 2 || /^[xyzei]{2,3}$/.test(before)))))) return false; // (xysinx; recommand was r × e with an r of the user's, sextants s · e · x · tan(…))
       if (i > 0 && l[i - 1].k === 'fn' && !ofFormula(l[i - 1].v, '')) return false; // (lnsinx; Abstand was |tan d|)
       call = true; foreign = 0;
@@ -72,6 +72,7 @@ function isFormula(s: string, l: readonly Part[], own: (n: string) => boolean): 
       continue;
     }
     if (/^d[a-z]$/.test(w) && i > 0 && l[i - 1].k === 'fn') return false; // (sindx: no sine of dx)
+    if (i > 0 && i === l.length - 1 && s[p.b] === '(' && /^(?:mod|rem|xor|cross)$/.test(w) && /^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(s.slice(l[0].a, p.a))) continue; // (2pimod(5, 2), xcross(…): signs that are functions too before a bracket)
     if (p.k === 'num' || p.k === 'op' || p.k === 'sup' || p.mine || p.unk || own(w) || /^ans[1-9]?$/.test(w) || FREE.test(w) || (/^d[a-z]$/.test(w) && /[∫∂]|d\/|integr/i.test(s))) continue; // (dx of an integral)
     if (long) return false;
     // (a unit of several letters in a word that was cut: no formula. What a function is of: a, b, n, t and a capital, cost, sinA, which words.ts tells, and x, y, z after it; not coste, sind, tang, sinc)

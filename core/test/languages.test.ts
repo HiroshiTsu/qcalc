@@ -38,11 +38,13 @@ test('LA4 one answer for a word (D-189), and how it is written for the engine (U
   try { all({ '3 thm^2': '3*(thm^2)', '3 mph': '3*mph', '5 arcsecs': '5*arcsec' }); assert.equal(is('m'), 'own'); assert.equal(is('km'), 'unit km km'); } finally { useDefined(null); }
 });
 
-test('LA5 the gate of the textbook input: every digit, letter and sign of the LaTeX is in the expression, or it is said which is not (D-189)', () => {
+test('LA5 the gate of the textbook input: every number, letter and sign of the LaTeX is in the expression, on its side and in its brackets, or it is said (D-189)', () => {
   const left = (tex: string, made: string, comma = false): string => { const p = ofTeX(tex, made, comma); return typeof p === 'string' ? '' : (p as { what: string }).what; };
   for (const [tex, made] of [['\\frac{1}{2}+\\sin 3x', '1/2+sin(3x)'], ['\\int_0^1x^2\\,dx', 'integrate(x^2, 0, 1)'], ['\\sum_{k=1}^{3}k', 'sum(k, 1, 3, k)'], ['\\sqrt[3]{8}', '∛(8)'], ['0.1\\overline{6}', '(1/6)'], ['5\\,\\mathrm{gm}', '5 g']]) assert.equal(left(tex, made), '', tex);
-  assert.equal(left('1{,}5+2', '1.5+2', true), ''); assert.equal(left('1{,}5+2', '15+2', true), '.');
-  assert.deepEqual([left('12+3', '1+3'), left('-5+3', '5+3'), left('\\sin 3x', '3x'), left('5\\,\\mathrm{km}', '5 m'), left('2x', '2x^2')], ['2', '-', 'sin', 'k', '2']);
+  assert.equal(left('1{,}5+2', '1.5+2', true), ''); assert.equal(left('1{,}5+2', '15+2', true), '1.5');
+  // (the sides of a sign, and what is in which brackets)
+  for (const [tex, made] of [['8-3', '3-8'], ['\\left(2+3\\right)\\times4', '2+(3×4)'], ['2+3\\times4', '(2+3)×4'], ['\\frac{a}{b}', 'b/a'], ['2^{3^2}', '(2^3)^2'], ['\\left(2^3\\right)^2', '2^3^2'], ['-2^2', '(-2)^2'], ['\\sin\\left(2\\right)x', 'sin(2x)'], ['\\log_2\\left(8\\right)', 'log(2, 8)'], ['\\int_0^1x\\,dx', 'integrate(x, 1, 0)'], ['8-3-2', '8-(3-2)']]) assert.notEqual(left(tex, made), '', tex + ' ' + made);
+  assert.deepEqual([left('12+3', '1+3'), left('-5+3', '5+3'), left('\\sin 3x', '3x'), left('5\\,\\mathrm{km}', '5 m'), left('2x', '2x^2')], ['12', '-', 'sin', 'km', '2']);
 });
 
 test('LA6 two units in one word are written out for the engine, which took some of them for money (U-09); what it has in one writing only', () => {

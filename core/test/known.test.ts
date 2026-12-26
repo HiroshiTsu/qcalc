@@ -112,6 +112,10 @@ test('KN17 the similar faults S-07 to S-22: am and pm, Grad, Sek, qm, pie, db, a
     ['5 pie', 'bars | 5 ft | 5 π·e'], ['6 pies', '6*ft'], ['85 db', '85*dB'], ['x^2 at x = 3', 'word'], ['5 km as m', 'word'], ['5 at 3 €', 'word'], ['5 as', '5*as'], ['5 as + 1 s', '(5*as)+(1*s)'], ['9.8 m/sec2', 'bars | m/s² | m/sec(2)'], ['9.8 m/sec^2', 'bars | m/s^2 | m/sec(…)^2'],
     ['1 m 80 to cm', 'bars | 1 m 80 cm | 1 m × 80'], ['5 m 2', '5*m*2'], ['5 pinch', 'word']]) assert.equal(sent(t), w, t);
 });
+test('KN19 what the tree writes is read the same once more, every word of two letters after a number and below a bar: 5 ys was 5 × y × s the second time, 5 dz stopped', () => {
+  const w = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? '' : String(forEngine(n)); }, L = Array.from('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  for (const a of L) for (const b of L) for (const t of ['5 ' + a + b, '5 m/' + a + b]) { const one = w(t); if (one) assert.equal(w(one), one, t); }
+});
 test('KN18 (D-189) a unit as it is spelled is the same after every value, whatever letter is a variable; a word that was cut otherwise than a formula is stopped', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
   useDefined(() => ['t'], () => false, () => null);
@@ -122,10 +126,15 @@ test('KN18 (D-189) a unit as it is spelled is the same after every value, whatev
   } finally { useDefined(null); }
   for (const t of ['5sind', '5sind 30', 'cosd 60', 'sindx', '1 = zqw', 'x + 1 where x = zqw', 'q9 := speed × 2 where speed = kk', '2^nto']) assert.match(sent(t), /^word /, t);
   // the letters of a formula one by one, here and nowhere else
-  for (const [t, w] of [['xyt', 'x*y*t'], ['1/ax', '1/(a*x)'], ['ax/bx', '(a*x)/(b*x)'], ['yr', 'yr'], ['5 ys', '5*ys'], ['ys', 'y*s'], ['khz', 'kHz'], ['x y', 'x*y'], ['a2x', 'a*2*x'], ['cost', 'cos(t)'], ['sinA', 'sin(A)']]) assert.equal(sent(t), w, t);
+  for (const [t, w] of [['xyt', 'x*y*t'], ['1/ax', '1/(a*x)'], ['ax/bx', '(a*x)/(b*x)'], ['yr', 'yr'], ['5 ys', '5*yoctosecond'], ['ys', 'y*s'], ['khz', 'kHz'], ['x y', 'x*y'], ['a2x', 'a*2*x'], ['cost', 'cos(t)'], ['sinA', 'sin(A)']]) assert.equal(sent(t), w, t);
   for (const t of ['abx', 'mgx', 'xcm', 'x2', 'xy2', '2x3', 'loge 2', 'Asinωt', 'AsinB']) assert.match(sent(t), /^bars /, t);
   // (a variable d takes no integral apart)
   useDefined(() => ['d'], () => false, () => null); try { assert.equal(sent('∫ x dx'), 'integrate(x)'); assert.equal(sent('∫ x² dx + 1'), 'integrate(x^2)+1'); } finally { useDefined(null); }
   for (const t of ['integrate(x dx)', '3 dx']) assert.match(sent(t), /^word /, t);
   for (const t of ['foo(3)', 'sind(30)', 'nint(2.6)']) assert.match(sent(t), /^(?:function|word) /, t);
+});
+test('KN20 (full test of 2.3.1) mln is a million, and m · ln where m is a variable; π and a function run on, 2piEi(5), 2pimod(5, 2)', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
+  for (const [t, w] of [['mln 2', 'million*2'], ['5 mln', '5*million'], ['5 mln m', '5*million*m'], ['(5) mln', '(5)*million'], ['5 mln USD', '5*million*USD'], ['2piEi(5)', '2*pi*Ei(5)'], ['piFV(5)', 'pi*FV(5)'], ['2pimod(5, 2)', '2*pi*mod(5, 2)'], ['2pixor(5, 2)', '2*pi*xor(5, 2)']] as const) assert.equal(sent(t).replace(/ /g, ''), w.replace(/ /g, ''), t);
+  assert.match(sent('integrate(mln m, m)'), /\\m\*ln\(\\m\)/);
 });

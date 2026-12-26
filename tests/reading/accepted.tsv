@@ -6157,7 +6157,7 @@ x xor 2i	x xor (2i)
 dy/dx	REFUSED dy/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
 ∂x²/∂x	REFUSED “x” cannot be read here: check how it is written
 f'(x)	0 ft { "f" is not a valid variable/function/unit. }
-lim x→0 sin(x)/x	(limit(x) × x(0 × sin(x rad))) / (0x) { You need at least 2 argument (Function, Value to approach) in function limit(). }
+lim x→0 sin(x)/x	REFUSED “→” cannot be read here: check how it is written
 lim(x→0, sin(x)/x)	REFUSED “→” cannot be read here: check how it is written
 lim_(x→0) sin(x)/x	REFUSED “→” cannot be read here: check how it is written
 Σ_(k=1)^10 k²	0 { "k" is not a valid variable/function/unit. }
@@ -6206,7 +6206,7 @@ log100	ln(100) ≈ 4.605170185988091368 { log() with a single argument is consid
 １２＋３	15
 3 x 4	12x
 3X4	REFUSED “X4” is not a known unit or name. Check the spelling
-3x4	12x
+3x4	REFUSED 3x4 can be read in two ways: type 3x^4 or 3 × 4
 3 X 4	12 { "X" is not a valid variable/function/unit. }
 5・3	REFUSED “・” cannot be read here: check how it is written
 5·3	15
@@ -6242,7 +6242,7 @@ sin 2x	sin(2x)
 sin x/2	sin(x) / 2
 sin(x)/2	sin(x) / 2
 sin x cos x	sin(2x) / 2
-sinxcosx	sin(cos(x) × x)
+sinxcosx	REFUSED “sinxcosx” is not a known unit or name. Check the spelling
 sin x + cos x	√(2) × sin(x + π / 4) ≈ 1.4142135623730950488 × sin(x + 0.78539816339744830962)
 tan^-1 1	π / 4 ≈ 0.78539816339744830962
 tan⁻¹ 1	π / 4 ≈ 0.78539816339744830962
@@ -6511,7 +6511,7 @@ isprime(7)	1
 factor(12)	[2  2  3]
 factorize 360	2³ × 3² × 5
 primes(10)	[2  3  5  7]
-fib(10)	0 b { "f" is not a valid variable/function/unit. }
+fib(10)	REFUSED "fib" is not a function: check the spelling
 fibonacci(10)	55
 date(2026, 12, 23)	"2026-12-23"
 "2026-12-23"	"2026-12-23"
@@ -11499,11 +11499,11 @@ COMMA max(1,2, 3)	3
 COMMA gcd(12; 8)	4
 COMMA gcd(12, 8)	4
 COMMA lcm(4; 6)	12
-COMMA ggT(12; 8)	[(12 T·g²)  (8 T·g²)]
-COMMA kgV(4; 6)	[(4 kV·g)  (6 kV·g)]
+COMMA ggT(12; 8)	REFUSED "ggT" is not a function: check the spelling
+COMMA kgV(4; 6)	REFUSED "kgV" is not a function: check the spelling
 COMMA round(2,345; 2)	2.35
 COMMA round(2,5)	3
-COMMA runden(2,5)	6.7957045711476130884E−36n d·u
+COMMA runden(2,5)	REFUSED "runden" is not a function: check the spelling
 COMMA log(8; 2)	3
 COMMA log(8,5; 2)	3.0874628412503394083
 COMMA log₂(8,5)	3.0874628412503394083

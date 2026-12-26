@@ -9,7 +9,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('GS');
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE, C, { settings: { angle: 'rad' }, h: 900 }), p = H.page;
   const type = async (t) => { await p.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); await sleep(700); };
-  const equals = async () => { await p.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1100); };
+  const equals = async () => { await p.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1100); }; // text-ok: the label = is the same in every language
   const seen = () => p.evaluate(() => ({ msg: (document.getElementById('msg') || {}).innerText || '', rows: document.querySelectorAll('#history .h-item').length, all: document.body.innerText.replace(/\s+/g, ' ') }));
   const bad1 = [];
   for (const [t, want] of [['x2 + 1', /two ways.*x\^2.*x × 2/], ['2x3', /two ways.*2 × 3/], ['5 km to', /missing at “to”/], ['foo(3)', /"foo" is not a function/], ['5 mbox', /“mbox” is not a known/], ['1 = zqw', /“zqw” is not a known/], ['1 MB to Mb', /two ways/], ['integrate(x dx)', /“dx” is not a known/], ['70 kg to N', /./]]) {

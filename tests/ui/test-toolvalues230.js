@@ -49,7 +49,7 @@ const C = counter('TS');
         return { row: (P.querySelector('.tool-out .geo-row') || { textContent: '' }).textContent, msg: P.querySelector('.geo-msg').textContent, when: P.querySelector('.conv-rates').textContent };
       }, [k, a, b, F(v)]);
       const t = []; for (const a of [['Temperature', 'oC', 'oF', '-5'], ['Temperature', 'oF', 'oC', '-40'], ['Length', 'km_c', 'mi', '1'], ['Length', 'mi', 'km_c', '1'], ['fuel', 'L/100km', 'mpgUS', '6.5']]) t.push(same((await conv(...a)).row));
-      C.check('TS06', lang + ' the sign, and °C', t.join(' | ') === '-5 °C= 23 °F | -40 °F= −40 °C | 1 km≈ 0.62137119 mi | 1 mi= 1.609344 km | 6.5 L/100 km≈ 36.19 mpg (US)', t);
+      C.check('TS06', lang + ' the sign, and °C', t.join(' | ') === '−5 °C= 23 °F | −40 °F= −40 °C | 1 km≈ 0.62137119 mi | 1 mi= 1.609344 km | 6.5 L/100 km≈ 36.19 mpg (US)', t);
       await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.tool-out .geo-row').click()); await sleep(600);
       await p.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((x) => [x.dataset.key, x.dataset.k, x.dataset.act].includes('keep')).click()); await sleep(1500);
       const c1 = await conv('Currency', 'USD', 'EUR', '100');

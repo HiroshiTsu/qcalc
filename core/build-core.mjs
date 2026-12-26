@@ -110,6 +110,13 @@ const ENDS = new Set([ts.SyntaxKind.ReturnStatement, ts.SyntaxKind.ExpressionSta
   if (ts.isBlock(n) && n.statements.length) { const z = n.statements[n.statements.length - 1]; if (ENDS.has(z.kind) && quoted[z.getEnd() - 1] === ';') cuts.push(z.getEnd() - 1); }
   ts.forEachChild(n, walk);
 })(ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS));
+// ((2.3.1, D-189) and the one space beside a sign that ends a word by itself, (a, b) => a === b as (a,b)=>a===b: 10 % of the script. Not beside + - / < > ! . and ?, which may join into another sign; the
+// tokens are compared below)
+const TIGHT = /^(?:,|=>|=|===|!==|&&|\|\||:|\(|\)|\{|\}|\[|\]|;)$/, leaves = (file) => { const l = []; (function leaf(n) { const k = n.getChildren(file); if (k.length) k.forEach(leaf); else if (n.getEnd() > n.getStart(file)) l.push([n.getStart(file), n.getEnd()]); })(file); return l; };
+{
+  const file = ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS), l = leaves(file), text = ([a, b]) => quoted.slice(a, b), gone = new Set(cuts);
+  for (let i = 1; i < l.length; i++) { const at = l[i - 1][1]; if (l[i][0] === at + 1 && quoted[at] === ' ' && (TIGHT.test(text(l[i - 1])) || TIGHT.test(text(l[i]))) && !gone.has(at)) cuts.push(at); }
+}
 let out = '', done = 0;
 for (const a of cuts.sort((x, y) => x - y)) { out += quoted.slice(done, a); done = a + 1; }
 out += quoted.slice(done);
@@ -117,6 +124,11 @@ out += quoted.slice(done);
 // 4. the syntax level
 const sf = ts.createSourceFile('qalc-core.js', out, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS);
 if (sf.parseDiagnostics && sf.parseDiagnostics.length) fail('not a valid script: ' + ts.flattenDiagnosticMessageText(sf.parseDiagnostics[0].messageText, '\n'));
+{ // (token by token the script that tsc gave, but for the quotes and the ";" cut above)
+  const file = ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS), bare = (f, t) => leaves(f).map(([a, b]) => t.slice(a, b)).filter((x) => x !== ';').map((x) => (/^(["'])[A-Za-z_$][\w$]*\1$/.test(x) ? x.slice(1, -1) : x)).join('\n');
+  const was = bare(file, quoted).split('\n'), now = bare(sf, out).split('\n'), at = was.findIndex((x, i) => x !== now[i]);
+  if (at >= 0 || was.length !== now.length) fail('the cuts changed a token: ' + was.slice(at - 3, at + 4).join(' ') + ' | ' + now.slice(at - 3, at + 4).join(' '));
+}
 const bad = [];
 (function walk(n) {
   if ((ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n)) && n.getText(sf).includes('\n')) bad.push('a text over two lines (its indentation would be changed)');

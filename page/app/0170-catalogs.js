@@ -94,7 +94,7 @@
     '貫': ['貫（かん）', '質量。1 貫 = 1000 匁 = 3.75 kg']
   };
   // not available in this build (no gnuplot, no files or commands from expressions)
-  const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'] };
+  const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'], units: ['pouce'] }; // (pouce: the word is the inch of 25.4 mm (spellings.ts); the engine's by that name is the old one of 27.07 mm, 1/12 pied_du_roi)
   const SHOWN_HIDDEN = [{ name: 'montecarlo', title: 'Monte Carlo Integration', category: 'Calculus', description: '',
     syntax: 'montecarlo(Function, Lower limit, Upper limit, Number of samples, [Variable of integration=undefined])', local: false }];
   const CATEGORY_JA = {

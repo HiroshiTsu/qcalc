@@ -6,7 +6,9 @@ const path = require('node:path');
 const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..');
-const KNOWN = { rem: 'the remainder: 5 rem 2 (manual)', cum: 'm³ (D-184): the engine takes the three letters apart', cuin: 'in³, the same', cucm: 'cm³, the same', rad: 'Rad, with the capital of a phone, is the radian, not Ra·d (D-184)' };
+const ASKED = 'asked, one of two: '; // (decided: it stops and says both)
+const KNOWN = { ch: ASKED + 'PS or chain', gr: ASKED + 'g or grain', trillion: ASKED + 'the long scale or the short', billion: ASKED + 'the same', pouce: 'the inch of 25.4 mm, said; the old French one is not in the list of units (page/app/0170)',
+  rem: 'the remainder: 5 rem 2 (manual)', cum: 'm³ (D-184): the engine takes the three letters apart', cuin: 'in³, the same', cucm: 'cm³, the same', rad: 'Rad, with the capital of a phone, is the radian, not Ra·d (D-184)' };
 (async () => {
   const at = engineOf(ROOT), P = pages(ROOT).dot, E = new Engine(at), names = new Set(['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years', 'meters', 'feet', 'inches', 'grams', 'liters', 'pounds', 'arcseconds']);
   if (!at.there) { console.error('no engine to ask'); process.exit(2); }
@@ -20,7 +22,9 @@ const KNOWN = { rem: 'the remainder: 5 rem 2 (manual)', cum: 'm³ (D-184): the e
     compared++;
     const t = P.normalizeJa('2 ' + n), f = P.formatProblem(t) ? { error: 'refused' } : P.engineForm(P.normalizeExpr(t)), r = f.error ? null : await ask(f.expr);
     if (r && String(r.result) === String(raw.result)) continue;
-    if (KNOWN[n.toLowerCase()]) { known++; continue; }
+    if (KNOWN[n.toLowerCase()] && (!KNOWN[n.toLowerCase()].startsWith(ASKED) || f.error)) { known++; continue; }
+    // (2 sqin: 2*(in^2), the same area, shown in mm² or in in²)
+    if (r && !f.error && String((await ask('(' + f.expr + ')/(2*' + n + ')')).result) === '1') continue;
     if (/^now|^time/.test(n)) continue;
     bad++; console.log('WRONG  2 ' + n + ' → ' + (f.error || f.expr + ' = ' + String(r && r.result).slice(0, 60)) + '   the name alone: ' + String(raw.result).slice(0, 60));
   }
