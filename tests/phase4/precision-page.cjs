@@ -4,6 +4,9 @@
 //   Each group is typed line after line into an empty app. A line is the same when its answer, the value kept with it, ≈ and its unit are the same characters.
 //   The digits of the second version are written to OUT (one JSON file), which precision-page.py works out again with mpmath, by itself.
 // Run: node tests/phase4/precision-page.cjs <address of the version before> <address of this one> <OUT folder> [--only group,group]
+//   The exact value of a line (√2 of 1.41…, for #n) is looked for by the engine for 400 ms only (exact_again of qalc-engine.cc): on a busy computer, or under
+//   qemu, it is missing now and then, in any version, and #n is then the digits with their uncertainty. So one version at a time, and a group in which a value is
+//   there in one version only is worked out again, up to 4 times in all, and it is said; what then still differs is a difference.
 //   (two servers, each of its own checkout; under qemu some minutes a group). Exit code 0 only when every line was worked out by both and none differs.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [A, B, OUT] = process.argv.slice(2), k = process.argv.indexOf('--only'), ONLY = k > 0 ? process.argv[k + 1].split(',') : null;
@@ -46,12 +49,14 @@ const SETTINGS = { comma: { numfmt: 'comma' }, degrees: { angle: 'deg' }, exact:
       await sleep(400);
       await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === '=').click()); // text-ok: a key
       let h = null; const t0 = Date.now();
-      while (Date.now() - t0 < (LIMIT + 60) * 1000) { await sleep(300); const l = await hist(); if (l.length > n0) { h = l.pop(); break; } const m = await page.evaluate(() => { const x = document.getElementById('msgs'); return x && x.querySelector('.err, .error') ? x.textContent : ''; }); if (m) { h = { none: m.slice(0, 200) }; break; } }
-      await sleep(400); lines.push({ typed: e, h: h || { none: 'no answer in the time' } });
+      while (Date.now() - t0 < (e.includes(':=') ? 30 : LIMIT + 60) * 1000) { // (a definition of a function makes no line)
+        await sleep(300); const l = await hist(); if (l.length > n0) { h = l.pop(); break; } const m = await page.evaluate(() => { const x = document.getElementById('msgs'); return x && x.querySelector('.err, .error') ? x.textContent : ''; }); if (m) { h = { none: m.slice(0, 200) }; break; } }
+      // (a name just made is known to the page only when the engine has told it: an expression typed within 2 s, at 200,000 digits, took a for the are. T-24 of release-5-231.md)
+      await sleep(e.includes(':=') ? 6000 : 400); lines.push({ typed: e, h: h || (e.includes(':=') ? { result: 'defined, no line' } : { none: 'no answer in the time' }) });
     }
     // (the exact value of a line comes after its answer: read when nothing has changed for 6 s)
     let was = await hist(); for (let still = 0; still < 6; still++) { await sleep(1000); const l = await hist(); if (JSON.stringify(l) !== JSON.stringify(was)) still = -1; was = l; }
-    for (const l of lines) if (!l.h.none) l.h = was.find((h) => h.n === l.h.n) || l.h;
+    for (const l of lines) if (l.h.n) l.h = Object.assign({}, was.find((h) => h.n === l.h.n) || l.h, { result: l.h.result }); // (its answer as it was kept first: the oldest long ones are cut to 2,000 characters when the history is full)
     await page.close(); page = await ctx.newPage(); await page.goto(base + '?pro=all'); await ready();
     const again = JSON.stringify(was) === JSON.stringify(await hist()); await ctx.close();
     return { lines, again };
@@ -59,7 +64,12 @@ const SETTINGS = { comma: { numfmt: 'comma' }, degrees: { angle: 'deg' }, exact:
   const pick = (h) => (h.none ? h : { result: h.result, input: h.input, approx: !!h.approx, cmp: !!h.cmp });
   const short = (t) => (String(t).length > 60 ? String(t).slice(0, 24) + '…' + String(t).slice(-16) + ' (' + String(t).length + ')' : String(t));
   for (const group of ONLY || Object.keys(all)) {
-    const [a, b] = await Promise.all([run(A, group), run(B, group)]);
+    let a, b, times = 0, one = [];
+    do {
+      if (times++) console.log('AGAIN ' + group + ': a value in one version only (' + one.join(', ') + ')');
+      a = await run(A, group); b = await run(B, group);
+      one = b.lines.filter((l, i) => !l.h.none && !a.lines[i].h.none && (a.lines[i].h.input === undefined) !== (l.h.input === undefined)).map((l) => short(l.typed));
+    } while (one.length && times < 4);
     fs.writeFileSync(path.join(OUT, group + '.json'), JSON.stringify({ settings: SETTINGS[group] || {}, before: a.lines, now: b.lines }));
     if (!a.again || !b.again) bad.push(group + ': the history after a new start is another one (' + a.again + ', ' + b.again + ')');
     b.lines.forEach((l, i) => {
