@@ -1,6 +1,7 @@
 // QCalc core: the evidence of a text that is made of another one (D-189, SOUDAN-231.md 6): what the textbook input wrote (LaTeX) and the expression made of it, what a voice said and the
-// expression of it. Whoever makes it is large and keeps growing; here only the marks of both are counted, without the maker: every digit, every point, every word or letter, every sign. A mark that is
-// in one and not in the other, and that no rule of the notation explains, stops it. Nothing here reads an expression.
+// expression of it. Whoever makes it (texread.ts, spoken.ts) is large and keeps growing; here a second reader, small and without anything of theirs, writes what was put in as one line, and the line and
+// what was made are compared in two ways: the bag of their marks (every digit, point, letter, sign), and their shape (what stands left and right of each sign, what is in which brackets: 8 − 3 is not
+// 3 − 8, (2+3)×4 not 2+(3×4), (2^3)^2 not 2^3^2). What is different stops it.
 import { gate } from './gate.ts';
 import type { Passed, Stop } from './gate.ts';
 import { INFIX_NAMES } from './functions.ts';
@@ -13,109 +14,234 @@ import { JA_UNITS } from './spoken.ts';
 export type Marks = Map<string, number>;
 const put = (m: Marks, k: string, n = 1): void => { const v = (m.get(k) || 0) + n; if (v) m.set(k, v); else m.delete(k); };
 // one name for each sign, however it is written
-const SAME: Readonly<Record<string, string>> = Object.freeze({ '·': '×', '⋅': '×', '*': '×', '∗': '×', '÷': '/', '∕': '/', '−': '-', '–': '-', '′': "'", ',': ';', '∫': 'f:integrate', '∑': 'f:sum', 'Σ': 'f:sum', '∏': 'f:product', 'Π': 'f:product', '∂': 'f:diff', 'µ': 'μ', '\u2024': 'point', 'ϕ': 'φ', 'ϵ': 'ε', 'ϑ': 'θ', '\\': '' });
-const IGNORED = /[\s()[\]{};,"“”&\u00a0□\uE000]/;
-// a function, by the way it may be written too: |x| and abs(x), ∛x and √ with its 3, sin⁻¹ and arcsin, Γ(5) and gamma(5), the matrix between bars
+const SAME: Readonly<Record<string, string>> = Object.freeze({ '·': '×', '⋅': '×', '*': '×', '∗': '×', '÷': '/', '∕': '/', '−': '-', '–': '-', '′': "'", '∫': 'integrate', '∑': 'sum', 'Σ': 'sum', '∏': 'product', 'Π': 'product', '∂': 'diff', 'µ': 'μ', '\u2024': '.', 'ϕ': 'φ', 'ϵ': 'ε', 'ϑ': 'θ' });
+// a function, by the way it may be written too: |x| and abs(x), ∛x and √ with its 3, Γ(5) and gamma(5), the matrix between bars
 const GREEK: ReadonlyMap<string, string> = new Map(Object.entries(GREEK_FN).map(([l, f]): [string, string] => [f.name, l]).concat([['gamma', 'Γ']]));
-const AS: Readonly<Record<string, string>> = Object.freeze({ abs: '||', det: '||', norm: '‖‖', cbrt: '√3', root: '√', sqrt: '√', perm: 'P', comb: 'C', transpose: '^T' });
-function fn(m: Marks, f: string): void {
-  const inv = /^(?:arc|ar)(?=\w)/.exec(f), of = inv ? nameOf(f.slice(inv[0].length)) : '';
-  if (AS[f]) for (const c of AS[f]) put(m, c); else if (GREEK.has(f)) put(m, GREEK.get(f)!); else if (of) { put(m, 'f:' + of); put(m, '^'); put(m, '-'); put(m, '1'); } else put(m, 'f:' + f);
-}
-const nameOf = (w: string): string => { const x = INFIX_NAMES.includes(w) || w === 'base' ? null : meaningOf(w, '('); return x && x.is === 'function' ? x.name : ''; };
-// a word: the function that it names before a bracket, a unit by the name it has in the engine, or its letters one by one (abx, a·b·x)
-function word(m: Marks, w: string, called: boolean): void {
-  if (w === 'rem') { put(m, '%'); return; } // (5%x is a remainder in the field too)
-  const f = called ? nameOf(w) : '', u = !f && w.length > 1 ? meaningOf(w) : null;
-  if (f) fn(m, f); else for (const c of u && u.is === 'unit' ? u.name : w) put(m, SAME[c] === undefined || /\p{L}/u.test(c) && !/[ΣΠ]/.test(c) ? c : SAME[c]);
-}
-const sign = (m: Marks, k: string): void => { if (k === '″') put(m, "'", 2); else if (k === '∛') fn(m, 'cbrt'); else if (k.length > 1) for (const c of k) put(m, c); else if (SAME[k] !== '') put(m, SAME[k] === undefined ? k : SAME[k]); };
-/** The marks of an expression, as it is typed. */
-export function marksOf(s: string): Marks {
-  const m: Marks = new Map();
-  for (const k of s.matchAll(/(\p{L}[\p{L}_]*)(?=(\d*(?:\^[-−]?\d+|[⁻¹²³]+)?\()?)|(\d)|(\.)(?=\d)|<=|>=|!=|:=|[^]/gu)) {
-    if (k[1]) word(m, k[1], !!k[2]); else if (k[4]) put(m, 'point'); else if (!IGNORED.test(k[0])) sign(m, k[0]);
+const AS: Readonly<Record<string, string>> = Object.freeze({ abs: '|', det: '|', norm: '‖', root: '√', sqrt: '√', cbrt: '∛', perm: 'P', comb: 'C', transpose: 'ᵀ' });
+const nameOf = (w: string): string => { const x = INFIX_NAMES.includes(w) || w === 'base' ? null : meaningOf(w, '('); return x && x.is === 'function' ? AS[x.name] || GREEK.get(x.name) || x.name : ''; };
+
+// ---- one text in parts
+type Part = { readonly k: 'num' | 'fn' | 'word' | 'sign'; readonly v: string; readonly sp: boolean };
+function partsOf(text: string): Part[] {
+  const out: Part[] = [];
+  let sp = false;
+  const add = (k: Part['k'], v: string): void => { out.push({ k, v, sp }); sp = false; };
+  for (const m of text.replace(/\u2024/g, '.').matchAll(/(\d+(?::\d+)*(?:\.\d*)?|\.\d+)(?:[EᴇE]([+\-−]?)(\d+(?:\.\d+)?))?|(\p{L}[\p{L}_]*|°\s?[CF](?!\p{L}))(?=(\d*(?:\^(?:[-−]?\d+|\{[^{}]*\}|\([^()]*\))|_\([^()]*\))? *\()?)|\s+|:=|[^]/gu)) {
+    const c = m[0];
+    if (/^\s/.test(c) || c === '\\') { sp = sp || c !== '\\'; continue; }
+    if (m[1]) add('num', m[1].replace(/\.$/, '') + (m[3] ? 'E' + m[2].replace('−', '-') + m[3] : ''));
+    else if (m[4]) {
+      // (a function before its brackets, and without them where it is one that is read so; a unit by the name it has in the engine; the letters of any other word one by one)
+      const w = SAME[c] || c.replace(/\s/, ''), f = c.length > 1 || m[5] !== undefined || w !== c ? nameOf(w) : '', u = (f && m[5] !== undefined) || w.length < 2 ? null : meaningOf(w);
+      if (m[5] !== undefined && (w === 'Γ' || Object.prototype.hasOwnProperty.call(GREEK_FN, w))) add('fn', w); else if (/^(?:to|where|and|or|xor|mod|rem|not)$/.test(w)) add('sign', w); else if (f && (!u || u.is === 'function')) add('fn', f);
+      else if (u && u.is === 'unit') add('word', u.name); else for (const l of w) add('word', SAME[l] || l);
+    } else if (/\p{Sc}/u.test(c)) add('word', c); else if (c === '″') { add('sign', "'"); add('sign', "'"); } else add(/[√∛]/.test(c) ? 'fn' : 'sign', SAME[c] || c);
   }
+  // (5%x is a remainder in the field, 5 rem x)
+  return out.map((p, j) => (p.v === '%' && out[j + 1] && (out[j + 1].k !== 'sign' || out[j + 1].v === '(') ? { ...p, v: 'rem' } : p));
+}
+/** The marks of a text: its numbers, functions, letters and signs, each with how often it is there; not the brackets, nor ×, which side by side is. */
+export function marksOf(text: string): Marks {
+  const m: Marks = new Map();
+  for (const p of partsOf(text)) if (!/^[()[\]{},;×_"“”□\uE000]$/.test(p.v)) put(m, p.v);
   return m;
 }
-/** What is in made and not in from, and the other way round: the first mark of each that no allowance explains ('' for none). may: of each mark how many may be gone (−) or be new (+). */
-export function differs(from: Marks, made: Marks, gone: Marks, more: Marks): string {
-  for (const [k, n] of from) if (n - (made.get(k) || 0) > (gone.get(k) || 0)) return k;
-  for (const [k, n] of made) if (n - (from.get(k) || 0) > (more.get(k) || 0)) return k;
+/** The first mark of from that made has not, or the other way round; '' when they have the same. */
+export function differs(from: Marks, made: Marks): string {
+  for (const [k, n] of from) if ((made.get(k) || 0) !== n) return k;
+  for (const k of made.keys()) if (!from.has(k)) return k;
   return '';
 }
 
-// ---- the LaTeX of the textbook input
-const SIGN: Readonly<Record<string, string>> = Object.freeze({ times: '×', cdot: '×', ast: '×', div: '/', pm: '±', mp: '∓', '%': '%', degree: '°', circ: '°', le: '≤', leq: '≤', leqq: '≤', leqslant: '≤', ge: '≥', geq: '≥', geqq: '≥', geqslant: '≥', ne: '≠', neq: '≠', lt: '<', gt: '>', approx: '≈', equiv: '=',
-  prime: "'", ldots: '…', dots: '…', cdots: '…', neg: '¬', lnot: '¬', '$': '$', int: 'f:integrate', intop: 'f:integrate', sum: 'f:sum', prod: 'f:product', partial: 'd', differentialD: 'd', binom: 'C', lfloor: 'f:floor', lceil: 'f:ceil', lvert: '|', rvert: '|', vert: '|', '|': '‖', lVert: '‖', rVert: '‖' });
-const SAID: Readonly<Record<string, string>> = Object.freeze({ bmod: 'mod', mod: 'mod', land: 'and', wedge: 'and', and: 'and', lor: 'or', vee: 'or', or: 'or', to: 'to', rightarrow: 'to', longrightarrow: 'to', mapsto: 'to' });
-const SILENT = /^(?:left|right|[,;:! ]|q?quad|enspace|(?:thin|med|thick|negthin|nobreak)space|(?:display|text)style|mathstrut|(?:no)?limits|rfloor|rceil|[lr]brack|[{}\\]|middle|placeholder|square|over(?:line)?|begin|end|mathbin)$/;
-// what stands below and above ∫, Σ, ∏ and lim is no power, the = below a Σ and the → of a lim no sign of the expression: they are taken away there, and nowhere else
-function limitsOff(s: string): string {
-  let out = '', at = 0;
-  for (const m of s.matchAll(/\\(?:int|intop|sum|prod|lim)(?![A-Za-z])/g)) {
-    let i = m.index + m[0].length;
-    if (i < at) continue;
-    out += s.slice(at, i);
-    for (let g; (g = /^(?: |\\(?:no)?limits(?![A-Za-z]))*([_^]) */.exec(s.slice(i))); ) {
-      let j = i + g[0].length, deep = 0;
-      const from = j;
-      do { if (s[j] === '\\') j += (/^\\[A-Za-z]+/.exec(s.slice(j)) || ['12'])[0].length - 1; else if (s[j] === '{') deep++; else if (s[j] === '}') deep--; j++; } while (deep > 0 && j < s.length);
-      const t = s.slice(from, j);
-      out += ' ' + (g[1] === '^' ? limitsOff(t) : m[0] === '\\lim' ? t.replace(/\\(?:to|rightarrow)(?![A-Za-z])/, ' ').replace(/\^ *(?:\{ *([+-]) *\}|([+-]))/, (_, a?: string, b?: string) => ((a || b) === '+' ? ' 1 ' : ' -1 ')) : t.replace('=', ' '));
-      i = j;
-    }
-    at = i;
+// ---- the shape of a text
+const LOW: readonly RegExp[] = [/^where$/, /^to$/, /^(?:and|or|xor|∧|∨)$/, /^(?::=|[=<>≤≥≠≈])$/];
+/** What stands on each side of each sign, with every bracket: (8 - 3), (3^(2^2)). null: not read here (a ±, a text in quotes). Products and quotients are one row of factors, those above and those below. */
+export function shapeOf(text: string, tex = false): string | null { // (tex: a line of lineOfTeX, whose spaces say nothing)
+  const P = partsOf(text), NONE = {};
+  let i = 0;
+  const is = (v: string, k = 0): boolean => !!P[i + k] && P[i + k].k === 'sign' && P[i + k].v === v, no = (): never => { throw NONE; };
+  const need = (v: string): void => { if (is(v)) i++; else if (i < P.length) no(); }; // (a bracket that is not closed yet)
+  const low = (n: number): string => {
+    if (n === LOW.length) return sum();
+    let out = low(n + 1);
+    while (P[i] && P[i].k === 'sign' && LOW[n].test(P[i].v)) { const s = P[i++].v; out = '(' + out + ' ' + s + ' ' + low(n + 1) + ')'; }
+    return out;
+  };
+  function sum(): string {
+    const l: string[] = [];
+    do { const minus = (is('+') || is('-')) && P[i++].v === '-', t = product(minus); l.push(t); } while (is('+') || is('-'));
+    return l.length > 1 ? '(' + l.join(' ') + ')' : l[0][0] === '+' ? l[0].slice(2) : '(' + l[0] + ')';
   }
-  return out + s.slice(at);
+  // (a·b/c is a·b over c, and 1/2x is 1 over 2x, 1/2 x a half of x, 10 m/2 s 10 m over 2 s, as in the field; −2 × −3 has its signs in front; −7 mod 3 is of −7)
+  function product(minus: boolean, bare = false): string { // (bare: of a function without brackets: what stands side by side, up to the next function)
+    let up: string[] = [], down: string[] = [], under = false;
+    const add = (e: string): void => {
+      if (/^\(- /.test(e) && plain(e.slice(3, -1))) { minus = !minus; e = e.slice(3, -1); }
+      const m = /^\[(.*) \/ (.*)\]$/.exec(e);
+      if (m && plain(m[1]) && plain(m[2])) { (under ? down : up).push(...cut(m[1])); (under ? up : down).push(...cut(m[2])); } else (under ? down : up).push(e);
+    };
+    const row = (): string => (up.length === 1 && !down.length ? up[0] : '[' + up.join(' ') + ' / ' + down.join(' ') + ']');
+    add(factor());
+    while (P[i] && !(bare && (P[i].k === 'fn' || !starts()))) {
+      if (is('×')) { i++; under = false; add(factor()); } else if (is('/')) { i++; under = true; add(factor()); } else if (is('mod') || is('rem')) {
+        const o = P[i++].v, l = row(); up = ['(' + (minus ? '(- ' + l + ')' : l) + ' ' + o + ' ' + factor() + ')']; down = []; minus = under = false;
+        if (tex && starts()) no();
+      } else if (starts()) {
+        const unit = P[i].k === 'word' && P[i - 1].k === 'num';
+        if (under && !tex && P[i].sp && !unit) under = false;
+        if (tex && under && unit) no(); // (9 ÷ 2 cm, 50 m ÷ 10 m/s: whose is the unit?)
+        add(factor());
+      } else break;
+    }
+    return (minus ? '- ' : '+ ') + row();
+  }
+  // (is a text of factors one that can be put into the row around it: no bracket cut)
+  const plain = (t: string): boolean => { let d = 0; for (const c of t) { if ('[({'.includes(c)) d++; else if ('])}'.includes(c) && --d < 0) return false; if (d === 0 && c === '/') return false; } return d === 0; };
+  const cut = (t: string): string[] => { const l = ['']; let d = 0; for (const c of t) { if ('[({'.includes(c)) d++; else if ('])}'.includes(c)) d--; if (c === ' ' && !d) l.push(''); else l[l.length - 1] += c; } return l.filter(Boolean); };
+  const starts = (): boolean => !!P[i] && (P[i].k !== 'sign' || /^[([{¬]$/.test(P[i].v));
+  function factor(): string {
+    if (is('-') || is('+')) { const m = P[i++].v; const f = factor(); return m === '-' ? '(- ' + f + ')' : tex ? f : '(+ ' + f + ')'; }
+    let e = atom();
+    for (; P[i]; ) {
+      if (is('^')) { i++; e = '(' + e + '^' + power() + ')'; } else if (P[i].k === 'sign' && /^[!%°'‰]$/.test(P[i].v)) e = '(' + e + P[i++].v + ')'; else break;
+    }
+    return e;
+  }
+  // (^{…} of a LaTeX is closed; ^2!, ^3^2 and ^-3^2 of a text go on)
+  function power(): string { if (is('{')) { i++; const e = low(0); need('}'); return e; } return factor(); }
+  const list = (shut: string): string[] => { const l: string[] = []; while (P[i] && !is(shut)) { l.push(is(',') || is(';') ? '' : low(0)); if (is(',') || is(';')) l.push(P[i++].v === ';' && shut === ']' ? ';' : ','); else if (P[i] && !is(shut)) no(); } need(shut); return l; };
+  function atom(): string {
+    const p = P[i++] || no();
+    if (p.k === 'fn') return called(p.v);
+    if (p.k !== 'sign') return p.v;
+    if (p.v === '(') { const l = list(')'); return l.length === 1 ? l[0] : '(' + l.join('') + ')'; }
+    if (p.v === '{') { const e = low(0); need('}'); return e; }
+    if (p.v === '[') return '{' + list(']').join('') + '}';
+    if (p.v === '¬' || p.v === 'not') return '(¬' + factor() + ')';
+    if (/^[∞…]$/.test(p.v)) return p.v;
+    return no();
+  }
+  function called(f: string): string {
+    let base = '', exp = '';
+    if (is('_')) { i++; base = atom(); }
+    if (is('^')) { i++; exp = is('{') || is('(') ? power() : factorOfPower(); }
+    let l: string[];
+    if (is('(')) { i++; l = list(')'); } else { const e = starts() ? product(false, true) : is('-') ? '- ' + factor().slice(3, -1) : no(); l = [e[0] === '+' ? e.slice(2) : '(' + e + ')']; }
+    if (f === '∛') { f = '√'; l.push(',', '3'); }
+    if (base) l.push(',', base);
+    // (∫ over x may leave its x out)
+    if (f === 'integrate' && l[l.length - 1] === 'x' && (l.length === 3 || l.length === 7)) l = l.slice(0, -2);
+    // (lim of y → x: with two letters the field has the variable first or the value, and says which; here they are in the order of the alphabet)
+    if (f === 'limit' && l.length > 4 && /^\p{L}\p{L}$/u.test(l[2] + l[4])) [l[2], l[4]] = [l[2], l[4]].sort();
+    const c = f === 'ᵀ' ? '(' + l.join('') + '^T)' : f + '(' + l.join('') + ')';
+    return exp ? '(' + c + '^' + exp + ')' : c;
+  }
+  const factorOfPower = (): string => { const minus = is('-') ? P[i++].v : '', p = P[i++] || no(); return minus ? '(- ' + p.v + ')' : p.v; };
+  if (P.some((p) => p.k === 'sign' && /^[±∓"“”□\uE000]$/.test(p.v))) return null;
+  try { const e = list('').join(''); return i === P.length ? e : null; } catch (x) { if (x === NONE || x instanceof RangeError) return null; throw x; }
 }
-/** The marks of a LaTeX, with what the notation itself explains: the d of dx, the = below a Σ, the power that is a limit. */
-export function marksOfTeX(latex: string, comma: boolean): { readonly marks: Marks; readonly gone: Marks; readonly more: Marks; readonly over: number } {
-  const marks: Marks = new Map(), gone: Marks = new Map([['×', Infinity]]), more: Marks = new Map([['×', Infinity]]), over: Marks = new Map();
-  let s = limitsOff(latex).replace(/\\(?:left|right) *\./g, ' ').replace(/\\_/g, '_').replace(/\.\\wedge(?![a-z])/g, '.^').replace(/(\d)[Eᴇ] *$/, '$1').replace(/\.(?= *\\overline)/g, ' ').replace(/\\(?:begin|end) *\{(\w+)\*?\}(?: *\{[lcr|]*\})?/g, (_, e: string) => (e === 'vmatrix' ? ' | ' : ' '));
-  s = s.replace(/\{,\}/g, () => { if (!comma) put(more, 'point'); return comma ? ',' : ' '; });
+
+// ---- the LaTeX of the textbook input as one line
+const SIGN: Readonly<Record<string, string>> = Object.freeze({ times: '×', cdot: '×', ast: '×', div: '/', pm: '±', mp: '∓', degree: '°', circ: '°', le: '≤', leq: '≤', leqq: '≤', leqslant: '≤', ge: '≥', geq: '≥', geqq: '≥', geqslant: '≥', ne: '≠', neq: '≠', lt: '<', gt: '>', approx: '≈', equiv: '=', prime: "'", ldots: '…', dots: '…', cdots: '…',
+  neg: '¬', lnot: '¬', partial: ' d ', differentialD: ' d ', bmod: ' mod ', mod: ' mod ', land: ' and ', wedge: ' and ', and: ' and ', lor: ' or ', vee: ' or ', or: ' or ', to: ' to ', rightarrow: ' to ', longrightarrow: ' to ', mapsto: ' to ', lbrack: '[', rbrack: ']', '|': '‖' });
+const SILENT = /^(?:[,;:! ]|q?quad|enspace|(?:thin|med|thick|negthin|nobreak)space|(?:display|text)style|mathstrut|(?:no)?limits|middle)$/, TEXT = /^(?:text|mathrm|mathit|textrm|mathbf|mathsf|operatorname|textit|mbox|mathnormal|mathup|mathbin)$/;
+/** A LaTeX as one line, as it would be typed, every group in its brackets. */
+export function lineOfTeX(latex: string, comma: boolean): string {
+  // (1{,}234{,}567 and 1{,}234.5 are groups with a decimal point, 1{,}5 is 1.5; every pattern begins at a number's first digit: 200,000 of them are read once)
+  let s = latex.replace(/(?<!\d)\d+(?:\{,\}\d+)+(?:\.\d+)?/g, (n) => (comma ? n.replace(/\{,\}/g, ',') : n.split('{,}').join(n.includes('.') || n.split('{,}').length > 2 ? '' : '.'))).replace(/\{,\}/g, ',').replace(/\\_/g, '_').replace(/(\d)[Eᴇ] *$/, '$1');
   // (1.234.567 and 1.234,5 are 1234567 and 1234.5; 1.234 keeps its point, and is asked)
   if (comma) s = s.replace(/(?<![\d.])\d{1,3}(?:\.\d{3})+(?![\d.])(,(?=\d))?/g, (n, c?: string) => (c || n.split('.').length > 2 ? n.replace(/\./g, '') : n)).replace(/(\d),(?=\d)/g, '$1.');
-  // (nCr and nPr of the keys; ₅C₂)
-  s = s.replace(/\\(?:mathrm|operatorname|text) *\{n([CP])r\}/g, ' $1 ').replace(/\^( *\{?\d+\}? *[CP] *_)/g, '$1');
-  // (0.1\overline{6} is the fraction 1/6: its digits are others)
-  if (/\\overline *\{? *\d/.test(s)) for (const c of '0123456789/') { put(gone, c, 99); put(more, c, 99); }
-  if (/\\overline *\{? *\d/.test(s)) put(gone, 'point', 99);
-  // (d/dx, d²/dx²: the function, its variable, and the order once)
-  const D = '(?:\\\\(?:mathrm|operatorname) *\\{d\\}|\\\\differentialD *|\\\\partial *|d)', N = ' *(?:\\^ *(?:\\{ *(\\d+) *\\}|(\\d)))? *';
-  s = s.replace(new RegExp('\\\\[dtc]?frac *\\{ *' + D + N + '(?=[^}]*\\} *\\{ *' + D + ')', 'g'), (_, a?: string, b?: string) => { put(marks, 'f:diff'); return ' {'; });
-  // (its order is said twice)
-  s = s.replace(new RegExp('(\\} *\\{ *)' + D + '( *\\p{L}) *\\^', 'gu'), (t, a: string, v: string) => (marks.has('f:diff') ? a + v + ' ' : t)).replace(new RegExp('(\\{ *\\} *\\{ *)' + D, 'g'), '$1');
-  // (a value put in, … |_{x = 3}: where x = 3; of a derivative its place)
-  s = s.replace(/\\right *(?:\||\\vert) *_ *\{( *\p{L} *=)?/gu, (_, v?: string) => (marks.has('f:diff') && v ? (put(more, '1'), ' {') : ' {\\text{where}' + (v || '')));
-  // (+5, −+5: a plus that adds nothing)
-  s = s.replace(/((?:^|[-−+({[=,;]|\\(?:times|cdot|div|pm|left *[([])) *)\+/g, '$1 ');
-  // (the d of dx, and the x that an ∫ over x is written without; dx/x is 1/x)
-  if (/\\int(?:op)?(?![A-Za-z])/.test(s)) {
-    let n = (s.match(/\\int(?:op)?(?![A-Za-z])/g) || []).length;
-    s = s.replace(new RegExp('\\{ *' + D + '(\\p{L}) *\\}', 'gu'), (t, v: string) => (n ? ' {1 ' + t.slice(1).replace(new RegExp(D), '').replace(v, () => { n--; return v === 'x' ? (put(over, 'x'), ' ') : v; }) : t));
-    for (let k = n; k > 0; k--) s = s.replace(new RegExp(D + ' *(\\p{L}|\\\\[a-z]+|\\\\mathit *\\{\\w\\})(?![^]*' + D + ' *(?:\\p{L}|\\\\[a-z]+|\\\\mathit))', 'u'), (_, v: string) => (v === 'x' ? (put(over, 'x'), ' ') : ' ' + v + ' '));
+  // (0.1\overline{6}: the fraction 1/6)
+  if (s.includes('\\overline')) s = s.replace(/(?<!\d)(\d*)[.,]?(\d*) *\\overline *(?:\{(\d+)\}|(\d))/g, (_, a: string, b: string, c?: string, d?: string) => {
+    const r = c || d || '', n = BigInt(a + b + r) - BigInt(a + b || '0'), q = 10n ** BigInt(b.length) * (10n ** BigInt(r.length) - 1n), g = (x: bigint, y: bigint): bigint => (y ? g(y, x % y) : x), k = g(n, q);
+    return '{' + n / k + '/' + q / k + '}';
+  });
+  // (1\,000\,000 and 0.583\,333)
+  s = s.replace(/(?<![\d.])\d*(?:\.\d+)?(?:\\,\d{1,3}(?!\d))+/g, (n) => (/^\d*\./.test(n) || /^\d{1,3}(?:\\,\d{3})+$/.test(n) ? n.replace(/\\,/g, '') : n));
+  const T = s.match(/\\[A-Za-z]+|\\[^]|[^]/g) || [];
+  let i = 0, of = ''; // (of: the variable of the dx that was met)
+  const blank = (): void => { while (T[i] === ' ' || (T[i] && T[i][0] === '\\' && SILENT.test(T[i].slice(1)))) i++; };
+  const until = (end: (t: string) => boolean): string => { let o = ''; while (i < T.length && !end(T[i])) o += item(); i++; return o; };
+  const group = (): string => { blank(); if (T[i] === '{') { i++; return until((t) => t === '}').trim(); } return item().trim(); };
+  const raw = (): string => { blank(); let o = '', d = 0; if (T[i] !== '{') return T[i++] || ''; for (; i < T.length; i++) { if (T[i] === '{' && !d++) continue; if (T[i] === '}' && !--d) { i++; break; } o += T[i]; } return o; };
+  // (what is below and above a sign)
+  const ends = (): { sub: string; sup: string } => { const o = { sub: '', sup: '' }; for (blank(); T[i] === '_' || T[i] === '^'; blank()) if (T[i++] === '_') o.sub = group(); else o.sup = group(); return o; };
+  // (the body of Σ, ∏, lim, d/dx: up to the next sign)
+  const body = (): string => { let o = ''; blank(); if (/^[-−]$/.test(T[i] || '')) o = T[i++]; while (i < T.length && !/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i])) o += item(); return o; };
+  function item(): string {
+    const t = T[i++], c = t.slice(1);
+    if (t === '{') { const e = until((x) => x === '}'); return e.trim().length > 1 && /[-+−×/=]/.test(e) ? '{' + e + '}' : e; }
+    if (t === '^') { const e = group(); return /^[°'"]+$/.test(e) ? e : '^{' + e + '}'; }
+    if (t === '_') return '_(' + group() + ')';
+    if (t === '|') { const e = until((x) => x === '|'); return 'abs(' + e + ')'; }
+    // (dx, in an integral that has none yet)
+    const d = t === 'd' || t === '\\differentialD' || (/^\\(?:mathrm|operatorname)$/.test(t) && T[i] === '{' && T[i + 1] === 'd' && T[i + 2] === '}');
+    if (of === '?' && d) { const at = i; if (t !== 'd' && t !== '\\differentialD') i += 3; blank(); const v = /^(?:\p{L}|\\[a-z]+)$/u.test(T[i] || '') ? group() : ''; if (v) { of = v; return ''; } i = at; }
+    if (/^[Eᴇ]$/.test(t) && /[\d.]/.test(T[i - 2] || '') && /^(?:\d|[-+−]\d)/.test((T[i] || '') + (T[i + 1] || ''))) return 'E';
+    if (/^\p{L}$/u.test(t)) return ' ' + t + ' ';
+    if (t[0] !== '\\') return t;
+    if (SILENT.test(c)) return ' ';
+    if (/^[dtc]?frac$/.test(c)) {
+      const at = i, a = raw(), b = raw(), D = '(?:\\\\(?:mathrm|operatorname) *\\{?d\\}?|\\\\differentialD|\\\\partial|d)', m = new RegExp('^ *' + D + ' *(?:\\^ *(\\d|\\{\\d+\\}))? *([^]*)$').exec(a), n = new RegExp('^ *' + D + ' *(\\p{L}|\\\\[a-z]+)(?: *\\^ *(?:\\d|\\{\\d+\\}))? *$', 'u').exec(b.replace(/\\mathit *\{(\w)\}|\\mathit *(\w)/, '$1$2'));
+      if (m && n && of !== '?' && (m[2] === '' || /^[^\p{L}]|^\p{L}$/u.test(m[2]))) { const e = m[2] ? lineOfTeX(m[2], comma) : body(), v = lineOfTeX(n[1], comma), k = (m[1] || '').replace(/[{}]/g, ''); return ' diff(' + e + ',' + v + (k ? ',' + k : '') + ')'; }
+      i = at;
+      const up = group() || '1', low = group();
+      return '{{' + up + '}/{' + low + '}}';
+    }
+    if (c === 'sqrt') { blank(); const n = T[i] === '[' ? (i++, until((x) => x === ']')) : ''; return ' √(' + group() + (n ? ',' + n : '') + ')'; }
+    if (c === 'placeholder' || c === 'square') { blank(); if (c[0] === 'p' && T[i] === '{') raw(); return '□'; }
+    if (c === 'binom') return ' comb(' + group() + ',' + group() + ')';
+    if (c === 'left') {
+      blank(); const open = T[i++], e = until((x) => x === '\\right'); blank(); const shut = T[i++];
+      if (open === '.') { const v = ends().sub; return /^ ?diff\(/.test(e) && !/ and /.test(v) ? e.trim().replace(/\)$/, (e.match(/,/g) || []).length < 2 ? ',1,' : ',') + v.replace(/^.*=/, '') + ')' : e + ' where ' + v; }
+      if (open === '\\{' && /[,;]/.test(e)) return '[' + e.replace(/;/g, ',') + ']';
+      const f = ({ '|': 'abs(', '\\vert': 'abs(', '\\lvert': 'abs(', '\\|': 'norm(', '\\Vert': 'norm(', '\\lfloor': 'floor(', '\\lceil': 'ceil(' } as Record<string, string>)[open];
+      return f ? (f === 'abs(' && /^\s*\[/.test(e) ? ' det(' : ' ' + f) + e + ')' : (open === '\\lbrack' ? '[' : open === '\\{' ? '(' : open) + e + (shut === '\\rbrack' ? ']' : shut === '\\}' ? ')' : shut);
+    }
+    if (c === 'lfloor' || c === 'lceil' || c === 'lvert' || c === 'lVert') { const shut = '\\r' + c.slice(1); return ({ lfloor: ' floor(', lceil: ' ceil(', lvert: ' abs(', lVert: ' norm(' } as Record<string, string>)[c] + until((x) => x === shut) + ')'; }
+    if (c === 'begin') {
+      const env = raw(); if (T[i] === '{') raw();
+      const e = until((x) => x === '\\end'); raw();
+      const m = '[' + e.replace(/\\\\|⏎/g, ';').replace(/&/g, ',').replace(/;\s*$/, '') + ']';
+      return env === 'vmatrix' ? ' det(' + m + ')' : m;
+    }
+    if (c === '\\') return '⏎';
+    if (c === 'int' || c === 'intop') { const l = ends(), was = of; let e = ''; of = '?'; while (i < T.length && of === '?') e += item(); const v = of; of = was; return ' integrate(' + (e.trim() || '1') + (l.sub || l.sup ? ',' + l.sub + ',' + l.sup : '') + ',' + v + ')'; }
+    if (c === 'sum' || c === 'prod') { const l = ends(), [v, a] = l.sub.split('='); return (c === 'sum' ? ' sum(' : ' product(') + body() + ',' + a + ',' + l.sup + ',' + v + ')'; }
+    if (c === 'lim') { const [v, a = ''] = ends().sub.split(' to '), m = /^([^]*)\^\{([-+−])\}\s*$/.exec(a); return ' limit(' + body() + ',' + (m ? m[1] : a) + ',' + v + (m ? (m[2] === '+' ? ',1' : ',-1') : '') + ')'; }
+    if (TEXT.test(c)) {
+      const w = raw().replace(/\\([A-Za-z]+) ?/g, (x, l: string) => LETTERS.get(l) || x).replace(/\\(?=[%$&# ])/g, '');
+      if (c === 'mathbin') return w === '.\\wedge' ? ' .^ ' : w.includes('\\') ? lineOfTeX(w, comma) : ' ' + w + ' ';
+      const k = /^n([CP])r$/.exec(w);
+      blank();
+      return k ? (/^(?:\(|\\left)$/.test(T[i] || '') ? (k[1] === 'C' ? ' comb' : ' perm') : ' ⟨' + k[1] + '⟩ ') : ' ' + w + ' ';
+    }
+    if (SIGN[c]) return SIGN[c];
+    if (LETTERS.has(c)) return ' ' + LETTERS.get(c)! + ' ';
+    if (/^[%$&#{}]$/.test(c)) return c === '{' ? '(' : c === '}' ? ')' : c;
+    const f = nameOf(c);
+    if (!f) return ' \\' + c + ' ⟨?⟩ ';
+    // (sin⁻¹ is arcsin; a function without brackets is followed by its power, then by what it is of)
+    blank();
+    if (T[i] === '^') { const at = i; i++; const e = group(); if (/^[-−]1$/.test(e) && nameOf('arc' + c)) return ' arc' + c + ' '; i = at; }
+    return ' ' + c + ' ';
   }
-  for (const k of s.matchAll(/\\(text|mathrm|mathit|textrm|mathbf|mathsf|operatorname|textit|mbox|mathnormal|mathup) *\{([^{}]*)\}(?=( *(?:\^ *(?:\{[^{}]*\}|\w))? *(?:\\left *)?\()?)|\\([A-Za-z]+|[^A-Za-z])|(\p{L})|(\d)|(\.)(?=\d)|[^]/gu)) {
-    if (k[1]) { for (const p of k[2].matchAll(/(\p{L}[\p{L}_]*)|\\([A-Za-z]+)|(\.)(?=\d)|[^\s\\]/gu)) if (p[1]) word(marks, p[1], !!k[3] || k[1] === 'operatorname'); else if (p[2]) named(p[2]); else if (p[3]) put(marks, 'point'); else if (!IGNORED.test(p[0])) sign(marks, p[0]); } else if (k[4]) named(k[4]); else if (k[5]) put(marks, SAME[k[5]] || k[5]);
-    else if (k[7]) put(marks, 'point'); else if (!IGNORED.test(k[0]) && k[0] !== '_') sign(marks, k[0]);
-  }
-  function named(c: string): void {
-    if (/^[dtc]?frac$/.test(c)) put(marks, '/'); else if (c === 'sqrt') put(marks, '√');
-    else if (SIGN[c]) { put(marks, SIGN[c]); if (c === 'circ' || c === 'prime') put(gone, '^'); }
-    else if (SAID[c]) for (const l of SAID[c]) put(marks, l);
-    else if (LETTERS.has(c)) { const l = LETTERS.get(c)!; put(marks, SAME[l] || l); } else if (!SILENT.test(c) && nameOf(c)) fn(marks, nameOf(c)); else if (!SILENT.test(c)) put(marks, '\\' + c);
-  }
-  return { marks, gone, more, over: over.get('x') || 0 };
+  let line = until(() => false);
+  // (5 nCr 2, ₅C₂)
+  line = line.replace(/(\d+|\p{L}|\([^()]*\)) *⟨([CP])⟩ *((?:\d+|\p{L}|\([^()]*\))(?:\^\{[^{}]*\})?)/gu, (_, n: string, f: string, r: string) => (f === 'C' ? ' comb(' : ' perm(') + n + ',' + r + ')').replace(/(?:_\((\d+)\)|\^\{(\d+)\}) +([CP]) +_\((\d+)\)/g, (_, a: string, b: string, f: string, r: string) => (f === 'C' ? ' comb(' : ' perm(') + (a || b) + ',' + r + ')');
+  return line.replace(/⏎/g, ';').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g, '$1'); // (5 − +3: a plus that adds nothing)
 }
-/** The first mark of the LaTeX that the expression made of it has not, or that it has and the LaTeX has not; '' when all is there. */
-export const texDiffers = (latex: string, made: string, comma: boolean): string => { const t = marksOfTeX(latex, comma); let n = t.over; return differs(t.marks, marksOf(made.replace(/, \\?x\)/g, (v) => (n-- > 0 ? ')' : v))), t.gone, t.more); };
-/** The gate behind the reader of the textbook input: made, when all of the LaTeX is in it; else what is not. */
-export const ofTeX = (latex: string, made: string, comma: boolean): Passed<string> | Stop => stopAt('textbook', made, texDiffers(latex, made, comma));
-// (a mark as it is said: sin, not f:sin)
-const stopAt = (name: string, made: string, mark: string): Passed<string> | Stop => gate(name, made, () => (mark ? { what: mark.replace(/^f:|^\\\\/, '').replace('point', '.') } : null)) as Passed<string> | Stop;
 
-// ---- what a voice said (spoken.ts): the numbers are added up word by word here, not read by its patterns; every other word has its marks
+/** What is in one of the two and not in the other, or stands otherwise in them; '' when they are the same. */
+export function apart(line: string, made: string, tex = true): string {
+  const mark = differs(marksOf(line), marksOf(made)), a = shapeOf(line, tex), b = a === null ? null : shapeOf(made);
+  return a !== null && b !== null ? (a === b ? '' : mark || made) : mark;
+}
+const stopAt = (name: string, made: string, look: () => string): Passed<string> | Stop => gate(name, made, () => { const w = look(); return w ? { what: w.length > 40 ? w.slice(0, 39) + '…' : w } : null; }) as Passed<string> | Stop;
+/** The gate behind the reader of the textbook input: made, when it is what the LaTeX says; else what is different. */
+export const ofTeX = (latex: string, made: string, comma: boolean): Passed<string> | Stop => stopAt('textbook', made, () => apart(lineOfTeX(latex, comma), made));
+
+// ---- what a voice said (spoken.ts) as one line: the numbers are added up word by word here, not read by its patterns
 const VALUE_OF: ReadonlyMap<string, number> = new Map('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i): [string, number] => [w, i])
   .concat('twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w, i): [string, number] => [w, 20 + 10 * i])));
 const TIMES_OF: Readonly<Record<string, number>> = Object.freeze({ hundred: 2, thousand: 3, million: 6, billion: 9, trillion: 12, 十: 1, 百: 2, 千: 3, 万: 4, 億: 8, 兆: 12 }); // (powers of ten)
@@ -137,42 +263,47 @@ function valueOf(l: readonly string[]): string {
   const rest = total % ONE;
   return total / ONE + (rest ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '') : '');
 }
-// (the words, each with what it is: a longer one before one that it begins with. ~ is nothing by itself)
-const SPOKEN: readonly (readonly [string, string])[] = [['multiplied by|times|multiply|product|かけて|かける|掛けて|掛ける|倍', '×'], ['divided by|divide|over|割って|割る|わって|わる|分の', '/'], ['plus|add|sum|足して|足す|たして|たす|プラス', '+'],
-  ['minus|negative|subtract|difference|off|引いて|引く|引き|引|ひいて|ひく|マイナス|オフ', '-'], ['squared', '^2'], ['cubed', '^3'], ['power|raised to|乗', '^'], ['factorial|階乗', '!'], ['cube root', '√3'], ['square root|平方根|ルート', '√'], ['per ?cent|パーセント', '%'], ['degrees?|度', '°'],
-  ['half|半分', '1/2'], ['quarters?', '/4'], ['pi|円周率|パイ', 'π'], ['cosine|cos|コサイン', 'f:cos'], ['tangent|tan|タンジェント', 'f:tan'], ['sine|sin|サイン', 'f:sin'], ['natural log', 'f:ln'], ['the|of|and|by|from|to|into|between|what|whats|is|calculate|equals?|の|は|いくつ|イコール|かっこ閉じる?|かっことじる|かっこ|括弧閉じる?|括弧|’s|\'s|[?=]', '~']];
 const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'thousand'].join('|') + ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
-/** The marks of what was said. */
-export function marksOfVoice(said: string): Marks {
-  const m: Marks = new Map();
-  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').replace(/の半分/g, '/2').trim();
-  // (add 5 and 6 and 7: a + for each value after the first)
-  if (/^(?:what(?: i|')s )?(?:add|(?:the )?sum of) /.test(s)) { const n = (s.match(/(?<!hundred|thousand|illion) and /g) || []).length; if (n > 1) put(m, '+', n - 1); }
-  const take = (r: RegExp): string => { const k = r.exec(s); if (k) s = s.slice(k[0].length); return k ? k[0] : ''; };
-  const num = (t: string): void => { for (const c of t) put(m, c === '.' ? 'point' : c); };
-  while (s) {
-    let w = '';
-    if (take(/^ /)) continue;
-    // (3割5分: 35 %; 5 to the 3rd; three point one four)
-    if ((w = take(/^(?:\d|[一二三四五六七八九十])割(?:(?:\d|[一二三四五六七八九])分)?(?![るっり])/))) { const [a, b] = w.split('割'); num(String(Number(valueOf([...a])) * 10 + Number(b ? valueOf([b[0]]) : 0))); put(m, '%'); continue; } // num-ok: count
-    if ((w = take(/^(?:to the |to )?(?:\d+(?:st|nd|rd|th)|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s?(?: power)?(?![a-z])/))) {
-      const n = /\d+/.exec(w), at = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'].findIndex((o) => w.includes(o));
-      num(n ? n[0] : String(at + 2)); put(m, /^to|power/.test(w) ? '^' : '/'); continue;
-    }
-    if ((w = take(/^(?:and )?(?:a|one) (?:half|third|quarter)(?![a-z])/))) { if (/^and/.test(w)) put(m, '+'); num('1'); put(m, '/'); num(/half/.test(w) ? '2' : /third/.test(w) ? '3' : '4'); continue; }
-    if (take(new RegExp('^to the (?=' + NUMBERS + ')'))) { put(m, '^'); continue; }
-    if ((w = take(new RegExp('^point(?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+')))) { put(m, 'point'); num(w.split(' ').slice(1).map((d) => (VALUE_OF.has(d) ? VALUE_OF.get(d) : d)).join('')); continue; }
-    if ((w = take(new RegExp('^' + NUMBERS + '(?:[ -]*(?:(?<=hundred |thousand |illion )and )?' + NUMBERS + ')*')))) { num(valueOf(w.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g)!.filter((x) => x !== 'and' && x !== '-'))); continue; }
-    const k = SPOKEN.find(([r]) => new RegExp('^(?:' + r + ')(?![a-z])').test(s));
-    if (k) { take(new RegExp('^(?:' + k[0] + ')')); if (k[1][0] === 'f') put(m, k[1]); else for (const c of k[1]) if (c !== '~') put(m, c); continue; }
-    // (a unit or a name as it is written, or what it is called)
-    const u = Array.from(JA_UNITS.keys()).find((x) => s.startsWith(x));
-    if (u) { s = s.slice(u.length); for (const c of JA_UNITS.get(u)!) put(m, c.toLowerCase()); } else { sign(m, IGNORED.test(s[0]) ? '\\' : s[0]); s = s.slice(1); }
+const NUMBER = new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');
+// (each word and what it is in a line; a longer one before one that it begins with)
+const SPOKEN: readonly (readonly [string, string])[] = [['multiplied by|times|multiply|かけて|かける|掛けて|掛ける', '×'], ['divided by|divide|over|割って|割る|わって|わる', '/'], ['plus|add|足して|足す|たして|たす|プラス', '+'], ['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス', '-'],
+  ['squared', '^2 '], ['cubed', '^3 '], ['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])', '^'], ['factorial|階乗', '!'], ['(?:the )?cube root(?: of)?', '∛'], ['(?:the )?square root(?: of)?|ルート', '√'], ['(?:the )?(?:sine of|sin)|サイン', ' sin '], ['(?:the )?(?:cosine of|cos)|コサイン', ' cos '],
+  ['(?:the )?(?:tangent of|tan)|タンジェント', ' tan '], ['(?:the )?natural log of', ' ln '], ['per ?cent|パーセント', '%'], ['degrees?|度', '°'], ['pi|円周率|パイ', 'π'], ['かっこ閉じる?|かっことじる|括弧閉じる?', ')'], ['かっこ|括弧', '('], ['what is|what.s|whats|calculate|equals?|is|いくつ|イコール|は|[?=]', ' ']];
+const WORDS_OF: readonly (readonly [RegExp, string])[] = SPOKEN.map(([w, to]) => [new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])', 'g'), to]);
+const TENTHS = /([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g, ORDER = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
+const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
+/** What was said, as it would be typed. */
+export function lineOfVoice(said: string): string {
+  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').trim();
+  const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
+  JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
+  // (3割5分: 35 %; the third power, 3rd; three point one four)
+  s = s.replace(TENTHS, (_, a: string, b?: string) => String(BigInt(valueOf([a])) * 10n + BigInt(b ? valueOf([b]) : '0')) + '%');
+  each('(?:to the )(\\d+)(?:st|nd|rd|th)(?: power)?', (n) => '^' + n); each('(?:to the )(' + ORDER + ')(?: power)?(?![a-z])', (o) => '^' + String(ORDER.split('|').indexOf(o) + 2));
+  each('(?<![a-z])(and )?(?:a|one) (half|third|quarter)(?![a-z])', (and, w) => (and ? '&' : '') + '(1/' + (w === 'half' ? '2' : w === 'third' ? '3' : '4') + ')');
+  each('(?<![a-z])half(?![a-z])', () => '(1/2)');
+  each('point((?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))));
+  s = s.replace(NUMBER, (t) => valueOf(t.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g)!.filter((x) => x !== 'and' && x !== '-')) + (/ $/.test(t) ? ' ' : ''));
+  each('([\\d.]+) ?&\\((1/\\d)\\)', (n, h) => '(' + n + '+' + h + ')');
+  each('(\\d+) point((?: \\d+)+) ?', (a, b) => a + '.' + b.replace(/ /g, '') + ' ');
+  each('(\\d+) (' + ORDER.slice(7) + '|quarter)s?(?![a-z])', (n, o) => '(' + n + '/' + (o === 'quarter' ? '4' : String(ORDER.split('|').indexOf(o) + 2)) + ')');
+  for (const [r, to] of WORDS_OF.slice(-1)) s = s.replace(r, to);
+  s = s.trim();
+  // (a sentence that begins with a verb: add 5 and 6; subtract 3 from 10)
+  const v = /^(add|(?:the )?(?:sum of|difference (?:of|between)|product of)|subtract|multiply|divide) (.*)$/.exec(s);
+  if (v) {
+    const sign = /add|sum/.test(v[1]) ? '+' : /diff|sub/.test(v[1]) ? '-' : /div/.test(v[1]) ? '/' : '×', l = v[2].split(/ (?:and|to|by|from|into) (?!the )/), by = / (from|into) /.test(v[2]);
+    return '(' + (by ? l.reverse() : l).map(lineOfVoice).join(')' + sign + '(') + ')';
   }
-  return m;
+  for (const [r, to] of WORDS_OF) s = s.replace(r, to);
+  s = s.replace(/ +/g, ' ').replace(/ (?=[の%°!])/g, '');
+  each(ONE + '分の([\\d.]+|[a-z])', (a, b) => '(' + b + '/' + a + ')');
+  s = s.replace(/時間/g, ' h ').replace(/(\d ?)分/g, '$1 min ').replace(/秒/g, ' s ').replace(/ドル/g, '$').replace(/ユーロ/g, '€');
+  // (5の2乗, 9の平方根, 10の半分, 10の3倍, 1000円の3割引, 200の10%, 100の5分の3; 15% off 80, 20% of 50, half of 10)
+  each(ONE + 'の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? a + '^' + p : w ? (w === '!' ? a + '!' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? '-' : '×') + (k || pc || f) + ')'));
+  s = s.replace(/([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km squared is of the 5 km)
+  each('([\\d.]+%) off ' + ONE, (p, a) => '(' + a + '-' + p + ')');
+  return s.replace(/([%)]) of /g, '$1×');
 }
-/** The gate behind spoken.ts: made, when every number, sign and unit that was said is in it, and nothing else. */
-export function ofVoice(said: string, made: string): Passed<string> | Stop {
-  const free: Marks = new Map([['×', Infinity]]);
-  return stopAt('voice', made, differs(marksOfVoice(said), marksOf(made.toLowerCase()), free, free));
-}
+/** The gate behind spoken.ts: made, when it is what was said. */
+export const ofVoice = (said: string, made: string): Passed<string> | Stop => stopAt('voice', made, () => apart(lineOfVoice(said), made.toLowerCase(), false));

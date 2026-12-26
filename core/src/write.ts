@@ -8,7 +8,7 @@ import { measureOf } from './measures.ts';
 import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
-import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, LETTERS, isUnit, isEngineUnit, engineName, isPair, type LetterRead } from './vars.ts';
+import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, LETTERS, isUnit, isEngineUnit, engineName, isPair, longOf, type LetterRead } from './vars.ts';
 import { isPairWord, sentAs } from './meaning.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
@@ -448,7 +448,7 @@ function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(n.name, true);
+    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name) ? longOf(n.name) : n.name, true); // (5 ys, a yoctosecond: read once more, ys after a sign would be y · s)
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)

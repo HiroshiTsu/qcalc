@@ -16,7 +16,7 @@ export function functionOf(w: string): string {
   if (MADE.has(w)) return ''; // (5 VAr, reactive power: no variance)
   if (known(w)) return canon(w);
   const l = w.toLowerCase();
-  return l !== w && w.length > 2 && known(l) ? canon(l) : '';
+  return l !== w && (w.length > 2 || l === 'ln') && known(l) ? canon(l) : ''; // (LN(5), as a spreadsheet writes it)
 }
 
 // ---- the units and the values
@@ -87,14 +87,16 @@ const sent = (w: string): string => {
 };
 /** The unit w as the engine is sent it; one: as one factor, in brackets. */
 export const sentAs = (w: string, one = false): string => { const s = sent(w); return s !== w && one ? '(' + s + ')' : s; };
+/** What the user is told of a word that was read as unit ('' for the word itself): '' when it needs no word. The reader puts it on the part that it makes, and nobody looks the word up again (D-189). */
+export const saidOf = (word: string, unit: string): string => { const read = MADE.get(word) || (unit === word || (unitOf(word) && !kiloOf(word)) ? '' : unit); return SHOWN[read] || read; }; // (a plural is not told, 5 lbs)
 /** The one place that says what a word is. after: the text right behind it (its bracket or power). */
 export function meaningOf(word: string, after = ''): Meaning {
   if (given(word)) return OWN;
   const call = /^(?:\^[-−]?\d|[⁻¹²³]+)?\(/.test(after), f = functionOf(word) || (CALLED.has(word) ? word : ''), fn = (): Meaning => ({ is: 'function', name: f, written: f, said: SPELT.has(word) ? f : '' });
   if (f && call) return fn();
   if (Object.prototype.hasOwnProperty.call(EITHER, word)) return { is: 'two', first: EITHER[word][0], second: EITHER[word][1] };
-  const deg = degreesIn(word), meant = deg && deg.n === word.length ? deg.unit : unitMeant(word, after), name = meant || word, read = MADE.get(word) || (meant === word || (unitOf(word) && !kiloOf(word)) ? '' : meant); // (a plural is not told, 5 lbs)
-  if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isWhole)))) return { is: isValueName(name) || isBig(name) ? 'value' : 'unit', name, written: sent(name), said: SHOWN[read] || read };
+  const deg = degreesIn(word), meant = deg && deg.n === word.length ? deg.unit : unitMeant(word, after), name = meant || word;
+  if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isWhole)))) return { is: isValueName(name) || isBig(name) ? 'value' : 'unit', name, written: sent(name), said: saidOf(word, meant) };
   if (meant) return UNKNOWN; // (Kh: a kilo-hour)
   if (f && (/^(?:sec|oct|AWG)$/.test(word) || !isEngineWord(word))) return fn(); // (ln; not min, day and arcsec, which are units too)
   if (HAS_VALUE.test(word) || isConstant(word) || isValueName(word) || isBig(word)) return { is: 'value', name: word, written: word === 'inf' ? 'infinity' : word, said: '' };

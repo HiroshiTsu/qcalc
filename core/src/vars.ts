@@ -232,8 +232,8 @@ const AS = '__v', LONG_NAME: Readonly<Record<string, string>> = Object.freeze({ 
   K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
 const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
 // (names of two letters or more that are no prefix and a unit: ft is no femtotonne)
-const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
-const longOf = (w: string): string => {
+const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ gr: 'grain', dz: 'dozen', ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
+export const longOf = (w: string): string => {
   const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
   return LONG_WHOLE[w] || (!long || SHORT.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
 };
@@ -253,8 +253,8 @@ export const isValueName = (w: string): boolean => VALUES.test(w);
 export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || isValueName(w);
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
-// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; zg is a zeptogram, and z × g for the reader)
-const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{N}_])/u;
+// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; 5 ch are chains and 5 gr grains, and asked: PS, g; zg is a zeptogram, and z × g for the reader)
+const READ_OTHERWISE = /^(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 export function unitsKept(s: string): string {
   if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {

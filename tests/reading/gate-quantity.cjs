@@ -5,6 +5,8 @@
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), { pages } = require('./tree-doors.cjs'), { engineOf, Engine, OPTS } = require('./engine.cjs'), ROOT = path.join(__dirname, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; }, EVERY = Number(opt('every', 1)), FROM = Number(opt('from', 0)), ONLY = opt('only', ''), JOBS = Number(opt('jobs', 2));
+// (one dimension, another quantity: a frequency, a radioactivity, an absorbed dose and an equivalent dose; written down here by hand, not taken from the page)
+const KIND = (u) => (/^Hz$/.test(u) ? 'frequency' : /^(?:Bq|Ci|Rd)$/.test(u) ? 'activity' : /^(?:Gy|rad_radioactivity)$/.test(u) ? 'absorbed' : /^(?:Sv|m?rem)$/.test(u) ? 'equivalent' : '');
 const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelvin|reaumur|romer/i; // (a temperature is no plain ratio: tested by hand, tests/ui/test-targetnote231.js)
 (async () => {
   const at = engineOf(ROOT); if (!at.there) { console.error('no engine to ask'); process.exit(2); }
@@ -27,7 +29,7 @@ const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelv
       const r = await P.send('calc', { expr: f.expr, opts: P.engineOpts.shown({ approx: 'approx' }), timeout: 5000, preview: true, store: false });
       const stopped = !!r && !r.ok && r.gate === 'quantity';
       if (!r || (!r.ok && !stopped)) { n.noAnswer++; continue; }
-      const same = cls.get(u) === cls.get(v), turned = over.has(cls.get(u) + ' ' + cls.get(v)), said = !!r.notThat && /a unit of another quantity \((.*)\)$/.exec(r.messages[0].text);
+      const kinds = [KIND(u), KIND(v)], same = cls.get(u) === cls.get(v) && !(kinds[0] && kinds[1] && kinds[0] !== kinds[1]), turned = over.has(cls.get(u) + ' ' + cls.get(v)), said = !!r.notThat && /a unit of another quantity \((.*)\)$/.exec(r.messages[0].text);
       n[same ? 'same' : turned ? 'over' : 'other']++;
       if (same ? said || stopped : turned ? !said && !stopped : !stopped && !(said && / = [a-z]/.test(said[1])) && u !== 'oz') bad.push((same ? 'GQ1 stopped or said, but it is one: ' : 'GQ2 given: ') + t + ' = ' + (r.result || r.error));
     }

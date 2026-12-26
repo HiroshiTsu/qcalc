@@ -420,6 +420,8 @@
     // the tool had read 1 as true and 10 as two bits)
     if (/[<>≤≥≦≧≠=]/.test(t.replace(/[⇔⇒↔→]/g, ''))) return null;
     if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words.replace(/[πℯ]/g, '')) || (/^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t) && /[∧∨⊕↔⇔⇒↑↓→]/.test(t)))) return 'logic';
+    // ((2.3.1, T-13) 0 and 1 joined by → alone: p → q of values, as 1 ⇒ 0; it was a conversion "to 0", and 1 → 0 was 1)
+    if (/^[\s01()→]+$/.test(t) && /[01)]\s*→\s*[01(]/.test(t) && !/[01]\s*[01]/.test(t)) return 'logic';
     if (/→/.test(t) && /^[\s()A-Za-z¬→↔∧∨]+$/.test(t) && !/[A-Za-z]{2}/.test(t)) return 'logic';
     return null;
   }
@@ -442,8 +444,10 @@
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     // ((2.3.0, NG-735) its answer a number (1 (true), |{1, 2, 3}| = 3): the engine keeps it as ans, as of any line; until then ans × 3 after it went on
     // from the line before it, and #n of it could not be used
+    const line = Object.assign({}, w.r, { again: (st) => window.QIT.again(kind, st, itApi()) }), passed = toolLinePassed(line); // (before ans is given it)
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; } // (not in msgEl: the live answer that comes a moment later empties it)
     const kept1 = w.r.value !== undefined && histStore.room() ? await Bridge.eqCalc(w.r.value, engineOpts.value(), 0, true) : null;
-    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
+    addToolLine(Object.assign({}, line, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
     if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
@@ -737,7 +741,12 @@
   }
   // a value rounded to n significant digits, in the number format: 2.0, 0.0031, 2.5 × 10⁴ (an integer part longer than the digits, or
   // a very large or small value, with a power of ten); trim: no zeros at the end (the value not rounded)
+  // ((2.3.1, T-12) x may be the engine's decimal (a text): beyond the numbers of JavaScript (1.2E999, 1E-999) it is written from its digits; v = 10^999 was
+  // shown as "v =  m/s")
   function sigRound(x, n, trim) {
+    const far = QC.fn.farNumber(x, n, trim);
+    if (far) return decSign(far.m).replace(/^-/, '−') + ' × 10' + supNum(far.e);
+    if (typeof x === 'string') x = QC.fn.near(x);
     if (!isFinite(x)) return '';
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
@@ -958,7 +967,7 @@
         outs.hidden = false;
         const target = F[4].find((x) => x[0] === f), name = target[1] + '（' + PVn[target[2]] + '）';
         const unitShown = res.pr.unit ? ' ' + res.pr.unit : '';
-        const value = sigRound(res.pr.num, res.nd) + unitShown;
+        const value = sigRound(res.pr.dec, res.nd) + unitShown;
         const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: name, expr: res.expr, engine: (res.pr.approx ? '≈ ' : '= ') + res.pr.shown, value: { ask: res.expr, near: true } })); // ((2.2.1, PF-1) the engine's text, said so: with "," set 0.048 m was read as shown and kept as 48 m)
         main.append(el('span', { class: 'geo-name' }, JA ? name : target[1] + ' (' + PVn[target[2]] + ')', el('small', { text: trf('t.significant-digits-as-the.bc50c1', '{0} significant digits, as the values typed', '有効数字 {0} 桁（入れた値に合わせて）', res.nd) })), el('span', { class: 'geo-val', text: target[1] + ' = ' + value }));
         main.dataset.value = value;
@@ -972,7 +981,7 @@
         row(tr('t.units.127482 (CAD)', 'Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr('t.x.d21048', ' (', '（') + q + tr('t.x.e7064f', ')', '）') : '') : tr('t.no-unit.2d85d8', 'no unit', '単位なし'))
           : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
         if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
-        row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.num, 15, true) + unitShown);
+        row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.dec, 15, true) + unitShown);
         if (res.assumed.length) row(tr('t.taken-in-the-units-shown.cd6c9b', 'Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr('t.x.d3bc9a', ', ', '、')));
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));

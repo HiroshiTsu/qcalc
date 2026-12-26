@@ -400,7 +400,7 @@
           bs = [div(up, n)]; rs_ = [div(dn, n)];
           steps.push(TF('t.mtbf-h-h.9e70ec', 'MTBF = {0} h ÷ {1} = {2} h', 'MTBF = {0} h ÷ {1} 回 = {2} h', rs(up), L.length, rs(bs[0])), TF('t.mttr-h-h.377e4c', 'MTTR = {0} h ÷ {1} = {2} h', 'MTTR = {0} h ÷ {1} 回 = {2} h', rs(dn), L.length, rs(rs_[0])));
         } else {
-          const p = (t, nm) => String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean).map((x) => rIn(x, nm, { pos: true }));
+          const p = (t, nm) => H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/).map((x) => rIn(x, nm, { pos: true })); // ((2.3.1, T-16) as every list of numbers)
           bs = p(v.mtbf, 'MTBF'); rs_ = p(v.mttr, 'MTTR');
           if (!bs.length || !rs_.length) return null;
           if (bs.length > 50) throw SetErr('t.up-to-devices.c7b022', 'Up to {0} devices', '装置は {0} 個までです', 50);

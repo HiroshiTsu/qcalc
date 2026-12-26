@@ -5761,7 +5761,7 @@
   // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
   function numParts(raw, sep) {
     const words = raw.split(/[;\s]+/).map((x) => x.replace(/^,+|,+$/g, '')).filter(Boolean);
-    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0/.test(x))))
+    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0|\./.test(x)))) // ((2.3.1, T-16) 1,234.5 alone too: it was 1 and 234.5, with no word)
       || (/(?:^|[;,\s])([-+−]?[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]0\d\d(?:[ \u00a0\u202f]0\d\d)*)(?![\d.,]\d)/.exec(raw) || [])[1];
     if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
     return raw.split(sep).filter(Boolean);
@@ -6052,6 +6052,16 @@
       return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };
     }
     throw new Error('no kind ' + kind);
+  };
+  // ((2.3.1, the gate of the history, D-189) what a line of sets or of logic answers when it is opened again: from its state alone, as it was saved and read
+  window.QIT.again = function (kind, state, api) {
+    A = api;
+    if (kind === 'sets') {
+      const v = setEval(setParse(state.ex), setDefs(state.defs).defs, [], { none: [], push() { } }), one = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*$/u.test(state.ex);  // regex-ok: the name of a set
+      return [setText(v)].concat(one ? [state.ex.trim() + ' = ' + setText(v)] : []);
+    }
+    const r = window.QIT.calc('logic', state.ex, api, true);
+    return [r.answer];
   };
   // the small picture of a line: a Venn diagram of 2 or 3 sets, or the rows of a truth table (true filled)
   window.QIT.mini = function (m, api) {
