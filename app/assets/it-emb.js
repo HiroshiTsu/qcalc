@@ -20,11 +20,12 @@
   const lkRow = (k, cells, cls) => ({ cells, attrs: { 'data-lk': k, tabindex: '0' }, cls: cls || '' });
   const nums = (t, what, max) => H.numList(t, what, max || 4096);
   // a frequency or a time with its unit: 16 MHz, 72 MHz, 9600, 1 ms, 250 µs
-  const FU = { hz: 1, khz: 1e3, mhz: 1e6, ghz: 1e9 }, TU = { s: 1, ms: 1e-3, us: 1e-6, 'µs': 1e-6, ns: 1e-9, min: 60 };
+  const FU = { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, mHz: 1e-3, mhz: 1e6 }, TU = { s: 1, ms: 1e-3, us: 1e-6, 'µs': 1e-6, ns: 1e-9, min: 60 };
   function freqIn(t, what) {
     const m = /^([\d.,]+)\s*([kKmMgG]?[hH][zZ])?$/.exec(String(t || '').trim());
-    if (!m) throw SetErr('t.a-frequency-16-mhz-1-khz.e4ffbf', '{0}: a frequency (16 MHz, 1 kHz, 9600)', '{0}：周波数です（16 MHz、1 kHz、9600）', what);
-    return realIn(m[1], what) * (m[2] ? FU[m[2].toLowerCase()] : 1);
+    const u = m && (m[2] ? H.unitKey(m[2], FU) : 'Hz');
+    if (!u) throw SetErr('t.a-frequency-16-mhz-1-khz.e4ffbf', '{0}: a frequency (16 MHz, 1 kHz, 9600)', '{0}：周波数です（16 MHz、1 kHz、9600）', what);
+    return realIn(m[1], what) * FU[u];
   }
   function timeIn(t, what) {
     const m = /^([\d.,]+)\s*(s|ms|us|µs|ns|min)?$/.exec(String(t || '').trim());
@@ -272,15 +273,15 @@
       compute: async (v, ctx) => {
         if (!opt(v.x)) return null;
         const s = String(v.x).trim().replace('−', '-');
-        const m = /^([-+]?[\d.,]+)\s*(dBm|dBW|dB|W|mW|µW|uW|kW|nW)?$/i.exec(s);
-        if (!m) throw SetErr('t.a-power-2-w-13-dbm-or-a.c525fa', 'A power (2 W, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、13 dBm）か比（100、20 dB）です');
-        const x = realIn(m[1].replace('+', ''), T('t.value.8dce17', 'Value', '値')), u = (m[2] || '').replace('uW', 'µW');
+        const WU = { W: 1, mW: 1e-3, 'µW': 1e-6, uW: 1e-6, kW: 1e3, MW: 1e6, GW: 1e9, nW: 1e-9, pW: 1e-12 };
+        const m = /^([-+]?[\d.,]+)\s*([a-zµ]+)?$/i.exec(s), u = m && (m[2] ? H.unitKey(m[2], Object.assign({ dBm: 0, dBW: 0, dB: 0 }, WU)) : '');
+        if (!m || u === null) throw SetErr('t.a-power-2-w-13-dbm-or-a.c525fa', 'A power (2 W, 13 dBm) or a ratio (100, 20 dB)', '電力（2 W、13 dBm）か比（100、20 dB）です');
+        const x = realIn(m[1].replace('+', ''), T('t.value.8dce17', 'Value', '値'));
         // ((2.0.0, the review of 12-07 14:38, 5) levels in dB from −300 to 300 (a ratio of 10³⁰): beyond, the power was infinite or 0)
         const dbLim = (d, what) => { if (!(Math.abs(d) <= 300)) throw SetErr('t.from-300-to-300-db.887627', '{0}: from −300 to 300 dB', '{0}：−300〜300 dB にしてください', what); return d; };
         if (/^db/i.test(u)) dbLim(x, T('t.value.8dce17', 'Value', '値'));
         const steps = [], rows = [];
-        let ans, dbm = null;
-        const WU = { W: 1, mW: 1e-3, 'µW': 1e-6, kW: 1e3, nW: 1e-9 };
+        let ans, dbm = null, ratio = null;
         const k = v.kind === 'v' ? 20 : 10;
         if (/^dbm$/i.test(u) || /^dbw$/i.test(u) || WU[u] !== undefined) {
           let P;
@@ -293,20 +294,27 @@
           if (ctx.stale()) return null;
           if (e && Math.abs(Number(e.v) - dbm) < 1e-9 * Math.max(1, Math.abs(dbm))) rows.push([TC('proof', 't.check.4b5e84', 'Check', '確かめ'), T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました')]);
         } else if (/^db$/i.test(u)) {
+          ratio = x;
           const r = 10 ** (x / k);
           steps.push(TF('t.10.288901', '10^({0} ÷ {1}) = {2}', '10^({0} ÷ {1}) = {2}', SN(x), k, SN(r, 8)));
           rows.push(['dB', SN(x)], [v.kind === 'v' ? T('t.voltage-ratio.37b9cb', 'Voltage ratio', '電圧比') : T('t.power-ratio.e80859', 'Power ratio', '電力比'), SN(r, 8)], [v.kind === 'v' ? T('t.power-ratio.e80859', 'Power ratio', '電力比') : T('t.voltage-ratio.37b9cb', 'Voltage ratio', '電圧比'), SN(v.kind === 'v' ? r * r : Math.sqrt(r), 8)]);
           ans = SN(x) + ' dB = ' + (v.kind === 'v' ? T('t.voltage.cb8dbf', 'voltage', '電圧') : T('t.power.b573f2', 'power', '電力')) + ' × ' + SN(r, 8);
         } else {
           if (!(x > 0)) throw SetErr('t.a-ratio-must-be-more-than-0.c4976c', 'A ratio must be more than 0', '比は 0 より大きくしてください');
-          const d = k * Math.log10(x);
+          const d = ratio = k * Math.log10(x);
           steps.push(TF('t.log-db.546e06', '{0} log₁₀ {1} = {2} dB', '{0} log₁₀ {1} = {2} dB', k, SN(x), SN(d, 8)));
           rows.push([v.kind === 'v' ? T('t.voltage-ratio.37b9cb', 'Voltage ratio', '電圧比') : T('t.power-ratio.e80859', 'Power ratio', '電力比'), SN(x)], ['dB', SN(d, 8)]);
           ans = TF('t.times-the-db.28790f', '{0} times the {1} = {2} dB', '{1}の {0} 倍 = {2} dB', SN(x), v.kind === 'v' ? T('t.voltage.cb8dbf', 'voltage', '電圧') : T('t.power.b573f2', 'power', '電力'), SN(d, 8));
         }
         const blocks = [table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)];
-        if (opt(v.g) && dbm !== null) {
+        if (opt(v.g)) {
           const gs = String(v.g).replace(/−/g, '-').trim().split(/[\s;]+/).filter(Boolean).map((g) => realIn(g.replace(/^\+/, '').replace(/dB$/i, ''), TC('signal', 't.gain.96dd91', 'Gain', '利得')));
+          if (dbm === null) { // ((2.3.1, T-17) after a ratio they were left out without a word)
+            const sum = gs.reduce((a, g) => a + g, ratio); dbLim(sum, 'dB');
+            steps.push(SN(ratio, 6) + ' ' + gs.map((g) => (g >= 0 ? '+ ' : '− ') + SN(Math.abs(g))).join(' ') + ' = ' + SN(sum, 6) + ' dB');
+            ans += ' → ' + SN(sum, 6) + ' dB';
+            return { ans, steps, blocks, answer: ans, table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows, title: 'dB' } };
+          }
           let lvl = dbm; const crows = [[TC('signal', 't.start.952f37', 'Start', '入力'), '', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))]];
           gs.forEach((g, i) => { lvl += g; dbLim(lvl, TF('t.stage.bb94d0', 'Stage {0}', '{0} 段目', i + 1)); crows.push(lkRow('g' + i, [TF('t.stage.bb94d0', 'Stage {0}', '{0} 段目', i + 1), (g >= 0 ? '+' : '−') + SN(Math.abs(g)) + ' dB', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))])); });
           steps.push(SN(dbm, 6) + ' ' + gs.map((g) => (g >= 0 ? '+ ' : '− ') + SN(Math.abs(g))).join(' ') + ' = ' + SN(lvl, 6) + ' dBm');

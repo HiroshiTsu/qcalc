@@ -7,6 +7,7 @@
 //   T14 statistics of 1e-10, 1 and 1e10: every digit shown is right (no zeros past those of the calculation)
 //   T15 the equations of a regression, as they are shown (10 digits), give the values of the curve at the data: x near 1, 1000002, 1.7 × 10^9, 0.0002
 //   T16 a box of a list: 1,234.5 alone is said (it was 1 and 234.5); 100,200 and 1, 234.5 are lists
+//   T21 a density of 7850 alone is asked about (it was 7850 g/cm³); 7850 kg/m3, 7.85, 7850 g/cm3 as typed
 //   T-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -103,6 +104,11 @@ const C = counter('T'), want = (id) => !ONLY || ONLY === id;
     const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('sysperf'); await S.wait(900); const s = S.top().querySelector('.it-mode-pick'); s.value = 'mtbf'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(300); const out = [];
       for (const t of ['1,234.5', '1234.5', '100,200', '1, 234.5']) { const x = Array.from(S.top().querySelectorAll('input.it-in[data-k="mtbf"], [data-k="mtbf"] input')).filter((q) => q.offsetParent)[0]; S.set(x, t); await S.wait(300); await S.settle(() => Array.from(S.top().querySelectorAll('.it-out, .it-ans-v')).map((q) => q.textContent), 4000); const see = (c) => Array.from(S.top().querySelectorAll(c)).filter((q) => q.offsetParent), m = see('.it-msg, .geo-msg, .it-err').map((q) => q.textContent).join(''), v = see('.it-ans-v')[0]; out.push([t, m, v ? v.textContent.slice(0, 40) : '']); } return out; });
     C.check('T16', 'a grouped number in a list', /thousands separators/.test(r[0][1]) && !r[0][2] && r.slice(1).every((q) => !q[1] && !!q[2]), r);
+  }
+  if (want('T21')) {
+    const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('profile'); await S.wait(900); const s = Array.from(S.top().querySelectorAll('select')).find((x) => Array.from(x.options).some((o) => o.value === 'own')); s.value = 'own'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(200);
+      const i = S.top().querySelector('input[aria-label="Density"]'), out = []; for (const t of ['7850', '7850 kg/m3', '7.85', '22.6', '7850 g/cm3', '1 000 kg/m3']) { S.set(i, t); await S.wait(300); const w = () => (Array.from(S.top().querySelectorAll('.geo-row')).find((x) => /^Weight/.test(x.textContent)) || { textContent: '' }).textContent.replace(/\s+/g, ' '); for (let k = 0; k < 60 && !w(); k++) await S.wait(100); await S.settle(w, 5000); out.push(w()); } return out; });
+    C.check('T21', 'a density of kg/m³ typed without its unit', /check the density/.test(r[0]) && /^Weight7\.85 g/.test(r[1]) && r[1] === r[2] && /22\.6 g/.test(r[3]) && !/check/.test(r[4]) && /check/.test(r[5]), r);
   }
   C.check('T--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

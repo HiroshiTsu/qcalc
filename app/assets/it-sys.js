@@ -23,7 +23,7 @@
   // units typed: Mbps as Mbit/s, KB as kB (1000 B), and Japanese words for time and data
   // (no change of the decimal sign here: qty() and numIn() do it)
   const unitFix = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/マイクロ秒/g, ' µs').replace(/ナノ秒/g, ' ns').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d')
-    .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
+    .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/(?<![A-Za-z])m(?=(?:bps|bits?)\b)/g, 'M').replace(/(?<![A-Za-z])([kKMGTP]?)bps\b/g, (m, p) => (p === 'K' ? 'k' : p) + 'bit/s').replace(/(?<![A-Za-z])K(B|bit)\b/g, 'k$1').replace(/\s+/g, ' ').trim();
   const hasU = (t) => /[a-zµ]/i.test(t);
   const qtyOr = async (t, u) => { try { return await qty(t, u); } catch (e) { return null; } };
   // a time in seconds shown in a fitting unit
