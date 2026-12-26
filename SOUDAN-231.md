@@ -137,6 +137,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **AN-1（中、知らせなし、2.2.0 からある物）を見つけて直した**：度の設定で `arcsin(0.5) = 30°` が false、`arctan(1) + 45°` が「45° + 45」のまま。今は true と 90（ラジアンなら π/2）。触った所：core/src/angles.ts、write.ts の 1 行、0030 の 1 行。
   - 棚卸しの試験 tests/reading/leftover-231.cjs（91 行）を CI に足した。
 
+- **（QCalc実装3、12-27）feature/names-231 の ce507a6b で、日本語など 9 言語の画面を使う試験が全部動きません（`page-vm.cjs` が words-ja.js などを読まないため。chatgpt-review-221 は 37 のうち 37、history-review-220 は 39 が不合格）。直しは fix/page-vm-words-231 = 2b4a770b（2 行、ce507a6b の上）。先に合流してください。** 画面の動きは変わりません（同じファイルを 2 度読まないだけ）。流している全体試験 52014121886 では、refactor と reading の多くがこれで落ちるはずです。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
