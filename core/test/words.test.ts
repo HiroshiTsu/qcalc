@@ -8,7 +8,7 @@ import { wordsOf } from '../src/words.ts';
 const of = (s: string): string => { const n = parse(s); return n.k === 'other' || n.k === 'refused' ? n.k : wordsOf(n, s).map((w) => w.word + ':' + w.read).join(' '); };
 
 test('WS1 the words of an expression that were read as something else', () => {
-  for (const [s, want] of [['2 sixteen', 'refused'], ['2 abxy', ''], ['5 kgm', ''], ['cost + 1', 'cost:cos(t)'], ['costs', 'refused'], ['5 light days to ly', 'refused'], ['5 gm + 3 HP', 'gm:g HP:hp'], ['10 mps', 'mps:m/s'], ['3 cbm', 'cbm:m³'], ['5 Kg + 3Km', 'Kg:kg Km:km'], ['100 kmh + 5 Kmh', 'kmh:km/h Kmh:km/h'], ['60 mph to kmh', ''], ['100 kph', ''], ['100 kmh⁻¹', ''], ['2 lb to Kg', 'Kg:kg'], ['5 K·g', ''], ['100 KHR', ''], ['Km where m = 3', ''], 
+  for (const [s, want] of [['2 sixteen', 'refused'], ['2 abxy', 'refused'], ['2 axy', ''], ['5 kgm', ''], ['cost + 1', 'cost:cos(t)'], ['costs', 'refused'], ['5 light days to ly', 'refused'], ['5 gm + 3 HP', 'gm:g HP:hp'], ['10 mps', 'mps:m/s'], ['3 cbm', 'cbm:m³'], ['5 Kg + 3Km', 'Kg:kg Km:km'], ['100 kmh + 5 Kmh', 'kmh:km/h Kmh:km/h'], ['60 mph to kmh', ''], ['100 kph', ''], ['100 kmh⁻¹', ''], ['2 lb to Kg', 'Kg:kg'], ['5 K·g', ''], ['100 KHR', ''], ['Km where m = 3', ''], 
     ['sinx', ''], ['xsinx + lnxy', ''], ['kWh + mAh', ''], ['xyz', ''], ['six', 'refused'], ['sint where t = 2', ''], ['cost where cost = 3', ''], ['integrate(width^2, width)', ''], ['"sixteen"', ''], ['width := 3', ''], ['cos(t) + sin 30', '']]) assert.equal(of(s), want, s);
 });
 test('WS1b a name of the user\'s is known, its misspelling is not', () => {
