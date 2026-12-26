@@ -167,7 +167,7 @@
     "simplify(subst(", "evalf(", "subst(", "bqu(", "fq(", "2fq(", "g2(", "fq(fq(", "fp(", "root4(", "h4(", "function statModels(", "function saveTableCsv(", "function parseHistoryFile(", "function histFileSame(",
     "function distExpr(", "function statOne(", "function statLine(", "function backupValue(", "function splitExact(", "function openUnitPriceTool(", "function simpleTool(", "function openStatsTool(",
     "SHAPE_DEFINITION_REPRESENTATION(", "rgba(", "r5(", "expand((", "mysave(", "try3d", "1000 → 1200, 100 Aktien", "try1→again", "0xE000→-0.25(word0xE000)", "200→15.9375(word0xFF)", "1.65V→code2048(LSB0.805664mV)",
-    "Browser=Safari -> OS=macOS"] }
+    "Browser=Safari -> OS=macOS", "(tax"] }
   },
   "dot": [
     "1:30.5", "1.5 E 3", "1.5E −3", "(2) E 3", "π E 3", "integrate(x,x)=>b", "integrate(t^2, t, 0, 3) = 9", "sum(k, k, 1, 10) = 55", "6 plus 2", "8 h 45 min per year", "3 R_∞ × x", "1", "1.5", "0.25", "3.", "1e2", "2.5e-1",
@@ -424,7 +424,7 @@
     "2*(3+4)", "(0|1)*01", "(A + B", "Wq = 9 min (W = 15 min, ρ = 0.6)", "Wq = 32 min", "Wq = 6.4", "120/h × 5 min", "0.5 %", "0.9 (0.8 | 0.8) 0.95", "2/3(0.9)", "(A B | C D) (A | E)", "A=0.9 B=0.8 C=0.85 D=0.95 E=0.7",
     "0.9 (0.8 |", "Availability = 0.8208", "2 GHz", "1.2 GHz", "MIPS = 200", "142,4,50,96", "500 MB", "100 Mbps", "4 GiB", "1 Gbps", "2 kB", "256 kbps", "t = 50 s", "t = 34.359738368 s", "Wq = 0.032 s (W = 0.04 s, ρ = 0.8)",
     "36,000,000 B", "307,200 B", "2,359,296 B", "Wq = 6,4", "1 y 6 m (18 months)", "A and (B or C)", "(A or B) and (C or not D)", "10 → base 2", "1,5 GHz", "A=2 B=1", "22,05 kHz", "22.05 kHz", "1.5, 2.5, 4", "1,5; 2,5; 4",
-    "(tax", "| 1.5 →", "1,200×100", "1.200,5 100", "sin(x) + 1.2345678x^2", "1.23456 s", "d(4)", "fact(3)", "total(3)", "360x740/zh-TW", "2+3+", "impf(x)", "kv=7", "kv + 0", "fq(x) = x^2 + 1", "ansπ + 1", "ln(2.5)",
+    "| 1.5 →", "1,200×100", "1.200,5 100", "sin(x) + 1.2345678x^2", "1.23456 s", "d(4)", "fact(3)", "total(3)", "360x740/zh-TW", "2+3+", "impf(x)", "kv=7", "kv + 0", "fq(x) = x^2 + 1", "ansπ + 1", "ln(2.5)",
     "transpose([1, 2])", "montecarlo(x^2, 0, 1, 1000)", "500 g", "1 L", "500 mL", "6 Stück", "6 pièces", "6개", "6 peças", "eig(2)", "sni(30)", "kg(3)", "pi(2)", "kg(3) =", "asin(0.5)", "f(x) := x^2 + 1", "sin(2) =", "2 × (",
     "3 ÷", "1.5 + sin(", "7 mod", "4 × ½", "5_000 + 1", "5 km to", "besselj(1, 2.5)/7", "x/300", "1 + 2*pi/7", "diff(exp(2*x)*sin(9*x), x, 2)", "integrate(x^3*exp(-x))", "integrate(1/(x^4+1))",
     "−(x^3 + 3x^2 + 6x + 6) / e^x + C", "diff(exp(2.5*x)*sin(9*x), x, 2)", "diff(exp(2*x)*sin(9*x), x, 14)", "integrate(t^2, 0, 3, t)", "product(j, 1, 5, j)", "sum(k, k, 1, 10)", "integrate(x^2, x, 0, 1)", "diff(x^3, x)",

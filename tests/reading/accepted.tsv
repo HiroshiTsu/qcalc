@@ -6723,7 +6723,7 @@ x/12 = 3/4	x = 9
 200-15%	170
 200*(1-15%)	170
 15% of 200	30
-200 at 15%	0.00000000000000003 t
+200 at 15%	REFUSED “at” is not a known unit or name. Check the spelling
 θ(1)^2	'θ'
 δ(0)^2	0
 φ(10)^2	100'φ'
@@ -6922,7 +6922,7 @@ d/dx 1/x	−1 / x²
 d/dx x² + 1	REFUSED d/dx x² + 1 can be read in two ways: type d/dx(x²) + 1 or d/dx(x² + 1)
 d/dx (x² + 1)	2x
 d/dx(x² + 1)	2x
-d/dx x² at 3	(3/500000000000000000)x t
+d/dx x² at 3	REFUSED “at” is not a known unit or name. Check the spelling
 d²/dx² x³	6x
 d²/dx²(x³)	6x
 d^2/dx^2 x^3	6x
