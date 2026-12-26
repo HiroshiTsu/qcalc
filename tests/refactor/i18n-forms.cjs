@@ -3,7 +3,7 @@
 //   5 Spanish: ¿ with ? and ¡ with !
 // What is right though a rule says no is in FINE, each with its reason. Usage: node tests/refactor/i18n-forms.cjs [TREE]
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), root = path.resolve(process.argv[2] || path.join(__dirname, '../..'));
+const fs = require('node:fs'), path = require('node:path'), { treeOf } = require('../lib/tree.cjs'), { root } = treeOf(process.argv[2]);
 const L = 'A-Za-zÀ-ÖØ-öø-ÿ', FINE = [ // [languages, what the text has in it, the reason]
   ['*', /[)}\dnN]!+|^!!/, 'the factorial'],
   ['es', /^"\)\?$|^\)\?$|^»\)\?$/, 'the end of a message whose beginning has the ¿'],
@@ -55,5 +55,5 @@ const MUST = [['fr', "Vérifiez l'intervalle", "' for ’"], ['it', "Controlla l
 for (const [l, t, w] of MUST) if (!look(l, t).includes(w)) bad.push('the check does not see «' + t + '»: ' + w);
 for (const [l, t] of [['de', 'Flächen, die die Oberfläche bilden'], ['fr', 'n! = n × (n − 1)'], ['fr', 'Plage : 3 ; fin !'], ['it', 'passo passo'], ['es', '¿Salir?']]) if (look(l, t).length) bad.push('the check refuses «' + t + '»: ' + look(l, t));
 for (const b of bad) console.log('NG  ' + b);
-console.log((bad.length || n < 60000 ? 'FAIL' : 'PASS') + ' the form of the texts: ' + n + ' texts of ' + 8 + ' languages, ' + bad.length + ' wrong');
+console.log((bad.length || n < 60000 ? 'FAIL' : 'PASS') + ' the form of the texts: ' + n + ' texts of the eight languages, ' + bad.length + ' wrong');
 process.exitCode = bad.length || n < 60000 ? 1 : 0;
