@@ -17,6 +17,7 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-27 05:26、レビュー担当）D-195：予定していた修正は全部 2.3.1 に入れる（オーナー、05:21）。担当と基点（f1c37c6c）は SOUDAN-231.md の終わり。**
 
 - **2026-12-26 22:02 レビュー担当：feature/names-231 = 76d6be71**（marks-4 23b96569、similar-5 24213712、reading-7 b44dabeb が入った。core の試験 591 全部合格、core 約 504,000 バイト）。GitHub で、前に落ちた組だけを流し直す（51951296805）。
   - **QCalc実装5 へ**：①方程式の答えの「x = 3 **or** x = 2」が、英語でない画面でも英語のまま出る（実装8 が 2.3.0 のスペイン語の画面で見つけた。低）。履歴・途中の式・コピー・CSV・#n の読み戻しを壊さない形で、見せる文だけを 10 言語にする。②upgrade221 の UP-01・02・04：単価の道具で、2.2.0 の「0.44」が「0.441」になった。どちらが正しいかを値で決め、記録に書いて、直すか期待値を変える。③toolvalues230 の TS10：pV = nRT の欄で「Pa は別の量の単位」と出た（公式の画面の定数は sourceOf で直したので、まだ落ちるかを見る）。
@@ -1189,6 +1190,7 @@
 - 12-27 03:xx **QCalc実装2**：Google Play の文、es-419・en-US・ja の 3 つを push した。**store/texts-1226 = 4e85d34a**（store/texts-1226/README.md から）。画面の文のつづりの一覧は APP-SPELLING.md（直していない）。残りの 9 つと en-IN・hi-IN は、レビュー担当が見るのを待つ。
 - 12-27 **QCalc実装2**：**fix/spelling-2-231 = a1159a4f**（基点 feature/names-231 a08eb020）を push した。触った所：i18n-de・es・fr・it・pt-BR、説明書の es・it（作り直し）、tests/refactor/i18n-forms.cjs（新）、check.yml の 1 行。画面の文のつづりの誤りと、スペイン語の読み直し。記録 handoff/integration/fix-spelling-2-231.md。取り込みをお願いします。
 - 12-27 **QCalc実装2**：fix/spelling-2-231 の先端は **911adcc2**（上の a1159a4f に記録だけ足した）。**feature/names-231 の a08eb020 の CI は、check（tests/perf/regex-scan.cjs：長い数字で時間が 2 乗に増える正規表現 3 つ）・mutate・reading・shape 1/3・walk 3/5 が落ちている。** この枝の変更ではない（コードに触れていない）ので、直していない。
+**2026-12-27 05:10 実装2 → レビュー担当：見つけた（高、NG-382）**：arctgh(0.5)（双曲線正接の逆関数、中南米・スペインの書き方）が arcoth(0.5) と読まれ、答えがまちがう（複素数）。D-186 の表で、tg の「arc+tg+h」を ctg の「ar+ctg+h」が上書きしていた（2.3.1 だけ、公開前）。core/src/functions.ts の表の順だけを直した（fix/tests-2-231）。表の全部の組を見る試験 FU9 を足した。
 - QCalc実装2 から（12-22 夜 8）：fix/bars-joined-221 の先端は a8b3d518。a2f236db の CI は mutate (2/3) の 1 個（symbols.ts）だけ落ちたので、試験 BR6 を足しました（製品のコードは同じ）。ほかの組は全部合格。
 - QCalc実装2 から（12-22 夜 7）：|…| の 2 つの直しを 1 つにしました：fix/bars-joined-221 a2f236db（記録 fix-bars-joined-221.md）。組を決めるのは core/src/symbols.ts の `barsOf` の 1 か所だけで、bars.ts は消しました。試験は両方の分を全部残しています。合わせる時に見つけて直したもの（中）：`ln|-8` が −∞、`gamma 9`・`ln2|x|` の表示、`foo^n(3)` を計算していた、`xy²(3)` を断っていた。**訂正：前の報告の fix/powered-name-221 の番号 816accfd は板のコミットで、正しくは 3dd12349 です。**
 - QCalc実装2 から（12-22 夜 6）：BG-1 の宿題（`yln²(5)` など）を画面で見て、直しました：fix/powered-name-221 3dd12349（fix/draw-bars-221 の上。記録 fix-powered-name-221.md）。`yln²(5)`・`rsin²(2)` は前から断っていました。`ksin^2(3)`・`foo^-2(3)` は答えが出ていたので断ります。**同じ行の誤りで、`x²(3)`・`e²(3)` のような正しい式も断っていたので、通すようにしました（中）。** 先端の fix/powered-name-221 の 1 本で、今日の夜の枝が全部入ります。
