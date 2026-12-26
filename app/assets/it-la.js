@@ -203,7 +203,7 @@
         // (a root that is a whole number or a fraction is that one, by the polynomial itself: λ = 2, not ≈ 2; LF-2)
         const den = c.reduce((m, co) => m * co.d / bgcd(m, co.d), 1n), exact = new Map();
         roots = roots.map((x) => {
-          const q = x * Number(den), f = Math.abs(q) < 1e15 ? F(BigInt(Math.round(q)), den) : null;
+          const q = x * fnum(F(den)), f = Math.abs(q) < 1e15 ? F(BigInt(Math.round(q)), den) : null;
           if (!f || !fzero(c.reduce((s, co) => fadd(fmul(s, f), co), F(0n)))) return x;
           exact.set(fnum(f), fshow(f)); return fnum(f);
         });
