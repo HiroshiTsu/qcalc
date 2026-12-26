@@ -26,7 +26,7 @@ test('OU1 the money, the short names of units made of others and the long ones a
 test('OU2 the values of the engine with a name too; a run of letters that is none is still a product of the names', () => {
   withNames(['t', 'h', 'a', 'm'], () => {
     assert.equal(written('2 tau'), '2*tau'); assert.equal(written('phi'), 'phi'); assert.equal(written('thousand'), 'thousand');
-    assert.equal(written('5 mx'), '5*(m__v*x)'); assert.equal(written('at'), 'a__v*t__v');
+    assert.equal(written('5 mx'), '5*m__v*x'); assert.equal(written('at'), 'a__v*t__v');
     assert.equal(ownFactors('mx')!.join(), 'm__v,x'); assert.equal(isEngineUnit('mx'), false); assert.equal(isEngineUnit('mm'), true);
   });
 });
