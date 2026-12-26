@@ -1555,7 +1555,7 @@ return out
 const AS='__v',LONG_NAME=Object.freeze({a:'ares',b:'barn',d:'day',g:'gram',h:'hour',l:'liter',m:'meter',o:'byte',s:'second',t:'tonne',u:'dalton',A:'ampere',B:'byte',C:'coulomb',D:'debye',F:'farad',H:'henry',J:'joule',
 K:'kelvin',L:'liter',N:'newton',P:'poise',R:'roentgen',S:'siemens',T:'tesla',U:'RackUnit',V:'volt',W:'watt',Ω:'ohm'});
 const LONG_PREFIX=Object.freeze({Q:'quetta',R:'ronna',Y:'yotta',Z:'zetta',E:'exa',P:'peta',T:'tera',G:'giga',M:'mega',k:'kilo',h:'hecto',da:'deca',d:'deci',c:'centi',m:'milli',μ:'micro',µ:'micro',u:'micro',n:'nano',p:'pico',f:'femto',a:'atto',z:'zepto',y:'yocto',r:'ronto',q:'quecto'});
-const LONG_WHOLE=Object.freeze({ft:'foot',in:'inch',yd:'yard',mi:'mile',lb:'pound',oz:'ounce',ch:'chain',ha:'hectare',min:'minute',cd:'candela',Pa:'pascal',Hz:'hertz',Wb:'weber',Gy:'gray',mol:'mole',rad:'radian',deg:'degree',cal:'calorie'});
+const LONG_WHOLE=Object.freeze({gr:'grain',dz:'dozen',ft:'foot',in:'inch',yd:'yard',mi:'mile',lb:'pound',oz:'ounce',ch:'chain',ha:'hectare',min:'minute',cd:'candela',Pa:'pascal',Hz:'hertz',Wb:'weber',Gy:'gray',mol:'mole',rad:'radian',deg:'degree',cal:'calorie'});
 const longOf=(w)=>{const last=Array.from(w).pop()||'',pre=w.slice(0,w.length - last.length),long=LONG_NAME[last];
 return LONG_WHOLE[w]||(!long||SHORT.has(w)||(pre&&!LONG_PREFIX[pre])? w:(LONG_PREFIX[pre]||'')+ long)
 };
@@ -1567,7 +1567,7 @@ const VALUES=/^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|
 const isValueName=(w)=>VALUES.test(w);
 const isEngineWord=(w)=>isEngineUnit(w)||isConstant(w)||isValueName(w);
 const everyOwn=(w)=>Array.from(w).every(given);
-const READ_OTHERWISE=/^(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/,OTHERWISE=/(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{N}_])/u;
+const READ_OTHERWISE=/^(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/,OTHERWISE=/(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 function unitsKept(s){if(!s.includes(AS)&&!OTHERWISE.test(s)&&!Array.from(givenNames()).some((n)=>taken(n)||isEngineUnit(n)))
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);
@@ -1592,7 +1592,7 @@ function definitionRead(s,names){if(!names.size)
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a - 1]==='\\' ? w:w.endsWith(AS)? w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]? LONG_NAME[w]:w}).join('')
 }
-return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,nameAndBody,LETTERS,unitsOfValues,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
+return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
 })();
 // ---- core/src/meaning.ts
 core.meaning=(function(){var CALL_NAMES=core.functions.CALL_NAMES,SPELT=core.functions.SPELT,isBare=core.functions.isBare,isOther=core.functions.isOther;
@@ -1609,7 +1609,7 @@ return '';
 if(known(w))
 return canon(w);
 const l=w.toLowerCase();
-return l!==w&&w.length > 2&&known(l)? canon(l):''
+return l!==w&&(w.length > 2||l==='ln')&&known(l)? canon(l):''
 }
 const DEGREES=/^(?:°|[Dd]eg(?:rees?)?)[ \u00a0\u202f\u2009]*(?:([CF])|([Cc])(?:elsius|entigrade)|([Ff])ahrenheit)(?![\p{L}\p{N}_(])/u;
 function degreesIn(t){const m=DEGREES.exec(t);
@@ -1907,7 +1907,7 @@ if(!n)
 return null;
 l.push(n)
 }
-return l.some(here)||(isMeasure(w)&&!(last()&&last().k==='num')&&!isOp(last(),'×'))? l:null
+return l.some(here)||(l.length > 1&&/\d/.test(w))||(isMeasure(w)&&!(last()&&last().k==='num')&&!isOp(last(),'×'))? l:null
 };
 const dx=s.includes('∫')||/integra(?:l|te) /i.test(s),longOwn=names.length ? names[0].length:0;
 const word=(w,a,next)=>{let i=0;
@@ -2012,7 +2012,7 @@ const some=i===0&&whole&&!(dx&&/^d[a-z]$/.test(r))? mixed(r,(c)=>letters().has(c
 const L1=out[out.length - 2],L0=last(),value=!!L0&&(L0.k==='op' ? /^[)\]!%]$/.test(L0.v):L0.k!=='fn'),alone=some===1&&r.length < 3&&!value;
 if(some < 2&&!(alone&&Array.from(r).some((c)=>here(c)))){const ask=(u)=>{if(alone)
 refuse('bars',r,'1 ' + u,Array.from(r).join(' × '),a + r.length >= s.trimEnd().length);};
-const at0=a + r.length,k=next==='('||(!last()&&/^\s*=/.test(s.slice(at0,at0 + 20)))? '':unitMeant(r,s.slice(at0,at0 + 8));
+const at0=a + r.length,k=next==='('||(/\d/.test(r)&&ownRow(r))||(!last()&&/^\s*=/.test(s.slice(at0,at0 + 20)))? '':unitMeant(r,s.slice(at0,at0 + 8));
 if(k){ask(k);
 put('name',r.length,k,{said:saidOf(r,k),...(some ?{unit:true}:{})});
 continue
@@ -2083,7 +2083,7 @@ continue
 if(/[\^²³⁰-⁹⁻!]/.test(next)&&whole&&r.length > 1&&!(r.length > 2&&isEngineWord(r)&&!Array.from(r).some((c)=>dec.includes(c))&&mixed(r,(c)=>letters().has(c))< 2)&&((/[xyz]$/.test(r)&&inWord(r,r[r.length - 1],'').includes(r.length - 1))||ofLetters(r))){put('name',r.length - 1);
 continue
 }
-if((m=/^[A-Za-z]+(?=[α-λν-ορ-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r))&&!r.includes('_')&&!/[₀-₉]/.test(r)){const n=m[0].length;
+if((m=/^[A-Za-z]+(?=[α-λν-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r))&&!r.includes('_')&&!/[₀-₉]/.test(r)){const n=m[0].length;
 word(m[0],at,r.charAt(n));
 i += n;
 continue
@@ -2789,11 +2789,13 @@ this.p++;
 const end=this.peek();
 const told=[];
 e={k:'to',x:e,to:this.s.slice(x.b,end ? end.a:undefined).trim().replace(/^[A-Z]{3,4}$/,(w)=>(!own(w)&&ZONE.has(w)? 'utc' + ZONE.get(w):w)).replace(/[ \u00a0]+(?=[^"']*$)/g,' ').replace(/(\/ ?\d+) (?=\p{L})/gu,'$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu,(w,at,all)=>{const u=w==='fl oz' ? 'fl_oz':unitMeant(w,all.slice(at + w.length));if(kiloOf(w))
-told.push({word:w,read:saidOf(w,u)});return u||w}).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu,(w)=>{const d=degreesIn(w);return d ? d.unit + w.slice(d.n):w}).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu,(w,at,all)=>(perMetre(all,at)? w + '*':w)).replace(/[℃℉℧℔㍱-㏟㏿]/g,(c)=>{const u=unitSign(c);return u ? u[0]+(u[1]&&'^' + u[1]):c}).replace(/^\d.*$/,(m)=>{const d=dateIn(m);return d&&d[0]===m ? d[1]:m}),a:from,b:end ? this.t[this.p - 1].b:this.s.length};
+told.push({word:w,read:saidOf(w,u)});return u||w}).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu,(w)=>{const d=degreesIn(w);return d ? d.unit + w.slice(d.n):w}).replace(/(\/ ?)?(?<![\p{L}\p{N}_])([mµμ])(°[CF])(?![\p{L}\p{N}_])/gu,(w,bar,m,c,at,all)=>(!perMetre(all,at +(bar||'').length)? w:bar ? bar + '(' + m + '*' + c + ')':m + '*' + c)).replace(/[℃℉℧℔㍱-㏟㏿]/g,(c)=>{const u=unitSign(c);return u ? u[0]+(u[1]&&'^' + u[1]):c}).replace(/^\d.*$/,(m)=>{const d=dateIn(m);return d&&d[0]===m ? d[1]:m}),a:from,b:end ? this.t[this.p - 1].b:this.s.length};
 if(told.length)
 e={...e,said:told};
 if(e.to===''&&!this.holes)
 this.wrong('to');
+if(e.x.k==='call'&&e.x.name==='limit'&&e.x.args.length < 2)
+refuse('unread','→');
 if(/^[CF]$/i.test(e.to)&&measureOf(e.x)==='K')
 e={...e,to:'°' + e.to.toUpperCase()};
 if(!this.holes)
@@ -4696,7 +4698,7 @@ var measureOf=core.measures.measureOf;
 var CIRCULAR=core.functions.CIRCULAR,NUMBER_TEXTS=core.functions.NUMBER_TEXTS;
 var inBrackets=core.names.inBrackets;
 var own=core.symbols.own,ownBody=core.symbols.ownBody,ownFunction=core.symbols.ownFunction,ownValue=core.symbols.ownValue;
-var lettersBefore=core.vars.lettersBefore,putAll=core.vars.putAll,WHOLE=core.vars.WHOLE,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,LETTERS=core.vars.LETTERS,isUnit=core.vars.isUnit,isEngineUnit=core.vars.isEngineUnit,engineName=core.vars.engineName,isPair=core.vars.isPair;
+var lettersBefore=core.vars.lettersBefore,putAll=core.vars.putAll,WHOLE=core.vars.WHOLE,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,LETTERS=core.vars.LETTERS,isUnit=core.vars.isUnit,isEngineUnit=core.vars.isEngineUnit,engineName=core.vars.engineName,isPair=core.vars.isPair,longOf=core.vars.longOf;
 var isPairWord=core.meaning.isPairWord,sentAs=core.meaning.sentAs;
 const asWritten=(f)=>/^(?:replace|roman|atom|planet)$/.test(f)||NUMBER_TEXTS.includes(f);
 const bare=(n)=>(n.k==='group' ? bare(n.x):n);
@@ -5113,7 +5115,7 @@ case 'num':return number(n.text);
 case 'text':
 case 'date':
 case 'ref':return n.text;
-case 'name':return n.as==='unknown' ?(n.quoted ? '"' + n.name + '"':/^[xyz]$/.test(n.name)&&!own(n.name)? n.name:/[₀-₉]$/.test(n.name)||(n.name.length > 1&&!/^.(?:_|$)/u.test(n.name))? '"' + n.name + '"':'\\' + n.name):n.name==='π'&&n.as!=='own' ? 'pi':n.as==='own' ? engineName(n.name):n.name==='inf' ? '∞':sentAs(n.name,true);
+case 'name':return n.as==='unknown' ?(n.quoted ? '"' + n.name + '"':/^[xyz]$/.test(n.name)&&!own(n.name)? n.name:/[₀-₉]$/.test(n.name)||(n.name.length > 1&&!/^.(?:_|$)/u.test(n.name))? '"' + n.name + '"':'\\' + n.name):n.name==='π'&&n.as!=='own' ? 'pi':n.as==='own' ? engineName(n.name):n.name==='inf' ? '∞':sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name)? longOf(n.name):n.name,true);
 case 'group':return '(' + write1(n.x,w)+ ')';
 case 'call':return call(n,w);
 case 'pow':return(n.base.k!=='name'||n.base.as!=='word' ? tight(n.base,w):isPair(n.base.name)? '(' + sentAs(n.base.name)+ ')':isPairWord(n.base.name)? sentAs(n.base.name):tight(n.base,w))+ '^' + raised(n.exp,w);

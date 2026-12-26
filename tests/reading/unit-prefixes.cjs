@@ -10,7 +10,7 @@ const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), at0 = process.argv.indexOf('--every'), EVERY = at0 > 0 ? Number(process.argv[at0 + 1]) : 1;
 // the rule: a whole word that is a name goes before a prefix and a unit. Words that are both, and what they are; a name has its usual meaning, a short one of a currency too (100 php)
 // (2.3.1, D-184: not taken for a unit with its prefix, as they are words, pin, fin, kin, Gift, Kid; and Mb, which is asked: 5 MB or 5 Mbit?)
-const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || (/^[A-Z]$/.test(p) && n === 'iwg') || /^(?:Mb|Gb|kb|Cm|mb|ct|mtr|[Mm]rd)$/.test(p + n); // (mb: mbar or MB, ct: carat or cent, asked; mtr is the metre, Mrd a milliard)
+const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || (/^[A-Z]$/.test(p) && n === 'iwg') || /^(?:EL|TL|db|rb|qm|hs|Mb|Gb|kb|Cm|mb|ct|mtr|[Mm]rd)$/.test(p + n); // (EL: tablespoons, TL: asked, db: dB, rb: thousands, qm: m², hs: hours, each said; mb: mbar or MB, ct: carat or cent, asked; mtr is the metre, Mrd a milliard)
 const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil ' // (units: the pascal is no peta-are)
   + 'qt ' // (a quart, as people write it, not 10^-30 tonnes, NG-542)
   + 'doz ppt no ' // (dozen, 10^-12, false)
@@ -18,6 +18,8 @@ const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mp
   + 'Mph Gph MiL Mil fOe KiBi GiBi aU mRU MRU MiB GiB ' // (a name that has no case: mph, mil, foe, KiB)
   + 'kyd Gyd Grd GRd khr myr GiP TRy php Php Ppt').split(/\s+/)); // (currencies: KYD, KHR, MYR, PHP …)
 // (words the page gives the engine under another name, as people write them: NG-542, the engine alone reads qt as quectotonnes)
+// (2.3.1, U-10, D-184) a prefix before a unit that nobody writes with one (kmi, hmin, µau, Qbbl): stopped, with the word; until then 2 mch was 40 mm and Pin 5 peta-inches, whatever was meant
+const NO_PREFIX = /^(?:da|[a-zA-Zµμ])(?:au|bbl|bu|ch|ct|dr|ft|fur|gal|gi|in|lb|li|mi|min|oz|pt|qt|rad|rd|rev|tr|wk|yd|d|h|th|t|a|u)$/;
 const NAMED = { qt: 'liq_qt' };
 const E10 = { quecto: -30, ronto: -27, yocto: -24, zepto: -21, atto: -18, femto: -15, pico: -12, nano: -9, micro: -6, milli: -3, centi: -2, deci: -1, deca: 1, hecto: 2, kilo: 3, mega: 6, giga: 9, tera: 12, peta: 15, exa: 18, zetta: 21, yotta: 24, ronna: 27, quetta: 30 };
 const E2 = ['kibi', 'mebi', 'gibi', 'tebi', 'pebi', 'exbi', 'zebi', 'yobi', 'robi', 'quebi'];
@@ -34,16 +36,17 @@ const factor = (p) => { const l = OF[p] || (/^[A-Z]i$/.test(p) ? E2.find((e) => 
   const words = [], add = (prefixes, names) => { let k = 0; for (const n of names) { if (/^dB/.test(n)) continue; k++; prefixes.forEach((p, i) => { if ((i + k) % EVERY === 0 && !WORDS(p, n)) words.push([p + n, factor(p), n]); }); } };
   add(U.SHORT_PREFIXES, [...U.SHORT, 'A', 'B', 'C', 'F', 'H', 'J', 'K', 'L', 'N', 'S', 'T', 'V', 'W', 'b', 'g', 'm', 's', 't']);
   add(U.LONG_PREFIXES, [...U.LONG]);
-  let compared = 0, bad = 0, whole = 0;
+  let compared = 0, bad = 0, whole = 0, stopped = 0;
   for (const [w, f, n] of words) {
     const want = await ask('2*' + f + '*(1*' + n + ')'), engine = await ask('2*' + w);
     if (!want) continue;
     const t = P.normalizeJa('2 ' + w), g = P.formatProblem(t) ? { error: 'refused' } : P.engineForm(P.normalizeExpr(t)), page = g.error ? g.error : await ask(g.expr);
     compared++;
+    if (g.error && g.error === 'refused' && NO_PREFIX.test(w)) { stopped++; continue; }
     if (NAMED[w]) { whole++; if (page !== await ask('2*' + NAMED[w])) { bad++; console.log('NAMED   2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page); } continue; }
     if (WHOLE.has(w)) { whole++; if (engine === want && !/^(?:Pa|cd|da|ha|dB|MiB|GiB)$/.test(w)) { bad++; console.log('WHOLE   ' + w + ' is read as the prefix and the unit: take it out of WHOLE'); } if (page !== engine && !/^(?:add|ramp|Ramp|Min)$/.test(w)) /* (2 Min is 2 min, the engine's function min() otherwise) */ { bad++; console.log('PAGE    2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page + ', the engine: ' + engine); } continue; }
     for (const [who, v] of [['ENGINE', engine], ['PAGE', page]]) if (v !== want) { bad++; if (bad < 60) console.log(who.padEnd(7), '2 ' + w + ' = ' + v.slice(0, 70) + (who === 'PAGE' ? '  (' + (g.expr || '') + ')' : '') + '   not ' + want.slice(0, 50)); }
   }
-  E.p.kill(); console.log(JSON.stringify({ compared, wrong: bad, whole }));
+  E.p.kill(); console.log(JSON.stringify({ compared, wrong: bad, whole, stopped }));
   process.exit(bad || compared * EVERY < 15000 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

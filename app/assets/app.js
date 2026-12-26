@@ -5333,7 +5333,7 @@
   function unitsNamed(t) {
     const out = new Set();
     (/** @param {any} n @param {number} k */ function walk(n, k) {
-      if (n.k === 'name') { if (n.as === 'word' && !'xyz'.includes(n.name)) out.add((n.name.length > 3 && n.name.endsWith('s') ? n.name.slice(0, -1) : n.name) + k); }
+      if (n.k === 'name') { if ((n.as === 'word' || n.as === 'own') && !'xyz'.includes(n.name)) /* (own: B of 3 B is the byte in an answer, whatever B is to the user) */ out.add((n.name.length > 3 && n.name.endsWith('s') ? n.name.slice(0, -1) : n.name) + k); }
       else if (n.k === 'prod') n.x.forEach((f) => walk(f.v, f.op === '/' ? -k : k));
       else if (n.k === 'pow') { const e = n.exp.k === 'group' ? n.exp.x : n.exp; walk(n.base, k * (e.k === 'num' ? Number(e.text) : e.k === 'neg' && e.x.k === 'num' ? -Number(e.x.text) : 1)); } // num-ok: count
       else if (n.k === 'call') out.add(n.name + '(' + unitsNamed(n.args.map((x) => t.slice(x.a, x.b)).join(' ')) + ')'); // (√(sr) is no sr)
@@ -5360,16 +5360,30 @@
   // the units of what is converted, asked of the engine by themselves (100 Ω: Ω); null: a variable, a function, ± … stands in it, and it is not known
   async function sourceOf(x) {
     const by = new Map(); // cache-ok: the units of this one
+    let mine = false; // (a name of the user's in it: 5 m with m := 4 is 20, and no length)
     const walk = (n, k) => { // is it numbers and units alone?
       if (n.k === 'num') return true;
-      if (n.k === 'name') { if (n.as !== 'word' || 'xyz'.includes(n.name)) return false; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
+      if (n.k === 'name') { if (n.as === 'own') mine = true; else if (n.as !== 'word' || 'xyz'.includes(n.name)) return false; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
       if (n.k === 'neg' || n.k === 'group') return walk(n.x, k);
       if (n.k === 'prod') return !n.x.some((f, i) => i && f.op !== '/' && f.v.k === 'num') && n.x.every((f) => walk(f.v, f.op === '/' ? -k : k)); // (5 ft 3 in is a sum)
       return n.k === 'pow' && n.exp.k === 'num' && /^\d$/.test(n.exp.text) && walk(n.base, k * parseInt(n.exp.text, 10)); // num-ok: count
     };
     if (!walk(x, 1)) return null;
-    return by.size ? targetOf(Array.from(by.keys(), (u) => u + (by.get(u) === 1 ? '' : '^(' + by.get(u) + ')')).map((t) => t.replace(/^(.*[23])\^/, '($1)^')).join('*')) : { dim: '', named: '' };
+    if (!by.size) return { dim: '', named: '' };
+    const all = Array.from(by.keys(), (u) => u + (by.get(u) === 1 ? '' : '^(' + by.get(u) + ')')).map((t) => t.replace(/^(.*[23])\^/, '($1)^')).join('*');
+    if (!mine) return targetOf(all);
+    const f = engineForm(normalizeExpr(all)), u = f.error ? null : await casAsks.calc(f.expr, {});
+    return u && u.ok ? { dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) } : null;
   }
+  // One dimension, but another quantity (ChatGPT's review of 12-26): Hz and Bq are both 1/s, Gy and Sv both J/kg, and none is the other; nor is the reactive power (var) W or VA. Told by the unit that
+  // was written: 1/s and J/kg by themselves are of either
+  const KINDS = /(?:^| )(?:da|[a-zA-Zµμ])?(?:(Hz)|(Bq|Ci|Rd)|(Gy|rad_radioactivity|RadRadioactivity)|(Sv|rem)|(VAr))-?\d/, KIND_NAME = () => ['', tr('t.frequency.48a883', 'frequency', '周波数'), tr('t.radioactivity.363e07', 'radioactivity', '放射能'), tr('t.absorbed-dose.136e5e', 'absorbed dose', '吸収線量'), tr('t.equivalent-dose.eb3880', 'equivalent dose', '線量当量'), tr('t.reactive-power.aaab1f', 'reactive power', '無効電力')];
+  const oneOfKinds = (named, typed) => { const m = KINDS.exec(named) || (/(?<![A-Za-z])[kMGTmµμ]?VAr(?![A-Za-z])/.test(typed) ? ['', '', '', '', '', 'VAr'] : null); return m ? Array.from(m).findIndex((x, i) => i > 0 && !!x) : 0; };
+  const otherKind = (a, b, law) => (a !== b && (/^(?:12|21|34|43)$/.test('' + a + b) || a === 5 || b === 5)) || (/Hz/.test(law) && (a === 2 || b === 2));
+  // … and those that are often meant for each other, the number the same: a torque in N·m for work in J, VA for W. Given, and said
+  const TORQUE = /(?:^| )(?:[kMGmcdµμ]?N|[kM]?lbf|kgf|gf|ozf|dyn|pdl)1(?: |$)/, APPARENT = /(?<![A-Za-z])[kMGTmµμ]?VA(?![A-Za-z])/;
+  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit, and is another quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
+    : dimSum(dim) === dimSum('kg1 m2 s-3') && APPARENT.test(had) !== APPARENT.test(unit) ? tr('t.worked-out-for-a-power.87b0fe', 'Worked out for a power factor of 1: VA is apparent power, W is real power', '力率 1 として換算しました。VA は皮相電力、W は有効電力です') : '');
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store) => {
@@ -5377,6 +5391,8 @@
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
     if (n.k !== 'to') return r;
+    const form = QalcCore.tree.parse(n.to);
+    if (form.k === 'call' && form.name !== 'sqrt') return r; // (to base 16: a form of the answer)
     const want = await targetOf(n.to), got = (r.units && r.units.dim) || '', of = want && await sourceOf(n.x), from = of ? of.dim : got;
     if (!want) return r;
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
@@ -5389,12 +5405,15 @@
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
     const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) && !want.free ? null : { what: unit, first: whatIs(want.dim, want.named), second: whatIs(from, named) }));
+    const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit), kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from, named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)
       return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
     }
+    const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
+    if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
     if (!how) return passed;
     passed.notThat = true; // (for a place that needs a number)
     passed.messages = [{ type: 'warning', text: trf('t.was-turned-into-a-unit-of.8fe573', '{0} was turned into {1}, a unit of another quantity ({2})', '{0} を、別の量の単位 {1} に変えました（{2}）', had, unit, how) }].concat(passed.messages || []);
@@ -12934,7 +12953,7 @@
     '貫': ['貫（かん）', '質量。1 貫 = 1000 匁 = 3.75 kg']
   };
   // not available in this build (no gnuplot, no files or commands from expressions)
-  const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'] };
+  const HIDDEN_ITEMS = { functions: ['plot', 'command', 'load', 'export'], variables: ['uptime'], units: ['pouce'] }; // (pouce: the word is the inch of 25.4 mm (spellings.ts); the engine's by that name is the old one of 27.07 mm, 1/12 pied_du_roi)
   const SHOWN_HIDDEN = [{ name: 'montecarlo', title: 'Monte Carlo Integration', category: 'Calculus', description: '',
     syntax: 'montecarlo(Function, Lower limit, Upper limit, Number of samples, [Variable of integration=undefined])', local: false }];
   const CATEGORY_JA = {
