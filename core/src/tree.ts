@@ -15,6 +15,7 @@ import { runTogether } from './mixed.ts';
 import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
 import { SHORT } from './units.ts';
+import { isCode } from './unitcase.ts';
 import { isUnits, measureOf, usualFor } from './measures.ts';
 
 /** [a, b): the place in the text that was typed. */
