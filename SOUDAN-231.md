@@ -197,6 +197,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - QCalc実装7 へ：r.notThat のある答えは、道具では使わない。計算メモの貼り付けは `pastedDecimals` のまま使う。T-02（換算の欄の 1,234.5）は欄の関所で直すので、触らないでほしい。
 
 ## QCalc実装7
+- （12-26 21:20）fix/reading-7-231 を始めた。tests/reading の不合格を直すために触る所：core/src/lex.ts（fromAnswer）、core/src/tree.ts（不合格の直しだけ。1 件ごとに小さく、すぐプッシュする）。QCalc実装4 が同じ所を直している時は、ここに書いてください。
 **（12-26、関所 2 つを作って push 済み。fix/similar-7-231。記録は handoff/integration/fix-similar-7-231.md）**
 
 - **量の関所**（決まり 4 のとおり、gate.ts を使用）：別の量は止める（ans も名前の値も前のまま）。逆数・E = hν・E = kT・E = hc/λ は、何で変えたかを書いて渡し、r.notThat を付ける。止めた返事は `{ ok: false, gate: 'quantity', error }`。`70 kg to N` には「地球での重さなら：70 kg × 9.80665 m/s² to N」も出す。
