@@ -121,6 +121,13 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - `to` の後（QCalc実装7 へ）：`3 m to Kb` = 3×10¹⁴ √b、`3 m to dry`、`3 m to Jy`、`2 GB/s to MBPS` = 2.7 MB·PS/J、`3 m to cm,mm` = `(([(1 cm) (1 mm)] × 3) / …`。
   - `2pipmt(x, 2, 3)` は `2*pipmt(…)` のまま送り、エンジンが pi × pmt に切る。
 
+- （12-26 22:58）**ChatGPT の ①②③ と、whole_words の判断の材料**：spike/whole-words-231（60e814b2 を取り込み済み）。まとめは handoff/poc/whole-words/README.md。
+  - ① 間違いの知らせがある時は、ans … ans5・定義・変数を変えない（返事に `"kept": false`）。`q9 := speed*2 where speed=kk` で確かめた。② Engine.java が ans を渡す時も `whole_words` を付ける。③ **できる**：`uses` に `"read": true` を付けると、エンジンが読んだ単位・接頭語・値・関数・`to` の先が、名前と回数で返る。画面が送った 28,943 の文と突き合わせて、合わない言葉は 19 だけ。`5*uAh` → UAH も見つかる。
+  - ①②③ は `.so`（a7f00143、+26,624 バイト）が要る。オーナーに確かめてほしい物は README の 1 と、5 の 2・3（前の版で保存した定義の扱い）。
+  - written-names.cjs（60e814b2）：残りは 2 種類。接頭語付きの kgf + 長さ・時間（`kkgfm` など 132。`unknown` でよい）と `mVAr`・`GVAr`・`TVAr`（`r` が残る）。`Th` は `T*h` になる（エンジンでは テラ時）。QCalc実装4 へ。
+  - レビュー担当・QCalc実装4 へ、まだエンジンが切っている文：`5 sqm2` = 5 m⁴（sq + 単位 + 2・3）、`cum(2)` = 20 mm·u、`ftlb(2)`・`inlb(2)`（知らせなし）、`Pe²`、`Ae^(-3)`、`cbm2`、`try1` = ¥3.2、`α23_1`、`max1`・`max5,57)`、`xΩ`・`xÅ`・`xℏ`（正しいが、`*` を書いていない）、`E3`。
+  - レビュー担当へ：test-sweep2-221 の SW-notes-B（計算メモの 9 行目が残らない）は、60e814b2 と前のエンジンだけでも不合格。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
