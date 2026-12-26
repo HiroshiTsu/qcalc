@@ -1879,6 +1879,7 @@ return /[/÷][^/÷×*·⋅+,;=−-]*$/.test(h.slice(g + 1))||(g > 0&&/[/÷]\s*$/
 };
 const isUnit=(w)=>/^[ABCFHJKLNSTVWabdghlmst]$/.test(w)||longUnit(w);
 const isMeasure=(w)=>isUnit(w)||SHORT.has(w)||/^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
+const NUMBER_WORD=/^(?:inf|true|false|million|billion|trillion|percent)$/;
 const ONE_VALUE=new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS=/^(?:pi|[xyzπei])/,TORN=/^(?:pi|[xyzπei]){2,}$/,GREEK_SMALL=/^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME=new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a,b)=>b.length - a.length).join('|')+ ')');
@@ -1949,6 +1950,12 @@ push('name',w.slice(-2),a + m[1].length,a + w.length);
 return
 }
 if(dx&&i===0&&whole&&/^d[a-z]$/.test(r)&&!ownSet.has(r)){put('name',2);
+continue
+}
+if(i===0&&whole&&NUMBER_WORD.test(r)&&!ownSet.has(r)){put('name',r.length);
+continue
+}
+if(whole&&/^ans[1-9]?$/.test(r)&&!ownSet.has(r)&&(i===0||(last()&&last().k==='fn')||/^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0,i)))){put('name',r.length);
 continue
 }
 if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!dec.includes(r)&&(!longUnit(r)||/^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length,a + r.length + 4)))){put('fn',r.length,SPELT.get(r));

@@ -113,6 +113,8 @@ export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(
 // refused, as a function kWh with a power)
 const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 // functions of one number, without brackets only before a space or a number right after them (max2.5 may go on: max2.5, 3)
+/** The words that are a number and no unit: whole, whatever letters the user has given a value (a unit is kept by the number before it). */
+const NUMBER_WORD = /^(?:inf|true|false|million|billion|trillion|percent)$/;
 const ONE_VALUE: ReadonlySet<string> = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
@@ -183,6 +185,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       let m: RegExpExecArray | null;
       if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       if (dx && i === 0 && whole && /^d[a-z]$/.test(r) && !ownSet.has(r)) { put('name', 2); continue; } // (∫ x dx beside a variable d: it was the integral times d × x)
+      if (i === 0 && whole && NUMBER_WORD.test(r) && !ownSet.has(r)) { put('name', r.length); continue; } // (inf with variables n and f was i × n × f, 5 million with m, l, o and n seven letters)
+      if (whole && /^ans[1-9]?$/.test(r) && !ownSet.has(r) && (i === 0 || (last() && last()!.k === 'fn') || /^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0, i)))) { put('name', r.length); continue; } // (the last answer, whatever the variables are: with n and s it was a × n × s; sinans, πans, xans)
       if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }

@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11634 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11642 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7954 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8169 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8195 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8350 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7962 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8177 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8203 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8358 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（206）
 
@@ -198,7 +198,7 @@
 | QalcCore.real.neg | core の中で 70 回 | ある |
 | QalcCore.real.div | core の中で 21 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 90 回 | ある |
+| QalcCore.real.whole | core の中で 92 回 | ある |
 | QalcCore.real.gcd | core の中で 11 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

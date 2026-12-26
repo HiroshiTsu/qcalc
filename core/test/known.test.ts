@@ -141,3 +141,8 @@ test('KN20 (full test of 2.3.1) mln is a million, and m · ln where m is a varia
 test('KN21 a function that is not known is named also with an accent in its name: raíz(9), máximo(3, 4), média(3, 4)', () => {
   for (const [t, w] of [['raíz(9)', 'raíz'], ['máximo(3, 4)', 'máximo'], ['2média(3, 4)', 'média'], ['Größe(2)', 'Größe'], ['√(raíz(9))', 'raíz']] as const) { const n = parse(t); assert.equal(n.k === 'refused' ? n.why + ' ' + n.text : n.k, 'function ' + w, t); }
 });
+test('KN22 (full test of 2.3.1) the last answer and the words of numbers are whole, whatever letters are variables: ans was a × n × s beside n and s', () => {
+  const words = ['ans', 'ans2', 'inf', 'true', 'false', '5 million', '5 billion', '5 percent', '2 ans', '1/ans', 'sin ans', '√ans', 'πans', 'ans!', 'pi', '5 thousand'], sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
+  const plain = words.map(sent), letters = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  for (const own of [['n', 's'], ['a', 'n', 's'], ['n', 'f'], letters]) { useDefined(() => own, () => false, () => null); try { assert.deepEqual(words.map(sent), plain, own.join(' ')); assert.equal(sent('ansx'), 'ans*x'); } finally { useDefined(null); } }
+});
