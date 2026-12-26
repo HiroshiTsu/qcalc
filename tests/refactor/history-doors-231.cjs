@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { test } = require('node:test'), assert = require('node:assert/strict');
 const ts = require(path.resolve('node_modules/typescript')), { treeOf } = require('../lib/tree.cjs');
-const text = fs.readFileSync(path.join(treeOf(), 'app/assets/app.js'), 'utf8'), file = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true);
+const text = fs.readFileSync(treeOf().at('app/assets/app.js'), 'utf8'), file = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true);
 // [function, call]: what has to stand before it there ('' with its reason: nothing new comes in)
 const DOORS = {
   'commitWork add': [/undoneMessage\(/, 'the answer of the engine to =, itself; not kept when the engine did not work it out'],
