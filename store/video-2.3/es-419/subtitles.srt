@@ -28,8 +28,8 @@ escribe #4 + 16% y úsalo otra vez.
 
 7
 00:00:26,967 --> 00:00:29,933
-Pulgadas, millas, °F y
-dólares: escribe y listo.
+Pulgadas, millas, °F y dólares:
+elige la unidad o escríbela.
 
 8
 00:00:30,133 --> 00:00:36,267

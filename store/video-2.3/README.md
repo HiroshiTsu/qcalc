@@ -16,6 +16,7 @@ bash store/video-2.3/tools/make.sh <アプリの worktree> [作業場所] [言�
 
 ## 中身（`<言語>/`）
 
+- （全体）`overview-languages.jpg` 言語ごとに 3 コマの一覧
 - `video-long.mp4` 動画、`overview-long.jpg` 4 秒おきの絵、`subtitles.srt` 字幕ファイル、`youtube.md` 題と説明（時刻つきの目次入り）、`answers.json` アプリが出した答え
 - `video.mp4`、`overview.jpg`：前に作った 30 秒だけの版（2.3.0 の画面。使わない）
 

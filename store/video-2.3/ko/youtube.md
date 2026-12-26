@@ -1,24 +1,30 @@
-# YouTube — QCalc 2.3 (ko)
+# YouTube — QCalc 2.3.1, the long video (ko)
 
-Registered in YouTube and Google Play by the reviewer, after the owner's yes. The cover is `store/growth-1226/ko/video-cover-1280x720.jpg` (branch store/growth-1226).
+Registered in YouTube and Google Play by the reviewer, after the owner's yes. The video is `video-long.mp4`, the subtitle file `subtitles.srt`. The cover is `store/growth-1226/ko/video-cover-1280x720.jpg` (branch store/growth-1226).
 
 ## Title
 
-QCalc 공학용 계산기: 업무·학교·일상 계산에
+공학용 계산기 QCalc: 방정식 풀이 과정, 미분·적분, 함수 그래프, 분수 계산, 단위 변환
 
 ## Description
 
 ```
-QCalc은 업무, 학교, 일상 계산에 두루 쓸 수 있는 Android용 공학용 계산기입니다.
+QCalc은 업무, 학교, 일상 계산에 두루 쓸 수 있는 Android용 공학용 계산기입니다. 방정식을 풀이 과정과 함께 풀고, 미분과 적분을 계산하고, 함수 그래프를 그립니다. 분수와 루트는 정확한 형태 그대로 소수 값과 함께 보여 줍니다.
 
-30초로 보기:
-• 업무: 그래프에서 가격을 움직이면 몇 개부터 비용이 나오는지 바로 보입니다.
-• 학교: sin 30° = 1/2처럼 정확하게, 방정식은 풀이 과정을 한 줄씩.
-• 일상: 키가 큰 ‘간단’ 모드로 부가세, 할인, 나눠 내기 계산.
-• 기록: #4 + 10%처럼 앞의 답을 번호로 다시 사용.
-• 단위와 통화: 인치, 마일, °F, 달러를 변환.
+목차:
+0:00 30초로 보는 QCalc: 업무, 학교, 일상
+0:30 분수와 루트의 정확한 계산
+0:40 방정식 풀이 과정(근의 공식)
+0:52 미분과 적분
+1:05 함수 그래프: 접선과 곡선 아래 넓이
+1:19 3D 그래프(QCalc Pro)
+1:29 단위와 통화 변환
+1:40 할인, 부가세, 나눠 내기
+1:52 논리 회로와 진리표
 
-화면과 답은 앱 2.3.0이 실제로 낸 것입니다. 환율은 2026년 9월 27일 기준입니다.
+기록에는 번호가 붙습니다. #4 + 10%처럼 입력하면 앞의 답을 스프레드시트처럼 다시 쓸 수 있습니다.
+
+화면과 답은 앱 2.3.1이 실제로 낸 것입니다. 환율은 2026년 9월 28일 기준입니다.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```
