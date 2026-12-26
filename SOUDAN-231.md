@@ -224,6 +224,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 7 時、触る所）枝 fix/regress-4-231（ce507a6b から）。(1) 量の関所の `deg.test(r.result)`（page/app/0100-giac-1.js。答えの文を見る所を core に移す）と tests/ui/test-gate231.js。実装7 が触っていたら教えてください。(2) 新しい試験の道具 tests/reading/since-230.cjs。(3) core/test/localwords.test.ts。
 
+「高」フランス語では ans が「年」と読まれ、5+2 の後の ans×2 が「2 年」になっていました（言葉の表の年の複数形 ans）。直して fix/regress-4-231 にプッシュ済みです。独語の pro、インドネシア語の per、中国語の 每 の後が量のとき掛け算になっていた（5 m pro 3 s）のも直しました。(2) は続けています。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
