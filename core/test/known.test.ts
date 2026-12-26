@@ -54,3 +54,11 @@ test('KN08 the calendar of a date is a word that is known, a misspelt one is sai
   for (const c of ['gregorian', 'julian', 'milankovic', 'hebrew', 'islamic', 'persian', 'indian', 'chinese', 'coptic', 'ethiopian', 'egyptian', 'Julian']) assert.equal(parse('date(2026, 1, 1, ' + c + ')').k, 'call', c);
   for (const t of ['date(2026, 1, 1, gregorain)', 'date(julian, 1, 1)', 'date(2026, 1, 1, 2 julian)', '5 julian']) assert.equal(parse(t).k, 'refused', t);
 });
+test('KN09 the key ×10ⁿ alone, and names of the user\'s and answers run on', () => {
+  for (const t of ['E3', '5 + E3', 'E12 m']) assert.notEqual(parse(t).k, 'refused', t);
+  useDefined(() => ['ub', 'bq', 'b'], () => false, () => null);
+  try {
+    for (const t of ['bqub + 0', 'ansub + bq', 'ansb', 'ans2b', '2bqub']) assert.notEqual(parse(t).k, 'refused', t);
+    for (const t of ['bqup + 0', 'answer', 'ubq2']) assert.equal(parse(t).k, 'refused', t);
+  } finally { useDefined(null); }
+});

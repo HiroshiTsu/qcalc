@@ -1584,12 +1584,14 @@ function parseIn(typed: string, holes: boolean): Tree {
 // (D-184) A word that is no unit, no value and no name is not taken apart into units of one letter each and worked out: 5 choose 2 was 27.18 s·ch·B², 5 gm grams times metres, most of them without a word. It is said, with what a
 // product is written as when it is short (k·w); and one that is written for two units is asked, 5 Mb. open: it stands at the end, more letters may come (5 gra).
 const NO_WORDS: ReadonlySet<string> = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
+// (names of the user's and answers run on: bqub, ansub, ansb, ans2b)
+const ownRow = (w: string): boolean => { const at = [0]; for (let i = 1; i <= w.length && w.length < 60; i++) if (at.some((a) => { const p = w.slice(a, i); return own(p) || /^ans[1-9]?$/.test(p); })) at.push(i); return at.length > 1 && at.includes(w.length); };
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n: Tree, s: string, names: readonly string[] = []): void {
   const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names)); // (rate where rate = 3, diff(rate², rate))
   const look = (x: Tree, from: Tree | null): void => {
     if (x.k === 'name') {
-      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || (/^(?:ans\d)?\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c)))) return; // (mab where m = 2, ea with a in the notes; at12 is a name)
+      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c)))) return; // (E3 is 10³, the key ×10ⁿ alone; mab where m = 2, ea with a in the notes; at12 is a name)
       const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n: number): string => s.slice(Math.max(0, x.a - n), x.a);
       // (written for two units: with the number before it, 5 Mb)
       if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {

@@ -1490,7 +1490,7 @@ const VALUE = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?
 const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
 const isEngineWord = (w) => isEngineUnit(w) || isConstant(w) || VALUE.test(w);
 const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
-const isAlgebra = (w, mine = given) => { const l = Array.from(w.replace(/^ans[1-9]?(?=\D)|\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join(''))))) };
+const isAlgebra = (w, mine = given) => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join(''))))) };
 const isPairWord = (w) => PAIRS.test(w);
 const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
 const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w) => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
@@ -3678,9 +3678,12 @@ noStranger(n);
 return cut ? { ...n, cut } : n
 }
 const NO_WORDS = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
+const ownRow = (w) => { const at = [0]; for (let i = 1; i <= w.length && w.length < 60; i++)
+if (at.some((a) => { const p = w.slice(a, i); return own(p) || /^ans[1-9]?$/.test(p) }))
+at.push(i); return at.length > 1 && at.includes(w.length) };
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n, s, names = []) {const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names));
-const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || (/^(?:ans\d)?\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c))))
+const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c))))
 return;
 const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n) => s.slice(Math.max(0, x.a - n), x.a);
 if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => n + u.replace('*', '·'));

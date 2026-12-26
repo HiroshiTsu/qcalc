@@ -286,8 +286,8 @@ const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quatt
 export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || VALUE.test(w);
 // (two units side by side that are written so everywhere: 5 Nm, 3 Ns, 2 VAh, 5 kgm, 20 Ncm)
 const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
-// (letters of a formula run on: those that are the user's (mine), and one or two others beside them or x, y, z, ax, mx², abxy; six, box and mix are words; ansb is ans · b)
-export const isAlgebra = (w: string, mine: (c: string) => boolean = given): boolean => { const l = Array.from(w.replace(/^ans[1-9]?(?=\D)|\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join(''))))); };
+// (letters of a formula run on: those that are the user's (mine), and one or two others beside them or x, y, z, ax, mx², abxy; six, box and mix are words)
+export const isAlgebra = (w: string, mine: (c: string) => boolean = given): boolean => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join(''))))); };
 /** Two units side by side in one word, Nm, kgm. */
 export const isPairWord = (w: string): boolean => PAIRS.test(w);
 // (5 ml, 2 dal; 3 Go, French for GB; 5 kbps; 3 GiB, 2 KiN: such a prefix before a small letter is a word, Kid, Gift)

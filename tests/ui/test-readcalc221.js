@@ -26,7 +26,7 @@ const PAIRS = [['ln²(5)', '(ln(5))^2'], ['ln^2(5)', '(ln(5))^2'], ['arcsin²(0.
     const none = [], some = [];
     // (2.3.0, NG-159: kln²(5) is k · ln²(5), as yln²(5): it is refused because k has no value)
     // (yln²(5) was here until refactor/calculus-sweep-221: the engine read yln as units; now it is y · ln²(5), below)
-    for (const f of ['kln²(5)', 'ksin^2(3)', 'foo^-2(3)', 'foo(2)', 'foo^n(3)', 'foo^(n+1)(3)', 'foo^2 (3)', 'foo**2(3)', 'ksin^(2)(3)']) { const r = await H.calc(f); if (r.result || !(/^k/.test(f) ? /k\\" is not a valid variable/ : /is not a function/).test(JSON.stringify(r))) none.push([f, r.result]); }
+    for (const f of ['kln²(5)', 'ksin^2(3)', 'foo^-2(3)', 'foo(2)', 'foo^n(3)', 'foo^(n+1)(3)', 'foo^2 (3)', 'foo**2(3)', 'ksin^(2)(3)']) { const r = await H.calc(f); if (r.result || !(/^k/.test(f) ? /k\\" is not a valid variable/ : /is not a (?:function|known unit or name)/).test(JSON.stringify(r))) none.push([f, r.result]); }
     for (const [f, want] of [['x²(3)', '3x²'], ['xy²(3)', '3xy²'], ['yln²(5)', '2.59029039398023y'], ['sin^x(0)', '0^x'], ['ln|-8', '2.07944154167984'], ['e²(0)', '0'], ['km²(3)', '3 km²'], ['2|-3|+1', '7'], ['√|-16|', '4'], ['|-3|!', '6'], ['5|3|1', '7']]) { const r = await H.calc(f); if (!r.result || val(r).replace(/\s/g, '') !== want.replace(/\s/g, '')) some.push([f, r]); }
     C.check('RC05', 'a power on a name that is no function is refused as the name is', !none.length, none);
     C.check('RC06', 'x²(3) is x² · 3, and the bars of absolute values', !some.length, some);
