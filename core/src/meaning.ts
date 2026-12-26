@@ -3,7 +3,7 @@ import { has } from './names.ts';
 import { CALL_NAMES, SPELT, isBare, isOther } from './functions.ts';
 import { own, twinOf } from './symbols.ts';
 import { EITHER, MADE, kiloOf, meantBy, unitMeant, unitOf } from './spellings.ts';
-import { FIXED, LINED, LONG, LONG_PREFIXES, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
+import { anyCase, FIXED, isCode, LONG, isLined, LONG_PREFIXES, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
 import { LETTERS, OTHER_NAME, isConstant, isPair, isEngineWord, isUnit, isValueName } from './vars.ts';
 
 const given = (w: string): boolean => own(w) || twinOf(w) !== '';
@@ -38,9 +38,8 @@ export const isPairWord = (w: string): boolean => PAIRS.test(w);
 // (5 ml, 2 dal; 3 Go, French for GB; 5 kbps; 3 GiB, 2 KiN: such a prefix before a small letter is a word, Kid, Gift)
 const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
 // (the names whose case does not matter to the engine: PSI, Mph, 100 usd)
-const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w: string): boolean => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
 /** A unit that is written with another case or as two, whole: 5 PSI, 5 ml, 5 Nm, 5 mps, 100 usd, 5 MiB; and one that may be two, which is asked (5 fps). */
-export const isUnitWord = (w: string): boolean => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
+export const isUnitWord = (w: string): boolean => w in EITHER || MADE.has(w) || anyCase(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
 // (U-10) a prefix goes before the units that people put one before, as UCUM has it of every unit: none before inches (but µin), yards (but kyd, NG-132), miles, days, turns, astronomical units; thousands and millions before
 // feet, gallons, pounds, ounces, barrels. The engine puts any before any: 5 Ein was exa-inches, 5 kau thousands of au, 66 Ma mega-ares, 5 finch femto-inches
 const NO_PREFIX = /^(?!µin|μin|uin|[cdh]a$|kyd$|[km]min$)(?:(?:da|[QRYZEPTGMkhdcmuµμnpfazyrq])(?:in|inch|yd|mi|li|ch|rd|fur|au|bu|min|d|wk|tr|rev|turn|u|pt|qt|gi|dr)|(?:da|[QRYZEhdcmuµμnpfazyrq])(?:ft|gal|lb|oz|bbl)|(?:da|[hcuµμnpfazyrq])t|[QRYZEPTGMkmuµμnpfazyrq]a)$/;
@@ -49,16 +48,13 @@ const NO_PREFIX = /^(?!µin|μin|uin|[cdh]a$|kyd$|[km]min$)(?:(?:da|[QRYZEPTGMkh
 export const isWhole = (w: string): boolean => {
   // (no picoinch, S-13; no zetta-turn, a Zentner; and what the engine has in one way of writing only: 3 SQFT was 3 kF · g/m², 3 xbt x · t · b, U-09)
   if (/^(?:pinch|ztr)$/i.test(w) || (/^(?:sq(?:ft|m|in|km|mi)|xbt|myr|kgs)$/i.test(w) && !/^(?:sq[a-z]+|XBT|KGS|MYR|myr|Myr|kgs)$/.test(w) && !meantBy(w))) return false;
-  if (NO_PREFIX.test(w) && !SHORT.has(w) && !FIXED.has(w) && !LONG.has(w.toLowerCase()) && !MONEY.has(w.toLowerCase()) && !(w in EITHER) && !ANY_CASE.test(w) && !isCode(w) && !meantBy(w) && !isConstant(w.toLowerCase())) return false;
+  if (NO_PREFIX.test(w) && !SHORT.has(w) && !FIXED.has(w) && !LONG.has(w.toLowerCase()) && !MONEY.has(w.toLowerCase()) && !(w in EITHER) && !anyCase(w) && !isCode(w) && !meantBy(w) && !isConstant(w.toLowerCase())) return false;
   const low = w.toLowerCase(), of = (prefixes: readonly string[], unit: (rest: string, p: string) => boolean, from = w): boolean => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
-  return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || ((w === low || !/^(?:rho|gro|dz)$/.test(low)) && (isConstant(low) || isValueName(low))) /* (Planck, NOW; Rho and Dz were letters for the engine, U-09) */
+  return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || anyCase(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || ((w === low || !/^(?:rho|gro|dz)$/.test(low)) && (isConstant(low) || isValueName(low))) /* (Planck, NOW; Rho and Dz were letters for the engine, U-09) */
     || of(SHORT_PREFIXES, (r, p) => LONG.has(r.length > 3 ? r.toLowerCase() : r) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low); // (kmeter, kton; Millirem)
 };
 export const isKnownWord = (w: string): boolean => isWhole(w) || isAlgebra(w);
 // (as the engine takes them: nautical_mile, nauticalmile, Nautical_Mile, SpeedOfLight; k_B and a_0 in their case; c1 and c2 are anybody's, c_2 is the second radiation constant)
-const LINES = new Set<string>(), LOW = new Set<string>();
-for (const g of LINED) { const n = g.replace(/[!=]+$/, ''), all = [n].concat(g.includes('!') || /_[A-Za-z]$|^c_/.test(n) ? [] : [n.replace(/_/g, '')]); for (const w of all) { LINES.add(w); if (!g.includes('=')) LOW.add(w.toLowerCase()); } }
-const isLined = (w: string): boolean => LINES.has(w) || LOW.has(w.toLowerCase());
 // (坪, 升: the bridge adds them)
 const ADDED: ReadonlySet<string> = new Set('坪反寸尺間里合升匁貫');
 /** A word with a letter that no sign is made of (año, Fuß, кг, 미터; not Ω, µ, α, ☉, ℓ, Å), and that is no name of the engine: Kč, zł, pferdestärke, 坪. The engine left the letter out, or took what is beside it apart (U-01). */

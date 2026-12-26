@@ -47,3 +47,11 @@ export const LINED: readonly string[] = Object.freeze(('E_h= G_0= Ha_constant= H
   + ' vacuum_permeability|permittivity w_boson|z_ratio weak_mixing_angle wien_displacement|frequency z_boson µ_0!=|B!=|N!= μ_0=|B=|N=').split(' ').flatMap((g) => { const at = g.indexOf('_') + 1; return g.slice(at).split('|').flatMap((n) => (n.includes('+') ? [n.replace('+', ''), n.replace('+', 's')] : [n])).map((n) => g.slice(0, at) + n); }));
 export const LONG_PREFIXES: readonly string[] = Object.freeze(['atto', 'centi', 'deca', 'deci', 'exa', 'exbi', 'femto', 'gibi', 'giga', 'hecto', 'kibi', 'kilo', 'mebi', 'mega', 'micro', 'milli', 'nano', 'pebi', 'peta', 'pico', 'quebi', 'quecto', 'quetta', 'robi', 'ronna', 'ronto', 'tebi', 'tera', 'yobi', 'yocto', 'yotta', 'zebi', 'zepto', 'zetta']);
 export const SHORT_PREFIXES: readonly string[] = Object.freeze(['E', 'Ei', 'G', 'Gi', 'Ki', 'M', 'Mi', 'P', 'Pi', 'Q', 'Qi', 'R', 'Ri', 'T', 'Ti', 'Y', 'Yi', 'Z', 'Zi', 'a', 'c', 'd', 'da', 'f', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'y', 'z', 'µ', 'μ']);
+/** A name of the engine with a line in it, US_gal, or the same without it. */
+const LINES = new Set<string>(), LOW = new Set<string>();
+for (const g of LINED) { const n = g.replace(/[!=]+$/, ''), all = [n].concat(g.includes('!') || /_[A-Za-z]$|^c_/.test(n) ? [] : [n.replace(/_/g, '')]); for (const w of all) { LINES.add(w); if (!g.includes('=')) LOW.add(w.toLowerCase()); } }
+export const isLined = (w: string): boolean => LINES.has(w) || LOW.has(w.toLowerCase());
+/** What the engine reads in any case (Psi, MPG), and the money by its three letters (usd). */
+const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
+export const anyCase = (w: string): boolean => ANY_CASE.test(w);
+export const isCode = (w: string): boolean => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
