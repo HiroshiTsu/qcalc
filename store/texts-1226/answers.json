@@ -1,0 +1,260 @@
+{
+ "es-419": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ igual a 7 entre 12 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 guardado = 12 7 ​ igual a 7 entre 12 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": true
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ igual a 5 por raíz cuadrada de 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ igual a 5 por raíz cuadrada de 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 igual a 1 entre 2 igual a 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 igual a 1 entre 2 igual a 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": true
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 igual a 3 x al cuadrado",
+   "entry": "⤢ #5 =3x 2 igual a 3 x al cuadrado",
+   "msg": "",
+   "steps": true
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": true
+  },
+  "850 + 16%": {
+   "answer": "= 986",
+   "entry": "⤢ #7 = 986",
+   "msg": "",
+   "steps": false
+  },
+  "1200 - 25%": {
+   "answer": "= 900",
+   "entry": "⤢ #8 = 900",
+   "msg": "",
+   "steps": false
+  },
+  "5 in to cm": {
+   "answer": "= 12.7 cm",
+   "entry": "⤢ #9 = 12.7 cm longitud · SI: 0.127 m",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #10 = 96.560 64 km/h velocidad · SI: 26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0.6 m)^2 × 1.5 m to L": {
+   "answer": "≈ 1696.460 032 938 49 L",
+   "entry": "⤢ #11 ≈ 1696.460 032 938 49 L volumen · SI: ≈ 1.696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  },
+  "100 USD to MXN": {
+   "answer": "≈ MXN 1,776.5249",
+   "entry": "⤢ #13 ≈ MXN 1,776.5249 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
+   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "steps": false
+  },
+  "100 USD to PEN": {
+   "answer": "≈ PEN 339.813",
+   "entry": "⤢ #14 ≈ PEN 339.813 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
+   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "steps": false
+  },
+  "100 USD to ARS": {
+   "answer": "≈ ARS 152,176.51",
+   "entry": "⤢ #15 ≈ ARS 152,176.51 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
+   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "steps": false
+  },
+  "100 USD to COP": {
+   "answer": "≈ COP 330,488.78",
+   "entry": "⤢ #16 ≈ COP 330,488.78 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
+   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "steps": false
+  }
+ },
+ "en-US": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 recorded = 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": true
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 equals 1 over 2 equals 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 equals 1 over 2 equals 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": true
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 equals 3 x squared",
+   "entry": "⤢ #5 =3x 2 equals 3 x squared",
+   "msg": "",
+   "steps": true
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": true
+  },
+  "850 + 10%": {
+   "answer": "= 935",
+   "entry": "⤢ #7 = 935",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "6 ft 2 in to cm": {
+   "answer": "= 187.96 cm",
+   "entry": "⤢ #9 = 187.96 cm length · SI: 1.8796 m",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #10 = 96.560 64 km/h speed · SI: 26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (2 ft)^2 × 5 ft to gal": {
+   "answer": "≈ 470.014 900 900 707 gal",
+   "entry": "⤢ #11 ≈ 470.014 900 900 707 gal volume · SI: ≈ 1.779 199 945 m³",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "ja": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ イコール 12 分の 7 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 記録 = 12 7 ​ イコール 12 分の 7 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": true
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ イコール 5 かける ルート 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ イコール 5 かける ルート 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 イコール 2 分の 1 イコール 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 イコール 2 分の 1 イコール 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": true
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 イコール 3 x の 2 乗",
+   "entry": "⤢ #5 =3x 2 イコール 3 x の 2 乗",
+   "msg": "",
+   "steps": true
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": true
+  },
+  "1980 + 10%": {
+   "answer": "= 2178",
+   "entry": "⤢ #7 = 2178",
+   "msg": "",
+   "steps": false
+  },
+  "3980 - 25%": {
+   "answer": "= 2985",
+   "entry": "⤢ #8 = 2985",
+   "msg": "",
+   "steps": false
+  },
+  "30 坪 to m²": {
+   "answer": "≈ 99.173 553 719 008 3 m²",
+   "entry": "⤢ #9 ≈ 99.173 553 719 008 3 m² 面積 SI：≈ 99.173 553 72 m²",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68.58 cm",
+   "entry": "⤢ #10 = 68.58 cm 長さ SI：0.6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #11 = 96.560 64 km/h 速さ SI：26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0.6 m)^2 × 1.5 m to L": {
+   "answer": "≈ 1696.460 032 938 49 L",
+   "entry": "⤢ #12 ≈ 1696.460 032 938 49 L 体積 SI：≈ 1.696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "100 KRW to JPY": {
+   "answer": "≈ ¥11.553",
+   "entry": "⤢ #13 ≈ ¥11.553 為替レートが 90 日間更新されていません（設定 →「為替レートを今すぐ更新」）",
+   "msg": "為替レートが 90 日間更新されていません（設定 →「為替レートを今すぐ更新」）",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #14 = 7",
+   "msg": "",
+   "steps": false
+  }
+ }
+}

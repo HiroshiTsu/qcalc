@@ -1,0 +1,71 @@
+{
+ "all": {
+  "QCalc": "アプリ・ライブラリ・製品の名前",
+  "Qalculate": "アプリ・ライブラリ・製品の名前",
+  "libqalculate": "アプリ・ライブラリ・製品の名前",
+  "Giac": "アプリ・ライブラリ・製品の名前",
+  "ARCore": "アプリ・ライブラリ・製品の名前",
+  "occt-import-js": "アプリ・ライブラリ・製品の名前",
+  "CASCADE": "アプリ・ライブラリ・製品の名前",
+  "Open": "アプリ・ライブラリ・製品の名前",
+  "Technology": "アプリ・ライブラリ・製品の名前",
+  "Play": "アプリ・ライブラリ・製品の名前",
+  "Knutsson": "人の名前",
+  "Hanna": "人の名前",
+  "Karnaugh": "人の名前",
+  "GPL": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "LGPL": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "GNU": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "CSV": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "DXF": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "SVG": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "STL": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "OBJ": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "PLY": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "STEP": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "IGES": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "CAD": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "RPN": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "GIF": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "GIFs": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "ARM": "略語・ファイル形式・規格の名前（どの言語でも同じ）",
+  "x²": "数式",
+  "x³": "数式"
+ },
+ "es-419": {
+  "Conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "subredes": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "recalculan": "recalcular の活用形。辞書に recalcular がない",
+  "app": "外来の普通の語。アプリの画面でも同じ語",
+  "App": "外来の普通の語。アプリの画面でも同じ語",
+  "widget": "外来の普通の語。アプリの画面でも同じ語",
+  "IVA": "付加価値税（impuesto al valor agregado）の略"
+ },
+ "es-ES": {
+  "Conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "subredes": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "recalculan": "recalcular の活用形。辞書に recalcular がない",
+  "app": "外来の普通の語。アプリの画面でも同じ語",
+  "App": "外来の普通の語。アプリの画面でも同じ語",
+  "widget": "外来の普通の語。アプリの画面でも同じ語",
+  "IVA": "付加価値税（impuesto al valor agregado）の略"
+ },
+ "es": {
+  "Conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "subredes": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
+  "recalculan": "recalcular の活用形。辞書に recalcular がない",
+  "app": "外来の普通の語。アプリの画面でも同じ語",
+  "App": "外来の普通の語。アプリの画面でも同じ語",
+  "widget": "外来の普通の語。アプリの画面でも同じ語",
+  "IVA": "付加価値税（impuesto al valor agregado）の略"
+ },
+ "en-US": {
+  "subnets": "ネットワークの普通の語。辞書にない"
+ },
+ "en-GB": {
+  "subnets": "ネットワークの普通の語。辞書にない"
+ }
+}
