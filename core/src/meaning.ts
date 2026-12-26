@@ -38,7 +38,8 @@ export const isPairWord = (w: string): boolean => PAIRS.test(w);
 // (5 ml, 2 dal; 3 Go, French for GB; 5 kbps; 3 GiB, 2 KiN: such a prefix before a small letter is a word, Kid, Gift)
 const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
 // (the names whose case does not matter to the engine: PSI, Mph, 100 usd)
-const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w: string): boolean => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
+const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
+export const isCode = (w: string): boolean => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
 /** A unit that is written with another case or as two, whole: 5 PSI, 5 ml, 5 Nm, 5 mps, 100 usd, 5 MiB; and one that may be two, which is asked (5 fps). */
 export const isUnitWord = (w: string): boolean => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
 // (U-10) a prefix goes before the units that people put one before, as UCUM has it of every unit: none before inches (but µin), yards (but kyd, NG-132), miles, days, turns, astronomical units; thousands and millions before
@@ -63,11 +64,13 @@ const isLined = (w: string): boolean => LINES.has(w) || LOW.has(w.toLowerCase())
 const ADDED: ReadonlySet<string> = new Set('坪反寸尺間里合升匁貫');
 /** A word with a letter that no sign is made of (año, Fuß, кг, 미터; not Ω, µ, α, ☉, ℓ, Å), and that is no name of the engine: Kč, zł, pferdestärke, 坪. The engine left the letter out, or took what is beside it apart (U-01). */
 export const isForeign = (w: string): boolean => /(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek})\p{L}/u.test(w) && !FIXED.has(w) && !ADDED.has(w) && !isUnit(w);
+const POWERED = /^(?:sq|cu|cb)(?:[cmkd]?m|ft|in|yd|mi)$/;
 /** The same of a name with numbers or a line in it: cm3, second2, k_B, speed_of_light; not CO2, H2O, T_room, v_max, nor a letter and a number, A4, 1h75 (75 A and 75 h for the engine; as m₁, NG-71).
  * after: something stands before it that it is the unit of, 5 J2: T2 at the beginning is a name that nobody gave a value; m2, s2 are squares anywhere. */
 export const isKnownName = (w: string, after: boolean, known = isKnownWord): boolean => {
   if (w.includes('_') || isLined(w)) return isLined(w) || /^[xyz]_\d+$/.test(w);
   const base = w.replace(/(?<!\d)\d+$/, '');
+  if (base !== w && (POWERED.test(base) || isCode(base))) return false; // (sqm2 was m⁴, cbm2 nm⁴ and try3 three lira)
   return known(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? known(base) : (after && LETTERS.unit.includes(base)) || /^[ms]/.test(w)));
 };
 
@@ -84,7 +87,7 @@ const SHOWN: Readonly<Record<string, string>> = Object.freeze({ kph: 'km/h', inc
 // (3 Tm is the terametre that the engine has; 5 uAh was 5 of the money UAH for it, whose letters have no case, and 5 kWd the KWD: U-09)
 const sent = (w: string): string => {
   const sq = SQUARE.exec(w), bps = /^([kMGT]?)bps$/.exec(w), two = !isUnit(w) && (isPair(w) || isPairWord(w)) ? TWO_IN_ONE.exec(w) : null, va = /^([kMGTmµμ]?V)A$/.exec(w);
-  return MADE.get(w) || (sq ? sq[1] + '^2' : bps ? bps[1] + 'bit/s' : w === 'kmh' ? 'km*h' : two ? (two[1].endsWith('VA') ? two[1].slice(0, -1) + '*A' : two[1]) + '*' + two[2] : va ? va[1] + '*A' : w);
+  return MADE.get(w) || (sq ? sq[1] + '^2' : bps ? bps[1] + 'bit/s' : w === 'kmh' ? 'km*h' : two ? (two[1].endsWith('VA') ? two[1].slice(0, -1) + '*A' : two[1]) + (two[2] === 'r' ? '' : '*' + two[2]) /* (MVAr) */ : va ? va[1] + '*A' : w);
 };
 /** The unit w as the engine is sent it; one: as one factor, in brackets. */
 export const sentAs = (w: string, one = false): string => { const s = sent(w); return s !== w && one ? '(' + s + ')' : s; };
