@@ -200,7 +200,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
       // (laplace(t, t, s), expand (x+1)^2, partfrac(…) with values for all of their letters: the functions of Giac, as until 2.3.0; a product, R-03)
-      if (i === 0 && whole && GIACS.test(r) && !ownSet.has(r) && (r === 'expand' ? /^ ?[^ =:]/ : /^ ?\(/).test(s.slice(a + r.length))) { put('name', r.length); continue; }
+      if (i === 0 && whole && GIACS.test(r) && !/^(?:root4?|abs_)$/.test(r) && !ownSet.has(r) && (r === 'expand' ? /^ ?[^ =:]/ : /^ ?\(/).test(s.slice(a + r.length))) { put('name', r.length); continue; }
       // (7850 kg/m3, 9.8 m/s2, 5 m2 with an m or s of the user's: the square and the cube of the unit, as until 2.3.0; it was 7850 kg/(m × 3), without a word, R-01. m2 alone and 2m2 are asked, as x2 is)
       if (i === 0 && whole && /^[ms][23]$/.test(r) && !ownSet.has(r) && (unitAt(a) || isOp(last(), '/') || (sp && !!last() && last()!.k === 'num'))) { put('name', 2, undefined, { unit: true }); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);

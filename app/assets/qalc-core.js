@@ -2016,7 +2016,7 @@ continue
 if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&noFunction(r,longest(r),(c)=>letters().has(c))){put('name',r.length);
 continue
 }
-if(i===0&&whole&&GIACS.test(r)&&!ownSet.has(r)&&(r==='expand' ? /^ ?[^ =:]/:/^ ?\(/).test(s.slice(a + r.length))){put('name',r.length);
+if(i===0&&whole&&GIACS.test(r)&&!/^(?:root4?|abs_)$/.test(r)&&!ownSet.has(r)&&(r==='expand' ? /^ ?[^ =:]/:/^ ?\(/).test(s.slice(a + r.length))){put('name',r.length);
 continue
 }
 if(i===0&&whole&&/^[ms][23]$/.test(r)&&!ownSet.has(r)&&(unitAt(a)||isOp(last(),'/')||(sp&&!!last()&&last().k==='num'))){put('name',2,undefined,{unit:true});
