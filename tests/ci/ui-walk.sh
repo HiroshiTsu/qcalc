@@ -60,6 +60,7 @@ ui physgate231
 run freshanswers231 node tests/ui/test-freshanswers231.js "$BASE" --jobs "${UI_JOBS:-2}"
 run keptgate231 node tests/ui/test-keptgate231.js "$BASE" --jobs "${UI_JOBS:-2}"
 ui toollines231
+ui itunits231
 run fieldgate231 node tests/ui/test-fieldgate231.js "$BASE" --fmt dot --jobs "${UI_JOBS:-2}"
 run walk node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots"
 [ "$ran" -gt 0 ] || { echo "ui-walk: nothing was run (UI_PART=$PART)"; code=1; }

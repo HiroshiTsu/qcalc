@@ -186,8 +186,9 @@
     let tot = FR.ZERO;
     for (const p of parts) {
       const m = /^([\d.,]+)\s*([a-zµ]+)?$/i.exec(p.trim());
-      if (!m || (m[2] && TU[m[2].toLowerCase()] === undefined)) throw SetErr('t.a-time-90-s-4-min-1-5-h.2bb702', '{0}: a time (90 s, 4 min, 1.5 h)', '{0}：時間です（90 s、4 min、1.5 h）', what);
-      tot = FR.add(tot, FR.mul(FR.rIn(m[1], what), FR.rDec(String(m[2] ? TU[m[2].toLowerCase()] : 1))));
+      const u = m && (m[2] ? H.unitKey(m[2], TU) : parts.length > 1 ? null : 's'); // ((2.3.1, T-19) 1 000 s was 1 s + 0 s, 2 h 30 was 2 h 30 s)
+      if (!u) throw SetErr('t.a-time-90-s-4-min-1-5-h.2bb702', '{0}: a time (90 s, 4 min, 1.5 h)', '{0}：時間です（90 s、4 min、1.5 h）', what);
+      tot = FR.add(tot, FR.mul(FR.rIn(m[1], what), FR.rDec(String(TU[u]))));
     }
     return tot;
   }
@@ -196,7 +197,7 @@
     const s = jpU(t).replace(/\s*per\s*/i, '/');
     if (!s) return null;
     const m = /^([\d.,]+)\s*\/\s*([a-z]+)$/i.exec(s);
-    if (m) { const u = TU[m[2].toLowerCase()]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return realIn(m[1], what) / u; }
+    if (m) { const u = TU[H.unitKey(m[2], TU)]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return realIn(m[1], what) / u; }
     const iv = timeIn(s, what);
     if (!(iv > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
     return 1 / iv;
