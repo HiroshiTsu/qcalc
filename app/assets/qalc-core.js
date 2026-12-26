@@ -3913,7 +3913,7 @@ refuse('word',whole,/^[^\WoO\d_]{2,3}$/.test(whole)? Array.from(whole).join('·'
 }
 if(x.k==='call'&&x.bare&&x.args.length < 2&&/^(?:add|subtract|multiply|divide)$/.test(x.name))
 refuse('unread',s.slice(x.a,x.b));
-if(x.k==='call'&&/^\w{2,}$/.test(x.name)&&x.name!==made&&!knownCall(x.name)&&!isOther(x.name)&&nameOf(x.name)===''&&!GIACS.test(x.name)&&!isKnownName(x.name,false)&&!usersFunction(x.name)&&!own(x.name)&&!given.has(x.name))
+if(x.k==='call'&&/^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name)&&x.name!==made&&!knownCall(x.name)&&!isOther(x.name)&&nameOf(x.name)===''&&!GIACS.test(x.name)&&!isKnownName(x.name,false)&&!usersFunction(x.name)&&!own(x.name)&&!given.has(x.name))
 refuse('function',x.name,'','',!s.slice(x.a).includes(')'));
 if(x.k==='call'&&(x.name==='date'||NO_WORDS.has(x.name))){x.args.forEach((y,i)=>{if(y.k!=='name'||(x.name==='date'&&!(i===3&&CALENDAR.test(y.name))))
 look(y,x);});

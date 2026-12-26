@@ -138,3 +138,6 @@ test('KN20 (full test of 2.3.1) mln is a million, and m · ln where m is a varia
   for (const [t, w] of [['mln 2', 'million*2'], ['5 mln', '5*million'], ['5 mln m', '5*million*m'], ['(5) mln', '(5)*million'], ['5 mln USD', '5*million*USD'], ['2piEi(5)', '2*pi*Ei(5)'], ['piFV(5)', 'pi*FV(5)'], ['2pimod(5, 2)', '2*pi*mod(5, 2)'], ['2pixor(5, 2)', '2*pi*xor(5, 2)']] as const) assert.equal(sent(t).replace(/ /g, ''), w.replace(/ /g, ''), t);
   assert.match(sent('integrate(mln m, m)'), /\\m\*ln\(\\m\)/);
 });
+test('KN21 a function that is not known is named also with an accent in its name: raíz(9), máximo(3, 4), média(3, 4)', () => {
+  for (const [t, w] of [['raíz(9)', 'raíz'], ['máximo(3, 4)', 'máximo'], ['2média(3, 4)', 'média'], ['Größe(2)', 'Größe'], ['√(raíz(9))', 'raíz']] as const) { const n = parse(t); assert.equal(n.k === 'refused' ? n.why + ' ' + n.text : n.k, 'function ' + w, t); }
+});
