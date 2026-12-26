@@ -43,6 +43,12 @@ const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelv
     if (!ask || !P[way]) { bad.push('GQ3 no ' + way + ' to try'); continue; }
     for (const e of ['(70*kg) to N', '70 kg to N']) { const r = await ask(e); if (!r || r.ok || r.gate !== 'quantity') bad.push('GQ3 ' + way + ' ' + e + ': not stopped, ' + JSON.stringify(r).slice(0, 160)); }
   }
+  // GQ4: a speed of rotation written in any way, and what is worked out with the radian, which is 1 (3000 rpm to rad/s and 5 N m × 3000 rpm to W were stopped, U-20); beside each what stays stopped
+  const turn = ['3000 rpm', '3 krpm', '50 rev/s', '50 rps', '18000 °/s', '314.159265358979 rad/s'], into = ['rad/s', 'rpm', 'rps', '°/s', 'rev/min', 'deg/s'], one = async (t) => { const f = P.engineForm(P.normalizeExpr(t)); return f.error ? { ok: false, error: f.error } : P.send('calc', { expr: f.expr, opts: P.engineOpts.shown({ approx: 'approx' }), timeout: 5000, store: false }); };
+  const SPEED = { 'rad/s': 314.159265358979, rpm: 3000, rps: 50, '°/s': 18000, 'rev/min': 3000, 'deg/s': 18000 };
+  for (const u of turn) for (const v of into) { const r = await one(u + ' to ' + v); if (!r.ok || Math.abs(parseFloat(String(r.result).replace(/ /g, '')) / SPEED[v] - 1) > 1e-9) bad.push('GQ4 ' + u + ' to ' + v + ' = ' + (r.result || r.error)); }
+  for (const [t, x] of [['5 N m × 3000 rpm to W', 1570.7963267949], ['5 N m × 314 rad/s to W', 1570], ['100 W/(300 rad/s) to N m', 1 / 3], ['300 rad/s × 0.5 m to m/s', 150], ['10 m/s/(0.5 m) to rad/s', 20], ['1/2 × 5 kg m² × (300 rad/s)² to J', 225000], ['3000 rpm to Hz', 50], ['50 Hz to rpm', 3000]]) { const r = await one(t); if (!r.ok || Math.abs(parseFloat(r.result) / x - 1) > 1e-9) bad.push('GQ4 ' + t + ' = ' + (r.result || r.error)); }
+  for (const t of ['5 to rpm', '2 rad to rpm', '3000 rpm to rad', '3000 rpm to m/s', '100 rad/s to Hz', '5 N m × 3000 rpm to J', '2 rad to sr']) { const r = await one(t); if (!r || r.ok) bad.push('GQ4 ' + t + ' is given: ' + r.result); }
   D.p.kill();
   for (const b of bad.slice(0, 60)) console.log(b);
   console.log(JSON.stringify({ units: names.length, classes: firsts.length, pairs: pairs.length, ...n, bad: bad.length }));

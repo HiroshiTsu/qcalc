@@ -5412,8 +5412,11 @@
     if (n.k !== 'to') return r;
     const form = QalcCore.tree.parse(n.to);
     if (form.k === 'call' && form.name !== 'sqrt') return r; // (to base 16: a form of the answer)
-    const want = await targetOf(n.to), got = (r.units && r.units.dim) || '', of = want && await sourceOf(n.x), from = of ? of.dim : got;
-    if (!want) return r;
+    const want0 = await targetOf(n.to), got = (r.units && r.units.dim) || '', of0 = want0 && await sourceOf(n.x);
+    if (!want0) return r;
+    // (rpm is 1/s for the engine, and rad/s and °/s have no dimension there: a speed of rotation too, but beside Hz, which counts the turns, S-14; 3000 rpm to rad/s was refused, U-20)
+    const spin = (v, by) => (v && /^[kM]?rpm1$/.test(v.named) && by && by.named && (by.dim === '' || (by.dim === 's-1' && !/Hz1|rpm1/.test(by.named))) ? Object.assign({}, v, { dim: '' }) : v);
+    const want = spin(want0, of0), of = spin(of0, want0), from = of ? of.dim : got;
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
     const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
     // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings)
@@ -5426,8 +5429,10 @@
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
     const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
+    // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in Hz, where 1 is a turn)
+    const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !/Hz/.test(want.named);
     const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit), kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from, named) }));
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from, named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)

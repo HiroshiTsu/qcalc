@@ -2116,7 +2116,11 @@ put('name',c.length,c,{unk:true});
 continue
 }
 const rest=w.slice(i),g=/_|(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u.test(rest)? null:/[α-ορ-ωϕϑϵϱ](?![₀-₉]|(?<=μ)[A-Za-z])/u.exec(rest);
-if(g&&!Array.from(rest.slice(0,g.index)).some((c,j)=>GREEK_NAME.test(rest.slice(j)))){put('name',g.index);
+if(g&&!Array.from(rest.slice(0,g.index)).some((c,j)=>GREEK_NAME.test(rest.slice(j)))){if(/^[A-Za-z]{2,}$/.test(rest.slice(0,g.index))){word(rest.slice(0,g.index),at,rest.charAt(g.index));
+i += g.index
+}
+else
+put('name',g.index);
 continue
 }
 if(/[\^²³⁰-⁹⁻!]/.test(next)&&whole&&r.length > 1&&!(r.length > 2&&isEngineWord(r)&&!Array.from(r).some((c)=>dec.includes(c))&&mixed(r,(c)=>letters().has(c))< 2)&&((/[xyz]$/.test(r)&&inWord(r,r[r.length - 1],'').includes(r.length - 1))||ofLetters(r))){put('name',r.length - 1);

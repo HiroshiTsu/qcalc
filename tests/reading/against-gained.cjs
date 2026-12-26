@@ -89,8 +89,8 @@ module.exports = async function gained(rows, old, sameValue, at17, calcOf = () =
   for (const r of rows) if (r.d === 'value' && r.unproved && await plain(r)) { r.right = r.why = '2.2.0, in plainer signs'; r.unproved = false; r.not = undefined; add(r.why); }
   const G = rows.filter((r) => r.d === 'gained' || r.d === 'refused');
   if (!G.length) return count;
-  // (what right.py does not read as the app does, by decision: 1.2.3, .333 333, 0x1F, 3%%, a date)
-  const R = python('right.py', G.map((r) => (r.comma || /\d\.\d*\.|\d \d|0x|exp\d|[%‰‱]\s*[%‰‱]|\d-\d\d-\d/.test(r.t) ? '' : r.t)));
+  // (what right.py does not read as the app does, by decision: 1.2.3, .333 333, 0x1F, 3%%, a date; x0 and 2x1, names that nobody gave a value: named, D-184)
+  const R = python('right.py', G.map((r) => (r.comma || /\d\.\d*\.|\d \d|0x|exp\d|[%‰‱]\s*[%‰‱]|\d-\d\d-\d|(?<![A-Za-z_])[xyz]\d/.test(r.t) ? '' : r.t)));
   for (const [i, r] of G.entries()) {
     if (r.wrong || (r.d === 'gained' && r.right)) continue;
     const right = R[i] && R[i].map(Number); // num-ok: a value of the test

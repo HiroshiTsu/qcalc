@@ -271,7 +271,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (GREEK_SMALL.test(r) && !/^μ[A-Za-z]/.test(r) && !/^.[₀-₉]/u.test(r) && !r.includes('_')) { const c = Array.from(r)[0]; put('name', c.length, c, { unk: true }); continue; }
       // ((NG-306) a Greek letter after others, aθ, 2kα: a letter of its own there too, as αx; the engine read a × heaviside, and α as the fine structure constant)
       const rest = w.slice(i), g = /_|(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u.test(rest) ? null : /[α-ορ-ωϕϑϵϱ](?![₀-₉]|(?<=μ)[A-Za-z])/u.exec(rest);
-      if (g && !Array.from(rest.slice(0, g.index)).some((c, j) => GREEK_NAME.test(rest.slice(j)))) { put('name', g.index); continue; }
+      if (g && !Array.from(rest.slice(0, g.index)).some((c, j) => GREEK_NAME.test(rest.slice(j)))) { if (/^[A-Za-z]{2,}$/.test(rest.slice(0, g.index))) { word(rest.slice(0, g.index), at, rest.charAt(g.index)); i += g.index; } else put('name', g.index); continue; } // (3 lbsθ: the word as anywhere; it went out whole and was pound × second, U-21)
       // (nx²: n · x²; the engine reads the letters of a word it does not know as factors, and the power belongs to the last)
       // ((NG-546) mv² where m = 2 and v = 3, ∫ rv² dr: of the last letter too where a letter of the word is a variable, m · v²; it was (m · v)²)
       // (not a unit or a value of three letters or more with one letter of it the user's: 3 thm^2 with an m was 3 th · m², U-05)
