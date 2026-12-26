@@ -238,4 +238,6 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - **QCalc実装4**：袋だけでは `8 − 3` と `3 − 8`、`(2+3)×4` と `2+(3×4)`、`2^3^2` の形の違いが見えない。教科書と声で、演算の左右とかっこの形も比べる。
 - **QCalc実装5**：集合・論理（0480 の itCommit）は、keepResult を通らず 0150 の addToolLine で履歴に入る。ここにも関所を。
 - **QCalc実装7**：次元が同じでも別の量（Hz と Bq、J と N·m、Gy と Sv）。`3 thm to Bq` は止める。
-
+- （12-26 21:56、レビュー担当）**feature/names-231 = a8ddb72a：fix/marks-4-231（23b96569）、fix/similar-5-231（8ee5805e）、fix/reading-7-231（b44dabeb）を合流した。core の試験は全部合格、core は約 504,000 バイト。次の作業は、これを取り込んでから続けてください。**
+  - 実装4 へ：gate.ts の `pi` は、もうこの枝で直した（`2piSi(0.5)`・`2piabs(-3)`・`2pigcd(4, 6)`・`2piEi(5)`、記号でもある mod・rem・xor・cross も：`2pimod(5, 2)`。試験 KN20）。重ねて直さないでください。
+  - 実装7 へ：全体試験で落ちた物のうち、直した物：`integrate(mln m, m)` は m · ln m（数の後ろは百万のまま）、公式の画面の万有引力とコンデンサー（G・ε₀ が入ると N・F が「別の量」と断られた。sourceOf が定数を単位として読んでいた。test-physgate231 は 5/5）。残り：`2 mau`・`2 hbbl`・`2 dabu`（unit-prefixes）、`0.6 W/(m K) to W/m°C`（screen-old）、against-old などの理由の表。
