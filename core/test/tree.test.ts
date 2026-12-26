@@ -344,7 +344,7 @@ test('TR42 bars that pair in two ways of another value, a plain number between t
   all({ '|2|x|-1|': 'abs((2*abs(x))-1)', '|3|x|-4|': 'abs((3*abs(x))-4)', '2|-3|4': '2*abs(-3)*4', '|x|+2|y|': 'abs(x)+(2*abs(y))', '3|-4|+5|-6|': '(3*abs(-4))+(5*abs(-6))' });
 });
 test('TR43 signs as a page or a keyboard has them (NG-137)', () => {
-  // (∠30 is 1∠30, in the unit of angles that is set: cis(30) is of 30 radians whatever is set, and was the value with degrees, NG-347)
+  // (∠30 is 1∠30, in the unit of angles that is set: cis(30) was of 30 radians whatever is set until 2.3.1, and was the value with degrees, NG-347)
   all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': '(1∠(30*deg))', '∠30': '(1∠30)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
   assert.equal(parse('"a “b” c"').k, 'text'); // (within a text they stay)
 });
@@ -534,6 +534,15 @@ test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a 
   const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
   assert.deepEqual(['9 to cm', '100 to km', '100 to m', '2+3 to kg', '20 to K', '10 to USD', '6:2', '4:3 + 1'].map(ask), ['9 m to cm | 9 cm', '100 m to km | 100 km', '100 km to m | 100 m', '(2+3) g to kg | (2+3) kg', '20 °C to K | 20 K', '10 EUR to USD | 10 USD', '6:02 | 6 ÷ 2', '4:03 | 4 ÷ 3']);
   assert.deepEqual(['9 m to cm', '0.5 to %', '9 to hex', '45 to deg', '255 to bin', 'x to cm', 'ans to cm', '6:02', '12:30', '10:30 + 1:15', '1:2:3', 'total([1:3])'].map(ask), ['to', 'to', 'to', 'to', 'to', 'to', 'to', 'time', 'time', 'sum', 'time', 'call']);
+});
+test('TR81 the target of a conversion is meant by what is converted (S-14, S-16, S-23)', () => {
+  const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
+  assert.deepEqual(['5k to cm', '2M to km', '5 M to L', '1.5k + 2 to cm'].map(ask), ['5k m to cm | 5k cm', '2M m to km | 2M km', '5 M mL to L | 5 M L', '(1.5k + 2) m to cm | (1.5k + 2) cm']);
+  all({ '20 °C to F': '(20*°C) to °F', '68 °F to C': '(68*°F) to °C', '25 celsius to f': '(25*celsius) to °F', '300 K to c': '(300*K) to °C', '5 V to F': '(5*V) to F', '20 C to F': '(20*C) to F' });
+  all({ '3000 rpm to Hz': '(3000*(1/min)) to Hz', '3000 RPM to kHz': '(3000*(1/min)) to kHz', '5 rev/s to Hz': '((5*1)/s) to Hz', '50 Hz to rpm': '((50*Hz)*rev) to rpm', '3000 rpm to rad/s': '(3000*rpm) to rad/s', '60 rpm to rev/s': '(60*rpm) to rev/s' });
+});
+test('TR82 the angle of cis is in the unit that is set, as after ∠ (S-20)', () => {
+  all({ 'cis(60)': '(1∠60)', '5 cis(30)': '5*(1∠30)', 'cis(30°)': '(1∠(30*deg))', 'cis(x)': '(1∠x)', 'cis([30, 60])': 'cis([30, 60])' });
 });
 test('TR67 ⊕ is xor of the bits; min before values and a comma is the function (D-181), after a number and alone the minute', () => {
   all({ '5 ⊕ 3': '5 xor 3', 'min 3, 5': 'min(3, 5)', 'min 3, 5, 1': 'min(3, 5, 1)', '1 + min 3, 5': '1+min(3, 5)', '3 min': '3*min', 'min 3': 'min*3', '5 min 3, 5': '[5*min*3, 5]', '[min 3, 5]': '[min*3, 5]', '1 h 5 min + 3, 5': '[((1*h)+(5*min))+3, 5]' });

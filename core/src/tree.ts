@@ -771,6 +771,7 @@ class Reader {
         const end = this.peek();
         e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
+        if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {
@@ -1542,7 +1543,7 @@ const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_
 const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
 // 9 to cm: 9 of what? It was 9 m, 900 cm, and 9 to kg was 9 kg, without a word. Asked: 9 m to cm, or 9 cm (D-181)
 function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): void {
-  const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) /* (√2, sin 1, ln 5 are numbers; dewpoint(20, 50) and uptime() have a unit, and f(2) of the user's may) */ && parts(n).every(plainNumber));
+  const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' || /^[kM]$/.test(n.name) /* (5k, 2M: a thousand, a million, S-16) */ : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) /* (√2, sin 1, ln 5 are numbers; dewpoint(20, 50) and uptime() have a unit, and f(2) of the user's may) */ && parts(n).every(plainNumber));
   if (/^[\d.]/.test(e.to) || !plainNumber(e.x)) return;
   const u = readOnce(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u as Tree), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;
   if (from) refuse('bars', x + ' to ' + e.to, v + ' ' + from + ' to ' + e.to, v + ' ' + e.to);

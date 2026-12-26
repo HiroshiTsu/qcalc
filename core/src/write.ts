@@ -4,6 +4,7 @@ import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor } from './tree.ts';
 import { scan } from './lex.ts';
 import { mixed } from './mixed.ts';
+import { measureOf } from './measures.ts';
 import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
@@ -399,6 +400,13 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
   });
   return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep, hundred: true }); // (its text is shown: x% + 1 is \x/100 + 1 there, and what is worked out is f(9), whose form is its own, NG-371)
 }
+// 3000 rpm to Hz: 50 turns in a second, 50 Hz; and 50 Hz to rpm. To the engine a turn is an angle, 2π rad, and it answered 314 Hz·rad (S-14)
+const HERTZ = /^[kMG]?Hz$/, ROTATING = /^(?:rpm|rev\/(?:s|min))$/i, TURN = /^(?:rpm|revs?|turns?)$/i;
+function counted(n: Tree, to: string): Tree {
+  const { a, b } = n, times = (v: Tree, op: '×' | '/', u: string): Tree => ({ k: 'prod', side: false, x: [{ op: '', v }, { op, v: { k: 'name', name: u, as: 'word', a, b } }], a, b }), one: Tree = { k: 'num', text: '1', a, b };
+  const plain = (x: Tree): Tree => (x.k !== 'name' || !TURN.test(x.name) ? mapped(x, plain) : /^rp/i.test(x.name) ? times(one, '/', 'min') : one);
+  return HERTZ.test(to) ? plain(n) : measureOf(n) === 'T-1' ? times(n, '×', 'rev') : n;
+}
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   const own = written(n, w);
   if (own) { // (how its body was read is said where it is made, not where it is used)
@@ -410,6 +418,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
   let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
+  if (name === 'cis' && args.length === 1 && bare(args[0]).k !== 'matrix') return '(1∠' + as(bare(args[0]), w) + ')'; // (its angle in the unit that is set, S-20: the engine takes that of cis in radians)
   const arg = (x: Tree): string => write1(bare(x), asWritten(name) && !w.hundred ? { ...w, hundred: true } : w);
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
@@ -496,7 +505,8 @@ function write1(n: Tree, w: Where): string {
       }).join(', ')).join('; ') + ']';
     }
     // (expand is a word of the engine before the expression only)
-    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
+    case 'to': if (HERTZ.test(n.to) || ROTATING.test(n.to)) return as(counted(n.x, n.to), w) + ' to ' + n.to;
+      if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);

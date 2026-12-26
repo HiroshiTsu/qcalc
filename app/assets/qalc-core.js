@@ -2663,6 +2663,8 @@ const end = this.peek();
 e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
 if (e.to === '' && !this.holes)
 this.wrong('to');
+if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K')
+e = { ...e, to: '°' + e.to.toUpperCase() };
 if (!this.holes)
 unitLeftOut(this.s, e);
 if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to)))
@@ -3632,7 +3634,7 @@ const knownCall = (w) => functionOf(w) !== '' || CALLS.has(w);
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
 const signed = (s) => s.replace(LIMITED, (w, at) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
-function unitLeftOut(s, e) {const plainNumber = (n) => (n.k === 'name' ? n.as === 'const' : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) && parts(n).every(plainNumber));
+function unitLeftOut(s, e) {const plainNumber = (n) => (n.k === 'name' ? n.as === 'const' || /^[kM]$/.test(n.name) : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) && parts(n).every(plainNumber));
 if (/^[\d.]/.test(e.to) || !plainNumber(e.x))
 return;
 const u = readOnce(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;
@@ -4512,6 +4514,7 @@ core.write = (function () {var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped, single = core.tree.single, valued = core.tree.valued, letter = core.tree.letter, parts = core.tree.parts, uses = core.tree.uses, variableFirst = core.tree.variableFirst, whereGives = core.tree.whereGives;
 var scan = core.lex.scan;
 var mixed = core.mixed.mixed;
+var measureOf = core.measures.measureOf;
 var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEXTS;
 var inBrackets = core.names.inBrackets;
 var own = core.symbols.own, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
@@ -4884,6 +4887,11 @@ return write1(own, w)
 });
 return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep, hundred: true })
 }
+const HERTZ = /^[kMG]?Hz$/, ROTATING = /^(?:rpm|rev\/(?:s|min))$/i, TURN = /^(?:rpm|revs?|turns?)$/i;
+function counted(n, to) {const { a, b } = n, times = (v, op, u) => ({ k: 'prod', side: false, x: [{ op: '', v }, { op, v: { k: 'name', name: u, as: 'word', a, b } }], a, b }), one = { k: 'num', text: '1', a, b };
+const plain = (x) => (x.k !== 'name' || !TURN.test(x.name) ? mapped(x, plain) : /^rp/i.test(x.name) ? times(one, '/', 'min') : one);
+return HERTZ.test(to) ? plain(n) : measureOf(n) === 'T-1' ? times(n, '×', 'rev') : n
+}
 function call(n, w) {const own = written(n, w);
 if (own) {const said = { read: [], variable: [], large: false, infinite: false }, s = '(' + write1(own, { ...w, deep: w.deep + 1, said }) + ')';
 w.said.large = w.said.large || said.large;
@@ -4896,6 +4904,8 @@ name = 'ar' + name.slice(3);
 if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
 name = 'multisolve';
 let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
+if (name === 'cis' && args.length === 1 && bare(args[0]).k !== 'matrix')
+return '(1∠' + as(bare(args[0]), w) + ')';
 const arg = (x) => write1(bare(x), asWritten(name) && !w.hundred ? { ...w, hundred: true } : w);
 if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
 w.said.infinite = true;
@@ -4989,6 +4999,8 @@ return r.length < 2 && /^(?:logic|bits|to)$/.test(x.k) ? '(' + t + ')' : t
 }).join(', ')).join('; ') + ']'
 }
 case 'to':
+if (HERTZ.test(n.to) || ROTATING.test(n.to))
+return as(counted(n.x, n.to), w) + ' to ' + n.to;
 if (/^expand(?: |$)/.test(n.to))
 return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6);
 return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
