@@ -5365,7 +5365,7 @@
     let mine = false; // (a name of the user's in it: 5 m with m := 4 is 20, and no length; or a constant, whose units the engine tells: G · kg²/m² is a force)
     const walk = (n, k) => { // is it numbers and units alone?
       if (n.k === 'num') return true;
-      if (n.k === 'name') { if (n.as === 'own' || QalcCore.meaning.meaningOf(n.name).is !== 'unit') mine = true; else if (n.as !== 'word' || 'xyz'.includes(n.name)) return false; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
+      if (n.k === 'name') { if (n.as !== 'own' && (n.as !== 'word' || 'xyz'.includes(n.name))) return false; if (n.as === 'own' || QalcCore.meaning.meaningOf(n.name).is !== 'unit') mine = true; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
       if (n.k === 'neg' || n.k === 'group') return walk(n.x, k);
       if (n.k === 'prod') return !n.x.some((f, i) => i && f.op !== '/' && f.v.k === 'num') && n.x.every((f) => walk(f.v, f.op === '/' ? -k : k)); // (5 ft 3 in is a sum)
       return n.k === 'pow' && n.exp.k === 'num' && /^\d$/.test(n.exp.text) && walk(n.base, k * parseInt(n.exp.text, 10)); // num-ok: count
