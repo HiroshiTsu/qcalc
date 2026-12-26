@@ -248,3 +248,8 @@
 ## 決めていない物
 
 - 説明書の本文（manual/src/es.txt）は読み直していない。アプリの文を写す所だけ新しくなった。
+
+期待値を変えた試験：`tests/refactor/money-tools.approved.json` の `lang/es/avgcost.chip0`（理由 SP2：スペイン語の「Precio medio de compra」を「Precio promedio de compra」に。計算は同じ）。
+手元で未実施：mutate-core（時間がかかるため。CI に任せる。core には触れていない）。typed-before は引数が要るので、手元では失敗する。
+
+CI（a1159a4f、run 51991620955）：guard と ui 3 つは合格。check は `tests/perf/regex-scan.cjs`（3 つの正規表現）で止まる。この枝は app.js・core のコードに触れておらず、基点 a08eb020 の CI（51987915126）でも check は落ちている（ほかに mutate 5 つ、reading、shape 1/3、walk 3/5 も）。手元の types-guard の TG02 も同じ基点の問題と見ている（CI の guard は合格）。
