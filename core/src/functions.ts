@@ -25,7 +25,7 @@ export const oneOf = (names: readonly string[]): string => names.join('|');
  *  sen(30) was s · e · n · 30, tg(45) 45 t·g, arccosec(2) arccos(ec(2)). A name of the user's comes first (tg = 5). */
 export const SPELT: ReadonlyMap<string, string> = Object.freeze(new Map(Object.entries({ sen: 'sin', tg: 'tan', ctg: 'cot', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
   .flatMap(([w, f]) => [[w, f], [w + 'h', f + 'h'], ['arc' + w, 'arc' + f]].concat(['ar', 'arc', 'arg'].map((p) => [p + w + 'h', 'ar' + f + 'h'])))
-  .concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['acosec', 'acsc']]) as [string, string][]));
+  .concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['acosec', 'acsc'], ['ctan', 'cot'], ['sine', 'sin'], ['cosine', 'cos'], ['tangent', 'tan'], ['cotangent', 'cot'], ['secant', 'sec'], ['cosecant', 'csc'], ['arcsine', 'arcsin'], ['arccosine', 'arccos'], ['arctangent', 'arctan']]) as [string, string][]));
 const BARE_SET: ReadonlySet<string> = new Set(BARE_NAMES), POWERED_SET: ReadonlySet<string> = new Set(POWERED_NAMES);
 /** Is it the name of a function read without brackets? */
 export const isBare = (name: string): boolean => BARE_SET.has(name);

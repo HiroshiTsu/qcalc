@@ -88,10 +88,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // (2.3.0, the reviewer of 12-24 20:30, D-175) 493,360 after the third round: the reading mended for the faults found on that day (NG-159, NG-164, NG-165, NG-371 …), not a table that could be
 // written shorter. 500,000 (1.2 % more), so that no fault waits for room; what is added has its test
 // (2.3.1, the reviewer of 12-25, D-182) 499,582 at the start of 2.3.1: 510,000 (2 % more) for the faults mended at their root (D-180): the rules are written in one place, in the core
-// (2.3.1, the reviewer of 12-26, D-186) 517,000: sen, tg, cotg and their family. (D-185) 516,000: the forms that the engine takes after "to", so that now to JST and 5 m to apples are not worked out. (D-184) 515,000: the names of the engine that have a line in them, so that a word that is none of them is not worked out
-test('the core script app/assets/qalc-core.js stays under 517,000 bytes', () => {
+// (2.3.1, the reviewer of 12-26, D-188) 520,000: words that only begin as a function, 5 ft 6, units beside a variable of one letter. (D-186) 517,000: sen, tg, cotg and their family. (D-185) 516,000: the forms that the engine takes after "to", so that now to JST and 5 m to apples are not worked out. (D-184) 515,000: the names of the engine that have a line in them, so that a word that is none of them is not worked out
+test('the core script app/assets/qalc-core.js stays under 520,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 517000, n + ' bytes');
+  assert.ok(n < 520000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

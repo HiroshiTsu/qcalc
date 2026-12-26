@@ -87,3 +87,20 @@ test('KN13 an answer put in a new expression keeps its units: 200 ma is 200 mill
   for (const [a, w] of [['200 ma', '200 milliares'], ['3 pa', '3 picoares'], ['5 mb/s', '5 millibarn/s'], ['2 Mb', '2 megabarn'], ['4 mh', '4 millihour'], ['5 mA', '5 mA'], ['5 Pa·m', '5 Pa·m'], ['3 map', '3 map']]) assert.equal(unitsKept(a), w, a);
   assert.equal(forEngine(parse('200 ma') as never), '200*mA');
 });
+test('KN14 a word before a bracket that only begins or ends as a function is no function: said by the page; the letters of a formula stay', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
+  for (const w of ['sind', 'cosd', 'tand', 'tang', 'loge', 'logn', 'expo', 'abso', 'cost', 'sint', 'nint', 'rint', 'idiv', 'mround', 'fabs', 'print', 'ngamma']) assert.match(sent(w + '(2)'), new RegExp('^' + w + '\\(2\\)$'), w);
+  for (const [t, w] of [['sine(1)', 'sin(1)'], ['sine 30', 'sin(30)'], ['arcsine(1)', 'arcsin(1)'], ['ctan(1)', 'cot(1)'], ['sinx(x+1)', 'sin(x*(x+1))'], ['xsin(2)', 'x*sin(2)'], ['nsin(2)', 'n*sin(2)'], ['isqrt(3)', 'i*sqrt(3)'], ['mlog(2)', 'm*log(2)'], ['xgamma(5)', 'x*gamma(5)'], ['log3(9)', 'log(9, 3)'],
+    ['sinpi(2)', 'sin(pi*(2))'], ['nmin(1, 3)', 'n*min(1, 3)']]) assert.equal(sent(t), w, t);
+});
+test('KN15 a unit, a space and a number: the smaller unit left out, or a product? asked; 5C2 and 5P2 too', () => {
+  const asked = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
+  for (const [t, w] of [['5 ft 6 to cm', '5 ft 6 in | 5 ft × 6'], ['5 ft 6 + 1 ft', '5 ft 6 in | 5 ft × 6'], ['(5 h 30) × 2', '5 h 30 min | 5 h × 30'], ['5 lb 3', '5 lb 3 oz | 5 lb × 3'], ['5 min 30', '5 min 30 s | 5 min × 30'], ['5C2', 'comb(5, 2) | 5 C^2'], ['5P2', 'perm(5, 2) | 5 P^2']]) assert.equal(asked(t), w, t);
+  for (const t of ['5 ft 6 in', '5 h 30 min', '5 ft × 6', '3 lb 20%', '5 ft 2²', '5 min 3, 5', '5 h 30/2', '5 m 2', '5 C2', '5 C', '1 h 2 (3)']) assert.notEqual(parse(t).k, 'refused', t);
+});
+test('KN16 (NG-197) a variable of one letter takes no unit apart after a number', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
+  for (const [c, t, w] of [['t', '5 Ft', '5*ft'], ['m', '5 ml', '5*ml'], ['l', '5 ml', '5*ml'], ['s', '10 mps', '10*(m/s)'], ['m', '5 Nm', '5*Nm'], ['b', '3 lbs', '3*lb'], ['P', '30 PSI', '30*PSI'], ['h', '100 kmh', '100*kph'], ['g', '5 gm', '5*g'], ['d', '100 usd', '100*usd'], ['s', '5 fps', 'bars']]) {
+    useDefined(() => [c], () => false, () => null); try { assert.equal(sent(t), w, c + ': ' + t); } finally { useDefined(null); } }
+  useDefined(() => ['m', 'a', 'g'], () => false, () => null); try { assert.equal(sent('ma').replace(/__v/g, ''), 'm*a'); assert.equal(sent('gm').replace(/__v/g, ''), '(g*m)'); } finally { useDefined(null); }
+});
