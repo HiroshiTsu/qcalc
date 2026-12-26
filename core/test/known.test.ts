@@ -41,7 +41,7 @@ test('KN05 what is said of a word that is not known, and of one that is written 
 test('KN06 what stays: names that are given, letters of the expression, e to a power after a letter, a name in quotes, the objects of atom and planet', () => {
   all({
     'x + rate where rate = 3': '(x+"rate") where "rate" = 3', 'rate = 5': 'rate = 5', 'per = 3': 'per = 3', 'diff(rate^2, rate)': 'diff("rate"^2, "rate")', 'f(rate, time) := rate × time': 'f("rate", "time") := "rate"*"time"', 'Ae^(-3)': 'Ae^(-3)', 'Pe²': 'Pe^2', 'mgh where m = 1, g = 2, h = 3': '(\\m*\\g*\\h) where \\m = 1 and \\g = 2 and \\h = 3',
-    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+bx', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*Nm', '5 kg(': '5*kg'
+    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+(b*x)', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*Nm', '5 kg(': '5*kg'
   });
   assert.equal(parse('atom(Fe, weight)').k, 'call'); assert.equal(parse('planet(earth, mass)').k, 'call'); assert.equal(parse('planet Mars').k, 'call');
   useDefined(() => ['gn', 'T_room'], () => false, () => null);
@@ -91,7 +91,7 @@ test('KN14 a word before a bracket that only begins or ends as a function is no 
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
   for (const w of ['sind', 'cosd', 'tand', 'tang', 'loge', 'logn', 'expo', 'abso', 'cost', 'sint', 'nint', 'rint', 'idiv', 'mround', 'fabs', 'print', 'ngamma']) assert.match(sent(w + '(2)'), new RegExp('^' + w + '\\(2\\)$'), w);
   for (const [t, w] of [['sine(1)', 'sin(1)'], ['sine 30', 'sin(30)'], ['arcsine(1)', 'arcsin(1)'], ['ctan(1)', 'cot(1)'], ['sinx(x+1)', 'sin(x*(x+1))'], ['xsin(2)', 'x*sin(2)'], ['nsin(2)', 'n*sin(2)'], ['isqrt(3)', 'i*sqrt(3)'], ['mlog(2)', 'm*log(2)'], ['xgamma(5)', 'x*gamma(5)'], ['log3(9)', 'log(9, 3)'],
-    ['sinpi(2)', 'sin(pi*(2))'], ['nmin(1, 3)', 'n*min(1, 3)']]) assert.equal(sent(t), w, t);
+    ['sinpi(2)', 'sin(pi*(2))'], ['nmin(1, 3)', 'word']]) assert.equal(sent(t), w, t);
 });
 test('KN15 a unit, a space and a number: the smaller unit left out, or a product? asked; 5C2 and 5P2 too', () => {
   const asked = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };

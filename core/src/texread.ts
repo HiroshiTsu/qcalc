@@ -429,6 +429,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (v === 'mathit') return name(s, true);
       if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : SPELT.get(s) || s);
       if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s))) return { ...name(s), unit: true } as Tree; // (3\,\mathrm{m}: written with its space, 3 m, NG-549)
+      const letters = /^[A-Za-z]{2,5}$/.test(s) && !owns(s) ? parse(s) : null; // (\\mathrm{ax}, which the textbook input makes of ax: the letters of a formula, as in the field)
+      if (letters && letters.k === 'prod') return letters;
       return s ? name((!owns(s) && unitMeant(s, ch('^') && ch('{', 1) && ch('-', 2) ? '^-' : '')) || s) : fail('\\' + v + ' without a word'); // (\mathrm{gm}: as in the field, D-184)
     }
     if (v === '$') return name('$');

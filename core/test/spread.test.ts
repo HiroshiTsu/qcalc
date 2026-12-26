@@ -106,6 +106,6 @@ test('EX1 the field: a space more or another kind of space, the E of ×10ⁿ bef
     ['1…2^2', 'colon(1,2^2)'], ['2^(1…3)', '2^(colon(1,3))'], ['2²…6', 'colon(2^2,6)'], ['1…3!', 'colon(1,3!)'], ['ln1.5ᴇ2', 'ln(1.5E2)'], ['π2ᴇ3', 'pi*2E3'], ['x2.5ᴇ−3', 'x*2.5E-3'], ['sin1.5ᴇ−2', 'sin(1.5E-2)'], ['3ᴇ4²', '(3E4)^2'], ['1.5ᴇ2x1.5ᴇ2', '1.5E2*x*1.5E2']] as const) assert.equal(sent(read(t)), bare(want), t);
 });
 test('EX2 the textbook input: 5!!!, to base 16, a percentage with +, 10% of ln 3, a power of more than a letter', () => {
-  for (const [tex, want] of [['5!!!', '5!!!'], ['\\left(5!!\\right)!', '(5!!)!'], ['255\\to\\operatorname{base}\\left(16\\right)', '255 to base 16'], ['255\\to\\mathrm{hex}', '255 to hex'], ['+10\\%+10\\%', '10%+10%'], ['5-+3\\%', '5-3%'], ['e^{\\mathrm{ax}}', 'e^(ax)'], ['5\\mathrm{gm}', '5g'], ['100\\mathrm{kmh}', '100 kph'], ['100\\mathrm{kmh}^{-1}', '100 kmh^-1']] as const) assert.equal(typedText(readTeX(tex)), want, tex);
+  for (const [tex, want] of [['5!!!', '5!!!'], ['\\left(5!!\\right)!', '(5!!)!'], ['255\\to\\operatorname{base}\\left(16\\right)', '255 to base 16'], ['255\\to\\mathrm{hex}', '255 to hex'], ['+10\\%+10\\%', '10%+10%'], ['5-+3\\%', '5-3%'], ['e^{\\mathrm{ax}}', 'e^(a x)'], ['5\\mathrm{gm}', '5g'], ['100\\mathrm{kmh}', '100 kph'], ['100\\mathrm{kmh}^{-1}', '100 kmh^-1']] as const) assert.equal(typedText(readTeX(tex)), want, tex);
   assert.equal(typedText(read('100-ln(3) 10%')), '100-ln(3) 10%');
 });
