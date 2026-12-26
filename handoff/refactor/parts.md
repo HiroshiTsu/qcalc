@@ -1,6 +1,6 @@
 # app.js の部品のつながり（core/tools/parts.mjs で作った。手で直さない）
 
-2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2447**、start() の let（共有の状態）**123**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
+2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2443**、start() の let（共有の状態）**123**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
 名前空間 QC の script から start() に入る名前（今は 35：decAlign、decAdd、decMul、decNeg、decCmp、decDivText、decText、decIs、decWhole、clip、numberPart、engineNum、onSize、onScreen、debounce、own、kindOf、cellsOf、numberOf、numberOr、textOr、came、firstForm、lastForm、lastPlain、noted、isNote、rotAzEl、rotMul、rotAxis、rotFix、flipZ、rotQuat、quatRot、quatSlerp）は数えない。
 
 ## 部品ごと
@@ -55,8 +55,8 @@
 | 0440-everyday-calculations.js | 29080〜30036 | 50 | 13 | GROUP3, NF, NUMFMTS, buyLine, trf, groupedNum, roundDigits, MONEY, S, hasPro |
 | 0445-everyday-calculations-2.js | 30037〜30739 | 36 | 4 | joinSentences, tr, MONEY, fmtDigits, unitWord, fmtDigitsDec, seenExact, groupedNum, boxDec, FP |
 | 0450-conversion.js | 30740〜30753 | 2 | 1 | regionCurrency, tr |
-| 0460-statistics-1.js | 30754〜32257 | 65 | 15 | tr, GROUP3, NF, nfKey, swapNumFmt, NUMFMTS, CODECS, csvText, csvRead, approxExpr |
-| 0470-statistics-2.js | 32258〜33651 | 89 | 10 | Bridge, settingsNow, statNum, tr, PRO_GATES, hasPro, nfKey, NF, nfOf, statsTextsTo |
+| 0460-statistics-1.js | 30754〜32211 | 65 | 15 | tr, GROUP3, NF, nfKey, swapNumFmt, NUMFMTS, CODECS, csvText, csvRead, approxExpr |
+| 0470-statistics-2.js | 32212〜33651 | 85 | 10 | tr, Bridge, settingsNow, statNum, PRO_GATES, hasPro, nfKey, NF, nfOf, statsTextsTo |
 | 0480-tools-1.js | 33652〜35092 | 103 | 12 | tr, openConverter, openProgKeys, openNotesTool, openStatsTool, openPriceTool, openPercentTool, openUnitPriceTool, openSplitTool, openLoanTool |
 | 0490-tools-2.js | 35093〜35972 | 79 | 8 | tr, TOOLS, openIT, IT_FIELDS, PR_IT_UNITS, toolNorm, tapButton, panel, PR_UNITS, PR_LEVELS |
 | 0500-lists.js | 35973〜35991 | 5 | 3 | tr, tapButton, closePanel, openDefs, openCatalog |
@@ -80,12 +80,12 @@
 | 0110-giac-2.js | 47 | hasAns, sessionEntries, earlyInputs, unkeptAns, cformEl, CF, formBoxes, cfRow, cfCol, cfOp, cfBig, cfT |
 | 0480-tools-1.js | 47 | TOOL_GROUPS, toolNorm, toolMatches, itLoading, loadIT0, cadLoading, loadCAD0, cadGen, arLoading, loadAR0, techLoading, loadTech |
 | 0080-elements-1.js | 44 | exprEl, parsedEl, previewEl, msgEl, unitEl, histEl, histFlash, histToEnd, TWO_COLS, pinchTip, LONG_PINCH, freezeLong |
+| 0470-statistics-2.js | 44 | statLgamma, DISTS, DIST_DEF, distCheck, distPdf, CONV_HIDE, distMoments, distRange, distExpr, distDiscreteQuantile, binomExactAtLeast, chartCanvas |
 | 0100-giac-1.js | 43 | GIAC_ONLY, casOn, casKind, lateReply, typedDecimal, casLoading, casLoad, CAS_FAIL, casFailText, CAS_PLAIN, casShownPlain, casAngled |
-| 0460-statistics-1.js | 41 | STAT_MAX, statTableOk, STAT_EX, statMedian, statSum, statOne, allSame, statLine, statR2, NOTE_MAX, NOTE_TOTAL, NOTE_EX |
 | 0300-3d-plot-2.js | 40 | volumeColor, CV, CT, triBuf, LAMP, lampMap, lampLit, boxBlur, floorShadow, lampInBox, floorLayer, smoothStep |
-| 0470-statistics-2.js | 39 | CONV_HIDE, distMoments, distRange, distExpr, distDiscreteQuantile, binomExactAtLeast, chartCanvas, niceTicks, binStep, statPoly, STAT_CURVE_SHORT, STAT_PRO_CURVES |
 | 0090-elements-2.js | 38 | normalizeJa, TEX_IN, normalizeField, fieldSteps, noteField, withoutOpenTo, mathEl, mvMarks, mathMarks, revealIn, callKind, resultOf |
 | 0170-catalogs.js | 37 | catalogs, CURRENCY_TITLES, PREFIXED, PREFIX_EN, PREFIX_OWN, addPrefixed, CATALOG_TITLE, JA_UNIT_TEXT, HIDDEN_ITEMS, SHOWN_HIDDEN, CATEGORY_JA, CATEGORIES |
+| 0460-statistics-1.js | 36 | STAT_MAX, statTableOk, STAT_EX, statMedian, statSum, statOne, allSame, statLine, statR2, NOTE_MAX, NOTE_TOTAL, NOTE_EX |
 | 0440-everyday-calculations.js | 34 | rowExact, FP, quotNum, monthsOf, decOf, nfKey, nfOf, swapNumFmt, numBox, plainNum, boxLines, approxExpr |
 | 0445-everyday-calculations-2.js | 34 | investLine, INVEST, pctAuto, signed, signedD, HUNDRED, ONE, decExpr, D0, decAbs, decPct, decFrac |
 | 0550-export.js | 33 | plainNumber, HIST_HEAD, HIST_KIND, HIST_VALUE, HIST_CONTEXT, csvContext, readContext, mapSnapshot, HIST_FORM, FIT_FORM, fitFormOk, histArith |

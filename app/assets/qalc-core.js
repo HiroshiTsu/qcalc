@@ -2008,7 +2008,7 @@ if (whole && CALLS.has(r) && next === '(') {put('fn', r.length);
 continue
 }
 const some = i === 0 && whole && !(dx && /^d[a-z]$/.test(r)) ? mixed(r, (c) => letters().has(c)) : 2;
-const L0 = last(), alone = some === 1 && r.length < 3 && !(!!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'));
+const L1 = out[out.length - 2], L0 = last(), value = !!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'), alone = some === 1 && r.length < 3 && !value;
 if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {const ask = (u) => { if (alone)
 refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
 const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
@@ -2087,7 +2087,7 @@ word(m[0], at, r.charAt(n));
 i += n;
 continue
 }
-if (whole && r.length > 1 && r.length < 8 && /^[A-Za-z][A-Za-z\d]*$/.test(r) && Array.from(r).some((c) => 'xyz'.includes(c) || letters().has(c)) && !(/^(?:d[xyz])+$/.test(r) && (dx || !ownSet.has('d'))) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && !!last() && last().k === 'num' && isUnit(r))) {put('name', 1);
+if (whole && r.length > 1 && r.length < 8 && /^[A-Za-z][A-Za-z\d]*$/.test(r) && Array.from(r).some((c) => 'xyz'.includes(c) || letters().has(c)) && !(/^(?:d[xyz])+$/.test(r) && (dx || !ownSet.has('d'))) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && isUnit(r) && !!L0 && (L0.k === 'num' || (sp && value) || (L0.v === '/' && !!L1 && L1.k === 'name' && isUnit(L1.v))))) {put('name', 1);
 continue
 }
 put('name', w.length - i, w.slice(i), i === 0 && all.length && unitAt(a) ? { unit: true } : undefined)
@@ -3883,7 +3883,7 @@ if (typed === x.name && either) {const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?
 refuse('bars', n + typed, one, two, open)
 }
 const w0 = typed.replace(/\d/g, ''), f = /^[A-Za-z]+$/.test(w0) && isAlgebra(typed, mine) && !/^(?:d[xyz])+$/.test(typed) && !isWhole(w0) && !knownCall(w0) && !unitMeant(w0, '') ? foreign(typed, mine) : '', letters = Array.from(typed).join('·');
-if (/^d[xyz]$/.test(typed))
+if (/^d[xyz]$/.test(typed) && !(typed === 'dz' && /\d[ \u00a0]?$/.test(before(3))))
 refuse('word', typed, letters, '', open);
 if (f.length > 1 && typed.includes(f) && isUnit(f))
 refuse('bars', typed, letters, typed.replace(f, '·' + f + '·').replace(/^·|·$/g, ''));
@@ -3915,7 +3915,7 @@ continue;
 const t = m.length > 1 && T[index + m.length] !== '(' ? parse(m) : null, last = s.trimEnd().endsWith(m);
 if (t && t.k === 'refused' && t.why === 'bars' && !t.first.startsWith('1 '))
 refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, last);
-if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || isWhole(m.replace(/\d/g, '')))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m))))
+if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || [m, m.toLowerCase(), m[0].toUpperCase() + m.slice(1)].some((w) => isWhole(w.replace(/\d/g, ''))))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m))))
 refuse('word', m, '', '', last);
 }
 }

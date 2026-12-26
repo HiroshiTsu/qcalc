@@ -1743,10 +1743,10 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | noteWord | 31507 | 1 | — | 0460-statistics-1.js |
 | noteUses | 31509 | 9 | — | 0460-statistics-1.js |
 | openNotesTool | 31523 | 689 | savingWhat, statImport | 0460-statistics-1.js |
-| statLgamma | 32217 | 9 | — | 0460-statistics-1.js |
-| DISTS | 32227 | 7 | — | 0460-statistics-1.js |
-| distCheck | 32236 | 7 | — | 0460-statistics-1.js |
-| distPdf | 32244 | 14 | — | 0460-statistics-1.js |
+| statLgamma | 32217 | 9 | — | 0470-statistics-2.js |
+| DISTS | 32227 | 7 | — | 0470-statistics-2.js |
+| distCheck | 32236 | 7 | — | 0470-statistics-2.js |
+| distPdf | 32244 | 14 | — | 0470-statistics-2.js |
 | distMoments | 32279 | 7 | — | 0470-statistics-2.js |
 | distRange | 32286 | 8 | — | 0470-statistics-2.js |
 | distExpr | 32300 | 9 | — | 0470-statistics-2.js |

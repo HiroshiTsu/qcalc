@@ -223,7 +223,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // 10 litres · 1, 5 Ft with t := 3 farads. Not where all its letters are (g = 4, f(G) := Gg), nor a pair of letters that
       // the expression itself gives a value (Km where m = 3); one with nothing before it that it is the unit of is asked: ma after m := 2 is mA, or m × a
       const some = i === 0 && whole && !(dx && /^d[a-z]$/.test(r)) /* (∫ 2 db) */ ? mixed(r, (c) => letters().has(c)) : 2;
-      const L0 = last(), alone = some === 1 && r.length < 3 && !(!!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn')); // (nothing that it is the unit of)
+      const L1 = out[out.length - 2], L0 = last(), value = !!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'), alone = some === 1 && r.length < 3 && !value; // (nothing that it is the unit of)
       if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {
         const ask = (u: string): void => { if (alone) refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
         const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
@@ -268,7 +268,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (aα, xℯ: a letter of its own after others, a × α; the engine reads α there as its constant, NG-206)
       if ((m = /^[A-Za-z]+(?=[α-λν-ορ-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r)) && !r.includes('_') && !/[₀-₉]/.test(r)) { const n = m[0].length; word(m[0], at, r.charAt(n)); i += n; continue; }
       // (ax, xyt, kx: the letters of a formula one by one, a · x. Until 2.3.0 such a word went to the engine whole and was cut there: xyt was x · 10⁻²⁴ t, a yoctotonne, abx attobits, D-189)
-      if (whole && r.length > 1 && r.length < 8 && /^[A-Za-z][A-Za-z\d]*$/.test(r) && Array.from(r).some((c) => 'xyz'.includes(c) || letters().has(c)) && !(/^(?:d[xyz])+$/.test(r) && (dx || !ownSet.has('d'))) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && !!last() && last()!.k === 'num' && isUnit(r))) { put('name', 1); continue; }
+      if (whole && r.length > 1 && r.length < 8 && /^[A-Za-z][A-Za-z\d]*$/.test(r) && Array.from(r).some((c) => 'xyz'.includes(c) || letters().has(c)) && !(/^(?:d[xyz])+$/.test(r) && (dx || !ownSet.has('d'))) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && isUnit(r) && !!L0 && (L0.k === 'num' || (sp && value) || (L0.v === '/' && !!L1 && L1.k === 'name' && isUnit(L1.v)))) /* (3 zC, 160x zC, 5 YHz/zg) */) { put('name', 1); continue; }
       put('name', w.length - i, w.slice(i), i === 0 && all.length && unitAt(a) ? { unit: true } : undefined);
     }
   };
@@ -1683,7 +1683,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
       }
       // (two letters beside x, y, z or a letter with a value: abx, mgx, xcm. It was attobits, milligrams and centimetres times x, whatever was meant)
       const w0 = typed.replace(/\d/g, ''), f = /^[A-Za-z]+$/.test(w0) && isAlgebra(typed, mine) && !/^(?:d[xyz])+$/.test(typed) && !isWhole(w0) && !knownCall(w0) && !unitMeant(w0, '') ? foreign(typed, mine) : '', letters = Array.from(typed).join('·');
-      if (/^d[xyz]$/.test(typed)) refuse('word', typed, letters, '', open); // (x dx without its ∫: it was x × d × x, d a day)
+      if (/^d[xyz]$/.test(typed) && !(typed === 'dz' && /\d[ \u00a0]?$/.test(before(3))) /* (3 dz: three dozen) */) refuse('word', typed, letters, '', open); // (x dx without its ∫: it was x × d × x, d a day)
       if (f.length > 1 && typed.includes(f) && isUnit(f)) refuse('bars', typed, letters, typed.replace(f, '·' + f + '·').replace(/^·|·$/g, ''));
       if (f.length > 1) refuse('word', typed, letters, '', open);
       const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', whole = /^\w+$/.test(call) && call.endsWith(typed) ? call : typed; // (length is len(gth) for the engine, cotton cot(ton))
@@ -1705,7 +1705,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
         // (1 MB to Mb, 3 m to dry: read in two ways there as anywhere; Ft beside a variable t is the unit there)
         const t = m.length > 1 && T[index + m.length] !== '(' ? parse(m) : null, last = s.trimEnd().endsWith(m);
         if (t && t.k === 'refused' && t.why === 'bars' && !t.first.startsWith('1 ')) refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, last);
-        if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || isWhole(m.replace(/\d/g, '')))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m)))) refuse('word', m, '', '', last);
+        if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || [m, m.toLowerCase(), m[0].toUpperCase() + m.slice(1)].some((w) => isWhole(w.replace(/\d/g, ''))))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m)))) refuse('word', m, '', '', last);
       }
     }
     if (x.k === 'rel' && x.op === '=') { if (x.l.k !== 'name') look(x.l, x); look(x.r, x); return; } // (rate = 5: the name that is given, on the left alone; 1 = ABC was 1 = A · B · C, false)

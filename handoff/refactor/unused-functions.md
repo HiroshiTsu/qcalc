@@ -90,7 +90,7 @@
 | QalcCore.spellings.EITHER | core の中で 11 回 | ない |
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
-| QalcCore.vars.isUnit | core の中で 20 回 | ある |
+| QalcCore.vars.isUnit | core の中で 21 回 | ある |
 | QalcCore.vars.isConstant | core の中で 11 回 | ない |
 | QalcCore.vars.lettersBefore | core の中で 13 回 | ある |
 | QalcCore.vars.inWord | core の中で 9 回 | ある |
@@ -129,7 +129,7 @@
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.tree.other | core の中で 57 回 | ある |
 | QalcCore.tree.unread | core の中で 13 回 | ある |
-| QalcCore.tree.isUnit | core の中で 20 回 | ある |
+| QalcCore.tree.isUnit | core の中で 21 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
 | QalcCore.tree.uncertain | core の中で 7 回 | ない |
