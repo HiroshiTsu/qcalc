@@ -582,13 +582,6 @@
     if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
     return v;
   }
-  // the units of what is converted, 5 thm/h → thm h^-1, by its first term; '' when a name of the user's, a function or a line stands in it
-  function unitsOf(n) {
-    if (n.k === 'group' || n.k === 'neg') return unitsOf(n.x);
-    if (n.k === 'sum') return unitsOf(n.x[0].v);
-    const plain = (m) => (m.k === 'name' ? m.as === 'word' : /^(?:num|prod|pow|group|neg)$/.test(m.k) && QalcCore.tree.parts(m).every(plain));
-    return plain(n) ? QalcCore.typed.typedText(n) : '';
-  }
   const powersOf = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k > 0 ? x : x[0] === '-' ? x.slice(1) : '-' + x))).sort().join(' ');
   Bridge.quantityGate = async (r, typed, expr) => {
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ')) return r;
@@ -600,14 +593,13 @@
     if (!want) return r;
     // (100 Ω to S, 5 L/100km to mpg: one over it, and the engine converts that; not a time and a frequency)
     const named = unitsNamed(lastForm(r.result)), same = from && want.dim ? powersOf(want.dim, 1) === powersOf(from, 1) || (powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from)) : named === want.named;
-    // (the engine turns energy into a frequency or a temperature by a relation of physics, 3 thm to Bq: its answer is in Bq, and the dimension it tells is that of the answer. So what is converted is
-    // asked for by itself too. An ounce as a measure of volume is its other reading)
-    const src = same && from ? unitsNamed(unitsOf(n.x)) : '', had = src && src !== want.named && !src.startsWith('oz') ? await targetOf(src.split(' ').map((u) => u.replace(/-?\d+$/, '^$&')).join(' ')) : null;
-    const turned = !!had && !!had.dim && powersOf(had.dim, 1) !== powersOf(want.dim, 1) && powersOf(had.dim, 1) !== powersOf(want.dim, -1);
+    // (energy into a frequency or a temperature by a relation of physics, 3 thm to Bq: the answer is in Bq, and so is the dimension it tells; the engine puts its constant J_to_Hz into what it
+    // has read, r.parsed: QCalc実装3)
+    const turned = same && String(r.parsed || '').includes('_to_');
     if (same && !turned) return r;
-    r.notThat = true; // (for a place that needs a number)
+    r.notThat = !turned; // (for a place that needs a number)
     const what = (from && (quantityName(from) || dimText(from))) || named.replace(/(?<![-\d])1(?= |$)/g, '').replace(/ /g, '·') || dimText('');
-    r.messages = [{ type: 'warning', text: turned ? trf('t.was-turned-into-a-unit-of.88c35b', '{1} was turned into {0}, a unit of another quantity: check that this is what is meant', '{1}を、別の量の単位 {0} に換算しました。この意味でよいか確かめてください', toDisplay(n.to), quantityName(had.dim) || dimText(had.dim))
+    r.messages = [{ type: 'warning', text: turned ? trf('t.was-turned-into-a-unit-of.88c35b', '{1} was turned into {0}, a unit of another quantity: check that this is what is meant', '{1}を、別の量の単位 {0} に換算しました。この意味でよいか確かめてください', toDisplay(n.to), toDisplay(typed.slice(n.x.a, n.x.b).trim()))
       : trf('t.is-not-a-unit-of-this-the.4c3bb8', '{0} is not a unit of this ({1}): the answer is not in {0}', '{0} はこの量（{1}）の単位ではありません。答えは {0} になっていません', toDisplay(n.to), what) }].concat(r.messages || []);
     return r;
   };

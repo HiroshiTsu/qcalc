@@ -9,6 +9,7 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
     ['3000 rpm to Hz', '50 Hz'], ['50 Hz to rpm', '3000 rpm'], ['20 °C to F', '68 °F'], ['300 K to C', '26.85 °C'], ['cis(60)', '0.5 + 0.866']];
   for (const [t, what] of said) { const r = await H.calc(t); C.check('TN01', t + ': said', r.added === 1 && /is not a unit of this/.test(r.msg) && r.msg.includes('(' + what), [r.shown, r.msg.slice(0, 120)]); }
   for (const [t, a] of quiet) { const r = await H.calc(t); C.check('TN02', t + ': ' + a, r.added === 1 && r.shown.includes(a) && !/is not a unit/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+  for (const [t, a] of [['3 J to Hz', '3 J was turned into Hz'], ['3 thm to Bq', '3 thm was turned into Bq'], ['1 eV to K', '1 eV was turned into K']]) { const r = await H.calc(t); C.check('TN04', t + ': a relation of physics, said', r.added === 1 && r.msg.includes(a), [r.shown, r.msg.slice(0, 120)]); }
   for (const t of ['5k to cm', '5 M to mol/L']) { const r = await H.calc(t); C.check('TN03', t + ': asked, or no unit is known to have been left out', t[1] === 'k' ? r.added === 0 && /two ways/.test(r.msg) : r.added === 1, [r.shown, r.msg.slice(0, 120)]); }
   C.check('TN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();

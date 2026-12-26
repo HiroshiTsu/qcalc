@@ -26,7 +26,7 @@ const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelv
       if (f.error) { n.refused++; continue; }
       const r = await P.send('calc', { expr: f.expr, opts: P.engineOpts.shown({ approx: 'approx' }), timeout: 5000, preview: true, store: false });
       if (!r || !r.ok) { n.noAnswer++; continue; }
-      const same = cls.get(u) === cls.get(v), turned = over.has(cls.get(u) + ' ' + cls.get(v)), said = !!r.notThat && r.messages[0] && /is not a unit of this|a unit of another quantity/.test(r.messages[0].text);
+      const same = cls.get(u) === cls.get(v), turned = over.has(cls.get(u) + ' ' + cls.get(v)), said = !!r.messages && !!r.messages[0] && /is not a unit of this|a unit of another quantity/.test(r.messages[0].text);
       n[same ? 'same' : turned ? 'over' : 'other']++;
       if (same ? said : !turned && !said && u !== 'oz') bad.push((same ? 'GQ1 said, but it is one: ' : 'GQ2 not said: ') + t + ' = ' + r.result);
     }
