@@ -1596,7 +1596,7 @@ const VALUES=/^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|
 const isValueName=(w)=>VALUES.test(w);
 const isEngineWord=(w)=>isEngineUnit(w)||isConstant(w)||isValueName(w);
 const everyOwn=(w)=>Array.from(w).every(given);
-const READ_OTHERWISE=/^(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/,OTHERWISE=/(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
+const READ_OTHERWISE=/^(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])$/,OTHERWISE=/(?<![\p{L}\p{N}_])(?:ch|gr|ma|mh|ah|uh|pa|qm|qt|hs|Th|Md|EL|[mkMGdr]b|[yz][A-Za-zΩ])(?![\p{L}\p{Nd}_])/u;
 function unitsKept(s){if(!s.includes(AS)&&!OTHERWISE.test(s)&&!Array.from(givenNames()).some((n)=>taken(n)||isEngineUnit(n)))
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);
