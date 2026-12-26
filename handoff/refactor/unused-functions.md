@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11690 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11692 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7992 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8209 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8235 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8390 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7994 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8211 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8237 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8392 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（210）
 

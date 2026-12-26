@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <libqalculate/qalculate.h>
 #include <libxml/parser.h>
 
@@ -406,11 +407,27 @@ static void close_message_stops(bool release) {
 	}
 }
 
-static string collect_messages() {
+// (whole_words) a message of libqalculate that says that a word of the text was not read
+static bool says_unread(const string &t) {
+	return t.find("not a valid variable/function/unit") != string::npos || t.compare(0, 27, "Error(s) in unit expression") == 0;
+}
+// The refusal of a text with such a word. The page needs no message to be taken apart: "unread" of the reply is the word, "definition" the name of the definition it is in
+// (none: the text itself). Nothing is answered, kept or defined.
+static string g_unread, g_unread_in;
+static string refuse_unread(const string &message, const string &definition = "") {
+	const size_t a = message.find('"'), b = a == string::npos ? a : message.find('"', a + 1);
+	g_unread = b == string::npos ? "?" : message.substr(a + 1, b - a - 1);  // (the unit after "to" is not always named)
+	g_unread_in = definition;
+	return definition.empty() ? message : "The definition of \"" + definition + "\" cannot be read: " + message;
+}
+// unread: gets the first message that says that a word was not read; error: whether one of them is an error (the page shows no answer then, and keeps no line)
+static string collect_messages(string *unread = nullptr, bool *error = nullptr) {
 	close_message_stops(true);
 	string out = "[";
 	bool first = true;
 	for(CalculatorMessage *m = CALCULATOR->message(); m; m = CALCULATOR->nextMessage()) {
+		if(unread && unread->empty() && says_unread(m->message())) *unread = m->message();
+		if(error && m->type() == MESSAGE_ERROR) *error = true;
 		if(!first) out += ",";
 		first = false;
 		const char *type = m->type() == MESSAGE_ERROR ? "error" : (m->type() == MESSAGE_WARNING ? "warning" : "info");
@@ -578,6 +595,21 @@ struct Opts {
 	AutomaticApproximation aa;
 };
 
+// ((2.3.1, D-189: the second gate of handoff/plan/no-silent-reading.md) "whole_words" in the opts of a request: a word is one name (of a variable, a function, a unit, or a
+// prefix and a unit) or it is an error. Without it libqalculate cuts a word it does not know into the names in it (sine: sin × e), and answers. The text of the user is
+// read in calc, plot, plot3d, uses, set_ans, define_var and define_func: each takes its options from make_opts or plain_options, so that none of them can do without it.
+// libqalculate goes on without the word (2 kWh is 2, sine(1) 0 × 1) and says it in a message; unread_word() makes of that message a refusal: no answer, nothing kept.
+static void set_whole_words(EvaluationOptions &eo, const JVal *o) { eo.parse_options.limit_implicit_multiplication = o && o->boolean("whole_words", false); }
+static bool whole_words(const EvaluationOptions &eo) { return eo.parse_options.limit_implicit_multiplication; }
+// the options of a text that is read with the engine's own defaults (a definition, a value given back as ans)
+static EvaluationOptions plain_options(const JVal &req) {
+	EvaluationOptions eo = default_user_evaluation_options;
+	eo.parse_options.comma_as_separator = false;
+	set_whole_words(eo, req.get("opts"));
+	if(whole_words(eo)) eo.parse_options.unknowns_enabled = false;  // (a word that is no name is not a new unknown either, as in calc)
+	return eo;
+}
+
 static Opts make_opts(const JVal *o) {
 	Opts r;
 	// Start from the library's static defaults: some option fields (for example
@@ -589,7 +621,7 @@ static Opts make_opts(const JVal *o) {
 	PrintOptions &po = r.po;
 	eo.parse_options.comma_as_separator = false;
 	eo.parse_options.dot_as_separator = false;
-	eo.parse_options.limit_implicit_multiplication = false;
+	set_whole_words(eo, o);
 	eo.parse_options.parsing_mode = PARSING_MODE_ADAPTIVE;
 	eo.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
 	eo.auto_post_conversion = POST_CONVERSION_OPTIMAL;
@@ -797,9 +829,13 @@ static MathStructure g_ans_exact;
 // have kept nothing. Until then only ans was set back (set_ans), and ans2 … ans5 stayed moved by one
 static MathStructure g_prev_ans[5];
 static bool g_prev_ok = false;
-static void store_ans(MathStructure m) {
+// (also at the start of a calculation whose answer is to be kept: when it has none, "unstore" takes back nothing, not the answer before it)
+static void ans_as_it_is() {
 	for(size_t i = 0; i < 5; i++) g_prev_ans[i] = vans[i]->get();
 	g_prev_ok = true;
+}
+static void store_ans(MathStructure m) {
+	ans_as_it_is();
 	g_ans_changed = true;
 	MathStructure m4(vans[3]->get()); put_for_variable(m4, vans[4], MathStructure(vans[4]->get())); vans[4]->set(m4);
 	MathStructure m3(vans[2]->get()); put_for_variable(m3, vans[3], vans[4]); vans[3]->set(m3);
@@ -970,11 +1006,22 @@ static string taylor_ascending(const PrintOptions &po, const EvaluationOptions &
 //             function called directly was looked at: with zr = save(7, "zz") the preview of zr made zz, before =
 //   circle    the name of a definition that comes back to itself (za = zb + 1, zb = za + 1): libqalculate follows it until the stack ends
 //   ans       a save(…, "ans") … "ans5": the names of the last answers are the engine's own
+//   made      the names that a save(…) in it gives something to (a1 := 5, f(x) := x, m[2] := 3)
+//   unread    (whole_words) the text of a definition with a word that has no name now: k·rate after rate was deleted would be r × a × t × e. libqalculate reads the texts of
+//             the definitions with its own options, whatever those of the request are
 struct Walk {
-	bool changes = false;
-	string circle, ans;
+	bool changes = false, whole = false;
+	string circle, ans, unread, unread_in;
+	vector<string> made;
 	vector<const ExpressionItem *> path, seen;
+	// the refusal of a text (read with whole_words) that uses such a definition, or that has such a word itself; ""
+	string refusal(const string &text, const EvaluationOptions &eo) const;
 };
+static string unread_word(const string &text, const EvaluationOptions &eo);
+static string argument_as_number(string text) {  // (\\x of the formula of a function: any value)
+	for(size_t i = 0; (i = text.find('\\', i)) != string::npos; i++) if(i + 1 < text.size() && text[i + 1] >= 'a' && text[i + 1] <= 'z') text.replace(i, 2, "(1)");
+	return text;
+}
 static bool ans_name(const string &n) { return n == "ans" || (n.size() == 4 && n.compare(0, 3, "ans") == 0 && n[3] >= '2' && n[3] <= '5'); }
 static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 	if(depth > 400) return;
@@ -984,6 +1031,7 @@ static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 		switch(m.function()->id()) {
 			case FUNCTION_ID_SAVE:
 				w.changes = true;
+				if(m.size() > 1 && m[1].isSymbolic()) { const string &n = m[1].symbol(); const size_t e = n.find_last_not_of(SPACES, n.find_first_of("([", 1) == string::npos ? string::npos : n.find_first_of("([", 1) - 1); w.made.push_back(n.substr(0, e + 1)); }
 				if(m.size() > 1 && m[1].isSymbolic() && ans_name(m[1].symbol())) w.ans = m[1].symbol();
 				// ((2.3.0, NG-440) degrees and gradians are made of pi: pi = cot(y)^2 went round for ever at the next angle. A number is taken as before
 				if(m.size() > 1 && m[1].isSymbolic() && (m[1].symbol() == "pi" || m[1].symbol() == "π") && (m[0].containsType(STRUCT_FUNCTION, true) || m[0].containsType(STRUCT_UNIT, true))) w.ans = m[1].symbol();
@@ -1026,6 +1074,12 @@ static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 			CALCULATOR->beginTemporaryStopMessages();
 			CALCULATOR->parse(&in, text, eo.parse_options);
 			CALCULATOR->endTemporaryStopMessages();
+			if(w.whole && w.unread.empty()) {
+				eo.parse_options.limit_implicit_multiplication = true;
+				eo.parse_options.unknowns_enabled = false;
+				const string no = unread_word(m.isFunction() ? argument_as_number(text) : text, eo);
+				if(!no.empty()) {w.unread = no; w.unread_in = it->referenceName();}
+			}
 			walk(in, w, depth + 1);
 			w.path.pop_back();
 			w.seen.push_back(it);
@@ -1047,12 +1101,105 @@ static string short_digits(const string &text) {
 	}
 	return t;
 }
+// "factor …" or "expand …" in front of an expression: taken away, and said which ("" for none)
+static string take_command(string &str) {
+	size_t i = str.find_first_of(SPACES);
+	if(i == string::npos) return "";
+	string w = str.substr(0, i);
+	const char *command = w == "factor" || equalsIgnoreCase(w, "factorize") ? "factor" : (equalsIgnoreCase(w, "expand") ? "expand" : "");
+	if(*command) str = str.substr(i + 1);
+	return command;
+}
+// what libqalculate says of a word that it does not know (says_unread)
+static string not_a_name(const string &word) { return "\"" + word + "\" is not a valid variable/function/unit."; }
+// (whole_words) a word with a number run on to it that libqalculate takes for the word times the number (cm4: 4 cm, A4, g00, c250) or for a power of ten (E1), or "". Limited or not, it cuts there;
+// what it has as a name (log10, c_2, a variable of the user) and a unit's square or cube (m2, cm3) are words. Not in quotes, after a "\\" (\x2 is an argument times 2) or in another base.
+static string number_run_on(const string &t, const EvaluationOptions &eo) {
+	if(eo.parse_options.base != BASE_DECIMAL) return "";
+	auto digit = [&](size_t i) { return i < t.size() && t[i] >= '0' && t[i] <= '9'; };
+	// (the bytes of a letter: A–Z, a–z, _, µ, and é, π, д …; no sign: × ÷ ¥ ° ² ′ ∠)
+	auto letter = [&](size_t i) -> size_t {
+		if(i >= t.size()) return 0;
+		const unsigned char c = t[i], d = i + 1 < t.size() ? t[i + 1] : 0;
+		if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_') return 1;
+		return (c == 0xc2 && d == 0xb5) || (c == 0xc3 && d != 0x97 && d != 0xb7) || (c >= 0xc4 && c <= 0xd3) ? 2 : 0;
+	};
+	vector<string> seen;
+	for(size_t i = 0; i < t.size();) {
+		if(t[i] == '"' || t[i] == '\'') { const size_t e = t.find(t[i], i + 1); if(e == string::npos) return ""; i = e + 1; continue; }
+		if(t[i] == '\\') { for(i++; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) {} continue; }
+		if(digit(i)) {
+			if(t[i] == '0' && i + 1 < t.size() && strchr("xXbBoOdD", t[i + 1])) { for(i += 2; letter(i) || digit(i) || (i < t.size() && t[i] == '.'); i += letter(i) ? letter(i) : 1) {} continue; }  // (0x0.F7)
+			while(digit(i) || (i < t.size() && t[i] == '.')) i++;
+			if(i < t.size() && (t[i] == 'e' || t[i] == 'E') && (digit(i + 1) || (i + 1 < t.size() && (t[i + 1] == '-' || t[i + 1] == '+') && digit(i + 2)))) { for(i += 2; digit(i); i++) {} }
+			continue;
+		}
+		if(!letter(i)) { i++; continue; }
+		const size_t a = i;
+		bool has = false;
+		for(; letter(i) || digit(i); i += digit(i) ? 1 : letter(i)) if(digit(i)) has = true;
+		if(!has) continue;
+		const string w = t.substr(a, i - a);
+		if(CALCULATOR->getActiveExpressionItem(w) || std::find(seen.begin(), seen.end(), w) != seen.end()) continue;
+		seen.push_back(w);
+		MathStructure m;
+		vector<CalculatorMessage> said;
+		CALCULATOR->beginTemporaryStopMessages();
+		CALCULATOR->parse(&m, w, eo.parse_options);
+		CALCULATOR->endTemporaryStopMessages(false, &said);
+		bool named = false;
+		for(const CalculatorMessage &c : said) if(says_unread(c.message())) named = true;  // (m2s, H2O: libqalculate says it itself, where it reads the text)
+		if(!named && !m.isPower() && !m.isUnit()) return w;
+	}
+	return "";
+}
+// A text (already unlocalized) read as calc reads it, but nothing worked out: what libqalculate says of it, and its parts that are values (the name on the left of a definition is not:
+// a1 := 5, a1 = 5, f2(x) := x). The part after "to" is read only when it is worked out: see calculate_once
+struct Reading { vector<CalculatorMessage> said; string value, where; };
+static Reading read_through(const string &text, const EvaluationOptions &eo) {
+	Reading r;
+	string from = short_digits(text), to, where;
+	CALCULATOR->parseComments(from, eo.parse_options);
+	CALCULATOR->separateToExpression(from, to, eo, true);
+	take_command(from);
+	MathStructure m, mwhere;
+	CALCULATOR->beginTemporaryStopMessages();
+	const string typed = from;
+	const size_t is = typed.find(":=");
+	const string made = transform_expression_for_equals_save(from, eo.parse_options) ? typed.substr(typed.find('=', 1) + 1) : (is == string::npos ? "" : typed.substr(is + 2));
+	CALCULATOR->separateWhereExpression(from, where, eo);
+	CALCULATOR->parseExpressionAndWhere(&m, &mwhere, from, where, eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages(false, &r.said);
+	r.value = made.empty() ? from : made;
+	if(made.empty()) r.where = where;
+	return r;
+}
+// whether libqalculate says an error of the reading of a text (a word that is no name, a "where" without its name)
+static bool misread(const string &text, const EvaluationOptions &eo) {
+	const Reading r = read_through(text, eo);
+	return std::any_of(r.said.begin(), r.said.end(), [](const CalculatorMessage &c) { return c.type() == MESSAGE_ERROR; });
+}
+// (whole_words) what libqalculate says of the first word of a text (already unlocalized) that it cannot read, or ""
+static string unread_word(const string &text, const EvaluationOptions &eo) {
+	if(!whole_words(eo)) return "";
+	const Reading r = read_through(text, eo);
+	for(const CalculatorMessage &c : r.said) if(says_unread(c.message())) return c.message();
+	string cut = number_run_on(r.value, eo);
+	if(cut.empty()) cut = number_run_on(r.where, eo);
+	return cut.empty() ? "" : not_a_name(cut);
+}
+string Walk::refusal(const string &text, const EvaluationOptions &eo) const {
+	if(!unread.empty()) return refuse_unread(unread, unread_in);
+	const string no = unread_word(text, eo);
+	return no.empty() ? "" : refuse_unread(no);
+}
 // (the text of a calculation, already unlocalized: the part before "to")
 static Walk walk_text(const string &text, const EvaluationOptions &eo) {
 	string from_str = short_digits(text), to_str;
 	CALCULATOR->parseComments(from_str, eo.parse_options);
 	CALCULATOR->separateToExpression(from_str, to_str, eo, true);
 	Walk w;
+	w.whole = whole_words(eo);
 	MathStructure m;
 	CALCULATOR->beginTemporaryStopMessages();
 	transform_expression_for_equals_save(from_str, eo.parse_options);
@@ -1061,6 +1208,28 @@ static Walk walk_text(const string &text, const EvaluationOptions &eo) {
 	walk(m, w);
 	return w;
 }
+// ((2.3.1, D-189, what was agreed in SOUDAN-231.md, 1: "when it stops, nothing is another") The definitions that a text is about to make, as they were: put back when the engine says an error of it.
+// The page shows no answer then and keeps no line, but q9 := speed*2 where speed=kk left q9 as 2 "speed" and f(n) := n*f(n−1) left f as n × 0
+class AsItWas {
+	struct One { string name; std::unique_ptr<KnownVariable> v; std::unique_ptr<UserFunction> f; };
+	vector<One> all;
+	static KnownVariable *variable(const string &n) { Variable *v = CALCULATOR->getActiveVariable(n, true); return v && v->isLocal() && v->isKnown() ? (KnownVariable*) v : nullptr; }
+	static UserFunction *function(const string &n) { MathFunction *f = CALCULATOR->getActiveFunction(n, true); return f && f->isLocal() && f->subtype() == SUBTYPE_USER_FUNCTION ? (UserFunction*) f : nullptr; }
+  public:
+	explicit AsItWas(const vector<string> &names) {
+		for(const string &n : names) {
+			KnownVariable *v = variable(n);
+			UserFunction *f = function(n);
+			all.push_back({n, std::unique_ptr<KnownVariable>(v ? new KnownVariable(v) : nullptr), std::unique_ptr<UserFunction>(f ? new UserFunction(f) : nullptr)});
+		}
+	}
+	void put_back() {
+		for(size_t i = all.size(); i-- > 0;) {
+			if(KnownVariable *v = variable(all[i].name)) { if(all[i].v) v->set(all[i].v.get()); else v->destroy(); }  // (what it hid, a unit or a constant, is there again)
+			if(UserFunction *f = function(all[i].name)) { if(all[i].f) f->set(all[i].f.get()); else f->destroy(); }
+		}
+	}
+};
 static string uses_itself(const string &name) { return "The definition of \"" + name + "\" uses itself"; }
 
 // (libqalculate, Calculator-calculate.cc, not in its headers) an expression that must not be worked out a second time
@@ -1176,15 +1345,15 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 		if(binary_prefixes == 0) CALCULATOR->useBinaryPrefixes(0);
 		str = from_str;
 		if(!conv.empty()) {str += " to "; str += conv;}
+		if(whole_words(evalops)) {  // (the unit after "to": cm4 is 4 cm there too; said as libqalculate says it of a word, and refused by who collects the messages)
+			const string cut = number_run_on(conv, evalops);
+			if(!cut.empty()) CALCULATOR->error(true, "%s", not_a_name(cut).c_str(), NULL);
+		}
 	}
 
-	// "factor ..." / "expand ..." in front of the expression
-	size_t i = str.find_first_of(SPACES);
-	if(i != string::npos) {
-		string w = str.substr(0, i);
-		if(w == "factor" || equalsIgnoreCase(w, "factorize")) {str = str.substr(i + 1); do_factors = true; evalops.structuring = STRUCTURING_FACTORIZE;}
-		else if(equalsIgnoreCase(w, "expand")) {str = str.substr(i + 1); evalops.structuring = STRUCTURING_SIMPLIFY; do_expand = true;}
-	}
+	const string command = take_command(str);
+	if(command == "factor") {do_factors = true; evalops.structuring = STRUCTURING_FACTORIZE;}
+	else if(command == "expand") {evalops.structuring = STRUCTURING_SIMPLIFY; do_expand = true;}
 	transform_expression_for_equals_save(str, evalops.parse_options);
 
 	MathStructure mstruct, parsed_struct;
@@ -1635,6 +1804,7 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	bool store = req.boolean("store", false);
 	bool preview = req.boolean("preview", !store);
 	Opts op = make_opts(req.get("opts"));
+	if(store) ans_as_it_is();
 	CALCULATOR->clearMessages();
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	string uexpr = CALCULATOR->unlocalizeExpression(expr, op.eo.parse_options);
@@ -1648,6 +1818,8 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	const Walk w = walk_text(uexpr, op.eo);
 	if(!w.circle.empty()) return uses_itself(w.circle);
 	if(!preview && !w.ans.empty()) return "\"" + w.ans + "\" is a built-in name and cannot be used";
+	string unread = w.refusal(uexpr, op.eo);
+	if(!unread.empty()) return unread;  // (before anything is worked out: a definition would keep the rest of its text)
 	// A live preview must not change anything: while "a = a + 1" is being typed it would
 	// otherwise run again after every key press. It runs when "=" is pressed.
 	if(preview) {
@@ -1660,15 +1832,24 @@ static string cmd_calc(const JVal &req, JOut &out) {
 		}
 	}
 	CalcResult r;
+	AsItWas defined(preview ? vector<string>() : w.made);
 	calculate_once(uexpr, timeout, op.eo, op.po, op.af, op.aa, r);
-	string msgs = collect_messages();
+	bool error = false;
+	string msgs = collect_messages(whole_words(op.eo) ? &unread : nullptr, &error);
+	if(r.forced) restart_after_reply = true;  // libqalculate state is not safe after a forced thread cancel
+	else if(error) {  // (an answer with an error is none: ans stays, and what is defined; "kept" says so to the page)
+		defined.put_back();
+		CALCULATOR->clearMessages();
+		if(store) out.boolean("kept", false);
+		store = false;
+	}
+	if(!unread.empty()) return refuse_unread(unread);  // (the unit after "to", a text read by a function)
 	if((store || req.boolean("input", false)) && r.have_value && !r.timed_out) exact_again(r, op.eo);
 	if(store && r.have_value && !r.timed_out) {
 		store_ans(r.value);
 		// (1.16.0) the event "ans" gives the text to insert from the exact form, when there is one
 		if(r.have_exact) {g_ans_exact = as_answer(r.exact); g_ans_exact_set = true;}
 	}
-	if(r.forced) restart_after_reply = true;  // libqalculate state is not safe after a forced thread cancel
 	string tail;
 	size_t full_chars = 0, full_digits = 0, head_bytes = (size_t) max_chars;
 	if(r.result.size() > (size_t) max_chars) {
@@ -1796,7 +1977,8 @@ static string cmd_set_tz(const JVal &req, JOut &out) {
 // word. An equation with "=" is not refused here: a plot works it out point by point as a comparison and defines nothing (zz2 = x: zz2
 // stays undefined), and the page sends "x = 2" or "y = …" for lines of its own
 // circle: the name of a definition it uses that comes back to itself (BR-2), or ""
-static bool text_changes_something(const string &text, const EvaluationOptions &eo, string &circle) {
+// unread: (whole_words) what is said of a word of it, or of a definition it uses, that cannot be read
+static bool text_changes_something(const string &text, const EvaluationOptions &eo, string &circle, string &unread) {
 	if(too_deeply_nested(text)) return false;  // (refused by the command itself)
 	string s = CALCULATOR->unlocalizeExpression(short_digits(text), eo.parse_options);  // ((N-1) a value of 200,000 digits given back as ans)
 	if(s.find(":=") != string::npos && expression_contains_save_function(s, eo.parse_options)) return true;
@@ -1808,8 +1990,10 @@ static bool text_changes_something(const string &text, const EvaluationOptions &
 	CALCULATOR->parse(&m, from_str, eo.parse_options);
 	CALCULATOR->endTemporaryStopMessages();
 	Walk w;
+	w.whole = whole_words(eo);
 	walk(m, w);
 	circle = w.circle;
+	unread = w.refusal(s, eo);
 	return w.changes;
 }
 
@@ -1817,8 +2001,8 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	if(expr.empty()) return "expr missing";
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
-	EvaluationOptions eo = default_user_evaluation_options;
-	eo.parse_options.comma_as_separator = false;
+	EvaluationOptions eo = plain_options(req);
+	eo.parse_options.unknowns_enabled = false;  // (kk*2 is no value: it was 2 'k'², two unknowns)
 	// ((2.2.1, N-1 of stage 0 (refactor/guards-221, I1-E4), the owner's decision of 12-21) the value given back as ans only computes, as a
 	// graph (stage 1E): one that defines or saves something (":=", save(…) and the other functions of changes_something) is refused
 	// before it is worked out. Until then set_ans "save(7, \"i1q\")" made i1q 7. The page gives it the values of its lines (numbers and
@@ -1849,7 +2033,8 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	vector<KnownVariable*> vars;
 	string fast = read_long_numbers(expr, vars);
 	MathStructure m;
-	bool ok = !stopped_by_force(CALCULATOR->calculate(&m, fast, 15000, eo), m) && !m.isAborted();
+	// ((2.3.1, D-189) a value with a word that is no name now, or that is not read to its end, is not taken: ans stays as it was. It was worked out without the word until then, with nothing said)
+	bool ok = !misread(fast, eo) && !stopped_by_force(CALCULATOR->calculate(&m, fast, 15000, eo), m) && !m.isAborted();
 	for(size_t i = 0; ok && i < vars.size(); i++) {
 		// the value must not keep a reference to the temporary variables
 		if(m.contains(MathStructure(vars[i]), true)) ok = false;
@@ -2286,8 +2471,7 @@ static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 	remove_blank_ends(value);
 	if(name.empty() || value.empty()) return "Enter a name and a value";
 	CALCULATOR->clearMessages();
-	EvaluationOptions eo = default_user_evaluation_options;
-	eo.parse_options.comma_as_separator = false;
+	EvaluationOptions eo = plain_options(req);
 	if(too_deeply_nested(value)) return "The expression is nested too deeply";
 	{
 		// refuse a value that libqalculate cannot read ("5 +* 3", "sin(")
@@ -2295,9 +2479,14 @@ static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 		CALCULATOR->parse(&mtest, CALCULATOR->unlocalizeExpression(value, eo.parse_options), eo.parse_options);
 		string problem;
 		for(CalculatorMessage *m = CALCULATOR->message(); m; m = CALCULATOR->nextMessage()) {
+			if(whole_words(eo) && says_unread(m->message())) {problem = m->message(); refuse_unread(problem); break;}
 			if(problem.empty() && (m->type() == MESSAGE_ERROR || m->type() == MESSAGE_WARNING)) problem = m->message();
 		}
 		CALCULATOR->clearMessages();
+		if(problem.empty() && whole_words(eo)) {
+			problem = number_run_on(CALCULATOR->unlocalizeExpression(value, eo.parse_options), eo);
+			if(!problem.empty()) refuse_unread(problem = not_a_name(problem));
+		}
 		if(!problem.empty()) return "Check the value (" + problem + ")";
 	}
 	if(is_function) {
@@ -2523,6 +2712,43 @@ static void uses_in(const MathStructure &m, vector<string> &names, vector<int> &
 	}
 	for(size_t i = 0; i < m.size(); i++) uses_in(m[i], names, ans, depth + 1);
 }
+// ((2.3.1, D-189, the review of ChatGPT of 12-26, 3) "read": true: what the engine made of the text, for a check of the text that the tree wrote against it: each unit with its prefix, variable,
+// function and unknown, all names of it and how many times it is there (5 uAh is {"unit", ["UAH", …], 1}: no name of it is uAh), and how many numbers. The part after "to" by itself: "unit" what is
+// left of it for the units, "" where it is a form (hex, fraction). As the parse leaves it: the arguments that a function was not given are in it (diff(x^2): x)
+struct Item { const char *kind; vector<string> names, prefix; int count; };
+static void items_in(const MathStructure &m, vector<Item> &items, int &numbers, int depth = 0) {
+	if(depth > 400) return;
+	Item t = {nullptr, {}, {}, 1};
+	const ExpressionItem *it = nullptr;
+	if(m.isNumber()) numbers++;
+	else if(m.isUnit()) {
+		t.kind = "unit"; it = m.unit();
+		if(const Prefix *p = m.prefix()) for(const string &n : {p->shortName(false), p->longName(false), p->unicodeName(false)}) if(!n.empty()) t.prefix.push_back(n);
+	} else if(m.isVariable()) { t.kind = m.variable()->isKnown() ? "variable" : "unknown"; it = m.variable(); }
+	else if(m.isFunction()) { t.kind = "function"; it = m.function(); }
+	else if(m.isSymbolic()) { t.kind = "text"; t.names.push_back(m.symbol()); }
+	if(it) for(size_t i = 1; i <= it->countNames(); i++) t.names.push_back(it->getName(i).name);
+	if(t.kind) {
+		auto same = std::find_if(items.begin(), items.end(), [&](const Item &o) { return !strcmp(o.kind, t.kind) && o.names == t.names && o.prefix == t.prefix; });
+		if(same == items.end()) items.push_back(t); else same->count++;
+	}
+	for(size_t i = 0; i < m.size(); i++) items_in(m[i], items, numbers, depth + 1);
+}
+static string list_of(const vector<string> &l) { string a = "["; for(const string &x : l) a += (a.size() > 1 ? "," : "") + jstr(x); return a + "]"; }
+static void read_items(const MathStructure &m, JOut &out) {
+	vector<Item> items;
+	int numbers = 0;
+	items_in(m, items, numbers);
+	string a = "[";
+	for(const Item &t : items) {
+		JOut o;
+		o.str("kind", t.kind).raw("names", list_of(t.names));
+		if(!t.prefix.empty()) o.raw("prefix", list_of(t.prefix));
+		o.num("count", t.count);
+		a += (a.size() > 1 ? "," : "") + o.done();
+	}
+	out.raw("items", a + "]").num("numbers", numbers);
+}
 static string cmd_uses(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
@@ -2543,6 +2769,32 @@ static string cmd_uses(const JVal &req, JOut &out) {
 	for(const string &s : names) { if(n.size() > 1) n += ","; n += jstr(s); }
 	for(int i : ans) { if(a.size() > 1) a += ","; a += std::to_string(i); }
 	out.raw("names", n + "]").raw("ans", a + "]");
+	if(req.boolean("read", false)) {
+		string where;
+		MathStructure mw, value;
+		CALCULATOR->beginTemporaryStopMessages();
+		CALCULATOR->separateWhereExpression(from, where, op.eo);
+		CALCULATOR->parseExpressionAndWhere(&value, &mw, from, where, op.eo.parse_options);
+		JOut r;
+		read_items(value, r);
+		if(!where.empty()) { JOut w; read_items(mw, w); r.raw("where", w.done()); }
+		if(!to.empty()) {
+			Opts o = make_opts(req.get("opts"));
+			Number base;
+			int binary = 0;
+			bool b[5] = {false, false, false, false, false};
+			const string unit = CALCULATOR->parseToExpression(to, o.eo, o.po, &base, &binary, &b[0], &b[1], &b[2], &b[3], &b[4]);
+			MathStructure mu;
+			if(!unit.empty()) CALCULATOR->parse(&mu, unit, op.eo.parse_options);
+			JOut t;
+			t.str("text", to).str("unit", unit);
+			if(!unit.empty()) read_items(mu, t);
+			r.raw("to", t.done());
+		}
+		CALCULATOR->endTemporaryStopMessages();
+		if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
+		out.raw("read", r.done());
+	}
 	return "";
 }
 static string cmd_state(const JVal &, JOut &o) {
@@ -2608,18 +2860,17 @@ static int asked_timeout(const JVal &req, const char *cmd) {
 // the refusal of a "pure" command when a field of its text would keep something, or ""
 static string keeps_something(const CmdRow &c, const JVal &req) {
 	if(c.text != CT_PURE) return "";
-	EvaluationOptions eo = default_user_evaluation_options;
-	if(c.user_opts) eo = make_opts(req.get("opts")).eo;
-	else eo.parse_options.comma_as_separator = false;
+	const EvaluationOptions eo = c.user_opts ? make_opts(req.get("opts")).eo : plain_options(req);
 	for(int k = 0; k < 6 && c.fields[k]; k++) {
 		const JVal *v = req.get(c.fields[k]);
 		if(!v) continue;
-		string circle;
-		if(v->t == JVal::STR && text_changes_something(v->s, eo, circle)) return c.refusal;
+		string circle, unread;
+		if(v->t == JVal::STR && text_changes_something(v->s, eo, circle, unread)) return c.refusal;
 		if(v->t == JVal::ARR) for(const JVal &e : v->a) {
-			if(e.t == JVal::STR && circle.empty() && text_changes_something(e.s, eo, circle)) return c.refusal;
+			if(e.t == JVal::STR && circle.empty() && unread.empty() && text_changes_something(e.s, eo, circle, unread)) return c.refusal;
 		}
 		if(!circle.empty() && c.run != cmd_uses) return uses_itself(circle);  // (uses only reads the names)
+		if(!unread.empty()) return unread;
 	}
 	return "";
 }
@@ -2714,6 +2965,8 @@ int main() {
 			string err;
 			JOut body;
 			close_message_stops(false);
+			g_unread.clear();
+			g_unread_in.clear();
 			try {
 				if(!row) err = "unknown command";
 				else {
@@ -2732,6 +2985,8 @@ int main() {
 				if(b.size() > 2) { out.s += ","; out.s += b.substr(1, b.size() - 2); }
 			} else {
 				out.boolean("ok", false).str("error", err);
+				if(!g_unread.empty()) out.str("unread", g_unread);
+				if(!g_unread_in.empty()) out.str("definition", g_unread_in);
 			}
 			// the app starts a new engine for the next request
 			if(restart_after_reply) out.boolean("restart", true);
