@@ -55,6 +55,25 @@ export function gate<T>(name: string, made: T, check: (made: T) => Stop | null):
 
 ## QCalc実装3
 
+（12-26、エンジンの関所。枝 spike/whole-words-231、途中）
+
+- **エンジンが「分からない」と返す時の文と形（レビュー担当の問い）**：`{"ok":false, "error":"\"sine\" is not a valid variable/function/unit.", "unread":"sine"}`。定義の中の言葉なら `"definition":"h1"` も付く。`unread` が Stop の `what`、`definition` が `second`。**文は読み取らず、`unread` があるかだけを見てください**（to の後は言葉が決まらない時があり、その時は `"?"`）。答え・ans・定義は、前のまま変わらない。設定は opts の `whole_words: true`（calc・plot・plot3d・uses・set_ans・define_var・define_func、どれも同じ）。
+- **limit_implicit_multiplication を true にするだけでは関所にならない。** libqalculate は、読めない言葉を抜いて計算を続ける（`5*kWh` → 5、`sine(1)` → 0、`3 km to kgm` → 3000 m）。知らせは付くが、答えも ans も定義も変わる。だから bridge で「知らせが出たら断る」にした。
+- **問 1（確かめずに渡している出口）** bridge/qalc-engine.cc：
+  - `cmd_calc`：エラーの知らせが付いた計算でも、`store_ans` が値を ans に入れ、`:=` は値を決める。`q9 := speed*2 where speed=kk` は q9 に 0 が入る（今の版）。
+  - 定義の文（libqalculate の UserFunction・KnownVariable）：使うたびに、エンジンの既定の設定で読み直す。`h1(x) := zqw*x` の後で zqw を消すと、`h1(2)` は `2'q''w'z`、知らせなし（今の版）。
+  - `to` の後：別に読む。`5 km/h to m/sx` は「注意」だけで `(25/18)x m/(x s)`。`5 km to b` は `√b` の式（言葉は正しいので、これは「量」の関所の分）。
+- **問 2（共通の形へ）** 賛成。足したい物が 4 つ：
+  1. **止まった時は、状態も変えない**（ans・定義・履歴）。「答えを出さない」だけだと、次の計算が違う値になる。
+  2. **`Passed` は保存できない。** 名前の意味は後で変わる（上の zqw）。保存した文は、読み直すたびにもう一度関所を通す。型の印と一緒に「どの名前の表で確かめたか」が要る。
+  3. **エンジンの関所は、最後の文（Bridge.send で出る文）に掛ける。** 途中の形に掛けると、その後の書き換えが漏れる。
+  4. **「言葉が 1 つの名前か」だけでは足りない。** `ab` は attobarn、`cum` は…、と名前としては正しい。エンジンの `uses`（読んだ名前の一覧）と、木の名前の一覧を比べる所までできれば、別の読み手 2 人のつき合わせになる（翻訳の検証と同じ形）。
+  - 参考：Qalculate! の説明書（qalculate.github.io/manual/qalculate-expressions.html）は、この設定を「混乱を避けるため」の物とし、名前の間に空白・記号・かっこを求める。GNU Units の説明書（gnu.org/software/units/manual/units.html）は、`micromicrofarad` を断り、`micro*microfarad` と書かせる（接頭語は単位 1 つに 1 つ）。
+- **問 3（頼み）**
+  - write.ts を直す人（レビュー担当・QCalc実装4）へ：木が書いた文に、エンジンの名前でない「1 語」が残っている。今までに見つけた物：`kWh` `Wh` `VA` `Ns` `Js` `kmh`、`sqm` `sqft` `sqin` `sqkm` `sqmi` `sqdeg`、`nx`・`mx`・`tx`・`ax`（変数 x と並んだ字）。値は今は正しいが、エンジンが切ってくれているから。`kW*h` のように × を書けば、関所を入れられる。`ggT(12, 8)`・`kgV(4, 6)`・`runden(2.5)`・`laplace(…)`・`expand(x+1)^2`・`to dms` は、知らせなしでおかしな答えになる（関所 1 の分）。全部の一覧は handoff/poc/whole-words/README.md に出す。
+  - QCalc実装4 へ：言葉の意味の表に「エンジンに書く形」の列を 1 つ持ってほしい（`kWh` → `kW*h`）。その列の全部をエンジンに `whole_words` で聞く試験は、こちらで作る。
+  - QCalc実装5 へ：答えの文（履歴の #n に入る形）は、エンジンが `4iπn` と書いた物を画面が `4*iπn` と送り直している。値は合うが、`iπn` を 1 語のまま送っている。
+
 ## QCalc実装4
 
 ## QCalc実装5
