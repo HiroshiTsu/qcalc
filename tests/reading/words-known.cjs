@@ -5,6 +5,7 @@
 //   KW2 the other way round: every name of a unit and of a value that the engine has (its own data, third_party) is let through, but the names that it takes apart itself (km_p_h)
 //       and what is stopped of the words of KW1 is no name of the running engine either, with what the bridge adds to it (tsubo)
 //   KW3 spellings.tsv: what is written for a unit is that unit, and said so where it is another word (5 gm is 5 g); what may be two is asked; what is none stops
+//   KW4 (D-185) the words that are not known are stopped after "to" as well (now to JST was × J·S·T), and the forms that the engine takes there, read from its source, are not
 //   node tests/reading/words-known.cjs [--every n]     the words of 3 letters: each nth (default 23; 1: all 140,608, a minute)
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
@@ -68,5 +69,15 @@ const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
     if (said !== (note === 'said')) wrong.push(w + (said ? '  is said' : '  is not said'));
   }
   check('KW3', 'spellings are the unit that is meant', wrong, spelled.length + ' spellings');
+  // KW4
+  const src = execFileSync('tar', ['-xJOf', path.join(ROOT, 'third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/libqalculate/Calculator-calculate.cc'], { maxBuffer: 1 << 26 }).toString();
+  const forms = new Set(Array.from(src.matchAll(/(?:equalsIgnoreCase\(to_str\d?, *(?:_\()?|to_str\d? == (?:_\()?)"([A-Za-z][\w ]*)"/g), (m) => m[1].toLowerCase())), after = [];
+  const says = (w) => { const n = tree.parse('5 to ' + w); return n.k === 'refused' && n.why === 'word'; };
+  const quoted = new Set(Array.from(src.matchAll(/"([A-Za-z][\w ]*)"/g)).flatMap((m) => m[1].toLowerCase().split(' '))); // (what is let through is a word of that source)
+  for (const w of stopped) if (tree.parse('5 to ' + w).k === 'to' && !names.has(w) && !/^(?:(?:bin|oct|dec|hex|fp|utc|gmt)\d*|dms)$/i.test(w) && !quoted.has(w.toLowerCase())) after.push(w + '  is not known, and is let through after "to"');
+  for (const w of forms) if (says(w)) after.push(w + '  is a form of the engine, and is stopped after "to"');
+  // (Li, or, and ARCSEC, Rem in capitals: a function or a sign for the engine, 5 to REM was (5 / rem()) × rem(); arcsec and rem are the units)
+  for (const w of names) if (sentOf(w) && says(w) && !/^(?:li|or|arcsec|rem)$/i.test(w)) after.push(w + '  is a name of the engine, and is stopped after "to"');
+  check('KW4', 'after "to" too: only units, names and the forms of the engine', after, stopped.length + ' words, ' + forms.size + ' forms');
   E.p.kill(); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

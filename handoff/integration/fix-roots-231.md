@@ -219,6 +219,7 @@ still-read.json の「止める」言葉を全部（888 種類）見直してい
 - 直し：tree.ts の strangers が to の先の言葉も見る。エンジンが to の後ろで受ける形の名前（libqalculate 5.13.2 の Calculator-calculate.cc から全部）は FORM に置き、known.test.ts の KN10 で 1 つずつ通ることを確かめる。
 - 確かめたもの：npm test（core）568/0、受け入れ済みの 12,486 式で答えの変わったもの 0、still-read 6,695 読める・2,082 止まる・違い 0（新しく止まった 6 つは 2.3.0 でも無意味な文）、words-known KW1–KW3、own-units 1,773/0、names-put 74/0、manual-answers 違い 0（KN10 の直しの前に流した）、test-wordssaid221 7/0（10 言語）。
 - なぜ前の試験で見つからなかったか：知らない言葉の試験（KW1）は、言葉を式の中にだけ置き、to の後ろには置いていなかった。
+- 再発防止：words-known.cjs に KW4 を足した。知らない言葉 12,015 個を to の後ろにも置く。通してよい形の名前は、エンジンのソース（Calculator-calculate.cc）から毎回読み取って比べる。この試験で `5 to unit` が通っていたことも見つかり、直した。
 - core の大きさの上限は 516,000 バイトにした（D-185。今 515,699）。
 
 GitHub の全体試験の結果は、終わったらここに足す。
