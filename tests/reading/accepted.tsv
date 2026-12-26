@@ -11434,6 +11434,8 @@ VI where V = 12 V and I = 3 A	36 W
 ut + 1/2 at² where u = 1, a = 2, t = 3	12
 √(2gh) where g = 9.8 m/s² and h = 5 m	9.8994949366116653416 m/s
 60km/h × 1/2 h	30 km
+60 km/h by 2 h	REFUSED by can be read in two ways: type × or ÷
+x by y	REFUSED by can be read in two ways: type × or ÷
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2
@@ -12417,6 +12419,36 @@ TEX 1{,}234	1 + 117/500
 TEX f\\left(x\\right):=x^2	
 TEX \\frac{dy}{dx}	NOT READ a derivative without its function
 TEX \\frac{da}{b}	1000000000000000000000000000000 d
+TEX \\frac{d}{dx}(x^2)	2x
+TEX \\frac{d}{dx}(x^2+1)	2x
+TEX \\frac{d}{dx}\\sin(x)	cos(x)
+TEX \\frac{d}{dx}(x+1)(x+2)	2x + 3
+TEX \\frac{d}{dx}(x+1)+3	4
+TEX (\\frac{d}{dx}x^2)+3	2x + 3
+TEX \\frac{d}{dx}(x+1)^2	2x + 2
+TEX \\frac{d}{dx}(\\sin(x)+(x-1))\\cdot 2	2 + 2 × cos(x)
+TEX \\frac{d^2}{dx^2}(x^3)	6x
+TEX \\frac{\\mathrm{d}^{2}}{\\mathrm{d}x^{2}}(x^3)	6x
+TEX \\frac{\\mathrm{d}}{\\mathrm{d}x}(x^2)	2x
+TEX \\sum_{n=1}^{3}(n)	6
+TEX \\sum_{n=1}^{3}(n+1)+5	14
+TEX \\sum_{n=1}^{3}(n\\sin(x))	6 × sin(x)
+TEX \\prod_{k=1}^{4}(k+1)	120
+TEX \\lim_{x\\to 0}(\\frac{\\sin x}{x})	1 { limit() is incomplete and unreliable. }
+TEX \\lim_{x\\to 0}\\frac{\\sin(x)}{x}	1 { limit() is incomplete and unreliable. }
+TEX \\lim_{x\\to 0}(x+1)\\cdot 3	3 { limit() is incomplete and unreliable. }
+TEX \\frac{1}{3} + \\frac{1}{6} = \\frac{1}{2} = 0.5	true
+TEX 1<x<3	1 < x < 3
+TEX \\lnot(1>2)	1
+TEX \\frac{d}{dx}[x^2+1]	2x
+TEX \\int_0^1 (x^2+1)(x-1) dx	−7/12 ≈ −0.58333333333333333333
+TEX \\log_2(8)	3
+TEX \\log_{2}(8+8)	4
+TEX \\ln(x+1)^2	ln(x + 1)²
+TEX \\sin^2(x)	sin(x)²
+TEX \\sqrt[3]{(8)}	2
+TEX |(-3)|	3
+TEX \\frac{(2+3)}{(4)}	5/4 = 1 + 1/4 = 1.25
 TEX COMMA 1{,}5\\times10^3	1500
 TEX COMMA 1{,}5\\cdot10^{-3}+1	1.0015
 TEX COMMA \\sin^{-1}\\left(0{,}5\\right)	0.52359877559829887308

@@ -1298,7 +1298,8 @@ const EITHER=Object.freeze({kb:['kB','kbit'],Kb:['kB','kbit'],mb:['MB','mbar'],M
 sek:['s','SEK'],mnt:['min','MNT'],TL:['tsp','TRY'],mt:['m','t'],gr:['g','grain'],mil:['thousand','thou'],ch:['PS','chain'],Billion:['10^9','10^12'],Trillion:['10^12','10^18']});
 const meantBy=(w)=>(w in EITHER ? '':unitOf(w)||MEANT.get(w)||'');
 const unitMeant=(w,after)=>{if(w==='U'&&/^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test(after))
-return 'turn';const p=/^(.*\D)([23])$/.exec(w),of=p ? meantBy(p[1]):'',u=meantBy(w)||(of&&!/\d$/.test(of)? of + p[2]:'');return u==='kph'&&/^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after)? 'kmh':u};
+return 'turn';if(/^gms?(?:[23]$|$)/.test(w)&&(/\d$/.test(w)||/^ ?(?:\^|[²³])/.test(after)))
+return '';const p=/^(.*\D)([23])$/.exec(w),of=p ? meantBy(p[1]):'',u=meantBy(w)||(of&&!/\d$/.test(of)? of + p[2]:'');return u==='kph'&&/^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after)? 'kmh':u};
 return Object.freeze({kiloOf,unitOf,MADE,EITHER,meantBy,unitMeant})
 })();
 // ---- core/src/vars.ts
