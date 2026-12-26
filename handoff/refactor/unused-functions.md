@@ -19,7 +19,7 @@
 | halfUlp | 8043 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8198 | 1 | 0120-giac-3.js | qalc-core.js |
 
-## core の関数でページが呼ばないもの（187）
+## core の関数でページが呼ばないもの（192）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -32,7 +32,7 @@
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
 | QalcCore.lex.putName | — | ある |
 | QalcCore.lex.GIAC_APART | core の中で 1 回 | ある |
-| QalcCore.functions.CIRCULAR | core の中で 12 回 | ない |
+| QalcCore.functions.CIRCULAR | core の中で 13 回 | ない |
 | QalcCore.functions.POWERED_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.BARE_NAMES | core の中で 6 回 | ある |
 | QalcCore.functions.CALL_START | core の中で 4 回 | ない |
@@ -58,7 +58,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 121 回 | ある |
+| QalcCore.symbols.own | core の中で 130 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 3 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -74,6 +74,9 @@
 | QalcCore.symbols.pinDropped | — | ある |
 | QalcCore.forms.unclearInverse | core の中で 2 回 | ある |
 | QalcCore.forms.bodyOf | core の中で 8 回 | ある |
+| QalcCore.gate.gate | core の中で 4 回 | ある |
+| QalcCore.gate.isStop | core の中で 2 回 | ない |
+| QalcCore.gate.badCut | core の中で 2 回 | ない |
 | QalcCore.units.LONG | core の中で 6 回 | ある |
 | QalcCore.units.COMPOSITE | core の中で 3 回 | ない |
 | QalcCore.units.SHORT | core の中で 12 回 | ある |
@@ -83,14 +86,14 @@
 | QalcCore.units.LINED | core の中で 2 回 | ない |
 | QalcCore.units.LONG_PREFIXES | core の中で 3 回 | ない |
 | QalcCore.units.SHORT_PREFIXES | core の中で 3 回 | ない |
-| QalcCore.vars.isUnit | core の中で 15 回 | ある |
+| QalcCore.vars.isUnit | core の中で 17 回 | ある |
 | QalcCore.vars.isConstant | core の中で 7 回 | ない |
 | QalcCore.vars.kiloOf | core の中で 4 回 | ある |
 | QalcCore.vars.unitOf | core の中で 7 回 | ある |
-| QalcCore.vars.MADE | core の中で 8 回 | ない |
-| QalcCore.vars.EITHER | core の中で 5 回 | ない |
+| QalcCore.vars.MADE | core の中で 9 回 | ない |
+| QalcCore.vars.EITHER | core の中で 7 回 | ない |
 | QalcCore.vars.meantBy | core の中で 2 回 | ある |
-| QalcCore.vars.unitMeant | core の中で 9 回 | ある |
+| QalcCore.vars.unitMeant | core の中で 8 回 | ある |
 | QalcCore.vars.lettersBefore | core の中で 13 回 | ある |
 | QalcCore.vars.inWord | core の中で 14 回 | ある |
 | QalcCore.vars.namesIn | core の中で 7 回 | ある |
@@ -100,27 +103,29 @@
 | QalcCore.vars.WHOLE | core の中で 2 回 | ない |
 | QalcCore.vars.LIMITS | core の中で 25 回 | ある |
 | QalcCore.vars.nameOf | core の中で 7 回 | ない |
-| QalcCore.vars.decidedNames | core の中で 4 回 | ある |
+| QalcCore.vars.decidedNames | core の中で 5 回 | ある |
 | QalcCore.vars.LETTERS | core の中で 17 回 | ある |
 | QalcCore.vars.unitsOfValues | core の中で 2 回 | ある |
 | QalcCore.vars.isPair | core の中で 3 回 | ある |
 | QalcCore.vars.isEngineUnit | core の中で 6 回 | ある |
 | QalcCore.vars.isEngineWord | core の中で 4 回 | ない |
-| QalcCore.vars.isAlgebra | core の中で 4 回 | ある |
-| QalcCore.vars.isPairWord | core の中で 1 回 | ある |
+| QalcCore.vars.isAlgebra | core の中で 6 回 | ある |
+| QalcCore.vars.isPairWord | core の中で 2 回 | ある |
+| QalcCore.vars.isUnitWord | core の中で 2 回 | ない |
+| QalcCore.vars.isWhole | core の中で 4 回 | ない |
 | QalcCore.vars.isKnownWord | core の中で 4 回 | ある |
 | QalcCore.vars.isKnownName | core の中で 3 回 | ある |
 | QalcCore.vars.ownFactors | core の中で 4 回 | ある |
 | QalcCore.mixed.unitAfter | core の中で 3 回 | ない |
 | QalcCore.mixed.runTogether | core の中で 2 回 | ない |
 | QalcCore.mixed.follows | core の中で 2 回 | ある |
-| QalcCore.mixed.mixed | core の中で 13 回 | ある |
+| QalcCore.mixed.mixed | core の中で 15 回 | ある |
 | QalcCore.scope.scopeOf | core の中で 2 回 | ある |
 | QalcCore.measures.isUnits | core の中で 5 回 | ない |
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.tree.other | core の中で 56 回 | ある |
 | QalcCore.tree.unread | core の中で 12 回 | ある |
-| QalcCore.tree.isUnit | core の中で 15 回 | ある |
+| QalcCore.tree.isUnit | core の中で 17 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
 | QalcCore.tree.uncertain | core の中で 7 回 | ない |
@@ -131,7 +136,7 @@
 | QalcCore.tree.isUnitName | core の中で 11 回 | ない |
 | QalcCore.tree.angles | core の中で 6 回 | ある |
 | QalcCore.tree.letter | core の中で 52 回 | ある |
-| QalcCore.tree.parts | core の中で 62 回 | ある |
+| QalcCore.tree.parts | core の中で 68 回 | ある |
 | QalcCore.tree.uses | core の中で 19 回 | ある |
 | QalcCore.tree.variableFirst | core の中で 4 回 | ない |
 | QalcCore.tree.valued | core の中で 8 回 | ない |
@@ -177,13 +182,13 @@
 | QalcCore.real.neg | core の中で 69 回 | ある |
 | QalcCore.real.div | core の中で 18 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 86 回 | ある |
+| QalcCore.real.whole | core の中で 89 回 | ある |
 | QalcCore.real.gcd | core の中で 10 回 | ある |
 | QalcCore.real.lcm | core の中で 8 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 96 回 | ある |
-| QalcCore.real.all | core の中で 121 回 | ある |
-| QalcCore.real.some | core の中で 7 回 | ある |
+| QalcCore.real.all | core の中で 122 回 | ある |
+| QalcCore.real.some | core の中で 12 回 | ある |
 | QalcCore.real.alike | — | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |
 | QalcCore.real.isNoValue | — | ある |
