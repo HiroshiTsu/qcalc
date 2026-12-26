@@ -162,3 +162,8 @@ test('KN24 (full test of 2.3.1) ans, π, x, y, z and e run on before every funct
   // (names in other programs, and a letter that is none of these: said, not worked out)
   for (const t of ['imax(3, 5)', 'imin(3, 5)', 'iabs(-5)', 'idiv(7, 2)', 'edate(5, 2)', 'eint(2)', 'nint(2.6)', 'fabs(2)', 'ngamma(2)']) assert.equal(parse(t).k, 'refused', t);
 });
+test('KN25 (full test of 2.3.1) money with its code first, USD100 to EUR, as EUR2.50; not after a number, nor a word in small letters', () => {
+  for (const [t, w] of [['USD100 to EUR', 'USD*100 to EUR'], ['EUR2', 'EUR*2'], ['usd5', 'usd*5'], ['JPY1000 + 5 JPY', 'JPY*1000+5*JPY'], ['2 × EUR5', '2*EUR*5'], ['USD5/h', 'USD*5/h'], ['EUR2.50', 'EUR*2.50']] as const) assert.equal(sent(t).replace(/[()]/g, ''), w, t);
+  for (const t of ['3 usd2', '5 USD2', '(5)USD2', 'try1', 'all5', 'CO2 + 1', 'USD2x', 'top2']) assert.equal(parse(t).k, 'refused', t);
+  useDefined(() => ['USD1']); try { assert.equal(sent('USD1 + 1').replace(/ /g, ''), 'USD1+1'); } finally { useDefined(null); }
+});

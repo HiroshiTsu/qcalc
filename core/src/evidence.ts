@@ -160,7 +160,7 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   // (1.234.567 and 1.234,5 are 1234567 and 1234.5; 1.234 keeps its point, and is asked)
   if (comma) s = s.replace(/(?<![\d.])\d{1,3}(?:\.\d{3})+(?![\d.])(,(?=\d))?/g, (n, c?: string) => (c || n.split('.').length > 2 ? n.replace(/\./g, '') : n)).replace(/(\d),(?=\d)/g, '$1.');
   // (0.1\overline{6}: the fraction 1/6)
-  if (s.includes('\\overline')) s = s.replace(/(?<!\d)(\d*)[.,]?(\d*) *\\overline *(?:\{(\d+)\}|(\d))/g, (_, a: string, b: string, c?: string, d?: string) => {
+  if (s.includes('\\overline')) s = s.replace(/(?<!\d)(\d*)(?:[.,](\d*))? *\\overline *(?:\{(\d+)\}|(\d))/g, (_, a: string, b = '', c?: string, d?: string) => {
     const r = c || d || '', n = BigInt(a + b + r) - BigInt(a + b || '0'), q = 10n ** BigInt(b.length) * (10n ** BigInt(r.length) - 1n), g = (x: bigint, y: bigint): bigint => (y ? g(y, x % y) : x), k = g(n, q);
     return '{' + n / k + '/' + q / k + '}';
   });
@@ -314,7 +314,7 @@ export function lineOfVoice(said: string): string {
   s = s.replace(/時間/g, ' h ').replace(/(\d ?)分/g, '$1 min ').replace(/秒/g, ' s ').replace(/ドル/g, '$').replace(/ユーロ/g, '€');
   // (5の2乗, 9の平方根, 10の半分, 10の3倍, 1000円の3割引, 200の10%, 100の5分の3; 15% off 80, 20% of 50, half of 10)
   each(ONE + 'の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? a + '^' + p : w ? (w === '!' ? a + '!' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? '-' : '×') + (k || pc || f) + ')'));
-  s = s.replace(/([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km squared is of the 5 km)
+  s = s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km squared is of the 5 km)
   each('([\\d.]+%) off ' + ONE, (p, a) => '(' + a + '-' + p + ')');
   return s.replace(/([%)]) of /g, '$1×');
 }

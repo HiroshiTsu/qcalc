@@ -678,7 +678,11 @@
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
-        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O);
+        return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
+          if (!g || !g.again) return g;
+          if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
+          return asked(Object.assign({}, o, { expr: g.again }));
+        });
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
@@ -5370,12 +5374,14 @@
     // (an unknown is no unit: dry is dr · y)
     const letter = (x) => (x.k === 'name' ? x.as === 'word' && 'xyz'.includes(x.name) : x.k !== 'refused' && x.k !== 'other' && QalcCore.tree.parts(x).some(letter));
     const v = { free: letter(it), dim: (u.units && u.units.dim) || '', named: fixed ? to + '1' : u0 === to || inEngine ? unitsNamed(lastForm(u.result)) : unitsNamed('1 ' + to) };
+    // (lm/sr is the candela, and as it stands has no dimension that the engine tells: without "to" it is worked out. 100 lm/sr to cd and 5 cd to lm/sr were refused)
+    if (!v.dim && /(?:^| )[kmµμ]?l[mx]-?\d .*sr|sr-?\d .*l[mx]/.test(v.named)) { const w = engineForm(inEngine ? Bridge.asSent('1*(' + to + ')') : normalizeExpr((/^\d/.test(u0) ? '' : '1 ') + u0)), c = w.error ? null : await casAsks.calc(w.expr, {}); v.dim = (c && c.ok && c.units && c.units.dim) || ''; }
     if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
     return v;
   }
   // a dimension with the powers of each base unit added up: kg1 m1 s-2
   const dimSum = (d) => { const p = {}; for (const x of d.split(' ')) { const m = /^([a-zA-Z]+)(-?\d+)$/.exec(x); if (m) p[m[1]] = (p[m[1]] || 0) + parseInt(m[2], 10); } return JSON.stringify(Object.keys(p).sort().filter((k) => p[k]).map((k) => k + p[k])); }; // num-ok: count
-  const powersOf = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k > 0 ? x : x[0] === '-' ? x.slice(1) : '-' + x))).sort().join(' ');
+  const powersOf = (d, k) => d.split(' ').map((p) => (k > 0 ? p : p.replace(/^([^\d-]+)(-?)(?=\d+$)/, (_, u, m) => u + (m ? '' : '-')))).sort().join(' ');
   // the units of what is converted, asked of the engine by themselves (100 Ω: Ω); null: a variable, a function, ± … stands in it, and it is not known
   async function sourceOf(x) {
     const by = new Map(); // cache-ok: the units of this one
@@ -5429,15 +5435,20 @@
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
     const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
-    // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in Hz, where 1 is a turn)
-    const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !/Hz/.test(want.named);
-    const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit), kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from, named) }));
+    const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit);
+    // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in a unit that is of one quantity alone, KINDS: in Hz 1 is a turn, and 60 rpm is no 6.28 Bq; nor from one, 50 Hz is not 50 rad/s, but 2π × 50 Hz is 314)
+    const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !kTo && (!kFrom || (kFrom === 1 && /π|pi(?![a-z])|rad/.test(had)));
+    const kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)
       return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
     }
+    // (… and asked once more without it: 1571 W, 150 m/s, 20 rad/s. The answer is one to go on with, + 1 W too)
+    const cut = expr.indexOf(' to '), turns = (t) => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? parseInt(m[1], 10) : 0; }, one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
+    const deg = /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/, k = !one || over ? 0 : flat && !equal ? turns(came) - turns(want.named) : came === 's-1' && came === want.named && deg.test(unit) && !deg.test(r.result) ? -1 : 0; // num-ok: count (2π × 50 Hz to deg/s was 314 s⁻¹, not 18,000 deg/s)
+    if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
     if (!how) return passed;
