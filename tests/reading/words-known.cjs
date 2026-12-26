@@ -13,7 +13,7 @@ const { engineOf, Engine, OPTS } = require('./engine.cjs'), { pages } = require(
 const ROOT = path.join(__dirname, '../..'), at = (f) => path.join(__dirname, f), P = pages(ROOT).dot, { tree, write, words, functions } = P.core;
 const every = Number((process.argv.join(' ').match(/--every (\d+)/) || [])[1] || 23);
 // (units that are written out, and two units side by side that are written so: Nm, kgm)
-const MADE = { has: (w) => P.core.vars.MADE.has(w) || P.core.vars.isPairWord(w) || /bps$|^(?:[kmMGT]?(?:VA|[AW][Hh]r?)|kva|mva)$/i.test(w) };
+const MADE = { has: (w) => P.core.spellings.MADE.has(w) || P.core.meaning.isPairWord(w) || /bps$|^(?:[kmMGT]?(?:VA|[AW][Hh]r?)|kva|mva)$/i.test(w) };
 // (what is left out on purpose, by the word, or by the engine's reading of it: a prefix before a letter or a unit that nobody writes so, attodebyes, pico-inches (pin), centiares (care); a prefix before a
 // currency, rISK, mARS; e and i before a unit; a prefix alone; and Second_radiation, sec for the page)
 const ODD = (w, p) => /^(?:[a-zA-Zµ]|da)[a-zA-Z]$|^[ei]|^second_|^c[12]l?$/i.test(w) || /^(?:quecto|ronto|yocto|zepto|atto|femto|exa|zetta|yotta|ronna|quetta|robi|quebi|kibi|mebi|gibi|tebi|pebi|exbi|zebi|yobi)|^(?:nano|micro|milli|pico|centi|deci|hecto|deca|kilo)(?:inches|Short|Astro|ares$)|^[a-zA-Z]{1,2}[A-Z]{3}$|^10|^\[|^ans$/.test(p);

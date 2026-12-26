@@ -1,6 +1,7 @@
 // QCalc core: what a word of an expression was read as, when that is not the word itself; said once after = (D-145, D-147, D-183, D-184). gm is g, 100 kmh is 100 km/h, 2 Kg is 2 kg, and cost is cos(t).
 // A word that is not known at all is not worked out: the tree says so (strangers in tree.ts; until 2.3.0 sixteen was s × i × x × t × e × e × n, and this file put the engine's own reading beside its letters).
-import { MADE, isEngineUnit, kiloOf, unitMeant, unitOf, unitsKept, VARIABLE_AT } from './vars.ts';
+import { isEngineUnit, unitsKept, VARIABLE_AT } from './vars.ts';
+import { MADE, kiloOf, unitMeant, unitOf } from './spellings.ts';
 import { isBare } from './functions.ts';
 import { givenNames } from './symbols.ts';
 import { parts, whereGives } from './tree.ts';

@@ -8,7 +8,7 @@ import { SPELT, BARE_NAMES, isPowered, takingOf } from './functions.ts';
 import { GREEK_FN, own as owns } from './symbols.ts';
 import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
-import { unitMeant } from './vars.ts';
+import { unitMeant } from './spellings.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})
 const NAMES: ReadonlyMap<string, string> = new Map(BARE_NAMES.map((n) => [n, n] as [string, string]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']],

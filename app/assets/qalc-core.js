@@ -1255,21 +1255,8 @@ const LONG_PREFIXES = Object.freeze(['atto', 'centi', 'deca', 'deci', 'exa', 'ex
 const SHORT_PREFIXES = Object.freeze(['E', 'Ei', 'G', 'Gi', 'Ki', 'M', 'Mi', 'P', 'Pi', 'Q', 'Qi', 'R', 'Ri', 'T', 'Ti', 'Y', 'Yi', 'Z', 'Zi', 'a', 'c', 'd', 'da', 'f', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'y', 'z', 'µ', 'μ']);
 return Object.freeze({ LONG, COMPOSITE, SHORT, FIXED, MONEY, K_WHOLE, LINED, LONG_PREFIXES, SHORT_PREFIXES })
 })();
-// ---- core/src/vars.ts
-core.vars = (function () {var scan = core.lex.scan;
-var argsOf = core.names.argsOf, headOf = core.names.headOf, inBrackets = core.names.inBrackets;
-var givenNames = core.symbols.givenNames, own = core.symbols.own, ownAs = core.symbols.ownAs, twinOf = core.symbols.twinOf;
-var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LINED = core.units.LINED, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, FIXED = core.units.FIXED, MONEY = core.units.MONEY, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
-var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
-const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
-const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
-+ ' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'
-+ ' second_radiation').split(' '));
-const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/;
-const longName = (w) => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))) };
-const shortName = (w) => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length))) && !/^(?:[a-tv-z]in|pinch|[A-Z]i[a-z]{2})$/.test(w);
-const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
-const isConstant = (w) => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
+// ---- core/src/spellings.ts
+core.spellings = (function () {var K_WHOLE = core.units.K_WHOLE, SHORT = core.units.SHORT;
 const KILO = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
 const ONE_LETTER = /^[gmstLJWVNACFHTSBdabhlΩ]$/;
 function kiloOf(w) {const m = /^K(\p{L}+)([23]?)$/u.exec(w);
@@ -1295,6 +1282,24 @@ sek: ['s', 'SEK'], mnt: ['min', 'MNT'], TL: ['tsp', 'TRY'], mt: ['m', 't'], gr: 
 const meantBy = (w) => (w in EITHER ? '' : unitOf(w) || MEANT.get(w) || '');
 const unitMeant = (w, after) => { if (w === 'U' && /^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test(after))
 return 'turn'; const p = /^(.*\D)([23])$/.exec(w), of = p ? meantBy(p[1]) : '', u = meantBy(w) || (of && !/\d$/.test(of) ? of + p[2] : ''); return u === 'kph' && /^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after) ? 'kmh' : u };
+return Object.freeze({ kiloOf, unitOf, MADE, EITHER, meantBy, unitMeant })
+})();
+// ---- core/src/vars.ts
+core.vars = (function () {var scan = core.lex.scan;
+var argsOf = core.names.argsOf, headOf = core.names.headOf, inBrackets = core.names.inBrackets;
+var givenNames = core.symbols.givenNames, own = core.symbols.own, ownAs = core.symbols.ownAs, twinOf = core.symbols.twinOf;
+var COMPOSITE = core.units.COMPOSITE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, FIXED = core.units.FIXED, MONEY = core.units.MONEY, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
+var unitOf = core.spellings.unitOf;
+var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
+const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
+const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
++ ' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'
++ ' second_radiation').split(' '));
+const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/;
+const longName = (w) => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))) };
+const shortName = (w) => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length))) && !/^(?:[a-tv-z]in|pinch|[A-Z]i[a-z]{2})$/.test(w);
+const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
+const isConstant = (w) => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
 const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w) => own(w) || twinOf(w) !== '';
@@ -1491,36 +1496,9 @@ const taken = (n) => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || L
 const engineName = (n) => ownAs(n) || (taken(n) ? n + AS : n);
 const isPair = (w) => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
 const isEngineUnit = (w) => { const l = w.toLowerCase(); return isUnit(w) || isPair(w) || FIXED.has(w) || SHORT.has(w) || LONG.has(l) || MONEY.has(l) || /^[KMGTPEZY]i(?:B|bit)$/.test(w) };
-const VALUE = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|lakh|no|now|pcm|phi|planck|rho|score|standard_gravity(?:_unit)?|thousand|tomorrow|uptime|yes)$/;
-const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
-const isEngineWord = (w) => isEngineUnit(w) || isConstant(w) || VALUE.test(w);
-const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
-const isAlgebra = (w, mine = given) => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (!/^[fpt]ax$/.test(w) && (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join('')))))) };
-const isPairWord = (w) => PAIRS.test(w);
-const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
-const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w) => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
-const isUnitWord = (w) => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
-const isKnownWord = (w) => {if (/^(?:pinch|ztr)$/i.test(w))
-return false;
-const low = w.toLowerCase(), of = (prefixes, unit, from = w) => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
-return isEngineWord(w) || unitOf(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || isAlgebra(w) || isConstant(low) || VALUE.test(low)
-|| of(SHORT_PREFIXES, (r, p) => LONG.has(r.toLowerCase()) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low)
-};
-const LINES = new Set(), LOW = new Set();
-for (const g of LINED) {const n = g.replace(/[!=]+$/, ''), all = [n].concat(g.includes('!') || /_[A-Za-z]$|^c_/.test(n) ? [] : [n.replace(/_/g, '')]);
-for (const w of all) {LINES.add(w);
-if (!g.includes('='))
-LOW.add(w.toLowerCase());
-}
-}
-const isLined = (w) => LINES.has(w) || LOW.has(w.toLowerCase());
-const ADDED = new Set('坪反寸尺間里合升匁貫');
-const isForeign = (w) => /(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek})\p{L}/u.test(w) && !FIXED.has(w) && !ADDED.has(w) && !isUnit(w);
-const isKnownName = (w, after) => {if (w.includes('_') || isLined(w))
-return isLined(w) || /^[xyz]_\d+$/.test(w);
-const base = w.replace(/(?<!\d)\d+$/, '');
-return isKnownWord(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? isKnownWord(base) : after || /^[ms]/.test(w)))
-};
+const VALUES = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|lakh|no|now|pcm|phi|planck|rho|score|standard_gravity(?:_unit)?|thousand|tomorrow|uptime|yes)$/;
+const isValueName = (w) => VALUES.test(w);
+const isEngineWord = (w) => isEngineUnit(w) || isConstant(w) || isValueName(w);
 const everyOwn = (w) => Array.from(w).every(given);
 function ownFactors(w) {const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
 if (l.length < 2 || !of.length || given(w))
@@ -1569,7 +1547,52 @@ function definitionRead(s, names) {if (!names.size)
 return s;
 return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w }).join('')
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, MADE, EITHER, meantBy, unitMeant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, isEngineWord, isAlgebra, isPairWord, isUnitWord, isKnownWord, isForeign, isKnownName, ownFactors, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
+return Object.freeze({ isUnit, isConstant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, isValueName, isEngineWord, ownFactors, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
+})();
+// ---- core/src/meaning.ts
+core.meaning = (function () {var SPELT = core.functions.SPELT, isBare = core.functions.isBare, isOther = core.functions.isOther;
+var own = core.symbols.own, twinOf = core.symbols.twinOf;
+var EITHER = core.spellings.EITHER, MADE = core.spellings.MADE, unitOf = core.spellings.unitOf;
+var FIXED = core.units.FIXED, LINED = core.units.LINED, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
+var OTHER_NAME = core.vars.OTHER_NAME, isConstant = core.vars.isConstant, isEngineWord = core.vars.isEngineWord, isUnit = core.vars.isUnit, isValueName = core.vars.isValueName;
+const given = (w) => own(w) || twinOf(w) !== '';
+const ALIAS = Object.freeze({ ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' });
+const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
+const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
+function functionOf(w) {if (known(w))
+return canon(w);
+const l = w.toLowerCase();
+return l !== w && w.length > 2 && known(l) ? canon(l) : ''
+}
+const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
+const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
+const isAlgebra = (w, mine = given) => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (!/^[fpt]ax$/.test(w) && (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join('')))))) };
+const isPairWord = (w) => PAIRS.test(w);
+const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
+const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w) => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
+const isUnitWord = (w) => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
+const isKnownWord = (w) => {if (/^(?:pinch|ztr)$/i.test(w))
+return false;
+const low = w.toLowerCase(), of = (prefixes, unit, from = w) => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
+return isEngineWord(w) || unitOf(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || isAlgebra(w) || isConstant(low) || isValueName(low)
+|| of(SHORT_PREFIXES, (r, p) => LONG.has(r.toLowerCase()) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low)
+};
+const LINES = new Set(), LOW = new Set();
+for (const g of LINED) {const n = g.replace(/[!=]+$/, ''), all = [n].concat(g.includes('!') || /_[A-Za-z]$|^c_/.test(n) ? [] : [n.replace(/_/g, '')]);
+for (const w of all) {LINES.add(w);
+if (!g.includes('='))
+LOW.add(w.toLowerCase());
+}
+}
+const isLined = (w) => LINES.has(w) || LOW.has(w.toLowerCase());
+const ADDED = new Set('坪反寸尺間里合升匁貫');
+const isForeign = (w) => /(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek})\p{L}/u.test(w) && !FIXED.has(w) && !ADDED.has(w) && !isUnit(w);
+const isKnownName = (w, after) => {if (w.includes('_') || isLined(w))
+return isLined(w) || /^[xyz]_\d+$/.test(w);
+const base = w.replace(/(?<!\d)\d+$/, '');
+return isKnownWord(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? isKnownWord(base) : after || /^[ms]/.test(w)))
+};
+return Object.freeze({ ALIAS, functionOf, isAlgebra, isPairWord, isUnitWord, isKnownWord, isForeign, isKnownName })
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {const KINDS = [
@@ -1702,7 +1725,9 @@ core.tree = (function () {var fromAnswer = core.lex.fromAnswer, mapOutsideTexts 
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, own = core.symbols.own, ownFunction = core.symbols.ownFunction, withTwins = core.symbols.withTwins;
 var unclearInverse = core.forms.unclearInverse;
 var SPELT = core.functions.SPELT, CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
-var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, isEngineWord = core.vars.isEngineWord, longUnit = core.vars.isUnit, lettersBefore = core.vars.lettersBefore, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, EITHER = core.vars.EITHER, decidedNames = core.vars.decidedNames, isAlgebra = core.vars.isAlgebra, isKnownName = core.vars.isKnownName, isKnownWord = core.vars.isKnownWord, isForeign = core.vars.isForeign, isUnitWord = core.vars.isUnitWord, unitMeant = core.vars.unitMeant, unitOf = core.vars.unitOf;
+var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, isEngineWord = core.vars.isEngineWord, longUnit = core.vars.isUnit, lettersBefore = core.vars.lettersBefore, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, decidedNames = core.vars.decidedNames;
+var EITHER = core.spellings.EITHER, unitMeant = core.spellings.unitMeant, unitOf = core.spellings.unitOf;
+var ALIAS = core.meaning.ALIAS, functionOf = core.meaning.functionOf, isAlgebra = core.meaning.isAlgebra, isKnownName = core.meaning.isKnownName, isKnownWord = core.meaning.isKnownWord, isForeign = core.meaning.isForeign, isUnitWord = core.meaning.isUnitWord;
 var runTogether = core.mixed.runTogether;
 var argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
 var scopeOf = core.scope.scopeOf;
@@ -1749,7 +1774,6 @@ default: return null;
 }
 const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s) => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
-const ALIAS = { ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' };
 const CALLS = new Set(CALL_NAMES), RESTS = new Set(REST_NAMES), INFIX = new Set(INFIX_NAMES);
 const CONST = new Set(['pi', 'π', 'e', 'i', 'inf', 'infinity', '∞', 'undefined', 'true', 'false']);
 const NO_VALUE = new Set(['time', 'rand', 'randnorm', 'timestamp', 'timevalue', 'weekday', 'yearday', 'daysInMonth', 'lunarphase']);
@@ -1770,13 +1794,6 @@ const isMeasure = (w) => isUnit(w) || SHORT.has(w) || /^(?:[mµμ]?°.|[kMGTmµ�
 const ONE_VALUE = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
-const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
-const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
-function functionOf(w) {if (known(w))
-return canon(w);
-const l = w.toLowerCase();
-return l !== w && w.length > 2 && known(l) ? canon(l) : ''
-}
 const LOG_BASE = /^([\p{L}\p{N}]*?)log_(?:(\d+(?:\.\d+)?|(?:e|π|pi)(?![\p{L}\d_]))|\{ *(\d+(?:\.\d+)?|e|π|pi) *\}|\( *(\d+(?:\.\d+)?|e|π|pi) *\)(?= *\())/u;
 function tokens(s, given = []) {const L = scan(s), S = scopeOf(s, L, given), { all, dec, names, set: ownSet, letters, here, ofLetters, unitAt } = S, decided = (u) => dec.some((n) => u.startsWith(n));
 const out = [];
@@ -4544,7 +4561,8 @@ var mixed = core.mixed.mixed;
 var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEXTS;
 var inBrackets = core.names.inBrackets;
 var own = core.symbols.own, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var MADE = core.vars.MADE, lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
+var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
+var MADE = core.spellings.MADE;
 const asWritten = (f) => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -6670,7 +6688,7 @@ core.texread = (function () {var SPELT = core.functions.SPELT, BARE_NAMES = core
 var GREEK_FN = core.symbols.GREEK_FN, owns = core.symbols.own;
 var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, beginsMeasured = core.tree.beginsMeasured, logical = core.tree.logical;
 var typedText = core.typed.typedText;
-var unitMeant = core.vars.unitMeant;
+var unitMeant = core.spellings.unitMeant;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
 'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω hbar ℏ Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
@@ -7900,7 +7918,8 @@ return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, 
 return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, unitBy, inUnit, turned, isTurned, insertText, forUnit, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, solutions, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem, truthOf, plainAnswer })
 })();
 // ---- core/src/words.ts
-core.words = (function () {var MADE = core.vars.MADE, isEngineUnit = core.vars.isEngineUnit, kiloOf = core.vars.kiloOf, unitMeant = core.vars.unitMeant, unitOf = core.vars.unitOf, unitsKept = core.vars.unitsKept, VARIABLE_AT = core.vars.VARIABLE_AT;
+core.words = (function () {var isEngineUnit = core.vars.isEngineUnit, unitsKept = core.vars.unitsKept, VARIABLE_AT = core.vars.VARIABLE_AT;
+var MADE = core.spellings.MADE, kiloOf = core.spellings.kiloOf, unitMeant = core.spellings.unitMeant, unitOf = core.spellings.unitOf;
 var isBare = core.functions.isBare;
 var givenNames = core.symbols.givenNames;
 var parts = core.tree.parts, whereGives = core.tree.whereGives;

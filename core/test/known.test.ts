@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
-import { isAlgebra, isKnownName, isKnownWord, isPairWord, meantBy, unitMeant, unitsKept } from '../src/vars.ts';
+import { unitsKept } from '../src/vars.ts';
+import { meantBy, unitMeant } from '../src/spellings.ts';
+import { isAlgebra, isKnownName, isKnownWord, isPairWord } from '../src/meaning.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' | ' + n.first : '') + (n.second ? ' | ' + n.second : '') + (n.open ? ' …' : ''); if (n.k === 'other') return 'other'; const e = forEngine(n); return typeof e === 'string' ? e : 'other'; };
 const all = (o: Record<string, string>): void => { for (const [t, want] of Object.entries(o)) assert.equal(sent(t), want, t); };
