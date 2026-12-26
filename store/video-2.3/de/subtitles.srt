@@ -1,0 +1,105 @@
+1
+00:00:00,133 --> 00:00:03,267
+QCalc: wissenschaftlicher Taschenrechner
+für Beruf, Schule und Alltag.
+
+2
+00:00:03,467 --> 00:00:09,100
+Break-even: Preis ändern und sehen,
+wie viele Verkäufe die Kosten decken.
+
+3
+00:00:09,300 --> 00:00:12,433
+Exakte Ergebnisse: sin 30° = 1/2.
+
+4
+00:00:12,633 --> 00:00:16,433
+Die Gleichung, Zeile für Zeile gelöst.
+
+5
+00:00:16,633 --> 00:00:21,267
+Modus „Einfach“ mit großen Tasten: die
+Rechnung mit 10 % Trinkgeld, durch 3 geteilt.
+
+6
+00:00:21,467 --> 00:00:26,767
+Jedes Ergebnis hat eine Nummer:
+#4 + 19% eintippen und weiterrechnen.
+
+7
+00:00:26,967 --> 00:00:29,933
+Zoll, Meilen, °F und Dollar:
+Einheit wählen oder eintippen.
+
+8
+00:00:30,133 --> 00:00:36,267
+Exakte Brüche: 3/8 + 5/12 = 19/24.
+
+9
+00:00:36,333 --> 00:00:39,933
+Vereinfachte Wurzeln: √12 + √27 = 5√3.
+
+10
+00:00:40,133 --> 00:00:48,933
+Gleichungen mit Rechenweg:
+2x² − 3x − 2 = 0 mit der Lösungsformel.
+
+11
+00:00:49,000 --> 00:00:51,933
+Die Lösungen: x = −1/2 und x = 2.
+
+12
+00:00:52,133 --> 00:01:01,600
+Ableitungen: die Ableitung von x · sin(x).
+
+13
+00:01:01,667 --> 00:01:05,267
+Integrale: Das Integral von
+sin(x) von 0 bis π ist 2.
+
+14
+00:01:05,467 --> 00:01:15,600
+Funktionsgraphen: Punkt verschieben,
+und die Tangente wandert mit.
+
+15
+00:01:15,667 --> 00:01:19,267
+Die Fläche zwischen 4 − x²
+und der x-Achse ist 32/3.
+
+16
+00:01:19,467 --> 00:01:29,267
+3D-Graphen mit QCalc Pro: die
+Fläche mit dem Finger drehen.
+
+17
+00:01:29,467 --> 00:01:36,600
+Einheiten umrechnen: 150 Pfund
+(lb) sind 68,04 Kilogramm.
+
+18
+00:01:36,667 --> 00:01:40,267
+Währungen umrechnen: von Dollar in Euro.
+
+19
+00:01:40,467 --> 00:01:48,333
+Rabatt und Steuer: 1500 mit 20 %
+Rabatt, plus 19 % Steuer, sind 1.428.
+
+20
+00:01:48,400 --> 00:01:52,267
+Durch 4 Personen geteilt zahlt jede 357.
+
+21
+00:01:52,467 --> 00:02:00,267
+Logikschaltungen: Eingang antippen und
+sehen, wie sich der Ausgang ändert.
+
+22
+00:02:00,333 --> 00:02:03,267
+Darunter steht die
+vollständige Wahrheitstabelle.
+
+23
+00:02:03,467 --> 00:02:06,267
+QCalc: wissenschaftlicher Taschenrechner.
