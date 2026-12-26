@@ -4,6 +4,7 @@
 //   T03 the shapes: while the answers for new sizes are worked out, the old ones are marked as such (inert: they do nothing, and are dimmed after 0.25 s)
 //   T02 the converter: 1,234.5 is 1234.5 (1.234,5 with a comma)      T04 a tank: −5 as the height is not positive (not "higher than the tank")
 //   T05 a tank: how full, in % only, no fraction beside it      T12 the physics formulas: 10^999 and 10^−999 are written, not left out
+//   T14 statistics of 1e-10, 1 and 1e10: every digit shown is right (no zeros past those of the calculation)
 //   T-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -68,6 +69,14 @@ const C = counter('T'), want = (id) => !ONLY || ONLY === id;
   if (want('T12')) {
     const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('physics'); await S.wait(500); const s = S.top().querySelector('.phys-sel'); s.value = 'newton'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(300); const out = []; for (const [m, a] of [['1e999', '2'], ['1e-999', '2'], ['3', '2']]) { const i = S.top().querySelectorAll('.phys-field input'); S.set(i[0], m); S.set(i[1], a); await S.wait(300); await S.settle(() => S.read(), 6000); const q = S.top().querySelector('.geo-out-main'); out.push(q ? q.dataset.value : S.read().msg); } return out; });
     C.check('T12', 'beyond the numbers of JavaScript', /^2(?:\.0+)? × 10⁹⁹⁹ N$/.test(r[0]) && /^2(?:\.0+)? × 10⁻⁹⁹⁹ N$/.test(r[1]) && /^6(?:\.0+)? N$/.test(r[2]), r);
+  }
+  if (want('T14')) {
+    const G = await open(b, BASE, C, { lang: 'en', pro: true, settings: { natural: false, auto_rates: false, numfmt: 'dot' }, store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' }, stats: { cols: 1, rows: [['1e-10', ''], ['1', ''], ['1e10', '']], px: '', mode: 'data', model: 'linear', fmt: '.,' } } }); await sleep(1000); await G.page.evaluate(L.inPage);
+    const r = Object.fromEntries(await G.page.evaluate(async () => { const S = window.__sw; await S.tool('stats'); return S.settle(() => { const q = S.read().rows; return q.length ? q : S.notYet(); }, 9000); }));
+    // (worked out with fractions: mean (10^10 + 1 + 10^-10)/3, sum 10^10 + 1 + 10^-10, σ 4714045207.6746…, s 5773502691.6075…; the digits after the last shown are left out)
+    const right = { Mean: '3333333333.6666666667', Sum: '10000000001.0000000001', 'Standard deviation (sample)': '5773502691.6075825', 'Standard deviation (population)': '4714045207.6746146' }, off = [];
+    for (const k of Object.keys(right)) { const t = String(r[k]).replace(/,/g, ''), d = (t.split('.')[1] || '').length; if (!/^\d+\.\d+$/.test(t) || Math.abs(Number(t.split('.')[0]) - Number(right[k].split('.')[0])) > 0 || Math.abs(Number('0.' + t.split('.')[1]) - Number('0.' + right[k].split('.')[1])) > 1.01 * 10 ** -d) off.push([k, r[k], right[k]]); }
+    C.check('T14', 'the digits of a mean', !off.length, off); await G.ctx.close();
   }
   C.check('T--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

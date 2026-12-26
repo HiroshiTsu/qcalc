@@ -65,7 +65,7 @@ const texts = (dec, grp) => [['1' + grp + '234' + dec + '5', ['1234.5']], ['1 23
       await H.ctx.close();
     }));
   }
-  C.check('FG01', n + ' texts: the answer of the number meant, or a word', !bad.length, bad.slice(0, 25).concat(bad.length));
+  C.check('FG01', n + ' texts: the answer of the number meant, or a word', !bad.length, process.argv.includes('--all') ? bad : bad.slice(0, 25).concat(bad.length));
   C.check('FG02', boxes + ' boxes', boxes > (arg('--only', '') ? 0 : 200), boxes);
   C.check('FG--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
