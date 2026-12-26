@@ -59,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 143 回 | ある |
+| QalcCore.symbols.own | core の中で 147 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -93,7 +93,7 @@
 | QalcCore.spellings.EITHER | core の中で 12 回 | ない |
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
-| QalcCore.vars.isUnit | core の中で 22 回 | ある |
+| QalcCore.vars.isUnit | core の中で 24 回 | ある |
 | QalcCore.vars.isConstant | core の中で 11 回 | ない |
 | QalcCore.vars.hasKey | core の中で 3 回 | ない |
 | QalcCore.vars.valuesThen | core の中で 3 回 | ない |
@@ -135,7 +135,7 @@
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.tree.other | core の中で 57 回 | ある |
 | QalcCore.tree.unread | core の中で 14 回 | ある |
-| QalcCore.tree.isUnit | core の中で 22 回 | ある |
+| QalcCore.tree.isUnit | core の中で 24 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
 | QalcCore.tree.uncertain | core の中で 7 回 | ない |
@@ -229,7 +229,7 @@
 | QalcCore.shop.toStep | core の中で 1 回 | ある |
 | QalcCore.shop.moneyScale | core の中で 1 回 | ある |
 | QalcCore.shop.roundFn | core の中で 1 回 | ない |
-| QalcCore.width.ends | core の中で 27 回 | ある |
+| QalcCore.width.ends | core の中で 34 回 | ある |
 | QalcCore.width.spanOf | core の中で 2 回 | ある |
 | QalcCore.width.padSure | core の中で 4 回 | ある |
 | QalcCore.width.nearIn | core の中で 2 回 | ある |

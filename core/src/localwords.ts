@@ -1,0 +1,82 @@
+// QCalc core: the words of the language that is chosen, for what is worked out every day (2.3.1, D-195): 15% de 200 → 15% of 200, 5 pulgadas a cm → 5 in to cm, 60 km por hora → 60 km/h,
+// raíz cuadrada de 16 más 9 → √(16) + 9. The words are in a file of each language (app/assets/words-es.js), read with the texts of that language alone; here is only how they are put
+// together. What has one reading is read; what may have two, or is a name of the user's, is left as it was typed, for the tree, which says which word it does not know (D-189).
+import { own } from './symbols.ts';
+import { isUnit } from './tree.ts';
+
+/** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) to (a cm) per (× or /) and (1 h y 30 min) what (nothing); lead: before their value; post: after it; units: as they are typed. */
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly name?: (w: string) => string };
+type Kind = 'op' | 'lead' | 'post' | 'unit';
+type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
+let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1;
+/** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
+export function useWords(t: LocalWords | null | undefined): void {
+  if (!t) { words = null; return; }
+  const m = new Map<string, readonly [Kind, string]>();
+  for (const [k, l] of [['unit', t.units], ['post', t.post], ['lead', t.lead], ['op', t.ops]] as [Kind, string][]) for (const p of l.split('|')) {
+    const i = p.lastIndexOf('=');
+    for (const w of p.slice(0, i).split(',')) { m.set(w, [k, p.slice(i + 1)]); most = Math.max(most, w.split(' ').length); }
+  }
+  words = m;
+}
+// the longest of the words that t begins with at i: raíz cuadrada de before raíz
+function wordsAt(t: string, i: number): { readonly n: number; readonly is: readonly [Kind, string] } | null {
+  const ends: number[] = [], re = /[\p{L}\p{M}]+(?: |(?![\p{L}\p{M}\p{N}_]))/uy;
+  re.lastIndex = i;
+  for (let m; ends.length < most && (m = re.exec(t)); ) { ends.push(m.index + m[0].trimEnd().length); if (!m[0].endsWith(' ')) break; }
+  for (; ends.length; ends.pop()) {
+    const w = t.slice(i, ends[ends.length - 1]), is = words!.get(w.toLowerCase());
+    if (is) return w.split(' ').some((x) => own(x)) ? null : { n: w.length, is };
+  }
+  return null;
+}
+function tokens(t: string): Tok[] {
+  const out: Tok[] = [], re = /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
+  let sp = false;
+  for (let i = 0; i < t.length; ) {
+    if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
+    const w = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null;
+    if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
+      re.lastIndex = i;
+      const m = re.exec(t)!;
+      out.push({ k: m[1] ? 'num' : m[2] ? ((isUnit(m[2]) && !own(m[2])) || /^°[CF]$/.test(m[2]) ? 'unit' : 'name') : 'sign', v: m[0], sp }); i += m[0].length;
+    }
+    sp = false;
+  }
+  return out;
+}
+/** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
+export function localExpr(t: string, names: readonly string[] = []): string {
+  if (!words || t.length > 300 || /["'\\]/.test(t) || !/\p{L}{2}|\p{L} /u.test(t)) return '';
+  const l = tokens(t.replace(/[¿?]/g, ' ').trim());
+  if (!l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
+  let out = '', told = false;
+  const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
+  const put = (s: string, sp = true): void => { out += (sp && out && !/[(√ /]$/.test(out) ? ' ' : '') + s; };
+  // (the value of raíz de, seno de: a number, a name, or what is in brackets; with its degrees)
+  const operand = (i: number): number => {
+    if (!l[i]) return -1;
+    if (l[i].v === '(') { let d = 0; for (let j = i; j < l.length; j++) if (l[j].v === '(') d++; else if (l[j].v === ')' && !--d) return j; return -1; }
+    if (l[i].k === 'lead') return operand(i + 1);
+    if (l[i].k !== 'num' && l[i].k !== 'name') return -1;
+    return l[i + 1] && l[i + 1].k === 'unit' ? (l[i + 1].v === 'deg' ? i + 1 : -1) : i;
+  };
+  const shut: number[] = []; // (where the brackets that were opened end)
+  for (let i = 0; i < l.length; i++) {
+    const x = l[i], a = l[i - 1], b = l[i + 1];
+    if (x.local && x.v !== 'what' && x.v !== 'to' && x.k !== 'unit') told = true; // (5 m a cm: the tree reads it)
+    if (!x.local) put(x.v, x.sp);
+    else if (x.k === 'unit') { told = true; put(x.v, !(a && a.v === '/')); }
+    else if (x.k === 'post') { if (!ended(a)) return ''; put(x.v, false); }
+    else if (x.k === 'lead') { const e = operand(i + 1); if (e < 0) return ''; put(x.v); if (x.v.endsWith('(')) shut.push(e); }
+    else if (x.v === 'what') { if (i) return ''; }
+    else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; put('of'); }
+    else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v)) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); }
+    else if (x.v === 'per') { if (!ended(a) || !b) return ''; if (value(b)) put('×'); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
+    else if (x.v === 'and') { if (!a || a.k !== 'unit' || !b || b.k !== 'num' || !l[i + 2] || l[i + 2].k !== 'unit') return ''; put('+'); }
+    else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; put('^', false); if (b.v !== '(') { put('(', false); shut.push(i + 1 + (/[−-]/.test(b.v) ? 1 : 0)); } }
+    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); }
+    while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
+  }
+  return told && !shut.length ? out : '';
+}

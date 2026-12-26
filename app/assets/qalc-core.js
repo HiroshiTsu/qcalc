@@ -2861,7 +2861,7 @@ if(e.to===''&&!this.holes)
 this.wrong('to');
 if(e.x.k==='call'&&e.x.name==='limit'&&e.x.args.length < 2)
 refuse('unread','→');
-if(/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u.test(e.to)&&!own('M'))
+if(MOLAR.test(e.to)&&!own('M'))
 e={...e,x:mapped(e.x,function molar(n){return n.k!=='name'||n.name!=='M'||n.quoted ? mapped(n,molar):{k:'group',a:n.a,b:n.b,x:{k:'prod',side:false,a:n.a,b:n.b,x:[{op:'',v:{...n,name:'mol',said:'mol/L'}},{op:'/',v:{...n,name:'L'}}]}}})};
 if(/^[CF]$/i.test(e.to)&&measureOf(e.x)==='K')
 e={...e,to:'°' + e.to.toUpperCase()};
@@ -3852,6 +3852,7 @@ const u=readOnce(e.to,true),from=u.k==='other'||u.k==='refused' ? '':usualFor(me
 if(from)
 refuse('bars',x + ' to ' + e.to,v + ' ' + from + ' to ' + e.to,v + ' ' + e.to);
 }
+const MOLAR=/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO='in|a|à|en|em|para|zu|nach|ke';
 const toWord=(s)=>[...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)','g'))].map((m)=>({a:m.index,b:m.index + m[0].length}));
 function asMeant(t,s){const at=toWord(s);
@@ -3860,6 +3861,9 @@ for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i > 0 ? t.fin
 if(k < i||!t[k + 1]||t.slice(i,k + 1).some((x)=>x.k!=='name'||x.unk||x.mine))
 continue;
 const l=readOnce(s.slice(0,a),true),r=readOnce(s.slice(b),true),m=l.k==='other'||l.k==='refused' ? null:measureOf(l);
+if(MOLAR.test(s.slice(b).trim())&&/\d[ \u00a0]?M\s*$/.test(s.slice(0,a))&&!own('M')){t.splice(i,k - i + 1,{...t[i],b,v:'to'});
+break
+}
 if(m&&r.k!=='other'&&r.k!=='refused'&&isUnits(r)&&measureOf(r)===m){t.splice(i,k - i + 1,{...t[i],b,v:'to'});
 break
 }
@@ -7820,6 +7824,140 @@ fixed=true
 return fixed ? 2:1
 }
 return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,sameRow,READING,FORMAT,checkRow})
+})();
+// ---- core/src/localwords.ts
+core.localwords=(function(){var own=core.symbols.own;
+var isUnit=core.tree.isUnit;
+let words=null,most=1;
+function useWords(t){if(!t){words=null;
+return
+}
+const m=new Map();
+for(const[k,l]of[['unit',t.units],['post',t.post],['lead',t.lead],['op',t.ops]])
+for(const p of l.split('|')){const i=p.lastIndexOf('=');
+for(const w of p.slice(0,i).split(',')){m.set(w,[k,p.slice(i + 1)]);
+most=Math.max(most,w.split(' ').length)
+}
+}
+words=m
+}
+function wordsAt(t,i){const ends=[],re=/[\p{L}\p{M}]+(?: |(?![\p{L}\p{M}\p{N}_]))/uy;
+re.lastIndex=i;
+for(let m;ends.length < most&&(m=re.exec(t));){ends.push(m.index + m[0].trimEnd().length);
+if(!m[0].endsWith(' '))
+break;
+}
+for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.toLowerCase());
+if(is)
+return w.split(' ').some((x)=>own(x))? null:{n:w.length,is};
+}
+return null
+}
+function tokens(t){const out=[],re=/(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
+let sp=false;
+for(let i=0;i < t.length;){if(/[ \u00a0]/.test(t[i])){sp=true;
+i++;
+continue
+}
+const w=/\p{L}/u.test(t[i])? wordsAt(t,i):null;
+if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true});
+i += w.n
+}
+else{re.lastIndex=i;
+const m=re.exec(t);
+out.push({k:m[1]? 'num':m[2]?((isUnit(m[2])&&!own(m[2]))||/^°[CF]$/.test(m[2])? 'unit':'name'):'sign',v:m[0],sp});
+i += m[0].length
+}
+sp=false
+}
+return out
+}
+function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!/\p{L}{2}|\p{L} /u.test(t))
+return '';
+const l=tokens(t.replace(/[¿?]/g,' ').trim());
+if(!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
+return '';
+let out='',told=false;
+const value=(x)=>!!x&&(x.k==='num'||x.k==='name'||x.k==='lead'||(x.k==='sign'&&/[(√−-]/.test(x.v))),ended=(x)=>!!x&&(/^(?:num|name|unit|post)$/.test(x.k)||/[)%²³°!]/.test(x.v));
+const put=(s,sp=true)=>{out +=(sp&&out&&!/[(√ /]$/.test(out)? ' ':'')+ s};
+const operand=(i)=>{if(!l[i])
+return -1;
+if(l[i].v==='('){let d=0;
+for(let j=i;j < l.length;j++)
+if(l[j].v==='(')
+d++;
+else if(l[j].v===')'&&!--d)
+return j;
+return -1
+}
+if(l[i].k==='lead')
+return operand(i + 1);
+if(l[i].k!=='num'&&l[i].k!=='name')
+return -1;
+return l[i + 1]&&l[i + 1].k==='unit' ?(l[i + 1].v==='deg' ? i + 1:-1):i
+};
+const shut=[];
+for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1];
+if(x.local&&x.v!=='what'&&x.v!=='to'&&x.k!=='unit')
+told=true;
+if(!x.local)
+put(x.v,x.sp);
+else if(x.k==='unit'){told=true;
+put(x.v,!(a&&a.v==='/'))
+}
+else if(x.k==='post'){if(!ended(a))
+return '';
+put(x.v,false)
+}
+else if(x.k==='lead'){const e=operand(i + 1);
+if(e < 0)
+return '';
+put(x.v);
+if(x.v.endsWith('('))
+shut.push(e);
+}
+else if(x.v==='what'){if(i)
+return '';
+}
+else if(x.v==='of'){if(!a||!value(b)||!(a.v==='%'||(a.k==='num'&&l[i - 2]&&l[i - 2].v==='/'&&l[i - 3]&&l[i - 3].k==='num'&&!(l[i - 4]&&l[i - 4].v!=='+'))))
+return '';
+put('of')
+}
+else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{3}$/.test(a.v))||!b||!(b.k==='unit'||/^[A-Z]{3}$|^[°€$£¥]/.test(b.v)))
+return '';
+put('to')
+}
+else if(x.v==='per'){if(!ended(a)||!b)
+return '';
+if(value(b))
+put('×');
+else if(b.k==='unit'&&a.k!=='num')
+put('/',false);
+else
+return '';
+}
+else if(x.v==='and'){if(!a||a.k!=='unit'||!b||b.k!=='num'||!l[i + 2]||l[i + 2].k!=='unit')
+return '';
+put('+')
+}
+else if(x.v==='^'){if(!ended(a)||!value(b))
+return '';
+put('^',false);
+if(b.v!=='('){put('(',false);
+shut.push(i + 1 +(/[−-]/.test(b.v)? 1:0))
+}
+}
+else{if(!value(b)||(!ended(a)&&x.v!=='−'))
+return '';
+put(x.v)
+}
+while(shut.length&&shut[shut.length - 1]===i){out += ')';
+shut.pop()
+}
+}
+return told&&!shut.length ? out:''
+}
+return Object.freeze({useWords,localExpr})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});

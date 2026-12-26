@@ -333,13 +333,19 @@
   // script that the phone had to read at every start). Without it (it could not be loaded) the
   // page is in English, as tr() gives the English text for a text it does not find.
   const I18N_FILE = { es: 'i18n-es.js', de: 'i18n-de.js', fr: 'i18n-fr.js', ko: 'i18n-ko.js', 'zh-TW': 'i18n-zh-TW.js', it: 'i18n-it.js', 'pt-BR': 'i18n-pt-BR.js', id: 'i18n-id.js' };
-  if (Object.prototype.hasOwnProperty.call(I18N_FILE, LANG) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) {
-    let started = false;
-    const go = () => { if (!started) { started = true; start(); } };
+  const WORDS_FILE = { es: 'words-es.js' };
+  // (2.3.1, D-195: and its words for calculating, 15% de 200, words-es.js)
+  const has = (o) => Object.prototype.hasOwnProperty.call(o, LANG), files = [];
+  if (has(I18N_FILE) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) files.push(I18N_FILE[LANG]);
+  if (has(WORDS_FILE)) files.push(WORDS_FILE[LANG]);
+  let left = files.length;
+  const go = () => { if (--left > 0) return; QalcCore.localwords.useWords((window.QCALC_WORDS || {})[LANG]); start(); };
+  for (const f of files) {
     const s = document.createElement('script');
-    s.src = I18N_FILE[LANG];
+    s.src = f;
     s.onload = go;
     s.onerror = go;
     document.head.append(s);
-  } else start();
+  }
+  if (!files.length) go();
 })();
