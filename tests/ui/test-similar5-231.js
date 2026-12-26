@@ -2,6 +2,8 @@
 //   T06 uniform acceleration, the time at x: the first time from 0 on (thrown up at 10 m/s from a cliff of 20 m: 3.2838 s, not −1.243 s), a = 0, never there
 //   T01 a price below 1 is not shown as 0.00: average cost, break-even price, margin call, unit price, fuel economy; prices of 1 or more as before
 //   T03 the shapes: while the answers for new sizes are worked out, the old ones are marked as such (inert: they do nothing, and are dimmed after 0.25 s)
+//   T02 the converter: 1,234.5 is 1234.5 (1.234,5 with a comma)      T04 a tank: −5 as the height is not positive (not "higher than the tank")
+//   T05 a tank: how full, in % only, no fraction beside it      T12 the physics formulas: 10^999 and 10^−999 are written, not left out
 //   T-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -53,6 +55,19 @@ const C = counter('T'), want = (id) => !ONLY || ONLY === id;
       return { old, out: out.slice(0, 5), n: out.length, now: all.map((x) => x.textContent), live: all.map((x) => !x.closest('[inert]')) };
     });
     C.check('T03', 'an answer for the sizes of before is marked as old', r.old.length === 2 && !r.n && r.now.every((x) => !r.old.includes(x)) && r.live.every(Boolean), r);
+  }
+  if (want('T02')) {
+    const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('convert'); await S.wait(1500); S.top().querySelector('.conv-kinds [data-kind="Length"]').click(); await S.wait(300); const v = S.top().querySelectorAll('.conv-row input'), out = []; for (const t of ['1234.5', '1,234.5', '1,234,567', '1234567', '1,23']) { S.set(v[0], t); await S.wait(300); out.push(await S.settle(() => [v[1].value, S.read().msg], 6000)); } return out; });
+    C.check('T02', 'a grouped number in the converter', r[0][0] && r[0][0] === r[1][0] && !r[1][1] && r[2][0] && r[2][0] === r[3][0] && !r[4][0] && !!r[4][1], r);
+  }
+  if (want('T04') || want('T05')) {
+    const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('tanks'); await S.wait(900); const out = []; for (const v of [['4', '3', '-5'], ['4', '3', '-5 cm'], ['2', '5', '1.08']]) { if (v[2] === '1.08') { S.top().querySelectorAll('.geo-chips button')[1].click(); await S.wait(300); } Array.from(S.top().querySelectorAll('.geo-size input')).filter((x) => x.offsetParent).slice(0, 3).forEach((x, k) => S.set(x, v[k])); await S.wait(400); const z = await S.settle(() => S.read(), 8000); out.push([z.msg, (z.rows.find((q) => /^Full/.test(q[0])) || [])[1]]); } return out; });
+    C.check('T04', 'a negative height', /positive/.test(r[0][0]) && /positive/.test(r[1][0]), r);
+    C.check('T05', 'how full, in %', /^=\s21\.6\s%$/.test(r[2][1] || ''), r[2]);
+  }
+  if (want('T12')) {
+    const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('physics'); await S.wait(500); const s = S.top().querySelector('.phys-sel'); s.value = 'newton'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(300); const out = []; for (const [m, a] of [['1e999', '2'], ['1e-999', '2'], ['3', '2']]) { const i = S.top().querySelectorAll('.phys-field input'); S.set(i[0], m); S.set(i[1], a); await S.wait(300); await S.settle(() => S.read(), 6000); const q = S.top().querySelector('.geo-out-main'); out.push(q ? q.dataset.value : S.read().msg); } return out; });
+    C.check('T12', 'beyond the numbers of JavaScript', /^2(?:\.0+)? × 10⁹⁹⁹ N$/.test(r[0]) && /^2(?:\.0+)? × 10⁻⁹⁹⁹ N$/.test(r[1]) && /^6(?:\.0+)? N$/.test(r[2]), r);
   }
   C.check('T--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

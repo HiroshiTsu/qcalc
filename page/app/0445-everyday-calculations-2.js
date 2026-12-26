@@ -213,8 +213,8 @@
         // decimals as typed, rounded down ("at or below") or up ("at or above") at the digits shown, not to the nearest (86.666… for 90
         // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
         // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
-        const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
-        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = ruleDigits(exactT, rule, down ? 'down' : 'up');
+        const X_ = decOf;
+        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = ruleDigits(exactT, ['avgcost', priceAuto()], down ? 'down' : 'up');
         if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), XD), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), XD), bound) === 0 ? '' : '…');

@@ -1247,8 +1247,7 @@
           if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
-          const fr = digitsRule('convert', { m: 'dec', n: 2, least: true }, null, 'js');
-          const t = ruleDigits(jsDigits(y), fr);
+          const t = ruleDigits(jsDigits(y), ['convert', { m: 'dec', n: 2, least: true }]);
           dst.value = fmtOut(t);
           const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
           showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), Number(t) !== y); // num-ok: approx (12 digits at most, as shown)
@@ -1256,7 +1255,8 @@
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
-        const v0 = asRead(raw);
+        // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
+        const N = QalcCore.numbers, box = N.readAmount(raw, NF, N.POLICY.money), v0 = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) && box.kind === 'num' ? N.exprText(box.dec) : asRead(raw); // regex-ok: only digits and separators
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
         const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };
