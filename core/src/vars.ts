@@ -8,7 +8,7 @@ import { givenNames, own, ownAs, twinOf } from './symbols.ts';
 import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
 import { anyCase, isCode, isLined } from './unitcase.ts';
 import { unitOf } from './spellings.ts';
-import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
+import { BARE_NAMES, CALL_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
 /** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
 export type Place = { readonly a: number; readonly b: number; readonly unknown: boolean; readonly word: boolean };
@@ -38,6 +38,24 @@ function runOn(w: string): readonly [number, number] {
 }
 // names that other programs have after a letter, one word: pnorm(1.96), covar, amean (a misspelt function is said), and the words of two letters
 const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev total len text char date time dist rand code if re im'.split(' '));
+// (what has a key, and a letter before it: 2kmax(1, 3))
+export const hasKey = (f: string): boolean => /^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/.test(f);
+/**
+ * How many letters of the word w, before a bracket, are values run on before a function: 2 of pigamma, 3 of ansln, xpisin; 0: none. The values are ans, π and x, y, z, before any function, and e before one that
+ * has a key (eabs; eint and edate are names in other programs, as imax is). Asked before a function is looked for from the end of the word: that found igamma after a p, and sln after an.
+ */
+export function valuesThen(w: string): number {
+  const known = (f: string): boolean => isFunction(f) || CALL_NAMES.includes(f);
+  if (known(w) || given(w)) return 0;
+  for (let k = 0; k < w.length;) {
+    const m = /^(?:ans[1-9]?|pi|[xyzπe])/.exec(w.slice(k));
+    if (!m) return 0;
+    k += m[0].length;
+    const f = w.slice(k);
+    if (known(f) && (m[0] !== 'e' || hasKey(f))) return k;
+  }
+  return 0;
+}
 /**
  * A function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none. The one place for it: the tree reads nsin(2) as
  * n × sin(2) by it (it was 2 ns·in, nanoseconds and inches, without a word, in 2.2.0 too), and who looks for a variable in a word (NG-159). Before a bracket: one letter, a name of the
@@ -45,6 +63,8 @@ const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev tota
  */
 export function lettersBefore(w: string, after: string, mine: (c: string) => boolean = () => false): number {
   if (isFunction(w) || given(w)) return 0;
+  const v = after === '(' ? valuesThen(w) : 0;
+  if (v) return v;
   // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2). A function that is the whole word was sent back above)
   const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
   if (!k || after !== '(') return k;

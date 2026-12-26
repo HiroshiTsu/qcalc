@@ -1213,75 +1213,6 @@ return b.unclear ?{typed:s,first:bars(s,b.pairs),second:bars(s,b.other).replace(
 }
 return Object.freeze({unclearInverse,bodyOf,unclearBars})
 })();
-// ---- core/src/gate.ts
-core.gate=(function(){var isBare=core.functions.isBare;
-function gate(name,made,check){let bad;
-try{bad=check(made)
-}
-catch(e){bad={what:String((Object(e)===e&&e.message)||e)}
-}
-if(bad===null)
-return made;
-const b=Object(bad);
-return{...b,what:typeof b.what==='string' ? b.what:name,gate:name}
-}
-const isPlain=(t)=>!/\p{L}/u.test(t);
-const isStop=(x)=>Object(x)===x&&typeof x.gate==='string'&&typeof x.what==='string';
-const FREE=/^(?:[xyzei]|pi|[α-ωΑ-Ωϕϑϵϱπ])$/;
-const KEYS=/^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/;
-const ofFormula=(f,typed)=>typed.length===1||(isBare(f)&&!/^(?:abs|floor|ceil|round)$/.test(f));
-const GREEK=/\p{Script=Greek}/u;
-const WORD=/(?<![A-Za-z_\\"'])[A-Za-zµ_](?:(?!\p{Script=Greek})[\p{L}₀-₉_])*/gu;
-function badCut(s,parts,own){let i=0;
-for(const m of s.matchAll(WORD)){const a=m.index,b=a + m[0].length;
-while(i < parts.length&&parts[i].b <= a)
-i++;
-const l=[];
-for(let j=i;j < parts.length&&parts[j].a < b;j++)
-l.push(parts[j]);
-let to=a;
-for(const p of l)
-if(p.a <= to)
-to=Math.max(to,p.b);
-if(to < b)
-return{word:m[0],a,b};
-if(l.filter((p)=>p.k!=='num').length > 1&&!isFormula(s,l,own))
-return{word:m[0],a,b};
-}
-return null
-}
-function isFormula(s,l,own){let foreign=0,call=false;
-const long=l.some((p)=>p.k==='name'&&p.b - p.a > 1&&own(s.slice(p.a,p.b)));
-for(let i=0;i < l.length;i++){const p=l[i],w=s.slice(p.a,p.b);
-if(p.k==='fn'){const before=s.slice(l[0].a,p.a),keys=!foreign&&i < 4&&/^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b,p.b + 12))&&(/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(before)||(/^.[xyz]{0,2}$/u.test(before)&&KEYS.test(p.v)&&!/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
-if(i > 0&&(foreign > 1||!(keys||(ofFormula(p.v,w)&&(i < 2||/^[xyzei]{2,3}$/.test(before))))))
-return false;
-if(i > 0&&l[i - 1].k==='fn'&&!ofFormula(l[i - 1].v,''))
-return false;
-call=true;
-foreign=0;
-if(i + 1 < l.length&&!/^(?:[xyzei\dπ]|pi)+$|[xyz]$/.test(s.slice(p.b,l[l.length - 1].b))&&/^(?:[ \u00a0]*[\^(]|[⁰¹²³⁴-⁹⁻])/.test(s.slice(l[l.length - 1].b,l[l.length - 1].b + 4))&&!GREEK.test(s.slice(p.b,l[l.length - 1].b)))
-return false;
-if(/^(?![xyzei]+$)(?:\p{L}{3,}|[ei]\p{L}|\p{L}[ei])$/u.test(s.slice(p.b,l[l.length - 1].b))&&!l.slice(i + 1).some((q)=>q.k==='fn'||q.b - q.a > 1))
-return false;
-continue
-}
-if(/^d[a-z]$/.test(w)&&i > 0&&l[i - 1].k==='fn')
-return false;
-if(i > 0&&i===l.length - 1&&s[p.b]==='('&&/^(?:mod|rem|xor|cross)$/.test(w)&&/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(s.slice(l[0].a,p.a)))
-continue;
-if(p.k==='num'||p.k==='op'||p.k==='sup'||p.mine||p.unk||own(w)||/^ans[1-9]?$/.test(w)||FREE.test(w)||(/^d[a-z]$/.test(w)&&/[∫∂]|d\/|integr/i.test(s)))
-continue;
-if(long)
-return false;
-if(Array.from(w).length > 1||(call&&(!/^[abntA-Z]$/.test(w)||(i + 1 < l.length&&!/^[xyz\d]+$/.test(s.slice(p.b,l[l.length - 1].b))))))
-return false;
-foreign++
-}
-return foreign <= 2
-}
-return Object.freeze({gate,isPlain,isStop,badCut})
-})();
 // ---- core/src/units.ts
 core.units=(function(){const set=(s)=>Object.freeze(new Set(s.split(' ').flatMap((n)=>(n.endsWith('+')?[n.slice(0,-1),n.slice(0,-1)+ 's']:[n]))));
 const LONG=set('abampere+ abcoulomb+ abhenry+ abohm+ abvolt+ acre+ agate+ ampere+ angstrom annus arcminute+ arcsecond+ are+ atmosphere+ bar+ barn+ barrel+ barye becquerel+ bel+ biot bit+ bushel+'
@@ -1377,7 +1308,7 @@ var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.o
 var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
 var anyCase=core.unitcase.anyCase,isCode=core.unitcase.isCode,isLined=core.unitcase.isLined;
 var unitOf=core.spellings.unitOf;
-var BARE_NAMES=core.functions.BARE_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
+var BARE_NAMES=core.functions.BARE_NAMES,CALL_NAMES=core.functions.CALL_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
 const NAMES=[...BARE_NAMES,...OTHER_NAMES].sort((a,b)=>b.length - a.length),INFIX=new Set(INFIX_NAMES);
 const UNITS=new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
 + ' atm bar bit cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tsubo tsp ton yr day oct'
@@ -1397,8 +1328,25 @@ return[a,b];
 return[0,0]
 }
 const WORDY=new Set('norm var mean median mode stdev total len text char date time dist rand code if re im'.split(' '));
+const hasKey=(f)=>/^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/.test(f);
+function valuesThen(w){const known=(f)=>isFunction(f)||CALL_NAMES.includes(f);
+if(known(w)||given(w))
+return 0;
+for(let k=0;k < w.length;){const m=/^(?:ans[1-9]?|pi|[xyzπe])/.exec(w.slice(k));
+if(!m)
+return 0;
+k += m[0].length;
+const f=w.slice(k);
+if(known(f)&&(m[0]!=='e'||hasKey(f)))
+return k;
+}
+return 0
+}
 function lettersBefore(w,after,mine=()=>false){if(isFunction(w)||given(w))
 return 0;
+const v=after==='(' ? valuesThen(w):0;
+if(v)
+return v;
 const b=after==='(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w):null,f=b ? b[0]:NAMES.find((n)=>w.endsWith(n)&&(isBare(n)||(after==='('&&!WORDY.has(n)))),k=f ? w.length - f.length:0;
 if(!k||after!=='(')
 return k;
@@ -1621,7 +1569,77 @@ function definitionRead(s,names){if(!names.size)
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a - 1]==='\\' ? w:w.endsWith(AS)? w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]? LONG_NAME[w]:w}).join('')
 }
-return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
+return Object.freeze({isUnit,isConstant,hasKey,valuesThen,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
+})();
+// ---- core/src/gate.ts
+core.gate=(function(){var isBare=core.functions.isBare;
+var hasKey=core.vars.hasKey;
+function gate(name,made,check){let bad;
+try{bad=check(made)
+}
+catch(e){bad={what:String((Object(e)===e&&e.message)||e)}
+}
+if(bad===null)
+return made;
+const b=Object(bad);
+return{...b,what:typeof b.what==='string' ? b.what:name,gate:name}
+}
+const isPlain=(t)=>!/\p{L}/u.test(t);
+const isStop=(x)=>Object(x)===x&&typeof x.gate==='string'&&typeof x.what==='string';
+const FREE=/^(?:[xyzei]|pi|[α-ωΑ-Ωϕϑϵϱπ])$/;
+const VALUES=/^(?:ans[1-9]?|pi|[xyzei\d])*$/;
+const ofFormula=(f,typed)=>typed.length===1||(isBare(f)&&!/^(?:abs|floor|ceil|round)$/.test(f));
+const GREEK=/\p{Script=Greek}/u;
+const WORD=/(?<![A-Za-z_\\"'])[A-Za-zµ_](?:(?!\p{Script=Greek})[\p{L}₀-₉_])*/gu;
+function badCut(s,parts,own){let i=0;
+for(const m of s.matchAll(WORD)){const a=m.index,b=a + m[0].length;
+while(i < parts.length&&parts[i].b <= a)
+i++;
+const l=[];
+for(let j=i;j < parts.length&&parts[j].a < b;j++)
+l.push(parts[j]);
+let to=a;
+for(const p of l)
+if(p.a <= to)
+to=Math.max(to,p.b);
+if(to < b)
+return{word:m[0],a,b};
+if(l.filter((p)=>p.k!=='num').length > 1&&!isFormula(s,l,own))
+return{word:m[0],a,b};
+}
+return null
+}
+function isFormula(s,l,own){let foreign=0,call=false;
+const long=l.some((p)=>p.k==='name'&&p.b - p.a > 1&&own(s.slice(p.a,p.b)));
+for(let i=0;i < l.length;i++){const p=l[i],w=s.slice(p.a,p.b);
+if(p.k==='fn'){const before=s.slice(l[0].a,p.a),keys=!foreign&&i < 4&&/^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b,p.b + 12))&&((VALUES.test(before)&&!/^imin$/.test(before + w))||(/^.[xyz]{0,2}$/u.test(before)&&hasKey(p.v)&&!/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
+if(i > 0&&(foreign > 1||!(keys||(ofFormula(p.v,w)&&(i < 2||/^[xyzei]{2,3}$/.test(before))))))
+return false;
+if(i > 0&&l[i - 1].k==='fn'&&!ofFormula(l[i - 1].v,''))
+return false;
+call=true;
+foreign=0;
+if(i + 1 < l.length&&!/^(?:[xyzei\dπ]|pi)+$|[xyz]$/.test(s.slice(p.b,l[l.length - 1].b))&&/^(?:[ \u00a0]*[\^(]|[⁰¹²³⁴-⁹⁻])/.test(s.slice(l[l.length - 1].b,l[l.length - 1].b + 4))&&!GREEK.test(s.slice(p.b,l[l.length - 1].b)))
+return false;
+if(/^(?![xyzei]+$)(?:\p{L}{3,}|[ei]\p{L}|\p{L}[ei])$/u.test(s.slice(p.b,l[l.length - 1].b))&&!l.slice(i + 1).some((q)=>q.k==='fn'||q.b - q.a > 1))
+return false;
+continue
+}
+if(/^d[a-z]$/.test(w)&&i > 0&&l[i - 1].k==='fn')
+return false;
+if(i > 0&&i===l.length - 1&&s[p.b]==='('&&/^(?:mod|rem|xor|cross|div|dot|hadamard)$/.test(w)&&VALUES.test(s.slice(l[0].a,p.a)))
+continue;
+if(p.k==='num'||p.k==='op'||p.k==='sup'||p.mine||p.unk||own(w)||/^ans[1-9]?$/.test(w)||FREE.test(w)||(/^d[a-z]$/.test(w)&&/[∫∂]|d\/|integr/i.test(s)))
+continue;
+if(long)
+return false;
+if(Array.from(w).length > 1||(call&&(!/^[abntA-Z]$/.test(w)||(i + 1 < l.length&&!/^[xyz\d]+$/.test(s.slice(p.b,l[l.length - 1].b))))))
+return false;
+foreign++
+}
+return foreign <= 2
+}
+return Object.freeze({gate,isPlain,isStop,badCut})
 })();
 // ---- core/src/meaning.ts
 core.meaning=(function(){var has=core.names.has;
@@ -1837,7 +1855,7 @@ var ENGINE_GREEK=core.symbols.ENGINE_GREEK,GREEK_FN=core.symbols.GREEK_FN,barsOf
 var unclearInverse=core.forms.unclearInverse;
 var SPELT=core.functions.SPELT,CALL_NAMES=core.functions.CALL_NAMES,REST_NAMES=core.functions.REST_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,TEXT_NAMES=core.functions.TEXT_NAMES,TEXT_GIVING=core.functions.TEXT_GIVING,NUMBER_TEXTS=core.functions.NUMBER_TEXTS,DIGIT_NAMES=core.functions.DIGIT_NAMES,OBJECT_NAMES=core.functions.OBJECT_NAMES,isBare=core.functions.isBare,isOfExpression=core.functions.isOfExpression,isOther=core.functions.isOther,isPowered=core.functions.isPowered,takingOf=core.functions.takingOf;
 var badCut=core.gate.badCut,gate=core.gate.gate,isStop=core.gate.isStop;
-var OTHER_NAME=core.vars.OTHER_NAME,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,inWord=core.vars.inWord,isConstant=core.vars.isConstant,isEngineWord=core.vars.isEngineWord,longUnit=core.vars.isUnit,lettersBefore=core.vars.lettersBefore,nameOf=core.vars.nameOf,typedName=core.vars.ownTyped,decidedNames=core.vars.decidedNames;
+var OTHER_NAME=core.vars.OTHER_NAME,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,inWord=core.vars.inWord,isConstant=core.vars.isConstant,isEngineWord=core.vars.isEngineWord,longUnit=core.vars.isUnit,lettersBefore=core.vars.lettersBefore,valuesThen=core.vars.valuesThen,nameOf=core.vars.nameOf,typedName=core.vars.ownTyped,decidedNames=core.vars.decidedNames;
 var EITHER=core.spellings.EITHER,kiloOf=core.spellings.kiloOf,unitMeant=core.spellings.unitMeant,unitOf=core.spellings.unitOf;
 var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.meaning.functionOf,meaningOf=core.meaning.meaningOf,saidOf=core.meaning.saidOf,isAlgebra=core.meaning.isAlgebra,isKnownName=core.meaning.isKnownName,isKnownWord=core.meaning.isKnownWord,isWhole=core.meaning.isWhole,isForeign=core.meaning.isForeign,isUnitWord=core.meaning.isUnitWord;
 var runTogether=core.mixed.runTogether;
@@ -2036,7 +2054,7 @@ continue
 if(whole&&(INFIX.has(r)||(r===r.toUpperCase()&&INFIX.has(r.toLowerCase())))){put('name',r.length,r.toLowerCase());
 continue
 }
-if(whole&&r.length < 24&&!CALLS.has(r)){const rest=s.slice(a + w.length,a + w.length + 24),call=/^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest);
+if(whole&&r.length < 28&&!CALLS.has(r)){const rest=s.slice(a + w.length,a + w.length + 24),call=/^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest);
 const alone=!call&&/^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest)&&!(unitMeant(r,'')&&(!letters().has(r[0])||(last()&&(last().k==='num'||/^[)\]!%]$/.test(last().v)))))&&!longUnit(r)&&!isConstant(r)&&(!functionOf(r)||(r!==functionOf(r)&&own(r[0])));
 const k=call||alone ? lettersBefore(r,call ? '(':'',(c)=>letters().has(c)):0;
 if(k&&(call||k===1)&&!(k===1&&FACTORS.test(r))&&!(rest[0]!=='('&&/(?:min|psi|rem|arcsec)$/.test(r))){word(r.slice(0,k),at,' ');
@@ -3910,7 +3928,7 @@ noStranger(n);
 return cut ?{...n,cut}:n
 }
 const NO_WORDS=new Set([...TEXT_NAMES,...TEXT_GIVING,...NUMBER_TEXTS,...OBJECT_NAMES]);
-const noFunction=(w,f,mine)=>{if(functionOf(w)||CALLS.has(w)||TIMES.has(w))
+const noFunction=(w,f,mine)=>{if(functionOf(w)||CALLS.has(w)||TIMES.has(w)||valuesThen(w))
 return false;
 if(f)
 return !Array.from(w.slice(f.length)).every((c,_,l)=>/[\d₀-₉⁰¹²³⁴-⁹⁻._xyzπα-ωϕϑϵϱ]/.test(c)||l.join('')==='pi'||mine(c))&&!functionOf(w.slice(f.length));
@@ -6182,16 +6200,35 @@ taking=was;
 return null
 }
 let taking=true;
-function valuesOf(n){const f=taking ? takingOf(n):undefined,l=[side(false,true)||none()];
+function valuesOf(n){const f=taking ? takingOf(n):undefined;
 if(!f)
-return l;
+return[side(false,true)||none()];
 taking=false;
-while(l.length < f.most&&(ch(',')||ch(';'))&&T[p + 1]){p++;
+const l=[];
+do{if(l.length)
+p++;
 spaces();
-l.push(ch('-')||ch('−')?(p++,spaces(),mk({k:'neg',x:side(false,true)||none()})):side(false,true)||none())
-}
+l.push(f.kind==='two'&&l.length + 1 < f.most&&commaAhead()? whole():ch('-')||ch('−')?(p++,spaces(),mk({k:'neg',x:side(false,true)||none()})):side(false,true)||none())
+}while(l.length < f.most&&(ch(',')||ch(';'))&&T[p + 1]);
 taking=true;
 return l
+}
+function commaAhead(){for(let i=p,d=0;i < T.length;i++){const{t,v}=T[i];
+if(t==='cs' ? v==='left'||v==='begin':t==='ch'&&'([{'.includes(v)){d++;
+if(v==='left')
+i++;
+}
+else if(t==='cs' ? v==='right'||v==='end':t==='ch'&&')]}'.includes(v)){if(--d < 0)
+return false;
+if(v==='right')
+i++;
+}
+else if(!d&&t==='ch'&&v==='|')
+return false;
+else if(!d&&t==='ch'&&(v===','||v===';'))
+return true;
+}
+return false
 }
 function digits(n){const a=p +(cs('left')? 2:1),of=n==='hex' ? /^[\dA-Fa-f]+$/:/^[\dA-Za-z]+$/;
 if(!T[a]||T[a].t!=='num'||!/^\d+$/.test(T[a].v))
@@ -7069,7 +7106,7 @@ return Object.freeze({jaNumber,JA_UNITS,enNumber,spokenExpr})
 })();
 // ---- core/src/evidence.ts
 core.evidence=(function(){var gate=core.gate.gate;
-var INFIX_NAMES=core.functions.INFIX_NAMES;
+var INFIX_NAMES=core.functions.INFIX_NAMES,takingOf=core.functions.takingOf;
 var meaningOf=core.meaning.meaningOf;
 var GREEK_FN=core.symbols.GREEK_FN;
 var LETTERS=core.texread.LETTERS;
@@ -7084,9 +7121,9 @@ const AS=Object.freeze({abs:'|',det:'|',norm:'‖',root:'√',sqrt:'√',cbrt:'�
 const nameOf=(w)=>{const x=INFIX_NAMES.includes(w)||w==='base' ? null:meaningOf(w,'(');return x&&x.is==='function' ? AS[x.name]||GREEK.get(x.name)||x.name:''};
 function partsOf(text){const out=[];
 let sp=false;
-const add=(k,v)=>{out.push({k,v,sp});sp=false};
-for(const m of text.replace(/\u2024/g,'.').matchAll(/(\d+(?::\d+)*(?:\.\d*)?|\.\d+)(?:[EᴇE]([+\-−]?)(\d+(?:\.\d+)?))?|(\p{L}[\p{L}_]*|°\s?[CF](?!\p{L}))(?=(\d*(?:\^(?:[-−]?\d+|\{[^{}]*\}|\([^()]*\))|_\([^()]*\))? *\()?)|\s+|:=|[^]/gu)){const c=m[0];
-if(/^\s/.test(c)||c==='\\'){sp=sp||c!=='\\';
+const add=(k,v,takes)=>{out.push({k,v,sp,takes});sp=false};
+for(const m of text.replace(/\u2024/g,'.').matchAll(/(\d+(?::\d+)*(?:\.\d*)?|\.\d+)(?:[EᴇE]([+\-−]?)(\d+(?:\.\d+)?))?|(a(?:rc)?tan2(?![\p{L}\d])|\p{L}[\p{L}_]*|°\s?[CF](?!\p{L}))(?=(\d*(?:\^(?:[-−]?\d+|\{[^{}]*\}|\([^()]*\))|_\([^()]*\))? *[(\u2061])?)|[\s\u2061]+|:=|[^]/gu)){const c=m[0];
+if(/^[\s\u2061]/.test(c)||c==='\\'){sp=sp||c!=='\\';
 continue
 }
 if(m[1])
@@ -7096,8 +7133,9 @@ if(m[5]!==undefined&&(w==='Γ'||Object.prototype.hasOwnProperty.call(GREEK_FN,w)
 add('fn',w);
 else if(/^(?:to|where|and|or|xor|mod|rem|not)$/.test(w))
 add('sign',w);
-else if(f&&(!u||u.is==='function'))
-add('fn',f);
+else if(f&&(!u||u.is==='function')){const x=meaningOf(w,'(');
+add('fn',f,x.is==='function' ? takingOf(x.name):undefined)
+}
 else if(u&&u.is==='unit')
 add('word',u.name);
 else
@@ -7130,7 +7168,8 @@ return ''
 }
 const LOW=[/^where$/,/^to$/,/^(?:and|or|xor|∧|∨)$/,/^(?::=|[=<>≤≥≠≈])$/];
 function shapeOf(text,tex=false){const P=partsOf(text),NONE={};
-let i=0;
+let i=0,taking=true;
+const inside=(f)=>{const was=taking;taking=false;const v=f();taking=was;return v};
 const is=(v,k=0)=>!!P[i + k]&&P[i + k].k==='sign'&&P[i + k].v===v,no=()=>{throw NONE};
 const need=(v)=>{if(is(v))
 i++;
@@ -7235,7 +7274,7 @@ no();
 }need(shut);return l};
 function atom(){const p=P[i++]||no();
 if(p.k==='fn')
-return called(p.v);
+return called(p.v,p.takes);
 if(p.k!=='sign')
 return p.v;
 if(p.v==='('){const l=list(')');
@@ -7246,14 +7285,14 @@ need('}');
 return e
 }
 if(p.v==='[')
-return '{' + list(']').join('')+ '}';
+return '{' + inside(()=>list(']')).join('')+ '}';
 if(p.v==='¬'||p.v==='not')
 return '(¬' + factor()+ ')';
 if(/^[∞…]$/.test(p.v))
 return p.v;
 return no()
 }
-function called(f){let base='',exp='';
+function called(f,takes){let base='',exp='';
 if(is('_')){i++;
 base=atom()
 }
@@ -7262,10 +7301,12 @@ exp=is('{')||is('(')? power():factorOfPower()
 }
 let l;
 if(is('(')){i++;
-l=list(')')
+l=inside(()=>list(')'))
 }
-else{const e=starts()? product(false,true):is('-')? '- ' + factor().slice(3,-1):no();
-l=[e[0]==='+' ? e.slice(2):'(' + e + ')']
+else{const one=()=>{const e=starts()? product(false,true):is('-')? '- ' + factor().slice(3,-1):no();return e[0]==='+' ? e.slice(2):'(' + e + ')'},most=taking&&takes ? takes.most:1,all=most > 1&&takes.kind==='two';
+l=most < 2 ?[one()]:inside(()=>{const o=[all&&comma()? low(0):one()];for(let n=1;n < most&&(is(',')||is(';'))&&P[i + 1];n++){i++;
+o.push(',',all&&n + 1 < most&&comma()? low(0):one())
+}return o})
 }
 if(f==='∛'){f='√';
 l.push(',','3')
@@ -7279,6 +7320,14 @@ if(f==='limit'&&l.length > 4&&/^\p{L}\p{L}$/u.test(l[2]+ l[4]))
 const c=f==='ᵀ' ? '(' + l.join('')+ '^T)':f + '(' + l.join('')+ ')';
 return exp ? '(' + c + '^' + exp + ')':c
 }
+const comma=()=>{for(let j=i,d=0;j < P.length;j++){const v=P[j].k==='sign' ? P[j].v:'';
+if(/^[([{]$/.test(v))
+d++;
+else if(/^[)\]}]$/.test(v)&&--d < 0)
+return false;
+else if(!d&&/^[,;]$/.test(v))
+return true;
+}return false};
 const factorOfPower=()=>{const minus=is('-')? P[i++].v:'',p=P[i++]||no();return minus ? '(- ' + p.v + ')':p.v};
 if(P.some((p)=>p.k==='sign'&&/^[±∓"“”□\uE000]$/.test(p.v)))
 return null;
@@ -7327,6 +7376,7 @@ o.sup=group();return o};
 const body=()=>{let o='';blank();if(/^[-−]$/.test(T[i]||''))
 o=T[i++];while(i < T.length&&!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))
 o += item();return o};
+const applied=(f)=>' ' + f +(f==='min' ? '\u2061 ':' ');
 function item(){const t=T[i++],c=t.slice(1);
 if(t==='{'){const e=until((x)=>x==='}');
 return e.trim().length > 1&&/[-+−×/=]/.test(e)? '{' + e + '}':e
@@ -7422,6 +7472,8 @@ if(c==='mathbin')
 return w==='.\\wedge' ? ' .^ ':w.includes('\\')? lineOfTeX(w,comma):' ' + w + ' ';
 const k=/^n([CP])r$/.exec(w);
 blank();
+if(c==='operatorname'&&w==='min')
+return applied(w);
 return k ?(/^(?:\(|\\left)$/.test(T[i]||'')?(k[1]==='C' ? ' comb':' perm'):' ⟨' + k[1]+ '⟩ '):' ' + w + ' '
 }
 if(SIGN[c])
@@ -7441,7 +7493,7 @@ if(/^[-−]1$/.test(e)&&nameOf('arc' + c))
 return ' arc' + c + ' ';
 i=at
 }
-return ' ' + c + ' '
+return applied(c)
 }
 let line=until(()=>false);
 line=line.replace(/(\d+|\p{L}|\([^()]*\)) *⟨([CP])⟩ *((?:\d+|\p{L}|\([^()]*\))(?:\^\{[^{}]*\})?)/gu,(_,n,f,r)=>(f==='C' ? ' comb(':' perm(')+ n + ',' + r + ')').replace(/(?:_\((\d+)\)|\^\{(\d+)\}) +([CP]) +_\((\d+)\)/g,(_,a,b,f,r)=>(f==='C' ? ' comb(':' perm(')+(a||b)+ ',' + r + ')');

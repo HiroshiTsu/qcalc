@@ -192,12 +192,22 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   // (NG-428) \log 8, 2 is log(8, 2) and \gcd 12, 18 gcd(12, 18), as in the field: the values after a comma, not in [ ] nor as a value of a function
   let taking = true;
   function valuesOf(n: string): Tree[] {
-    const f = taking ? takingOf(n) : undefined, l = [side(false, true) || none()];
-    if (!f) return l;
+    const f = taking ? takingOf(n) : undefined;
+    if (!f) return [side(false, true) || none()];
     taking = false;
-    while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]) { p++; spaces(); l.push(ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg' as const, x: side(false, true) || none() })) : side(false, true) || none()); }
+    // (\gcd 12 + 6, 18 is of 12 + 6, as in the field: gcd 12 alone is nothing. It was the list of gcd(12) + 6 and 18)
+    const l: Tree[] = [];
+    do { if (l.length) p++; spaces(); l.push(f.kind === 'two' && l.length + 1 < f.most && commaAhead() ? whole() : ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg' as const, x: side(false, true) || none() })) : side(false, true) || none()); } while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]);
     taking = true;
     return l;
+  }
+  // does a comma come before this bracket, or this pair of bars, ends?
+  function commaAhead(): boolean {
+    for (let i = p, d = 0; i < T.length; i++) {
+      const { t, v } = T[i];
+      if (t === 'cs' ? v === 'left' || v === 'begin' : t === 'ch' && '([{'.includes(v)) { d++; if (v === 'left') i++; } else if (t === 'cs' ? v === 'right' || v === 'end' : t === 'ch' && ')]}'.includes(v)) { if (--d < 0) return false; if (v === 'right') i++; } else if (!d && t === 'ch' && v === '|') return false; else if (!d && t === 'ch' && (v === ',' || v === ';')) return true;
+    }
+    return false;
   }
   // hex(1F), base(1F, 16): one number, the digits of another base (NG-205)
   function digits(n: string): void {

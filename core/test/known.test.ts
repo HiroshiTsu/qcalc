@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
+import { BARE_NAMES, CALL_NAMES, OTHER_NAMES } from '../src/functions.ts';
 import { useDefined } from '../src/symbols.ts';
 import { unitsKept, notMine } from '../src/vars.ts';
 import { meantBy, unitMeant } from '../src/spellings.ts';
@@ -148,4 +149,16 @@ test('KN22 (full test of 2.3.1) the last answer and the words of numbers are who
 });
 test('KN23 (full test of 2.3.1) the unit after to is a unit, whatever the user has given a value: km/L beside L, m, g', () => {
   useDefined(() => ['L', 'm', 's'], () => false, () => null); try { for (const [t, w] of [['km/L', 'km/daL'], ['m/s^2', 'dam/das^2'], ['kg', 'kg'], ['cm', 'cm']] as const) assert.equal(notMine(t), w, t); } finally { useDefined(null); }
+});
+test('KN24 (full test of 2.3.1) ans, π, x, y, z and e run on before every function: 2pigamma(5) is no igamma after a p, ansln(5) no sln', () => {
+  const same = (t: string, w: string): void => assert.equal(sent(t).replace(/[()\s]/g, ''), sent(w).replace(/[()\s]/g, ''), t);
+  const all = Array.from(new Set([...BARE_NAMES, ...CALL_NAMES, ...OTHER_NAMES])); let n = 0;
+  for (const [p, q] of [['2pi', '2*pi*'], ['pi', 'pi*'], ['2x', '2*x*'], ['2ans', '2*ans*'], ['ans2', 'ans2*'], ['2xpi', '2*x*pi*']] as const) for (const f of all) {
+    if (parse(q + f + '(5, 2)').k === 'refused') continue;
+    same(p + f + '(5, 2)', q + f + '(5, 2)'); n++;
+  }
+  assert.ok(n > 2800, String(n));
+  for (const f of ['abs', 'max', 'gcd', 'floor', 'gamma', 'sin', 'ln']) same('2e' + f + '(5, 2)', '2*e*' + f + '(5, 2)');
+  // (names in other programs, and a letter that is none of these: said, not worked out)
+  for (const t of ['imax(3, 5)', 'imin(3, 5)', 'iabs(-5)', 'idiv(7, 2)', 'edate(5, 2)', 'eint(2)', 'nint(2.6)', 'fabs(2)', 'ngamma(2)']) assert.equal(parse(t).k, 'refused', t);
 });

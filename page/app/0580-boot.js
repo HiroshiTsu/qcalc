@@ -324,8 +324,10 @@
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
     else if (exprEl.value.trim()) step('preview', exprChanged);
     if (CF.id) step('form', formChanged);
-    // the lists of names for the suggestions, once the first calculations are out of the way
-    setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
+    // the lists of names for the suggestions, once the first calculations are out of the way: while the field changes (2.5 s between two looks) not yet, for the engine answers nothing else until
+    // it has written them (1.5 s for the units under qemu: the answer under gcd 12, 18, typed 3 s after the start, came that much later, BA01)
+    const lists = (was) => setTimeout(() => { if (sugData) return; const now = exprEl.value; if (now === was) loadSugData(); else lists(now); }, 2500);
+    lists(exprEl.value);
   }
   boot();
   }

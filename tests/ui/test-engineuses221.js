@@ -96,8 +96,9 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
     C.check('EU04', 'a kept line has the engine\'s answer: bqub + 0 uses bq and ub, ansub + bq ans 1', ['bq', 'ub'].every((n) => (u(kept[2]).names || []).indexOf(n) >= 0)
       && (u(kept[4]).ans || []).indexOf(1) >= 0, { uses: kept.map((h) => h.uses) });
     // (T2b-5) the question about bqub + 0 with the settings its calculation had (sent as (bq*ub)+0 since the one parser takes the names apart itself: core/src/write.ts)
-    const asks = await H.asks(), q = asks.find((a) => a.cmd === 'uses' && /^bq\*?ub\+0$/.test(bare(a.expr))), c = asks.find((a) => a.cmd === 'calc' && /^bq\*?ub\+0$/.test(bare(a.expr)) && !a.preview);
-    C.check('EU08', 'the question about a line has its settings (opts), as its calculation', !!(q && c && q.opts && sorted(q.opts) === sorted(c.opts)), { uses: q, calc: c && c.opts });
+    // (2.3.1: ub, the microbarn, and bq, a becquerel in small letters, have a name of their own in the engine, ub__v)
+    const its = (a) => /^bq(?:__v)?\*?ub(?:__v)?\+0$/.test(bare(a.expr)), asks = await H.asks(), q = asks.find((a) => a.cmd === 'uses' && its(a)), c = asks.find((a) => a.cmd === 'calc' && its(a) && !a.preview);
+    C.check('EU08', 'the question about a line has its settings (opts), as its calculation', !!(q && c && q.opts && sorted(q.opts) === sorted(c.opts)), { uses: q, calc: c && c.opts, sent: q && c ? 0 : asks.map((a) => a.cmd + ' ' + a.expr).filter((t) => /ub/.test(t)) });
     await H.ctx.close();
 
     // (T2b-1, and the line edited into a hidden ans)

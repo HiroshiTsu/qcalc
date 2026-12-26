@@ -2,6 +2,7 @@
 // reader of expressions, the formulas of the tools, the guess at what was pasted) is not trusted. A few lines beside it, which do not call it, compare each thing it made with what it was made of,
 // and only what passed is handed on. Nothing here repairs or guesses; it only stops, and says what.
 import { isBare } from './functions.ts';
+import { hasKey } from './vars.ts';
 
 /** What passed the gate G. Only gate() makes one, so a door that takes Passed<T, 'word'> cannot be given anything else, nor what passed another gate (the type checker says so). */
 export type Passed<T, G extends string = string> = T & { readonly [PASSED]: G };
@@ -30,8 +31,8 @@ export type Cut = { readonly word: string; readonly a: number; readonly b: numbe
 
 // (what stands for itself in a formula: x, y, z, e, i, π, and the Greek letters)
 const FREE = /^(?:[xyzei]|pi|[α-ωΑ-Ωϕϑϵϱπ])$/;
-// (what has a key, and a letter before it: 2kmax(1, 3))
-const KEYS = /^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/;
+// (values run on before a function: 2pi, 3x, xpi, ans)
+const VALUES = /^(?:ans[1-9]?|pi|[xyzei\d])*$/;
 // (functions that a formula has a letter right before, nsin(2), alnx, 1+isqrt3; not nint(2.6), mround(7, 3))
 const ofFormula = (f: string, typed: string): boolean => typed.length === 1 || (isBare(f) && !/^(?:abs|floor|ceil|round)$/.test(f)); // (aζ(2))
 // (a Greek letter is a letter of its own, abθ, cosωt: what is before it and after it are words; so is what stands between two numbers, 6ft2in)
@@ -61,8 +62,8 @@ function isFormula(s: string, l: readonly Part[], own: (n: string) => boolean): 
   for (let i = 0; i < l.length; i++) {
     const p = l[i], w = s.slice(p.a, p.b);
     if (p.k === 'fn') {
-      // (the keys x and integrate( one after the other: xintegrate(, 2kmax(, 2piEi(; a letter of the user's before one of KEYS alone, not nint(2.6), mround(7, 3), krank(2), terms(2))
-      const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && (/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(before) || (/^.[xyz]{0,2}$/u.test(before) && KEYS.test(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
+      // (the keys x and integrate( one after the other: xintegrate(, 2kmax(, 2piEi(; a letter of the user's before one of hasKey alone, not nint(2.6), mround(7, 3), krank(2), terms(2), nor imin(3, 5), of whole numbers in other programs)
+      const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && ((VALUES.test(before) && !/^imin$/.test(before + w)) || (/^.[xyz]{0,2}$/u.test(before) && hasKey(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
       if (i > 0 && (foreign > 1 || !(keys || (ofFormula(p.v, w) && (i < 2 || /^[xyzei]{2,3}$/.test(before)))))) return false; // (xysinx; recommand was r × e with an r of the user's, sextants s · e · x · tan(…))
       if (i > 0 && l[i - 1].k === 'fn' && !ofFormula(l[i - 1].v, '')) return false; // (lnsinx; Abstand was |tan d|)
       call = true; foreign = 0;
@@ -72,7 +73,7 @@ function isFormula(s: string, l: readonly Part[], own: (n: string) => boolean): 
       continue;
     }
     if (/^d[a-z]$/.test(w) && i > 0 && l[i - 1].k === 'fn') return false; // (sindx: no sine of dx)
-    if (i > 0 && i === l.length - 1 && s[p.b] === '(' && /^(?:mod|rem|xor|cross)$/.test(w) && /^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(s.slice(l[0].a, p.a))) continue; // (2pimod(5, 2), xcross(…): signs that are functions too before a bracket)
+    if (i > 0 && i === l.length - 1 && s[p.b] === '(' && /^(?:mod|rem|xor|cross|div|dot|hadamard)$/.test(w) && VALUES.test(s.slice(l[0].a, p.a))) continue; // (2pimod(5, 2), xcross(…): signs that are functions too before a bracket)
     if (p.k === 'num' || p.k === 'op' || p.k === 'sup' || p.mine || p.unk || own(w) || /^ans[1-9]?$/.test(w) || FREE.test(w) || (/^d[a-z]$/.test(w) && /[∫∂]|d\/|integr/i.test(s))) continue; // (dx of an integral)
     if (long) return false;
     // (a unit of several letters in a word that was cut: no formula. What a function is of: a, b, n, t and a capital, cost, sinA, which words.ts tells, and x, y, z after it; not coste, sind, tang, sinc)
