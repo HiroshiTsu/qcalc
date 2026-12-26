@@ -1,0 +1,55 @@
+@name
+QCalc - Kalkulator Ilmiah
+@shortA
+Kalkulator ilmiah dengan langkah: pecahan, persamaan, grafik, satuan. Offline
+@shortB
+Kalkulator ilmiah untuk sekolah, kerja, dan rumah: pecahan eksak, grafik, satuan
+@full
+QCalc adalah kalkulator ilmiah untuk belajar, bekerja, dan hitungan sehari-hari. QCalc menyelesaikan pecahan, persamaan, turunan, dan integral lengkap dengan langkahnya, menggambar grafik, serta mengonversi satuan dan mata uang. Perhitungan berjalan tanpa internet, dan tidak ada iklan.
+
+■ Untuk sekolah dan kuliah
+• Pecahan eksak: 1/3 + 1/4 = 7/12, dengan langkah pengerjaannya
+• Akar dan trigonometri tanpa pembulatan: √8 + √18 = 5√2, sin 30° = 1/2
+• Persamaan: x² − 5x + 6 = 0 menghasilkan x = 2 dan x = 3
+• Turunan dan integral: turunan x³ adalah 3x²; integral x² dari 0 sampai 3 adalah 9
+• 46 rumus fisika dan latihan soal dalam tiga tingkat, dengan petunjuk
+Cocok untuk siswa SMP, SMA, SMK, dan mahasiswa yang ingin memeriksa PR matematika atau fisika dan memahami setiap langkah.
+
+■ Untuk pekerjaan
+• Tambah margin atau pajak: 85000 + 10% = 93500. Setiap hasil mendapat nomor: ketik #1 × 12 untuk melanjutkan dari hasil pertama
+• Isi tangki berdiameter 1,2 m dan tinggi 1,5 m: ≈ 1696,46 L
+• Jam kerja, pinjaman dengan tabel angsuran, titik impas, dan statistik dengan regresi
+• Jika satu baris riwayat diperbaiki, baris yang memakainya dihitung ulang
+
+■ Untuk sehari-hari
+• Diskon: 80000 − 25% = 60000
+• Bagi tagihan, bandingkan harga satuan, hitung tanggal, umur, dan tabungan
+• Konversi satuan: 27 inci adalah 68,58 cm; 60 mph adalah 96,56064 km/jam
+• Konversi mata uang: rupiah, dolar, ringgit, euro, dan banyak lagi
+• Mode Sederhana dengan dua puluh tombol besar saja
+
+■ Yang bisa dilakukan
+• Pangkat, akar, logaritma, trigonometri dalam derajat atau radian, faktorial, dan bilangan kompleks
+• Aljabar dan kalkulus: sistem persamaan, limit, jumlah deret, persamaan diferensial, matriks hingga 30 × 30, determinan, dan vektor
+• Grafik fungsi 2D: titik nol, garis singgung, maksimum dan minimum, serta luas di bawah kurva
+• Geometri: luas, volume, dan berat bangun, dengan gambar dan rumus
+• Riwayat seperti spreadsheet: cari, sematkan, beri catatan, dan jumlahkan baris
+• Informatika dengan langkah: biner dan heksadesimal, tabel kebenaran, peta Karnaugh, subnet IPv4 dan IPv6, ekspresi reguler, dan lainnya, dalam 27 alat
+• Ukur jarak dan tinggi dengan kamera (AR, di ponsel dengan ARCore)
+• Presisi hingga 1000 digit, tema terang atau gelap, dan widget
+• Aplikasi dan panduan dalam 10 bahasa
+
+■ QCalc Pro
+Satu kali pembelian menambah: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), lebih dari 1000 digit, RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan untuk dicetak, tutup tangki, benda dari profil, file STL, GIF animasi, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus dalam perhitungan TI praktis, dan fitur Pro versi berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tidak ada langganan; semua yang lain gratis.
+
+■ Privasi
+QCalc tidak mengumpulkan data dan tidak mengirim apa pun ke pengembang. Internet hanya dipakai untuk memperbarui kurs; pembelian QCalc Pro ditangani Google Play. Hanya saat Anda memakai pengukuran AR, Layanan Google Play untuk AR memproses data menurut Kebijakan Privasi Google.
+
+■ Sumber terbuka
+QCalc adalah perangkat lunak bebas di bawah GNU GPL versi 2 atau yang lebih baru. Kode sumber: https://github.com/HiroshiTsu/qcalc
+QCalc menghitung dengan libqalculate, mesin Qalculate! buatan Hanna Knutsson dan lainnya (https://qalculate.github.io/); sebagian perhitungan simbolik memakai Giac (GNU GPL 3 atau yang lebih baru). QCalc bukan aplikasi resmi Qalculate!, dan pembuatnya tidak terkait dengan para pengembangnya. File STEP dan IGES dibaca dengan occt-import-js dan Open CASCADE Technology (GNU LGPL 2.1). Lihat “Lisensi sumber terbuka” di aplikasi.
+
+■ Persyaratan
+Android 7.0 atau yang lebih baru, ARM 64-bit (arm64).
+
+Hasil hanya untuk acuan: jangan dipakai untuk perdagangan, sertifikasi, desain, konstruksi, atau pajak. Periksa hasil penting dengan metode resmi.

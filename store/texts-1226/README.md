@@ -1,7 +1,9 @@
 # Google Play の文の書き直し（D-193、QCalc実装2、12-26〜27）
 
 - `<掲載情報>.md`：名前、短い説明 2 案、説明、文字数、検索の言葉、日本語訳、例の答え。`text/` から作る（`python3 build.py`）。Play Console に貼る物は `text/<掲載情報>.txt` と同じ。
-- できた物：es-419、en-US、ja。残り（en-GB、es-ES、pt-BR、de、fr、it、id、ko、zh-TW と、en-IN・hi-IN の最初の段落）は、レビュー担当が見た後。
+- できた物（12-27）：es-419、en-US、ja、en-GB、es-ES、pt-BR、de、fr、fr-CA、it、id、ko、zh-TW、en-IN、hi-IN（15）。**短い説明は案 A に決定（D-195）**。Play Console に貼るのは `@shortA`。B は記録として残す。
+- **オーナーと見る所**：en-IN と hi-IN の説明（ストアの今の説明と名前は、手元に写しがない。名前は en-GB と同じ物を書いた。変えずに今の物を残す）。hi-IN は最初の段落だけヒンディー語。
+- 韓国語は辞書が助詞の付いた語を知らないので、辞書では一部しか確かめられない（人の読み直しだけ）。hi-IN と zh-TW は辞書なし。どの言語も、その言葉を母語とする人の確かめは未実施。
 - `spell.py`：つづりの点検（`pip install phunspell`。store/ だけの道具で、製品には入れない）。辞書にないが正しい語は `allow.json` に理由つき。
 - `answers.cjs`：例の式を 2.3.0（730dbd4f）に打って、答えを `answers.json` に書く。
 - 名前はどれも今のまま（検索の言葉が入っていて、順位が動く理由を作らない）。

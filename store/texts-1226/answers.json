@@ -256,5 +256,819 @@
    "msg": "",
    "steps": false
   }
+ },
+ "en-GB": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 recorded = 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": true
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 equals 1 over 2 equals 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 equals 1 over 2 equals 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": true
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 equals 3 x squared",
+   "entry": "⤢ #5 =3x 2 equals 3 x squared",
+   "msg": "",
+   "steps": true
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": true
+  },
+  "850 + 20%": {
+   "answer": "= 1020",
+   "entry": "⤢ #7 = 1020",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "5 ft 10 in to cm": {
+   "answer": "= 177.8 cm",
+   "entry": "⤢ #9 = 177.8 cm length · SI: 1.778 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0.6 m)^2 × 1.5 m to L": {
+   "answer": "≈ 1696.460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696.460 032 938 49 L volume · SI: ≈ 1.696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #11 = 96.560 64 km/h speed · SI: 26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "en-IN": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 recorded = 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": true
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 equals 1 over 2 equals 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 equals 1 over 2 equals 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": true
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 equals 3 x squared",
+   "entry": "⤢ #5 =3x 2 equals 3 x squared",
+   "msg": "",
+   "steps": true
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": true
+  },
+  "850 + 18%": {
+   "answer": "= 1003",
+   "entry": "⤢ #7 = 1003",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "5 ft 10 in to cm": {
+   "answer": "= 177.8 cm",
+   "entry": "⤢ #9 = 177.8 cm length · SI: 1.778 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0.6 m)^2 × 1.5 m to L": {
+   "answer": "≈ 1696.460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696.460 032 938 49 L volume · SI: ≈ 1.696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #11 = 96.560 64 km/h speed · SI: 26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "es-ES": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ igual a 7 entre 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 guardado = 12 7 ​ igual a 7 entre 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": true
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ igual a 5 por raíz cuadrada de 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ igual a 5 por raíz cuadrada de 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 igual a 1 entre 2 igual a 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 igual a 1 entre 2 igual a 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": true
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 igual a 3 x al cuadrado",
+   "entry": "⤢ #5 =3x 2 igual a 3 x al cuadrado",
+   "msg": "",
+   "steps": true
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": true
+  },
+  "850 + 21%": {
+   "answer": "=1028+ 2 1 ​ =1028,5 igual a 1028 más 1 entre 2 igual a 1028,5",
+   "entry": "⤢ #7 =1028+ 2 1 ​ =1028,5 igual a 1028 más 1 entre 2 igual a 1028,5",
+   "msg": "",
+   "steps": false
+  },
+  "1200 - 25%": {
+   "answer": "= 900",
+   "entry": "⤢ #8 = 900",
+   "msg": "",
+   "steps": false
+  },
+  "5 in to cm": {
+   "answer": "= 12,7 cm",
+   "entry": "⤢ #9 = 12,7 cm longitud · SI: 0,127 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volumen · SI: ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h velocidad · SI: 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "pt-BR": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ igual a 7 sobre 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 registrada = 12 7 ​ igual a 7 sobre 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ igual a 5 vezes raiz quadrada de 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ igual a 5 vezes raiz quadrada de 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 igual a 1 sobre 2 igual a 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 igual a 1 sobre 2 igual a 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 igual a 3 x ao quadrado",
+   "entry": "⤢ #5 =3x 2 igual a 3 x ao quadrado",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "850 + 10%": {
+   "answer": "= 935",
+   "entry": "⤢ #7 = 935",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68,58 cm",
+   "entry": "⤢ #9 = 68,58 cm comprimento · SI: 0,6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h velocidade · SI: 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "de": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ gleich 7 durch 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 gespeichert = 12 7 ​ gleich 7 durch 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ gleich 5 mal Quadratwurzel aus 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ gleich 5 mal Quadratwurzel aus 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 gleich 1 durch 2 gleich 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 gleich 1 durch 2 gleich 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 gleich 3 x Quadrat",
+   "entry": "⤢ #5 =3x 2 gleich 3 x Quadrat",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "850 + 19%": {
+   "answer": "=1011+ 2 1 ​ =1011,5 gleich 1011 plus 1 durch 2 gleich 1011,5",
+   "entry": "⤢ #7 =1011+ 2 1 ​ =1011,5 gleich 1011 plus 1 durch 2 gleich 1011,5",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68,58 cm",
+   "entry": "⤢ #9 = 68,58 cm Länge · SI: 0,6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L Volumen · SI: ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h Geschwindigkeit · SI: 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "fr": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 enregistré = 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 égale 1 sur 2 égale 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 égale 1 sur 2 égale 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 égale 3 x au carré",
+   "entry": "⤢ #5 =3x 2 égale 3 x au carré",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "850 + 20%": {
+   "answer": "= 1020",
+   "entry": "⤢ #7 = 1020",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68,58 cm",
+   "entry": "⤢ #9 = 68,58 cm longueur · SI : 0,6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI : ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h vitesse · SI : 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "fr-CA": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 enregistré = 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 égale 1 sur 2 égale 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 égale 1 sur 2 égale 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 égale 3 x au carré",
+   "entry": "⤢ #5 =3x 2 égale 3 x au carré",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "850 + 5%": {
+   "answer": "=892+ 2 1 ​ =892,5 égale 892 plus 1 sur 2 égale 892,5",
+   "entry": "⤢ #7 =892+ 2 1 ​ =892,5 égale 892 plus 1 sur 2 égale 892,5",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68,58 cm",
+   "entry": "⤢ #9 = 68,58 cm longueur · SI : 0,6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI : ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h vitesse · SI : 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "it": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ uguale 7 fratto 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 registrata = 12 7 ​ uguale 7 fratto 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ uguale 5 per radice quadrata di 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ uguale 5 per radice quadrata di 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 uguale 1 fratto 2 uguale 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 uguale 1 fratto 2 uguale 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 uguale 3 x al quadrato",
+   "entry": "⤢ #5 =3x 2 uguale 3 x al quadrato",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "850 + 22%": {
+   "answer": "= 1037",
+   "entry": "⤢ #7 = 1037",
+   "msg": "",
+   "steps": false
+  },
+  "80 - 25%": {
+   "answer": "= 60",
+   "entry": "⤢ #8 = 60",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68,58 cm",
+   "entry": "⤢ #9 = 68,58 cm lunghezza · SI: 0,6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h velocità · SI: 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "id": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ sama dengan 7 per 12 ≈ 0,583 333 333 333 333",
+   "entry": "⤢ ✓ #1 dicatat = 12 7 ​ sama dengan 7 per 12 ≈ 0,583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ sama dengan 5 kali akar kuadrat dari 2 ≈ 7,071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ sama dengan 5 kali akar kuadrat dari 2 ≈ 7,071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0,5 sama dengan 1 per 2 sama dengan 0,5",
+   "entry": "⤢ #3 = 2 1 ​ =0,5 sama dengan 1 per 2 sama dengan 0,5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 sama dengan 3 x kuadrat",
+   "entry": "⤢ #5 =3x 2 sama dengan 3 x kuadrat",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2; 0; 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "85000 + 10%": {
+   "answer": "= 93.500",
+   "entry": "⤢ #7 = 93.500",
+   "msg": "",
+   "steps": false
+  },
+  "80000 - 25%": {
+   "answer": "= 60.000",
+   "entry": "⤢ #8 = 60.000",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68,58 cm",
+   "entry": "⤢ #9 = 68,58 cm panjang · SI: 0,6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0,6 m)^2 × 1,5 m to L": {
+   "answer": "≈ 1696,460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96,560 64 km/h",
+   "entry": "⤢ #11 = 96,560 64 km/h kecepatan · SI: 26,8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "ko": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ 이퀄 12 분의 7 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 기록됨 = 12 7 ​ 이퀄 12 분의 7 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ 이퀄 5 곱하기 루트 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ 이퀄 5 곱하기 루트 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 이퀄 2 분의 1 이퀄 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 이퀄 2 분의 1 이퀄 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 이퀄 3 x 제곱",
+   "entry": "⤢ #5 =3x 2 이퀄 3 x 제곱",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "19800 + 10%": {
+   "answer": "= 21,780",
+   "entry": "⤢ #7 = 21,780",
+   "msg": "",
+   "steps": false
+  },
+  "39800 - 25%": {
+   "answer": "= 29,850",
+   "entry": "⤢ #8 = 29,850",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68.58 cm",
+   "entry": "⤢ #9 = 68.58 cm 길이 · SI: 0.6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0.6 m)^2 × 1.5 m to L": {
+   "answer": "≈ 1696.460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696.460 032 938 49 L 부피 · SI: ≈ 1.696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #11 = 96.560 64 km/h 속력 · SI: 26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
+ },
+ "zh-TW": {
+  "1/3 + 1/4": {
+   "answer": "= 12 7 ​ 等於 12 分之 7 ≈ 0.583 333 333 333 333",
+   "entry": "⤢ ✓ #1 已記錄 = 12 7 ​ 等於 12 分之 7 ≈ 0.583 333 333 333 333",
+   "msg": "",
+   "steps": false
+  },
+  "sqrt(8) + sqrt(18)": {
+   "answer": "=5× 2 ​ 等於 5 乘 根號 2 ≈ 7.071 067 811 865 48",
+   "entry": "⤢ #2 =5× 2 ​ 等於 5 乘 根號 2 ≈ 7.071 067 811 865 48",
+   "msg": "",
+   "steps": false
+  },
+  "sin(30°)": {
+   "answer": "= 2 1 ​ =0.5 等於 2 分之 1 等於 0.5",
+   "entry": "⤢ #3 = 2 1 ​ =0.5 等於 2 分之 1 等於 0.5",
+   "msg": "",
+   "steps": false
+  },
+  "solve(x^2 - 5x + 6 = 0)": {
+   "answer": "= [3 2]",
+   "entry": "⤢ #4 = [3 2]",
+   "msg": "",
+   "steps": false
+  },
+  "diff(x^3)": {
+   "answer": "=3x 2 等於 3 x 的平方",
+   "entry": "⤢ #5 =3x 2 等於 3 x 的平方",
+   "msg": "",
+   "steps": false
+  },
+  "integrate(x^2, 0, 3)": {
+   "answer": "= 9",
+   "entry": "⤢ #6 = 9",
+   "msg": "",
+   "steps": false
+  },
+  "1980 + 5%": {
+   "answer": "= 2079",
+   "entry": "⤢ #7 = 2079",
+   "msg": "",
+   "steps": false
+  },
+  "3980 - 25%": {
+   "answer": "= 2985",
+   "entry": "⤢ #8 = 2985",
+   "msg": "",
+   "steps": false
+  },
+  "27 in to cm": {
+   "answer": "= 68.58 cm",
+   "entry": "⤢ #9 = 68.58 cm 長度 · SI：0.6858 m",
+   "msg": "",
+   "steps": false
+  },
+  "pi × (0.6 m)^2 × 1.5 m to L": {
+   "answer": "≈ 1696.460 032 938 49 L",
+   "entry": "⤢ #10 ≈ 1696.460 032 938 49 L 體積 · SI：≈ 1.696 460 033 m³",
+   "msg": "",
+   "steps": false
+  },
+  "60 mph to km/h": {
+   "answer": "= 96.560 64 km/h",
+   "entry": "⤢ #11 = 96.560 64 km/h 速率 · SI：26.8224 m/s",
+   "msg": "",
+   "steps": false
+  },
+  "#1 × 12": {
+   "answer": "= 7",
+   "entry": "⤢ #12 = 7",
+   "msg": "",
+   "steps": false
+  }
  }
 }

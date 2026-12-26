@@ -1,0 +1,91 @@
+# pt-BR：Google Play の文（案、2026-12-26、D-193、QCalc実装2）
+
+| 欄 | 文 | 文字数 |
+|---|---|---|
+| アプリ名（今のまま） | QCalc - Calculadora científica | 30 / 30 |
+| 短い説明 A | Calculadora científica: frações e equações passo a passo, gráficos e unidades | 77 / 80 |
+| 短い説明 B | Calculadora científica passo a passo para estudo, trabalho e casa. Sem internet | 79 / 80 |
+| 説明 | 下 | 3971 / 4000 |
+
+## 説明
+
+```
+O QCalc é uma calculadora científica para estudar, trabalhar e fazer as contas do dia a dia. Resolve frações, equações, derivadas e integrais passo a passo, desenha gráficos e converte unidades e moedas. Os cálculos funcionam sem internet, e o app não tem anúncios.
+
+■ Para a escola e a faculdade
+• Frações exatas: 1/3 + 1/4 = 7/12, com a resolução
+• Raízes e trigonometria sem arredondar: √8 + √18 = 5√2, sen 30° = 1/2
+• Equações: x² − 5x + 6 = 0 dá x = 2 e x = 3
+• Derivadas e integrais: a derivada de x³ é 3x²; a integral de x² de 0 a 3 é 9
+• 46 fórmulas de física e exercícios em três níveis, com dicas
+Para estudantes do ensino médio, do Enem e de engenharia que querem conferir a lição e entender cada passo.
+
+■ Para o trabalho
+• Some uma margem ou taxa: 850 + 10% = 935. Cada resultado recebe um número: digite #1 × 12 para continuar do primeiro
+• Volume de um tanque de 1,2 m de diâmetro e 1,5 m de altura: ≈ 1696,46 L
+• Horas trabalhadas, empréstimos com tabela de parcelas, ponto de equilíbrio e estatística com regressão
+• Se você corrige uma linha do histórico, as que dependem dela são recalculadas
+
+■ Para o dia a dia
+• Descontos: 80 − 25% = 60
+• Divida a conta, compare preços por unidade e calcule datas, idades e economias
+• Conversor de unidades: 27 polegadas são 68,58 cm; 60 milhas por hora são 96,56064 km/h
+• Conversor de moedas: real, dólar, euro, libra e muitas outras
+• Modo Simples, com apenas vinte teclas grandes
+
+■ Tudo o que você pode fazer
+• Potências, raízes, logaritmos, trigonometria em graus ou radianos, fatoriais e números complexos
+• Álgebra e cálculo: sistemas de equações, limites, somatórios, equações diferenciais, matrizes de até 30 × 30, determinantes e vetores
+• Gráficos de funções em 2D: zeros, tangentes, máximos e mínimos, e a área sob a curva
+• Geometria: área, volume e peso de figuras, com desenhos e fórmulas
+• Histórico como uma planilha: pesquise, fixe, anote e some linhas
+• Informática, passo a passo: binário e hexadecimal, tabelas-verdade, mapas de Karnaugh, sub-redes IPv4 e IPv6, expressões regulares e mais, em 27 ferramentas
+• Meça distâncias e alturas com a câmera (AR, em celulares com ARCore)
+• Até 1000 algarismos de precisão, tema claro ou escuro e widget
+• App e manual em 10 idiomas
+
+■ QCalc Pro
+Uma compra única acrescenta: gráficos 3D, desenhos e modelos CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), mais de 1000 algarismos, RPN, temas de cores, exportação do histórico, tabelas CSV, mais notas de cálculo e o modo de tabela, curvas de regressão, cálculo de margem para ações, suas próprias fórmulas de física, exercícios para imprimir, tampos de tanques, sólidos a partir de um perfil, arquivos STL, GIFs animados, medição AR de pisos e caixas, mais de 10 linhas de uma vez nos cálculos práticos de TI e os recursos Pro das próximas versões. Você pode testar os gráficos 3D e a ferramenta CAD uma vez. Não há assinatura; todo o resto é grátis.
+
+■ Privacidade
+O QCalc não coleta dados nem envia nada ao desenvolvedor. A internet é usada só para atualizar as taxas de câmbio; o Google Play cuida da compra do QCalc Pro. Somente quando você usa a medição AR, o Google Play Services para RA trata dados conforme a Política de Privacidade do Google.
+
+■ Código aberto
+O QCalc é software livre sob a GNU GPL versão 2 ou posterior. Código-fonte: https://github.com/HiroshiTsu/qcalc
+Ele calcula com a libqalculate, o motor do Qalculate!, de Hanna Knutsson e outros (https://qalculate.github.io/); parte do cálculo simbólico usa o Giac (GNU GPL 3 ou posterior). O QCalc não é um app oficial do Qalculate!, e o autor não tem relação com os desenvolvedores. Arquivos STEP e IGES são lidos com occt-import-js e Open CASCADE Technology (GNU LGPL 2.1). Veja “Licenças de código aberto” no app.
+
+■ Requisitos
+Android 7.0 ou posterior, ARM de 64 bits (arm64).
+
+Os resultados são para referência: não os use para comércio, certificação, projetos, obras ou impostos. Confira o que for importante com um método oficial.
+```
+
+## 短い説明
+
+案 A（D-195 で決定）：「関数電卓：分数と方程式を途中の式つきで、グラフと単位」。
+
+## 検索の言葉
+
+calculadora científica、passo a passo、frações、equações、gráficos、conversor de unidades / moedas、Enem / ensino médio / engenharia。
+
+## 日本語訳（元の文と違う所）
+
+構成と意味は es-419 と同じ。税は商品と州で違うので「上乗せや率を足す：850 + 10% = 935」。割引 80 − 25% = 60、27 インチ = 68,58 cm、通貨はレアルから。sin は学校の書き方の sen（2.3.1 で読める。D-186）。
+Pro・プライバシー・オープンソース・必要な端末・注意の文は、どの言語も同じ意味。
+
+## 例の答え（2.3.0、730dbd4f に打った）
+
+| 打った式 | 画面の答え |
+|---|---|
+| `1/3 + 1/4` | ✓ #1 registrada = 12 7  igual a 7 sobre 12 ≈ 0,583 333 333 333 333 |
+| `sqrt(8) + sqrt(18)` | #2 =5× 2  igual a 5 vezes raiz quadrada de 2 ≈ 7,071 067 811 865 48 |
+| `sin(30°)` | #3 = 2 1  =0,5 igual a 1 sobre 2 igual a 0,5 |
+| `solve(x^2 - 5x + 6 = 0)` | #4 = [3 2] |
+| `diff(x^3)` | #5 =3x 2 igual a 3 x ao quadrado |
+| `integrate(x^2; 0; 3)` | #6 = 9 |
+| `850 + 10%` | #7 = 935 |
+| `80 - 25%` | #8 = 60 |
+| `27 in to cm` | #9 = 68,58 cm comprimento · SI: 0,6858 m |
+| `pi × (0,6 m)^2 × 1,5 m to L` | #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³ |
+| `60 mph to km/h` | #11 = 96,560 64 km/h velocidade · SI: 26,8224 m/s |
+| `#1 × 12` | #12 = 7 |
