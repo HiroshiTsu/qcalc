@@ -135,6 +135,6 @@ test('KN18 (D-189) a unit as it is spelled is the same after every value, whatev
 });
 test('KN20 (full test of 2.3.1) mln is a million, and m · ln where m is a variable; π and a function run on, 2piEi(5), 2pimod(5, 2)', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
-  for (const [t, w] of [['mln 2', 'million*2'], ['5 mln', '5*million'], ['5 mln m', '5*million*m'], ['(5) mln', '(5)*million'], ['5 mln USD', '5*million*USD'], ['2piEi(5)', '2*pi*Ei(5)'], ['piFV(5)', 'pi*FV(5)'], ['2pimod(5, 2)', '2*pi*mod(5, 2)'], ['2pixor(5, 2)', '2*pi*xor(5, 2)']] as const) assert.equal(sent(t).replaceAll(' ', ''), w.replaceAll(' ', ''), t);
+  for (const [t, w] of [['mln 2', 'million*2'], ['5 mln', '5*million'], ['5 mln m', '5*million*m'], ['(5) mln', '(5)*million'], ['5 mln USD', '5*million*USD'], ['2piEi(5)', '2*pi*Ei(5)'], ['piFV(5)', 'pi*FV(5)'], ['2pimod(5, 2)', '2*pi*mod(5, 2)'], ['2pixor(5, 2)', '2*pi*xor(5, 2)']] as const) assert.equal(sent(t).replace(/ /g, ''), w.replace(/ /g, ''), t);
   assert.match(sent('integrate(mln m, m)'), /\\m\*ln\(\\m\)/);
 });
