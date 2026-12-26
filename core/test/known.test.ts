@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
-import { unitsKept } from '../src/vars.ts';
+import { unitsKept, notMine } from '../src/vars.ts';
 import { meantBy, unitMeant } from '../src/spellings.ts';
 import { isAlgebra, isKnownName, isKnownWord, isPairWord } from '../src/meaning.ts';
 
@@ -145,4 +145,7 @@ test('KN22 (full test of 2.3.1) the last answer and the words of numbers are who
   const words = ['ans', 'ans2', 'inf', 'true', 'false', '5 million', '5 billion', '5 percent', '2 ans', '1/ans', 'sin ans', '√ans', 'πans', 'ans!', 'pi', '5 thousand'], sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
   const plain = words.map(sent), letters = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   for (const own of [['n', 's'], ['a', 'n', 's'], ['n', 'f'], letters]) { useDefined(() => own, () => false, () => null); try { assert.deepEqual(words.map(sent), plain, own.join(' ')); assert.equal(sent('ansx'), 'ans*x'); } finally { useDefined(null); } }
+});
+test('KN23 (full test of 2.3.1) the unit after to is a unit, whatever the user has given a value: km/L beside L, m, g', () => {
+  useDefined(() => ['L', 'm', 's'], () => false, () => null); try { for (const [t, w] of [['km/L', 'km/daL'], ['m/s^2', 'dam/das^2'], ['kg', 'kg'], ['cm', 'cm']] as const) assert.equal(notMine(t), w, t); } finally { useDefined(null); }
 });

@@ -577,11 +577,8 @@
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
     // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. The same unit with a prefix, daL, is no name of the user's; where there is none, mi, it is not known here)
-    let u0 = to;
-    for (const w of new Set((to.match(/[\p{L}_]\w*/gu) || []).filter((x) => definedVars.has(x)))) {
-      if (QalcCore.meaning.meaningOf('da' + w).is !== 'unit') return null;
-      u0 = u0.replace(new RegExp('(?<![\\p{L}\\w])' + w + '(?![\\p{L}\\w])', 'gu'), 'da' + w);
-    }
+    const u0 = QalcCore.vars.notMine(to);
+    if (u0 === null) return null;
     const self = (/^\d/.test(u0) ? '' : '1 ') + u0 + (fixed ? '' : ' to ' + u0), f = engineForm(normalizeExpr(self));
     if (f.error) return null;
     byItself.add(f.expr);
@@ -589,7 +586,7 @@
     if (!u || !u.ok) return null; // (no answer: asked again the next time)
     // (an unknown is no unit: dry is dr · y)
     const letter = (x) => (x.k === 'name' ? x.as === 'word' && 'xyz'.includes(x.name) : x.k !== 'refused' && x.k !== 'other' && QalcCore.tree.parts(x).some(letter));
-    const v = { free: letter(it), dim: (u.units && u.units.dim) || '', named: fixed ? to + '1' : u0 === to ? unitsNamed(lastForm(u.result)) : unitsNamed(lastForm(u.result).replace(/(?<![\p{L}\w])da(?=[\p{L}])/gu, '')) };
+    const v = { free: letter(it), dim: (u.units && u.units.dim) || '', named: fixed ? to + '1' : u0 === to ? unitsNamed(lastForm(u.result)) : unitsNamed('1 ' + to) };
     if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
     return v;
   }

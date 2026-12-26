@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11642 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11639 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7962 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8177 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8203 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8358 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7959 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8174 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8200 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8355 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（206）
 
@@ -59,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 139 回 | ある |
+| QalcCore.symbols.own | core の中で 141 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -91,7 +91,7 @@
 | QalcCore.spellings.EITHER | core の中で 11 回 | ない |
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
-| QalcCore.vars.isUnit | core の中で 21 回 | ある |
+| QalcCore.vars.isUnit | core の中で 22 回 | ある |
 | QalcCore.vars.isConstant | core の中で 11 回 | ない |
 | QalcCore.vars.lettersBefore | core の中で 13 回 | ある |
 | QalcCore.vars.inWord | core の中で 9 回 | ある |
@@ -131,7 +131,7 @@
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.tree.other | core の中で 57 回 | ある |
 | QalcCore.tree.unread | core の中で 14 回 | ある |
-| QalcCore.tree.isUnit | core の中で 21 回 | ある |
+| QalcCore.tree.isUnit | core の中で 22 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
 | QalcCore.tree.uncertain | core の中で 7 回 | ない |
@@ -203,7 +203,7 @@
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 98 回 | ある |
-| QalcCore.real.all | core の中で 126 回 | ある |
+| QalcCore.real.all | core の中で 129 回 | ある |
 | QalcCore.real.some | core の中で 12 回 | ある |
 | QalcCore.real.alike | — | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |

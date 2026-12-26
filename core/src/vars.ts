@@ -182,6 +182,12 @@ export function definitionTyped(sig: string, expr: string): { sig: string; expr:
 export function ansApart(s: string, mine: (w: string) => boolean): string {
   return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && /^[πθ]?ans[1-5]?[^\x00-\x7f]/.test(w) && !mine(w) ? w.replace(/ans[1-5]?/, ' $& ').trim() : w; }).join('');
 }
+/** The units s with names of the user's in them, so that they are units by themselves: km/L with a variable L is km/daL (a prefix makes it no name of the user's: the quantity is the same). null: such a name takes none (mi). */
+export function notMine(s: string): string | null {
+  let all = true;
+  const t = scan(s).map((k) => { const w = s.slice(k.a, k.b); if (k.k !== 'name' || !own(w)) return w; if (!isUnit('da' + w) || own('da' + w)) all = false; return 'da' + w; }).join('');
+  return all ? t : null;
+}
 /** name := body and name = body ('' for no name alone on the left); kept: the engine keeps the value by itself (name = …, with no := or save in it). */
 export function nameAndBody(s: string): { name: string; body: string; kept: boolean; saves: boolean } {
   const h = headOf(s), m = h && h.args === null && !h.body.startsWith('=') ? h : null, body = m ? m.body.trimStart() : '', saves = /:=|save\s*\(/.test(body);

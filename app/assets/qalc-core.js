@@ -1518,6 +1518,12 @@ return{sig:sig.replace(/\\(?=\p{L})|["']/gu,'').replace(/(?<![\p{L}\p{N}_])([a-w
 }
 function ansApart(s,mine){return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k==='name'&&/^[πθ]?ans[1-5]?[^\x00-\x7f]/.test(w)&&!mine(w)? w.replace(/ans[1-5]?/,' $& ').trim():w}).join('')
 }
+function notMine(s){let all=true;
+const t=scan(s).map((k)=>{const w=s.slice(k.a,k.b);if(k.k!=='name'||!own(w))
+return w;if(!isUnit('da' + w)||own('da' + w))
+all=false;return 'da' + w}).join('');
+return all ? t:null
+}
 function nameAndBody(s){const h=headOf(s),m=h&&h.args===null&&!h.body.startsWith('=')? h:null,body=m ? m.body.trimStart():'',saves=/:=|save\s*\(/.test(body);
 return{name:m ? m.name:'',body,kept:!!m&&m.sign==='='&&!saves,saves}
 }
@@ -1596,7 +1602,7 @@ function definitionRead(s,names){if(!names.size)
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a - 1]==='\\' ? w:w.endsWith(AS)? w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]? LONG_NAME[w]:w}).join('')
 }
-return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
+return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
 })();
 // ---- core/src/meaning.ts
 core.meaning=(function(){var has=core.names.has;
