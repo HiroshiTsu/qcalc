@@ -13,7 +13,8 @@ const SCENES = {
     const thumb = () => P.evaluate(() => { const r = document.querySelector('.panel.open .sliders input[type=range]'), q = r.getBoundingClientRect(); return [q.left + 9 + (q.width - 18) * (r.value - r.min) / (r.max - r.min), q.top + q.height / 2]; });
     const note = () => P.evaluate(() => { const n = Array.from(document.querySelectorAll('.panel.open .lesson-info')).filter((x) => x.offsetParent).pop(); return n ? n.textContent.trim() : ''; });
     await R.f(40); R.says.push(await note()); await R.crop('.panel.open .lesson-info', 'note1');
-    for (let c = 5.2; c < 8.05; c += 0.2) { const x = c.toFixed(1);
+    const c0 = await P.evaluate(() => +document.querySelector('.panel.open .sliders input[type=range]').value); // (the price of the example: 5, in Japanese 500 yen; it goes up to 1.6 times)
+    for (let i = 1; i <= 15; i++) { const x = (c0 * (1 + .04 * i)).toFixed(c0 < 100 ? 1 : 0);
       await P.evaluate((x) => { const r = document.querySelector('.panel.open .sliders input[type=range]'); r.value = x; r.dispatchEvent(new Event('input', { bubbles: true })); }, x); await sleep(260); await R.f(3, await thumb(), true); }
     await P.evaluate(() => { const r = document.querySelector('.panel.open .sliders input[type=range]'); r.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(2500); await R.f(40); R.says.push(await note()); await R.crop('.panel.open .lesson-info', 'note2'); },
   school: async (R) => { for (const e of ['√8 + √18', '1/3 + 1/4']) await R.H.calc(e); await R.key('AC', true); await sleep(900); await R.f(8); await R.tab(1); await R.key('sin', false, 60); await R.tab(0, 60); await R.key('3', false, 60); await R.key('0'); await R.key('='); await R.wait(); await R.f(30); await R.said(); },

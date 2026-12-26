@@ -8,12 +8,12 @@ const CARDS = { open: ['card1'], work: ['note1', 'note2'], school: ['card2'], st
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   for (const id of LIST.split(',')) {
-    const v = V[id], m = MORE[id], dir = path.join(RAW, id), fill = (s) => s.replace('{vat}', v.vat).replace('{easy}', v.easyName || ''), icon = uri(path.join(__dirname, 'icon-E.png'));
+    const v = V[id], m = MORE[id], dir = path.join(RAW, id), fill = (s) => s.replace('{vat}', v.vat).replace('{easy}', v.easyName || '').replace(/ ([:;?!])/g, '\u00a0$1').replace(/: o /, ': o\u00a0').replace(/・/g, '\u2060・\u2060').replace(/#4 \+ /, '#4\u00a0+\u00a0').replace(/sin 30° = 1\/2/, (x) => x.replace(/ /g, '\u00a0')), icon = uri(path.join(__dirname, 'icon-E.png'));
     for (const [k, cards] of Object.entries(CARDS)) {
       const [a, s] = k === 'open' || k === 'end' ? v.t.big : k === 'steps' ? [v.t.school[0], m.steps] : v.t[k], brand = k === 'open' || k === 'end', end = k === 'end';
       const size = (f) => { const q = fs.readFileSync(path.join(dir, f + '.png')); return [q.readUInt32BE(16), q.readUInt32BE(20)]; };
       const card = (f, i) => { const [w, h] = size(f), note = f.startsWith('note') || f === 'steps1', z = note ? Math.min(860 / w, 400 / h) : Math.min((f === 'card2' ? 190 : 78) / h, 820 / w), bg = 'transparent'; return `<div class="card" data-i="${i}" style="${k === 'work' ? 'position:absolute;top:0;left:0;' : ''}background:${bg}"><img src="${uri(path.join(dir, f + '.png'))}" style="width:${w * z}px;height:${h * z}px;display:block"></div>`; };
-      await p.setContent(`<!doctype html><html lang="${v.lang}"><meta charset="utf-8"><style>html,body{margin:0;background:transparent;width:1920px;height:1080px;overflow:hidden}body{color:#fff;font-family:${FONT[id] ? FONT[id] + ',' : ''}Inter,"Noto Sans",sans-serif}
+      await p.setContent(`<!doctype html><html lang="${v.lang}"><meta charset="utf-8"><style>html,body{margin:0;background:transparent;width:1920px;height:1080px;overflow:hidden}body{color:#fff;word-break:${FONT[id] ? 'keep-all' : 'normal'};font-family:${FONT[id] ? FONT[id] + ',' : ''}Inter,"Noto Sans",sans-serif}
         #box{position:absolute;${end ? 'left:0;width:1920px;align-items:center;text-align:center' : 'left:96px;width:1010px;align-items:flex-start'};top:0;height:1080px;display:flex;flex-direction:column;justify-content:center}
         .t{font-weight:800;line-height:1.14;letter-spacing:-.015em;white-space:pre-line;text-wrap:balance}.s{font-weight:600;line-height:1.28;opacity:.96;text-wrap:balance;margin-top:26px}.l{font-weight:700;font-size:42px;margin-top:44px;color:#ffd76a}
         .card{padding:24px 38px;border-radius:32px;box-shadow:0 18px 44px rgba(3,10,50,.35);margin-top:0}.row{display:flex;flex-direction:column;gap:22px;align-items:flex-start;margin-top:${k === 'easy' ? 22 : 52}px;position:relative;${k === 'work' ? 'width:940px;height:180px' : ''}}</style>

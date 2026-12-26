@@ -14,4 +14,4 @@ node tools/captions.cjs <作業場所> es-419
 python3 tools/compose.py <作業場所> es-419 <作業場所>/es-419.mp4
 ```
 
-今あるもの：es-419 だけ（見本）。ほかの言語はレビュー担当の確認の後。
+今あるもの（`video.mp4`、30 秒）：es-419、es-ES、en-US、ja、pt-BR、de、fr、it、id、ko、zh-TW。12-26 22:18 の連絡により、30 秒の後ろに詳しい部分を足した約 2 分の版（`video-long.mp4`）を es-419 から作る。
