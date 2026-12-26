@@ -295,7 +295,7 @@ test('TR27 the long names of units, with a prefix, and the units of one sign, ar
   all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': 'word: pin | p·i·n' });
 });
 test('TR28 a capital K for the prefix k (D-147): one rule for every unit; not a name of its own, a variable, or K and a sign', () => {
-  all({ '2 KiN': '2*KiN', '3 Kid': 'word: Kid | K·i·d', '3 Kib': '3*Kib', '2 Kin': 'word: Kin | K·i·n', '2 Kft': '2*kft', '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*kWh', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
+  all({ '2 KiN': '2*KiN', '3 Kid': 'word: Kid | K·i·d', '3 Kib': '3*Kib', '2 Kin': 'word: Kin | K·i·n', '2 Kft': '2*kft', '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*(kW*h)', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
   all({ '5 K g': '5*K*g', '5 K·g': '(5*K)*g', '100 KHR': '100*KHR', '3 Kph': '3*Kph', '300 K': '300*K', '2 Kelvin': '2*Kelvin', KK: 'word: KK | K·K', Kc: 'word: Kc | K·c', '3 KiB': '3*KiB' });
 });
 // (2.2.0 sent k\\α; as one word the engine read Aωt as A·t, σ, α and θ as its constants and Heaviside's step, without a word)
@@ -359,7 +359,7 @@ test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
   all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
 });
 test('TR44 a unit of two letters with a power: kWh² is (kWh)² (NG-139)', () => {
-  all({ '5 kWh²': '5*((kWh)^2)', '30 kWh^-1': '30*((kWh)^(-1))', '3 mAh^2': '3*((mAh)^2)', '5 kWh^√4': '5*((kWh)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(Nm^2)' });
+  all({ '5 kWh²': '5*((kW*h)^2)', '30 kWh^-1': '30*((kW*h)^(-1))', '3 mAh^2': '3*((mA*h)^2)', '5 kWh^√4': '5*((kW*h)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(N*m^2)' });
 });
 test('TR45 a tree as deep as that of brackets nested too deeply is refused too, however it grew (NG-140)', () => {
   for (const u of ['"', "'", '1±', '(1+']) assert.deepEqual(parse(u.repeat(6000)), { k: 'other', why: 'too deep' }, u);
@@ -412,7 +412,7 @@ test('R19 units that are parts of one value are added, others multiplied, and no
 test('NG-537 to NG-541 quantities written together, parts of one kind, units of more than one, and what has no value', () => {
   all({ '1h30m': '(1*h)+(30*min)', '1h30': '(1*h)+(30*min)', '1 h 30 m 5 s': '(1*h)+(30*min)+(5*s)', '6ft2in': '(6*ft)+(2*in)', '1m80': '(1*m)+(80*cm)', '1.5m80': 'word: m80', '6ft2': '6*ft2', '5m30s': 'bars: 5m30s | 5 min 30 s | 5 m × 30 s', '1h75': 'word: h75', '5 J2': '5*J2', 'A4 × 2': 'word: A4', 'T2 + 1': 'word: T2', 'm2 to ft2': 'm2 to ft2', '2h30 where h = 3': '(2*\\h*30) where \\h = 3', '1h30m where m = 2': '(1*h*30*\\m) where \\m = 2', '3d4h/2': '((3*d)+(4*h))/2', '(1h05)': '((1*h)+(05*min))',
     '2 kg 300 g': '(2*kg)+(300*g)', '300 g 2 kg': '300*g*2*kg', '2 kg 5 lb': '2*kg*5*lb', '10 s 5 ms': '(10*s)+(5*ms)', '2 cups 3 tbsp': '(2*cups)+(3*tbsp)',
-    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*Ns', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
+    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*(N*s)', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
   const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why : n.k; };
   assert.deepEqual(['2 to the 3', 'd/dx', 'dy/dx', '1E-31.000', '1e5.5', '1e5', '0x1E.8'].map(why), ['target', 'hole', 'hole', 'value', 'value', 'num', 'num']);
 });
@@ -516,7 +516,7 @@ test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsew
 });
 test('TR70 kmh is km/h, before and after "to" alike (D-183); km h and km·h are products, and a name given stays', () => {
   all({ '100 kmh': '100*kph', '100kmh to m/s': '(100*kph) to m/s', '60 mph to kmh': '(60*mph) to kph', '10 m/s to KMH': '((10*m)/s) to kph', '30 mph in kmh': '(30*mph) to kph', '300 km / 100 kmh': '(300*km)/(100*kph)', '(100 kmh)^2': '(100*kph)^2', '100 kmh/s': '(100*kph)/s' });
-  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(kmh^(-1))', '5 kWh': '5*kWh', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
+  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(km*h^(-1))', '5 kWh': '5*(kW*h)', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
 });
 test('TR69 amounts side by side: added from the largest, also after a factor; the same unit twice, or a larger one after, is a product', () => {
   all({ 'x 5 ft 3 in': 'x*((5*ft)+(3*in))', '2 kg 1 h 5 min 3 s': '2*kg*((1*h)+(5*min)+(3*s))', '5 ft 3 ft': '5*ft*3*ft', '3 m 2 m': '3*m*2*m', '3 in 5 ft': '3*in*5*ft', '20 cm 3 m': '20*cm*3*m', '3 m 20 cm 5 mm': '(3*m)+(20*cm)+(5*mm)' });

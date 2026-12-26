@@ -1,7 +1,8 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitMeant, unitOf, inWord } from '../src/vars.ts';
+import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, lettersBefore, inWord } from '../src/vars.ts';
+import { kiloOf, unitMeant, unitOf } from '../src/spellings.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 

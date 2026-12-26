@@ -549,9 +549,12 @@
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
   Bridge.readTeX = (latex, boxes) => { // (boxes: an empty one as □, NG-641)
-    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), commaMode));
+    const comma = commaMode, t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), comma));
     if (!boxes && t.includes('□')) throw new Error('a box is still empty');
-    return t;
+    // (the gate of core/src/evidence.ts, D-189: every digit, letter and sign of the LaTeX is in t, or it is said which is not)
+    const passed = QalcCore.evidence.ofTeX(latex, t, comma);
+    if (QalcCore.gate.isStop(passed)) throw new Error('not read: ' + passed.what); // (said at =)
+    return passed;
   };
   // what is said when no answer came
   /** @param {import('../../core/src/answer.ts').Absent} why */
@@ -3045,7 +3048,7 @@
       if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
       const box = exprEl.value.includes('□');
       if (a === 'eq' && (box || (ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()))) {
-        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
+        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : ML.bad.startsWith('not read: ') ? trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', toDisplay(ML.bad.slice(10))) : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
         if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); QC.textbook.focus(ML.el); }
         return;
       }
@@ -3520,7 +3523,9 @@
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
     const w = toInternal(normalizeJa(t)).trim();
-    return QalcCore.spoken.spokenExpr(w, names);
+    // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
+    const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
+    return typeof passed === 'string' ? passed : '';
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -5433,9 +5438,9 @@
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
   }
-  // ((2.3.1, D-181) what "in" was read as, while typing and after =: "to" between two amounts of the same kind, or the inch)
+  // ((2.3.1, D-181) what "in" (a, en, zu …) was read as, while typing and after =: "to" between two amounts of the same kind, or the inch)
   function inNote(expr) {
-    const r = / in /.test(expr) ? QalcCore.asks.readings(normalizeExpr(expr, true)).find((x) => x.kind === 'in-to') : null;
+    const r = expr.includes(' ') ? QalcCore.asks.readings(normalizeExpr(expr, true)).find((x) => x.kind === 'in-to') : null;
     return r ? el('span', { class: 'inch-note', text: trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', toDisplay(r.part), toDisplay(r.name)) }) : inchNote(expr);
   }
   function inchNote(expr) {

@@ -13,10 +13,12 @@ const { engineOf, Engine, OPTS } = require('./engine.cjs'), { pages } = require(
 const ROOT = path.join(__dirname, '../..'), at = (f) => path.join(__dirname, f), P = pages(ROOT).dot, { tree, write, words, functions } = P.core;
 const every = Number((process.argv.join(' ').match(/--every (\d+)/) || [])[1] || 23);
 // (units that are written out, and two units side by side that are written so: Nm, kgm)
-const MADE = { has: (w) => P.core.vars.MADE.has(w) || P.core.vars.isPairWord(w) || /bps$|^(?:[kmMGT]?(?:VA|[AW][Hh]r?)|kva|mva)$/i.test(w) };
+const MADE = { has: (w) => P.core.spellings.MADE.has(w) || P.core.meaning.isPairWord(w) || /bps$|^(?:[kmMGT]?(?:VA|[AW][Hh]r?)|kva|mva)$/i.test(w) };
 // (what is left out on purpose, by the word, or by the engine's reading of it: a prefix before a letter or a unit that nobody writes so, attodebyes, pico-inches (pin), centiares (care); a prefix before a
 // currency, rISK, mARS; e and i before a unit; a prefix alone; and Second_radiation, sec for the page)
-const ODD = (w, p) => /^(?:[a-zA-Zµ]|da)[a-zA-Z]$|^[ei]|^second_|^c[12]l?$/i.test(w) || /^(?:quecto|ronto|yocto|zepto|atto|femto|exa|zetta|yotta|ronna|quetta|robi|quebi|kibi|mebi|gibi|tebi|pebi|exbi|zebi|yobi)|^(?:nano|micro|milli|pico|centi|deci|hecto|deca|kilo)(?:inches|Short|Astro|ares$)|^[a-zA-Z]{1,2}[A-Z]{3}$|^10|^\[|^ans$/.test(p);
+// (and a prefix before a unit that has none, core/src/meaning.ts, NO_PREFIX: mli, Pin, dgal; U-10)
+const BARE_UNIT = /^(?:da|[a-zA-Zµ])(?:in|inch|yd|mi|li|ch|rd|fur|au|bu|min|d|wk|tr|rev|turn|u|pt|qt|gi|dr|ft|gal|lb|oz|bbl|t|a)$/;
+const ODD = (w, p) => BARE_UNIT.test(w) || /^(?:[a-zA-Zµ]|da)[a-zA-Z]$|^[ei]|^second_|^c[12]l?$/i.test(w) || /^(?:quecto|ronto|yocto|zepto|atto|femto|exa|zetta|yotta|ronna|quetta|robi|quebi|kibi|mebi|gibi|tebi|pebi|exbi|zebi|yobi)|^(?:nano|micro|milli|pico|centi|deci|hecto|deca|kilo)(?:inches|Short|Astro|ares$)|^[a-zA-Z]{1,2}[A-Z]{3}$|^10|^\[|^ans$/.test(p);
 let bad = 0;
 const check = (id, name, list, n) => { console.log((list.length ? 'FAIL ' : 'PASS ') + id + '  ' + name + ' (' + n + ')'); for (const x of list.slice(0, 90)) console.log('    ' + x); if (list.length) bad++; };
 // what is sent of "3 word"; '' when the tree stops, asks, or reads a function in it (3 cost, 3 max)
@@ -76,8 +78,8 @@ const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
   const quoted = new Set(Array.from(src.matchAll(/"([A-Za-z][\w ]*)"/g)).flatMap((m) => m[1].toLowerCase().split(' '))); // (what is let through is a word of that source)
   for (const w of stopped) if (tree.parse('5 to ' + w).k === 'to' && !tree.parse('5 to ' + w).to.startsWith('utc') && !names.has(w) && !/^(?:(?:bin|oct|dec|hex|fp|utc|gmt)\d*|dms)$/i.test(w) && !quoted.has(w.toLowerCase())) after.push(w + '  is not known, and is let through after "to"');
   for (const w of forms) if (says(w)) after.push(w + '  is a form of the engine, and is stopped after "to"');
-  // (Li, or, and ARCSEC, Rem in capitals: a function or a sign for the engine, 5 to REM was (5 / rem()) × rem(); arcsec and rem are the units)
-  for (const w of names) if (sentOf(w) && says(w) && !/^(?:li|or|arcsec|rem)$/i.test(w)) after.push(w + '  is a name of the engine, and is stopped after "to"');
+  // (Li, or, and ARCSEC, Rem in capitals: a function or a sign for the engine, 5 to REM was (5 / rem()) × rem(); arcsec and rem are the units; sh is sinh)
+  for (const w of names) if (sentOf(w) && says(w) && !/^(?:li|or|arcsec|rem|sh)$/i.test(w)) after.push(w + '  is a name of the engine, and is stopped after "to"');
   check('KW4', 'after "to" too: only units, names and the forms of the engine', after, stopped.length + ' words, ' + forms.size + ' forms');
   E.p.kill(); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

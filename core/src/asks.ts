@@ -1,7 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { own } from './symbols.ts';
-import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
+import { parse, parts, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
@@ -225,7 +225,8 @@ export function readings(t: string): readonly Reading[] {
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
   if (word) out.push({ kind: 'word', part: word });
-  if (tree && tree.tree.k === 'to' && /\sin\s/.test(t) && !/(?:\sto\s|→|->)/.test(t)) out.push({ kind: 'in-to', part: t.trim(), name: of(tree.tree.x).trim() + t.slice(tree.tree.x.b).replace(/^\s*in\s+/, ' to ').trimEnd() }); // (as typed: 3 L to quarts, not to liq_qt)
+  const to = tree && tree.tree.k === 'to' ? withTo(t.slice(tree.tree.x.b)) : '';
+  if (to) out.push({ kind: 'in-to', part: t.trim(), name: of((tree!.tree as { x: Tree }).x).trim() + to }); // (as typed: 3 L to quarts, not to liq_qt)
   const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;

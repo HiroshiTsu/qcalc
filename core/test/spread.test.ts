@@ -58,8 +58,8 @@ test('SP5 the key ×10ⁿ in the field, with spaces or after what is no plain nu
 });
 test('SP6 a unit with / after mod and after ±, a unit of any kind under a power, the body of Σ, 5 m/s beside a factor', () => {
   const T = String.raw;
-  for (const [t, want] of [['7 m/s mod 2 m/s', 'mod((7*m)/s,(2*m)/s)'], ['7 m/s rem 2 m/s × 2', 'rem((7*m)/s,(2*m)/s)*2'], ['7 mod 2/3', 'mod(7,2)/3'], ['5(m/s) ± 1 m/s', '(5*(m/s))±((1*m)/s)'], ['9 m ± 1 cm / s', '((9*m)±(1*cm))/s'], ['2 Wh^2 ± 1 Wh^2', '(2*((Wh)^2))±(1*((Wh)^2))'],
-    ['5 kWh^max(1,2)', '5*((kWh)^max(1,2))'], ['kWh^sqrt(4)', '(kWh)^sqrt(4)'], ['20 °C^√4', '20*(°C^sqrt(4))']] as const) assert.equal(sent(read(t)), want, t);
+  for (const [t, want] of [['7 m/s mod 2 m/s', 'mod((7*m)/s,(2*m)/s)'], ['7 m/s rem 2 m/s × 2', 'rem((7*m)/s,(2*m)/s)*2'], ['7 mod 2/3', 'mod(7,2)/3'], ['5(m/s) ± 1 m/s', '(5*(m/s))±((1*m)/s)'], ['9 m ± 1 cm / s', '((9*m)±(1*cm))/s'], ['2 Wh^2 ± 1 Wh^2', '(2*((W*h)^2))±(1*((W*h)^2))'],
+    ['5 kWh^max(1,2)', '5*((kW*h)^max(1,2))'], ['kWh^sqrt(4)', '(kW*h)^sqrt(4)'], ['20 °C^√4', '20*(°C^sqrt(4))']] as const) assert.equal(sent(read(t)), want, t);
   for (const [tex, want] of [[T`\sum_{k=1}^{3}1/k`, 'sum(1/\\k,1,3,\\k)'], [T`\sum_{k=1}^{3}k\bmod2`, 'sum(mod(\\k,2),1,3,\\k)'], [T`\sum_{k=1}^{3}k\times2`, 'sum(\\k,1,3,\\k)*2'], [T`\sum_{k=1}^{3}k+1`, '(sum(\\k,1,3,\\k))+1'],
     [T`5\mathrm{m}/\mathrm{s}3\mathrm{s}`, '((5*m)/s)*(3*s)'], [T`7\mathrm{m}/\mathrm{s}\bmod2\mathrm{m}/\mathrm{s}`, 'mod((7*m)/s,(2*m)/s)'], [T`5\frac{\mathrm{m}}{\mathrm{s}}\pm1\mathrm{m}/\mathrm{s}`, '(5*(m/s))±((1*m)/s)'], [T`20\text{°C}\div2\,\mathrm{min}`, '(20*°C)/(2*min)'],
     [T`12\mathrm{V}\div4\,\Omega`, '(12*V)/(4*Ω)'], [T`5\mathrm{nCr}2+1`, 'comb(5,2)+1'], [T`\operatorname{nCr}\left(5,2\right)`, 'comb(5,2)'], [T`1:30+0:45`, '1+30/60+0+45/60'], [T`\text{1:30:15}`, '1+30/60+15/3600'], [T`\left\{1,2\right\}`, '[1,2]'], [T`\left\{2+3\right\}\times2`, '2+3*2']] as const) assert.equal(sent(readTeX(tex)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), tex);
