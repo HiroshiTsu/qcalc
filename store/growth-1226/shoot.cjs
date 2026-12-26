@@ -4,7 +4,7 @@
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const lib = require(path.join(process.env.QCALC || '/home/claude/r230', 'tests/ui/lib-review210.js')), { V } = require('./texts.cjs'), sleep = lib.sleep;
 const [BASE, RAW, LIST, SC, DEV = 'phone'] = process.argv.slice(2), C = lib.counter('ST');
-const [W, H0, DPR] = { phone: [393, 770, 3], t7: [600, 800, 2], t10: [800, 1080, 2] }[DEV];
+const [W, H0, DPR] = { phone: [393, 770, 3], t7: [600, 960, 3], t10: [800, 1280, 3] }[DEV];
 const TALL = { work: 872, steps: 1300, school: 850, history: 650, g2: 620, g3: 620, units: 830, it: 640, cards: 1000 }; // (px of the page: what the screen has to show whole)
 const blur = (H) => H.page.evaluate(() => { document.activeElement && document.activeElement.blur(); });
 const lines = (H) => H.page.evaluate(() => Array.from(document.querySelectorAll('#history > .h-item')).filter((x) => x.offsetHeight).map((x) => x.innerText.replace(/\s+/g, ' ').trim()).concat(document.querySelector('.entry').innerText.replace(/\s+/g, ' ').trim()));
