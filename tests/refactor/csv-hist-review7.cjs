@@ -84,7 +84,7 @@ test('A2 a ★ only on the line of the file puts ★ on the line already there (
 test('A3 a file with a number twice (1 and 01) is refused whole: the history and the next number unchanged', async () => {
   const q = setup([row(9, '4')]), no = q.histNo();
   const file = '"式","結果","#"\r\n"1","1","1"\r\n"7","7","01"\r\n"#1+1","2","3"\r\n';
-  assert.equal(q.parseHistoryFile(file).error, 'histformat');
+  assert.equal(q.parseHistoryFile(file).error, 'histtwice 1');
   await add(q, file);
   eq(q.get().map(h => h.expr), ['4']);
   assert.equal(q.histNo(), no);

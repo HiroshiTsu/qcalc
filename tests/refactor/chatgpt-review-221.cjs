@@ -40,7 +40,7 @@ test('A2 a pin in a file is retained even if the local answer is the same',async
 });
 test('A3 duplicate numeric ID in the file is rejected before append',async()=>{
  const q=setup([row(9,'4')]);const file='"式","結果","#"\r\n"1","1","1"\r\n"7","7","01"\r\n"#1+1","2","3"\r\n';
- await add(q,file);eq(q.get().map(h=>h.expr),['4']);assert.equal(q.parseHistoryFile(file).error,'histformat');
+ await add(q,file);eq(q.get().map(h=>h.expr),['4']);assert.equal(q.parseHistoryFile(file).error,'histtwice 1');
 });
 test('A4 a modified solution value differing by one at 2^53 must not override the result',async()=>{
  const s='9007199254740992',t='9007199254740993',q=setup();

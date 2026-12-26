@@ -2313,6 +2313,8 @@
     "t.read-a-history-file-csv-file.c77774": "기록 파일 읽어 들이기(CSV 파일)",
     "t.reading-a-history-file-is-a.4a51f0": "기록 파일 읽어 들이기는 QCalc Pro 기능입니다",
     "t.this-is-not-a-history-file.27e9c2": "QCalc의 기록 파일이 아닙니다(식과 결과 열이 없습니다)",
+    "t.the-number-is-on-two-lines.be2b94": "번호 #{0}이(가) 이 파일의 두 줄에 있습니다. 기록의 번호는 한 줄에 하나이므로 읽어 오지 않았습니다",
+    "t.line-of-this-file-was.a12c79": "이 파일의 {0}번째 줄은 바뀌어서 읽을 수 없습니다. 아무것도 읽어 오지 않았습니다",
     "t.lines-in-the-file.cda5a7": "파일의 줄: {0}줄",
     "t.of-them-are-in-the-history.78309e": "(그중 {0}줄은 기록에 있습니다)",
     "t.this-file-was-written-before.da3dcd": "이 파일은 QCalc 2.1 이전 형식입니다. 도구에서 기록에 남긴 값은 표시된 대로(반올림된 채로) 돌아오며, #n과 ans는 그 값을 사용합니다. 백업(JSON 파일)은 원래 값을 그대로 보존합니다.",
