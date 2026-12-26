@@ -1808,6 +1808,7 @@
     "t.prices-below-1-at-least.9d7651": "; harga di bawah 1: sedikitnya {0} angka penting",
     "t.at-least-significant-digits.097504": "; di bawah 1, sedikitnya {0} angka penting",
     "t.it-is-not-at-x-at-any-time.7c5c19": "Sejak saat 0 benda tidak pernah berada di x",
+    "t.not-kept-worked-out-again.a44b3a": "Tidak disimpan: saat dihitung lagi, ekspresi tidak menghasilkan jawaban yang ditampilkan",
     "t.must-be-from-0-to.a43961": "{0} harus dari 0° sampai {1}°",
     "t.cannot-be-negative.cb80eb": "{0} tidak boleh negatif",
     "t.no-answer-check-the-values.b21aef": "Tidak ada jawaban: {0}. Periksa nilai dan tandanya",

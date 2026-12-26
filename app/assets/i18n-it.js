@@ -1813,6 +1813,7 @@
     "t.prices-below-1-at-least.9d7651": "; prezzi sotto 1: almeno {0} cifre significative",
     "t.at-least-significant-digits.097504": "; sotto 1, almeno {0} cifre significative",
     "t.it-is-not-at-x-at-any-time.7c5c19": "A partire dall’istante 0 non è mai in x",
+    "t.not-kept-worked-out-again.a44b3a": "Non conservato: ricalcolata, l’espressione non dà il risultato mostrato",
     "t.must-be-from-0-to.a43961": "{0} deve essere tra 0° e {1}°",
     "t.cannot-be-negative.cb80eb": "{0} non può essere negativo",
     "t.no-answer-check-the-values.b21aef": "Nessun risultato: {0}. Controlla i valori e i loro segni",

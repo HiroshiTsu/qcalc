@@ -1816,6 +1816,7 @@
     "t.prices-below-1-at-least.9d7651": "；小於 1 的價格至少顯示有效 {0} 位",
     "t.at-least-significant-digits.097504": "；小於 1 時至少有效 {0} 位",
     "t.it-is-not-at-x-at-any-time.7c5c19": "從 0 秒起不會到達 x",
+    "t.not-kept-worked-out-again.a44b3a": "未保留到歷程：重新計算後，算式的結果與顯示的答案不符",
     "t.must-be-from-0-to.a43961": "{0} 必須在 0° 到 {1}° 之間",
     "t.cannot-be-negative.cb80eb": "{0} 不能是負數",
     "t.no-answer-check-the-values.b21aef": "沒有答案：{0}。請檢查數值與正負號",

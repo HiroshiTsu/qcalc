@@ -30,8 +30,8 @@ const digits = (s) => String(s || '').replace(/[^\d]/g, '');
         Array.from(P.querySelectorAll('.tool-out .geo-row')).find((r) => r.textContent.startsWith(name)).click(); await wait(500);
         Array.from(document.querySelectorAll('#sheet button')).find((b) => b.textContent === '履歴に残す').click();
       }, [name, button]);
-      await sleep(600);
-      const h = await H.hist();
+      // (until the line is there: it is worked out again before it is kept, 2.3.1)
+      let h = await H.hist(); for (let i = 0; i < 40 && h.length <= n0; i++) { await sleep(100); h = await H.hist(); }
       const l = h.length > n0 ? h[h.length - 1] : null;
       return l && { n: l.n, result: l.result, approx: !!l.approx, input: l.input || null };
     };

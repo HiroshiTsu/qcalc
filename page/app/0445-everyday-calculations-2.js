@@ -526,9 +526,10 @@
         // ((2.2.0, D-060【３】 continued) the values from the decimals: the price and the shares typed, the rate typed or the engine's text
         const rD = QalcCore.numbers.parseDec(rE.replace('−', '-'));
         const rateT = groupedNum(roundDigits(decText(rD), 'dec', 4, false));
+        /** @type {any[]} */
         const rows = [{ name: tr('t.value-now.ed14dc', 'Value now', '評価額'), small: typed ? trf('t.at-the-rate-typed-1.5b4931', 'at the rate typed: 1 {0} = {1} {2}', '入れたレート：1 {0} = {1} {2}', cur, rateT, homeName) : trf('t.1-the-app-s-rate.5f8a74', '1 {0} = {1} {2} (the app\'s rate, {3})', '1 {0} = {1} {2}（アプリのレート、{3}）', cur, rateT, homeName, fmtTime(ratesTime)),
           value: fmtDigitsDec('fxstock', decMul(pD, nD, rD), homeDec) + unitWord(), expr: typed ? `${pE} × ${nE} × ${rE}` : `${pE} ${cur} × ${nE} to ${home}` },
-          { name: trf('t.in.ebba36', 'In {0}', '{0} で', cur), value: seenExact(groupedNum(roundDigits(decText(decMul(pD, nD)), 'dec', 4, false)), decText(decMul(pD, nD))) + ' ' + cur, expr: `${pE} × ${nE}` }];
+          { name: trf('t.in.ebba36', 'In {0}', '{0} で', cur), value: seenExact(groupedNum(roundDigits(decText(decMul(pD, nD)), 'dec', 4, false)), decText(decMul(pD, nD))) + ' ' + cur, expr: `${pE} ${cur} × ${nE}`, exact: { input: decText(decMul(pD, nD)) + ' ' + cur, value: decText(decMul(pD, nD)) } }]; // ((2.3.1, T-10) with its currency: #n of 1,500 EUR was 1500
         if (v.bought !== '' || v.boughtRate !== '') {
           const bD = boxDec(v.bought, FP.money), rbD = boxDec(v.boughtRate, FP.money);
           if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-price-bought-at-must-be.953c30', 'The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };

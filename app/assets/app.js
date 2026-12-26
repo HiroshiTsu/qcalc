@@ -8317,23 +8317,34 @@
   // the settings when left out), rounded: the text shown is not the whole value, opts; near: ((2.2.1, D-130) the graphs, the shapes and the solids,
   // whose value may be worked out on the page another way than expr says (its own angle, the drawn points): taken only when the number shown
   // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
-  async function askExact(x, text) {
+  // ((2.3.1, the gate of the history, D-189) agrees: false when the expression of the line does not give the number shown (worked out by the engine, whatever
+  // the tool did); null when that cannot be told (a duration, no answer in the time). keepResult keeps no line with false
+  async function askExact(x, text, expr) {
+    const asked = !!x && typeof x.ask === 'string', got = asked ? await askValue(x, text) : Object.assign({}, x);
+    // (asked for this very number already (near): not once more, an integral may take seconds)
+    if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true }, text)).agrees;
+    return got;
+  }
+  async function askValue(x, text) {
     const now = engineOpts.shown(), o = engineOpts.value({ fraction: 'auto' }, x.opts || {}), r = x.ask ? await lineAgain(x.ask, o, 4000) : null;
     const given = came(r) && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
     const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
-    if (x.near) return { input: input && await sameAsShown(input, text) ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
+    const agrees = x.near && input ? await sameAsShown(input, text) : null;
+    if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
-  // whether the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
+  // whether (true, false; null: it cannot be told) the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
   async function sameAsShown(value, text) {
-    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/(?:\s+\(|（)[^()（）]*[)）]$/, '').trim();
+    const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/(?:\s+\(|（)[^()（）]*[)）]$/, '').replace(/^\+|^1 : |円$/g, '').trim(); // (+20 %, a ratio 1 : 3, 1458円: the number of it)
     const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])(?:$| ?([\p{L}°%‰][^+=≈]*)$)/u.exec(t); // regex-ok: an answer shown, not an expression (a unit after it: m/s², J/(kg·K), K^−1)
-    if (!m) return !/\d\.\d/.test(t); // (an exact form: 4440π mm³)
+    if (!m) return !/\d\.\d/.test(t) || null; // (an exact form: 4440π mm³)
     const e = (m[3] || '0').replace('−', '-'), unit = m[4] ? ' × (1 ' + m[4].trim() + ')' : '';
     // ((2.2.1, NG-5) the zeros at the end of a whole number may be those of its rounding, 4912670 m² for 4912666.3 (its first two digits are not))
     const places = (m[2] || '').length - (m[2] || m[3] ? 0 : Math.max(0, Math.min(/0*$/.exec(m[1])[0].length, m[1].replace(/\D/g, '').length - 2)));
-    const r = await lineAgain(`abs((${value}) − (${t})) ≤ 1.01 × 10^(${e} − (${places}))${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
-    return QalcCore.answer.truthOf(r) === true;
+    // ((2.3.1) a number that is said to be the whole answer (no ≈): less than a unit, 2 + 3 is not 6)
+    const near = /≈/.test(String(text)) || m[2] ? '1.01' : '0.999';
+    const r = await lineAgain(`abs((${value}) − (${t})) ≤ ${near} × 10^(${e} − (${places}))${unit}`, engineOpts.value({ approx: 'approx', precision: 30 }), 3000);
+    return QalcCore.answer.truthOf(r);
   }
   // ((HL-1) whether the decimal of line h is exact: a line worked out here (h.prec), ≈, whose value is a decimal other than the one shown (shown
   // whole and ≈, it is approximate); its expression asked again with nothing of the display. The lines it uses first (an exact one of them had its ±)
@@ -25988,9 +25999,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           else if (!own.length && G.unit) { if (pow) { full = `(${sub(G.unit)})` + to(G.unit); suffix = ' ' + G.unit + ['', '', '²', '³'][pow]; } }
           else if (own.length && pow) { expr = sub(G.unit || target); if (target) expr = `(${expr})` + to(target); full = expr; } // "2 in" and "4": both in inches
           else if (own.length) { expr = sub(G.unit || target); full = expr; }
+          // ((2.3.1, T-05, T-11) a % (a ratio × 100): the line kept is the ratio in %, 21.6 % and not 21.6 (#n was 100 times the share), and no fraction
+          // beside it (= 108/5 = 21+3/5 = 21.6 %)
+          const pct = row.def[5] === '%'; if (pct) full = `(${expr.replace(/ × 100$/, '')}) to %`;
           // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
+          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const k = kindOf(r0);
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
@@ -30405,9 +30419,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.2.0, D-060【３】 continued) the values from the decimals: the price and the shares typed, the rate typed or the engine's text
         const rD = QalcCore.numbers.parseDec(rE.replace('−', '-'));
         const rateT = groupedNum(roundDigits(decText(rD), 'dec', 4, false));
+        /** @type {any[]} */
         const rows = [{ name: tr('t.value-now.ed14dc', 'Value now', '評価額'), small: typed ? trf('t.at-the-rate-typed-1.5b4931', 'at the rate typed: 1 {0} = {1} {2}', '入れたレート：1 {0} = {1} {2}', cur, rateT, homeName) : trf('t.1-the-app-s-rate.5f8a74', '1 {0} = {1} {2} (the app\'s rate, {3})', '1 {0} = {1} {2}（アプリのレート、{3}）', cur, rateT, homeName, fmtTime(ratesTime)),
           value: fmtDigitsDec('fxstock', decMul(pD, nD, rD), homeDec) + unitWord(), expr: typed ? `${pE} × ${nE} × ${rE}` : `${pE} ${cur} × ${nE} to ${home}` },
-          { name: trf('t.in.ebba36', 'In {0}', '{0} で', cur), value: seenExact(groupedNum(roundDigits(decText(decMul(pD, nD)), 'dec', 4, false)), decText(decMul(pD, nD))) + ' ' + cur, expr: `${pE} × ${nE}` }];
+          { name: trf('t.in.ebba36', 'In {0}', '{0} で', cur), value: seenExact(groupedNum(roundDigits(decText(decMul(pD, nD)), 'dec', 4, false)), decText(decMul(pD, nD))) + ' ' + cur, expr: `${pE} ${cur} × ${nE}`, exact: { input: decText(decMul(pD, nD)) + ' ' + cur, value: decText(decMul(pD, nD)) } }]; // ((2.3.1, T-10) with its currency: #n of 1,500 EUR was 1500
         if (v.bought !== '' || v.boughtRate !== '') {
           const bD = boxDec(v.bought, FP.money), rbD = boxDec(v.boughtRate, FP.money);
           if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-price-bought-at-must-be.953c30', 'The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
@@ -35874,10 +35889,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
+  if (window.QalcDev && !window.QalcNative) window.QalcKeep = keepResult; // (the test server only: tests/ui/test-keptgate231.js, HG03)
   /** @param {any} o */
   async function keepResult({ expr, shown, engine, value, note, isans }) { // await-ok(1): nothing of the page is read before the value is there
     if (QC.ui.twice('keep ' + [expr, shown, engine].join('\n'))) return;
-    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = await askExact(value, text, expr);
+    // ((2.3.1, D-189) a line whose expression is another number than its answer is not kept: said so, and nothing changes
+    const passed = QalcCore.gate.gate('history', exact, (x) => (x.agrees === false ? { what: tr('t.not-kept-worked-out-again.a44b3a', 'Not kept: worked out again, the expression does not give the answer shown', '履歴に残しませんでした：式を計算し直すと、画面の答えと合いません') } : null));
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');

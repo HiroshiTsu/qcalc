@@ -1,0 +1,87 @@
+// QCalc 2.3.1 (fix/similar-5-231): the gate of the history (keepResult, askExact; handoff/integration/fix-similar-5-231.md), with the app's engine.
+// Every row of every tool that can be kept (its example, and values: small, large, with many digits, negative where they can be) in four settings is
+// kept as a person does it; then the line is worked out once more by the engine alone, from the text of the expression, and compared with the
+// number shown, here, in the test's own way (a number and its unit's factor), not with the page's check.
+//   HG01 each line kept: its expression gives the answer shown, to a unit of its last digit
+//   HG02 no row is refused (the gate stops nothing that is right)
+//   HG03 a line whose expression is another number is not kept, and said so; the history stays as it was
+//   HG04 what #n gives in the next calculation is the answer shown, not rounded otherwise
+//   HG05 the app opened again: the lines are as they were kept
+//   HG-- no page errors
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-keptgate231.js [--only pnl] [--jobs 2]
+const { chromium, sleep, counter, open } = require('./lib-review210.js');
+const { engine } = require('./lib-invariants.js'), L = require('./lib-sweep2.js');
+const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
+const C = counter('HG');
+const TOOLS = 'price percent unitprice split loan savings pnl avgcost margin possize yield carry fxstock flat solids tanks sections profile stats physics convert'.split(' ');
+const SETS = [['en', { numfmt: 'dot' }], ['de', { numfmt: 'comma' }], ['ja', { numfmt: 'dot', angle: 'deg' }], ['en', { numfmt: 'dot', precision: 30, fraction: 'fraction' }]];
+// the numbers of a tool changed: each digit text × f
+const MORE = [['as it is', null], ['small', (t) => String(Number(t) * 0.0123)], ['long', (t) => t + (t.includes('.') ? '' : '.') + '123456789']];
+(async () => {
+  const b = await chromium.launch(), bad = [], refused = [], next = []; let n = 0, m = 0;
+  const jobs = []; for (const s of SETS) for (const t of arg('--only', '') ? arg('--only', '').split(',') : TOOLS) jobs.push([s, t]);
+  // the app closed and opened again: the lines are those that were kept (their expression, answer, value and base)
+  const lost = []; let read = 0;
+  const again = async (H) => {
+    const lines = () => H.page.evaluate(() => window.__sw.lines().map((h) => [h.n, h.expr, h.result, h.input, h.base, h.approx]));
+    await sleep(500); const was = await lines(); await H.page.reload(); await sleep(1800); await H.page.evaluate(L.inPage); const now = await lines(); read += was.length;
+    if (JSON.stringify(was) !== JSON.stringify(now)) lost.push(was.length + ' lines, then ' + now.length + ': ' + JSON.stringify(was.find((x, i) => JSON.stringify(x) !== JSON.stringify(now[i]))));
+    await H.ctx.close();
+  };
+  await Promise.all(Array.from({ length: Number(arg('--jobs', 2)) }, async () => {
+    let H = null, now = null;
+    while (jobs.length) {
+      const [s, id] = jobs.shift();
+      if (now !== s) { if (H) await again(H);  H = await open(b, BASE, C, { lang: s[0], w: 411, h: 926, pro: true, store: { settings: Object.assign({ natural: false, auto_rates: false }, s[1]) } }); now = s; await sleep(1200); await H.page.evaluate(L.inPage); }
+      const got = await H.page.evaluate(async ([id, more, dec]) => {
+        const S = window.__sw, out = []; await S.tool(id); await S.wait(700);
+        const chip = S.top().querySelector('.rev-ex button, .phys-ex, .area-chip'); if (chip && !/sections|flat|solids|tanks|convert/.test(id)) { chip.click(); await S.wait(300); }
+        const boxes = () => Array.from(S.top().querySelectorAll('.geo-size input, .conv-row input')).filter((x) => x.offsetParent && !/checkbox|radio|range/.test(x.type));
+        const first = boxes().map((x) => x.value || (/flat|solids|tanks/.test(id) ? (x.placeholder.match(/\d+/) || [''])[0] : ''));
+        for (const [name, how] of more) {
+          if (how) boxes().forEach((x, i) => { const t = (first[i] || '').replace(',', '.'); if (/^\d+(\.\d+)?$/.test(t) && !(id === 'convert' && i)) S.set(x, eval(how)(t).replace('.', dec)); });
+          const z = await S.settle(() => S.read(), 9000); if (z.unsettled !== undefined) { out.push([name, 'unsettled', null]); continue; }
+          const l0 = JSON.stringify(S.lines ? S.lines().length : 0), rows = await S.keepRows(8); await S.unsheet();
+          for (const [k, h] of rows) out.push([name + ' ' + k, document.querySelector('.toast') ? document.querySelector('.toast').textContent : '', h]);
+          void l0;
+        }
+        return out;
+      }, [id, MORE.map(([a, f]) => [a, f && f.toString()]), s[1].numfmt === 'comma' ? ',' : '.']).catch((e) => [['the test', String(e).slice(0, 200), null]]);
+      for (const [k, toast, h] of got) {
+        const tag = s[0] + ' ' + JSON.stringify(s[1]) + ' ' + id + ' ' + k;
+        if (!h || h.none) { refused.push(tag + ' ' + toast); continue; }
+        n++;
+        const opts = { angle: s[1].angle === 'deg' ? 'deg' : 'rad', approx: 'approx', precision: 25, grouping: false, fraction: 'decimal', complex: 'rect' };
+        const shown = String(h.result).split(/[=≈]/).pop().replace(/[\u202f\u2009 ]/g, '').replace(/−/g, '-').replace(/（.*|\(.*/, '').replace(/^\+|^1:|円$/g, ''), q = /^(-?\d+(?:\.(\d+))?)(?:×10\^(-?\d+)|E(-?\d+))?(.*)$/.exec(shown);
+        if (!q) continue;
+        // (the stock in the money of the user, at the app's rate: the row and #n are the number, as in every tool of money; its expression has the currency)
+        if (id === 'fxstock' && / to [A-Z]{3}$/.test(h.expr)) continue;
+        const ex = Number(q[3] || q[4] || 0), unit = q[5] ? ' × (1 ' + q[5] + ')' : '', zeros = q[2] ? 0 : Math.max(0, Math.min(/0*$/.exec(q[1])[0].length, q[1].replace(/\D/g, '').length - 2)), step = 10 ** (ex - (q[2] || '').length + zeros);
+        const e0 = h.expr.replace(/ to [^()]*$/, ''), r = await engine(BASE, { cmd: 'calc', expr: `((${e0}) − (${q[1]}E${ex}${unit})) / (1${unit})`, opts: Object.assign({ units: 'base' }, opts) });
+        const d = Number(String(r.result || '').replace(/^[≈=]\s*/, '').replace('−', '-').replace('E−', 'E-').replace(/\u202f/g, '')); m++;
+        if (!(Math.abs(d) <= 1.01 * step)) bad.push(tag + ': ' + h.expr.slice(0, 80) + ' against ' + h.result + ', apart ' + r.result);
+        if (h.input) { const r2 = await engine(BASE, { cmd: 'calc', expr: `((${h.input}) − (${q[1]}E${ex}${unit})) / (1${unit})`, opts: Object.assign({ units: 'base' }, opts) }), d2 = Number(String(r2.result || '').replace(/^[≈=]\s*/, '').replace('−', '-').replace('E−', 'E-').replace(/\u202f/g, '')); if (!(Math.abs(d2) <= 1.01 * step)) next.push(tag + ': #n is ' + h.input.slice(0, 60) + ' against ' + h.result + ', apart ' + r2.result); }
+      }
+    }
+    if (H) await again(H);
+  }));
+  {
+    const H = await open(b, BASE, C, { lang: 'en', pro: true, store: { settings: { natural: false, auto_rates: false } } }); await sleep(1200); await H.page.evaluate(L.inPage);
+    const r = await H.page.evaluate(async () => {
+      const count = () => window.__sw.lines().length, toast = () => (document.querySelector('.toast') || { textContent: '' }).textContent, out = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (const [expr, shown, value, right] of [['2 + 3', '= 6', { ask: '2 + 3', near: true }, false], ['100 / 3', '= 33.5', { input: '100/3', value: '33.3' }, false], ['5 m × 2', '= 10 cm', { ask: '5 m × 2', near: true }, false], ['150 / 50 to %', '= 3 %', null, false], ['7 × 6', '= 41', { asShown: 'a purpose' }, false],
+        ['2 + 3', '= 5', { ask: '2 + 3', near: true }, true], ['100 / 3', '= 33.3', { input: '100/3', value: '33.3' }, true], ['150 / 50 to %', '= 300 %', null, true]]) {
+        const n = count(), h = await window.QalcKeep({ expr, shown, value }); await wait(500); out.push([expr + ' ' + shown, count() - n, !!h, toast(), right]);
+      }
+      return out;
+    });
+    C.check('HG03', 'a line with another number is not kept, and said', r.every(([, d, h, t, right]) => (right ? d === 1 && h : d === 0 && !h && /^Not kept/.test(t))), r);
+    await H.ctx.close();
+  }
+  C.check('HG01', n + ' lines kept, ' + m + ' worked out again', !bad.length && m > (arg('--only', '') ? 3 : 300), bad.slice(0, 15).concat(bad.length));
+  C.check('HG02', 'no row is refused', !refused.length, refused.slice(0, 15).concat(refused.length));
+  C.check('HG04', '#n gives the answer', !next.length, next.slice(0, 15).concat(next.length));
+  C.check('HG05', read + ' lines read again as they were kept', !lost.length && read > 0, lost.slice(0, 5));
+  C.check('HG--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
+  await b.close(); C.done();
+})().catch((e) => { console.log('FAIL the test ran', String(e && e.stack || e).slice(0, 900)); process.exit(1); });

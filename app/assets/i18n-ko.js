@@ -1815,6 +1815,7 @@
     "t.prices-below-1-at-least.9d7651": "; 1보다 작은 가격은 유효 {0}자리 이상",
     "t.at-least-significant-digits.097504": "; 1보다 작으면 유효 {0}자리 이상",
     "t.it-is-not-at-x-at-any-time.7c5c19": "0초 이후에는 x에 도달하지 않습니다",
+    "t.not-kept-worked-out-again.a44b3a": "기록에 남기지 않았습니다: 식을 다시 계산하면 표시된 답과 다릅니다",
     "t.must-be-from-0-to.a43961": "{0}: 0°부터 {1}°까지여야 합니다",
     "t.cannot-be-negative.cb80eb": "{0}: 음수일 수 없습니다",
     "t.no-answer-check-the-values.b21aef": "답이 없습니다: {0}. 값과 부호를 확인하세요",

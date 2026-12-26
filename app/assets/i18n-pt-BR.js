@@ -1808,6 +1808,7 @@
     "t.prices-below-1-at-least.9d7651": "; preços abaixo de 1: pelo menos {0} algarismos significativos",
     "t.at-least-significant-digits.097504": "; abaixo de 1, pelo menos {0} algarismos significativos",
     "t.it-is-not-at-x-at-any-time.7c5c19": "A partir do instante 0, nunca está em x",
+    "t.not-kept-worked-out-again.a44b3a": "Não guardado: recalculada, a expressão não dá o resultado mostrado",
     "t.must-be-from-0-to.a43961": "{0} deve estar entre 0° e {1}°",
     "t.cannot-be-negative.cb80eb": "{0} não pode ser negativo",
     "t.no-answer-check-the-values.b21aef": "Sem resposta: {0}. Confira os valores e os sinais",

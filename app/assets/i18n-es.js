@@ -1827,6 +1827,7 @@
     "t.prices-below-1-at-least.9d7651": "; precios por debajo de 1: al menos {0} cifras significativas",
     "t.at-least-significant-digits.097504": "; por debajo de 1, al menos {0} cifras significativas",
     "t.it-is-not-at-x-at-any-time.7c5c19": "A partir del instante 0 nunca está en x",
+    "t.not-kept-worked-out-again.a44b3a": "No se ha guardado: al calcularla de nuevo, la expresión no da el resultado mostrado",
     "t.must-be-from-0-to.a43961": "{0} debe estar entre 0° y {1}°",
     "t.cannot-be-negative.cb80eb": "{0} no puede ser negativo",
     "t.no-answer-check-the-values.b21aef": "Sin respuesta: {0}. Revisa los valores y sus signos",
