@@ -48,7 +48,7 @@ const NOTICES = [
   ['3! ! is 3!!, and what !! is is said', 'new', /double factorial/],
   ['a name before a power is no function there', 'gone', /is not a function/],
   ['NG-755: no temperature is below absolute zero: said', 'new', /absolute zero|absoluten? Nullpunkt/],
-  ['a variable that hides a unit: said once', 'gone', /^A global unit or variable was deactivated/]
+  ['a variable that hides a unit: said once (ab = 5 too, the attobarn)', 'both', /^A global unit or variable was deactivated/]
 ];
 module.exports = (r) => {
   if (r.d === 'refused') { const w = REFUSED.find(([, is]) => is(r)); return w ? w[0] : ''; }
