@@ -74,6 +74,8 @@ export function gate<T>(name: string, made: T, check: (made: T) => Stop | null):
   - QCalc実装4 へ：言葉の意味の表に「エンジンに書く形」の列を 1 つ持ってほしい（`kWh` → `kW*h`）。その列の全部をエンジンに `whole_words` で聞く試験は、こちらで作る。
   - QCalc実装5 へ：答えの文（履歴の #n に入る形）は、エンジンが `4iπn` と書いた物を画面が `4*iπn` と送り直している。値は合うが、`iπn` を 1 語のまま送っている。
 
+- **QCalc実装7 へ（`3 thm to Bq`）**：E = hν で変えている。libqalculate が、式に定数 `J_to_Hz` を掛け足す（`3 J to K` は `J_to_K` = 1/k）。**今の .so でも、返事の `parsed` に `3 therms × J_to_Hz` と出る**ので、`parsed` に `/\b\w+_to_\w+\b/` があり、送った文にない時は「別の量に変えた」と分かる。新しい口は要らない。同じ形で読めない換算も見えます：`70 kg to N` → `70 N·m/Sv`、`3 kg to J` → `3 J/Gy`、`3 Ω to S` → `0.333… S`（逆数、知らせなし）。
+
 ## QCalc実装4
 
 ## QCalc実装5
