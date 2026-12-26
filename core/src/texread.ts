@@ -8,7 +8,7 @@ import { SPELT, BARE_NAMES, isPowered, takingOf } from './functions.ts';
 import { GREEK_FN, own as owns } from './symbols.ts';
 import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
-import { unitMeant } from './spellings.ts';
+import { meaningOf } from './meaning.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})
 const NAMES: ReadonlyMap<string, string> = new Map(BARE_NAMES.map((n) => [n, n] as [string, string]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']],
@@ -107,6 +107,8 @@ function signs(s: string, comma: boolean): Tok[] {
   return out;
 }
 
+// (\mathrm{gm}: the unit that is meant, as in the field, D-184)
+const unitNamed = (w: string, after: string): string => { const m = meaningOf(w, after); return m.is === 'unit' || m.is === 'value' ? m.name : w; };
 /** Reads the LaTeX; throws an Error for a layout that is no expression. isFunction: is this letter before a bracket a function (else a factor)? */
 export function readTeX(latex: string, isFunction: (letter: string) => boolean = (l) => 'fghO'.includes(l), comma = false): Tree {
   const T = tokens(latex, comma);
@@ -429,7 +431,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (v === 'mathit') return name(s, true);
       if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : SPELT.get(s) || s);
       if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s))) return { ...name(s), unit: true } as Tree; // (3\,\mathrm{m}: written with its space, 3 m, NG-549)
-      return s ? name((!owns(s) && unitMeant(s, ch('^') && ch('{', 1) && ch('-', 2) ? '^-' : '')) || s) : fail('\\' + v + ' without a word'); // (\mathrm{gm}: as in the field, D-184)
+      return s ? name(unitNamed(s, ch('^') && ch('{', 1) && ch('-', 2) ? '^-' : '')) : fail('\\' + v + ' without a word'); // (\mathrm{gm}: as in the field, D-184)
     }
     if (v === '$') return name('$');
     if (v === 'placeholder' || v === 'square') { if (v === 'placeholder' && ch('{')) word(); return hole(); }

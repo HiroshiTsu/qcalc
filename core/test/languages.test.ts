@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { readings } from '../src/asks.ts';
+import { meaningOf } from '../src/meaning.ts';
+import { useDefined } from '../src/symbols.ts';
 
 const got = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' → ' + n.first + ' | ' + n.second : ''); const e = n.k === 'other' ? 'other: ' + n.why : forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
 const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(got(t), want, t); };
@@ -25,4 +27,12 @@ test('LA3 units and big numbers as other languages write them: one meaning is re
   all({ '30 sek': 'bars: 30 sek → 30 s | 30 SEK', '5 mnt': 'bars: 5 mnt → 5 min | 5 MNT', '2 TL': 'bars: 2 TL → 2 tsp | 2 TRY', '5 mt': 'bars: 5 mt → 5 m | 5 t', '500 gr': 'bars: 500 gr → 500 g | 500 grain', '5 mil': 'bars: 5 mil → 5 thousand | 5 thou', '100 ch': 'bars: 100 ch → 100 PS | 100 chain', '5 Billion': 'bars: 5 Billion → 5 × 10^9 | 5 × 10^12' });
   all({ '5 mil to mm': '(5*mil) to mm', '5 ch to m': '(5*ch) to m', '100 ch to kW': 'bars: 100 ch → 100 PS | 100 chain', '5 billion': '5*billion', '5 SEK': '5*SEK' });
   all({ 'sh(1)': 'sinh(1)', 'ch(1)': 'cosh(1)', 'th(1)': 'tanh(1)', 'cth(2)': 'coth(2)', 'ch²(1) − sh²(1)': '(cosh(1)^2)-(sinh(1)^2)', '5 th': '5*th', '5 ch2': '5*ch2' });
+});
+
+test('LA4 one answer for a word (D-189), and how it is written for the engine (U-04, U-05)', () => {
+  const is = (w: string, after = ''): string => { const m = meaningOf(w, after); return m.is === 'two' ? 'two ' + m.first + ' ' + m.second : 'name' in m ? [m.is, m.name, m.written, m.said].join(' ').trim() : m.is; };
+  for (const [w, want] of Object.entries({ km: 'unit km km', gm: 'unit g g g', kmh: 'unit kph kph km/h', kWh: 'unit kWh kW*h', Nm: 'unit Nm N*m', sqm: 'unit sqm m^2', mps: 'unit mps m/s m/s', Mbps: 'unit Mbps Mbit/s', ln: 'function ln ln', tg: 'function tan tan tan', min: 'unit min min', pi: 'value pi pi', dozens: 'value dozen dozen dozen', gr: 'two g grain', degC: 'unit °C °C °C', año: 'unknown', sixteen: 'unknown', mx: 'unknown', Kh: 'unknown', arcsecs: 'unit arcsec arcsec' })) assert.equal(is(w), want, w);
+  assert.equal(is('min', '('), 'function min min'); assert.equal(is('U', '/min'), 'unit turn turn turn'); assert.equal(is('ch', '²('), 'function cosh cosh cosh');
+  useDefined(() => ['m']);
+  try { all({ '3 thm^2': '3*(thm^2)', '3 mph': '3*mph', '5 arcsecs': '5*arcsec' }); assert.equal(is('m'), 'own'); assert.equal(is('km'), 'unit km km'); } finally { useDefined(null); }
 });

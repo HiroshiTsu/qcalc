@@ -14,7 +14,7 @@ export function kiloOf(w: string): string {
   return unit && 'k' + unit + m[2];
 }
 // (5 lbs, 30 mins, 2 kgs: the unit, as it is written of more than one; the engine read pound · second. Not Ns, Js, Vs, As: products that are written so; NG-539)
-const MANY = /^(lb|oz|yd|yr|min|deg|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
+const MANY = /^(lb|oz|yd|yr|min|deg|arcmin|arcsec|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
 // (2 quarts, 2 pints, 5 qt: qu · a · r · ts, pi · nt and quectotonnes for the engine, which has them as liq_qt and liq_pt; NG-542)
 const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
   BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' }); // (12000 BTU/h: b · T · u for the engine, NG-380)

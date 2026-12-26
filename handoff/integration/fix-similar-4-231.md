@@ -42,3 +42,22 @@
 期待値を変えた試験：known.test.ts KN17 の `100 sek`（SEK → 聞く。ドイツ語・インドネシア語では秒。Sek と同じ扱いにそろえた）、spellings.tsv の mil・mt（聞く）、words-known.cjs の KW4 の例外に sh（関数 sinh なので to の先に来ない）。
 
 to の先の `gr`・`Mb`・`kn` は聞かれない（`5 kg to gr` はグレーン、`1 MB to Mb` = 1 MB）。to は QCalc実装7 の担当なので相談の場所に書いた。
+
+## U-04 言葉の意味を決める所を 1 つにした（D-189 の 4-1、作り直し）
+
+- 移すだけのコミット a8452ae6：つづりの表は core/src/spellings.ts、言葉を見分ける関数は core/src/meaning.ts に集めた（vars.ts と tree.ts から）。前後で npm test 578、受け入れ済み 12,486 の変化 0、words-known.cjs KW1〜KW4 合格。
+- 次のコミット：`meaningOf(word, after)`。答えは「自分の名前・単位・関数・値・2 つに読める・知らない」のどれか 1 つ。エンジンへ書く形（`written`：kWh → kW*h、Nm → N*m、sqm → m^2）と、知らせの言葉（`said`）も一緒に返す。words.ts（知らせ）と texread.ts（教科書の単位）は、これだけを使う。
+- 試験 tests/reading/meaning-one.cjs：6,171 の言葉 × 9 つの場所 × 変数の文字（50 文字）で、木の読みと meaningOf が同じかを全部比べる。違い 0。
+- 残り：tree.ts の中の unitMeant・EITHER・isKnownName は、レビュー担当の関所 1 と一緒に meaningOf に置き換える。
+
+## U-05（中、黙って違う値）1 文字の変数があると、単位の 2 乗が分かれる
+
+1. 発生原因：変数 m がある時、`3 thm^2` が 3 th·m²、`3 hrs^2`（変数 s）が hr·s²、`3 Btu^2`（変数 u）が Bt·u² だった。エンジンの単位が分けられ、何も言わない。
+2. 根本原因：木の「べきは最後の文字だけに付く」決まり（mv²）が、言葉がエンジンの単位かを聞いていなかった。
+3. 見つからなかった理由：単位の試験（own-units.cjs）は、べきの付いた形を全部の組では作っていなかった。
+4. 暫定対策：なし。
+5. 恒久対策：3 文字以上のエンジンの単位・値は、変数の文字が一部だけの時は分けない（tree.ts、1 か所）。where で決めた文字と、全部の文字が変数の時（abc²）は今までどおり積。
+6. 横展開：つづり `arcsecs`・`arcmins` は arcsec(s) と読まれていた。複数形の表に入れた。
+7. 再発防止試験：LA4、meaning-one.cjs。
+8. 効果確認：受け入れ済みの式の変化 0。
+9. 残存リスク：2 文字（`3 dz^2`、`3 ab^2`）は式の文字として積のまま。
