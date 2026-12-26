@@ -57,3 +57,6 @@ test('FU9 (2.3.1, D-186) the whole table of the other ways to write the function
   const want = Object.entries(table).flatMap(([f, l]) => l.split(' ').map((w) => w + ' ' + f)).sort();
   assert.deepEqual([...SPELT].map(([w, f]) => w + ' ' + f).sort(), want);
 });
+test('FU10 the functions read without brackets that take more than one value are log and round; the others are in no table (the note of sin(0,5))', () => {
+  assert.deepEqual(BARE_NAMES.filter((n) => takingOf(n)).map((n) => n + ' ' + takingOf(n)!.most).sort(), ['log 2', 'round 3']);
+});

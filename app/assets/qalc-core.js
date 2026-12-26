@@ -5416,11 +5416,10 @@ function lettersAt(t){const s=asked(t),out=[],seen=new Set();
 if(s)
 (function look(n){if(n.k==='name'&&n.as==='word'&&t.slice(n.a,n.b)===n.name&&t[n.a - 1]!=='\\'&&!seen.has(n.a)){seen.add(n.a);
 const other=new Set(Array.from(n.name).filter((c)=>!'xyzθπ'.includes(c)));
-if(other.size < 2)
+if(other.size < 2&&!/^\s*\(/.test(t.slice(n.b)))
 for(const name of new Set(n.name))
 if(/[a-zA-Z]/.test(name))
 for(const at of inWord(n.name,name,t[n.b]||''))
-if(!(n.a + at + 1===n.b&&/^\s*\(/.test(t.slice(n.b))))
 out.push({name,a:n.a + at,b:n.a + at + 1});
 }
 (n.k==='call' ? variables(n.name,n.args,undefined,n.sure):parts(n)).forEach(look)
@@ -5469,8 +5468,8 @@ parts(n).forEach(look)
 const w=of.k==='call'&&of.bare&&!list ?(/^\p{L}+/u.exec(t.slice(of.a))||[''])[0]:'',T=w ? takingOf(w):null,rest=w ? t.slice(of.a,of.b):'';
 let apart=T&&T.kind==='all'&&/\d,\d/.test(rest)&&(rest.includes(';')||rest.split(',').length===2)&&of.k==='call' ?{name:w,n:rest.split(/[,;]/).length}:null;
 if(!list&&!apart)
-for(const c of a.calls){const own=c.text.slice(c.named.length + 1,-1).replace(/\([^()]*\)|\[[^\]]*\]/g,'0'),k=takingOf(c.name);
-if(!c.bare&&c.trees.length > 1&&/\d,\d/.test(own)&&(own.includes(';')||(isBare(c.name)&&!(k&&k.most > 1)))){apart={name:c.named||c.text.split('(')[0],n:c.trees.length};
+for(const c of a.calls){const own=c.text.slice(c.named.length + 1,-1).replace(/\([^()]*\)|\[[^\]]*\]/g,'0');
+if(!c.bare&&c.trees.length > 1&&/\d,\d/.test(own)&&(own.includes(';')||(isBare(c.name)&&!takingOf(c.name)))){apart={name:c.named||c.text.split('(')[0],n:c.trees.length};
 break
 }
 }

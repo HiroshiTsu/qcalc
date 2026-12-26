@@ -145,7 +145,7 @@ test('AS-I "in" read as "to" is said with both texts, the "in" that was meant (D
 });
 test('AK-L the letters run on with x, y and z, with their places inside of the word: not a function’s before a bracket, none where two others stand together', () => {
   const at = (t: string): string => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' ');
-  assert.deepEqual(['2 + xya', '2 + ya (3)', '3 xa(2)', 'xax(2)', 'aax', 'ab', '5 + xab'].map(at), ['x4-5 y5-6 a6-7', 'y4-5', 'x2-3', 'x0-1 a1-2', 'a0-1 a1-2 x2-3', '', '']);
+  assert.deepEqual(['2 + xya', '2 + ya (3)', '3 xa(2)', 'xax(2)', 'aax', 'a ya', 'ab', '5 + xab', 'abπθ'].map(at), ['x4-5 y5-6 a6-7', 'y4-5', 'x2-3', 'x0-1 a1-2', 'a0-1 a1-2 x2-3', 'a0-1 a3-4', '', '', '']);
 });
 test('AK-N a name before a bracket after × is no call; in a list and of a set no “,” is said a second time', () => {
   const of = (t: string): unknown => { const n = notices(t)!; return [n.list, n.apart, [...n.calls]]; };
