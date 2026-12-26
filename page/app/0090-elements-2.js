@@ -66,7 +66,9 @@
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
     const w = toInternal(normalizeJa(t)).trim();
-    return QalcCore.spoken.spokenExpr(w, names);
+    // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
+    const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
+    return typeof passed === 'string' ? passed : '';
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

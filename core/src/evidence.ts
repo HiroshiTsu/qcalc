@@ -7,6 +7,7 @@ import { INFIX_NAMES } from './functions.ts';
 import { meaningOf } from './meaning.ts';
 import { GREEK_FN } from './symbols.ts';
 import { LETTERS } from './texread.ts';
+import { JA_UNITS } from './spoken.ts';
 
 /** The marks of a text: how often each is in it. */
 export type Marks = Map<string, number>;
@@ -113,3 +114,65 @@ export const texDiffers = (latex: string, made: string, comma: boolean): string 
 export const ofTeX = (latex: string, made: string, comma: boolean): Passed<string> | Stop => stopAt('textbook', made, texDiffers(latex, made, comma));
 // (a mark as it is said: sin, not f:sin)
 const stopAt = (name: string, made: string, mark: string): Passed<string> | Stop => gate(name, made, () => (mark ? { what: mark.replace(/^f:|^\\\\/, '').replace('point', '.') } : null)) as Passed<string> | Stop;
+
+// ---- what a voice said (spoken.ts): the numbers are added up word by word here, not read by its patterns; every other word has its marks
+const VALUE_OF: ReadonlyMap<string, number> = new Map('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i): [string, number] => [w, i])
+  .concat('twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w, i): [string, number] => [w, 20 + 10 * i])));
+const TIMES_OF: Readonly<Record<string, number>> = Object.freeze({ hundred: 2, thousand: 3, million: 6, billion: 9, trillion: 12, 十: 1, 百: 2, 千: 3, 万: 4, 億: 8, 兆: 12 }); // (powers of ten)
+/** The value of number words, 2 hundred and five, 1.5万, 三千五百, in digits. */
+function valueOf(l: readonly string[]): string {
+  const ONE = 10n ** 15n; // (counted in 10⁻¹⁵, so that 1.5万 is whole)
+  const num = (t: string): bigint => { const [a, b = ''] = t.split('.'); return BigInt(a || '0') * ONE + BigInt(b.padEnd(15, '0').slice(0, 15)); };
+  let total = 0n, below = 0n, digits = '';
+  for (const w of l) {
+    const k = TIMES_OF[w], d = '〇一二三四五六七八九'.indexOf(w), v = VALUE_OF.get(w);
+    if (k === undefined && v === undefined) { digits += d >= 0 ? d : w === '点' ? '.' : w; continue; }
+    if (k !== undefined && k < 4 && !/[a-z]/.test(w)) below += (digits ? num(digits) : ONE) * 10n ** BigInt(k); else {
+      if (digits) below += num(digits);
+      if (v !== undefined) below += BigInt(v) * ONE; else { below = (below || ONE) * 10n ** BigInt(k); if (k > 2) { total += below; below = 0n; } }
+    }
+    digits = '';
+  }
+  total += below + (digits ? num(digits) : 0n);
+  const rest = total % ONE;
+  return total / ONE + (rest ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '') : '');
+}
+// (the words, each with what it is: a longer one before one that it begins with. ~ is nothing by itself)
+const SPOKEN: readonly (readonly [string, string])[] = [['multiplied by|times|multiply|product|かけて|かける|掛けて|掛ける|倍', '×'], ['divided by|divide|over|割って|割る|わって|わる|分の', '/'], ['plus|add|sum|足して|足す|たして|たす|プラス', '+'],
+  ['minus|negative|subtract|difference|off|引いて|引く|引き|引|ひいて|ひく|マイナス|オフ', '-'], ['squared', '^2'], ['cubed', '^3'], ['power|raised to|乗', '^'], ['factorial|階乗', '!'], ['cube root', '√3'], ['square root|平方根|ルート', '√'], ['per ?cent|パーセント', '%'], ['degrees?|度', '°'],
+  ['half|半分', '1/2'], ['quarters?', '/4'], ['pi|円周率|パイ', 'π'], ['cosine|cos|コサイン', 'f:cos'], ['tangent|tan|タンジェント', 'f:tan'], ['sine|sin|サイン', 'f:sin'], ['natural log', 'f:ln'], ['the|of|and|by|from|to|into|between|what|whats|is|calculate|equals?|の|は|いくつ|イコール|かっこ閉じる?|かっことじる|かっこ|括弧閉じる?|括弧|’s|\'s|[?=]', '~']];
+const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'thousand'].join('|') + ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
+/** The marks of what was said. */
+export function marksOfVoice(said: string): Marks {
+  const m: Marks = new Map();
+  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').replace(/の半分/g, '/2').trim();
+  // (add 5 and 6 and 7: a + for each value after the first)
+  if (/^(?:what(?: i|')s )?(?:add|(?:the )?sum of) /.test(s)) { const n = (s.match(/(?<!hundred|thousand|illion) and /g) || []).length; if (n > 1) put(m, '+', n - 1); }
+  const take = (r: RegExp): string => { const k = r.exec(s); if (k) s = s.slice(k[0].length); return k ? k[0] : ''; };
+  const num = (t: string): void => { for (const c of t) put(m, c === '.' ? 'point' : c); };
+  while (s) {
+    let w = '';
+    if (take(/^ /)) continue;
+    // (3割5分: 35 %; 5 to the 3rd; three point one four)
+    if ((w = take(/^(?:\d|[一二三四五六七八九十])割(?:(?:\d|[一二三四五六七八九])分)?(?![るっり])/))) { const [a, b] = w.split('割'); num(String(Number(valueOf([...a])) * 10 + Number(b ? valueOf([b[0]]) : 0))); put(m, '%'); continue; } // num-ok: count
+    if ((w = take(/^(?:to the |to )?(?:\d+(?:st|nd|rd|th)|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s?(?: power)?(?![a-z])/))) {
+      const n = /\d+/.exec(w), at = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'].findIndex((o) => w.includes(o));
+      num(n ? n[0] : String(at + 2)); put(m, /^to|power/.test(w) ? '^' : '/'); continue;
+    }
+    if ((w = take(/^(?:and )?(?:a|one) (?:half|third|quarter)(?![a-z])/))) { if (/^and/.test(w)) put(m, '+'); num('1'); put(m, '/'); num(/half/.test(w) ? '2' : /third/.test(w) ? '3' : '4'); continue; }
+    if (take(new RegExp('^to the (?=' + NUMBERS + ')'))) { put(m, '^'); continue; }
+    if ((w = take(new RegExp('^point(?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+')))) { put(m, 'point'); num(w.split(' ').slice(1).map((d) => (VALUE_OF.has(d) ? VALUE_OF.get(d) : d)).join('')); continue; }
+    if ((w = take(new RegExp('^' + NUMBERS + '(?:[ -]*(?:(?<=hundred |thousand |illion )and )?' + NUMBERS + ')*')))) { num(valueOf(w.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g)!.filter((x) => x !== 'and' && x !== '-'))); continue; }
+    const k = SPOKEN.find(([r]) => new RegExp('^(?:' + r + ')(?![a-z])').test(s));
+    if (k) { take(new RegExp('^(?:' + k[0] + ')')); if (k[1][0] === 'f') put(m, k[1]); else for (const c of k[1]) if (c !== '~') put(m, c); continue; }
+    // (a unit or a name as it is written, or what it is called)
+    const u = Array.from(JA_UNITS.keys()).find((x) => s.startsWith(x));
+    if (u) { s = s.slice(u.length); for (const c of JA_UNITS.get(u)!) put(m, c.toLowerCase()); } else { sign(m, IGNORED.test(s[0]) ? '\\' : s[0]); s = s.slice(1); }
+  }
+  return m;
+}
+/** The gate behind spoken.ts: made, when every number, sign and unit that was said is in it, and nothing else. */
+export function ofVoice(said: string, made: string): Passed<string> | Stop {
+  const free: Marks = new Map([['×', Infinity]]);
+  return stopAt('voice', made, differs(marksOfVoice(said), marksOf(made.toLowerCase()), free, free));
+}

@@ -199,6 +199,11 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (erf2%, zeta2!, erf2.5: of the number, as sin2% and erf 2%; for the engine erf2 was one word, NG-319)
       if (i === 0 && whole && next !== '(' && !functionOf(r) && (m = /^([A-Za-z]{2,}?)\d+$/.exec(r)) && !longUnit(m[1])) { const f = functionOf(m[1]); if (ONE_VALUE.has(f)) { put('fn', m[1].length, f); continue; } }
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
+      // (5 by 3, 5 m by 3 m: times, or divided by; 5 per 3: for an Italian times. 5 km per h and 60 km per 2 h are a quotient; S-25, U-07)
+      if (i === 0 && whole && /^(?:by|per)$/i.test(r) && !ownSet.has(r)) {
+        const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;])/u.exec(s.slice(a + r.length));
+        if (l && n && (/b/i.test(r) || /^[\d., \u00a0]+$/.test(l[0] + n[1]))) refuse('bars', l[0] + ' ' + r + ' ' + n[1], l[0] + ' × ' + n[1], l[0] + ' ÷ ' + n[1]);
+      }
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3; and of after a part, 2/3 of 9, 10 percent of 200: it was 6 bytes)
       if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
@@ -1680,6 +1685,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = []): void {
       if (n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m![1] + ' s', n[0].trim() + ' m × ' + m![1] + ' s');
       refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
+    if (x.k === 'call' && x.bare && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name)) refuse('unread', s.slice(x.a, x.b)); // (add 5 and 6 cm: a sentence that spoken.ts has no reading of, not add(5))
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
     if (x.k === 'to') for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[\p{L}µ_][\p{L}\p{N}_]*(?![\p{L}\p{N}_(])/gu)) if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && (isForeign(m[0]) || (/^[A-Za-zµμ_][\wµμ]+$/.test(m[0]) && !isKnownName(m[0], true)))) refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
     if (x.k === 'rel' && x.op === '=') { [x.l, x.r].forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (rate = 5, x + rate where rate = 3: the name that is given)

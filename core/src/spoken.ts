@@ -5,7 +5,7 @@ import { own } from './symbols.ts';
 import { isUnit } from './tree.ts';
 
 type Tok = { readonly k: 'num' | 'word' | 'name' | 'unit' | 'money'; readonly v: string };
-const table = (s: string): ReadonlyMap<string, string> => new Map(s.split('|').map((p) => p.split('=') as [string, string]));
+const table = (s: string): ReadonlyMap<string, string> => Object.freeze(new Map(s.split('|').map((p) => p.split('=') as [string, string])));
 const words = (m: ReadonlyMap<string, string>): string => '(?:' + Array.from(m.keys()).join('|') + ')'; // (in the tables a longer word comes before its beginning: かっこ閉じる, かっこ)
 
 // ---- Japanese
@@ -31,14 +31,14 @@ export function jaNumber(t: string): string {
 const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
   '分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
   'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
-const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
+export const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
 const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/; // (3割5分: 35%)
 
 // ---- English
 const ONES = 'one|two|three|four|five|six|seven|eight|nine', TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen', TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
 const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
-const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
+const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:(?<=(?:hundred|thousand|[mbtr]+illion)[ -]+)and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
 const at = (words: string, w: string | undefined, from: number): number => (w ? words.split('|').indexOf(w) + from : 0);
 const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
 function three(s: string): string {
@@ -58,8 +58,12 @@ const ORDINALS = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth', O
 const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])', 'i'); // (3 thirds; a second is of time)
 const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
   'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
-  'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
-const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
+  'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|' +
+  'the sum of=add|sum of=add|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
+  'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
+// (add 5 and 6 was add(5) and 6, true, multiply 3 by 4 the units b · y, S-25: the verbs, and what stands between their two values; add(5, 6) is the function)
+const VERBS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({ add: ['+', 'and to'], take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] });
+const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d(])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
 
 // ---- the tokens of all of the text, null when a part of it is none; spoken: is there a word that only a voice writes (a number in words alone may be a name: ten × 2)
@@ -106,8 +110,19 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   const inner = (e: string): string => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e: string): string => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
   function sum(): string {
     let out = factor();
-    for (let o; (o = take('+', '−', '×', '÷'));) { const f = factor(); out += o + (o === '÷' && f.includes('×') ? `(${f})` : f); } // (10割る200の10%: by 200×10%)
+    for (let o; (o = take('+', '−', '×', '÷') || infix());) { const f = factor(); out += o + (o === '÷' && f.includes('×') ? `(${f})` : f); } // (10割る200の10%: by 200×10%)
     return out;
+  }
+  // (5 add 6, 10 divide 2)
+  function infix(): string { const v = take('add', 'subtract', 'multiply', 'divide'); return v && VERBS[v][0]; }
+  // (add 5 and 6; subtract 3 from 10 and divide 3 into 12 have them the other way round)
+  function verb(): string {
+    const v = take(...Object.keys(VERBS));
+    if (!v) return sum();
+    let more = '';
+    const a = sum(), w = take(...VERBS[v][1].split(' ')) || fail(), b = verb(), one = (e: string): string => (/^[\d.]+$/.test(e) ? e : `(${e})`);
+    for (; w === 'and' && /^[+×]$/.test(VERBS[v][0]) && take(w); ) more += VERBS[v][0] + one(sum()); // (add 5 and 6 and 7)
+    return w === 'from' || w === 'into' ? one(b) + VERBS[v][0] + one(a) : one(a) + VERBS[v][0] + one(b) + more;
   }
   function factor(): string {
     if (take('−')) return '−' + factor();
@@ -153,7 +168,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   }
   try {
     take('what');
-    const e = sum();
+    const e = verb();
     while (take('equals'));
     return p === l.length ? e : '';
   } catch (x) { if (x === NO) return ''; throw x; }

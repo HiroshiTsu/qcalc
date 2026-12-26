@@ -1969,6 +1969,10 @@ continue
 if ((m = /^log([₀-₉]+)/.exec(r))) {put('fn', m[0].length, 'log', { base: subDigits(m[1]) });
 continue
 }
+if (i === 0 && whole && /^(?:by|per)$/i.test(r) && !ownSet.has(r)) {const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;])/u.exec(s.slice(a + r.length));
+if (l && n && (/b/i.test(r) || /^[\d., \u00a0]+$/.test(l[0] + n[1])))
+refuse('bars', l[0] + ' ' + r + ' ' + n[1], l[0] + ' × ' + n[1], l[0] + ' ÷ ' + n[1]);
+}
 if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) {put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/');
 continue
 }
@@ -3880,6 +3884,8 @@ if (n)
 refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m[1] + ' s', n[0].trim() + ' m × ' + m[1] + ' s');
 refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open)
 }
+if (x.k === 'call' && x.bare && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name))
+refuse('unread', s.slice(x.a, x.b));
 if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) {x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name))))
 look(y, x); });
 return
@@ -6731,12 +6737,245 @@ return angles(e)
 }
 return Object.freeze({ LETTERS, ASKED, readTeX })
 })();
+// ---- core/src/spoken.ts
+core.spoken = (function () {var own = core.symbols.own;
+var isUnit = core.tree.isUnit;
+const table = (s) => Object.freeze(new Map(s.split('|').map((p) => p.split('='))));
+const words = (m) => '(?:' + Array.from(m.keys()).join('|') + ')';
+const DIGITS = '〇一二三四五六七八九', LARGE_AT = '万億兆';
+const arabic = (t) => t.replace(/[〇一二三四五六七八九]/g, (c) => String(DIGITS.indexOf(c)));
+const JA_NUMBER = /^(?:[\d〇一二三四五六七八九十百千万億兆]|[.点](?=[\d〇一二三四五六七八九]))+/;
+function four(s) {if (/^\d{0,4}$/.test(s))
+return s.padStart(4, '0');
+const m = /^(?:(\d?)千)?(?:(\d{3})|(?:(\d?)百)?(?:(\d{2})|(?:(\d?)十)?(\d?)))$/.exec(s), d = (x) => (x === undefined ? '0' : x || '1');
+return !m ? '' : d(m[1]) + (m[2] || d(m[3]) + (m[4] || d(m[5]) + (m[6] || '0')))
+}
+const cut0 = (s) => s.replace(/^0+(?=\d)/, '');
+function jaNumber(t) {const s = arabic(t).replace('点', '.'), m = /^(?:([^兆億万.]+)兆)?(?:([^億万.]+)億)?(?:([^万.]+)万)?([^.]*)$/.exec(s), l = /^(\d+)\.(\d+)([万億兆])$/.exec(s);
+if (/^\d+(?:\.\d+)?$/.test(s))
+return s;
+if (l) {const n = 4 * LARGE_AT.indexOf(l[3]) + 4;
+return l[2].length > n ? '' : cut0(l[1] + l[2].padEnd(n, '0'))
+}
+if (!m || /[十百千]\d$/.test(t.replace(/十\d$/, '')) || /[万億兆]\d{1,3}$/.test(t))
+return '';
+const all = m.slice(1).map((x) => four(x || ''));
+return all.includes('') ? '' : cut0(all.join(''))
+}
+const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
+'分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
+'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
+const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
+const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
+const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/;
+const ONES = 'one|two|three|four|five|six|seven|eight|nine', TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen', TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
+const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
+const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:(?<=(?:hundred|thousand|[mbtr]+illion)[ -]+)and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
+const at = (words, w, from) => (w ? words.split('|').indexOf(w) + from : 0);
+const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
+function three(s) {const m = HUNDREDS.exec(s);
+if (!m)
+return '';
+const low = m[7] || (m[4] ? '1' + at(TEENS, m[4], 0) : `${at(TENS, m[5], 2)}${at(ONES, m[6], 1)}`), h = m[3] ? m[2] || String(at(ONES, m[1], 1) || 1) : '';
+return cut0(h + low.padStart(2, '0')).padStart(3, '0')
+}
+function enNumber(t) {const s = t.toLowerCase().replace(/ +/g, ' ').trim();
+if (s === 'zero')
+return '0';
+const m = /^(?:(.+? |)trillion ?)?(?:(.+? |)billion ?)?(?:(.+? |)million ?)?(?:(.+? |)thousand ?)?(?:and )?(.*)$/.exec(s), all = m.slice(1).map((x, i) => (x === undefined ? '000' : i < 4 ? three(x.trim() || 'one') : three(x)));
+return all.some((x) => x.length !== 3) ? '' : cut0(all.join(''))
+}
+const ORDINALS = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth', ORDINAL = new RegExp('^(?:(\\d+)(?:st|nd|rd|th)|(' + ORDINALS + '))(?: +power)?(?![a-z])', 'i');
+const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])', 'i');
+const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
+'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
+'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|' +
+'the sum of=add|sum of=add|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
+'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
+const VERBS = Object.freeze({ add: ['+', 'and to'], take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] });
+const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d(])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
+const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
+function tokens(t) {const l = [];
+let s = t.trim().replace(/\s+/g, ' '), spoken = false, worded = false, said = false, m = null;
+const put = (k, v) => { l.push({ k, v }) };
+const next = (r) => { m = r.exec(s); if (!m)
+return false; s = s.slice(m[0].length).trimStart(); return true };
+const after = () => (l.length ? l[l.length - 1].k : '');
+while (s) {if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) {put('num', m[1] || String(at(ORDINALS, m[2].toLowerCase(), 2)));
+spoken = true
+}
+else if (next(JA_TENTHS)) {put('num', cut0((m[1] === '十' ? '10' : arabic(m[1])) + (m[2] ? arabic(m[2]) : '0')));
+put('word', '%');
+spoken = true
+}
+else if (!/^one half/i.test(s) && next(EN_NUMBER)) {const v = enNumber(m[0]);
+if (!v)
+return null;
+put('num', v);
+worded = worded || !/^\d/.test(m[0]);
+spoken = spoken || /\d$/.test(m[0])
+}
+else if (next(JA_NUMBER)) {const v = jaNumber(m[0]);
+if (!v)
+return null;
+put('num', v)
+}
+else if (after() === 'num' && next(PARTS)) {put('word', 'part');
+put('num', m[1] ? String(at(ORDINALS, m[1].toLowerCase(), 2)) : '4');
+spoken = true
+}
+else if (next(EN_WORD)) {if (m[0].split(/ +/).some(own))
+return null;
+const v = EN_WORDS.get(m[0].toLowerCase());
+put('word', v);
+said = true;
+spoken = spoken || !TREES.test(m[0]);
+if (v === 'point')
+while (next(POINT_DIGIT))
+put('num', String(at('zero|' + ONES, m[1].toLowerCase(), 0)));
+}
+else if (after() === 'num' && /^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s) && !/^x/i.test(s) && isUnit(/^[A-Za-zµμΩ]+/.exec(s)[0])) {next(/^[A-Za-zµμΩ]+/);
+put('unit', m[0])
+}
+else if (next(JA_UNIT)) {put('unit', JA_UNITS.get(m[0]));
+spoken = true
+}
+else if (next(JA_WORD)) {put('word', JA_WORDS.get(m[0]));
+spoken = true
+}
+else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i))
+put('word', '×');
+else if (next(/^[xyzπ](?![\p{L}\d_])/iu))
+put('name', m[0]);
+else if (next(/^[$¥€£₩]/))
+put('money', m[0]);
+else if (next(/^[-+−×÷*/^()%°!²³=?]/))
+put('word', { '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' }[m[0]] || m[0]);
+else
+return null;
+}
+return spoken || (worded && said) ? l : null
+}
+function spokenExpr(t, names = []) {if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n))))
+return '';
+const l = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || [];
+let p = 0;
+if (!l.length)
+return '';
+const NO = {}, fail = () => { throw NO };
+const is = (...v) => p < l.length && l[p].k !== 'num' && v.includes(l[p].v);
+const take = (...v) => (is(...v) ? l[p++].v : '');
+const kind = (k) => (p < l.length && l[p].k === k ? l[p++].v : '');
+const num = () => kind('num') || fail();
+const inner = (e) => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e) => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
+function sum() {let out = factor();
+for (let o; (o = take('+', '−', '×', '÷') || infix());) {const f = factor();
+out += o + (o === '÷' && f.includes('×') ? `(${f})` : f)
+}
+return out
+}
+function infix() { const v = take('add', 'subtract', 'multiply', 'divide'); return v && VERBS[v][0] }
+function verb() {const v = take(...Object.keys(VERBS));
+if (!v)
+return sum();
+let more = '';
+const a = sum(), w = take(...VERBS[v][1].split(' ')) || fail(), b = verb(), one = (e) => (/^[\d.]+$/.test(e) ? e : `(${e})`);
+for (; w === 'and' && /^[+×]$/.test(VERBS[v][0]) && take(w);)
+more += VERBS[v][0] + one(sum());
+return w === 'from' || w === 'into' ? one(b) + VERBS[v][0] + one(a) : one(a) + VERBS[v][0] + one(b) + more
+}
+function factor() {if (take('−'))
+return '−' + factor();
+if (p < l.length && /.\($/.test(l[p].v))
+return l[p++].v + inner(factor()) + ')';
+if (take('½of'))
+return '(1/2)×' + factor();
+const part = { '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' }[take('½', '⅓', '¼')];
+if (part)
+return after(part);
+if (take('(')) {const e = sum();
+if (!take(')') && p < l.length)
+fail();
+return after(`(${e})`)
+}
+const letter = kind('name') || take('π');
+if (letter)
+return after(letter);
+const money = kind('money');
+let e = money + num();
+if (take('point')) {e += '.' + num();
+while (p < l.length && l[p].k === 'num')
+e += num();
+}
+else if (take('part'))
+e = `(${e}/${num()})`;
+else if (take('+½'))
+e = `(${e}+1/2)`;
+else if (take('over'))
+e = `(${num()}/${e})`;
+else {for (let u; (u = kind('unit')); e += p + 1 < l.length && l[p].k === 'num' && l[p + 1].k === 'unit' ? ' ' + num() : '')
+e += ' ' + u;
+e += kind('money')
+}
+e = after(e);
+return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? e + factor() : e
+}
+function after(e) {if (take('²'))
+return after(one(e) + '^2');
+if (take('³'))
+return after(one(e) + '^3');
+if (take('^')) {const sign = take('−');
+return after(`${one(e)}^(${sign}${num()})`)
+}
+if (take('!'))
+return after(one(e) + '!');
+if (take('°'))
+return after(e + '°');
+if (take('%')) {if (take('enoff'))
+return `(${factor()}−${e}%)`;
+return take('of') ? `${e}%×${factor()}` : after(e + '%')
+}
+if (/^\(\d+\/\d+\)$/.test(e) && take('of'))
+return `${e}×${factor()}`;
+if (!take('no'))
+return e;
+if (take('half'))
+return one(e) + '/2';
+if (take('root'))
+return `√(${inner(e)})`;
+if (take('!'))
+return after(one(e) + '!');
+const n = num();
+if (take('power'))
+return after(`${one(e)}^${n}`);
+if (take('fold'))
+return after(`${e}×${n}`);
+if (take('over'))
+return `${e}×(${num()}/${n})`;
+if (!take('%'))
+fail();
+return after(take('off') ? `(${e}−${n}%)` : `${e}×${n}%`)
+}
+try {take('what');
+const e = verb();
+while (take('equals'))
+;
+return p === l.length ? e : ''
+}
+catch (x) {if (x === NO)
+return '';
+throw x
+}
+}
+return Object.freeze({ jaNumber, JA_UNITS, enNumber, spokenExpr })
+})();
 // ---- core/src/evidence.ts
 core.evidence = (function () {var gate = core.gate.gate;
 var INFIX_NAMES = core.functions.INFIX_NAMES;
 var meaningOf = core.meaning.meaningOf;
 var GREEK_FN = core.symbols.GREEK_FN;
 var LETTERS = core.texread.LETTERS;
+var JA_UNITS = core.spoken.JA_UNITS;
 const put = (m, k, n = 1) => { const v = (m.get(k) || 0) + n; if (v)
 m.set(k, v);
 else
@@ -6890,7 +7129,103 @@ return { marks, gone, more, over: over.get('x') || 0 }
 const texDiffers = (latex, made, comma) => { const t = marksOfTeX(latex, comma); let n = t.over; return differs(t.marks, marksOf(made.replace(/, \\?x\)/g, (v) => (n-- > 0 ? ')' : v))), t.gone, t.more) };
 const ofTeX = (latex, made, comma) => stopAt('textbook', made, texDiffers(latex, made, comma));
 const stopAt = (name, made, mark) => gate(name, made, () => (mark ? { what: mark.replace(/^f:|^\\\\/, '').replace('point', '.') } : null));
-return Object.freeze({ marksOf, differs, marksOfTeX, texDiffers, ofTeX })
+const VALUE_OF = new Map('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i) => [w, i])
+.concat('twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w, i) => [w, 20 + 10 * i])));
+const TIMES_OF = Object.freeze({ hundred: 2, thousand: 3, million: 6, billion: 9, trillion: 12, 十: 1, 百: 2, 千: 3, 万: 4, 億: 8, 兆: 12 });
+function valueOf(l) {const ONE = 10n ** 15n;
+const num = (t) => { const [a, b = ''] = t.split('.'); return BigInt(a || '0') * ONE + BigInt(b.padEnd(15, '0').slice(0, 15)) };
+let total = 0n, below = 0n, digits = '';
+for (const w of l) {const k = TIMES_OF[w], d = '〇一二三四五六七八九'.indexOf(w), v = VALUE_OF.get(w);
+if (k === undefined && v === undefined) {digits += d >= 0 ? d : w === '点' ? '.' : w;
+continue
+}
+if (k !== undefined && k < 4 && !/[a-z]/.test(w))
+below += (digits ? num(digits) : ONE) * 10n ** BigInt(k);
+else {if (digits)
+below += num(digits);
+if (v !== undefined)
+below += BigInt(v) * ONE;
+else {below = (below || ONE) * 10n ** BigInt(k);
+if (k > 2) {total += below;
+below = 0n
+}
+}
+}
+digits = ''
+}
+total += below + (digits ? num(digits) : 0n);
+const rest = total % ONE;
+return total / ONE + (rest ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '') : '')
+}
+const SPOKEN = [['multiplied by|times|multiply|product|かけて|かける|掛けて|掛ける|倍', '×'], ['divided by|divide|over|割って|割る|わって|わる|分の', '/'], ['plus|add|sum|足して|足す|たして|たす|プラス', '+'],
+['minus|negative|subtract|difference|off|引いて|引く|引き|引|ひいて|ひく|マイナス|オフ', '-'], ['squared', '^2'], ['cubed', '^3'], ['power|raised to|乗', '^'], ['factorial|階乗', '!'], ['cube root', '√3'], ['square root|平方根|ルート', '√'], ['per ?cent|パーセント', '%'], ['degrees?|度', '°'],
+['half|半分', '1/2'], ['quarters?', '/4'], ['pi|円周率|パイ', 'π'], ['cosine|cos|コサイン', 'f:cos'], ['tangent|tan|タンジェント', 'f:tan'], ['sine|sin|サイン', 'f:sin'], ['natural log', 'f:ln'], ['the|of|and|by|from|to|into|between|what|whats|is|calculate|equals?|の|は|いくつ|イコール|かっこ閉じる?|かっことじる|かっこ|括弧閉じる?|括弧|’s|\'s|[?=]', '~']];
+const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'thousand'].join('|') + ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
+function marksOfVoice(said) {const m = new Map();
+let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').replace(/の半分/g, '/2').trim();
+if (/^(?:what(?: i|')s )?(?:add|(?:the )?sum of) /.test(s)) {const n = (s.match(/(?<!hundred|thousand|illion) and /g) || []).length;
+if (n > 1)
+put(m, '+', n - 1);
+}
+const take = (r) => { const k = r.exec(s); if (k)
+s = s.slice(k[0].length); return k ? k[0] : '' };
+const num = (t) => { for (const c of t)
+put(m, c === '.' ? 'point' : c); };
+while (s) {let w = '';
+if (take(/^ /))
+continue;
+if ((w = take(/^(?:\d|[一二三四五六七八九十])割(?:(?:\d|[一二三四五六七八九])分)?(?![るっり])/))) {const [a, b] = w.split('割');
+num(String(Number(valueOf([...a])) * 10 + Number(b ? valueOf([b[0]]) : 0)));
+put(m, '%');
+continue
+}
+if ((w = take(/^(?:to the |to )?(?:\d+(?:st|nd|rd|th)|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s?(?: power)?(?![a-z])/))) {const n = /\d+/.exec(w), at = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'].findIndex((o) => w.includes(o));
+num(n ? n[0] : String(at + 2));
+put(m, /^to|power/.test(w) ? '^' : '/');
+continue
+}
+if ((w = take(/^(?:and )?(?:a|one) (?:half|third|quarter)(?![a-z])/))) {if (/^and/.test(w))
+put(m, '+');
+num('1');
+put(m, '/');
+num(/half/.test(w) ? '2' : /third/.test(w) ? '3' : '4');
+continue
+}
+if (take(new RegExp('^to the (?=' + NUMBERS + ')'))) {put(m, '^');
+continue
+}
+if ((w = take(new RegExp('^point(?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+')))) {put(m, 'point');
+num(w.split(' ').slice(1).map((d) => (VALUE_OF.has(d) ? VALUE_OF.get(d) : d)).join(''));
+continue
+}
+if ((w = take(new RegExp('^' + NUMBERS + '(?:[ -]*(?:(?<=hundred |thousand |illion )and )?' + NUMBERS + ')*')))) {num(valueOf(w.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g).filter((x) => x !== 'and' && x !== '-')));
+continue
+}
+const k = SPOKEN.find(([r]) => new RegExp('^(?:' + r + ')(?![a-z])').test(s));
+if (k) {take(new RegExp('^(?:' + k[0] + ')'));
+if (k[1][0] === 'f')
+put(m, k[1]);
+else
+for (const c of k[1])
+if (c !== '~')
+put(m, c);
+continue
+}
+const u = Array.from(JA_UNITS.keys()).find((x) => s.startsWith(x));
+if (u) {s = s.slice(u.length);
+for (const c of JA_UNITS.get(u))
+put(m, c.toLowerCase());
+}
+else {sign(m, IGNORED.test(s[0]) ? '\\' : s[0]);
+s = s.slice(1)
+}
+}
+return m
+}
+function ofVoice(said, made) {const free = new Map([['×', Infinity]]);
+return stopAt('voice', made, differs(marksOfVoice(said), marksOf(made.toLowerCase()), free, free))
+}
+return Object.freeze({ marksOf, differs, marksOfTeX, texDiffers, ofTeX, marksOfVoice, ofVoice })
 })();
 // ---- core/src/fresh.ts
 core.fresh = (function () {const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
@@ -7580,225 +7915,6 @@ const neg = a < 0n, b = neg ? -a : a;
 return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b))
 }
 return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText })
-})();
-// ---- core/src/spoken.ts
-core.spoken = (function () {var own = core.symbols.own;
-var isUnit = core.tree.isUnit;
-const table = (s) => new Map(s.split('|').map((p) => p.split('=')));
-const words = (m) => '(?:' + Array.from(m.keys()).join('|') + ')';
-const DIGITS = '〇一二三四五六七八九', LARGE_AT = '万億兆';
-const arabic = (t) => t.replace(/[〇一二三四五六七八九]/g, (c) => String(DIGITS.indexOf(c)));
-const JA_NUMBER = /^(?:[\d〇一二三四五六七八九十百千万億兆]|[.点](?=[\d〇一二三四五六七八九]))+/;
-function four(s) {if (/^\d{0,4}$/.test(s))
-return s.padStart(4, '0');
-const m = /^(?:(\d?)千)?(?:(\d{3})|(?:(\d?)百)?(?:(\d{2})|(?:(\d?)十)?(\d?)))$/.exec(s), d = (x) => (x === undefined ? '0' : x || '1');
-return !m ? '' : d(m[1]) + (m[2] || d(m[3]) + (m[4] || d(m[5]) + (m[6] || '0')))
-}
-const cut0 = (s) => s.replace(/^0+(?=\d)/, '');
-function jaNumber(t) {const s = arabic(t).replace('点', '.'), m = /^(?:([^兆億万.]+)兆)?(?:([^億万.]+)億)?(?:([^万.]+)万)?([^.]*)$/.exec(s), l = /^(\d+)\.(\d+)([万億兆])$/.exec(s);
-if (/^\d+(?:\.\d+)?$/.test(s))
-return s;
-if (l) {const n = 4 * LARGE_AT.indexOf(l[3]) + 4;
-return l[2].length > n ? '' : cut0(l[1] + l[2].padEnd(n, '0'))
-}
-if (!m || /[十百千]\d$/.test(t.replace(/十\d$/, '')) || /[万億兆]\d{1,3}$/.test(t))
-return '';
-const all = m.slice(1).map((x) => four(x || ''));
-return all.includes('') ? '' : cut0(all.join(''))
-}
-const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
-'分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
-'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
-const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
-const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
-const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/;
-const ONES = 'one|two|three|four|five|six|seven|eight|nine', TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen', TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
-const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
-const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
-const at = (words, w, from) => (w ? words.split('|').indexOf(w) + from : 0);
-const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
-function three(s) {const m = HUNDREDS.exec(s);
-if (!m)
-return '';
-const low = m[7] || (m[4] ? '1' + at(TEENS, m[4], 0) : `${at(TENS, m[5], 2)}${at(ONES, m[6], 1)}`), h = m[3] ? m[2] || String(at(ONES, m[1], 1) || 1) : '';
-return cut0(h + low.padStart(2, '0')).padStart(3, '0')
-}
-function enNumber(t) {const s = t.toLowerCase().replace(/ +/g, ' ').trim();
-if (s === 'zero')
-return '0';
-const m = /^(?:(.+? |)trillion ?)?(?:(.+? |)billion ?)?(?:(.+? |)million ?)?(?:(.+? |)thousand ?)?(?:and )?(.*)$/.exec(s), all = m.slice(1).map((x, i) => (x === undefined ? '000' : i < 4 ? three(x.trim() || 'one') : three(x)));
-return all.some((x) => x.length !== 3) ? '' : cut0(all.join(''))
-}
-const ORDINALS = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth', ORDINAL = new RegExp('^(?:(\\d+)(?:st|nd|rd|th)|(' + ORDINALS + '))(?: +power)?(?![a-z])', 'i');
-const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])', 'i');
-const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
-'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
-'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
-const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
-const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
-function tokens(t) {const l = [];
-let s = t.trim().replace(/\s+/g, ' '), spoken = false, worded = false, said = false, m = null;
-const put = (k, v) => { l.push({ k, v }) };
-const next = (r) => { m = r.exec(s); if (!m)
-return false; s = s.slice(m[0].length).trimStart(); return true };
-const after = () => (l.length ? l[l.length - 1].k : '');
-while (s) {if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) {put('num', m[1] || String(at(ORDINALS, m[2].toLowerCase(), 2)));
-spoken = true
-}
-else if (next(JA_TENTHS)) {put('num', cut0((m[1] === '十' ? '10' : arabic(m[1])) + (m[2] ? arabic(m[2]) : '0')));
-put('word', '%');
-spoken = true
-}
-else if (!/^one half/i.test(s) && next(EN_NUMBER)) {const v = enNumber(m[0]);
-if (!v)
-return null;
-put('num', v);
-worded = worded || !/^\d/.test(m[0]);
-spoken = spoken || /\d$/.test(m[0])
-}
-else if (next(JA_NUMBER)) {const v = jaNumber(m[0]);
-if (!v)
-return null;
-put('num', v)
-}
-else if (after() === 'num' && next(PARTS)) {put('word', 'part');
-put('num', m[1] ? String(at(ORDINALS, m[1].toLowerCase(), 2)) : '4');
-spoken = true
-}
-else if (next(EN_WORD)) {if (m[0].split(/ +/).some(own))
-return null;
-const v = EN_WORDS.get(m[0].toLowerCase());
-put('word', v);
-said = true;
-spoken = spoken || !TREES.test(m[0]);
-if (v === 'point')
-while (next(POINT_DIGIT))
-put('num', String(at('zero|' + ONES, m[1].toLowerCase(), 0)));
-}
-else if (after() === 'num' && /^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s) && !/^x/i.test(s) && isUnit(/^[A-Za-zµμΩ]+/.exec(s)[0])) {next(/^[A-Za-zµμΩ]+/);
-put('unit', m[0])
-}
-else if (next(JA_UNIT)) {put('unit', JA_UNITS.get(m[0]));
-spoken = true
-}
-else if (next(JA_WORD)) {put('word', JA_WORDS.get(m[0]));
-spoken = true
-}
-else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i))
-put('word', '×');
-else if (next(/^[xyzπ](?![\p{L}\d_])/iu))
-put('name', m[0]);
-else if (next(/^[$¥€£₩]/))
-put('money', m[0]);
-else if (next(/^[-+−×÷*/^()%°!²³=?]/))
-put('word', { '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' }[m[0]] || m[0]);
-else
-return null;
-}
-return spoken || (worded && said) ? l : null
-}
-function spokenExpr(t, names = []) {if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n))))
-return '';
-const l = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || [];
-let p = 0;
-if (!l.length)
-return '';
-const NO = {}, fail = () => { throw NO };
-const is = (...v) => p < l.length && l[p].k !== 'num' && v.includes(l[p].v);
-const take = (...v) => (is(...v) ? l[p++].v : '');
-const kind = (k) => (p < l.length && l[p].k === k ? l[p++].v : '');
-const num = () => kind('num') || fail();
-const inner = (e) => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e) => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
-function sum() {let out = factor();
-for (let o; (o = take('+', '−', '×', '÷'));) {const f = factor();
-out += o + (o === '÷' && f.includes('×') ? `(${f})` : f)
-}
-return out
-}
-function factor() {if (take('−'))
-return '−' + factor();
-if (p < l.length && /.\($/.test(l[p].v))
-return l[p++].v + inner(factor()) + ')';
-if (take('½of'))
-return '(1/2)×' + factor();
-const part = { '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' }[take('½', '⅓', '¼')];
-if (part)
-return after(part);
-if (take('(')) {const e = sum();
-if (!take(')') && p < l.length)
-fail();
-return after(`(${e})`)
-}
-const letter = kind('name') || take('π');
-if (letter)
-return after(letter);
-const money = kind('money');
-let e = money + num();
-if (take('point')) {e += '.' + num();
-while (p < l.length && l[p].k === 'num')
-e += num();
-}
-else if (take('part'))
-e = `(${e}/${num()})`;
-else if (take('+½'))
-e = `(${e}+1/2)`;
-else if (take('over'))
-e = `(${num()}/${e})`;
-else {for (let u; (u = kind('unit')); e += p + 1 < l.length && l[p].k === 'num' && l[p + 1].k === 'unit' ? ' ' + num() : '')
-e += ' ' + u;
-e += kind('money')
-}
-e = after(e);
-return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? e + factor() : e
-}
-function after(e) {if (take('²'))
-return after(one(e) + '^2');
-if (take('³'))
-return after(one(e) + '^3');
-if (take('^')) {const sign = take('−');
-return after(`${one(e)}^(${sign}${num()})`)
-}
-if (take('!'))
-return after(one(e) + '!');
-if (take('°'))
-return after(e + '°');
-if (take('%')) {if (take('enoff'))
-return `(${factor()}−${e}%)`;
-return take('of') ? `${e}%×${factor()}` : after(e + '%')
-}
-if (/^\(\d+\/\d+\)$/.test(e) && take('of'))
-return `${e}×${factor()}`;
-if (!take('no'))
-return e;
-if (take('half'))
-return one(e) + '/2';
-if (take('root'))
-return `√(${inner(e)})`;
-if (take('!'))
-return after(one(e) + '!');
-const n = num();
-if (take('power'))
-return after(`${one(e)}^${n}`);
-if (take('fold'))
-return after(`${e}×${n}`);
-if (take('over'))
-return `${e}×(${num()}/${n})`;
-if (!take('%'))
-fail();
-return after(take('off') ? `(${e}−${n}%)` : `${e}×${n}%`)
-}
-try {take('what');
-const e = sum();
-while (take('equals'))
-;
-return p === l.length ? e : ''
-}
-catch (x) {if (x === NO)
-return '';
-throw x
-}
-}
-return Object.freeze({ jaNumber, enNumber, spokenExpr })
 })();
 // ---- core/src/undo.ts
 core.undo = (function () {const MORE = 5000;

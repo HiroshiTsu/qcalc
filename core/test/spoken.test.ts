@@ -2,8 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { enNumber, jaNumber, spokenExpr } from '../src/spoken.ts';
+import { ofVoice } from '../src/evidence.ts';
 
-const all = (o: Record<string, string>) => { for (const [t, want] of Object.entries(o)) assert.equal(spokenExpr(t), want, t); };
+const all = (o: Record<string, string>) => { for (const [t, want] of Object.entries(o)) { assert.equal(spokenExpr(t), want, t); gated(t, want); } };
+// (the gate, evidence.ts: what was made has every mark of what was said; and with one of its digits, signs or letters out, or twice, it has not)
+let changes = 0;
+const gated = (t: string, made: string): void => {
+  const p = ofVoice(t, made); assert.ok(typeof p === 'string', t + ' → ' + made + ': ' + JSON.stringify(p));
+  for (let i = 0; i < made.length; i++) if (!/[\s()×]/.test(made[i])) for (const x of [made.slice(0, i) + made.slice(i + 1), made.slice(0, i + 1) + made.slice(i)]) { changes++; assert.ok(typeof ofVoice(t, x) !== 'string', t + ' → ' + x + ' passes'); }
+};
 test('SK01 the numbers of Japanese: every digit, and none where two are meant', () => {
   for (const [t, want] of Object.entries({ '1万2千': '12000', '1万2000': '12000', '三億五千万': '350000000', '二十三': '23', '百二十三': '123', '1.5万': '15000', '1.2345万': '12345', '2.5億': '250000000', '三点一四': '3.14', '十': '10', '五千五百': '5500', '1億2000万': '120000000', '12万3456': '123456', '二〇二六': '2026', '1兆': '1000000000000',
     '3千5': '', '1万5': '', '万': '', '1.23456万': '', '千万億': '', '十百': '', '1.5千': '' })) assert.equal(jaNumber(t), want, t);
@@ -22,7 +29,7 @@ test('SK04 and in English', () => all({
   'square root of 16': '√(16)', 'the square root of 16 plus 9': '√(16)+9', 'cube root of 27': '∛(27)', 'sine of 30 degrees': 'sin(30°)', '15% off 80': '(80−15%)', '20 percent of 50 plus five': '20%×50+5', '3 point 5 plus 2': '3.5+2', 'three point one four': '3.14',
   '5 over 2': '5÷2', 'one half': '(1/2)', 'half of 10': '(1/2)×10', '5 and a half': '(5+1/2)', '3 thirds': '(3/3)', 'three quarters of 100': '(3/4)×100', 'what is 2+3?': '2+3', '5 plus 3 equals': '5+3', '2 hundred 50': '250', 'negative 5': '−5' }));
 test('SK05 left as it is: what the tree reads, a unit that sounds like a part, a word that is not known, a word alone that may be a name', () => {
-  for (const t of ['5 plus 3', '2 seconds', '3 Second', '10% of 50', '3 percent', '2 million plus 1', '5+3', 'ten', 'ten + 1', 'half', 'half × 2', 'third', '百', '5キロ', '消費税10%で1000¥', '5 km in miles', 'the sum of 3 and 4', 'one two', '5足す', '足す3', '5の', '半分', '1万5足す1', '5 squared 3', '(5足す3', '', '5 to the', '3時間 × x時間', '5メートル3', '5メートル3足す2', '5足す3'.padEnd(300)])
+  for (const t of ['5 plus 3', '2 seconds', '3 Second', '10% of 50', '3 percent', '2 million plus 1', '5+3', 'ten', 'ten + 1', 'half', 'half × 2', 'third', '百', '5キロ', '消費税10%で1000¥', '5 km in miles', 'one two', '5足す', '足す3', '5の', '半分', '1万5足す1', '5 squared 3', '(5足す3', '', '5 to the', '3時間 × x時間', '5メートル3', '5メートル3足す2', '5足す3'.padEnd(300)])
     if (t !== '(5足す3') assert.equal(spokenExpr(t), '', t);
   assert.equal(spokenExpr('(5足す3'), '(5+3)'); // (a bracket that is not closed is closed at the end, as in the field)
 });
@@ -37,4 +44,9 @@ test('SK06 a longer word stands before the word that it begins with, in every ta
 test('SK07 a name of the note is no word', () => {
   for (const [t, n] of [['half of 10', 'half'], ['半分足す3', '半分'], ['5時間足す3', '時間']]) assert.equal(spokenExpr(t, ['zz', n]), '', t);
   assert.equal(spokenExpr('2 to the 3', ['o', 'th']), '2^(3)'); assert.equal(spokenExpr('half of 10', []), '(1/2)×10');
+});
+test('SK08 a sentence that begins with a verb, and a verb between two values (S-25); add(5, 6) is the function', () => {
+  all({ 'add 5 and 6': '5+6', 'add 5 to 6': '5+6', 'Add 5 and 6 and 7': '5+6+7', 'multiply 3 by 4': '3×4', 'multiply 3 and 4': '3×4', 'divide 10 by 2': '10÷2', 'divide 3 into 12': '12÷3', 'subtract 3 from 10': '10−3', 'subtract 3 plus 2 from 10': '10−(3+2)', 'the sum of 3 and 4': '3+4', 'difference of 9 and 4': '9−4',
+    'product of 3 and 4': '3×4', '5 add 6': '5+6', '5 subtract 3': '5−3', '10 divide 2': '10÷2', 'add one hundred and five and six': '105+6', 'add five and six': '5+6', 'square root 9': '√(9)', 'multiply 5 km by 3': '(5 km)×3', 'what is the sum of 5 and 6?': '5+6' });
+  for (const t of ['add(5, 6)', 'add 5, 6', 'add 5', 'add 5 by 6', '5 and 6', '1 and 0', '5 to 6', '5 m to cm', 'subtract 3 and 10', '5 by 3']) assert.equal(spokenExpr(t), '', t);
 });
