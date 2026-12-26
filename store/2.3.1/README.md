@@ -2,15 +2,19 @@
 
 release-notes.txt：17 言語（今までの 15 に、ストアの掲載情報がある en-IN と hi-IN を足した）、どれも 500 文字以内。Play Console に入れるのはオーナーと一緒に。
 
+**下書き（QCalc実装5、12-27）。** 前の下書き（12-26）から、利用者が見て分かる直しを先にして書き直した。10 言語（en・ja・de・es・fr・it・id・ko・pt-BR・zh-TW）と、その地域の版、hi-IN。いちばん長いのは pt-BR の 459 文字。母語の人の確かめは、まだ。
+
 | 書いた事 | 確かめ方 |
 |---|---|
-| 84 の通貨、53 を増やした | handoff/integration/feature-currencies-231.md、tests/engine/listed-units-231.cjs |
-| 国・名前・記号で探せる（ペルー、ソル、PEN、馬力、psi） | tests/ui/test-unitpick231.js |
-| hPa、mg、kW、mA | 同じ記録（よく使う単位 45） |
-| 5 ft in cm = 152.4 cm、6:2、9 to cm、5 ⊕ 3、min 3, 5 | handoff/integration/fix-roots-231.md（まとまり G）、tests/reading/decided.cjs |
-| kmh は時速：300 km / 100 kmh = 3 h | 同じ記録（D-183）、tests/reading/decided.cjs |
-| 知らない言葉は計算せずに知らせる | 同じ記録（D-184、NG-185）、tests/reading/words-known.cjs（1〜3 文字の言葉 143,312 通りと、ほかの 6 つのソフトの名前） |
-| 0.5 °C/W + 1.2 K/W：274.85 → 1.7 K/W | 同じ記録（NG-181）、tests/reading/against-right.json |
-| dB の計算が履歴に残らない（2.3.0）、小さい金額が 0、画面と履歴の違い、1/ln x の零点 | NG-179、NG-178、NG-176、NG-182 |
+| 70 kg to N（前は 70 N·m/Sv）、aple + 3（前は a × pl × e）を計算せずに知らせる | 2.3.0（730dbd4f）と ce44bf7b の画面に、1 行ずつ打って比べた |
+| 6:2（前は 181/30）、5 m 80（前は 400 m）は聞く | 同じ |
+| 300 km / 100 kmh = 3 h（前は 833.3 μHz）、0.5 °C/W + 1.2 K/W = 1.7 K/W（前は 274.85）、5 ft in cm = 152.4 cm（前は 387,096 mm³） | 同じ |
+| sen(30°)、tg(45°)、min 3, 5、5 ⊕ 3 | 同じ（2.3.0 では、断るか、別の答え） |
+| x = 3 または x = 2 | 同じ。10 言語は tests/ui/test-orwords231.js |
+| 道具の単位（dB の 2 MW） | tests/ui/test-itunits231.js |
+| 欄を変えた後の、前の答えは残せない（英・日・中だけ） | tests/ui/test-freshanswers231.js |
+| 84 の通貨（53 を追加）、国・名前・記号で探せる | handoff/integration/feature-currencies-231.md、tests/ui/test-unitpick231.js（数は記録のまま。私は数え直していない） |
+
+外した事：hPa・mg などの単位、dB の計算が履歴に残らない、小さい金額が 0、1/ln x の零点（文字数のため）。
 
 sign-2.3.1.sh：2.3.0 の物と同じ（ファイル名と番号だけを変えた）。

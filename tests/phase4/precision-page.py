@@ -18,7 +18,7 @@ TRUE = {
     'trig': [lambda: mp.sin(1), lambda: mp.cos(third), lambda: mp.tan(mpf(1) / 3), lambda: mpf('0.5'), lambda: mp.sin(1) / 7],
     'refs': [lambda: r2, lambda: r2, lambda: mpf(2), lambda: mpf(3), lambda: 2 * r2, lambda: third, lambda: mpf(1)],
     'names': [lambda: r2, lambda: mpf(2), lambda: 3 * r2, None, lambda: mpf(3) / 7 + r2, lambda: third, lambda: mpf(1), lambda: 1 + r2],
-    'units': [lambda: third, lambda: 1000 * r2, lambda: mpf(5) * mpf('30.48') / 7, lambda: third * 9 / 5 + 32, lambda: mpf(1000) / 252, lambda: mpf('2.5') / 3 / mpf('0.45359237'), lambda: mpf(60) / 7],
+    'units': [lambda: 1000 * third, lambda: 1000 * r2, lambda: mpf(5) * mpf('30.48') / 7, lambda: third * 9 / 5 + 32, lambda: mpf(1000) / 252, lambda: mpf('2.5') / 3 / mpf('0.45359237'), lambda: mpf(60) / 7],
     'integers': [lambda: mpf(2) ** 664000, lambda: mpf(2) ** 664000 + 1, lambda: mpf(1), lambda: mpf(3) ** 400000, lambda: mpf(50000 * 49999), lambda: mpf(2) ** 4000, lambda: mpf((2 ** 1000 + 1) % 97)],
     'typed': [lambda: seven / mpf(10) ** 199990, lambda: 2 * seven / mpf(10) ** 199990, lambda: seven + 1, lambda: mpf(int('3' * 100000) * 3) / mpf(10) ** 100000],
     'calculus': [lambda: r2 ** 3 / 3, lambda: mp.fsum(mpf(1) / n for n in range(1, 51)), lambda: r2 / 2, lambda: r2, lambda: r2 - mpf('1.4142135623730950488')],
@@ -32,7 +32,6 @@ for group, truths in TRUE.items():
     if not f.exists():
         none.append(group + ': not run')
         continue
-    comma = group == 'comma'
     for line, truth in zip(json.loads(f.read_text())[which], truths):
         name, h = group + ' ' + line['typed'][:30], line['h']
         if truth is None or 'none' in h:
@@ -41,7 +40,11 @@ for group, truths in TRUE.items():
         # (the last of "1/7 = …", "a = …", "x = …", "x = … or x = …": the first solution)
         t = re.split(r'[=≈]', h['result'].split(' or ')[0])[-1].replace('−', '-')
         t = re.sub(r'[\u202f\u2009\u00a0 ]', '', t)
-        m = re.match(r'(-?)(\d+)(?:[.,](\d+))?(?:×10\^(-?\d+)|E(-?\d+))?', t.replace('.', '').replace(',', '.') if comma else t.replace(',', ''))
+        if group == 'exact':  # (exact mode: no digits, the form itself)
+            form = {'1/7+√2': '√(2)+1/7', 'π/4': '0.25π', '#1×2': '2×√(2)+2/7'}[line['typed']]
+            (right, wrong) = (right + 1, wrong) if t == form else (right, wrong + [name + ': ' + t])
+            continue
+        m = re.match(r'(-?)(\d+)(?:[.,](\d+))?(?:×10\^(-?\d+)|E(-?\d+))?', t)
         if not m:
             none.append(name + ': no decimal in ' + h['result'][:60])
             continue

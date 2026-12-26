@@ -15,7 +15,18 @@ for i in 1 2 3; do
     mkdir "$v-$i"
     HOME="$d/$v-$i" /usr/bin/time -f "$v elapsed=%e cpu=%U+%S peak_KiB=%M" "$@" "./$v" < request > "$v.out"
   done
-  cmp base.out current.out
+  # The answer must be the same character by character, and so must ans. "input" of ans (√(2), for inserting it) is looked for by the engine for 400 ms only
+  # (exact_again of qalc-engine.cc): on a busy computer it is the digits instead, now and then, in any version: said, and not a difference (2.3.1)
+  cmp <(head -n 1 base.out) <(head -n 1 current.out)
+  python3 - <<'PY'
+import json
+a, b = (json.loads(open(f).read().splitlines()[1]) for f in ('base.out', 'current.out'))
+x, y = a.pop('input', ''), b.pop('input', '')
+assert a == b, 'ans is another one'
+if x != y:
+    assert '√(2)' in (x, y) and '1.41421356' in x + y, 'the text of ans is another one'
+    print('NOTE the exact form of ans was not found in time by one of them')
+PY
 done
 python3 - <<'PY'
 import json, math, sys

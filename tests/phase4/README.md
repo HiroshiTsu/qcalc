@@ -38,6 +38,10 @@ sh tests/phase1/state.sh large
 bash tests/phase4/measure.sh
 bash tests/phase4/precision.sh "$QEMU"
 python3 tests/phase2/precision.py "$QEMU"
+# 画面を通した 20 万桁の比べ（2.3.1 から。前の版と今の版の dev_server を 1 つずつ立てる）と、mpmath での答え合わせ
+BASE=<前の版の commit> bash tests/phase4/precision.sh "$QEMU"
+node tests/phase4/precision-page.cjs http://127.0.0.1:8831/ http://127.0.0.1:8822/ /tmp/prec
+python3 tests/phase4/precision-page.py /tmp/prec
 baseline=$(mktemp)
 git show b25030c:app/assets/engine-bridge.js > "$baseline"
 node --expose-gc tests/phase2/timers.cjs "$baseline" baseline
