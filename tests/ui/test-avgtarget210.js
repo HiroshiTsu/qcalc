@@ -7,7 +7,8 @@
 //        rounded up, 101.01 (101.005); a price exact at the digits (91 with 1: 82) has no note
 //   AT03 (R5-02) the shares for a price: 3 at 100 to 90 buying at 60.0000000001 needs 2 shares, not 1 (x = 1.000000000003, made 1 by a
 //        margin of 10⁻⁹); the example 100 at 1200 → 1000 by buying at 900: 200 shares (exactly 2 units), as before
-//   AT04 (R5-02) no price above 0 at the digits shown (1.996 → 1 with 1 share: 0.004): said so, not "0.00 or below"
+//   AT04 (R5-02) 1.996 → 1 with 1 share: 0.004, not "0.00 or below" (2.3.1, T-01: a price below 1 has 3 significant digits, so it is shown now, and
+//        put back the average is 1; until then it was said that there is no price above 0). No price above 0 (1.996 → 0.9): said so
 //   AT05 (R5-02) German: 86,66 and the note in German
 //   AT--  no page errors
 // Usage: node tests/ui/test-avgtarget210.js http://127.0.0.1:8787/
@@ -54,8 +55,8 @@ const reaches = (N, A, T, x, p, down) => { const c = cmp(add(mul(D(N), D(A)), mu
   check('AT03', '(R5-02) 3 at 100 → 90 buying at 60.0000000001: 2 shares (1 misses the target); 100 at 1200 → 1000 by 900: 200 shares (exact)',
     sh(s1) === '2' && sh(s2) === '200' && reaches('3', '100', '90', '2', D('60.0000000001'), true), { s1: s1.rows.slice(0, 3), s2: s2.rows.slice(0, 3), msg: [s1.msg, s2.msg] });
   // AT04
-  const z = await price('1', '1.996', '1', '1');
-  check('AT04', '(R5-02) 1.996 → 1 with 1 share (0.004): no price above 0 at the digits shown, said so', !z.value && /no price above 0/i.test(z.msg), { value: z.value, msg: z.msg });
+  const z = await price('1', '1.996', '1', '1'), z0 = await price('1', '1.996', '0.9', '1');
+  check('AT04', '(R5-02) 1.996 → 1 with 1 share: 0.004; → 0.9: no price above 0, said so', z.value === '0.004' && !z.msg && !z0.value && /no price above 0/i.test(z0.msg), { value: z.value, msg: z.msg, none: [z0.value, z0.msg] });
   await H.ctx.close();
   // AT05
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', numfmt: 'auto' });

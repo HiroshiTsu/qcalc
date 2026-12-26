@@ -9,9 +9,9 @@
       el('span', { class: 'caution-t', text: joinSentences(tr('t.a-calculation-for-reference.5041a9', 'A calculation for reference, not investment advice.', '計算の目安で、投資の助言ではありません。'), premise) }));
   }
   // the digits of the investing screens: money in the smallest unit of the currency, prices and averages with 2 decimals
-  // (or those of the currency), % and ratios with 2
+  // (or those of the currency; a price below 1 at least 3 significant digits), % and ratios with 2
   const INVEST = ['pnl', 'avgcost', 'margin', 'possize', 'yield', 'carry', 'fxstock'];
-  const priceAuto = () => ({ m: 'dec', n: Math.max(2, MONEY().dec), zeros: MONEY().dec > 0 });
+  const priceAuto = () => ({ m: 'dec', n: Math.max(2, MONEY().dec), zeros: MONEY().dec > 0, least: true });
   const pctAuto = { m: 'dec', n: 2, zeros: true };
   const money = (id, v) => fmtDigits(id, v) + unitWord();
   const signed = (s, v) => (v > 0 ? '+' : '') + s;
@@ -214,7 +214,7 @@
         // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
         // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
         const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
-        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up');
+        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = ruleDigits(exactT, rule, down ? 'down' : 'up');
         if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), XD), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), XD), bound) === 0 ? '' : '…');

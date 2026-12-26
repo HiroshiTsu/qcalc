@@ -25999,7 +25999,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         G.done = { k: sh.k, key: JSON.stringify(v) };
         if (G.link3d) modelValuesChanged(G.link3d);
       };
-      const run = debounce(runNow, 220);
+      const run = QC.fn.answersOf([outs, amtVal], runNow, 220);
       const choose = (k) => {
         G.k = k;
         const sh = cur();
@@ -28579,6 +28579,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const t = type || digitScreen(key)[2], cap = t === 'js' ? JS_DIGITS : Math.max(2, maxPrecision() - DIGITS_GUARD);
     return { m: c.m, n: Math.min(c.n, cap), zeros: c.zeros, round: c.round, chosen: true, capped: c.n > cap };
   }
+  // ((2.3.1, T-01) a value (a decimal text) rounded by a rule of digitsRule: the one place where the rule is put to use. least (true): a recommended rule
+  // of decimals for a price (not for an amount of money, which ends at its smallest unit) shows at least SMALL_SIG significant digits below 1: an
+  // average cost of 0.00010667 was "0.00". No zeros are added for them
+  function ruleDigits(t, r, how) {
+    const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, how || r.round);
+    if (!r.least || r.m !== 'dec' || p === null) return p;
+    const q = roundDigits(t, 'sig', SMALL_SIG, false, 0, false, how || r.round);
+    return /^-?0\.\d/.test(q) && q.length - q.indexOf('.') - 1 > r.n || /E-/.test(q) ? q : p;
+  }
   // ((2.1.0, feature/rounded-values, B-10 I-04) the numbers that fmtDigits showed since the start of a calculation of a tool (digitsMark),
   // with the values they were rounded from: a row of the tool tapped says its value before rounding and offers to copy either
   let digitsSeen = [];
@@ -28590,12 +28599,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // is very small), as the statistics do (R4-03): 1 of 10,000,000 was "0 %", it is "0.00001 %". Money keeps its smallest unit (a profit of
   // 0.0000001 is 0 yen), and digits chosen are kept. Each number shown is noted with its value (digitsSeen, for shownBefore)
   const SMALL_SIG = 3;
+  const leastWhy = () => trf('t.prices-below-1-at-least.9d7651', '; prices below 1: at least {0} significant digits', '（1 より小さい株価・単価は有効 {0} 桁以上）', SMALL_SIG);
   // ((2.2.0, fix/review7-stats-input, A16) v may also be a decimal worked out exactly, { m, e }, or a quotient { n, d }: shown by fmtDigitsDec)
   function fmtDigits(key, v, auto, kind, small) {
     if (v && typeof v === 'object') return fmtDigitsDec(key, v, auto, kind, small);
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
-    const p = roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round);
+    const p = ruleDigits(jsDigits(v), r);
     const tiny = !!small && !r.chosen && v !== 0 && p !== null && !/[1-9]/.test(p);
     const out = tiny ? statNum(v, SMALL_SIG) : groupedNum(p);
     if (digitsSeen.length < 4000) digitsSeen.push({ s: out, v, n: tiny ? Number(v.toPrecision(SMALL_SIG)) : Number(p) });
@@ -28620,7 +28630,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       } else t = decText(x);
     }
     const r = digitsRule(key, auto, kind, 'js');
-    const p = roundDigits(t, r.m, r.n, r.zeros, r.minDec, false, r.round);
+    const p = ruleDigits(t, r);
     if (p === null) return '';
     const tiny = !!small && !r.chosen && p !== null && !/[1-9]/.test(p) && /[1-9]/.test(t);
     const p3 = tiny ? roundDigits(t, 'sig', SMALL_SIG, false, 0, false, 'half') : null;
@@ -28762,12 +28772,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     switch (key) {
       case 'price': case 'split': case 'loan': case 'savings':
         return { m: 'dec', n: M.dec, zeros: true, why: trf('t.decimals-the-smallest-unit.0659e9', '{0} decimals: the smallest unit of {1} (the calculation is exact in it)', '小数 {0} 桁：{1} の最小の単位（計算はこの単位で正確）', M.dec, M.cur) };
-      case 'unitprice': return { m: 'dec', n: M.dec + 1, zeros: true, why: trf('t.decimals-one-more-than-the.d93601', '{0} decimals: one more than the smallest unit of {1} (two more below 1)', '小数 {0} 桁：{1} の最小の単位より 1 桁多め（1 より小さい単価は 2 桁）', M.dec + 1, M.cur) };
+      case 'unitprice': return { m: 'dec', n: M.dec + 1, zeros: true, why: trf('t.decimals-one-more-than-the.d93601', '{0} decimals: one more than the smallest unit of {1} (two more below 1)', '小数 {0} 桁：{1} の最小の単位より 1 桁多め（1 より小さい単価は 2 桁）', M.dec + 1, M.cur) + leastWhy() };
       case 'percent': return { m: 'dec', n: 3, why: tr('t.3-decimals-without-the-zeros.b8b21d', '3 decimals (without the zeros at the end)', '小数 3 桁（末尾の 0 は出さない）') };
       case 'pnl': case 'avgcost': case 'margin': case 'possize': case 'yield': case 'carry': case 'fxstock':
-        return { m: 'dec', n: M.dec, zeros: true, why: trf('t.money-decimals-the-smallest.e201eb', 'Money: {0} decimals, the smallest unit of {1}; prices and averages: {2}; % and ratios: 2', '金額は小数 {0} 桁（{1} の最小の単位）、株価と平均は {2} 桁、% と倍率は 2 桁', M.dec, M.cur, Math.max(2, M.dec)) };
+        return { m: 'dec', n: M.dec, zeros: true, why: trf('t.money-decimals-the-smallest.e201eb', 'Money: {0} decimals, the smallest unit of {1}; prices and averages: {2}; % and ratios: 2', '金額は小数 {0} 桁（{1} の最小の単位）、株価と平均は {2} 桁、% と倍率は 2 桁', M.dec, M.cur, Math.max(2, M.dec)) + leastWhy() };
       case 'stats': return { m: 'dec', n: 2, zeros: true, why: tr('t.the-decimals-of-the-data-2.e2c401', 'The decimals of the data + 2 (the smallest, the largest and the sum: as the data; r and R²: 4)', 'データの小数の桁 ＋ 2 桁（最小・最大・合計はデータと同じ、r と R² は 4 桁）') };
-      case 'convert': return { m: 'sig', n: 8, why: tr('t.8-significant-digits-all-of.b1f63e', '8 significant digits (all of an exact answer); currencies: the smallest unit + 2 decimals; fuel economy: 2 decimals', '有効 8 桁（ぴったりの答えは全部）、通貨は最小の単位 ＋ 2 桁、燃費は小数 2 桁') };
+      case 'convert': return { m: 'sig', n: 8, why: tr('t.8-significant-digits-all-of.b1f63e', '8 significant digits (all of an exact answer); currencies: the smallest unit + 2 decimals; fuel economy: 2 decimals', '有効 8 桁（ぴったりの答えは全部）、通貨は最小の単位 ＋ 2 桁、燃費は小数 2 桁') + trf('t.at-least-significant-digits.097504', '; at least {0} significant digits below 1', '（1 より小さい時は有効 {0} 桁以上）', SMALL_SIG) };
       default: return { m: 'sig', n: 6, why: tr('t.6-significant-digits.be2c52', '6 significant digits', '有効 6 桁') };
     }
   }
@@ -29631,7 +29641,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (a1.kind !== a2.kind) return { msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };
         const per = a1.kind === 'pc' ? 1 : 100, unit = a1.kind === 'pc' ? tr('t.1-piece.e45550', '1 piece', '1 個') : '100 ' + a1.kind;
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
-        const upAuto = (u) => ({ m: 'dec', n: MONEY().dec + (decCmp(u.n, u.d) < 0 ? 2 : 1), zeros: true });
+        const upAuto = (u) => ({ m: 'dec', n: MONEY().dec + (decCmp(u.n, u.d) < 0 ? 2 : 1), zeros: true, least: true });
         // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
         const exactOf = (p, q, u) => ({ input: p + '/' + q + (per === 1 ? '' : '×' + per), value: u });
         const p1E = boxExpr(v.p1, FP.money), p2E = boxExpr(v.p2, FP.money);
@@ -29649,11 +29659,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the decimals: the difference |X1 − X2| / (q1 × q2) and the share |X1 − X2| / max(X1, X2) × 100)
         const gapD = cmp < 0 ? decAdd(X2, decNeg(X1)) : decAdd(X1, decNeg(X2)), dearD = cmp < 0 ? X2 : X1;
         // (QalcCore.numbers.dec: the page's decimals given to the core as its own Dec)
-        const CN = QalcCore.numbers, dT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m, gapD.e), CN.dec(decMul(U1.d, U2.d).m, decMul(U1.d, U2.d).e), 40), dn0 = MONEY().dec + (decCmp(gapD, decMul(U1.d, U2.d)) < 0 ? 2 : 1);
-        const lead = /^0\.(0*)[1-9]/.exec(dT), dn = /[1-9]/.test(roundDigits(dT, 'dec', dn0, false)) || !lead ? dn0 : Math.min(12, lead[1].length + 2);
+        const CN = QalcCore.numbers, dT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m, gapD.e), CN.dec(decMul(U1.d, U2.d).m, decMul(U1.d, U2.d).e), 40), dRule = Object.assign(upAuto({ n: gapD, d: decMul(U1.d, U2.d) }), { zeros: false, round: 'half' });
         const H = { m: 100n, e: 0 }, pT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m * H.m, gapD.e), CN.dec(dearD.m, dearD.e), 40);
         const pn = decCmp(decMul(gapD, H), decMul(dearD, { m: 10n, e: 0 })) >= 0 ? 1 : 2, pText = groupedNum(roundDigits(pT, 'dec', pn, false));
-        const dText = groupedNum(roundDigits(dT, 'dec', dn, false)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
+        const dText = groupedNum(ruleDigits(dT, dRule)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
         const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
         const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
           : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, pText)
@@ -29867,9 +29876,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       el('span', { class: 'caution-t', text: joinSentences(tr('t.a-calculation-for-reference.5041a9', 'A calculation for reference, not investment advice.', '計算の目安で、投資の助言ではありません。'), premise) }));
   }
   // the digits of the investing screens: money in the smallest unit of the currency, prices and averages with 2 decimals
-  // (or those of the currency), % and ratios with 2
+  // (or those of the currency; a price below 1 at least 3 significant digits), % and ratios with 2
   const INVEST = ['pnl', 'avgcost', 'margin', 'possize', 'yield', 'carry', 'fxstock'];
-  const priceAuto = () => ({ m: 'dec', n: Math.max(2, MONEY().dec), zeros: MONEY().dec > 0 });
+  const priceAuto = () => ({ m: 'dec', n: Math.max(2, MONEY().dec), zeros: MONEY().dec > 0, least: true });
   const pctAuto = { m: 'dec', n: 2, zeros: true };
   const money = (id, v) => fmtDigits(id, v) + unitWord();
   const signed = (s, v) => (v > 0 ? '+' : '') + s;
@@ -30072,7 +30081,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // was 86.67, and 1 at 100 with 3 at 86.67 is 90.0025; 773 of 2,000 such prices missed). The row says from what it was rounded; the
         // cost, the average after it and the history use the price shown. None above 0 at those digits: said so
         const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
-        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up');
+        const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = ruleDigits(exactT, rule, down ? 'down' : 'up');
         if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
         const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), XD), bound) === 0;
         const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), XD), bound) === 0 ? '' : '…');
@@ -33283,7 +33292,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // 1.23 with no word
       // ((2.3.0, NG-750) and that the rates are old)
       const leftOut = (r) => { const left = (r.messages || []).filter((x) => x && (isNote(x, 'left') || isNote(x, 'rates'))); if (left.length) msg.textContent = '⚠ ' + left.map((x) => localMessage(x.text)).join(' '); };
-      const convert = debounce(async () => {
+      const convert = QC.fn.answersOf([outs], async () => {
         if (!ready()) return;
         const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
@@ -33307,8 +33316,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
-          const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
-          const t = roundDigits(jsDigits(y), fr.m, fr.n, fr.zeros);
+          const fr = digitsRule('convert', { m: 'dec', n: 2, least: true }, null, 'js');
+          const t = ruleDigits(jsDigits(y), fr);
           dst.value = fmtOut(t);
           const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
           showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), Number(t) !== y); // num-ok: approx (12 digits at most, as shown)
@@ -34035,8 +34044,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       tr('t.a-straight-line-with-a.cb4d27', 'A straight line with a constant acceleration', '一直線上で、加速度が一定のとき'), tr('t.choose-the-positive.584208', 'Choose the positive direction first: slowing down is a negative a', '先に正の向きを決めます。減速なら a は負'), { v0: '10', a: '2', t: '3', v: '16' }],
     ['uam2', 'mech', tr('t.uniform-acceleration.b1e071', 'Uniform acceleration: displacement', '等加速度運動：変位'), 'x = v₀t + ½at²', [['x', 'x', 'x', 'm'], ['v0', 'v₀', 'v0', 'm/s'], ['t', 't', 't', 's'], ['a', 'a', 'a', 'm/s^2']],
       { x: ['x = v₀t + ½at²', '{v0}*{t} + {a}*{t}^2/2'], v0: ['v₀ = x/t − ½at', '{x}/{t} - {a}*{t}/2'], a: ['a = 2(x − v₀t) / t²', '2*({x} - {v0}*{t})/{t}^2'],
-        t: ['t = (−v₀ + √(v₀² + 2ax)) / a', '(-{v0} + sqrt({v0}^2 + 2*{a}*{x}))/{a}'] },
-      tr('t.a-constant-acceleration-t-is.2c4891', 'A constant acceleration; t is the first time it is at x (a ≠ 0; with a = 0, t = x / v₀)', '加速度が一定。t は x に初めて着く時刻（a ≠ 0。a = 0 なら t = x / v₀）'), tr('t.x-is-the-displacement-from.9fd958', 'x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
+        // ((2.3.1, T-06) the first time from 0 on, whatever the signs, and with a = 0: (−v₀ + √…)/a was the second one when v₀ and a are opposed (thrown up
+        // from a cliff: −1.24 s). A time before 0 (the third entry) is no answer
+        t: ['t = 2x / (v₀ ± √(v₀² + 2ax))', '2*{x}/({v0} + sgn({x})*sqrt({v0}^2 + 2*{a}*{x}))', (t) => (t < 0 ? tr('t.it-is-not-at-x-at-any-time.7c5c19', 'It is not at x at any time from 0 on', '0 秒より後に x に着くことはありません') : '')] },
+      tr('t.a-constant-acceleration-t-is.130355', 'A constant acceleration; t is the first time from 0 on at which it is at x (± is + for x > 0, − for x < 0)', '加速度が一定。t は 0 秒から後で x に初めて着く時刻（± は x > 0 なら +、x < 0 なら −）'), tr('t.x-is-the-displacement-from.9fd958', 'x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
     ['uam3', 'mech', tr('t.uniform-acceleration-without.2ad446', 'Uniform acceleration: without the time', '等加速度運動：時間を使わない式'), 'v² − v₀² = 2ax', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['x', 'x', 'x', 'm']],
       { v: ['v = √(v₀² + 2ax)', 'sqrt({v0}^2 + 2*{a}*{x})'], v0: ['v₀ = √(v² − 2ax)', 'sqrt({v}^2 - 2*{a}*{x})'], a: ['a = (v² − v₀²) / (2x)', '({v}^2 - {v0}^2)/(2*{x})'], x: ['x = (v² − v₀²) / (2a)', '({v}^2 - {v0}^2)/(2*{a})'] },
       tr('t.a-constant-acceleration-v.15afe3', 'A constant acceleration; v and v₀ here are speeds (√ gives the positive one)', '加速度が一定。ここでの v・v₀ は速さ（√ は正の値）'), tr('t.forgetting-the-square-of-v.6eceab', 'Forgetting the square of v₀, or the 2 of 2ax', 'v₀ の 2 乗や 2ax の 2 を忘れる'), { v0: '10', a: '2', x: '75', v: '20' }],
@@ -34285,6 +34296,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
     if (!pr || k.kind !== 'value' || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(k.text)) return { msg: F[0] === 'snell' ? tr('t.no-angle-the-light-is.377bfb', 'No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('t.no-real-answer-for-these.89cdbe', 'No real answer for these values', 'この値では実数の答えがありません') };
     if (unit === 'K' && find !== 'dT' && pr.unit === 'K' && pr.num < 0) return { msg: Bridge.tooColdText() };
+    const never = forms[find][2] ? forms[find][2](pr.num) : '';
+    if (never) return { msg: never };
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
@@ -34355,9 +34368,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
       };
       const physGen = QalcCore.async.latest('physics');
-      const run = debounce(async () => {
+      const run = QC.fn.answersOf([outs], async () => {
         const my = physGen.next();
-        if (/^own:/.test(st.id)) { runOwn(my); return; }
+        if (/^own:/.test(st.id)) { await runOwn(my); return; }
         const F = cur(); if (!F) return;
         const f = findOf(F), PVn = PV();
         let res;

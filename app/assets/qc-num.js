@@ -37,6 +37,14 @@
   // a value from a table whose keys come from outside (names of functions, variables, units): never something inherited from
   // Object.prototype (a user variable may be called "constructor")
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+  // ((2.3.1, T-03) the answers (nodes) of a tool that works them out a moment after a change (ms) and waits for the engine: from the change until the
+  // newest answers are there, those of before are dimmed and do nothing (inert), as in the everyday calculations. Returns what a change calls
+  function answersOf(nodes, work, ms) {
+    let n = 0;
+    const old = (on) => { for (const x of nodes) x.inert = on; };
+    const soon = debounce(async () => { const my = n; try { await work(); } finally { if (my === n) old(false); } }, ms);
+    return () => { n++; old(true); soon(); };
+  }
   const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
   // ((2.3.0) moved as it was from page/app/0230-area.js)
   // "≈ 0.7390851332", "= 1" … -> the number
@@ -51,7 +59,7 @@
     return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   QC.text = Object.freeze({ clip, numberPart, engineNum });
-  QC.fn = Object.freeze({ debounce, own });
+  QC.fn = Object.freeze({ debounce, own, answersOf });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of

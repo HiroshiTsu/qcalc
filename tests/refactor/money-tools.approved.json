@@ -10889,6 +10889,136 @@
    "table": null
   }
  },
+ "en-dot/carry.amount/0.1": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "0.00",
+     "expr": "floor((0.1 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.00000767",
+     "expr": "0.1 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1,500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1.5": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "0.00",
+     "expr": "floor((1.5 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.000115",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1.500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "0.00",
+     "expr": "floor((1.5 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.000115",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/carry.amount/10%": {
   "reasons": [
    "FP2"
@@ -10963,6 +11093,110 @@
    "table": null
   }
  },
+ "en-dot/carry.amount/1500円": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1万": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "23.01",
+     "expr": "floor((10000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.767",
+     "expr": "10000 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/carry.amount/2 3": {
   "reasons": [
    "FP1"
@@ -10974,6 +11208,32 @@
    "table": null
   }
  },
+ "en-dot/carry.amount/2980": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6.85",
+     "expr": "floor((2980 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.229",
+     "expr": "2980 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/carry.amount/3割": {
   "reasons": [
    "FP2"
@@ -10982,6 +11242,32 @@
    "msg": "The value must be a number above 0",
    "bad": "amount",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/１２３４": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "2.83",
+     "expr": "floor((1234 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.0947",
+     "expr": "1234 × 2.8% / 365",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -11075,7 +11361,8 @@
  },
  "en-dot/carry.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -11098,7 +11385,7 @@
     {
      "name": "A share",
      "small": "the price must rise this much more to break even",
-     "value": "0.00",
+     "value": "0.00000000559",
      "expr": "6904.1 / 1234567890123",
      "exact": null
     }
@@ -11108,7 +11395,8 @@
  },
  "en-dot/carry.n/12345678901234567": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -11131,7 +11419,7 @@
     {
      "name": "A share",
      "small": "the price must rise this much more to break even",
-     "value": "0.00",
+     "value": "0.000000000000559",
      "expr": "6904.1 / 12345678901234567",
      "exact": null
     }
@@ -11147,6 +11435,39 @@
    "msg": "The shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1億": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "the price must rise this much more to break even",
+     "value": "0.000069",
+     "expr": "6904.1 / 100000000",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -33037,6 +33358,136 @@
    "table": null
   }
  },
+ "ja-dot/carry.amount/0.1": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "0円",
+     "expr": "floor(0.1 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.00000767円",
+     "expr": "0.1 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1,500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1.5": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "0円",
+     "expr": "floor(1.5 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.000115円",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1.500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "0円",
+     "expr": "floor(1.5 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.000115円",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/carry.amount/10%": {
   "reasons": [
    "FP2"
@@ -33111,6 +33562,110 @@
    "table": null
   }
  },
+ "ja-dot/carry.amount/1500円": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1万": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "23円",
+     "expr": "floor(10000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.767円",
+     "expr": "10000 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/carry.amount/2 3": {
   "reasons": [
    "FP1"
@@ -33122,6 +33677,32 @@
    "table": null
   }
  },
+ "ja-dot/carry.amount/2980": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6円",
+     "expr": "floor(2980 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.229円",
+     "expr": "2980 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/carry.amount/3割": {
   "reasons": [
    "FP2"
@@ -33130,6 +33711,32 @@
    "msg": "建玉金額は 0 より大きい数にしてください",
    "bad": "amount",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/１２３４": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "2円",
+     "expr": "floor(1234 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.0947円",
+     "expr": "1234 × 2.8% / 365",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -33222,7 +33829,8 @@
  },
  "ja-dot/carry.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -33245,7 +33853,7 @@
     {
      "name": "1 株あたり",
      "small": "損益ゼロにはこの分さらに上がる必要",
-     "value": "0円",
+     "value": "0.00000000559円",
      "expr": "6904 / 1234567890123",
      "exact": null
     }
@@ -33255,7 +33863,8 @@
  },
  "ja-dot/carry.n/12345678901234567": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -33278,7 +33887,7 @@
     {
      "name": "1 株あたり",
      "small": "損益ゼロにはこの分さらに上がる必要",
-     "value": "0円",
+     "value": "0.000000000000559円",
      "expr": "6904 / 12345678901234567",
      "exact": null
     }
@@ -33294,6 +33903,39 @@
    "msg": "株数は 1 以上の整数にしてください",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1億": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロにはこの分さらに上がる必要",
+     "value": "0.000069円",
+     "expr": "6904 / 100000000",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
