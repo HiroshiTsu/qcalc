@@ -59,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 147 回 | ある |
+| QalcCore.symbols.own | core の中で 148 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -179,7 +179,7 @@
 | QalcCore.async.LANES | core の中で 2 回 | ある |
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
 | QalcCore.texread.LETTERS | core の中で 25 回 | ある |
-| QalcCore.spoken.jaNumber | core の中で 1 回 | ある |
+| QalcCore.spoken.jaNumber | core の中で 3 回 | ある |
 | QalcCore.spoken.JA_UNITS | core の中で 4 回 | ない |
 | QalcCore.spoken.enNumber | core の中で 1 回 | ある |
 | QalcCore.evidence.marksOf | core の中で 2 回 | ない |

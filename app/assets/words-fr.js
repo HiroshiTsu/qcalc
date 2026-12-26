@@ -1,0 +1,17 @@
+// The words of French for the calculations and units of every day (2.3.1, D-195), read by core/src/localwords.ts when it is the language of the page: 15% de 200, 5 pouces en cm, 60 km par heure, racine carrée de 16.
+// How it is written: words-es.js. Not here: livre (500 g, a pound), milles (of the land, of the sea).
+(window.QCALC_WORDS = window.QCALC_WORDS || {}).fr = {
+  ops: 'moins=−|fois,multiplié par,multiplie par,multipliée par=×|par=each|sur,divisé par,divise par,divisée par=÷|de,du,des=of|en,à,vers=to|et=and|puissance,exposant,élevé à la puissance,à la puissance=^|'
+    + 'combien font,combien fait,calculer,calcule,calculez=what',
+  lead: 'racine carrée de,racine carree de,la racine carrée de,la racine carree de,racine de,la racine de=√(|racine cubique de,la racine cubique de=cbrt(|sinus de,le sinus de=sin(|cosinus de,le cosinus de=cos(|tangente de,la tangente de=tan(|'
+    + 'logarithme naturel de,le logarithme naturel de=ln(|factorielle de,la factorielle de=factorial(|moitié de,moitie de,la moitié de,la moitie de=(1/2)×|double de,le double de=2×|triple de,le triple de=3×|un tiers de,le tiers de=(1/3)×|un quart de,le quart de=(1/4)×',
+  post: 'pour cent,pourcent=%|au carré,au carre,carré,carrés,carre,carres=^2|au cube,cube,cubes=^3|factorielle=!',
+  units: 'mètre,mètres,metre,metres=m|kilomètre,kilomètres,kilometre,kilometres=km|centimètre,centimètres,centimetre,centimetres=cm|millimètre,millimètres,millimetre,millimetres=mm|'
+    + 'pouce,pouces=in|pied,pieds=ft|verge,verges=yd|mille marin,milles marins,mille nautique,milles nautiques=nautical_mile|'
+    + 'gramme,grammes=g|kilogramme,kilogrammes,kilo,kilos=kg|milligramme,milligrammes=mg|tonne,tonnes=t|once,onces=oz|'
+    + 'litre,litres=L|millilitre,millilitres=mL|centilitre,centilitres=cL|décilitre,décilitres,decilitre,decilitres=dL|gallon,gallons=gal|tasse,tasses=cup|cuillère à soupe,cuillères à soupe,cuillere à soupe,cuilleres à soupe=tbsp|cuillère à café,cuillères à café,cuillere à café,cuilleres à café=tsp|'
+    + 'seconde,secondes=s|minute,minutes=min|heure,heures=h|jour,jours=day|semaine,semaines=week|mois=month|an,ans,année,années,annee,annees=year|milliseconde,millisecondes=ms|'
+    + 'hectare,hectares=ha|acre,acres=acre|degré,degrés,degre,degres=deg|degrés celsius,degré celsius,degres celsius,celsius=°C|degrés fahrenheit,degré fahrenheit,degres fahrenheit,fahrenheit=°F|'
+    + 'kilowatt,kilowatts=kW|kilowatt heure,kilowatts heure=kWh|calorie,calories=cal|kilocalorie,kilocalories=kcal|dollar,dollars=USD|euro,euros=EUR|livre sterling,livres sterling=GBP|yen,yens=JPY|'
+    + 'mille=thousand|million,millions=million|milliard,milliards=billion|billion,billions=trillion|douzaine,douzaines=dozen'
+};
