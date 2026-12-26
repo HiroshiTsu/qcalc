@@ -647,7 +647,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 :tip: El % es sobre lo pagado, con la comisión. El precio de equilibrio es aquel al que vender no deja pérdida tras las comisiones.
 :note: El impuesto se calcula solo para esta operación. Al 20,315 %, los impuestos sobre la renta (15,315 %) y el impuesto de residentes (5 %) se redondean hacia abajo por separado y se suman, como los retiene el bróker (una ganancia de 19 yenes paga 2). No se tiene en cuenta la compensación de pérdidas del año.
 
-### avg-cost | Precio medio de compra
+### avg-cost | Precio promedio de compra
 :what: El precio medio de acciones compradas en varias veces, y cuántas acciones a qué precio llevan el promedio a un objetivo.
 :step: Abre [[Average cost]] y elige [[The average of the buys]] o [[How to reach an average]].
 :step: Promedio de las compras: una compra por línea, «precio acciones» (por ejemplo 1000 100).
