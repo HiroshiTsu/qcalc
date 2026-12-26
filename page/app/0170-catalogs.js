@@ -856,7 +856,8 @@
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
     if (!sugData) {
       showSuggest([]);
-      if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
+      // (after the answer under what was typed, which is asked for 0.16 s after the last key: the engine answers nothing else while it writes the lists, BA01)
+      if (engineReady) setTimeout(() => { if (sugGen.current(seq)) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); }); }, 600);
       return;
     }
     const chips = cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src);

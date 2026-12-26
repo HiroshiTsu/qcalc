@@ -13762,7 +13762,8 @@
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
     if (!sugData) {
       showSuggest([]);
-      if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
+      // (after the answer under what was typed, which is asked for 0.16 s after the last key: the engine answers nothing else while it writes the lists, BA01)
+      if (engineReady) setTimeout(() => { if (sugGen.current(seq)) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); }); }, 600);
       return;
     }
     const chips = cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src);
@@ -38877,8 +38878,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
     else if (exprEl.value.trim()) step('preview', exprChanged);
     if (CF.id) step('form', formChanged);
-    // the lists of names for the suggestions, once the first calculations are out of the way
-    setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
+    // the lists of names for the suggestions, once the first calculations are out of the way: while the field changes (2.5 s between two looks) not yet, for the engine answers nothing else until
+    // it has written them (1.5 s for the units under qemu: the answer under gcd 12, 18, typed 3 s after the start, came that much later, BA01)
+    const lists = (was) => setTimeout(() => { if (sugData) return; const now = exprEl.value; if (now === was) loadSugData(); else lists(now); }, 2500);
+    lists(exprEl.value);
   }
   boot();
   }

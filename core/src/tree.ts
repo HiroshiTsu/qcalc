@@ -8,7 +8,7 @@ import { SPELT, CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NU
 import type { Taking } from './functions.ts';
 import { badCut, gate, isStop } from './gate.ts';
 import type { Passed } from './gate.ts';
-import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, nameOf, ownTyped as typedName, decidedNames } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, valuesThen, nameOf, ownTyped as typedName, decidedNames } from './vars.ts';
 import { EITHER, kiloOf, unitMeant, unitOf } from './spellings.ts';
 import { ALIAS, degreesIn, functionOf, meaningOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
 import { runTogether } from './mixed.ts';
@@ -223,7 +223,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3); mln is a million, and m · ln where m is a variable and no number is before it, integrate(mln m, m))
-      if (whole && r.length < 24 && !CALLS.has(r)) {
+      if (whole && r.length < 28 /* (ans and the longest name) */ && !CALLS.has(r)) {
         const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest); // (nsin²(2), nsin^2(2), nsin^(2)(3), nsin^{2}(3) too; 5 mpsi²(3) is the unit)
         const alone = !call && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest) && !(unitMeant(r, '') && (!letters().has(r[0]) || (last() && (last()!.k === 'num' || /^[)\]!%]$/.test(last()!.v))))) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
         const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
@@ -1668,7 +1668,7 @@ function parseIn(typed: string, holes: boolean): Tree {
 // product is written as when it is short (k·w); and one that is written for two units is asked, 5 Mb. open: it stands at the end, more letters may come (5 gra).
 const NO_WORDS: ReadonlySet<string> = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
 const noFunction = (w: string, f: string, mine: (c: string) => boolean): boolean => {
-  if (functionOf(w) || CALLS.has(w) || TIMES.has(w)) return false;
+  if (functionOf(w) || CALLS.has(w) || TIMES.has(w) || valuesThen(w)) return false;
   if (f) return !Array.from(w.slice(f.length)).every((c, _, l) => /[\d₀-₉⁰¹²³⁴-⁹⁻._xyzπα-ωϕϑϵϱ]/.test(c) || l.join('') === 'pi' || mine(c)) && !functionOf(w.slice(f.length));
   const g = functionOf(w.slice(1)); // (one letter before it: of a formula with sin, ln, exp or a root only)
   return /^[A-Za-z]/.test(w) && !/^[xyz]/.test(w) && !mine(w[0]) && !!g && (!isBare(g) || /^(?:abs|floor|ceil|round)$/.test(g));
