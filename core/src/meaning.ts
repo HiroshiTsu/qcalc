@@ -16,7 +16,7 @@ export function functionOf(w: string): string {
   if (MADE.has(w)) return ''; // (5 VAr, reactive power: no variance)
   if (known(w)) return canon(w);
   const l = w.toLowerCase();
-  return l !== w && w.length > 2 && known(l) ? canon(l) : '';
+  return l !== w && (w.length > 2 || l === 'ln') && known(l) ? canon(l) : ''; // (LN(5), as a spreadsheet writes it)
 }
 
 // ---- the units and the values

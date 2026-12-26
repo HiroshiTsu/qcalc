@@ -6157,7 +6157,7 @@ x xor 2i	x xor (2i)
 dy/dx	REFUSED dy/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
 ∂x²/∂x	REFUSED “x” cannot be read here: check how it is written
 f'(x)	0 ft { "f" is not a valid variable/function/unit. }
-lim x→0 sin(x)/x	(limit(x) × x(0 × sin(x rad))) / (0x) { You need at least 2 argument (Function, Value to approach) in function limit(). }
+lim x→0 sin(x)/x	REFUSED “→” cannot be read here: check how it is written
 lim(x→0, sin(x)/x)	REFUSED “→” cannot be read here: check how it is written
 lim_(x→0) sin(x)/x	REFUSED “→” cannot be read here: check how it is written
 Σ_(k=1)^10 k²	0 { "k" is not a valid variable/function/unit. }

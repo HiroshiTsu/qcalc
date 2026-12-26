@@ -152,7 +152,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     const l: string[] = [];
     for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = names.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
     // (letters that all are the user's own, spelled as a unit: dd with d = 4 is d · d, but 5 Pa and 6ft, right after a number or ×, stay the unit, as the engine's text 5*Pa is read again for M+, NG-554)
-    return l.some(here) || (isMeasure(w) && !(last() && last()!.k === 'num') && !isOp(last(), '×')) ? l : null;
+    return l.some(here) || (l.length > 1 && /\d/.test(w)) || (isMeasure(w) && !(last() && last()!.k === 'num') && !isOp(last(), '×')) ? l : null;
   };
   const dx = s.includes('∫') || /integra(?:l|te) /i.test(s), longOwn = names.length ? names[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
@@ -226,7 +226,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const L1 = out[out.length - 2], L0 = last(), value = !!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'), alone = some === 1 && r.length < 3 && !value; // (nothing that it is the unit of)
       if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {
         const ask = (u: string): void => { if (alone) refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
-        const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
+        const at0 = a + r.length, k = next === '(' || (/\d/.test(r) && ownRow(r)) /* (gm2 with a g and an m2 of the user's: it was g², grams) */ || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
         if (k) { ask(k); put('name', r.length, k, some ? { unit: true } : undefined); continue; }
         if ((some || (r === 'pie' && !!last() && last()!.k === 'num')) && next !== '(' && isUnitWord(r)) { ask(r); put('name', r.length, undefined, { unit: true }); continue; }
       }
@@ -265,8 +265,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // ((NG-546) mv² where m = 2 and v = 3, ∫ rv² dr: of the last letter too where a letter of the word is a variable, m · v²; it was (m · v)²)
       // (not a unit or a value of three letters or more with one letter of it the user's: 3 thm^2 with an m was 3 th · m², U-05)
       if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && r.length > 1 && !(r.length > 2 && isEngineWord(r) && !Array.from(r).some((c) => dec.includes(c)) && mixed(r, (c) => letters().has(c)) < 2) && ((/[xyz]$/.test(r) && inWord(r, r[r.length - 1], '').includes(r.length - 1)) || ofLetters(r))) { put('name', r.length - 1); continue; }
-      // (aα, xℯ: a letter of its own after others, a × α; the engine reads α there as its constant, NG-206)
-      if ((m = /^[A-Za-z]+(?=[α-λν-ορ-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r)) && !r.includes('_') && !/[₀-₉]/.test(r)) { const n = m[0].length; word(m[0], at, r.charAt(n)); i += n; continue; }
+      // (aα, aπ, xℯ: a letter of its own after others, a × α; the engine reads α there as its constant, NG-206)
+      if ((m = /^[A-Za-z]+(?=[α-λν-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r)) && !r.includes('_') && !/[₀-₉]/.test(r)) { const n = m[0].length; word(m[0], at, r.charAt(n)); i += n; continue; }
       // (ax, xyt, kx: the letters of a formula one by one, a · x. Until 2.3.0 such a word went to the engine whole and was cut there: xyt was x · 10⁻²⁴ t, a yoctotonne, abx attobits, D-189)
       if (whole && r.length > 1 && r.length < 8 && /^[A-Za-z][A-Za-z\d]*$/.test(r) && Array.from(r).some((c) => 'xyz'.includes(c) || letters().has(c)) && !(/^(?:d[xyz])+$/.test(r) && (dx || !ownSet.has('d'))) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && isUnit(r) && !!L0 && (L0.k === 'num' || (sp && value) || (L0.v === '/' && !!L1 && L1.k === 'name' && isUnit(L1.v)))) /* (3 zC, 160x zC, 5 YHz/zg) */) { put('name', 1); continue; }
       put('name', w.length - i, w.slice(i), i === 0 && all.length && unitAt(a) ? { unit: true } : undefined);
@@ -775,8 +775,9 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(\/ ?)?(?<![\p{L}\p{N}_])([mµμ])(°[CF])(?![\p{L}\p{N}_])/gu, (w, bar, m, c, at, all) => (!perMetre(all, at + (bar || '').length) ? w : bar ? bar + '(' + m + '*' + c + ')' : m + '*' + c)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
+        if (e.x.k === 'call' && e.x.name === 'limit' && e.x.args.length < 2) refuse('unread', '→'); // (lim x→0 sin(x)/x)
         if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);

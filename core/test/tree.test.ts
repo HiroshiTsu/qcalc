@@ -501,7 +501,7 @@ test('TR61 a value given with "to" or "where" is given to its name: not in brack
 });
 test('TR63 m°C is a thousandth of a degree, after a slash a metre times °C: in a value, after "to" and in an answer used again (NG-175)', () => {
   all({ '50 m°C': '50*0.001*°C', '50 m°C + 1 K': '(50*0.001*°C)+(1*K)', '10000 m°C/W': '(10000*0.001*°C)/W', '5 µ°C': '5*0.000001*°C', '(5 m°C)/W': '(5*0.001*°C)/W', '5 K to m°C': '(5*K) to m°C', '10 K/W to m°C/W': '((10*K)/W) to m°C/W' });
-  all({ '0.6 W/m°C': '(0.6*W)/(m*kelvin)', '5 J/(kg m°C)': '(5*J)/(kg*m*kelvin)', '5 J/(kg·m°C)': '(5*J)/(kg*(m*kelvin))', '0.6 W/(m K) to W/m°C': '((0.6*W)/(m*K)) to W/m*kelvin', '5 m °C': '5*m*°C', '2 mm°C': '2*mm*°C', '2 kg°C': '2*kg*°C', '5 k°C': '5*1000*°C' });
+  all({ '0.6 W/m°C': '(0.6*W)/(m*kelvin)', '5 J/(kg m°C)': '(5*J)/(kg*m*kelvin)', '5 J/(kg·m°C)': '(5*J)/(kg*(m*kelvin))', '0.6 W/(m K) to W/m°C': '((0.6*W)/(m*K)) to W/(m*kelvin)', '5 m °C': '5*m*°C', '2 mm°C': '2*mm*°C', '2 kg°C': '2*kg*°C', '5 k°C': '5*1000*°C' });
 });
 test('TR64 degrees per unit (0.5 °C/W, 3 °C/min) are a difference beside a K, wherever they stand (NG-181); per energy they may be a temperature; without a K they stay', () => {
   all({ '0.5 °C/W + 1.2 K/W': '((0.5*kelvin)/W)+((1.2*K)/W)', '1.2 K/W − 0.5 °C/W': '((1.2*K)/W)-((0.5*kelvin)/W)', '9 °F/h + 1 K/h': '((9*rankine)/h)+((1*K)/h)', '10 K/W + 1 m°C/W': '((10*K)/W)+((1*mkelvin)/W)', '2.5 °C/W × 20 W/(5 K)': '(2.5*kelvin)/W*(20*W)/(5*K)', '25 °C + 10 °C/W × 5 W + 2 K': '(25*°C)+((10*kelvin)/W*(5*W))+(2*K)' });
@@ -540,6 +540,12 @@ test('TR81 the target of a conversion is meant by what is converted (S-14, S-16,
   assert.deepEqual(['5k to cm', '2M to km', '5 M to L', '1.5k + 2 to cm'].map(ask), ['5k m to cm | 5k cm', '2M m to km | 2M km', '5 M mL to L | 5 M L', '(1.5k + 2) m to cm | (1.5k + 2) cm']);
   all({ '20 °C to F': '(20*°C) to °F', '68 °F to C': '(68*°F) to °C', '25 celsius to f': '(25*celsius) to °F', '300 K to c': '(300*K) to °C', '5 V to F': '(5*V) to F', '20 C to F': '(20*C) to F' });
   all({ '3000 rpm to Hz': '(3000*(1/min)) to Hz', '3000 RPM to kHz': '(3000*(1/min)) to kHz', '5 rev/s to Hz': '((5*1)/s) to Hz', '50 Hz to rpm': '((50*Hz)*rev) to rpm', '3000 rpm to rad/s': '(3000*rpm) to rad/s', '60 rpm to rev/s': '(60*rpm) to rev/s' });
+});
+test('TR84 the words found by the tests of the reading on 12-26: LN(5), aπ, lim x→0 …, and a name with a digit beside another of the user\'s, gm2', () => {
+  all({ 'LN(5)': 'ln(5)', 'Ln(5)': 'ln(5)', 'aπ': 'a*pi', 'nπ/2': '(n*pi)/2' });
+  for (const t of ['lim x→0 sin(x)/x', 'lim x → 0 (1/x)']) { const n = parse(t); assert.deepEqual(n.k === 'refused' && [n.why, n.text], ['unread', '→'], t); }
+  useDefined(() => ['g', 'm2', 'a'], () => false, () => null);
+  try { all({ 'gm2': 'g__v*m2', 'am2': 'a__v*m2', '5 gm2': '5*g__v*m2' }); } finally { useDefined(null); }
 });
 test('TR83 what stands after "to" is asked about and read as before it: 1 MB to Mb, 5 mpg to L/100 km', () => {
   for (const [t, one, two] of [['1 MB to Mb', 'to MB', 'to Mbit'], ['5 kN to kn', 'to kN', 'to knot'], ['1 GB to Gb', 'to GB', 'to Gbit'], ['3 m to dry', 'to d·r·y', 'to dr·y']]) { const n = parse(t); assert.deepEqual(n.k === 'refused' ? [n.why, n.first, n.second] : n.k, ['bars', one, two], t); }

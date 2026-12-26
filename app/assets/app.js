@@ -5333,7 +5333,7 @@
   function unitsNamed(t) {
     const out = new Set();
     (/** @param {any} n @param {number} k */ function walk(n, k) {
-      if (n.k === 'name') { if (n.as === 'word' && !'xyz'.includes(n.name)) out.add((n.name.length > 3 && n.name.endsWith('s') ? n.name.slice(0, -1) : n.name) + k); }
+      if (n.k === 'name') { if ((n.as === 'word' || n.as === 'own') && !'xyz'.includes(n.name)) /* (own: B of 3 B is the byte in an answer, whatever B is to the user) */ out.add((n.name.length > 3 && n.name.endsWith('s') ? n.name.slice(0, -1) : n.name) + k); }
       else if (n.k === 'prod') n.x.forEach((f) => walk(f.v, f.op === '/' ? -k : k));
       else if (n.k === 'pow') { const e = n.exp.k === 'group' ? n.exp.x : n.exp; walk(n.base, k * (e.k === 'num' ? Number(e.text) : e.k === 'neg' && e.x.k === 'num' ? -Number(e.x.text) : 1)); } // num-ok: count
       else if (n.k === 'call') out.add(n.name + '(' + unitsNamed(n.args.map((x) => t.slice(x.a, x.b)).join(' ')) + ')'); // (√(sr) is no sr)
@@ -5360,15 +5360,20 @@
   // the units of what is converted, asked of the engine by themselves (100 Ω: Ω); null: a variable, a function, ± … stands in it, and it is not known
   async function sourceOf(x) {
     const by = new Map(); // cache-ok: the units of this one
+    let mine = false; // (a name of the user's in it: 5 m with m := 4 is 20, and no length)
     const walk = (n, k) => { // is it numbers and units alone?
       if (n.k === 'num') return true;
-      if (n.k === 'name') { if (n.as !== 'word' || 'xyz'.includes(n.name)) return false; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
+      if (n.k === 'name') { if (n.as === 'own') mine = true; else if (n.as !== 'word' || 'xyz'.includes(n.name)) return false; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
       if (n.k === 'neg' || n.k === 'group') return walk(n.x, k);
       if (n.k === 'prod') return !n.x.some((f, i) => i && f.op !== '/' && f.v.k === 'num') && n.x.every((f) => walk(f.v, f.op === '/' ? -k : k)); // (5 ft 3 in is a sum)
       return n.k === 'pow' && n.exp.k === 'num' && /^\d$/.test(n.exp.text) && walk(n.base, k * parseInt(n.exp.text, 10)); // num-ok: count
     };
     if (!walk(x, 1)) return null;
-    return by.size ? targetOf(Array.from(by.keys(), (u) => u + (by.get(u) === 1 ? '' : '^(' + by.get(u) + ')')).map((t) => t.replace(/^(.*[23])\^/, '($1)^')).join('*')) : { dim: '', named: '' };
+    if (!by.size) return { dim: '', named: '' };
+    const all = Array.from(by.keys(), (u) => u + (by.get(u) === 1 ? '' : '^(' + by.get(u) + ')')).map((t) => t.replace(/^(.*[23])\^/, '($1)^')).join('*');
+    if (!mine) return targetOf(all);
+    const f = engineForm(normalizeExpr(all)), u = f.error ? null : await casAsks.calc(f.expr, {});
+    return u && u.ok ? { dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) } : null;
   }
   // One dimension, but another quantity (ChatGPT's review of 12-26): Hz and Bq are both 1/s, Gy and Sv both J/kg, and none is the other; nor is the reactive power (var) W or VA. Told by the unit that
   // was written: 1/s and J/kg by themselves are of either
@@ -5386,6 +5391,8 @@
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
     if (n.k !== 'to') return r;
+    const form = QalcCore.tree.parse(n.to);
+    if (form.k === 'call' && form.name !== 'sqrt') return r; // (to base 16: a form of the answer)
     const want = await targetOf(n.to), got = (r.units && r.units.dim) || '', of = want && await sourceOf(n.x), from = of ? of.dim : got;
     if (!want) return r;
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
