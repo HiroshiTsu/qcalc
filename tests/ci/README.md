@@ -77,6 +77,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | check（reading） | names-put | 計算メモと、道具の自分の公式で、名前の値が式の木の示す場所に入るか（`xy`、`2sinθ`、`sin 2θ` など）。JavaScript で計算した値と比べる（tests/reading/names-put.cjs、約 5 秒） |
 | check（reading） | own-units | 単位や定数と同じ名前の変数（m、s、c など 40）を作っても、ほかの単位と定数の値が変わらないか、答えの読み直し・一覧・消した後が正しいか（tests/reading/own-units.cjs、約 20 秒） |
 | check（reading） | names-target | 単位の名前の変数（USD、min、ft など、単位の一覧の 6 分の 1）を作っても、to の後の単位が前と同じ値か、理由を言って止まるか |
+| check（reading） | bare-tex | かっこなしで値を並べる関数（gcd 12, 18 など、値を取る全部）が、教科書の入力でも入力欄と同じ意味になるか |
 | check（reading） | spelled-units | 単位の名前を 1 つずつ変数にして（m := 7）、同じ単位のほかの名前（meter、meters）と、つづった単位が、変数のないときと同じ答えか（tests/reading/spelled-units.cjs。CI は 6 分の 1） |
 | engine | EN-doors-old | 2.2.0 と今の両方の画面で同じ操作をして、できた行を比べる：貼り付け（表・金額・改行）、メモへの共有、キーで打つ順、＝の後の続き、⌫、行の編集、音声と写真の文（tests/reading/doors-old.cjs、doors-old.tsv）。違う物は正しい答えが表に要る |
 | engine | EN-unit-prefixes | 単位の名前の全部 × 接頭語の全部を、エンジンと画面に読ませる（tests/reading/unit-prefixes.cjs、約 1 万 7 千語） |
