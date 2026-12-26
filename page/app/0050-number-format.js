@@ -269,9 +269,9 @@
       // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
       // groups took 0.2 s (the square of its length)
       const tok = (r0.match(/\d[\d.,]*/g) || []).find((x) => /\.\d/.test(x)) || '1.5';
-      // ((2.3.1, S-28) 1,234.56: 1234,56, as it is written elsewhere; until then the words were type 1,23456)
+      // ((2.3.1, S-28) 1,234.56: 1234,56, as it is written elsewhere; until then the words were type 1,23456; 12.34,5: 1234,5)
       const both = /,/.test(tok) ? QC.text.tableWays(() => [[tok]], [], ',', false).ways[0][0][0] : '';
-      const ex = both ? (both.includes('.') ? '1,5' : both) : /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
+      const ex = both ? (!both.includes('.') ? both : /^[1-9][\d.]*,\d+$/.test(tok) ? tok.replace(/\./g, '') : '1,5') : /^\d{1,3}(?:\.\d{3})+$/.test(tok) ? tok.replace(/\./g, '') : tok.replace(/\./g, ',');
       return trf('t.the-decimal-sign-is-in-your.0d9e5f', 'The decimal sign is "," in your number format: type {0}, and no "." between digits (Settings → Number format)', '数の書き方の設定で、小数点は「,」です。{0} のように入れてください（数字の間に「.」は使えません。設定 →「数の書き方」）', clip(ex, 24));
     }
     // ((fix/input-hist-220, N-1 and N-2: the reviewer's third review of 12-20, the owner's decision D-072) a space between digits. The engine

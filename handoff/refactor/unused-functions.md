@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11632 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11634 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7952 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8167 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8193 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8348 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7954 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8169 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8195 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8350 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（206）
 
@@ -25,6 +25,7 @@
 
 | 関数 | core の中で使う | 単体の試験 |
 |---|---|---|
+| QalcCore.names.has | core の中で 23 回 | ある |
 | QalcCore.names.isAns | core の中で 1 回 | ある |
 | QalcCore.names.isTypedName | core の中で 2 回 | ある |
 | QalcCore.names.formulaWords | — | ある |
@@ -32,7 +33,7 @@
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
 | QalcCore.lex.putName | — | ある |
 | QalcCore.lex.GIAC_APART | core の中で 1 回 | ある |
-| QalcCore.functions.CIRCULAR | core の中で 13 回 | ない |
+| QalcCore.functions.CIRCULAR | core の中で 14 回 | ない |
 | QalcCore.functions.POWERED_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.BARE_NAMES | core の中で 6 回 | ある |
 | QalcCore.functions.CALL_START | core の中で 4 回 | ない |
@@ -46,7 +47,7 @@
 | QalcCore.functions.DIGIT_NAMES | core の中で 3 回 | ない |
 | QalcCore.functions.OBJECT_NAMES | core の中で 2 回 | ない |
 | QalcCore.functions.REST_NAMES | core の中で 2 回 | ない |
-| QalcCore.functions.isOther | core の中で 10 回 | ある |
+| QalcCore.functions.isOther | core の中で 9 回 | ある |
 | QalcCore.functions.INFIX_NAMES | core の中で 11 回 | ない |
 | QalcCore.functions.takingOf | core の中で 12 回 | ある |
 | QalcCore.functions.isOfExpression | core の中で 2 回 | ない |
@@ -58,7 +59,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 140 回 | ある |
+| QalcCore.symbols.own | core の中で 139 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -105,23 +106,22 @@
 | QalcCore.vars.LETTERS | core の中で 25 回 | ある |
 | QalcCore.vars.unitsOfValues | core の中で 2 回 | ある |
 | QalcCore.vars.longOf | core の中で 4 回 | ない |
-| QalcCore.vars.isPair | core の中で 5 回 | ある |
+| QalcCore.vars.isPair | core の中で 6 回 | ある |
 | QalcCore.vars.isEngineUnit | core の中で 6 回 | ある |
 | QalcCore.vars.isValueName | core の中で 6 回 | ない |
 | QalcCore.vars.isEngineWord | core の中で 7 回 | ない |
 | QalcCore.meaning.ALIAS | core の中で 6 回 | ない |
 | QalcCore.meaning.functionOf | core の中で 26 回 | ない |
 | QalcCore.meaning.degreesIn | core の中で 4 回 | ない |
-| QalcCore.meaning.isAlgebra | core の中で 7 回 | ある |
+| QalcCore.meaning.isAlgebra | core の中で 6 回 | ある |
 | QalcCore.meaning.isPairWord | core の中で 5 回 | ある |
 | QalcCore.meaning.isUnitWord | core の中で 2 回 | ない |
-| QalcCore.meaning.isWhole | core の中で 7 回 | ない |
+| QalcCore.meaning.isWhole | core の中で 6 回 | ない |
 | QalcCore.meaning.isKnownWord | core の中で 3 回 | ある |
-| QalcCore.meaning.isForeign | core の中で 4 回 | ない |
-| QalcCore.meaning.isKnownName | core の中で 6 回 | ある |
+| QalcCore.meaning.isForeign | core の中で 3 回 | ない |
+| QalcCore.meaning.isKnownName | core の中で 5 回 | ある |
 | QalcCore.meaning.sentAs | core の中で 5 回 | ない |
 | QalcCore.meaning.saidOf | core の中で 5 回 | ない |
-| QalcCore.meaning.meaningOf | core の中で 6 回 | ある |
 | QalcCore.mixed.unitAfter | core の中で 3 回 | ない |
 | QalcCore.mixed.runTogether | core の中で 2 回 | ない |
 | QalcCore.mixed.follows | core の中で 2 回 | ある |

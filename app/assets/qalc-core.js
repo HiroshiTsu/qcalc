@@ -6040,6 +6040,7 @@ return out
 }
 const unitNamed=(w,after)=>{const m=meaningOf(w,after);return m.is==='unit'||m.is==='value' ? m.name:w};
 function readTeX(latex,isFunction=(l)=>'fghO'.includes(l),comma=false){const T=tokens(latex,comma);
+const told=new Set(/\|_/.test(latex)? Array.from(latex.slice(latex.lastIndexOf('|_')).matchAll(/\\mathrm *\{([A-Za-z]{2,5})\} *=/g),(m)=>m[1]):[]);
 let p=0,inBars=0;
 const fail=(why)=>{throw new Error(why)};
 const ch=(v,k=0)=>{const t=T[p + k];return !!t&&t.t==='ch'&&t.v===v};
@@ -6497,7 +6498,7 @@ if(v==='operatorname'||(s.length > 1&&/^[A-Za-z]+$/.test(s)&&(ch('(')||cs('left'
 return func(s==='nCr' ? 'comb':s==='nPr' ? 'perm':s==='Re'||s==='Im' ? s.toLowerCase():SPELT.get(s)||s);
 if(v==='mathrm'&&/^[A-Za-z]$/.test(s)&&isUnitName(name(s)))
 return{...name(s),unit:true};
-const letters=/^[A-Za-z]{2,5}$/.test(s)&&meaningOf(s).is==='unknown' ? parse(s):null;
+const letters=/^[A-Za-z]{2,5}$/.test(s)&&!told.has(s)&&meaningOf(s).is==='unknown' ? parse(s):null;
 if(letters&&letters.k==='prod')
 return letters;
 return s ? name(unitNamed(s,ch('^')&&ch('{',1)&&ch('-',2)? '^-':'')):fail('\\' + v + ' without a word')

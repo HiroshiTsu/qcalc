@@ -113,6 +113,8 @@ const unitNamed = (w: string, after: string): string => { const m = meaningOf(w,
 /** Reads the LaTeX; throws an Error for a layout that is no expression. isFunction: is this letter before a bracket a function (else a factor)? */
 export function readTeX(latex: string, isFunction: (letter: string) => boolean = (l) => 'fghO'.includes(l), comma = false): Tree {
   const T = tokens(latex, comma);
+  // (kx where x = 4, kx = 5: a name that is given a value there is that name, not k · x)
+  const told = new Set(/\|_/.test(latex) ? Array.from(latex.slice(latex.lastIndexOf('|_')).matchAll(/\\mathrm *\{([A-Za-z]{2,5})\} *=/g), (m) => m[1]) : []);
   let p = 0, inBars = 0; // (inBars: a | here closes the one that is open)
   const fail = (why: string): never => { throw new Error(why); };
   const ch = (v: string, k = 0): boolean => { const t = T[p + k]; return !!t && t.t === 'ch' && t.v === v; };
@@ -432,7 +434,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (v === 'mathit') return name(s, true);
       if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : SPELT.get(s) || s);
       if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s))) return { ...name(s), unit: true } as Tree; // (3\,\mathrm{m}: written with its space, 3 m, NG-549)
-      const letters = /^[A-Za-z]{2,5}$/.test(s) && meaningOf(s).is === 'unknown' ? parse(s) : null; // (\\mathrm{ax}, which the textbook input makes of ax: the letters of a formula, as in the field)
+      const letters = /^[A-Za-z]{2,5}$/.test(s) && !told.has(s) && meaningOf(s).is === 'unknown' ? parse(s) : null; // (\\mathrm{ax}, which the textbook input makes of ax: the letters of a formula, as in the field)
       if (letters && letters.k === 'prod') return letters;
       return s ? name(unitNamed(s, ch('^') && ch('{', 1) && ch('-', 2) ? '^-' : '')) : fail('\\' + v + ' without a word'); // (\mathrm{gm}: as in the field, D-184)
     }
