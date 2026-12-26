@@ -31,7 +31,7 @@ test('AK04 what is worth a line', () => {
   // (the "," of a value to be converted, defined, or put in: it was not said, NG-723)
   assert.deepEqual(['1,234.5 USD to JPY', 'k := 20,000', '2,5 km → m', '2,5 x where x = 3', 'total 1,000', '1,000 to hex', 'log 8, 2', 'x where x = 2,5', '(2,5) to m', 'max(1,000)', '[1,000] to hex'].map((t) => [notices(t)!.list, notices(t)!.thousands].join(' ')),
     ['true 1,234', 'true 20,000', 'true ', 'true ', 'true 1,000', 'true 1,000', 'false ', 'false ', 'false ', 'false ', 'false ']);
-  assert.deepEqual([...N('foo(3) + 2sni²(x) + km²(3)').calls], [['foo', true], ['sni', false], ['km', false]]); assert.equal(N('ln x').calls.size, 0);
+  assert.deepEqual([...N('tr(3) + km²(3)').calls], [['tr', true], ['km', false]]); assert.equal(notices('foo(3) + 1'), null); // (refused: no function, D-189) assert.equal(N('ln x').calls.size, 0);
 });
 test('AK05 a temperature below absolute zero (NG-755)', () => {
   const cold = ['−300 °C', '-300 °C to K', '−300 °C to °F', '(−300) °C', '−500 °F to °C', '−273.16 °C', '(−300 °C)'], well = ['−273.15 °C to K', '−459.67 °F', '−459 °F', '300 °C to K', '−5 K', '−300 K', '20 °C − 300 °C', '−300', '−300 m', '−300 / °C'];
@@ -39,7 +39,7 @@ test('AK05 a temperature below absolute zero (NG-755)', () => {
 });
 test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {
   for (const t of ['₅C₂', '₅P₂ + 1', '₃H₂', '5 nCr 2', '|x|', '∑(k, 1, 3, k)', '⌊2.5⌋']) assert.equal(notices(t)!.calls.size, 0, t);
-  assert.deepEqual([...notices('foo(3) + ₅C₂')!.calls], [['foo', true]]);
+  assert.deepEqual([...notices('tr(3) + ₅C₂')!.calls], [['tr', true]]);
 });
 // Each line is the shortest text that a mutant of asks.ts reads otherwise (tests/refactor/mutate-core.mjs; the texts were looked for at random, and the answers read over)
 test('what is asked of an expression, at the edges of each rule', () => {
@@ -56,7 +56,7 @@ test('what is asked of an expression, at the edges of each rule', () => {
       ["integrate(ln(tant), π, a, θ)", "fallback"], ["sum(1, 1)", "fallback"], ["integrate(2ln(1+x)/x, 0, 1)", "rule"], ["integrate(exp(sin(x)), 0, 1)", "fallback"],
     ],
     bitwise: [
-      ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitand(1,2)", true],
+      ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitset(1,2)", true],
     ],
     lettersAt: [
       ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", "x1-2"],
@@ -107,6 +107,11 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
   const V: Record<string, string> = { a: '4.5±2.3', b: '1.13±5E-15', c: 'interval(1, 2)' };
   useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);
   try { assert.deepEqual(['a*3', 'b*3', 'c+1', 'a+b', '2'].map((t) => spread(t)), [true, false, true, true, false]); } finally { useDefined(null); }
+});
+test('AK-T a “,” right between digits in a function of one value, or beside a “;”, is said: sin(0,5), max(1,5;2,5) (S-27)', () => {
+  const at = (t: string) => { const n = notices(t); return n && n.apart; };
+  assert.deepEqual(['sin(0,5)', '1 + √(2,25)', 'max(1,5;2,5)', 'ln(2,5)'].map(at), [{ name: 'sin', n: 2 }, { name: '√', n: 2 }, { name: 'max', n: 4 }, { name: 'ln', n: 2 }]);
+  assert.deepEqual(['max(1,5)', 'log(2,5)', 'round(2,5)', 'sin(0, 5)', 'gcd(12;8)', 'max([1,5; 2,5])', 'sin(0.5)', 'atan2(1,2)', 'root(8,3)'].map(at), Array(9).fill(null));
 });
 test('AK-S one “,” right between digits after a function without brackets is said: total 100,01 is 101 (2.3.0)', () => {
   const at = (t: string): unknown => { const n = notices(t); return n && n.apart; };

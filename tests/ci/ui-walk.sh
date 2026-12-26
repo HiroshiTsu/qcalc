@@ -50,10 +50,15 @@ run names node tests/ui/test-namewalk221.js --seeds 1-4 --steps 30 --jobs "${UI_
 # ((2.3.0, feature/aria-230) what a screen reader is given on the main screens: names, the language, tests/ui/aria/*.yml; NG-630 …)
 run aria env LANGS=ja,en node tests/ui/test-aria230.js
 # (one tap on a line of the history acts on one line, NG-360; the user's names beside the units: conversions and tools, NG-361, NG-362, NG-364; a variable with the name of a unit kept, and told in 2 m/s, NG-366, NG-369)
-for t in onetap230 ownunits230 keepdef230 goeson230; do ui "$t"; done
+for t in onetap230 ownunits230 keepdef230 goeson230 targetnote231 pastegate231; do ui "$t"; done
 run datadefs230 node tests/ui/test-datadefs230.js
 # ((2.3.1) currencies and units found in one screen, D-180)
 run unitpick231 node tests/ui/test-unitpick231.js
+# ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
+ui similar5-231
+ui physgate231
+run freshanswers231 node tests/ui/test-freshanswers231.js "$BASE" --jobs "${UI_JOBS:-2}"
+run keptgate231 node tests/ui/test-keptgate231.js "$BASE" --jobs "${UI_JOBS:-2}"
 run walk node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots"
 [ "$ran" -gt 0 ] || { echo "ui-walk: nothing was run (UI_PART=$PART)"; code=1; }
 echo "ui-walk: exit $code, part $PART, $ran of $at tests (logs and pictures in $OUT)"

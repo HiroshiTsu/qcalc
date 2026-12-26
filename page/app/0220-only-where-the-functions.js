@@ -412,6 +412,7 @@
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
+    P.fits.made(1);
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
     if (!a || !b) { U.len.textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();

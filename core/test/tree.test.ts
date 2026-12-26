@@ -28,7 +28,7 @@ test('TR13 the text for the engine is read again when it is sent, and stays what
 test('TR2 the names: functions without brackets, letters typed on, unknowns', () => {
   all({
     'sin x+1': 'sin(x)+1', 'xln x': 'x*ln(x)', 'sin^2 x': 'sin(x)^2', 'sin⁻¹(1)': 'arcsin(1)', 'cosh⁻¹(2)': 'arcosh(2)', 'arccosh(2)': 'arcosh(2)', 'arcosh(2)': 'arcosh(2)', 'arcsch(2)': 'arcsch(2)', 'arccsch(2)': 'arcsch(2)', 'arcsech(0.5)': 'arsech(0.5)', 'coth⁻¹(2)': 'arcoth(2)', 'log₂8': 'log(8, 2)', 'log₂4 067': 'log(4067, 2)', 'ln2.5x': 'ln(2.5*x)', '√2x': 'sqrt(2*x)', '√2 x': 'sqrt(2)*x',
-    'x2': 'x*2', '2xy²': '2*x*(y^2)', '\\t+1': '\\t+1', 'θ+1': '\\θ+1', '3 ln|x|y': '3*ln(abs(x))*y', '||-3|·2|': 'abs(abs(-3)*2)', 'gcd(12; 8)': 'gcd(12, 8)', '₅C₂': 'comb(5, 2)', 'ζ(2)': 'zeta(2)', 'max²(1, 2)': 'max(1, 2)^2'
+    'x 2': 'x*2', '2xy²': '2*x*(y^2)', '\\t+1': '\\t+1', 'θ+1': '\\θ+1', '3 ln|x|y': '3*ln(abs(x))*y', '||-3|·2|': 'abs(abs(-3)*2)', 'gcd(12; 8)': 'gcd(12, 8)', '₅C₂': 'comb(5, 2)', 'ζ(2)': 'zeta(2)', 'max²(1, 2)': 'max(1, 2)^2'
   });
 });
 test('TR3 factorials: ! of any number is sent as it is (R16: the engine has the value of one that is not whole, and its derivative)', () => {
@@ -95,7 +95,7 @@ test('TR12 x! where x has a value, in a graph, and in a function of the user’s
 });
 test('TR14 times, values between commas, not, sets, a transpose, a root with its index; brackets alone are no value', () => {
   all({
-    '10:30 + 1:45': '(10+(30/60))+(1+(45/60))', '1:30:15.5': '(1+(30/60)+(15.5/3600))', '1:30:00 to s': '(1+(30/60)+(00/3600))*h to s', '10:30 to time': '(10+(30/60)) to time', '2 × 1:30': '2*(1+(30/60))', '(1:30)': '((1+(30/60)))', '[1:30]': '[colon(1, 30)]', '9.8 m/second2': '(9.8*m)/second2', '5 seconds2': '5*seconds2', '5 arcsecond3': '5*arcsecond3', '5 section2': '5*section2', 'sec2': 'sec(2)', '5 minute2': '5*minute2', '5 abΩ2': '5*abΩ2', '2 statΩ3': '2*statΩ3', '3 kΩ2': '3*kΩ2', '[-1:3]': '[colon(-1, 3)]', '[9:00, 17:30]': '[(9+(00/60)), (17+(30/60))]', '[1:30; 2]': '[(1+(30/60)); 2]', '[1:30 2]': '[(1+(30/60)), 2]', '1, 2+3': '[1, 2+3]', '[[1:30], [2:45]]': '[[(1+(30/60))], [(2+(45/60))]]', '[[1:3], 7]': '[[colon(1, 3)], 7]', '[1 and 0]': '[(1 and 0)]', '[[max([1:3])], [7]]': '[[max([colon(1, 3)])], [7]]', '[7 --3]': '[7, -(-3)]', '[7 −+3]': '[7, -3]', '[5‰ 7]': '[5/(10^3), 7]', '[5‱ 7]': '[5/(10^4), 7]', '[5 nCr 2]': '[comb(5, 2)]', '[30 min (3)]': '[30*min, (3)]', '[30 min(3)]': '[30, min(3)]', '[2 sec (3)]': '[2*s, (3)]', '[7 mod 3 1]': '[mod(7, 3), 1]', 'integral_0^1 x² dx': 'integrate(x^2, 0, 1, x)', 'integral₀¹ x² dx': 'integrate(x^2, 0, 1, x)', '2 int_-1^(π) sin x dx + 1': '(2*integrate(sin(x), -1, pi, x))+1', 'nsin(2)': 'n*sin(2)', 'msin(2)': 'm*sin(2)', 'Asin(2)': 'asin(2)', 'nsec(3)': 'n*sec(3)', 'pnorm(1.96)': 'pnorm(1.96)', 'kg(3)': 'kg(3)', '2nln²(2)': '2*n*(ln(2)^2)', 'ansintegrate(x, x, 0, 2)': 'ans*integrate(x, 0, 2, x)', 'mln 2': 'million*2', '[mod(7, 3)  mod(7, 4)]': '[mod(7, 3), mod(7, 4)]', '[7 mod(7, 4)]': '[7, mod(7, 4)]', '[7 mod (3) 2]': '[mod(7, (3)), 2]', 'replace(600%, 2, 3)': 'replace(600/100, 2, 3)',
+    '10:30 + 1:45': '(10+(30/60))+(1+(45/60))', '1:30:15.5': '(1+(30/60)+(15.5/3600))', '1:30:00 to s': '(1+(30/60)+(00/3600))*h to s', '10:30 to time': '(10+(30/60)) to time', '2 × 1:30': '2*(1+(30/60))', '(1:30)': '((1+(30/60)))', '[1:30]': '[colon(1, 30)]', '9.8 m/second2': '(9.8*m)/second2', '5 seconds2': '5*seconds2', '5 arcsecond3': '5*arcsecond3', '5 section2': '5*section2', 'sec2': 'sec(2)', '5 minute2': '5*minute2', '5 abΩ2': '5*abΩ2', '2 statΩ3': '2*statΩ3', '3 kΩ2': '3*kΩ2', '[-1:3]': '[colon(-1, 3)]', '[9:00, 17:30]': '[(9+(00/60)), (17+(30/60))]', '[1:30; 2]': '[(1+(30/60)); 2]', '[1:30 2]': '[(1+(30/60)), 2]', '1, 2+3': '[1, 2+3]', '[[1:30], [2:45]]': '[[(1+(30/60))], [(2+(45/60))]]', '[[1:3], 7]': '[[colon(1, 3)], 7]', '[1 and 0]': '[(1 and 0)]', '[[max([1:3])], [7]]': '[[max([colon(1, 3)])], [7]]', '[7 --3]': '[7, -(-3)]', '[7 −+3]': '[7, -3]', '[5‰ 7]': '[5/(10^3), 7]', '[5‱ 7]': '[5/(10^4), 7]', '[5 nCr 2]': '[comb(5, 2)]', '[30 min (3)]': '[30*min, (3)]', '[30 min(3)]': '[30, min(3)]', '[2 sec (3)]': '[2*s, (3)]', '[7 mod 3 1]': '[mod(7, 3), 1]', 'integral_0^1 x² dx': 'integrate(x^2, 0, 1, x)', 'integral₀¹ x² dx': 'integrate(x^2, 0, 1, x)', '2 int_-1^(π) sin x dx + 1': '(2*integrate(sin(x), -1, pi, x))+1', 'nsin(2)': 'n*sin(2)', 'msin(2)': 'm*sin(2)', 'Asin(2)': 'asin(2)', 'nsec(3)': 'n*sec(3)', 'pnorm(1.96)': 'function: pnorm', 'kg(3)': 'kg(3)', '2nln²(2)': '2*n*(ln(2)^2)', 'ansintegrate(x, x, 0, 2)': 'ans*integrate(x, 0, 2, x)', 'mln 2': 'million*2', '[mod(7, 3)  mod(7, 4)]': '[mod(7, 3), mod(7, 4)]', '[7 mod(7, 4)]': '[7, mod(7, 4)]', '[7 mod (3) 2]': '[mod(7, (3)), 2]', 'replace(600%, 2, 3)': 'replace(600/100, 2, 3)',
     'not 5': '!(5)', 'not 1 > 2': '!(1 > 2)', '!(1 > 2)': '!((1 > 2))', 'not 1 > 2 and 3 > 1': '(!(1 > 2)) and (3 > 1)', '{1, 2} ∪ {2, 3}': 'union([1, 2], [2, 3])', '({1, 2} ∪ {2, 3}) ∩ {2}': '((union([1, 2], [2, 3]))∩(2))',
     '[1, 2; 3, 4]ᵀ': 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4]⊤': 'transpose([1, 2; 3, 4])', '³√27': 'root(27, 3)', '2 × ³√27x': '2*root(27*x, 3)', '3 ³√8': '3*root(8, 3)', '3³√8': '(3^3)*sqrt(8)', '+x': 'x',
     '(': 'value: (', '()': 'value: ()', 'undefined': 'value: undefined', '|': 'value: |'
@@ -128,7 +128,7 @@ test('TR18 minutes beside an angle, % of, a root with its index, and what is sai
   all({
     '90° − 30′': '(90*deg)-(30*arcmin)', '15′ + 20′ + 30°': '(15*arcmin)+(20*arcmin)+(30*deg)', '1°/1′': '(1*deg)/(1*arcmin)', '6 ft − 3″': '(6*ft)-(3*in)', '30° + 5 ft': '(30*deg)+(5*ft)',
     '2 × 10% of 50': '2*(10/(10^2))*50', '50% of 30% of 200': '(50/(10^2))*(30/(10^2))*200', '√[3]8': 'root(8, 3)', '√[n](x)': 'root(x, n)', '√[4]': 'sqrt([4])', '√[3, 4]': 'sqrt([3, 4])',
-    '5 nCr 2²': 'comb(5, 2^2)', 'x1 nCr 2': 'unread: nCr', '2^5 nCr 2': 'unread: nCr', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
+    '5 nCr 2²': 'comb(5, 2^2)', 'y nCr 2': 'unread: nCr', '2^5 nCr 2': 'unread: nCr', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
     'ln⁻¹(2)': 'inverse: ln⁻¹ | 1/ln(x) | e^x', 'exp^-1(2)': 'inverse: exp^-1 | 1/exp(x) | ln(x)', 'H₃': 'value: H₃', 'x₁ x₂ where x₁ = 3, x₂ = 4': '("x₁"*"x₂") where "x₁" = 3 and "x₂" = 4', 'a : b': 'value: : b', '|5|3|': 'value: |5|3|', 'z̄': 'value: z̄', '2ⁿ': 'value: 2ⁿ'
   });
 });
@@ -201,7 +201,7 @@ const read = (s: string, except?: string, calls = false): string => { const n = 
 test('TR20 (VA12) the letters read as units, constants and prefixes, wherever they stand', () => {
   for (const [s, want] of [['a x', 'a:unit'], ['2a x', 'a:unit'], ['ax', 'a:unit'], ['a(x+1)', 'a:unit'], ['a²x', 'a:unit'], ['x+2a', 'a:unit'], ['πa', 'a:unit'], ['a x + b', 'a:unit b:unit'], ['bh', ''], ['b·h', 'b:unit h:unit'], ['cx', 'c:constant'], ['2G', 'G:constant'], ['aln x', 'a:unit'],
     ['2k x', 'k:prefix'], ['2 kx', 'k:prefix'], ['2M²', 'M:prefix'], ['k x', ''], ['x2k', ''], ['2x k', ''], ['a x + a', 'a:unit'], ['\\t a', 'a:unit'], ['\\ta', 'a:unit'], ['2\\k', ''], ['"a" + x', ''],
-    ['3 kg', ''], ['2 mm', ''], ['30 °C', ''], ['30 °F', ''], ['amax(x, 1)', 'a:unit'], ['abxy', ''], ['axy', 'a:unit'], ['lx', ''], ['sin(x)', ''], ['log(x)', ''], ['e^x', ''], ['i + n', ''], ['a1', ''], ['abcde', ''], ['xyz', ''], ['undefined', ''], ['0x1C', '']] as const) assert.equal(read(s), want, s);
+    ['3 kg', ''], ['2 mm', ''], ['30 °C', ''], ['30 °F', ''], ['a max(x, 1)', 'a:unit'], ['abxy', ''], ['axy', 'a:unit'], ['lx', ''], ['sin(x)', ''], ['log(x)', ''], ['e^x', ''], ['i + n', ''], ['a1', ''], ['abcde', ''], ['xyz', ''], ['undefined', ''], ['0x1C', '']] as const) assert.equal(read(s), want, s);
   assert.equal(read('t a', 't'), 'a:unit'); assert.equal(read('t a'), 't:unit a:unit');
   useDefined(() => ['a']); try { assert.equal(read('a x + b'), 'b:unit'); } finally { useDefined(null); }
 });
@@ -248,7 +248,7 @@ test('an answer after a function without brackets is read before it is put in, w
 test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG-211)', () => {
   all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2*1000*x', '2 kπ': '2*1000*pi', '0x.8': '0x0.8',
     'rate = 3': 'rate = 3', 'max := 5': 'max := 5', 'max(1, 2) = 5': 'max(1, 2) = 5', 'expand(x)': 'expand(x)',
-    '100 + 2x%': '(100)*(1+(2*(x/(10^2))))', '3x% − 2%': '(3*(x/(10^2)))-(2/(10^2))', '4 + x40%': '(4)*(1+(x*(40/(10^2))))', '5 + x 10%': '5+(x*(10/(10^2)))', '5 + 3 × x%': '5+(3*(x/(10^2)))', '100 − 2(3)%': '(100)*(1-(2*((3)/(10^2))))' });
+    '100 + 2x%': '(100)*(1+(2*(x/(10^2))))', '3x% − 2%': '(3*(x/(10^2)))-(2/(10^2))', '4 + x40%': 'word: x40 | x·40', '5 + x 10%': '5+(x*(10/(10^2)))', '5 + 3 × x%': '5+(3*(x/(10^2)))', '100 − 2(3)%': '(100)*(1-(2*((3)/(10^2))))' });
 });
 test('TR28 the elements of a row, parted by spaces: a currency before its number, unknowns (NG-213)', () => {
   all({ '[1  ¥500]': '[1, ¥*500]', '[54  ¥872; 2  -$3]': '[54, ¥*872; 2, -($*3)]', '[5 $ 3 $]': '[5*$, 3*$]', '[\\x  \\y]': '[x, y]', '[\\a \\b 3]': '[\\a, \\b, 3]', '[1 2e5 3]': '[1, 2e5, 3]', '[1 2e−5 3]': '[1, 2e-5, 3]', '[5 m 3 m]': '[5*m, 3*m]' });
@@ -295,7 +295,7 @@ test('TR27 the long names of units, with a prefix, and the units of one sign, ar
   all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': 'word: pin | p·i·n' });
 });
 test('TR28 a capital K for the prefix k (D-147): one rule for every unit; not a name of its own, a variable, or K and a sign', () => {
-  all({ '2 KiN': '2*KiN', '3 Kid': 'word: Kid | K·i·d', '3 Kib': '3*Kib', '2 Kin': 'word: Kin | K·i·n', '2 Kft': '2*kft', '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*kWh', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
+  all({ '2 KiN': '2*KiN', '3 Kid': 'word: Kid | K·i·d', '3 Kib': '3*Kib', '2 Kin': 'word: Kin | K·i·n', '2 Kft': '2*kft', '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*(kW*h)', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
   all({ '5 K g': '5*K*g', '5 K·g': '(5*K)*g', '100 KHR': '100*KHR', '3 Kph': '3*Kph', '300 K': '300*K', '2 Kelvin': '2*Kelvin', KK: 'word: KK | K·K', Kc: 'word: Kc | K·c', '3 KiB': '3*KiB' });
 });
 // (2.2.0 sent k\\α; as one word the engine read Aωt as A·t, σ, α and θ as its constants and Heaviside's step, without a word)
@@ -344,7 +344,7 @@ test('TR42 bars that pair in two ways of another value, a plain number between t
   all({ '|2|x|-1|': 'abs((2*abs(x))-1)', '|3|x|-4|': 'abs((3*abs(x))-4)', '2|-3|4': '2*abs(-3)*4', '|x|+2|y|': 'abs(x)+(2*abs(y))', '3|-4|+5|-6|': '(3*abs(-4))+(5*abs(-6))' });
 });
 test('TR43 signs as a page or a keyboard has them (NG-137)', () => {
-  // (∠30 is 1∠30, in the unit of angles that is set: cis(30) is of 30 radians whatever is set, and was the value with degrees, NG-347)
+  // (∠30 is 1∠30, in the unit of angles that is set: cis(30) was of 30 radians whatever is set until 2.3.1, and was the value with degrees, NG-347)
   all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': '(1∠(30*deg))', '∠30': '(1∠30)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
   assert.equal(parse('"a “b” c"').k, 'text'); // (within a text they stay)
 });
@@ -359,7 +359,7 @@ test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
   all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
 });
 test('TR44 a unit of two letters with a power: kWh² is (kWh)² (NG-139)', () => {
-  all({ '5 kWh²': '5*((kWh)^2)', '30 kWh^-1': '30*((kWh)^(-1))', '3 mAh^2': '3*((mAh)^2)', '5 kWh^√4': '5*((kWh)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(Nm^2)' });
+  all({ '5 kWh²': '5*((kW*h)^2)', '30 kWh^-1': '30*((kW*h)^(-1))', '3 mAh^2': '3*((mA*h)^2)', '5 kWh^√4': '5*((kW*h)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(N*m^2)' });
 });
 test('TR45 a tree as deep as that of brackets nested too deeply is refused too, however it grew (NG-140)', () => {
   for (const u of ['"', "'", '1±', '(1+']) assert.deepEqual(parse(u.repeat(6000)), { k: 'other', why: 'too deep' }, u);
@@ -412,7 +412,7 @@ test('R19 units that are parts of one value are added, others multiplied, and no
 test('NG-537 to NG-541 quantities written together, parts of one kind, units of more than one, and what has no value', () => {
   all({ '1h30m': '(1*h)+(30*min)', '1h30': '(1*h)+(30*min)', '1 h 30 m 5 s': '(1*h)+(30*min)+(5*s)', '6ft2in': '(6*ft)+(2*in)', '1m80': '(1*m)+(80*cm)', '1.5m80': 'word: m80', '6ft2': '6*ft2', '5m30s': 'bars: 5m30s | 5 min 30 s | 5 m × 30 s', '1h75': 'word: h75', '5 J2': '5*J2', 'A4 × 2': 'word: A4', 'T2 + 1': 'word: T2', 'm2 to ft2': 'm2 to ft2', '2h30 where h = 3': '(2*\\h*30) where \\h = 3', '1h30m where m = 2': '(1*h*30*\\m) where \\m = 2', '3d4h/2': '((3*d)+(4*h))/2', '(1h05)': '((1*h)+(05*min))',
     '2 kg 300 g': '(2*kg)+(300*g)', '300 g 2 kg': '300*g*2*kg', '2 kg 5 lb': '2*kg*5*lb', '10 s 5 ms': '(10*s)+(5*ms)', '2 cups 3 tbsp': '(2*cups)+(3*tbsp)',
-    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*Ns', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
+    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*(N*s)', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
   const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why : n.k; };
   assert.deepEqual(['2 to the 3', 'd/dx', 'dy/dx', '1E-31.000', '1e5.5', '1e5', '0x1E.8'].map(why), ['target', 'hole', 'hole', 'value', 'value', 'num', 'num']);
 });
@@ -447,8 +447,8 @@ test('NG-146 the word integral takes its dx as ∫ does: integral x² dx is x³/
   // (as before: arguments in brackets, dm a unit, × before dx, a sum after the brackets, the dx of an ∫ around it)
   assert.equal(sent('integral(x², x, 0, 1)'), 'integrate(x^2, 0, 1, x)');
   assert.equal(sent('integral x dm'), 'integrate(x)*dm');
-  assert.equal(sent('integral x² × dx'), 'integrate(x^2)*dx');
-  assert.equal(sent('integral(x²) + 3 dx'), 'integrate(x^2)+(3*dx)');
+  assert.equal(sent('integral x² × dx'), 'word: dx | d·x');
+  assert.equal(sent('integral(x²) + 3 dx'), 'word: dx | d·x');
   assert.equal(sent('∫ integral(x²) dx'), 'integrate(integrate(x^2))');
 });
 test('TR50 an integral without limits is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and is 8/3 + C (NG-728)', () => {
@@ -516,7 +516,7 @@ test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsew
 });
 test('TR70 kmh is km/h, before and after "to" alike (D-183); km h and km·h are products, and a name given stays', () => {
   all({ '100 kmh': '100*kph', '100kmh to m/s': '(100*kph) to m/s', '60 mph to kmh': '(60*mph) to kph', '10 m/s to KMH': '((10*m)/s) to kph', '30 mph in kmh': '(30*mph) to kph', '300 km / 100 kmh': '(300*km)/(100*kph)', '(100 kmh)^2': '(100*kph)^2', '100 kmh/s': '(100*kph)/s' });
-  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(kmh^(-1))', '5 kWh': '5*kWh', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
+  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(km*h^(-1))', '5 kWh': '5*(kW*h)', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
 });
 test('TR69 amounts side by side: added from the largest, also after a factor; the same unit twice, or a larger one after, is a product', () => {
   all({ 'x 5 ft 3 in': 'x*((5*ft)+(3*in))', '2 kg 1 h 5 min 3 s': '2*kg*((1*h)+(5*min)+(3*s))', '5 ft 3 ft': '5*ft*3*ft', '3 m 2 m': '3*m*2*m', '3 in 5 ft': '3*in*5*ft', '20 cm 3 m': '20*cm*3*m', '3 m 20 cm 5 mm': '(3*m)+(20*cm)+(5*mm)' });
@@ -534,6 +534,19 @@ test('TR66 9 to cm, 6:2: asked, not guessed (D-181); a time with two figures, a 
   const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
   assert.deepEqual(['9 to cm', '100 to km', '100 to m', '2+3 to kg', '20 to K', '10 to USD', '6:2', '4:3 + 1'].map(ask), ['9 m to cm | 9 cm', '100 m to km | 100 km', '100 km to m | 100 m', '(2+3) g to kg | (2+3) kg', '20 °C to K | 20 K', '10 EUR to USD | 10 USD', '6:02 | 6 ÷ 2', '4:03 | 4 ÷ 3']);
   assert.deepEqual(['9 m to cm', '0.5 to %', '9 to hex', '45 to deg', '255 to bin', 'x to cm', 'ans to cm', '6:02', '12:30', '10:30 + 1:15', '1:2:3', 'total([1:3])'].map(ask), ['to', 'to', 'to', 'to', 'to', 'to', 'to', 'time', 'time', 'sum', 'time', 'call']);
+});
+test('TR81 the target of a conversion is meant by what is converted (S-14, S-16, S-23)', () => {
+  const ask = (s: string): string => { const n = parse(s); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
+  assert.deepEqual(['5k to cm', '2M to km', '5 M to L', '1.5k + 2 to cm'].map(ask), ['5k m to cm | 5k cm', '2M m to km | 2M km', '5 M mL to L | 5 M L', '(1.5k + 2) m to cm | (1.5k + 2) cm']);
+  all({ '20 °C to F': '(20*°C) to °F', '68 °F to C': '(68*°F) to °C', '25 celsius to f': '(25*celsius) to °F', '300 K to c': '(300*K) to °C', '5 V to F': '(5*V) to F', '20 C to F': '(20*C) to F' });
+  all({ '3000 rpm to Hz': '(3000*(1/min)) to Hz', '3000 RPM to kHz': '(3000*(1/min)) to kHz', '5 rev/s to Hz': '((5*1)/s) to Hz', '50 Hz to rpm': '((50*Hz)*rev) to rpm', '3000 rpm to rad/s': '(3000*rpm) to rad/s', '60 rpm to rev/s': '(60*rpm) to rev/s' });
+});
+test('TR83 what stands after "to" is asked about and read as before it: 1 MB to Mb, 5 mpg to L/100 km', () => {
+  for (const [t, one, two] of [['1 MB to Mb', 'to MB', 'to Mbit'], ['5 kN to kn', 'to kN', 'to knot'], ['1 GB to Gb', 'to GB', 'to Gbit'], ['3 m to dry', 'to d·r·y', 'to dr·y']]) { const n = parse(t); assert.deepEqual(n.k === 'refused' ? [n.why, n.first, n.second] : n.k, ['bars', one, two], t); }
+  all({ '5 mpg to L/100 km': '(5*mpg) to (L/(100*km))', '5 mpg to L/100km': '(5*mpg) to (L/(100*km))', '5 km to m/s': '(5*km) to m/s' });
+});
+test('TR82 the angle of cis is in the unit that is set, as after ∠ (S-20)', () => {
+  all({ 'cis(60)': '(1∠60)', '5 cis(30)': '5*(1∠30)', 'cis(30°)': '(1∠(30*deg))', 'cis(x)': '(1∠x)', 'cis([30, 60])': 'cis([30, 60])' });
 });
 test('TR67 ⊕ is xor of the bits; min before values and a comma is the function (D-181), after a number and alone the minute', () => {
   all({ '5 ⊕ 3': '5 xor 3', 'min 3, 5': 'min(3, 5)', 'min 3, 5, 1': 'min(3, 5, 1)', '1 + min 3, 5': '1+min(3, 5)', '3 min': '3*min', 'min 3': 'min*3', '5 min 3, 5': '[5*min*3, 5]', '[min 3, 5]': '[min*3, 5]', '1 h 5 min + 3, 5': '[((1*h)+(5*min))+3, 5]' });

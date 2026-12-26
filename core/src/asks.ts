@@ -1,9 +1,9 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { own } from './symbols.ts';
-import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
+import { parse, parts, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
-import { CIRCULAR, takingOf } from './functions.ts';
+import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight } from './engine.ts';
 import { inWord } from './vars.ts';
@@ -172,7 +172,12 @@ export function notices(t: string): Notice | null {
   })(top);
   // (total 100,01 is 101, of 100 and 01; not total 1, 2 nor 1,2,3, which are meant so. apart: the function without brackets, and how many values it has)
   const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
-  const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+  let apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+  // (S-27: sin(0,5) is of 0 and 5, max(1,5;2,5) of four values, and no word was said: a "," right between digits in a function of one value, or beside a ";", the brackets in it aside)
+  if (!list && !apart) for (const c of a.calls) {
+    const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0'), k = takingOf(c.name);
+    if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !(k && k.most > 1)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
+  }
   return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) };
 }
 
@@ -225,7 +230,8 @@ export function readings(t: string): readonly Reading[] {
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
   if (word) out.push({ kind: 'word', part: word });
-  if (tree && tree.tree.k === 'to' && /\sin\s/.test(t) && !/(?:\sto\s|→|->)/.test(t)) out.push({ kind: 'in-to', part: t.trim(), name: of(tree.tree.x).trim() + t.slice(tree.tree.x.b).replace(/^\s*in\s+/, ' to ').trimEnd() }); // (as typed: 3 L to quarts, not to liq_qt)
+  const to = tree && tree.tree.k === 'to' ? withTo(t.slice(tree.tree.x.b)) : '';
+  if (to) out.push({ kind: 'in-to', part: t.trim(), name: of((tree!.tree as { x: Tree }).x).trim() + to }); // (as typed: 3 L to quarts, not to liq_qt)
   const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr', 'in-to'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;

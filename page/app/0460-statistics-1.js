@@ -551,11 +551,12 @@
     if (text.indexOf('\u0000') >= 0 || bad > 8 + text.length / 100) return { error: 'binary' };
     return { text };
   }
-  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line)
-  function importCsvRows(text) {
+  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line, or the one given: '' none)
+  /** @param {string} text @param {string | null} [by] */
+  function importCsvRows(text, by) {
     const first = text.slice(0, text.indexOf('\n') < 0 ? text.length : text.indexOf('\n')).replace(/"[^"]*"/g, '');
     const count = (c) => first.split(c).length - 1;
-    const sep = [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
+    const sep = typeof by === 'string' ? by : [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
     const rows = [];
     let row = [], cell = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -706,6 +707,7 @@
     } else return;
     const got = importParse(text, ev.name || '', ev.mime || '');
     if (got.error) { fail(got.error, got.n); return; }
+    if (got.csv === 'first' && !await linesOfCsv(got, text)) return;
     // the name of the memo: the file's name without its extension, or the subject of what was shared
     const base = String(ev.name || '').replace(/\.[^./]{1,5}$/, '').trim().slice(0, 60);
     got.title = base || String(ev.subject || '').trim().slice(0, 60);
@@ -860,11 +862,19 @@
           if (e.key === 'Enter') { e.preventDefault(); if (memo().lines.length >= NOTE_MAX) return; const at = inp.selectionStart === 0 && inp.value ? i : i + 1; insertLine(at); const f = list.querySelectorAll('input')[at === i ? i + 1 : at]; if (f) f.focus(); }
           else if (e.key === 'Backspace' && !inp.value && memo().lines.length > 1) { e.preventDefault(); deleteLine(i); const f = list.querySelectorAll('input')[Math.max(0, i - 1)]; if (f) f.focus(); }
         });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the lines the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/\n/.test(t.trim())) return;
           e.preventDefault();
-          const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
+          let rows = t.replace(/\r/g, '').split('\n');
+          // ((2.3.1, S-09) lines of numbers alone: through the door of the tables (1,5 where the page has a decimal point was a vector [1 5])
+          if (rows.some((l) => l.trim()) && rows.every((l) => /^[\s\d.,+−-]*$/.test(l))) {
+            const T = await tableIn.lines(rows, false, (l) => [l], ['']);
+            if (!T || !inp.isConnected) return;
+            rows = T.rows.map((r) => r[0]);
+            if (T.said) toast(T.said, 3500);
+          }
+          const L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
           // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
           // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
@@ -939,8 +949,13 @@
         };
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
+        // ((2.3.1, T-09) the results from there on are those of before until their turn comes: they do nothing (a line below one that was changed was
+        // tapped, and its sheet had the number of before)
+        const marks = Array.from(rows, (x) => x.querySelector('.note-res')), old = (/** @type {number} */ i, /** @type {boolean} */ on) => { if (marks[i]) marks[i].inert = on; };
+        for (let i = from; i < L.length; i++) old(i, true);
         for (let i = from; i < L.length; i++) {
           if (!N.gen.current(seq)) return;
+          if (i > from) old(i - 1, false);
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text }, was = N.cache[i];
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
@@ -1019,6 +1034,7 @@
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
         }
+        old(L.length - 1, false);
         N.cache.length = L.length;
         msg.textContent = '';
       };
@@ -1114,11 +1130,13 @@
       // Amountapples 1200…"): one value for each cell, from the cell pasted into to the right and down, as in the statistics; the
       // rows and the columns that are missing added (up to NOTE_COLS columns). Into the first cell with a first row of words (no
       // digit), the table becomes the one pasted, that row the names of its columns. A formula column keeps its formula.
-      const pasteCells = (i0, j0, text) => {
+      const pasteCells = async (i0, j0, text) => { // await-ok(1): the cells the user pasted, after the sheet
         const t = memo().table;
         let rows = String(text).replace(/\r\n?/g, '\n').replace(/\s+$/, '').split('\n').map((l) => l.split('\t').map((x) => x.replace(/\s+/g, ' ').trim()));
         // (the groups of digits of a spreadsheet left out: "1,200" would be read as two values, [1 200])
-        rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
+        const T = await tableIn.lines(rows.map((r) => r.join('\t')), true, (l) => l.split('\t'), ['\t', '']);
+        if (!T || memo().table !== t) return;
+        rows = T.rows.map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
         const wide = Math.max(...rows.map((r) => r.length));
         let cut = false, kept = '';
         if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => !/[0-9０-９]/.test(x))) {
@@ -1206,7 +1224,7 @@
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
           el('div', { class: 'form-hint', text: tr('t.a-cell-can-have-a-unit-or-a.769711', 'A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
       };
-      const runTableSoon = debounce(() => runTable(), 150);
+      const runTableSoon = QC.fn.answersOf(() => Array.from(tbox.querySelectorAll('.note-fx')), () => runTable(), 150);
       // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
       // tapped: it says why (its error again, or that there is nothing to work out)
       const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('t.this-column-has-no-numbers.0156ff', 'This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')
@@ -1437,50 +1455,4 @@
     });
     if (p.fresh) p.fresh();
     return p;
-  }
-  // ---- (1.16.0, feature/stats-plus, the owner's request of 11-23 11:16: the statistics of R, made here) probability
-  // distributions, the histogram and the box plot of one column, regression with a choice of the curve (polynomials
-  // of degree 2 to 4, exponential, power, logarithmic) and a column read from a CSV file. The probabilities are the
-  // engine's (normdist, binomdist, poisson, tdist, chisqdist and their inverses, so that a tap on a result gives the
-  // expression for the calculator); the curves of the densities are drawn from the formulas here.
-  function statLgamma(z) {
-    if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - statLgamma(1 - z);
-    const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-    z -= 1;
-    let x = c[0];
-    for (let i = 1; i < 9; i++) x += c[i] / (z + i);
-    const t = z + 7.5;
-    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-  }
-  // the distributions: [key, name, parameters [key, symbol, default, what it is], discrete]
-  const DISTS = () => [
-    ['norm', tr('t.normal.45e118 (distribution)', 'Normal', '正規'), [['mu', 'μ', '0', tr('t.mean.5f00f7', 'mean', '平均')], ['sd', 'σ', '1', tr('t.standard-deviation.552e37', 'standard deviation', '標準偏差')]], false],
-    ['binom', tr('t.binomial.f22fc4', 'Binomial', '二項'), [['n', 'n', '10', tr('t.trials.3a17c5', 'trials', '試行の回数')], ['p', 'p', '0.5', tr('t.probability-of-success.8ad4d4', 'probability of success', '成功の確率')]], true],
-    ['pois', tr('t.poisson.7f6c43', 'Poisson', 'ポアソン'), [['lam', 'λ', '3', tr('t.mean-number.7171b6', 'mean number', '平均の回数')]], true],
-    ['t', 't', [['df', 'ν', '10', tr('t.degrees-of-freedom.4bc651', 'degrees of freedom', '自由度')]], false],
-    ['chisq', 'χ²', [['df', 'k', '3', tr('t.degrees-of-freedom.4bc651', 'degrees of freedom', '自由度')]], false]
-  ];
-  const DIST_DEF = { norm: { a: '-1.96', b: '1.96', q: '0.975' }, binom: { a: '3', b: '7', q: '0.5' }, pois: { a: '0', b: '2', q: '0.9' }, t: { a: '-2', b: '2', q: '0.975' }, chisq: { a: '0', b: '7.81', q: '0.95' } };
-  // the parameters checked: '' or why not
-  function distCheck(k, P) {
-    const pos = (v) => isFinite(v) && v > 0;
-    if (k === 'norm') return !isFinite(P.mu) ? tr('t.enter-the-mean.c3761e', 'Enter the mean μ', '平均 μ を入れてください') : !pos(P.sd) ? tr('t.the-standard-deviation-must.eab736', 'The standard deviation σ must be above 0', '標準偏差 σ は 0 より大きくしてください') : '';
-    if (k === 'binom') return !(Number.isInteger(P.n) && P.n >= 1 && P.n <= 100000) ? tr('t.the-number-of-trials-n-is-a.edbe7b', 'The number of trials n is a whole number from 1 to 100000', '試行の回数 n は 1〜100000 の整数です') : !(P.p >= 0 && P.p <= 1) ? tr('t.the-probability-p-is-from-0.a19cab', 'The probability p is from 0 to 1', '確率 p は 0〜1 です') : '';
-    if (k === 'pois') return !(pos(P.lam) && P.lam <= 1e6) ? tr('t.the-mean-number-must-be.8a2ae6', 'The mean number λ must be above 0', '平均の回数 λ は 0 より大きくしてください') : '';
-    return !(pos(P.df) && P.df <= 1e6) ? tr('t.the-degrees-of-freedom-must.a99222', 'The degrees of freedom must be above 0', '自由度は 0 より大きくしてください') : '';
-  }
-  // the density (continuous) or the probability of each value (discrete), here for the drawing and the quantiles
-  function distPdf(k, P, x) {
-    const lg = statLgamma;
-    if (k === 'norm') { const z = (x - P.mu) / P.sd; return Math.exp(-z * z / 2) / (P.sd * Math.sqrt(2 * Math.PI)); }
-    if (k === 't') { const v = P.df; return Math.exp(lg((v + 1) / 2) - lg(v / 2) - 0.5 * Math.log(v * Math.PI) - (v + 1) / 2 * Math.log(1 + x * x / v)); }
-    if (k === 'chisq') { const h = P.df / 2; if (x < 0) return 0; if (x === 0) return h < 1 ? Infinity : h === 1 ? 0.5 : 0; return Math.exp((h - 1) * Math.log(x) - x / 2 - h * Math.log(2) - lg(h)); }
-    if (!Number.isInteger(x) || x < 0) return 0;
-    if (k === 'binom') {
-      if (x > P.n) return 0;
-      if (P.p === 0) return x === 0 ? 1 : 0;
-      if (P.p === 1) return x === P.n ? 1 : 0;
-      return Math.exp(lg(P.n + 1) - lg(x + 1) - lg(P.n - x + 1) + x * Math.log(P.p) + (P.n - x) * Math.log(1 - P.p));
-    }
-    return Math.exp(x * Math.log(P.lam) - P.lam - lg(x + 1));
   }

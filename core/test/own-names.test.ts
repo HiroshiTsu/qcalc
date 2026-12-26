@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { constantIn, lettersAt, spread } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
-import { decidedNames, definitionRead, engineName, isPair, namesIn, ownFactors, ownTyped, unitsKept } from '../src/vars.ts';
+import { decidedNames, definitionRead, engineName, isPair, namesIn, ownTyped, unitsKept } from '../src/vars.ts';
 import { givenNames, ownAs, ownBody, ownFunction, ownValue, useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): unknown => forEngine(parse(t) as Tree);
@@ -14,7 +14,7 @@ const all = (names: string[], rows: Record<string, string>, as?: (n: string) => 
 };
 test('ON1 the variable by its name in the engine, the unit written with it as it is', () => {
   all(['m', 'g', 'rate'], { 'm c^2': 'm__v*(c^2)', 'mc²': 'm__v*(c^2)', '5 km': '5*km', '5 cm to m': '(5*cm) to m', '5 kg': '5*kg', '5 m': '5*m__v', 'mx': 'm__v*x', 'mg': 'm__v*g__v', '5 mg': '5*mg', '2 rate': '2*rate', 'solve(m x = 6, m)': 'solve((\\m*x) = 6, \\m)', 'sin m': 'sin(m__v)' });
-  all(['h'], { '2 kWh': '2*kWh', '5 mAh': '5*mAh', '3h': '3*h__v' });
+  all(['h'], { '2 kWh': '2*(kW*h)', '5 mAh': '5*(mA*h)', '3h': '3*h__v' });
   all([], { 'm := 5 kg': 'm__v := 5*kg', 'm = 3': 'm__v = 3', 'rate := 2': 'rate := 2', 'save(3, "m")': 'save(3, "m__v")', '5 m': '5*m', 'x where m = 3': 'x where \\m = 3' });
 });
 test('ON2 a name that the engine has as it is (kept by a version before) stays', () => {
@@ -44,11 +44,11 @@ test('ON5 which names have another one in the engine: a unit, by its short or it
   assert.deepEqual(['kWh', 'mAh', 'VA', 'kW', 'Whx'].map(isPair), [true, true, true, false, false]);
 });
 test('ON6 the letters run on in a word, as factors by their names in the engine; a unit, a name of the user\'s, a function stay', () => {
-  const of = (names: string[], w: string): string => { useDefined(() => names); try { const f = ownFactors(w); return f ? f.join(' ') : '-'; } finally { useDefined(null); } };
+  const of = (names: string[], w: string): string => { useDefined(() => names); try { const n = parse(w); return n.k === 'refused' || n.k === 'other' ? n.why : String(forEngine(n)); } finally { useDefined(null); } }; // (the tree cuts them itself, D-189; until 2.3.0 write.ts did)
   const own = ['m', 'a', 'c', 'b'];
-  for (const [w, want] of Object.entries({ mx: 'm__v x', xm: 'x m__v', xmx: 'x m__v x', mxm: 'm__v x m__v', cxm: 'c__v x m__v', mc: 'm__v c__v', sinm: 'sin m__v', ansb: 'ans b__v', ans2m: 'ans2 m__v', ansmx: 'ans m__v x', m: '-', ma: '-', km: '-', xy: '-', ansx: '-', kg: '-' })) assert.equal(of(own, w), want, w);
-  assert.equal(of(['x1', 'm', 'c'], 'x1mcm'), 'x1 m__v c__v m__v');
-  assert.equal(of(['m', 'mx'], 'mx'), '-'); assert.equal(of(['k', 'W', 'h'], 'kWh'), '-'); assert.equal(of(['x', 'y'], 'xy'), '-'); assert.equal(of(['W', 'h'], 'kWh'), '-');
+  for (const [w, want] of Object.entries({ mx: 'm__v*x', xm: 'x*m__v', xmx: 'x*m__v*x', mxm: 'm__v*x*m__v', cxm: 'c__v*x*m__v', mc: 'm__v*c__v', sinm: 'sin(m__v)', ansb: 'ans*b__v', ans2m: 'ans2*m__v', ansmx: 'ans*m__v*x', m: 'm__v', ma: 'm__v*a__v', km: 'km', xy: 'x*y', ansx: 'ans*x', kg: 'kg', answer: 'word' })) assert.equal(of(own, w), want, w);
+  assert.equal(of(['x1', 'm', 'c'], 'x1mc'), 'x1*m__v*c__v');
+  assert.equal(of(['m', 'mx'], 'mx'), 'mx'); assert.equal(of(['k', 'W', 'h'], 'kWh'), 'k*W__v*h__v'); assert.equal(of(['x', 'y'], 'xy'), 'x*y'); assert.equal(of(['W', 'h'], 'kWh'), '(kW*h)');
 });
 test('ON7 an answer read again: a letter after \\, a word of letters that all are the user\'s, prefixes; without a name that is a unit nothing changes', () => {
   const of = (names: string[], t: string): string => { useDefined(() => names); try { return unitsKept(t); } finally { useDefined(null); } };

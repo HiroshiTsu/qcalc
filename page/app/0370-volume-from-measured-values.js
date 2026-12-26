@@ -34,16 +34,19 @@
       const cell = (list, r, c, ph, label) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
         inp.addEventListener('input', () => { list[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n,;]/.test(t.trim())) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
           const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
           // (a first row of headings, such as "distance, area", without any number in it, is left out)
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
+          const T = await tableIn.lines(lines, false);
+          if (!T || !inp.isConnected) return;
+          const table = T.rows;
+          if (T.said) toast(T.said, 3500);
           // (pasted into the first box: the table is the pasted one, the rows below it go)
           if (r === 0 && c === 0 && lines.length >= 2) list.length = Math.min(list.length, lines.length);
-          const table = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
           lines.forEach((l, i) => {
             const vals = table[i];
             while (list.length <= r + i) list.push(new Array(list[0].length).fill(''));

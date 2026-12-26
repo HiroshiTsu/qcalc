@@ -500,6 +500,14 @@
   function csvRead(text) {
     return importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'));
   }
+  // ((2.3.1, S-09) the cells of a CSV for the notes read through the door of the tables: the sign between them and the decimal sign asked about when there are two ways; false: not to be read
+  async function linesOfCsv(got, text) { // await-ok(1): the file the user opened, after the sheet
+    const plain = text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trimEnd(), T = await tableIn((sep) => importCsvRows(plain, sep), ['\t', '', ';', ','], true);
+    if (!T) return false;
+    got.rows = T.rows;
+    got.lines = T.rows.map((r) => r[0].replace(/[\n\t]/g, ' '));
+    return true;
+  }
   const csvKeys = (rows) => [].concat(...rows.map((r, i) => r.map((c, j) => i + ':' + j + ':' + String(c))));
   const TABLE_CSV = CODECS.add({
     kind: 'table-csv', version: 1,
@@ -723,7 +731,7 @@
         if (a1.kind !== a2.kind) return { msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };
         const per = a1.kind === 'pc' ? 1 : 100, unit = a1.kind === 'pc' ? tr('t.1-piece.e45550', '1 piece', '1 個') : '100 ' + a1.kind;
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
-        const upAuto = (u) => ({ m: 'dec', n: MONEY().dec + (decCmp(u.n, u.d) < 0 ? 2 : 1), zeros: true });
+        const upAuto = (u) => ({ m: 'dec', n: MONEY().dec + (decCmp(u.n, u.d) < 0 ? 2 : 1), zeros: true, least: true });
         // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
         const exactOf = (p, q, u) => ({ input: p + '/' + q + (per === 1 ? '' : '×' + per), value: u });
         const p1E = boxExpr(v.p1, FP.money), p2E = boxExpr(v.p2, FP.money);
@@ -741,11 +749,10 @@
         // the decimals: the difference |X1 − X2| / (q1 × q2) and the share |X1 − X2| / max(X1, X2) × 100)
         const gapD = cmp < 0 ? decAdd(X2, decNeg(X1)) : decAdd(X1, decNeg(X2)), dearD = cmp < 0 ? X2 : X1;
         // (QalcCore.numbers.dec: the page's decimals given to the core as its own Dec)
-        const CN = QalcCore.numbers, dT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m, gapD.e), CN.dec(decMul(U1.d, U2.d).m, decMul(U1.d, U2.d).e), 40), dn0 = MONEY().dec + (decCmp(gapD, decMul(U1.d, U2.d)) < 0 ? 2 : 1);
-        const lead = /^0\.(0*)[1-9]/.exec(dT), dn = /[1-9]/.test(roundDigits(dT, 'dec', dn0, false)) || !lead ? dn0 : Math.min(12, lead[1].length + 2);
+        const CN = QalcCore.numbers, dT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m, gapD.e), CN.dec(decMul(U1.d, U2.d).m, decMul(U1.d, U2.d).e), 40), dRule = Object.assign(upAuto({ n: gapD, d: decMul(U1.d, U2.d) }), { zeros: false, round: 'half' });
         const H = { m: 100n, e: 0 }, pT = cmp === 0 ? '0' : CN.decQuotText(CN.dec(gapD.m * H.m, gapD.e), CN.dec(dearD.m, dearD.e), 40);
         const pn = decCmp(decMul(gapD, H), decMul(dearD, { m: 10n, e: 0 })) >= 0 ? 1 : 2, pText = groupedNum(roundDigits(pT, 'dec', pn, false));
-        const dText = groupedNum(roundDigits(dT, 'dec', dn, false)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
+        const dText = groupedNum(ruleDigits(dT, dRule)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
         const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
         const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
           : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, pText)

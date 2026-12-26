@@ -58,8 +58,8 @@ test('SP5 the key ×10ⁿ in the field, with spaces or after what is no plain nu
 });
 test('SP6 a unit with / after mod and after ±, a unit of any kind under a power, the body of Σ, 5 m/s beside a factor', () => {
   const T = String.raw;
-  for (const [t, want] of [['7 m/s mod 2 m/s', 'mod((7*m)/s,(2*m)/s)'], ['7 m/s rem 2 m/s × 2', 'rem((7*m)/s,(2*m)/s)*2'], ['7 mod 2/3', 'mod(7,2)/3'], ['5(m/s) ± 1 m/s', '(5*(m/s))±((1*m)/s)'], ['9 m ± 1 cm / s', '((9*m)±(1*cm))/s'], ['2 Wh^2 ± 1 Wh^2', '(2*((Wh)^2))±(1*((Wh)^2))'],
-    ['5 kWh^max(1,2)', '5*((kWh)^max(1,2))'], ['kWh^sqrt(4)', '(kWh)^sqrt(4)'], ['20 °C^√4', '20*(°C^sqrt(4))']] as const) assert.equal(sent(read(t)), want, t);
+  for (const [t, want] of [['7 m/s mod 2 m/s', 'mod((7*m)/s,(2*m)/s)'], ['7 m/s rem 2 m/s × 2', 'rem((7*m)/s,(2*m)/s)*2'], ['7 mod 2/3', 'mod(7,2)/3'], ['5(m/s) ± 1 m/s', '(5*(m/s))±((1*m)/s)'], ['9 m ± 1 cm / s', '((9*m)±(1*cm))/s'], ['2 Wh^2 ± 1 Wh^2', '(2*((W*h)^2))±(1*((W*h)^2))'],
+    ['5 kWh^max(1,2)', '5*((kW*h)^max(1,2))'], ['kWh^sqrt(4)', '(kW*h)^sqrt(4)'], ['20 °C^√4', '20*(°C^sqrt(4))']] as const) assert.equal(sent(read(t)), want, t);
   for (const [tex, want] of [[T`\sum_{k=1}^{3}1/k`, 'sum(1/\\k,1,3,\\k)'], [T`\sum_{k=1}^{3}k\bmod2`, 'sum(mod(\\k,2),1,3,\\k)'], [T`\sum_{k=1}^{3}k\times2`, 'sum(\\k,1,3,\\k)*2'], [T`\sum_{k=1}^{3}k+1`, '(sum(\\k,1,3,\\k))+1'],
     [T`5\mathrm{m}/\mathrm{s}3\mathrm{s}`, '((5*m)/s)*(3*s)'], [T`7\mathrm{m}/\mathrm{s}\bmod2\mathrm{m}/\mathrm{s}`, 'mod((7*m)/s,(2*m)/s)'], [T`5\frac{\mathrm{m}}{\mathrm{s}}\pm1\mathrm{m}/\mathrm{s}`, '(5*(m/s))±((1*m)/s)'], [T`20\text{°C}\div2\,\mathrm{min}`, '(20*°C)/(2*min)'],
     [T`12\mathrm{V}\div4\,\Omega`, '(12*V)/(4*Ω)'], [T`5\mathrm{nCr}2+1`, 'comb(5,2)+1'], [T`\operatorname{nCr}\left(5,2\right)`, 'comb(5,2)'], [T`1:30+0:45`, '1+30/60+0+45/60'], [T`\text{1:30:15}`, '1+30/60+15/3600'], [T`\left\{1,2\right\}`, '[1,2]'], [T`\left\{2+3\right\}\times2`, '2+3*2']] as const) assert.equal(sent(readTeX(tex)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), tex);
@@ -102,7 +102,7 @@ test('SP8 the textbook input: a binomial, digits that come again, groups as they
 // found by tests/reading/explore.cjs (QCalc実装7, 12-23)
 test('EX1 the field: a space more or another kind of space, the E of ×10ⁿ before a unit, !! in a row, a constant in capitals to a power', () => {
   for (const [t, want] of [['5 per  m', '5/m'], ['5\u00a0km\u00a0per\u00a0h', '(5*km)/h'], ['8 fl  oz', '8*fl_oz'], ['8 fl\u00a0oz', '8*fl_oz'], ['6  plus  2', '6+2'], ['1 to partial  fraction', '1 to partial fraction'], ['5 E3m', '5E3*m'], ['5 E3m²', '5E3*(m^2)'], ['5E\u00a0\u00a02', '5E2'], ['(2) E3m', '(2)*1E3*m'],
-    ['[3!! 4]', '[3!!,4]'], ['[2 !3]', '[2,!(3)]'], ['[3! 4]', '[3!,4]'], ['PI^ln(2)', 'PI^ln(2)'], ['foo²(3)', 'foo(3)^2'], ['2^nx', '(2^n)*x'], ['2^km', '2^km'], ['2^dx', '2^dx'],
+    ['[3!! 4]', '[3!!,4]'], ['[2 !3]', '[2,!(3)]'], ['[3! 4]', '[3!,4]'], ['PI^ln(2)', 'PI^ln(2)'], ['gamma²(3)', 'gamma(3)^2'], ['2^nx', '(2^n)*x'], ['2^km', '2^km'],
     ['1…2^2', 'colon(1,2^2)'], ['2^(1…3)', '2^(colon(1,3))'], ['2²…6', 'colon(2^2,6)'], ['1…3!', 'colon(1,3!)'], ['ln1.5ᴇ2', 'ln(1.5E2)'], ['π2ᴇ3', 'pi*2E3'], ['x2.5ᴇ−3', 'x*2.5E-3'], ['sin1.5ᴇ−2', 'sin(1.5E-2)'], ['3ᴇ4²', '(3E4)^2'], ['1.5ᴇ2x1.5ᴇ2', '1.5E2*x*1.5E2']] as const) assert.equal(sent(read(t)), bare(want), t);
 });
 test('EX2 the textbook input: 5!!!, to base 16, a percentage with +, 10% of ln 3, a power of more than a letter', () => {

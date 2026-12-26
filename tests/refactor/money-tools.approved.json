@@ -205,6 +205,35 @@
    "table": null
   }
  },
+ "en-comma/fxstock.bought/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "225.750,00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-comma/fxstock.bought/10%": {
   "reasons": [
    "FP2"
@@ -249,10 +278,243 @@
    "table": null
   }
  },
+ "en-comma/fxstock.boughtRate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "225.750,00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.cur/abc": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 ABC = 150,5 USD (the app's rate, unknown)",
+     "value": "225.750,00",
+     "expr": "150 ABC × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In ABC",
+     "small": "",
+     "value": "1.500 ABC",
+     "expr": "150 ABC × 10",
+     "exact": {
+      "input": "1500 ABC",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.example": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "225.750,00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "33.862.500,00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225.000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "33.862,50",
+     "expr": "150 EUR × 1.5 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225 EUR",
+     "expr": "150 EUR × 1.5",
+     "exact": {
+      "input": "225.0 EUR",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "33.862,50",
+     "expr": "150 EUR × 1.5 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225 EUR",
+     "expr": "150 EUR × 1.5",
+     "exact": {
+      "input": "225.0 EUR",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "33.862.500,00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225.000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/100株": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500,00",
+     "expr": "150 EUR × 100 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000 EUR",
+     "expr": "150 EUR × 100",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-comma/fxstock.n/1234567890123": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -269,8 +531,11 @@
      "name": "In EUR",
      "small": "",
      "value": "185.185.183.518.450 EUR",
-     "expr": "150 × 1234567890123",
-     "exact": null
+     "expr": "150 EUR × 1234567890123",
+     "exact": {
+      "input": "185185183518450 EUR",
+      "value": "185185183518450"
+     }
     }
    ],
    "table": null
@@ -279,7 +544,8 @@
  "en-comma/fxstock.n/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -296,8 +562,11 @@
      "name": "In EUR",
      "small": "",
      "value": "1.851.851.835.185.185.050 EUR",
-     "expr": "150 × 12345678901234567",
-     "exact": null
+     "expr": "150 EUR × 12345678901234567",
+     "exact": {
+      "input": "1851851835185185050 EUR",
+      "value": "1851851835185185050"
+     }
     }
    ],
    "table": null
@@ -314,6 +583,122 @@
    "table": null
   }
  },
+ "en-comma/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "33.862.500,00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225.000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "33.862.500,00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225.000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "225.750.000,00",
+     "expr": "150 EUR × 10000 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500.000 EUR",
+     "expr": "150 EUR × 10000",
+     "exact": {
+      "input": "1500000 EUR",
+      "value": "1500000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500.000.000,00",
+     "expr": "150 EUR × 100000000 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000.000.000 EUR",
+     "expr": "150 EUR × 100000000",
+     "exact": {
+      "input": "15000000000 EUR",
+      "value": "15000000000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-comma/fxstock.n/2 3": {
   "reasons": [
    "FP1"
@@ -322,6 +707,238 @@
    "msg": "The shares must be a number above 0",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "67.273.500,00",
+     "expr": "150 EUR × 2980 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "447.000 EUR",
+     "expr": "150 EUR × 2980",
+     "exact": {
+      "input": "447000 EUR",
+      "value": "447000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "27.857.550,00",
+     "expr": "150 EUR × 1234 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "185.100 EUR",
+     "expr": "150 EUR × 1234",
+     "exact": {
+      "input": "185100 EUR",
+      "value": "185100"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/-0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "0,00",
+     "expr": "0 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "0 EUR",
+     "expr": "0 EUR × 10",
+     "exact": {
+      "input": "0 EUR",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "0,00",
+     "expr": "0 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "0 EUR",
+     "expr": "0 EUR × 10",
+     "exact": {
+      "input": "0 EUR",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500,00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257,50",
+     "expr": "1.5 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15 EUR",
+     "expr": "1.5 EUR × 10",
+     "exact": {
+      "input": "15.0 EUR",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257,50",
+     "expr": "1.5 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15 EUR",
+     "expr": "1.5 EUR × 10",
+     "exact": {
+      "input": "15.0 EUR",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500,00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -349,7 +966,8 @@
  },
  "en-comma/fxstock.price/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -366,8 +984,11 @@
      "name": "In EUR",
      "small": "",
      "value": "12.345.678.901.230 EUR",
-     "expr": "1234567890123 × 10",
-     "exact": null
+     "expr": "1234567890123 EUR × 10",
+     "exact": {
+      "input": "12345678901230 EUR",
+      "value": "12345678901230"
+     }
     }
    ],
    "table": null
@@ -376,7 +997,8 @@
  "en-comma/fxstock.price/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -393,8 +1015,156 @@
      "name": "In EUR",
      "small": "",
      "value": "123.456.789.012.345.670 EUR",
-     "expr": "12345678901234567 × 10",
+     "expr": "12345678901234567 EUR × 10",
+     "exact": {
+      "input": "123456789012345670 EUR",
+      "value": "123456789012345670"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500,00",
+     "expr": "1500 EUR × 10 to USD",
      "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500,00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "2.257.500,00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15.000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "15.050.000,00",
+     "expr": "10000 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "100.000 EUR",
+     "expr": "10000 EUR × 10",
+     "exact": {
+      "input": "100000 EUR",
+      "value": "100000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "150.500.000.000,00",
+     "expr": "100000000 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.000.000.000 EUR",
+     "expr": "100000000 EUR × 10",
+     "exact": {
+      "input": "1000000000 EUR",
+      "value": "1000000000"
+     }
     }
    ],
    "table": null
@@ -411,6 +1181,35 @@
    "table": null
   }
  },
+ "en-comma/fxstock.price/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "4.484.900,00",
+     "expr": "2980 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "29.800 EUR",
+     "expr": "2980 EUR × 10",
+     "exact": {
+      "input": "29800 EUR",
+      "value": "29800"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-comma/fxstock.price/3割": {
   "reasons": [
    "FP2"
@@ -419,6 +1218,209 @@
    "msg": "The price must be a number",
    "bad": "price",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/−0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "0,00",
+     "expr": "0 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "0 EUR",
+     "expr": "0 EUR × 10",
+     "exact": {
+      "input": "0 EUR",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.price/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "1.857.170,00",
+     "expr": "1234 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "12.340 EUR",
+     "expr": "1234 EUR × 10",
+     "exact": {
+      "input": "12340 EUR",
+      "value": "12340"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150,5 USD (the app's rate, unknown)",
+     "value": "225.750,00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.500 USD",
+     "value": "2.250.000,00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,5 USD",
+     "value": "2.250,00",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,5 USD",
+     "value": "2.250,00",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.500 USD",
+     "value": "2.250.000,00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -446,7 +1448,8 @@
  },
  "en-comma/fxstock.rate/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -463,8 +1466,11 @@
      "name": "In EUR",
      "small": "",
      "value": "1.500 EUR",
-     "expr": "150 × 10",
-     "exact": null
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -474,7 +1480,8 @@
   "reasons": [
    "EX1",
    "EX6",
-   "NG-708"
+   "NG-708",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -491,8 +1498,156 @@
      "name": "In EUR",
      "small": "",
      "value": "1.500 EUR",
-     "expr": "150 × 10",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.500 USD",
+     "value": "2.250.000,00",
+     "expr": "150 × 10 × 1500",
      "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.500 USD",
+     "value": "2.250.000,00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.500 USD",
+     "value": "2.250.000,00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 10.000 USD",
+     "value": "15.000.000,00",
+     "expr": "150 × 10 × 10000",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 100.000.000 USD",
+     "value": "150.000.000.000,00",
+     "expr": "150 × 10 × 100000000",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -509,6 +1664,35 @@
    "table": null
   }
  },
+ "en-comma/fxstock.rate/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 2.980 USD",
+     "value": "4.470.000,00",
+     "expr": "150 × 10 × 2980",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-comma/fxstock.rate/3割": {
   "reasons": [
    "FP2"
@@ -517,6 +1701,35 @@
    "msg": "The rate must be a number above 0",
    "bad": "rate",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.rate/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.234 USD",
+     "value": "1.851.000,00",
+     "expr": "150 × 10 × 1234",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1.500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -10889,6 +12102,136 @@
    "table": null
   }
  },
+ "en-dot/carry.amount/0.1": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "0.00",
+     "expr": "floor((0.1 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.00000767",
+     "expr": "0.1 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1,500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1.5": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "0.00",
+     "expr": "floor((1.5 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.000115",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1.500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "0.00",
+     "expr": "floor((1.5 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.000115",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/carry.amount/10%": {
   "reasons": [
    "FP2"
@@ -10963,6 +12306,110 @@
    "table": null
   }
  },
+ "en-dot/carry.amount/1500円": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "3.45",
+     "expr": "floor((1500 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.115",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/1万": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "23.01",
+     "expr": "floor((10000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.767",
+     "expr": "10000 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/carry.amount/2 3": {
   "reasons": [
    "FP1"
@@ -10974,6 +12421,32 @@
    "table": null
   }
  },
+ "en-dot/carry.amount/2980": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6.85",
+     "expr": "floor((2980 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.229",
+     "expr": "2980 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/carry.amount/3割": {
   "reasons": [
    "FP2"
@@ -10982,6 +12455,32 @@
    "msg": "The value must be a number above 0",
    "bad": "amount",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/１２３４": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "2.83",
+     "expr": "floor((1234 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "0.0947",
+     "expr": "1234 × 2.8% / 365",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -11075,7 +12574,8 @@
  },
  "en-dot/carry.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -11098,7 +12598,7 @@
     {
      "name": "A share",
      "small": "the price must rise this much more to break even",
-     "value": "0.00",
+     "value": "0.00000000559",
      "expr": "6904.1 / 1234567890123",
      "exact": null
     }
@@ -11108,7 +12608,8 @@
  },
  "en-dot/carry.n/12345678901234567": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -11131,7 +12632,7 @@
     {
      "name": "A share",
      "small": "the price must rise this much more to break even",
-     "value": "0.00",
+     "value": "0.000000000000559",
      "expr": "6904.1 / 12345678901234567",
      "exact": null
     }
@@ -11147,6 +12648,39 @@
    "msg": "The shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1億": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "the price must rise this much more to break even",
+     "value": "0.000069",
+     "expr": "6904.1 / 100000000",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -11205,6 +12739,35 @@
    "table": null
   }
  },
+ "en-dot/fxstock.bought/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750.00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/fxstock.bought/10%": {
   "reasons": [
    "FP2"
@@ -11249,10 +12812,272 @@
    "table": null
   }
  },
+ "en-dot/fxstock.boughtRate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750.00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.cur/abc": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 ABC = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750.00",
+     "expr": "150 ABC × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In ABC",
+     "small": "",
+     "value": "1,500 ABC",
+     "expr": "150 ABC × 10",
+     "exact": {
+      "input": "1500 ABC",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.example": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750.00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/0.1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257.50",
+     "expr": "150 EUR × 0.1 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15 EUR",
+     "expr": "150 EUR × 0.1",
+     "exact": {
+      "input": "15.0 EUR",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "33,862,500.00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225,000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "33,862,500.00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225,000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1.5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "33,862.50",
+     "expr": "150 EUR × 1.5 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225 EUR",
+     "expr": "150 EUR × 1.5",
+     "exact": {
+      "input": "225.0 EUR",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "33,862.50",
+     "expr": "150 EUR × 1.5 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225 EUR",
+     "expr": "150 EUR × 1.5",
+     "exact": {
+      "input": "225.0 EUR",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/100株": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500.00",
+     "expr": "150 EUR × 100 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000 EUR",
+     "expr": "150 EUR × 100",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/fxstock.n/1234567890123": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -11269,8 +13094,11 @@
      "name": "In EUR",
      "small": "",
      "value": "185,185,183,518,450 EUR",
-     "expr": "150 × 1234567890123",
-     "exact": null
+     "expr": "150 EUR × 1234567890123",
+     "exact": {
+      "input": "185185183518450 EUR",
+      "value": "185185183518450"
+     }
     }
    ],
    "table": null
@@ -11279,7 +13107,8 @@
  "en-dot/fxstock.n/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -11296,8 +13125,11 @@
      "name": "In EUR",
      "small": "",
      "value": "1,851,851,835,185,185,050 EUR",
-     "expr": "150 × 12345678901234567",
-     "exact": null
+     "expr": "150 EUR × 12345678901234567",
+     "exact": {
+      "input": "1851851835185185050 EUR",
+      "value": "1851851835185185050"
+     }
     }
    ],
    "table": null
@@ -11314,6 +13146,122 @@
    "table": null
   }
  },
+ "en-dot/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "33,862,500.00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225,000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "33,862,500.00",
+     "expr": "150 EUR × 1500 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "225,000 EUR",
+     "expr": "150 EUR × 1500",
+     "exact": {
+      "input": "225000 EUR",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750,000.00",
+     "expr": "150 EUR × 10000 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500,000 EUR",
+     "expr": "150 EUR × 10000",
+     "exact": {
+      "input": "1500000 EUR",
+      "value": "1500000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500,000,000.00",
+     "expr": "150 EUR × 100000000 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000,000,000 EUR",
+     "expr": "150 EUR × 100000000",
+     "exact": {
+      "input": "15000000000 EUR",
+      "value": "15000000000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/fxstock.n/2 3": {
   "reasons": [
    "FP1"
@@ -11322,6 +13270,267 @@
    "msg": "The shares must be a number above 0",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "67,273,500.00",
+     "expr": "150 EUR × 2980 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "447,000 EUR",
+     "expr": "150 EUR × 2980",
+     "exact": {
+      "input": "447000 EUR",
+      "value": "447000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "27,857,550.00",
+     "expr": "150 EUR × 1234 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "185,100 EUR",
+     "expr": "150 EUR × 1234",
+     "exact": {
+      "input": "185100 EUR",
+      "value": "185100"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/-0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "0.00",
+     "expr": "0 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "0 EUR",
+     "expr": "0 EUR × 10",
+     "exact": {
+      "input": "0 EUR",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "0.00",
+     "expr": "0 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "0 EUR",
+     "expr": "0 EUR × 10",
+     "exact": {
+      "input": "0 EUR",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/0.1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "150.50",
+     "expr": "0.1 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1 EUR",
+     "expr": "0.1 EUR × 10",
+     "exact": {
+      "input": "1.0 EUR",
+      "value": "1.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500.00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500.00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1.5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257.50",
+     "expr": "1.5 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15 EUR",
+     "expr": "1.5 EUR × 10",
+     "exact": {
+      "input": "15.0 EUR",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257.50",
+     "expr": "1.5 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15 EUR",
+     "expr": "1.5 EUR × 10",
+     "exact": {
+      "input": "15.0 EUR",
+      "value": "15.0"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -11349,7 +13558,8 @@
  },
  "en-dot/fxstock.price/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -11366,8 +13576,11 @@
      "name": "In EUR",
      "small": "",
      "value": "12,345,678,901,230 EUR",
-     "expr": "1234567890123 × 10",
-     "exact": null
+     "expr": "1234567890123 EUR × 10",
+     "exact": {
+      "input": "12345678901230 EUR",
+      "value": "12345678901230"
+     }
     }
    ],
    "table": null
@@ -11376,7 +13589,8 @@
  "en-dot/fxstock.price/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -11393,8 +13607,156 @@
      "name": "In EUR",
      "small": "",
      "value": "123,456,789,012,345,670 EUR",
-     "expr": "12345678901234567 × 10",
+     "expr": "12345678901234567 EUR × 10",
+     "exact": {
+      "input": "123456789012345670 EUR",
+      "value": "123456789012345670"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500.00",
+     "expr": "1500 EUR × 10 to USD",
      "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500.00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "2,257,500.00",
+     "expr": "1500 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "15,000 EUR",
+     "expr": "1500 EUR × 10",
+     "exact": {
+      "input": "15000 EUR",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "15,050,000.00",
+     "expr": "10000 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "100,000 EUR",
+     "expr": "10000 EUR × 10",
+     "exact": {
+      "input": "100000 EUR",
+      "value": "100000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "150,500,000,000.00",
+     "expr": "100000000 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,000,000,000 EUR",
+     "expr": "100000000 EUR × 10",
+     "exact": {
+      "input": "1000000000 EUR",
+      "value": "1000000000"
+     }
     }
    ],
    "table": null
@@ -11411,6 +13773,35 @@
    "table": null
   }
  },
+ "en-dot/fxstock.price/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "4,484,900.00",
+     "expr": "2980 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "29,800 EUR",
+     "expr": "2980 EUR × 10",
+     "exact": {
+      "input": "29800 EUR",
+      "value": "29800"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/fxstock.price/3割": {
   "reasons": [
    "FP2"
@@ -11419,6 +13810,238 @@
    "msg": "The price must be a number",
    "bad": "price",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/−0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "0.00",
+     "expr": "0 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "0 EUR",
+     "expr": "0 EUR × 10",
+     "exact": {
+      "input": "0 EUR",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.price/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "1,857,170.00",
+     "expr": "1234 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "12,340 EUR",
+     "expr": "1234 EUR × 10",
+     "exact": {
+      "input": "12340 EUR",
+      "value": "12340"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750.00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/0.1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 0.1 USD",
+     "value": "150.00",
+     "expr": "150 × 10 × 0.1",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,500 USD",
+     "value": "2,250,000.00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,500 USD",
+     "value": "2,250,000.00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1.5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.5 USD",
+     "value": "2,250.00",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1.5 USD",
+     "value": "2,250.00",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -11446,7 +14069,8 @@
  },
  "en-dot/fxstock.rate/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -11463,8 +14087,11 @@
      "name": "In EUR",
      "small": "",
      "value": "1,500 EUR",
-     "expr": "150 × 10",
-     "exact": null
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -11474,7 +14101,8 @@
   "reasons": [
    "EX1",
    "EX6",
-   "NG-708"
+   "NG-708",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -11491,8 +14119,156 @@
      "name": "In EUR",
      "small": "",
      "value": "1,500 EUR",
-     "expr": "150 × 10",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,500 USD",
+     "value": "2,250,000.00",
+     "expr": "150 × 10 × 1500",
      "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,500 USD",
+     "value": "2,250,000.00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,500 USD",
+     "value": "2,250,000.00",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 10,000 USD",
+     "value": "15,000,000.00",
+     "expr": "150 × 10 × 10000",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 100,000,000 USD",
+     "value": "150,000,000,000.00",
+     "expr": "150 × 10 × 100000000",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -11509,6 +14285,35 @@
    "table": null
   }
  },
+ "en-dot/fxstock.rate/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 2,980 USD",
+     "value": "4,470,000.00",
+     "expr": "150 × 10 × 2980",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "en-dot/fxstock.rate/3割": {
   "reasons": [
    "FP2"
@@ -11517,6 +14322,35 @@
    "msg": "The rate must be a number above 0",
    "bad": "rate",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.rate/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 1,234 USD",
+     "value": "1,851,000.00",
+     "expr": "150 × 10 × 1234",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -22515,6 +25349,35 @@
    "table": null
   }
  },
+ "ja-comma/fxstock.bought/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225.750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-comma/fxstock.bought/10%": {
   "reasons": [
    "FP2"
@@ -22559,10 +25422,243 @@
    "table": null
   }
  },
+ "ja-comma/fxstock.boughtRate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225.750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.cur/abc": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 ABC = 150,5 円（アプリのレート、不明）",
+     "value": "225.750円",
+     "expr": "150 ABC × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "ABC で",
+     "small": "",
+     "value": "1.500 ABC",
+     "expr": "150 ABC × 10",
+     "exact": {
+      "input": "1500 ABC",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.example": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225.750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33.862.500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225.000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33.863円",
+     "expr": "150 USD × 1.5 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 USD",
+     "expr": "150 USD × 1.5",
+     "exact": {
+      "input": "225.0 USD",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33.863円",
+     "expr": "150 USD × 1.5 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 USD",
+     "expr": "150 USD × 1.5",
+     "exact": {
+      "input": "225.0 USD",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33.862.500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225.000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/100株": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500円",
+     "expr": "150 USD × 100 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000 USD",
+     "expr": "150 USD × 100",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-comma/fxstock.n/1234567890123": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -22579,8 +25675,11 @@
      "name": "USD で",
      "small": "",
      "value": "185.185.183.518.450 USD",
-     "expr": "150 × 1234567890123",
-     "exact": null
+     "expr": "150 USD × 1234567890123",
+     "exact": {
+      "input": "185185183518450 USD",
+      "value": "185185183518450"
+     }
     }
    ],
    "table": null
@@ -22589,7 +25688,8 @@
  "ja-comma/fxstock.n/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -22606,8 +25706,11 @@
      "name": "USD で",
      "small": "",
      "value": "1.851.851.835.185.185.050 USD",
-     "expr": "150 × 12345678901234567",
-     "exact": null
+     "expr": "150 USD × 12345678901234567",
+     "exact": {
+      "input": "1851851835185185050 USD",
+      "value": "1851851835185185050"
+     }
     }
    ],
    "table": null
@@ -22624,6 +25727,122 @@
    "table": null
   }
  },
+ "ja-comma/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33.862.500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225.000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33.862.500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225.000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225.750.000円",
+     "expr": "150 USD × 10000 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500.000 USD",
+     "expr": "150 USD × 10000",
+     "exact": {
+      "input": "1500000 USD",
+      "value": "1500000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500.000.000円",
+     "expr": "150 USD × 100000000 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000.000.000 USD",
+     "expr": "150 USD × 100000000",
+     "exact": {
+      "input": "15000000000 USD",
+      "value": "15000000000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-comma/fxstock.n/2 3": {
   "reasons": [
    "FP1"
@@ -22632,6 +25851,238 @@
    "msg": "株数は 0 より大きい数にしてください",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "67.273.500円",
+     "expr": "150 USD × 2980 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "447.000 USD",
+     "expr": "150 USD × 2980",
+     "exact": {
+      "input": "447000 USD",
+      "value": "447000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.n/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "27.857.550円",
+     "expr": "150 USD × 1234 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "185.100 USD",
+     "expr": "150 USD × 1234",
+     "exact": {
+      "input": "185100 USD",
+      "value": "185100"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/-0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.258円",
+     "expr": "1.5 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "1.5 USD × 10",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.258円",
+     "expr": "1.5 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "1.5 USD × 10",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -22659,7 +26110,8 @@
  },
  "ja-comma/fxstock.price/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -22676,8 +26128,11 @@
      "name": "USD で",
      "small": "",
      "value": "12.345.678.901.230 USD",
-     "expr": "1234567890123 × 10",
-     "exact": null
+     "expr": "1234567890123 USD × 10",
+     "exact": {
+      "input": "12345678901230 USD",
+      "value": "12345678901230"
+     }
     }
    ],
    "table": null
@@ -22686,7 +26141,8 @@
  "ja-comma/fxstock.price/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -22703,8 +26159,156 @@
      "name": "USD で",
      "small": "",
      "value": "123.456.789.012.345.670 USD",
-     "expr": "12345678901234567 × 10",
+     "expr": "12345678901234567 USD × 10",
+     "exact": {
+      "input": "123456789012345670 USD",
+      "value": "123456789012345670"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500円",
+     "expr": "1500 USD × 10 to JPY",
      "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2.257.500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15.000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "15.050.000円",
+     "expr": "10000 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "100.000 USD",
+     "expr": "10000 USD × 10",
+     "exact": {
+      "input": "100000 USD",
+      "value": "100000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "150.500.000.000円",
+     "expr": "100000000 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.000.000.000 USD",
+     "expr": "100000000 USD × 10",
+     "exact": {
+      "input": "1000000000 USD",
+      "value": "1000000000"
+     }
     }
    ],
    "table": null
@@ -22721,6 +26325,35 @@
    "table": null
   }
  },
+ "ja-comma/fxstock.price/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "4.484.900円",
+     "expr": "2980 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "29.800 USD",
+     "expr": "2980 USD × 10",
+     "exact": {
+      "input": "29800 USD",
+      "value": "29800"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-comma/fxstock.price/3割": {
   "reasons": [
    "FP2"
@@ -22729,6 +26362,209 @@
    "msg": "株価は数にしてください",
    "bad": "price",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/−0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.price/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "1.857.170円",
+     "expr": "1234 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "12.340 USD",
+     "expr": "1234 USD × 10",
+     "exact": {
+      "input": "12340 USD",
+      "value": "12340"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225.750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.500 円",
+     "value": "2.250.000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,5 円",
+     "value": "2.250円",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,5 円",
+     "value": "2.250円",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.500 円",
+     "value": "2.250.000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -22756,7 +26592,8 @@
  },
  "ja-comma/fxstock.rate/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -22773,8 +26610,11 @@
      "name": "USD で",
      "small": "",
      "value": "1.500 USD",
-     "expr": "150 × 10",
-     "exact": null
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -22784,7 +26624,8 @@
   "reasons": [
    "EX1",
    "EX6",
-   "NG-708"
+   "NG-708",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -22801,8 +26642,156 @@
      "name": "USD で",
      "small": "",
      "value": "1.500 USD",
-     "expr": "150 × 10",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.500 円",
+     "value": "2.250.000円",
+     "expr": "150 × 10 × 1500",
      "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.500 円",
+     "value": "2.250.000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.500 円",
+     "value": "2.250.000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 10.000 円",
+     "value": "15.000.000円",
+     "expr": "150 × 10 × 10000",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 100.000.000 円",
+     "value": "150.000.000.000円",
+     "expr": "150 × 10 × 100000000",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -22819,6 +26808,35 @@
    "table": null
   }
  },
+ "ja-comma/fxstock.rate/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 2.980 円",
+     "value": "4.470.000円",
+     "expr": "150 × 10 × 2980",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-comma/fxstock.rate/3割": {
   "reasons": [
    "FP2"
@@ -22827,6 +26845,35 @@
    "msg": "レートは 0 より大きい数にしてください",
    "bad": "rate",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-comma/fxstock.rate/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.234 円",
+     "value": "1.851.000円",
+     "expr": "150 × 10 × 1234",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -33037,6 +37084,136 @@
    "table": null
   }
  },
+ "ja-dot/carry.amount/0.1": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "0円",
+     "expr": "floor(0.1 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.00000767円",
+     "expr": "0.1 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1,500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1.5": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "0円",
+     "expr": "floor(1.5 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.000115円",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1.500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "0円",
+     "expr": "floor(1.5 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.000115円",
+     "expr": "1.5 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/carry.amount/10%": {
   "reasons": [
    "FP2"
@@ -33111,6 +37288,110 @@
    "table": null
   }
  },
+ "ja-dot/carry.amount/1500円": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1 500": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "3円",
+     "expr": "floor(1500 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.115円",
+     "expr": "1500 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/1万": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "23円",
+     "expr": "floor(10000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.767円",
+     "expr": "10000 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/carry.amount/2 3": {
   "reasons": [
    "FP1"
@@ -33122,6 +37403,32 @@
    "table": null
   }
  },
+ "ja-dot/carry.amount/2980": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6円",
+     "expr": "floor(2980 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.229円",
+     "expr": "2980 × 2.8% / 365",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/carry.amount/3割": {
   "reasons": [
    "FP2"
@@ -33130,6 +37437,32 @@
    "msg": "建玉金額は 0 より大きい数にしてください",
    "bad": "amount",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.amount/１２３４": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "2円",
+     "expr": "floor(1234 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "0.0947円",
+     "expr": "1234 × 2.8% / 365",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -33222,7 +37555,8 @@
  },
  "ja-dot/carry.n/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -33245,7 +37579,7 @@
     {
      "name": "1 株あたり",
      "small": "損益ゼロにはこの分さらに上がる必要",
-     "value": "0円",
+     "value": "0.00000000559円",
      "expr": "6904 / 1234567890123",
      "exact": null
     }
@@ -33255,7 +37589,8 @@
  },
  "ja-dot/carry.n/12345678901234567": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "T01-231"
   ],
   "value": {
    "msg": null,
@@ -33278,7 +37613,7 @@
     {
      "name": "1 株あたり",
      "small": "損益ゼロにはこの分さらに上がる必要",
-     "value": "0円",
+     "value": "0.000000000000559円",
      "expr": "6904 / 12345678901234567",
      "exact": null
     }
@@ -33294,6 +37629,39 @@
    "msg": "株数は 1 以上の整数にしてください",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/carry.n/1億": {
+  "reasons": [
+   "T01-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "金利",
+     "small": "30 日分（切り捨て）",
+     "value": "6,904円",
+     "expr": "floor(3000000 × 2.8% × 30 / 365)",
+     "exact": null
+    },
+    {
+     "name": "1 日あたり",
+     "small": "",
+     "value": "230.14円",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "1 株あたり",
+     "small": "損益ゼロにはこの分さらに上がる必要",
+     "value": "0.000069円",
+     "expr": "6904 / 100000000",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
@@ -33352,6 +37720,35 @@
    "table": null
   }
  },
+ "ja-dot/fxstock.bought/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "225,750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/fxstock.bought/10%": {
   "reasons": [
    "FP2"
@@ -33396,10 +37793,272 @@
    "table": null
   }
  },
+ "ja-dot/fxstock.boughtRate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "225,750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.cur/abc": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 ABC = 150.5 円（アプリのレート、不明）",
+     "value": "225,750円",
+     "expr": "150 ABC × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "ABC で",
+     "small": "",
+     "value": "1,500 ABC",
+     "expr": "150 ABC × 10",
+     "exact": {
+      "input": "1500 ABC",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.example": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "225,750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/0.1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,258円",
+     "expr": "150 USD × 0.1 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "150 USD × 0.1",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "33,862,500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225,000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "33,862,500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225,000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1.5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "33,863円",
+     "expr": "150 USD × 1.5 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 USD",
+     "expr": "150 USD × 1.5",
+     "exact": {
+      "input": "225.0 USD",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "33,863円",
+     "expr": "150 USD × 1.5 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 USD",
+     "expr": "150 USD × 1.5",
+     "exact": {
+      "input": "225.0 USD",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/100株": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500円",
+     "expr": "150 USD × 100 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000 USD",
+     "expr": "150 USD × 100",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/fxstock.n/1234567890123": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -33416,8 +38075,11 @@
      "name": "USD で",
      "small": "",
      "value": "185,185,183,518,450 USD",
-     "expr": "150 × 1234567890123",
-     "exact": null
+     "expr": "150 USD × 1234567890123",
+     "exact": {
+      "input": "185185183518450 USD",
+      "value": "185185183518450"
+     }
     }
    ],
    "table": null
@@ -33426,7 +38088,8 @@
  "ja-dot/fxstock.n/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -33443,8 +38106,11 @@
      "name": "USD で",
      "small": "",
      "value": "1,851,851,835,185,185,050 USD",
-     "expr": "150 × 12345678901234567",
-     "exact": null
+     "expr": "150 USD × 12345678901234567",
+     "exact": {
+      "input": "1851851835185185050 USD",
+      "value": "1851851835185185050"
+     }
     }
    ],
    "table": null
@@ -33461,6 +38127,122 @@
    "table": null
   }
  },
+ "ja-dot/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "33,862,500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225,000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "33,862,500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225,000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "225,750,000円",
+     "expr": "150 USD × 10000 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500,000 USD",
+     "expr": "150 USD × 10000",
+     "exact": {
+      "input": "1500000 USD",
+      "value": "1500000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500,000,000円",
+     "expr": "150 USD × 100000000 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000,000,000 USD",
+     "expr": "150 USD × 100000000",
+     "exact": {
+      "input": "15000000000 USD",
+      "value": "15000000000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/fxstock.n/2 3": {
   "reasons": [
    "FP1"
@@ -33469,6 +38251,267 @@
    "msg": "株数は 0 より大きい数にしてください",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "67,273,500円",
+     "expr": "150 USD × 2980 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "447,000 USD",
+     "expr": "150 USD × 2980",
+     "exact": {
+      "input": "447000 USD",
+      "value": "447000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.n/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "27,857,550円",
+     "expr": "150 USD × 1234 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "185,100 USD",
+     "expr": "150 USD × 1234",
+     "exact": {
+      "input": "185100 USD",
+      "value": "185100"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/-0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/0.1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "151円",
+     "expr": "0.1 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 USD",
+     "expr": "0.1 USD × 10",
+     "exact": {
+      "input": "1.0 USD",
+      "value": "1.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1.5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,258円",
+     "expr": "1.5 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "1.5 USD × 10",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,258円",
+     "expr": "1.5 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "1.5 USD × 10",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -33496,7 +38539,8 @@
  },
  "ja-dot/fxstock.price/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -33513,8 +38557,11 @@
      "name": "USD で",
      "small": "",
      "value": "12,345,678,901,230 USD",
-     "expr": "1234567890123 × 10",
-     "exact": null
+     "expr": "1234567890123 USD × 10",
+     "exact": {
+      "input": "12345678901230 USD",
+      "value": "12345678901230"
+     }
     }
    ],
    "table": null
@@ -33523,7 +38570,8 @@
  "ja-dot/fxstock.price/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -33540,8 +38588,156 @@
      "name": "USD で",
      "small": "",
      "value": "123,456,789,012,345,670 USD",
-     "expr": "12345678901234567 × 10",
+     "expr": "12345678901234567 USD × 10",
+     "exact": {
+      "input": "123456789012345670 USD",
+      "value": "123456789012345670"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500円",
+     "expr": "1500 USD × 10 to JPY",
      "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "2,257,500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15,000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "15,050,000円",
+     "expr": "10000 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "100,000 USD",
+     "expr": "10000 USD × 10",
+     "exact": {
+      "input": "100000 USD",
+      "value": "100000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "150,500,000,000円",
+     "expr": "100000000 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,000,000,000 USD",
+     "expr": "100000000 USD × 10",
+     "exact": {
+      "input": "1000000000 USD",
+      "value": "1000000000"
+     }
     }
    ],
    "table": null
@@ -33558,6 +38754,35 @@
    "table": null
   }
  },
+ "ja-dot/fxstock.price/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "4,484,900円",
+     "expr": "2980 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "29,800 USD",
+     "expr": "2980 USD × 10",
+     "exact": {
+      "input": "29800 USD",
+      "value": "29800"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/fxstock.price/3割": {
   "reasons": [
    "FP2"
@@ -33566,6 +38791,238 @@
    "msg": "株価は数にしてください",
    "bad": "price",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/−0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.price/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "1,857,170円",
+     "expr": "1234 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "12,340 USD",
+     "expr": "1234 USD × 10",
+     "exact": {
+      "input": "12340 USD",
+      "value": "12340"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "225,750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/0.1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 0.1 円",
+     "value": "150円",
+     "expr": "150 × 10 × 0.1",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,500 円",
+     "value": "2,250,000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,500 円",
+     "value": "2,250,000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1.5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.5 円",
+     "value": "2,250円",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1.5 円",
+     "value": "2,250円",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -33593,7 +39050,8 @@
  },
  "ja-dot/fxstock.rate/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -33610,8 +39068,11 @@
      "name": "USD で",
      "small": "",
      "value": "1,500 USD",
-     "expr": "150 × 10",
-     "exact": null
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -33621,7 +39082,8 @@
   "reasons": [
    "EX1",
    "EX6",
-   "NG-708"
+   "NG-708",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -33638,8 +39100,156 @@
      "name": "USD で",
      "small": "",
      "value": "1,500 USD",
-     "expr": "150 × 10",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,500 円",
+     "value": "2,250,000円",
+     "expr": "150 × 10 × 1500",
      "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,500 円",
+     "value": "2,250,000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,500 円",
+     "value": "2,250,000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 10,000 円",
+     "value": "15,000,000円",
+     "expr": "150 × 10 × 10000",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 100,000,000 円",
+     "value": "150,000,000,000円",
+     "expr": "150 × 10 × 100000000",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -33656,6 +39266,35 @@
    "table": null
   }
  },
+ "ja-dot/fxstock.rate/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 2,980 円",
+     "value": "4,470,000円",
+     "expr": "150 × 10 × 2980",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-dot/fxstock.rate/3割": {
   "reasons": [
    "FP2"
@@ -33664,6 +39303,35 @@
    "msg": "レートは 0 より大きい数にしてください",
    "bad": "rate",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-dot/fxstock.rate/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,234 円",
+     "value": "1,851,000円",
+     "expr": "150 × 10 × 1234",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -44498,6 +50166,35 @@
    "table": null
   }
  },
+ "ja-space/fxstock.bought/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225 750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-space/fxstock.bought/10%": {
   "reasons": [
    "FP2"
@@ -44542,10 +50239,243 @@
    "table": null
   }
  },
+ "ja-space/fxstock.boughtRate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225 750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.cur/abc": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 ABC = 150,5 円（アプリのレート、不明）",
+     "value": "225 750円",
+     "expr": "150 ABC × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "ABC で",
+     "small": "",
+     "value": "1 500 ABC",
+     "expr": "150 ABC × 10",
+     "exact": {
+      "input": "1500 ABC",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.example": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225 750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33 862 500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33 863円",
+     "expr": "150 USD × 1.5 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 USD",
+     "expr": "150 USD × 1.5",
+     "exact": {
+      "input": "225.0 USD",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33 863円",
+     "expr": "150 USD × 1.5 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 USD",
+     "expr": "150 USD × 1.5",
+     "exact": {
+      "input": "225.0 USD",
+      "value": "225.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33 862 500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/100株": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500円",
+     "expr": "150 USD × 100 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 USD",
+     "expr": "150 USD × 100",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-space/fxstock.n/1234567890123": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -44562,8 +50492,11 @@
      "name": "USD で",
      "small": "",
      "value": "185 185 183 518 450 USD",
-     "expr": "150 × 1234567890123",
-     "exact": null
+     "expr": "150 USD × 1234567890123",
+     "exact": {
+      "input": "185185183518450 USD",
+      "value": "185185183518450"
+     }
     }
    ],
    "table": null
@@ -44572,7 +50505,8 @@
  "ja-space/fxstock.n/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -44589,8 +50523,11 @@
      "name": "USD で",
      "small": "",
      "value": "1 851 851 835 185 185 050 USD",
-     "expr": "150 × 12345678901234567",
-     "exact": null
+     "expr": "150 USD × 12345678901234567",
+     "exact": {
+      "input": "1851851835185185050 USD",
+      "value": "1851851835185185050"
+     }
     }
    ],
    "table": null
@@ -44607,6 +50544,122 @@
    "table": null
   }
  },
+ "ja-space/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33 862 500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "33 862 500円",
+     "expr": "150 USD × 1500 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "225 000 USD",
+     "expr": "150 USD × 1500",
+     "exact": {
+      "input": "225000 USD",
+      "value": "225000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225 750 000円",
+     "expr": "150 USD × 10000 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 000 USD",
+     "expr": "150 USD × 10000",
+     "exact": {
+      "input": "1500000 USD",
+      "value": "1500000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500 000 000円",
+     "expr": "150 USD × 100000000 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 000 000 USD",
+     "expr": "150 USD × 100000000",
+     "exact": {
+      "input": "15000000000 USD",
+      "value": "15000000000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-space/fxstock.n/2 3": {
   "reasons": [
    "FP1"
@@ -44615,6 +50668,238 @@
    "msg": "株数は 0 より大きい数にしてください",
    "bad": "n",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "67 273 500円",
+     "expr": "150 USD × 2980 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "447 000 USD",
+     "expr": "150 USD × 2980",
+     "exact": {
+      "input": "447000 USD",
+      "value": "447000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.n/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "27 857 550円",
+     "expr": "150 USD × 1234 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "185 100 USD",
+     "expr": "150 USD × 1234",
+     "exact": {
+      "input": "185100 USD",
+      "value": "185100"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/-0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 258円",
+     "expr": "1.5 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "1.5 USD × 10",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 258円",
+     "expr": "1.5 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 USD",
+     "expr": "1.5 USD × 10",
+     "exact": {
+      "input": "15.0 USD",
+      "value": "15.0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -44642,7 +50927,8 @@
  },
  "ja-space/fxstock.price/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -44659,8 +50945,11 @@
      "name": "USD で",
      "small": "",
      "value": "12 345 678 901 230 USD",
-     "expr": "1234567890123 × 10",
-     "exact": null
+     "expr": "1234567890123 USD × 10",
+     "exact": {
+      "input": "12345678901230 USD",
+      "value": "12345678901230"
+     }
     }
    ],
    "table": null
@@ -44669,7 +50958,8 @@
  "ja-space/fxstock.price/12345678901234567": {
   "reasons": [
    "EX1",
-   "EX6"
+   "EX6",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -44686,8 +50976,156 @@
      "name": "USD で",
      "small": "",
      "value": "123 456 789 012 345 670 USD",
-     "expr": "12345678901234567 × 10",
+     "expr": "12345678901234567 USD × 10",
+     "exact": {
+      "input": "123456789012345670 USD",
+      "value": "123456789012345670"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500円",
+     "expr": "1500 USD × 10 to JPY",
      "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "2 257 500円",
+     "expr": "1500 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "15 000 USD",
+     "expr": "1500 USD × 10",
+     "exact": {
+      "input": "15000 USD",
+      "value": "15000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "15 050 000円",
+     "expr": "10000 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "100 000 USD",
+     "expr": "10000 USD × 10",
+     "exact": {
+      "input": "100000 USD",
+      "value": "100000"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "150 500 000 000円",
+     "expr": "100000000 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 000 000 000 USD",
+     "expr": "100000000 USD × 10",
+     "exact": {
+      "input": "1000000000 USD",
+      "value": "1000000000"
+     }
     }
    ],
    "table": null
@@ -44704,6 +51142,35 @@
    "table": null
   }
  },
+ "ja-space/fxstock.price/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "4 484 900円",
+     "expr": "2980 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "29 800 USD",
+     "expr": "2980 USD × 10",
+     "exact": {
+      "input": "29800 USD",
+      "value": "29800"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-space/fxstock.price/3割": {
   "reasons": [
    "FP2"
@@ -44712,6 +51179,209 @@
    "msg": "株価は数にしてください",
    "bad": "price",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/−0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "0円",
+     "expr": "0 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "0 USD",
+     "expr": "0 USD × 10",
+     "exact": {
+      "input": "0 USD",
+      "value": "0"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.price/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "1 857 170円",
+     "expr": "1234 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "12 340 USD",
+     "expr": "1234 USD × 10",
+     "exact": {
+      "input": "12340 USD",
+      "value": "12340"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150,5 円（アプリのレート、不明）",
+     "value": "225 750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1 500 円",
+     "value": "2 250 000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1,5": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,5 円",
+     "value": "2 250円",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1,500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1,5 円",
+     "value": "2 250円",
+     "expr": "150 × 10 × 1.5",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1.500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1 500 円",
+     "value": "2 250 000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -44739,7 +51409,8 @@
  },
  "ja-space/fxstock.rate/1234567890123": {
   "reasons": [
-   "EX1"
+   "EX1",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -44756,8 +51427,11 @@
      "name": "USD で",
      "small": "",
      "value": "1 500 USD",
-     "expr": "150 × 10",
-     "exact": null
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -44767,7 +51441,8 @@
   "reasons": [
    "EX1",
    "EX6",
-   "NG-708"
+   "NG-708",
+   "T10-231"
   ],
   "value": {
    "msg": null,
@@ -44784,8 +51459,156 @@
      "name": "USD で",
      "small": "",
      "value": "1 500 USD",
-     "expr": "150 × 10",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1500円": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1 500 円",
+     "value": "2 250 000円",
+     "expr": "150 × 10 × 1500",
      "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1 500 円",
+     "value": "2 250 000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1 500": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1 500 円",
+     "value": "2 250 000円",
+     "expr": "150 × 10 × 1500",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1万": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 10 000 円",
+     "value": "15 000 000円",
+     "expr": "150 × 10 × 10000",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/1億": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 100 000 000 円",
+     "value": "150 000 000 000円",
+     "expr": "150 × 10 × 100000000",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
     }
    ],
    "table": null
@@ -44802,6 +51625,35 @@
    "table": null
   }
  },
+ "ja-space/fxstock.rate/2980": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 2 980 円",
+     "value": "4 470 000円",
+     "expr": "150 × 10 × 2980",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
  "ja-space/fxstock.rate/3割": {
   "reasons": [
    "FP2"
@@ -44810,6 +51662,35 @@
    "msg": "レートは 0 より大きい数にしてください",
    "bad": "rate",
    "rows": [],
+   "table": null
+  }
+ },
+ "ja-space/fxstock.rate/１２３４": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 1 234 円",
+     "value": "1 851 000円",
+     "expr": "150 × 10 × 1234",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
    "table": null
   }
  },
@@ -54866,6 +61747,85 @@
    "table": null
   }
  },
+ "lang/de/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Wert jetzt",
+     "small": "1 USD = 150,5 EUR (Kurs der App, unbekannt)",
+     "value": "225.750,00",
+     "expr": "150 USD × 10 to EUR",
+     "exact": null
+    },
+    {
+     "name": "In USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/de/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Wert jetzt",
+     "small": "zum eingegebenen Kurs: 1 USD = 155 EUR",
+     "value": "232.500,00",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "In USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Gewinn oder Verlust in EUR",
+     "small": "",
+     "value": "+64.500,00",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "Aus dem Kurs",
+     "small": "",
+     "value": "+42.000,00",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "Aus dem Wechselkurs",
+     "small": "",
+     "value": "+22.500,00",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/de/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -54905,6 +61865,85 @@
    "table": null
   }
  },
+ "lang/en/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "1 EUR = 150.5 USD (the app's rate, unknown)",
+     "value": "225,750.00",
+     "expr": "150 EUR × 10 to USD",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/en/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Value now",
+     "small": "at the rate typed: 1 EUR = 155 USD",
+     "value": "232,500.00",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "In EUR",
+     "small": "",
+     "value": "1,500 EUR",
+     "expr": "150 EUR × 10",
+     "exact": {
+      "input": "1500 EUR",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Profit or loss in USD",
+     "small": "",
+     "value": "+64,500.00",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "From the price",
+     "small": "",
+     "value": "+42,000.00",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "From the exchange rate",
+     "small": "",
+     "value": "+22,500.00",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/en/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -54939,6 +61978,85 @@
       "input": "498/1000×100",
       "value": "49.8"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/es/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valor actual",
+     "small": "1 USD = 150,5 EUR (cambio de la app, desconocido)",
+     "value": "225.750,00",
+     "expr": "150 USD × 10 to EUR",
+     "exact": null
+    },
+    {
+     "name": "En USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/es/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valor actual",
+     "small": "al cambio introducido: 1 USD = 155 EUR",
+     "value": "232.500,00",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "En USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Ganancia o pérdida en EUR",
+     "small": "",
+     "value": "+64.500,00",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "Por el precio",
+     "small": "",
+     "value": "+42.000,00",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "Por el cambio",
+     "small": "",
+     "value": "+22.500,00",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
     }
    ],
    "table": null
@@ -55019,6 +62137,85 @@
    "table": null
   }
  },
+ "lang/fr/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valeur actuelle",
+     "small": "1 USD = 150,5 EUR (taux de l’app, inconnue)",
+     "value": "225 750,00",
+     "expr": "150 USD × 10 to EUR",
+     "exact": null
+    },
+    {
+     "name": "En USD",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/fr/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valeur actuelle",
+     "small": "au taux saisi : 1 USD = 155 EUR",
+     "value": "232 500,00",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "En USD",
+     "small": "",
+     "value": "1 500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Gain ou perte en EUR",
+     "small": "",
+     "value": "+64 500,00",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "Dû au cours",
+     "small": "",
+     "value": "+42 000,00",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "Dû au taux de change",
+     "small": "",
+     "value": "+22 500,00",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/fr/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -55053,6 +62250,85 @@
       "input": "498/1000×100",
       "value": "49.8"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/id/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Nilai sekarang",
+     "small": "1 USD = 150,5 IDR (kurs aplikasi, yang dicari)",
+     "value": "225.750",
+     "expr": "150 USD × 10 to IDR",
+     "exact": null
+    },
+    {
+     "name": "Dalam USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/id/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Nilai sekarang",
+     "small": "pada kurs yang diketik: 1 USD = 155 IDR",
+     "value": "232.500",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "Dalam USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Untung atau rugi dalam IDR",
+     "small": "",
+     "value": "+64.500",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "Dari harga",
+     "small": "",
+     "value": "+42.000",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "Dari kurs",
+     "small": "",
+     "value": "+22.500",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
     }
    ],
    "table": null
@@ -55097,6 +62373,85 @@
    "table": null
   }
  },
+ "lang/it/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valore attuale",
+     "small": "1 USD = 150,5 EUR (il cambio dell’app, incognita)",
+     "value": "225.750,00",
+     "expr": "150 USD × 10 to EUR",
+     "exact": null
+    },
+    {
+     "name": "In USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/it/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valore attuale",
+     "small": "al cambio scritto: 1 USD = 155 EUR",
+     "value": "232.500,00",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "In USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Utile o perdita in EUR",
+     "small": "",
+     "value": "+64.500,00",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "Dal prezzo",
+     "small": "",
+     "value": "+42.000,00",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "Dal tasso di cambio",
+     "small": "",
+     "value": "+22.500,00",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/it/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -55131,6 +62486,85 @@
       "input": "498/1000×100",
       "value": "49.8"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/ja/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "1 USD = 150.5 円（アプリのレート、不明）",
+     "value": "225,750円",
+     "expr": "150 USD × 10 to JPY",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/ja/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "評価額",
+     "small": "入れたレート：1 USD = 155 円",
+     "value": "232,500円",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "USD で",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "損益（円）",
+     "small": "",
+     "value": "+64,500円",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "うち株価の分",
+     "small": "",
+     "value": "+42,000円",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "うち為替の分",
+     "small": "",
+     "value": "+22,500円",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
     }
    ],
    "table": null
@@ -55211,6 +62645,85 @@
    "table": null
   }
  },
+ "lang/ko/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "평가액",
+     "small": "1 USD = 150.5 KRW(앱의 환율, 알 수 없음)",
+     "value": "225,750",
+     "expr": "150 USD × 10 to KRW",
+     "exact": null
+    },
+    {
+     "name": "USD로",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/ko/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "평가액",
+     "small": "입력한 환율: 1 USD = 155 KRW",
+     "value": "232,500",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "USD로",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "손익(KRW)",
+     "small": "",
+     "value": "+64,500",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "그중 주가분",
+     "small": "",
+     "value": "+42,000",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "그중 환율분",
+     "small": "",
+     "value": "+22,500",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/ko/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -55245,6 +62758,85 @@
       "input": "498/1000×100",
       "value": "49.8"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/pt-BR/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valor atual",
+     "small": "1 USD = 150,5 BRL (o câmbio do app, incógnita)",
+     "value": "225.750,00",
+     "expr": "150 USD × 10 to BRL",
+     "exact": null
+    },
+    {
+     "name": "Em USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/pt-BR/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Valor atual",
+     "small": "ao câmbio digitado: 1 USD = 155 BRL",
+     "value": "232.500,00",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "Em USD",
+     "small": "",
+     "value": "1.500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "Lucro ou prejuízo em BRL",
+     "small": "",
+     "value": "+64.500,00",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "Pelo preço",
+     "small": "",
+     "value": "+42.000,00",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "Pelo câmbio",
+     "small": "",
+     "value": "+22.500,00",
+     "expr": "10 × 150 × (155 − 140)",
+     "exact": null
     }
    ],
    "table": null
@@ -55319,6 +62911,85 @@
      "small": "",
      "value": "280,000",
      "expr": "1000 × 100 + 900 × 200",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/zh-TW/fxstock.chip0": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "市值",
+     "small": "1 USD = 150.5 TWD（App 的匯率，不明）",
+     "value": "225,750",
+     "expr": "150 USD × 10 to TWD",
+     "exact": null
+    },
+    {
+     "name": "以 USD 計",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/zh-TW/fxstock.chip1": {
+  "reasons": [
+   "T10-231"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "市值",
+     "small": "輸入的匯率：1 USD = 155 TWD",
+     "value": "232,500",
+     "expr": "150 × 10 × 155",
+     "exact": null
+    },
+    {
+     "name": "以 USD 計",
+     "small": "",
+     "value": "1,500 USD",
+     "expr": "150 USD × 10",
+     "exact": {
+      "input": "1500 USD",
+      "value": "1500"
+     }
+    },
+    {
+     "name": "損益（TWD）",
+     "small": "",
+     "value": "+64,500",
+     "expr": "10 × (150 × 155 − 120 × 140)",
+     "exact": null
+    },
+    {
+     "name": "其中股價部分",
+     "small": "",
+     "value": "+42,000",
+     "expr": "10 × (150 − 120) × 140",
+     "exact": null
+    },
+    {
+     "name": "其中匯率部分",
+     "small": "",
+     "value": "+22,500",
+     "expr": "10 × 150 × (155 − 140)",
      "exact": null
     }
    ],

@@ -45,7 +45,7 @@ exprEl.dispatchEvent = () => {};
 window.qa = {
   data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns: (e, i) => history[i] ? resolveRefs(e, { h: history[i] }).expr : ansPutIn(expandHistRefs(e).expr), ansGone,
   applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
-  pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
+  pastedValues, pastedCells, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
   showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
   rpnShown, progParts, progInt, PROG, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
@@ -91,12 +91,12 @@ test('67 paste into the live cell',async()=>{
   c.listeners.paste[0]({preventDefault(){},clipboardData:{getData:()=> '12\n345'}});await tick();
   assert.equal(q.exprEl.value,'12 + 345');
 });
-test('68 fullwidth pasted values',()=>{
-  const q=setup();assert.equal(q.pastedValues('１２\n３４').n,2);assert.equal(q.pastedExpr('１２'),'12');
+test('68 fullwidth pasted values',async()=>{
+  const q=setup();assert.equal((await q.pastedCells(q.pastedValues('１２\n３４'))).n,2);assert.equal(q.pastedExpr('１２'),'12');
 });
 test('68 pasted sets must use the same route as =',async()=>{
   const q=setup();assert.equal(q.itKindOf('1 ∈ {1,2}'),'sets');
-  await q.pasteToHistory(q.pastedValues('1 ∈ {1,2}\n2 ∈ {1,2}'));
+  await q.pasteToHistory(await q.pastedCells(q.pastedValues('1 ∈ {1,2}\n2 ∈ {1,2}')));
   same(q.calls,[]);same(q.get().map(h=>h.tool),['sets','sets']);
 });
 test('71 DEL respects nonempty arguments',()=>{
@@ -107,8 +107,8 @@ test('72 separate multiplication and scientific notation',async()=>{
   const q=setup();for(const [s,t] of [['1.5 × 100 m','1.5 × 100 m'],['1.5 × 10^3','1.5E+3'],['1.5 × 10³','1.5E+3']])
     assert.equal(await q.tableAnswer(row(1,s)),t);
 });
-test('74 many short rows are not positional arguments',()=>{
-  assert.equal(setup().pastedValues('1\n'.repeat(130000)).n,130000);
+test('74 many short rows are not positional arguments',async()=>{
+  const q=setup();assert.equal((await q.pastedCells(q.pastedValues('1\n'.repeat(130000)))).n,130000);
 });
 test('76 search and copy the visible tool input',async()=>{
   const h={n:1,tool:'sets',tin:'1 ∈ {1,2}',expr:'',result:'true'},q=setup([h]);

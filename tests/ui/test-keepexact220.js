@@ -23,8 +23,8 @@ const C = counter(), check = C.check;
   const keep = async () => {
     const n0 = (await hist()).length;
     await H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(P.querySelectorAll('.tool-acts button')).find((b) => b.textContent === '履歴に残す').click(); });
-    await sleep(700);
-    const h = await hist();
+    // (until the line is there: it is worked out again before it is kept, 2.3.1)
+    let h = await hist(); for (let i = 0; i < 40 && h.length <= n0; i++) { await sleep(100); h = await hist(); }
     return h.length > n0 ? h[h.length - 1] : null;
   };
   const setDigits = (key, d) => H.page.evaluate(([key, d]) => { localStorage.setItem('qalc.digits.' + key, JSON.stringify(d)); }, [key, d]);

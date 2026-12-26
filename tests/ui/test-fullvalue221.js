@@ -43,7 +43,7 @@ const num = (t) => Number((/-?\d+(?:\.\d+)?/.exec(String(t).split('≈').pop().r
     const turn = async () => {
       await H.page.evaluate(() => window.__sw.back());
       await H.graph('2D'); await H.draw('e^x', ['0', '0.5'], 4500); await H.act('area');
-      await H.page.evaluate(async () => { const S = window.__sw; S.top().querySelectorAll('[data-range]').forEach((x, i) => S.set(x, ['0', '0.5'][i])); await S.wait(700); const o = () => S.top().querySelector('.rev-out .geo-val'); if (!S.seen(o())) S.top().querySelector('.rev-toggle').click();  await S.settle(() => (S.seen(o()) && /\d/.test(o().textContent) ? S.text(o()) : S.notYet()), 40000); });
+      await H.page.evaluate(async () => { const S = window.__sw; S.top().querySelectorAll('[data-range]').forEach((x, i) => S.set(x, ['0', '0.5'][i])); await S.wait(700); const o = () => S.top().querySelector('.rev-out .geo-val'); { const t = S.top().querySelector('.rev-toggle'); if (t.getAttribute('aria-expanded') !== 'true') t.click(); } /* (open or not: its answer is empty while it is worked out) */  await S.settle(() => (S.seen(o()) && /\d/.test(o().textContent) ? S.text(o()) : S.notYet()), 40000); });
     };
     const V = Math.PI * (Math.E - 1) / 2;
     await turn(); await is('FV06', 'the volume of the solid, in 2D', await row(['.rev-out .geo-row', 0]), V);
@@ -76,7 +76,7 @@ const num = (t) => Number((/-?\d+(?:\.\d+)?/.exec(String(t).split('≈').pop().r
     for (const l of ph) { const t = await H.page.evaluate(async (l) => { const S = window.__sw, e = l.expr.split(' to ')[0]; await S.back(); const r = await S.line('abs(#' + l.n + ' − (' + e + ')) ≤ 10^-12 × abs(' + e + ')'); return r && r.h.result; }, l); again.push([l.result, l.input, t]); }
     C.check('FV08', 'the physics formulas', again.length === 3 && again.every((x) => x[1] && /^(true|1)$/i.test(x[2])), again);
     await H.graph('2D'); await H.draw('e^x', ['0', '1/3'], 4500); await H.act('area');
-    await H.page.evaluate(async () => { const S = window.__sw; await S.settle(() => { const o = S.top().querySelector('.area-out'); return o && /\d/.test(o.textContent) ? S.text(o) : S.notYet(); }, 30000); const o = () => S.top().querySelector('.rev-out .geo-val'); if (!S.seen(o())) S.top().querySelector('.rev-toggle').click(); await S.settle(() => (S.seen(o()) && /\d/.test(o().textContent) ? S.text(o()) : S.notYet()), 40000); });
+    await H.page.evaluate(async () => { const S = window.__sw; await S.settle(() => { const o = S.top().querySelector('.area-out'); return o && /\d/.test(o.textContent) ? S.text(o) : S.notYet(); }, 30000); const o = () => S.top().querySelector('.rev-out .geo-val'); { const t = S.top().querySelector('.rev-toggle'); if (t.getAttribute('aria-expanded') !== 'true') t.click(); } /* (open or not: its answer is empty while it is worked out) */ await S.settle(() => (S.seen(o()) && /\d/.test(o().textContent) ? S.text(o()) : S.notYet()), 40000); });
     const third = await row(['.rev-out .geo-row', 0]);
     await is('FV09', 'the solid to 1/3', third && /1\/3/.test(third.expr) ? third : null, Math.PI * (Math.exp(2 / 3) - 1) / 2);
     await H.ctx.close();

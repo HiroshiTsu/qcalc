@@ -802,7 +802,7 @@
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
       const hint = el('div', { class: 'form-hint', text: T('t.the-complement-is-taken-in-u.5ed207', 'The complement is taken in U (when there is no U, in the union of the sets above and in the expression). ᶜ (or a line over: Ā), then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. ⊂ is a proper subset (⊊), ⊆ a subset. A range: {1..10}; “…”: {1, …, 10}, {2, 4, …, 20}. By a rule: {x ∈ A | x mod 2 = 0}, {x | x ∈ U, x > 3} (= ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬, ∈ ∉). Full-width letters and digits are the same as half-width.',
         '補集合は U の中で考えます（U がないときは上の集合と式の中の集合すべての和集合）。計算の順は ᶜ（上の線 Ā でも）、次に × と ∩、次に ∪・−・Δ（左から）。( ) で順を変えられます。⊂ は真部分集合（⊊）、⊆ は部分集合。範囲：{1..10}、「…」：{1, …, 10}、{2, 4, …, 20}。条件で：{x ∈ A | x mod 2 = 0}、{x | x ∈ U, x > 3}（= ≠ < ≤ > ≥、+ − × / mod、∧ ∨ ¬、∈ ∉）。全角の英数字は半角と同じです。') });
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('sets', { defs: inDefs.value, ex: inEx.value });
         msg.textContent = ''; out.textContent = '';
         let D, tree, steps = [], v;
@@ -1132,7 +1132,7 @@
       const hint = el('div', { class: 'form-hint', text: T('t.signs-not-and-ab-when-the.0e1ac2', 'Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ ⊻ ≢ XOR, ↑ ⊼ NAND, ↓ ⊽ NOR, → ->, ← (p ← q is q → p), ↛ ↚, ↔ <->, ⊤ ⊥ (1 and 0). Order: ¬, ∧ ↑, ⊕, ∨ ↓, → ←, ↔. Up to 8 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
         '記号：¬ ~ NOT、∧ ・ & AND（変数が 1 文字なら AB でも）、∨ ＋ | OR、⊕ ⊻ ≢ XOR、↑ ⊼ NAND、↓ ⊽ NOR、→ ->、←（p ← q は q → p）、↛ ↚、↔ <->、⊤ ⊥（1 と 0）。計算の順は ¬、∧ ↑、⊕、∨ ↓、→ ←、↔。変数は 8 個まで。ビット列（1011 ∧ 0110）はビットごとに計算します。') });
       const v01 = (x) => String(x);
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('logic', { ex: inEx.value, arg: inArg.value });
         msg.textContent = ''; out.textContent = '';
         if (inArg.value.trim()) { argument(inArg.value); }
@@ -1436,7 +1436,7 @@
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
       const hint = el('div', { class: 'form-hint', text: T('t.the-smallest-sum-of-products.06c810', 'The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 8 variables; the map for 2 to 4.',
         'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 8 個まで、カルノー図は 2〜4 個。') });
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('simplify', { ex: inEx.value, vars: inV.value });
         msg.textContent = ''; out.textContent = '';
         if (!inEx.value.trim()) return;
@@ -2201,7 +2201,7 @@
       const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
         '遷移は「q0 0 q1」「q0 -0-> q1」「(q0, 0) → q1」「δ(q0, 0) = q1」のどれでも。「q0 a,b q1」は a か b。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」、または印 →q0（初期）と *q2・q2*（受理）。初期状態がなければ最初の状態。表なら 1 行目に記号（「state a b」）、2 行目から 1 行に 1 つの状態、マスに次の状態（2 つ以上は {q1, q2}、なしは −）。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
       let word = typeof sv.word === 'string' ? sv.word : '1011'; // ((2.2.1, fix/random-walk-221, RW-19) the empty word is one too, not the first example again
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('automata', { text: inT.value, word });
         msg.textContent = ''; out.textContent = '';
         let A0;
@@ -3413,18 +3413,18 @@
       const kindRow = el('div', { class: 'it-ex', role: 'radiogroup', 'aria-label': T('t.how-to-match.a418b3', 'How to match', '合わせ方') });
       const kinds = () => { kindRow.textContent = ''; for (const [k, label] of [[false, T('t.the-whole-string.1a43dd', 'The whole string', '文字列全体')], [true, T('t.find-in-the-string.2fd949', 'Find in the string', '文字列の中で探す')]]) kindRow.append(A.tapButton({ class: 'chip it-kindc' + (k === find ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String(k === find), text: label }, () => { find = k; kinds(); run(); })); };
       const msg = msgEl();
-      const readOut = el('div');
+      const readOut = el('div', { class: 'it-live' });
       // the strings to try (one a line): ✓ or ✗ and the parts in their colours; a tap runs the automaton on the line
       const [rT, inT] = field(T('t.strings-to-try-one-a-line.04516b', 'Strings to try (one a line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
-      const linesOut = el('div', { class: 'it-rxlines', 'aria-live': 'polite' });
-      const matchOut = el('div');
+      const linesOut = el('div', { class: 'it-rxlines it-live', 'aria-live': 'polite' });
+      const matchOut = el('div', { class: 'it-live' });
       const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
-      const replOut = el('div');
-      const codeOut = el('div');
+      const replOut = el('div', { class: 'it-live' });
+      const codeOut = el('div', { class: 'it-live' });
       const steps = el('div', { class: 'it-ex', role: 'tablist', 'aria-label': T('t.finite-automaton.87c731', 'Finite automaton', '有限オートマトン') });
-      const autoOut = el('div');
+      const autoOut = el('div', { class: 'it-live' });
       const [rB, inB] = field(T('t.same-language-as-optional.c2b275', 'Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
-      const cmpOut = el('div');
+      const cmpOut = el('div', { class: 'it-live' });
       const hint = el('div', { class: 'form-hint', text: T('t.as-in-programs-abc-a-z-0-9-d.dae72c', 'As in programs: [abc] [a-z] [^0-9], \\d \\w \\s (and \\D \\W \\S), . (any character but a new line), {3} {2,5} {2,} {,5}, \\ before a sign, ^ $ \\b \\B, ( ) (?: ) (?<name> ), *? +? (as few as can be); \\p{L} \\p{Script=Greek}, [[:alpha:]], (?i) (?i: ) (?s) (?m), \\Q…\\E, \\x{61}, \\R; look-ahead and look-behind (?= ) (?! ) (?<= ) (?<! ), back references \\1 \\k<name>, (?> ) and a++. The exam’s | * + ? ( ) ε stay. A space is a character. What JavaScript has means what it means there; what it has not, as in Python, Java and PCRE. Look-around, back references and (?> ) are matched by the RegExp of the page, stopped after 2 seconds; the rest takes the time of the length.',
         'プログラムと同じ書き方：[abc] [a-z] [^0-9]、\\d \\w \\s（と \\D \\W \\S）、.（改行以外の 1 文字）、{3} {2,5} {2,} {,5}、記号の前の \\、^ $ \\b \\B、( ) (?: ) (?<名前> )、*? +?（できるだけ少なく）、\\p{L} \\p{Script=Greek}、[[:alpha:]]、(?i) (?i: ) (?s) (?m)、\\Q…\\E、\\x{61}、\\R、先読み・後読み (?= ) (?! ) (?<= ) (?<! )、後方参照 \\1 \\k<名前>、(?> ) と a++。試験の | * + ? ( ) ε もそのまま。空白も文字です。JavaScript にある書き方は JavaScript の意味、ない書き方は Python・Java・PCRE の意味で読みます。先読み・後読み・後方参照・(?> ) はページの RegExp で照合し、2 秒で止めます。ほかは長さに比例する時間で終わります。') });
       let mode = sv.mode || 'nfa';
@@ -3433,7 +3433,7 @@
       let view = null, word = sv.word || '';
       const save = () => keep('regex', { a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find, word });
       let rxGen = 0;
-      const run = A.debounce(() => {
+      const run = A.answersOf([readOut, linesOut, matchOut, replOut, codeOut, autoOut, cmpOut], () => {
         save();
         const gen = ++rxGen;
         if (rxwJob) rxwStop();
@@ -3909,7 +3909,7 @@
       const hint = el('div', { class: 'form-hint', text: T('t.mealy-a-0-1-b-from-a-the.0536f2', 'Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
         'ミーリー型は「A 0/1 B」（A で入力 0 なら出力 1 で B へ）、または「A 0 B 1」。ムーア型は「A 0 B」と、状態ごとの出力「out A 1」（または状態を A/1 と書く）。表でも書けます：1 行目に「state 0 1」（ムーア型は「state 0 1 out」）、そのあと 1 行に 1 状態で、マスに次の状態と出力（B/1 か B1）。「start A」がなければ最初の状態。入力と出力は 1 文字か語（login、ok、timeout など。そのときは入力を空白で区切ります）。状態は 200 個、入力は 64 種類まで。') });
       let word = sv.word !== undefined ? sv.word : '0110111';
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('machines', { text: inT.value, word });
         msg.textContent = ''; out.textContent = '';
         let M;
@@ -3991,7 +3991,7 @@
       const hint = el('div', { class: 'form-hint', text: T('t.a-frequency-in-hz-or-with.457db3', 'A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
         '周波数は Hz、または単位つき（44.1 kHz）。時間は秒、または単位つき（3 min 20 s）。データ量 = fs × ビット数 × チャンネル数 × 時間（ビット）、÷ 8 でバイト。ここでの MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。数はすべてエンジンで計算します。') });
       let seq = 0;
-      const run = A.debounce(async () => {
+      const run = A.answersOf([out], async () => {
         const my = ++seq;
         keep('pcm', { f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value });
         msg.textContent = '';
@@ -4687,7 +4687,7 @@
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
       const hint = el('div', { class: 'form-hint', text: TF('t.up-to-vertices-and-edges-the.e23226', 'Up to {0} vertices and {1} edges; the picture up to {2} vertices. A name: letters and numbers, up to {3} (no “-”, the sign of an edge). Arrows make a directed graph, lines an undirected one. A vertex alone on a line has no edges.', '頂点 {0} 個・辺 {1} 本まで、図は頂点 {2} 個までです。名前は文字と数字で {3} 文字まで（「-」は辺の記号なので使えません）。矢印なら有向グラフ、線なら無向グラフ。1 行に頂点だけなら辺のない頂点です。', GR_MAXV, GR_MAXE, GR_DIA, GR_NAME) });
       let seq = 0;
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('graph', { text: inT.value, s: inS.value, t: inG.value, k: inK.value, w: inW.value });
         msg.textContent = ''; out.textContent = '';
         const my = ++seq;
@@ -5073,7 +5073,7 @@
       const msg = msgEl();
       const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
       const hint = el('div', { class: 'form-hint', text: TF('t.up-to-tasks-days-whole-or.36a242', 'Up to {0} tasks. Days: whole or decimal, or a/m/b (optimistic/most likely/pessimistic) for the three-point estimate. A task without what it waits for starts on the first day. A task of 0 days is a milestone.', '作業は {0} 個まで。日数は整数か小数、または a/m/b（楽観値/最可能値/悲観値）で三点見積り。先行作業のない作業は初日に始まります。0 日の作業はマイルストーン。', PERT_MAX) });
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('pert', { text: inT.value, start: inD.value, hol: inH.value, days: Array.from(days) });
         msg.textContent = ''; out.textContent = '';
         let tasks, R, start, hol;
@@ -5326,7 +5326,7 @@
       modes();
       const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
       const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q2-and.91feaa', 'Lines “start: q0”, “accept: q2” and “stack: Z” (the first symbol of the stack, Z if not written). Symbols are one character; what is pushed is written top first (AZ: A on top of Z). Up to {0} states, {1} rules, {2} input symbols; a nondeterministic automaton is searched breadth first up to {3} configurations.', '「start: q0」「accept: q2」「stack: Z」（スタックの最初の記号。書かなければ Z）の行も書けます。記号は 1 文字、積む列は上から書きます（AZ は Z の上に A）。状態 {0} 個・規則 {1} 個・入力 {2} 文字まで。非決定性のものは状況 {3} 個まで幅優先で探します。', MC_MAXQ, MC_MAXT, PDA_IN, PDA_CFG) });
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('pda', { text: inT.value, w: inW.value, empty: byEmpty });
         msg.textContent = ''; out.textContent = '';
         let P, R;
@@ -5394,7 +5394,7 @@
       const [rL, inL] = field(T('t.steps-at-most.c476f1', 'Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000' });
       const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
       const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q.2644d9', 'Lines “start: q0”, “accept: q”, “reject: q” and “blank: _”. A move: L, R or S (stay). The machine stops in an accepting or rejecting state, or when no rule fits. The head starts on the first symbol. Up to {0} steps ({1} kept for stepping back), a tape of {2} cells.', '「start: q0」「accept: q」「reject: q」「blank: _」の行も書けます。動きは L・R・S（とどまる）。受理・拒否の状態に入るか、合う規則がないと止まります。ヘッドは最初の記号から。{0} 手まで（戻れるのは {1} 手まで）、テープは {2} マスまで。', TM_RUN, TM_REC, TM_TAPE) });
-      const run = A.debounce(() => {
+      const run = A.answersOf([out], () => {
         keep('turing', { text: inT.value, w: inW.value, lim: inL.value });
         msg.textContent = ''; out.textContent = '';
         let M, R;
@@ -5845,7 +5845,7 @@
     const get = () => { const v = {}; for (const k of Object.keys(ins)) v[k] = ins[k].get(); return v; };
     const set = (v) => { for (const k of Object.keys(v || {})) if (ins[k]) ins[k].set(v[k]); };
     let seq = 0;
-    run = A.debounce(async () => {
+    run = A.answersOf([out], async () => {
       const my = ++seq, v = get();
       onSave(v);
       let r;
