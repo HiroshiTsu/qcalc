@@ -8062,19 +8062,21 @@
     // ((NG-734) a new line whose ans has a width of its own (5 ± 0.1): put in as #n is; ans × 3 of the engine's own ans is shown by it as 15, without the ±
     if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && (QalcCore.value.measured(v) || QalcCore.value.isTurned(history[k])) ? k : -1; }, pr, used);
     if (rx.error || !h) return rx;
-    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
+    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used, false, true), h.unc);
     return rx;
   }
   // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
   // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
   // for this session (bigExact), as #n of it
   // ((2.2.2, NG-439) inner: an approximate line with no exact form as the engine has it (Bridge.innerAns: every digit it keeps), not as it is shown)
-  function putAns(expr, at, prec, used, inner) {
+  // ((2.3.1, UW02) asAns: an exact number as the engine takes its own ans, a value and not what was typed, 1 × (5): what is as it was typed is not told, and ansπ worked out again was 15.7… with no 5π, ans + 1 after
+  // 5π 16.7… A value with a unit or a name in it as it is
+  function putAns(expr, at, prec, used, inner, asAns) {
     if (!ansUses(expr).length) return expr;
     return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, own = inner && rv && rv.approx ? Bridge.innerAns.get(p) : '', a = own ? null : rv && rv.approx, v = own ? own : a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
-      return v === null ? m : '(' + v + ')';
+      return v === null ? m : asAns && !a && /^(?:[\d.\s()+*×·/÷^π−-]|pi|sqrt)+$/.test(v) ? '(1*(' + v + '))' : '(' + v + ')';
     }));
   }
   // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a
@@ -33601,7 +33603,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
         // ((2.3.1, T-02) a number with its digits grouped (1,234.5) is the number, as in every other tool: until then "This cannot be converted")
-        const N = QalcCore.numbers, box = N.readAmount(raw, NF, N.POLICY.money), v0 = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) && box.kind === 'num' ? N.exprText(box.dec) : asRead(raw); // regex-ok: only digits and separators
+        // (as typed, its zeros at the end too: the line of the history of 1.50 km is 1.50 km, U107)
+        const N = QalcCore.numbers, box = /^[\d.,'’\u00a0\u202f −-]+$/.test(raw) ? N.readCell(raw, NF) : null, v0 = box ? N.exprText(box) : asRead(raw); // regex-ok: only digits and separators
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
         const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };

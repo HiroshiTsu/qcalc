@@ -564,6 +564,8 @@ jobs:
           r node tests/reading/names-put.cjs
           # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
           r node tests/reading/own-units.cjs
+          # (2.3.1, D-189: a unit after to is that unit, USD := 3 or not; a sixth of the names of the units)
+          r node tests/reading/names-target.cjs --part 1/6
           # (2.3.0, NG-443: 3 meters with m := 7; a sixth of the names, all of them in the full test)
           r node tests/reading/spelled-units.cjs --part 1/6
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
