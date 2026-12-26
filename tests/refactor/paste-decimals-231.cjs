@@ -4,7 +4,7 @@
 'use strict';
 const path = require('node:path'), assert = require('node:assert/strict'), test = require('node:test');
 const { pageVm } = require('../lib/page-vm.cjs'), { treeOf } = require('../lib/tree.cjs');
-const at = (locale, fmt, lang) => pageVm(path.join(treeOf(), 'app/assets'), locale, fmt, lang, [], 'window.qa = { table: pastedDecimals, values: (t) => { const p = pastedValues(t); return p && p.vals.map((r) => r.join("|")).join(" "); }, num: statVal };', {});
+const at = (locale, fmt, lang) => pageVm(treeOf().at('app/assets'), locale, fmt, lang, [], 'window.qa = { table: pastedDecimals, values: (t) => { const p = pastedValues(t); return p && p.vals.map((r) => r.join("|")).join(" "); }, num: statVal };', {});
 const dot = at('en-US', 'dot', 'en'), comma = at('de-DE', 'comma', 'de'), space = at('fr-FR', 'space', 'fr');
 // the numbers that a table is read as in the statistics
 const nums = (P, s) => P.table(s.split(' ').map((c) => [c])).map((r) => P.num(r[0])).join(' ');
