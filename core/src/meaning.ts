@@ -1,7 +1,7 @@
 // QCalc core: what a word of an expression is (D-184, D-189): a unit, a function, a value, one that may be two, or none that is known. Moved together from vars.ts and tree.ts.
 import { CALL_NAMES, SPELT, isBare, isOther } from './functions.ts';
 import { own, twinOf } from './symbols.ts';
-import { EITHER, MADE, kiloOf, unitMeant, unitOf } from './spellings.ts';
+import { EITHER, MADE, kiloOf, meantBy, unitMeant, unitOf } from './spellings.ts';
 import { FIXED, LINED, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
 import { LETTERS, OTHER_NAME, isConstant, isPair, isEngineWord, isUnit, isValueName } from './vars.ts';
 
@@ -40,14 +40,14 @@ const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp
 /** A unit that is written with another case or as two, whole: 5 PSI, 5 ml, 5 Nm, 5 mps, 100 usd, 5 MiB; and one that may be two, which is asked (5 fps). */
 export const isUnitWord = (w: string): boolean => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
 /** Is w a word that is read as a whole: a unit with or without a prefix, a value of the engine, two units written together? Anything else would be taken apart into letters: it is not worked out (D-184). */
-export const isKnownWord = (w: string): boolean => isAlgebra(w) || isNamed(w);
-// (the same without the letters of a formula)
-const isNamed = (w: string): boolean => {
+/** (the same without the letters of a formula) */
+export const isWhole = (w: string): boolean => {
   if (/^(?:pinch|ztr)$/i.test(w)) return false; // (no picoinch, S-13; no zetta-turn, a Zentner)
   const low = w.toLowerCase(), of = (prefixes: readonly string[], unit: (rest: string, p: string) => boolean, from = w): boolean => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
-  return isEngineWord(w) || unitOf(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || isConstant(low) || isValueName(low)
+  return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || isConstant(low) || isValueName(low)
     || of(SHORT_PREFIXES, (r, p) => LONG.has(r.toLowerCase()) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low); // (kmeter, kton; Millirem)
 };
+export const isKnownWord = (w: string): boolean => isWhole(w) || isAlgebra(w);
 // (as the engine takes them: nautical_mile, nauticalmile, Nautical_Mile, SpeedOfLight; k_B and a_0 in their case; c1 and c2 are anybody's, c_2 is the second radiation constant)
 const LINES = new Set<string>(), LOW = new Set<string>();
 for (const g of LINED) { const n = g.replace(/[!=]+$/, ''), all = [n].concat(g.includes('!') || /_[A-Za-z]$|^c_/.test(n) ? [] : [n.replace(/_/g, '')]); for (const w of all) { LINES.add(w); if (!g.includes('=')) LOW.add(w.toLowerCase()); } }
@@ -85,11 +85,11 @@ export function meaningOf(word: string, after = ''): Meaning {
   if (f && call) return fn();
   if (Object.prototype.hasOwnProperty.call(EITHER, word)) return { is: 'two', first: EITHER[word][0], second: EITHER[word][1] };
   const deg = degreesIn(word), meant = deg && deg.n === word.length ? deg.unit : unitMeant(word, after), name = meant || word, read = MADE.get(word) || (meant === word || (unitOf(word) && !kiloOf(word)) ? '' : meant); // (a plural is not told, 5 lbs)
-  if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isNamed)))) return { is: isValueName(name) || isBig(name) ? 'value' : 'unit', name, written: sent(name), said: SHOWN[read] || read };
+  if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isWhole)))) return { is: isValueName(name) || isBig(name) ? 'value' : 'unit', name, written: sent(name), said: SHOWN[read] || read };
   if (meant) return UNKNOWN; // (Kh: a kilo-hour)
   if (f && (/^(?:sec|oct|AWG)$/.test(word) || !isEngineWord(word))) return fn(); // (ln; not min, day and arcsec, which are units too)
   if (HAS_VALUE.test(word) || isConstant(word) || isValueName(word) || isBig(word)) return { is: 'value', name: word, written: word, said: '' };
   if (LETTERS.unit.includes(word) && word.length === 1) return { is: 'unit', name: word, written: word, said: '' };
-  if (isForeign(word) || !isKnownName(word, true, isNamed)) return UNKNOWN;
+  if (isForeign(word) || !isKnownName(word, true, isWhole)) return UNKNOWN;
   return { is: isLined(word) || isConstant(word.toLowerCase()) || isValueName(word.toLowerCase()) ? 'value' : 'unit', name: word, written: sent(word), said: '' };
 }

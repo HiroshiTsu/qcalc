@@ -22,7 +22,7 @@ const test = (w, state) => {
     let n; try { n = f ? tree.parse(f(w)) : texread.readTeX('3\\mathrm{' + w + '}'); if (!f) n = tree.parse(P.core.typed.typedText(n)); } catch (e) { continue; } // (a stop)
     if (n.k === 'refused' || n.k === 'other' || n.cut || /"hole"/.test(JSON.stringify(n))) { if (!state && place === 'after a number' && (m.is === 'unit' || m.is === 'value')) wrong.push([w, state, place, m.is + ' ' + m.name, 'stops: ' + n.why + ' ' + (n.text || '')]); continue; }
     const k = kinds(n).filter((x) => !['x', 'abs(', 'q9'].includes(x) || x === w), ok = m.is === 'unit' || m.is === 'value' ? k.includes(m.name) : m.is === 'function' ? k.some((x) => x === m.name + '(') : m.is === 'unknown' ? meaning.isAlgebra(w) || /^(?:[xyzei]|pi)+$/.test(w) /* (letters of a formula) */ || (place === 'before a power' && /^[A-Za-z]e$/.test(w)) /* (Ae²) */ || (k.includes(w) && place === 'alone') : m.is === 'own' ? k.includes(w) : false;
-    if (!ok && !(place === 'before a power' && (LEFT.test(w) || (w.length === 2 && (state || /[xyz]/i.test(w)))))) wrong.push([w, state, place, m.is + (m.name ? ' ' + m.name : ''), k.join(' · ')]);
+    if (!ok && !(place === 'alone' && /^[yz].$/.test(w)) /* (yr alone is y · r, D-189) */ && !(place === 'before a power' && (LEFT.test(w) || (w.length === 2 && (state || /[xyz]/i.test(w)))))) wrong.push([w, state, place, m.is + (m.name ? ' ' + m.name : ''), k.join(' · ')]);
   }
 };
 for (const w of words) test(w, '');
