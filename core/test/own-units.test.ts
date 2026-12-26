@@ -36,9 +36,9 @@ test('OU3 a unit of the page written so that it is one: long names, no prefix an
     assert.equal(unitsKept('km'), 'kilometer'); assert.equal(unitsKept('mi'), 'mile'); assert.equal(unitsKept('cd'), 'candela'); assert.equal(unitsKept('g/cm^3'), 'gram/centimeter^3');
     assert.equal(unitTaken(unitsKept('m/s')), false);
   });
-  withNames(['pt', 'gr', 'xm'], () => assert.deepEqual(['pt', 'gr', 'xm'].map(unitsKept), ['pt', 'gr', 'xm'])); // (no picotonne; no long name: as they are)
+  withNames(['pt', 'gr', 'xm'], () => assert.deepEqual(['pt', 'gr', 'xm'].map(unitsKept), ['pt', 'grain', 'xm'])); // (no picotonne; no long name: as they are)
   withNames(['mph', 'PLN'], () => { assert.equal(unitsKept('mph'), 'mph'); assert.equal(unitTaken('mph'), true); assert.equal(unitTaken('PLN'), true); assert.equal(unitTaken('EUR'), false); });
-  assert.equal(unitsKept('5 m'), '5 m');
+  assert.equal(unitsKept('5 m'), '5 m'); assert.equal(unitsKept('5 ch'), '5 chain'); assert.equal(unitsKept('x/gr²'), 'x/grain²'); // (an answer in ch or gr, which are asked about when they are typed)
 });
 test('OU4 a value typed in a tool: the unit beside its number is the unit, a name alone the user\'s', () => {
   withNames(['m', 's', 'g', 'c'], () => {

@@ -91,7 +91,7 @@ function list(group) {
     for (const p of [ps.dot, ps.comma]) p.way('old');
     const two = OLD_ROOT || OTHER_ROOT || [qs.dot, qs.comma].every((p) => p.way('tree'));
     if (!two) { console.error('a page with one way of reading: give --old DIR, nothing compared'); process.exit(3); }
-    for (const p of [ps.dot, ps.comma, qs.dot, qs.comma]) { p.connect((q) => { if (q.cmd === 'calc') p.got = q; return Promise.resolve(DRY); }); if (p.histStore) p.histStore.set([{ n: 1, expr: '7/3', result: '7/3', input: '7/3', base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 }]); }
+    for (const p of [ps.dot, ps.comma, qs.dot, qs.comma]) { p.connect((q) => { if (q.cmd === 'calc' && !p.got) p.got = q; return Promise.resolve(DRY); }); if (p.histStore) p.histStore.set([{ n: 1, expr: '7/3', result: '7/3', input: '7/3', base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 }]); }
     return { E, O, ps, qs };
   };
   const W0 = await work();

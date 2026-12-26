@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11601 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11613 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7933 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8148 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8174 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8329 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7945 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8160 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8186 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8341 | 1 | 0120-giac-3.js | qalc-core.js |
 
-## core の関数でページが呼ばないもの（203）
+## core の関数でページが呼ばないもの（204）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -104,6 +104,7 @@
 | QalcCore.vars.decidedNames | core の中で 5 回 | ある |
 | QalcCore.vars.LETTERS | core の中で 24 回 | ある |
 | QalcCore.vars.unitsOfValues | core の中で 2 回 | ある |
+| QalcCore.vars.longOf | core の中で 4 回 | ない |
 | QalcCore.vars.isPair | core の中で 5 回 | ある |
 | QalcCore.vars.isEngineUnit | core の中で 6 回 | ある |
 | QalcCore.vars.isValueName | core の中で 6 回 | ない |
