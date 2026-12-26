@@ -10,6 +10,7 @@ import { inBrackets } from './names.ts';
 import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, LETTERS, isUnit, isEngineUnit, engineName, isPair, longOf, type LetterRead } from './vars.ts';
 import { isPairWord, sentAs } from './meaning.ts';
+import { oneAngle } from './angles.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
@@ -524,7 +525,7 @@ const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? wr
 
 /** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it; inFunction: the expression of a function saved, in x, y and z. */
 export function forEngine(n: Tree, said?: Said, inFunction = false): string | { readonly other: string } {
-  try { n = inFunction ? n : perKelvin(n); return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
+  try { n = inFunction ? n : perKelvin(oneAngle(n)); return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
 }
 /** Each letter of an expression that the engine reads as a unit, a constant or a prefix, once (S4; until then read from its text, vars.ts): in 2a, ax, a(x + 1),
  * a²x; not an unknown (\t), a variable, a letter that where gives a value, one of except, of a unit as it is written (kg), or of a longer name. calls: only in
