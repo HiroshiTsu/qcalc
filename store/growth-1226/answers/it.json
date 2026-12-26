@@ -3,5 +3,42 @@
   "1200 + 22% = 1464 #1",
   "sin(30) = 2 1 ​ =0,5 uguale 1 fratto 2 uguale 0,5 #2 ⤢",
   "5 in to cm = 12,7 cm #3"
+ ],
+ "phone all": [
+  "1200 + 22% = 1464 #1",
+  "#1 × 12 = 17.568 #2",
+  "5 in to cm = 12,7 cm #3",
+  "⤢ ✓ #4 registrata = 2 1 ​ =0,5 uguale 1 fratto 2 uguale 0,5"
+ ],
+ "phone work": [
+  "Ricavi c x e costi a + b x per x pezzi: a i costi fissi, b il costo di uno, c il suo prezzo",
+  "Da 100 pezzi in poi i ricavi coprono i costi (ricavi 500)"
+ ],
+ "phone school": [
+  "√8 + √18 =5× 2 ​ uguale 5 per radice quadrata di 2 ≈ 7,071 067 811 865 48 #1 ⤢",
+  "1/3 + 1/4 = 12 7 ​ uguale 7 fratto 12 ≈ 0,583 333 333 333 333 #2 ⤢",
+  "⤢ ✓ #3 registrata = 2 1 ​ =0,5 uguale 1 fratto 2 uguale 0,5"
+ ],
+ "phone easy": [
+  "450 + 10% = 495 #1",
+  "495 / 3 = 165 #2",
+  "⤢ ✓ #3 registrata = 84"
+ ],
+ "phone history": [
+  "1500 × 3 = 4500 #1",
+  "450 × 10 = 4500 #2",
+  "1200 × 5 = 6000 #3",
+  "#1 + #2 + #3 = 15.000 #4",
+  "#4 + 22% = 18.300 #5",
+  "⤢ ✓ #6 registrata = 6100"
+ ],
+ "phone units": [
+  "100 USD to EUR ≈ €87,8889 #1",
+  "60 mph to km/h = 96,560 64 km/h #2",
+  "⤢ ✓ #3 registrata = 25 °C temperatura · SI: 298,15 K",
+  "27 in Pollice = 68,58 cm Centimetro"
+ ],
+ "phone it": [
+  "Y = (A ∧ B) ∨ ¬C (3 porte, 1 in 5 di 8 righe)"
  ]
 }

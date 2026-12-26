@@ -40,5 +40,9 @@
   "60 mph to km/h = 96.560 64 km/h #2",
   "⤢ ✓ #3 guardado = 25 °C temperatura · SI: 298.15 K",
   "27 in Pulgada = 68.58 cm Centímetro"
+ ],
+ "phone steps": [
+  "⤢ ✓ #1 guardado x = 3 or x = 2",
+  "Pasos Factorización Fórmula general Completar el cuadrado La ecuación x² − 5x + 6 = 0 Dos números cuyo producto es 6 y cuya suma es −5: −2 y −3 (x − 2)(x − 3) = 0 Un producto es 0 cuando uno de sus factores es 0 x − 2 = 0 o x − 3 = 0 La solución x = 2 o x = 3 Cada línea se comprobó con el motor, dando valores a x En QCalc se escribe así (al tocarlo pasa al campo de entrada) solve(x² − 5x + 6 = 0) Tecla: solve en la página «Funciones» 📖 Ecuaciones cuadráticas Guardar en el historial A las notas de cálculo Cerrar"
  ]
 }

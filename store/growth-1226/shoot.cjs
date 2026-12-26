@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), { chromium } = requi
 const lib = require(path.join(process.env.QCALC || '/home/claude/r230', 'tests/ui/lib-review210.js')), { V } = require('./texts.cjs'), sleep = lib.sleep;
 const [BASE, RAW, LIST, SC, DEV = 'phone'] = process.argv.slice(2), C = lib.counter('ST');
 const [W, H0, DPR] = { phone: [393, 770, 3], t7: [600, 800, 2], t10: [800, 1080, 2] }[DEV];
-const TALL = { work: 872, school: 850, history: 650, g2: 620, g3: 620, units: 830, it: 640, cards: 1000 }; // (px of the page: what the screen has to show whole)
+const TALL = { work: 872, steps: 1300, school: 850, history: 650, g2: 620, g3: 620, units: 830, it: 640, cards: 1000 }; // (px of the page: what the screen has to show whole)
 const blur = (H) => H.page.evaluate(() => { document.activeElement && document.activeElement.blur(); });
 const lines = (H) => H.page.evaluate(() => Array.from(document.querySelectorAll('#history > .h-item')).filter((x) => x.offsetHeight).map((x) => x.innerText.replace(/\s+/g, ' ').trim()).concat(document.querySelector('.entry').innerText.replace(/\s+/g, ' ').trim()));
 const calc = async (H, l) => { for (const e of l) { const r = await H.calc(e); if (!r.added) throw new Error('not worked out: ' + e + ' ' + r.msg); } await blur(H); await sleep(500); return lines(H); };
@@ -18,7 +18,12 @@ const SCENES = {
   work: async (H) => { await graph(H);
     await H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), g = Array.from(P.querySelectorAll('.graph-cards')).filter((x) => x.offsetParent)[0]; g.querySelectorAll('.samples')[0].children[1].click(); }); await sleep(5000); await top(H, '.plot-mode textarea', 8); await sleep(800);
     return { said: await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .lesson-info, .panel.open .lesson-note')).filter((x) => x.offsetParent).map((x) => x.textContent.trim())) }; },
-  school: async (H) => ({ said: await calc(H, ['√8 + √18', '1/3 + 1/4', 'sin(30)']) }),
+  school: async (H) => ({ said: await calc(H, ['√8 + √18', '1/3 + 1/4', 'sin(30)']), box: await H.page.evaluate(() => { const h = document.querySelectorAll('#history > .h-item'), t = h[0].getBoundingClientRect().top, b = h[1].getBoundingClientRect().bottom; return [0, t - 6, innerWidth, b - t + 8]; }) }),
+  // the steps of a quadratic equation, all the lines shown (the words of the buttons are read by their places: Steps, then Show all)
+  steps: async (H) => { const said = await calc(H, ['x^2 − 5x + 6 = 0']); await H.page.evaluate(() => { const c = Array.from(document.querySelectorAll('.step-chip')).filter((x) => x.offsetParent)[0]; c.click(); }); await sleep(2500);
+    await H.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet button')); b[b.length - 4].click(); }); await sleep(2500);
+    said.push(await H.page.evaluate(() => document.querySelector('#sheet').innerText.replace(/\s+/g, ' ').slice(0, 700))); // (from the top of the sheet to the line that says each line was checked with the engine)
+    return { said, box: await H.page.evaluate(() => { const S = document.querySelector('#sheet'), T = S.getBoundingClientRect().top, d = Array.from(S.querySelectorAll('*')).find((x) => getComputedStyle(x).borderTopStyle === 'dashed'); return [0, T, innerWidth, d.getBoundingClientRect().top - T - 2]; }) }; },
   easy: async (H, v) => { await lib.keyMode(H.page, 'easy'); await sleep(900); return { said: await calc(H, v.easy) }; },
   history: async (H, v) => { const said = await calc(H, ['1500 × 3', '450 × 10', '1200 × 5', '#1 + #2 + #3', '#4 + ' + v.vat, '#5 / 3']); await H.page.evaluate(() => document.getElementById('kb-fold').click()); await sleep(1200); return { said }; },
   g2: async (H) => { await graph(H); const m = H.page.locator('.panel.open .plot-mode').nth(0);

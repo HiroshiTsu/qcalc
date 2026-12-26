@@ -3,5 +3,42 @@
   "1200 + 11% = 1332 #1",
   "sin(30) = 2 1 ​ =0,5 sama dengan 1 per 2 sama dengan 0,5 #2 ⤢",
   "5 in to cm = 12,7 cm #3"
+ ],
+ "phone all": [
+  "1200 + 11% = 1332 #1",
+  "#1 × 12 = 15.984 #2",
+  "5 in to cm = 12,7 cm #3",
+  "⤢ ✓ #4 dicatat = 2 1 ​ =0,5 sama dengan 1 per 2 sama dengan 0,5"
+ ],
+ "phone work": [
+  "Penjualan c x dan biaya a + b x untuk x buah: a biaya tetap, b biaya satu buah, c harganya",
+  "Mulai 100 buah, penjualan menutup biaya (penjualan 500.000 rupiah)"
+ ],
+ "phone school": [
+  "√8 + √18 =5× 2 ​ sama dengan 5 kali akar kuadrat dari 2 ≈ 7,071 067 811 865 48 #1 ⤢",
+  "1/3 + 1/4 = 12 7 ​ sama dengan 7 per 12 ≈ 0,583 333 333 333 333 #2 ⤢",
+  "⤢ ✓ #3 dicatat = 2 1 ​ =0,5 sama dengan 1 per 2 sama dengan 0,5"
+ ],
+ "phone easy": [
+  "450 + 10% = 495 #1",
+  "495 / 3 = 165 #2",
+  "⤢ ✓ #3 dicatat = 84"
+ ],
+ "phone history": [
+  "1500 × 3 = 4500 #1",
+  "450 × 10 = 4500 #2",
+  "1200 × 5 = 6000 #3",
+  "#1 + #2 + #3 = 15.000 #4",
+  "#4 + 11% = 16.650 #5",
+  "⤢ ✓ #6 dicatat = 5550"
+ ],
+ "phone units": [
+  "100 USD to IDR ≈ IDR 1.797.660 #1",
+  "60 mph to km/h = 96,560 64 km/h #2",
+  "⤢ ✓ #3 dicatat = 25 °C suhu · SI: 298,15 K",
+  "27 in Inci = 68,58 cm Sentimeter"
+ ],
+ "phone it": [
+  "Y = (A ∧ B) ∨ ¬C (3 gerbang, 1 di 5 dari 8 baris)"
  ]
 }
