@@ -271,7 +271,8 @@ export const longOf = (w: string): string => {
 };
 // (SHORT: also the letters that are not a to z, Ω, Å, ℓ, whose variable took ohm and liter away, NG-443)
 // (2.3.1: whatever may stand after "to" as a unit, the money, a unit with its prefix and US_gal too: with USD := 3 the engine gave ¥5950 USD for 100 EUR to USD, with dm := 7 3 m/h to dm/h in dm × m)
-const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n) || isEngineUnit(n) || isLined(n) || anyCase(n) || isCode(n));
+// (the short names, the long ones and COMPOSITE are in isEngineUnit)
+const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : isConstant(n) || isEngineUnit(n) || isLined(n) || anyCase(n) || isCode(n));
 /** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
 export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
 /** Two units in one word: kWh, mAh. */

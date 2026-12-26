@@ -6,7 +6,7 @@ import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 import { FIXED, MONEY, SHORT, LONG } from '../src/units.ts';
 import { ownAsFunctions, ownAsUnits } from '../src/words.ts';
-import { engineName, isEngineUnit, unitsKept, unitsBeside, unitTaken, unitsOfValues, constantsKept } from '../src/vars.ts';
+import { engineName, isEngineUnit, notMine, standsApart, unitsKept, unitsBeside, unitTaken, unitsOfValues, constantsKept } from '../src/vars.ts';
 
 const LETTERS = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW'.split('');
 const written = (s: string): string => { const n = parse(s); return n.k === 'refused' ? 'refused' : String(forEngine(n as Tree)); };
@@ -86,4 +86,14 @@ test('OU10 a variable with the name of a function, written as the function is (N
 });
 test('U-22 the signs of an answer that are read otherwise when they are typed go on as their long names', () => {
   for (const [t, long] of [['3 qm', '3 quectometer'], ['2 EL', '2 exaliter'], ['7 Md', '7 megaday'], ['2 hs', '2 hectosecond'], ['4 db', '4 decibarn'], ['3 qt', '3 quectotonne'], ['3 km', '3 km']]) assert.equal(unitsKept(t), long);
+});
+test('OU11 the units after "to" with names of the user’s in them: with the prefix da that makes them units by themselves, null where there is none; and are they units as they stand', () => {
+  withNames(['L', 'm', 'q', 'mi', 'dag', 'g'], () => {
+    assert.deepEqual(['L', 'km/L', 'km/m', 'kg', 'q', 'm/q', 'g', 'g/L'].map(notMine), ['daL', 'km/daL', 'km/dam', 'kg', null, null, null, null]); // (dag is a name of the user's as well)
+    assert.deepEqual(['L', 'km/L', 'mi', 'q', 'L*q', 'q*L', 'kg', '5', ''].map(standsApart), [true, true, true, false, false, false, false, false, false]);
+  });
+});
+test('OU12 a name that is a unit or a constant of the engine has its own there, of whichever list it is', () => {
+  const kept = ['c', 'G', 'α', 'ℓ', 'm', 'golden', 'catalan', 'bitcoin', 'meter', 'sqft', 'Bq', 'UK_gal', 'PSI', 'usd'], mine = ['q', 'x1', 'rate', 'price'];
+  assert.deepEqual(kept.map(engineName), kept.map((n) => n + '__v')); assert.deepEqual(mine.map(engineName), mine);
 });
