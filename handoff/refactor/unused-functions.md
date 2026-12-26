@@ -8,17 +8,17 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11719 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11720 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8017 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8238 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8264 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8419 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38618 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8018 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8239 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8265 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8420 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 38619 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（210）
 
@@ -60,7 +60,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 149 回 | ある |
+| QalcCore.symbols.own | core の中で 150 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -163,7 +163,7 @@
 | QalcCore.answer.numberOr | — | ある |
 | QalcCore.answer.textOr | — | ある |
 | QalcCore.answer.cellsOf | core の中で 2 回 | ある |
-| QalcCore.answer.came | — | ある |
+| QalcCore.answer.came | core の中で 4 回 | ある |
 | QalcCore.answer.lastPlain | core の中で 2 回 | ある |
 | QalcCore.answer.isNote | core の中で 1 回 | ある |
 | QalcCore.answer.noted | core の中で 2 回 | ある |
@@ -203,7 +203,7 @@
 | QalcCore.real.neg | core の中で 71 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 95 回 | ある |
+| QalcCore.real.whole | core の中で 96 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

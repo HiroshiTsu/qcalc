@@ -1851,7 +1851,10 @@ return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d +(e===1 ? '':e)).sort()
 }
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure ? USUAL[measure]:undefined;return u ?(u[0]===to ? u[1]:u[0]):''};
-return Object.freeze({measureOf,isUnits,usualFor})
+function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m ? Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
+return flat ? turns(came)- turns(want):came==='s-1'&&came===want&&degrees(unit)&&!degrees(result)? -1:0
+}
+return Object.freeze({measureOf,isUnits,usualFor,radiansOver})
 })();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
@@ -2014,6 +2017,9 @@ if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!dec.includes(r)&&(!longUnit(r)||
 continue
 }
 if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&noFunction(r,longest(r),(c)=>letters().has(c))){put('name',r.length);
+continue
+}
+if(i===0&&whole&&/^[ms][23]$/.test(r)&&!ownSet.has(r)&&(unitAt(a)||isOp(last(),'/')||(sp&&!!last()&&last().k==='num'))){put('name',2,undefined,{unit:true});
 continue
 }
 const R=whole||w.length - i > longOwn ? r:w.slice(i);
@@ -3834,7 +3840,10 @@ const note=Array.from(all.matchAll(/#/g)).find((m)=>!t.some((x)=>x.a <= m.index&
 const given=new Set(decidedNames(s).concat(names)),c=badCut(of,t,(n)=>given.has(n)||own(n));
 if(c)
 return{what:c.word};
-const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine&&t[k - 1].b===x.a),y=t[i];
+const f=t.findIndex((x,k)=>k > 1&&x.v==='('&&(x.many||0)> 1&&t[k - 1].k==='name'&&t[k - 1].b - t[k - 1].a===1&&t[k - 1].b===x.a&&t[k - 2].k==='name'&&t[k - 2].b===t[k - 1].a),l=f < 0 ? null:/[A-Za-z]{3,}$/.exec(s.slice(0,t[f].a));
+if(l&&!own(l[0]))
+return{what:l[0]};
+const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&((/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine)||(/^\p{L}$/u.test(t[k - 1].v)&&own(t[k - 1].v)))&&t[k - 1].b===x.a),y=t[i];
 if(i < 0)
 return null;
 const n=i > 1&&t[i - 2].k==='num'&&t[i - 2].b===y.a - 1 ? t[i - 2]:null,from=s.slice(n ? n.a:y.a - 1,y.a);
@@ -7285,9 +7294,10 @@ else if(i < P.length)
 no();};
 const low=(n)=>{if(n===LOW.length)
 return sum();
-let out=low(n + 1);
-while(P[i]&&P[i].k==='sign'&&LOW[n].test(P[i].v)){const s=P[i++].v;
-out='(' + out + ' ' + s + ' ' + low(n + 1)+ ')'
+let out=low(n + 1),was=out,k=0;
+for(;P[i]&&P[i].k==='sign'&&LOW[n].test(P[i].v);k++){const s=P[i++].v,r=low(n + 1),chain=n===LOW.length - 1&&k > 0;
+out=chain ? '(' + out + ' and (' + was + ' ' + s + ' ' + r + '))':'(' + out + ' ' + s + ' ' + r + ')';
+was=r
 }
 return out
 };
@@ -7481,9 +7491,13 @@ if(T[i++]==='_')
 o.sub=group();
 else
 o.sup=group();return o};
-const body=()=>{let o='';blank();if(/^[-−]$/.test(T[i]||''))
-o=T[i++];while(i < T.length&&!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))
-o += item();return o};
+const body=()=>{let o='',d=0;blank();if(/^[-−]$/.test(T[i]||''))
+o=T[i++];while(i < T.length&&(d > 0||!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))){if(T[i]==='(')
+d++;
+else if(T[i]===')')
+d--;
+o += item()
+}return o};
 const applied=(f)=>' ' + f +(f==='min' ? '\u2061 ':' ');
 function item(){const t=T[i++],c=t.slice(1);
 if(t==='{'){const e=until((x)=>x==='}');
@@ -7929,7 +7943,7 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 })();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
-var givenNames=core.symbols.givenNames,own=core.symbols.own;
+var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var isUnit=core.tree.isUnit;
 let words=null,most=1,glued=null,big=/(?!)/uy;
 function useWords(t){words=null;
@@ -7944,6 +7958,11 @@ for(const w of p.slice(0,i).split(',')){m.set(w,[k,p.slice(i + 1)]);
 most=Math.max(most,t.digits===undefined ? w.split(' ').length:w.length)
 }
 }
+if(t.digits===undefined)
+for(const w of['celsius','fahrenheit'])
+for(const d of['degree ','degrees '])
+if(m.has(w))
+m.set(d + w,m.get(w));
 words=m;
 if(t.digits===undefined)
 return;
@@ -7951,9 +7970,10 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
+const mine=(w)=>own(w)||ownFunction(w);
 function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:words.get(w.replace(/ /g,'').toLowerCase());
 if(is&&!(/[a-z]$/i.test(w)&&/^[a-z]/i.test(t.slice(j))))
-return own(w)? null:{n:j - i,is};
+return mine(w)? null:{n:j - i,is};
 }
 return null
 }
@@ -7963,9 +7983,9 @@ for(let m;ends.length < most&&(m=re.exec(t));){ends.push(m.index + m[0].trimEnd(
 if(!m[0].endsWith(' '))
 break;
 }
-for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.toLowerCase());
+for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.length > 1 ? w.toLowerCase():w);
 if(is)
-return w.split(' ').some((x)=>own(x))? null:{n:w.length,is};
+return w.split(' ').some(mine)? null:{n:w.length,is};
 }
 return null
 }
@@ -7999,9 +8019,12 @@ return out
 }
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
-if(glued&&Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n)))
+if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f]+)\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
 return '';
 const l=tokens(t.replace(/[¿?？]/g,' ').trim());
+if(l)
+l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
+l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
@@ -8044,7 +8067,7 @@ else if(x.k==='post'&&x.v.endsWith('(')){if(!a||a.k!=='num')
 return '';
 out=out.slice(0,from)+ x.v + out.slice(from)+ ')'
 }
-else if(x.k==='post'){if(!ended(a))
+else if(x.k==='post'){if(!ended(a)||(b&&(b.v==='('||b.k==='num')))
 return '';
 put(x.v,false)
 }
@@ -8093,6 +8116,13 @@ else if(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')
 put('×');
 else
 return '';
+}
+else if(x.v==='rate'){if(!a||!(a.k==='unit'||/^[°€$£¥]$/.test(a.v))||!b||!(b.k==='unit'||(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')))
+return '';
+put('/',false);
+if(b.k==='num'){put('(',false);
+shut.push(i + 2)
+}
 }
 else if(x.v==='and'){if(!a||a.k!=='unit'||!b||b.k!=='num'||!l[i + 2]||l[i + 2].k!=='unit')
 return '';

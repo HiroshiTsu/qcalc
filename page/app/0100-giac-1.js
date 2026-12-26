@@ -658,8 +658,8 @@
       return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
     }
     // (… and asked once more without it: 1571 W, 150 m/s, 20 rad/s. The answer is one to go on with, + 1 W too)
-    const cut = expr.indexOf(' to '), turns = (t) => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? parseInt(m[1], 10) : 0; }, one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to '); // num-ok: count
-    const deg = /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/, k = !one || over ? 0 : flat && !equal ? turns(came) - turns(want.named) : came === 's-1' && came === want.named && deg.test(unit) && !deg.test(written) ? -1 : 0; // num-ok: count (2π × 50 Hz to deg/s was 314 s⁻¹, not 18,000 deg/s)
+    const cut = expr.indexOf(' to '), one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
+    const k = !one || over ? 0 : QalcCore.measures.radiansOver(came, want.named, flat && !equal, unit, written);
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);

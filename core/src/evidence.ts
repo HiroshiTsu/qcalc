@@ -65,8 +65,9 @@ export function shapeOf(text: string, tex = false): string | null { // (tex: a l
   const need = (v: string): void => { if (is(v)) i++; else if (i < P.length) no(); }; // (a bracket that is not closed yet)
   const low = (n: number): string => {
     if (n === LOW.length) return sum();
-    let out = low(n + 1);
-    while (P[i] && P[i].k === 'sign' && LOW[n].test(P[i].v)) { const s = P[i++].v; out = '(' + out + ' ' + s + ' ' + low(n + 1) + ')'; }
+    let out = low(n + 1), was = out, k = 0;
+    // (1/3 = 2/6 = 0.5 is 1/3 = 2/6 and 2/6 = 0.5, as it is written for the field: it was stopped, R-02)
+    for (; P[i] && P[i].k === 'sign' && LOW[n].test(P[i].v); k++) { const s = P[i++].v, r = low(n + 1), chain = n === LOW.length - 1 && k > 0; out = chain ? '(' + out + ' and (' + was + ' ' + s + ' ' + r + '))' : '(' + out + ' ' + s + ' ' + r + ')'; was = r; }
     return out;
   };
   function sum(): string {
@@ -176,8 +177,8 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   const raw = (): string => { blank(); let o = '', d = 0; if (T[i] !== '{') return T[i++] || ''; for (; i < T.length; i++) { if (T[i] === '{' && !d++) continue; if (T[i] === '}' && !--d) { i++; break; } o += T[i]; } return o; };
   // (what is below and above a sign)
   const ends = (): { sub: string; sup: string } => { const o = { sub: '', sup: '' }; for (blank(); T[i] === '_' || T[i] === '^'; blank()) if (T[i++] === '_') o.sub = group(); else o.sup = group(); return o; };
-  // (the body of Σ, ∏, lim, d/dx: up to the next sign)
-  const body = (): string => { let o = ''; blank(); if (/^[-−]$/.test(T[i] || '')) o = T[i++]; while (i < T.length && !/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i])) o += item(); return o; };
+  // (the body of Σ, ∏, lim, d/dx: up to the next sign that is in no bracket of its own: d/dx (x² + 1), d/dx sin(x) were stopped, R-02)
+  const body = (): string => { let o = '', d = 0; blank(); if (/^[-−]$/.test(T[i] || '')) o = T[i++]; while (i < T.length && (d > 0 || !/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))) { if (T[i] === '(') d++; else if (T[i] === ')') d--; o += item(); } return o; };
   // (min, a function here and no minute: with the sign for "of" after it)
   const applied = (f: string): string => ' ' + f + (f === 'min' ? '\u2061 ' : ' ');
   function item(): string {
