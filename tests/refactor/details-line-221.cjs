@@ -43,5 +43,5 @@ test('DL-04 the expression in the field', () => { const q = setup([line(1, '2/3'
 test('DL-05 an ans inside a word', () => {
   const q = setup([line(1, '5', '5'), line(2, 'ansπ', '5π', { ansAt: [1], uses: { names: [], ans: [1] } }), line(3, 'ansπ', '5π', { ansAt: [1] }), line(4, 'kπ', '3π', { uses: { names: ['k'], ans: [] } })]);
   assert.equal(q.exact(q.history[1]), undefined); assert.equal(q.exact(q.history[2]), undefined);
-  assert.equal(q.exact(q.history[3]).expr, 'kπ');
+  assert.equal(q.exact(q.history[3]).expr, 'k*pi'); // (written as the two factors that it is, 2.3.1)
 });

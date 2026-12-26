@@ -48,3 +48,9 @@ tree.ts の 1 行の決まりを 1 つずつ消して試す道具で、ほかに
 
 fix-similar-7-231.md に「decided：不合格 0」と書いたが、decided.cjs は決まりの一覧で、それだけを流しても何も試さない。中身は reading-cross.cjs と tree-shadow.cjs が試す。
 
+## 流した試験（12-26〜27、手元）
+
+- check.yml の「The readers of an expression side by side」にある tests/reading の 64 の試験と、still-read・proved・bare-args を全部流した。67 のうち 64 は合格。残りの 3 つ（tree-shadow、words-known、engine-read）は、直してからその 3 つだけを流し直して合格。
+- その直し（to の後の `_` の付いた言葉、kmh⁻¹ のかっこ）の後に流し直した物：npm test 590、accepted（12,486、変わった物 0）、read-twice、tree-oracle の unit、gate-quantity（31 組に 1 つ、3,556 組）、test-targetnote231（70）、test-pastegate231（74）：不合格 0。ほかの試験は、この直しの後には流し直していない。
+- gate-quantity の全部の組（約 11 万）は流していない。GitHub の全体試験と実機もまだ。
+- tests/refactor：基点 e0df0635 でも不合格の物が 16 ある（bars-221 の BV04、given-letters-221 の GL02、failed-not-kept-221、csv-hist-review7、history-review-220、chatgpt-review-221、giac-own-221 の GO13、function-names-221、tree-draw-221、i18n-ids、qc-num、qrf-sets-case、r2-fixes、result-fixes、math3d、typed-before）。基点と数は同じ。直していない。
