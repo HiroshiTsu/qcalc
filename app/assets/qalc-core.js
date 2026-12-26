@@ -270,8 +270,8 @@ const BARE_NAMES=Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES,PLAIN).sort((a
 const CALL_START='(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
 const oneOf=(names)=>names.join('|');
 const SPELT=Object.freeze(new Map(Object.entries({sen:'sin',ctg:'cot',tg:'tan',cotg:'cot',cotan:'cot',cosec:'csc'})
-.flatMap(([w,f])=>[[w,f],[w + 'h',f + 'h'],['arc' + w,'arc' + f]].concat(['ar','arc','arg'].map((p)=>[p + w + 'h','ar' + f + 'h'])))
-.concat(CIRCULAR.map((f)=>['arg' + f + 'h','ar' + f + 'h']),[['acosec','acsc'],['ctan','cot'],['sh','sinh'],['ch','cosh'],['th','tanh'],['cth','coth'],['sine','sin'],['cosine','cos'],['tangent','tan'],['cotangent','cot'],['secant','sec'],['cosecant','csc'],['arcsine','arcsin'],['arccosine','arccos'],['arctangent','arctan']])));
+.flatMap(([w,f])=>[[w,f],[w + 'h',f + 'h'],['arc' + w,'arc' + f],['a' + w,'a' + f],['a' + w + 'h','a' + f + 'h']].concat(['ar','arc','arg'].map((p)=>[p + w + 'h','ar' + f + 'h'])))
+.concat(CIRCULAR.map((f)=>['arg' + f + 'h','ar' + f + 'h']),[['ctan','cot'],['sh','sinh'],['ch','cosh'],['th','tanh'],['cth','coth'],['sine','sin'],['cosine','cos'],['tangent','tan'],['cotangent','cot'],['secant','sec'],['cosecant','csc'],['arcsine','arcsin'],['arccosine','arccos'],['arctangent','arctan']])));
 const BARE_SET=new Set(BARE_NAMES),POWERED_SET=new Set(POWERED_NAMES);
 const isBare=(name)=>BARE_SET.has(name);
 const isPowered=(name)=>POWERED_SET.has(name);
