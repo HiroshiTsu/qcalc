@@ -74,7 +74,7 @@ const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
   const forms = new Set(Array.from(src.matchAll(/(?:equalsIgnoreCase\(to_str\d?, *(?:_\()?|to_str\d? == (?:_\()?)"([A-Za-z][\w ]*)"/g), (m) => m[1].toLowerCase())), after = [];
   const says = (w) => { const n = tree.parse('5 to ' + w); return n.k === 'refused' && n.why === 'word'; };
   const quoted = new Set(Array.from(src.matchAll(/"([A-Za-z][\w ]*)"/g)).flatMap((m) => m[1].toLowerCase().split(' '))); // (what is let through is a word of that source)
-  for (const w of stopped) if (tree.parse('5 to ' + w).k === 'to' && !names.has(w) && !/^(?:(?:bin|oct|dec|hex|fp|utc|gmt)\d*|dms)$/i.test(w) && !quoted.has(w.toLowerCase())) after.push(w + '  is not known, and is let through after "to"');
+  for (const w of stopped) if (tree.parse('5 to ' + w).k === 'to' && !tree.parse('5 to ' + w).to.startsWith('utc') && !names.has(w) && !/^(?:(?:bin|oct|dec|hex|fp|utc|gmt)\d*|dms)$/i.test(w) && !quoted.has(w.toLowerCase())) after.push(w + '  is not known, and is let through after "to"');
   for (const w of forms) if (says(w)) after.push(w + '  is a form of the engine, and is stopped after "to"');
   // (Li, or, and ARCSEC, Rem in capitals: a function or a sign for the engine, 5 to REM was (5 / rem()) × rem(); arcsec and rem are the units)
   for (const w of names) if (sentOf(w) && says(w) && !/^(?:li|or|arcsec|rem)$/i.test(w)) after.push(w + '  is a name of the engine, and is stopped after "to"');
