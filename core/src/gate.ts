@@ -16,6 +16,8 @@ export function gate<T, G extends string>(name: G, made: T, check: (made: T) => 
   const b = Object(bad) as Partial<Stop>;
   return { ...b, what: typeof b.what === 'string' ? b.what : name, gate: name };
 }
+/** Numbers and signs alone: nothing in it to take for something else. */
+export const isPlain = (t: string): boolean => !/\p{L}/u.test(t);
 export const isStop = (x: unknown): x is Stop => Object(x) === x && typeof (x as Stop).gate === 'string' && typeof (x as Stop).what === 'string';
 
 // ---- the gate behind the reader of expressions. The reader (tree.ts, word) cuts the letters that are typed on by some 36 rules, one after the other; whatever they made of them was worked out:

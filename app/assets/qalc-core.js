@@ -1224,6 +1224,7 @@ return made;
 const b = Object(bad);
 return { ...b, what: typeof b.what === 'string' ? b.what : name, gate: name }
 }
+const isPlain = (t) => !/\p{L}/u.test(t);
 const isStop = (x) => Object(x) === x && typeof x.gate === 'string' && typeof x.what === 'string';
 const FREE = /^(?:[xyzei]|pi|[α-ωΑ-Ωϕϑϵϱπ])$/;
 const KEYS = /^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/;
@@ -1276,7 +1277,7 @@ foreign++
 }
 return foreign <= 2
 }
-return Object.freeze({ gate, isStop, badCut })
+return Object.freeze({ gate, isPlain, isStop, badCut })
 })();
 // ---- core/src/units.ts
 core.units = (function () {const set = (s) => Object.freeze(new Set(s.split(' ').flatMap((n) => (n.endsWith('+') ? [n.slice(0, -1), n.slice(0, -1) + 's'] : [n]))));
