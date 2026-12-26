@@ -285,9 +285,11 @@
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
+  // ((2.3.1, D-196) 1 ÷ 3 with its fraction, as 2/6 and 1/3 + 1/4: the engine is asked for it as a value (told, page/app/0030), and the forms are chosen by the same rules, plainerForms)
+  const withFraction = (expr, o) => (o.fraction === 'auto' && o.approx === 'auto' && o.base === 10 && QalcCore.asks.endless(String(expr || '')) ? Object.assign(o, { told: true }) : o);
   const optsFor = (expr, base) => {
     const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
-    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
+    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : withFraction(expr, o);
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
   // (2^−20 ≈ 0.000000954; 1/1048576 is the next step "As a fraction"); at most two forms (10/4 = 5/2 = 2.5, not 5/2 = 2 + 1/2 = 2.5)

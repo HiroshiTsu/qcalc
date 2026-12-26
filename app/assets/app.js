@@ -364,7 +364,7 @@
   toast.undo = (msg, ms, c) => {
     const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
     const run = async () => {
-      const r = await o.take();
+      const r = await QC.names.hold(o.take()); // (T-24: = waits for it)
       if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
       else if (r.kind === 'failed') toast(r.why, 4000);
       else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
@@ -661,11 +661,15 @@
       delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
+      if (q.opts && q.opts.told && cmd !== 'calc') { q.opts = Object.assign({}, q.opts); delete q.opts.told; } // (uses: a question about the text)
       if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
       // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
       // number is written so that it is read again as it is (NG-44)
-      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+      // ((2.3.1, D-196) told: the exact form too where it is what was typed, 1/3: sent as 1 × (1/3), a value, as an ans that is put in (UW02). The same number, exact as before; what was read is said as typed)
+      const asValue = (o) => { if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
+      const asked = (o) => Promise.resolve(raw(cmd, asValue(o))).then((r) => {
         if (!r || typeof r !== 'object') return r;
+        if (o.opts && o.opts.told && r.parsed) r.parsed = String(r.parsed).replace(/^1 × \((.*)\)$/, '$1');
         const O = o.opts || {};
         // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
         // that is a decimal as "ans"; worked out with decimals then; what it
@@ -700,8 +704,8 @@
     Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
     // ((2.3.0, NG-904) a value that is ans from now on (the one of before ans2), for the one that holds what uses ans meanwhile: keepAsAns. As engineCommit below, not waiting for the hold
     Bridge.newAns = function engineCommit(expr) { return send('calc', { expr, preview: false, store: true, timeout: 4000 }); };
-    Bridge.heldNow = () => !!held;
-    Bridge.heldDone = async () => { while (held) await held; };
+    Bridge.heldNow = () => !!held || QC.names.now();
+    Bridge.heldDone = async () => { while (held || QC.names.now()) await (held || QC.names.done()); };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
       if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
@@ -742,7 +746,7 @@
   // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
   // defines or changes something (not QalcCore.engine.isAutoSafe) is not sent: the answer is refused, with Bridge.refusedNote as its error
   {
-    const send = Bridge.send;
+    const send = Bridge.send, NAMES = /^(?:user_defs|delete_def|define_(?:var|func))$/; // (T-24: what makes, takes away or lists the names of the user)
     const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
     // what is said of lines that are not drawn (as they are given: a box gives them as typed)
     /** @param {string[]} lines */
@@ -757,6 +761,7 @@
         const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
         if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
       }
+      if (NAMES.test(cmd)) return QC.names.hold(send(cmd, p));
       return send(cmd, p);
     };
   }
@@ -1509,9 +1514,11 @@
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
+  // ((2.3.1, D-196) 1 ÷ 3 with its fraction, as 2/6 and 1/3 + 1/4: the engine is asked for it as a value (told, page/app/0030), and the forms are chosen by the same rules, plainerForms)
+  const withFraction = (expr, o) => (o.fraction === 'auto' && o.approx === 'auto' && o.base === 10 && QalcCore.asks.endless(String(expr || '')) ? Object.assign(o, { told: true }) : o);
   const optsFor = (expr, base) => {
     const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
-    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
+    return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : withFraction(expr, o);
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
   // (2^−20 ≈ 0.000000954; 1/1048576 is the next step "As a fraction"); at most two forms (10/4 = 5/2 = 2.5, not 5/2 = 2 + 1/2 = 2.5)
@@ -3902,6 +3909,7 @@
   async function runPreview() {
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
+    if (QC.names.now()) { QC.names.done().then(() => { if (!QC.turn.busy()) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
@@ -5646,13 +5654,13 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(2): one = at a time (committing, and those that wait for the names: QC.turn): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) QC.turn.start();
-    try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { if (QC.names.now()) await QC.names.done(); return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -6173,8 +6181,9 @@
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
-    const r = await Bridge.send('user_defs');
+  async function refreshDefined() { // await-ok(2): the engine answers in order: the answer of the newest request comes last
+    let r = await Bridge.send('user_defs');
+    if (!r.ok) r = await Bridge.send('user_defs'); // ((T-24) once more: without the list a name just made is not known)
     if (!r.ok) return;
     const named = () => JSON.stringify([Array.from(definedVars.as), Array.from(definedVars.funcs)]), before = named();
     for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as, definedVars.near]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
@@ -12631,7 +12640,7 @@
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
-      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
+      const ex = rx.expr, opts = withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
       const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
       return own ? own(work) : work();
     };
@@ -31869,7 +31878,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.shown(), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
@@ -38902,7 +38911,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // script that the phone had to read at every start). Without it (it could not be loaded) the
   // page is in English, as tr() gives the English text for a text it does not find.
   const I18N_FILE = { es: 'i18n-es.js', de: 'i18n-de.js', fr: 'i18n-fr.js', ko: 'i18n-ko.js', 'zh-TW': 'i18n-zh-TW.js', it: 'i18n-it.js', 'pt-BR': 'i18n-pt-BR.js', id: 'i18n-id.js' };
-  const WORDS_FILE = { es: 'words-es.js' };
+  const WORDS_FILE = { es: 'words-es.js', 'pt-BR': 'words-pt-BR.js', fr: 'words-fr.js', de: 'words-de.js', it: 'words-it.js', id: 'words-id.js', ko: 'words-ko.js', 'zh-TW': 'words-zh-TW.js', ja: 'words-ja.js' };
   // (2.3.1, D-195: and its words for calculating, 15% de 200, words-es.js)
   const has = (o) => Object.prototype.hasOwnProperty.call(o, LANG), files = [];
   if (has(I18N_FILE) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) files.push(I18N_FILE[LANG]);
