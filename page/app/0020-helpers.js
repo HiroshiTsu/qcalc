@@ -358,7 +358,7 @@
   toast.undo = (msg, ms, c) => {
     const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
     const run = async () => {
-      const r = await o.take();
+      const r = await QC.names.hold(o.take()); // (T-24: = waits for it)
       if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
       else if (r.kind === 'failed') toast(r.why, 4000);
       else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
