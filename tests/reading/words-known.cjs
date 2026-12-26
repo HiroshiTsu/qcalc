@@ -16,7 +16,9 @@ const every = Number((process.argv.join(' ').match(/--every (\d+)/) || [])[1] ||
 const MADE = { has: (w) => P.core.spellings.MADE.has(w) || P.core.meaning.isPairWord(w) || /bps$|^(?:[kmMGT]?(?:VA|[AW][Hh]r?)|kva|mva)$/i.test(w) };
 // (what is left out on purpose, by the word, or by the engine's reading of it: a prefix before a letter or a unit that nobody writes so, attodebyes, pico-inches (pin), centiares (care); a prefix before a
 // currency, rISK, mARS; e and i before a unit; a prefix alone; and Second_radiation, sec for the page)
-const ODD = (w, p) => /^(?:[a-zA-Zµ]|da)[a-zA-Z]$|^[ei]|^second_|^c[12]l?$/i.test(w) || /^(?:quecto|ronto|yocto|zepto|atto|femto|exa|zetta|yotta|ronna|quetta|robi|quebi|kibi|mebi|gibi|tebi|pebi|exbi|zebi|yobi)|^(?:nano|micro|milli|pico|centi|deci|hecto|deca|kilo)(?:inches|Short|Astro|ares$)|^[a-zA-Z]{1,2}[A-Z]{3}$|^10|^\[|^ans$/.test(p);
+// (and a prefix before a unit that has none, core/src/meaning.ts, NO_PREFIX: mli, Pin, dgal; U-10)
+const BARE_UNIT = /^(?:da|[a-zA-Zµ])(?:in|inch|yd|mi|li|ch|rd|fur|au|bu|min|d|wk|tr|rev|turn|u|pt|qt|gi|dr|ft|gal|lb|oz|bbl|t|a)$/;
+const ODD = (w, p) => BARE_UNIT.test(w) || /^(?:[a-zA-Zµ]|da)[a-zA-Z]$|^[ei]|^second_|^c[12]l?$/i.test(w) || /^(?:quecto|ronto|yocto|zepto|atto|femto|exa|zetta|yotta|ronna|quetta|robi|quebi|kibi|mebi|gibi|tebi|pebi|exbi|zebi|yobi)|^(?:nano|micro|milli|pico|centi|deci|hecto|deca|kilo)(?:inches|Short|Astro|ares$)|^[a-zA-Z]{1,2}[A-Z]{3}$|^10|^\[|^ans$/.test(p);
 let bad = 0;
 const check = (id, name, list, n) => { console.log((list.length ? 'FAIL ' : 'PASS ') + id + '  ' + name + ' (' + n + ')'); for (const x of list.slice(0, 90)) console.log('    ' + x); if (list.length) bad++; };
 // what is sent of "3 word"; '' when the tree stops, asks, or reads a function in it (3 cost, 3 max)

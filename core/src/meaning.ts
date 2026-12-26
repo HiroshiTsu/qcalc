@@ -2,7 +2,7 @@
 import { CALL_NAMES, SPELT, isBare, isOther } from './functions.ts';
 import { own, twinOf } from './symbols.ts';
 import { EITHER, MADE, kiloOf, meantBy, unitMeant, unitOf } from './spellings.ts';
-import { FIXED, LINED, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
+import { FIXED, LINED, LONG, LONG_PREFIXES, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
 import { LETTERS, OTHER_NAME, isConstant, isPair, isEngineWord, isUnit, isValueName } from './vars.ts';
 
 const given = (w: string): boolean => own(w) || twinOf(w) !== '';
@@ -40,11 +40,15 @@ const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGT
 const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w: string): boolean => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
 /** A unit that is written with another case or as two, whole: 5 PSI, 5 ml, 5 Nm, 5 mps, 100 usd, 5 MiB; and one that may be two, which is asked (5 fps). */
 export const isUnitWord = (w: string): boolean => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
+// (U-10) a prefix goes before the units that people put one before, as UCUM has it of every unit: none before inches (but µin), yards (but kyd, NG-132), miles, days, turns, astronomical units; thousands and millions before
+// feet, gallons, pounds, ounces, barrels. The engine puts any before any: 5 Ein was exa-inches, 5 kau thousands of au, 66 Ma mega-ares, 5 finch femto-inches
+const NO_PREFIX = /^(?!µin|μin|uin|[cdh]a$|kyd$|[km]min$)(?:(?:da|[QRYZEPTGMkhdcmuµμnpfazyrq])(?:in|inch|yd|mi|li|ch|rd|fur|au|bu|min|d|wk|tr|rev|turn|u|pt|qt|gi|dr)|(?:da|[QRYZEhdcmuµμnpfazyrq])(?:ft|gal|lb|oz|bbl)|(?:da|[hcuµμnpfazyrq])t|[QRYZEPTGMkmuµμnpfazyrq]a)$/;
 /** Is w a word that is read as a whole: a unit with or without a prefix, a value of the engine, two units written together? Anything else would be taken apart into letters: it is not worked out (D-184). */
 /** (the same without the letters of a formula) */
 export const isWhole = (w: string): boolean => {
   // (no picoinch, S-13; no zetta-turn, a Zentner; and what the engine has in one way of writing only: 3 SQFT was 3 kF · g/m², 3 xbt x · t · b, U-09)
   if (/^(?:pinch|ztr)$/i.test(w) || (/^(?:sq(?:ft|m|in|km|mi)|xbt|myr|kgs)$/i.test(w) && !/^(?:sq[a-z]+|XBT|KGS|MYR|myr|Myr|kgs)$/.test(w) && !meantBy(w))) return false;
+  if (NO_PREFIX.test(w) && !SHORT.has(w) && !FIXED.has(w) && !LONG.has(w.toLowerCase()) && !MONEY.has(w.toLowerCase()) && !(w in EITHER) && !ANY_CASE.test(w) && !isCode(w) && !meantBy(w) && !isConstant(w.toLowerCase())) return false;
   const low = w.toLowerCase(), of = (prefixes: readonly string[], unit: (rest: string, p: string) => boolean, from = w): boolean => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
   return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || ((w === low || !/^(?:rho|gro|dz)$/.test(low)) && (isConstant(low) || isValueName(low))) /* (Planck, NOW; Rho and Dz were letters for the engine, U-09) */
     || of(SHORT_PREFIXES, (r, p) => LONG.has(r.length > 3 ? r.toLowerCase() : r) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low); // (kmeter, kton; Millirem)

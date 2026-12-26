@@ -49,3 +49,8 @@ test('LA6 two units in one word are written out for the engine, which took some 
   all({ '5 uAh': '5*(uA*h)', '5 kWd': '5*(kW*d)', '3 Aum': '3*(A*um)', '3 Tm': '3*Tm', '5 kVA': '5*(kV*A)', '5 VAr': '5*(V*A)', '5 kvar': '5*(kV*A)', '5 VAh': '5*(V*A*h)', '5 kWh²': '5*((kW*h)^2)', '6 Nm²': '6*(N*m^2)', '10 J/Nm': '(10*J)/(N*m)', '5 J to kWh': '(5*J) to kW*h', 'var(1, 2)': 'var(1, 2)' });
   all({ '3 SQFT': '3*(ft^2)', '3 sqFt': 'word: sqFt', '3 xbt': '3*XBT', '3 KGS': '3*KGS', '3 Kgs': '3*kg', '3 Rho': 'word: Rho', '3 pkm': 'word: pkm → p·k·m | ', '3 M2': '3*m2' });
 });
+
+test('LA7 a prefix goes before the units that people put one before: the other words are words (U-10)', () => {
+  for (const w of ['Ein', 'Egal', 'finch', 'kau', 'mau', 'pau', 'ami', 'ali', 'abu', 'amin', 'Ma', 'ka', 'pd']) assert.match(got('5 ' + w), /^word: /, w);
+  all({ '5 kft': '5*kft', '5 Mgal': '5*Mgal', '5 µin': '5*µin', '5 ha': '5*ha', '5 ca': '5*ca', '5 kt': '5*kt', '5 cd': '5*cd', '5 Pa': '5*Pa', '5 pt': '5*pt', '5 kyr': '5*kyr', '2 kyd': '2*kyd', '5 ppt': '5*ppt', '5 AU': '5*AU', '5 au': '5*au', '5 hs': '5*h', '3 doz': '3*dozen', '3 Tau': '3*Tau' });
+});

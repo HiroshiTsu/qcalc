@@ -15,7 +15,7 @@ const PLACES = { 'after a number': (w) => '3 ' + w, alone: (w) => w, 'in bracket
 // (left to the gate of words, tree.ts: two letters with a power behind them, d·z² or dz²; nox² with x)
 const LEFT = /^(?:to|TO|nox|toz|dz|try|ppq)$/;
 // (dz is the end of an integral, and no with an n or an o is a product: letters, D-189)
-const LETTERED = /^(?:dz|no)$/i;
+const LETTERED = /^(?:dz|no|ans|pie|sinn|tant)$/i; // (and sin n, tan t, which words.ts tells)
 const wrong = [], seen = { unit: 0, value: 0, function: 0, two: 0, unknown: 0, own: 0 };
 const test = (w, state) => {
   if (LETTERED.test(w) || state && [...w].every((c) => c === state)) return; // (MM with M given: M · M)
