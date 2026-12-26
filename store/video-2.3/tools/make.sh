@@ -2,10 +2,10 @@
 # Everything of the long videos with one command: the test server, the screens, the captions, the video, the subtitles, the text for YouTube, the checks (numbers, spelling).
 #   bash store/video-2.3/tools/make.sh <tree of the app> [work folder] [listing …]        (all eleven listings where none is given)
 # Needs: node with Playwright (NODE_PATH, or <tree>/tests/ci/node_modules), python3 with opencv, numpy and phunspell, ffmpeg, qemu-aarch64-static.
-# RATES=<day of the rates that come with the app> (2026-09-27), PORT (8791), SKIP=1: do not film again what is in the work folder. SCENES=d4,d6: film only these again.
+# RATES=<time of the rates that come with the app> (2026-09-27T15:00:00Z), PORT (8791), SKIP=1: do not film again what is in the work folder. SCENES=d4,d6: film only these again.
 # It writes <listing>/video-long.mp4, overview-long.jpg, subtitles.srt, youtube.md, answers.json. A listing that fails is not copied, is named at the end, and the command ends with 1.
 set -o pipefail
-TREE=$(cd "$1" && pwd) || exit 2; WORK=${2:-/tmp/qcalc-video}; shift; shift; T=$(cd "$(dirname "$0")" && pwd); OUTD=$(dirname "$T"); PORT=${PORT:-8791}; RATES=${RATES:-2026-09-27}
+TREE=$(cd "$1" && pwd) || exit 2; WORK=${2:-/tmp/qcalc-video}; shift; shift; T=$(cd "$(dirname "$0")" && pwd); OUTD=$(dirname "$T"); PORT=${PORT:-8791}; export RATES=${RATES:-2026-09-27T15:00:00Z}
 LIST=${*:-es-419 es-ES en-US ja pt-BR de fr it id ko zh-TW}; mkdir -p "$WORK"
 export QCALC=$TREE NODE_PATH=${NODE_PATH:-$TREE/tests/ci/node_modules}; VER=$(sed -n 's/^VERSION_NAME=//p' "$TREE/version.properties")
 Q=$(command -v qemu-aarch64-static); printf '#!/bin/sh\nexec %s %s "$@"\n' "$Q" "$TREE/app/jniLibs/arm64-v8a/libgiacengine.so" > "$WORK/giac.sh"; chmod +x "$WORK/giac.sh"

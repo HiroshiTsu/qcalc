@@ -1,5 +1,5 @@
 // The title and the description for YouTube of each listing, with the times of the parts of this very video, the version of the app and the day of its rates.
-// Usage: node youtube.cjs <…-long-times.json> <listing> <version, e.g. 2.3.1> <day of the rates, e.g. 2026-09-27> <out youtube.md>
+// Usage: node youtube.cjs <…-long-times.json> <listing> <version, e.g. 2.3.1> <time of the rates, e.g. 2026-09-27T15:00:00Z: the day in the listing's own country is written> <out youtube.md>
 const fs = require('node:fs'), [TF, ID, VER, DAY, OUT] = process.argv.slice(2), { V } = require('./texts.cjs'), T = JSON.parse(fs.readFileSync(TF, 'utf8'));
 const LINK = 'https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc';
 // t: title (100 letters at most). i: the first lines. h: the word over the contents. c: 0:00 and d1 … d8. n: the numbered history. s: where the screens come from ({v} version, {d} day).
@@ -47,7 +47,7 @@ const Y = {
     c: ['30 秒認識 QCalc：工作、學校、日常', '分數與根號的精確計算', '方程式的解題步驟（公式解）', '微分與積分', '函數圖形：切線與曲線下的面積', '3D 圖形（QCalc Pro）', '單位與貨幣換算', '折扣、稅金、分帳', '邏輯電路與真值表'],
     n: '歷史紀錄有編號：輸入 #4 + {vat}，前面的答案都能像試算表一樣再用。', s: '畫面與答案都來自 {v} 版的應用程式本身。匯率為 {d}的匯率。' },
 };
-const y = Y[ID], day = new Intl.DateTimeFormat(V[ID].locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(DAY + 'T00:00:00Z')), fill = (s) => s.replace('{vat}', V[ID].vat).replace('{v}', VER).replace('{d}', day);
+const y = Y[ID], day = new Intl.DateTimeFormat(V[ID].locale, { dateStyle: 'long', timeZone: V[ID].tz }).format(new Date(DAY)), fill = (s) => s.replace('{vat}', V[ID].vat).replace('{v}', VER).replace('{d}', day);
 if (Array.from(y.t).length > 100 || y.c.length !== 9) throw new Error('title or contents of ' + ID);
 const at = ['open', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'].map((k) => T[k][0] / 30), time = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
 at.forEach((s, i) => { if (i && s - at[i - 1] < 10) throw new Error('a part of less than 10 seconds: YouTube makes no chapters'); });

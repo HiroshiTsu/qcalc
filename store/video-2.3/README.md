@@ -9,7 +9,7 @@ bash store/video-2.3/tools/make.sh <アプリの worktree> [作業場所] [言�
 ```
 
 - 言語を書かなければ 11 言語全部。1 言語に約 6 分（CPU 2 つのとき）。サーバーを起動し、撮影 → 答えの点検 → 字幕と札 → 動画 → 字幕ファイル → YouTube の題と説明 → つづりの点検の順に進む。どれかで止まった言語はコピーせず、最後に名前を出して終了コード 1 で終わる
-- 版の番号はアプリの version.properties から入る。通貨のレートの日は `RATES=2026-09-27`（アプリに入っているレートの日。変わったら指定する）
+- 版の番号はアプリの version.properties から入る。通貨のレートの日は `RATES=2026-09-27T15:00:00Z`（アプリに入っているレートの時刻。変わったら指定する。画面の日付と違えば点検で止まる）
 - 1 場面だけ撮り直す：`SCENES=d4,d6`。撮らずに字幕と動画だけ作る：`SKIP=1`
 - 要るもの：node と Playwright、python3 の opencv・numpy・phunspell、ffmpeg、qemu-aarch64-static、韓国語のつづりに apt の hunspell と hunspell-ko（どれも道具だけで、製品には入れない）
 - 流したあと、`overview-long.jpg` を目で見る（文字の欠け、折り返し）。日本語と中国語は辞書がないので読み直す

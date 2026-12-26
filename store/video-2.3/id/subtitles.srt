@@ -1,0 +1,106 @@
+1
+00:00:00,133 --> 00:00:03,267
+QCalc: kalkulator ilmiah untuk
+kerja, sekolah, dan sehari-hari.
+
+2
+00:00:03,467 --> 00:00:09,100
+Titik impas: ubah harga dan lihat
+berapa penjualan yang menutup biaya.
+
+3
+00:00:09,300 --> 00:00:12,433
+Hasil persis: sin 30° = 1/2.
+
+4
+00:00:12,633 --> 00:00:16,433
+Persamaan, diselesaikan baris demi baris.
+
+5
+00:00:16,633 --> 00:00:21,267
+Mode Sederhana dengan tombol besar:
+tagihan dengan pajak 10%, dibagi 3 orang.
+
+6
+00:00:21,467 --> 00:00:26,767
+Setiap hasil punya nomor: ketik
+#4 + 11% untuk memakainya lagi.
+
+7
+00:00:26,967 --> 00:00:29,933
+Inci, mil, °F, dan dolar:
+pilih satuannya atau ketik.
+
+8
+00:00:30,133 --> 00:00:36,267
+Pecahan persis: 3/8 + 5/12 = 19/24.
+
+9
+00:00:36,333 --> 00:00:39,933
+Akar yang disederhanakan: √12 + √27 = 5√3.
+
+10
+00:00:40,133 --> 00:00:48,933
+Persamaan langkah demi langkah:
+2x² − 3x − 2 = 0 dengan rumus kuadrat.
+
+11
+00:00:49,000 --> 00:00:51,933
+Penyelesaiannya: x = −1/2 dan x = 2.
+
+12
+00:00:52,133 --> 00:01:01,600
+Turunan: turunan dari x · sin(x).
+
+13
+00:01:01,667 --> 00:01:05,267
+Integral: integral sin(x)
+dari 0 sampai π adalah 2.
+
+14
+00:01:05,467 --> 00:01:15,600
+Grafik fungsi: geser titiknya dan
+garis singgung ikut bergerak.
+
+15
+00:01:15,667 --> 00:01:19,267
+Luas antara 4 − x² dan
+sumbu x adalah 32/3.
+
+16
+00:01:19,467 --> 00:01:29,267
+Grafik 3D dengan QCalc Pro:
+putar permukaannya dengan jari.
+
+17
+00:01:29,467 --> 00:01:36,600
+Konversi satuan: 150 pon
+sama dengan 68,04 kilogram.
+
+18
+00:01:36,667 --> 00:01:40,267
+Konversi mata uang: dari dolar ke rupiah.
+
+19
+00:01:40,467 --> 00:01:48,600
+Diskon dan pajak: 150.000 diskon 20%,
+ditambah pajak 11%, menjadi 133.200.
+
+20
+00:01:48,667 --> 00:01:52,267
+Dibagi 4 orang, masing-masing
+membayar 33.300.
+
+21
+00:01:52,467 --> 00:02:00,267
+Rangkaian logika: ketuk masukan
+dan lihat keluarannya berubah.
+
+22
+00:02:00,333 --> 00:02:03,267
+Tabel kebenaran lengkap
+ada tepat di bawahnya.
+
+23
+00:02:03,467 --> 00:02:06,267
+QCalc: kalkulator ilmiah.
