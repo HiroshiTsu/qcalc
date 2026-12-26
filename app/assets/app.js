@@ -38912,7 +38912,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (2.3.1, D-195: and its words for calculating, 15% de 200, words-es.js)
   const has = (o) => Object.prototype.hasOwnProperty.call(o, LANG), files = [];
   if (has(I18N_FILE) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) files.push(I18N_FILE[LANG]);
-  if (has(WORDS_FILE)) files.push(WORDS_FILE[LANG]);
+  if (has(WORDS_FILE) && !(window.QCALC_WORDS && window.QCALC_WORDS[LANG])) files.push(WORDS_FILE[LANG]);
   let left = files.length;
   const go = () => { if (--left > 0) return; QalcCore.localwords.useWords((window.QCALC_WORDS || {})[LANG]); start(); };
   for (const f of files) {

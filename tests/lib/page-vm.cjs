@@ -45,6 +45,7 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   vm.runInContext('(function () { var R = Date; var F = ' + FIXED + '; function D() { var a = Array.prototype.slice.call(arguments); if (!(this instanceof D)) return R(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(F); } D.prototype = R.prototype; D.now = function () { return F; }; D.UTC = R.UTC; D.parse = R.parse; globalThis.Date = D; })();', ctx);
   const run = (f, code) => vm.runInContext(code === undefined ? read(f) : code, ctx, { filename: f });
   if (!['ja', 'en'].includes(lang)) run('i18n-' + lang + '.js');
+  if (fs.existsSync(path.join(root, 'words-' + lang + '.js'))) run('words-' + lang + '.js'); // (2.3.1, D-195: there already, or the page waits for it, and nothing here loads a script)
   const scripts = vmScripts(root);
   for (const f of scripts.slice(0, -1)) run(f);
   if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');
