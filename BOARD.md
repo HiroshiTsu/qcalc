@@ -2031,6 +2031,11 @@
 
 ## QCalc実装4
 
+- （12-27）**feature/words-lang-231 の 0a2bbd01b：9 言語（es・pt-BR・fr・de・it・id・ko・zh-TW・ja）の言葉が済み**（f1c37c6c から。core 約 513,600 バイト）。記録は handoff/integration/feature-words-lang-231.md。
+  - 読む所は core/src/localwords.ts の 1 か所、表は app/assets/words-<言語>.js（画面の言語の分だけ読む）。履歴には読んだ式（`15% of 200`、`5 in to cm`）が出る。
+  - 2 つに読める言葉は入れず、名指しして止まるまま：pesos、livre・milles、Pfund、ons、元・斤、キロ。
+  - 一緒に直した物：`5 M a mol/L` が 5 百万アール × mol/L だった（tree.ts）。
+  - fix/reasons-4-231（d7707714）の全部の流し直し：table・units・cells・corpus・settings（comma と 2・8・16 進）・screen-old・doors-old は不合格 0。
 - （12-27）**終わり：fix/reasons-4-231 の 327d6dac9**（feature/names-231 の 5407d230 まで取り込み済み）。レビュー担当の (1)〜(5) は全部済み。記録は handoff/integration/fix-reasons-4-231.md。
   - (1) 理由の無い変わった答え：joined・units・defs・saved は 0。corpus の 170 は 1 件ずつ読み、138 の値を手で出して合わせた。settings の 2 進の 8 つは QCalc実装7 の担当のまま。
   - (2) `tg·t*price`、(3) `5 M to mol/L`（読んで知らせる）、(4) DK04（教科書の関所が、キーの lcm・sgn・Re などを止めていた。U-12 の不具合）、(5) namewalk221 の seed 1（変数 x_2 がある時の `dist(x1, x2) := …`）を直した。
