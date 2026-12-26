@@ -9,7 +9,7 @@
   // where they hold with equality, solved for y (x²/4 + y² ≤ 1 and y ≥ 0: 0 ≤ y ≤ √(1 − x²/4) for x
   // from −2 to 2); when that fails, they are measured on a fine grid only.
   const CUS_KINDS = [
-    ['rect', tr('t.rectangle.c15869', 'Rectangle', '長方形')], ['disk', tr('t.disk-with-a-centre.0b7f50', 'Disk with a centre', '中心のある円')], ['ring', tr('t.ring.96ddac', 'Ring', '環')], ['sector', tr('t.sector.39fd20', 'Sector', '扇形')],
+    ['rect', tr('t.rectangle.c15869', 'Rectangle', '長方形')], ['disk', tr('t.disk-with-a-centre.0b7f50', 'Disk with a center', '中心のある円')], ['ring', tr('t.ring.96ddac', 'Ring', '環')], ['sector', tr('t.sector.39fd20', 'Sector', '扇形')],
     ['xs', tr('t.between-curves-g-x-y-g-x.7664da', 'Between curves g₁(x) ≤ y ≤ g₂(x)', '曲線ではさむ g₁(x) ≤ y ≤ g₂(x)')], ['ys', tr('t.between-curves-h-y-x-h-y.9c3bef', 'Between curves h₁(y) ≤ x ≤ h₂(y)', '曲線ではさむ h₁(y) ≤ x ≤ h₂(y)')],
     ['ineq', tr('t.inequalities.e564d5', 'Inequalities', '不等式')]
   ];
@@ -21,9 +21,9 @@
   // the rows of fields of each kind: a field is [key, placeholder, aria-label], a text is put between
   const CUS_ROWS = {
     rect: [[['a', 'a'], '≤ x ≤', ['b', 'b']], [['c', 'c'], '≤ y ≤', ['d', 'd']]],
-    disk: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], ['R =', ['R', 'R']]],
-    ring: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], [['r1', 'r₁'], '≤ r ≤', ['r2', 'r₂']]],
-    sector: [[tr('t.centre.36c00b', 'centre (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')', 'r ≤', ['R', 'R']], [['t1', 'θ₁'], '≤ θ ≤', ['t2', 'θ₂']]],
+    disk: [[tr('t.centre.36c00b', 'center (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], ['R =', ['R', 'R']]],
+    ring: [[tr('t.centre.36c00b', 'center (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')'], [['r1', 'r₁'], '≤ r ≤', ['r2', 'r₂']]],
+    sector: [[tr('t.centre.36c00b', 'center (', '中心 ('), ['cx', 'a'], ',', ['cy', 'b'], ')', 'r ≤', ['R', 'R']], [['t1', 'θ₁'], '≤ θ ≤', ['t2', 'θ₂']]],
     xs: [[['a', 'a'], '≤ x ≤', ['b', 'b']], [['g1', 'g₁(x)'], '≤ y ≤', ['g2', 'g₂(x)']]],
     ys: [[['c', 'c'], '≤ y ≤', ['d', 'd']], [['h1', 'h₁(y)'], '≤ x ≤', ['h2', 'h₂(y)']]],
     ineq: [[['ineq', 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0']]]

@@ -2413,7 +2413,7 @@
           i++;
           const hi = item();
           if (hi.set) throw SetErr('t.a-range-cannot-end-with-a.57425a', 'A range cannot end with a class: {0}', '範囲の終わりに分類は使えません：{0}', txt(at - 1, i));
-          if (hi.cp < lo.cp) throw SetErr('t.a-range-written-backwards.69ffe1', 'A range written backwards: {0}', '範囲が逆向きです：{0}', txt(at - 1, i));
+          if (hi.cp < lo.cp) throw SetErr('t.a-range-written-backwards.69ffe1', 'A range written backward: {0}', '範囲が逆向きです：{0}', txt(at - 1, i));
           rs.push([lo.cp, hi.cp]);
         } else rs.push([lo.cp, lo.cp]);
       }
@@ -4771,14 +4771,14 @@
     }
     const degs = G.dir ? null : d.deg, reg = n > 0 && (G.dir ? d.in.every((x) => x === d.in[0]) && d.out.every((x) => x === d.in[0]) : degs.every((x) => x === degs[0]));
     add(T('t.regular.8d4e4e', 'Regular', '正則'), reg, reg ? TF('t.every-vertex-has-degree.024d27', 'every vertex has degree {0}', 'どの頂点も次数 {0}', G.dir ? d.in[0] : degs[0]) : G.dir ? T('t.the-in-and-out-degrees-are.94748f', 'the in- and out-degrees are not all the same', '入次数・出次数がすべて同じではない') : TF('t.degrees-from-to.34da4a', 'degrees from {0} to {1}', '次数は {0}〜{1}', Math.min(...degs), Math.max(...degs)));
-    add(G.dir ? T('t.weakly-connected.224bf8', 'Weakly connected', '弱連結') : T('t.connected.c2f9b7', 'Connected', '連結'), comps.nc === 1, comps.nc === 1 ? T('t.one-piece.b5aac3', 'one piece', 'ひとつながり') : TF('t.components.b13459', '{0} components', '成分 {0} 個', comps.nc), comps.nc > 1 ? () => show({ col: comps.comp.map((c) => c % 6) }, TF('t.components-in-colours.8bec98', '{0} components in colours', '成分 {0} 個を色分け', comps.nc)) : null);
-    if (G.dir) { const sc = grSCC(G); add(T('t.strongly-connected.85c4c1', 'Strongly connected', '強連結'), sc.length === 1, sc.length === 1 ? T('t.every-vertex-reaches-every.d16a8b', 'every vertex reaches every other', 'どの頂点からもすべての頂点へ行ける') : TF('t.strongly-connected.118e77', '{0} strongly connected components: {1}', '強連結成分 {0} 個：{1}', sc.length, sc.slice(0, 6).map((c) => '{' + c.map(vName).join(', ') + '}').join(' ')), sc.length > 1 ? () => { const col = Array(n); sc.forEach((c, i) => c.forEach((v) => { col[v] = i % 6; })); show({ col }, TF('t.strongly-connected.510180', '{0} strongly connected components in colours', '強連結成分 {0} 個を色分け', sc.length)); } : null); }
+    add(G.dir ? T('t.weakly-connected.224bf8', 'Weakly connected', '弱連結') : T('t.connected.c2f9b7', 'Connected', '連結'), comps.nc === 1, comps.nc === 1 ? T('t.one-piece.b5aac3', 'one piece', 'ひとつながり') : TF('t.components.b13459', '{0} components', '成分 {0} 個', comps.nc), comps.nc > 1 ? () => show({ col: comps.comp.map((c) => c % 6) }, TF('t.components-in-colours.8bec98', '{0} components in colors', '成分 {0} 個を色分け', comps.nc)) : null);
+    if (G.dir) { const sc = grSCC(G); add(T('t.strongly-connected.85c4c1', 'Strongly connected', '強連結'), sc.length === 1, sc.length === 1 ? T('t.every-vertex-reaches-every.d16a8b', 'every vertex reaches every other', 'どの頂点からもすべての頂点へ行ける') : TF('t.strongly-connected.118e77', '{0} strongly connected components: {1}', '強連結成分 {0} 個：{1}', sc.length, sc.slice(0, 6).map((c) => '{' + c.map(vName).join(', ') + '}').join(' ')), sc.length > 1 ? () => { const col = Array(n); sc.forEach((c, i) => c.forEach((v) => { col[v] = i % 6; })); show({ col }, TF('t.strongly-connected.510180', '{0} strongly connected components in colors', '強連結成分 {0} 個を色分け', sc.length)); } : null); }
     const cyc = grCycle(G);
     if (!G.dir) {
       const forest = simple && !cyc, tree = forest && comps.nc === 1;
       add(T('t.tree.99f5ff', 'Tree', '木'), tree, tree ? TF('t.connected-no-cycle-edges-1.31bb43', 'connected, no cycle: {0} edges = {1} − 1', '連結で閉路がない：辺 {0} = {1} − 1', m, n) : forest ? TF('t.no-cycle-but-pieces-a-forest.ab85b5', 'no cycle but {0} pieces: a forest', '閉路はないが {0} つに分かれている：森', comps.nc) : cyc ? T('t.it-has-a-cycle.05964a', 'it has a cycle', '閉路がある') : T('t.not-simple.59377b', 'not simple', '単純でない'), cyc ? () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('t.a-cycle-in-red.82c7e4', 'A cycle in red', '閉路を赤で')) : null);
       const bp = grBip(G);
-      add(T('t.bipartite.3d19fe', 'Bipartite', '2 部グラフ'), !!bp.col, bp.col ? T('t.two-colours-with-no-edge.e90388', 'two colours with no edge inside a colour', '同じ色の間に辺がない 2 色に塗れる') : TF('t.a-cycle-of-odd-length-in-red.681530', 'a cycle of odd length {0} (in red)', '長さ {0} の奇数の閉路がある（赤）', bp.odd.E.length), bp.col ? () => show({ col: bp.col }, T('t.the-two-colours.32180f', 'The two colours', '2 色で塗り分け')) : () => show({ red: { V: new Set(), E: new Set(bp.odd.E) } }, TF('t.an-odd-cycle-of-length.482994', 'An odd cycle of length {0}', '長さ {0} の奇数の閉路', bp.odd.E.length)));
+      add(T('t.bipartite.3d19fe', 'Bipartite', '2 部グラフ'), !!bp.col, bp.col ? T('t.two-colours-with-no-edge.e90388', 'two colors with no edge inside a color', '同じ色の間に辺がない 2 色に塗れる') : TF('t.a-cycle-of-odd-length-in-red.681530', 'a cycle of odd length {0} (in red)', '長さ {0} の奇数の閉路がある（赤）', bp.odd.E.length), bp.col ? () => show({ col: bp.col }, T('t.the-two-colours.32180f', 'The two colors', '2 色で塗り分け')) : () => show({ red: { V: new Set(), E: new Set(bp.odd.E) } }, TF('t.an-odd-cycle-of-length.482994', 'An odd cycle of length {0}', '長さ {0} の奇数の閉路', bp.odd.E.length)));
     } else {
       const topo = grTopo(G);
       add(T('t.without-cycles-dag.608921', 'Without cycles (DAG)', '閉路なし（DAG）'), !!topo, topo ? TF('t.topological-order.7d029e', 'topological order: {0}', 'トポロジカル順：{0}', topo.map(vName).join(' → ')) : T('t.it-has-a-cycle-in-red-no.54bd81', 'it has a cycle (in red): no topological order', '閉路がある（赤）ので、トポロジカル順はない'), topo ? () => show({ label: G.V.map((x, v) => String(topo.indexOf(v) + 1)) }, T('t.the-topological-order-the.b1a34a', 'The topological order (the numbers above)', 'トポロジカル順（上の番号）')) : () => show({ red: { V: new Set(), E: new Set(cyc.E) } }, T('t.a-cycle-in-red.82c7e4', 'A cycle in red', '閉路を赤で')));
@@ -5607,13 +5607,13 @@
           const [x1, y1] = P(st0), [x2, y2] = P(st0 + sweep);
           s.append(svg('path', { d: `M${c[0]},${c[1]} L${x1},${y1} A${r2},${r2} 0 0 0 ${x2},${y2} Z`, class: 'it-ruler-ang' }));
           for (const i of [1, 2]) s.append(svg('line', { x1: c[0], y1: c[1], x2: pts[i][0], y2: pts[i][1], class: 'it-ruler-line' }));
-          for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': [T('t.centre.16e544', 'Centre', '中心'), T('t.arm-1.5fd446', 'Arm 1', '腕 1'), T('t.arm-2.7521f6', 'Arm 2', '腕 2')][i] + ': ' + T('t.move-with-a-finger-or-the.a4466f', 'move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('circle', { cx: q[0], cy: q[1], r: 6, class: 'it-ruler-dot' })));
+          for (const [i, q] of pts.entries()) s.append(svg('g', { 'data-h': i, tabindex: '0', role: 'button', 'aria-label': [T('t.centre.16e544', 'Center', '中心'), T('t.arm-1.5fd446', 'Arm 1', '腕 1'), T('t.arm-2.7521f6', 'Arm 2', '腕 2')][i] + ': ' + T('t.move-with-a-finger-or-the.a4466f', 'move with a finger or the arrow keys', '指か矢印キーで動かす'), class: 'it-ruler-h' }, svg('circle', { cx: q[0], cy: q[1], r: 22, class: 'it-ruler-hit' }), svg('circle', { cx: q[0], cy: q[1], r: 6, class: 'it-ruler-dot' })));
           state.deg = between;
           out.textContent = num((Math.round(between * 10) / 10).toFixed(1)) + '°  ·  ' + TF('t.the-other-side.d85fbb', 'the other side {0}°', '反対側 {0}°', num((Math.round((360 - between) * 10) / 10).toFixed(1))) + '  ·  ' + num((between * Math.PI / 180).toFixed(4)) + ' rad';
         };
         drag(s, pts, paint, () => { if (Number.isFinite(state.deg)) measured = true; });
         paint();
-        box.append(el('div', { class: 'it-note', text: T('t.put-the-centre-on-the-corner.a5a5eb', 'Put the centre on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
+        box.append(el('div', { class: 'it-note', text: T('t.put-the-centre-on-the-corner.a5a5eb', 'Put the center on the corner and the two arms along the sides.', '中心を角に、2 本の腕を辺に合わせます。') }), s);
         res.append(el('div', { class: 'it-ans' }, out), useBar(out.textContent, undefined, state.deg));
         s.addEventListener('pointerup', () => { res.replaceChild(useBar(out.textContent, undefined, state.deg), res.children[1]); });
       }

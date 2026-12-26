@@ -320,7 +320,7 @@
     { k: 'xr', label: T('t.x-r-control-chart.cf3325', 'x̄-R control chart', 'x̄-R 管理図'),
       fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one a line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5 }]],
       ex: [[T('t.8-subgroups-of-5.6af937', '8 subgroups of 5', '5 個ずつ 8 群'), { x: '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1' }]],
-      hint: T('t.each-subgroup-the-mean-x-and.43293e', 'Each subgroup: the mean x̄ and the range R. Centre lines: the mean of the x̄ and of the R. Limits: x̄ ± A₂·R̄; R: D₄·R̄ and D₃·R̄ (the constants depend on the size of a subgroup, 2 to 10). A point outside the limits (red) needs a cause to be found.', '各群の平均 x̄ と範囲 R。中心線は x̄ の平均と R の平均。管理限界：x̄ ± A₂・R̄、R は D₄・R̄ と D₃・R̄（係数は群の大きさ 2〜10 で決まる）。限界の外の点（赤）は原因を調べます。'),
+      hint: T('t.each-subgroup-the-mean-x-and.43293e', 'Each subgroup: the mean x̄ and the range R. Center lines: the mean of the x̄ and of the R. Limits: x̄ ± A₂·R̄; R: D₄·R̄ and D₃·R̄ (the constants depend on the size of a subgroup, 2 to 10). A point outside the limits (red) needs a cause to be found.', '各群の平均 x̄ と範囲 R。中心線は x̄ の平均と R の平均。管理限界：x̄ ± A₂・R̄、R は D₄・R̄ と D₃・R̄（係数は群の大きさ 2〜10 で決まる）。限界の外の点（赤）は原因を調べます。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
         const G = H.lines(v.x, 100).map((l) => H.numList(l, T('t.subgroup.fe07e9', 'Subgroup', '群'), 10));

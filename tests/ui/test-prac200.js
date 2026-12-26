@@ -151,7 +151,7 @@ const col = (st, i) => st.rows.slice(1).map((r) => r[i]);
   await H.mode('color');
   const r1 = await H.set({ fg: '#5f6778', bg: '#eef1f5' }), r2 = await H.set({ fg: '#9aa3b5', bg: '#ffffff' }), r3 = await H.set({ fg: 'rgb(232, 234, 240)', bg: '#121418' }), r4 = await H.set({ fg: 'hsl(14, 90%, 40%)', bg: 'white' });
   check('PR15', 'contrast 5.01 AA, 2.53 fails (nearest at 4.5:1), 15.32 AAA, #c2350a 5.51',
-    r1.ans === 'Contrast 5.01:1 (AA)' && r2.ans === 'Contrast 2.53:1 (fails)' && /Nearest text colour with 4\.5:1: #[0-9a-f]{6} \(4\.5\d:1\)/.test(r2.notes[0]) && r3.ans === 'Contrast 15.32:1 (AAA)' && r4.ans === 'Contrast 5.51:1 (AA)' && findRow(r4, 'HEX')[1] === '#c2350a', [r1.ans, r2.ans, r2.notes, r3.ans, r4.ans]);
+    r1.ans === 'Contrast 5.01:1 (AA)' && r2.ans === 'Contrast 2.53:1 (fails)' && /Nearest text color with 4\.5:1: #[0-9a-f]{6} \(4\.5\d:1\)/.test(r2.notes[0]) && r3.ans === 'Contrast 15.32:1 (AAA)' && r4.ans === 'Contrast 5.51:1 (AA)' && findRow(r4, 'HEX')[1] === '#c2350a', [r1.ans, r2.ans, r2.notes, r3.ans, r4.ans]);
   // German, 360 px, dark, text 200 %
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('prac');

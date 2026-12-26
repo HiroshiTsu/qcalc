@@ -117,7 +117,7 @@ QCalc 2.0 adds the math of computing, CAD files and AR measuring. Each tool work
 - **Luxury themes** (QCalc Pro): the look of the whole calculator, in six themes: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] and [[Carbon]]. Only the colors and the surfaces change; the keys, their places and the calculations stay the same. Choose one in [[Settings]] → [[Theme]], where everyone can see the samples. [[Standard]] stays free and follows [[Light or dark]] as before ([Themes](#themes)).
 - **Small letters above the keys** with a theme: what touching and holding a key does: "a/b" above ÷ (a fraction), "y z t" above x (the letters) and "Learn" above the keys that open their card of Learn. Not on short screens.
 - The bars at the top and the bottom of the screen take the colors of the theme.
-- **Fixed**: the horsepower (hp) is 745.69987158227022 W (550 ft·lbf/s exactly) and the millimetre of mercury (mmHg) 133.322387415 Pa. Before, the horsepower had one 9 too many (745.699987… W) and the millimetre of mercury had the value of the torr (133.322368… Pa). The development version of the calculation engine (libqalculate) has the same values.
+- **Fixed**: the horsepower (hp) is 745.69987158227022 W (550 ft·lbf/s exactly) and the millimeter of mercury (mmHg) 133.322387415 Pa. Before, the horsepower had one 9 too many (745.699987… W) and the millimeter of mercury had the value of the torr (133.322368… Pa). The development version of the calculation engine (libqalculate) has the same values.
 
 ## new-1-18 | New in 1.18
 QCalc 1.18 is a calculator to study math and physics with. All of it is free; printing practice sheets and saving your own physics formulas are QCalc Pro features.
@@ -182,7 +182,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 - **3D close to real things**: 3D is drawn by the device's GPU (WebGL 2), with real light and shadows: the 3D graph, [[!⟳ 3D]] in the 2D graph, the solids and tanks of the shapes, and the solid from a profile ([3D graph](#graph-3d)).
 - **See-through**: [[See-through]] lets you see through surfaces and solids: their back and inner faces and where two surfaces meet. The slider sets how opaque, and moving it while the see-through is off turns it on; with two things or more, choose which are see-through (for example only a tank's [[Container]]).
 - **Turn it any way**: one finger turns 3D in any direction, over the top and under the bottom too. The cube button gives [[From the front]], [[From above]] or [[From the side]] at once.
-- **Materials**: a solid looks like the material chosen in [[Material (density)]], and a tank's liquid like water, seawater, kerosene or gasoline. New materials: stainless steel, aluminium, copper, brass, wood, PLA, ABS and acrylic.
+- **Materials**: a solid looks like the material chosen in [[Material (density)]], and a tank's liquid like water, seawater, kerosene or gasoline. New materials: stainless steel, aluminum, copper, brass, wood, PLA, ABS and acrylic.
 - **3D once for free**: without QCalc Pro, 3D can be opened once for free ([What is free](#pro-free)).
 - **Rate on Google Play**: [[Rate on Google Play]] in [[About this app]] opens QCalc's page in Google Play for your stars and review.
 - **The range of a graph**: a and b typed right after drawing a graph are no longer replaced by the range the app finds ([Area and length](#area-length)).
@@ -332,7 +332,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 ## edit-line | Editing a line of the history
 :what: Tap the expression of a line (the small one above its answer), or [[Edit expression]] in its ⋯, to edit that line. The expression goes into the input field, with the band "Editing #12" above it (12: the number of the line). The history scrolls so that the line and its answer stay in sight.
 :step: Change the expression and press [[!=]]. The line gets the new expression and answer in the same place. ★ and the short note stay, and the menu ⋯ shows the time of the change beside the time of the line.
-:step: While you type, the line shows the expression and its new answer in its place, with the line as it was in small grey letters below it (“Before: …”). A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
+:step: While you type, the line shows the expression and its new answer in its place, with the line as it was in small gray letters below it (“Before: …”). A line can be edited in the line itself or in the field below: tap the expression in the line to put the caret there, and the keys, ◀ ▶, ⌫, ⌨, pasting and taps on other answers work there; tap the field to go on typing there. What is typed in one shows at once in the other. The history itself changes only when you press [[!=]].
 :step: "[[Edited]]" and [[Undo]] show for a few seconds. [[Undo]] brings back the expression and answer as they were.
 :step: When the lines below use the answer of this line (ans or #12) or a variable it defines, the app asks whether to work them out again ("Also the 2 lines below") or [[Only this line]]. The lines worked out again flash for a moment, and [[Undo]] takes them back too. With [[Only this line]], the lines below get a note that their answer may be out of date. [[Cancel]] changes nothing: the new expression stays in the field and you go on editing. A variable or ans with a power (x², ans²) counts as used too.
 :step: To work it out as a new line below instead, press [[As a new line]] in the band, then [[!=]]. [[Cancel]] in the band, AC, the back button or Esc stops editing and changes nothing (the tip of the first time says so too).
@@ -576,7 +576,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 ## find-tools | Finding a tool
 :what: [[Tools]] in the menu has the everyday tools and those for shapes, volumes and data. Search by what you want to do.
 :svg: tool | A tool (every tool has the same form)
-:legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a grey number is an example); 4 Results: the buttons under the main one keep it in the history or copy it, and a tap on any of them puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
+:legend: 1 "?": opens this manual at the tool; 2 Examples: a tap fills them in; 3 Boxes: type the numbers (a gray number is an example); 4 Results: the buttons under the main one keep it in the history or copy it, and a tap on any of them puts the expression into the input field, keeps the result in the history or copies it; 5 A line of caution (tools for money or safety); 6 One line of explanation
 :step: Open [[Tools]] from ☰.
 :step: Type what you want to do in the box at the top, such as "loan", "tank" or "mean".
 :step: Or tap a group in the row under the box: the list goes to that group.
@@ -769,7 +769,7 @@ The formulas:
 :shot: shapes3d | A lying tank with heads in 3D
 :example: A cylinder of diameter 30 cm and height 50 cm → volume 11,250π ≈ 35,342.9 cm³
 :tip: A tank is drawn as clear glass, its liquid as a solid that looks like what it is (water, seawater, kerosene or gasoline; other choices have the app's color). Drag up or down from the level (the box with the amount) to move it: [[Height of the liquid]] in the tool changes too. A drag elsewhere turns the graph. The slider [[Level]] below moves it as well.
-:tip: A solid is drawn in the look of the material chosen for its weight ([[Material (density)]]: iron, stainless steel, aluminium, copper, brass, wood, PLA, ABS, acrylic and others); with none chosen, in blue. [[See-through]] and the buttons under it work here too ([3D graph](#graph-3d)).
+:tip: A solid is drawn in the look of the material chosen for its weight ([[Material (density)]]: iron, stainless steel, aluminum, copper, brass, wood, PLA, ABS, acrylic and others); with none chosen, in blue. [[See-through]] and the buttons under it work here too ([3D graph](#graph-3d)).
 :tip: The marks on the wall are round amounts: in a lying or a spherical tank their gaps are visibly uneven.
 :tip: The numbers at the level are rounded for reading (3 significant digits, % with one decimal); the exact values are above the graph and in the tool ([Digits shown by each tool](#digits)).
 :note: Without QCalc Pro, the row [[Turn it in 3D (QCalc Pro)]] appears just above the results.
@@ -803,14 +803,14 @@ The formulas:
 :tip: Before printing, check the size and the walls in your slicer.
 
 ## ruler | Ruler and protractor on the screen
-:what: Measures a small length or an angle on the screen. The ruler is set once with a coin, so that its millimetres are real ones on your phone.
+:what: Measures a small length or an angle on the screen. The ruler is set once with a coin, so that its millimeters are real ones on your phone.
 :step: Open [[Ruler and protractor on the screen]] in [[Tools]].
 :step: The first time, press [[Set the size]], lay a coin on the circle and move the slider until the circle is as large as the coin (or measure the line shown with a real ruler and type its length).
 :step: Lay the thing on the screen and move the two ends A and B: the length shows in mm, cm and inches.
 :step: For an angle, switch to [[Protractor]] and move the two arms.
 :example: Set with a 1-yen coin (20 mm): two ends 63 pixels apart read 10.0 mm (1.0 cm, 0.39 in).
 :tip: [[Add to the total and go on]] adds lengths measured one after another. A length can be put into Shapes and tanks, the input field, the calculation notes or the history.
-:mistake: A length measured before the size is set is only rough. The screen glass and your eye's angle make an error of about a millimetre.
+:mistake: A length measured before the size is set is only rough. The screen glass and your eye's angle make an error of about a millimeter.
 
 ## stats | Statistics
 :what: For one column: the mean, the median, the standard deviation, the quartiles and more, with a histogram and a box plot; for two columns: the regression line and the correlation. [[Distributions]] at the top gives the probabilities of distributions ([Probability distributions](#distributions)).
@@ -1057,7 +1057,7 @@ The formulas:
 :example: [[Uniform acceleration: velocity]], v₀ = 10 m/s, a = 2 m/s², t = 3 s → v = 16 m/s
 :tip: Temperatures are made kelvins first (a difference of temperatures counts °C as K). The constants (G, c, h, e …) are the engine's values (CODATA 2022); g is a box with 9.8 in it.
 :tip: [[My own formula…]]: write a formula with one "=" (`F = m a`), choose the letter to find, and the engine solves the formula for it.
-:mistake: ✗ beside the units: the units typed do not give the quantity (a speed typed in metres, for example). Check the units of the values.
+:mistake: ✗ beside the units: the units typed do not give the quantity (a speed typed in meters, for example). Check the units of the values.
 :pro: Saving your own formulas in the list ([[Save in the list]]); using one once is free.
 :tip: Under the answer, "In QCalc, type it like this" is the calculation the tool did, with the units and "to": typed into the input field it gives the same answer. 📖 opens the card of physics formulas and units.
 
@@ -1146,7 +1146,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: Tests a regular expression on strings, reads it part by part, finds and replaces, and converts it into an NFA (Thompson), a DFA (subsets), the smallest DFA and back.
 :step: Open [[Regular expressions: test, read and convert]] and write the expression as programs write it: [a-z] [^0-9] \d \w \s . {2,5} *? +?, ^ $ \b \B, ( ) (?: ) (?<name> ), \p{L}, `[[:alpha:]]`, (?i) (?s) (?m), \Q…\E, look-aheads and look-behinds (?= ) (?! ) (?<= ) (?<! ), back-references \1 \k<name>, (?> ) and a++. The exam's | * + ? ( ) ε are read too.
 :step: Choose "The whole string" or "Find in the string", and type the strings to try, one a line.
-:step: Each line shows ✓ or ✗ with its parts in colours; "How it reads" explains each part.
+:step: Each line shows ✓ or ✗ with its parts in colors; "How it reads" explains each part.
 :example: Work example "Phone number": `0\d{1,4}-\d{1,4}-\d{4}` matches 03-1234-5678, 090-1234-5678 and 0120-12-3456, not 03-1234-567 nor 3-1234-5678 (3 of 5 lines).
 :tip: Look-arounds, back-references and (?> ) are matched by the RegExp of the browser (stopped after 2 seconds); they have no finite automaton, and the diagram says why it is not drawn. The same expression is written for JavaScript, Python, Java and grep (grep -P when it needs look-arounds). A tap on a line runs it on the automaton.
 :mistake: What a feature does not support is said ("… is not supported"); it is never read with another meaning. A space is a character to match.
@@ -1157,7 +1157,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Type the input string and press ▶.
 :example: The Mealy machine "two 1s in a row" gives the output 0010011 for the input 0110111.
 :tip: Work example "Login screen" (Mealy): the events login fail login ok logout show ask, beep, ask, show, bye: what the screen shows at each event.
-:mistake: In a Mealy machine the output belongs to the transition, in a Moore machine to the state: the same behaviour needs more states in Moore.
+:mistake: In a Mealy machine the output belongs to the transition, in a Moore machine to the state: the same behavior needs more states in Moore.
 
 ## pcm | PCM: the amount of data of sound
 :what: The amount of data of sampled sound: sampling frequency × bits × channels × time, with the bit rate, the levels and the sampling theorem.
@@ -1168,7 +1168,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 ## graph-theory | Graph theory
 :what: A graph from its edges, a matrix or a list: its kinds with the reasons (simple, complete, bipartite, Euler, Hamilton, a tree, without cycles), the four representations, powers of the adjacency matrix, and the shortest paths step by step (Dijkstra).
 :step: Open [[Graph theory]] and write the edges, one a line: `A - B 4` (undirected), `A → B` (directed).
-:step: Read the kinds and why; [[Kinds and why]] has a ▶ to show a trail, a cycle or the colours.
+:step: Read the kinds and why; [[Kinds and why]] has a ▶ to show a trail, a cycle or the colors.
 :step: For a shortest path, choose From and To and press ▶ to see each step of Dijkstra.
 :example: Work example "Task order": spec → design → build, design → test_plan, build → test, test_plan → test, test → release has no cycle: the order spec → design → build → test_plan → test → release.
 :tip: Work example "Screens": the screens of an app as a directed graph show which screens cannot be reached from the top and which go round in a cycle.
@@ -1269,7 +1269,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :mistake: With a rare class, accuracy misleads: look at the precision and the recall.
 
 ## prac | Practical IT calculations
-:what: Calculations of daily IT work: IPv4 split (VLSM), aggregation and lookup, IPv6, KB and KiB, backup time, SLA and downtime, servers needed (M/M/c), text as bytes and bytes as text, CRC-32 and SHA, UNIX time, chmod and umask, bit masks, and colour contrast.
+:what: Calculations of daily IT work: IPv4 split (VLSM), aggregation and lookup, IPv6, KB and KiB, backup time, SLA and downtime, servers needed (M/M/c), text as bytes and bytes as text, CRC-32 and SHA, UNIX time, chmod and umask, bit masks, and color contrast.
 :step: Open [[Practical IT calculations]] and choose a mode.
 :example: 10.20.0.0/22 split by hosts (Tokyo 400, Osaka 200, Lab 50, a WAN link 2): 4 subnets using 836 addresses; 99.95 % availability is 4 h 22 min 48 s of downtime a year.
 :tip: Many lines can be typed at once (addresses, times, texts), and the tables copied or saved.
@@ -1293,7 +1293,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: 2D and 3D transforms in homogeneous coordinates, vectors, points and lines, lerp, Bézier curves and quaternions.
 :step: Open [[Graphics and games]] and choose a mode.
 :example: Translate by (2, 1), then rotate 90°: (0, 0) goes to (−1, 2); the angle between (1, 2, 3) and (4, 5, 6) is ≈ 12.93°.
-:tip: Bézier curves can be in 3D (x y z, drawn in an oblique view) with up to 10 points; [[Quaternion]] also goes from q to q2 (slerp) with a row for each t; colours are also mixed in linear light.
+:tip: Bézier curves can be in 3D (x y z, drawn in an oblique view) with up to 10 points; [[Quaternion]] also goes from q to q2 (slerp) with a row for each t; colors are also mixed in linear light.
 :mistake: The order of the operations matters: rotate then translate is not translate then rotate.
 
 ## it-input | Sets and logic in the input field
@@ -1331,7 +1331,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :tip: A very large model is drawn with fewer triangles (40,000 at most, 12,000 while it turns) and measured on all of them.
 
 ## cad-measure | Measuring
-:what: The chips choose what to measure: in a drawing the distance (snapped to ends, middles and centres), a circle or an arc, an angle, an area and a point; on a model the distance between vertices, an edge, a face, an angle and a point.
+:what: The chips choose what to measure: in a drawing the distance (snapped to ends, middles and centers), a circle or an arc, an angle, an area and a point; on a model the distance between vertices, an edge, a face, an angle and a point.
 :step: Choose a chip, then tap the points, the edge or the face.
 :step: The values show under the view; a tap on one puts its expression into the input field, keeps it in the history or copies it.
 :step: Every value is added to the table, which can be copied ([[Copy as a table]]), put into the notes as a table or saved as CSV (QCalc Pro).
@@ -1343,7 +1343,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: The width, depth and height, the surface area, the holes, the volume, the centroid and the weight with a material.
 :step: Read the values under the view or in the tool.
 :step: Choose the material (or type another density in g/cm³) for the weight.
-:example: The sample STL part: its volume from all its triangles, and its weight in aluminium (2.70 g/cm³).
+:example: The sample STL part: its volume from all its triangles, and its weight in aluminum (2.70 g/cm³).
 :mistake: The volume, the centroid and the weight need a closed shape (no gaps). An open mesh says so.
 
 ## step | STEP and IGES
@@ -1402,7 +1402,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :mistake: The weight is that of a solid block of the material; a box with air or other things in it weighs less.
 
 ## ar-accuracy | Accuracy and tips
-- Lengths are shown to the centimetre (or the inch), areas, volumes and weights to 3 digits, always with ≈.
+- Lengths are shown to the centimeter (or the inch), areas, volumes and weights to 3 digits, always with ≈.
 - Good light, surfaces with some pattern and a distance of about 0.5 to 3 m help.
 - A tap on a value in the tool puts its expression into the input field, keeps it in the history (with the note "AR: …") or copies it; [[Copy all]] copies every value.
 
@@ -1444,7 +1444,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 | [[Navy]] | A navy blue body with white keys and an orange = key; dark |
 | [[Rose gold]] | A pale pink body with a copper-red = key; light |
 | [[Retro]] | A brown body and a display like that of an old calculator, its digits in a fixed-width font; dark |
-| [[Carbon]] | A carbon fibre weave and a display glowing blue; dark |
+| [[Carbon]] | A carbon fiber weave and a display glowing blue; dark |
 :tip: While a theme is used, its colors take the place of [[Light or dark]] and [[Color theme]]. With [[Standard]] again, those two settings are used as they are.
 :tip: With a theme, small letters above the keys tell what touching and holding a key does ("a/b" above ÷, "y z t" above x, "Learn" above the keys that open their card of Learn). They are not shown on screens less than 720 dp high, on a phone on its side that is not high enough, or when large text hides the top row of keys. The small letters are not a place to tap: tap the key.
 :tip: The bars at the top and the bottom of the screen take the colors of the theme, and so do the graphs, the 3D view, the tools, the calculation notes and Learn. In every theme the text has a contrast of 4.5:1 or more with what is behind it.

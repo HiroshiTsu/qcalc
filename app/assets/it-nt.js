@@ -331,7 +331,7 @@
     { k: 'sieve', label: T('t.sieve-of-eratosthenes.071400', 'Sieve of Eratosthenes', 'エラトステネスのふるい'),
       fields: [['n', T('t.up-to.69a84c', 'Up to', '上限'), '100', { mode: 'numeric' }]],
       ex: [['100', { n: '100' }], ['200', { n: '200' }], [T('t.count-to-10-million.cbf5f5', 'Count to 10 million', '1000 万まで数える'), { n: '10000000' }]],
-      hint: T('t.cross-out-the-multiples-of-2.8cba15', 'Cross out the multiples of 2, 3, 5, 7, … starting at p²; what is left are the primes. Only the primes up to √n are needed. The grid is coloured by the prime that crossed each number out first.', '2、3、5、7、… の倍数を p² から消していくと、残った数が素数です。√n までの素数だけで足ります。表は、その数を最初に消した素数の色です。'),
+      hint: T('t.cross-out-the-multiples-of-2.8cba15', 'Cross out the multiples of 2, 3, 5, 7, … starting at p²; what is left are the primes. Only the primes up to √n are needed. The grid is colored by the prime that crossed each number out first.', '2、3、5、7、… の倍数を p² から消していくと、残った数が素数です。√n までの素数だけで足ります。表は、その数を最初に消した素数の色です。'),
       input: (v) => '≤ ' + v.n,
       compute: async (v) => {
         if (!opt(v.n)) return null;

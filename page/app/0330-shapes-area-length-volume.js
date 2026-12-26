@@ -372,7 +372,7 @@
     ['wood', tr('t.wood-about-0-5-g-cm-typical.b3f7f0', 'Wood about 0.5 g/cm³ (typical; 0.3 to 0.9 by species and dryness)', '木 約 0.5 g/cm³（目安。種類と乾き具合で 0.3〜0.9）'), '0.5 g/cm^3'],
     ['iron', tr('t.iron-7-85-g-cm-typical.eccd7c', 'Iron 7.85 g/cm³ (typical)', '鉄 7.85 g/cm³（目安）'), '7.85 g/cm^3'],
     ['stainless', tr('t.stainless-steel-sus304-7-93.8eb034', 'Stainless steel (SUS304) 7.93 g/cm³ (typical)', 'ステンレス（SUS304）7.93 g/cm³（目安）'), '7.93 g/cm^3'],
-    ['aluminium', tr('t.aluminium-2-70-g-cm-typical.46399a', 'Aluminium 2.70 g/cm³ (typical)', 'アルミニウム 2.70 g/cm³（目安）'), '2.70 g/cm^3'],
+    ['aluminium', tr('t.aluminium-2-70-g-cm-typical.46399a', 'Aluminum 2.70 g/cm³ (typical)', 'アルミニウム 2.70 g/cm³（目安）'), '2.70 g/cm^3'],
     ['copper', tr('t.copper-8-96-g-cm-typical.e4b428', 'Copper 8.96 g/cm³ (typical)', '銅 8.96 g/cm³（目安）'), '8.96 g/cm^3'],
     ['brass', tr('t.brass-8-5-g-cm-typical.9903c7', 'Brass 8.5 g/cm³ (typical)', '真ちゅう 8.5 g/cm³（目安）'), '8.5 g/cm^3'],
     ['pla', tr('t.pla-3d-printing-1-24-g-cm.1fd7ab', 'PLA (3D printing) 1.24 g/cm³ (typical)', 'PLA（3D プリンター）1.24 g/cm³（目安）'), '1.24 g/cm^3'],

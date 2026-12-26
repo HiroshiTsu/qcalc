@@ -451,7 +451,7 @@
     if ((m = /^hsla?\s*\(\s*([\d.]+)(?:deg)?\s*[,\s]\s*([\d.]+)%\s*[,\s]\s*([\d.]+)%\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/.exec(s))) return hsl2rgb(Number(m[1]), Number(m[2]) / 100, Number(m[3]) / 100).map(Math.round);
     const named = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255], gray: [128, 128, 128], grey: [128, 128, 128], yellow: [255, 255, 0], orange: [255, 165, 0] };
     if (named[s]) return named[s].slice();
-    throw SetErr('t.a-colour-1b2130-rgb-27-33-48.dd9aa6', '{0}: a colour (#1b2130, rgb(27, 33, 48), hsl(222, 28%, 15%))', '{0}：色です（#1b2130、rgb(27, 33, 48)、hsl(222, 28%, 15%)）', what);
+    throw SetErr('t.a-colour-1b2130-rgb-27-33-48.dd9aa6', '{0}: a color (#1b2130, rgb(27, 33, 48), hsl(222, 28%, 15%))', '{0}：色です（#1b2130、rgb(27, 33, 48)、hsl(222, 28%, 15%)）', what);
   }
   function hsl2rgb(h, s, l) {
     h = ((h % 360) + 360) % 360;
@@ -769,7 +769,7 @@
       fields: [['lam', T('t.arrivals-180-h-or-the-mean.7381ec', 'Arrivals (180/h) or the mean interval (20 s)', '到着（180/h）か平均の間隔（20 s）'), '180/h', {}], ['ts', T('t.mean-service-time.118ecf', 'Mean service time', '平均サービス時間'), '4 min', {}],
         ['goal', T('t.target.61ad50', 'Target', '目標'), 'sl', { pick: [['sl', T('t.share-served-within-a-time.1f8c5f', 'Share served within a time', '時間内に対応する割合')], ['wq', T('t.mean-wait.a45169', 'Mean wait', '平均待ち時間')], ['pw', T('t.chance-of-waiting.f620d8', 'Chance of waiting', '待つ確率')]] }],
         ['t', T('t.time-for-the-share-and-the.8586a5', 'Time (for the share and the mean wait)', '時間（割合と平均待ち時間）'), '20 s', {}], ['p', T('t.share-or-chance-of-waiting.3d2fa7', 'Share (or chance of waiting)', '割合（または待つ確率）'), '80 %', {}]],
-      ex: [[T('t.call-centre-80-20.56848b', 'Call centre 80/20', 'コールセンター 80/20'), { lam: '180/h', ts: '4 min', goal: 'sl', t: '20 s', p: '80 %' }], [T('t.checkouts-wait-1-min.b37028', 'Checkouts, wait ≤ 1 min', 'レジ、待ち 1 分以内'), { lam: '2/min', ts: '2.5 min', goal: 'wq', t: '1 min', p: '' }],
+      ex: [[T('t.call-centre-80-20.56848b', 'Call center 80/20', 'コールセンター 80/20'), { lam: '180/h', ts: '4 min', goal: 'sl', t: '20 s', p: '80 %' }], [T('t.checkouts-wait-1-min.b37028', 'Checkouts, wait ≤ 1 min', 'レジ、待ち 1 分以内'), { lam: '2/min', ts: '2.5 min', goal: 'wq', t: '1 min', p: '' }],
         [T('t.servers-waiting-5.89da2b', 'Servers, waiting ≤ 5 %', 'サーバー、待つ確率 5 % 以下'), { lam: '50/s', ts: '120 ms', goal: 'pw', t: '', p: '5 %' }]],
       hint: T('t.random-arrivals-and-service.d6c64c', 'Random arrivals and service times, c servers sharing one queue (M/M/c). Traffic A = λ × Ts (erlangs); c must be more than A. Chance of waiting: Erlang C. Mean wait Wq = C × Ts ÷ (c − A). Share served within t: 1 − C × e^(−(c − A) t ÷ Ts). The smallest c that meets the target is chosen.', '到着もサービス時間もランダムで、c 台が 1 本の列を分け合う（M/M/c）。呼量 A = λ × Ts（アーラン）、c は A より大きくします。待つ確率：アーラン C 式。平均待ち時間 Wq = C × Ts ÷ (c − A)。t 以内に対応する割合：1 − C × e^(−(c − A) t ÷ Ts)。目標を満たす最小の c を選びます。'),
       input: (v) => 'λ ' + v.lam + ', Ts ' + v.ts,
@@ -1029,13 +1029,13 @@
         const ans = hexW(r, w) + ' = ' + r.toString();
         return { ans, sub: signed(r, w) !== r ? '(' + T('t.signed.07235a', 'signed', '符号付き') + ' ' + sgn(r, w) + ')' : '', note: notes.join(' · '), steps, blocks: [rowsBox, table(head, rows)], answer: (one ? 'NOT ' + hexW(a, w) : hexW(a, w) + ' ' + opn + ' ' + (/^(shl|shr|sar)$/.test(v.op) ? b.toString() : hexW(b, w))) + ' = ' + ans, table: { head, rows, title: T('t.bit-masks.fcf1da', 'Bit masks', 'ビットマスク') } };
       } },
-    { k: 'color', label: T('t.colours-and-contrast.9fef0f', 'Colours and contrast', '色とコントラスト'),
-      fields: [['fg', T('t.text-colour.d16059', 'Text colour', '文字の色'), '#5f6778', {}], ['bg', T('t.background-colour.1876e3', 'Background colour', '背景の色'), '#eef1f5', {}]],
-      ex: [[T('t.grey-on-light-grey.9e6e12', 'Grey on light grey', '薄い灰色に灰色'), { fg: '#5f6778', bg: '#eef1f5' }], [T('t.too-pale.ee6a4b', 'Too pale', '薄すぎる'), { fg: '#9aa3b5', bg: '#ffffff' }], [T('t.dark-theme.d51c59', 'Dark theme', 'ダーク'), { fg: 'rgb(232, 234, 240)', bg: '#121418' }], [T('t.hsl.96b940', 'HSL', 'HSL'), { fg: 'hsl(14, 90%, 40%)', bg: 'white' }]],
-      hint: T('t.contrast-ratio-wcag-2-l1-0.7a20cd', 'Contrast ratio (WCAG 2) = (L1 + 0.05) ÷ (L2 + 0.05), L the relative luminance of the lighter and the darker colour (sRGB made linear, 0.2126 R + 0.7152 G + 0.0722 B). From 1:1 to 21:1. Text needs 4.5:1 (AA; large text 18 pt or 14 pt bold: 3:1), 7:1 for AAA; buttons and icons 3:1. Not rounded up: 4.49 fails.', 'コントラスト比（WCAG 2）= (L1 + 0.05) ÷ (L2 + 0.05)。L は明るい色と暗い色の相対輝度（sRGB を線形にして 0.2126 R + 0.7152 G + 0.0722 B）。1:1〜21:1。文字は 4.5:1（AA。大きな文字 18 pt か太字 14 pt は 3:1）、AAA は 7:1、ボタンやアイコンは 3:1。切り上げない：4.49 は不合格。'),
+    { k: 'color', label: T('t.colours-and-contrast.9fef0f', 'Colors and contrast', '色とコントラスト'),
+      fields: [['fg', T('t.text-colour.d16059', 'Text color', '文字の色'), '#5f6778', {}], ['bg', T('t.background-colour.1876e3', 'Background color', '背景の色'), '#eef1f5', {}]],
+      ex: [[T('t.grey-on-light-grey.9e6e12', 'Gray on light gray', '薄い灰色に灰色'), { fg: '#5f6778', bg: '#eef1f5' }], [T('t.too-pale.ee6a4b', 'Too pale', '薄すぎる'), { fg: '#9aa3b5', bg: '#ffffff' }], [T('t.dark-theme.d51c59', 'Dark theme', 'ダーク'), { fg: 'rgb(232, 234, 240)', bg: '#121418' }], [T('t.hsl.96b940', 'HSL', 'HSL'), { fg: 'hsl(14, 90%, 40%)', bg: 'white' }]],
+      hint: T('t.contrast-ratio-wcag-2-l1-0.7a20cd', 'Contrast ratio (WCAG 2) = (L1 + 0.05) ÷ (L2 + 0.05), L the relative luminance of the lighter and the darker color (sRGB made linear, 0.2126 R + 0.7152 G + 0.0722 B). From 1:1 to 21:1. Text needs 4.5:1 (AA; large text 18 pt or 14 pt bold: 3:1), 7:1 for AAA; buttons and icons 3:1. Not rounded up: 4.49 fails.', 'コントラスト比（WCAG 2）= (L1 + 0.05) ÷ (L2 + 0.05)。L は明るい色と暗い色の相対輝度（sRGB を線形にして 0.2126 R + 0.7152 G + 0.0722 B）。1:1〜21:1。文字は 4.5:1（AA。大きな文字 18 pt か太字 14 pt は 3:1）、AAA は 7:1、ボタンやアイコンは 3:1。切り上げない：4.49 は不合格。'),
       input: (v) => v.fg + ' / ' + v.bg,
       compute: async (v) => {
-        const f = colIn(v.fg, T('t.text-colour.d16059', 'Text colour', '文字の色')), b = colIn(v.bg, T('t.background-colour.1876e3', 'Background colour', '背景の色'));
+        const f = colIn(v.fg, T('t.text-colour.d16059', 'Text color', '文字の色')), b = colIn(v.bg, T('t.background-colour.1876e3', 'Background color', '背景の色'));
         if (!f || !b) return null;
         const cr = ratio(f, b), crS = (Math.floor(cr * 100) / 100).toFixed(2);
         const pass = (x) => (cr >= x - 1e-12 ? '✓' : '✗');
@@ -1057,10 +1057,10 @@
         }
         const pv = (c, t) => el('div', { class: 'it-swatch', style: 'background:' + hexC(b) + ';color:' + hexC(c) }, el('span', { class: 'it-sw-big', text: 'Aa 文字 123' }), el('span', { text: t }));
         const blocks = [pv(f, crS + ':1')];
-        if (sug) blocks.push(el('div', { class: 'it-note', text: TF('t.nearest-text-colour-with-4-5.bcf236', 'Nearest text colour with 4.5:1: {0} ({1}:1)', '4.5:1 になるいちばん近い文字の色：{0}（{1}:1）', hexC(sug), (Math.floor(ratio(sug, b) * 100) / 100).toFixed(2)) }), pv(sug, hexC(sug)));
+        if (sug) blocks.push(el('div', { class: 'it-note', text: TF('t.nearest-text-colour-with-4-5.bcf236', 'Nearest text color with 4.5:1: {0} ({1}:1)', '4.5:1 になるいちばん近い文字の色：{0}（{1}:1）', hexC(sug), (Math.floor(ratio(sug, b) * 100) / 100).toFixed(2)) }), pv(sug, hexC(sug)));
         blocks.push(table([TC('grade', 't.level.7c7f5d', 'Level', '基準'), T('t.result.5faa59', 'Result', '結果')], lv.map((r) => ({ cells: r, cls: r[1] === '✗' ? 'it-bad-r' : '' }))), table(head, rows));
         const ans = TF('t.contrast-1.39d30d', 'Contrast {0}:1', 'コントラスト比 {0}:1', A.toDisplay(crS));
-        return { ans, sub: '(' + (cr >= 7 ? 'AAA' : cr >= 4.5 ? 'AA' : cr >= 3 ? T('t.aa-for-large-text-only.04069d', 'AA for large text only', '大きな文字だけ AA') : T('t.fails.e0b168', 'fails', '不合格')) + ')', steps, blocks, answer: ans + ' (' + hexC(f) + ' / ' + hexC(b) + ')', table: { head, rows, title: T('t.colours-and-contrast.9fef0f', 'Colours and contrast', '色とコントラスト') } };
+        return { ans, sub: '(' + (cr >= 7 ? 'AAA' : cr >= 4.5 ? 'AA' : cr >= 3 ? T('t.aa-for-large-text-only.04069d', 'AA for large text only', '大きな文字だけ AA') : T('t.fails.e0b168', 'fails', '不合格')) + ')', steps, blocks, answer: ans + ' (' + hexC(f) + ' / ' + hexC(b) + ')', table: { head, rows, title: T('t.colours-and-contrast.9fef0f', 'Colors and contrast', '色とコントラスト') } };
       } }
   ];
   Q.add('prac', (arg) => H.modeTool('prac', T('t.practical-it-calculations.590897', 'Practical IT calculations', '実務の IT 計算'), MODES(), arg));
