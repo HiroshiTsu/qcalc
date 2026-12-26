@@ -411,6 +411,10 @@ jobs:
       - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
         if: always()
         run: node tests/engine/engine-fixes.cjs
+      # (2.3.1, D-189: the gates of the engine: a word is one name or the text is refused; an error changes nothing; ans is given back whole)
+      - name: The gates of the engine (tests/engine/whole-words.cjs, error-keeps-nothing.cjs, ans-given-back.cjs)
+        if: always()
+        run: node tests/engine/whole-words.cjs && node tests/engine/error-keeps-nothing.cjs && node tests/engine/ans-given-back.cjs --every 6
       # (2.2.2, NG-504, NG-506, NG-507: powers and roots of x and of −x, simplified by the engine, against their values by mpmath; made from a seed)
       - name: The powers and roots of the engine, on both sides of 0 (tests/engine/powers.py)
         if: always()
