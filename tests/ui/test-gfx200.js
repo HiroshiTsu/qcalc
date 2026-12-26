@@ -101,7 +101,7 @@ const qm = (p, q) => [p[0] * q[0] - p[1] * q[1] - p[2] * q[2] - p[3] * q[3], p[0
   const l5 = await H.set({ a: '#FF0000', b: '5', v: '' });
   check('GX05', 'lerp: 10 → 20 by quarters; colours ' + [0, 0.25, 0.5, 0.75, 1].map(mix).join(' ') + '; smoothstep 15.625, 84.375; inverse 0.7; a colour and a number refused',
     sp(l1.ans) === '10,12.5,15,17.5,20' && l2.rows.slice(1).every((r, i) => r[1] === mix(i / 4)) && sp(l3.ans) === '0,15.625,50,84.375,100' && near(100 * (3 * 0.0625 - 2 * 0.015625), 15.625) &&
-    sp(l4.ans) === 't=0.7forv=17' && /two numbers, two points or two colours/.test(l5.msg + l5.err), [l1.ans, l2.rows, l3.ans, l4.ans, l5.msg, l5.err]);
+    sp(l4.ans) === 't=0.7forv=17' && /two numbers, two points or two colors/.test(l5.msg + l5.err), [l1.ans, l2.rows, l3.ans, l4.ans, l5.msg, l5.err]);
   // GX06 Bézier, and a control point dragged
   // ((2.2.1) waited for: the answer worked out again (it asks the engine), not a fixed 1.2 s: under qemu the answer of before was read,
   // and GX06 and GX10 failed there while they passed with the engine of a PC)

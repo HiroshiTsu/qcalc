@@ -345,7 +345,7 @@
     tbl.querySelectorAll('tbody tr').forEach((tr, i) => Array.from(tr.cells).slice(1).forEach((td, j) => { if (ne.some(([k, l]) => k === i && l === j)) td.classList.add('it-best'); }));
     const ans = ne.length ? TF('t.nash-equilibrium.5bbfbe', 'Nash equilibrium: {0}', 'ナッシュ均衡：{0}', ne.map(([i, j]) => cellT(i, j) + ' = ' + rs(A0[i][j]) + ', ' + rs(B0[i][j])).join(' ')) : T('t.no-nash-equilibrium-in-pure.128013', 'No Nash equilibrium in pure strategies', '純粋戦略のナッシュ均衡はありません');
     const sub2 = mixed ? TF('t.mixed-p-q.2b3f4e', '(mixed: p = {0}, q = {1})', '（混合戦略：p = {0}、q = {1}）', rs(mixed.p), rs(mixed.q)) : '';
-    return { ans, sub: sub2, note: T('t.underlined-a-best-reply.4a107c', 'Underlined: a best reply. Coloured: a Nash equilibrium. P: Pareto optimal.', '下線：最適反応。色つき：ナッシュ均衡。P：パレート最適。'), steps,
+    return { ans, sub: sub2, note: T('t.underlined-a-best-reply.4a107c', 'Underlined: a best reply. Colored: a Nash equilibrium. P: Pareto optimal.', '下線：最適反応。色つき：ナッシュ均衡。P：パレート最適。'), steps,
       blocks: [tbl], answer: ans + (sub2 ? ' ' + sub2 : ''), table: { head, rows: C.map((r, i) => [rN(i)].concat(r.map((c) => rs(c[0]) + ', ' + rs(c[1])))), title: T('t.two-player-game.044074', 'Two-player game', '2 人ゲーム') } };
   }
 

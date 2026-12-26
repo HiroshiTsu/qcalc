@@ -1,6 +1,7 @@
 // The form of the texts of the page (2.3.1, fix/spelling-2-231): mistakes that a rule sees without a dictionary, in every language file (texts, messages, names of the keys, categories).
 //   1 French, Italian: ’ between letters, not ' (l’intervalle)   2 French: a space before : ; ? !   3 the same word twice (de de)   4 two spaces, a space before , or .
 //   5 Spanish: ¿ with ? and ¡ with !
+//   6 (D-195) the English of the page and of its manual is American: center, meter, color, aluminum (what is typed, metre and litre, is read as before: core/src/spellings.ts, not looked at)
 // What is right though a rule says no is in FINE, each with its reason. Usage: node tests/refactor/i18n-forms.cjs [TREE]
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { treeOf } = require('../lib/tree.cjs'), { root } = treeOf(process.argv[2]);
@@ -50,10 +51,22 @@ for (const f of fs.readdirSync(dir).filter((x) => /^i18n-.*\.js$/.test(x))) {
   const lang = f.replace(/^i18n-|(-tools)?\.js$/g, '');
   for (const [line, t] of texts(fs.readFileSync(path.join(dir, f), 'utf8'))) { n++; for (const w of look(lang, t)) bad.push(f + ':' + line + '  ' + w + '  ' + JSON.stringify(t).slice(0, 150)); }
 }
+// 6: the English is after its ID in the parts of the page and the tools (all the pieces joined with +), and in manual/src/en.txt
+const BRITISH = /\w*(?:colour|centre|metre|litre|fibre|aluminium|\bgrey|behaviour|neighbour|favour|honour|labour|flavour|travell(?:ed|ing)|labell|modell(?:ed|ing)|catalogue|analogue|cheque|tyre|licence|defence|practis|artefact|whilst|learnt|spelt|towards|backwards|forwards|afterwards|judgement|storey)\w*|\b(?:maths|petrol|programme)\b|\b(?!(?:\w*(?:wise|promis\w*|premis\w*|precise|exercis\w*|surpris\w*|enterprises?|advertis\w*|supervis\w*|revis\w*|advis\w*|devis\w*|ris(?:e|es|ing)|rais\w*|nois\w*|prais\w*|disguis\w*))\b)\w{4,}(?:is|ys)(?:e|ed|es|ing|ation)\b/i;
+const english = [], ID = /(['"])t\.[a-z0-9.-]+\.[0-9a-f]{6}\1\s*[,:]\s*/g, PIECE = /\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")\s*(\+?)/y;
+for (const d of ['page/app', 'app/assets']) for (const f of fs.readdirSync(path.join(root, d)).filter((x) => /\.js$/.test(x) && !/^(?:app|qalc-core|i18n-.*)\.js$/.test(x))) {
+  const src = fs.readFileSync(path.join(root, d, f), 'utf8');
+  for (const m of src.matchAll(ID)) { let t = '', k; PIECE.lastIndex = m.index + m[0].length; while ((k = PIECE.exec(src))) { t += k[1] !== undefined ? k[1] : k[2]; if (!k[3]) break; } if (t) english.push([f, t]); }
+}
+fs.readFileSync(path.join(root, 'manual/src/en.txt'), 'utf8').split('\n').forEach((l, i) => { if (!l.startsWith('//')) english.push(['en.txt:' + (i + 1), l.replace(/`[^`]*`|\]\(#[^)]*\)/g, '')]); });
+for (const [f, t] of english) { const w = BRITISH.exec(t); if (w) bad.push(f + '  British: ' + w[0] + '  ' + JSON.stringify(t.slice(Math.max(0, w.index - 40), w.index + 50))); }
+if (english.length < 9000) bad.push('only ' + english.length + ' English texts found');
+for (const t of ['Disk with a centre', 'in square metres', 'Text colour', 'Normalised']) if (!BRITISH.test(t)) bad.push('the check does not see «' + t + '»');
+for (const t of ['clockwise', 'otherwise it rises', 'exercises', 'programmer keys', 'Cancellation', 'a precise value']) if (BRITISH.test(t)) bad.push('the check refuses «' + t + '»');
 // it sees each of the mistakes that were there in 2.3.0, and leaves the right ones
 const MUST = [['fr', "Vérifiez l'intervalle", "' for ’"], ['it', "Controlla l'intervallo", "' for ’"], ['fr', 'Wi-Fi: 20 dBm', 'no space before : ; ? !'], ['de', 'Tippe auf eine Achse, um um sie zu drehen', 'the same word twice'], ['es', 'usar una una vez', 'the same word twice'], ['es', 'Quieres salir?', '? without ¿']];
 for (const [l, t, w] of MUST) if (!look(l, t).includes(w)) bad.push('the check does not see «' + t + '»: ' + w);
 for (const [l, t] of [['de', 'Flächen, die die Oberfläche bilden'], ['fr', 'n! = n × (n − 1)'], ['fr', 'Plage : 3 ; fin !'], ['it', 'passo passo'], ['es', '¿Salir?']]) if (look(l, t).length) bad.push('the check refuses «' + t + '»: ' + look(l, t));
 for (const b of bad) console.log('NG  ' + b);
-console.log((bad.length || n < 60000 ? 'FAIL' : 'PASS') + ' the form of the texts: ' + n + ' texts of the eight languages, ' + bad.length + ' wrong');
+console.log((bad.length || n < 60000 ? 'FAIL' : 'PASS') + ' the form of the texts: ' + n + ' texts of the eight languages, ' + english.length + ' in English, ' + bad.length + ' wrong');
 process.exitCode = bad.length || n < 60000 ? 1 : 0;

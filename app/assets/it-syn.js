@@ -394,7 +394,7 @@
     { k: 'rx', label: T('t.regular-expression-test.fea031', 'Regular expression test', '正規表現の一致テスト'),
       fields: [['a', T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), '(0|1)*01', { ph: '(a|b)*abb' }], ['t', T('t.strings-one-a-line.88d277', 'Strings (one a line)', '文字列（1 行に 1 つ）'), '1101\n0110\n01\n', { multi: true, rows: 4 }]],
       ex: [['(0|1)*01', { a: '(0|1)*01', t: '1101\n0110\n01\n' }], ['a(b|c)*d', { a: 'a(b|c)*d', t: 'ad\nabcbd\nabca\n' }], ['[0-9]{3}-[0-9]{4}', { a: '[0-9]{3}-[0-9]{4}', t: '123-4567\n12-34567\n' }]],
-      hint: T('t.each-line-against-the-whole.daad05', 'Each line against the whole expression (✓ matches, ✗ does not). The tool “Regular expressions” shows the parts in colours, the diagram, the automata and the matches in a text.', '各行を式全体と比べます（✓ 一致、✗ 不一致）。道具「正規表現」では、部分の色分け、構文図、オートマトン、文章の中の一致も見られます。'),
+      hint: T('t.each-line-against-the-whole.daad05', 'Each line against the whole expression (✓ matches, ✗ does not). The tool “Regular expressions” shows the parts in colors, the diagram, the automata and the matches in a text.', '各行を式全体と比べます（✓ 一致、✗ 不一致）。道具「正規表現」では、部分の色分け、構文図、オートマトン、文章の中の一致も見られます。'),
       input: (v) => v.a,
       compute: async (v) => {
         if (!String(v.a).trim()) return null;

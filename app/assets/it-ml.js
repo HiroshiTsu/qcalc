@@ -161,9 +161,9 @@
           blocks: [table(['#', 'x', 'z', T('t.min-max.a53196', 'min-max', 'min-max')], rows)], answer: TF('t.mean.d62e54', 'Mean {0}, σ {1}', '平均 {0}、σ {1}', S(m), S(sd)), table: { head: ['#', 'x', 'z', 'min-max'], rows, title: T('t.standardize-normalize.7679cb', 'Standardize, normalize', '標準化・正規化') } };
       } },
     { k: 'km', label: 'k-means',
-      fields: [['p', T('t.points-x-y-one-a-line.af2809', 'Points x y, one a line', '点 x y（1 行に 1 つ）'), '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', { multi: true, rows: 5 }], ['k', 'k', '3', { mode: 'numeric' }], ['c', T('t.first-centres-x-y-x-y-empty.764027', 'First centres (x y; x y …; empty: the farthest points)', '最初の中心（x y; x y …、空なら互いに遠い点）'), '', {}]],
-      ex: [[T('t.nine-points.2f09d5', 'Nine points', '9 点'), { p: '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', k: '3', c: '' }], [T('t.centres-given.9f2252', 'Centres given', '中心を指定'), { p: '2 3\n3 3\n2 4\n8 7\n9 8\n8 9', k: '2', c: '2 3; 3 3' }]],
-      hint: T('t.1-put-each-point-to-its.afe3f9', '1. Put each point to its nearest centre. 2. Move each centre to the mean of its points. Repeat until nothing changes. The total squared distance (SSE) never grows; the result depends on the first centres (empty: the first point, then each time the point farthest from those chosen).', '1. 各点をいちばん近い中心のクラスタに入れる。2. 各中心をそのクラスタの点の平均に動かす。変わらなくなるまで繰り返します。距離の 2 乗の合計（SSE）は増えません。結果は最初の中心によって変わります（空なら最初の点、次からは選んだ中心からいちばん遠い点）。'),
+      fields: [['p', T('t.points-x-y-one-a-line.af2809', 'Points x y, one a line', '点 x y（1 行に 1 つ）'), '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', { multi: true, rows: 5 }], ['k', 'k', '3', { mode: 'numeric' }], ['c', T('t.first-centres-x-y-x-y-empty.764027', 'First centers (x y; x y …; empty: the farthest points)', '最初の中心（x y; x y …、空なら互いに遠い点）'), '', {}]],
+      ex: [[T('t.nine-points.2f09d5', 'Nine points', '9 点'), { p: '1 2\n1.5 1.8\n5 8\n8 8\n1 0.6\n9 11\n8 2\n10 2\n9 3', k: '3', c: '' }], [T('t.centres-given.9f2252', 'Centers given', '中心を指定'), { p: '2 3\n3 3\n2 4\n8 7\n9 8\n8 9', k: '2', c: '2 3; 3 3' }]],
+      hint: T('t.1-put-each-point-to-its.afe3f9', '1. Put each point to its nearest center. 2. Move each center to the mean of its points. Repeat until nothing changes. The total squared distance (SSE) never grows; the result depends on the first centers (empty: the first point, then each time the point farthest from those chosen).', '1. 各点をいちばん近い中心のクラスタに入れる。2. 各中心をそのクラスタの点の平均に動かす。変わらなくなるまで繰り返します。距離の 2 乗の合計（SSE）は増えません。結果は最初の中心によって変わります（空なら最初の点、次からは選んだ中心からいちばん遠い点）。'),
       input: (v) => 'k = ' + v.k + '; ' + H.oneLine(v.p).slice(0, 60),
       compute: async (v) => {
         const P = H.lines(v.p, 5000).map((l, i) => { const a = H.numList(l, T('t.point.f79a28', 'Point', '点'), 2); if (a.length !== 2) throw SetErr('t.line-x-and-y.026c8d', 'Line {0}: x and y', '{0} 行目：x と y', i + 1); return a; });
@@ -173,9 +173,9 @@
         const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
         // the first centres: given, or the first point and then each time the point farthest from the centres so far
         let C;
-        if (opt(v.c)) C = String(v.c).split(';').map((s) => H.numList(s, T('t.centre.16e544', 'Centre', '中心'), 2));
+        if (opt(v.c)) C = String(v.c).split(';').map((s) => H.numList(s, T('t.centre.16e544', 'Center', '中心'), 2));
         else { C = [P[0].slice()]; while (C.length < k) { let b = 0, bd = -1; P.forEach((p, i) => { const d = Math.min(...C.map((c) => d2(p, c))); if (d > bd) { bd = d; b = i; } }); C.push(P[b].slice()); } }
-        if (C.length !== k || C.some((c) => c.length !== 2)) throw SetErr('t.centres-of-x-y.8fd5e7', '{0} centres of x y', 'x y の中心を {0} 個', k);
+        if (C.length !== k || C.some((c) => c.length !== 2)) throw SetErr('t.centres-of-x-y.8fd5e7', '{0} centers of x y', 'x y の中心を {0} 個', k);
         let lab = [], it = 0; const hist = [];
         for (; it < 100; it++) {
           const nl = P.map((p) => { let b = 0; for (let j = 1; j < k; j++) if (d2(p, C[j]) < d2(p, C[b])) b = j; return b; });
@@ -187,8 +187,8 @@
         }
         const sse = P.reduce((s, p, i) => s + d2(p, C[lab[i]]), 0);
         const ok = P.every((p, i) => C.every((c) => d2(p, c) >= d2(p, C[lab[i]]) - 1e-12));
-        return { ans: TF('t.clusters-sse.65bdd0', '{0} clusters, SSE {1}', 'クラスタ {0} 個、SSE {1}', k, S(sse)), sub: TF('t.settled-after-rounds.456dd8', '(settled after {0} rounds)', '（{0} 回で収束）', hist.length), note: (ok ? T('t.each-point-is-nearest-to-its.14f547', 'Each point is nearest to its own centre', '各点は自分の中心にいちばん近いことを確かめました') : 'CHECK FAILED') + ' · ' + C.map((c, j) => TF('t.cluster-points.1bcc89', 'cluster {0}: ({1}) {2} points', 'クラスタ {0}：({1}) {2} 点', j + 1, S0(c[0], 5) + LJ() + S0(c[1], 5), lab.filter((x) => x === j).length)).join(' · '),
-          blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centres', '中心'), 'SSE'], hist)],
+        return { ans: TF('t.clusters-sse.65bdd0', '{0} clusters, SSE {1}', 'クラスタ {0} 個、SSE {1}', k, S(sse)), sub: TF('t.settled-after-rounds.456dd8', '(settled after {0} rounds)', '（{0} 回で収束）', hist.length), note: (ok ? T('t.each-point-is-nearest-to-its.14f547', 'Each point is nearest to its own center', '各点は自分の中心にいちばん近いことを確かめました') : 'CHECK FAILED') + ' · ' + C.map((c, j) => TF('t.cluster-points.1bcc89', 'cluster {0}: ({1}) {2} points', 'クラスタ {0}：({1}) {2} 点', j + 1, S0(c[0], 5) + LJ() + S0(c[1], 5), lab.filter((x) => x === j).length)).join(' · '),
+          blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centers', '中心'), 'SSE'], hist)],
           answer: 'k-means k = ' + k + ': ' + C.map((c) => '(' + S0(c[0], 5) + LJ() + S0(c[1], 5) + ')').join(' ') + ', SSE ' + S(sse) };
       } },
     { k: 'gd', fx: true, label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
