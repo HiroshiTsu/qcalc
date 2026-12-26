@@ -2039,6 +2039,12 @@
 
 ## QCalc実装4
 
+（12-27、QCalc実装4）**fix/regress-4-231 = e3b4944e**（ce507a6b から）。(1)〜(3) 済み。記録 handoff/integration/fix-regress-4-231.md。
+- (1) 数の見張りの 4 つは上限の中に戻した。
+- (2) 高 5 つ：仏語の ans が「年」（5+2 の後の ans×2 が 2 年）、教科書入力の d/dx(x²+1)・Σ・∏・lim のかっこを断る、変数 m・s がある時の kg/m3・m/s2、独 pro・尼 per・繁 每 の後の量が掛け算、変数の文字だけでできた laplace(…)。中 3 つ（to hex16、gm2、by）。
+- 道具 tests/reading/since-230.cjs（2.3.0 と約 37,000 文を比べる。一覧に無い違いで終了コード 1。2.3.0 の写しが要るので CI には入れていない）。
+- (3) LW4・LW5 と words-lang.cjs（エンジンの名前 898 個）、画面 WL04。
+- **ce507a6b で tree-draw-221 の TD05 が落ちていた**（断る決定が増えて数の上限を超えた）。直した。GR01 は手元の Giac が古くて落ちる。CI で見てほしい。
 - （12-27）**feature/words-lang-231 の 0a2bbd01b：9 言語（es・pt-BR・fr・de・it・id・ko・zh-TW・ja）の言葉が済み**（f1c37c6c から。core 約 513,600 バイト）。記録は handoff/integration/feature-words-lang-231.md。
   - 読む所は core/src/localwords.ts の 1 か所、表は app/assets/words-<言語>.js（画面の言語の分だけ読む）。履歴には読んだ式（`15% of 200`、`5 in to cm`）が出る。
   - 2 つに読める言葉は入れず、名指しして止まるまま：pesos、livre・milles、Pfund、ons、元・斤、キロ。
