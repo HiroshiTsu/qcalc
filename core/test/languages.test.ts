@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { readings } from '../src/asks.ts';
+import { ofTeX } from '../src/evidence.ts';
 import { meaningOf } from '../src/meaning.ts';
 import { useDefined } from '../src/symbols.ts';
 
@@ -35,4 +36,11 @@ test('LA4 one answer for a word (D-189), and how it is written for the engine (U
   assert.equal(is('min', '('), 'function min min'); assert.equal(is('U', '/min'), 'unit turn turn turn'); assert.equal(is('ch', '²('), 'function cosh cosh cosh');
   useDefined(() => ['m']);
   try { all({ '3 thm^2': '3*(thm^2)', '3 mph': '3*mph', '5 arcsecs': '5*arcsec' }); assert.equal(is('m'), 'own'); assert.equal(is('km'), 'unit km km'); } finally { useDefined(null); }
+});
+
+test('LA5 the gate of the textbook input: every digit, letter and sign of the LaTeX is in the expression, or it is said which is not (D-189)', () => {
+  const left = (tex: string, made: string, comma = false): string => { const p = ofTeX(tex, made, comma); return typeof p === 'string' ? '' : (p as { what: string }).what; };
+  for (const [tex, made] of [['\\frac{1}{2}+\\sin 3x', '1/2+sin(3x)'], ['\\int_0^1x^2\\,dx', 'integrate(x^2, 0, 1)'], ['\\sum_{k=1}^{3}k', 'sum(k, 1, 3, k)'], ['\\sqrt[3]{8}', '∛(8)'], ['0.1\\overline{6}', '(1/6)'], ['5\\,\\mathrm{gm}', '5 g']]) assert.equal(left(tex, made), '', tex);
+  assert.equal(left('1{,}5+2', '1.5+2', true), ''); assert.equal(left('1{,}5+2', '15+2', true), '.');
+  assert.deepEqual([left('12+3', '1+3'), left('-5+3', '5+3'), left('\\sin 3x', '3x'), left('5\\,\\mathrm{km}', '5 m'), left('2x', '2x^2')], ['2', '-', 'sin', 'k', '2']);
 });
