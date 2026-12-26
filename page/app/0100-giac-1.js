@@ -608,7 +608,7 @@
   }
   // One dimension, but another quantity (ChatGPT's review of 12-26): Hz and Bq are both 1/s, Gy and Sv both J/kg, and none is the other; nor is the reactive power (var) W or VA. Told by the unit that
   // was written: 1/s and J/kg by themselves are of either
-  const KINDS = /(?:^| )(?:da|[a-zA-Zµμ])?(?:(Hz)|(Bq|Ci|Rd)|(Gy|rad_radioactivity|RadRadioactivity)|(Sv|rem)|(VAr))-?\d/, KIND_NAME = () => ['', tr('t.frequency.48a883', 'frequency', '周波数'), tr('t.radioactivity.363e07', 'radioactivity', '放射能'), tr('t.absorbed-dose.136e5e', 'absorbed dose', '吸収線量'), tr('t.equivalent-dose.eb3880', 'equivalent dose', '線量当量'), tr('t.reactive-power.aaab1f', 'reactive power', '無効電力')];
+  const KINDS = /(?:^| )(?:da|[a-zA-Zµμ])?(?:(Hz)|(Bq|Ci|Rd)|(Gy|rad_radioactivity|RadRadioactivity)|(Sv|rem)|(VAr))-?\d/, KIND_NAME = () => ['', '', tr('t.radioactivity.363e07', 'radioactivity', '放射能'), tr('t.absorbed-dose.136e5e', 'absorbed dose', '吸収線量'), tr('t.equivalent-dose.eb3880', 'equivalent dose', '線量当量'), tr('t.reactive-power.aaab1f', 'reactive power', '無効電力')];
   const oneOfKinds = (named, typed) => { const m = KINDS.exec(named) || (/(?<![A-Za-z])[kMGTmµμ]?VAr(?![A-Za-z])/.test(typed) ? ['', '', '', '', '', 'VAr'] : null); return m ? Array.from(m).findIndex((x, i) => i > 0 && !!x) : 0; };
   const otherKind = (a, b, law) => (a !== b && (/^(?:12|21|34|43)$/.test('' + a + b) || a === 5 || b === 5)) || (/Hz/.test(law) && (a === 2 || b === 2));
   // … and those that are often meant for each other, the number the same: a torque in N·m for work in J, VA for W. Given, and said
