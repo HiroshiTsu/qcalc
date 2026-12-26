@@ -17,9 +17,9 @@ const SHOWN: Readonly<Record<string, string>> = Object.freeze({ kph: 'km/h', inc
 
 /** The words of an expression (s: the text that n was read from) that were read as something else, each once. */
 export function wordsOf(n: Tree, s: string): Word[] {
-  if (n.k === 'define') return []; // (a name is given there, not worked out)
+  if (n.k === 'define') return wordsOf(n.x, s); // (what is defined; the name itself is given there)
   // the user's names, and those that the expression itself gives a meaning: where cost = 3, integrate(cost, cost)
-  const own = new Set<string>(givenNames()), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
+  const user = new Set<string>(givenNames()), own = new Set<string>(), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
   same(n, (x) => {
     if (x.k === 'where') whereGives(x.by).forEach((b) => name(b.l));
     if (x.k === 'call') (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));
@@ -30,9 +30,11 @@ export function wordsOf(n: Tree, s: string): Word[] {
   same(n, (x) => {
     if (x.k === 'name') unit(s.slice(x.a, x.b), x.name);
     if (x.k === 'to') for (const m of s.slice(x.x.b, x.b).matchAll(/(?<![\p{L}\p{N}_])\p{L}+[23]?(?![\p{L}\p{N}_])/gu)) if (kiloOf(m[0])) unit(m[0]); // (5 m to FT: the answer says ft)
+    // (pgcd(12, 18) with a p of the user's: p × gcd, and the French name of gcd)
+    if (x.k === 'prod') x.x.forEach((f, i) => { const y = f.v, q = x.x[i + 1]; if (y.k === 'name' && user.has(y.name) && q && q.v.k === 'call' && q.v.a === y.b && !isBare(q.v.name)) put(s.slice(y.a, y.b + q.v.name.length), y.name + ' × ' + q.v.name); });
     if (x.k !== 'call' || !x.bare || x.args.length !== 1) return;
     const t = s.slice(x.a, x.b), rest = s.slice(x.args[0].a, x.args[0].b); // (sinx, lnxy, sint where t = 2: as they are meant)
-    if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t)) put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
+    if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t) && !user.has(t)) put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
   });
   return out;
 }

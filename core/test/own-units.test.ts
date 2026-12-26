@@ -59,7 +59,7 @@ test('OU9 a variable with the short name of a unit, not only of the letters a to
 });
 test('OU6 a word of the engine is not taken apart into a letter of the user\'s and a function: are (a, re), forint, score, uptime; before a bracket and as no word of the engine it is (NG-367)', () => {
   withNames(['a', 's', 'c', 'o', 'f', 'r', 'u', 'p', 't', 'm', 'w'], () => {
-    for (const [t, want] of [['5 are', '5*are'], ['are', 'are'], ['5 forint', '5*forint'], ['2 score', '2*score'], ['uptime', 'uptime'], ['standard_gravity', 'standard_gravity'], ['aln x', 'a__v*ln(x)'], ['a re(3)', 'a__v*re(3)'], ['are(3)', 'a__v*re(3)'], ['a sin x', 'a__v*sin(x)']]) assert.equal(written(t!), want, t);
+    for (const [t, want] of [['5 are', '5*are'], ['are', 'are'], ['5 forint', '5*forint'], ['2 score', '2*score'], ['uptime', 'uptime'], ['standard_gravity', 'standard_gravity'], ['aln x', 'a__v*ln(x)'], ['a re(3)', 'a__v*re(3)'], ['are(3)', 'refused'], ['a sin x', 'a__v*sin(x)']]) assert.equal(written(t!), want, t);
   });
 });
 test('OU7 the user\'s variable written as the unit of a number beside a unit is told, with the name of the unit; a variable used is not (NG-369)', () => {

@@ -1226,7 +1226,9 @@ return { ...b, what: typeof b.what === 'string' ? b.what : name, gate: name }
 }
 const isStop = (x) => Object(x) === x && typeof x.gate === 'string' && typeof x.what === 'string';
 const FREE = /^(?:[xyzei]|pi|[α-ωΑ-Ωϕϑϵϱπ])$/;
+const KEYS = /^(?:abs|max|min|gcd|lcm|comb|perm|sum|product|integrate|diff|limit|gamma|zeta|erf|factorial|floor|ceil|sgn|arg|conj|det|inverse|transpose|solve|root)$/;
 const ofFormula = (f, typed) => typed.length === 1 || (isBare(f) && !/^(?:abs|floor|ceil|round)$/.test(f));
+const GREEK = /\p{Script=Greek}/u;
 const WORD = /(?<![A-Za-z_\\"'])[A-Za-zµ_](?:(?!\p{Script=Greek})[\p{L}₀-₉_])*/gu;
 function badCut(s, parts, own) {let i = 0;
 for (const m of s.matchAll(WORD)) {const a = m.index, b = a + m[0].length;
@@ -1249,11 +1251,17 @@ return null
 function isFormula(s, l, own) {let foreign = 0, call = false;
 const long = l.some((p) => p.k === 'name' && p.b - p.a > 1 && own(s.slice(p.a, p.b)));
 for (let i = 0; i < l.length; i++) {const p = l[i], w = s.slice(p.a, p.b);
-if (p.k === 'fn') {const keys = !foreign && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && !/^(?:[nrl]+int|[mln]+round|fabs|idiv|print|dabs|dsqrt|amax|amin|imax|imin|dmax|dmin)$/.test(s.slice(l[0].a, p.b));
-if (i > 0 && (foreign > 1 || i > 3 || !(keys || (ofFormula(p.v, w) && (i < 2 || /^[xyzei]{2,3}$/.test(s.slice(l[0].a, p.a)))))))
+if (p.k === 'fn') {const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && (/^(?:ans[1-9]?|[xyzei\d]*)$/.test(before) || (/^.[xyz]{0,2}$/u.test(before) && KEYS.test(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
+if (i > 0 && (foreign > 1 || !(keys || (ofFormula(p.v, w) && (i < 2 || /^[xyzei]{2,3}$/.test(before))))))
+return false;
+if (i > 0 && l[i - 1].k === 'fn' && !ofFormula(l[i - 1].v, ''))
 return false;
 call = true;
 foreign = 0;
+if (i + 1 < l.length && !/^(?:[xyzei\dπ]|pi)+$|[xyz]$/.test(s.slice(p.b, l[l.length - 1].b)) && /^(?:[ \u00a0]*[\^(]|[⁰¹²³⁴-⁹⁻])/.test(s.slice(l[l.length - 1].b, l[l.length - 1].b + 4)) && !GREEK.test(s.slice(p.b, l[l.length - 1].b)))
+return false;
+if (/^(?![xyzei]+$)(?:\p{L}{3,}|[ei]\p{L}|\p{L}[ei])$/u.test(s.slice(p.b, l[l.length - 1].b)) && !l.slice(i + 1).some((q) => q.k === 'fn' || q.b - q.a > 1))
+return false;
 continue
 }
 if (/^d[a-z]$/.test(w) && i > 0 && l[i - 1].k === 'fn')
@@ -1262,7 +1270,7 @@ if (p.k === 'num' || p.k === 'op' || p.k === 'sup' || p.mine || p.unk || own(w) 
 continue;
 if (long)
 return false;
-if (Array.from(w).length > 1 || (call && !/^[abntA-Z]$/.test(w)))
+if (Array.from(w).length > 1 || (call && (!/^[abntA-Z]$/.test(w) || (i + 1 < l.length && !/^[xyz\d]+$/.test(s.slice(p.b, l[l.length - 1].b))))))
 return false;
 foreign++
 }
@@ -7962,8 +7970,8 @@ const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
 const same = (a, f) => { f(a); parts(a).forEach((x) => same(x, f)) };
 const SHOWN = Object.freeze({ kph: 'km/h', inch: 'in', m3: 'm³', cm3: 'cm³', million: '10⁶', billion: '10⁹', ft3: 'ft³', in3: 'in³', percent: '%', 'turn/s': 'rev/s', 'yd^2': 'yd²', 'cm^2': 'cm²', 'mm^2': 'mm²', 'ft*lbf': 'ft·lbf', 'inch*lbf': 'in·lbf' });
 function wordsOf(n, s) {if (n.k === 'define')
-return [];
-const own = new Set(givenNames()), out = [], name = (x) => { if (x)
+return wordsOf(n.x, s);
+const user = new Set(givenNames()), own = new Set(), out = [], name = (x) => { if (x)
 own.add(s.slice(x.a, x.b)); };
 same(n, (x) => {if (x.k === 'where')
 whereGives(x.by).forEach((b) => name(b.l));
@@ -7980,10 +7988,13 @@ if (x.k === 'to')
 for (const m of s.slice(x.x.b, x.b).matchAll(/(?<![\p{L}\p{N}_])\p{L}+[23]?(?![\p{L}\p{N}_])/gu))
 if (kiloOf(m[0]))
 unit(m[0]);
+if (x.k === 'prod')
+x.x.forEach((f, i) => { const y = f.v, q = x.x[i + 1]; if (y.k === 'name' && user.has(y.name) && q && q.v.k === 'call' && q.v.a === y.b && !isBare(q.v.name))
+put(s.slice(y.a, y.b + q.v.name.length), y.name + ' × ' + q.v.name); });
 if (x.k !== 'call' || !x.bare || x.args.length !== 1)
 return;
 const t = s.slice(x.a, x.b), rest = s.slice(x.args[0].a, x.args[0].b);
-if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t))
+if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t) && !user.has(t))
 put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
 });
 return out

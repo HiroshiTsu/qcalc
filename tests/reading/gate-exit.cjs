@@ -40,7 +40,8 @@ const PLACES = ['W', '5 W', '5W', 'W 5', '2 + W × 3', 'W²', '1/W', 'sqrt(W)', 
   check('GE2', 'what is refused is sent by no request', wrong, n + ' requests');
   const words = fs.readFileSync(path.join(__dirname, 'names-elsewhere.txt'), 'utf8').split(/\s+/).concat(...['en', 'de', 'es', 'fr', 'it'].map((l) => fs.readFileSync(path.join(ROOT, 'manual/src', l + '.txt'), 'utf8').split(/[^A-Za-z]+/)))
     .filter((w) => /^[A-Za-z]{2,12}$/.test(w)), seen = [...new Set(words)].sort().filter((w, i) => i % EVERY === 0), cut = [];
-  const K = P.core.tree, unknown = seen.filter((w) => { const t = K.parse(w); return t.k === 'refused' && t.why === 'word' && t.text === w; });
+  const K = P.core.tree, // (nowhere known: degF is a unit after a number, EST a zone after to, Taylor a function before a bracket, Plus a sign)
+    unknown = seen.filter((w) => [w, '5 ' + w, w + '(2)', '5 km to ' + w, w + ' 5'].every((t) => { const n = K.parse(t); return n.k === 'refused' && /^(?:word|function)$/.test(n.why); }));
   let m = 0;
   for (const own of [null, 0, 1]) for (const w of unknown) {
     const c = own === null ? '' : w[own === 0 ? 0 : w.length - 1];
@@ -51,6 +52,7 @@ const PLACES = ['W', '5 W', '5W', 'W 5', '2 + W × 3', 'W²', '1/W', 'sqrt(W)', 
       const e = String(P.core.write.forEngine(y));
       // (whole, or the letters of a formula: each x, y, z, e, i, a variable, or one letter more; the word itself says so)
       if (new RegExp('(?<![A-Za-z_])' + w + '(?![A-Za-z])').test(e)) continue;
+      if (e === t || P.core.words.wordsOf(y, t).length) continue; // (told beside the answer: cost as cos(t), sind with a d of the user's never)
       const l = Array.from(w), odd = l.filter((k) => !'xyzei'.includes(k) && k !== c);
       if (new Set(odd).size <= 1 && l.length < 6) continue;
       cut.push((c ? c + ' := …, ' : '') + t + ' → ' + e.slice(0, 70));
