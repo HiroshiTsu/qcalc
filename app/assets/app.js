@@ -7218,9 +7218,32 @@
   // lines pasted into the equations form are one equation each. Returns false for anything else
   // (the text is then pasted as usual).
   const NUM_RE = /^[−+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][−+-]?\d+)?$/;
-  // A table pasted from a spreadsheet, or read from a file, of a region with the other decimal sign (3,5 TAB 2,1 while the format has a decimal point, 1.12.0; 3.5 with a decimal comma, 2.3.1,
-  // S-09): written with the sign of the page. The sign is decided in one place, from the whole table: QC.text.decimalsAs. ((2.2.0, A8) a cell of full-width digits (３，０) made half-width first)
-  const pastedDecimals = (rows) => QC.text.decimalsAs(rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[.,，．][0-9０-９]+$/.test(x) ? normalizeJa(x) : x))), NF.dec);
+  // ((2.3.1, S-09) The one door of a table that comes from elsewhere (pasted into a box, a CSV file): its rows, their numbers with the decimal sign of the page and no groups, or null when it is not to go in.
+  // cut, seps, units: QC.text.tableWays. Two ways to read it: asked, with the rows where they differ; no way (1,5 beside 2.25): said, nothing goes in. said: what to tell with it ("," taken for the decimal sign)
+  /** @returns {Promise<{ rows: string[][], sep: string | null, said: string } | null>} */
+  async function tableIn(cut, seps, units, least = 1) {
+    const wide = (x) => (/[０-９]/.test(x) && /^[\s\d０-９.,，．%％+＋\-−－¥￥$€£₩()（）]*$/.test(x) ? normalizeJa(x) : x);
+    if (!cut(null).length) return null;
+    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), seps, NF.dec, !!units);
+    const fit = T.ways.map((w, i) => i).filter((i) => T.ways[i].some((r) => r.length >= least)); // (least: the columns the place needs)
+    if (fit.length && fit.length < T.ways.length) { T.ways = fit.map((i) => T.ways[i]); T.seps = fit.map((i) => T.seps[i]); }
+    if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入れていません：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }
+    let at = 0;
+    if (T.ways.length > 1) {
+      const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
+      for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
+      const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
+        trf('t.columns.c53a13', 'Columns: {0} · {1}', '{0} 列：{1}', w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+      if (!k) return null;
+      at = T.ways.findIndex((w, i) => k === 'w' + i);
+    }
+    return { rows: T.ways[at], sep: T.seps[at], said: T.sign ? trf('t.was-read-as-the-decimal-sign.9fc0ee', '“{0}” was read as the decimal sign', '「{0}」を小数点として読みました', T.sign) : '' };
+  }
+  const splitRow = (l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/));
+  // the lines of a pasted text; whole: how the place cuts a line of what is no table; seps: the signs that may stand between its cells
+  tableIn.lines = (lines, units, whole = splitRow, seps = ['\t', '', ';', ',', ' ']) => tableIn((sep) => lines.map((l) => (sep === null ? whole(l) : sep === '' ? [l] : sep === ' ' ? l.trim().split(/\s+/) : l.split(sep))), seps, units);
+  // a text pasted into a box of a table that is more than a value of the page's own form: several cells, or a number with the other sign (1,234 where the page has a decimal point)
+  tableIn.fits = (t) => /[\t\n;]/.test(t.trim()) || t.includes(commaMode ? '.' : ',');
   // (P1) a pasted cell as a value in the engine's form, or null for a word (a heading, the name of an item): the groups of
   // digits of a spreadsheet left out (1,200 / 1.200,50 with a decimal comma / 1 200), (300) of accounting as −300
   function pasteValue(x) {
@@ -7241,18 +7264,22 @@
       return pre + n.split(g).join('');
     });
   }
-  // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
+  // (P1) text pasted into the input field: its lines, when it holds two or more values (in lines and tabs); else null
   function pastedValues(text) {
     // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
     const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
-    const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
-    const vals = rows.map((r) => r.map(pasteValue));
-    const n = vals.flat().filter((v) => v !== null).length;
-    if (n < 2) return null;
+    const lines = t.split('\n').filter((l) => l.trim() !== '');
+    return lines.map((l) => l.split('\t').map(pasteValue)).flat().filter((v) => v !== null).length < 2 ? null : lines;
+  }
+  // ... its cells and values, read through the door of the tables; null: not to go in
+  async function pastedCells(lines) {
+    const T = await tableIn.lines(lines, true, (l) => l.split('\t'), ['\t', '', ';', ',']);
+    if (!T) return null;
+    const rows = T.rows, vals = rows.map((r) => r.map(pasteValue)), n = vals.flat().filter((v) => v !== null).length;
     // the columns that hold values (a heading row and the names of the items left out)
     const valCols = vals.reduce((w, r) => Math.max(w, r.filter((v) => v !== null).length), 0);
-    return { rows, vals, n, valCols };
+    return { rows, vals, n, valCols, said: T.said };
   }
   // ((2.2.0, ChatGPT's 2nd review QRF-67) a paste into the box of a line being edited: two or more values are asked about as in the field;
   // one line goes in as it is, its line breaks and tabs as spaces (until then always so: 12 and 345 pasted became "12 345")
@@ -7293,7 +7320,9 @@
   }
   window.qalcClip = Object.assign(clipLook, { show: clipShow }); // (MainActivity.onWindowFocusChanged)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clipLook(); });
-  async function pasteChoice(P) {
+  async function pasteChoice(text) {
+    const P = await pastedCells(text);
+    if (!P) { focusExpr(); return; }
     const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
@@ -7302,7 +7331,7 @@
     if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix of them', '行列にする')]);
     // ((1.16.2, H) lines of the history, as if each were typed and = pressed; not while a line of the history is edited)
     if (!histEdit) acts.push(['hist', tr('t.make-them-lines-of-the.66516c', 'Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
-    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek), acts);
+    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek) + (P.said ? '\n' + P.said : ''), acts);
     if (!k) { focusExpr(); return; }
     if (k === 'hist') { await pasteToHistory(P); return; }
     if (k === 'sum') {
@@ -7425,10 +7454,11 @@
     toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
     exprChanged();
   }
+  // { rows } (a matrix written out), { lines, cut } (a table: through tableIn), or null (no table)
   function parseBlock(text) {
     const t = text.replace(/\r\n?/g, '\n').replace(/[\s;]+$/, '');
     const m = parseMatrix(normalizeExpr(t));
-    if (m) return m.rows;
+    if (m) return { rows: m.rows };
     let lines = t.split('\n').filter((l) => l.trim() !== '');
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
@@ -7437,31 +7467,35 @@
     else if (!commaMode && lines.every((l) => l.indexOf(',') >= 0)) cut = (l) => l.split(',');
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
-    const rows = pastedDecimals(lines.map((l) => cut(l).map((x) => x.trim()))).map((r) => r.map((x) => normalizeExpr(x)));
-    if (!rows.length || (rows.length === 1 && rows[0].length === 1)) return null;
-    const w = Math.max(...rows.map((r) => r.length));
-    return rows.map((r) => r.concat(new Array(w - r.length).fill('')));
+    return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
+  }
+  async function matrixPaste(b, B) {
+    const T = B.rows ? { rows: B.rows, said: '' } : await tableIn.lines(B.lines, true, B.cut);
+    if (!T || !b.isConnected) return;
+    const w = T.rows.reduce((n, r) => Math.max(n, r.length), 0), block = T.rows.map((r) => r.map((x) => normalizeExpr(x)).concat(new Array(w - r.length).fill(''))), p = cellPos(b);
+    const c = matrixCells(), M = CF.mat, sys = M.op === 'sys';
+    const i0 = p[0], j0 = p[1];
+    let cut = false;
+    const rowsN = Math.min(MAT_MAX, Math.max(M.rows, i0 + block.length));
+    // with "Ax = b" the column after the last one is b, and the matrix does not grow sideways
+    const colsN = sys ? M.cols : Math.min(MAT_MAX, Math.max(M.cols, j0 + block[0].length));
+    while (c.rows.length < rowsN) { c.rows.push(new Array(M.cols).fill('')); c.b.push(''); }
+    for (const r of c.rows) while (r.length < colsN) r.push('');
+    block.forEach((r, di) => r.forEach((x, dj) => {
+      const i = i0 + di, j = j0 + dj;
+      if (i >= rowsN || j > colsN || (j === colsN && !sys)) { if (x) cut = true; return; }
+      if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
+    }));
+    setMatrixCells(c.rows, c.b, b.dataset.k);
+    if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+    else if (T.said) toast(T.said, 3500);
   }
   function formPaste(b, text) {
     const F = FORMS[CF.id];
     if (F.matrix) {
-      const block = parseBlock(text), p = cellPos(b);
-      if (!block || !p) return false;
-      const c = matrixCells(), M = CF.mat, sys = M.op === 'sys';
-      const i0 = p[0], j0 = p[1];
-      let cut = false;
-      const rowsN = Math.min(MAT_MAX, Math.max(M.rows, i0 + block.length));
-      // with "Ax = b" the column after the last one is b, and the matrix does not grow sideways
-      const colsN = sys ? M.cols : Math.min(MAT_MAX, Math.max(M.cols, j0 + block[0].length));
-      while (c.rows.length < rowsN) { c.rows.push(new Array(M.cols).fill('')); c.b.push(''); }
-      for (const r of c.rows) while (r.length < colsN) r.push('');
-      block.forEach((r, di) => r.forEach((x, dj) => {
-        const i = i0 + di, j = j0 + dj;
-        if (i >= rowsN || j > colsN || (j === colsN && !sys)) { if (x) cut = true; return; }
-        if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
-      }));
-      setMatrixCells(c.rows, c.b, b.dataset.k);
-      if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      const B = parseBlock(text);
+      if (!B || !cellPos(b)) return false;
+      matrixPaste(b, B);
       return true;
     }
     if (F.eqs) {
@@ -26468,15 +26502,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (list()[r] || [])[c] || '', placeholder: c ? (D.dia ? 'D' : 'r') : 'z',
           'aria-label': innerName(box) + (c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1)) });
         inp.addEventListener('input', () => { const L = list(); while (L[r].length <= c) L[r].push(''); L[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
           const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
-          const cells = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
+          const T = await tableIn.lines(lines, false);
+          if (!T || !inp.isConnected) return;
+          const cells = T.rows;
+          if (T.said) toast(T.said, 3500);
           const L = list();
-          if (r === 0 && c === 0) L.length = 0;
+          if (r === 0 && c === 0 && (cells.length > 1 || cells[0].length > 1)) L.length = 0;
           cells.slice(0, 500).forEach((vals, i) => { while (L.length <= r + i) L.push(['', '']); vals.slice(0, 2 - c).forEach((v, j) => { L[r + i][c + j] = v; }); });
           save(); build(); run();
         });
@@ -27202,16 +27239,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const cell = (list, r, c, ph, label) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
         inp.addEventListener('input', () => { list[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n,;]/.test(t.trim())) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
           const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
           // (a first row of headings, such as "distance, area", without any number in it, is left out)
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
+          const T = await tableIn.lines(lines, false);
+          if (!T || !inp.isConnected) return;
+          const table = T.rows;
+          if (T.said) toast(T.said, 3500);
           // (pasted into the first box: the table is the pasted one, the rows below it go)
           if (r === 0 && c === 0 && lines.length >= 2) list.length = Math.min(list.length, lines.length);
-          const table = pastedDecimals(lines.map((l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim())));
           lines.forEach((l, i) => {
             const vals = table[i];
             while (list.length <= r + i) list.push(new Array(list[0].length).fill(''));
@@ -29447,6 +29487,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function csvRead(text) {
     return importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'));
   }
+  // ((2.3.1, S-09) the cells of a CSV for the notes read through the door of the tables: the sign between them and the decimal sign asked about when there are two ways; false: not to be read
+  async function linesOfCsv(got, text) { // await-ok(1): the file the user opened, after the sheet
+    const plain = text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trimEnd(), T = await tableIn((sep) => importCsvRows(plain, sep), ['\t', '', ';', ','], true);
+    if (!T) return false;
+    got.rows = T.rows;
+    got.lines = T.rows.map((r) => r[0].replace(/[\n\t]/g, ' '));
+    return true;
+  }
   const csvKeys = (rows) => [].concat(...rows.map((r, i) => r.map((c, j) => i + ':' + j + ':' + String(c))));
   const TABLE_CSV = CODECS.add({
     kind: 'table-csv', version: 1,
@@ -31164,11 +31212,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (text.indexOf('\u0000') >= 0 || bad > 8 + text.length / 100) return { error: 'binary' };
     return { text };
   }
-  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line)
-  function importCsvRows(text) {
+  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line, or the one given: '' none)
+  /** @param {string} text @param {string | null} [by] */
+  function importCsvRows(text, by) {
     const first = text.slice(0, text.indexOf('\n') < 0 ? text.length : text.indexOf('\n')).replace(/"[^"]*"/g, '');
     const count = (c) => first.split(c).length - 1;
-    const sep = [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
+    const sep = typeof by === 'string' ? by : [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
     const rows = [];
     let row = [], cell = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -31319,6 +31368,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     } else return;
     const got = importParse(text, ev.name || '', ev.mime || '');
     if (got.error) { fail(got.error, got.n); return; }
+    if (got.csv === 'first' && !await linesOfCsv(got, text)) return;
     // the name of the memo: the file's name without its extension, or the subject of what was shared
     const base = String(ev.name || '').replace(/\.[^./]{1,5}$/, '').trim().slice(0, 60);
     got.title = base || String(ev.subject || '').trim().slice(0, 60);
@@ -31473,11 +31523,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (e.key === 'Enter') { e.preventDefault(); if (memo().lines.length >= NOTE_MAX) return; const at = inp.selectionStart === 0 && inp.value ? i : i + 1; insertLine(at); const f = list.querySelectorAll('input')[at === i ? i + 1 : at]; if (f) f.focus(); }
           else if (e.key === 'Backspace' && !inp.value && memo().lines.length > 1) { e.preventDefault(); deleteLine(i); const f = list.querySelectorAll('input')[Math.max(0, i - 1)]; if (f) f.focus(); }
         });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the lines the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/\n/.test(t.trim())) return;
           e.preventDefault();
-          const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
+          let rows = t.replace(/\r/g, '').split('\n');
+          // ((2.3.1, S-09) lines of numbers alone: through the door of the tables (1,5 where the page has a decimal point was a vector [1 5])
+          if (rows.some((l) => l.trim()) && rows.every((l) => /^[\s\d.,+−-]*$/.test(l))) {
+            const T = await tableIn.lines(rows, false, (l) => [l], ['']);
+            if (!T || !inp.isConnected) return;
+            rows = T.rows.map((r) => r[0]);
+            if (T.said) toast(T.said, 3500);
+          }
+          const L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
           // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
           // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
@@ -31727,11 +31785,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // Amountapples 1200…"): one value for each cell, from the cell pasted into to the right and down, as in the statistics; the
       // rows and the columns that are missing added (up to NOTE_COLS columns). Into the first cell with a first row of words (no
       // digit), the table becomes the one pasted, that row the names of its columns. A formula column keeps its formula.
-      const pasteCells = (i0, j0, text) => {
+      const pasteCells = async (i0, j0, text) => { // await-ok(1): the cells the user pasted, after the sheet
         const t = memo().table;
         let rows = String(text).replace(/\r\n?/g, '\n').replace(/\s+$/, '').split('\n').map((l) => l.split('\t').map((x) => x.replace(/\s+/g, ' ').trim()));
         // (the groups of digits of a spreadsheet left out: "1,200" would be read as two values, [1 200])
-        rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
+        const T = await tableIn.lines(rows.map((r) => r.join('\t')), true, (l) => l.split('\t'), ['\t', '']);
+        if (!T || memo().table !== t) return;
+        rows = T.rows.map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
         const wide = Math.max(...rows.map((r) => r.length));
         let cut = false, kept = '';
         if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => !/[0-9０-９]/.test(x))) {
@@ -32498,12 +32558,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
+        inp.addEventListener('paste', async (e) => { // await-ok(2): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
           const lines = t.replace(/\r/g, '').split('\n').map((l, i) => ({ l, at: i + 1 })).filter((x) => x.l.trim() !== '');
-          const cells = pastedDecimals(lines.map((x) => (/\t/.test(x.l) ? x.l.split('\t') : /;/.test(x.l) ? x.l.split(';') : !commaMode && /,/.test(x.l) ? x.l.split(',') : x.l.trim().split(/\s+/)).map((s) => s.trim())));
+          const T = await tableIn.lines(lines.map((x) => x.l), false);
+          if (!T) return;
+          const cells = T.rows;
+          if (cells.length === 1 && cells[0].length === 1) { inp.value = cells[0][0]; inp.dispatchEvent(new Event('input')); if (T.said) toast(T.said, 3500); return; }
           const wide = Math.max(...cells.map((x) => x.length));
           // ((2.1.0, feature/stats-input-guard, B-10 R4-09, I-02) from the first box: the table in place of yours (the table of before
           // kept); else from this row and column on. The rows that would not all go in (2,000 at most), a row left out (empty or not a
@@ -32519,7 +32582,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
           vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
           if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
-          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length));
+          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : ''));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -32902,8 +32965,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // when, in the columns chosen, it has a cell that is not a number: until then any cell (東京 of 東京,10) made it one, and the first
         // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25). ((2.1.0, feature/stats-input-guard, I-02) the columns,
         // the first row and the rows read are shown and confirmed first (readSheet); the table of before is kept (replaceTable)
-        const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
-        const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
+        const plain = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'), csv = (sep) => importCsvRows(plain, sep).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
+        const T = csv(null).length ? await tableIn((sep) => csv(sep).map((x) => x.r), ['\t', '', ';', ','], false, D.cols) : { rows: [], sep: null, said: '' };
+        if (!T) return;
+        const rows = T.rows, place = csv(T.sep).map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
         if (!rows.length) { messageSheet(tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')); return; }
         const probe = rows.length > 1 ? rows.slice(1) : rows;
@@ -32914,7 +32979,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('t.this-file-has-only-one.aca563', 'This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
         const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
         if (!got) return;
-        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV'));
+        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV') + (T.said ? ' · ' + T.said : ''));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation

@@ -133,7 +133,7 @@ jobs:
       - name: ChatGPT's review of 12-21 (the field, the table and the statistics; QCalc実装's items A7-A10, A11 of the statistics, A12, A14-A16) - each failed before its fix
         run: node --test tests/refactor/review7-stats-input.cjs
       - name: The decimal sign of a pasted table, both ways (2.3.1, S-09)
-        run: node --test tests/refactor/paste-decimals-231.cjs
+        run: node --test tests/refactor/paste-decimals-231.cjs tests/refactor/paste-gate-231.cjs
       - name: 2.2.1 stage 4a, the one way into the statistics (tests/refactor/k4-stats-entry.cjs)
         run: node --test tests/refactor/k4-stats-entry.cjs
       - name: 2.2.1 stage 4, K7 the readers of the page read with the core's one reading (tests/refactor/k7-readers.cjs)
