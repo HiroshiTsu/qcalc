@@ -189,14 +189,19 @@ npm test 565/0、words-known（2 文字の全部、3 文字の 23 分の 1、6 �
 
 npm test 554/0、check:core・app・types、ratchet、parts、i18n（7,906 の番号）、accepted（12,486）、still-read（8,005＋772）、same-doors（4,639）、read-twice、words-said、unit-prefixes、own-units、spelled-units 1/6、engine-read、tree-broken（20,000）、explore（2 回）、manual-answers（3,555）、manual-says、decided、against-old（table 7,463、units 1/4、--saved 1/16、alwaysexact 11）、test-inch200（5）、test-graphvalues230 の零点（7）。qemu の実エンジン。GitHub の全体試験（51780567789、5d113ac1）は、engine（function-forms）と engine-old（against-old・against-saved）のほかは全部合格。その 2 つは、読み方を変えた式の正しい値を書いて合格にした（stage/2.3.1）。**未実施：最後のコミットの全体試験、実機。**
 
-## 途中の状態（2026-12-26 02:50、週の使用量の上限のため中断。D-184）
+## GitHub の試験（e86b31f0、check 51820580861・full-test 51820591721）で見つかった失敗と、直したこと（2026-12-26 14:30〜15:50）
 
-このコミットは作業の途中で、stage/2.3.1 にはまだ入れない（stage/2.3.1 は e86b31f0 のまま）。
+| 見つけた試験 | 起きていたこと | 直し |
+|---|---|---|
+| doors-old、against-old | ×10ⁿ キーだけの式 `E3`（1000）が「知らない言葉」で止まった | `E` と数字だけの名前を通す（KN09） |
+| test-engineuses221、own-units | 自分の名前を続けて書いた `bqub`（bq × ub）、`ansub`、`ansb` が止まった | 自分の名前と ans だけでできた言葉を通す（ownRow） |
+| test-deflen220 | 3,000 文字ほどより長い定義の名前が、自分の名前の一覧に入らず、次の行の `k19 + 1` が止まった。一覧に入らないのは前の版からで、エンジンが返す文が途中で切れるため | 名前を、打った式からも取る（definitionMade） |
+| test-names220、still-read | `μ_0`、`m_μ` など µ・μ を含む名前が止まった | units.ts の LINED に入れた |
+| function-forms | `date(…, gregorian)` の暦の名前が止まった | date の 4 番目でだけ、暦 11 個を通す（KN08） |
+| names-put | 計算メモの `ea`（a を決めてある）が止まった | 与えられた文字も式の文字として見る |
 
-- 通ったもの：names-put 74/0、own-units 1,773/0。
-- 2026-12-26 14:35 に直したもの：
-  - 型の確認、npm test（566/0）。`at12 where a = 3` は前と同じく止まる。
-  - `date(…, gregorian)`：暦の名前 11 個（大文字小文字は問わない）を date の 4 番目でだけ通す。つづり間違い（gregorain）は知らせる。known.test.ts の KN08。
-  - words-known PASS KW1–KW3、names-put 74/0、own-units 1,773/0。function-forms --every 40 は 2,726 のうち違い 0（暦のつづりの確かめを足す前。足した後はまだ流していない）。
-- まだ手を付けていないもの：against-old の表と定義の理由（D-184）、manual-answers と manual-says の例、test-freshloop221 の FL01・FL03（あわせて test-ui230-modes の U114、test-randomwalk221）。
-- そのあと：読み取りの試験を全部、checkall、accepted、still-read、words-known を流し、stage/2.3.1 に入れて GitHub の全体試験を流す。
+試験の期待を変えたもの（理由は D-184。どれも前の版の答えは無意味だった）：against-why、defs-why、against-right（2^gm）、doors-old.tsv（メモの「Strom 80,25」は 64,2 qGy·bit·m·s だった）、manual-says、test-freshloop221 の FL01・FL03 と test-readcalc221 の RC05（「範囲を確かめて」「関数ではない」の代わりに、知らない言葉の名前を知らせる）。still-read.json は、直したことで `E5`、`μ_0` など 6 個を「読める」へ戻した。
+
+手元で流したもの：npm test（core）567/0、typecheck、check の 100 コマンド（残り 2 つは手元の環境だけの失敗）、words-known KW1–KW3、names-put 74/0、own-units 1,773/0、function-forms --every 40 違い 0、against-old の table・defs（1/8）で理由のない違い 0、doors-old の ×10ⁿ 32 件、manual-answers 違い 0、test-freshloop221・readcalc221・engineuses221・deflen220。
+
+まだ残っていること：「to」の後ろの知らない言葉（`now to JST` が × J·S·T、`5 m to apples`、`255 to int8`）は、まだ止まらずに計算される。次に直す。
