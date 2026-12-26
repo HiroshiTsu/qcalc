@@ -35,6 +35,12 @@
     }
     kmSync(true);
   }
+  // ((2.3.1, D-196) the last line of the first screen: which screen to use, for a new user until the first calculation
+  function firstModes(used) {
+    if (store.get('qalc.first231', false) !== true) return null;
+    if (used) { store.persist('qalc.first231', false); return null; }
+    return el('div', { class: 'first-modes', role: 'group', 'aria-label': kmTitle() }, ...KM_NAMES().map(([k, name]) => tapButton({ class: 'first-mode' + (k === KM.now ? ' on' : ''), 'data-mode': k, 'aria-pressed': String(k === KM.now), text: name }, () => kmSet(k))));
+  }
   const kmTitle = () => tr('t.what-the-keys-are-for.14c45b', 'What the keys are for', 'キーの使い方');
   async function kmChoose() {
     const what = { easy: tr('t.large-keys-for-everyday-sums.e977b8', 'large keys for everyday sums', '大きなキーで普段の計算'), func: tr('t.sin-calculus-matrices.126434', '√, sin, calculus, matrices …', '√・sin・微分積分・行列など'), conv: tr('t.units-and-money.2ab49e', 'units and money', '単位とお金') };
@@ -62,6 +68,7 @@
     KM.label.textContent = name; KM.btn.dataset.mode = now;
     KM.btn.setAttribute('aria-label', kmTitle() + tr('t.x.ceca32', ': ', '：') + name);
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
+    for (const b of histEl.querySelectorAll('.first-modes [data-mode]')) { b.classList.toggle('on', b.dataset.mode === now); b.setAttribute('aria-pressed', String(b.dataset.mode === now)); }
     if (KM.pane) KM.pane.show(now === 'conv');
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();

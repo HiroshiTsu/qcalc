@@ -197,14 +197,16 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .empty .empty-t { color: var(--text); font-size: 14.5px; font-weight: 600; }
 .empty .empty-try { margin-top: 8px; font-size: 12.5px; }
-/* ((1.22.0) the line on the natural display, under the examples; a touch area of 48 dp) */
-.empty .empty-nat { font-size: 12.5px; line-height: 1.3; }
-.empty .empty-nat .linkish { padding: 14px 4px; color: color-mix(in srgb, var(--accent) 82%, var(--text)); } /* ((2.3.0, NG-854) 4.39 : 1 on the color that the history has since D-173) */
+/* ((2.3.1, D-196) the choice of the screen, the last line of the first screen; a touch area of 48 dp) */
+.first-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.first-mode { position: relative; }
+.first-mode::before { content: ""; position: absolute; left: -3px; right: -3px; top: -7px; bottom: -7px; }
+.first-mode.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
 .setting.setting-hl { animation: setting-hl 1.8s ease-out; }
 @keyframes setting-hl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .setting.setting-hl { animation: none; outline: 2px solid var(--accent); } }
 .ex-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 10px; }
-.ex-chip {
+.ex-chip, .first-mode {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--accent);
@@ -214,7 +216,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: 13px;
   font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace;
 }
-.ex-chip:active { background: var(--surface-2); }
+.ex-chip:active, .first-mode:active { background: var(--surface-2); }
 .h-item {
   padding: 6px 4px 7px; /* (1.16.2, V: a little closer, more lines in sight; a line stays over 48 px high) */
   border-bottom: 1px solid var(--line);
@@ -2641,7 +2643,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 .tool-acts .btn { min-height: 48px; padding: 0 14px; font-size: .9em; }
 .tool-acts + .geo-row { border-top: 1px solid var(--line); }
 /* (1.17.0, item 3) an example of the first screen that opens a tool or the graph: in the letters of the app, not of an expression */
-.ex-chip.ex-open { font-family: inherit; }
+.ex-chip.ex-open, .first-mode { font-family: inherit; }
 /* (1.17.0, item 8) the 3D graphs can be tried once for free (the Pro panel and the Pro sheet) */
 .pro-try { color: var(--accent); font-weight: 600; font-size: .92em; margin-top: 4px; }
 

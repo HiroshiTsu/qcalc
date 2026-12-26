@@ -1176,7 +1176,6 @@
     "t.copy-as-latex.d637cb": "Copiar como LaTeX",
     "t.copied-as-latex.5e3ebf": "Copiado como LaTeX",
     // (1.22.0, 1) the natural display on for a new phone: the line of the first screen that leads to its setting
-    "t.to-type-on-one-line-settings.4f7e8e": "Para escribir en una línea: Ajustes › Entrada › Visualización natural",
     // (1.21.0, the owner's answers of 12-03 21:40) all the data in one file (Export data…, Read data…), the card that suggests it, what is new
     "t.export.f3e4fa": "Exportar",
     "t.export-data.7a9ba0": "Exportar datos…",
@@ -2248,6 +2247,9 @@
     "t.touching-an-expression-edits.493e14": "Toca una expresión para editar su línea; = la sustituye. Con Cancelar, Atrás, AC o Esc dejas de editar (el historial no cambia).",
     "t.after-keep-the-expression-in.930460": "Tras =, mantener la expresión en el campo con su respuesta",
     "t.hide-the-keys-when-scrolling.236ae8": "Ocultar las teclas al volver atrás en el historial",
+    "t.go-back-to-123-after-a.f2ea5b": "Volver a 123 después de una tecla de función (sin, ln…)",
+    "t.on-the-page-functions-after.3b7aeb": "En la página Funciones, tras una tecla que abre un paréntesis: después vienen las cifras. No en horizontal ni con dos páginas de teclas juntas",
+    "t.after-a-key-such-as-sin-on.f6828e": "Tras una tecla como sin en la página Funciones, las cifras (123) vuelven solas: sin 30 necesita menos toques. Se desactiva en Ajustes › Entrada",
     "t.more-than-a-screen-above-the.d0682c": "Al subir con el dedo más de una pantalla desde la respuesta más reciente, las teclas se ocultan (como con ⌄). Vuelven al llegar al final, al tocar el campo, con ⌃ o al poner una respuesta en el campo. No en horizontal ni con dos columnas",
     "t.go-to-the-result.cc94ca": "{0} {1}: ir al resultado",
     "t.a-number-or-a-function-typed.815308": "Un número o una función empieza entonces un cálculo nuevo; un operador continúa desde la respuesta (ans); ⌫ o tocar la expresión la cambia. Desactivado: el campo se vacía tras =, como hasta 1.17.0",

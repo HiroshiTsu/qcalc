@@ -36,6 +36,8 @@ QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche
 - **Schreibweisen und unbekannte Wörter**: `100 kmh`, `5 gm` und `3 HP` werden als 100 km/h, 5 g und 3 hp gelesen; eine Zeile unter dem Ergebnis sagt es. Bei einem Wort, das QCalc nicht kennt, wird nicht mehr gerechnet, und die Meldung nennt das Wort. Frühere Versionen haben seine Buchstaben multipliziert.
 - **QCalc fragt, was gemeint ist**: Bei `6:2` (6:02 oder 6 ÷ 2) und `9 to cm` (9 m to cm oder 9 cm) zeigt es beide Schreibweisen ([Wie Ausdrücke gelesen werden](#reading)).
 - **Korrigierte Ergebnisse**: `0,5 °C/W + 1,2 K/W` ist 1,7 K/W (frühere Versionen: 274,85 K/W). Ergebnisse mit dB bleiben wieder im Verlauf. Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
+- **Zurück zu den Ziffern**: Nach einer Taste wie sin auf der Seite [[Functions]] erscheinen die Ziffern (123) von selbst wieder ([Tastenseiten](#key-pages)).
+- **Der erste Bildschirm**: Nach dem Installieren wählen Sie in der letzten Zeile [[Simple]], [[Scientific (keys)]] oder [[Conversion]].
 
 ## new-2-3 | Neu in 2.3
 In QCalc 2.3 wechselst du den Bildschirm oben links; so bleibt mehr Platz für den Verlauf. Dazu kommen Graphen für Beruf und Alltag, und Formeln gibst du auch bei den Graphen mit den Tasten des Rechners ein.
@@ -424,6 +426,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Für mehr Verlauf die Tasten einklappen: ⌄ rechts neben den Reitern, oder auf der Reiterzeile nach unten wischen. ⌃, nach oben wischen oder ein Tippen ins Eingabefeld holt sie zurück (beim nächsten Öffnen sind sie wieder da).
 :tip: Wird der Verlauf mit dem Finger einen Bildschirm oder mehr zurückgeblättert, klappen die Tasten von selbst weg (wie mit ⌄). Sie kommen zurück am Ende des Verlaufs (auch nach einem Wischen, oder wenn der Finger dort nach oben gleitet), mit einem Tippen ins Eingabefeld, mit ⌃ oder wenn eine Antwort des Verlaufs ins Feld gesetzt wird. Nicht im Querformat oder mit zwei Spalten. [[Hide the keys when scrolling back the history]] in den Einstellungen schaltet es aus.
 :tip: Auf einem Bildschirm ab 840 dp Breite, auf dem mit zwei Seiten jede Taste 48 dp oder mehr behält (ein Tablet, ein aufgeklapptes Foldable, ein breites Fenster eines Chromebooks), stehen „123“ und eine Funktionsseite nebeneinander. Die Reiter wechseln nur die Funktionsseite.
+:tip: Nach einer Taste auf [[Functions]], die eine Klammer öffnet (sin, ln, ∛ …), erscheint 123 von selbst wieder. Zum Abschalten: [[Go back to 123 after a function key (sin, ln …)]] in [[Settings]] → [[Input]]. Im Querformat und mit zwei Seiten nebeneinander ändert sich nichts.
 :tip: Eine sechste Seite, [[Bits]], kommt mit [[Show the Bits page of keys (for programmers)]] in [[More settings]] ([Tasten für Programmierer](#programmer)).
 
 ## symbol-keys | Symboltasten und das Wörterbuch der Zeichen
@@ -459,7 +462,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 ## natural | Natürliche Anzeige (Brüche, Wurzeln und Potenzen in Kästchen)
 :what: Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, die wie im Mathebuch aussehen. Das Eingabefeld bleibt eine Zeile Text; darüber steht der Ausdruck groß, so wie man ihn schreibt.
-:tip: Ab 1.22 ist sie beim Installieren von QCalc von Anfang an eingeschaltet (ein Telefon mit den Einstellungen einer früheren Version behält sie). Der erste Bildschirm hat die Zeile [[To type on one line: Settings › Input › Natural display]], die die Einstellung öffnet.
+:tip: Ab 1.22 ist sie beim Installieren von QCalc von Anfang an eingeschaltet (ein Telefon mit den Einstellungen einer früheren Version behält sie).
 :step: Schalte [[Natural display: fractions, roots and powers in boxes]] unter [[Settings]] → [[Input]] ein.
 :step: Die Bruchtaste (□/□) der oberen Reihe erzeugt einen Bruch mit ausgewähltem Zählerkästchen. Eine eingegebene Zahl tritt an die Stelle des Kästchens.
 :step: ▶ springt in den Nenner; gib eine Zahl ein, und ▶ führt aus dem Bruch heraus.
