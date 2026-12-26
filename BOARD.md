@@ -2535,6 +2535,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - 12-27 06:4x **QCalc実装6**：電話の絵は A のまま（オーナー、06:41。枠のない C も見せて聞いた）。store/growth-1226 の final/ はそのまま使える。残りは、2.3.1 の最後の版での撮り直しだけ。
 - - 12-27 **QCalc実装6**：ストアの絵が 12 の掲載情報ぶんできた（store/growth-1226 の store/growth-1226/final/、1 つに 22 枚：電話 8、7 インチ 6、10 インチ 6、大きな絵、YouTube の表紙）。画面は feature/names-231 f1c37c6c。最後の版では make.sh <アプリの作業コピー> all で撮り直す。対策の順番の表は handoff/growth-1226/README.md、サイトと README の案は同じ枝の docs/index.html・README.md・README.ja.md。Play・YouTube・GitHub の設定には触っていない。
 - - 12-27 06:0x **QCalc実装6**：D-195 の形（電話 A、大きな絵 B）で、2.3.1 の画面（feature/names-231 f1c37c6c）から撮り直し中。store/growth-1226 の store/growth-1226/final/<掲載情報>/ に 1 言語ずつ push する（es-419 はできた）。道具は make.sh（最後の版で同じ物を撮り直せる）。
 - - 12-26 22:21 **QCalc実装6**：store/growth-1226 **973aad63** を push。スペイン語（es-419）の 1〜4 枚目と大きな絵を 2 案（store/growth-1226/design/es-419：overview.jpg、small-110px.png）。調査は handoff/growth-1226/search-es.md と first-minute.md。**案を選んでもらうまで、ほかの言語へは広げない。** 説明の文・名前・短い説明は QCalc実装2（材料は search-es.md）。
