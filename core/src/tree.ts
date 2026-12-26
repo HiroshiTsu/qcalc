@@ -1584,11 +1584,12 @@ function parseIn(typed: string, holes: boolean): Tree {
 // (D-184) A word that is no unit, no value and no name is not taken apart into units of one letter each and worked out: 5 choose 2 was 27.18 s·ch·B², 5 gm grams times metres, most of them without a word. It is said, with what a
 // product is written as when it is short (k·w); and one that is written for two units is asked, 5 Mb. open: it stands at the end, more letters may come (5 gra).
 const NO_WORDS: ReadonlySet<string> = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
+const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n: Tree, s: string, names: readonly string[] = []): void {
   const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names)); // (rate where rate = 3, diff(rate², rate))
   const look = (x: Tree, from: Tree | null): void => {
     if (x.k === 'name') {
-      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || isAlgebra(x.name, (c) => given.has(c) || own(c))) return; // (mab where m = 2, ea with a in the notes)
+      if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || (/^(?:ans\d)?\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c)))) return; // (mab where m = 2, ea with a in the notes; at12 is a name)
       const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n: number): string => s.slice(Math.max(0, x.a - n), x.a);
       // (written for two units: with the number before it, 5 Mb)
       if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {
@@ -1603,7 +1604,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = []): void {
       if (n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m![1] + ' s', n[0].trim() + ' m × ' + m![1] + ' s');
       refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
-    if (x.k === 'call' && NO_WORDS.has(x.name)) { x.args.forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (atom(Fe), planet(earth, mass))
+    if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
     if (x.k === 'rel' && x.op === '=') { [x.l, x.r].forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (rate = 5, x + rate where rate = 3: the name that is given)
     parts(x).forEach((y) => look(y, x));
   };

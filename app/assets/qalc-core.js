@@ -3678,8 +3678,9 @@ noStranger(n);
 return cut ? { ...n, cut } : n
 }
 const NO_WORDS = new Set([...TEXT_NAMES, ...TEXT_GIVING, ...NUMBER_TEXTS, ...OBJECT_NAMES]);
+const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n, s, names = []) {const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names));
-const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || isAlgebra(x.name, (c) => given.has(c) || own(c)))
+const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || knownCall(x.name) || (/^(?:ans\d)?\D+$/.test(x.name) && isAlgebra(x.name, (c) => given.has(c) || own(c))))
 return;
 const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n) => s.slice(Math.max(0, x.a - n), x.a);
 if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => n + u.replace('*', '·'));
@@ -3697,7 +3698,7 @@ if (n)
 refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m[1] + ' s', n[0].trim() + ' m × ' + m[1] + ' s');
 refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open)
 }
-if (x.k === 'call' && NO_WORDS.has(x.name)) {x.args.forEach((y) => { if (y.k !== 'name')
+if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) {x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name))))
 look(y, x); });
 return
 }

@@ -24,7 +24,7 @@ test('KN03 letters of a formula: x, y, z with one other, or with two that are no
   for (const w of ['ax', 'xk', 'ex', 'xy', 'xyz', 'abx', 'abxy', 'axyz', 'kmx', 'ax10', '2x2y3']) assert.equal(isAlgebra(w), true, w);
   for (const w of ['six', 'box', 'mix', 'abcx', 'abcxy', 'abxyzz', 'ab', 'a', 'yen', 'fox', 'foo2x', 'abc2y']) assert.equal(isAlgebra(w), false, w);
   useDefined(() => ['p', 'q', 'o'], () => false, () => null);
-  try { assert.deepEqual(['pq', 'pqo', 'pqa', 'pqab', 'pqei', 'oax'].map(isAlgebra), [true, true, true, true, false, true]); } finally { useDefined(null); }
+  try { assert.deepEqual(['pq', 'pqo', 'pqa', 'pqab', 'pqei', 'oax'].map((w) => isAlgebra(w)), [true, true, true, true, false, true]); } finally { useDefined(null); }
 });
 test('KN04 the unit that is meant: spellings, their squares, km h⁻¹ written together; none for a sign that is a unit itself', () => {
   assert.deepEqual(['gm', 'GM', 'HP', 'mtr', 'cbm', 'btu', 'mln', 'Kg', 'lbs', 'kilos', 'cuin', 'Mm', 'ps', 'gn', 'Mb', 'Gal', 'kb', 'Kb', 'Rad'].map(meantBy), ['g', 'g', 'hp', 'm', 'm3', 'Btu', 'million', 'kg', 'lb', 'kg', 'in3', '', '', '', '', '', '', '', 'rad']);
@@ -49,4 +49,8 @@ test('KN06 what stays: names that are given, letters of the expression, e to a p
 });
 test('KN07 of after a part is times; a letter before a function, with a letter or a bracket after it', () => {
   all({ '2/3 of 9': '2/3*9', '10 percent of 200': '(10*percent)*200', '1/2 of 5 kg': '1/2*(5*kg)', '5 km of 3': 'word: of', 'nsin x': 'n*sin(x)', 'aln x': 'a*ln(x)', 'nsin (2)': 'n*sin(2)', 'btan θ': 'b*tan(\\θ)', '5 msec x': '5*ms*x', '3 nsec to s': '(3*ns) to s', 'mln x': 'million*x' });
+});
+test('KN08 the calendar of a date is a word that is known, a misspelt one is said; elsewhere it is no name', () => {
+  for (const c of ['gregorian', 'julian', 'milankovic', 'hebrew', 'islamic', 'persian', 'indian', 'chinese', 'coptic', 'ethiopian', 'egyptian', 'Julian']) assert.equal(parse('date(2026, 1, 1, ' + c + ')').k, 'call', c);
+  for (const t of ['date(2026, 1, 1, gregorain)', 'date(julian, 1, 1)', 'date(2026, 1, 1, 2 julian)', '5 julian']) assert.equal(parse(t).k, 'refused', t);
 });
