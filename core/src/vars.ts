@@ -252,26 +252,9 @@ export const isValueName = (w: string): boolean => VALUES.test(w);
 /** A word that the engine has a unit or a value under, as it stands: it is not taken apart into the user's letters, nor into one and a function (5 are with a := 5 was a and re, NG-367). */
 export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || isValueName(w);
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
-/** The letters run on in w (mx, ma) with the user's variables by their names in the engine, as factors; null: none in it, or w is a unit as it stands: km where m is a variable, and 5 mg
- * where m and g are (the tree has made a product already of an mg that is none, NG-554). */
-export function ownFactors(w: string): readonly string[] | null {
-  const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
-  if (l.length < 2 || !of.length || given(w)) return null;
-  // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
-  const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
-  if (rest) return [a![1]!, ...rest];
-  if (isEngineWord(w)) return null;
-  if (everyOwn(w)) return l.map(engineName);
-  const at = of.flatMap((c) => inWord(w, c, ''));
-  if (!at.length) return null;
-  const out: string[] = [];
-  let from = 0;
-  for (const i of Array.from(new Set(at)).sort((p, q) => p - q)) { if (i > from) out.push(w.slice(from, i)); out.push(engineName(w.charAt(i))); from = i + 1; }
-  return from < w.length ? out.concat(w.slice(from)) : out;
-}
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
-// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit)
-const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b)$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b)(?![\p{L}\p{N}_])/u;
+// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit; zg is a zeptogram, and z × g for the reader)
+const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{N}_])/u;
 export function unitsKept(s: string): string {
   if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {

@@ -7,7 +7,7 @@ import { mixed } from './mixed.ts';
 import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
-import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, isEngineUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
+import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, LETTERS, isUnit, isEngineUnit, engineName, isPair, type LetterRead } from './vars.ts';
 import { isPairWord, sentAs } from './meaning.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
@@ -166,9 +166,7 @@ export function free(n: Tree, v: string): Tree {
   if (n.k !== 'name') return mapped(n, (x) => free(x, v));
   if (n.unit) return n;
   if (n.name === v && n.as !== 'const') return { ...n, as: 'unknown' };
-  if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length) return n;
-  const at = { a: n.a, b: n.b };
-  return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
+  return n;
 }
 /** The arguments of f with the variable where the engine has it (integrate(f, x, 0, 1) is integrate(f, 0, 1, x)), for the drawing. */
 export function ordered(f: string, args: readonly Tree[], sure = false): readonly Tree[] {
@@ -313,7 +311,7 @@ export function withOwn(typed: string): string {
 // has n a variable of the user's that has another name in the engine (m__v), here or in a function in it? f(x) := a x + b before a = 2 has the are in the engine, and is of that 2: so it is
 // written out too, with the a of now (NG-844)
 const renamed = (n: Tree, params: readonly string[], deep = 0): boolean => {
-  if (n.k === 'name') return !params.includes(n.name) && ((n.as === 'own' && engineName(n.name) !== n.name) || (n.as === 'word' && !n.unit && ownFactors(n.name) !== null));
+  if (n.k === 'name') return !params.includes(n.name) && n.as === 'own' && engineName(n.name) !== n.name;
   const b = deep < 7 ? bodyTree(n) : null;
   return (b !== null && renamed(b.t, b.params, deep + 1)) || parts(n).some((x) => renamed(x, params, deep));
 };
@@ -437,13 +435,11 @@ const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|mi
 const parted = (to: string): string => { const m = PARTED.exec(to); return m ? '(' + (m[1] || m[2] || m[3]) + ')' : to; }; // (in brackets: "to h" alone is that unit as a decimal, TO_ONE of the page)
 // (50 Mbps, 5 kWh, 5 uAh: written out by sentAs, meaning.ts; NG-540, U-09)
 const REL: Readonly<Record<string, string>> = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
-// (mx, ma with the user's m: m__v*x, NG-844)
-const product = (w: string): string => { const f = ownFactors(w); return f ? '(' + f.join('*') + ')' : ''; };
 function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || sentAs(n.name, true);
+    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(n.name, true);
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)

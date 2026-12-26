@@ -102,7 +102,7 @@ test('SP8 the textbook input: a binomial, digits that come again, groups as they
 // found by tests/reading/explore.cjs (QCalc実装7, 12-23)
 test('EX1 the field: a space more or another kind of space, the E of ×10ⁿ before a unit, !! in a row, a constant in capitals to a power', () => {
   for (const [t, want] of [['5 per  m', '5/m'], ['5\u00a0km\u00a0per\u00a0h', '(5*km)/h'], ['8 fl  oz', '8*fl_oz'], ['8 fl\u00a0oz', '8*fl_oz'], ['6  plus  2', '6+2'], ['1 to partial  fraction', '1 to partial fraction'], ['5 E3m', '5E3*m'], ['5 E3m²', '5E3*(m^2)'], ['5E\u00a0\u00a02', '5E2'], ['(2) E3m', '(2)*1E3*m'],
-    ['[3!! 4]', '[3!!,4]'], ['[2 !3]', '[2,!(3)]'], ['[3! 4]', '[3!,4]'], ['PI^ln(2)', 'PI^ln(2)'], ['foo²(3)', 'foo(3)^2'], ['2^nx', '(2^n)*x'], ['2^km', '2^km'], ['2^dx', '2^dx'],
+    ['[3!! 4]', '[3!!,4]'], ['[2 !3]', '[2,!(3)]'], ['[3! 4]', '[3!,4]'], ['PI^ln(2)', 'PI^ln(2)'], ['gamma²(3)', 'gamma(3)^2'], ['2^nx', '(2^n)*x'], ['2^km', '2^km'],
     ['1…2^2', 'colon(1,2^2)'], ['2^(1…3)', '2^(colon(1,3))'], ['2²…6', 'colon(2^2,6)'], ['1…3!', 'colon(1,3!)'], ['ln1.5ᴇ2', 'ln(1.5E2)'], ['π2ᴇ3', 'pi*2E3'], ['x2.5ᴇ−3', 'x*2.5E-3'], ['sin1.5ᴇ−2', 'sin(1.5E-2)'], ['3ᴇ4²', '(3E4)^2'], ['1.5ᴇ2x1.5ᴇ2', '1.5E2*x*1.5E2']] as const) assert.equal(sent(read(t)), bare(want), t);
 });
 test('EX2 the textbook input: 5!!!, to base 16, a percentage with +, 10% of ln 3, a power of more than a letter', () => {

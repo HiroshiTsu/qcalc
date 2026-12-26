@@ -14,9 +14,11 @@ const kinds = (n) => { const out = []; const look = (x) => { if (x.k === 'name')
 const PLACES = { 'after a number': (w) => '3 ' + w, alone: (w) => w, 'in brackets': (w) => '2 (3 ' + w + ')', 'before a power': (w) => '3 ' + w + '^2', 'in a list': (w) => '[3 ' + w + ', 1]', 'in a function': (w) => 'abs(3 ' + w + ')', 'after :=': (w) => 'q9 := 3 ' + w, 'after where': (w) => 'x where x = 3 ' + w };
 // (left to the gate of words, tree.ts: two letters with a power behind them, d·z² or dz²; nox² with x)
 const LEFT = /^(?:to|TO|nox|toz|dz|try|ppq)$/;
+// (dz is the end of an integral, and no with an n or an o is a product: letters, D-189)
+const LETTERED = /^(?:dz|no)$/i;
 const wrong = [], seen = { unit: 0, value: 0, function: 0, two: 0, unknown: 0, own: 0 };
 const test = (w, state) => {
-  if (state && [...w].every((c) => c === state)) return; // (MM with M given: M · M)
+  if (LETTERED.test(w) || state && [...w].every((c) => c === state)) return; // (MM with M given: M · M)
   const m = meaning.meaningOf(w); seen[m.is]++;
   for (const [place, f] of Object.entries(PLACES).filter(([p]) => !state || p !== 'alone') /* (ma alone, with a given: a formula) */.concat([['\\mathrm', null]])) {
     let n; try { n = f ? tree.parse(f(w)) : texread.readTeX('3\\mathrm{' + w + '}'); if (!f) n = tree.parse(P.core.typed.typedText(n)); } catch (e) { continue; } // (a stop)
