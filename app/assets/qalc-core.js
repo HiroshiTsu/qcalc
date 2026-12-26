@@ -3914,7 +3914,7 @@ if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) {x.args.forEa
 look(y, x); });
 return
 }
-if (x.k === 'to' && !(x.to.match(/[A-Za-z]+\d*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
+if (x.k === 'to' && !(x.to.match(/[A-Za-z_]\w*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
 const to = (u) => (t.k === 'refused' && t.why === 'bars' && u ? 'to ' : '') + u.replace(/^1 /, '');
 if (t.k === 'refused' && /^(?:word|bars|function)$/.test(t.why))
 refuse(t.why, to(t.text), to(t.first), to(t.second), last);
