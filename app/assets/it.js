@@ -6053,6 +6053,16 @@
     }
     throw new Error('no kind ' + kind);
   };
+  // ((2.3.1, the gate of the history, D-189) what a line of sets or of logic answers when it is opened again: from its state alone, as it was saved and read
+  window.QIT.again = function (kind, state, api) {
+    A = api;
+    if (kind === 'sets') {
+      const v = setEval(setParse(state.ex), setDefs(state.defs).defs, [], { none: [], push() { } }), one = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*$/u.test(state.ex);  // regex-ok: the name of a set
+      return [setText(v)].concat(one ? [state.ex.trim() + ' = ' + setText(v)] : []);
+    }
+    const r = window.QIT.calc('logic', state.ex, api, true);
+    return [r.answer];
+  };
   // the small picture of a line: a Venn diagram of 2 or 3 sets, or the rows of a truth table (true filled)
   window.QIT.mini = function (m, api) {
     A = api;

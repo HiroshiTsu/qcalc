@@ -420,6 +420,8 @@
     // the tool had read 1 as true and 10 as two bits)
     if (/[<>≤≥≦≧≠=]/.test(t.replace(/[⇔⇒↔→]/g, ''))) return null;
     if (/[∧∨¬⊕↔⇔⇒↑↓]/.test(t) && (/\p{L}/u.test(words.replace(/[πℯ]/g, '')) || (/^[\s01()∧∨¬⊕↔⇔⇒↑↓→]+$/.test(t) && /[∧∨⊕↔⇔⇒↑↓→]/.test(t)))) return 'logic';
+    // ((2.3.1, T-13) 0 and 1 joined by → alone: p → q of values, as 1 ⇒ 0; it was a conversion "to 0", and 1 → 0 was 1)
+    if (/^[\s01()→]+$/.test(t) && /[01)]\s*→\s*[01(]/.test(t) && !/[01]\s*[01]/.test(t)) return 'logic';
     if (/→/.test(t) && /^[\s()A-Za-z¬→↔∧∨]+$/.test(t) && !/[A-Za-z]{2}/.test(t)) return 'logic';
     return null;
   }
@@ -442,8 +444,10 @@
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
     // ((2.3.0, NG-735) its answer a number (1 (true), |{1, 2, 3}| = 3): the engine keeps it as ans, as of any line; until then ans × 3 after it went on
     // from the line before it, and #n of it could not be used
+    const line = Object.assign({}, w.r, { again: (st) => window.QIT.again(kind, st, itApi()) }), passed = toolLinePassed(line); // (before ans is given it)
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; } // (not in msgEl: the live answer that comes a moment later empties it)
     const kept1 = w.r.value !== undefined && histStore.room() ? await Bridge.eqCalc(w.r.value, engineOpts.value(), 0, true) : null;
-    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
+    addToolLine(Object.assign({}, line, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
     if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
