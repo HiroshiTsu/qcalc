@@ -138,6 +138,7 @@ def main():
             ('EN-integrals', 'python3 -I tests/engine/integrals.py --n 1500 --seed 1', {}, root, 3600), # (2.2.1, NG-115: differentiated, back to the expression)
             ('EN-complex-forms', 'python3 -I tests/engine/complex-forms.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, NG-203: five forms, three angle units)
             ('EN-factorial-gcd', 'python3 -I tests/engine/factorial-gcd.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, R16: x! of any number, gcd and lcm with a 0, limits)
+            ('EN-limits', 'python3 -I tests/engine/limits.py --n 1000 --seed 2', {}, root, 3600), # (2.3.1, LM-1: limit() compared with the values far out)
             ('EN-cancel', 'python3 -I tests/engine/cancel.py --n 1000 --seed 2', {}, root, 3600), # (2.2.2, NG-402: terms of π² that cancel only as numbers)
             ('EN-powers', 'python3 -I tests/engine/powers.py --n 5000 --seed 2', {}, root, 3600), # (2.2.2, NG-506: powers and roots below 0)
             ('EN-against-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/against-old.cjs /tmp/qcalc-old220 --n 1000 --jobs 4 --report --show 400', {}, root, 3600), # (2.2.1, NG-326: every value that is another one than in 2.2.0 and has no proof yet is listed; no failure)

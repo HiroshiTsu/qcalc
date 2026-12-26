@@ -441,6 +441,10 @@ jobs:
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+      # (2.3.1, LM-1: known limits, and random ones against the values far out, by mpmath)
+      - name: The limits of the engine (tests/engine/limits.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/limits.py --n 150 --seed 1
       # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
       - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
         if: always() && !matrix.variant
