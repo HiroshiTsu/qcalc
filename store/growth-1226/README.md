@@ -26,7 +26,8 @@ NODE_PATH=<playwright のある node_modules> bash store/growth-1226/make.sh /tm
 
 - 掲載情報は 12：es-419（メキシコの書き方）、es-ES、en-GB、pt-BR、de、fr、it、id、ko、zh-TW、en-US、ja。fr-CA は fr と同じ絵でよい。en-IN・hi-IN・my は、自分の絵がなければ en-US が出る。
 - **スペイン語の「paso a paso」は 2 枚目の見出し**（Resuelve paso a paso）と、大きな絵の小さな行。
-- alt-texts.md：Play に入れる代替テキスト（140 字まで）。
+- final/overview.jpg：12 の掲載情報の、大きな絵と電話の 8 枚の一覧。
+- final/alt-texts.md：Play に入れる代替テキスト（140 字まで）。
 
 ## 決めたこと
 
@@ -41,7 +42,7 @@ NODE_PATH=<playwright のある node_modules> bash store/growth-1226/make.sh /tm
 
 ## 知らせたいこと（決め直しは頼んでいない）
 
-Google の画像の案内（https://support.google.com/googleplay/android-developer/answer/9866151 ）は、電話の画像に**端末の絵を入れない**ことを勧めている。審査で断られる決まりではなく、おすすめに載る時の条件の側の話。案 A から端末の枠だけを外した絵を es-419 で作ってある（design/es-419/C、比べる絵は design/es-419/small-110px.png）。変える時は、compose-design.cjs の種類を `C` にするだけで、撮り直しは要らない。
+Google の画像の案内（https://support.google.com/googleplay/android-developer/answer/9866151 ）は、電話の画像に**端末の絵を入れない**ことを勧めている。審査で断られる決まりではなく、おすすめに載る時の条件の側の話。案 A から端末の枠だけを外した絵を es-419 で作ってある（design/es-419/C、比べる絵は design/es-419/small-110px.png）。変える時は、`PHONE=C bash make.sh …` で、電話の 8 枚が C になる（タブレットは A のまま）。
 
 ## 比べるために残した物（使わない）
 

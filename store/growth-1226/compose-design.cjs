@@ -3,9 +3,9 @@
 // Chosen by the owner (D-195, 12-27): the telephone pictures of A, the big picture of B (no device in it).
 //   A: the telephone, and over it a card with the answer. B: the application across the whole picture, as a calculator in the hand; the answer in a band of its own.
 //   C: A without the telephone drawn (Google's guide for the pictures asks to leave devices out): made for es-419 only, to compare.
-// Usage: node compose-design.cjs <raw dir> <out dir> <listing> <A|B|C> [phone,big,t7,t10]   or, the chosen ones straight into <out dir>/<listing>: … final phone,t7,t10 and … final big
+// Usage: node compose-design.cjs <raw dir> <out dir> <listing> <A|B|C> [phone,big,t7,t10]   or, the chosen ones straight into <out dir>/<listing>: … final phone,t7,t10 and … final big (PHONE=C: the telephone pictures without the telephone drawn)
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright'), { D } = require('./texts-design.cjs'), { V } = require('./texts.cjs');
-const [RAW, OUT, ID, KIND0, WHAT0 = 'phone,big'] = process.argv.slice(2), WHAT = WHAT0.split(','), FLAT = KIND0 === 'final', KIND = FLAT ? (WHAT0 === 'big' ? 'B' : 'A') : KIND0, t = D[ID], dir = path.join(RAW, 'design', ID), B = JSON.parse(fs.readFileSync(path.join(dir, 'boxes.json'), 'utf8'));
+const [RAW, OUT, ID, KIND0, WHAT0 = 'phone,big'] = process.argv.slice(2), WHAT = WHAT0.split(','), FLAT = KIND0 === 'final', KIND = FLAT ? (WHAT0 === 'big' ? 'B' : process.env.PHONE || 'A') : KIND0, t = D[ID], dir = path.join(RAW, 'design', ID), B = JSON.parse(fs.readFileSync(path.join(dir, 'boxes.json'), 'utf8'));
 const FONT = { ja: '"Noto Sans CJK JP",', ko: '"Noto Sans CJK KR",', 'zh-TW': '"Noto Sans CJK TC",' }[t.lang] || '', esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), cache = {};
 const png = (k) => cache[k] || (cache[k] = 'data:image/png;base64,' + fs.readFileSync(path.join(dir, k + '.png')).toString('base64'));
 const cut = (k, [x, y, w, h], s, style) => `<div style="overflow:hidden;position:relative;flex:none;width:${w * s}px;height:${h * s}px;${style || ''}"><img src="${png(k)}" style="position:absolute;left:${-x * s}px;top:${-y * s}px;width:${393 * s}px"></div>`;
