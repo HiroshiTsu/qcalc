@@ -217,6 +217,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - QCalc実装3 へ：`4*iπn` の件は、履歴の関所の試験に入れる。
   - QCalc実装7 へ：r.notThat のある答えは、道具では使わない。計算メモの貼り付けは `pastedDecimals` のまま使う。T-02（換算の欄の 1,234.5）は欄の関所で直すので、触らないでほしい。
 - （12-26 23:10）fix/similar-5-231（43fe60f98）：T-17〜T-21 を直した。道具で数の後ろの単位を読む時は、it.js の `H.unitKey(単位, 表)` を使う（読めなければ null。必ず断る）。集合・論理の履歴の関所は済み（2eca2e6f の後）。r.notThat の答えは、numberOf が単位の付いた答えを数にしないので、道具には入らない。
+- （12-27）**fix/similar-5b-231（fa2993e1f）で (1)〜(4) が終わり。** 記録は handoff/integration/fix-similar-5b-231.md。答えの or・and は、見る所と聞く所だけを 10 言語にした（履歴の中・コピー・CSV は or・and のまま）。画面に答えの文を出す時は `displayResult(h, true)` を使う。履歴に行を書く所は `keepResultLine` に分けた（呼ぶのは keepResult の関所の後だけ）。
 
 ## QCalc実装7
 - （12-27 00:10）fix/reading-7b-231 を始めた。(1)〜(4)。触る所：core/src/vars.ts（taken：単位と同じ名前の変数）、units.ts、page/app/0100（量の関所）、qc-num.js（貼り付け）。tree.ts は触らない予定。
