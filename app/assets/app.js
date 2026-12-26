@@ -26540,7 +26540,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (BG17: a material's density is kept with a decimal point, "7.85"; only a typed one is in the person's form)
     const v = key === 'own' ? statVal(m[1]) : Number(m[1]), u = m[2].replace(/\s+/g, '').toLowerCase();
     if (!isFinite(v) || v <= 0) return NaN;
-    if (u === 'g/cm3' || u === 't/m3' || u === 'kg/l' || u === 'g/ml' || u === '') return v;
+    if (u === 'g/cm3' || u === 't/m3' || u === 'kg/l' || u === 'g/ml') return v;
+    if (u === '') return v > 30 ? NaN : v; // ((2.3.1, T-21) 7850 alone is kg/m³, and was 7850 g/cm³: a weight 1000 times too large, on the AR and CAD screens without a word. Nothing is above 22.6; with its unit it is taken as written)
     if (u === 'kg/m3') return v / 1000;
     return NaN;
   }
