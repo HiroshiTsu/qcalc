@@ -369,6 +369,9 @@ final class Engine {
                 r.put("id", -1); // ids below 1 are never used by the page
                 r.put("cmd", "set_ans");
                 r.put("expr", ans);
+                // ((2.3.1, D-189) through the gate of the engine: a word that is no name now (kept by another version, or of a
+                // variable that is gone) is refused, not cut into letters and units. What the engine wrote itself is read whole)
+                r.put("opts", new JSONObject().put("whole_words", true));
                 write(r.toString());
                 reply = await(-1, 20000); // the engine allows set_ans 15 s (a long value is slow to read), and answers by itself 3 s later
             } catch (Exception ignored) {
