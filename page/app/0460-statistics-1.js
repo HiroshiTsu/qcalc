@@ -551,11 +551,12 @@
     if (text.indexOf('\u0000') >= 0 || bad > 8 + text.length / 100) return { error: 'binary' };
     return { text };
   }
-  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line)
-  function importCsvRows(text) {
+  // the rows of a CSV (quoted cells with "" inside them and line breaks; the separator , ; or tab, as most in its first line, or the one given: '' none)
+  /** @param {string} text @param {string | null} [by] */
+  function importCsvRows(text, by) {
     const first = text.slice(0, text.indexOf('\n') < 0 ? text.length : text.indexOf('\n')).replace(/"[^"]*"/g, '');
     const count = (c) => first.split(c).length - 1;
-    const sep = [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
+    const sep = typeof by === 'string' ? by : [',', ';', '\t'].reduce((a, c) => (count(c) > count(a) ? c : a), ',');
     const rows = [];
     let row = [], cell = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -706,6 +707,7 @@
     } else return;
     const got = importParse(text, ev.name || '', ev.mime || '');
     if (got.error) { fail(got.error, got.n); return; }
+    if (got.csv === 'first' && !await linesOfCsv(got, text)) return;
     // the name of the memo: the file's name without its extension, or the subject of what was shared
     const base = String(ev.name || '').replace(/\.[^./]{1,5}$/, '').trim().slice(0, 60);
     got.title = base || String(ev.subject || '').trim().slice(0, 60);
@@ -860,11 +862,19 @@
           if (e.key === 'Enter') { e.preventDefault(); if (memo().lines.length >= NOTE_MAX) return; const at = inp.selectionStart === 0 && inp.value ? i : i + 1; insertLine(at); const f = list.querySelectorAll('input')[at === i ? i + 1 : at]; if (f) f.focus(); }
           else if (e.key === 'Backspace' && !inp.value && memo().lines.length > 1) { e.preventDefault(); deleteLine(i); const f = list.querySelectorAll('input')[Math.max(0, i - 1)]; if (f) f.focus(); }
         });
-        inp.addEventListener('paste', (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the lines the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/\n/.test(t.trim())) return;
           e.preventDefault();
-          const rows = t.replace(/\r/g, '').split('\n'), L0 = memo().lines;
+          let rows = t.replace(/\r/g, '').split('\n');
+          // ((2.3.1, S-09) lines of numbers alone: through the door of the tables (1,5 where the page has a decimal point was a vector [1 5])
+          if (rows.some((l) => l.trim()) && rows.every((l) => /^[\s\d.,+−-]*$/.test(l))) {
+            const T = await tableIn.lines(rows, false, (l) => [l], ['']);
+            if (!T || !inp.isConnected) return;
+            rows = T.rows.map((r) => r[0]);
+            if (T.said) toast(T.said, 3500);
+          }
+          const L0 = memo().lines;
           const before = inp.value.slice(0, inp.selectionStart), after = inp.value.slice(inp.selectionEnd);
           // the lines of the memo with these lines in place of this one (the text before and after the caret stays with them), or { over: the
           // lines it would have } when that is more than a memo keeps. ((2.1.0, fix/notes-paste, B-10 R3-02) until then the lines past 300 were
@@ -1114,11 +1124,13 @@
       // Amountapples 1200…"): one value for each cell, from the cell pasted into to the right and down, as in the statistics; the
       // rows and the columns that are missing added (up to NOTE_COLS columns). Into the first cell with a first row of words (no
       // digit), the table becomes the one pasted, that row the names of its columns. A formula column keeps its formula.
-      const pasteCells = (i0, j0, text) => {
+      const pasteCells = async (i0, j0, text) => { // await-ok(1): the cells the user pasted, after the sheet
         const t = memo().table;
         let rows = String(text).replace(/\r\n?/g, '\n').replace(/\s+$/, '').split('\n').map((l) => l.split('\t').map((x) => x.replace(/\s+/g, ' ').trim()));
         // (the groups of digits of a spreadsheet left out: "1,200" would be read as two values, [1 200])
-        rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
+        const T = await tableIn.lines(rows.map((r) => r.join('\t')), true, (l) => l.split('\t'), ['\t', '']);
+        if (!T || memo().table !== t) return;
+        rows = T.rows.map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
         const wide = Math.max(...rows.map((r) => r.length));
         let cut = false, kept = '';
         if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => !/[0-9０-９]/.test(x))) {

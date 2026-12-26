@@ -1077,20 +1077,32 @@
   // lines pasted into the equations form are one equation each. Returns false for anything else
   // (the text is then pasted as usual).
   const NUM_RE = /^[−+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][−+-]?\d+)?$/;
-  // A table pasted from a spreadsheet of a region with a decimal comma (3,5 TAB 2,1) while the
-  // number format has a decimal point (1.12.0): when every number with a "," has a decimal part that
-  // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
-  function pastedDecimals(rows) {
-    if (commaMode) return rows;
-    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
-    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
-    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
-    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
-    // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
-    const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
-    if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
-    return rows.map((r) => r.map((x) => (/^[−+-]?\d+,\d+$/.test(x) ? x.replace(',', '.') : x)));
+  // ((2.3.1, S-09) The one door of a table that comes from elsewhere (pasted into a box, a CSV file): its rows, their numbers with the decimal sign of the page and no groups, or null when it is not to go in.
+  // cut, seps, units: QC.text.tableWays. Two ways to read it: asked, with the rows where they differ; no way (1,5 beside 2.25): said, nothing goes in. said: what to tell with it ("," taken for the decimal sign)
+  /** @returns {Promise<{ rows: string[][], sep: string | null, said: string } | null>} */
+  async function tableIn(cut, seps, units, least = 1) {
+    const wide = (x) => (/[０-９]/.test(x) && /^[\s\d０-９.,，．%％+＋\-−－¥￥$€£₩()（）]*$/.test(x) ? normalizeJa(x) : x);
+    if (!cut(null).length) return null;
+    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), seps, NF.dec, !!units);
+    const fit = T.ways.map((w, i) => i).filter((i) => T.ways[i].some((r) => r.length >= least)); // (least: the columns the place needs)
+    if (fit.length && fit.length < T.ways.length) { T.ways = fit.map((i) => T.ways[i]); T.seps = fit.map((i) => T.seps[i]); }
+    if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入れていません：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }
+    let at = 0;
+    if (T.ways.length > 1) {
+      const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
+      for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
+      const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
+        trf('t.columns.c53a13', 'Columns: {0} · {1}', '{0} 列：{1}', w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+      if (!k) return null;
+      at = T.ways.findIndex((w, i) => k === 'w' + i);
+    }
+    return { rows: T.ways[at], sep: T.seps[at], said: T.sign ? trf('t.was-read-as-the-decimal-sign.9fc0ee', '“{0}” was read as the decimal sign', '「{0}」を小数点として読みました', T.sign) : '' };
   }
+  const splitRow = (l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/));
+  // the lines of a pasted text; whole: how the place cuts a line of what is no table; seps: the signs that may stand between its cells
+  tableIn.lines = (lines, units, whole = splitRow, seps = ['\t', '', ';', ',', ' ']) => tableIn((sep) => lines.map((l) => (sep === null ? whole(l) : sep === '' ? [l] : sep === ' ' ? l.trim().split(/\s+/) : l.split(sep))), seps, units);
+  // a text pasted into a box of a table that is more than a value of the page's own form: several cells, or a number with the other sign (1,234 where the page has a decimal point)
+  tableIn.fits = (t) => /[\t\n;]/.test(t.trim()) || t.includes(commaMode ? '.' : ',');
   // (P1) a pasted cell as a value in the engine's form, or null for a word (a heading, the name of an item): the groups of
   // digits of a spreadsheet left out (1,200 / 1.200,50 with a decimal comma / 1 200), (300) of accounting as −300
   function pasteValue(x) {
@@ -1111,18 +1123,22 @@
       return pre + n.split(g).join('');
     });
   }
-  // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
+  // (P1) text pasted into the input field: its lines, when it holds two or more values (in lines and tabs); else null
   function pastedValues(text) {
     // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
     const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
-    const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
-    const vals = rows.map((r) => r.map(pasteValue));
-    const n = vals.flat().filter((v) => v !== null).length;
-    if (n < 2) return null;
+    const lines = t.split('\n').filter((l) => l.trim() !== '');
+    return lines.map((l) => l.split('\t').map(pasteValue)).flat().filter((v) => v !== null).length < 2 ? null : lines;
+  }
+  // ... its cells and values, read through the door of the tables; null: not to go in
+  async function pastedCells(lines) {
+    const T = await tableIn.lines(lines, true, (l) => l.split('\t'), ['\t', '', ';', ',']);
+    if (!T) return null;
+    const rows = T.rows, vals = rows.map((r) => r.map(pasteValue)), n = vals.flat().filter((v) => v !== null).length;
     // the columns that hold values (a heading row and the names of the items left out)
     const valCols = vals.reduce((w, r) => Math.max(w, r.filter((v) => v !== null).length), 0);
-    return { rows, vals, n, valCols };
+    return { rows, vals, n, valCols, said: T.said };
   }
   // ((2.2.0, ChatGPT's 2nd review QRF-67) a paste into the box of a line being edited: two or more values are asked about as in the field;
   // one line goes in as it is, its line breaks and tabs as spaces (until then always so: 12 and 345 pasted became "12 345")
@@ -1163,7 +1179,9 @@
   }
   window.qalcClip = Object.assign(clipLook, { show: clipShow }); // (MainActivity.onWindowFocusChanged)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clipLook(); });
-  async function pasteChoice(P) {
+  async function pasteChoice(text) {
+    const P = await pastedCells(text);
+    if (!P) { focusExpr(); return; }
     const flat = P.vals.flat().filter((v) => v !== null);
     const peek = clip(flat.slice(0, 4).map(toDisplay).join(', ') + (flat.length > 4 ? ', …' : ''), 60);
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
@@ -1172,7 +1190,7 @@
     if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix of them', '行列にする')]);
     // ((1.16.2, H) lines of the history, as if each were typed and = pressed; not while a line of the history is edited)
     if (!histEdit) acts.push(['hist', tr('t.make-them-lines-of-the.66516c', 'Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
-    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek), acts);
+    const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek) + (P.said ? '\n' + P.said : ''), acts);
     if (!k) { focusExpr(); return; }
     if (k === 'hist') { await pasteToHistory(P); return; }
     if (k === 'sum') {
@@ -1295,10 +1313,11 @@
     toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
     exprChanged();
   }
+  // { rows } (a matrix written out), { lines, cut } (a table: through tableIn), or null (no table)
   function parseBlock(text) {
     const t = text.replace(/\r\n?/g, '\n').replace(/[\s;]+$/, '');
     const m = parseMatrix(normalizeExpr(t));
-    if (m) return m.rows;
+    if (m) return { rows: m.rows };
     let lines = t.split('\n').filter((l) => l.trim() !== '');
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
@@ -1307,31 +1326,35 @@
     else if (!commaMode && lines.every((l) => l.indexOf(',') >= 0)) cut = (l) => l.split(',');
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
-    const rows = pastedDecimals(lines.map((l) => cut(l).map((x) => x.trim()))).map((r) => r.map((x) => normalizeExpr(x)));
-    if (!rows.length || (rows.length === 1 && rows[0].length === 1)) return null;
-    const w = Math.max(...rows.map((r) => r.length));
-    return rows.map((r) => r.concat(new Array(w - r.length).fill('')));
+    return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
+  }
+  async function matrixPaste(b, B) {
+    const T = B.rows ? { rows: B.rows, said: '' } : await tableIn.lines(B.lines, true, B.cut);
+    if (!T || !b.isConnected) return;
+    const w = T.rows.reduce((n, r) => Math.max(n, r.length), 0), block = T.rows.map((r) => r.map((x) => normalizeExpr(x)).concat(new Array(w - r.length).fill(''))), p = cellPos(b);
+    const c = matrixCells(), M = CF.mat, sys = M.op === 'sys';
+    const i0 = p[0], j0 = p[1];
+    let cut = false;
+    const rowsN = Math.min(MAT_MAX, Math.max(M.rows, i0 + block.length));
+    // with "Ax = b" the column after the last one is b, and the matrix does not grow sideways
+    const colsN = sys ? M.cols : Math.min(MAT_MAX, Math.max(M.cols, j0 + block[0].length));
+    while (c.rows.length < rowsN) { c.rows.push(new Array(M.cols).fill('')); c.b.push(''); }
+    for (const r of c.rows) while (r.length < colsN) r.push('');
+    block.forEach((r, di) => r.forEach((x, dj) => {
+      const i = i0 + di, j = j0 + dj;
+      if (i >= rowsN || j > colsN || (j === colsN && !sys)) { if (x) cut = true; return; }
+      if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
+    }));
+    setMatrixCells(c.rows, c.b, b.dataset.k);
+    if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+    else if (T.said) toast(T.said, 3500);
   }
   function formPaste(b, text) {
     const F = FORMS[CF.id];
     if (F.matrix) {
-      const block = parseBlock(text), p = cellPos(b);
-      if (!block || !p) return false;
-      const c = matrixCells(), M = CF.mat, sys = M.op === 'sys';
-      const i0 = p[0], j0 = p[1];
-      let cut = false;
-      const rowsN = Math.min(MAT_MAX, Math.max(M.rows, i0 + block.length));
-      // with "Ax = b" the column after the last one is b, and the matrix does not grow sideways
-      const colsN = sys ? M.cols : Math.min(MAT_MAX, Math.max(M.cols, j0 + block[0].length));
-      while (c.rows.length < rowsN) { c.rows.push(new Array(M.cols).fill('')); c.b.push(''); }
-      for (const r of c.rows) while (r.length < colsN) r.push('');
-      block.forEach((r, di) => r.forEach((x, dj) => {
-        const i = i0 + di, j = j0 + dj;
-        if (i >= rowsN || j > colsN || (j === colsN && !sys)) { if (x) cut = true; return; }
-        if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
-      }));
-      setMatrixCells(c.rows, c.b, b.dataset.k);
-      if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      const B = parseBlock(text);
+      if (!B || !cellPos(b)) return false;
+      matrixPaste(b, B);
       return true;
     }
     if (F.eqs) {

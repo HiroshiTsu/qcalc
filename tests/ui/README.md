@@ -64,6 +64,8 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-staleshape222.js` | (2.2.2, NG-151, NG-152, NG-846) Every screen turned, made low and back: each part as large and in the place as when the screen is opened there (`--part 1/2` for half of them, `--only` for some) |
 | `test-modeslook230.js` | (2.3.0) Simple, Functions and Convert in 10 languages, 9 sizes of the screen, letters 100 % and 200 %, light and dark: the field in sight, the keys on the screen, nothing cut (about 1,080 screens, 15 minutes) |
 | `test-lowkeys230.js` | (2.3.0, NG-847, NG-848) Screens 430 to 520 px high: every key on the screen, 36 px or more, the field in sight, the names to choose over the tabs |
+| `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
+| `test-pastegate231.js` | (2.3.1, S-09) The gate of pasted tables and of CSV, in every place: two ways to read are asked about, two decimal signs in one table refused, "," taken for the decimal sign said |
 | `test-everyscreen230.js` | (2.3.0, NG-850 to NG-852, NG-855) Every screen: the back button closes one thing at a time, what a screen reader gets (names, order), two quick taps do what one does (`--do back,read,taps`, `--part 1/4`, `--only`, `--lang de`; all of it 80 minutes, in parts side by side) |
 | `test-largetouch230.js` | (2.3.0, NG-857, NG-858) With the letters of the phone at 100, 130 and 200 %: the ruler, a tap on a drawing of CAD and on a 3D graph, where the finger is |
 | `test-shadow3d230.js` | (2.3.0, NG-153, NG-154) The 3D graph upside down: a shadow on the lower face, as faint as a see-through surface is; no white dots where the solid is as thin as nothing |
@@ -224,6 +226,8 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-staleshape222.js` | （2.2.2、NG-151、NG-152、NG-846）全部の画面を、低く・横・細くして戻す：どの部分の大きさと位置も、その画面で開いた時と同じ（`--part 1/2` で半分、`--only` で一部） |
 | `test-modeslook230.js` | （2.3.0）かんたん・関数・換算を、10 言語、画面 9 種類、文字 100 % と 200 %、明暗で：式の欄が見える、キーが画面にある、切れない（約 1,080 画面、15 分） |
 | `test-lowkeys230.js` | （2.3.0、NG-847・NG-848）高さ 430〜520 px の画面：キーが全部画面にあり 36 px 以上、式が見える、候補の一覧はタブの上に出る |
+| `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
+| `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |
 | `test-everyscreen230.js` | （2.3.0、NG-850〜852・855）全部の画面で：戻るボタンは 1 つずつ閉じる、読み上げの名前と順番、とても速い 2 度押しは 1 回と同じ（`--do back,read,taps`、`--part 1/4`、`--only`、`--lang de`。全部で 80 分。分けて並べて流す） |
 | `test-largetouch230.js` | （2.3.0、NG-857・NG-858）スマホの文字 100・130・200 % で：定規、CAD の図と 3D グラフを押した所が、指の下の点になる |
 | `test-shadow3d230.js` | （2.3.0、NG-153・NG-154）3D のグラフをさかさまにしても、画面で下の面に影が出る。透かした面の影は薄い。立体の厚さが 0 の所に白い点が出ない |

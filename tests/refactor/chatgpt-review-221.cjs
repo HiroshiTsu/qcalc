@@ -19,7 +19,7 @@ assert.notEqual(nextPage,page);
 const core = Object.fromEntries`).replace('(require,page,core,{})','(require,nextPage,core,{})')
 .replace('statsWith = o => data.stats = o;',`const sendStats = statsWith;statsWith = o => data.stats = o;
 const probeStats = () => { window.statsProbe = data; panel=(id,title,fill)=>fill({}); statsWith = sendStats; };`)
-.replace('  editDependents,','  editDependents,probeStats,statPlain,statVal,statOne,');
+.replace('  editDependents,','  editDependents,probeStats,pastedCells,statPlain,statVal,statOne,');
 const {setup,row,tick,localized}=vm.compileFunction(suite+'\nreturn {setup,row,tick,localized:(lang,tag,h)=>pageVm(root,tag,"auto",lang,h,hook,{})}', ['require'])(require);
 const {test}=require('node:test');
 const eq=(x,y)=>assert.deepEqual(JSON.parse(JSON.stringify(x)),y);
@@ -79,12 +79,12 @@ test('A6 older file with an ellipsis cannot supply a #n operand',async()=>{
 });
 test('A7 table copy -> paste to history keeps the sign, preserves external accounting convention',async()=>{
  const a=setup([row(1,'(2)','2'),row(2,'(3)','3')]);a.select();a.choose('both');await a.copySelectedTable();
- const b=setup();await b.pasteToHistory(b.pastedValues(a.data.copy));
+ const b=setup();await b.pasteToHistory(await b.pastedCells(b.pastedValues(a.data.copy)));
  assert.equal(b.calls.length,2);eq(b.calls.map(x=>x.replace(/[()]/g,'')),['2','3']);assert.equal(b.pastedExpr('(300)'),'−300');
 });
-test('A8 decimal inference for a fullwidth column precedes conversion to expressions',()=>{
- const a=setup();eq(a.pastedValues('３，０\n１，５０').vals,[['3.0'],['1.50']]);
- eq(a.pastedValues('１，２３４\n２，３４５').vals,[['1234'],['2345']]);
+test('A8 decimal inference for a fullwidth column precedes conversion to expressions',async()=>{
+ const a=setup();a.choose('w0');eq((await a.pastedCells(a.pastedValues('３，０\n１，５０'))).vals,[['3.0'],['1.50']]);
+ a.choose('w0');eq((await a.pastedCells(a.pastedValues('１，２３４\n２，３４５'))).vals,[['1234'],['2345']]);
 });
 test('A9 while RPN ENTER is waiting for the engine preserve new input and selection',async()=>{
  const q=setup();q.input('1+2');let done;
@@ -119,9 +119,9 @@ test('A11 a base-prefixed value from a file is not zero with a unit',async()=>{
  const q=setup();await add(q,setup([row(1,'16','0x10',{base:16,input:'16'})]).historyCsv());
  for(const h of [q.get()[0],row(2,'x','0b101'),row(3,'x','0o77')])assert.equal(await q.answerNumber(h),null);
 });
-test('A12 controls: decimal diagnostic and trailing whitespace',()=>{
+test('A12 controls: decimal diagnostic and trailing whitespace',async()=>{
  const c=setup([],{},'comma');assert.match(c.formatProblem('1,'.repeat(100)+'+1.2'),/1,2/);
- assert.equal(c.formatProblem('max(1,5;2)'), '');eq(c.pastedValues('7\n2\t  ').vals,[['7'],['2']]);
+ assert.equal(c.formatProblem('max(1,5;2)'), '');eq((await c.pastedCells(c.pastedValues('7\n2\t  '))).vals,[['7'],['2']]);
 });
 test('controls: restart using stored JSON, pin, note, ans and #n',()=>{
  const q=setup([rounded('1648'),row(2,'3','3',{star:true,note:'金額'}),row(3,'ans+1','4',{ansAt:[2]})]);

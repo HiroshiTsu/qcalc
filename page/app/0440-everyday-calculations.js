@@ -500,6 +500,14 @@
   function csvRead(text) {
     return importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'));
   }
+  // ((2.3.1, S-09) the cells of a CSV for the notes read through the door of the tables: the sign between them and the decimal sign asked about when there are two ways; false: not to be read
+  async function linesOfCsv(got, text) { // await-ok(1): the file the user opened, after the sheet
+    const plain = text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trimEnd(), T = await tableIn((sep) => importCsvRows(plain, sep), ['\t', '', ';', ','], true);
+    if (!T) return false;
+    got.rows = T.rows;
+    got.lines = T.rows.map((r) => r[0].replace(/[\n\t]/g, ' '));
+    return true;
+  }
   const csvKeys = (rows) => [].concat(...rows.map((r, i) => r.map((c, j) => i + ':' + j + ':' + String(c))));
   const TABLE_CSV = CODECS.add({
     kind: 'table-csv', version: 1,

@@ -41,7 +41,7 @@ userDefs = async () => null;
 window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
-  data, exprEl, store, S, histStore, Bridge, RPN, action, insert, rpnEnter, pastedValues, pastedExpr, pasteChoice, pasteToHistory,
+  data, exprEl, store, S, histStore, Bridge, RPN, action, insert, rpnEnter, pastedValues, pastedCells, pastedExpr, pasteChoice, pasteToHistory,
   copySelectedTable, updateSelected, selMore, answerNumber, editDependents, formatProblem, sugContext, statPlain, statVal, statOne, fmtDigits, decimalsOf,
   statOneDec: typeof statOneDec === 'function' ? statOneDec : undefined,
   get: () => history, select: () => histSel = new Set(history), choose: c => data.choice = c,
@@ -141,7 +141,7 @@ test('A16 controls: ordinary values keep their order, halves and screen values, 
 test('A7 (2) and (3) copied as a table and pasted as lines keep their sign; (300) of an accounting table stays −300', async () => {
   const a = setup([row(1, '(2)', '2'), row(2, '(3)', '3')]); a.select(); a.choose('both'); await a.copySelectedTable();
   assert.match(a.data.copy, /^\(\(2\)\)\t2\r?\n\(\(3\)\)\t3/);
-  const b = setup(); await b.pasteToHistory(b.pastedValues(a.data.copy));
+  const b = setup(); await b.pasteToHistory(await b.pastedCells(b.pastedValues(a.data.copy)));
   same(b.calls.map(x => x.replace(/[()]/g, '')), ['2', '3']);
   assert.equal(b.pastedExpr('(300)'), '−300'); assert.equal(b.pastedExpr('(1,200)'), '−1200');
 });
@@ -151,11 +151,14 @@ test('A7 controls: other expressions are copied as before', async () => {
 });
 
 // ---- A8: full-width numbers with a comma pasted while the decimal sign is a point
-test('A8 full-width 3,0 and 1,50 are decimals as the same half-width ones; １，２３４ is still a group', () => {
-  const a = setup();
-  same(a.pastedValues('３，０\n１，５０').vals, [['3.0'], ['1.50']]);
-  same(a.pastedValues('3,0\n1,50').vals, [['3.0'], ['1.50']]);
-  same(a.pastedValues('１，２３４\n２，３４５').vals, [['1234'], ['2345']]);
+test('A8 full-width 3,0 and 1,50 are decimals as the same half-width ones; １，２３４ is still a group (asked about since 2.3.1: both ways)', async () => {
+  const a = setup(); a.choose('w0'); // (3,0 may be 3 and 0 too)
+  same((await a.pastedCells(a.pastedValues('３，０\n１，５０'))).vals, [['3.0'], ['1.50']]);
+  same((await a.pastedCells(a.pastedValues('3,0\n1,50'))).vals, [['3.0'], ['1.50']]);
+  a.choose('w0');
+  same((await a.pastedCells(a.pastedValues('１，２３４\n２，３４５'))).vals, [['1234'], ['2345']]);
+  a.choose('w1');
+  same((await a.pastedCells(a.pastedValues('１，２３４\n２，３４５'))).vals, [['1.234'], ['2.345']]);
 });
 
 // ---- A9: RPN ENTER while the engine works, and the field typed meanwhile
@@ -255,10 +258,10 @@ test('A12 the four slow paths of long inputs grow linearly', () => {
   grows('⌫', n => 'x'.repeat(n) + '1+(', t => { q.input(t); q.action('del'); });
   grows('sugContext', n => 'a1'.repeat(n / 2) + '+', t => { q.input(t); q.sugContext(); });
 });
-test('A12 controls: the decimal sign, the trailing spaces, ⌫ after a name and the word of the suggestions', () => {
+test('A12 controls: the decimal sign, the trailing spaces, ⌫ after a name and the word of the suggestions', async () => {
   const c = setup([], {}, 'comma'), q = setup();
   assert.match(c.formatProblem('1,'.repeat(100) + '+1.2'), /1,2/); assert.equal(c.formatProblem('max(1,5;2)'), '');
-  same(c.pastedValues('7\n2\t  ').vals, [['7'], ['2']]);
+  same((await c.pastedCells(c.pastedValues('7\n2\t  '))).vals, [['7'], ['2']]);
   // (123(|): '123)' until 2.3.0; the pair goes as a whole now, NG-156: the bracket left could not be taken away with ⌫)
   for (const [t, at, want] of [['2sin()', 5, '2'], ['1+func2()', 8, '1+'], ['123()', 4, '123'], ['1+√()', 4, '1+'], ['a1b2+', 5, 'a1b2'], ['x_1(, )', 4, ''], ['1+comb(, 123)', 7, '1+comb, 123)']]) {
     q.input(t, at); q.action('del'); assert.equal(q.exprEl.value, want, t);

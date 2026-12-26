@@ -775,8 +775,9 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
+        if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {
@@ -1567,7 +1568,7 @@ const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_
 const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
 // 9 to cm: 9 of what? It was 9 m, 900 cm, and 9 to kg was 9 kg, without a word. Asked: 9 m to cm, or 9 cm (D-181)
 function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): void {
-  const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) /* (√2, sin 1, ln 5 are numbers; dewpoint(20, 50) and uptime() have a unit, and f(2) of the user's may) */ && parts(n).every(plainNumber));
+  const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' || /^[kM]$/.test(n.name) /* (5k, 2M: a thousand, a million, S-16) */ : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) /* (√2, sin 1, ln 5 are numbers; dewpoint(20, 50) and uptime() have a unit, and f(2) of the user's may) */ && parts(n).every(plainNumber));
   if (/^[\d.]/.test(e.to) || !plainNumber(e.x)) return;
   const u = readOnce(e.to, true), from = u.k === 'other' || u.k === 'refused' ? '' : usualFor(measureOf(u as Tree), e.to), x = s.slice(e.x.a, e.x.b).trim(), v = e.x.k === 'sum' ? '(' + x + ')' : x;
   if (from) refuse('bars', x + ' to ' + e.to, v + ' ' + from + ' to ' + e.to, v + ' ' + e.to);
@@ -1697,7 +1698,16 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
     // (foo(3), sind(30): a name before a bracket that is no function. It was letters multiplied, which = told and a graph did not)
     if (x.k === 'call' && /^\w{2,}$/.test(x.name) && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && !isKnownName(x.name, false) && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
-    if (x.k === 'to') for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[\p{L}µ_][\p{L}\p{N}_]*(?![\p{L}\p{N}_])/gu)) if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && (isForeign(m[0]) || /^[A-Za-zµμ_][\wµμ]+$/.test(m[0])) && !(isKnownName(m[0], true) && (!isAlgebra(m[0]) || isWhole(m[0].replace(/\d/g, '')))) && !(x.to[m.index + m[0].length] === '(' && (knownCall(m[0]) || isOther(m[0])))) refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
+    if (x.k === 'to') {
+      const T = x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length));
+      for (const { 0: m, index } of T.matchAll(/(?<![\p{L}\p{N}_\\])[\p{L}µ_][\p{L}\p{N}_]*(?![\p{L}\p{N}_])/gu)) {
+        if (FORM.test(m) || given.has(m) || own(m) || ownRow(m)) continue;
+        // (1 MB to Mb, 3 m to dry: read in two ways there as anywhere; Ft beside a variable t is the unit there)
+        const t = m.length > 1 && T[index + m.length] !== '(' ? parse(m) : null, last = s.trimEnd().endsWith(m);
+        if (t && t.k === 'refused' && t.why === 'bars' && !t.first.startsWith('1 ')) refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, last);
+        if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || isWhole(m.replace(/\d/g, '')))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m)))) refuse('word', m, '', '', last);
+      }
+    }
     if (x.k === 'rel' && x.op === '=') { if (x.l.k !== 'name') look(x.l, x); look(x.r, x); return; } // (rate = 5: the name that is given, on the left alone; 1 = ABC was 1 = A · B · C, false)
     parts(x).forEach((y) => look(y, x));
   };

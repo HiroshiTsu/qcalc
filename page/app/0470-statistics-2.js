@@ -399,12 +399,15 @@
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
+        inp.addEventListener('paste', async (e) => { // await-ok(2): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
+          if (!tableIn.fits(t)) return;
           e.preventDefault();
           const lines = t.replace(/\r/g, '').split('\n').map((l, i) => ({ l, at: i + 1 })).filter((x) => x.l.trim() !== '');
-          const cells = pastedDecimals(lines.map((x) => (/\t/.test(x.l) ? x.l.split('\t') : /;/.test(x.l) ? x.l.split(';') : !commaMode && /,/.test(x.l) ? x.l.split(',') : x.l.trim().split(/\s+/)).map((s) => s.trim())));
+          const T = await tableIn.lines(lines.map((x) => x.l), false);
+          if (!T) return;
+          const cells = T.rows;
+          if (cells.length === 1 && cells[0].length === 1) { inp.value = cells[0][0]; inp.dispatchEvent(new Event('input')); if (T.said) toast(T.said, 3500); return; }
           const wide = Math.max(...cells.map((x) => x.length));
           // ((2.1.0, feature/stats-input-guard, B-10 R4-09, I-02) from the first box: the table in place of yours (the table of before
           // kept); else from this row and column on. The rows that would not all go in (2,000 at most), a row left out (empty or not a
@@ -420,7 +423,7 @@
           const rowsNew = whole ? [] : D.rows.map((x) => x.slice());
           vals.forEach((v, i) => { while (rowsNew.length <= r + i) rowsNew.push(['', '']); v.slice(0, n).forEach((x, j) => { rowsNew[r + i][c + j] = x; }); });
           if (D.trying) { D.cols = cols; D.rows = rowsNew; setCols(cols); return; } // (into the example tried: not saved)
-          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length));
+          replaceTable(cols, rowsNew, trf('t.pasted-rows.66e0c0', 'Pasted {0} rows', '{0} 行を貼り付けました', vals.length) + (T.said ? ' · ' + T.said : ''));
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); } });
         return inp;
@@ -803,8 +806,10 @@
         // when, in the columns chosen, it has a cell that is not a number: until then any cell (東京 of 東京,10) made it one, and the first
         // values were lost (10 of 東京,10 / 大阪,20 / 京都,30: 2 rows, the mean 25). ((2.1.0, feature/stats-input-guard, I-02) the columns,
         // the first row and the rows read are shown and confirmed first (readSheet); the table of before is kept (replaceTable)
-        const all = importCsvRows(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
-        const rows = pastedDecimals(all.map((x) => x.r)), place = all.map((x) => x.at);
+        const plain = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'), csv = (sep) => importCsvRows(plain, sep).map((r, i) => ({ r: r.map((c) => String(c).trim()), at: i + 1 })).filter((x) => x.r.some((c) => c));
+        const T = csv(null).length ? await tableIn((sep) => csv(sep).map((x) => x.r), ['\t', '', ';', ','], false, D.cols) : { rows: [], sep: null, said: '' };
+        if (!T) return;
+        const rows = T.rows, place = csv(T.sep).map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
         if (!rows.length) { messageSheet(tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')); return; }
         const probe = rows.length > 1 ? rows.slice(1) : rows;
@@ -815,7 +820,7 @@
         if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('t.this-file-has-only-one.aca563', 'This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
         const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
         if (!got) return;
-        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV'));
+        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV') + (T.said ? ' · ' + T.said : ''));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation

@@ -50,7 +50,7 @@ run names node tests/ui/test-namewalk221.js --seeds 1-4 --steps 30 --jobs "${UI_
 # ((2.3.0, feature/aria-230) what a screen reader is given on the main screens: names, the language, tests/ui/aria/*.yml; NG-630 …)
 run aria env LANGS=ja,en node tests/ui/test-aria230.js
 # (one tap on a line of the history acts on one line, NG-360; the user's names beside the units: conversions and tools, NG-361, NG-362, NG-364; a variable with the name of a unit kept, and told in 2 m/s, NG-366, NG-369)
-for t in onetap230 ownunits230 keepdef230 goeson230; do ui "$t"; done
+for t in onetap230 ownunits230 keepdef230 goeson230 targetnote231 pastegate231; do ui "$t"; done
 run datadefs230 node tests/ui/test-datadefs230.js
 # ((2.3.1) currencies and units found in one screen, D-180)
 run unitpick231 node tests/ui/test-unitpick231.js

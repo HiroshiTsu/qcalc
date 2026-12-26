@@ -555,6 +555,82 @@
     return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
+  // ((2.3.1, S-15, S-24; gate 3 of handoff/plan/no-silent-reading.md, D-189) GATE 3: every answer of the engine (Bridge.send) comes through here, and is not taken at its word: is it the quantity that
+  // "to" asked for? 70 kg to N was 70 N·m/Sv, 5 m to kg 5 m and 5 mg/dL to mmol/L 0.05 g/L, without a word. The unit asked for is asked of the engine by itself (1 N to N), so that every
+  // unit it knows is known here, with no table: its dimension, and its units as an answer has them, for those that have no dimension in the engine (money, data, lm, rad)
+  const targets = new Map(), byItself = new Set(); // cache-ok: state (what a unit of the engine measures never changes; not kept while there are names of the user's)
+  // the units of an answer, each with its power: km/h → h-1 km1; (a sum, a list: those of all its values)
+  /** @param {string} t @returns {string} */
+  function unitsNamed(t) {
+    const out = new Set();
+    (/** @param {any} n @param {number} k */ function walk(n, k) {
+      if (n.k === 'name') { if (n.as === 'word' && !'xyz'.includes(n.name)) out.add((n.name.length > 3 && n.name.endsWith('s') ? n.name.slice(0, -1) : n.name) + k); }
+      else if (n.k === 'prod') n.x.forEach((f) => walk(f.v, f.op === '/' ? -k : k));
+      else if (n.k === 'pow') { const e = n.exp.k === 'group' ? n.exp.x : n.exp; walk(n.base, k * (e.k === 'num' ? Number(e.text) : e.k === 'neg' && e.x.k === 'num' ? -Number(e.x.text) : 1)); } // num-ok: count
+      else if (n.k === 'call') out.add(n.name + '(' + unitsNamed(n.args.map((x) => t.slice(x.a, x.b)).join(' ')) + ')'); // (√(sr) is no sr)
+      else if (n.k !== 'refused' && n.k !== 'other') QalcCore.tree.parts(n).forEach((x) => walk(x, k));
+    })(QalcCore.tree.parse(t), 1);
+    return Array.from(out).sort().join(' ');
+  }
+  async function targetOf(to) {
+    if (targets.has(to)) return targets.get(to);
+    const self = (/^\d/.test(to) ? '' : '1 ') + to + ' to ' + to, f = engineForm(normalizeExpr(self));
+    if (f.error) return null;
+    byItself.add(f.expr);
+    const u = await casAsks.calc(f.expr, {});
+    if (!u || !u.ok) return null; // (no answer: asked again the next time)
+    // (an unknown is no unit: dry is dr · y)
+    const letter = (x) => (x.k === 'name' ? x.as === 'word' && 'xyz'.includes(x.name) : x.k !== 'refused' && x.k !== 'other' && QalcCore.tree.parts(x).some(letter));
+    const v = { free: letter(QalcCore.tree.parse(to)), dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) };
+    if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
+    return v;
+  }
+  // a dimension with the powers of each base unit added up: kg1 m1 s-2
+  const dimSum = (d) => { const p = {}; for (const x of d.split(' ')) { const m = /^([a-zA-Z]+)(-?\d+)$/.exec(x); if (m) p[m[1]] = (p[m[1]] || 0) + parseInt(m[2], 10); } return JSON.stringify(Object.keys(p).sort().filter((k) => p[k]).map((k) => k + p[k])); }; // num-ok: count
+  const powersOf = (d, k) => d.split(' ').map((p) => p.replace(/-?\d+$/, (x) => (k > 0 ? x : x[0] === '-' ? x.slice(1) : '-' + x))).sort().join(' ');
+  // the units of what is converted, asked of the engine by themselves (100 Ω: Ω); null: a variable, a function, ± … stands in it, and it is not known
+  async function sourceOf(x) {
+    const by = new Map(); // cache-ok: the units of this one
+    const walk = (n, k) => { // is it numbers and units alone?
+      if (n.k === 'num') return true;
+      if (n.k === 'name') { if (n.as !== 'word' || 'xyz'.includes(n.name)) return false; by.set(n.name, (by.get(n.name) || 0) + k); return true; }
+      if (n.k === 'neg' || n.k === 'group') return walk(n.x, k);
+      if (n.k === 'prod') return !n.x.some((f, i) => i && f.op !== '/' && f.v.k === 'num') && n.x.every((f) => walk(f.v, f.op === '/' ? -k : k)); // (5 ft 3 in is a sum)
+      return n.k === 'pow' && n.exp.k === 'num' && /^\d$/.test(n.exp.text) && walk(n.base, k * parseInt(n.exp.text, 10)); // num-ok: count
+    };
+    if (!walk(x, 1)) return null;
+    return by.size ? targetOf(Array.from(by.keys(), (u) => u + (by.get(u) === 1 ? '' : '^(' + by.get(u) + ')')).map((t) => t.replace(/^(.*[23])\^/, '($1)^')).join('*')) : { dim: '', named: '' };
+  }
+  // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
+  // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
+  Bridge.quantityGate = async (r, typed, expr, store) => {
+    if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ')) return r;
+    let n = QalcCore.tree.parse(typed);
+    while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
+    if (n.k !== 'to') return r;
+    const want = await targetOf(n.to), got = (r.units && r.units.dim) || '', of = want && await sourceOf(n.x), from = of ? of.dim : got;
+    if (!want) return r;
+    // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
+    const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
+    const named = of ? of.named : unitsNamed(lastForm(r.result)), came = of ? unitsNamed(lastForm(r.result)) : named, same = got && want.dim ? is(got) : came === want.named, equal = same && (!of || is(of.dim)), unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
+    // (one over it, and the engine converts that; not a time and a frequency. The answer is in the unit then: its own dimension is the one of the unit)
+    const over = same && !equal && from && want.dim && powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from);
+    const whatIs = (dim, units) => (dim && (quantityName(dim) || dimText(dim))) || units.replace(/(?<![-\d])1(?= |$)/g, '').replace(/ /g, '·') || dimText('');
+    // (energy into a frequency or a temperature, 3 thm to Bq: the answer is in Bq, and so is the dimension it tells; the engine puts its constant J_to_Hz into what it has read, r.parsed: QCalc実装3)
+    const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
+    const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
+    const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by) && !want.free ? null : { what: unit, first: whatIs(want.dim, want.named), second: whatIs(from, named) }));
+    if (QalcCore.gate.isStop(passed)) {
+      if (store) ansAgain(r);
+      const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)
+      return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
+    }
+    if (!how) return passed;
+    passed.notThat = true; // (for a place that needs a number)
+    passed.messages = [{ type: 'warning', text: trf('t.was-turned-into-a-unit-of.8fe573', '{0} was turned into {1}, a unit of another quantity ({2})', '{0} を、別の量の単位 {1} に変えました（{2}）', had, unit, how) }].concat(passed.messages || []);
+    return passed;
+  };
   // the line for an answer (units: from the engine; result: the answer's text)
   function showUnitLine(units, result, src) {
     unitEl.textContent = '';
