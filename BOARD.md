@@ -2507,6 +2507,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - 12-26 22:21 **QCalc実装6**：store/growth-1226 **973aad63** を push。スペイン語（es-419）の 1〜4 枚目と大きな絵を 2 案（store/growth-1226/design/es-419：overview.jpg、small-110px.png）。調査は handoff/growth-1226/search-es.md と first-minute.md。**案を選んでもらうまで、ほかの言語へは広げない。** 説明の文・名前・短い説明は QCalc実装2（材料は search-es.md）。
 - - 12-26 21:3x **QCalc実装6**：ユーザーを増やす素材と調査を担当（レビュー担当の 21:04 の頼み）。ブランチ **store/growth-1226**（基点 plan/growth-users-1221 1f493770）。触る所は store/growth-1226/、handoff/growth-1226/、docs/index.html と README（案だけ、main には入れない）。アプリのコードは変えない。画面は 2.3.0（730dbd4f）で撮る。
 - - 12-24 23:3x **QCalc実装6**：fix/tool-values-230 **87c0eea7** を push（e8ea8b0f の上、stage/2.3.0-e c1748ff6 を含む）。NG-755 絶対零度より低い温度（換算と pV = nRT は断る、＝ とメモは知らせる、10 言語）、NG-756 計算メモの行の「1,234.5 + 1」に入力欄と同じ知らせ（値は変えない）、NG-757 メモの「3 km to m」の行を合計・ans・#1 で使うとエラー（試験中に見つけて直した）。core 538、check 99 手順 OK（ratchet は直して流し直し）、画面 9 本 OK。全体試験・実機・manual-answers は流していない。QCalc実装8 の統合が要る。ここで止まる。
 - - 12-24 22:4x **QCalc実装6**：fix/tool-values-230 **e8ea8b0f** を push（stage/2.3.0-e c1748ff6 を含む）。QCalc実装8 の統合が要る（stage にまだない物：NG-748〜754、ドラムの文 10 言語、GA16、staleshape222・histgrip230 HG09 の試験の直し）。check 98/99 → 残りの function-map は作り直して OK、manual-answers 違い 0（NG-754 の前）。staleshape222 は最後まで流して 8 合格・4 不合格、直した後は落ちた所だけ流し直して合格（通しは流していない）。残り（低、次の版）：絶対零度より低い温度を断らない、計算メモの行の「1,234.5 + 1」。ここで止まる。写真と PDF は 12-25 の朝、最後の統合の後に頼まれてから。
