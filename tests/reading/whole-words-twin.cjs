@@ -5,14 +5,13 @@
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { Engine } = require('./engine.cjs');
-const SAME = ['ok', 'error', 'result', 'parsed', 'approx', 'comparison', 'timeout', 'messages', 'units', 'series', 'x', 'y', 'names', 'ans', 'set', 'saved', 'input', 'variables', 'functions'];
+const SAME = ['ok', 'error', 'unread', 'definition', 'result', 'parsed', 'approx', 'comparison', 'timeout', 'messages', 'units', 'series', 'x', 'y', 'names', 'ans', 'set', 'saved', 'input', 'variables', 'functions'];
 // (another each time: the time of the day, chance; and the age of the rates of money, said once by each engine)
 const CHANCE = /rand|now|today|yesterday|tomorrow|\btime\b|stamp|uptime/i;
 const pick = (r) => { const o = {}; for (const k of SAME) if (r[k] !== undefined) o[k] = r[k]; if (o.messages) o.messages = o.messages.filter((m) => !/exchange rates/.test(m.text)); return o; };
 function install(file) {
-  const start = Engine.prototype.start, send = Engine.prototype.send, seen = new Set(), sum = { requests: 0, different: 0, expressions: 0, timeouts: 0 }, OUT = file + '.' + process.pid;
-  const write = (o) => fs.appendFileSync(OUT, JSON.stringify(o) + '\n');
-  const texts = new Set();
+  const start = Engine.prototype.start, send = Engine.prototype.send, seen = new Set(), sum = { requests: 0, different: 0, timeouts: 0 }, OUT = file && file + '.' + process.pid;
+  const write = (o) => { if (file) fs.appendFileSync(OUT, JSON.stringify(o) + '\n'); };
   Engine.prototype.start = function () {
     if (this.isTwin) return start.call(this);
     start.call(this);
@@ -26,16 +25,17 @@ function install(file) {
     if (this.isTwin) return send.call(this, q);
     const T = this.twin, b0 = send.call(T, q.cmd === 'init' ? q : Object.assign({}, q, { opts: Object.assign({}, q.opts, { whole_words: true }) })), a = await send.call(this, q), b = await b0;
     if (q.cmd === 'init') return a;
-    sum.requests++; if (q.expr) texts.add(q.expr);
+    sum.requests++;
     if (!a || !b || a.timeout || b.timeout || a.restart || b.restart) { sum.timeouts++; if (b && b.restart && !(a && a.restart)) { T.killed = true; T.p.kill('SIGKILL'); start.call(T); await send.call(T, { cmd: 'init' }); } if (!(a && b && (a.timeout || a.restart) && (b.timeout || b.restart)) && a !== b) write({ late: true, q, a: a && pick(a), b: b && pick(b) }); return a; }
     const x = pick(a), y = pick(b);
     if (JSON.stringify(x) !== JSON.stringify(y) && !CHANCE.test(JSON.stringify([q.expr, q.exprs]))) {
-      sum.different++; const key = JSON.stringify([q.cmd, q.expr, q.exprs, q.value, y.error, y.result]);
+      sum.different++; if (this.pairs) this.pairs.push({ q, a: x, b: y }); // (pairs: a test that wants them itself, whole-words.cjs)
+      const key = JSON.stringify([q.cmd, q.expr, q.exprs, q.value, y.error, y.result]);
       if (!seen.has(key)) { seen.add(key); write({ q, a: x, b: y }); }
     }
     return a;
   };
-  process.on('exit', () => { sum.expressions = texts.size; write({ sum, of: process.argv.slice(1).map((s) => path.basename(s)).join(' ') }); });
+  process.on('exit', () => { write({ sum, of: process.argv.slice(1).map((s) => path.basename(s)).join(' ') }); });
   return sum;
 }
 module.exports = { install };
