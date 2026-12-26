@@ -9,65 +9,65 @@
 |---|---|---|---|---|
 | 0010-start-of-app-js.js | 1〜6 | 0 | 0 |  |
 | 0020-helpers.js | 7〜520 | 4 | 54 | S, msgEl, panel, tapButton |
-| 0030-bridge.js | 521〜775 | 4 | 35 | tr, commaMode, trf, ansAgain |
-| 0040-settings.js | 776〜918 | 7 | 28 | placeNumbers, autosize, applyCompactKeys, pinch, fitMatrices, histEl, previewEl |
-| 0050-number-format.js | 919〜1216 | 5 | 41 | S, statsAmbiguous, trf, treeProblem, givenExpr |
-| 0060-pro.js | 1217〜1578 | 9 | 41 | S, lastSaved, PRO_INFO, proPrompt, trf, tr, Q3, toast, DEFAULTS |
-| 0070-history.js | 1579〜1829 | 13 | 23 | hasHistoryRoom, Bridge, setAnsFromPage, ansBack, ansLater, ANS_NONE, insertText, unkeptAns, ansLaterGiven, askUsesOf |
-| 0080-elements-1.js | 1830〜3329 | 89 | 27 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
-| 0085-key-tabs-fit.js | 3330〜3396 | 1 | 1 | applyCompactKeys |
-| 0086-key-modes.js | 3397〜3468 | 19 | 6 | tr, tgt, insert, endsWithValue, boxSelected, tapButton, sheet, CF, histEdit, convertPane |
-| 0090-elements-2.js | 3469〜4783 | 72 | 40 | editTarget, liveCellOn, histEdit, tgt, toInternal, Bridge, exprEl, mlOn, ML, kept |
-| 0100-giac-1.js | 4784〜6237 | 139 | 27 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, ansPutIn, TAIL_RESULT |
-| 0110-giac-2.js | 6238〜7727 | 79 | 29 | history, referenceParts, ansOf, insertText, toast, tr, Bridge, proChanged, fileSaved, reviewMoment |
-| 0120-giac-3.js | 7728〜9194 | 137 | 21 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, askText |
-| 0130-next-steps-and-details-1.js | 9195〜9910 | 79 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, toolFresh, answerNumber |
-| 0140-next-steps-and-details-2.js | 9911〜11316 | 28 | 8 | STEPX, tr, trf, Bridge, engineOpts, toast, sheetResolve, closeSheet, kept, releaseKept |
-| 0150-a-line-of-the.js | 11317〜12668 | 144 | 44 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
-| 0160-examples.js | 12669〜12882 | 15 | 8 | tr, setExpr, exprEl, commit, toolWith, decSign, openLoanTool, openPlotWith, panelStack, closePanel |
-| 0170-catalogs.js | 12883〜13750 | 29 | 13 | Bridge, tr, I18N, regionCurrency, fxRateText, panel, listTabs, trf, FN_CARD, openCard |
-| 0180-plot.js | 13751〜14006 | 8 | 13 | tr, commaMode, isDigit, normalizeExpr, hasVar, Bridge, engineOpts, localMessage |
-| 0190-sliders.js | 14007〜15465 | 82 | 25 | normalizeExpr, boxKind, definedVars, decSign, tr, trf, promptSheet, Bridge, toast, sheetResolve |
-| 0200-calculus-in-the-2d.js | 15466〜15674 | 19 | 2 | tr, P, toast, toDisplay, tapButton, shownExpr, normalizeExpr, Bridge, engineOpts, displayResult |
-| 0210-integrals-for-lengths-areas.js | 15675〜15963 | 12 | 9 | engineOpts, digitsPrecision, S, Bridge, timeLimit, numberPartVec, parseMatrix, VOL_N, roundedSigns, digitsText |
-| 0220-only-where-the-functions.js | 15964〜16437 | 25 | 6 | Bridge, sampleOpts, subXY, iOpts, askNumber, P, engineOpts, parseMatrix, tr, trf |
-| 0230-area.js | 16438〜17146 | 42 | 10 | tr, tapButton, buildRevolution, openShapes, P, useExample, resultSheet, valueShown, syncCurveMode, draw |
-| 0240-solids-of-revolution.js | 17147〜18646 | 66 | 3 | tr, Bridge, symInfo, recipSqrt, sumVector, subXY, engineOpts, splitRoots, P, niceNumber |
-| 0250-partial-derivatives.js | 18647〜18703 | 8 | 1 | askText, hasVar, toDisplay, tr, Q3, toast, normalizeExpr, tapButton |
-| 0260-volume.js | 18704〜19641 | 49 | 6 | GEO, openShapes, tr, tapButton, CUS_KINDS, CUS_DEF, Q3, toDisplay, CUS_ROWS, AND_WORD |
-| 0270-regions-given-by-formulas.js | 19642〜20105 | 45 | 5 | tr, topParts, normalizeExpr, askNumber, Bridge, fullTurn, shiftSq, S, askText, trf |
-| 0280-samples-for-the-graphs.js | 20106〜20532 | 31 | 3 | tr, S, gridAxis, marchCells, COLORS, VIEW3D, ZS, hexRgb, viridis, triBuf |
-| 0290-3d-plot-1.js | 20533〜22017 | 64 | 20 | tr, draw3d, Bridge, fkLetters, shareGraph3d, sliderBox, SL_KEY3D, PRO_GATES, hasPro, sliderGif |
-| 0300-3d-plot-2.js | 22018〜23314 | 8 | 8 | Q3, viridis, hslRgb, VOL_FADE, toDisplay, tr, openTech, trf |
-| 0310-3d-plot-3.js | 23315〜24492 | 16 | 6 | Q3, rasterTri, hslRgb, EXPT, draw3d, cssRgb, mixRgb, stlProfilePoly, headTank, tankTop |
-| 0320-3d-plot-4.js | 24493〜25447 | 55 | 5 | Q3, shadowCrossFade, turnShadow, gl3dHide, VIEW3D, ZS, equal3dNow, niceStep, gridValues, LAMP |
-| 0330-shapes-area-length-volume.js | 25448〜26442 | 47 | 6 | tr, Bridge, askNumber, rowDigits, valueShown, normalizeExpr, scanBox, commaMode, askEngine, engineOpts |
-| 0340-solid-from-a-profile.js | 26443〜26828 | 38 | 4 | tr, PRO, devFlag, trf, statVal, statPlain, glPiece, DENSITIES, panel, decSign |
-| 0350-sharing-the-graphs.js | 26829〜27069 | 19 | 6 | S, hasPro, PRO_GATES, Q3, GL3D, draw3d, requestDraw3d, groupText, prettyExpr, toDisplay |
-| 0360-stl-for-3d-printers.js | 27070〜27345 | 7 | 3 | tr, PRO_GATES, hasPro, Bridge, sampleOpts, noRealText, pfShape |
-| 0370-volume-from-measured-values.js | 27346〜27590 | 23 | 2 | proGate, panel, tr, tapButton, tableIn, toast, trf, resultSheet, Bridge, iOpts |
-| 0380-user-definitions.js | 27591〜27910 | 32 | 6 | Bridge, hasVar, tempFuncs, loadCatalog, tr, localMessage, engineOpts, trf, toast, refreshDefined |
-| 0390-exchange-rates.js | 27911〜27934 | 4 | 8 | tr, I18N, Bridge, digitsRefresh |
-| 0400-history-search-selection.js | 27935〜28366 | 41 | 9 | histEl, vibrate, histQuery, tr, toast, trf, proGate, kept, releaseKept, drawAllOlder |
-| 0410-memory-keys.js | 28367〜28469 | 21 | 2 | S, bindPress, vibrate, tr, askEngine, engineOpts, memory, displayText, proGate, Bridge |
-| 0420-what-is-new.js | 28470〜28618 | 18 | 3 | tr, kept, releaseKept, setExpr, focusExpr, histEl, openPlot, commit, openStatsTool, S |
-| 0430-display-digits-per-screen.js | 28619〜29142 | 26 | 19 | tr, digits, digitsGroupChanged, maxPrecision, deviceLocale, NF, GROUP3, trf, statNum, toInternal |
-| 0440-everyday-calculations.js | 29143〜30099 | 50 | 13 | GROUP3, NF, NUMFMTS, buyLine, trf, groupedNum, roundDigits, MONEY, S, hasPro |
-| 0445-everyday-calculations-2.js | 30100〜30802 | 35 | 4 | joinSentences, tr, MONEY, fmtDigits, unitWord, fmtDigitsDec, seenExact, groupedNum, boxDec, FP |
-| 0450-conversion.js | 30803〜30816 | 2 | 1 | regionCurrency, tr |
-| 0460-statistics-1.js | 30817〜32277 | 65 | 15 | tr, GROUP3, NF, nfKey, swapNumFmt, NUMFMTS, CODECS, csvText, csvRead, approxExpr |
-| 0470-statistics-2.js | 32278〜33717 | 85 | 10 | tr, Bridge, settingsNow, statNum, PRO_GATES, hasPro, nfKey, NF, nfOf, statsTextsTo |
-| 0480-tools-1.js | 33718〜35167 | 104 | 12 | tr, openConverter, openProgKeys, openNotesTool, openStatsTool, openPriceTool, openPercentTool, openUnitPriceTool, openSplitTool, openLoanTool |
-| 0490-tools-2.js | 35168〜36047 | 79 | 8 | tr, TOOLS, openIT, IT_FIELDS, PR_IT_UNITS, toolNorm, tapButton, panel, PR_UNITS, PR_LEVELS |
-| 0500-lists.js | 36048〜36066 | 5 | 3 | tr, tapButton, closePanel, openDefs, openCatalog |
-| 0510-result-actions.js | 36067〜36190 | 21 | 12 | trf, tr, sheet, copyText, ungroupText, reviewMoment, displayText, useExample, NF, commaMode |
-| 0520-settings.js | 36191〜36716 | 95 | 6 | tr, LANG_TITLE, langAutoLabel, langAutoNote, trf, localeFormat, deviceLocale, proOffered, maxPrecision, MAX_PRECISION |
-| 0530-about.js | 36717〜36838 | 11 | 3 | reviewNote, tr, copyText, trf, openUrl, panel, openExamples, openManual, TERMS_READY, openTerms |
-| 0540-pro.js | 36839〜37155 | 34 | 13 | tr, sheetResolve, closeSheet, tapButton, openManual, PRO_HELP, try3dLeft, trycadLeft, PRO, trf |
-| 0550-export.js | 37156〜37694 | 39 | 5 | commaMode, tr, history, displayResult, toDisplay, decSign, hasPro, proPrompt, openImportFile, TOOLS |
-| 0560-quick-ways-into-the.js | 37695〜37831 | 25 | 8 | tr, history, toDisplay, displayResult, tapButton, varPopEl, closeVarPop, closeSheet, closeHistSelect, closeHistSearch |
-| 0570-back-pause.js | 37832〜38528 | 54 | 6 | varPopEl, closeVarPop, EK, wvCancel, closeSheet, endHistEdit, closeHistSelect, closeHistSearch, closeDrawer, panelStack |
-| 0580-boot.js | 38529〜38873 | 61 | 7 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
+| 0030-bridge.js | 521〜776 | 4 | 35 | tr, commaMode, trf, ansAgain |
+| 0040-settings.js | 777〜919 | 7 | 28 | placeNumbers, autosize, applyCompactKeys, pinch, fitMatrices, histEl, previewEl |
+| 0050-number-format.js | 920〜1217 | 5 | 41 | S, statsAmbiguous, trf, treeProblem, givenExpr |
+| 0060-pro.js | 1218〜1579 | 9 | 41 | S, lastSaved, PRO_INFO, proPrompt, trf, tr, Q3, toast, DEFAULTS |
+| 0070-history.js | 1580〜1830 | 13 | 23 | hasHistoryRoom, Bridge, setAnsFromPage, ansBack, ansLater, ANS_NONE, insertText, unkeptAns, ansLaterGiven, askUsesOf |
+| 0080-elements-1.js | 1831〜3330 | 89 | 27 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
+| 0085-key-tabs-fit.js | 3331〜3397 | 1 | 1 | applyCompactKeys |
+| 0086-key-modes.js | 3398〜3469 | 19 | 6 | tr, tgt, insert, endsWithValue, boxSelected, tapButton, sheet, CF, histEdit, convertPane |
+| 0090-elements-2.js | 3470〜4784 | 72 | 40 | editTarget, liveCellOn, histEdit, tgt, toInternal, Bridge, exprEl, mlOn, ML, kept |
+| 0100-giac-1.js | 4785〜6242 | 139 | 27 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, ansPutIn, TAIL_RESULT |
+| 0110-giac-2.js | 6243〜7732 | 79 | 29 | history, referenceParts, ansOf, insertText, toast, tr, Bridge, proChanged, fileSaved, reviewMoment |
+| 0120-giac-3.js | 7733〜9199 | 137 | 21 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, askText |
+| 0130-next-steps-and-details-1.js | 9200〜9915 | 79 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, toolFresh, answerNumber |
+| 0140-next-steps-and-details-2.js | 9916〜11321 | 28 | 8 | STEPX, tr, trf, Bridge, engineOpts, toast, sheetResolve, closeSheet, kept, releaseKept |
+| 0150-a-line-of-the.js | 11322〜12673 | 144 | 44 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
+| 0160-examples.js | 12674〜12887 | 15 | 8 | tr, setExpr, exprEl, commit, toolWith, decSign, openLoanTool, openPlotWith, panelStack, closePanel |
+| 0170-catalogs.js | 12888〜13755 | 29 | 13 | Bridge, tr, I18N, regionCurrency, fxRateText, panel, listTabs, trf, FN_CARD, openCard |
+| 0180-plot.js | 13756〜14011 | 8 | 13 | tr, commaMode, isDigit, normalizeExpr, hasVar, Bridge, engineOpts, localMessage |
+| 0190-sliders.js | 14012〜15470 | 82 | 25 | normalizeExpr, boxKind, definedVars, decSign, tr, trf, promptSheet, Bridge, toast, sheetResolve |
+| 0200-calculus-in-the-2d.js | 15471〜15679 | 19 | 2 | tr, P, toast, toDisplay, tapButton, shownExpr, normalizeExpr, Bridge, engineOpts, displayResult |
+| 0210-integrals-for-lengths-areas.js | 15680〜15968 | 12 | 9 | engineOpts, digitsPrecision, S, Bridge, timeLimit, numberPartVec, parseMatrix, VOL_N, roundedSigns, digitsText |
+| 0220-only-where-the-functions.js | 15969〜16442 | 25 | 6 | Bridge, sampleOpts, subXY, iOpts, askNumber, P, engineOpts, parseMatrix, tr, trf |
+| 0230-area.js | 16443〜17151 | 42 | 10 | tr, tapButton, buildRevolution, openShapes, P, useExample, resultSheet, valueShown, syncCurveMode, draw |
+| 0240-solids-of-revolution.js | 17152〜18651 | 66 | 3 | tr, Bridge, symInfo, recipSqrt, sumVector, subXY, engineOpts, splitRoots, P, niceNumber |
+| 0250-partial-derivatives.js | 18652〜18708 | 8 | 1 | askText, hasVar, toDisplay, tr, Q3, toast, normalizeExpr, tapButton |
+| 0260-volume.js | 18709〜19646 | 49 | 6 | GEO, openShapes, tr, tapButton, CUS_KINDS, CUS_DEF, Q3, toDisplay, CUS_ROWS, AND_WORD |
+| 0270-regions-given-by-formulas.js | 19647〜20110 | 45 | 5 | tr, topParts, normalizeExpr, askNumber, Bridge, fullTurn, shiftSq, S, askText, trf |
+| 0280-samples-for-the-graphs.js | 20111〜20537 | 31 | 3 | tr, S, gridAxis, marchCells, COLORS, VIEW3D, ZS, hexRgb, viridis, triBuf |
+| 0290-3d-plot-1.js | 20538〜22022 | 64 | 20 | tr, draw3d, Bridge, fkLetters, shareGraph3d, sliderBox, SL_KEY3D, PRO_GATES, hasPro, sliderGif |
+| 0300-3d-plot-2.js | 22023〜23319 | 8 | 8 | Q3, viridis, hslRgb, VOL_FADE, toDisplay, tr, openTech, trf |
+| 0310-3d-plot-3.js | 23320〜24497 | 16 | 6 | Q3, rasterTri, hslRgb, EXPT, draw3d, cssRgb, mixRgb, stlProfilePoly, headTank, tankTop |
+| 0320-3d-plot-4.js | 24498〜25452 | 55 | 5 | Q3, shadowCrossFade, turnShadow, gl3dHide, VIEW3D, ZS, equal3dNow, niceStep, gridValues, LAMP |
+| 0330-shapes-area-length-volume.js | 25453〜26447 | 47 | 6 | tr, Bridge, askNumber, rowDigits, valueShown, normalizeExpr, scanBox, commaMode, askEngine, engineOpts |
+| 0340-solid-from-a-profile.js | 26448〜26833 | 38 | 4 | tr, PRO, devFlag, trf, statVal, statPlain, glPiece, DENSITIES, panel, decSign |
+| 0350-sharing-the-graphs.js | 26834〜27074 | 19 | 6 | S, hasPro, PRO_GATES, Q3, GL3D, draw3d, requestDraw3d, groupText, prettyExpr, toDisplay |
+| 0360-stl-for-3d-printers.js | 27075〜27350 | 7 | 3 | tr, PRO_GATES, hasPro, Bridge, sampleOpts, noRealText, pfShape |
+| 0370-volume-from-measured-values.js | 27351〜27595 | 23 | 2 | proGate, panel, tr, tapButton, tableIn, toast, trf, resultSheet, Bridge, iOpts |
+| 0380-user-definitions.js | 27596〜27915 | 32 | 6 | Bridge, hasVar, tempFuncs, loadCatalog, tr, localMessage, engineOpts, trf, toast, refreshDefined |
+| 0390-exchange-rates.js | 27916〜27939 | 4 | 8 | tr, I18N, Bridge, digitsRefresh |
+| 0400-history-search-selection.js | 27940〜28371 | 41 | 9 | histEl, vibrate, histQuery, tr, toast, trf, proGate, kept, releaseKept, drawAllOlder |
+| 0410-memory-keys.js | 28372〜28474 | 21 | 2 | S, bindPress, vibrate, tr, askEngine, engineOpts, memory, displayText, proGate, Bridge |
+| 0420-what-is-new.js | 28475〜28623 | 18 | 3 | tr, kept, releaseKept, setExpr, focusExpr, histEl, openPlot, commit, openStatsTool, S |
+| 0430-display-digits-per-screen.js | 28624〜29147 | 26 | 19 | tr, digits, digitsGroupChanged, maxPrecision, deviceLocale, NF, GROUP3, trf, statNum, toInternal |
+| 0440-everyday-calculations.js | 29148〜30104 | 50 | 13 | GROUP3, NF, NUMFMTS, buyLine, trf, groupedNum, roundDigits, MONEY, S, hasPro |
+| 0445-everyday-calculations-2.js | 30105〜30807 | 35 | 4 | joinSentences, tr, MONEY, fmtDigits, unitWord, fmtDigitsDec, seenExact, groupedNum, boxDec, FP |
+| 0450-conversion.js | 30808〜30821 | 2 | 1 | regionCurrency, tr |
+| 0460-statistics-1.js | 30822〜32282 | 65 | 15 | tr, GROUP3, NF, nfKey, swapNumFmt, NUMFMTS, CODECS, csvText, csvRead, approxExpr |
+| 0470-statistics-2.js | 32283〜33722 | 85 | 10 | tr, Bridge, settingsNow, statNum, PRO_GATES, hasPro, nfKey, NF, nfOf, statsTextsTo |
+| 0480-tools-1.js | 33723〜35172 | 104 | 12 | tr, openConverter, openProgKeys, openNotesTool, openStatsTool, openPriceTool, openPercentTool, openUnitPriceTool, openSplitTool, openLoanTool |
+| 0490-tools-2.js | 35173〜36052 | 79 | 8 | tr, TOOLS, openIT, IT_FIELDS, PR_IT_UNITS, toolNorm, tapButton, panel, PR_UNITS, PR_LEVELS |
+| 0500-lists.js | 36053〜36071 | 5 | 3 | tr, tapButton, closePanel, openDefs, openCatalog |
+| 0510-result-actions.js | 36072〜36195 | 21 | 12 | trf, tr, sheet, copyText, ungroupText, reviewMoment, displayText, useExample, NF, commaMode |
+| 0520-settings.js | 36196〜36721 | 95 | 6 | tr, LANG_TITLE, langAutoLabel, langAutoNote, trf, localeFormat, deviceLocale, proOffered, maxPrecision, MAX_PRECISION |
+| 0530-about.js | 36722〜36843 | 11 | 3 | reviewNote, tr, copyText, trf, openUrl, panel, openExamples, openManual, TERMS_READY, openTerms |
+| 0540-pro.js | 36844〜37160 | 34 | 13 | tr, sheetResolve, closeSheet, tapButton, openManual, PRO_HELP, try3dLeft, trycadLeft, PRO, trf |
+| 0550-export.js | 37161〜37699 | 39 | 5 | commaMode, tr, history, displayResult, toDisplay, decSign, hasPro, proPrompt, openImportFile, TOOLS |
+| 0560-quick-ways-into-the.js | 37700〜37836 | 25 | 8 | tr, history, toDisplay, displayResult, tapButton, varPopEl, closeVarPop, closeSheet, closeHistSelect, closeHistSearch |
+| 0570-back-pause.js | 37837〜38533 | 54 | 6 | varPopEl, closeVarPop, EK, wvCancel, closeSheet, endHistEdit, closeHistSelect, closeHistSearch, closeDrawer, panelStack |
+| 0580-boot.js | 38534〜38878 | 61 | 7 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
 
 ## start() の名前を使わない名前（QC の script に先に移せるもの：1150）
 

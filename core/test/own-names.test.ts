@@ -39,8 +39,8 @@ test('ON4 a definition of the engine read again: m__v is m, and the unit m besid
   assert.deepEqual(['2 m__v + 5 m', '\\m + m', '\\m__v', 'rate m', '3 s + 2 km', '5 × 4'].map(of), ['2 m + 5 meter', '\\m + meter', '\\m__v', 'rate meter', '3 s + 2 km', '5 × 4']);
   assert.equal(definitionRead('2 m__v + 5 m', new Set()), '2 m__v + 5 m');
 });
-test('ON5 which names have another one in the engine: a unit, by its short or its long name, a constant, α; not a unit with a prefix, nor a pair', () => {
-  assert.deepEqual(['m', 'c', 'α', 'meter', 'Meter', 'golden', 'fl_oz', 'x', 'kg', 'km', 'ab', 'kWh', 'pi', 'rate'].map(engineName), ['m__v', 'c__v', 'α__v', 'meter__v', 'Meter__v', 'golden__v', 'fl_oz', 'x', 'kg', 'km', 'ab', 'kWh', 'pi', 'rate']);
+test('ON5 which names have another one in the engine: a unit, by its short or its long name, a constant, α, and (2.3.1: the word after "to" is the unit) money, a unit with a prefix, a pair, a name with a line', () => {
+  assert.deepEqual(['m', 'c', 'α', 'meter', 'Meter', 'golden', 'fl_oz', 'UK_gal', 'USD', 'min', 'x', 'kg', 'km', 'ab', 'kWh', 'pi', 'rate', 'q1', 'price'].map(engineName), ['m__v', 'c__v', 'α__v', 'meter__v', 'Meter__v', 'golden__v', 'fl_oz__v', 'UK_gal__v', 'USD__v', 'min__v', 'x', 'kg__v', 'km__v', 'ab__v', 'kWh__v', 'pi', 'rate', 'q1', 'price']);
   assert.deepEqual(['kWh', 'mAh', 'VA', 'kW', 'Whx'].map(isPair), [true, true, true, false, false]);
 });
 test('ON6 the letters run on in a word, as factors by their names in the engine; a unit, a name of the user\'s, a function stay', () => {

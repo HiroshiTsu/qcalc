@@ -19,14 +19,14 @@ test('PD01 a table with the other decimal sign, three decimals among them', () =
   assert.equal(nums(comma, '1234.567 1.250'), '1234.567 1.25');
   assert.equal(nums(comma, '-1.5 3.125 x'), '-1.5 3.125 NaN');
 });
-test('PD02 a table in the format of the page, as before; one that says nothing: both ways; one written in two ways: none', () => {
+test('PD02 a table in the format of the page, as before, its groups too; one written in two ways: none', () => {
   assert.equal(nums(comma, '1,5 2,25 3.125'), '1.5 2.25 3125');
   assert.equal(nums(dot, '1.5 1,250'), '1.5 1250');
   assert.equal(nums(dot, '1,234,567 3,125'), '1234567 3125');
   assert.equal(JSON.stringify(comma.ways([['26.12.2026', '3'], ['27.12.2026', '4']]).ways), '[[["26.12.2026","3"],["27.12.2026","4"]]]');
-  // (until the gate these went in as the page's format reads them, without a word: 1234 2000, and 1234567 1.5)
-  assert.equal(nums(comma, '1.234 2.000'), '1234 2000 or 1.234 2');
-  assert.equal(nums(dot, '1,234 2,000'), '1234 2000 or 1.234 2');
+  // (the owner's rule of 2026-12-26: what the format of the page reads is read with it, not asked about)
+  assert.equal(nums(comma, '1.234 2.000'), '1234 2000');
+  assert.equal(nums(dot, '1,234 2,000'), '1234 2000');
   assert.equal(nums(comma, '1.234.567 1.5'), 'clash 1.234.567 1.5');
   assert.equal(nums(comma, '1,5 2.25'), 'clash 1,5 2.25');
 });

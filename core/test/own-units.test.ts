@@ -55,7 +55,7 @@ test('OU9 a variable with the short name of a unit, not only of the letters a to
   assert.equal(engineName('q'), 'q');
   for (const [v, t] of [['hr', '7 hrs'], ['pt', '7 pts'], ['oR', '7 oRa']]) { const was = written(t!); withNames([v!], () => assert.equal(written(t!), was, t)); }
   withNames(['hr'], () => { assert.equal(written('7 hr'), '7*hr__v'); assert.equal(written('hrx'), 'hr__v*x'); });
-  withNames(['ab'], () => assert.equal(written('7 abx'), '7*ab*x'));
+  withNames(['ab'], () => assert.equal(written('7 abx'), '7*ab__v*x'));
 });
 test('OU6 a word of the engine is not taken apart into a letter of the user\'s and a function: are (a, re), forint, score, uptime; before a bracket and as no word of the engine it is (NG-367)', () => {
   withNames(['a', 's', 'c', 'o', 'f', 'r', 'u', 'p', 't', 'm', 'w'], () => {

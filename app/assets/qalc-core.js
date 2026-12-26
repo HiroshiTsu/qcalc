@@ -1323,7 +1323,18 @@ const LINED=Object.freeze(('E_h= G_0= Ha_constant= Hz_to_J|to_K|to_kg|to_m J_to_
 + ' vacuum_permeability|permittivity w_boson|z_ratio weak_mixing_angle wien_displacement|frequency z_boson µ_0!=|B!=|N!= μ_0=|B=|N=').split(' ').flatMap((g)=>{const at=g.indexOf('_')+ 1;return g.slice(at).split('|').flatMap((n)=>(n.includes('+')?[n.replace('+',''),n.replace('+','s')]:[n])).map((n)=>g.slice(0,at)+ n)}));
 const LONG_PREFIXES=Object.freeze(['atto','centi','deca','deci','exa','exbi','femto','gibi','giga','hecto','kibi','kilo','mebi','mega','micro','milli','nano','pebi','peta','pico','quebi','quecto','quetta','robi','ronna','ronto','tebi','tera','yobi','yocto','yotta','zebi','zepto','zetta']);
 const SHORT_PREFIXES=Object.freeze(['E','Ei','G','Gi','Ki','M','Mi','P','Pi','Q','Qi','R','Ri','T','Ti','Y','Yi','Z','Zi','a','c','d','da','f','h','k','m','n','p','q','r','u','y','z','µ','μ']);
-return Object.freeze({LONG,COMPOSITE,SHORT,FIXED,MONEY,K_WHOLE,LINED,LONG_PREFIXES,SHORT_PREFIXES})
+const LINES=new Set(),LOW=new Set();
+for(const g of LINED){const n=g.replace(/[!=]+$/,''),all=[n].concat(g.includes('!')||/_[A-Za-z]$|^c_/.test(n)?[]:[n.replace(/_/g,'')]);
+for(const w of all){LINES.add(w);
+if(!g.includes('='))
+LOW.add(w.toLowerCase());
+}
+}
+const isLined=(w)=>LINES.has(w)||LOW.has(w.toLowerCase());
+const ANY_CASE=/^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
+const anyCase=(w)=>ANY_CASE.test(w);
+const isCode=(w)=>/^[A-Za-z]{3}$/.test(w)&&FIXED.has(w.toUpperCase());
+return Object.freeze({LONG,COMPOSITE,SHORT,FIXED,MONEY,K_WHOLE,LINED,LONG_PREFIXES,SHORT_PREFIXES,isLined,anyCase,isCode})
 })();
 // ---- core/src/spellings.ts
 core.spellings=(function(){var has=core.names.has;
@@ -1359,7 +1370,7 @@ return Object.freeze({kiloOf,unitOf,MADE,EITHER,meantBy,unitMeant})
 core.vars=(function(){var scan=core.lex.scan;
 var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,twinOf=core.symbols.twinOf;
-var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
+var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES,anyCase=core.units.anyCase,isCode=core.units.isCode,isLined=core.units.isLined;
 var unitOf=core.spellings.unitOf;
 var BARE_NAMES=core.functions.BARE_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
 const NAMES=[...BARE_NAMES,...OTHER_NAMES].sort((a,b)=>b.length - a.length),INFIX=new Set(INFIX_NAMES);
@@ -1524,6 +1535,9 @@ return w;if(!isUnit('da' + w)||own('da' + w))
 all=false;return 'da' + w}).join('');
 return all ? t:null
 }
+function standsApart(s){const mine=scan(s).filter((k)=>k.k==='name').map((k)=>s.slice(k.a,k.b)).filter(own);
+return mine.length > 0&&mine.every((w)=>engineName(w)!==w)
+}
 function nameAndBody(s){const h=headOf(s),m=h&&h.args===null&&!h.body.startsWith('=')? h:null,body=m ? m.body.trimStart():'',saves=/:=|save\s*\(/.test(body);
 return{name:m ? m.name:'',body,kept:!!m&&m.sign==='='&&!saves,saves}
 }
@@ -1569,7 +1583,7 @@ const LONG_WHOLE=Object.freeze({gr:'grain',dz:'dozen',ft:'foot',in:'inch',yd:'ya
 const longOf=(w)=>{const last=Array.from(w).pop()||'',pre=w.slice(0,w.length - last.length),long=LONG_NAME[last];
 return LONG_WHOLE[w]||(!long||SHORT.has(w)||(pre&&!LONG_PREFIX[pre])? w:(LONG_PREFIX[pre]||'')+ long)
 };
-const taken=(n)=>(Array.from(n).length===1 ? LETTERS.unit.includes(n)||LETTERS.constant.includes(n)||SHORT.has(n)||n==='α':SHORT.has(n)||LONG.has(n.toLowerCase())||COMPOSITE.has(n)||isConstant(n));
+const taken=(n)=>(Array.from(n).length===1 ? LETTERS.unit.includes(n)||LETTERS.constant.includes(n)||SHORT.has(n)||n==='α':SHORT.has(n)||LONG.has(n.toLowerCase())||COMPOSITE.has(n)||isConstant(n)||isEngineUnit(n)||isLined(n)||anyCase(n)||isCode(n));
 const engineName=(n)=>ownAs(n)||(taken(n)? n + AS:n);
 const isPair=(w)=>/^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
 const isEngineUnit=(w)=>{const l=w.toLowerCase();return isUnit(w)||isPair(w)||FIXED.has(w)||SHORT.has(w)||LONG.has(l)||MONEY.has(l)||/^[KMGTPEZY]i(?:B|bit)$/.test(w)};
@@ -1602,14 +1616,14 @@ function definitionRead(s,names){if(!names.size)
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a - 1]==='\\' ? w:w.endsWith(AS)? w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]? LONG_NAME[w]:w}).join('')
 }
-return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
+return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
 })();
 // ---- core/src/meaning.ts
 core.meaning=(function(){var has=core.names.has;
 var CALL_NAMES=core.functions.CALL_NAMES,SPELT=core.functions.SPELT,isBare=core.functions.isBare,isOther=core.functions.isOther;
 var own=core.symbols.own,twinOf=core.symbols.twinOf;
 var EITHER=core.spellings.EITHER,MADE=core.spellings.MADE,kiloOf=core.spellings.kiloOf,meantBy=core.spellings.meantBy,unitMeant=core.spellings.unitMeant,unitOf=core.spellings.unitOf;
-var FIXED=core.units.FIXED,LINED=core.units.LINED,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
+var anyCase=core.units.anyCase,FIXED=core.units.FIXED,isCode=core.units.isCode,LONG=core.units.LONG,isLined=core.units.isLined,LONG_PREFIXES=core.units.LONG_PREFIXES,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
 var LETTERS=core.vars.LETTERS,OTHER_NAME=core.vars.OTHER_NAME,isConstant=core.vars.isConstant,isPair=core.vars.isPair,isEngineWord=core.vars.isEngineWord,isUnit=core.vars.isUnit,isValueName=core.vars.isValueName;
 const given=(w)=>own(w)||twinOf(w)!=='';
 const ALIAS=Object.freeze({...OTHER_NAME,...Object.fromEntries(SPELT),'Γ':'gamma',nCr:'comb',nPr:'perm',Re:'re',Im:'im','ℜ':'re','ℑ':'im'});
@@ -1631,27 +1645,23 @@ const PAIRS=/^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmc
 const isAlgebra=(w,mine=given)=>{const l=Array.from(w.replace(/\d/g,'')),o=l.filter((c)=>!/[xyz]/.test(c)&&!mine(c));return !o.length||(!/^[fpt]ax$/.test(w)&&(o.length < l.length&&l.length < 6&&(o.length===1||(o.length===2&&!/[eiou]/.test(o.join(''))))))};
 const isPairWord=(w)=>PAIRS.test(w);
 const BYTES=/^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
+<<<<<<< HEAD
 const ANY_CASE=/^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
 const isCode=(w)=>/^[A-Za-z]{3}$/.test(w)&&FIXED.has(w.toUpperCase());
 const isUnitWord=(w)=>w in EITHER||MADE.has(w)||ANY_CASE.test(w)||isPairWord(w)||isCode(w)||BYTES.test(w)||w==='ml'||w==='AU';
+=======
+const isUnitWord=(w)=>w in EITHER||MADE.has(w)||anyCase(w)||isPairWord(w)||isCode(w)||BYTES.test(w)||w==='ml'||w==='AU';
+>>>>>>> a7abb031
 const NO_PREFIX=/^(?!µin|μin|uin|[cdh]a$|kyd$|[km]min$)(?:(?:da|[QRYZEPTGMkhdcmuµμnpfazyrq])(?:in|inch|yd|mi|li|ch|rd|fur|au|bu|min|d|wk|tr|rev|turn|u|pt|qt|gi|dr)|(?:da|[QRYZEhdcmuµμnpfazyrq])(?:ft|gal|lb|oz|bbl)|(?:da|[hcuµμnpfazyrq])t|[QRYZEPTGMkmuµμnpfazyrq]a)$/;
 const isWhole=(w)=>{if(/^(?:pinch|ztr)$/i.test(w)||(/^(?:sq(?:ft|m|in|km|mi)|xbt|myr|kgs)$/i.test(w)&&!/^(?:sq[a-z]+|XBT|KGS|MYR|myr|Myr|kgs)$/.test(w)&&!meantBy(w)))
 return false;
-if(NO_PREFIX.test(w)&&!SHORT.has(w)&&!FIXED.has(w)&&!LONG.has(w.toLowerCase())&&!MONEY.has(w.toLowerCase())&&!(w in EITHER)&&!ANY_CASE.test(w)&&!isCode(w)&&!meantBy(w)&&!isConstant(w.toLowerCase()))
+if(NO_PREFIX.test(w)&&!SHORT.has(w)&&!FIXED.has(w)&&!LONG.has(w.toLowerCase())&&!MONEY.has(w.toLowerCase())&&!(w in EITHER)&&!anyCase(w)&&!isCode(w)&&!meantBy(w)&&!isConstant(w.toLowerCase()))
 return false;
 const low=w.toLowerCase(),of=(prefixes,unit,from=w)=>prefixes.some((p)=>from.startsWith(p)&&unit(w.slice(p.length),p));
-return isEngineWord(w)||meantBy(w)!==''||w in EITHER||MADE.has(w)||ANY_CASE.test(w)||isCode(w)||BYTES.test(w)||isPairWord(w)||NUMBERS.test(w)||((w===low||!/^(?:rho|gro|dz)$/.test(low))&&(isConstant(low)||isValueName(low)))
+return isEngineWord(w)||meantBy(w)!==''||w in EITHER||MADE.has(w)||anyCase(w)||isCode(w)||BYTES.test(w)||isPairWord(w)||NUMBERS.test(w)||((w===low||!/^(?:rho|gro|dz)$/.test(low))&&(isConstant(low)||isValueName(low)))
 ||of(SHORT_PREFIXES,(r,p)=>LONG.has(r.length > 3 ? r.toLowerCase():r)&&(r.length > 3||(/^[kMG]$/.test(p)&&r!=='are')))||of(LONG_PREFIXES,(r)=>SHORT.has(r),low)
 };
 const isKnownWord=(w)=>isWhole(w)||isAlgebra(w);
-const LINES=new Set(),LOW=new Set();
-for(const g of LINED){const n=g.replace(/[!=]+$/,''),all=[n].concat(g.includes('!')||/_[A-Za-z]$|^c_/.test(n)?[]:[n.replace(/_/g,'')]);
-for(const w of all){LINES.add(w);
-if(!g.includes('='))
-LOW.add(w.toLowerCase());
-}
-}
-const isLined=(w)=>LINES.has(w)||LOW.has(w.toLowerCase());
 const ADDED=new Set('坪反寸尺間里合升匁貫');
 const isForeign=(w)=>/(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek})\p{L}/u.test(w)&&!FIXED.has(w)&&!ADDED.has(w)&&!isUnit(w);
 const POWERED=/^(?:sq|cu|cb)(?:[cmkd]?m|ft|in|yd|mi)$/;
