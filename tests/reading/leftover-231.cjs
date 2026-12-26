@@ -25,6 +25,7 @@ const ROWS = [
   // found while the others were looked at: LM-1 (limit), AN-1 (an inverse function beside an angle)
   ['LM-1', 'limit(ln(x^2+1)/ln(x^3+1), ∞)', '0.666666666666667'], ['LM-1', 'limit((x+1)!/(x!*x), ∞)', '1'], ['LM-1', 'limit(x!^(1/x)/x, ∞)', '0.367879441171442'], ['LM-1', 'limit(gamma(x)*x, 0)', '1'], ['LM-1', 'limit(sin(x)/x, 0)', '1'],
   ['AN-1', 'arctan(1) + 45°', '90', deg], ['AN-1', 'arctan(1) + 45°', '1.5707963267949'], ['AN-1', 'arctan(1) + 45°', '100', gra], ['AN-1', 'arcsin(0.5) = 30°', 'true', deg], ['AN-1', 'arcsin(0.5) = 30°', 'true'], ['AN-1', 'sin⁻¹(0.5) = 30°', 'true', deg], ['AN-1', '180° − 60° − arcsin(0.5)', '90', deg], ['AN-1', 'arctan(1) > 60°', 'false', deg],
+  ['AN-1', 'θ := 30° ⏎ θ + arcsin(0.5)', '60', deg], ['AN-1', 'a := arcsin(0.5) ⏎ 30° = a', 'true', deg], ['AN-1', 'a := arcsin(0.5) ⏎ sin(a + 30°)', '0.866025403784439', deg], ['AN-1', 'a := arcsin(0.5) ⏎ a + 1', '31', deg],
   ['AN-1', 'sin(arcsin(0.5) + 30°)', '0.866025403784439', deg], ['AN-1', 'sin(arcsin(0.5) + 30°)', '0.866025403784439'], ['AN-1', 'max(arctan(1), 30°)', '45', deg], ['AN-1', 'arctan(1) + π/4 rad', '90', deg], ['AN-1', 'arcsin(0.5)/45°', '0.666666666666667', deg], ['AN-1', '45° + 1', '45°+1', deg], ['AN-1', 'arcsin(0.5) + 1', '31', deg],
 ];
 (async () => {

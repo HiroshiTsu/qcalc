@@ -4022,6 +4022,7 @@ return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,
 core.angles=(function(){var parse=core.tree.parse;
 var mapped=core.tree.mapped,parts=core.tree.parts;
 var CIRCULAR=core.functions.CIRCULAR,oneOf=core.functions.oneOf;
+var ownValue=core.symbols.ownValue;
 const fullTurn=(unit)=>({deg:'360',gra:'400'}[unit]||'2π');
 const INVERSE=new RegExp('^(?:a(?:rc)?(?:' + oneOf(CIRCULAR)+ '|tan2)|arg)$');
 const plain=(n)=>/^(?:num|name|call|group|pow)$/.test(n.k)||(n.k==='prod'&&(!!n.side||n.x.every(({v})=>v.k==='num'||(v.k==='name'&&v.as==='const'))));
@@ -4043,7 +4044,10 @@ return out.replace(/\\v₀/g,()=>box[k++])+(answer&&t.k==='call'&&(t.inverse||IN
 }
 const WITH_UNIT=/^(?:°|deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arcsec|mrad)$/;
 const pure=(n)=>n.k==='num'||(n.k==='name' ? n.as==='const'&&/^(?:π|pi|e)$/.test(n.name):/^(?:group|neg|pow|prod|sum|call)$/.test(n.k)&&!(n.k==='call'&&(n.inverse||INVERSE.test(n.name)))&&parts(n).every(pure));
-const kind1=(n)=>(n.k==='post' ?(WITH_UNIT.test(n.op)&&pure(n.x)? 'unit':''):n.k==='name' ?(n.as==='word'&&WITH_UNIT.test(n.name)? 'unit':'')
+function ofOwn(name){const v=ownValue(name),t=v!==null&&v.length < 200&&/°|rad|deg|gra|arc|\barg\b/.test(v)? parse(v):null;
+return t&&t.k!=='other'&&t.k!=='refused' ? kind(t):''
+}
+const kind1=(n)=>(n.k==='post' ?(WITH_UNIT.test(n.op)&&pure(n.x)? 'unit':''):n.k==='name' ?(n.as==='own' ? ofOwn(n.name):n.as==='word'&&WITH_UNIT.test(n.name)? 'unit':'')
 :n.k==='call'&&(n.inverse ? CIRCULAR.includes(n.name):INVERSE.test(n.name))? 'number':'');
 function kind(n){if(n.k==='group'||n.k==='neg')
 return kind(n.x);

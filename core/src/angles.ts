@@ -5,6 +5,7 @@
 import { parse, type Tree } from './tree.ts';
 import { mapped, parts } from './tree.ts';
 import { CIRCULAR, oneOf } from './functions.ts';
+import { ownValue } from './symbols.ts';
 
 /** A whole turn in the unit: 2π, 360 or 400, as it is written in an expression. */
 export const fullTurn = (unit: string): string => ({ deg: '360', gra: '400' } as Record<string, string>)[unit] || '2π';
@@ -39,7 +40,12 @@ const WITH_UNIT = /^(?:°|deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arc
 const pure = (n: Tree): boolean => n.k === 'num' || (n.k === 'name' ? n.as === 'const' && /^(?:π|pi|e)$/.test(n.name) : /^(?:group|neg|pow|prod|sum|call)$/.test(n.k) && !(n.k === 'call' && (n.inverse || INVERSE.test(n.name))) && parts(n).every(pure));
 /** 'unit': an angle with its unit, 45°, π/4 rad, 10°5′; 'number': of an inverse function, 2 arctan(1), arcsin(0.5) − arcsin(0.1), with angles with a unit beside it or not; '': anything else. */
 type Kind = 'unit' | 'number' | '';
-const kind1 = (n: Tree): Kind => (n.k === 'post' ? (WITH_UNIT.test(n.op) && pure(n.x) ? 'unit' : '') : n.k === 'name' ? (n.as === 'word' && WITH_UNIT.test(n.name) ? 'unit' : '')
+// (a name of the user's own is what its value is: θ := 30° an angle with its unit, a := arcsin(0.5) a number of an inverse function)
+function ofOwn(name: string): Kind {
+  const v = ownValue(name), t = v !== null && v.length < 200 && /°|rad|deg|gra|arc|\barg\b/.test(v) ? parse(v) : null;
+  return t && t.k !== 'other' && t.k !== 'refused' ? kind(t) : '';
+}
+const kind1 = (n: Tree): Kind => (n.k === 'post' ? (WITH_UNIT.test(n.op) && pure(n.x) ? 'unit' : '') : n.k === 'name' ? (n.as === 'own' ? ofOwn(n.name) : n.as === 'word' && WITH_UNIT.test(n.name) ? 'unit' : '')
   : n.k === 'call' && (n.inverse ? CIRCULAR.includes(n.name) : INVERSE.test(n.name)) ? 'number' : '');
 function kind(n: Tree): Kind {
   if (n.k === 'group' || n.k === 'neg') return kind(n.x);

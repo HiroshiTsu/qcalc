@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { radians, fullTurn, oneAngle, anglesTyped } from '../src/angles.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
+import { useDefined } from '../src/symbols.ts';
 
 test('AG01 in radians as it is written; in another unit, and for every setting (""), each angle says rad', () => {
   for (const [t, want] of [['sin(x)', 'sin(x rad)'], ['x sin(3x) / 2', 'x sin(3x rad) / 2'], ['cos(x^2)', 'cos(x^2 rad)'], ['tan(√(x + 1))', 'tan(√(x + 1) rad)'], ['cot(π/4)', 'cot(π/4 rad)'], ['sec(x/2) + csc(2)', 'sec((x/2) rad) + csc(2 rad)'], ['sin(x + 1)', 'sin((x + 1) rad)'], ['sin(-x)', 'sin((-x) rad)'],
@@ -37,4 +38,11 @@ test('AG06 anything else is as it is typed: a sum with a number of nothing, one 
 test('AG07 what the engine read is shown as it was typed', () => {
   for (const [t, want] of [['arctan(1) + radtodef((45 degrees) / radian)', 'arctan(1) + (45 degrees)'], ['sin(((arcsin(0.5) × radians) / radtodef(1)) + (30 degrees))', 'sin((arcsin(0.5)) + (30 degrees))'], ['2 × (((arcsin(0.5) − arcsin(0.1)) radians) / radtodef(1))', '2 × ((arcsin(0.5) − arcsin(0.1)))'],
     ['radtodef(((10 degrees) + (5 arcminutes)) / radian) − arctan(1)', '((10 degrees) + (5 arcminutes)) − arctan(1)'], ['radtodef(1) + radtodef(x)', 'radtodef(1) + radtodef(x)'], ['radtodef(', 'radtodef('], ['sin(x)', 'sin(x)']]) assert.equal(anglesTyped(t), want);
+});
+test("AG08 a name of the user's own goes by its value: an angle with its unit, a number of an inverse function, or neither", () => {
+  const is: Record<string, string> = { θ: '30°', al: 'arcsin(0.5)', qq: '30', ww: '5 m', long: '30°' + ' + 1°'.repeat(60) };
+  useDefined(() => Object.keys(is), () => false, () => null, (n) => is[n] ?? null);
+  for (const [t, want] of [['θ + arcsin(0.5)', 'radtodef((θ)/rad)+arcsin(0.5)'], ['30° = al', 'radtodef((30*deg)/rad) = al'], ['al + θ', 'al+radtodef((θ)/rad)'], ['sin(al + 30°)', 'sin(((al)*rad/radtodef(1))+(30*deg))'],
+    ['180° − θ', '(180*deg)-θ'], ['qq + 30°', 'qq+(30*deg)'], ['ww + arcsin(0.5)', 'ww+arcsin(0.5)'], ['al + 1', 'al+1'], ['long + arcsin(0.5)', 'long+arcsin(0.5)']]) assert.equal(sent(t), want, t);
+  useDefined(null);
 });
