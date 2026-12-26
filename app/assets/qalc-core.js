@@ -1252,7 +1252,7 @@ return null
 function isFormula(s,l,own){let foreign=0,call=false;
 const long=l.some((p)=>p.k==='name'&&p.b - p.a > 1&&own(s.slice(p.a,p.b)));
 for(let i=0;i < l.length;i++){const p=l[i],w=s.slice(p.a,p.b);
-if(p.k==='fn'){const before=s.slice(l[0].a,p.a),keys=!foreign&&i < 4&&/^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b,p.b + 12))&&(/^(?:ans[1-9]?|[xyzei\d]*)$/.test(before)||(/^.[xyz]{0,2}$/u.test(before)&&KEYS.test(p.v)&&!/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
+if(p.k==='fn'){const before=s.slice(l[0].a,p.a),keys=!foreign&&i < 4&&/^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b,p.b + 12))&&(/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(before)||(/^.[xyz]{0,2}$/u.test(before)&&KEYS.test(p.v)&&!/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
 if(i > 0&&(foreign > 1||!(keys||(ofFormula(p.v,w)&&(i < 2||/^[xyzei]{2,3}$/.test(before))))))
 return false;
 if(i > 0&&l[i - 1].k==='fn'&&!ofFormula(l[i - 1].v,''))
@@ -1267,6 +1267,8 @@ continue
 }
 if(/^d[a-z]$/.test(w)&&i > 0&&l[i - 1].k==='fn')
 return false;
+if(i > 0&&i===l.length - 1&&s[p.b]==='('&&/^(?:mod|rem|xor|cross)$/.test(w)&&/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(s.slice(l[0].a,p.a)))
+continue;
 if(p.k==='num'||p.k==='op'||p.k==='sup'||p.mine||p.unk||own(w)||/^ans[1-9]?$/.test(w)||FREE.test(w)||(/^d[a-z]$/.test(w)&&/[∫∂]|d\/|integr/i.test(s)))
 continue;
 if(long)
@@ -1995,7 +1997,7 @@ if(whole&&(INFIX.has(r)||(r===r.toUpperCase()&&INFIX.has(r.toLowerCase())))){put
 continue
 }
 if(whole&&r.length < 24&&!CALLS.has(r)){const rest=s.slice(a + w.length,a + w.length + 24),call=/^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest);
-const alone=!call&&/^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest)&&!unitMeant(r,'')&&!longUnit(r)&&!isConstant(r)&&(!functionOf(r)||(r!==functionOf(r)&&own(r[0])));
+const alone=!call&&/^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest)&&!(unitMeant(r,'')&&(!letters().has(r[0])||(last()&&(last().k==='num'||/^[)\]!%]$/.test(last().v)))))&&!longUnit(r)&&!isConstant(r)&&(!functionOf(r)||(r!==functionOf(r)&&own(r[0])));
 const k=call||alone ? lettersBefore(r,call ? '(':'',(c)=>letters().has(c)):0;
 if(k&&(call||k===1)&&!(k===1&&FACTORS.test(r))&&!(rest[0]!=='('&&/(?:min|psi|rem|arcsec)$/.test(r))){word(r.slice(0,k),at,' ');
 i += k;

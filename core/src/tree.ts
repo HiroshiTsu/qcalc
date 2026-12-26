@@ -210,10 +210,10 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3; and of after a part, 2/3 of 9, 10 percent of 200: it was 6 bytes)
       if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
-      // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3), and mln is a million)
+      // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3); mln is a million, and m · ln where m is a variable and no number is before it, integrate(mln m, m))
       if (whole && r.length < 24 && !CALLS.has(r)) {
         const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest); // (nsin²(2), nsin^2(2), nsin^(2)(3), nsin^{2}(3) too; 5 mpsi²(3) is the unit)
-        const alone = !call && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest) && !unitMeant(r, '') && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
+        const alone = !call && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?(?:[ \u00a0]*[\d√]|[ \u00a0]+(?!(?:to|in|and|or|xor|per|plus|minus|times|mod|where|of)\b)(?:\\?\p{L}|\())/u.test(rest) && !(unitMeant(r, '') && (!letters().has(r[0]) || (last() && (last()!.k === 'num' || /^[)\]!%]$/.test(last()!.v))))) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
         const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
         if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r)) && !(rest[0] !== '(' && /(?:min|psi|rem|arcsec)$/.test(r))) { word(r.slice(0, k), at, ' '); i += k; continue; }
       }
