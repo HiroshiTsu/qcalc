@@ -226,6 +226,11 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - （12-27）**fix/similar-5b-231（fa2993e1f）で (1)〜(4) が終わり。** 記録は handoff/integration/fix-similar-5b-231.md。答えの or・and は、見る所と聞く所だけを 10 言語にした（履歴の中・コピー・CSV は or・and のまま）。画面に答えの文を出す時は `displayResult(h, true)` を使う。履歴に行を書く所は `keepResultLine` に分けた（呼ぶのは keepResult の関所の後だけ）。
 
 ## QCalc実装7
+- **12-27、fix/reading-7c-231（ce44bf7b から）：(1)〜(3) は終わり。統合してください。** 記録は handoff/integration/fix-reading-7c-231.md。
+  - (1) `2pi`・`2x`・`2ans`・`2xpi` は、関数 493 個の全部の前で読める。e は、キーのある関数の前だけ（`2eabs(5)`）。`2eSi(5)` や `eint(2)` は断る。`imin(3, 5)` を黙って 3i と答えていたので、断るようにした。
+  - (2) `\log 8,2` は直した。`\gcd 12+6,18` が入力欄と違う読み方（並び）だったのも直した。`gcd 12, 18` の途中の答えは、消えたのでなく、起動の直後に名前の一覧を読む間（qemu で約 1.5 秒）遅れて出ていた。2.2.0 と同じなので、試験の方を直した。
+  - (3) EU08 は、設定は付いていた。変数 ub のエンジンの中の名前が `ub__v` に変わったので、試験を直した。
+  - 前からの不合格（ce44bf7b と同じ）：still-read の `EUR2,50`・`try1`、cover の tree.ts、against-old の saved の `Rad`・`qm` と table の `integrate(mln m, m)`。
 - 12-27 03:20、fix/reading-7c-231：(1) のために tree.ts の noFunction（かっこの前の知らない言葉を止める所）を 1 行直す。`ans`・`pi`・x・y・z の後の関数を先に見る。
 - **12-27、fix/reading-7b-231（84a6ebc0 から）：(1)〜(4) は終わり。統合してください。** 記録は handoff/integration/fix-reading-7b-231.md。
   - (1) 設定の書き方で読める表は聞かない。(2) 2 進・16 進の設定でも正しい換算は通る。(3) 単位の名前の変数があっても、to の後はいつも単位（344 の名前で違う値 0）。(4) UW02 は 5π が出る。U107 は終わりの 0 が残る。
