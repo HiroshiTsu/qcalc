@@ -2,7 +2,7 @@
 
 担当：QCalc実装3（2026-12-26）。枝：spike/whole-words-231（feature/names-231 の 60e814b2 まで取り込み済み）。設計は handoff/plan/no-silent-reading.md §3 の関所 2、相談は SOUDAN-231.md。
 
-**入れるかはオーナーが決める。** 画面は計算の時に `whole_words` を送らないので、この枝でも式の読み方は今までと同じ。
+**オーナーが決めた（D-195、12-27）：B・C を入れる。A は `.so` に入れておくが、画面は使わない。** 入れた枝は feature/engine-231（記録：handoff/integration/feature-engine-231.md）。画面は計算の時に `whole_words` を送らないので、この枝でも式の読み方は今までと同じ。
 
 ## 1. 決めてほしい事と、おすすめ
 
