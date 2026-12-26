@@ -60,7 +60,72 @@
   function engineNum(v) {
     return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
-  QC.text = Object.freeze({ clip, numberPart, engineNum });
+  // ((2.3.1, S-09) A table that comes from elsewhere (pasted, a CSV file): where its cells end and which of "." and "," is the decimal sign is not guessed. Every way to read it is tried, and a way
+  // counts only when each number, written back in that way (its groups of three with it), is the text that came: 1.5 is no number with "," as the decimal sign (it would be written 15), 3.125 is one
+  // both ways. One way left: that. Two or more with other values: all of them given back, and the page asks (tableIn, page/app/0110). None (1,5 beside 2.25): clash, and the page says so and stops
+  const CELL = /^(\(?[−+-]?[¥$€£₩]?\s?)((?:\d|[.,]\d)[\d., \u00a0\u202f\u2009]*?)(\s?(?:[%¥$€£₩]|[eE][−+-]?\d+)?\)?)$/, UNIT = /^([−+-]?)((?:\d|[.,]\d)[\d., \u00a0\u202f\u2009]*?)(\s?[^\d\s.,;:()+−*/×÷^=<>-][^\s,;]*)$/; // (UNIT: 12,5 kg, its unit kept as it is)
+  const GLUED = /\d\s*[;,]\s*[\d+−-]|\d\s+[\d+−-]/; // (numbers still joined in a cell: 1,5;2)
+  // the digits of a whole number in groups, as written elsewhere: 1,234,567, or 12,34,567 as in India
+  function inGroups(n, sign, step) {
+    const out = [];
+    let end = n.length, size = 3;
+    while (end > size) { out.push(n.slice(end - size, end)); end -= size; size = step; }
+    out.push(n.slice(0, end));
+    return out.reverse().join(sign);
+  }
+  // the text of a number (its sign and unit apart) read with the decimal sign d: [whole, fraction or null], or null when that written back is not the text
+  function readAs(t, d) {
+    const at = t.lastIndexOf(d), int = at < 0 ? t : t.slice(0, at), frac = at < 0 ? null : t.slice(at + 1), g = /[^\d]/.exec(int);
+    if (frac !== null && !/^\d*$/.test(frac)) return null;
+    if (!g) return [int, frac];
+    const n = int.replace(/[^\d]/g, '');
+    if (g[0] === d || n[0] === '0') return null;
+    return inGroups(n, g[0], 3) === int || (g[0] === ',' && inGroups(n, ',', 2) === int) ? [n, frac] : null;
+  }
+  // the ways to read the cells of a table: { ways: [{ rows, sign, sure }], clash }. In the rows a number has no groups and the decimal sign of the page (dec); sure: written as the page writes, with no groups
+  function waysOf(rows, dec, units) {
+    const cell = (x) => { const m = CELL.exec(x) || (units ? UNIT.exec(x) : null); return m && { m, '.': readAs(m[2], '.'), ',': readAs(m[2], ',') }; };
+    const seen = rows.map((r) => r.map((x) => { const c = cell(x); return c && (c['.'] || c[',']) ? c : null; })), signs = [dec, dec === '.' ? ',' : '.'];
+    const can = (cs) => signs.filter((d) => cs.every((c) => !c || c[d]));
+    const wrote = (signAt) => rows.map((r, i) => r.map((x, j) => { const c = seen[i][j]; if (!c) return x; const v = c[signAt(j)]; return c.m[1] + v[0] + (v[1] ? dec + v[1] : '') + c.m[3]; }));
+    const nums = seen.map((r) => r.filter(Boolean).length), all = can(seen.flat());
+    if (all.length) {
+      const plain = all[0] === dec && seen.every((r) => r.every((c) => !c || /^\d*$/.test(c.m[2].replace(dec, ''))));
+      return { nums, clash: null, ways: all.map((d) => ({ rows: wrote(() => d), sign: d, sure: plain && d === dec })) };
+    }
+    // (the times 9.30 beside the prices 1,5: a sign for each column, when no column can be read in two ways)
+    const cols = [];
+    for (let j = 0; j < rows.reduce((n, r) => Math.max(n, r.length), 0); j++) cols.push(can(seen.map((r) => r[j])));
+    const one = (d) => { const c = seen.flat().find((x) => x && x[d] && !x[d === '.' ? ',' : '.']); return c ? c.m.slice(1).join('').trim() : ''; };
+    const alike = (j, d) => JSON.stringify(wrote(() => d).map((r) => r[j]));
+    if (cols.some((c, j) => !c.length || (c.length > 1 && seen.some((r) => r[j] && JSON.stringify(r[j]['.']) !== JSON.stringify(r[j][',']))))) return { nums, clash: [one(','), one('.')], ways: [] };
+    return { nums, clash: null, ways: [{ rows: wrote((j) => cols[j][0]), sign: '', sure: false }] };
+  }
+  /**
+   * The ways to read a table. cut(sep): its rows and cells with that sign between the cells ('' none, null: as the place cuts what is no table); seps: the signs that may stand there; units: 12,5 kg is a
+   * number too. { ways: [rows …], seps: the sign between the cells of each, sign: the decimal sign of the only way when it is not the page's, clash: two numbers that no one sign reads }
+   */
+  function tableWays(cut, seps, dec, units) {
+    const good = [], isNum = (x) => { const m = CELL.exec(x) || (units ? UNIT.exec(x) : null); return !!m && !!(readAs(m[2], '.') || readAs(m[2], ',')); };
+    let clash = null;
+    const take = (w, sep) => { if (w.clash) clash = clash || w.clash; good.push(...(w.ways[0] && w.ways[0].sure ? [w.ways[0]] : w.ways).map((x) => Object.assign(x, { sep }))); };
+    for (const sep of seps) {
+      const rows = cut(sep), w = waysOf(rows, dec, units), from = rows.length > 1 ? 1 : 0;
+      if (sep === '\t' || sep === ';') {
+        if (rows.some((r) => r.length > 1) && !(sep === ';' && w.nums.slice(from).some((n) => !n))) { good.length = 0; clash = null; take(w, sep); break; } // (nothing else in a table is written with these)
+        continue;
+      }
+      if (sep && (rows[0].length < 2 || rows.some((r) => r.length !== rows[0].length))) continue;
+      if (w.nums.slice(from).some((n) => !n) || rows.slice(from).some((r) => r.some((x) => GLUED.test(x) && !isNum(x)))) continue;
+      if (!sep && from && !w.nums[0] && /[,;]/.test(rows[0][0])) continue; // (x,y over the numbers: two columns)
+      take(w, sep);
+      if (!sep && w.ways[0] && w.ways[0].sure) break;
+    }
+    if (!good.length && !clash) take(waysOf(cut(null), dec, units), null);
+    const seen = new Set(), ways = good.filter((w) => { const k = JSON.stringify(w.rows); return !seen.has(k) && !!seen.add(k); });
+    return { ways: ways.map((w) => w.rows), seps: ways.map((w) => w.sep), sign: ways.length === 1 && ways[0].sign !== dec ? ways[0].sign : '', clash: ways.length ? null : clash };
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum, tableWays });
   // ((2.3.1, T-09) the answers of a tool that works out only when it is told to (Draw, a box left): they are of the texts that the boxes had when made(i) was
   // said, and while the boxes have others they do nothing (inert). boxes: the boxes, one function for each part that is worked out for itself (the graph,
   // the area under it); see(): asked at each change of a box

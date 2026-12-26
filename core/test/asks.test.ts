@@ -108,6 +108,11 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
   useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);
   try { assert.deepEqual(['a*3', 'b*3', 'c+1', 'a+b', '2'].map((t) => spread(t)), [true, false, true, true, false]); } finally { useDefined(null); }
 });
+test('AK-T a “,” right between digits in a function of one value, or beside a “;”, is said: sin(0,5), max(1,5;2,5) (S-27)', () => {
+  const at = (t: string) => { const n = notices(t); return n && n.apart; };
+  assert.deepEqual(['sin(0,5)', '1 + √(2,25)', 'max(1,5;2,5)', 'ln(2,5)'].map(at), [{ name: 'sin', n: 2 }, { name: '√', n: 2 }, { name: 'max', n: 4 }, { name: 'ln', n: 2 }]);
+  assert.deepEqual(['max(1,5)', 'log(2,5)', 'round(2,5)', 'sin(0, 5)', 'gcd(12;8)', 'max([1,5; 2,5])', 'sin(0.5)', 'atan2(1,2)', 'root(8,3)'].map(at), Array(9).fill(null));
+});
 test('AK-S one “,” right between digits after a function without brackets is said: total 100,01 is 101 (2.3.0)', () => {
   const at = (t: string): unknown => { const n = notices(t); return n && n.apart; };
   assert.deepEqual(['total 100,01', 'mean 2,5; 3,5', 'max 1,5'].map(at), [{ name: 'total', n: 2 }, { name: 'mean', n: 4 }, { name: 'max', n: 2 }]);

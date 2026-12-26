@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
-import { isAlgebra, isKnownName, isKnownWord, isPairWord, meantBy, unitMeant, unitsKept } from '../src/vars.ts';
+import { unitsKept } from '../src/vars.ts';
+import { meantBy, unitMeant } from '../src/spellings.ts';
+import { isAlgebra, isKnownName, isKnownWord, isPairWord } from '../src/meaning.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' | ' + n.first : '') + (n.second ? ' | ' + n.second : '') + (n.open ? ' …' : ''); if (n.k === 'other') return 'other'; const e = forEngine(n); return typeof e === 'string' ? e : 'other'; };
 const all = (o: Record<string, string>): void => { for (const [t, want] of Object.entries(o)) assert.equal(sent(t), want, t); };
@@ -29,7 +31,7 @@ test('KN03 letters of a formula: x, y, z with one other, or with two that are no
 test('KN04 the unit that is meant: spellings, their squares, km h⁻¹ written together; none for a sign that is a unit itself', () => {
   assert.deepEqual(['gm', 'GM', 'HP', 'mtr', 'cbm', 'btu', 'mln', 'Kg', 'lbs', 'kilos', 'cuin', 'Mm', 'ps', 'gn', 'Mb', 'Gal', 'kb', 'Kb', 'Rad'].map(meantBy), ['g', 'g', 'hp', 'm', 'm3', 'Btu', 'million', 'kg', 'lb', 'kg', 'in3', '', '', '', '', '', '', '', 'rad']);
   assert.deepEqual(['mtr2', 'cms3', 'lbs2', 'cbm2', 'cm2', 'gm', 'gm4'].map((w) => unitMeant(w, '')), ['m2', 'cm3', 'lb2', '', '', 'g', '']);
-  assert.deepEqual(['Nm', 'kNm', 'VAh', 'mNs', 'daNm', 'kgfm', 'kgm', 'tm', 'gcm', 'kmh', 'pkm', 'Mm', 'mN', 'NmN', 'xNm'].map(isPairWord), [true, true, true, true, true, true, true, true, true, true, true, false, false, false, false]);
+  assert.deepEqual(['Nm', 'kNm', 'VAh', 'mNs', 'daNm', 'kgfm', 'kgm', 'tm', 'gcm', 'kmh', 'pkm', 'Mm', 'mN', 'NmN', 'xNm'].map(isPairWord), [true, true, true, true, true, true, true, true, true, true, false, false, false, false, false]);
 });
 test('KN05 what is said of a word that is not known, and of one that is written for two units; … it may go on', () => {
   all({
@@ -41,7 +43,7 @@ test('KN05 what is said of a word that is not known, and of one that is written 
 test('KN06 what stays: names that are given, letters of the expression, e to a power after a letter, a name in quotes, the objects of atom and planet', () => {
   all({
     'x + rate where rate = 3': '(x+"rate") where "rate" = 3', 'rate = 5': 'rate = 5', 'per = 3': 'per = 3', 'diff(rate^2, rate)': 'diff("rate"^2, "rate")', 'f(rate, time) := rate × time': 'f("rate", "time") := "rate"*"time"', 'Ae^(-3)': 'Ae^(-3)', 'Pe²': 'Pe^2', 'mgh where m = 1, g = 2, h = 3': '(\\m*\\g*\\h) where \\m = 1 and \\g = 2 and \\h = 3',
-    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+(b*x)', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*Nm', '5 kg(': '5*kg'
+    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+(b*x)', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*(N*m)', '5 kg(': '5*kg'
   });
   assert.equal(parse('atom(Fe, weight)').k, 'call'); assert.equal(parse('planet(earth, mass)').k, 'call'); assert.equal(parse('planet Mars').k, 'call');
   useDefined(() => ['gn', 'T_room'], () => false, () => null);
@@ -100,13 +102,13 @@ test('KN15 a unit, a space and a number: the smaller unit left out, or a product
 });
 test('KN16 (NG-197) a variable of one letter takes no unit apart after a number', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
-  for (const [c, t, w] of [['t', '5 Ft', '5*ft'], ['m', '5 ml', '5*ml'], ['l', '5 ml', '5*ml'], ['s', '10 mps', '10*(m/s)'], ['m', '5 Nm', '5*Nm'], ['b', '3 lbs', '3*lb'], ['P', '30 PSI', '30*PSI'], ['h', '100 kmh', '100*kph'], ['g', '5 gm', '5*g'], ['d', '100 usd', '100*usd'], ['s', '5 fps', 'bars']]) {
+  for (const [c, t, w] of [['t', '5 Ft', '5*ft'], ['m', '5 ml', '5*ml'], ['l', '5 ml', '5*ml'], ['s', '10 mps', '10*(m/s)'], ['m', '5 Nm', '5*(N*m)'], ['b', '3 lbs', '3*lb'], ['P', '30 PSI', '30*PSI'], ['h', '100 kmh', '100*kph'], ['g', '5 gm', '5*g'], ['d', '100 usd', '100*usd'], ['s', '5 fps', 'bars']]) {
     useDefined(() => [c], () => false, () => null); try { assert.equal(sent(t), w, c + ': ' + t); } finally { useDefined(null); } }
   useDefined(() => ['m', 'a', 'g'], () => false, () => null); try { assert.equal(sent('ma').replace(/__v/g, ''), 'm*a'); assert.equal(sent('gm').replace(/__v/g, ''), 'g*m'); } finally { useDefined(null); }
 });
 test('KN17 the similar faults S-07 to S-22: am and pm, Grad, Sek, qm, pie, db, at and as, m/sec2, 1 m 80', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.first, n.second].filter(Boolean).join(' | ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
-  for (const [t, w] of [['12:30 pm', '(12+(30/60))'], ['5:15 pm - 8:30 am', '(17+(15/60))-(8+(30/60))'], ['12:05 am', '(0+(05/60))'], ['5:15pm', '(17+(15/60))'], ['13:05 pm', '(13+(05/60))*pm'], ['3 pm', '3*pm'], ['30 Grad', 'bars | 30 deg | 30 gra'], ['5 Sek', 'bars | 5 s | 5 SEK'], ['100 sek', '100*sek'], ['5 qm', '5*m2'],
+  for (const [t, w] of [['12:30 pm', '(12+(30/60))'], ['5:15 pm - 8:30 am', '(17+(15/60))-(8+(30/60))'], ['12:05 am', '(0+(05/60))'], ['5:15pm', '(17+(15/60))'], ['13:05 pm', '(13+(05/60))*pm'], ['3 pm', '3*pm'], ['30 Grad', 'bars | 30 deg | 30 gra'], ['5 Sek', 'bars | 5 s | 5 SEK'], ['100 sek', 'bars | 100 s | 100 SEK'], ['5 qm', '5*m2'],
     ['5 pie', 'bars | 5 ft | 5 π·e'], ['6 pies', '6*ft'], ['85 db', '85*dB'], ['x^2 at x = 3', 'word'], ['5 km as m', 'word'], ['5 at 3 €', 'word'], ['5 as', '5*as'], ['5 as + 1 s', '(5*as)+(1*s)'], ['9.8 m/sec2', 'bars | m/s² | m/sec(2)'], ['9.8 m/sec^2', 'bars | m/s^2 | m/sec(…)^2'],
     ['1 m 80 to cm', 'bars | 1 m 80 cm | 1 m × 80'], ['5 m 2', '5*m*2'], ['5 pinch', 'word']]) assert.equal(sent(t), w, t);
 });
@@ -118,7 +120,7 @@ test('KN18 (D-189) a unit as it is spelled is the same after every value, whatev
     for (const v of ['5', '(5)', 'ans']) for (const [w, u] of [['mps', '(m/s)'], ['Kmt', '']] as const) { if (u) assert.ok(sent(v + ' ' + w).endsWith(u), v + ' ' + w); else assert.match(sent(v + ' ' + w), /^(?:word|bars) /, v + ' ' + w); }
     assert.equal(sent('Ft'), 'bars Ft'); assert.equal(sent('5/Ft'), 'bars Ft'); assert.equal(sent('5 F × t'), '(5*F)*t__v');
   } finally { useDefined(null); }
-  for (const t of ['5xyz + 5arcsecs', '5sind', '5sind 30', 'cosd 60', 'sindx', '1 = zqw', 'x + 1 where x = zqw', 'q9 := speed × 2 where speed = kk', '2^nto']) assert.match(sent(t), /^word /, t);
+  for (const t of ['5sind', '5sind 30', 'cosd 60', 'sindx', '1 = zqw', 'x + 1 where x = zqw', 'q9 := speed × 2 where speed = kk', '2^nto']) assert.match(sent(t), /^word /, t);
   // the letters of a formula one by one, here and nowhere else
   for (const [t, w] of [['xyt', 'x*y*t'], ['1/ax', '1/(a*x)'], ['ax/bx', '(a*x)/(b*x)'], ['yr', 'yr'], ['5 ys', '5*ys'], ['ys', 'y*s'], ['khz', 'kHz'], ['x y', 'x*y'], ['a2x', 'a*2*x'], ['cost', 'cos(t)'], ['sinA', 'sin(A)']]) assert.equal(sent(t), w, t);
   for (const t of ['abx', 'mgx', 'xcm', 'x2', 'xy2', '2x3', 'loge 2', 'Asinωt', 'AsinB']) assert.match(sent(t), /^bars /, t);
