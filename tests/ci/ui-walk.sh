@@ -56,6 +56,7 @@ run datadefs230 node tests/ui/test-datadefs230.js
 run unitpick231 node tests/ui/test-unitpick231.js
 # ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
 ui similar5-231
+ui physgate231
 run walk node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots"
 [ "$ran" -gt 0 ] || { echo "ui-walk: nothing was run (UI_PART=$PART)"; code=1; }
 echo "ui-walk: exit $code, part $PART, $ran of $at tests (logs and pictures in $OUT)"

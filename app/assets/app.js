@@ -34254,6 +34254,36 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return k && k.unit === 'K' ? k : null;
   };
   // the answer of a formula: rows, or a message
+  // ---- (2.3.1, the gate of the answers, D-189) an answer is shown only when the engine finds that it belongs to the values typed: put back into the
+  // formula as it is written (the two sides within 10^-9 of each other: the answer itself, not its rounded number), and every quantity, typed or
+  // found, one that can be (PH_RANGE). The form for the unknown is not trusted: a period of −2 s gave a pendulum of 0.99 m
+  // (the formula, where it is not "first quantity = its form": squares, so that a speed typed with a sign is the speed)
+  const PH_EQ = { uam3: ['{v}^2 - {v0}^2', '2*{a}*{x}'], fallv: ['{v}^2', '2*{g}*{h}'], lens: ['1/{a} + 1/{b}', '1/{f}'] };
+  // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
+  const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
+  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
+  // null when the answer (calc: its expression) passes, else what is told instead of it; bad: the box it is about
+  async function physGate(F, find, known, calc, found) {
+    // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
+    // expression, which has the integral again, squared: too long)
+    const [id, , , , vars, forms] = F, unit = (vars.find((v) => v[0] === find) || vars[0])[3], long = /integrate/.test(forms[vars[0][0]][1]);
+    const all = Object.assign({}, known, { [find]: long ? `(${found.dec} ${unit})` : unit === '°' ? `((${calc}) × 1 rad)` : '(' + calc + ')' }), put = (e) => QalcCore.vars.constantsKept(QalcCore.angles.radians(e, 'rad')).replace(/\{(\w+)\}/g, (m, k) => all[k]);
+    const [a, b] = (PH_EQ[id] || ['{' + vars[0][0] + '}', forms[vars[0][0]][1]]).map(put), asks = [['', !PH_EQ[id] && find === vars[0][0] ? '0' : `sgn(abs((${a}) − (${b})) − 10^(−9) × ` + (long ? `abs(${a}))` : `(abs(${a}) + abs(${b})))`), 0]];
+    for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
+    const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
+    const k = kindOf(r);
+    if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
+    const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+    const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
+    if (got.length === asks.length + 1) {
+      for (let i = 1; i < asks.length; i++) if (/^-1$/.test(got[i])) {
+        const key = asks[i][0], v = vars.find((x) => x[0] === key) || vars[0], q = PH_RANGE[v[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
+        return key === find ? { msg: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { msg: can, bad: key };
+      }
+      if (/^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x))) return null;
+    }
+    return { msg: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+  }
   async function physSolve(F, find, vals) {
     const PVn = PV();
     const [, , , , vars, forms] = F;
@@ -34287,7 +34317,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const calc = QalcCore.vars.constantsKept(QalcCore.angles.radians(forms[find][1], '')).replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
-    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
+    const r = await physAsk(expr, { precision: 15, units: unit ? 'none' : 'base' });
     const k = kindOf(r);
     if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
     if (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why)) return { msg: localMessage(k.message || '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
@@ -34300,6 +34330,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (never) return { msg: never };
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
+    // (an answer of another dimension is shown as such, not compared)
+    const stop = okUnit ? await physGate(F, find, known, calc, pr) : null;
+    if (stop) return stop;
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
     return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
   }
