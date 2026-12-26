@@ -204,4 +204,21 @@ npm test 554/0、check:core・app・types、ratchet、parts、i18n（7,906 の�
 
 手元で流したもの：npm test（core）567/0、typecheck、check の 100 コマンド（残り 2 つは手元の環境だけの失敗）、words-known KW1–KW3、names-put 74/0、own-units 1,773/0、function-forms --every 40 違い 0、against-old の table・defs（1/8）で理由のない違い 0、doors-old の ×10ⁿ 32 件、manual-answers 違い 0、test-freshloop221・readcalc221・engineuses221・deflen220。
 
-まだ残っていること：「to」の後ろの知らない言葉（`now to JST` が × J·S·T、`5 m to apples`、`255 to int8`）は、まだ止まらずに計算される。次に直す。
+### 「to」の後ろの知らない言葉（同じ日の 15:50）
+
+still-read.json の「止める」言葉を全部（888 種類）見直しているときに見つけた。「to」の後ろは確かめていなかった。
+
+| 式 | 2.3.0 の答え | 今 |
+|---|---|---|
+| `now to JST` | "2026-12-26T15:38:13" × J·S·T | 「JST」は単位や名前にない、と知らせる（`now to utc+9` は使える） |
+| `5 m to apples` | 3.12…E32 pL·a·s·e/(C·s·m⁴) | 「apples」を知らせる |
+| `255 to int8` | (255/8) × int(8) | 「int8」を知らせる |
+| `5 L to US gal` | 29.7 S·Ω·gal·U/m | 「US」を知らせる |
+| `1/3 to frac` | frac() / (3 × frac()) | 「frac」を知らせる |
+
+- 直し：tree.ts の strangers が to の先の言葉も見る。エンジンが to の後ろで受ける形の名前（libqalculate 5.13.2 の Calculator-calculate.cc から全部）は FORM に置き、known.test.ts の KN10 で 1 つずつ通ることを確かめる。
+- 確かめたもの：npm test（core）568/0、受け入れ済みの 12,486 式で答えの変わったもの 0、still-read 6,695 読める・2,082 止まる・違い 0（新しく止まった 6 つは 2.3.0 でも無意味な文）、words-known KW1–KW3、own-units 1,773/0、names-put 74/0、manual-answers 違い 0（KN10 の直しの前に流した）、test-wordssaid221 7/0（10 言語）。
+- なぜ前の試験で見つからなかったか：知らない言葉の試験（KW1）は、言葉を式の中にだけ置き、to の後ろには置いていなかった。
+- core の大きさの上限は 516,000 バイトにした（D-185。今 515,699）。
+
+GitHub の全体試験の結果は、終わったらここに足す。
