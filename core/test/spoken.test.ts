@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { enNumber, jaNumber, spokenExpr } from '../src/spoken.ts';
-import { ofVoice } from '../src/evidence.ts';
+import { ofTeX, ofVoice } from '../src/evidence.ts';
 
 const all = (o: Record<string, string>) => { for (const [t, want] of Object.entries(o)) { assert.equal(spokenExpr(t), want, t); gated(t, want); } };
 // (the gate, evidence.ts: what was made has every mark of what was said; and with one of its digits, signs or letters out, or twice, it has not)
@@ -49,4 +49,11 @@ test('SK08 a sentence that begins with a verb, and a verb between two values (S-
   all({ 'add 5 and 6': '5+6', 'add 5 to 6': '5+6', 'Add 5 and 6 and 7': '5+6+7', 'multiply 3 by 4': '3×4', 'multiply 3 and 4': '3×4', 'divide 10 by 2': '10÷2', 'divide 3 into 12': '12÷3', 'subtract 3 from 10': '10−3', 'subtract 3 plus 2 from 10': '10−(3+2)', 'the sum of 3 and 4': '3+4', 'difference of 9 and 4': '9−4',
     'product of 3 and 4': '3×4', '5 add 6': '5+6', '5 subtract 3': '5−3', '10 divide 2': '10÷2', 'add one hundred and five and six': '105+6', 'add five and six': '5+6', 'square root 9': '√(9)', 'multiply 5 km by 3': '(5 km)×3', 'what is the sum of 5 and 6?': '5+6' });
   for (const t of ['add(5, 6)', 'add 5, 6', 'add 5', 'add 5 by 6', '5 and 6', '1 and 0', '5 to 6', '5 m to cm', 'subtract 3 and 10', '5 by 3']) assert.equal(spokenExpr(t), '', t);
+});
+
+// (R-02 of fix-regress-4-231.md: the body of d/dx, Σ, ∏ and lim in brackets, or a function with brackets, was stopped; and a row of two =)
+test('SV-R2 the gate of the textbook input lets through what stands in brackets after d/dx, Σ, ∏, lim, and 1/3 = 2/6 = 0.5', () => {
+  for (const [tex, made] of [['\\frac{d}{dx}(x^2+1)', 'diff(x^2+1, x)'], ['\\frac{d}{dx}\\sin(x)', 'diff(sin(x), x)'], ['\\frac{d}{dx}(x+1)+3', 'diff(x+1, x)+3'], ['\\sum_{n=1}^{3}(n+1)+5', 'sum(n+1, 1, 3, n)+5'],
+    ['\\prod_{k=1}^{4}(k+1)', 'product(k+1, 1, 4, k)'], ['\\lim_{x\\to 0}(x+1)\\cdot 3', 'limit(x+1, 0, x)×3'], ['\\frac{1}{3}=\\frac{2}{6}=0.5', '1/3=2/6 and 2/6=0.5']]) assert.equal(ofTeX(tex, made, false), made, tex);
+  for (const [tex, made] of [['\\frac{d}{dx}(x+1)+3', 'diff((x+1)+3, x)'], ['\\sum_{n=1}^{3}(n+1)+5', 'sum(n+1+5, 1, 3, n)'], ['\\frac{1}{3}=\\frac{2}{6}=0.5', '1/3=2/6 and 1/3=0.5']]) assert.equal(typeof ofTeX(tex, made, false), 'object', made);
 });

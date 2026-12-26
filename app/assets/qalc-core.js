@@ -2015,6 +2015,9 @@ continue
 if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&noFunction(r,longest(r),(c)=>letters().has(c))){put('name',r.length);
 continue
 }
+if(i===0&&whole&&/^[ms][23]$/.test(r)&&!ownSet.has(r)&&(unitAt(a)||isOp(last(),'/')||(sp&&!!last()&&last().k==='num'))){put('name',2,undefined,{unit:true});
+continue
+}
 const R=whole||w.length - i > longOwn ? r:w.slice(i);
 if(whole&&next==='('&&/^L[Nn]$/.test(r)&&!ownSet.has(r)){put('fn',2,'ln');
 continue
@@ -3828,7 +3831,10 @@ const note=Array.from(all.matchAll(/#/g)).find((m)=>!t.some((x)=>x.a <= m.index&
 const given=new Set(decidedNames(s).concat(names)),c=badCut(of,t,(n)=>given.has(n)||own(n));
 if(c)
 return{what:c.word};
-const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine&&t[k - 1].b===x.a),y=t[i];
+const f=t.findIndex((x,k)=>k > 1&&x.v==='('&&(x.many||0)> 1&&t[k - 1].k==='name'&&t[k - 1].b - t[k - 1].a===1&&t[k - 1].b===x.a&&t[k - 2].k==='name'&&t[k - 2].b===t[k - 1].a),l=f < 0 ? null:/[A-Za-z]{3,}$/.exec(s.slice(0,t[f].a));
+if(l&&!own(l[0]))
+return{what:l[0]};
+const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&((/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine)||(/^\p{L}$/u.test(t[k - 1].v)&&own(t[k - 1].v)))&&t[k - 1].b===x.a),y=t[i];
 if(i < 0)
 return null;
 const n=i > 1&&t[i - 2].k==='num'&&t[i - 2].b===y.a - 1 ? t[i - 2]:null,from=s.slice(n ? n.a:y.a - 1,y.a);
@@ -7222,9 +7228,10 @@ else if(i < P.length)
 no();};
 const low=(n)=>{if(n===LOW.length)
 return sum();
-let out=low(n + 1);
-while(P[i]&&P[i].k==='sign'&&LOW[n].test(P[i].v)){const s=P[i++].v;
-out='(' + out + ' ' + s + ' ' + low(n + 1)+ ')'
+let out=low(n + 1),was=out,k=0;
+for(;P[i]&&P[i].k==='sign'&&LOW[n].test(P[i].v);k++){const s=P[i++].v,r=low(n + 1),chain=n===LOW.length - 1&&k > 0;
+out=chain ? '(' + out + ' and (' + was + ' ' + s + ' ' + r + '))':'(' + out + ' ' + s + ' ' + r + ')';
+was=r
 }
 return out
 };
@@ -7418,9 +7425,13 @@ if(T[i++]==='_')
 o.sub=group();
 else
 o.sup=group();return o};
-const body=()=>{let o='';blank();if(/^[-−]$/.test(T[i]||''))
-o=T[i++];while(i < T.length&&!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))
-o += item();return o};
+const body=()=>{let o='',d=0;blank();if(/^[-−]$/.test(T[i]||''))
+o=T[i++];while(i < T.length&&(d > 0||!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))){if(T[i]==='(')
+d++;
+else if(T[i]===')')
+d--;
+o += item()
+}return o};
 const applied=(f)=>' ' + f +(f==='min' ? '\u2061 ':' ');
 function item(){const t=T[i++],c=t.slice(1);
 if(t==='{'){const e=until((x)=>x==='}');
