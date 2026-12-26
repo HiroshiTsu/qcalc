@@ -62,7 +62,7 @@ function isFormula(s: string, l: readonly Part[], own: (n: string) => boolean): 
     const p = l[i], w = s.slice(p.a, p.b);
     if (p.k === 'fn') {
       // (the keys x and integrate( one after the other: xintegrate(, 2kmax(; a letter of the user's before one of KEYS alone, not nint(2.6), mround(7, 3), krank(2), terms(2))
-      const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && (/^(?:ans[1-9]?|[xyzei\d]*)$/.test(before) || (/^.[xyz]{0,2}$/u.test(before) && KEYS.test(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
+      const before = s.slice(l[0].a, p.a), keys = !foreign && i < 4 && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && (/^(?:ans[1-9]?|pi|[xyzei\d]*)$/.test(before) || (/^.[xyz]{0,2}$/u.test(before) && KEYS.test(p.v) && !/^(?:amax|amin|[dft]abs|dmax|dmin|imax|imin|dsqrt)$/i.test(before + w)));
       if (i > 0 && (foreign > 1 || !(keys || (ofFormula(p.v, w) && (i < 2 || /^[xyzei]{2,3}$/.test(before)))))) return false; // (xysinx; recommand was r × e with an r of the user's, sextants s · e · x · tan(…))
       if (i > 0 && l[i - 1].k === 'fn' && !ofFormula(l[i - 1].v, '')) return false; // (lnsinx; Abstand was |tan d|)
       call = true; foreign = 0;
