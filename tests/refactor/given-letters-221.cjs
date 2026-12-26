@@ -46,7 +46,7 @@ test('GL06 drawn and written again', () => {
 test('GL07 the answers', { skip: !engineOf(ROOT).there && 'no engine here' }, () => { assert.match(execFileSync(process.execPath, [path.join(ROOT, 'tests/reading/given-letters.cjs'), '--n', '250', '--seed', '7'], { encoding: 'utf8' }), /"checked":250,"bad":0/); });
 test('GL08 names of the user\'s, arguments and letters of where in one word (NG-552, NG-553)', () => {
   P.core.symbols.useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k']);
-  for (const [t, want] of [['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
-    ['ab where a = 4 and b = 5', 'ab where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]) assert.equal(sent(t), want, t);
+  for (const [t, want] of [['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab__v) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
+    ['ab where a = 4 and b = 5', 'ab__v where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]) assert.equal(sent(t), want, t);
   P.core.symbols.useDefined(null);
 });

@@ -31,7 +31,8 @@ function setup(lines) {
 }
 test('DL-01 ans and #n', () => {
   const q = setup([line(1, '2/3', '2/3 ≈ 0.667'), line(2, 'ans × sqrt(2)', '(2/3) × √(2)', { ansAt: [1] }), line(3, '#1 + sqrt(3)', '√(3) + 2/3')]);
-  assert.match(q.exact(q.history[1]).expr, /^\(+2\/3\)+\*sqrt\(2\)$/);
+  // (2.3.1, UW02: the ans of the line is a value, 1 × (2/3), so that the engine tells what it comes to)
+  assert.match(q.exact(q.history[1]).expr, /^\(1\*\(2\/3\)\)\*sqrt\(2\)$/);
   assert.match(q.exact(q.history[2]).expr, /^\(+2\/3\)+\+sqrt\(3\)$/);
 });
 test('DL-02 the angle unit of the line', () => { const q = setup([line(1, 'sin(30)', '1/2')]); assert.equal(q.exact(q.history[0]).opts.angle, 'deg'); });
