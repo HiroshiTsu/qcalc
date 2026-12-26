@@ -505,7 +505,9 @@ function write1(n: Tree, w: Where): string {
       }).join(', ')).join('; ') + ']';
     }
     // (expand is a word of the engine before the expression only)
-    case 'to': if (HERTZ.test(n.to) || ROTATING.test(n.to)) return as(counted(n.x, n.to), w) + ' to ' + n.to;
+    // (to L/100 km: the 100 km below, for the engine too; it read L/100 · km)
+    case 'to': if (/\/\s*\d+\s*\p{L}/u.test(n.to)) { const t = parse(n.to); if (t.k !== 'refused' && t.k !== 'other') return write1({ ...n, to: as(t, w) }, w); }
+      if (HERTZ.test(n.to) || ROTATING.test(n.to)) return as(counted(n.x, n.to), w) + ' to ' + n.to;
       if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)

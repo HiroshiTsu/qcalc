@@ -112,6 +112,13 @@
       // ((2.3.0, NG-366) one with the name of a unit or a constant is kept too, by its name there: until then m := 3 was gone when the app was closed, and could not be saved)
       if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
+      // (a := 70 kg to N, also of the list of variables: its value first, through the gate of every answer; when that stops, nothing is given a value)
+      const whole = p.store === false ? null : QalcCore.tree.parse(Bridge.typedOf(cmd === 'calc' ? q.expr : cmd === 'define_var' ? q.value : '') || '0'), of = whole && whole.k === 'define' && !whole.head.includes('(') ? whole.x : cmd === 'define_var' ? whole : null;
+      if (of && of.k === 'to' && !p.passed) {
+        const t = Bridge.typedOf(cmd === 'calc' ? q.expr : q.value).slice(of.a, of.b);
+        return send('calc', Object.assign({}, p, { expr: t, store: false })).then((r) => (r && r.gate ? r : send(cmd, Object.assign({}, p, { passed: true }))));
+      }
+      delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
       if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
@@ -133,7 +140,7 @@
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
-        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr));
+        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store);
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)

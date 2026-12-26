@@ -781,7 +781,7 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => (w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(?<![\p{L}\p{N}_])[mµμ](?=°[CF](?![\p{L}\p{N}_]))/gu, (w, at, all) => (perMetre(all, at) ? w + '*' : w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
@@ -1680,7 +1680,13 @@ function strangers(n: Tree, s: string, names: readonly string[] = []): void {
       refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
-    if (x.k === 'to') for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu)) if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !isKnownName(m[0], true)) refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
+    if (x.k === 'to') {
+      for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu)) {
+        // (1 MB to Mb: written for two units there too)
+        if (Object.prototype.hasOwnProperty.call(EITHER, m[0]) && !given.has(m[0]) && !own(m[0])) refuse('bars', 'to ' + m[0], 'to ' + EITHER[m[0]][0], 'to ' + EITHER[m[0]][1], s.trimEnd().endsWith(m[0]));
+        if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !isKnownName(m[0], true)) refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
+      }
+    }
     if (x.k === 'rel' && x.op === '=') { [x.l, x.r].forEach((y) => { if (y.k !== 'name') look(y, x); }); return; } // (rate = 5, x + rate where rate = 3: the name that is given)
     parts(x).forEach((y) => look(y, x));
   };

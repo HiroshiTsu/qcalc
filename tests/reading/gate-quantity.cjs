@@ -1,7 +1,7 @@
 // (2.3.1, D-189) GATE 3 of handoff/plan/no-silent-reading.md, with every unit of the engine to every other: 3 u to v is an amount of v, or the page says that v is no unit of it. The page's own
 // Bridge.send and the app's engine. What is right is worked out another way than the gate does it: u and v measure the same when (1 u) / (1 v), or for one over it (1 u) × (1 v), is a plain number.
 //   node tests/reading/gate-quantity.cjs [--every N] [--from K]   (every N-th pair; all of them are about 200,000)     --only TEXT    --jobs N
-// GQ1 a pair that measures the same: nothing is said, and the answer is in v    GQ2 a pair that does not: said (r.notThat, first of the notices)    GQ3 no door of the page goes round the gate
+// GQ1 a pair that measures the same: nothing is said, and the answer is in v    GQ2 a pair that does not: no answer, both quantities named (r.gate); one over it, or E = hν and E = kT: said what was done (r.notThat)    GQ3 no door of the page goes round the gate
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), { pages } = require('./tree-doors.cjs'), { engineOf, Engine, OPTS } = require('./engine.cjs'), ROOT = path.join(__dirname, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; }, EVERY = Number(opt('every', 1)), FROM = Number(opt('from', 0)), ONLY = opt('only', ''), JOBS = Number(opt('jobs', 2));
@@ -25,10 +25,11 @@ const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelv
       const [u, v] = pairs[next++], t = '3 ' + u + ' to ' + v, f = P.formatProblem(t) ? { error: 'x' } : P.engineForm(P.normalizeExpr(t));
       if (f.error) { n.refused++; continue; }
       const r = await P.send('calc', { expr: f.expr, opts: P.engineOpts.shown({ approx: 'approx' }), timeout: 5000, preview: true, store: false });
-      if (!r || !r.ok) { n.noAnswer++; continue; }
-      const same = cls.get(u) === cls.get(v), turned = over.has(cls.get(u) + ' ' + cls.get(v)), said = !!r.messages && !!r.messages[0] && /is not a unit of this|a unit of another quantity/.test(r.messages[0].text);
+      const stopped = !!r && !r.ok && r.gate === 'quantity';
+      if (!r || (!r.ok && !stopped)) { n.noAnswer++; continue; }
+      const same = cls.get(u) === cls.get(v), turned = over.has(cls.get(u) + ' ' + cls.get(v)), said = !!r.notThat && /a unit of another quantity \((.*)\)$/.exec(r.messages[0].text);
       n[same ? 'same' : turned ? 'over' : 'other']++;
-      if (same ? said : !turned && !said && u !== 'oz') bad.push((same ? 'GQ1 said, but it is one: ' : 'GQ2 not said: ') + t + ' = ' + r.result);
+      if (same ? said || stopped : turned ? !said && !stopped : !stopped && !(said && / = [a-z]/.test(said[1])) && u !== 'oz') bad.push((same ? 'GQ1 stopped or said, but it is one: ' : 'GQ2 given: ') + t + ' = ' + (r.result || r.error));
     }
     D.p.kill();
   }));
@@ -38,7 +39,7 @@ const TEMPERATURE = /^(?:°|o?[CFR]$|℃|℉|K$)|celsius|fahrenheit|rankine|kelv
   if (gate.length !== 1) bad.push('GQ3 the gate is asked in ' + gate.length + ' places, not in the one where every answer comes in');
   for (const [way, ask] of [['send', (e) => P.send('calc', { expr: e, opts: P.engineOpts.shown(), timeout: 5000 })], ['ask', (e) => P.ask('calc', { expr: e, opts: P.engineOpts.shown(), timeout: 5000 })], ['commit', (e) => P.commit('calc', { expr: e, opts: P.engineOpts.shown(), timeout: 5000 })]]) {
     if (!ask || !P[way]) { bad.push('GQ3 no ' + way + ' to try'); continue; }
-    for (const e of ['(70*kg) to N', '70 kg to N']) { const r = await ask(e); if (!r || !r.notThat) bad.push('GQ3 ' + way + ' ' + e + ': nothing said, ' + JSON.stringify(r).slice(0, 160)); }
+    for (const e of ['(70*kg) to N', '70 kg to N']) { const r = await ask(e); if (!r || r.ok || r.gate !== 'quantity') bad.push('GQ3 ' + way + ' ' + e + ': not stopped, ' + JSON.stringify(r).slice(0, 160)); }
   }
   D.p.kill();
   for (const b of bad.slice(0, 60)) console.log(b);
