@@ -1228,7 +1228,7 @@
       // 1.23 with no word
       // ((2.3.0, NG-750) and that the rates are old)
       const leftOut = (r) => { const left = (r.messages || []).filter((x) => x && (isNote(x, 'left') || isNote(x, 'rates'))); if (left.length) msg.textContent = '⚠ ' + left.map((x) => localMessage(x.text)).join(' '); };
-      const convert = debounce(async () => {
+      const convert = QC.fn.answersOf([outs], async () => {
         if (!ready()) return;
         const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
@@ -1252,8 +1252,8 @@
           if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
           const y = fuelFrom(fuelTo(x, su), du);
           // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
-          const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
-          const t = roundDigits(jsDigits(y), fr.m, fr.n, fr.zeros);
+          const fr = digitsRule('convert', { m: 'dec', n: 2, least: true }, null, 'js');
+          const t = ruleDigits(jsDigits(y), fr);
           dst.value = fmtOut(t);
           const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
           showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), Number(t) !== y); // num-ok: approx (12 digits at most, as shown)

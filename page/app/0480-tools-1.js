@@ -253,7 +253,7 @@
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -586,8 +586,10 @@
       tr('t.a-straight-line-with-a.cb4d27', 'A straight line with a constant acceleration', '一直線上で、加速度が一定のとき'), tr('t.choose-the-positive.584208', 'Choose the positive direction first: slowing down is a negative a', '先に正の向きを決めます。減速なら a は負'), { v0: '10', a: '2', t: '3', v: '16' }],
     ['uam2', 'mech', tr('t.uniform-acceleration.b1e071', 'Uniform acceleration: displacement', '等加速度運動：変位'), 'x = v₀t + ½at²', [['x', 'x', 'x', 'm'], ['v0', 'v₀', 'v0', 'm/s'], ['t', 't', 't', 's'], ['a', 'a', 'a', 'm/s^2']],
       { x: ['x = v₀t + ½at²', '{v0}*{t} + {a}*{t}^2/2'], v0: ['v₀ = x/t − ½at', '{x}/{t} - {a}*{t}/2'], a: ['a = 2(x − v₀t) / t²', '2*({x} - {v0}*{t})/{t}^2'],
-        t: ['t = (−v₀ + √(v₀² + 2ax)) / a', '(-{v0} + sqrt({v0}^2 + 2*{a}*{x}))/{a}'] },
-      tr('t.a-constant-acceleration-t-is.2c4891', 'A constant acceleration; t is the first time it is at x (a ≠ 0; with a = 0, t = x / v₀)', '加速度が一定。t は x に初めて着く時刻（a ≠ 0。a = 0 なら t = x / v₀）'), tr('t.x-is-the-displacement-from.9fd958', 'x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
+        // ((2.3.1, T-06) the first time from 0 on, whatever the signs, and with a = 0: (−v₀ + √…)/a was the second one when v₀ and a are opposed (thrown up
+        // from a cliff: −1.24 s). A time before 0 (the third entry) is no answer
+        t: ['t = 2x / (v₀ ± √(v₀² + 2ax))', '2*{x}/({v0} + sgn({x})*sqrt({v0}^2 + 2*{a}*{x}))', (t) => (t < 0 ? tr('t.it-is-not-at-x-at-any-time.7c5c19', 'It is not at x at any time from 0 on', '0 秒より後に x に着くことはありません') : '')] },
+      tr('t.a-constant-acceleration-t-is.130355', 'A constant acceleration; t is the first time from 0 on at which it is at x (± is + for x > 0, − for x < 0)', '加速度が一定。t は 0 秒から後で x に初めて着く時刻（± は x > 0 なら +、x < 0 なら −）'), tr('t.x-is-the-displacement-from.9fd958', 'x is the displacement (from the start, with its sign), not the distance travelled', 'x は変位（出発点からの位置、向きも含む）で、道のりではありません'), { v0: '10', t: '4', a: '2', x: '56' }],
     ['uam3', 'mech', tr('t.uniform-acceleration-without.2ad446', 'Uniform acceleration: without the time', '等加速度運動：時間を使わない式'), 'v² − v₀² = 2ax', [['v', 'v', 'v', 'm/s'], ['v0', 'v₀', 'v0', 'm/s'], ['a', 'a', 'a', 'm/s^2'], ['x', 'x', 'x', 'm']],
       { v: ['v = √(v₀² + 2ax)', 'sqrt({v0}^2 + 2*{a}*{x})'], v0: ['v₀ = √(v² − 2ax)', 'sqrt({v}^2 - 2*{a}*{x})'], a: ['a = (v² − v₀²) / (2x)', '({v}^2 - {v0}^2)/(2*{x})'], x: ['x = (v² − v₀²) / (2a)', '({v}^2 - {v0}^2)/(2*{a})'] },
       tr('t.a-constant-acceleration-v.15afe3', 'A constant acceleration; v and v₀ here are speeds (√ gives the positive one)', '加速度が一定。ここでの v・v₀ は速さ（√ は正の値）'), tr('t.forgetting-the-square-of-v.6eceab', 'Forgetting the square of v₀, or the 2 of 2ax', 'v₀ の 2 乗や 2ax の 2 を忘れる'), { v0: '10', a: '2', x: '75', v: '20' }],
@@ -794,6 +796,36 @@
     return k && k.unit === 'K' ? k : null;
   };
   // the answer of a formula: rows, or a message
+  // ---- (2.3.1, the gate of the answers, D-189) an answer is shown only when the engine finds that it belongs to the values typed: put back into the
+  // formula as it is written (the two sides within 10^-9 of each other: the answer itself, not its rounded number), and every quantity, typed or
+  // found, one that can be (PH_RANGE). The form for the unknown is not trusted: a period of −2 s gave a pendulum of 0.99 m
+  // (the formula, where it is not "first quantity = its form": squares, so that a speed typed with a sign is the speed)
+  const PH_EQ = { uam3: ['{v}^2 - {v0}^2', '2*{a}*{x}'], fallv: ['{v}^2', '2*{g}*{h}'], lens: ['1/{a} + 1/{b}', '1/{f}'] };
+  // (the least and the most of a quantity, by its name in PV: a mass, a length, a period … not below 0; the angles of a ray and of a pendulum)
+  const PH_RANGE = Object.assign(Object.fromEntries('m M m2 K r T L k Us Fc d Fg vo pr V n Tk c L0 vw fr lam n1 n2 fp fs Vs R rho S Sp dp C er Uc Lw E Ep mu N hf'.split(' ').map((k) => [k, [0]])), { th0: [0, 180], th1: [0, 90], th2: [0, 90] });
+  const physAsk = (/** @type {string} */ expr, /** @type {object} */ more) => Bridge.send('calc', { expr, opts: engineOpts.value(Object.assign({ approx: 'approx', grouping: false, fraction: 'decimal', complex: 'rect' }, more)), timeout: 6000 });
+  // the answer (found, worked out by calc) when it passes, else a Stop: what is told instead of it; first: the quantity it is about, when it was typed
+  async function physGate(F, find, known, calc, found) {
+    // (an angle found: asin(…) in radians, with its unit, so that it is compared with 90°. A formula with an integral: the answer's 15 digits, not its
+    // expression, which has the integral again, squared: too long)
+    const [id, , , , vars, forms] = F, unit = (vars.find((v) => v[0] === find) || vars[0])[3], long = /integrate/.test(forms[vars[0][0]][1]);
+    const all = Object.assign({}, known, { [find]: long ? `(${found.dec} ${unit})` : unit === '°' ? `((${calc}) × 1 rad)` : '(' + calc + ')' }), put = (e) => QalcCore.vars.constantsKept(QalcCore.angles.radians(e, 'rad')).replace(/\{(\w+)\}/g, (m, k) => all[k]);
+    const [a, b] = (PH_EQ[id] || ['{' + vars[0][0] + '}', forms[vars[0][0]][1]]).map(put), asks = [['', !PH_EQ[id] && find === vars[0][0] ? '0' : `sgn(abs((${a}) − (${b})) − 10^(−9) × ` + (long ? `abs(${a}))` : `(abs(${a}) + abs(${b})))`), 0]];
+    for (const v of vars) { const q = PH_RANGE[v[2]]; if (q) { asks.push([v[0], `sgn(${all[v[0]]})`, 1]); if (q[1]) asks.push([v[0], `sgn((${q[1]}°) − (${all[v[0]]}))`, 1]); } }
+    const r = await physAsk('[' + asks.map((x) => x[1]).concat('1').join(', ') + ']', { angle: 'rad', precision: long ? 15 : 30, units: 'base' });
+    const k = kindOf(r);
+    if (k.kind === 'absent') return { gate: 'answer', what: Bridge.noAnswer(k.why) };
+    const got = k.kind === 'value' ? k.text.replace(/^[≈=]\s*|[[\]]/g, '').replace(/−/g, '-').trim().split(/\s+|;|,/).filter(Boolean) : [];
+    const name = (key) => { const v = vars.find((x) => x[0] === key) || vars[0]; return v[1] + ' (' + PV()[v[2]] + ')'; };
+    return QalcCore.gate.gate('answer', found, () => {
+      const whole = got.length === asks.length + 1, i = whole ? asks.findIndex((x, n) => n > 0 && got[n] === '-1') : -1;
+      if (i > 0) {
+        const key = String(asks[i][0]), q = PH_RANGE[(vars.find((x) => x[0] === key) || vars[0])[2]], can = q[1] ? trf('t.must-be-from-0-to.a43961', '{0} must be from 0° to {1}°', '{0} は 0° から {1}° までです', name(key), q[1]) : trf('t.cannot-be-negative.cb80eb', '{0} cannot be negative', '{0} は負にできません', name(key));
+        return key === find ? { what: trf('t.no-answer-check-the-values.b21aef', 'No answer: {0}. Check the values and their signs', '答えがありません：{0}。値と符号を確かめてください', can) } : { what: can, first: key };
+      }
+      return whole && /^(?:0|-1)$/.test(got[0]) && got.slice(1).every((x) => /^[01]$/.test(x)) ? null : { what: tr('t.no-answer-the-value-found.3e0b6b', 'No answer: the value found does not give the values typed when it is put back into the formula', '答えがありません：求めた値を元の公式に入れても、入れた値に戻りません') };
+    });
+  }
   async function physSolve(F, find, vals) {
     const PVn = PV();
     const [, , , , vars, forms] = F;
@@ -827,7 +859,7 @@
     const calc = QalcCore.vars.constantsKept(QalcCore.angles.radians(forms[find][1], '')).replace(/\{(\w+)\}/g, (m, k) => known[k]);
     const expr = unit ? '(' + calc + ') to ' + unit : calc;
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
-    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
+    const r = await physAsk(expr, { precision: 15, units: unit ? 'none' : 'base' });
     const k = kindOf(r);
     if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
     if (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why)) return { msg: localMessage(k.message || '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
@@ -836,8 +868,13 @@
     // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
     if (!pr || k.kind !== 'value' || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(k.text)) return { msg: F[0] === 'snell' ? tr('t.no-angle-the-light-is.377bfb', 'No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('t.no-real-answer-for-these.89cdbe', 'No real answer for these values', 'この値では実数の答えがありません') };
     if (unit === 'K' && find !== 'dT' && pr.unit === 'K' && pr.num < 0) return { msg: Bridge.tooColdText() };
+    const never = forms[find][2] ? forms[find][2](pr.num) : '';
+    if (never) return { msg: never };
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
+    // (an answer of another dimension is shown as such, not compared)
+    const passed = okUnit ? await physGate(F, find, known, calc, pr) : pr;
+    if (QalcCore.gate.isStop(passed)) return { msg: passed.what, bad: passed.first };
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));
     return { r, expr, pr, nd, okUnit, want, got, assumed, unit };
   }
@@ -906,9 +943,9 @@
         notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
       };
       const physGen = QalcCore.async.latest('physics');
-      const run = debounce(async () => {
+      const run = QC.fn.answersOf([outs], async () => {
         const my = physGen.next();
-        if (/^own:/.test(st.id)) { runOwn(my); return; }
+        if (/^own:/.test(st.id)) { await runOwn(my); return; }
         const F = cur(); if (!F) return;
         const f = findOf(F), PVn = PV();
         let res;

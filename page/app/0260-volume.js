@@ -158,6 +158,9 @@
     R.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); R.blur(); } });
     ins.addEventListener('click', () => { if (Q3.volExpr) useExample(Q3.volExpr); });
     Q3.volUI = { s1, s2, out, ins, box, rangeText, encText, R, toggle, setRegion, legend, gen: QalcCore.async.latest('volume'), timer: 0, cus: C, signed: false, setSigned, tools, solidBox };
+    // ((2.3.1, T-09) the volume and the surface are of the formulas drawn and of the region as they were worked out
+    Q3.fits = QC.fn.answersFor([() => [Q3.ta], () => box.querySelectorAll('.disk-row input, .cus-row input, .cus-row textarea')], () => [out, ins]);
+    box.addEventListener('input', Q3.fits.see);
     setRegion('rect', true);
     setSigned(store.get('qalc.vol.signed', false) === true, true);
     setUnit(C.unit);
@@ -180,6 +183,7 @@
   async function volumeAndSurface(seq) {
     { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const U = Q3.volUI;
+    Q3.fits.made(1);
     const v = await computeVolume(seq);
     if (U.gen.current(seq) && !U.box.hidden && !(v && v.reason)) await computeSurface(true, seq, v);
   }

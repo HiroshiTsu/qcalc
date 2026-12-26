@@ -58,10 +58,14 @@
   // 100/3): the line keeps input, the value before rounding, for #n (it used 33.3: #n × 3 was 99.9); the line says ≈ when what it
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
+  if (window.QalcDev && !window.QalcNative) window.QalcKeep = keepResult; // (the test server only: tests/ui/test-keptgate231.js, HG03)
   /** @param {any} o */
   async function keepResult({ expr, shown, engine, value, note, isans }) { // await-ok(1): nothing of the page is read before the value is there
     if (QC.ui.twice('keep ' + [expr, shown, engine].join('\n'))) return;
-    const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
+    const text = engine === undefined ? shownToEngine(shown) : engine, exact = await askExact(value, text, expr);
+    // ((2.3.1, D-189) a line whose expression is another number than its answer is not kept: said so, and nothing changes
+    const passed = QalcCore.gate.gate('history', exact, (x) => (x.agrees === false ? { what: tr('t.not-kept-worked-out-again.a44b3a', 'Not kept: worked out again, the expression does not give the answer shown', '履歴に残しませんでした：式を計算し直すと、画面の答えと合いません') } : null));
+    if (QalcCore.gate.isStop(passed)) { toast(passed.what, 5000); return; }
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
     if (kept) releaseKept('clear');

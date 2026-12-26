@@ -1455,8 +1455,8 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 /* (2.1.0, B-10 R5-03) an example of a tool shown in place of the user's values: as that of the statistics */
 .tool-try { margin: 4px 0 10px; }
 /* (2.1.0, B-10 R5-11) the answer of before while the new one is worked out: dimmed, and it does nothing (inert) */
-.tool-out, .tool-table { transition: opacity .15s; }
-.tool-out[inert], .tool-table[inert] { opacity: .55; transition: opacity .15s .25s; } /* (dimmed only when it takes a while) */
+.tool-out, .tool-table, .geo-out, .it-out, .geo-amt .geo-val { transition: opacity .15s; }
+.tool-out[inert], .tool-table[inert], .geo-out[inert], .it-out[inert], .it-live[inert], .area-out[inert], .note-res[inert], .note-fx[inert], .geo-amt .geo-val[inert] { opacity: .55; transition: opacity .15s .25s; } /* (dimmed only when it takes a while) */
 /* (2.1.0, B-10 J5-03) the values of "More" that are not the defaults, over the answer */
 .tool-extra { margin: 8px 2px -2px; font-size: 14px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 #sheet .stat-read { padding: 0 6px 6px; }

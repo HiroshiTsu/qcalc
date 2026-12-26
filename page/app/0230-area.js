@@ -62,6 +62,9 @@
     P.areaUI.exprs = () => P.series.map((s) => s.expr).join('\n');
     P.areaUI.keep = (range) => { if (P.series && P.series.length) store.persist('qalc.area', Object.assign({ exprs: P.areaUI.exprs(), f1: f1.value, f2: f2.value }, range ? { a: a.value, b: b.value } : {})); };
     showAreaMode();
+    // ((2.3.1, T-09) the area, the length and the solid are of the functions drawn and of the range and k as they were worked out: with others in the boxes they cannot be tapped
+    P.fits = QC.fn.answersFor([() => [P.ta], () => Array.from(box.querySelectorAll('input:not([type=range]):not([type=checkbox])')).filter((x) => !x.closest('.shape-params'))], () => [out, ins, len, rev.msg, rev.outs, rev.moreOuts]);
+    box.addEventListener('input', P.fits.see);
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
   }
@@ -423,6 +426,7 @@
     if (!U) return;
     if (!auto) U.keep(true); // (a range of one's own, not the one found)
     if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
+    P.fits.made(1);
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
     else await computeAreaOnly(auto);

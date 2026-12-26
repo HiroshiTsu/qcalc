@@ -1,0 +1,59 @@
+// QCalc 2.3.1 (fix/similar-5-231): faults of the kinds found before, looked for in the tools (handoff/integration/fix-similar-5-231.md), with the app's engine.
+//   T06 uniform acceleration, the time at x: the first time from 0 on (thrown up at 10 m/s from a cliff of 20 m: 3.2838 s, not −1.243 s), a = 0, never there
+//   T01 a price below 1 is not shown as 0.00: average cost, break-even price, margin call, unit price, fuel economy; prices of 1 or more as before
+//   T03 the shapes: while the answers for new sizes are worked out, the old ones are marked as such (inert: they do nothing, and are dimmed after 0.25 s)
+//   T-- no page errors
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
+const { chromium, sleep, counter, open } = require('./lib-review210.js');
+const L = require('./lib-sweep2.js');
+const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+const C = counter('T'), want = (id) => !ONLY || ONLY === id;
+(async () => {
+  const b = await chromium.launch();
+  const H = await open(b, BASE, C, { lang: 'en', w: 411, h: 926, pro: true, store: { settings: { natural: false, auto_rates: false } } }), p = H.page;
+  await sleep(1200); await p.evaluate(L.inPage);
+  // a tool of money with its boxes filled: { name of a row: its value }, and its line of the history
+  const tool = (id, v) => p.evaluate(async ([id, v]) => {
+    const S = window.__sw; await S.tool(id); await S.wait(300); const P = S.top();
+    const rows = [...P.querySelectorAll('.geo-size[data-k]')];
+    for (const r of rows) { const x = [...r.querySelectorAll('.seg button')].find((b) => b.dataset.v === String(v[r.dataset.k])); if (x && x.getAttribute('aria-pressed') !== 'true') x.click(); }
+    for (const r of rows) { const x = r.querySelector('input, textarea'); if (x && r.dataset.k in v) S.set(x, v[r.dataset.k]); }
+    await S.wait(80); const z = await S.settle(() => S.read(), 8000); return Object.fromEntries((z.rows || []).concat([['msg', z.msg]]));
+  }, [id, v]);
+  if (want('T06')) {
+    const bad = [];
+    for (const [v, w] of [[{ v0: '10', a: '-9.8', x: '-20' }, 3.283783], [{ v0: '10', a: '2', x: '56' }, 4], [{ v0: '10', a: '-9.8', x: '3' }, 0.365437], [{ v0: '-10', a: '2', x: '-9' }, 1], [{ v0: '-10', a: '2', x: '11' }, 11],
+      [{ v0: '10', a: '0', x: '40' }, 4], [{ v0: '36 km/h', a: '-9.8', x: '-20' }, 3.283783], [{ v0: '0', a: '2', x: '9' }, 3], [{ v0: '10', a: '-9.8', x: '20' }, null], [{ v0: '10', a: '2', x: '-60' }, null], [{ v0: '10', a: '0', x: '-40' }, null], [{ v0: '10', a: '2', x: '-5' }, null]]) {
+      const r = await p.evaluate(async (v) => { const P = window.QalcPhysics, F = P.list().find((f) => f[0] === 'uam2'), a = await P.solve(F, 't', v); return a.msg ? { msg: a.msg } : { num: a.pr.num, expr: a.expr }; }, v);
+      if (w === null ? !r.msg : !(Math.abs(r.num - w) < 1e-5)) bad.push([v, r, w]);
+    }
+    C.check('T06', 'the first time at x, from 0 on', !bad.length, bad);
+  }
+  if (want('T01')) {
+    const bad = [], see = (what, got, w) => { if (got !== w) bad.push([what, got, w]); };
+    let r = await tool('avgcost', { mode: 'avg', buys: '0.00012 100000\n0.0001 200000' }); see('average cost', r['Average cost'], '0.000107');
+    r = await tool('avgcost', { mode: 'avg', buys: '1000 100\n900 200' }); see('average cost of 1 or more', r['Average cost'], '933.33');
+    r = await tool('avgcost', { mode: 'avg', buys: '0.5 100' }); see('average cost with two decimals', r['Average cost'], '0.50');
+    r = await tool('pnl', { buy: '0.00012', sell: '0.0002', n: '100000', feeBuy: '0', feeSell: '0' }); see('break-even price', r['Break-even price'], '0.00012'); see('the profit, money', r['Profit or loss'], '+8.00');
+    r = await tool('margin', { cash: '10', coll: '0', side: 'long', entry: '0.0012', n: '30000', now: '0.0011', cost: '0' }); see('margin-call price', r['Margin-call price'], '0.00111');
+    r = await tool('unitprice', { p1: '0.001', q1: '500 kg', p2: '0.002', q2: '700 kg' }); see('unit price', r['A per 100 g'], '0.0000002');
+    r = await tool('unitprice', { p1: '3', q1: '1 lb', p2: '6', q2: '1 kg' }); see('unit price as before', r['A per 100 g'], '0.6614');
+    r = await p.evaluate(async () => { const S = window.__sw; await S.tool('convert'); await S.wait(1500); const P = S.top(); P.querySelector('.conv-kinds [data-kind="fuel"]').click(); await S.wait(150); const v = P.querySelectorAll('.conv-row input'), u = P.querySelectorAll('.conv-row select'); for (const s of u) { s.value = 'kmL'; if (!s.value) s.selectedIndex = 0; s.dispatchEvent(new Event('change', { bubbles: true })); } S.set(v[0], '0.0012'); await S.wait(300); return (await S.settle(() => v[1].value, 5000)); });
+    see('fuel economy', r, '0.0012');
+    C.check('T01', 'a small price is not 0.00', !bad.length, bad);
+  }
+  if (want('T03')) {
+    const r = await p.evaluate(async () => {
+      const S = window.__sw; await S.tool('flat'); await S.wait(900); S.top().querySelectorAll('.geo-chips button')[1].click(); await S.wait(300);
+      const P = S.top(), i = [...P.querySelectorAll('.geo-size input')].filter((x) => x.offsetParent), rows = () => [...P.querySelectorAll('.geo-row')].filter((x) => x.offsetParent && x.dataset.value);
+      S.set(i[0], '5 cm'); S.set(i[1], '3'); await S.settle(() => rows().map((x) => x.textContent), 8000);
+      const old = rows().map((x) => x.textContent), out = []; S.set(i[0], '5 ft 6 in'); S.set(i[1], '3 ft');
+      const all = [...P.querySelectorAll('.geo-row')].filter((x) => old.includes(x.textContent));
+      for (let k = 0; k < 120; k++) { all.forEach((x, j) => { if (old.includes(x.textContent) && !x.closest('[inert]')) out.push(k + ':' + j); }); await S.wait(25); }
+      return { old, out: out.slice(0, 5), n: out.length, now: all.map((x) => x.textContent), live: all.map((x) => !x.closest('[inert]')) };
+    });
+    C.check('T03', 'an answer for the sizes of before is marked as old', r.old.length === 2 && !r.n && r.now.every((x) => !r.old.includes(x)) && r.live.every(Boolean), r);
+  }
+  C.check('T--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
+  await b.close(); C.done();
+})().catch((e) => { console.log('FAIL the test ran', String(e && e.stack || e).slice(0, 900)); process.exit(1); });

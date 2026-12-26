@@ -737,9 +737,12 @@
           else if (!own.length && G.unit) { if (pow) { full = `(${sub(G.unit)})` + to(G.unit); suffix = ' ' + G.unit + ['', '', '²', '³'][pow]; } }
           else if (own.length && pow) { expr = sub(G.unit || target); if (target) expr = `(${expr})` + to(target); full = expr; } // "2 in" and "4": both in inches
           else if (own.length) { expr = sub(G.unit || target); full = expr; }
+          // ((2.3.1, T-05, T-11) a % (a ratio × 100): the line kept is the ratio in %, 21.6 % and not 21.6 (#n was 100 times the share), and no fraction
+          // beside it (= 108/5 = 21+3/5 = 21.6 %)
+          const pct = row.def[5] === '%'; if (pct) full = `(${expr.replace(/ × 100$/, '')}) to %`;
           // ((2.2.1, SH-1) max_decimals: every one, then the digits of the tool: with 0 decimal places a circle of the radius 0.3 m had the area 0 m²)
           const kind = geoKind(row.def);
-          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
+          const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}, pct ? { fraction: 'decimal' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const k = kindOf(r0);
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
@@ -760,7 +763,7 @@
         G.done = { k: sh.k, key: JSON.stringify(v) };
         if (G.link3d) modelValuesChanged(G.link3d);
       };
-      const run = debounce(runNow, 220);
+      const run = QC.fn.answersOf([outs, amtVal], runNow, 220);
       const choose = (k) => {
         G.k = k;
         const sh = cur();

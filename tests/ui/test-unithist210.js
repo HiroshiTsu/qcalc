@@ -27,8 +27,8 @@ const C = counter(), check = C.check;
       Array.from(P.querySelectorAll('.tool-out .geo-row')).find((r) => r.textContent.startsWith(name)).click(); await wait(500);
       Array.from(document.querySelectorAll('#sheet button')).find((b) => b.textContent === '履歴に残す').click();
     }, [name, button]);
-    await sleep(600);
-    const h = await hist();
+    // (until the line is there: it is worked out again before it is kept, 2.3.1)
+    let h = await hist(); for (let i = 0; i < 40 && h.length <= n0; i++) { await sleep(100); h = await hist(); }
     return h.length > n0 ? h[h.length - 1] : null;
   };
   const line = (h) => h && { n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, input: h.input || null };
