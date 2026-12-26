@@ -1935,7 +1935,7 @@
     "t.remove-from-the-list.f059d5": "Quitar de la lista",
     "t.resistance-of-a-wire.30bd56": "Resistencia de un hilo",
     "t.save-in-the-list.385841": "Guardar en la lista",
-    "t.save-the-formulas-you-write.447df0": "Guarda las fórmulas que escribes (F = m a) en la lista de física; usar una una vez es gratis",
+    "t.save-the-formulas-you-write.447df0": "Guarda las fórmulas que escribes (F = m a) en la lista de física; usar una fórmula propia una vez es gratis",
     "t.saved-in-the-list-of.805905": "Guardada en la lista de fórmulas",
     "t.simple-harmonic-motion-of-a.252d60": "Movimiento armónico de una masa en un resorte (sin rozamiento); el período no depende de la amplitud",
     "t.sliding-friction-or-the.1e4b5a": "Rozamiento dinámico o el estático máximo; μ no tiene unidad",
