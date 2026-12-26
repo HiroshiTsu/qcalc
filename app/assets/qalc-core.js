@@ -934,7 +934,7 @@ return '';
 const t=m[1]+(m[2]? '':'_')+ m[3];
 return own(t)&&!own(n)? t:''
 }
-const withTwins=(t)=>(Array.from(givenNames()).some((n)=>/\p{L}_?\d+$/u.test(n))? mapOutsideTexts(t,(p)=>p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu,(n)=>twinOf(n)||n)):t);
+const withTwins=(t,args=[])=>(Array.from(givenNames()).some((n)=>/\p{L}_?\d+$/u.test(n))? mapOutsideTexts(t,(p)=>p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu,(n)=>(args.includes(n)? n:twinOf(n)||n))):t);
 function useDefined(f,funcs,body,value,as){valueOf=value||null;asOf=as||null;namesOf=f;functionOf=funcs||null;bodyOf=body||null}
 let bodyOf=null;
 const ownBody=(n)=>(bodyOf===null ? null:bodyOf(n));
@@ -1968,6 +1968,12 @@ continue
 if(whole&&/^ans[1-9]?$/.test(r)&&!ownSet.has(r)&&(i===0||(last()&&last().k==='fn')||/^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0,i)))){put('name',r.length);
 continue
 }
+if(i===0&&whole&&SPELT.has(r)&&next!=='('&&!ownSet.has(r)&&!longUnit(r)&&!isMeasure(r)&&!(r in EITHER)&&Array.from(r).every((c)=>here(c)||letters().has(c))){const l=Array.from(r);
+if(!NO_OPERAND.test(s.slice(a + r.length,a + r.length + 12)))
+refuse('bars',r,SPELT.get(r),l.join(' × '));
+l.forEach((c,k)=>push('name',c,a + k,a + k + 1,markOf(c)));
+return
+}
 if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!dec.includes(r)&&(!longUnit(r)||/^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length,a + r.length + 4)))){put('fn',r.length,SPELT.get(r));
 continue
 }
@@ -2611,6 +2617,7 @@ return h;
 }
 return ''
 }
+const NO_OPERAND=/^(?:[⁻¹²³]+|\^\d+)?[ \u00a0]*(?:$|[-+−–·⋅×*÷/)\]},;=<>≤≥!%]|(?:where|to|and|or|xor|mod)\b)/;
 const NO_UNIT=/^(?:[cefijknpqrvwxyzEGIMOQXYZπ]|pi|phi)$/;
 function rows(t,own){if(!t.some((x)=>x.k==='op'&&x.v==='['))
 return t;
@@ -2818,6 +2825,8 @@ if(e.to===''&&!this.holes)
 this.wrong('to');
 if(e.x.k==='call'&&e.x.name==='limit'&&e.x.args.length < 2)
 refuse('unread','→');
+if(/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u.test(e.to)&&!own('M'))
+e={...e,x:mapped(e.x,function molar(n){return n.k!=='name'||n.name!=='M'||n.quoted ? mapped(n,molar):{k:'group',a:n.a,b:n.b,x:{k:'prod',side:false,a:n.a,b:n.b,x:[{op:'',v:{...n,name:'mol',said:'mol/L'}},{op:'/',v:{...n,name:'L'}}]}}})};
 if(/^[CF]$/i.test(e.to)&&measureOf(e.x)==='K')
 e={...e,to:'°' + e.to.toUpperCase()};
 if(!this.holes)
@@ -3827,7 +3836,7 @@ const NOON=Object.freeze({1:'13',2:'14',3:'15',4:'16',5:'17',6:'18',7:'19',8:'20
 const ofTheDay=(s)=>s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(:[0-5]\d(?::[0-5]\d)?)([ \u00a0]?(?:[ap]m|[AP]M|[ap]\.m\.))(?![\p{L}\p{N}_])/gu,(w,h,rest,half)=>{const n=h.replace(/^0/,''),pm=/p/i.test(half);
 return((n==='12' ?(pm ? '12':'0'):pm ? NOON[n]:n)+ rest).padEnd(w.length)
 });
-function parseIn(typed,holes){const s=ofTheDay(signed(plain(withTwins(String(typed == null ? '':typed))))).replace(own('E')? /(?!)/:/(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g,'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu,'\u00a0…\u00a0'),h=headOf(s),d=h&&h.body ? h:null;
+function parseIn(typed,holes){const t0=String(typed == null ? '':typed),h0=headOf(t0),s=ofTheDay(signed(plain(withTwins(t0,h0&&h0.args ? h0.args.split(/[,;]/).map((x)=>x.trim()):[])))).replace(own('E')? /(?!)/:/(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g,'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu,'\u00a0…\u00a0'),h=headOf(s),d=h&&h.body ? h:null;
 const odd=/[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
 if(odd&&!holes&&!/["“”]/.test(s))
 refuse('value',odd[0]);
@@ -7277,6 +7286,7 @@ s=s.replace(/(?<!\d)(\d*)[.,]?(\d*) *\\overline *(?:\{(\d+)\}|(\d))/g,(_,a,b,c,d
 return '{' + n / k + '/' + q / k + '}'
 });
 s=s.replace(/(?<![\d.])\d*(?:\.\d+)?(?:\\,\d{1,3}(?!\d))+/g,(n)=>(/^\d*\./.test(n)||/^\d{1,3}(?:\\,\d{3})+$/.test(n)? n.replace(/\\,/g,''):n));
+s=s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g,'\\operatorname{$1}');
 const T=s.match(/\\[A-Za-z]+|\\[^]|[^]/g)||[];
 let i=0,of='';
 const blank=()=>{while(T[i]===' '||(T[i]&&T[i][0]==='\\'&&SILENT.test(T[i].slice(1))))

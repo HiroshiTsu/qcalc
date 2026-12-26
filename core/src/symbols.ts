@@ -623,8 +623,8 @@ export function twinOf(n: string): string {
   const t = m[1]! + (m[2] ? '' : '_') + m[3]!;
   return own(t) && !own(n) ? t : '';
 }
-/** t with such names written as the ones there are. */
-export const withTwins = (t: string): string => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => twinOf(n) || n)) : t);
+/** t with such names written as the ones there are; args: those of the function that t defines, which stay, dist(x1, x2) := abs(x2 - x1) beside a variable x_2 (U-17). */
+export const withTwins = (t: string, args: readonly string[] = []): string => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => (args.includes(n) ? n : twinOf(n) || n))) : t);
 /** The user's variables for the readers and readings when none are passed (the page: () => definedVars; null: none); their functions */
 export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null, as?: (n: string) => string | undefined): void { valueOf = value || null; asOf = as || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 /** A function of the user's: as it was written, f(a, b), and its expression; body: the engine's own, in \x, \y and \z (so is expr without sig). */

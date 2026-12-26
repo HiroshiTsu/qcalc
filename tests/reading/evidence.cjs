@@ -14,6 +14,9 @@ const read = (t, comma) => P.typed.typedText(P.texread.readTeX(t, undefined, com
 for (const [f, comma] of [['people-tex.txt', false], ['people-tex-comma.txt', true]]) for (const t of lines(f)) try { list.push([t, read(t, comma), comma, true]); } catch (e) { /* (refused: nothing is handed on) */ }
 const typed = new Set(lines('accepted.tsv').map((l) => l.split('\t')[0]).filter((t) => !/^(?:COMMA|TEX) /.test(t)));
 for (const t of typed) { let l; if (P.tree.parse(t).k === 'refused') continue; try { l = W.QMath.toTeX(t, { unk: true }); if (l && l.tex) list.push([l.tex, read(l.tex, false), false, false]); } catch (e) { why.add(String(e.message).slice(0, 60)); } }
+// (as MathLive writes the names of the keys: 5\operatorname{\mathrm{lcm}}; stopped until U-16, and the keys lcm, sgn, Re gave an empty expression)
+for (const [t, made, comma] of list.slice()) { const u = t.replace(/\\operatorname\{([A-Za-z]+)\}/g, '\\operatorname{\\mathrm{$1}}'); if (u !== t) list.push([u, made, comma, false]); }
+for (const f of [].concat(P.functions.CALL_NAMES)) list.push(['5\\operatorname{\\mathrm{' + f + '}}\\left(2\\right)', '5' + f + '(2)', false, false]);
 const E = P.evidence, says = (t, made, comma) => { const p = E.ofTeX(t, made, comma); return typeof p === 'string' ? '' : p.what; }, wrong = [], missed = [], turned = [], open = []; let changed = 0, forms = 0;
 // every change of the form of a tree: at each place two neighbours change sides, and what is bound together is bound the other way
 const at = { a: -1, b: -1 }, bare = (n) => (n.k === 'group' ? bare(n.x) : n), box = (x) => ({ k: 'group', x, ...at });

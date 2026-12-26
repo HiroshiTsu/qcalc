@@ -158,6 +158,8 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   });
   // (1\,000\,000 and 0.583\,333)
   s = s.replace(/(?<![\d.])\d*(?:\.\d+)?(?:\\,\d{1,3}(?!\d))+/g, (n) => (/^\d*\./.test(n) || /^\d{1,3}(?:\\,\d{3})+$/.test(n) ? n.replace(/\\,/g, '') : n));
+  // (MathLive writes the names of its keys so: lcm, sgn, Re; stopped until U-16)
+  s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
   const T = s.match(/\\[A-Za-z]+|\\[^]|[^]/g) || [];
   let i = 0, of = ''; // (of: the variable of the dx that was met)
   const blank = (): void => { while (T[i] === ' ' || (T[i] && T[i][0] === '\\' && SILENT.test(T[i].slice(1)))) i++; };
