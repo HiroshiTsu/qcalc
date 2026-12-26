@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>QCalc</title>
+<title>QCalc: scientific calculator with steps, graphs and units for Android</title>
+<meta name="description" content="Scientific calculator for Android: exact fractions, step-by-step solutions, 2D and 3D graphs, unit and currency conversion. Works offline.">
+<meta property="og:title" content="QCalc: scientific calculator for Android">
+<meta property="og:description" content="Exact fractions, step-by-step solutions, graphs, units. Works offline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hiroshitsu.github.io/qcalc/">
+<meta property="og:image" content="https://hiroshitsu.github.io/qcalc/shots/en-big.jpg">
+<link rel="icon" href="icon-calculator-512.png">
 <style>
   :root { --bg: #ffffff; --text: #1d2433; --muted: #5b6475; --line: #dde2ea; --accent: #2459d9; }
   @media (prefers-color-scheme: dark) { :root { --bg: #121418; --text: #e6e9ef; --muted: #a3abb9; --line: #2e333d; --accent: #7aa5ff; } }
@@ -21,24 +28,40 @@
   ul { padding-left: 1.3em; }
   code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
   .lang { margin: 12px 0 0; font-size: .92em; }
+  .play { display: inline-block; margin: 20px 0 4px; padding: 12px 26px; border-radius: 12px; background: #2459d9; color: #fff; font-weight: 700; text-decoration: none; }
+  .shots { display: flex; gap: 12px; overflow-x: auto; margin: 16px 0; padding-bottom: 8px; }
+  .shots img { flex: none; width: 200px; height: auto; border-radius: 12px; }
   hr { border: 0; border-top: 2px solid var(--line); margin: 48px 0 24px; }
 </style>
 </head>
 <body>
 <header>
-  <img src="icon-512.png" alt="">
+  <img src="icon-calculator-512.png" alt="">
   <div>
     <h1>QCalc</h1>
-    <p class="sub">A multi-function calculator for Android: type an expression the way you would write it</p>
+    <p class="sub">Scientific calculator for Android, with steps, graphs and units</p>
   </div>
 </header>
-<p class="lang"><a href="#ja" lang="ja">日本語</a></p>
+<p class="lang"><a href="#es" lang="es">Español</a> · <a href="#ja" lang="ja">日本語</a></p>
 
+<p><a class="play" href="https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc">QCalc on Google Play</a></p>
+<div class="shots">
+  <img src="shots/en-1.jpg" width="200" height="356" loading="lazy" alt="1/3 + 1/4 = 7/12 on the calculator">
+  <img src="shots/en-2.jpg" width="200" height="356" loading="lazy" alt="The steps of x² − 5x + 6 = 0">
+  <img src="shots/en-3.jpg" width="200" height="356" loading="lazy" alt="Break-even point on a graph: from 50 pieces on">
+  <img src="shots/en-4.jpg" width="200" height="356" loading="lazy" alt="A bill split between four people">
+</div>
+<ul>
+  <li><b>At school:</b> exact fractions and roots (√8 + √18 = 5√2), the steps of equations, derivatives and integrals, graphs.</li>
+  <li><b>At work:</b> how many sales cover the costs, circuits and truth tables, subnets, shapes and volumes.</li>
+  <li><b>Every day:</b> a bill split, discounts and taxes, units and currencies, a Simple mode with large keys.</li>
+</ul>
 <p>QCalc is an Android app built on libqalculate, the calculation engine of the open-source calculator <a href="https://qalculate.github.io/">Qalculate!</a>. You can type expressions such as <code>60 mph to km/h</code>, <code>solve(x^2 − 5x + 6 = 0)</code> or <code>integrate(x^2 sin(x), 0, pi)</code>. It handles unit conversion, currency conversion, equations, calculus, matrices, complex numbers, number bases, dates, uncertainty propagation, 2D and 3D graphs, and high-precision arithmetic with up to 200,000 digits. The app is in English, Japanese, Spanish, German, French, Korean, Traditional Chinese, Portuguese (Brazil), Indonesian and Italian: it starts in the first language in the phone's list that it has (in English when there is none), and "Language" in the menu switches the language.</p>
 <p>QCalc is not an official Qalculate! app; it is made by an individual developer who is not affiliated with the Qalculate! project.</p>
 
 <h2>Links</h2>
 <ul>
+  <li><a href="https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc">QCalc on Google Play</a></li>
   <li><a href="privacy.html">Privacy policy</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/04-user-manual-en.pdf">User manual (PDF)</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/00-overview-en.pdf">Design overview (PDF)</a></li>
@@ -52,15 +75,48 @@
 
 <hr>
 
+<div id="es" lang="es">
+<h1>QCalc</h1>
+<p class="sub">Calculadora científica para Android, paso a paso, con gráficas y unidades</p>
+<p><a class="play" href="https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc&amp;hl=es-419">QCalc en Google Play</a></p>
+<div class="shots">
+  <img src="shots/es-1.jpg" width="200" height="356" loading="lazy" alt="1/3 + 1/4 = 7/12 en la calculadora">
+  <img src="shots/es-2.jpg" width="200" height="356" loading="lazy" alt="Los pasos de x² − 5x + 6 = 0">
+  <img src="shots/es-3.jpg" width="200" height="356" loading="lazy" alt="Punto de equilibrio en la gráfica: desde 50 unidades">
+  <img src="shots/es-4.jpg" width="200" height="356" loading="lazy" alt="Una cuenta dividida entre cuatro personas">
+</div>
+<ul>
+  <li><b>Para estudiar:</b> fracciones y raíces exactas (√8 + √18 = 5√2), ecuaciones, derivadas e integrales paso a paso, gráficas.</li>
+  <li><b>Para el trabajo:</b> cuántas ventas cubren los costos, circuitos y tablas de verdad, subredes, áreas y volúmenes.</li>
+  <li><b>Para el día a día:</b> dividir la cuenta, descuentos e impuestos, unidades y monedas, y el modo Simple con teclas grandes.</li>
+</ul>
+<p>Funciona sin conexión. La aplicación está en español y en otros nueve idiomas. <a href="privacy.html">Política de privacidad (en inglés)</a> · <a href="https://github.com/HiroshiTsu/qcalc/issues">Preguntas y errores (GitHub Issues)</a></p>
+</div>
+
+<hr>
+
 <div id="ja" lang="ja">
 <h1>QCalc</h1>
-<p class="sub">式のまま計算できる、Android 用の多機能電卓</p>
+<p class="sub">途中式・グラフ・単位換算ができる、Android の関数電卓</p>
+<p><a class="play" href="https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc&amp;hl=ja">Google Play で見る</a></p>
+<div class="shots">
+  <img src="shots/ja-1.jpg" width="200" height="356" loading="lazy" alt="電卓で 1/3 + 1/4 = 7/12">
+  <img src="shots/ja-2.jpg" width="200" height="356" loading="lazy" alt="x² − 5x + 6 = 0 の途中式">
+  <img src="shots/ja-3.jpg" width="200" height="356" loading="lazy" alt="損益分岐点のグラフ：50 個で元が取れる">
+  <img src="shots/ja-4.jpg" width="200" height="356" loading="lazy" alt="4 人での割り勘">
+</div>
+<ul>
+  <li><b>学校に：</b>分数と √ のまま正確（√8 + √18 = 5√2）。方程式・微分・積分の途中式、グラフ。</li>
+  <li><b>仕事に：</b>いくつ売れば費用をまかなえるか、論理回路と真理値表、サブネット、面積と体積。</li>
+  <li><b>毎日に：</b>割り勘、割引と消費税、単位と通貨、大きなキーの「かんたん」。</li>
+</ul>
 
 <p>QCalc は、オープンソースの電卓「<a href="https://qalculate.github.io/">Qalculate!</a>」の計算エンジン libqalculate を組み込んだ Android アプリです。<code>60 mph to km/h</code>、<code>solve(x^2 − 5x + 6 = 0)</code>、<code>integrate(x^2 sin(x), 0, pi)</code> のように、式をそのまま入力して計算できます。単位変換、通貨換算、方程式、微積分、行列、複素数、進数、日付、誤差の伝播、2D・3D グラフ、最大 20 万桁の高精度計算に対応しています。画面は英語・日本語・スペイン語・ドイツ語・フランス語・韓国語・繁体字中国語・ポルトガル語（ブラジル）・インドネシア語・イタリア語です（端末の言語のリストで最初に当てはまった言語で始まり、日本語の端末なら日本語、どれもなければ英語です。メニューの「言語 / Language」で切り替えられます）。</p>
 <p>QCalc は Qalculate! の公式アプリではなく、Qalculate! の開発者とは関係のない個人が作っています。</p>
 
 <h2>リンク</h2>
 <ul>
+  <li><a href="https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc&amp;hl=ja">Google Play の QCalc</a></li>
   <li><a href="privacy.html#ja">プライバシーポリシー</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/04-user-manual.pdf">操作マニュアル（PDF）</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/00-overview.pdf">設計書の概要（PDF）</a></li>

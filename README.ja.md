@@ -2,12 +2,14 @@
 
 [English](README.md) | **日本語**
 
-式のまま計算できる、Android 用の多機能電卓です。計算には、オープンソースの電卓 [Qalculate!](https://qalculate.github.io/) の計算エンジン **libqalculate 5.13.2** を使っています。QCalc 1.5.0 からは、特殊関数を FLINT の Arb で高い精度のまま速く計算するための小さなパッチ（[patches/](patches/README.md)）を当てています。それ以外は libqalculate のままです。
+**[Google Play の QCalc](https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc&hl=ja)** · [サイト](https://hiroshitsu.github.io/qcalc/#ja)
+
+分数のまま正確に計算し、途中式・2D と 3D のグラフ・単位換算が使える、Android の関数電卓です。式は、書くとおりに入力します。計算には、オープンソースの電卓 [Qalculate!](https://qalculate.github.io/) の計算エンジン **libqalculate 5.13.2** を使っています。QCalc 1.5.0 からは、特殊関数を FLINT の Arb で高い精度のまま速く計算するための小さなパッチ（[patches/](patches/README.md)）を当てています。それ以外は libqalculate のままです。
 
 <p>
-<img src="store/screenshots/phone-1-main.png" width="200" alt="計算画面">
-<img src="store/screenshots/phone-2-shapes.png" width="200" alt="図形の面積・体積">
-<img src="store/screenshots/phone-3-graph-area.png" width="200" alt="グラフの面積">
+<img src="docs/shots/ja-1.jpg" width="200" alt="1/3 + 1/4 = 7/12">
+<img src="docs/shots/ja-2.jpg" width="200" alt="方程式の途中式">
+<img src="docs/shots/ja-3.jpg" width="200" alt="損益分岐点のグラフ">
 </p>
 
 - `60 mph to km/h`、`100 USD to JPY`、`solve(x^2 − 5x + 6 = 0)`、`integrate(x^2 sin(x), 0, pi)` のように、式をそのまま入力して計算できます。
