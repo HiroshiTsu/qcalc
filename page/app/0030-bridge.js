@@ -141,11 +141,15 @@
       delete q.passed;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
+      if (q.opts && q.opts.told && cmd !== 'calc') { q.opts = Object.assign({}, q.opts); delete q.opts.told; } // (uses: a question about the text)
       if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
       // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
       // number is written so that it is read again as it is (NG-44)
-      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+      // ((2.3.1, D-196) told: the exact form too where it is what was typed, 1/3: sent as 1 × (1/3), a value, as an ans that is put in (UW02). The same number, exact as before; what was read is said as typed)
+      const asValue = (o) => { if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
+      const asked = (o) => Promise.resolve(raw(cmd, asValue(o))).then((r) => {
         if (!r || typeof r !== 'object') return r;
+        if (o.opts && o.opts.told && r.parsed) r.parsed = String(r.parsed).replace(/^1 × \((.*)\)$/, '$1');
         const O = o.opts || {};
         // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
         // that is a decimal as "ans"; worked out with decimals then; what it
