@@ -565,6 +565,8 @@ jobs:
           # (the values of the names of the notes and of a formula of one's own, NG-836, NG-843)
           r node tests/reading/names-put.cjs
           # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
+          # (2.3.1, BA05: the functions that take values after a comma, in the textbook input as in the field)
+          r node tests/reading/bare-tex.cjs
           r node tests/reading/own-units.cjs
           # (2.3.1, D-189: a unit after to is that unit, USD := 3 or not; a sixth of the names of the units)
           r node tests/reading/names-target.cjs --part 1/6
