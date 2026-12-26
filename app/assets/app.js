@@ -1577,6 +1577,7 @@
   //                             request that is not a line, with "// shown-only: <why>" on the line
   // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
   engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
+  engineOpts.withFraction = withFraction; // (for the other parts: a name less that they take from this one)
   engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
@@ -5456,8 +5457,8 @@
       return { ok: false, gate: T.gate, messages: [], error: trf('t.is-a-unit-of-another.e8d37a', '{0} is a unit of another quantity ({1}); this is: {2}', '{0} は別の量（{1}）の単位です。これは：{2}', T.what, T.first, T.second).replace(/ ?[（(]([^()（）]*)[)）]/, (all, q) => (q === T.what ? '' : all)) + (fall ? '\n' + trf('t.its-weight-on-earth.8e7812', 'Its weight on Earth: {0}', '地球での重さなら：{0}', had + ' × ' + decSign('9.80665') + ' m/s² to ' + unit) : '') };
     }
     // (… and asked once more without it: 1571 W, 150 m/s, 20 rad/s. The answer is one to go on with, + 1 W too)
-    const cut = expr.indexOf(' to '), turns = (t) => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? parseInt(m[1], 10) : 0; }, one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
-    const deg = /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/, k = !one || over ? 0 : flat && !equal ? turns(came) - turns(want.named) : came === 's-1' && came === want.named && deg.test(unit) && !deg.test(r.result) ? -1 : 0; // num-ok: count (2π × 50 Hz to deg/s was 314 s⁻¹, not 18,000 deg/s)
+    const cut = expr.indexOf(' to '), one = QalcCore.tree.parse(typed).k === 'to' && cut === expr.lastIndexOf(' to ');
+    const k = !one || over ? 0 : QalcCore.measures.radiansOver(came, want.named, flat && !equal, unit, r.result);
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
@@ -12639,7 +12640,7 @@
     const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
       const rx = editRefs(e, h, n);
       if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
-      const ex = rx.expr, opts = withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
+      const ex = rx.expr, opts = engineOpts.withFraction(ex, Object.assign(lineOpts(h), { precision: n }));
       const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
       return own ? own(work) : work();
     };
@@ -31875,7 +31876,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)

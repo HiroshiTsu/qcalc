@@ -1847,7 +1847,10 @@ return p&&Array.from(p).filter(([,e])=>e).map(([d,e])=>d +(e===1 ? '':e)).sort()
 }
 const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&isUnits(n.base))||(n.k==='prod'&&n.x.every((f)=>isUnits(f.v)));
 const usualFor=(measure,to)=>{const u=measure ? USUAL[measure]:undefined;return u ?(u[0]===to ? u[1]:u[0]):''};
-return Object.freeze({measureOf,isUnits,usualFor})
+function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m ? Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
+return flat ? turns(came)- turns(want):came==='s-1'&&came===want&&degrees(unit)&&!degrees(result)? -1:0
+}
+return Object.freeze({measureOf,isUnits,usualFor,radiansOver})
 })();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
