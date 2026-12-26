@@ -1,10 +1,10 @@
 # fix/leftover-3-231：前の版から「次の版」にした物の棚卸し（2.3.1、D-195）
 
-- 担当：QCalc実装3。基点：feature/names-231 の cebbff3b、後で ce507a6b を取り込んだ。
+- 担当：QCalc実装3。基点：feature/names-231 の cebbff3b、後で ce507a6b と 948a8370 を取り込んだ。
 - 見た物：handoff/integration の 2.2.1〜2.3.1 の記録と、coord/2.2.0 の BOARD.md・SOUDAN-231.md。「次の版」「2.3」「残り」「まだ」と書かれた物を集め、1 つずつ今の版に打って確かめた。
 - **結果：ほとんどは、もう直っていた。まだの物はこの枝で直した。** 途中で、記録にない不具合を 2 つ見つけて直した（LM-1、AN-1。どちらも 2.2.0 からあり、知らせなしで違う値を出していた）。
 - **`.so` が変わる**（7fa81ccc、13,499,792 バイト、+15,856）。LM-1 のパッチのため。オーナーの判断が要るので、パッチと `.so` は別のコミットにした（84968fb6、0bcc4742）。
-- core は 518,201 バイト（上限 550,000）。
+- core は 522,223 バイト（948a8370 を取り込んだ後）（上限 550,000）。
 
 ## 1. 表
 
@@ -105,6 +105,7 @@
 - **言葉のファイル**：9 言語の words-<言語>.js を足した時に（ce507a6b）、試験の画面（tests/lib/page-vm.cjs、check6-strict.cjs）がそれを読まず、日本語などの画面を使う試験が止まっていた（chatgpt-review-221 は 37 のうち 37 が不合格）。直しは fix/page-vm-words-231（2b4a770b）。この枝にも入っている。
 - **CI の check は、ratchet で落ちると、その後の段を流さない。** そのため、後の段の不合格が 2 つ隠れていた：check6-strict（保存を待つ回数が足りない。2.3.0 の後から）、price-split（スペイン語の税率の語が変わった）。手元で check の段（refactor・review6・core/tools）を全部流して見つけ、期待値を直した。
 - manual-answers（スペイン語の arctan）、still-read（`8,75 Stunden` は、ドイツ語で読めるようになった）、factorial-gcd（`limit(x!^(1/x), ∞)` は「求められない」から +∞ に。+∞ が正しい）の期待値を直した。
+- answerforms221 の AF06：「いつも正確」の `2*#3` は、948a8370 から `2 × sqrtpi(π) ≈ 6.28…` と正確な形も出る（前は 6.28… だけ）。値は同じなので、試験の比べ方を直した。
 
 ## 4. 流した試験
 
@@ -115,10 +116,12 @@
 | 同じ `.so`：engine-fixes 753、no-end 5、accepted 12,486、powers 3,680、integrals 143、complex 6,082、large 253、solutions 927、sici 120、builtin 28,883、cancel 202 | 誤り 0、変わり 0 |
 | 同じ `.so`：factorial-gcd 521 | 1 つ違い（上の +∞。期待値を直し、PC 用のエンジンで合格） |
 | 同じ `.so`：engine-defs 41 | ほかの試験と重ねた 1 回は SD28 だけ不合格、その後の 19 回は合格（前の版でも同じ記録がある） |
+| サニタイザー（ASan・UBSan、このパッチで作ったエンジン）：limits 100＋68、tests/sanitize/run.sh | 報告 0 |
 | 読みの試験（PC 用のエンジン）：tree-oracle（calc 20,000、forms 8,000、table・graph・度 4,000 ずつ、グラード 1,000 など）、formulas 242、read-twice、engine-read、shown-again、words-*、own-* | 誤り 0 |
 | 同じ：accepted | 6 つ変わる。PC 用のエンジンだけの並び順で、前の版でも同じ 6 つ |
-| npm test 626、check:app、chatgpt-review-221、csv-hist-review7、tests/java/run.sh、mutate-core の angles.ts（116、同じ動き 3 つは理由を書いた） | 合格 |
-| 画面の試験（limit・逆関数・道具に関わる 28 本、PC 用のエンジン） | 流している途中（26 本まで合格、残りは calculus-sweep221・freshanswers231） |
+| npm test 639（948a8370 を取り込んだ後）、ratchet、parts、check:app、chatgpt-review-221、csv-hist-review7、tests/java/run.sh、mutate-core の angles.ts（116、同じ動き 3 つは理由を書いた） | 合格 |
+| 画面の試験（limit・逆関数・道具に関わる 28 本、PC 用のエンジン） | 合格（3601a0db で 28 本と freshanswers231。948a8370 を取り込んだ e37b8ce3 で 6 本を流し直した。giacown221 の 6 項目は、Giac の台がなく未実施） |
 
-流していない：全体試験、実機、AAB、サニタイザー（LM-1 のパッチ）、reading の cover（25 分で終わらなかった）、mutate のほかのファイル。
-ratchet の numbers・replyTexts・testTexts と parts の cross は、基点と同じだけ超えている（QCalc実装4 の仕事）。
+読みの試験とエンジンの試験は、948a8370 を取り込む前の木で流した。取り込んだ後は、leftover-231・still-read・manual-answers・read-back を流し直して合格。
+
+流していない：全体試験、実機、AAB、reading の cover（25 分で終わらなかった）、mutate のほかのファイル。
