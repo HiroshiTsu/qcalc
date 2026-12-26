@@ -29,7 +29,7 @@ const REFUSED = [
 const READ = ['5 km', '5km', '2pi', '2 x*y', '5 m2', '3 kg m/s^2', '5 km to mi', '5 km to miles', '5 N to kg*m/s^2', '5 N to kg m/s²', '1 to hex', '1/3 to fraction', '1010 to base 2', '10 to roman', '30 °C to °F', '30°C', '5′3″', 'ln 2',
   'log10(5)', 'log2(8)', 'atan2(1, 2)', 'c_2', 'planck2pi', 'μ0', 'cm3', '5 km/s2', '5 mm³ to cm3', '1.5E-3 m', '2E3', '"a1"*2 where "a1"=3', '\\m_1*2 where \\m_1=3', '5 to bin16', 'exp2(3)', '3 m²', 'a1 := 5', 'f2(x) := x*3', 'b1 = 7', 'a1 + b1', '5 to hex16', '30.5 to sexa2', '30.5 to latitude2', '5 to fp32', 'sin 30', 'sin x', '2x+3 where x=5', 'speed*2 where speed=5 km/h', '[1 2; 3 4]', '[2m 3m]', 'diff(x*y, x)', '"abc def"', "'abcd' + 3", 'len("sine")', '3 # a note', '2e3', '2e', '3+4i', 'atom(H; weight)', 'cm3 to L',
   '100USD', '5!', '3C2', '2×3π', '5 µm', '5 kΩ', '5 kohm', '3坪', '¥100', '50%', '3∠45°', '3e^(i*π)', '3 microseconds', '3 MiB to B', '3 GB/s', '5 kW*h', 'expand (x+1)^2', 'factor x^2-1', 'solve(x^2=4, x)',
-  'multisolve([x+y=3, x-y=1], [x, y])', '0x1F', '5 fl_oz to mL', '3 lightyear to km', '3 m to ft2'].map((t) => calc(t));
+  'multisolve([x+y=3, x-y=1], [x, y])', '0x1F', '0x0.F7 + 1', '0b10.1', '5 fl_oz to mL', '3 lightyear to km', '3 m to ft2'].map((t) => calc(t));
 (async () => {
   const at = engineOf(path.join(__dirname, '../..')); if (!at.there) { console.error('no engine to ask'); process.exit(2); }
   const E = new Engine(at), F = new Engine(at), fails = []; let n = 0;

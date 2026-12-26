@@ -21,7 +21,7 @@ async function names() {
   const E = new Engine(engineOf(ROOT)), all = new Set(), F = core.functions, U = core.units; await E.send({ cmd: 'init' });
   for (const kind of ['units', 'variables', 'functions']) for (const it of (await E.send({ cmd: 'catalog', kind })).items) for (const k of ['name', 'singular', 'plural', 'abbr', 'symbol', 'names', 'aliases']) for (const v of [].concat(it[k] || [])) for (const t of String(v).split(/[,;]\s*/)) all.add(t);
   E.p.kill();
-  for (const t of [].concat(F.OTHER_NAMES, F.BARE_NAMES, F.INFIX_NAMES, F.CALL_NAMES, F.TEXT_NAMES, Array.from(U.LONG), Array.from(U.SHORT), Array.from(U.COMPOSITE), Array.from(core.vars.MADE.keys()))) all.add(String(t));
+  for (const t of [].concat(F.OTHER_NAMES, F.BARE_NAMES, F.INFIX_NAMES, F.CALL_NAMES, F.TEXT_NAMES, Array.from(U.LONG), Array.from(U.SHORT), Array.from(U.COMPOSITE), Array.from((core.vars.MADE || core.spellings.MADE).keys()))) all.add(String(t));
   return Array.from(all).filter((t) => t && !/["'\\]/.test(t)).flatMap(PLACES);
 }
 function words() {
