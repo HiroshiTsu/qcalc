@@ -269,7 +269,7 @@ const PLAIN=['ln','log','log2','log10','exp','exp2','exp10','sqrt','cbrt','abs',
 const BARE_NAMES=Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES,PLAIN).sort((a,b)=>b.length - a.length));
 const CALL_START='(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
 const oneOf=(names)=>names.join('|');
-const SPELT=Object.freeze(new Map(Object.entries({sen:'sin',tg:'tan',ctg:'cot',cotg:'cot',cotan:'cot',cosec:'csc'})
+const SPELT=Object.freeze(new Map(Object.entries({sen:'sin',ctg:'cot',tg:'tan',cotg:'cot',cotan:'cot',cosec:'csc'})
 .flatMap(([w,f])=>[[w,f],[w + 'h',f + 'h'],['arc' + w,'arc' + f]].concat(['ar','arc','arg'].map((p)=>[p + w + 'h','ar' + f + 'h'])))
 .concat(CIRCULAR.map((f)=>['arg' + f + 'h','ar' + f + 'h']),[['acosec','acsc'],['ctan','cot'],['sh','sinh'],['ch','cosh'],['th','tanh'],['cth','coth'],['sine','sin'],['cosine','cos'],['tangent','tan'],['cotangent','cot'],['secant','sec'],['cosecant','csc'],['arcsine','arcsin'],['arccosine','arccos'],['arctangent','arctan']])));
 const BARE_SET=new Set(BARE_NAMES),POWERED_SET=new Set(POWERED_NAMES);
@@ -1536,7 +1536,7 @@ const LONG_WHOLE=Object.freeze({gr:'grain',dz:'dozen',ft:'foot',in:'inch',yd:'ya
 const longOf=(w)=>{const last=Array.from(w).pop()||'',pre=w.slice(0,w.length - last.length),long=LONG_NAME[last];
 return LONG_WHOLE[w]||(!long||SHORT.has(w)||(pre&&!LONG_PREFIX[pre])? w:(LONG_PREFIX[pre]||'')+ long)
 };
-const taken=(n)=>(Array.from(n).length===1 ? LETTERS.unit.includes(n)||LETTERS.constant.includes(n)||SHORT.has(n)||n==='α':SHORT.has(n)||LONG.has(n.toLowerCase())||COMPOSITE.has(n)||isConstant(n)||isEngineUnit(n)||isLined(n)||anyCase(n)||isCode(n));
+const taken=(n)=>(Array.from(n).length===1 ? LETTERS.unit.includes(n)||LETTERS.constant.includes(n)||SHORT.has(n)||n==='α':isConstant(n)||isEngineUnit(n)||isLined(n)||anyCase(n)||isCode(n));
 const engineName=(n)=>ownAs(n)||(taken(n)? n + AS:n);
 const isPair=(w)=>/^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
 const isEngineUnit=(w)=>{const l=w.toLowerCase();return isUnit(w)||isPair(w)||FIXED.has(w)||SHORT.has(w)||LONG.has(l)||MONEY.has(l)||/^[KMGTPEZY]i(?:B|bit)$/.test(w)};
