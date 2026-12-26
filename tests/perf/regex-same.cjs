@@ -41,5 +41,10 @@ const app = require('node:fs').readFileSync(path.join(root, 'app.js'), 'utf8');
 const olds = [String(checks[0][0]), String(checks[1][0]), String(checks[2][0]), String(checks[3][0]), String(checks[4][0]), '/^(\\d*)\\.?(\\d*)(?:e([+-]?\\d+))?$/', String(PM0), '/\\d[\\d.,]*\\.\\d[\\d.,]*/.exec', '/\\B(?=(\\d{3})+(?!\\d))/g', '/\\B(?=(\\d{3})+$)/g', '/\\B(?=([0-9A-F]{4})+$)/g'];
 const left = olds.filter((o) => app.includes(o));
 if (left.length) { failed++; console.log('FAIL RS12  old patterns still in app.js: ' + JSON.stringify(left)); } else { passed++; console.log('PASS RS12  none of the old patterns is left in app.js'); }
-console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 12 }));
-process.exitCode = failed === 0 && passed === 12 ? 0 : 1;
+// (2.3.1, full test 51999483411: three more)
+const all = (r) => (t) => Array.from(t.matchAll(r), (m) => [m.index, ...m].map((x) => x || ''));
+same('RS-A', 'evidence.ts: 5 km² before a power', ['5', '12', '.', '€', ' ', 'km', 'x', '²', '^', '!'], all(/([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu), all(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu));
+same('RS-B', 'evidence.ts: the digits before \\overline', ['1', '23', '.', ',', ' ', '\\overline', '{6}', '{45}', '7', 'a'], all(/(?<!\d)(\d*)[.,]?(\d*) *\\overline *(?:\{(\d+)\}|(\d))/g), all(/(?<!\d)(\d*)(?:[.,](\d*))? *\\overline *(?:\{(\d+)\}|(\d))/g));
+same('RS-C', 'the sign of the power of a unit turned round (powersOf)', ['kg', 'm', 's', '-', '1', '2', '10'], (p) => (/^[^\d-]+-?\d+$/.test(p) ? p.replace(/-?\d+$/, (x) => (x[0] === '-' ? x.slice(1) : '-' + x)) : ''), (p) => (/^[^\d-]+-?\d+$/.test(p) ? p.replace(/^([^\d-]+)(-?)(?=\d+$)/, (_, u, m) => u + (m ? '' : '-')) : ''), 4);
+console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 15 }));
+process.exitCode = failed === 0 && passed === 15 ? 0 : 1;

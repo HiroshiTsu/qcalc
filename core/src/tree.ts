@@ -186,6 +186,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       let m: RegExpExecArray | null;
       if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       if (dx && i === 0 && whole && /^d[a-z]$/.test(r) && !ownSet.has(r)) { put('name', 2); continue; } // (∫ x dx beside a variable d: it was the integral times d × x)
+      // (USD100, EUR2 as EUR2.50: money written with its code first, where no number is before it. Refused as a word of 2.3.1's until its full test; try1 and all1 stay names that nobody gave)
+      if (i === 0 && whole && (m = /^(?:[A-Z]{3}|usd|eur|gbp|jpy)(?=\d+$)/.exec(r)) && isCode(m[0]) && !ownSet.has(r) && !dec.includes(r) && next !== '(' && !(last() && (/^(?:num|name|sup)$/.test(last()!.k) || /^[)\]!%]$/.test(last()!.v)))) { put('name', 3); continue; }
       if (i === 0 && whole && NUMBER_WORD.test(r) && !ownSet.has(r)) { put('name', r.length); continue; } // (inf with variables n and f was i × n × f, 5 million with m, l, o and n seven letters)
       if (whole && /^ans[1-9]?$/.test(r) && !ownSet.has(r) && (i === 0 || (last() && last()!.k === 'fn') || /^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0, i)))) { put('name', r.length); continue; } // (the last answer, whatever the variables are: with n and s it was a × n × s; sinans, πans, xans)
       // (tg·t*price with t and g of the user's: t · g, as 2.2.0 had it; tg(2) is the tangent, and tg 2 may be either)

@@ -1991,6 +1991,9 @@ return
 if(dx&&i===0&&whole&&/^d[a-z]$/.test(r)&&!ownSet.has(r)){put('name',2);
 continue
 }
+if(i===0&&whole&&(m=/^(?:[A-Z]{3}|usd|eur|gbp|jpy)(?=\d+$)/.exec(r))&&isCode(m[0])&&!ownSet.has(r)&&!dec.includes(r)&&next!=='('&&!(last()&&(/^(?:num|name|sup)$/.test(last().k)||/^[)\]!%]$/.test(last().v)))){put('name',3);
+continue
+}
 if(i===0&&whole&&NUMBER_WORD.test(r)&&!ownSet.has(r)){put('name',r.length);
 continue
 }
@@ -7345,7 +7348,7 @@ function lineOfTeX(latex,comma){let s=latex.replace(/(?<!\d)\d+(?:\{,\}\d+)+(?:\
 if(comma)
 s=s.replace(/(?<![\d.])\d{1,3}(?:\.\d{3})+(?![\d.])(,(?=\d))?/g,(n,c)=>(c||n.split('.').length > 2 ? n.replace(/\./g,''):n)).replace(/(\d),(?=\d)/g,'$1.');
 if(s.includes('\\overline'))
-s=s.replace(/(?<!\d)(\d*)[.,]?(\d*) *\\overline *(?:\{(\d+)\}|(\d))/g,(_,a,b,c,d)=>{const r=c||d||'',n=BigInt(a + b + r)- BigInt(a + b||'0'),q=10n ** BigInt(b.length)*(10n ** BigInt(r.length)- 1n),g=(x,y)=>(y ? g(y,x % y):x),k=g(n,q);
+s=s.replace(/(?<!\d)(\d*)(?:[.,](\d*))? *\\overline *(?:\{(\d+)\}|(\d))/g,(_,a,b='',c,d)=>{const r=c||d||'',n=BigInt(a + b + r)- BigInt(a + b||'0'),q=10n ** BigInt(b.length)*(10n ** BigInt(r.length)- 1n),g=(x,y)=>(y ? g(y,x % y):x),k=g(n,q);
 return '{' + n / k + '/' + q / k + '}'
 });
 s=s.replace(/(?<![\d.])\d*(?:\.\d+)?(?:\\,\d{1,3}(?!\d))+/g,(n)=>(/^\d*\./.test(n)||/^\d{1,3}(?:\\,\d{3})+$/.test(n)? n.replace(/\\,/g,''):n));
@@ -7566,7 +7569,7 @@ s=s.replace(/ +/g,' ').replace(/ (?=[の%°!])/g,'');
 each(ONE + '分の([\\d.]+|[a-z])',(a,b)=>'(' + b + '/' + a + ')');
 s=s.replace(/時間/g,' h ').replace(/(\d ?)分/g,'$1 min ').replace(/秒/g,' s ').replace(/ドル/g,'$').replace(/ユーロ/g,'€');
 each(ONE + 'の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))',(a,p,w,k,pc,off,f)=>(p ? a + '^' + p:w ?(w==='!' ? a + '!':w==='半分' ? '(' + a + '/2)':'√(' + a + ')'):'(' + a +(off ? '-':'×')+(k||pc||f)+ ')'));
-s=s.replace(/([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu,'($1)');
+s=s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu,'($1)');
 each('([\\d.]+%) off ' + ONE,(p,a)=>'(' + a + '-' + p + ')');
 return s.replace(/([%)]) of /g,'$1×')
 }
