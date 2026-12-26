@@ -25,6 +25,10 @@ const WRONG = ['q9 := ("speed"*2) where "speed" = kk', 'q9 := speed*2 where spee
       before = await state(); // (each by itself)
     }
     let r = await eq('4 + v1'); ok('an answer is kept, ' + whole, r.result === '9' && !('kept' in r) && (await see('ans')).result === '9' && (await see('ans2')).result === before.ans, r);
+    // (the review before 2.3.1) an answer that is right with a note that libqalculate gives the type of an error: ans stayed 7, and ans*2 was 14
+    for (const [t, v, twice] of [['5 dB', '5 dB', '10 dB'], ['10 dB + 3 dB', '13 dB', '26 dB'], ['1 bel to dB', '10 dB', '20 dB'], ['q8 := 6 dB', '6 dB', '12 dB']]) {
+      r = await eq(t); ok('dB is an answer, ' + whole + ': ' + t, r.result === v && !('kept' in r) && !(r.messages || []).some((m) => m.type === 'error') && (await see('2 ans')).result === twice, r);
+    }
     r = await eq('v1 := 6'); ok('a definition is made, ' + whole, r.ok && (await see('v1')).result === '6', r);
     E.p.kill();
   }

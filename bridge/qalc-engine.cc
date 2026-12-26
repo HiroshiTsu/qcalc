@@ -420,6 +420,11 @@ static string refuse_unread(const string &message, const string &definition = ""
 	g_unread_in = definition;
 	return definition.empty() ? message : "The definition of \"" + definition + "\" cannot be read: " + message;
 }
+// ((2.3.1) A message of libqalculate that has the type of an error with an answer that is right: the note on dB, bel and Np, given with every sum and product of them (warn_ratio_units). Taken as
+// an error the page showed no answer to 5 dB, and ans stayed what it was before. It is a warning here
+static bool is_error(CalculatorMessage *m) {
+	return m->type() == MESSAGE_ERROR && m->message().compare(0, 29, "Logarithmic ratio units are t") != 0;
+}
 // unread: gets the first message that says that a word was not read; error: whether one of them is an error (the page shows no answer then, and keeps no line)
 static string collect_messages(string *unread = nullptr, bool *error = nullptr) {
 	close_message_stops(true);
@@ -427,10 +432,10 @@ static string collect_messages(string *unread = nullptr, bool *error = nullptr) 
 	bool first = true;
 	for(CalculatorMessage *m = CALCULATOR->message(); m; m = CALCULATOR->nextMessage()) {
 		if(unread && unread->empty() && says_unread(m->message())) *unread = m->message();
-		if(error && m->type() == MESSAGE_ERROR) *error = true;
+		if(error && is_error(m)) *error = true;
 		if(!first) out += ",";
 		first = false;
-		const char *type = m->type() == MESSAGE_ERROR ? "error" : (m->type() == MESSAGE_WARNING ? "warning" : "info");
+		const char *type = is_error(m) ? "error" : (m->type() == MESSAGE_INFORMATION ? "info" : "warning");
 		out += "{\"type\":\"";
 		out += type;
 		out += "\",\"text\":";
