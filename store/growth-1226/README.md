@@ -40,7 +40,9 @@ NODE_PATH=<playwright のある node_modules> bash store/growth-1226/make.sh /tm
 - アイコンは案 E（store/growth-2612/icons/E-real-3d-512.png）。
 - 3 枚目のスペイン語の画面の説明は「costes」（スペインの言い方）。アプリの文なので直していない。
 
-## 知らせたいこと（決め直しは頼んでいない）
+## 電話の枠：A のままに決まった（オーナー、12-27 06:41）
+
+下の C も見せて聞き、オーナーが A を選んだ。final/ の電話の 8 枚は A のまま。
 
 Google の画像の案内（https://support.google.com/googleplay/android-developer/answer/9866151 ）は、電話の画像に**端末の絵を入れない**ことを勧めている。審査で断られる決まりではなく、おすすめに載る時の条件の側の話。案 A から端末の枠だけを外した絵を es-419 で作ってある（design/es-419/C、比べる絵は design/es-419/small-110px.png）。変える時は、`PHONE=C bash make.sh …` で、電話の 8 枚が C になる（タブレットは A のまま）。
 
