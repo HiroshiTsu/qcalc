@@ -61983,6 +61983,42 @@
    "table": null
   }
  },
+ "lang/es/avgcost.chip0": {
+  "reasons": [
+   "SP2"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Precio promedio de compra",
+     "small": "2 compras",
+     "value": "933,33",
+     "expr": "(1000 × 100 + 900 × 200) / (100 + 200)",
+     "exact": {
+      "input": "(1000×100+900×200)/(100+200)",
+      "value": "933.3333333333334"
+     }
+    },
+    {
+     "name": "Acciones en total",
+     "small": "",
+     "value": "300",
+     "expr": "100 + 200",
+     "exact": null
+    },
+    {
+     "name": "Total pagado",
+     "small": "",
+     "value": "280.000,00",
+     "expr": "1000 × 100 + 900 × 200",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/es/fxstock.chip0": {
   "reasons": [
    "T10-231"

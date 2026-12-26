@@ -84,3 +84,6 @@ test('OU9 x := 4: the x of an integral, a derivative, an equation is the variabl
 test('OU10 a variable with the name of a function, written as the function is (NG-375)', () => {
   withNames(['sin', 'log', 'rate'], () => assert.deepEqual(['sin 30', '2 + sin x', 'sin(30)', 'log 5 sin 3', 'sin + 1', '2 sin', 'sin × 30', 'rate 5', 'cos 5'].map((t) => ownAsFunctions(parse(t) as Tree).join(' ')), ['sin', 'sin', 'sin', 'log sin', '', '', '', '', '']));
 });
+test('U-22 the signs of an answer that are read otherwise when they are typed go on as their long names', () => {
+  for (const [t, long] of [['3 qm', '3 quectometer'], ['2 EL', '2 exaliter'], ['7 Md', '7 megaday'], ['2 hs', '2 hectosecond'], ['4 db', '4 decibarn'], ['3 qt', '3 quectotonne'], ['3 km', '3 km']]) assert.equal(unitsKept(t), long);
+});

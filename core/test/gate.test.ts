@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { badCut, gate, isStop, type Part } from '../src/gate.ts';
 import { parse } from '../src/tree.ts';
+import { wordsOf } from '../src/words.ts';
 
 test('GT1 only null lets a thing through; all else that a check gives back stops it, and says so', () => {
   const made = { v: 1 }, odd = (check: unknown): unknown => gate('word', made, check as () => null);
@@ -26,4 +27,7 @@ test('GT3 pi before a function is π times it (it stopped at “piSi” in the j
 test('GT4 a word that the engine would take apart: a unit of area with a power, money with a number, a unit before a bracket (U-15)', () => {
   for (const t of ['5 sqm2', 'cbm2', '5 sqft3', 'try1', '3 usd2', 'ftlb(2)', 'inlb(2)', 'sqm(2)', 'cum(2)']) assert.equal(parse(t).k, 'refused', t); // (they were 5 m⁴, 10⁶ nm⁴, ft⁶, a lira, …, ft × lb 2, …, 4 m², 20 mm·u)
   for (const t of ['5 m2', '5 cm3', '5 sqm', '5 ftlb', '5 kWh', '5 mVAr', '5 GVAr', '20 try', '5 ft2', 'log2(8)', 'max(1, 2)']) assert.notEqual(parse(t).k, 'refused', t);
+});
+test('GT5 a reactive power is read as volts times amperes with any prefix, and told (mVAr was 1 mW without a word)', () => {
+  for (const u of ['VAr', 'kVAr', 'MVAr', 'GVAr', 'mVAr']) { const t = '5 ' + u, n = parse(t); assert.ok(n.k !== 'refused' && n.k !== 'other' && wordsOf(n, t).length === 1, t); }
 });

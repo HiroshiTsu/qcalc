@@ -4891,7 +4891,7 @@
     "argument-integer": (n, a, f) => 'O argumento ' + n + ' de ' + f + '() deve ser um número inteiro (∞ não pode ser usado)',
     "singular-matrix": () => 'A matriz não tem inversa (o determinante é 0)',
     "vector-product": () => 'Para multiplicar vetores, use cross() (produto vetorial), dot() (produto escalar) ou hadamard() (produto elemento a elemento)',
-    "matrix-product-sizes": (r, c) => 'Para multiplicar matrizes, o número de colunas da matriz da esquerda (' + c + ') deve ser igual ao número de linhas da da direita (' + r + ')',
+    "matrix-product-sizes": (r, c) => 'Para multiplicar matrizes, o número de colunas da matriz da esquerda (' + c + ') deve ser igual ao número de linhas da matriz da direita (' + r + ')',
     "argument-square-matrix": (n, a, f) => 'O argumento ' + n + ' de ' + f + '() deve ser uma matriz quadrada (tantas linhas quanto colunas)',
     "matrix-sizes-differ": (f) => 'As matrizes ou vetores de ' + f + '() devem ter todos o mesmo tamanho',
     "engine-communication-failed": (e) => 'A comunicação com o motor de cálculo falhou (' + e + ')',

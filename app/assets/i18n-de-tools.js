@@ -1497,7 +1497,7 @@
     "t.probabilities.9dabdb": "Wahrscheinlichkeiten",
     "t.probabilities-are-needed.93a445": "{0} Wahrscheinlichkeiten werden gebraucht",
     "t.the-probabilities-must-add.1f5b0d": "Die Wahrscheinlichkeiten müssen 1 ergeben",
-    "t.regret-table-best-of-each.2f0859": "Bedauerntabelle (Bestes je Zustand minus Auszahlung): {0}",
+    "t.regret-table-best-of-each.2f0859": "Bedauernstabelle (Bestes je Zustand minus Auszahlung): {0}",
     "t.branches-name-value-chance.f9e77d": "Zweige: „Name: Wert“, Zufall „Name 0,6: Wert“; Unterzweige einrücken",
     "t.new-plant-500-boom-0-6-1200.fb84c0": "Neues Werk: -500\n  Boom 0,6: 1200\n  Flaute 0,4: 300\nAusbau: -200\n  Boom 0,6: 700\n  Flaute 0,4: 400\nNichts: 0",
     "t.plant.612687": "Werk",
