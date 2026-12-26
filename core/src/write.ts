@@ -452,7 +452,8 @@ function write1(n: Tree, w: Where): string {
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
-    case 'pow': return (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : isPairWord(n.base.name) ? sentAs(n.base.name) /* (Nm² is N · m², kmh⁻¹ km · h⁻¹) */ : tight(n.base, w)) + '^' + raised(n.exp, w);
+    // (Nm² is N · m², kmh⁻¹ km · h⁻¹)
+    case 'pow': return n.base.k === 'name' && n.base.as === 'word' && !isPair(n.base.name) && isPairWord(n.base.name) ? sentAs(n.base.name).replace(/[^*]+$/, (u) => '(' + u + '^' + raised(n.exp, w) + ')') : (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
     case 'prod': return factors(n.x, n.side, w);
     // (−3 dBm is the level (−3) dBm, 0.5 mW, not −(3 dBm): the minus goes with the number, NG-201)
     case 'neg': { const l = leveled(n.x); return l ? write1(l, w) : '-' + as(n.x, w); }

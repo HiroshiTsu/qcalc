@@ -5110,7 +5110,7 @@ case 'ref': return n.text;
 case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name) ? longOf(n.name) : n.name, true);
 case 'group': return '(' + write1(n.x, w) + ')';
 case 'call': return call(n, w);
-case 'pow': return (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : isPairWord(n.base.name) ? sentAs(n.base.name) : tight(n.base, w)) + '^' + raised(n.exp, w);
+case 'pow': return n.base.k === 'name' && n.base.as === 'word' && !isPair(n.base.name) && isPairWord(n.base.name) ? sentAs(n.base.name).replace(/[^*]+$/, (u) => '(' + u + '^' + raised(n.exp, w) + ')') : (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
 case 'prod': return factors(n.x, n.side, w);
 case 'neg': {const l = leveled(n.x);
 return l ? write1(l, w) : '-' + as(n.x, w)

@@ -359,7 +359,7 @@ test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
   all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
 });
 test('TR44 a unit of two letters with a power: kWh² is (kWh)² (NG-139)', () => {
-  all({ '5 kWh²': '5*((kW*h)^2)', '30 kWh^-1': '30*((kW*h)^(-1))', '3 mAh^2': '3*((mA*h)^2)', '5 kWh^√4': '5*((kW*h)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(N*m^2)' });
+  all({ '5 kWh²': '5*((kW*h)^2)', '30 kWh^-1': '30*((kW*h)^(-1))', '3 mAh^2': '3*((mA*h)^2)', '5 kWh^√4': '5*((kW*h)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(N*(m^2))' });
 });
 test('TR45 a tree as deep as that of brackets nested too deeply is refused too, however it grew (NG-140)', () => {
   for (const u of ['"', "'", '1±', '(1+']) assert.deepEqual(parse(u.repeat(6000)), { k: 'other', why: 'too deep' }, u);
@@ -516,7 +516,7 @@ test('TR65 "in" between two amounts that measure the same is "to" (D-181); elsew
 });
 test('TR70 kmh is km/h, before and after "to" alike (D-183); km h and km·h are products, and a name given stays', () => {
   all({ '100 kmh': '100*kph', '100kmh to m/s': '(100*kph) to m/s', '60 mph to kmh': '(60*mph) to kph', '10 m/s to KMH': '((10*m)/s) to kph', '30 mph in kmh': '(30*mph) to kph', '300 km / 100 kmh': '(300*km)/(100*kph)', '(100 kmh)^2': '(100*kph)^2', '100 kmh/s': '(100*kph)/s' });
-  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(km*h^(-1))', '5 kWh': '5*(kW*h)', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
+  all({ '100 km h': '100*km*h', '100 km·h': '(100*km)*h', '100 kmh⁻¹': '100*(km*(h^(-1)))', '5 kWh': '5*(kW*h)', '5 kmh where kmh = 3': '(5*"kmh") where "kmh" = 3', '300 kcal to kcals': '(300*kcal) to kcal', '3 L to 2 qts': '(3*L) to 2 liq_qt' });
 });
 test('TR69 amounts side by side: added from the largest, also after a factor; the same unit twice, or a larger one after, is a product', () => {
   all({ 'x 5 ft 3 in': 'x*((5*ft)+(3*in))', '2 kg 1 h 5 min 3 s': '2*kg*((1*h)+(5*min)+(3*s))', '5 ft 3 ft': '5*ft*3*ft', '3 m 2 m': '3*m*2*m', '3 in 5 ft': '3*in*5*ft', '20 cm 3 m': '20*cm*3*m', '3 m 20 cm 5 mm': '(3*m)+(20*cm)+(5*mm)' });

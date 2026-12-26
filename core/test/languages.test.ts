@@ -46,7 +46,7 @@ test('LA5 the gate of the textbook input: every digit, letter and sign of the La
 });
 
 test('LA6 two units in one word are written out for the engine, which took some of them for money (U-09); what it has in one writing only', () => {
-  all({ '5 uAh': '5*(uA*h)', '5 kWd': '5*(kW*d)', '3 Aum': '3*(A*um)', '3 Tm': '3*Tm', '5 kVA': '5*(kV*A)', '5 VAr': '5*(V*A)', '5 kvar': '5*(kV*A)', '5 VAh': '5*(V*A*h)', '5 kWh²': '5*((kW*h)^2)', '6 Nm²': '6*(N*m^2)', '10 J/Nm': '(10*J)/(N*m)', '5 J to kWh': '(5*J) to kW*h', 'var(1, 2)': 'var(1, 2)' });
+  all({ '5 uAh': '5*(uA*h)', '5 kWd': '5*(kW*d)', '3 Aum': '3*(A*um)', '3 Tm': '3*Tm', '5 kVA': '5*(kV*A)', '5 VAr': '5*(V*A)', '5 kvar': '5*(kV*A)', '5 VAh': '5*(V*A*h)', '5 kWh²': '5*((kW*h)^2)', '6 Nm²': '6*(N*(m^2))', '10 J/Nm': '(10*J)/(N*m)', '5 J to kWh': '(5*J) to kW*h', 'var(1, 2)': 'var(1, 2)' });
   all({ '3 SQFT': '3*(ft^2)', '3 sqFt': 'word: sqFt', '3 xbt': '3*XBT', '3 KGS': '3*KGS', '3 Kgs': '3*kg', '3 Rho': 'word: Rho', '3 pkm': 'word: pkm → p·k·m | ', '3 M2': '3*m2' });
 });
 
