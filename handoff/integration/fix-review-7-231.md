@@ -64,7 +64,7 @@
 
 - npm test 634 / 634。tests/engine：error-keeps-nothing 177、whole-words 156、engine-whole-words、listed-units-231、ans-given-back、ans-in-itself 14：全部合格。
 - 20 万桁：tests/phase4/precision.sh（前は 948a8370。`/usr/bin/time` がないので、時間を測る所だけ外した写しで流した）合格。whole-words-digits 18 式、違い 0。
-- 画面：test-unitpick231 49、test-keptapprox210 8：合格。@UI@
+- 画面：test-unitpick231 49、test-keptapprox210 8、test-engineuses221 14、test-undo221 45、test-keptgate231 7：全部合格。
 - `.so`：直す前の bridge から作り直すと a7f00143 と 1 バイトも違わないことを先に確かめ、同じやり方で作った。
 
 ## 流していない・読んでいない
