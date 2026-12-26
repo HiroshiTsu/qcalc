@@ -155,13 +155,13 @@
       hint: T('t.e-x-x-p-v-x-x-e-p-e-x-e-x-v.5023c2', 'E[X] = Σ x·p; V[X] = Σ (x − E)²·p = E[X²] − E[X]²; σ = √V. Counts instead of probabilities are divided by their total.', 'E[X] = Σ x・p、V[X] = Σ (x − E)²・p = E[X²] − E[X]²、σ = √V。確率の代わりに回数を書くと、合計で割ります。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v, ctx) => {
-        const L = H.lines(v.x, 200).map((l, i) => { const p = l.split(/[\s;]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-value-and-its.ac63e1', 'Line {0}: a value and its probability', '{0} 行目：値と確率を書いてください', i + 1); const fr = /^(\d+)\/(\d+)$/.exec(p[1]); return [realIn(p[0], T('t.value.8dce17', 'Value', '値')), fr ? Number(fr[1]) / Number(fr[2]) : realIn(p[1], T('t.probability.d9fdae', 'Probability', '確率'), { min: 0 })]; });
+        const L = H.lines(v.x, 200).map((l, i) => { const p = l.split(/[\s;]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-value-and-its.ac63e1', 'Line {0}: a value and its probability', '{0} 行目：値と確率を書いてください', i + 1); const fr = /^(\d+)\/(\d+)$/.exec(p[1]), q = fr ? Number(fr[1]) / Number(fr[2]) : realIn(p[1], T('t.probability.d9fdae', 'Probability', '確率'), { min: 0 }); return [realIn(p[0], T('t.value.8dce17', 'Value', '値')), q, fr ? '(' + fr[1] + '/' + fr[2] + ')' : String(q)]; });
         if (!L.length) return null;
         const tot = L.reduce((s, x) => s + x[1], 0);
         if (!(tot > 0)) throw SetErr('t.the-probabilities-add-up-to.237d32', 'The probabilities add up to 0', '確率の合計が 0 です');
         const P = L.map(([x, p]) => [x, p / tot]);
         const E = P.reduce((s, [x, p]) => s + x * p, 0), V = P.reduce((s, [x, p]) => s + (x - E) * (x - E) * p, 0);
-        const ee = await eng(P.map(([x, p]) => '(' + x + ')*(' + p + ')').join('+'));
+        const ee = await eng('(' + L.map(([x, _p, q]) => '(' + x + ')*' + q).join('+') + ')/(' + L.map((l) => l[2]).join('+') + ')'); // (1/6 and the total as they are typed: a die is 3.5, not ≈ 3.5; LF-2)
         if (ctx.stale()) return null;
         const note = Math.abs(tot - 1) > 1e-9 ? TF('t.the-total-is-used-as-1-each.3b2b7a', 'The total {0} is used as 1 (each divided by it)', '合計 {0} を 1 として、それぞれを割りました', S(tot)) : '';
         return { ans: 'E[X] = ' + (ee ? show(ee.v, ee.approx) : S(E)), sub: '(V = ' + S(V) + ', σ = ' + S(Math.sqrt(V)) + ')', note,

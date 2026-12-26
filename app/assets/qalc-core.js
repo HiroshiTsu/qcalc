@@ -2246,7 +2246,7 @@ continue
 }
 if(t.k==='num'){const L1=last(),more=!!L1&&L1.k==='num'&&L1.b===t.a;
 if(sp&&L1&&L1.k==='num'&&!row()&&!ofPower()&&/^0[xbo]/i.test(v)&&!/^0[xbo]/i.test(L1.v))
-refuse('digits',L1.v + ' ' + v,L1.v + v,L1.v + ' × ' + v);
+refuse('unread',L1.v + ' ' + v);
 if(v==='0'&&/^x[\p{L}\d_]/iu.test(s.slice(t.b,t.b + 3))){const w=/^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a,t.a + 40));
 refuse('value',w ? w[0]:v)
 }
