@@ -1315,11 +1315,11 @@ const MANY = /^(lb|oz|yd|yr|min|deg|arcmin|arcsec|k?cal|[kcm]m|kg|mg|m[lL]|gal|k
 const NAMED = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
 BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' });
 const unitOf = (w) => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : '' };
-const MEANT = new Map(('kph kmh Kmh KMH kmhr|knot kts Kts KTS|nmi nmile|mbar mBar MBAR|min MIN Min|m mtr mtrs|inch ins pouce pouces|ft FT Ft pies|m2 qm|km2 qkm|cm2 qcm|dB db|yd YD|cm CM|mm MM|ha HA|L ltr ltrs Ltr lit|gal GAL|bbl bbls|m3 cbm CBM cum|cm3 cucm|ft3 cuft|in3 cuin|tbsp tbs TBSP Tbsp EL|tsp TSP Tsp|g gm gms GM|mg MG'
+const MEANT = new Map(('kph kmh Kmh KMH kmhr|knot kts Kts KTS|nmi nmile|mbar mBar MBAR|min MIN Min|m mtr mtrs|inch ins pouce pouces|ft FT Ft pies|m2 qm M2|km2 qkm|cm2 qcm|dB db|yd YD|cm CM|mm MM|ha HA|L ltr ltrs Ltr lit|gal GAL|bbl bbls|m3 cbm CBM cum M3|cm3 cucm|ft3 cuft|in3 cuin|tbsp tbs TBSP Tbsp EL|tsp TSP Tsp|g gm gms GM|mg MG'
 + '|µg mcg ugm|lb LB LBS Lbs Lb|oz OZ|h HR HRS Hr Hrs|ms msec|µs usec|ns nsec|week wk wks|month mos|kgf kgF|lbf lbF|Pa pa|hPa hpa HPA|kPa kpa|MPa Mpa MPA|GPa gpa Gpa GPA|atm ATM|mmHg mmhg MMHG|inHg inhg INHG|kJ kj|Wh wh WH|kWh kwh kWH kwhr KWHR kWhr|cal CAL|kcal Cal'
-+ '|keV kev|MeV mev Mev|GeV gev Gev|kW kw|hp HP Hp bhp BHP|kVA kva|MVA mva|A amps Amps AMPS|kg kilo kilos|mA ma|Ah AH ah|mAh mah MAH maH|kV kv|µF UF mfd|nF NF|mH mh|µH uh|Hz hz HZ|kHz khz|MHz mhz Mhz MHZ|GHz ghz Ghz GHZ|GB gb|TB tb|kbps Kbps|Mbps mbps|Gbps gbps|deg Deg DEG|rad rads Rad RAD'
++ '|keV kev|MeV mev Mev|GeV gev Gev|kW kw|hp HP Hp bhp BHP|kVA kva|MVA mva|A amps Amps AMPS|kg kilo kilos Kgs KGs|sqft SQFT Sqft SqFt|sqm SQM Sqm|sqin SQIN Sqin|sqkm SQKM Sqkm SqKm|sqmi SQMI Sqmi|XBT xbt Xbt|mA ma|Ah AH ah|mAh mah MAH maH|kV kv|µF UF mfd|nF NF|mH mh|µH uh|Hz hz HZ|kHz khz|MHz mhz Mhz MHZ|GHz ghz Ghz GHZ|GB gb|TB tb|kbps Kbps|Mbps mbps|Gbps gbps|deg Deg DEG|rad rads Rad RAD'
 + '|rev revs|rpm RPM Rpm Upm UPM|Btu btu|thousand rb|million millions mln mio jt|billion billions bln Mrd mrd Md Mds|trillion trillions|dozen dozens|mol Mol MOL|µL UL|dL DL|percent pct').split('|').flatMap((l) => { const [unit, ...as] = l.split(' '); return as.map((w) => [w, unit]) }));
-const MADE = Object.freeze(new Map('m/s mps|turn/s rps|yd^2 sqyd|cm^2 sqcm|mm^2 sqmm|1/min bpm|L/min lpm LPM|L/s lps LPS|km/L kmpl kpl|kB/s kBps|MB/s MBps|GB/s GBps|ft*lbf ftlb ftlbs lbft|inch*lbf inlb inlbs lbin'.split('|').flatMap((l) => { const [unit, ...as] = l.split(' '); return as.map((w) => [w, unit]) })));
+const MADE = Object.freeze(new Map('m/s mps|turn/s rps|yd^2 sqyd|cm^2 sqcm|mm^2 sqmm|1/min bpm|L/min lpm LPM|L/s lps LPS|km/L kmpl kpl|kB/s kBps|MB/s MBps|GB/s GBps|V*A VAr|kV*A kVAr kvar|MV*A MVAr Mvar|ft*lbf ftlb ftlbs lbft|inch*lbf inlb inlbs lbin'.split('|').flatMap((l) => { const [unit, ...as] = l.split(' '); return as.map((w) => [w, unit]) })));
 const EITHER = Object.freeze({ kb: ['kB', 'kbit'], Kb: ['kB', 'kbit'], mb: ['MB', 'mbar'], Mb: ['MB', 'Mbit'], Gb: ['GB', 'Gbit'], KBPS: ['kB/s', 'kbit/s'], MBPS: ['MB/s', 'Mbit/s'], fps: ['ft/s', '1/s'], mpa: ['MPa', 'mPa'], mw: ['MW', 'mW'], mj: ['MJ', 'mJ'], kn: ['kN', 'knot'], NM: ['N*m', 'nmi'], Mio: ['million', 'MiB'], Cm: ['cm', 'C*m'], ct: ['carat', 'cent'], cts: ['carat', 'cent'], grad: ['deg', 'gra'], Grad: ['deg', 'gra'], Sek: ['s', 'SEK'], pie: ['ft', 'π*e'],
 sek: ['s', 'SEK'], mnt: ['min', 'MNT'], TL: ['tsp', 'TRY'], mt: ['m', 't'], gr: ['g', 'grain'], mil: ['thousand', 'thou'], ch: ['PS', 'chain'], Billion: ['10^9', '10^12'], Trillion: ['10^12', '10^18'] });
 const meantBy = (w) => (w in EITHER ? '' : unitOf(w) || MEANT.get(w) || '');
@@ -1602,7 +1602,9 @@ const given = (w) => own(w) || twinOf(w) !== '';
 const ALIAS = Object.freeze({ ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' });
 const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
 const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
-function functionOf(w) {if (known(w))
+function functionOf(w) {if (MADE.has(w))
+return '';
+if (known(w))
 return canon(w);
 const l = w.toLowerCase();
 return l !== w && w.length > 2 && known(l) ? canon(l) : ''
@@ -1612,17 +1614,17 @@ function degreesIn(t) {const m = DEGREES.exec(t);
 return m && { n: m[0].length, unit: '°' + (m[1] || m[2] || m[3]).toUpperCase(), alone: m[1] || '' }
 }
 const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
-const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
+const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm)$/;
 const isAlgebra = (w, mine = given) => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (!/^[fpt]ax$/.test(w) && (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join('')))))) };
 const isPairWord = (w) => PAIRS.test(w);
 const BYTES = /^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;
 const ANY_CASE = /^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i, isCode = (w) => /^[A-Za-z]{3}$/.test(w) && FIXED.has(w.toUpperCase());
 const isUnitWord = (w) => w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isPairWord(w) || isCode(w) || BYTES.test(w) || w === 'ml' || w === 'AU';
-const isWhole = (w) => {if (/^(?:pinch|ztr)$/i.test(w))
+const isWhole = (w) => {if (/^(?:pinch|ztr)$/i.test(w) || (/^(?:sq(?:ft|m|in|km|mi)|xbt|myr|kgs)$/i.test(w) && !/^(?:sq[a-z]+|XBT|KGS|MYR|myr|Myr|kgs)$/.test(w) && !meantBy(w)))
 return false;
 const low = w.toLowerCase(), of = (prefixes, unit, from = w) => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
-return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || isConstant(low) || isValueName(low)
-|| of(SHORT_PREFIXES, (r, p) => LONG.has(r.toLowerCase()) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low)
+return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || ((w === low || !/^(?:rho|gro|dz)$/.test(low)) && (isConstant(low) || isValueName(low)))
+|| of(SHORT_PREFIXES, (r, p) => LONG.has(r.length > 3 ? r.toLowerCase() : r) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low)
 };
 const isKnownWord = (w) => isWhole(w) || isAlgebra(w);
 const LINES = new Set(), LOW = new Set();
@@ -1638,15 +1640,16 @@ const isForeign = (w) => /(?![\x00-\x7f\u2100-\u214fµÅåƛɡ]|\p{Script=Greek}
 const isKnownName = (w, after, known = isKnownWord) => {if (w.includes('_') || isLined(w))
 return isLined(w) || /^[xyz]_\d+$/.test(w);
 const base = w.replace(/(?<!\d)\d+$/, '');
-return known(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? known(base) : after || /^[ms]/.test(w)))
+return known(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? known(base) : (after && LETTERS.unit.includes(base)) || /^[ms]/.test(w)))
 };
 const isBig = (w) => NUMBERS.test(w);
 const CALLED = new Set(CALL_NAMES), OWN = Object.freeze({ is: 'own' }), UNKNOWN = Object.freeze({ is: 'unknown' });
 const HAS_VALUE = /^(?:[ceiGπ∞ℏ]|inf|infinity|undefined)$/, SQUARE = /^sq(m|cm|mm|km|ft|in|yd|mi|deg)$/, TWO_IN_ONE = /^((?:da|[kMGTmcnµμu])?(?:VA|kgf|gf|Pa|dyn|kg|[NJVAWCTgt]))(cm|mm|km|nm|[µμu]m|dm|[mhdr]|s)$/;
 const SHOWN = Object.freeze({ kph: 'km/h', inch: 'in', m3: 'm³', cm3: 'cm³', million: '10⁶', billion: '10⁹', ft3: 'ft³', in3: 'in³', percent: '%', 'turn/s': 'rev/s', 'yd^2': 'yd²', 'cm^2': 'cm²', 'mm^2': 'mm²', 'ft*lbf': 'ft·lbf', 'inch*lbf': 'in·lbf' });
-const sent = (w) => {const sq = SQUARE.exec(w), bps = /^([kMGT]?)bps$/.exec(w), two = isPair(w) || isPairWord(w) ? TWO_IN_ONE.exec(w) : null;
-return MADE.get(w) || (sq ? sq[1] + '^2' : bps ? bps[1] + 'bit/s' : w === 'kmh' ? 'km*h' : two ? two[1] + '*' + two[2] : w)
+const sent = (w) => {const sq = SQUARE.exec(w), bps = /^([kMGT]?)bps$/.exec(w), two = !isUnit(w) && (isPair(w) || isPairWord(w)) ? TWO_IN_ONE.exec(w) : null, va = /^([kMGTmµμ]?V)A$/.exec(w);
+return MADE.get(w) || (sq ? sq[1] + '^2' : bps ? bps[1] + 'bit/s' : w === 'kmh' ? 'km*h' : two ? (two[1].endsWith('VA') ? two[1].slice(0, -1) + '*A' : two[1]) + '*' + two[2] : va ? va[1] + '*A' : w)
 };
+const sentAs = (w, one = false) => { const s = sent(w); return s !== w && one ? '(' + s + ')' : s };
 function meaningOf(word, after = '') {if (given(word))
 return OWN;
 const call = /^(?:\^[-−]?\d|[⁻¹²³]+)?\(/.test(after), f = functionOf(word) || (CALLED.has(word) ? word : ''), fn = () => ({ is: 'function', name: f, written: f, said: SPELT.has(word) ? f : '' });
@@ -1662,14 +1665,14 @@ return UNKNOWN;
 if (f && (/^(?:sec|oct|AWG)$/.test(word) || !isEngineWord(word)))
 return fn();
 if (HAS_VALUE.test(word) || isConstant(word) || isValueName(word) || isBig(word))
-return { is: 'value', name: word, written: word, said: '' };
+return { is: 'value', name: word, written: word === 'inf' ? 'infinity' : word, said: '' };
 if (LETTERS.unit.includes(word) && word.length === 1)
 return { is: 'unit', name: word, written: word, said: '' };
 if (isForeign(word) || !isKnownName(word, true, isWhole))
 return UNKNOWN;
 return { is: isLined(word) || isConstant(word.toLowerCase()) || isValueName(word.toLowerCase()) ? 'value' : 'unit', name: word, written: sent(word), said: '' }
 }
-return Object.freeze({ ALIAS, functionOf, degreesIn, isAlgebra, isPairWord, isUnitWord, isWhole, isKnownWord, isForeign, isKnownName, meaningOf })
+return Object.freeze({ ALIAS, functionOf, degreesIn, isAlgebra, isPairWord, isUnitWord, isWhole, isKnownWord, isForeign, isKnownName, sentAs, meaningOf })
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {const KINDS = [
@@ -4664,7 +4667,7 @@ var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEX
 var inBrackets = core.names.inBrackets;
 var own = core.symbols.own, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
-var MADE = core.spellings.MADE;
+var isPairWord = core.meaning.isPairWord, sentAs = core.meaning.sentAs;
 const asWritten = (f) => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -5070,7 +5073,6 @@ return tight(x, w) + op
 const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|min|minutes?|s|sec|seconds?))+|(ft|feet|foot) ?\+ ?(?:in|inch|inches)|(lb|lbs|pounds?) ?\+ ?(?:oz|ounces?))$/;
 const parted = (to) => { const m = PARTED.exec(to); return m ? '(' + (m[1] || m[2] || m[3]) + ')' : to };
-const perSecond = (s, one = false) => (MADE.has(s) ? (one ? '(' + MADE.get(s) + ')' : MADE.get(s)) : s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
 const product = (w) => { const f = ownFactors(w); return f ? '(' + f.join('*') + ')' : '' };
 function write1(n, w) {switch (n.k) {
@@ -5078,10 +5080,10 @@ case 'num': return number(n.text);
 case 'text':
 case 'date':
 case 'ref': return n.text;
-case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
+case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || sentAs(n.name, true);
 case 'group': return '(' + write1(n.x, w) + ')';
 case 'call': return call(n, w);
-case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
+case 'pow': return (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : isPairWord(n.base.name) ? sentAs(n.base.name) : tight(n.base, w)) + '^' + raised(n.exp, w);
 case 'prod': return factors(n.x, n.side, w);
 case 'neg': {const l = leveled(n.x);
 return l ? write1(l, w) : '-' + as(n.x, w)
@@ -5140,7 +5142,7 @@ return r.length < 2 && /^(?:logic|bits|to)$/.test(x.k) ? '(' + t + ')' : t
 case 'to':
 if (/^expand(?: |$)/.test(n.to))
 return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6);
-return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
+return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + sentAs(parted(n.to));
 case 'where': {if (n.x.k === 'to')
 return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
 const by = whereGives(n.by), given = by.map((y) => y.l);

@@ -8,7 +8,7 @@ import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, isEngineUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
-import { MADE } from './spellings.ts';
+import { isPairWord, sentAs } from './meaning.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
@@ -435,8 +435,7 @@ const spreads = (n: Tree): Tree[] => (n.k === 'range' && n.op === '±' ? [...spr
 // its own, (100/61)(1 h + 1 min))
 const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|min|minutes?|s|sec|seconds?))+|(ft|feet|foot) ?\+ ?(?:in|inch|inches)|(lb|lbs|pounds?) ?\+ ?(?:oz|ounces?))$/;
 const parted = (to: string): string => { const m = PARTED.exec(to); return m ? '(' + (m[1] || m[2] || m[3]) + ')' : to; }; // (in brackets: "to h" alone is that unit as a decimal, TO_ONE of the page)
-// (50 Mbps: megabits per second; the engine read megabarn · picosecond, NG-540)
-const perSecond = (s: string, one = false): string => (MADE.has(s) ? (one ? '(' + MADE.get(s) + ')' : MADE.get(s)!) : s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
+// (50 Mbps, 5 kWh, 5 uAh: written out by sentAs, meaning.ts; NG-540, U-09)
 const REL: Readonly<Record<string, string>> = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
 // (mx, ma with the user's m: m__v*x, NG-844)
 const product = (w: string): string => { const f = ownFactors(w); return f ? '(' + f.join('*') + ')' : ''; };
@@ -444,11 +443,11 @@ function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
+    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || sentAs(n.name, true);
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
-    case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
+    case 'pow': return (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : isPairWord(n.base.name) ? sentAs(n.base.name) /* (Nm² is N · m², kmh⁻¹ km · h⁻¹) */ : tight(n.base, w)) + '^' + raised(n.exp, w);
     case 'prod': return factors(n.x, n.side, w);
     // (−3 dBm is the level (−3) dBm, 0.5 mW, not −(3 dBm): the minus goes with the number, NG-201)
     case 'neg': { const l = leveled(n.x); return l ? write1(l, w) : '-' + as(n.x, w); }
@@ -497,7 +496,7 @@ function write1(n: Tree, w: Where): string {
       }).join(', ')).join('; ') + ']';
     }
     // (expand is a word of the engine before the expression only)
-    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
+    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + sentAs(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);

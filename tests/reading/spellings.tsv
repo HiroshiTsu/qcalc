@@ -56,7 +56,7 @@ sqmm	mm^2	said
 m2	m^2
 cm2	cm^2
 ft2	ft^2
-M2	m^2
+M2	m^2	said
 ha	10000*m^2
 HA	10000*m^2	said
 ac	stop
@@ -76,7 +76,7 @@ cum	m^3	said
 cbm	m^3	said
 CBM	m^3	said
 m3	m^3
-M3	m^3
+M3	m^3	said
 cups	cup
 TBSP	tbsp	said
 Tbsp	tbsp	said

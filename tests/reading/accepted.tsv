@@ -10994,9 +10994,9 @@ x N·m	x J
 5 kWh 3	54 MJ
 x kWh	(18/5)x MJ
 5 kWh × x	18x MJ
-1/kWh	277.77777777777777778 GA^−1·Wb^−1 { The expression is ambiguous (be careful when combining implicit multiplication and division). }
-5 /kWh	1.3888888888888888889 MA^−1·Wb^−1 { The expression is ambiguous (be careful when combining implicit multiplication and division). }
-5 per kWh	1.3888888888888888889 MA^−1·Wb^−1 { The expression is ambiguous (be careful when combining implicit multiplication and division). }
+1/kWh	277.77777777777777778 GA^−1·Wb^−1
+5 /kWh	1.3888888888888888889 MA^−1·Wb^−1
+5 per kWh	1.3888888888888888889 MA^−1·Wb^−1
 3 kWh 20%	2.16 MJ
 20% × 5 kWh	3.6 MJ
 5 kWh - 10%	16.2 MJ

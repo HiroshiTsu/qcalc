@@ -13,6 +13,7 @@ const canon = (w: string): string => (Object.prototype.hasOwnProperty.call(ALIAS
 const known = (w: string): boolean => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
 /** A function's name as the engine has it, in the letters it was typed with too (Sin); '' when it is none. */
 export function functionOf(w: string): string {
+  if (MADE.has(w)) return ''; // (5 VAr, reactive power: no variance)
   if (known(w)) return canon(w);
   const l = w.toLowerCase();
   return l !== w && w.length > 2 && known(l) ? canon(l) : '';
@@ -28,7 +29,7 @@ export function degreesIn(t: string): { readonly n: number; readonly unit: strin
 // (and the other values of its data, whatever their case; tests/reading/words-known.cjs asks the engine for every one)
 const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
 // (two units side by side that are written so everywhere: 5 Nm, 3 Ns, 2 VAh, 5 kgm, 20 Ncm)
-const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm|pkm)$/;
+const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm)$/;
 // (letters of a formula run on: those that are the user's (mine), and one or two others beside them or x, y, z, ax, mx², abxy; six, box and mix are words)
 export const isAlgebra = (w: string, mine: (c: string) => boolean = given): boolean => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (!/^[fpt]ax$/.test(w) && (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join('')))))); };
 /** Two units side by side in one word, Nm, kgm. */
@@ -42,10 +43,11 @@ export const isUnitWord = (w: string): boolean => w in EITHER || MADE.has(w) || 
 /** Is w a word that is read as a whole: a unit with or without a prefix, a value of the engine, two units written together? Anything else would be taken apart into letters: it is not worked out (D-184). */
 /** (the same without the letters of a formula) */
 export const isWhole = (w: string): boolean => {
-  if (/^(?:pinch|ztr)$/i.test(w)) return false; // (no picoinch, S-13; no zetta-turn, a Zentner)
+  // (no picoinch, S-13; no zetta-turn, a Zentner; and what the engine has in one way of writing only: 3 SQFT was 3 kF · g/m², 3 xbt x · t · b, U-09)
+  if (/^(?:pinch|ztr)$/i.test(w) || (/^(?:sq(?:ft|m|in|km|mi)|xbt|myr|kgs)$/i.test(w) && !/^(?:sq[a-z]+|XBT|KGS|MYR|myr|Myr|kgs)$/.test(w) && !meantBy(w))) return false;
   const low = w.toLowerCase(), of = (prefixes: readonly string[], unit: (rest: string, p: string) => boolean, from = w): boolean => prefixes.some((p) => from.startsWith(p) && unit(w.slice(p.length), p));
-  return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || isConstant(low) || isValueName(low)
-    || of(SHORT_PREFIXES, (r, p) => LONG.has(r.toLowerCase()) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low); // (kmeter, kton; Millirem)
+  return isEngineWord(w) || meantBy(w) !== '' || w in EITHER || MADE.has(w) || ANY_CASE.test(w) || isCode(w) || BYTES.test(w) || isPairWord(w) || NUMBERS.test(w) || ((w === low || !/^(?:rho|gro|dz)$/.test(low)) && (isConstant(low) || isValueName(low))) /* (Planck, NOW; Rho and Dz were letters for the engine, U-09) */
+    || of(SHORT_PREFIXES, (r, p) => LONG.has(r.length > 3 ? r.toLowerCase() : r) && (r.length > 3 || (/^[kMG]$/.test(p) && r !== 'are'))) || of(LONG_PREFIXES, (r) => SHORT.has(r), low); // (kmeter, kton; Millirem)
 };
 export const isKnownWord = (w: string): boolean => isWhole(w) || isAlgebra(w);
 // (as the engine takes them: nautical_mile, nauticalmile, Nautical_Mile, SpeedOfLight; k_B and a_0 in their case; c1 and c2 are anybody's, c_2 is the second radiation constant)
@@ -61,7 +63,7 @@ export const isForeign = (w: string): boolean => /(?![\x00-\x7f\u2100-\u214fµÅ
 export const isKnownName = (w: string, after: boolean, known = isKnownWord): boolean => {
   if (w.includes('_') || isLined(w)) return isLined(w) || /^[xyz]_\d+$/.test(w);
   const base = w.replace(/(?<!\d)\d+$/, '');
-  return known(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? known(base) : after || /^[ms]/.test(w)));
+  return known(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? known(base) : (after && LETTERS.unit.includes(base)) || /^[ms]/.test(w)));
 };
 
 // ---- one answer for a word (D-189)
@@ -74,10 +76,13 @@ const CALLED: ReadonlySet<string> = new Set(CALL_NAMES), OWN: Meaning = Object.f
 const HAS_VALUE = /^(?:[ceiGπ∞ℏ]|inf|infinity|undefined)$/, SQUARE = /^sq(m|cm|mm|km|ft|in|yd|mi|deg)$/, TWO_IN_ONE = /^((?:da|[kMGTmcnµμu])?(?:VA|kgf|gf|Pa|dyn|kg|[NJVAWCTgt]))(cm|mm|km|nm|[µμu]m|dm|[mhdr]|s)$/;
 // (how a unit is shown whose name in the engine is another)
 const SHOWN: Readonly<Record<string, string>> = Object.freeze({ kph: 'km/h', inch: 'in', m3: 'm³', cm3: 'cm³', million: '10⁶', billion: '10⁹', ft3: 'ft³', in3: 'in³', percent: '%', 'turn/s': 'rev/s', 'yd^2': 'yd²', 'cm^2': 'cm²', 'mm^2': 'mm²', 'ft*lbf': 'ft·lbf', 'inch*lbf': 'in·lbf' });
+// (3 Tm is the terametre that the engine has; 5 uAh was 5 of the money UAH for it, whose letters have no case, and 5 kWd the KWD: U-09)
 const sent = (w: string): string => {
-  const sq = SQUARE.exec(w), bps = /^([kMGT]?)bps$/.exec(w), two = isPair(w) || isPairWord(w) ? TWO_IN_ONE.exec(w) : null;
-  return MADE.get(w) || (sq ? sq[1] + '^2' : bps ? bps[1] + 'bit/s' : w === 'kmh' ? 'km*h' : two ? two[1] + '*' + two[2] : w);
+  const sq = SQUARE.exec(w), bps = /^([kMGT]?)bps$/.exec(w), two = !isUnit(w) && (isPair(w) || isPairWord(w)) ? TWO_IN_ONE.exec(w) : null, va = /^([kMGTmµμ]?V)A$/.exec(w);
+  return MADE.get(w) || (sq ? sq[1] + '^2' : bps ? bps[1] + 'bit/s' : w === 'kmh' ? 'km*h' : two ? (two[1].endsWith('VA') ? two[1].slice(0, -1) + '*A' : two[1]) + '*' + two[2] : va ? va[1] + '*A' : w);
 };
+/** The unit w as the engine is sent it; one: as one factor, in brackets. */
+export const sentAs = (w: string, one = false): string => { const s = sent(w); return s !== w && one ? '(' + s + ')' : s; };
 /** The one place that says what a word is. after: the text right behind it (its bracket or power). */
 export function meaningOf(word: string, after = ''): Meaning {
   if (given(word)) return OWN;
@@ -88,7 +93,7 @@ export function meaningOf(word: string, after = ''): Meaning {
   if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isWhole)))) return { is: isValueName(name) || isBig(name) ? 'value' : 'unit', name, written: sent(name), said: SHOWN[read] || read };
   if (meant) return UNKNOWN; // (Kh: a kilo-hour)
   if (f && (/^(?:sec|oct|AWG)$/.test(word) || !isEngineWord(word))) return fn(); // (ln; not min, day and arcsec, which are units too)
-  if (HAS_VALUE.test(word) || isConstant(word) || isValueName(word) || isBig(word)) return { is: 'value', name: word, written: word, said: '' };
+  if (HAS_VALUE.test(word) || isConstant(word) || isValueName(word) || isBig(word)) return { is: 'value', name: word, written: word === 'inf' ? 'infinity' : word, said: '' };
   if (LETTERS.unit.includes(word) && word.length === 1) return { is: 'unit', name: word, written: word, said: '' };
   if (isForeign(word) || !isKnownName(word, true, isWhole)) return UNKNOWN;
   return { is: isLined(word) || isConstant(word.toLowerCase()) || isValueName(word.toLowerCase()) ? 'value' : 'unit', name: word, written: sent(word), said: '' };

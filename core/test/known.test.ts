@@ -31,7 +31,7 @@ test('KN03 letters of a formula: x, y, z with one other, or with two that are no
 test('KN04 the unit that is meant: spellings, their squares, km h⁻¹ written together; none for a sign that is a unit itself', () => {
   assert.deepEqual(['gm', 'GM', 'HP', 'mtr', 'cbm', 'btu', 'mln', 'Kg', 'lbs', 'kilos', 'cuin', 'Mm', 'ps', 'gn', 'Mb', 'Gal', 'kb', 'Kb', 'Rad'].map(meantBy), ['g', 'g', 'hp', 'm', 'm3', 'Btu', 'million', 'kg', 'lb', 'kg', 'in3', '', '', '', '', '', '', '', 'rad']);
   assert.deepEqual(['mtr2', 'cms3', 'lbs2', 'cbm2', 'cm2', 'gm', 'gm4'].map((w) => unitMeant(w, '')), ['m2', 'cm3', 'lb2', '', '', 'g', '']);
-  assert.deepEqual(['Nm', 'kNm', 'VAh', 'mNs', 'daNm', 'kgfm', 'kgm', 'tm', 'gcm', 'kmh', 'pkm', 'Mm', 'mN', 'NmN', 'xNm'].map(isPairWord), [true, true, true, true, true, true, true, true, true, true, true, false, false, false, false]);
+  assert.deepEqual(['Nm', 'kNm', 'VAh', 'mNs', 'daNm', 'kgfm', 'kgm', 'tm', 'gcm', 'kmh', 'pkm', 'Mm', 'mN', 'NmN', 'xNm'].map(isPairWord), [true, true, true, true, true, true, true, true, true, true, false, false, false, false, false]);
 });
 test('KN05 what is said of a word that is not known, and of one that is written for two units; … it may go on', () => {
   all({
@@ -43,7 +43,7 @@ test('KN05 what is said of a word that is not known, and of one that is written 
 test('KN06 what stays: names that are given, letters of the expression, e to a power after a letter, a name in quotes, the objects of atom and planet', () => {
   all({
     'x + rate where rate = 3': '(x+"rate") where "rate" = 3', 'rate = 5': 'rate = 5', 'per = 3': 'per = 3', 'diff(rate^2, rate)': 'diff("rate"^2, "rate")', 'f(rate, time) := rate × time': 'f("rate", "time") := "rate"*"time"', 'Ae^(-3)': 'Ae^(-3)', 'Pe²': 'Pe^2', 'mgh where m = 1, g = 2, h = 3': '(\\m*\\g*\\h) where \\m = 1 and \\g = 2 and \\h = 3',
-    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+(b*x)', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*Nm', '5 kg(': '5*kg'
+    'a x + b': '(a*x)+b', 'ax² + bx': '(a*(x^2))+(b*x)', '5 usd to jpy': '(5*usd) to jpy', '5 Nm': '5*(N*m)', '5 kg(': '5*kg'
   });
   assert.equal(parse('atom(Fe, weight)').k, 'call'); assert.equal(parse('planet(earth, mass)').k, 'call'); assert.equal(parse('planet Mars').k, 'call');
   useDefined(() => ['gn', 'T_room'], () => false, () => null);
@@ -102,7 +102,7 @@ test('KN15 a unit, a space and a number: the smaller unit left out, or a product
 });
 test('KN16 (NG-197) a variable of one letter takes no unit apart after a number', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
-  for (const [c, t, w] of [['t', '5 Ft', '5*ft'], ['m', '5 ml', '5*ml'], ['l', '5 ml', '5*ml'], ['s', '10 mps', '10*(m/s)'], ['m', '5 Nm', '5*Nm'], ['b', '3 lbs', '3*lb'], ['P', '30 PSI', '30*PSI'], ['h', '100 kmh', '100*kph'], ['g', '5 gm', '5*g'], ['d', '100 usd', '100*usd'], ['s', '5 fps', 'bars']]) {
+  for (const [c, t, w] of [['t', '5 Ft', '5*ft'], ['m', '5 ml', '5*ml'], ['l', '5 ml', '5*ml'], ['s', '10 mps', '10*(m/s)'], ['m', '5 Nm', '5*(N*m)'], ['b', '3 lbs', '3*lb'], ['P', '30 PSI', '30*PSI'], ['h', '100 kmh', '100*kph'], ['g', '5 gm', '5*g'], ['d', '100 usd', '100*usd'], ['s', '5 fps', 'bars']]) {
     useDefined(() => [c], () => false, () => null); try { assert.equal(sent(t), w, c + ': ' + t); } finally { useDefined(null); } }
   useDefined(() => ['m', 'a', 'g'], () => false, () => null); try { assert.equal(sent('ma').replace(/__v/g, ''), 'm*a'); assert.equal(sent('gm').replace(/__v/g, ''), '(g*m)'); } finally { useDefined(null); }
 });

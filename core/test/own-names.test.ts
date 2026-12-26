@@ -14,7 +14,7 @@ const all = (names: string[], rows: Record<string, string>, as?: (n: string) => 
 };
 test('ON1 the variable by its name in the engine, the unit written with it as it is', () => {
   all(['m', 'g', 'rate'], { 'm c^2': 'm__v*(c^2)', 'mc²': 'm__v*(c^2)', '5 km': '5*km', '5 cm to m': '(5*cm) to m', '5 kg': '5*kg', '5 m': '5*m__v', 'mx': 'm__v*x', 'mg': 'm__v*g__v', '5 mg': '5*mg', '2 rate': '2*rate', 'solve(m x = 6, m)': 'solve((\\m*x) = 6, \\m)', 'sin m': 'sin(m__v)' });
-  all(['h'], { '2 kWh': '2*kWh', '5 mAh': '5*mAh', '3h': '3*h__v' });
+  all(['h'], { '2 kWh': '2*(kW*h)', '5 mAh': '5*(mA*h)', '3h': '3*h__v' });
   all([], { 'm := 5 kg': 'm__v := 5*kg', 'm = 3': 'm__v = 3', 'rate := 2': 'rate := 2', 'save(3, "m")': 'save(3, "m__v")', '5 m': '5*m', 'x where m = 3': 'x where \\m = 3' });
 });
 test('ON2 a name that the engine has as it is (kept by a version before) stays', () => {
