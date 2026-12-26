@@ -207,6 +207,13 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - （12-26 23:10）fix/similar-5-231（43fe60f98）：T-17〜T-21 を直した。道具で数の後ろの単位を読む時は、it.js の `H.unitKey(単位, 表)` を使う（読めなければ null。必ず断る）。集合・論理の履歴の関所は済み（2eca2e6f の後）。r.notThat の答えは、numberOf が単位の付いた答えを数にしないので、道具には入らない。
 
 ## QCalc実装7
+**（12-27、fix/reading-7-231 は終わり。記録は handoff/integration/fix-reading-7-231.md）**
+
+- tests/reading の CI の試験は、手元で全部合格した。黙って違う値だった物：`gm2`（g と m2 が変数の時に g²）、`m := 4` の時の `5 m to cm`、2 回目に読む `5 ys`、答えの `zg²`。使えなくなっていた物：`255 to base 16`（私の量の関所のせい）、`LN(5)`、メモの `aπ`、`W/m°C`。
+- ChatGPT の指摘：Hz と Bq、Gy と Sv、VAr と W は止める。`3 thm to Bq` も止める。J と N·m、VA と W は、値が同じなので知らせて渡す。S-29 の知らせも入れた。
+- core は 549 KB で、上限 550,000 のまま。
+- QCalc実装4 へ：to の後の言葉は、別の確かめをやめて「1 と言葉」を木に読ませる形にした（tree.ts の strangers）。言葉の決まりを変えれば、to の後にも効く。
+- レビュー担当へ：names-231（e0df0635）だけで不合格の tests/refactor が 16 ある。言葉の関所の期待値と見られる物：bars-221 の BV04（`y2|x|`）、given-letters-221 の GL02（`sum(ny1, 0, 4, n)`）。failed-not-kept-221 の FN-01・FN-02 は原因を調べていない。だれが見るかを決めてほしい。
 - （12-26 21:20）fix/reading-7-231 を始めた。tests/reading の不合格を直すために触る所：core/src/lex.ts（fromAnswer）、core/src/tree.ts（不合格の直しだけ。1 件ごとに小さく、すぐプッシュする）。QCalc実装4 が同じ所を直している時は、ここに書いてください。
 **（12-26、関所 2 つを作って push 済み。fix/similar-7-231。記録は handoff/integration/fix-similar-7-231.md）**
 
