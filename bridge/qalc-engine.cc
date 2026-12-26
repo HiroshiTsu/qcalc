@@ -2712,6 +2712,43 @@ static void uses_in(const MathStructure &m, vector<string> &names, vector<int> &
 	}
 	for(size_t i = 0; i < m.size(); i++) uses_in(m[i], names, ans, depth + 1);
 }
+// ((2.3.1, D-189, the review of ChatGPT of 12-26, 3) "read": true: what the engine made of the text, for a check of the text that the tree wrote against it: each unit with its prefix, variable,
+// function and unknown, all names of it and how many times it is there (5 uAh is {"unit", ["UAH", …], 1}: no name of it is uAh), and how many numbers. The part after "to" by itself: "unit" what is
+// left of it for the units, "" where it is a form (hex, fraction). As the parse leaves it: the arguments that a function was not given are in it (diff(x^2): x)
+struct Item { const char *kind; vector<string> names, prefix; int count; };
+static void items_in(const MathStructure &m, vector<Item> &items, int &numbers, int depth = 0) {
+	if(depth > 400) return;
+	Item t = {nullptr, {}, {}, 1};
+	const ExpressionItem *it = nullptr;
+	if(m.isNumber()) numbers++;
+	else if(m.isUnit()) {
+		t.kind = "unit"; it = m.unit();
+		if(const Prefix *p = m.prefix()) for(const string &n : {p->shortName(false), p->longName(false), p->unicodeName(false)}) if(!n.empty()) t.prefix.push_back(n);
+	} else if(m.isVariable()) { t.kind = m.variable()->isKnown() ? "variable" : "unknown"; it = m.variable(); }
+	else if(m.isFunction()) { t.kind = "function"; it = m.function(); }
+	else if(m.isSymbolic()) { t.kind = "text"; t.names.push_back(m.symbol()); }
+	if(it) for(size_t i = 1; i <= it->countNames(); i++) t.names.push_back(it->getName(i).name);
+	if(t.kind) {
+		auto same = std::find_if(items.begin(), items.end(), [&](const Item &o) { return !strcmp(o.kind, t.kind) && o.names == t.names && o.prefix == t.prefix; });
+		if(same == items.end()) items.push_back(t); else same->count++;
+	}
+	for(size_t i = 0; i < m.size(); i++) items_in(m[i], items, numbers, depth + 1);
+}
+static string list_of(const vector<string> &l) { string a = "["; for(const string &x : l) a += (a.size() > 1 ? "," : "") + jstr(x); return a + "]"; }
+static void read_items(const MathStructure &m, JOut &out) {
+	vector<Item> items;
+	int numbers = 0;
+	items_in(m, items, numbers);
+	string a = "[";
+	for(const Item &t : items) {
+		JOut o;
+		o.str("kind", t.kind).raw("names", list_of(t.names));
+		if(!t.prefix.empty()) o.raw("prefix", list_of(t.prefix));
+		o.num("count", t.count);
+		a += (a.size() > 1 ? "," : "") + o.done();
+	}
+	out.raw("items", a + "]").num("numbers", numbers);
+}
 static string cmd_uses(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
@@ -2732,6 +2769,32 @@ static string cmd_uses(const JVal &req, JOut &out) {
 	for(const string &s : names) { if(n.size() > 1) n += ","; n += jstr(s); }
 	for(int i : ans) { if(a.size() > 1) a += ","; a += std::to_string(i); }
 	out.raw("names", n + "]").raw("ans", a + "]");
+	if(req.boolean("read", false)) {
+		string where;
+		MathStructure mw, value;
+		CALCULATOR->beginTemporaryStopMessages();
+		CALCULATOR->separateWhereExpression(from, where, op.eo);
+		CALCULATOR->parseExpressionAndWhere(&value, &mw, from, where, op.eo.parse_options);
+		JOut r;
+		read_items(value, r);
+		if(!where.empty()) { JOut w; read_items(mw, w); r.raw("where", w.done()); }
+		if(!to.empty()) {
+			Opts o = make_opts(req.get("opts"));
+			Number base;
+			int binary = 0;
+			bool b[5] = {false, false, false, false, false};
+			const string unit = CALCULATOR->parseToExpression(to, o.eo, o.po, &base, &binary, &b[0], &b[1], &b[2], &b[3], &b[4]);
+			MathStructure mu;
+			if(!unit.empty()) CALCULATOR->parse(&mu, unit, op.eo.parse_options);
+			JOut t;
+			t.str("text", to).str("unit", unit);
+			if(!unit.empty()) read_items(mu, t);
+			r.raw("to", t.done());
+		}
+		CALCULATOR->endTemporaryStopMessages();
+		if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
+		out.raw("read", r.done());
+	}
 	return "";
 }
 static string cmd_state(const JVal &, JOut &o) {
