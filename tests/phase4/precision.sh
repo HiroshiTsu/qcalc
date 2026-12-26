@@ -1,10 +1,10 @@
 #!/bin/bash
-# Usage: bash tests/phase4/precision.sh [qemu-aarch64]
+# Usage: [BASE=<commit of the version before>] bash tests/phase4/precision.sh [qemu-aarch64]
 set -euo pipefail
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 engine=app/jniLibs/arm64-v8a/libqalcengine.so
-git show "a4a20f2:$engine" > "$d/base"
+git show "${BASE:-a4a20f2}:$engine" > "$d/base"
 cp "$engine" "$d/current"
 cd "$d"
 chmod 700 base current

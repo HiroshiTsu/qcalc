@@ -1,159 +1,145 @@
 <en-US>
-• 84 currencies: South America, Asia, the Middle East and Europe added
-• Find currencies and units by country, name or symbol (Peru, sol, PEN, psi)
-• More everyday units: hPa, mg, kW, mA
-• “in” converts: 5 ft in cm = 152.4 cm; 100 kmh is 100 km/h. Unknown words are named, no longer multiplied
-• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2)
-• Fixed: 0.5 °C/W + 1.2 K/W is 1.7 K/W, dB answers are kept again, tiny amounts of money are no longer 0
+• Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
+• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
+• Tools: units are read as typed (2 MW in dB); an answer from old input can’t be kept
+• 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-US>
 <en-GB>
-• 84 currencies: South America, Asia, the Middle East and Europe added
-• Find currencies and units by country, name or symbol (Peru, sol, PEN, psi)
-• More everyday units: hPa, mg, kW, mA
-• “in” converts: 5 ft in cm = 152.4 cm; 100 kmh is 100 km/h. Unknown words are named, no longer multiplied
-• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2)
-• Fixed: 0.5 °C/W + 1.2 K/W is 1.7 K/W, dB answers are kept again, tiny amounts of money are no longer 0
+• Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
+• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
+• Tools: units are read as typed (2 MW in dB); an answer from old input can’t be kept
+• 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-GB>
 <en-AU>
-• 84 currencies: South America, Asia, the Middle East and Europe added
-• Find currencies and units by country, name or symbol (Peru, sol, PEN, psi)
-• More everyday units: hPa, mg, kW, mA
-• “in” converts: 5 ft in cm = 152.4 cm; 100 kmh is 100 km/h. Unknown words are named, no longer multiplied
-• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2)
-• Fixed: 0.5 °C/W + 1.2 K/W is 1.7 K/W, dB answers are kept again, tiny amounts of money are no longer 0
+• Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
+• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
+• Tools: units are read as typed (2 MW in dB); an answer from old input can’t be kept
+• 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-AU>
 <en-IN>
-• 84 currencies: South America, Asia, the Middle East and Europe added
-• Find currencies and units by country, name or symbol (Peru, sol, PEN, psi)
-• More everyday units: hPa, mg, kW, mA
-• “in” converts: 5 ft in cm = 152.4 cm; 100 kmh is 100 km/h. Unknown words are named, no longer multiplied
-• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2)
-• Fixed: 0.5 °C/W + 1.2 K/W is 1.7 K/W, dB answers are kept again, tiny amounts of money are no longer 0
+• Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
+• QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
+• Tools: units are read as typed (2 MW in dB); an answer from old input can’t be kept
+• 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-IN>
 <hi-IN>
-• 84 मुद्राएँ: दक्षिण अमेरिका, एशिया, मध्य पूर्व और यूरोप की मुद्राएँ जोड़ी गईं
-• मुद्राओं और इकाइयों को देश, नाम या चिह्न से खोजें (Peru, sol, PEN, psi)
-• रोज़मर्रा की और इकाइयाँ: hPa, mg, kW, mA
-• “in” से रूपांतरण: 5 ft in cm = 152.4 cm; kmh = km/h। अनजान शब्द गुणा नहीं होते
-• दो अर्थ होने पर QCalc पूछता है: 6:2 (6:02 या 6 ÷ 2)
-• सुधार: 0.5 °C/W + 1.2 K/W अब 1.7 K/W है, dB के उत्तर फिर से सहेजे जाते हैं, बहुत छोटी राशियाँ अब 0 नहीं होतीं
+• अनजान शब्द और अलग तरह की राशि अब गिनी नहीं जाती, बताई जाती है: 70 kg to N, aple + 3
+• दो अर्थ होने पर QCalc पूछता है: 6:2 (6:02 या 6 ÷ 2), 5 m 80
+• सुधार: 300 km / 100 kmh = 3 h, 0.5 °C/W + 1.2 K/W = 1.7 K/W, 5 ft in cm = 152.4 cm
+• टूल: इकाइयाँ जैसी लिखी हैं वैसी पढ़ी जाती हैं (dB में 2 MW)
+• 84 मुद्राएँ; मुद्राओं और इकाइयों को देश, नाम या चिह्न से खोजें (Peru, PEN, psi)
 • ज़रूरी उत्तर कृपया दोबारा गणना करके जाँचें
 </hi-IN>
 <ja-JP>
-・84 の通貨：南米・アジア・中東・ヨーロッパの 53 通貨を増やしました
-・通貨も単位も、国・名前・記号で探せます（ペルー、ソル、PEN、馬力、psi）。最後に選んだものは上に出ます
-・よく使う単位を増やしました：hPa、mg、kW、mA など
-・「in」で換算できます：5 ft in cm = 152.4 cm
-・kmh を時速と読みます：300 km / 100 kmh = 3 h
-・知らない言葉は計算せず、どの言葉かを知らせます
-・読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）、9 to cm（9 m か 9 cm）
-・5 ⊕ 3（XOR）、min 3, 5（最小値）も計算できます
-・直した所：0.5 °C/W + 1.2 K/W は 1.7 K/W（前は 274.85）、dB の計算が履歴に残らない、とても小さい金額が 0 になる、換算の画面と履歴の答えの違い、1/ln x のグラフの零点
+・知らない言葉や、別の種類の量への換算は、計算せずに知らせます：70 kg to N（前は 70 N·m/Sv）、aple + 3
+・読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）、5 m 80（5 m 80 cm か 5 m × 80）
+・答えの誤りを直しました：300 km / 100 kmh は 3 h、0.5 °C/W + 1.2 K/W は 1.7 K/W（前は 274.85）、5 ft in cm は 152.4 cm
+・道具：打った単位をそのとおりに読みます（dB の 2 MW など）。欄を変えた後の、前の答えは履歴に残せません
+・方程式の答えを、選んだ言語で表示します：x = 3 または x = 2
+・sen(30°)、min 3, 5、5 ⊕ 3 も計算できます
+・84 の通貨（53 を追加）。通貨も単位も、国・名前・記号で探せます（ペルー、PEN、馬力、psi）
 ・大事な答えは、もう一度計算してお確かめください
 </ja-JP>
 <de-DE>
-• 84 Währungen: Südamerika, Asien, Naher Osten und Europa ergänzt
-• Währungen und Einheiten nach Land, Name oder Zeichen suchen (Peru, Sol, PEN, psi)
-• Mehr Einheiten für den Alltag: hPa, mg, kW, mA
-• „in“ rechnet um: 5 ft in cm = 152,4 cm; kmh = km/h. Unbekannte Wörter werden gemeldet
-• QCalc fragt bei zwei Lesarten nach: 6:2 (6:02 oder 6 ÷ 2)
-• Korrigiert: 0,5 °C/W + 1,2 K/W ist 1,7 K/W, dB-Ergebnisse bleiben im Verlauf, kleine Beträge sind nicht mehr 0
+• Unbekannte Wörter und andere Größenarten werden gemeldet statt berechnet: 70 kg to N
+• QCalc fragt bei zwei Lesarten nach: 6:2 (6:02 oder 6 ÷ 2), 5 m 80
+• Korrigiert: 300 km / 100 kmh ist 3 h, 0,5 °C/W + 1,2 K/W ist 1,7 K/W, 5 ft in cm ist 152,4 cm
+• Werkzeuge: Einheiten gelten wie getippt (2 MW bei dB)
+• 84 Währungen; Währungen und Einheiten nach Land, Name oder Zeichen suchen (Peru, PEN, psi)
 • Wichtiges bitte neu rechnen
 </de-DE>
 <es-ES>
-• 84 monedas: añadidas las de América del Sur, Asia, Oriente Medio y Europa
-• Busca monedas y unidades por país, nombre o símbolo (Perú, sol, PEN, psi)
-• Más unidades de uso diario: hPa, mg, kW, mA
-• «in» convierte: 5 ft in cm = 152,4 cm; kmh = km/h. Avisa de las palabras desconocidas
-• QCalc pregunta si hay dos lecturas: 6:2 (6:02 o 6 ÷ 2)
-• Corregido: 0,5 °C/W + 1,2 K/W es 1,7 K/W, los resultados en dB se guardan, los importes muy pequeños ya no son 0
+• Avisa de palabras desconocidas y de magnitudes distintas en vez de calcular: 70 kg to N
+• Pregunta si hay dos lecturas: 6:2 (6:02 o 6 ÷ 2), 5 m 80
+• Corregido: 300 km / 100 kmh son 3 h, 0,5 °C/W + 1,2 K/W es 1,7 K/W, 5 ft in cm son 152,4 cm
+• También sen(30°) y tg(45°)
+• Herramientas: las unidades se leen como se escriben (2 MW en dB)
+• 84 monedas; busca monedas y unidades por país, nombre o símbolo (Perú, PEN, psi)
 • Repite los cálculos importantes
 </es-ES>
 <es-419>
-• 84 monedas: se agregaron las de América del Sur, Asia, Medio Oriente y Europa
-• Busca monedas y unidades por país, nombre o símbolo (Perú, sol, PEN, psi)
-• Más unidades de uso diario: hPa, mg, kW, mA
-• “in” convierte: 5 ft in cm = 152.4 cm; kmh = km/h. Avisa de las palabras desconocidas
-• QCalc pregunta si hay dos lecturas: 6:2 (6:02 o 6 ÷ 2)
-• Corregido: 0.5 °C/W + 1.2 K/W es 1.7 K/W, los resultados en dB se guardan, los montos muy pequeños ya no son 0
+• Avisa de palabras desconocidas y de magnitudes distintas en vez de calcular: 70 kg to N
+• Pregunta si hay dos lecturas: 6:2 (6:02 o 6 ÷ 2), 5 m 80
+• Corregido: 300 km / 100 kmh son 3 h, 0.5 °C/W + 1.2 K/W es 1.7 K/W, 5 ft in cm son 152.4 cm
+• También sen(30°) y tg(45°)
+• Herramientas: las unidades se leen como se escriben (2 MW en dB)
+• 84 monedas; busca monedas y unidades por país, nombre o símbolo (Perú, PEN, psi)
 • Repite los cálculos importantes
 </es-419>
 <fr-FR>
-• 84 monnaies : Amérique du Sud, Asie, Moyen-Orient et Europe ajoutés
-• Cherchez monnaies et unités par pays, nom ou symbole (Pérou, sol, PEN, psi)
-• Plus d’unités courantes : hPa, mg, kW, mA
-• « in » convertit : 5 ft in cm = 152,4 cm ; kmh = km/h. Les mots inconnus sont signalés
-• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2)
-• Corrigé : 0,5 °C/W + 1,2 K/W donne 1,7 K/W, résultats en dB gardés, très petits montants plus jamais à 0
+• Mots inconnus et grandeurs différentes signalés au lieu d’être calculés : 70 kg to N
+• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2), 5 m 80
+• Corrigé : 300 km / 100 kmh donne 3 h, 0,5 °C/W + 1,2 K/W donne 1,7 K/W, 5 ft in cm donne 152,4 cm
+• Outils : unités lues comme écrites (2 MW en dB)
+• 84 monnaies ; cherchez monnaies et unités par pays, nom ou symbole (Pérou, PEN, psi)
 • Refaites les calculs importants
 </fr-FR>
 <fr-CA>
-• 84 monnaies : Amérique du Sud, Asie, Moyen-Orient et Europe ajoutés
-• Cherchez monnaies et unités par pays, nom ou symbole (Pérou, sol, PEN, psi)
-• Plus d’unités courantes : hPa, mg, kW, mA
-• « in » convertit : 5 ft in cm = 152,4 cm ; kmh = km/h. Les mots inconnus sont signalés
-• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2)
-• Corrigé : 0,5 °C/W + 1,2 K/W donne 1,7 K/W, résultats en dB gardés, très petits montants plus jamais à 0
+• Mots inconnus et grandeurs différentes signalés au lieu d’être calculés : 70 kg to N
+• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2), 5 m 80
+• Corrigé : 300 km / 100 kmh donne 3 h, 0,5 °C/W + 1,2 K/W donne 1,7 K/W, 5 ft in cm donne 152,4 cm
+• Outils : unités lues comme écrites (2 MW en dB)
+• 84 monnaies ; cherchez monnaies et unités par pays, nom ou symbole (Pérou, PEN, psi)
 • Refaites les calculs importants
 </fr-CA>
 <ko-KR>
-• 84개 통화: 남미, 아시아, 중동, 유럽 통화를 추가했습니다
-• 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다(페루, 솔, PEN, psi)
-• 자주 쓰는 단위 추가: hPa, mg, kW, mA
-• ‘in’으로 환산: 5 ft in cm = 152.4 cm, kmh는 km/h로 읽습니다
-• 모르는 단어는 계산하지 않고 알려 줍니다
-• 두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2)
-• 수정: 0.5 °C/W + 1.2 K/W는 1.7 K/W, dB의 답이 다시 기록에 남음, 아주 작은 금액이 0이 되던 문제
+• 모르는 단어나 다른 종류의 양으로의 환산은 계산하지 않고 알려 줍니다: 70 kg to N(이전에는 70 N·m/Sv)
+• 두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2), 5 m 80(5 m 80 cm 또는 5 m × 80)
+• 틀린 답 수정: 300 km / 100 kmh는 3 h, 0.5 °C/W + 1.2 K/W는 1.7 K/W, 5 ft in cm는 152.4 cm
+• 도구: 입력한 단위를 그대로 읽습니다(dB의 2 MW 등)
+• 방정식의 답을 고른 언어로 표시합니다: x = 3 또는 x = 2
+• 84개 통화. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다(페루, PEN, psi)
 • 중요한 답은 다시 계산해 확인해 주세요
 </ko-KR>
 <zh-TW>
-• 84 種貨幣：新增南美洲、亞洲、中東與歐洲的貨幣
-• 貨幣與單位可以用國家、名稱或符號搜尋（秘魯、PEN、psi）
-• 新增常用單位：hPa、mg、kW、mA
-• 用「in」換算：5 ft in cm = 152.4 cm；kmh 讀作時速
-• 不認識的字不計算，並指出是哪個字
-• 有兩種讀法的式子會詢問是哪個意思：6:2（6:02 或 6 ÷ 2）
-• 修正：0.5 °C/W + 1.2 K/W 是 1.7 K/W、dB 的答案會再次留在歷史紀錄、很小的金額不再是 0
+• 不認識的字、不同種類的量不再硬算，會指出是哪個字或哪種量：70 kg to N（前為 70 N·m/Sv）
+• 有兩種讀法的式子會詢問：6:2（6:02 或 6 ÷ 2）、5 m 80（5 m 80 cm 或 5 m × 80）
+• 修正：300 km / 100 kmh 是 3 h、0.5 °C/W + 1.2 K/W 是 1.7 K/W、5 ft in cm 是 152.4 cm
+• 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
+• 方程式的答案用您選擇的語言顯示：x = 3 或 x = 2
+• 84 種貨幣；貨幣與單位可用國家、名稱或符號搜尋（秘魯、PEN、psi）
 • 重要的答案請重新計算確認
 </zh-TW>
 <zh-HK>
-• 84 種貨幣：新增南美洲、亞洲、中東與歐洲的貨幣
-• 貨幣與單位可以用國家、名稱或符號搜尋（秘魯、PEN、psi）
-• 新增常用單位：hPa、mg、kW、mA
-• 用「in」換算：5 ft in cm = 152.4 cm；kmh 讀作時速
-• 不認識的字不計算，並指出是哪個字
-• 有兩種讀法的式子會詢問是哪個意思：6:2（6:02 或 6 ÷ 2）
-• 修正：0.5 °C/W + 1.2 K/W 是 1.7 K/W、dB 的答案會再次留在歷史紀錄、很小的金額不再是 0
+• 不認識的字、不同種類的量不再硬算，會指出是哪個字或哪種量：70 kg to N（前為 70 N·m/Sv）
+• 有兩種讀法的式子會詢問：6:2（6:02 或 6 ÷ 2）、5 m 80（5 m 80 cm 或 5 m × 80）
+• 修正：300 km / 100 kmh 是 3 h、0.5 °C/W + 1.2 K/W 是 1.7 K/W、5 ft in cm 是 152.4 cm
+• 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
+• 方程式的答案用您選擇的語言顯示：x = 3 或 x = 2
+• 84 種貨幣；貨幣與單位可用國家、名稱或符號搜尋（秘魯、PEN、psi）
 • 重要的答案請重新計算確認
 </zh-HK>
 <it-IT>
-• 84 valute: aggiunte quelle di Sud America, Asia, Medio Oriente ed Europa
-• Cerca valute e unità per paese, nome o simbolo (Perù, sol, PEN, psi)
-• Più unità di uso quotidiano: hPa, mg, kW, mA
-• “in” converte: 5 ft in cm = 152,4 cm; kmh = km/h. Le parole sconosciute sono segnalate
-• QCalc chiede se ci sono due letture: 6:2 (6:02 o 6 ÷ 2)
-• Corretto: 0,5 °C/W + 1,2 K/W è 1,7 K/W, le risposte in dB restano, gli importi molto piccoli non sono più 0
+• Parole sconosciute e grandezze diverse sono segnalate, non più calcolate: 70 kg to N
+• QCalc chiede se ci sono due letture: 6:2 (6:02 o 6 ÷ 2), 5 m 80
+• Corretto: 300 km / 100 kmh è 3 h, 0,5 °C/W + 1,2 K/W è 1,7 K/W, 5 ft in cm è 152,4 cm
+• Anche sen(30°) e tg(45°)
+• Strumenti: unità lette come scritte (2 MW in dB)
+• 84 valute; cerca valute e unità per paese, nome o simbolo (Perù, PEN, psi)
 • Rifai i calcoli importanti
 </it-IT>
 <pt-BR>
-• 84 moedas: incluídas as da América do Sul, Ásia, Oriente Médio e Europa
-• Procure moedas e unidades por país, nome ou símbolo (Peru, sol, PEN, psi)
-• Mais unidades do dia a dia: hPa, mg, kW, mA
-• “in” converte: 5 ft in cm = 152,4 cm; kmh = km/h. Avisa sobre palavras desconhecidas
-• O QCalc pergunta quando há duas leituras: 6:2 (6:02 ou 6 ÷ 2)
-• Corrigido: 0,5 °C/W + 1,2 K/W é 1,7 K/W, respostas em dB ficam no histórico, valores muito pequenos não viram 0
+• Palavras desconhecidas e grandezas diferentes são avisadas, não mais calculadas: 70 kg to N
+• O QCalc pergunta quando há duas leituras: 6:2 (6:02 ou 6 ÷ 2), 5 m 80
+• Corrigido: 300 km / 100 kmh são 3 h, 0,5 °C/W + 1,2 K/W é 1,7 K/W, 5 ft in cm são 152,4 cm
+• Também sen(30°) e tg(45°)
+• Ferramentas: unidades lidas como digitadas (2 MW em dB)
+• 84 moedas; procure moedas e unidades por país, nome ou símbolo (Peru, PEN, psi)
 • Refaça os cálculos importantes
 </pt-BR>
 <id>
-• 84 mata uang: Amerika Selatan, Asia, Timur Tengah, dan Eropa ditambahkan
-• Cari mata uang dan satuan dengan negara, nama, atau simbol (Peru, sol, PEN, psi)
-• Satuan sehari-hari ditambah: hPa, mg, kW, mA
-• “in” berarti konversi: 5 ft in cm = 152,4 cm; kmh = km/h. Kata tak dikenal ditolak
-• QCalc bertanya jika ada dua cara membaca: 6:2 (6:02 atau 6 ÷ 2)
-• Diperbaiki: 0,5 °C/W + 1,2 K/W adalah 1,7 K/W, jawaban dB kembali disimpan, jumlah uang sangat kecil tidak lagi 0
+• Kata tak dikenal dan besaran yang berbeda diberitahukan, tidak lagi dihitung: 70 kg to N
+• QCalc bertanya jika ada dua cara membaca: 6:2 (6:02 atau 6 ÷ 2), 5 m 80
+• Diperbaiki: 300 km / 100 kmh = 3 h, 0,5 °C/W + 1,2 K/W = 1,7 K/W, 5 ft in cm = 152,4 cm
+• Alat: satuan dibaca seperti yang diketik (2 MW di dB)
+• 84 mata uang; cari mata uang dan satuan dengan negara, nama, atau simbol (Peru, PEN, psi)
 • Hitung ulang yang penting
 </id>
