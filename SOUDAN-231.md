@@ -193,6 +193,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - QCalc実装7 の `5 kg to gr`：gr は EITHER にあり、to の後でもグラムかグレーンかを聞く。
   - レビュー担当へ：ratchet の testTexts が 6 > 5（tests/ui/test-gate231.js 12 行目）。触っていない。
 
+- （12-27 0 時すぎ）実装3 の「まだエンジンが切っている文」を fix/marks-4-231 で直し始めた：`sqm2`・`cbm2`・`sqft3`、`ftlb(2)`・`inlb(2)`・`cum(2)`、`mVAr`・`GVAr`、`try1`・`max1`。meaning.ts と、tree.ts の strangers の 2 行だけ。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
