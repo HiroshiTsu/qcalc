@@ -1370,7 +1370,7 @@ return Object.freeze({kiloOf,unitOf,MADE,EITHER,meantBy,unitMeant})
 core.vars=(function(){var scan=core.lex.scan;
 var argsOf=core.names.argsOf,headOf=core.names.headOf,inBrackets=core.names.inBrackets;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownAs=core.symbols.ownAs,twinOf=core.symbols.twinOf;
-var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES;
+var COMPOSITE=core.units.COMPOSITE,LONG=core.units.LONG,LONG_PREFIXES=core.units.LONG_PREFIXES,FIXED=core.units.FIXED,MONEY=core.units.MONEY,SHORT=core.units.SHORT,SHORT_PREFIXES=core.units.SHORT_PREFIXES,anyCase=core.units.anyCase,isCode=core.units.isCode,isLined=core.units.isLined;
 var unitOf=core.spellings.unitOf;
 var BARE_NAMES=core.functions.BARE_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,isBare=core.functions.isBare,isOther=core.functions.isOther;
 const NAMES=[...BARE_NAMES,...OTHER_NAMES].sort((a,b)=>b.length - a.length),INFIX=new Set(INFIX_NAMES);
@@ -1535,6 +1535,9 @@ return w;if(!isUnit('da' + w)||own('da' + w))
 all=false;return 'da' + w}).join('');
 return all ? t:null
 }
+function standsApart(s){const mine=scan(s).filter((k)=>k.k==='name').map((k)=>s.slice(k.a,k.b)).filter(own);
+return mine.length > 0&&mine.every((w)=>engineName(w)!==w)
+}
 function nameAndBody(s){const h=headOf(s),m=h&&h.args===null&&!h.body.startsWith('=')? h:null,body=m ? m.body.trimStart():'',saves=/:=|save\s*\(/.test(body);
 return{name:m ? m.name:'',body,kept:!!m&&m.sign==='='&&!saves,saves}
 }
@@ -1580,7 +1583,7 @@ const LONG_WHOLE=Object.freeze({gr:'grain',dz:'dozen',ft:'foot',in:'inch',yd:'ya
 const longOf=(w)=>{const last=Array.from(w).pop()||'',pre=w.slice(0,w.length - last.length),long=LONG_NAME[last];
 return LONG_WHOLE[w]||(!long||SHORT.has(w)||(pre&&!LONG_PREFIX[pre])? w:(LONG_PREFIX[pre]||'')+ long)
 };
-const taken=(n)=>(Array.from(n).length===1 ? LETTERS.unit.includes(n)||LETTERS.constant.includes(n)||SHORT.has(n)||n==='α':SHORT.has(n)||LONG.has(n.toLowerCase())||COMPOSITE.has(n)||isConstant(n));
+const taken=(n)=>(Array.from(n).length===1 ? LETTERS.unit.includes(n)||LETTERS.constant.includes(n)||SHORT.has(n)||n==='α':SHORT.has(n)||LONG.has(n.toLowerCase())||COMPOSITE.has(n)||isConstant(n)||isEngineUnit(n)||isLined(n)||anyCase(n)||isCode(n));
 const engineName=(n)=>ownAs(n)||(taken(n)? n + AS:n);
 const isPair=(w)=>/^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
 const isEngineUnit=(w)=>{const l=w.toLowerCase();return isUnit(w)||isPair(w)||FIXED.has(w)||SHORT.has(w)||LONG.has(l)||MONEY.has(l)||/^[KMGTPEZY]i(?:B|bit)$/.test(w)};
@@ -1613,7 +1616,7 @@ function definitionRead(s,names){if(!names.size)
 return s;
 return scan(s).map((k)=>{const w=s.slice(k.a,k.b);return k.k!=='name'||s[k.a - 1]==='\\' ? w:w.endsWith(AS)? w.slice(0,-AS.length):names.has(w)&&LONG_NAME[w]? LONG_NAME[w]:w}).join('')
 }
-return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
+return Object.freeze({isUnit,isConstant,lettersBefore,inWord,namesIn,placesOf,uses,putAll,put,angleAsT,asX,VARIABLE_AT,OTHER_NAME,WHOLE,LIMITS,nameOf,decidedNames,definitionOf,definitionTyped,ansApart,notMine,standsApart,nameAndBody,LETTERS,unitsOfValues,longOf,engineName,isPair,isEngineUnit,isValueName,isEngineWord,unitsKept,unitTaken,constantsKept,unitsBeside,ownTyped,definitionRead})
 })();
 // ---- core/src/meaning.ts
 core.meaning=(function(){var has=core.names.has;

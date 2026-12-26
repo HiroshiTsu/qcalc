@@ -1083,7 +1083,7 @@
   async function tableIn(cut, seps, units, least = 1) {
     const wide = (x) => (/[０-９]/.test(x) && /^[\s\d０-９.,，．%％+＋\-−－¥￥$€£₩()（）]*$/.test(x) ? normalizeJa(x) : x);
     if (!cut(null).length) return null;
-    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), seps, NF.dec, !!units);
+    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), least > 1 ? seps.filter((x) => x) : seps, NF.dec, !!units, NF.group.trim() ? NF.group : ' '); // (a place of two columns: not one of 1,234)
     const fit = T.ways.map((w, i) => i).filter((i) => T.ways[i].some((r) => r.length >= least)); // (least: the columns the place needs)
     if (fit.length && fit.length < T.ways.length) { T.ways = fit.map((i) => T.ways[i]); T.seps = fit.map((i) => T.seps[i]); }
     if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入れていません：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }

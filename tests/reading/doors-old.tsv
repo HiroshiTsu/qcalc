@@ -22,8 +22,8 @@
 .	P １２⏎３４ ⏵ S 0 ⏵ K =
 .	P 1 200⏎300 ⏵ S 0 ⏵ K =
 .	P 12 kg⏎500 g ⏵ S 0 ⏵ K =
-.	P 1.200,50⏎300,25 ⏵ S 0 ⏵ K =
-.	P 3,5⏎2,1 ⏵ S 0 ⏵ K =
+.	P 1.200,50⏎300,25 ⏵ S 0 ⏵ S 0 ⏵ K =	= 1500.75	the other decimal sign: asked, a value or two columns (S-09), then what to do with them
+.	P 3,5⏎2,1 ⏵ S 0 ⏵ S 0 ⏵ K =	= 5.6	the other decimal sign: asked, a value or two columns (S-09), then what to do with them
 .	P 1,234⏎2,345 ⏵ S 0 ⏵ K =
 .	P 2026-12-24⏎5 ⏵ S 0 ⏵ K =
 .	P 1e3⏎2E-3 ⏵ S 0 ⏵ K =
@@ -43,7 +43,7 @@
 ,	P 1.200⏎300 ⏵ S 0 ⏵ K =
 ,	P € 1.200,50⏎€ 5 ⏵ S 0 ⏵ K =
 ,	P 1.234,56 €⏎2,44 € ⏵ S 0 ⏵ K =
-,	P 1,234.56⏎2.5 ⏵ S 0 ⏵ K =	—	a value is missing: said, no answer (D-140)
+,	P 1,234.56⏎2.5 ⏵ S 0 ⏵ K =	= 1237.06	“.” is the only decimal sign that reads both: said (S-09); it was 3.73456
 ,	P (1.200,50)⏎3 ⏵ S 0 ⏵ K =
 ,	P 12,5%⏎5% ⏵ S 0 ⏵ K =
 .	P 1,200⏎(300)⏎2+3 ⏵ S 3 ⏵ K =

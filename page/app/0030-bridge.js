@@ -15,6 +15,7 @@
   const passed = Bridge.fresh.derivedCache('passed', { defs: true }), pass = (t) => { passed.delete(t); passed.set(t, true); if (passed.size > 64) passed.delete(passed.keys().next().value); };
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
+  Bridge.asSent = (t) => { pass(t); return t; }; // (a text in the engine's own words, 1*(mph) to mph: a unit there, whatever mph is to the user)
   const treeForm = Bridge.treeForm = (e, inFunction) => {
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
@@ -150,14 +151,14 @@
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
         // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
         const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
-        if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
+        if (made && !QalcCore.symbols.ownAs(made[1]) && QalcCore.vars.isEngineWord(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         // ((2.3.1, NG-179) one notice comes from the engine as an error, that dB and bel are reckoned as other units. A notice from here on, where every answer comes in, for all
         // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
-        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store);
+        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O);
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)

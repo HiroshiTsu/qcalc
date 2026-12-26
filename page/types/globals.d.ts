@@ -42,7 +42,7 @@ declare const QalcCore: {
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
-  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string; tableWays(cut: (sep: string | null) => string[][], seps: string[], dec: string, units: boolean): { ways: string[][][]; seps: (string | null)[]; sign: string; clash: string[] | null } };
+  text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string; tableWays(cut: (sep: string | null) => string[][], seps: string[], dec: string, units: boolean, group?: string): { ways: string[][][]; seps: (string | null)[]; sign: string; clash: string[] | null } };
   fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number): () => void; farNumber(x: any, n: number, trim?: boolean): { m: string; e: number } | null; near(x: any): number; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;

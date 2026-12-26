@@ -5,7 +5,7 @@
 import { scan } from './lex.ts';
 import { argsOf, headOf, inBrackets } from './names.ts';
 import { givenNames, own, ownAs, twinOf } from './symbols.ts';
-import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
+import { COMPOSITE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES, anyCase, isCode, isLined } from './units.ts';
 import { unitOf } from './spellings.ts';
 import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
@@ -188,6 +188,11 @@ export function notMine(s: string): string | null {
   const t = scan(s).map((k) => { const w = s.slice(k.a, k.b); if (k.k !== 'name' || !own(w)) return w; if (!isUnit('da' + w) || own('da' + w)) all = false; return 'da' + w; }).join('');
   return all ? t : null;
 }
+/** Is every name of the user's in the units s one that the engine has under another name (ft: ft__v)? Then s is units as it stands there. false: no such name in s, or one made before 2.3.1 (USD) that hides the unit. */
+export function standsApart(s: string): boolean {
+  const mine = scan(s).filter((k) => k.k === 'name').map((k) => s.slice(k.a, k.b)).filter(own);
+  return mine.length > 0 && mine.every((w) => engineName(w) !== w);
+}
 /** name := body and name = body ('' for no name alone on the left); kept: the engine keeps the value by itself (name = …, with no := or save in it). */
 export function nameAndBody(s: string): { name: string; body: string; kept: boolean; saves: boolean } {
   const h = headOf(s), m = h && h.args === null && !h.body.startsWith('=') ? h : null, body = m ? m.body.trimStart() : '', saves = /:=|save\s*\(/.test(body);
@@ -243,8 +248,9 @@ export const longOf = (w: string): string => {
   const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
   return LONG_WHOLE[w] || (!long || SHORT.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
 };
-// (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use. SHORT: also the letters that are not a to z, Ω, Å, ℓ, whose variable took ohm and liter away, NG-443)
-const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
+// (SHORT: also the letters that are not a to z, Ω, Å, ℓ, whose variable took ohm and liter away, NG-443)
+// (2.3.1: whatever may stand after "to" as a unit, the money, a unit with its prefix and US_gal too: with USD := 3 the engine gave ¥5950 USD for 100 EUR to USD, with dm := 7 3 m/h to dm/h in dm × m)
+const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n) || isEngineUnit(n) || isLined(n) || anyCase(n) || isCode(n));
 /** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
 export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
 /** Two units in one word: kWh, mAh. */

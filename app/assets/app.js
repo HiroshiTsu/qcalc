@@ -535,6 +535,7 @@
   const passed = Bridge.fresh.derivedCache('passed', { defs: true }), pass = (t) => { passed.delete(t); passed.set(t, true); if (passed.size > 64) passed.delete(passed.keys().next().value); };
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
+  Bridge.asSent = (t) => { pass(t); return t; }; // (a text in the engine's own words, 1*(mph) to mph: a unit there, whatever mph is to the user)
   const treeForm = Bridge.treeForm = (e, inFunction) => {
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
@@ -670,14 +671,14 @@
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
         // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
         const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
-        if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
+        if (made && !QalcCore.symbols.ownAs(made[1]) && QalcCore.vars.isEngineWord(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         // ((2.3.1, NG-179) one notice comes from the engine as an error, that dB and bel are reckoned as other units. A notice from here on, where every answer comes in, for all
         // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
-        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store);
+        return Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O);
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
@@ -5347,17 +5348,16 @@
     if (targets.has(to)) return targets.get(to);
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
-    // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. The same unit with a prefix, daL, is no name of the user's; where there is none, mi, it is not known here)
-    const u0 = QalcCore.vars.notMine(to);
-    if (u0 === null) return null;
-    const self = (/^\d/.test(u0) ? '' : '1 ') + u0 + (fixed ? '' : ' to ' + u0), f = engineForm(normalizeExpr(self));
+    // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. So it is asked in the engine's own words, where the variable has another name, L__v. One made in an older version may
+    // not have: then the same unit with a prefix, daL, is no name of the user's; and where there is none, mi, no unit comes back, and what is given is stopped)
+    const u0 = QalcCore.vars.standsApart(to) ? null : QalcCore.vars.notMine(to), inEngine = u0 === null, self = inEngine ? Bridge.asSent('1*(' + to + ') to ' + to) : (/^\d/.test(u0) ? '' : '1 ') + u0 + (fixed ? '' : ' to ' + u0), f = inEngine ? { expr: self } : engineForm(normalizeExpr(self));
     if (f.error) return null;
     byItself.add(f.expr);
     const u = await casAsks.calc(f.expr, {});
     if (!u || !u.ok) return null; // (no answer: asked again the next time)
     // (an unknown is no unit: dry is dr · y)
     const letter = (x) => (x.k === 'name' ? x.as === 'word' && 'xyz'.includes(x.name) : x.k !== 'refused' && x.k !== 'other' && QalcCore.tree.parts(x).some(letter));
-    const v = { free: letter(it), dim: (u.units && u.units.dim) || '', named: fixed ? to + '1' : u0 === to ? unitsNamed(lastForm(u.result)) : unitsNamed('1 ' + to) };
+    const v = { free: letter(it), dim: (u.units && u.units.dim) || '', named: fixed ? to + '1' : u0 === to || inEngine ? unitsNamed(lastForm(u.result)) : unitsNamed('1 ' + to) };
     if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
     return v;
   }
@@ -5393,7 +5393,7 @@
     : dimSum(dim) === dimSum('kg1 m2 s-3') && APPARENT.test(had) !== APPARENT.test(unit) ? tr('t.worked-out-for-a-power.87b0fe', 'Worked out for a power factor of 1: VA is apparent power, W is real power', '力率 1 として換算しました。VA は皮相電力、W は有効電力です') : '');
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
-  Bridge.quantityGate = async (r, typed, expr, store) => {
+  Bridge.quantityGate = async (r, typed, expr, store, opts) => {
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ')) return r;
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
@@ -5404,7 +5404,9 @@
     if (!want) return r;
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
     const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
-    const named = of ? of.named : unitsNamed(lastForm(r.result)), came = of ? unitsNamed(lastForm(r.result)) : named, same = got && want.dim ? is(got) : came === want.named, equal = same && (!of || is(of.dim)), unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
+    // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings)
+    const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, text = unitsNamed(lastForm(String((plain && plain.ok && plain.result) || '')));
+    const named = of ? of.named : text, came = text, same = got && want.dim ? is(got) : came === want.named, money = !!of && !of.dim && !of.named && /^(?:[A-Z]{3}|[¥$€£₩₹])1$/.test(want.named), /* (100 USD to EUR with USD := 3 is 300, and no money) */ equal = same && (!of || is(of.dim)) && !money, unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
     // (one over it, and the engine converts that; not a time and a frequency. The answer is in the unit then: its own dimension is the one of the unit)
     const over = same && !equal && from && want.dim && powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from);
     const whatIs = (dim, units) => (dim && (quantityName(dim) || dimText(dim))) || units.replace(/(?<![-\d])1(?= |$)/g, '').replace(/ /g, '·') || dimText('');
@@ -6143,11 +6145,14 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
+    const named = () => JSON.stringify([Array.from(definedVars.as), Array.from(definedVars.funcs)]), before = named();
     for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as, definedVars.near]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
     for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.as.set(v.name, v.as || v.name); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     nearNames.read(r.variables || []);
     definedVars.spread = Array.from(definedVars.values.values()).concat((r.functions || []).map((f) => f.expr), tempFuncs.entries().map((x) => x[1].expr)).some((t) => /±|uncertainty|interval/.test(String(t))); // await-ok: the engine answers in order: the answer of the newest request comes last
+    // (what was written with the names of before is old from here on, not from when they were asked for: c, the speed of light, written between c := 3 and this answer, stayed that)
+    if (named() !== before) Bridge.fresh.defsChanged(); // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
   // ((2.3.0, NG-578) the names made of an approximate line, a := #1 of 0.84147 with 5 digits: their ± says only how far the digits are right, which the engine does not keep. Kept with the
@@ -7308,7 +7313,7 @@
   async function tableIn(cut, seps, units, least = 1) {
     const wide = (x) => (/[０-９]/.test(x) && /^[\s\d０-９.,，．%％+＋\-−－¥￥$€£₩()（）]*$/.test(x) ? normalizeJa(x) : x);
     if (!cut(null).length) return null;
-    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), seps, NF.dec, !!units);
+    const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), least > 1 ? seps.filter((x) => x) : seps, NF.dec, !!units, NF.group.trim() ? NF.group : ' '); // (a place of two columns: not one of 1,234)
     const fit = T.ways.map((w, i) => i).filter((i) => T.ways[i].some((r) => r.length >= least)); // (least: the columns the place needs)
     if (fit.length && fit.length < T.ways.length) { T.ways = fit.map((i) => T.ways[i]); T.seps = fit.map((i) => T.seps[i]); }
     if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入れていません：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }
