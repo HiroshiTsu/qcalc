@@ -12,7 +12,11 @@ const TEXTS = {
   'pt-BR': { ok: [['15% de 200', '30'], ['5 polegadas em cm', '12.7 cm'], ['10 dividido por 4', '2.5'], ['raiz quadrada de 16 mais 9', '13'], ['2 bilhões mais 1', '2000000001'], ['6 pés 2 polegadas em cm', '187.96 cm'], ['2,5 mais 3', '5,5', 'comma']], no: ['5 bananas mais 3', 'bananas'] },
   fr: { ok: [['15% de 200', '30'], ['5 pouces en cm', '12.7 cm'], ['10 divisé par 4', '2.5'], ['racine carrée de 16 plus 9', '13'], ['2 milliards plus 1', '2000000001'], ['60 km par heure en m/s', '16.66666666666667 m/s'], ['2,5 fois 3', '7,5', 'comma']], no: ['5 pommes plus 3', 'pommes'] },
   de: { ok: [['15% von 200', '30'], ['5 Zoll in cm', '12.7 cm'], ['10 geteilt durch 4', '2.5'], ['Wurzel aus 16 plus 9', '13'], ['2 Milliarden plus 1', '2000000001'], ['3 Billionen durch 3', '1000000000000'], ['2,5 mal 3', '7,5', 'comma']], no: ['5 Birnen plus 3', 'Birnen'] },
-  it: { ok: [['15% di 200', '30'], ['5 pollici in cm', '12.7 cm'], ['10 diviso 4', '2.5'], ['radice quadrata di 16 più 9', '13'], ['2 miliardi più 1', '2000000001'], ['1 ora e 30 minuti in minuti', '90 min'], ['2,5 per 3', '7,5', 'comma']], no: ['5 mele più 3', 'mele'] }
+  it: { ok: [['15% di 200', '30'], ['5 pollici in cm', '12.7 cm'], ['10 diviso 4', '2.5'], ['radice quadrata di 16 più 9', '13'], ['2 miliardi più 1', '2000000001'], ['1 ora e 30 minuti in minuti', '90 min'], ['2,5 per 3', '7,5', 'comma']], no: ['5 mele più 3', 'mele'] },
+  id: { ok: [['15% dari 200', '30'], ['5 inci ke cm', '12.7 cm'], ['10 dibagi 4', '2.5'], ['akar kuadrat dari 16 tambah 9', '13'], ['2 miliar tambah 1', '2000000001'], ['60 km per jam ke m/s', '16.66666666666667 m/s'], ['2,5 kali 3', '7,5', 'comma']], no: ['5 apel tambah 3', 'apel'] },
+  ko: { ok: [['200의 15%', '30'], ['5인치를 cm로', '12.7 cm'], ['10 나누기 4', '2.5'], ['16의 제곱근', '4'], ['3만 5천 더하기 1', '35001'], ['2시간을 분으로', '120 min']], no: ['사과 3 더하기 4', '사과'] },
+  'zh-TW': { ok: [['200的15%', '30'], ['5英寸換成公分', '12.7 cm'], ['10除以4', '2.5'], ['根號16加9', '13'], ['3萬5千加1', '35001'], ['2小時換成分鐘', '120 min']], no: ['蘋果3加4', '蘋果'] },
+  ja: { ok: [['200の15%', '30'], ['5インチをcmに', '12.7 cm'], ['10マイルをキロメートルに', '16.09344 km'], ['5インチ足す3cm', '157 mm'], ['5足す3', '8']], no: ['りんご3足す4', 'りんご'] }
 };
 (async () => {
   const b = await chromium.launch(), digits = (t) => t.replace(/[\s\u2009\u202f\u00a0]/g, ''), bad = [], left = [];
@@ -28,7 +32,7 @@ const TEXTS = {
   }
   C.check('WL01', 'the words of the language are read', !bad.length, bad);
   C.check('WL02', 'a word that is not known is named', !left.length, left);
-  const E = await open(b, BASE, C, { lang: 'en' }), en = []; for (const [, T] of Object.entries(TEXTS)) { const r = await E.calc(T.ok[0][0]); if (r.added) en.push([T.ok[0][0], r]); }
+  const E = await open(b, BASE, C, { lang: 'en' }), en = []; for (const [lang, T] of Object.entries(TEXTS)) { if (lang === 'ja') continue; /* (足す and の are read in every language, spoken.ts) */ const r = await E.calc(T.ok[0][0]); if (r.added) en.push([T.ok[0][0], r]); }
   C.check('WL03', 'in English these words are not read', !en.length, en); await E.ctx.close();
   C.check('WL--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
