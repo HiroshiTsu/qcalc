@@ -2,6 +2,8 @@
 // again in lex.ts (defName, usesText), engine.ts (definitionLength), vars.ts (definitionOf), tree.ts (parseIn) and at four places of the page. Step 2: what a name is made of.
 
 /** The beginning of a definition: x = 5, x := 5, f(p, q) := p² + q. head: all before the right side; args: what is in the brackets, null without them; body: the right side as it was typed. */
+/** Has the table o a line k of its own? */
+export const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 export type Head = { readonly head: string; readonly name: string; readonly args: string | null; readonly sign: '=' | ':='; readonly body: string };
 const HEAD = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
 /** The beginning of s, where it is one (x == 5 is none; sin(x) = 1 and ans = 5 have the form of one: who asks decides). */

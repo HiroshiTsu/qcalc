@@ -1,4 +1,5 @@
 // QCalc core: what a word of an expression is (D-184, D-189): a unit, a function, a value, one that may be two, or none that is known. Moved together from vars.ts and tree.ts.
+import { has } from './names.ts';
 import { CALL_NAMES, SPELT, isBare, isOther } from './functions.ts';
 import { own, twinOf } from './symbols.ts';
 import { EITHER, MADE, kiloOf, meantBy, unitMeant, unitOf } from './spellings.ts';
@@ -9,14 +10,14 @@ const given = (w: string): boolean => own(w) || twinOf(w) !== '';
 // ---- the functions
 /** The names that are written another way for the engine. */
 export const ALIAS: Readonly<Record<string, string>> = Object.freeze({ ...OTHER_NAME, ...Object.fromEntries(SPELT), 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' });
-const canon = (w: string): string => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
-const known = (w: string): boolean => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
+const canon = (w: string): string => (has(ALIAS, w) ? ALIAS[w] : w);
+const known = (w: string): boolean => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || has(ALIAS, w);
 /** A function's name as the engine has it, in the letters it was typed with too (Sin); '' when it is none. */
 export function functionOf(w: string): string {
   if (MADE.has(w)) return ''; // (5 VAr, reactive power: no variance)
   if (known(w)) return canon(w);
   const l = w.toLowerCase();
-  return l !== w && (w.length > 2 || l === 'ln') && known(l) ? canon(l) : ''; // (LN(5), as a spreadsheet writes it)
+  return l !== w && w.length > 2 && known(l) ? canon(l) : '';
 }
 
 // ---- the units and the values
@@ -94,7 +95,7 @@ export function meaningOf(word: string, after = ''): Meaning {
   if (given(word)) return OWN;
   const call = /^(?:\^[-−]?\d|[⁻¹²³]+)?\(/.test(after), f = functionOf(word) || (CALLED.has(word) ? word : ''), fn = (): Meaning => ({ is: 'function', name: f, written: f, said: SPELT.has(word) ? f : '' });
   if (f && call) return fn();
-  if (Object.prototype.hasOwnProperty.call(EITHER, word)) return { is: 'two', first: EITHER[word][0], second: EITHER[word][1] };
+  if (has(EITHER, word)) return { is: 'two', first: EITHER[word][0], second: EITHER[word][1] };
   const deg = degreesIn(word), meant = deg && deg.n === word.length ? deg.unit : unitMeant(word, after), name = meant || word;
   if (deg ? meant : MADE.has(word) || (meant && (meant.length === 1 || isKnownName(meant, true, isWhole)))) return { is: isValueName(name) || isBig(name) ? 'value' : 'unit', name, written: sent(name), said: saidOf(word, meant) };
   if (meant) return UNKNOWN; // (Kh: a kilo-hour)

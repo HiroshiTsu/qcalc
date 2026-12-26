@@ -58,7 +58,7 @@
   - 同じ量 → 渡す。
   - 逆数（100 Ω to S、mpg と L/100 km）、E = hν、E = kT（返事の parsed に `J_to_Hz` と出る。QCalc実装3 の案） → 何で変えたかを知らせて渡す。印 r.notThat。
   - ほか → 止めて、2 つの量を言う。質量から力・圧力なら「地球での重さなら：70 kg × 9.80665 m/s² to N」も出す。
-- **一緒に直した物**：`1 MB to Mb`・`5 kN to kn` ・`3 m to dry` は 2 通りに読めると聞く（QCalc実装4 と 3 の指摘。to の後の言葉を、それだけで打った時と同じに読む）。この直しの後に流し直したのは、npm test、accepted、decided、same-doors、own-units、unit-names、function-forms、still-read（基点と同じ 4 件）、targetnote231。`5 mpg to L/100 km` は、to の後だけ L/100·km と読んでいて、意味のない答え（212571853.7/100 km·L/m⁶）だった。to の前と同じ読み方にした。
+- **一緒に直した物**：`1 MB to Mb`・`5 kN to kn` ・`3 m to dry` は 2 通りに読めると聞く（QCalc実装4 と 3 の指摘。to の後の言葉を、それだけで打った時と同じに読む）。この直しの後に流し直したのは、npm test、accepted、same-doors、own-units、unit-names、function-forms、still-read（基点と同じ 4 件）、targetnote231。`5 mpg to L/100 km` は、to の後だけ L/100·km と読んでいて、意味のない答え（212571853.7/100 km·L/m⁶）だった。to の前と同じ読み方にした。
 - **残り**：`5 kg to gr` はグレーンのまま（`5 gr` と同じ読み方）。g のつもりかは聞いていない。
 
 ## 貼り付けと CSV の関所（S-09）
@@ -85,7 +85,7 @@
 
 ## 流した試験（12-26、関所を入れて feature/names-231 の 4295aa84 を取り込んだ後）
 
-- 不合格 0：npm test 579、accepted（12,486、変わった物は S-28 の文の 7 つ）、same-doors、decided、against-right、words-said、own-angles、own-units、unit-names、manual-answers、manual-says、names-put、bare-args、own-inside、cell-texts、function-forms。
+- 不合格 0：npm test 579、accepted（12,486、変わった物は S-28 の文の 7 つ）、same-doors、against-right、words-said、own-angles、own-units、unit-names、manual-answers、manual-says、names-put、bare-args、own-inside、cell-texts、function-forms。
 - 関所の試験：gate-quantity は 334 の単位の組から 10,142 組（`--every 11 --from 3`）。4 つの見落とし（kayser。E = hc/λ）が見つかり、直して kayser の 334 組と `--every 97` で 0。**直した後に 10,142 組は流し直していない。** 全部の組（111,556）も流していない。
 - 画面：targetnote231 55、pastegate231 74、statguard210 11、csvappend210 10、csvresults210 6、notesd035210 9、notepaste210 6、kbinput230 6：不合格 0。
 - **不合格で、基点（names-231 の 4295aa84）でも同じ物**：still-read 4 件（`2^100000 + myv`・`agamma²(3)`・`kmx` 2 つ）、read-twice 2 件（`rem ⁻¹×y3`・`0x1Fys`）。言葉の関所の担当の分。

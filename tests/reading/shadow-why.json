@@ -1,4 +1,7 @@
 [
+  {"form": "^2?x[123]$", "right": "new", "why": "2.3.1 (the reviewer's gate of words): x2 may be x^2 or x × 2, and is asked; x1 is no name that was given. The old way took them for products"},
+  {"form": "^5 choose 2$|^5 m to apples$", "right": "new", "why": "D-184, D-185: a word that is not known is said; the old way multiplied its letters"},
+  {"form": "^(?:nnCr|nsum)\\(", "right": "new", "why": "D-184: a letter run on before a function of several values is said, not guessed at"},
   {"form": "\\bkmh\\b|^5 gm$|^3 HP$|^10 mps$", "right": "new", "why": "D-183, D-184: the unit that is meant, km/h, g, hp, m/s; the old way multiplied the letters"},
   {"form": "^aluguel × 12$", "right": "new", "why": "D-184: the variable of the example, which is not defined here"},
   {"form": "^(?:5 Mb|FF|abc|input)$", "right": "new", "why": "D-184: a word that is no unit and no name is not worked out, and 5 Mb is asked (5 MB or 5 Mbit); the old way multiplied the letters"},

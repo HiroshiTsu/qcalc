@@ -7,7 +7,7 @@ import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight } from './engine.ts';
 import { inWord } from './vars.ts';
-import { defines } from './names.ts';
+import { has, defines } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -64,7 +64,7 @@ export function converted(t: string): readonly [string, string, string] {
   // (3 percent added to 5 is 5.03, as 3% is; the engine took it as 3 % of the 5, and of nothing, 0. 100 − 20 percent stays: there it is 20 % of the 100, 80, and M+ kept 99.8, NG-341)
   const n = parse(t), at: [number, number][] = [];
   const look = (x: Tree, after: boolean): void => {
-    if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) { if (!after) at.push([x.a, x.b]); } else if (x.k === 'sum') x.x.forEach((q, i) => look(q.v, i > 0));
+    if (x.k === 'name' && has(PARTS, x.name)) { if (!after) at.push([x.a, x.b]); } else if (x.k === 'sum') x.x.forEach((q, i) => look(q.v, i > 0));
     else for (const p of parts(x)) look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
   };
   if (n.k !== 'other' && n.k !== 'refused') look(n, false);

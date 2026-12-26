@@ -12,7 +12,7 @@ import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUn
 import { EITHER, kiloOf, unitMeant, unitOf } from './spellings.ts';
 import { ALIAS, degreesIn, functionOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
 import { runTogether } from './mixed.ts';
-import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
+import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
 import { SHORT } from './units.ts';
 import { isUnits, measureOf, usualFor } from './measures.ts';
@@ -187,6 +187,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
+      if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) { put('fn', 2, 'ln'); continue; } // (LN(5), as a spreadsheet writes it; not LN01)
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
       const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74; hrs with hr, pts with pt, oRa with oR; NG-443)
@@ -232,7 +233,6 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
-      if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) { put('name', r.length); continue; }
       // ((NG-548) ma where m = 2 and a = 3, solve(ma = 6, a) where m = 2, f(a, t) := ½at²: letters that all are variables are their product, not a unit written with them; but a unit of a value, NG-549)
       const parts = whole && r.length < 24 ? factorsOf(r) : null; // (a function before its bracket has gone back already)
       if (parts && !(i === 0 && unitAt(at))) { let k = at; for (const n of parts) { push('name', n, k, k + n.length, markOf(n)); k += n.length; } return; }
@@ -530,7 +530,7 @@ function meant(t: Tok[]): Tok[] {
     const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
     if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
-      const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
+      const g = has(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
       if (g && g.args.includes(t[j + 1].many || 1)) { out.push({ ...x, k: 'fn', v: g.name, unk: undefined }); continue; }
     }
     // (2 rem, rem + 1, 5 rem + 1 rem: the unit, for no value is after it)
@@ -1677,7 +1677,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
         const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', typed = s.slice(x.a, x.b) || x.name;
         refuse('word', /^[\p{L}\p{N}_]+$/u.test(call) && call.endsWith(typed) ? call : typed, '', '', x.b >= end);
       }
-      const either = Object.prototype.hasOwnProperty.call(EITHER, x.name) && !own(x.name) && !told;
+      const either = has(EITHER, x.name) && !own(x.name) && !told;
       if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || (!either && (knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && isAlgebra(x.name, mine) && foreign(x.name, mine).length < 2 && !/^d[xyz]$/.test(x.name))))) return; // (E3 is 10³, the key ×10ⁿ alone; mab where m = 2, ea with a in the notes; at12 is a name)
       const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n: number): string => s.slice(Math.max(0, x.a - n), x.a);
       // (written for two units: with the number before it, 5 Mb)
@@ -1702,15 +1702,11 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
     // (foo(3), sind(30): a name before a bracket that is no function. It was letters multiplied, which = told and a graph did not)
     if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && !isKnownName(x.name, false) && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
-    if (x.k === 'to') {
-      const T = x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length));
-      for (const { 0: m, index } of T.matchAll(/(?<![\p{L}\p{N}_\\])[\p{L}µ_][\p{L}\p{N}_]*(?![\p{L}\p{N}_])/gu)) {
-        if (FORM.test(m) || given.has(m) || own(m) || ownRow(m)) continue;
-        // (1 MB to Mb, 3 m to dry: read in two ways there as anywhere; Ft beside a variable t is the unit there)
-        const t = m.length > 1 && T[index + m.length] !== '(' ? parse(m) : null, last = s.trimEnd().endsWith(m);
-        if (t && t.k === 'refused' && t.why === 'bars' && !t.first.startsWith('1 ')) refuse('bars', 'to ' + m, 'to ' + t.first, 'to ' + t.second, last);
-        if ((isForeign(m) || /^[A-Za-zµμ_][\wµμ]+$/.test(m)) && !(isKnownName(m, true) && (!isAlgebra(m) || [m, m.toLowerCase(), m[0].toUpperCase() + m.slice(1)].some((w) => isWhole(w.replace(/\d/g, ''))))) && !(T[index + m.length] === '(' && (knownCall(m) || isOther(m)))) refuse('word', m, '', '', last);
-      }
+    // (what stands after it is read as anywhere, as the unit of a number: 1 MB to Mb and 3 m to dry are asked, 5 m to apples stops; not the forms of the engine)
+    if (x.k === 'to' && !(x.to.match(/[A-Za-z]+\d*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {
+      const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
+      const to = (u: string): string => (t.k === 'refused' && t.why === 'bars' && u ? 'to ' : '') + u.replace(/^1 /, '');
+      if (t.k === 'refused' && /^(?:word|bars|function)$/.test(t.why)) refuse(t.why, to(t.text), to(t.first), to(t.second), last);
     }
     if (x.k === 'rel' && x.op === '=') { if (x.l.k !== 'name') look(x.l, x); look(x.r, x); return; } // (rate = 5: the name that is given, on the left alone; 1 = ABC was 1 = A · B · C, false)
     parts(x).forEach((y) => look(y, x));

@@ -14,6 +14,7 @@
 // The keys: exact names, or patterns with * for one part between dots (qalc.tool.*); an exact name is looked up first, then the patterns
 // in their order.
 
+import { has } from './names.ts';
 import { ROW_KINDS as LINE_KINDS } from './history.ts';
 
 /** The kind of a key. */
@@ -68,7 +69,7 @@ function mapPath(v: unknown, parts: readonly string[], f: (t: string, at: string
   if (!isObject(v)) return v;
   const [head, ...rest] = parts;
   const o = v as { [k: string]: unknown };
-  const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
+  const names = head === '*' ? Object.keys(o) : has(o, head) ? [head] : [];
   for (const k of names) o[k] = mapPath(o[k], rest, f, at + '.' + k);
   return o;
 }
@@ -132,7 +133,7 @@ export function registry(table: { readonly [key: string]: Kind | Entry }): Saved
     const d = isObject(kept.d) ? kept.d : {};
     let out = copy(t);
     for (const p of e.fields || ['']) out = mapPath(out, p ? p.split('.') : [], (y, at) => {
-      const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+      const x = has(d, at) ? d[at] : null;
       return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
     });
     return out;
