@@ -210,7 +210,7 @@ export function readings(t: string): readonly Reading[] {
     let skip: Tree | null = null;
     if (n.k === 'name' && /^[α-ορ-ωϕϑϵϱ]$/u.test(of(n)) && n.as === 'unknown' && !letters.includes(n.name)) letters.push(n.name);
     if (n.k === 'call') {
-      const w = of(n), m = /^\s*(n[CP]r)/.exec(t.slice(n.args[0] ? n.args[0].b : n.a));
+      const w = of(n), m = /^\s*(n[CP]r|choose)/.exec(t.slice(n.args[0] ? n.args[0].b : n.a));
       if (/^[ζψβ]/.test(w)) called('greek-fn', w[0], n.a, n.b, n.name);
       if (/^lb\s*\(/.test(w)) out.push({ kind: 'lb-log', part: w });
       if (m && n.args.length === 2 && n.args[0].a === n.a) out.push({ kind: 'ncr', part: w, name: n.name + '(' + of(n.args[0]) + ', ' + of(n.args[1]) + ')' });

@@ -646,9 +646,11 @@ function ncrStopped(s: string): { readonly text: string; readonly k: string } | 
   const runs = Array.from(s.matchAll(/[^\s+\-−×÷*/()[\]{}]+/g)), num = /^\d+(?:\.\d+)?$/;
   // (the run beside, with spaces alone between)
   const beside = (i: number, j: number): string => (runs[j] && /^[ \u00a0]*$/.test(s.slice(runs[Math.min(i, j)].index + runs[Math.min(i, j)][0].length, runs[Math.max(i, j)].index)) ? runs[j][0] : '');
-  for (let i = 0; i < runs.length; i++) for (const m of runs[i][0].matchAll(/n([CP])r/g)) {
-    const w = runs[i][0], l = w.slice(0, m.index), r = w.slice(m.index + 3), from = l ? '' : beside(i, i - 1), to = r ? '' : beside(i, i + 1);
-    if (!num.test(l || from) || !num.test(r || to)) return { text: (from && from + ' ') + w + (to && ' ' + to), k: m[1] };
+  for (let i = 0; i < runs.length; i++) for (const m of runs[i][0].matchAll(/n([CP])r|^choose$/g)) {
+    if (i && runs[i - 1][0] === 'to' && m[0] === runs[i][0]) continue; // (5 to choose: nothing to convert to, said so)
+    if (!m[1] && (own(m[0]) || s[runs[i].index + 6] === '(')) continue; // (choose(5, 2); a name of the user's)
+    const w = runs[i][0], l = w.slice(0, m.index), r = w.slice(m.index + m[0].length), from = l ? '' : beside(i, i - 1), to = r ? '' : beside(i, i + 1);
+    if (!num.test(l || from) || !num.test(r || to)) return { text: (from && from + ' ') + w + (to && ' ' + to), k: m[1] || 'C' };
   }
   return null;
 }
@@ -699,7 +701,7 @@ for (const s of SYMBOLS) if (s.why) for (const c of s.chars) if (Array.from(c).l
 export function stopSymbol(src: string): { readonly sym: Sym; readonly char: string } | null {
   for (const p of partsOf(src)) if (!p.quoted) for (const c of p.s) { const s = STOPS.get(c); if (s) return { sym: s, char: c }; }
   // ((QRF-46, R-2) n nCr r with more than numbers beside it: its symbol with the why of how to write it, and the text, 2^5 nCr 2)
-  for (const p of partsOf(src)) if (!p.quoted && p.s.includes('n')) {
+  for (const p of partsOf(src)) if (!p.quoted && (p.s.includes('n') || p.s.includes('choose'))) {
     const x = ncrStopped(p.s);
     if (!x) continue;
     const sym = symbolById(x.k === 'C' ? 'combination' : 'permutation') as Sym;

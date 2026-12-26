@@ -82,7 +82,7 @@ test('53 more digits after deletion cannot use current ans',async()=>{
 });
 test('64 do not resolve quoted references',()=>{
   const q=setup([row(1,'23'),row(2,'1')]);
-  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans"+"#1"+(23)');
+  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans"+"#1"+(1*(23))');
   assert.ok(!q.expandHistRefs('"#99"',3).error);
 });
 // Controls independent of the proposed changes.

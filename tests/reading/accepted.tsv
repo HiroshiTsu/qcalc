@@ -11085,7 +11085,7 @@ not (2 > 1)	0
 10% of 200	20
 200 + 10% + 5%	231
 50% + 50%	1
-5 choose 2	REFUSED “choose” is not a known unit or name. Check the spelling
+5 choose 2	10
 5 nCr 2	10
 5C2	REFUSED 5C2 can be read in two ways: type comb(5, 2) or 5 C^2
 gcd(12, 18)	6

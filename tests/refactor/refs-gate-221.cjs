@@ -35,7 +35,7 @@ test('RG-01 what the engine gets', async () => {
   await q.Bridge.ask('calc', { expr: 'max(#1, 2)', opts: {} });
   await q.Bridge.send('plot', { exprs: ['#1 × x', 'x'], min: '−#1', max: '#1', opts: {} });
   await q.Bridge.send('define_var', { name: 'k', value: '#1 + 1' });
-  assert.deepEqual(q.got.map((o) => o.expr || o.exprs && o.exprs.concat(o.min, o.max) || o.value), ['((2.5)*(km))/(1*(mi))', 'max(2.5, 2)', ['(2.5)*x', 'x', '-(2.5)', '(2.5)'], '(2.5)+1']);
+  assert.deepEqual(q.got.map((o) => o.expr || o.exprs && o.exprs.concat(o.min, o.max) || o.value), ['((1*(2.5))*(km))/(1*(mi))', 'max(1*(2.5), 2)', ['(1*(2.5))*x', 'x', '-(2.5)', '(2.5)'], '(2.5)+1']);
 });
 test('RG-02 a line that is gone', async () => {
   const q = setup();

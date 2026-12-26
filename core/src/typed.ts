@@ -225,6 +225,19 @@ export function keyBeside(before: string, text: string): string {
   const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');
   return sameText(w + t, w + ' ' + t) ? text : ' ' + text;
 }
+/** Is a closing bracket typed at s (nothing selected: s = e) one that is there already? (2.3.1, D-195) A key as √ or sin puts its ")" after the caret; one typed there too was a second one, √(12)).
+ *  Only when no bracket of the text waits for it: in (√(12) the ")" that is typed closes the first. In quotes it is a letter as any other. */
+export function closesThere(v: string, s: number | null, e: number | null, text: string): boolean {
+  if (s === null || s !== e || text.length !== 1 || !')]}'.includes(text) || v[s] !== text) return false;
+  const open = '([{'[')]}'.indexOf(text)];
+  let n = 0, quote = '';
+  for (let i = 0; i < v.length; i++) {
+    const c = v[i];
+    if (i === s && quote) return false;
+    if (quote) { if (c === quote) quote = ''; } else if (c === '"') quote = c; else if (c === open) n++; else if (c === text) n--;
+  }
+  return n <= 0;
+}
 /** The text of a tree for the field. Throws for one that has none. */
 export function typedText(n: Tree): string {
   const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
