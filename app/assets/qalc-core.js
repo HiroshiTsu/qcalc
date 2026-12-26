@@ -1217,14 +1217,17 @@ core.gate = (function () {var isBare = core.functions.isBare;
 function gate(name, made, check) {let bad;
 try {bad = check(made)
 }
-catch (e) {bad = { what: String(e.message || e) }
+catch (e) {bad = { what: String((Object(e) === e && e.message) || e) }
 }
-return bad ? { ...bad, gate: name } : made
+if (bad === null)
+return made;
+const b = Object(bad);
+return { ...b, what: typeof b.what === 'string' ? b.what : name, gate: name }
 }
 const isStop = (x) => Object(x) === x && typeof x.gate === 'string' && typeof x.what === 'string';
-const FREE = /^(?:[xyzei]|pi|d[a-z]|[α-ωΑ-Ωϕϑϵϱπ])$/;
+const FREE = /^(?:[xyzei]|pi|[α-ωΑ-Ωϕϑϵϱπ])$/;
 const ofFormula = (f, typed) => typed.length === 1 || (isBare(f) && !/^(?:abs|floor|ceil|round)$/.test(f));
-const WORD = /(?<![A-Za-z\d_\\"'])[A-Za-zµ_](?:(?!\p{Script=Greek})[\p{L}\d₀-₉_])*/gu;
+const WORD = /(?<![A-Za-z_\\"'])[A-Za-zµ_](?:(?!\p{Script=Greek})[\p{L}₀-₉_])*/gu;
 function badCut(s, parts, own) {let i = 0;
 for (const m of s.matchAll(WORD)) {const a = m.index, b = a + m[0].length;
 while (i < parts.length && parts[i].b <= a)
@@ -1232,21 +1235,33 @@ i++;
 const l = [];
 for (let j = i; j < parts.length && parts[j].a < b; j++)
 l.push(parts[j]);
+let to = a;
+for (const p of l)
+if (p.a <= to)
+to = Math.max(to, p.b);
+if (to < b)
+return { word: m[0], a, b };
 if (l.filter((p) => p.k !== 'num').length > 1 && !isFormula(s, l, own))
 return { word: m[0], a, b };
 }
 return null
 }
 function isFormula(s, l, own) {let foreign = 0, call = false;
+const long = l.some((p) => p.k === 'name' && p.b - p.a > 1 && own(s.slice(p.a, p.b)));
 for (let i = 0; i < l.length; i++) {const p = l[i], w = s.slice(p.a, p.b);
-if (p.k === 'fn') {if (foreign && (foreign > 1 || !ofFormula(p.v, w)))
+if (p.k === 'fn') {const keys = !foreign && /^(?:[⁰¹²³⁴-⁹⁻]+|\^[\d−-]+)?\(/.test(s.slice(p.b, p.b + 12)) && !/^(?:[nrl]+int|[mln]+round|fabs|idiv|print|dabs|dsqrt|amax|amin|imax|imin|dmax|dmin)$/.test(s.slice(l[0].a, p.b));
+if (i > 0 && (foreign > 1 || i > 3 || !(keys || (ofFormula(p.v, w) && (i < 2 || /^[xyzei]{2,3}$/.test(s.slice(l[0].a, p.a)))))))
 return false;
 call = true;
 foreign = 0;
 continue
 }
-if (p.k === 'num' || p.k === 'op' || p.k === 'sup' || p.mine || p.unk || own(w) || /^ans[1-9]?$/.test(w) || FREE.test(w))
+if (/^d[a-z]$/.test(w) && i > 0 && l[i - 1].k === 'fn')
+return false;
+if (p.k === 'num' || p.k === 'op' || p.k === 'sup' || p.mine || p.unk || own(w) || /^ans[1-9]?$/.test(w) || FREE.test(w) || (/^d[a-z]$/.test(w) && /[∫∂]|d\/|integr/i.test(s)))
 continue;
+if (long)
+return false;
 if (Array.from(w).length > 1 || (call && !/^[abntA-Z]$/.test(w)))
 return false;
 foreign++
@@ -1562,29 +1577,7 @@ const base = w.replace(/(?<!\d)\d+$/, '');
 return isKnownWord(w) || /^[µμ]\d+$/.test(w) || (/^\D+[23]$/.test(w) && (base.length > 1 ? isKnownWord(base) : after || /^[ms]/.test(w)))
 };
 const everyOwn = (w) => Array.from(w).every(given);
-function ownFactors(w) {const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
-if (l.length < 2 || !of.length || given(w))
-return null;
-const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]) ? [engineName(a[2])] : ownFactors(a[2]));
-if (rest)
-return [a[1], ...rest];
-if (isEngineWord(w))
-return null;
-if (everyOwn(w))
-return l.map(engineName);
-const at = of.flatMap((c) => inWord(w, c, ''));
-if (!at.length)
-return null;
-const out = [];
-let from = 0;
-for (const i of Array.from(new Set(at)).sort((p, q) => p - q)) {if (i > from)
-out.push(w.slice(from, i));
-out.push(engineName(w.charAt(i)));
-from = i + 1
-}
-return from < w.length ? out.concat(w.slice(from)) : out
-}
-const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b)$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b)(?![\p{L}\p{N}_])/u;
+const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b|[yz][A-Za-zΩ])(?![\p{L}\p{N}_])/u;
 function unitsKept(s) {if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n)))
 return s;
 return scan(s).map((k) => {const w = s.slice(k.a, k.b);
@@ -1609,7 +1602,7 @@ function definitionRead(s, names) {if (!names.size)
 return s;
 return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w }).join('')
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, MADE, EITHER, meantBy, unitMeant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, isEngineWord, isAlgebra, isPairWord, isUnitWord, isWhole, isKnownWord, isKnownName, ownFactors, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, MADE, EITHER, meantBy, unitMeant, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, isEngineWord, isAlgebra, isPairWord, isUnitWord, isWhole, isKnownWord, isKnownName, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead })
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {const KINDS = [
@@ -1884,6 +1877,9 @@ if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) {word(m[1], a
 push('name', w.slice(-2), a + m[1].length, a + w.length);
 return
 }
+if (dx && i === 0 && whole && /^d[a-z]$/.test(r) && !ownSet.has(r)) {put('name', 2);
+continue
+}
 if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r)) {put('fn', r.length, SPELT.get(r));
 continue
 }
@@ -1897,6 +1893,9 @@ continue
 const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length)))));
 const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);
 if (mine && !known) {put('name', mine.length, undefined, markOf(mine));
+continue
+}
+if (i === 0 && whole && (m = /^(ans[1-9]?)([A-Za-z]+)$/.exec(r)) && (ownSet.has(m[2]) || Array.from(m[2]).every((c) => 'xyz'.includes(c) || letters().has(c)))) {put('name', m[1].length);
 continue
 }
 if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) {put('num', m[0].length, undefined, { run: true });
@@ -1939,12 +1938,17 @@ continue
 if (whole && CALLS.has(r) && next === '(') {put('fn', r.length);
 continue
 }
-const some = i === 0 && whole ? mixed(r, (c) => letters().has(c)) : 2;
-if (some === 0 || (some === 1 && (r.length > 2 || (!!last() && last().k === 'num')))) {const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
-if (k) {put('name', r.length, k, some ? { unit: true } : undefined);
+const some = i === 0 && whole && !(dx && /^d[a-z]$/.test(r)) ? mixed(r, (c) => letters().has(c)) : 2;
+const L0 = last(), alone = some === 1 && r.length < 3 && !(!!L0 && (L0.k === 'op' ? /^[)\]!%]$/.test(L0.v) : L0.k !== 'fn'));
+if (some < 2 && !(alone && Array.from(r).some((c) => here(c)))) {const ask = (u) => { if (alone)
+refuse('bars', r, '1 ' + u, Array.from(r).join(' × '), a + r.length >= s.trimEnd().length); };
+const at0 = a + r.length, k = next === '(' || (!last() && /^\s*=/.test(s.slice(at0, at0 + 20))) ? '' : unitMeant(r, s.slice(at0, at0 + 8));
+if (k) {ask(k);
+put('name', r.length, k, some ? { unit: true } : undefined);
 continue
 }
-if ((some || (r === 'pie' && !!last() && last().k === 'num')) && next !== '(' && isUnitWord(r)) {put('name', r.length, undefined, { unit: true });
+if ((some || (r === 'pie' && !!last() && last().k === 'num')) && next !== '(' && isUnitWord(r)) {ask(r);
+put('name', r.length, undefined, { unit: true });
 continue
 }
 }
@@ -2014,13 +2018,7 @@ word(m[0], at, r.charAt(n));
 i += n;
 continue
 }
-if (whole && (m = /^([A-Za-z]+)[xyz]\d+$/.exec(r)) && !functionOf(r) && ofLetters(m[1])) {put('name', m[1].length);
-continue
-}
-if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && (/^[a-ce-zA-Z][xyz]+$/.test(r) || ofLetters(r))) {put('name', 1);
-continue
-}
-if (whole && r.length > 1 && r.length < 6 && /^[A-Za-z]+$/.test(r) && /[xyz]/.test(r) && !/^(?:d[xyz])+$/.test(r) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && !!last() && last().k === 'num' && isUnit(r))) {put('name', 1);
+if (whole && r.length > 1 && r.length < 8 && /^[A-Za-z][A-Za-z\d]*$/.test(r) && Array.from(r).some((c) => 'xyz'.includes(c) || letters().has(c)) && !(/^(?:d[xyz])+$/.test(r) && (dx || !ownSet.has('d'))) && inLetters(r, (c) => letters().has(c)) && !(all.length && unitAt(at)) && !(r.length === 2 && !!last() && last().k === 'num' && isUnit(r))) {put('name', 1);
 continue
 }
 put('name', w.length - i, w.slice(i), i === 0 && all.length && unitAt(a) ? { unit: true } : undefined)
@@ -3574,7 +3572,7 @@ case 'where': return [n.x].concat(n.by);
 default: return [];
 }
 };
-const uses = (n, v) => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
+const uses = (n, v) => (n.k === 'name' ? n.name === v && n.as !== 'const' : parts(n).some((x) => uses(x, v)));
 function variableFirst(f, args, n, keep) {const A = letter(args[1]), F = args[0];
 if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text')
 return false;
@@ -3584,17 +3582,7 @@ return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !let
 const lettered = (n, v) => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z }); return y };
 function valued(n, v, x) {if (n.k === 'name') {if (n.name === v)
 return x;
-const at = n.as === 'word' && !n.unit && v.length === 1 ? inWord(n.name, v, '') : [];
-if (!at.length)
-return n;
-const parts = [];
-for (let i = 0, k = 0; i <= at.length; k = at[i++] + 1) {const to = i < at.length ? at[i] : n.name.length;
-if (to > k)
-parts.push({ op: parts.length ? '×' : '', v: { k: 'name', name: n.name.slice(k, to), as: nameAs(n.name.slice(k, to)), a: n.a + k, b: n.a + to } });
-if (i < at.length)
-parts.push({ op: parts.length ? '×' : '', v: x });
-}
-return { k: 'group', x: { ...product(parts[0].v, '×', parts[1].v, true, n.a), x: parts, a: n.a, b: n.b }, a: n.a, b: n.b }
+return n
 }
 const is = (q) => !!q && q.k === 'name' && q.name === v;
 if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (uses(n.args[0], v) || n.args.slice(1).some(is))) {const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
@@ -3686,14 +3674,23 @@ return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: '
 }
 function gated(t, s, holes, names = []) {const r = gate('word', t, () => {if (holes)
 return null;
-const at = t.findIndex((x) => x.k === 'name' && x.v === 'to' && !x.mine), end = at < 0 ? undefined : t.slice(at).find((x) => x.k === 'name' && x.v === 'where'), of = at < 0 ? s : s.slice(0, t[at].a) + (end ? ' '.repeat(end.a - t[at].a) + s.slice(end.a) : '');
+const at = t.findIndex((x) => x.k === 'name' && x.v === 'to' && !x.mine && !/\p{L}/u.test(s[x.a - 1] || '')), end = at < 0 ? undefined : t.slice(at).find((x) => x.k === 'name' && x.v === 'where'), all = at < 0 ? s : s.slice(0, t[at].a) + (end ? ' '.repeat(end.a - t[at].a) + s.slice(end.a) : '');
+const note = Array.from(all.matchAll(/#/g)).find((m) => !t.some((x) => x.a <= m.index && m.index < x.b)), of = note ? all.slice(0, note.index) : all;
 const given = new Set(decidedNames(s).concat(names)), c = badCut(of, t, (n) => given.has(n) || own(n));
-return c && { what: c.word }
+if (c)
+return { what: c.word };
+const i = t.findIndex((x, k) => k > 0 && x.k === 'num' && !!x.run && /^\d+$/.test(x.v) && t[k - 1].k === 'name' && /^[xyz]$/.test(t[k - 1].v) && !t[k - 1].mine && t[k - 1].b === x.a), y = t[i];
+if (i < 0)
+return null;
+const n = i > 1 && t[i - 2].k === 'num' && t[i - 2].b === y.a - 1 ? t[i - 2] : null, from = s.slice(n ? n.a : y.a - 1, y.a);
+if (/^[2-9]$/.test(y.v))
+return { what: from + y.v, first: from + '^' + y.v, second: (n && /x$/.test(from) ? from.slice(0, -1) : from) + ' × ' + y.v };
+return { what: from + y.v, first: (n && /x$/.test(from) ? from.slice(0, -1) + ' × ' : from + '·') + y.v }
 });
-return isStop(r) ? refuse('word', r.what, '', '', s.trimEnd().endsWith(r.what)) : r
+return isStop(r) ? refuse(r.second ? 'bars' : 'word', r.what, r.first, r.second, s.trimEnd().endsWith(r.what)) : r
 }
 const foreign = (w, mine) => Array.from(new Set(w)).filter((c) => !/[xyz\d]/.test(c) && !mine(c)).join('');
-const inLetters = (w, mine) => foreign(w, mine).length < 2 && isAlgebra(w, mine) && ((/^[yz].$/.test(w) && w !== 'yd') || !(isWhole(w) || functionOf(w) !== ''));
+const inLetters = (w, mine) => foreign(w, mine).length < 2 && isAlgebra(w, mine) && ((/^[yz].$/.test(w) && !SHORT.has(w)) || (!isEngineWord(w) && (Array.from(w).every(mine) || (w.length === 2 && Array.from(w).some(mine)))) || !(isWhole(w) || functionOf(w) !== '' || unitMeant(w, '') !== ''));
 const newName = (n) => { if (!isTypedName(n))
 return false; if (SPELT.has(n))
 return true; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n) };
@@ -3732,10 +3729,10 @@ other('a sign');
 const word = h && !holes ? wordNamed(h) : '';
 if (word && (h.sign === ':=' || h.args === null || !knownCall(h.name)))
 refuse('name', word);
-const body = d ? d.head.replace(/[^]/g, ' ') + d.body : '', noStranger = (n, names) => { if (!holes)
-strangers(n, s, names); return n };
+const body = d ? d.head.replace(/[^]/g, ' ') + d.body : '', noStranger = (n, names, made) => { if (!holes)
+strangers(n, s, names, made); return n };
 if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart()))))
-return { k: 'define', head: d.head.trim(), x: noStranger(new Reader(gated(tokens(body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes, argsOf(d.args).concat(d.name)), body, holes).read(), argsOf(d.args).concat(d.name)), a: 0, b: s.length };
+return { k: 'define', head: d.head.trim(), x: noStranger(new Reader(gated(tokens(body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes, argsOf(d.args)), body, holes).read(), argsOf(d.args), d.name), a: 0, b: s.length };
 const name = d && !holes && d.args === null ? d.name : '';
 if (name && !/=|[,;]/.test(d.body) && d.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d.body))) && newName(name))
 return { k: 'define', head: d.head.trim(), x: noStranger(new Reader(gated(tokens(body), body, holes), body, holes).read()), a: 0, b: s.length };
@@ -3790,26 +3787,29 @@ const g = functionOf(w.slice(1));
 return /^[A-Za-z]/.test(w) && !/^[xyz]/.test(w) && !mine(w[0]) && !!g && (!isBare(g) || /^(?:abs|floor|ceil|round)$/.test(g))
 };
 const mixed = (w, mine) => { const l = Array.from(w).filter((c) => /\p{L}/u.test(c)), n = l.filter(mine).length; return !n ? 0 : n < l.length ? 1 : 2 };
+const GIACS = /^(?:eigenvalues|eigenvectors|i?laplace|invlaplace|partfrac|expand|abs_|root4?)$/;
 const ownRow = (w) => { const at = [0]; for (let i = 1; i <= w.length && w.length < 60; i++)
 if (at.some((a) => { const p = w.slice(a, i); return own(p) || /^ans[1-9]?$/.test(p) }))
 at.push(i); return at.length > 1 && at.includes(w.length) };
 const FORM = /^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units|(?:utc|gmt)\d*|cet)$/i;
 const LESS = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's', m: 'cm' });
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
-function strangers(n, s, names = []) {const end = s.trimEnd().length, given = new Set(decidedNames(s).concat(names)), mine = (c) => given.has(c) || own(c);
-const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && !Object.prototype.hasOwnProperty.call(EITHER, x.name) && isAlgebra(x.name, mine) && foreign(x.name, mine).length < 2))
+function strangers(n, s, names = [], made = '') {const end = s.trimEnd().length, letters = new Set(decidedNames(s).concat(names)), given = new Set(letters).add(made), mine = (c) => letters.has(c) || own(c);
+const look = (x, from) => {if (x.k === 'name') {if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && !Object.prototype.hasOwnProperty.call(EITHER, x.name) && isAlgebra(x.name, mine) && foreign(x.name, mine).length < 2 && !/^d[xyz]$/.test(x.name)))
 return;
 const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n) => s.slice(Math.max(0, x.a - n), x.a);
 if (typed === x.name && Object.prototype.hasOwnProperty.call(EITHER, typed)) {const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => n + u.replace('*', '·'));
 refuse('bars', n + typed, one, two, open)
 }
-const f = /^[A-Za-z]+$/.test(typed) && isAlgebra(typed, mine) && !/^(?:d[xyz])+$/.test(typed) && !isWhole(typed) ? foreign(typed, mine) : '', letters = Array.from(typed).join('·');
+const w0 = typed.replace(/\d/g, ''), f = /^[A-Za-z]+$/.test(w0) && isAlgebra(typed, mine) && !/^(?:d[xyz])+$/.test(typed) && !isWhole(w0) && !knownCall(w0) && !unitMeant(w0, '') ? foreign(typed, mine) : '', letters = Array.from(typed).join('·');
+if (/^d[xyz]$/.test(typed))
+refuse('word', typed, letters, '', open);
 if (f.length > 1 && typed.includes(f) && isUnit(f))
 refuse('bars', typed, letters, typed.replace(f, '·' + f + '·').replace(/^·|·$/g, ''));
 if (f.length > 1)
 refuse('word', typed, letters, '', open);
 const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', whole = /^\w+$/.test(call) && call.endsWith(typed) ? call : typed;
-if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, /[\d\p{L}/÷·*×)][ \u00a0]?$/u.test(before(2))))
+if ((whole === typed || !isKnownWord(typed) || isAlgebra(typed)) && isKnownName(x.name, !(from && from.k === 'call') && /[\d\p{L}/÷·*×)][ \u00a0]*$/u.test(before(12))))
 return;
 if (s[x.b] === '(')
 refuse('hole', typed + '(', '', '', /^[\s([{]*$/.test(s.slice(x.b)));
@@ -3820,16 +3820,19 @@ if (n)
 refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m[1] + ' s', n[0].trim() + ' m × ' + m[1] + ' s');
 refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open)
 }
+if (x.k === 'call' && /^\w{2,}$/.test(x.name) && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && !isKnownName(x.name, false) && !usersFunction(x.name) && !own(x.name) && !given.has(x.name))
+refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
 if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) {x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name))))
 look(y, x); });
 return
 }
 if (x.k === 'to')
-for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_(])/gu))
-if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !isKnownName(m[0], true))
+for (const m of x.to.replace(/"[^"]*"|'[^']*'/g, (q) => ' '.repeat(q.length)).matchAll(/(?<![\p{L}\p{N}_\\])[A-Za-zµμ_][\wµμ]+(?![\p{L}\p{N}_])/gu))
+if (!FORM.test(m[0]) && !given.has(m[0]) && !own(m[0]) && !ownRow(m[0]) && !(isKnownName(m[0], true) && (!isAlgebra(m[0]) || isWhole(m[0].replace(/\d/g, '')))) && !(x.to[m.index + m[0].length] === '(' && (knownCall(m[0]) || isOther(m[0]))))
 refuse('word', m[0], '', '', s.trimEnd().endsWith(m[0]));
-if (x.k === 'rel' && x.op === '=') {[x.l, x.r].forEach((y) => { if (y.k !== 'name')
-look(y, x); });
+if (x.k === 'rel' && x.op === '=') {if (x.l.k !== 'name')
+look(x.l, x);
+look(x.r, x);
 return
 }
 parts(x).forEach((y) => look(y, x))
@@ -4597,7 +4600,7 @@ var mixed = core.mixed.mixed;
 var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEXTS;
 var inBrackets = core.names.inBrackets;
 var own = core.symbols.own, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var MADE = core.vars.MADE, lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
+var MADE = core.vars.MADE, lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, isPair = core.vars.isPair;
 const asWritten = (f) => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -4759,10 +4762,7 @@ if (n.unit)
 return n;
 if (n.name === v && n.as !== 'const')
 return { ...n, as: 'unknown' };
-if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length)
-return n;
-const at = { a: n.a, b: n.b };
-return { k: 'prod', side: true, x: Array.from(n.name).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at }
+return n
 }
 function ordered(f, args, sure = false) {if (!VARIABLE_AT[f])
 return args;
@@ -4890,7 +4890,7 @@ add(t)
 return out
 }
 const renamed = (n, params, deep = 0) => {if (n.k === 'name')
-return !params.includes(n.name) && ((n.as === 'own' && engineName(n.name) !== n.name) || (n.as === 'word' && !n.unit && ownFactors(n.name) !== null));
+return !params.includes(n.name) && n.as === 'own' && engineName(n.name) !== n.name;
 const b = deep < 7 ? bodyTree(n) : null;
 return (b !== null && renamed(b.t, b.params, deep + 1)) || parts(n).some((x) => renamed(x, params, deep))
 };
@@ -5005,13 +5005,12 @@ const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|mi
 const parted = (to) => { const m = PARTED.exec(to); return m ? '(' + (m[1] || m[2] || m[3]) + ')' : to };
 const perSecond = (s, one = false) => (MADE.has(s) ? (one ? '(' + MADE.get(s) + ')' : MADE.get(s)) : s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
-const product = (w) => { const f = ownFactors(w); return f ? '(' + f.join('*') + ')' : '' };
 function write1(n, w) {switch (n.k) {
 case 'num': return number(n.text);
 case 'text':
 case 'date':
 case 'ref': return n.text;
-case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
+case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : perSecond(n.name, true);
 case 'group': return '(' + write1(n.x, w) + ')';
 case 'call': return call(n, w);
 case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
