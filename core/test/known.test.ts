@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
-import { isAlgebra, isKnownName, isKnownWord, isPairWord, meantBy, unitMeant } from '../src/vars.ts';
+import { isAlgebra, isKnownName, isKnownWord, isPairWord, meantBy, unitMeant, unitsKept } from '../src/vars.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'refused') return n.why + ': ' + n.text + (n.first ? ' | ' + n.first : '') + (n.second ? ' | ' + n.second : '') + (n.open ? ' …' : ''); if (n.k === 'other') return 'other'; const e = forEngine(n); return typeof e === 'string' ? e : 'other'; };
 const all = (o: Record<string, string>): void => { for (const [t, want] of Object.entries(o)) assert.equal(sent(t), want, t); };
@@ -82,4 +82,8 @@ test('KN12 now to JST: the short names of times that mean one time only; the oth
   const to = (t: string): string => { const n = parse(t); return n.k === 'to' ? n.to : n.k; };
   assert.deepEqual(['now to JST', 'now → KST', 'now to PET', 'now to BRT', 'now to EST', 'now to CET', 'now to UTC'].map(to), ['utc+9', 'utc+9', 'utc-5', 'utc-3', 'utc-5', 'CET', 'UTC']);
   assert.deepEqual(['now to CST', 'now to IST', 'now to jst2'].map(to), ['refused', 'refused', 'refused']);
+});
+test('KN13 an answer put in a new expression keeps its units: 200 ma is 200 milliares, not mA; what is typed is as it was', () => {
+  for (const [a, w] of [['200 ma', '200 milliares'], ['3 pa', '3 picoares'], ['5 mb/s', '5 millibarn/s'], ['2 Mb', '2 megabarn'], ['4 mh', '4 millihour'], ['5 mA', '5 mA'], ['5 Pa·m', '5 Pa·m'], ['3 map', '3 map']]) assert.equal(unitsKept(a), w, a);
+  assert.equal(forEngine(parse('200 ma') as never), '200*mA');
 });

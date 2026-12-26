@@ -1537,12 +1537,13 @@ from = i + 1
 }
 return from < w.length ? out.concat(w.slice(from)) : out
 }
-function unitsKept(s) {if (!s.includes(AS) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n)))
+const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b)$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b)(?![\p{L}\p{N}_])/u;
+function unitsKept(s) {if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n)))
 return s;
 return scan(s).map((k) => {const w = s.slice(k.a, k.b);
 if (k.k === 'name' && w.endsWith(AS))
 return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w;
-return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) ? w : longOf(w)
+return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w) || READ_OTHERWISE.test(w)) ? w : longOf(w)
 }).join('')
 }
 const unitTaken = (s) => scan(s).some((k) => k.k === 'name' && given(s.slice(k.a, k.b)));

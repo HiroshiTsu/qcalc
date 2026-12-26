@@ -330,12 +330,14 @@ export function ownFactors(w: string): readonly string[] | null {
   return from < w.length ? out.concat(w.slice(from)) : out;
 }
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
+// (2.3.1, NG-196: signs of the engine that are read otherwise when they are typed, 200 ma is milliares there, and 200 mA to the one who types it; 5 mb are millibarns, and asked: MB or Mbit)
+const READ_OTHERWISE = /^(?:ma|mh|ah|uh|pa|[mkMG]b)$/, OTHERWISE = /(?<![\p{L}\p{N}_])(?:ma|mh|ah|uh|pa|[mkMG]b)(?![\p{L}\p{N}_])/u;
 export function unitsKept(s: string): string {
-  if (!s.includes(AS) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
+  if (!s.includes(AS) && !OTHERWISE.test(s) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {
     const w = s.slice(k.a, k.b);
     if (k.k === 'name' && w.endsWith(AS)) return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w; // (gone since: said, not read as the unit)
-    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) ? w : longOf(w);
+    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w) || READ_OTHERWISE.test(w)) ? w : longOf(w);
   }).join('');
 }
 /** Is there a name of the user's in a unit that unitsKept could not write another way (mi := 11, and miles per hour)? */
