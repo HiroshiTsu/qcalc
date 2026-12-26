@@ -8494,7 +8494,7 @@
     const named = new Map(lineRefs(expr || '').map((k) => [String(k), history.find((h) => h && String(h.n) === String(k))])); // cache-ok: work (one text)
     const asked = !!x && typeof x.ask === 'string', got = asked ? await askValue(x, text) : Object.assign({}, x);
     // (asked for this very number already (near): not once more, an integral may take seconds)
-    if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true }, text)).agrees;
+    if (!(asked && x.near && x.ask === expr)) got.agrees = /^measured/.test(got.asShown || '') ? null : (await askValue({ ask: expr, near: true, base: asked ? got.base : 10 }, text)).agrees;
     got.expr = named.size ? replaceRefs(expr, (all, k) => { const l = named.get(String(k)); return !l ? all : history.includes(l) ? '#' + l.n : '#?'; }) : expr;
     return got;
   }
@@ -8502,12 +8502,24 @@
     const now = engineOpts.shown(), o = engineOpts.value({ fraction: 'auto' }, x.opts || {}), r = x.ask ? await lineAgain(x.ask, o, 4000) : null;
     const given = came(r) && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
     const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
-    const agrees = x.near && input ? await sameAsShown(input, text) : null;
+    const agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
     if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
   // whether (true, false; null: it cannot be told) the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
-  async function sameAsShown(value, text) {
+  // base: that of the number shown (2: the notes with the settings in base 2: √2 is 1.0110…, and was refused as another number than 1.4142; T-23)
+  async function sameAsShown(value, text, base) {
+    if (base && String(base) !== '10') {
+      const b = Number(base); // num-ok: count (the base)
+      const d = /^(?:0[xo])?([\da-f]+)(?:\.([\da-f]+))?$/i.exec(String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/\s/g, '')); // regex-ok: an answer shown in another base
+      if (!d || !(b >= 2 && b <= 16)) return null; // (a unit, a power, a minus or the complement of two: it cannot be told)
+      const f = d[2] || '', digits = Array.from(d[1] + f, (c) => parseInt(c, 16)); // num-ok: count (one digit)
+      if (digits.some((x) => x >= b)) return null;
+      const n = digits.reduce((s, x) => s * BigInt(b) + BigInt(x), 0n), unit = '(' + b + '^' + f.length + ')';
+      const ask = async (/** @type {string} */ e) => QalcCore.answer.truthOf(await lineAgain(e, engineOpts.value({ approx: 'approx', precision: 30 }), 3000));
+      const same = await ask(`abs((${value}) − (${n}/${unit})) ≤ ${/≈/.test(String(text)) || f ? '1.01' : '0.999'}/${unit}`);
+      return same === false && (await ask(`(${value}) < 0`)) !== false ? null : same; // (−5 is 1111 1011, its complement of two)
+    }
     const t = String(text).split(/(?:^|\s)[=≈]\s/).pop().replace(/[\u202f\u2009]/g, '').replace(/(?:\s+\(|（)[^()（）]*[)）]$/, '').replace(/^\+|^1 : |円$/g, '').trim(); // (+20 %, a ratio 1 : 3, 1458円: the number of it)
     const m = /^([−-]?\d+(?:\.(\d+))?)(?:E([−-]?\d+))?(?![\d.])(?:$| ?([\p{L}°%‰][^+=≈]*)$)/u.exec(t); // regex-ok: an answer shown, not an expression (a unit after it: m/s², J/(kg·K), K^−1)
     if (!m) return !/\d\.\d/.test(t) || null; // (an exact form: 4440π mm³)
