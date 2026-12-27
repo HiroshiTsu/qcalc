@@ -6,7 +6,7 @@
 | 短い説明 A | Wissenschaftlicher Taschenrechner mit Rechenweg. Bis 200.000 Stellen (Pro) | 74 / 80 |
 | 短い説明 B | Taschenrechner für Schule, Beruf und Alltag: exakte Brüche, Graphen, Einheiten | 78 / 80 |
 | 短い説明 C | Taschenrechner mit Rechenweg, auch für die IT: Binär, Hexadezimal, Subnetze | 75 / 80 |
-| 説明 | 下 | 4000 / 4000 |
+| 説明 | 下 | 3999 / 4000 |
 
 ## 説明
 
@@ -52,7 +52,7 @@ Von der Mittelstufe bis zum Studium.
 • Helle oder dunkle Ansicht, Widget; App und Anleitung in 10 Sprachen
 
 ■ QCalc Pro
-Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen, UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen und ihre Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter zum Drucken, Behälterböden, Körper aus einem Profil, STL-Dateien, animierte GIFs, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und die Pro-Funktionen künftiger Versionen. 3D-Graphen und CAD-Werkzeug kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
+Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen, UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen mit Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter, Tankböden mit Übersichtstabellen, Körper aus einem Profil, STL-Dateien, GIFs und Bilder in voller Auflösung, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und künftige Pro-Funktionen. 3D-Graphen und CAD kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
 
 ■ Datenschutz
 QCalc sammelt keine Daten und sendet nichts an den Entwickler. Das Internet wird nur für die Wechselkurse genutzt; den Kauf von QCalc Pro wickelt Google Play ab. Nur bei der AR-Messung verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google.
@@ -87,7 +87,7 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -100,4 +100,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 19%` | #7 =1011+ 2 1  =1011,5 gleich 1011 plus 1 durch 2 gleich 1011,5 |
 | `80 - 25%` | #8 = 60 |
 | `27 in to cm` | #9 = 68,58 cm Länge · SI: 0,6858 m |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #10 = 7 |

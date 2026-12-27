@@ -6,7 +6,7 @@
 | 短い説明 A | Step-by-step scientific calculator with graphs and up to 200,000 digits (Pro) | 77 / 80 |
 | 短い説明 B | Scientific calculator for work, school & home: exact fractions, graphs, units | 77 / 80 |
 | 短い説明 C | Scientific calculator with steps, graphs, binary, hex and IP subnet tools | 73 / 80 |
-| 説明 | 下 | 3978 / 4000 |
+| 説明 | 下 | 3991 / 4000 |
 
 ## 説明
 
@@ -52,7 +52,7 @@ For maths and physics, from GCSE and A-level to university.
 • Light or dark theme and a widget; app and manual in 10 languages
 
 ■ QCalc Pro
-A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, colour themes, history export, CSV tables, extra calculation notes with a table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
+A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, colour themes, history export, CSV tables, extra calculation notes with a table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads and quick-reference tables, solids from a profile, STL files, GIFs and pictures at full resolution, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and future Pro features. You can try the 3D graphs and the CAD tool once. No subscription; everything else is free.
 
 ■ Privacy
 QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Google Play Services for AR handles data under Google’s privacy policy, and only when you use AR measuring.
@@ -87,7 +87,7 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -100,4 +100,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 20%` | #7 = 1020 |
 | `80 - 25%` | #8 = 60 |
 | `5 ft 10 in to cm` | #9 = 177.8 cm length · SI: 1.778 m |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #10 = 7 |

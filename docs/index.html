@@ -34,7 +34,7 @@
 </header>
 <p class="lang"><a href="#ja" lang="ja">日本語</a></p>
 
-<p>QCalc is an Android app built on libqalculate, the calculation engine of the open-source calculator <a href="https://qalculate.github.io/">Qalculate!</a>. You can type expressions such as <code>60 mph to km/h</code>, <code>solve(x^2 − 5x + 6 = 0)</code> or <code>integrate(x^2 sin(x), 0, pi)</code>. It handles unit conversion, currency conversion, equations, calculus, matrices, complex numbers, number bases, dates, uncertainty propagation, 2D and 3D graphs, and high-precision arithmetic with up to 200,000 digits (QCalc Pro). The app is in English, Japanese, Spanish, German, French, Korean, Traditional Chinese, Portuguese (Brazil), Indonesian and Italian: it starts in the first language in the phone's list that it has (in English when there is none), and "Language" in the menu switches the language.</p>
+<p>QCalc is an Android app built on libqalculate, the calculation engine of the open-source calculator <a href="https://qalculate.github.io/">Qalculate!</a>. You can type expressions such as <code>60 mph to km/h</code>, <code>solve(x^2 − 5x + 6 = 0)</code> or <code>integrate(x^2 sin(x), 0, pi)</code>. It handles unit conversion, conversion of 148 currencies, equations, calculus, matrices, complex numbers, number bases, dates, uncertainty propagation, 2D graphs, 3D graphs (QCalc Pro), and high-precision arithmetic with up to 200,000 digits (QCalc Pro). The app is in English, Japanese, Spanish, German, French, Korean, Traditional Chinese, Portuguese (Brazil), Indonesian and Italian: it starts in the first language in the phone's list that it has (in English when there is none), and "Language" in the menu switches the language.</p>
 <p>QCalc is not an official Qalculate! app; it is made by an individual developer who is not affiliated with the Qalculate! project.</p>
 
 <h2>For IT engineers</h2>
@@ -52,7 +52,7 @@
 <h2>Links</h2>
 <ul>
   <li><a href="privacy.html">Privacy policy</a></li>
-  <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/04-user-manual-en.pdf">User manual (PDF)</a></li>
+  <li><a href="manual/">User manual (ten languages)</a>, <a href="manual/en/QCalc-manual-en.pdf">as a PDF file</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/00-overview-en.pdf">Design overview (PDF)</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/tree/main/design">Design documents in English and Japanese (PDF)</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc">Source code (GitHub)</a></li>
@@ -60,7 +60,7 @@
 </ul>
 
 <h2>License</h2>
-<p>QCalc is free software under the GNU General Public License, version 2 or later. The licenses of GMP, MPFR, libxml2 and the other software in the calculation engine are shown in the app under "About this app" → "Open source licenses".</p>
+<p>QCalc is free software under the GNU General Public License, version 2 or later. The licenses of libqalculate, GMP, MPFR, FLINT, Giac and the other software in it are shown in the app under "About this app" → "Open source licenses".</p>
 
 <hr>
 
@@ -68,17 +68,17 @@
 <h1>QCalc</h1>
 <p class="sub">式のまま計算できる、Android 用の多機能電卓</p>
 
-<p>QCalc は、オープンソースの電卓「<a href="https://qalculate.github.io/">Qalculate!</a>」の計算エンジン libqalculate を組み込んだ Android アプリです。<code>60 mph to km/h</code>、<code>solve(x^2 − 5x + 6 = 0)</code>、<code>integrate(x^2 sin(x), 0, pi)</code> のように、式をそのまま入力して計算できます。単位変換、通貨換算、方程式、微積分、行列、複素数、進数、日付、誤差の伝播、2D・3D グラフ、最大 20 万桁の高精度計算（QCalc Pro）に対応しています。画面は英語・日本語・スペイン語・ドイツ語・フランス語・韓国語・繁体字中国語・ポルトガル語（ブラジル）・インドネシア語・イタリア語です（端末の言語のリストで最初に当てはまった言語で始まり、日本語の端末なら日本語、どれもなければ英語です。メニューの「言語 / Language」で切り替えられます）。</p>
+<p>QCalc は、オープンソースの電卓「<a href="https://qalculate.github.io/">Qalculate!</a>」の計算エンジン libqalculate を組み込んだ Android アプリです。<code>60 mph to km/h</code>、<code>solve(x^2 − 5x + 6 = 0)</code>、<code>integrate(x^2 sin(x), 0, pi)</code> のように、式をそのまま入力して計算できます。単位変換、148 の通貨の換算、方程式、微積分、行列、複素数、進数、日付、誤差の伝播、2D グラフ、3D グラフ（QCalc Pro）、最大 20 万桁の高精度計算（QCalc Pro）に対応しています。画面は英語・日本語・スペイン語・ドイツ語・フランス語・韓国語・繁体字中国語・ポルトガル語（ブラジル）・インドネシア語・イタリア語です（端末の言語のリストで最初に当てはまった言語で始まり、日本語の端末なら日本語、どれもなければ英語です。メニューの「言語 / Language」で切り替えられます）。</p>
 <p>QCalc は Qalculate! の公式アプリではなく、Qalculate! の開発者とは関係のない個人が作っています。</p>
 
 <h2>IT エンジニアに</h2>
 <ul>
-  <li>ホスト数でのサブネット分割：<code>10.20.0.0/22</code> を 400・200・50・2 台に</li>
-  <li>SLA の停止時間：99.95 % なら 1 年に 4 時間 22 分 48 秒</li>
+  <li>ホスト数でのサブネット分割：<code>10.20.0.0/22</code> を 400 台・200 台・50 台・2 台用に</li>
+  <li>SLA の停止時間：99.95% なら 1 年に 4 時間 22 分 48 秒</li>
   <li>基数変換、ビットマスク、IEEE 754：0.1 は単精度で <code>0x3DCCCCCD</code></li>
   <li>真理値表、カルノー図、正規表現、1 段ずつ動くアルゴリズム、ボーレート誤差など、道具は全部で 27 個</li>
 </ul>
-<p>道具は無料です。11 行以上をまとめて計算するのは QCalc Pro です。</p>
+<p>道具は無料です。11 行以上をまとめて計算するのは QCalc Pro の機能です。</p>
 
 <h2>最大 20 万桁まで正確に</h2>
 <p>√2 や円周率を、好きな桁数で表示できます。無料版は 1000 桁まで、QCalc Pro は 20 万桁までです。</p>
@@ -86,7 +86,7 @@
 <h2>リンク</h2>
 <ul>
   <li><a href="privacy.html#ja">プライバシーポリシー</a></li>
-  <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/04-user-manual.pdf">操作マニュアル（PDF）</a></li>
+  <li><a href="manual/ja/">取扱説明書</a>（<a href="manual/?stay">10 言語</a>、<a href="manual/ja/QCalc-manual-ja.pdf">PDF</a>）</li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/blob/main/design/00-overview.pdf">設計書の概要（PDF）</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc/tree/main/design">設計書一式（PDF。日本語と英語）</a></li>
   <li><a href="https://github.com/HiroshiTsu/qcalc">ソースコード（GitHub）</a></li>
@@ -94,7 +94,7 @@
 </ul>
 
 <h2>ライセンス</h2>
-<p>QCalc は GNU General Public License v2 以降のフリーソフトウェアです。計算エンジンに組み込んだ GMP・MPFR・libxml2 などのライセンスは、アプリの「このアプリについて」→「オープンソースライセンス」で確認できます（英語の画面では "About this app" → "Open source licenses"）。</p>
+<p>QCalc は GNU General Public License v2 以降のフリーソフトウェアです。組み込んだ libqalculate・GMP・MPFR・FLINT・Giac などのライセンスは、アプリの「このアプリについて」→「オープンソースライセンス」で確認できます（英語の画面では "About this app" → "Open source licenses"）。</p>
 </div>
 </body>
 </html>

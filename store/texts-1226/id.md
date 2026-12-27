@@ -52,7 +52,7 @@ Untuk siswa SMP, SMA, SMK, dan mahasiswa.
 • Tema terang atau gelap, widget, serta aplikasi dan panduan dalam 10 bahasa
 
 ■ QCalc Pro
-Dengan sekali beli, Anda mendapat: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), perhitungan hingga 200.000 digit, RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan untuk dicetak, tutup tangki, benda dari profil, file STL, GIF animasi, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus di alat TI, dan fitur Pro versi berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tidak ada langganan; fitur lainnya gratis.
+Sekali beli, Anda mendapat: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), hingga 200.000 digit, RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan cetak, kepala tangki dan tabel rujukan, benda dari profil, file STL, GIF dan gambar resolusi penuh, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus di alat TI, dan fitur Pro berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tanpa langganan; fitur lainnya gratis.
 
 ■ Privasi
 QCalc tidak mengumpulkan data dan tidak mengirim apa pun ke pengembang. Internet hanya dipakai untuk memperbarui kurs; pembelian QCalc Pro ditangani Google Play. Hanya saat Anda memakai pengukuran AR, Layanan Google Play untuk AR memproses data menurut Kebijakan Privasi Google.
@@ -87,7 +87,7 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -100,4 +100,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `85000 + 10%` | #7 = 93.500 |
 | `80000 - 25%` | #8 = 60.000 |
 | `27 in to cm` | #9 = 68,58 cm panjang · SI: 0,6858 m |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #10 = 7 |

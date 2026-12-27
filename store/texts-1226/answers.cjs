@@ -1,4 +1,4 @@
-// The examples of the texts, typed into the app of 2.3.0 as it is on a new phone of that country: answers.json. Run: node answers.cjs APP_TREE http://127.0.0.1:PORT/ [listing …]
+// The examples of the texts, typed into the app of 2.3.1 (fd2531b7) as it is on a new phone of that country: answers.json. Run: node answers.cjs APP_TREE http://127.0.0.1:PORT/ [listing …]
 const fs = require('fs'), path = require('path'), [tree, url, ...only] = process.argv.slice(2);
 const { open } = require(path.join(tree, 'tests/ui/lib-review210.js')), { chromium } = require('playwright');
 const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'examples.json'))), out = path.join(__dirname, 'answers.json'), got = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out)) : {};

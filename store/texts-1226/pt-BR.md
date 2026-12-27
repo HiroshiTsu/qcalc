@@ -6,7 +6,7 @@
 | 短い説明 A | Calculadora científica passo a passo, com gráficos e até 200 mil dígitos (Pro) | 78 / 80 |
 | 短い説明 B | Calculadora científica passo a passo para estudo, trabalho e casa. Sem internet | 79 / 80 |
 | 短い説明 C | Calculadora científica passo a passo, com binário, hexadecimal e sub-redes IP | 77 / 80 |
-| 説明 | 下 | 3988 / 4000 |
+| 説明 | 下 | 4000 / 4000 |
 
 ## 説明
 
@@ -52,7 +52,7 @@ Para o ensino médio, o Enem e a engenharia.
 • Tema claro ou escuro e widget; app e manual em 10 idiomas
 
 ■ QCalc Pro
-Uma compra única acrescenta: gráficos 3D, desenhos e modelos CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), cálculos com até 200 mil dígitos, RPN, temas de cores, exportação do histórico, tabelas CSV, mais notas de cálculo e o modo de tabela, curvas de regressão, cálculo de margem para ações, suas próprias fórmulas de física, exercícios para imprimir, tampos de tanques, sólidos a partir de um perfil, arquivos STL, GIFs animados, medição AR de pisos e caixas, mais de 10 linhas de uma vez nas ferramentas de TI e os recursos Pro das próximas versões. Os gráficos 3D e o CAD podem ser testados uma vez. Não há assinatura; todo o resto é grátis.
+Uma compra única acrescenta: gráficos 3D, desenhos e modelos CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), até 200 mil dígitos, RPN, temas de cores, exportação do histórico, tabelas CSV, mais notas de cálculo e o modo de tabela, curvas de regressão, cálculo de margem para ações, suas próprias fórmulas de física, exercícios para imprimir, tampos de tanques e tabelas de consulta, sólidos de um perfil, arquivos STL, GIFs e imagens em resolução total, medição AR de pisos e caixas, mais de 10 linhas de uma vez nas ferramentas de TI e os recursos Pro das próximas versões. Os gráficos 3D e o CAD podem ser testados uma vez. Sem assinatura; o resto é grátis.
 
 ■ Privacidade
 O QCalc não coleta dados nem envia nada ao desenvolvedor. A internet é usada só para atualizar as taxas de câmbio; o Google Play cuida da compra do QCalc Pro. Somente quando você usa a medição AR, o Google Play Services para RA trata dados conforme a Política de Privacidade do Google.
@@ -87,7 +87,7 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -100,4 +100,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 10%` | #7 = 935 |
 | `80 - 25%` | #8 = 60 |
 | `27 in to cm` | #9 = 68,58 cm comprimento · SI: 0,6858 m |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #10 = 7 |

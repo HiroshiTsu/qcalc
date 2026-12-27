@@ -5,7 +5,7 @@
 - **オーナーと見る所**：en-IN と hi-IN の説明（ストアの今の説明と名前は、手元に写しがない。名前は en-GB と同じ物を書いた。変えずに今の物を残す）。hi-IN は最初の段落だけヒンディー語。
 - 韓国語は辞書が助詞の付いた語を知らないので、辞書では一部しか確かめられない（人の読み直しだけ）。hi-IN と zh-TW は辞書なし。どの言語も、その言葉を母語とする人の確かめは未実施。
 - `spell.py`：つづりの点検（`pip install phunspell`。store/ だけの道具で、製品には入れない）。辞書にないが正しい語は `allow.json` に理由つき。
-- `answers.cjs`：例の式を 2.3.0（730dbd4f）に打って、答えを `answers.json` に書く。
+- `answers.cjs`：例の式を 2.3.1（fd2531b7）に打って、答えを `answers.json` に書く。
 - 名前はどれも今のまま（検索の言葉が入っていて、順位が動く理由を作らない）。
 
 ## 12-27 の足し（D-202）
@@ -23,3 +23,8 @@
 ## 調べた所
 Google Play の公開ページ（WebSearch で play.google.com だけを検索）：HiPER Scientific Calculator（en-US、ja）、Calculadora científica Pro、Keymath、NexusCal、Symbolic Calculator（es）、関数電卓（com.buta.caculator）、Mathlab、Calc300、Desmos（ja）。スペイン語は、QCalc実装6 の handoff/growth-1226/search-es.md も使った。cz.hipercalc の es-419・MX と com.scientificCalculator のページは開けなかった（許可の待ち）。
 検索の回数や候補の言葉は未確認。
+
+## 12-28 の直し（QCalc実装8、2.3.1 = fd2531b7 のアプリと見比べた）
+- 例の式（14 の掲載情報）を fd2531b7 に打ち直した。答えは全部、文と同じ（`answers.json`）。
+- QCalc Pro の段：「ほかはすべて無料」と書きながら、最大解像度の画像と、タンクの早見表（どちらも Pro）が抜けていた（ja だけは書いてあった）。13 の掲載情報に足し、4,000 字に収まるように同じ段の言葉を短くした。タンクの鏡板の言い方は、アプリの言葉に合わせた（de Tankböden、id kepala tangki）。
+- README と docs/index.html の本物は docs/count-231 の枝。ここの写しは、それと同じ物。

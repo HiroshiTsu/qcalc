@@ -48,7 +48,7 @@ Von der Mittelstufe bis zum Studium.
 • Helle oder dunkle Ansicht, Widget; App und Anleitung in 10 Sprachen
 
 ■ QCalc Pro
-Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen, UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen und ihre Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter zum Drucken, Behälterböden, Körper aus einem Profil, STL-Dateien, animierte GIFs, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und die Pro-Funktionen künftiger Versionen. 3D-Graphen und CAD-Werkzeug kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
+Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen, UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen mit Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter, Tankböden mit Übersichtstabellen, Körper aus einem Profil, STL-Dateien, GIFs und Bilder in voller Auflösung, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und künftige Pro-Funktionen. 3D-Graphen und CAD kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
 
 ■ Datenschutz
 QCalc sammelt keine Daten und sendet nichts an den Entwickler. Das Internet wird nur für die Wechselkurse genutzt; den Kauf von QCalc Pro wickelt Google Play ab. Nur bei der AR-Messung verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google.

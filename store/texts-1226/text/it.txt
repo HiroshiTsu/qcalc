@@ -48,7 +48,7 @@ Per le medie, le superiori e l’università.
 • Tema chiaro o scuro e widget; app e manuale in 10 lingue
 
 ■ QCalc Pro
-Un acquisto unico aggiunge: grafici 3D, disegni e modelli CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), calcoli fino a 200.000 cifre, RPN, temi di colore, esportazione della cronologia, tabelle CSV, altre note di calcolo e la loro modalità tabella, curve di regressione, margine e dimensione della posizione per le azioni, le tue formule di fisica, esercizi da stampare, fondi dei serbatoi, solidi da un profilo, file STL, GIF animate, misurazione AR di pavimenti e scatole, più di 10 righe alla volta negli strumenti di informatica e le funzioni Pro delle versioni future. I grafici 3D e lo strumento CAD si possono provare una volta. Nessun abbonamento; tutto il resto è gratis.
+Un acquisto unico aggiunge: grafici 3D, disegni e modelli CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), fino a 200.000 cifre, RPN, temi di colore, esportazione della cronologia, tabelle CSV, altre note di calcolo con modalità tabella, curve di regressione, margine e dimensione della posizione per le azioni, le tue formule di fisica, esercizi da stampare, fondi dei serbatoi e tabelle di consultazione, solidi da un profilo, file STL, GIF e immagini a piena risoluzione, misura AR di pavimenti e scatole, più di 10 righe alla volta negli strumenti IT e le future funzioni Pro. I grafici 3D e lo strumento CAD si possono provare una volta. Nessun abbonamento; il resto è gratis.
 
 ■ Privacy
 QCalc non raccoglie dati e non invia nulla allo sviluppatore. Internet serve solo ad aggiornare i tassi di cambio; l’acquisto di QCalc Pro è gestito da Google Play. Solo se usi la misura AR, Google Play Services per AR tratta dati secondo le Norme sulla privacy di Google.

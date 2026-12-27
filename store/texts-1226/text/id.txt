@@ -48,7 +48,7 @@ Untuk siswa SMP, SMA, SMK, dan mahasiswa.
 • Tema terang atau gelap, widget, serta aplikasi dan panduan dalam 10 bahasa
 
 ■ QCalc Pro
-Dengan sekali beli, Anda mendapat: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), perhitungan hingga 200.000 digit, RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan untuk dicetak, tutup tangki, benda dari profil, file STL, GIF animasi, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus di alat TI, dan fitur Pro versi berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tidak ada langganan; fitur lainnya gratis.
+Sekali beli, Anda mendapat: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), hingga 200.000 digit, RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan cetak, kepala tangki dan tabel rujukan, benda dari profil, file STL, GIF dan gambar resolusi penuh, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus di alat TI, dan fitur Pro berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tanpa langganan; fitur lainnya gratis.
 
 ■ Privasi
 QCalc tidak mengumpulkan data dan tidak mengirim apa pun ke pengembang. Internet hanya dipakai untuk memperbarui kurs; pembelian QCalc Pro ditangani Google Play. Hanya saat Anda memakai pengukuran AR, Layanan Google Play untuk AR memproses data menurut Kebijakan Privasi Google.

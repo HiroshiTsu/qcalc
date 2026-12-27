@@ -10,5 +10,5 @@ for f in sorted(glob.glob('text/*.txt')):
     for x in ('name', 'shortA', 'shortB', 'shortC'):
         if x in p: o.append('| %s%s | %s | %d / %d |' % (NAME[x], '（今のまま）' if x == 'name' else '', p[x], len(p[x]), LIMIT[x]))
     o += ['| 説明 | 下 | %d / 4000 |' % len(p['full']), '', '## 説明', '', '```', p['full'], '```', '', open('note/%s.md' % k, encoding='utf-8').read().strip(), '']
-    if k in got: o += ['## 例の答え（2.3.0、730dbd4f に打った）', '', '| 打った式 | 画面の答え |', '|---|---|'] + ['| `%s` | %s |' % (t, a['entry'].split('Los tipos')[0].split('為替レート')[0].replace('⤢', '').replace('\u200b', '').strip().replace('|', '/')) for t, a in got[k].items()] + ['']
+    if k in got: o += ['## 例の答え（2.3.1、fd2531b7 に打った）', '', '| 打った式 | 画面の答え |', '|---|---|'] + ['| `%s` | %s |' % (t, a['entry'].split('Los tipos')[0].split('為替レート')[0].replace('⤢', '').replace('\u200b', '').strip().replace('|', '/')) for t, a in got[k].items()] + ['']
     open('%s.md' % k, 'w', encoding='utf-8').write('\n'.join(o))

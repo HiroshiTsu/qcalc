@@ -6,7 +6,7 @@
 | 短い説明 A | Step-by-step scientific calculator with graphs and up to 200,000 digits (Pro) | 77 / 80 |
 | 短い説明 B | Scientific calculator for work, school & home: exact fractions, graphs, units | 77 / 80 |
 | 短い説明 C | Scientific calculator with steps, graphs, binary, hex and IP subnet tools | 73 / 80 |
-| 説明 | 下 | 3971 / 4000 |
+| 説明 | 下 | 3984 / 4000 |
 
 ## 説明
 
@@ -52,7 +52,7 @@ For algebra, calculus, statistics and physics.
 • Light or dark theme and a widget; app and manual in 10 languages
 
 ■ QCalc Pro
-A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, color themes, history export, CSV tables, extra calculation notes with a table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
+A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, color themes, history export, CSV tables, extra calculation notes with a table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads and quick-reference tables, solids from a profile, STL files, GIFs and pictures at full resolution, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and future Pro features. You can try the 3D graphs and the CAD tool once. No subscription; everything else is free.
 
 ■ Privacy
 QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Google Play Services for AR handles data under Google’s privacy policy, and only when you use AR measuring.
@@ -131,7 +131,7 @@ QCalc は、仕事、学校、毎日の計算のための関数電卓です。�
 ・アプリと説明書は 10 言語
 
 ■ QCalc Pro
-1 回の購入で加わるもの：3D グラフ、CAD の図面とモデル（DXF・SVG・STL・OBJ・PLY・STEP・IGES）、1000 桁を超える桁、RPN、色のテーマ、履歴の書き出し、CSV の表、計算メモの追加と表モード、回帰曲線、株の信用取引と建玉の計算、自分の物理の公式、印刷する練習プリント、タンクの鏡板、測った輪郭からの立体、STL ファイル、動く GIF、床と箱の AR 計測、IT の実務の計算を一度に 10 行を超えて、今後の版の Pro 機能。3D グラフと CAD の道具は 1 回試せます。サブスクリプションはなく、ほかはすべて無料です。
+1 回の購入で加わるもの：3D グラフ、CAD の図面とモデル（DXF・SVG・STL・OBJ・PLY・STEP・IGES）、20 万桁までの計算、RPN、色のテーマ、履歴の書き出し、CSV の表、計算メモの追加と表モード、回帰曲線、株の信用取引と建玉の計算、自分の物理の公式、印刷する練習プリント、タンクの鏡板と早見表、測った輪郭からの立体、STL ファイル、GIF アニメーションと最大解像度の画像、床と箱の AR 計測、IT の実務の計算を一度に 10 行を超えて、今後の版の Pro 機能。3D グラフと CAD の道具は 1 回試せます。サブスクリプションはなく、ほかはすべて無料です。
 
 ■ プライバシー、オープンソース、必要な端末、注意の文：es-419 の訳と同じ意味。
 
@@ -146,7 +146,7 @@ QCalc は、仕事、学校、毎日の計算のための関数電卓です。�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -160,4 +160,4 @@ QCalc は、仕事、学校、毎日の計算のための関数電卓です。�
 | `80 - 25%` | #8 = 60 |
 | `6 ft 2 in to cm` | #9 = 187.96 cm length · SI: 1.8796 m |
 | `60 mph to km/h` | #10 = 96.560 64 km/h speed · SI: 26.8224 m/s |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #11 = 7 |

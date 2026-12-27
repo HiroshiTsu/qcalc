@@ -56,32 +56,32 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   },
   "100 USD to MXN": {
    "answer": "≈ MXN 1,776.5249",
-   "entry": "⤢ #13 ≈ MXN 1,776.5249 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
-   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "entry": "⤢ #11 ≈ MXN 1,776.5249 Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar los tipos de cambio ahora»)",
+   "msg": "Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar l",
    "steps": false
   },
   "100 USD to PEN": {
    "answer": "≈ PEN 339.813",
-   "entry": "⤢ #14 ≈ PEN 339.813 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
-   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "entry": "⤢ #12 ≈ PEN 339.813 Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar los tipos de cambio ahora»)",
+   "msg": "Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar l",
    "steps": false
   },
   "100 USD to ARS": {
    "answer": "≈ ARS 152,176.51",
-   "entry": "⤢ #15 ≈ ARS 152,176.51 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
-   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "entry": "⤢ #13 ≈ ARS 152,176.51 Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar los tipos de cambio ahora»)",
+   "msg": "Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar l",
    "steps": false
   },
   "100 USD to COP": {
    "answer": "≈ COP 330,488.78",
-   "entry": "⤢ #16 ≈ COP 330,488.78 Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar los tipos de cambio ahora\")",
-   "msg": "Los tipos de cambio no se actualizan desde hace 90 días (Ajustes → \"Actualizar l",
+   "entry": "⤢ #14 ≈ COP 330,488.78 Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar los tipos de cambio ahora»)",
+   "msg": "Los tipos de cambio no se actualizan desde hace 91 días (Ajustes → «Actualizar l",
    "steps": false
   }
  },
@@ -148,7 +148,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #11 = 7",
    "msg": "",
    "steps": false
   }
@@ -228,8 +228,8 @@
   },
   "100 KRW to JPY": {
    "answer": "≈ ¥11.553",
-   "entry": "⤢ #13 ≈ ¥11.553 為替レートが 90 日間更新されていません（設定 →「為替レートを今すぐ更新」）",
-   "msg": "為替レートが 90 日間更新されていません（設定 →「為替レートを今すぐ更新」）",
+   "entry": "⤢ #13 ≈ ¥11.553 為替レートが 91 日間更新されていません（設定 →「為替レートを今すぐ更新」）",
+   "msg": "為替レートが 91 日間更新されていません（設定 →「為替レートを今すぐ更新」）",
    "steps": false
   },
   "#1 × 12": {
@@ -296,7 +296,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -358,7 +358,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -420,7 +420,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -482,7 +482,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -544,7 +544,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -606,7 +606,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -668,7 +668,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -730,7 +730,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }
@@ -792,7 +792,7 @@
   },
   "#1 × 12": {
    "answer": "= 7",
-   "entry": "⤢ #12 = 7",
+   "entry": "⤢ #10 = 7",
    "msg": "",
    "steps": false
   }

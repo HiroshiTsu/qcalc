@@ -4,7 +4,7 @@
 |---|---|---|
 | アプリ名（今のまま） | QCalc - Scientific Calculator | 29 / 30 |
 | 短い説明 A | साइंटिफिक कैलकुलेटर: भिन्न और समीकरण चरणों के साथ, ग्राफ़, इकाइयाँ। ऑफ़लाइन | 75 / 80 |
-| 説明 | 下 | 3939 / 4000 |
+| 説明 | 下 | 3952 / 4000 |
 
 ## 説明
 
@@ -50,7 +50,7 @@ For maths and physics, from class 9 to 12 and engineering.
 • Light or dark theme and a widget; app and manual in 10 languages
 
 ■ QCalc Pro
-A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, colour themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
+A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, colour themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads and quick-reference tables, solids from a profile, STL files, GIFs and pictures at full resolution, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and future Pro features. You can try the 3D graphs and the CAD tool once. No subscription; everything else is free.
 
 ■ Privacy
 QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy.

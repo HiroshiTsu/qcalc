@@ -6,7 +6,7 @@
 | 短い説明 A | Calculatrice scientifique pas à pas, courbes, jusqu’à 200 000 chiffres (Pro) | 76 / 80 |
 | 短い説明 B | Calculatrice scientifique pas à pas pour les cours, le travail et la maison | 75 / 80 |
 | 短い説明 C | Calculatrice scientifique pas à pas : courbes, binaire et sous-réseaux IP | 73 / 80 |
-| 説明 | 下 | 3998 / 4000 |
+| 説明 | 下 | 3991 / 4000 |
 
 ## 説明
 
@@ -51,7 +51,7 @@ QCalc est une calculatrice scientifique pour les études, le travail et le quoti
 • Thème clair ou sombre et widget ; appli et manuel en 10 langues
 
 ■ QCalc Pro
-Un achat unique ajoute : courbes en 3D, plans et modèles CAO (DXF, SVG, STL, OBJ, PLY, STEP et IGES), calculs jusqu’à 200 000 chiffres, RPN, thèmes de couleurs, export de l’historique, tableaux CSV, autres notes de calcul et leur mode tableau, courbes de régression, marge et taille de position (actions), vos formules de physique, exercices à imprimer, fonds de réservoir, solides à partir d’un profil, fichiers STL, GIF animés, mesure AR des sols et des boîtes, plus de 10 lignes à la fois dans les outils d’informatique et les fonctions Pro des futures versions. Courbes en 3D et outil CAO : un essai offert. Pas d’abonnement ; tout le reste est gratuit.
+Un achat unique ajoute : courbes en 3D, plans et modèles CAO (DXF, SVG, STL, OBJ, PLY, STEP et IGES), jusqu’à 200 000 chiffres, RPN, thèmes, export de l’historique, tableaux CSV, autres notes de calcul avec mode tableau, courbes de régression, marge et taille de position (actions), vos formules de physique, exercices à imprimer, fonds de réservoir et tableaux de référence, solides d’après un profil, fichiers STL, GIF et images en pleine résolution, mesure AR des sols et des boîtes, plus de 10 lignes à la fois dans les outils d’informatique et les futures fonctions Pro. 3D et outil CAO : un essai offert. Sans abonnement ; le reste est gratuit.
 
 ■ Confidentialité
 QCalc ne collecte aucune donnée et n’envoie rien au développeur. Internet ne sert qu’à mettre à jour les taux de change ; Google Play gère l’achat de QCalc Pro. Seule la mesure AR fait appel aux Services Google Play pour la RA, qui traitent des données selon les règles de confidentialité de Google.
@@ -86,7 +86,7 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -99,4 +99,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 5%` | #7 =892+ 2 1  =892,5 égale 892 plus 1 sur 2 égale 892,5 |
 | `80 - 25%` | #8 = 60 |
 | `27 in to cm` | #9 = 68,58 cm longueur · SI : 0,6858 m |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #10 = 7 |

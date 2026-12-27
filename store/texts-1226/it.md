@@ -6,7 +6,7 @@
 | 短い説明 A | Calcolatrice scientifica passo passo, con grafici e fino a 200.000 cifre (Pro) | 78 / 80 |
 | 短い説明 B | Calcolatrice scientifica passo passo per scuola, lavoro e casa. Senza internet | 78 / 80 |
 | 短い説明 C | Calcolatrice scientifica passo passo, con binario, esadecimale e sottoreti IP | 77 / 80 |
-| 説明 | 下 | 3995 / 4000 |
+| 説明 | 下 | 3993 / 4000 |
 
 ## 説明
 
@@ -52,7 +52,7 @@ Per le medie, le superiori e l’università.
 • Tema chiaro o scuro e widget; app e manuale in 10 lingue
 
 ■ QCalc Pro
-Un acquisto unico aggiunge: grafici 3D, disegni e modelli CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), calcoli fino a 200.000 cifre, RPN, temi di colore, esportazione della cronologia, tabelle CSV, altre note di calcolo e la loro modalità tabella, curve di regressione, margine e dimensione della posizione per le azioni, le tue formule di fisica, esercizi da stampare, fondi dei serbatoi, solidi da un profilo, file STL, GIF animate, misurazione AR di pavimenti e scatole, più di 10 righe alla volta negli strumenti di informatica e le funzioni Pro delle versioni future. I grafici 3D e lo strumento CAD si possono provare una volta. Nessun abbonamento; tutto il resto è gratis.
+Un acquisto unico aggiunge: grafici 3D, disegni e modelli CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), fino a 200.000 cifre, RPN, temi di colore, esportazione della cronologia, tabelle CSV, altre note di calcolo con modalità tabella, curve di regressione, margine e dimensione della posizione per le azioni, le tue formule di fisica, esercizi da stampare, fondi dei serbatoi e tabelle di consultazione, solidi da un profilo, file STL, GIF e immagini a piena risoluzione, misura AR di pavimenti e scatole, più di 10 righe alla volta negli strumenti IT e le future funzioni Pro. I grafici 3D e lo strumento CAD si possono provare una volta. Nessun abbonamento; il resto è gratis.
 
 ■ Privacy
 QCalc non raccoglie dati e non invia nulla allo sviluppatore. Internet serve solo ad aggiornare i tassi di cambio; l’acquisto di QCalc Pro è gestito da Google Play. Solo se usi la misura AR, Google Play Services per AR tratta dati secondo le Norme sulla privacy di Google.
@@ -87,7 +87,7 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 - 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
 - 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
 
-## 例の答え（2.3.0、730dbd4f に打った）
+## 例の答え（2.3.1、fd2531b7 に打った）
 
 | 打った式 | 画面の答え |
 |---|---|
@@ -100,4 +100,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 22%` | #7 = 1037 |
 | `80 - 25%` | #8 = 60 |
 | `27 in to cm` | #9 = 68,58 cm lunghezza · SI: 0,6858 m |
-| `#1 × 12` | #12 = 7 |
+| `#1 × 12` | #10 = 7 |
