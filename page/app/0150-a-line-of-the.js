@@ -931,6 +931,7 @@
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
+        definedVars.lines.forget(touched); // ((2.3.1, HC-1) their values are those of the edit)
         await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
       } });
   }
