@@ -8,7 +8,7 @@ const TABLE: Readonly<Record<string, string>> = {
   'L2': 'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin', 'L3': 'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp liq_pt liq_qt cc bbl fl_oz floz',
   'M': 'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+', 'T': 's second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr',
   'L T-1': 'mph kph knot+', 'T-1': 'Hz kHz MHz GHz', 'K': '°C °F °R K celsius fahrenheit kelvin+', 'D': 'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB',
-  'L M T-2': 'N kN lbf kgf', 'L2 M T-2': 'J kJ MJ cal kcal Wh kWh MWh Btu eV', 'L2 M T-3': 'W kW MW hp PS', 'L-1 M T-2': 'Pa hPa kPa MPa bar mbar atm psi mmHg Torr', '$': '€ $ £ ¥ ₩ ₹'
+  'L M T-2': 'N kN lbf kgf', 'L2 M T-2': 'J kJ MJ cal kcal Wh kWh MWh Btu eV', 'L2 M T-3': 'W kW MW hp PS', 'L-1 M T-2': 'Pa hPa kPa MPa bar mbar atm psi mmHg Torr', '$': '€ $ £ ¥ ₩ ₹', 'A': 'deg degree+ rad radian+ arcmin arcsec gon'
 };
 /** The unit meant most often when none was written: 9 to cm, 9 m to cm; the second when the first is the one asked for (100 to m) */
 const USUAL: Readonly<Record<string, readonly [string, string]>> = { 'L': ['m', 'km'], 'L2': ['m^2', 'ha'], 'L3': ['L', 'mL'], 'M': ['kg', 'g'], 'T': ['min', 'h'], 'L T-1': ['km/h', 'm/s'], 'T-1': ['Hz', 'kHz'], 'K': ['°C', '°F'], 'D': ['MB', 'GB'],
@@ -21,7 +21,7 @@ function powers(n: Tree): Powers | null {
   switch (n.k) {
     case 'num': return new Map();
     case 'group': case 'neg': return powers(n.x);
-    case 'post': return n.op === '′' || n.op === '″' ? new Map([['L', 1]]) : null;
+    case 'post': return n.op === '′' || n.op === '″' ? new Map([['L', 1]]) : n.op === '°' ? new Map([['A', 1]]) : null;
     case 'name': { const m = n.as === 'word' ? OF.get(n.name) || (/^[a-zµμ]+[23]$/.test(n.name) && OF.get(n.name.slice(0, -1)) === 'L' ? 'L' + n.name.slice(-1) /* (cm2, ft3) */ : FIXED.has(n.name) || MONEY.has(n.name) ? '$' : '') : ''; return m ? of(m) : null; }
     case 'pow': { const b = powers(n.base), e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x.k === 'num' ? '-' + e.x.text : e.k === 'num' ? e.text.replace('−', '-') : ''; return b && /^-?\d$/.test(t) ? times(new Map(), b, Number(t)) : null; } // num-ok: count
     case 'prod': { const all: Powers = new Map(); for (const f of n.side ? mixed(n.x) : n.x) { const p = powers(f.v); if (!p) return null; times(all, p, f.op === '/' ? -1 : 1); } return all; }

@@ -63,6 +63,7 @@ j++;
 }
 return j
 }
+const SIZES=/^["'] ?x ?\d[\d.,/ ]*["']/;
 function scan(s){const t=String(s == null ? '':s),out=[];
 let i=0;
 const push=(k,b)=>{out.push({k,a:i,b});i=b};
@@ -74,7 +75,8 @@ push('space',j);
 continue
 }
 if(c==='"'||c==="'"){const close=t.indexOf(c,i + 1),adj=i > 0&&VALUE_END.test(t[i - 1]);
-if(!adj||(close > i + 1&&NAME_START.test(t.charAt(i + 1)))){push('text',close < 0 ? t.length:close + 1);
+const size=adj ? /\d/.test(t[i - 1])&&SIZES.test(t.slice(i,i + 40)):/[\d)][ \u00a0]+$/.test(t.slice(Math.max(0,i - 9),i))&&(/^(?:.$|''|.[+\-−×*·⋅/÷)\],;=<>²³^])/.test(t.slice(i,i + 2))||(SPACE.test(t.charAt(i + 1))&&(close < 0||!NAME_START.test(t.slice(i + 1).trimStart().charAt(0))||SIZES.test(t.slice(i,i + 40)))));
+if(!size&&(!adj||(close > i + 1&&NAME_START.test(t.charAt(i + 1))))){push('text',close < 0 ? t.length:close + 1);
 continue
 }
 push('op',i + 1);
@@ -1848,7 +1850,7 @@ L:'m km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ c
 L2:'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin',L3:'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp liq_pt liq_qt cc bbl fl_oz floz',
 M:'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+',T:'s second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr',
 'L T-1':'mph kph knot+','T-1':'Hz kHz MHz GHz',K:'°C °F °R K celsius fahrenheit kelvin+',D:'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB',
-'L M T-2':'N kN lbf kgf','L2 M T-2':'J kJ MJ cal kcal Wh kWh MWh Btu eV','L2 M T-3':'W kW MW hp PS','L-1 M T-2':'Pa hPa kPa MPa bar mbar atm psi mmHg Torr',$:'€ $ £ ¥ ₩ ₹'
+'L M T-2':'N kN lbf kgf','L2 M T-2':'J kJ MJ cal kcal Wh kWh MWh Btu eV','L2 M T-3':'W kW MW hp PS','L-1 M T-2':'Pa hPa kPa MPa bar mbar atm psi mmHg Torr',$:'€ $ £ ¥ ₩ ₹',A:'deg degree+ rad radian+ arcmin arcsec gon'
 };
 const USUAL={L:['m','km'],L2:['m^2','ha'],L3:['L','mL'],M:['kg','g'],T:['min','h'],'L T-1':['km/h','m/s'],'T-1':['Hz','kHz'],K:['°C','°F'],D:['MB','GB'],
 'L M T-2':['N','kgf'],'L2 M T-2':['kJ','kcal'],'L2 M T-3':['W','kW'],'L-1 M T-2':['hPa','atm'],$:['USD','EUR']};
@@ -1860,7 +1862,7 @@ function powers(n){switch(n.k){
 case 'num':return new Map();
 case 'group':
 case 'neg':return powers(n.x);
-case 'post':return n.op==='′'||n.op==='″' ? new Map([['L',1]]):null;
+case 'post':return n.op==='′'||n.op==='″' ? new Map([['L',1]]):n.op==='°' ? new Map([['A',1]]):null;
 case 'name':{const m=n.as==='word' ? OF.get(n.name)||(/^[a-zµμ]+[23]$/.test(n.name)&&OF.get(n.name.slice(0,-1))==='L' ? 'L' + n.name.slice(-1):FIXED.has(n.name)||MONEY.has(n.name)? '$':''):'';
 return m ? of(m):null
 }
@@ -2574,6 +2576,10 @@ if(v==='°'&&s.startsWith('Ra',t.b)&&L[n + 1].b===t.b + 2){push('name','°R',t.a
 n++;
 continue
 }
+if(v==='°'&&c==='K'&&!ownSet.has('K')&&L[n + 1]&&L[n + 1].b===t.b + 1&&last()&&last().k==='num'){push('name','K',t.a,t.b + 1);
+n++;
+continue
+}
 if(v==='°'&&/^[CFR]$/.test(c)&&L[n + 1]&&L[n + 1].b===t.b + 1){const m=last(),milli=m&&m.k==='name'&&m.b===t.a&&/^[mµμ]$/.test(m.v)&&!ownSet.has(m.v)&&!perMetre(s,m.a);
 if(milli){out.pop();
 sp=m.sp
@@ -2582,7 +2588,11 @@ push('name',(milli ? m.v:'')+ '°' + c,milli ? m.a:t.a,t.b + 1);
 n++;
 continue
 }
-if(v==="'"){push('op','′',t.a,t.b);
+if(v==="'"||v==='′'){const p=last(),q=out[out.length - 2];
+if(p&&isOp(p,'′')&&p.b===t.a&&q&&(q.k==='num'||isOp(q,')'))){out[out.length - 1]={...p,v:'″',b:t.b};
+continue
+}
+push('op','′',t.a,t.b);
 continue
 }
 if(v==='"'){push('op','″',t.a,t.b);
@@ -2984,8 +2994,13 @@ return e;
 const done=/^e/i.test(word[1])? 'expand':'factors';
 return e.k==='to' ?{...e,to:done + ' to ' + e.to}:{k:'to',x:e,to:done,a:from,b:e.b}
 }
-minutes(l,v,from){const x=[{sign:'+',v:l}];
+minutes(l,v,from){const bare=(k)=>{const n=this.peek(k),z=this.peek(k + 1);return n&&n.k==='num'&&!n.sp&&/^[1-5]?\d$/.test(n.v)&&(!z||(z.k==='op'&&'+-−×*÷/·)]},;=<>≤≥≠'.includes(z.v))||z.v==='to'||z.v==='where')? n.v:''};
+const x=[{sign:'+',v:l}];
 for(const[m,op]of v==='°' ?[['′','arcmin'],['″','arcsec']]:v==='′' ?[['″','″']]:[]){const n=this.peek(),s=this.peek(1);
+if(v==='°'&&l.k==='post'&&l.x.k==='num'&&!l.x.text.includes('.')&&x.length===(op==='arcmin' ? 1:2)&&bare(0)){this.p++;
+x.push({sign:'+',v:{k:'post',op,x:{k:'num',text:n.v,a:n.a,b:n.b},a:n.a,b:n.b}});
+break
+}
 if(n&&n.k==='num'&&s&&s.k==='op'&&s.v===m){this.p += 2;
 x.push({sign:'+',v:{k:'post',op,x:{k:'num',text:n.v,a:n.a,b:n.b},a:n.a,b:s.b}})
 }
@@ -3521,7 +3536,12 @@ continue
 if(x.k==='name'&&!x.unk&&(x.v==='to'||x.v==='where'))
 break;
 if(x.k==='op'){const v=x.v;
-if(v==='%'||v==='‰'||v==='‱'){if(v==='%'&&this.starts(this.peek(1))&&!(left.k==='post'&&/^!/.test(left.op)&&!x.sp)&&!(this.peek(1).k==='name'&&this.peek(1).v==='of')){if(rbp >= 20)
+if(v==='%'||v==='‰'||v==='‱'){const inUnit=(k)=>{const q=this.peek(k);return this.unit(k)||(!!q&&q.k==='name'&&!q.mine&&!own(q.v)&&!!measureOf({k:'name',name:q.v,as:'word',a:q.a,b:q.b}))};
+const y=this.peek(1),amount=v==='%'&&measureOf(left)===''&&(inUnit(1)||(!!y&&y.k==='num'&&inUnit(2)));
+if(v==='%'&&!this.holes&&!amount&&!x.sp&&left.k==='num'&&y&&y.sp&&this.starts(y)&&(y.k!=='name'||CONST.has(y.v)||'xyz'.includes(y.v)||own(y.v)||y.v==='ans')){const n=this.s.slice(left.a,left.b),w=this.peek(2),z=/^(?:num|name)$/.test(y.k)&&(!w||(w.k==='op'&&'%+-−×*/÷)]},;=<>'.includes(w.v)))? this.s.slice(y.a,w&&w.v==='%' ? w.b:y.b):'…';
+refuse('bars',n + '% ' + z,n + '% × ' + z,n + ' mod ' + z)
+}
+if(v==='%'&&!amount&&this.starts(this.peek(1))&&!(left.k==='post'&&/^!/.test(left.op)&&!x.sp)&&!(this.peek(1).k==='name'&&this.peek(1).v==='of')){if(rbp >= 20)
 break;
 this.p++;
 const b=this.divisor();
@@ -3963,7 +3983,38 @@ refuse('bars',x + ' to ' + e.to,v + ' ' + from + ' to ' + e.to,v + ' ' + e.to);
 const MOLAR=/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO='in|a|à|en|em|para|zu|nach|ke';
 const toWord=(s)=>[...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)','g'))].map((m)=>({a:m.index,b:m.index + m[0].length}));
-function asMeant(t,s){const at=toWord(s);
+const BIG=Object.freeze({B:'e9',T:'e12'});
+const OF_LENGTH=/^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;
+function asMeant(t,s){for(let j=2;j < t.length;j++){const x=t[j],p=t[j - 1],q=t[j - 2],u=t[j - 3],after=(n)=>p.k==='num'&&q.k==='name'&&!q.mine&&!own(q.v)&&n.test(q.v)&&!!u&&u.k==='num';
+if(x.k!=='op')
+continue;
+if(x.v==='′'&&p.k==='name'&&p.v==='min'&&p.a===p.b)
+t.splice(j--,1);
+else if(x.v==='′'&&after(/^(?:h|hrs?|hours?)$/))
+t[j]={...x,k:'name',v:'min'};
+else if(x.v==='″'&&after(/^min$/))
+t[j]={...x,k:'name',v:'s'};
+else if(x.v==='°'&&x.a===p.b&&p.k==='name'&&/^[CF]$/.test(p.v)&&!p.mine&&!own(p.v)&&q.k==='num'&&!(t[j + 1]&&t[j + 1].k==='num'))
+t.splice(--j,2,{...p,v:'°' + p.v,b:x.b});
+}
+const deg=new RegExp('\\d[ \\u00a0]?([CF])[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s),Z=t[t.length - 1];
+const v=t.length > 3&&/[ \u00a0]in[ \u00a0]+%\s*$/.test(s)? t[t.length - 2]:null;
+if(v&&v.v==='in'&&!v.mine&&t[t.length - 3].k==='name')
+t[t.length - 2]={...v,v:'to'};
+if(deg&&deg[1]!==deg[2]&&!own(deg[1])&&!own(deg[2])){const i=t.findIndex((x)=>x.k==='name'&&!x.mine&&x.v===deg[1]&&x.a > deg.index);
+if(i===1||(i===2&&t[0].v==='−'))
+t.splice(i,t.length,{...t[i],v:'°' + deg[1]},{...t[i + 1],k:'name',v:'to'},{...Z,v:/^[CF]$/.test(Z.v)? '°' + Z.v:Z.v});
+}
+for(let j=2;j < t.length;j++){const x=t[j],n=t[j - 1],m=t[j - 2],e=x.k==='name'&&x.a===n.b&&!x.mine&&!own(x.v)? BIG[x.v]:undefined;
+if(e&&n.k==='num'&&/^[\d.]+$/.test(n.v)&&m.k==='name'&&/^[€$£]$/.test(m.v)&&m.b===n.a&&!(t[j + 1]&&t[j + 1].k!=='op'))
+t.splice(--j,2,{...n,v:n.v + e,b:x.b});
+}
+if(!own('x'))
+for(let j=1;j < t.length - 1;j++){const x=t[j],size=(q)=>!!q&&((q.k==='op'&&/^[′″]$/.test(q.v))||(q.k==='name'&&!q.mine&&!own(q.v)&&OF_LENGTH.test(q.v)));
+if(x.k==='name'&&x.v==='x'&&!x.mine&&t[j + 1].k==='num'&&size(t[j - 1])&&size(t[j + 2]))
+t[j]={...x,k:'op',v:'×'};
+}
+const at=toWord(s);
 if(at.length&&!t.some((x)=>x.k==='name'&&x.v==='to'&&!x.unk&&!x.mine))
 for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i > 0 ? t.findIndex((x)=>x.b===b):-1;
 if(k < i||!t[k + 1]||t.slice(i,k + 1).some((x)=>x.k!=='name'||x.unk||x.mine))
@@ -4027,12 +4078,24 @@ t.forEach((x,j)=>{if(x.k==='name'&&/^(?:at|as)$/.test(x.v)&&!x.mine&&!own(x.v)&&
 refuse('word',x.v);
 });
 if(!holes)
-t.forEach((x,j)=>{const u=t[j + 1],y=t[j + 2],z=t[j + 3],n=s.slice(x.a,x.b),unit=!!u&&u.k==='name'&&!u.mine&&!own(u.v);
+t.forEach((x,j)=>{if(x.k==='num'&&t[j - 1]&&t[j - 1].k==='op'&&t[j - 1].v==='°'&&t[j - 2]&&t[j - 2].k==='num'&&x.sp&&/^[1-5]?\d$/.test(x.v)&&!(t[j + 1]&&!(t[j + 1].k==='op'&&'+-−×*÷/)]},;=<>'.includes(t[j + 1].v))&&t[j + 1].v!=='to'&&t[j + 1].v!=='where')){const d=s.slice(t[j - 2].a,t[j - 1].b);
+refuse('bars',d + ' ' + x.v,d + x.v + '′',d + ' × ' + x.v)
+}
+const u=t[j + 1],y=t[j + 2],z=t[j + 3],n=s.slice(x.a,x.b),unit=!!u&&u.k==='name'&&!u.mine&&!own(u.v);
 if(x.k!=='num'||!unit)
 return;
 const less=LESS[u.v],c=u.a===x.b&&/^\d+$/.test(n)? /^([CP])(\d+)$/.exec(u.v):null;
-if(less&&y&&y.k==='num'&&(u.v!=='m'||/^[1-9]\d$/.test(y.v))&&y.sp&&y.a > u.b&&!(z&&((z.k==='name'&&!/^(?:to|where)$/.test(z.v))||z.k==='fn'||(z.a===y.b&&!/^[)\]}|]$/.test(z.v))||/^[/(,;^]$/.test(z.v))))
+if(less&&y&&y.k==='num'&&LEFT_OUT.test(u.v + ' ' + y.v)&&y.sp&&y.a > u.b&&!(z&&((z.k==='name'&&!/^(?:to|where)$/.test(z.v))||z.k==='fn'||(z.a===y.b&&!/^[)\]}|]$/.test(z.v))||/^[/(,;^]$/.test(z.v))))
 refuse('bars',s.slice(x.a,y.b),s.slice(x.a,y.b)+ ' ' + less,s.slice(x.a,u.b)+ ' × ' + s.slice(y.a,y.b));
+if(u.v==='m'&&y&&y.k==='num'&&/^[1-5]?\d$/.test(y.v)&&z&&z.k==='name'&&/^s(?:ec(?:ond)?s?)?$/.test(z.v)&&!z.mine&&!own(z.v)&&!(t[j + 4]&&(t[j + 4].k==='sup'||/^[\^/]$/.test(t[j + 4].v)))&&!(t[j - 1]&&t[j - 1].k==='name'))
+refuse('bars',s.slice(x.a,z.b),`${n} min ${y.v} s`,`${n} m × ${y.v} s`);
+if(y&&y.k==='num'&&z&&z.k==='name'&&z.v==='m'&&!z.mine&&!own('m')&&!(t[j + 4]&&!/^[+\-−)\]},;]$|^to$/.test(t[j + 4].v))&&(/^d(?:ays?)?$/.test(u.v)? /^[1-5]?\d$/:/^(?:years?|yrs?)$/.test(u.v)? /^(?:\d|1[01])$/:/(?!)/).test(y.v)){const d=s.slice(x.a,u.b);
+refuse('bars',s.slice(x.a,z.b),`${d} ${y.v} ${u.v[0]==='d' ? 'min':'months'}`,`${d} × ${y.v} m`)
+}
+if(u.v==='m'&&u.a===x.b&&t[j - 1]&&/^[€$£]$/.test(t[j - 1].v)&&t[j - 1].b===x.a)
+refuse('bars',s.slice(t[j - 1].a,u.b),s.slice(t[j - 1].a,x.b)+ 'M',s.slice(t[j - 1].a,x.b)+ ' × m');
+if(/^[€$£]$/.test(u.v)&&u.a===x.b&&y&&y.k==='num'&&y.a===u.b&&/^\d\d$/.test(y.v)&&/^\d+$/.test(n))
+refuse('bars',s.slice(x.a,y.b),`${n}.${y.v} ${u.v}`,`${n} ${u.v} × ${y.v}`);
 if(c&&!own(c[1]))
 refuse('bars',n + u.v,(c[1]==='C' ? 'comb(':'perm(')+ n +(s.includes(';')? '; ':', ')+ c[2]+ ')',n + ' ' + c[1]+ '^' + c[2]);
 });
@@ -4057,7 +4120,8 @@ const ownRow=(w)=>{const at=[0];for(let i=1;i <= w.length&&w.length < 60;i++)
 if(at.some((a)=>{const p=w.slice(a,i);return own(p)||/^ans[1-9]?$/.test(p)}))
 at.push(i);return at.length > 1&&at.includes(w.length)};
 const FORM=/^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units|(?:utc|gmt)\d*|cet)$/i;
-const LESS=Object.freeze({ft:'in',lb:'oz',h:'min',hr:'min',min:'s',m:'cm'});
+const LESS=Object.freeze({ft:'in',lb:'oz',h:'min',hr:'min',min:'s',m:'cm',d:'h',yd:'ft',km:'m',kg:'g',t:'kg',L:'mL',l:'ml'});
+const LEFT_OUT=/^(?:m [1-9]\d|(?:km|kg|t|[lL]) [1-9]\d\d|yd [12]|d (?:1?\d|2[0-3])|(?:ft|lb|hr?|min) .*)$/;
 const CALENDAR=/^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n,s,names=[],made=''){const end=s.trimEnd().length,letters=new Set(decidedNames(s).concat(names)),given=new Set(letters).add(made),mine=(c)=>letters.has(c)||own(c);
 const goal=n.k==='to' ? measureOf(readOnce(n.to,true)):null,told=goal!==null&&measureOf(n.x)===goal;
