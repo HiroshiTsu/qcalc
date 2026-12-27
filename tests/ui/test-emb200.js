@@ -56,7 +56,7 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   const o4 = await H.set({ t: 'int8', a: '-128', op: 'neg', b: '' });
   const wrap = (x, w, s) => { const m = 2n ** BigInt(w); let r = ((BigInt(x) % m) + m) % m; if (s && r >= m / 2n) r -= m; return r; };
   check('EM02', 'overflow: int8 100 + 50 → −106 (signed: undefined in C); uint8 3 − 5 → 254 (defined); int32 50,000² → −1,794,967,296; −(−128) → −128; 1001 0110 = 0x96',
-    wrap(150, 8, true) === -106n && sp(o1.ans) === 'Overflow:150isstoredas-106' && /undefined behaviour/.test(o1.notes[0]) && o1.rows[3].slice(1).join('|') === '−106|1001 0110|0x96' &&
+    wrap(150, 8, true) === -106n && sp(o1.ans) === 'Overflow:150isstoredas-106' && /undefined behavior/.test(o1.notes[0]) && o1.rows[3].slice(1).join('|') === '−106|1001 0110|0x96' &&
     wrap(-2, 8, false) === 254n && sp(o2.ans) === 'Overflow:-2isstoredas254' && /defined in C/.test(o2.notes[0]) &&
     wrap(2500000000, 32, true) === -1794967296n && sp(o3.ans) === 'Overflow:2,500,000,000isstoredas-1,794,967,296' && o3.rows[3][3] === '0x9502F900' &&
     sp(o4.ans) === 'Overflow:128isstoredas-128', [o1.ans, o1.notes, o1.rows, o2.ans, o2.notes, o3.ans, o3.rows, o4.ans]);
