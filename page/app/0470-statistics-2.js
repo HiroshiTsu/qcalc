@@ -857,7 +857,7 @@
         if (!T) return;
         const rows = T.rows, place = csv(T.sep).map((x) => x.at);
         const isNum = (c) => isFinite(statVal(c));
-        if (!rows.length) { messageSheet(tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')); return; }
+        if (!rows.length) { messageSheet(tr('t.there-is-nothing-to-read-in.b6ec75', 'There are no rows in it to import', '読み込む行がありません')); return; }
         const probe = rows.length > 1 ? rows.slice(1) : rows;
         const ncol = Math.max(...rows.map((r) => r.length));
         const numeric = [];

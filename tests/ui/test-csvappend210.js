@@ -1,4 +1,4 @@
-// (2.1.0, fix/csv-append-answers, B-10 R6-04: ChatGPT's sixth review of 12-14, J6-01 in part) "Read a history file", added at the end:
+// (2.1.0, fix/csv-append-answers, B-10 R6-04: ChatGPT's sixth review of 12-14, J6-01 in part) "Import a history file", added at the end:
 // a line of the file is in the history already only when its answer, its ≈ and its kind (a calculation or a line of a tool) are the same
 // too, and its memo (when the file has one). Until then the minute and the expression decided it: with 1, ans + 1 (2) in the history and
 // a file of the same minute 8, ans + 1 (9), #2 × 2 (18), the 9 was taken for the 2 and dropped, and the file's last line became #2 × 2:
@@ -44,12 +44,12 @@ async function open(browser, o) {
   await page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 });
   await sleep(800);
   const hist = () => page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
-  // "Read a history file" with this text: the sheet's title (when it asks), then "Add them at the end"; the toast after
+  // "Import a history file" with this text: the sheet's title (when it asks), then "Add them at the end"; the toast after
   const read = async (text) => {
     const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btn-hist').click(); await wait(500);
-      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Read a history file|履歴を読み込む/.test(x.textContent)).click();
+      Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Import a history file|履歴を読み込む/.test(x.textContent)).click();
     })]);
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     let title = '';

@@ -851,7 +851,7 @@
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-35.2054dc', 'e.g. 35', '例：35') },
         { k: 'method', label: tr('t.payments.44357a', 'Payments', '返し方'), opts: [['equal', tr('t.equal-payments.3d96fa', 'Equal payments', '元利均等（毎月同じ額）')], ['principal', tr('t.equal-principal.6b79c7', 'Equal principal', '元金均等（元金が同じ額）')]], def: 'equal' }
       ],
-      hint: tr('t.monthly-payments-with-the.62131b', 'Monthly payments, with the yearly interest rate divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
+      hint: tr('t.monthly-payments-with-the.62131b', 'Monthly payments, with the annual interest rate divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('t.rounded-to-whole-units-at.d6e6f2', 'Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
       run: async (v) => {
         const rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
@@ -931,7 +931,7 @@
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20') },
         { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'Starting amount', '最初にある額'), def: '', ph: '0', more: true }
       ],
-      hint: tr('t.interest-added-every-month.088a9b', 'Interest is added every month (the yearly rate divided by 12), and the saving is paid in at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
+      hint: tr('t.interest-added-every-month.088a9b', 'Interest is added every month (the annual rate divided by 12), and the saving is paid in at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('t.before-tax-on-the-interest.374ae6', 'Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
       run: async (v) => {
         const zero = decOf(0), mD = v.monthly === '' ? zero : boxDec(v.monthly, FP.money), s0D = v.start === '' ? zero : boxDec(v.start, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));

@@ -377,7 +377,7 @@
         { k: 'from', read: FP.money, label: tr('t.value-at-the-start.3a1356', 'Value at the start', '最初の値'), def: '', ph: tr('t.e-g-1000000.8e8a44', 'e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
         { k: 'to', read: FP.money, label: tr('t.value-at-the-end.c8e5c5', 'Value at the end', '最後の値'), def: '', ph: tr('t.e-g-1800000.ecd21a', 'e.g. 1800000', '例：1800000'), when: (v) => v.mode === 'cagr' }
       ],
-      hint: tr('t.yield-dividend-price-per.5cce5e', 'Yield = dividend / price; PER = price / EPS; PBR = price / BPS; ROE = EPS / BPS. Compounded once a year, a month grows by (1 + r)^(1/12); monthly, by 1 + r/12. Growth a year = (end / start)^(1 / years) − 1.', '配当利回り ＝ 配当 ÷ 株価、PER ＝ 株価 ÷ EPS、PBR ＝ 株価 ÷ BPS、ROE ＝ EPS ÷ BPS。年 1 回の複利では 1 か月に (1 + r)^(1/12) 倍、毎月の複利では 1 + r/12 倍とします。年平均の伸び率 ＝（最後 ÷ 最初）^(1 ÷ 年数) − 1。'),
+      hint: tr('t.yield-dividend-price-per.5cce5e', 'Yield = dividend / price; PER = price / EPS; PBR = price / BPS; ROE = EPS / BPS. Compounded once a year, a month grows by (1 + r)^(1/12); monthly, by 1 + r/12. Annual growth = (end / start)^(1 / years) − 1.', '配当利回り ＝ 配当 ÷ 株価、PER ＝ 株価 ÷ EPS、PBR ＝ 株価 ÷ BPS、ROE ＝ EPS ÷ BPS。年 1 回の複利では 1 か月に (1 + r)^(1/12) 倍、毎月の複利では 1 + r/12 倍とします。年平均の伸び率 ＝（最後 ÷ 最初）^(1 ÷ 年数) − 1。'),
       caution: tr('t.before-tax-and-costs-the.01f974', 'Before tax and costs; the return is taken as the same every year, which real prices are not.', '前提：税と費用は引いていません。利回りは毎年同じとしますが、実際の値動きはそうなりません。'),
       run: async (v) => {
         if (v.mode === 'value') {

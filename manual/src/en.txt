@@ -623,7 +623,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 ## loan | Loan
 :what: The monthly payment, the interest in all and the repayment table, with equal payments or equal principal.
 :step: Open [[Loan]].
-:step: Type the amount, the yearly rate and the years.
+:step: Type the amount, the annual rate and the years.
 :step: Choose how it is repaid.
 :step: Open [[Payments, month by month]] for the table.
 :shot: loan | [[Loan]] with an example (30,000,000 at 1 % for 35 years)
@@ -633,7 +633,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 
 ## savings | Savings and compound interest
 :what: What a monthly saving or a sum grows to with compound interest.
-:step: Open [[Savings and compound interest]] and type the monthly amount (or the starting sum), the yearly rate and the years.
+:step: Open [[Savings and compound interest]] and type the monthly amount (or the starting sum), the annual rate and the years.
 :example: 30,000 a month, 3 %, 20 years → 9,849,059.94 (put in 7,200,000; interest 2,649,059.94)
 
 ## invest | Stocks and investing
@@ -692,14 +692,14 @@ The formulas:
 :step: Open [[Yield, PER, PBR, growth]], choose what to find and type the numbers.
 :example: Price 2000, dividend 60, EPS 150, BPS 1600 → yield 3.00 %, PER 13.33 ×, PBR 1.25 ×, ROE 9.38 %
 :example: 1,000,000 → 1,800,000 in 6 years → +10.29 % a year
-:tip: Growth can be compounded once a year or monthly; once a year, a month grows by (1 + the yearly return)^(1/12).
+:tip: Growth can be compounded once a year or monthly; once a year, a month grows by (1 + the annual return)^(1/12).
 
 ### carry | Margin interest and lending fee
 :what: The interest on a margin buy, or the lending fee of a short, by the day.
-:step: Open [[Margin interest and lending fee]] and type the value of the position, the yearly rate and the days.
+:step: Open [[Margin interest and lending fee]] and type the value of the position, the annual rate and the days.
 :step: Choose the days in a year (365 or 360).
 :example: 3,000,000 at 2.8 % for 30 days → 6,904.10 (230.14 a day)
-- Cost = value × yearly rate × days / days in a year (rounded down)
+- Cost = value × annual rate × days / days in a year (rounded down)
 :pro:
 
 ### fx-stock | Foreign stocks in your money
@@ -1394,7 +1394,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :note: A QCalc Pro feature ([What QCalc Pro adds](#pro-features)).
 :step: Tap + at each corner of the floor, in order around it.
 :step: Tap ✓ when all the corners are in (3 or more): the area seen from above, the length around and the number of corners.
-:example: A room 4 × 3 m with one corner cut off 0.5 × 0.5 m: ≈ 11.9 m², around ≈ 13.71 m, 5 corners.
+:example: A room 4 × 3 m with one corner cut off 0.5 × 0.5 m: ≈ 11.9 m², perimeter ≈ 13.71 m, 5 corners.
 :mistake: The corners must go around the floor in order; sides that cross are said, and ↶ undoes the last point.
 
 ## ar-box | Box: volume and weight

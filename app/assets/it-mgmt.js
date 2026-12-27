@@ -880,7 +880,7 @@
       fields: [['D', T('t.demand-a-year.e8a98a', 'Annual demand', '年間の需要量'), '12000', {}], ['S', T('t.cost-of-an-order.1dd0fb', 'Cost per order', '1 回の発注費'), '5000', {}], ['H', T('t.holding-cost-a-unit-a-year.73f53d', 'Annual holding cost per unit', '1 個あたりの年間保管費'), '120', {}],
         ['days', T('t.days-a-year-working.b222af', 'Working days per year', '年間の日数（稼働日）'), '240', {}], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', {}], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（なくてもよい）'), '8', {}], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95 %', {}]],
       ex: [[T('t.parts.e37428', 'Parts', '部品'), { D: '12000', S: '5000', H: '120', days: '240', L: '5', sd: '8', svc: '95 %' }], [T('t.no-safety-stock.dec687', 'No safety stock', '安全在庫なし'), { D: '3600', S: '2000', H: '40', days: '360', L: '10', sd: '', svc: '' }]],
-      hint: T('t.eoq-2ds-h-the-order-size.0cac3c', 'EOQ = √(2DS ÷ H): the order size where the yearly ordering cost DS/Q equals the holding cost HQ/2, and their total is least. Order point = demand per day × lead time + safety stock; safety stock = k × σ × √(lead time), k from the service level (95 %: 1.645).', '経済的発注量 EOQ = √(2DS ÷ H)：年間の発注費 DS/Q と保管費 HQ/2 が等しく、合計がいちばん小さくなる発注量。発注点 = 1 日の需要 × 調達期間 + 安全在庫、安全在庫 = k × σ × √調達期間（k はサービス率から、95 % なら 1.645）。'),
+      hint: T('t.eoq-2ds-h-the-order-size.0cac3c', 'EOQ = √(2DS ÷ H): the order size where the annual ordering cost DS/Q equals the holding cost HQ/2, and their total is least. Order point = demand per day × lead time + safety stock; safety stock = k × σ × √(lead time), k from the service level (95 %: 1.645).', '経済的発注量 EOQ = √(2DS ÷ H)：年間の発注費 DS/Q と保管費 HQ/2 が等しく、合計がいちばん小さくなる発注量。発注点 = 1 日の需要 × 調達期間 + 安全在庫、安全在庫 = k × σ × √調達期間（k はサービス率から、95 % なら 1.645）。'),
       input: (v) => 'D ' + v.D + ', S ' + v.S + ', H ' + v.H,
       compute: async (v, ctx) => {
         if (![v.D, v.S, v.H].every(opt)) return null;
@@ -888,7 +888,7 @@
         const q2 = div(mul(R(2n), mul(D, Sc)), Hc), qE = await eng('sqrt(' + q2.n + '/' + q2.d + ')');
         if (ctx.stale() || !qE) return null;
         const Qv = Number(qE.v), cost = num(D) * num(Sc) / Qv + num(Hc) * Qv / 2;
-        const steps = [TF('t.eoq-2.473e6b', 'EOQ = √(2 × {0} × {1} ÷ {2}) = √{3} = {4}', 'EOQ = √(2 × {0} × {1} ÷ {2}) = √{3} = {4}', rs(D), rs(Sc), rs(Hc), rs(q2), show(qE.v, qE.approx)), TF('t.orders-a-year-d-q-yearly.acc6fa', 'Orders a year D ÷ Q = {0}; yearly cost DS/Q + HQ/2 = {1}', '年間の発注回数 D ÷ Q = {0}、年間費用 DS/Q + HQ/2 = {1}', S(num(D) / Qv), S(cost))];
+        const steps = [TF('t.eoq-2.473e6b', 'EOQ = √(2 × {0} × {1} ÷ {2}) = √{3} = {4}', 'EOQ = √(2 × {0} × {1} ÷ {2}) = √{3} = {4}', rs(D), rs(Sc), rs(Hc), rs(q2), show(qE.v, qE.approx)), TF('t.orders-a-year-d-q-yearly.acc6fa', 'Orders a year D ÷ Q = {0}; annual cost DS/Q + HQ/2 = {1}', '年間の発注回数 D ÷ Q = {0}、年間費用 DS/Q + HQ/2 = {1}', S(num(D) / Qv), S(cost))];
         let note = '';
         if (opt(v.days) && opt(v.L)) {
           const days = rIn(v.days, T('t.days.f6bb0f', 'Days', '日数'), { pos: true }), L = rIn(v.L, T('t.lead-time.5ba069', 'Lead time', '調達期間'), { min: 0 }), d = div(D, days);
@@ -900,7 +900,7 @@
         }
         const pts = [], pa = [], pb = [];
         for (let k = 1; k <= 60; k++) { const q = Qv * 3 * k / 60; pts.push([q, num(D) * num(Sc) / q + num(Hc) * q / 2]); pa.push([q, num(D) * num(Sc) / q]); pb.push([q, num(Hc) * q / 2]); }
-        return { ans: 'EOQ = ' + show(qE.v, qE.approx), sub: TF('t.yearly-cost.db5d97', '(yearly cost {0})', '（年間費用 {0}）', S(cost)), note, steps,
+        return { ans: 'EOQ = ' + show(qE.v, qE.approx), sub: TF('t.yearly-cost.db5d97', '(annual cost {0})', '（年間費用 {0}）', S(cost)), note, steps,
           blocks: [chart([{ pts, c: 2, label: T('t.total.5a537e', 'total', '合計') }, { pts: pa, c: 4, label: T('t.ordering.428ac4', 'ordering', '発注費') }, { pts: pb, c: 6, label: T('t.holding.329bb6', 'holding', '保管費') }, { pts: [[Qv, cost]], marks: true, noline: true, c: 6 }], { y0: 0, y1: cost * 2.5, x0: 0, xl: 'Q', aria: T('t.costs-against-the-order-size.1367bb', 'Costs against the order size', '発注量と費用') })],
           answer: 'EOQ ' + eqv(show(qE.v, qE.approx)) + (note ? '; ' + note : '') };
       } },

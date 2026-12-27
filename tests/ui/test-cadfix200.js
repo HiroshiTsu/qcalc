@@ -123,7 +123,7 @@ const PI = Math.PI;
     const r = await res();
     if (r.some((x) => x[0] === 'Hole: diameter ⌀')) { f8 = r.find((x) => x[0] === 'Hole: diameter ⌀'); break; }
   }
-  const holes8 = v8.filter((r) => /^Holes ⌀/.test(r[0])).map((r) => r[0] + ' ' + r[1]);
+  const holes8 = v8.filter((r) => /^Hole diameter/.test(r[0])).map((r) => r[0] + ' ' + r[1]);
   check('CF08', 'an IGES of faces, the walls of its holes B-spline surfaces in 32 bits, a hole at x = 261.3: closed, ' + holes8.join(', ') + '; volume ' + g(v8, 'Volume') + ' (' + vol8.toFixed(3) + '); a wall tapped: ' + JSON.stringify(f8),
     d8.closed && JSON.stringify(d8.holes.slice().sort((a, b) => a - b)) === '[8,12.7]' && holes8.join() === 'Hole diameter (× 1) = 8 mm,Hole diameter (× 1) = 12.7 mm' &&
     near(num(g(v8, 'Volume')), vol8, 2e-6) && f8[0] === 'Hole: diameter ⌀' && /^= (8|12\.7) mm$/.test(f8[1]), [d8, v8, f8]);
