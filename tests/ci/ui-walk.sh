@@ -66,6 +66,8 @@ ui leftover231
 ui namerace231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231
+# ((2.3.1, WA-11) the search of Tools in the 10 languages)
+ui toolwords231
 run fieldgate231 node tests/ui/test-fieldgate231.js "$BASE" --fmt dot --jobs "${UI_JOBS:-2}"
 run walk node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots"
 [ "$ran" -gt 0 ] || { echo "ui-walk: nothing was run (UI_PART=$PART)"; code=1; }

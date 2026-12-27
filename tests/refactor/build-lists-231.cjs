@@ -1,7 +1,8 @@
-// (2.3.1, WA-9, WA-10) The lists that say what the app is built from and what it has, against the things themselves, both ways:
+// (2.3.1, WA-9, WA-10, WA-11) The lists that say what the app is built from and what it has, against the things themselves, both ways:
 //   BL01 third_party/check.sh: a changed, a missing and an unlisted archive each stop it; the archives of this tree are all listed and right
 //   BL02 nothing is unpacked before it: fetch-sources.sh and tests/sanitize/build.sh run it before their first tar
 //   BL03 check-engine-libs.py: a version that is not known, here or there, is never called "up to date"
+//   BL04 the READMEs and the site name the languages of the app and of its manual, as many as there are
 // node --test tests/refactor/build-lists-231.cjs
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync } = require('node:child_process');
@@ -51,4 +52,17 @@ run(all_, dict(all_, FLINT='3.10.0'))
   same(out[2], ['MPFR'], /not read/); same(out[2], but('MPFR'), /^up to date$/);
   same(out[3], A, /not known/i); for (const k of A) assert.doesNotMatch(out[3][k], /up to date/);
   same(out[4], ['FLINT'], /NEWER/); same(out[4], but('FLINT'), /^up to date$/);
+});
+test('BL04 the READMEs name the languages there are, for the app, its manual and the search of Tools', () => {
+  const app = T.list('app/assets', '.js').map((f) => (/^i18n-(.+?)(-tools)?\.js$/.exec(f) || [])[1]).filter(Boolean).concat('en', 'ja'), langs = Array.from(new Set(app)).sort();
+  const manual = [T.list('manual/src', '.txt').map((f) => f.slice(0, -4)), T.list('app/assets/manual', '.js').map((f) => f.slice(0, -3)), fs.readdirSync(T.at('docs/manual')).filter((f) => !/\./.test(f))].map((x) => x.sort());
+  for (const m of manual) assert.deepEqual(m, langs, 'the manual is in the languages of the app');
+  const NAMES = { en: ['English', '英語'], ja: ['Japanese', '日本語'], es: ['Spanish', 'スペイン語'], de: ['German', 'ドイツ語'], fr: ['French', 'フランス語'], it: ['Italian', 'イタリア語'], 'pt-BR': ['Portuguese (Brazil)', 'ポルトガル語（ブラジル）'], id: ['Indonesian', 'インドネシア語'], ko: ['Korean', '韓国語'], 'zh-TW': ['Traditional Chinese', '繁体字中国語'] };
+  assert.deepEqual(Object.keys(NAMES).sort(), langs, 'a new language: its name goes here and into the READMEs');
+  const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], count = (w) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w.toLowerCase()));
+  for (const [f, k, line, many] of [['README.md', 0, /^The app is in .*$/m, /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) languages/gi], ['README.ja.md', 1, /^- 画面は.*$/m, /(\d+) ?(?:つの|の)?言語/g]]) {
+    const t = T.read(f).split('\n').filter((l) => !/terms-draft/.test(l)).join('\n'), l = line.exec(t)[0]; // (the draft of the terms of use is in seven)
+    for (const id of langs) assert.ok(l.includes(NAMES[id][k]), f + ': ' + id);
+    const said = Array.from(t.matchAll(many)).map((m) => count(m[1])); assert.ok(said.length >= 2, f); for (const n of said) assert.equal(n, langs.length, f + ': says ' + n + ' languages');
+  }
 });
