@@ -127,7 +127,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  cut("      const saved = store.get('qalc.stats'", "      const snap = ", "function openStatsTool("),
  "if(input){Object.assign(D,input);save()}return D},",
  "statcsv:async(D,mode)=>{let text; const proGate=()=>true; S.digits={csv:mode}; QalcNative.saveFile=(n,m,v)=>{text=v};",
- cut("  function saveTableCsv(t)","\n  }","let savingWhat =")+"\n  }",
+ cut("  function saveTableCsv(t)","\n  }","const csvCell =")+"\n  }",
  cut("        const rows = D.rows.filter((r) =>","\n      });","const csvSave = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV'"),
  "let parsed=null;const replaceTable=(cols,r)=>parsed=r,messageSheet=msg=>{throw Error(msg)},readSheet=async o=>{",
  "const isNum=c=>isFinite(statVal(c)),rows=o.rows,cs=o.numeric.slice(0,o.cols),headTouched=false,headRow={},headBox={},headText={};let use=[];",

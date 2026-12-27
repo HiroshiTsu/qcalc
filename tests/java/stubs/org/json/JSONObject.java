@@ -30,6 +30,7 @@ public class JSONObject {
         i[0]++;
         return b.toString();
     }
+    public int length() { return m.size(); }
     public Object opt(String k) { return m.get(k); }
     public long optLong(String k, long d) { Object v = m.get(k); return v instanceof Long ? (Long) v : d; }
     public String optString(String k, String d) { Object v = m.get(k); return v != null ? v.toString() : d; }

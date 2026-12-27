@@ -172,6 +172,10 @@ jobs:
         run: node --test tests/refactor/input-hist-low.cjs
       - name: The memory keys keep the value the next calculation needs, one operation after another (the reviewer's whole review of 12-21, CW-1 and CW-2; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/memory-keys-221.cjs
+      - name: Half a character standing alone is the same text for both engines (2.3.1, WA-8) - failed before its fix
+        run: node --test tests/refactor/requests-wellformed-231.cjs
+      - name: The lists the app is built from against the things themselves (2.3.1, WA-9 to WA-11) - the source archives, the versions of the libraries, the languages of the READMEs
+        run: node --test tests/refactor/build-lists-231.cjs
       - name: Every wait of the page takes its generations from QalcCore.async.latest(lane), a lane of the one table LANES; no counter made by hand (refactor-prevention-221 stage 2, K3; QCalc実装)
         run: node --test tests/refactor/async-lanes.cjs tests/refactor/history-doors-231.cjs tests/refactor/or-words-231.cjs
       - name: A line worked out again for #n never runs a definition again, and a line of a history file is not worked out (the reviewer's whole review of 12-21, CW-4; QCalc実装2) - failed before its fix

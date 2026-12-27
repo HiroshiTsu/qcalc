@@ -32,6 +32,11 @@ import java.util.List;
  * acknowledged within three days). Purchases are asked for at the start and whenever the app
  * comes back to the screen, so that a purchase made outside the app (a promo code in the Play
  * Store, a pending payment that was completed) is found, and a refunded one is no longer counted.
+ *
+ * (2.3.1, WA-6) What Google Play tells is taken in the order it was asked (number(), told()): a question takes its number when it is
+ * asked, a purchase when it is told, and an answer older than what is known already is not used. Until 2.3.0 a question asked before the
+ * purchase and answered after it, with "none", took the purchase back. Only a whole list that was read, asked after all that is known,
+ * can say that there is no purchase (any more).
  */
 final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
 
@@ -40,6 +45,10 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
     private ProductDetails details;
     private boolean connecting, userAsked;
     private final List<Runnable> waiting = new ArrayList<Runnable>();
+    /** The last number given (number()), the number of what is known, and whether the screen is gone (end()): under order. */
+    private final Object order = new Object();
+    private int numbers, known;
+    private boolean closed;
 
     PlayBilling(Context context, Pro.Owner owner) {
         this.owner = owner;
@@ -95,6 +104,12 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
 
     @Override
     public void end() {
+        synchronized (order) {
+            closed = true; // (first: an answer on its way changes nothing any more)
+        }
+        synchronized (this) {
+            waiting.clear();
+        }
         try {
             client.endConnection();
         } catch (RuntimeException ignored) {
@@ -104,6 +119,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
 
     /** Runs the task once the connection to Google Play is ready. */
     private void whenReady(Runnable task, boolean asked) {
+        if (isClosed()) return; // quiet-ok: the screen that asked is gone
         synchronized (this) {
             if (!client.isReady()) {
                 if (asked) userAsked = true;
@@ -117,7 +133,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             task.run();
             return;
         }
-        client.startConnection(new BillingClientStateListener() {
+        BillingClientStateListener told = new BillingClientStateListener() {
             @Override
             public void onBillingSetupFinished(BillingResult result) {
                 boolean ok = result.getResponseCode() == BillingClient.BillingResponseCode.OK;
@@ -130,10 +146,16 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
                 // connection until then: the purchase screen opened by itself when the app was shown again, minutes after the tap
                 ended(false, CANNOT_CONNECT);
             }
-        });
+        };
+        try {
+            client.startConnection(told);
+        } catch (RuntimeException e) {
+            // (2.3.1, WA-4) a failure as the others: the app closed at its start, and what was asked next waited for ever
+            ended(false, CANNOT_CONNECT);
+        }
     }
 
-    private static final String CANNOT_CONNECT = "Could not connect to Google Play. Try again later.";
+    private static final String CANNOT_CONNECT = Pro.CANNOT_CONNECT;
 
     /** The connection is ready (what waited for it is done), or it failed: what waited is dropped, and said when the user asked for it. */
     private void ended(boolean ok, String problem) {
@@ -147,6 +169,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             report = userAsked;
             userAsked = false;
         }
+        if (isClosed()) return; // quiet-ok: the screen that asked is gone
         if (ok) for (Runnable t : tasks) t.run();
         else if (report) owner.message(problem);
     }
@@ -187,7 +210,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (Review.gone(activity)) return;
+                if (isClosed() || Review.gone(activity)) return; // quiet-ok: the screen that asked is gone
                 BillingFlowParams.ProductDetailsParams.Builder product =
                         BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d);
                 // the offer the user can buy (Library 8: one-time products have purchase options)
@@ -210,7 +233,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
     public void onPurchasesUpdated(BillingResult result, List<Purchase> purchases) {
         int code = result.getResponseCode();
         if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
-            handle(purchases, false);
+            told(number(), purchases, false, false);
         } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
             queryPurchases(false);
         } else if (code != BillingClient.BillingResponseCode.USER_CANCELED) {
@@ -218,40 +241,66 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         }
     }
 
+    private int number() {
+        synchronized (order) {
+            return ++numbers;
+        }
+    }
+
+    private boolean isClosed() {
+        synchronized (order) {
+            return closed;
+        }
+    }
+
     /** The purchases asked for; report: the user asked (Restore), so that none, or a failure, is said. */
     private void queryPurchases(final boolean report) {
+        final int number = number();
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
                 new PurchasesResponseListener() {
                     @Override
                     public void onQueryPurchasesResponse(BillingResult result, List<Purchase> purchases) {
-                        if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                        boolean read = result.getResponseCode() == BillingClient.BillingResponseCode.OK;
+                        if (!read || purchases == null) {
                             // keep what is known (no network, for example)
-                            if (report) owner.message(problem(result));
+                            if (report) owner.message(read ? CANNOT_CONNECT : problem(result));
                             return;
                         }
-                        handle(purchases, report);
+                        told(number, purchases, true, report);
                     }
                 });
     }
 
-    /** The purchases of Google Play: owned, pending or none; acknowledges a new purchase. */
-    private void handle(List<Purchase> purchases, boolean reportNone) {
+    /**
+     * What Google Play told of the purchases: owned, pending or none; acknowledges a new purchase. number: its place in the order; whole:
+     * all there are (a question answered), so that no purchase of Pro in it means that there is none; not whole: those just made.
+     */
+    private void told(int number, List<Purchase> purchases, boolean whole, boolean report) {
         boolean owned = false, pending = false;
-        if (purchases != null) {
-            for (Purchase p : purchases) {
-                if (!isPro(p)) continue;
-                int state = p.getPurchaseState();
-                if (state == Purchase.PurchaseState.PURCHASED) {
-                    owned = true;
-                    if (!p.isAcknowledged()) acknowledge(p);
-                } else if (state == Purchase.PurchaseState.PENDING) {
-                    pending = true;
-                }
+        for (Purchase p : purchases) {
+            if (!isPro(p)) continue;
+            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) owned = true;
+            else if (p.getPurchaseState() == Purchase.PurchaseState.PENDING) pending = true;
+        }
+        if (!whole && !owned && !pending) return; // quiet-ok: a purchase of something else says nothing of Pro
+        boolean late;
+        synchronized (order) {
+            if (closed) return; // quiet-ok: the screen that asked is gone, and the next one asks itself
+            late = number < known;
+            if (!late) {
+                known = number;
+                owner.owned(owned, pending);
             }
         }
-        owner.owned(owned, pending);
+        if (late) {
+            if (report) queryPurchases(true); // (the user waits for an answer: asked again)
+            return;
+        }
+        for (Purchase p : purchases) {
+            if (isPro(p) && p.getPurchaseState() == Purchase.PurchaseState.PURCHASED && !p.isAcknowledged()) acknowledge(p);
+        }
         if (!owned && pending) owner.message("The payment is pending. QCalc Pro will be unlocked when it is complete.");
-        else if (!owned && reportNone) owner.message("No purchase of QCalc Pro was found");
+        else if (!owned && report) owner.message("No purchase of QCalc Pro was found");
     }
 
     // (2.2.1: getProducts() is deprecated since Billing 9.2.1; getProductsList() reads the same purchase, also of an older Google Play)

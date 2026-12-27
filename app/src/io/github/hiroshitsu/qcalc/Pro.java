@@ -3,6 +3,7 @@ package io.github.hiroshitsu.qcalc;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import org.json.JSONObject;
 
@@ -21,8 +22,13 @@ import java.io.File;
  * "billing" as the page sees it:
  *   "debug"  a test build (package name ending in .debug): Pro is unlocked; the Pro panel can
  *            lock it, to see the app as without Pro
- *   "play"   PlayBilling is in the app: Pro can be bought
- *   "none"   no PlayBilling: Pro cannot be bought, so the page locks nothing
+ *   "play"   PlayBilling is in the app: Pro can be bought (also while Google Play cannot be reached, or PlayBilling could not be
+ *            started: that is said when the user buys or restores)
+ *   "none"   a build without PlayBilling: Pro cannot be bought, so the page locks nothing
+ *
+ * (2.3.1, WA-4) What the build has, and whether it works now, are two things (included, store()): until 2.3.0 a PlayBilling that could not
+ * be started counted as a build without it. A new user was then taken for one of before Pro, for good, and who had bought Pro was told
+ * "none". A failure now gives nothing and takes nothing, and PlayBilling is started again the next time it is needed.
  *
  * Who used QCalc before Pro began keeps the Pro features ("legacy"): every start of a build
  * without billing marks the installation, and the first start of a build with billing also counts
@@ -64,6 +70,9 @@ final class Pro {
         void message(String text);
     }
 
+    /** Google Play could not be reached (the page has it in the 10 languages: google-play-not-connected). */
+    static final String CANNOT_CONNECT = "Could not connect to Google Play. Try again later.";
+
     /** Called with the JSON of an event for the page: {"event":"pro", …}. */
     interface Listener {
         void changed(String eventJson);
@@ -71,20 +80,24 @@ final class Pro {
 
     private final SharedPreferences prefs;
     private final Listener listener;
+    private final Context app;
     private final String billing;
-    private final Store store;
+    /** Whether PlayBilling is in this build. */
+    private final boolean included;
+    /** PlayBilling, once it could be started (store()). */
+    private Store store;
+    private boolean ended;
     private boolean owned, pending, legacy, testLocked;
     private String price;
 
     Pro(Context context, Listener listener) {
-        Context app = context.getApplicationContext();
+        app = context.getApplicationContext();
         this.listener = listener;
         prefs = app.getSharedPreferences("pro", Context.MODE_PRIVATE);
         boolean debug = app.getPackageName().endsWith(".debug");
-        Store s = debug ? null : loadStore(app);
-        store = s;
-        billing = debug ? "debug" : s != null ? "play" : "none";
-        if (store == null) {
+        included = !debug && hasPlayBilling();
+        billing = debug ? "debug" : included ? "play" : "none";
+        if (!included) {
             // a build in which Pro cannot be bought: whoever starts it used QCalc before Pro
             if (!prefs.getBoolean("pre_pro", false)) prefs.edit().putBoolean("pre_pro", true).apply();
         } else if (!prefs.getBoolean("era", false)) {
@@ -93,14 +106,34 @@ final class Pro {
             prefs.edit().putBoolean("era", true).putBoolean("legacy", LEGACY_USERS_KEEP_PRO && before).apply();
         }
         owned = prefs.getBoolean("owned", false);
-        legacy = store != null && prefs.getBoolean("legacy", false);
+        legacy = included && prefs.getBoolean("legacy", false);
         testLocked = debug && prefs.getBoolean("test_locked", false);
         price = prefs.getString("price", null);
     }
 
-    private Store loadStore(Context app) {
+    private static final String PLAY_BILLING = "io.github.hiroshitsu.qcalc.PlayBilling";
+
+    /** Whether the app was built with PlayBilling; only a class that is not there says no, not one that cannot be used now. */
+    private static boolean hasPlayBilling() {
         try {
-            Class<?> c = Class.forName("io.github.hiroshitsu.qcalc.PlayBilling");
+            Class.forName(PLAY_BILLING, false, Pro.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        } catch (LinkageError e) {
+            return true;
+        }
+    }
+
+    /** PlayBilling, started when it is first needed; null in a build without it, after end(), and when it cannot be started (the next call tries again). */
+    private synchronized Store store() {
+        if (store == null && included && !ended) store = loadStore();
+        return ended ? null : store;
+    }
+
+    private Store loadStore() {
+        try {
+            Class<?> c = Class.forName(PLAY_BILLING);
             return (Store) c.getDeclaredConstructor(Context.class, Owner.class).newInstance(app, new Owner() {
                 @Override
                 public void owned(boolean isOwned, boolean isPending) {
@@ -118,7 +151,7 @@ final class Pro {
                 }
             });
         } catch (Throwable t) {
-            // not built with the Google Play Billing Library (or it could not start)
+            Log.w("QCalc", "Google Play Billing", t);
             return null;
         }
     }
@@ -133,24 +166,34 @@ final class Pro {
     }
 
     void start() {
-        if (store != null) store.start();
+        Store s = store();
+        if (s != null) s.start();
     }
 
     void refresh() {
-        if (store != null) store.refresh();
+        Store s = store();
+        if (s != null) s.refresh();
     }
 
     void buy(Activity activity) {
-        if (store != null) store.buy(activity);
+        Store s = store();
+        if (s != null) s.buy(activity);
+        else if (included) report(CANNOT_CONNECT);
     }
 
     void restore() {
-        if (store != null) store.restore();
-        else report(null);
+        Store s = store();
+        if (s != null) s.restore();
+        else report(included ? CANNOT_CONNECT : null);
     }
 
     void end() {
-        if (store != null) store.end();
+        Store s;
+        synchronized (this) {
+            ended = true; // (first: what is on its way is no longer told, nor kept: the next screen has asked for it itself)
+            s = store;
+        }
+        if (s != null) s.end();
     }
 
     /** Test builds: see the app with or without Pro. */
@@ -165,7 +208,7 @@ final class Pro {
 
     synchronized boolean unlocked() {
         if ("debug".equals(billing)) return !testLocked;
-        return store != null && (owned || legacy);
+        return included && (owned || legacy);
     }
 
     /** For QalcNative.proInfo(): {billing, pro, legacy, price, state}. */
@@ -186,25 +229,28 @@ final class Pro {
     private void setOwned(boolean isOwned, boolean isPending) {
         synchronized (this) {
             // the purchases are asked for whenever the app comes back to the screen: nothing new, no event
-            if (owned == isOwned && pending == isPending) return;
+            if (ended || (owned == isOwned && pending == isPending)) return;
             owned = isOwned;
             pending = isPending;
+            prefs.edit().putBoolean("owned", isOwned).apply(); // (in the order they are told, as the fields)
         }
-        prefs.edit().putBoolean("owned", isOwned).apply();
         report(null);
     }
 
     private void setPrice(String formatted) {
         if (formatted == null || formatted.isEmpty()) return;
         synchronized (this) {
-            if (formatted.equals(price)) return;
+            if (ended || formatted.equals(price)) return;
             price = formatted;
+            prefs.edit().putString("price", formatted).apply();
         }
-        prefs.edit().putString("price", formatted).apply();
         report(null);
     }
 
     private void report(String message) {
+        synchronized (this) {
+            if (ended) return;
+        }
         JSONObject o = new JSONObject();
         try {
             o.put("event", "pro");

@@ -15,7 +15,7 @@ export CC=gcc CXX=g++ CFLAGS="-O1 -g" CXXFLAGS="-O1 -g"
 export PKG_CONFIG_LIBDIR=$PREFIX/lib/pkgconfig PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig
 if [ ! -d "$S/libqalculate-5.13.2" ]; then
   step "sources"
-  (cd "$P/third_party" && sha256sum --quiet -c SHA256SUMS)
+  bash "$P/third_party/check.sh"
   cd "$S"
   for f in "$P"/third_party/gmp_*.tar.xz "$P"/third_party/mpfr4_*.tar.xz "$P"/third_party/libxml2_*.tar.xz "$P"/third_party/flint-*.tar.gz "$P"/third_party/libqalculate-*.tar.xz; do tar xf "$f"; done
   for f in "$P"/patches/libqalculate-5.13.2-*.patch; do patch -s -d libqalculate-5.13.2 -p1 < "$f"; done
