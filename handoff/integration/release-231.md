@@ -117,13 +117,15 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> This version corrects 133 faults that were in 2.3.0. In 103 of them QCalc gave or kept a wrong value without a word about it. If a result matters, work it out again.
+> This version corrects 153 faults that were in 2.3.0. In 118 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
 >
 > **Corrected**
 > - `300 km / 100 kmh` is 3 h, and `5 ft in cm` is 152.4 cm.
 > - `limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)` is 2/3 (it was 0).
-> - Converter: a value you typed no longer changes, nor with ⇅.
-> - Measured values: a pasted table replaces the one before.
+> - Converter: the value you type stays as you typed it, even after ⇅.
+> - Volume from measured values: a pasted table replaces the one before.
+> - History: when you edit a line, the lines below that use its names and functions follow it, also after Undo.
+> - Statistics: quadratic, cubic and quartic regression is right even when one x is far from the others.
 >
 > **It asks or says so instead of guessing**
 > - Unknown words and conversions to another kind of quantity (`aple + 3`, `70 kg to N`) stop with the reason.
@@ -142,13 +144,15 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> 2.3.0 にあった不具合を 133 件直しました。そのうち 103 件は、知らせなしで違う値になる物でした。大事な答えは、もう一度計算してお確かめください。
+> 2.3.0 にあった不具合を 153 件直しました。そのうち 118 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
 >
 > **直した答え**
 > - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm。
 > - `limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)` は 2/3（前は 0）。
-> - 換算：打った値が、後から変わらなくなりました（⇅ で入れ替えても）。
-> - 測った値から体積：貼った表に、前の値が混ざらなくなりました。
+> - 換算：入力した値が、後から変わらないようにしました（⇅ で入れ替えた後も）。
+> - 測った値から体積：貼り付けた表に、前の値が混ざらないようにしました。
+> - 履歴：行を直すと、その名前や関数を使っている下の行も、正しく計算し直します（元に戻した時も）。
+> - 統計：離れた x が 1 つあっても、2 次・3 次・4 次の回帰を正しく計算します。
 >
 > **推測で計算せずに、聞くか、知らせます**
 > - 知らない言葉や、別の種類の量への換算（`aple + 3`、`70 kg to N`）は、理由を言って止まります。
@@ -157,13 +161,13 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 > **新しい機能**
 > - 84 の通貨（53 を追加）。通貨も単位も、国・名前・記号で探せます。
 > - `1 ÷ 3` は 1/3 ≈ 0.333… と、分数でも出します。
-> - sin などのキーを押すと、キーが 123 に戻ります（設定で切れます）。
+> - sin などのキーを押すと、キーが 123 に戻ります（設定でオフにできます）。
 >
 > [Google Play](https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc) から入れられます。説明書（10 言語）：https://hiroshitsu.github.io/qcalc/manual/
 >
 > この版のソースは、このタグです。作り方は README.ja.md にあります。
 
-出す前に：数（133・103）を、その時の `count-231.md` に合わせる。14 時の後に入った直し（LB など）で増える。例は、リリースノートと説明書にある物だけを使った。
+出す前に：数（153・118）は、8bbff128 の `count-231.md` に合わせた。この後に直しが入ったら、数え直す。例は、リリースノートと説明書にある物だけを使った。
 
 ## 10. 公開ページ（main を押した後、数分で変わる）
 
