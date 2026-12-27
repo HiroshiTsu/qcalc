@@ -1042,7 +1042,7 @@
       if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
-    if (came(r)) await withNotes(r, again, casOpts || undefined, true);
+    if (came(r)) await withNotes(r, again, casOpts || undefined, raw || true); // (raw: ans is put in in again, and 5 ans is told as it was typed)
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);

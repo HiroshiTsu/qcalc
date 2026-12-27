@@ -14,5 +14,10 @@
     + 'hektar=ha|grad=deg|grad celsius,celsius=°C|grad fahrenheit,fahrenheit=°F|'
     + 'kilowatt=kW|kilowattstunde,kilowattstunden=kWh|kalorie,kalorien=cal|kilokalorie,kilokalorien=kcal|dollar=USD|euro,euros=EUR|pfund sterling=GBP|yen=JPY|'
     + 'tausend=thousand|million,millionen=million|milliarde,milliarden=billion|billionen=trillion|dutzend=dozen',
-  long: true
+  long: true,
+  // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
+  told: { Cent: '„Cent“ ist hier der US-Cent (0,01 USD). Für Euro-Cent tippe 0,05 EUR.',
+    Mo: '„Mo“ ist hier das Megabyte. Für Monate tippe Monate.',
+    Fr: '„Fr“ ist hier das Franklin (Ladung). Für Franken tippe CHF.',
+    Tg: '„Tg“ ist hier das Teragramm. Für Tage tippe Tage.' }
 };

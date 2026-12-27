@@ -3859,11 +3859,11 @@
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
-  // done: after = (not while typing)
+  // done: after = (not while typing), or the text as it was typed
   async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr, typeof done === 'string' ? done : '')); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -5853,7 +5853,7 @@
       if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
-    if (came(r)) await withNotes(r, again, casOpts || undefined, true);
+    if (came(r)) await withNotes(r, again, casOpts || undefined, raw || true); // (raw: ans is put in in again, and 5 ans is told as it was typed)
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -13530,15 +13530,17 @@
     });
   };
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
-  Bridge.wordNotes = async (expr) => {
+  Bridge.wordNotes = async (expr, typed) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];
-    if (!/[A-Za-z]{2}|KΩ/.test(e) && !definedVars.size) return out; // (nothing that may be told)
+    const told = QalcCore.localwords.toldOf(typed || e, argSep() === '; '); // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
+    if (!told.length && !/[A-Za-z]{2}|KΩ/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
-    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, w.read));
+    for (const w of told.slice(0, 2)) out.push(w.say);
+    for (const w of QalcCore.words.wordsOf(n, e).filter((x) => !told.some((y) => y.word === x.word)).slice(0, 3)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, w.read));
     return out;
   };
   // after "to", before anything is typed

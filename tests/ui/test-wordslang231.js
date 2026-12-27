@@ -4,6 +4,7 @@
 //   WL03 in English, and in another language, the same words are not read
 //   WL04 each language: 5 + 2, then ans × 2 is 14 and the sign + goes on with the answer (R-04: ans was a year in French)
 //   WL05 2 billion where it is 10¹² in the language: asked, not worked out
+//   WL06 a word of every day that is another thing after a number is told in one line, 5 ans in French; not after the keys 5 and ans; the answer is as it was
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordslang231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
@@ -40,6 +41,20 @@ const TEXTS = {
     await H.ctx.close();
   }
   C.check('WL04', 'ans is the answer before', !after.length, after);
+  const told = [];
+  for (const [lang, t, end, say] of [['fr', '5 ans', '35', 'Pour les années, tapez an ou années'], ['fr', '5 cents', '', '0.01 USD'], ['de', '5 Mo', 'MB', 'Für Monate'], ['de', '5 Fr', 'nC', 'CHF'], ['es', '5 pares', 'pa', '5 × 2'], ['pt-BR', '5 pares', 'pa', '5 × 2'], ['id', '5 bln', '5,000,000,000', 'ketik bulan'], ['zh-TW', '5里', '', '3.927 km'],
+    ['fr', '5 années', '', ''], ['en', '5 ans', '35', '']]) {
+    if (ONLY && ONLY !== lang) continue;
+    const H = await open(b, BASE, C, { lang, numfmt: 'dot' }); await H.calc('5+2');
+    const r = await H.calc(t), m = (await H.page.evaluate(() => document.getElementById('msg').textContent)).trim();
+    if (r.added !== 1 || !String(r.shown || '').trim().endsWith(end) || (say ? m.split(say).length !== 2 : /«|„/.test(m))) told.push([lang, t, r.shown, m]);
+    if (t === '5 ans' && lang === 'fr') {
+      await H.page.evaluate(() => { const x = document.getElementById('expr'); x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); const k = (s) => Array.from(document.querySelectorAll('button.key')).find((q) => q.textContent.trim().toLowerCase() === s); for (const s of ['5', 'ans', '=']) k(s).click(); });
+      await H.page.waitForTimeout(3000); const n = await H.page.evaluate(() => document.getElementById('msg').textContent + '|' + document.querySelectorAll('.h-item').length); if (/années/.test(n) || !n.endsWith('|3')) told.push(['keys', n]);
+    }
+    await H.ctx.close();
+  }
+  C.check('WL06', 'a word that is another thing after a number is told', !told.length, told);
   C.check('WL01', 'the words of the language are read', !bad.length, bad);
   C.check('WL02', 'a word that is not known is named', !left.length, left);
   const E = await open(b, BASE, C, { lang: 'en' }), en = []; for (const [lang, T] of Object.entries(TEXTS)) { if (lang === 'ja') continue; /* (足す and の are read in every language, spoken.ts) */ const r = await E.calc(T.ok[0][0]); if (r.added) en.push([T.ok[0][0], r]); }

@@ -8,5 +8,7 @@
   units: '公尺,米=m|公里=km|公分,釐米,厘米=cm|公釐,毫米=mm|平方公尺,平方米=m^2|平方公里=km^2|平方公分=cm^2|立方公尺,立方米=m^3|立方公分=cm^3|英寸,英吋,吋=in|英尺,英呎,呎=ft|碼=yd|英里,英哩,哩=mi|海里,海浬,浬=nautical_mile|坪=坪|'
     + '公克,克=g|公斤,千克=kg|毫克=mg|公噸=t|磅=lb|盎司,盎斯=oz|公升,升=L|毫升=mL|加侖=gal|大匙=tbsp|小匙,茶匙=tsp|'
     + '秒,秒鐘=s|分鐘,分=min|小時,鐘頭=h|天,日=day|週,星期=week|個月=month|年=year|毫秒=ms|公頃=ha|英畝=acre|度=deg|攝氏,攝氏度=°C|華氏,華氏度=°F|'
-    + '瓩=kW|度電=kWh|卡路里=cal|大卡=kcal|美元,美金=USD|歐元=EUR|日圓,日元,日幣=JPY|新台幣,新臺幣,台幣,臺幣=TWD|打=dozen'
+    + '瓩=kW|度電=kWh|卡路里=cal|大卡=kcal|美元,美金=USD|歐元=EUR|日圓,日元,日幣=JPY|新台幣,新臺幣,台幣,臺幣=TWD|打=dozen',
+  // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
+  told: { 里: '「里」在這裡是日本的里（約 3.927 km）。華里請輸入 0.5 km。' }
 };

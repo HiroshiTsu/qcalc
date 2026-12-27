@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localExpr, useWords, type LocalWords } from '../src/localwords.ts';
+import { localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
@@ -161,4 +161,20 @@ test('LW10 Korean, Chinese, Japanese: a conversion of units in signs, of #1, of 
       for (const t of NOT[lang] || []) assert.equal(localExpr(t), '', t);
     } finally { useWords(null); }
   }
+});
+test('LW11 words of every day that are another thing after a number are told: 5 ans in French; not 5ans of the key, nor a word that is read as it is meant', () => {
+  const said = (t: string): string => toldOf(t).map((x) => x.word).join();
+  for (const lang of Object.keys(READ)) {
+    const T = wordsOf(lang); useWords(T);
+    try {
+      // (each is read as something, and not as a word of the language: the day it is, its sentence is wrong)
+      for (const w of Object.keys(T.told || {})) { assert.equal(localExpr('5 ' + w), '', lang + ' ' + w); assert.notEqual(parse('5 ' + w).k, 'refused', lang + ' ' + w); assert.equal(said('5 ' + w), w); assert.equal(said('3 + 2.5 ' + w + ' × 2'), w); assert.equal(said(w + ' + 5'), ''); assert.equal(said('5 ' + w + 'x'), ''); }
+    } finally { useWords(null); }
+  }
+  useWords(wordsOf('fr'));
+  try {
+    for (const [t, w] of [['5 ans', 'ans'], ['5 ans en jours', ''], ['5 ans plus 3', 'ans'], ['5ans', ''], ['5 × ans', ''], ['5 + ans', ''], ['#5 ans', ''], ['ans', ''], ['5 ans2', ''], ['5 an', ''], ['5 quarts', 'quarts'], ['5quarts', 'quarts'], ['x2 ans', '']]) assert.equal(said(t!), w, t);
+    useDefined(() => ['cs'], () => false, () => null); assert.equal(said('5 cs'), '');
+  } finally { useDefined(null); useWords(null); }
+  assert.equal(said('5 ans'), '');
 });
