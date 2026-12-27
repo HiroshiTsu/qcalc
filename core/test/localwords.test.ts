@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
+import { localExpr, oneAmount, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
@@ -206,4 +206,11 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
     }
     assert.equal(text('2 of'), '2*o__v*f');
   } finally { useDefined(null); }
+});
+test('LW14 (SC-1) a number in words of size is one number: 1 million 200 thousand is 1200000, not their product', () => {
+  for (const [t, want] of [['1 million 200 thousand', '1200000'], ['2 thousand 500', '2500'], ['2 million 500 thousand + 3', '2500000 + 3'], ['1 billion 200 million 300 thousand 400', '1200300400'], ['2E9 500 million', '2500000000'], ['15% of 2 thousand 500', '15% of 2500'], ['2 thousand 500 m to km', '2500 m to km'], ['(2 thousand 5)/3', '(2005)/3']]) assert.equal(oneAmount(t!), want, t);
+  for (const t of ['5 million', '2 thousand × 500', '2 thousand 500^2', '2.5 million 3', '3 thousand 2 million', '2 thousand 1000', 'x thousand 500', '2 thousand sin(3)', '2 thousand 500 thousand', '2E9 + 3', '5 3', '2 thousand 500.5', '1,2 million 500']) assert.equal(oneAmount(t), t, t);
+  try {
+    for (const [lang, t, want] of [['es', '1 millón 200 mil', '1200000'], ['es', '2 mil 500 por 3', '2500 × 3'], ['pt-BR', 'um milhão 200 mil', ''], ['id', '1 juta 200 ribu', '1200000'], ['fr', '2 mille 500', '2500'], ['de', '2 Milliarden 500 Millionen', '2500000000'], ['it', '2 milioni 500 mila', '2500000']] as const) { useWords(wordsOf(lang)); const e = localExpr(t); if (want) assert.equal(oneAmount(e), want, lang + ' ' + t); }
+  } finally { useWords(null); }
 });

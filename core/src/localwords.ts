@@ -174,3 +174,20 @@ export function toldOf(t: string, comma = true): { readonly word: string; readon
   const e = localExpr(t) || t; // (5 ans en jours is 5 years: nothing to say)
   return Object.keys(says).filter((w) => !mine(w) && new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' + (w === 'ans' ? '[ \u00a0]+' : '[ \u00a0]*') + w + '(?![\\p{L}\\d_(])', 'u').test(e)).map((word) => ({ word, say: comma ? says[word] : says[word].replace(/(\d),(?=\d)/g, '$1.') }));
 }
+const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, million: 6, billion: 9, trillion: 12 });
+/**
+ * t with its numbers in words of size as one number each: 2 million 500 thousand and 2 thousand 500 are 2500000 and 2500, as people say an amount of money (1 millón 200 mil, 1 juta 200 ribu, which are
+ * read as 1 million 200 thousand). They stood side by side, so that they were multiplied: 200,000,000,000 (SC-1). Each part has to fit into the zeros of the one before it: 3 thousand 2 million is left.
+ */
+export function oneAmount(t: string): string {
+  if (!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t) || Object.keys(PLACES).some((w) => own(w))) return t;
+  return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string) => {
+    let places = w ? PLACES[w.toLowerCase()]! : Number(e), sum = BigInt(n) * 10n ** BigInt(places); // num-ok: index (9 or 12)
+    for (const m of rest.matchAll(/ +(\d+)(?: +(thousand|million|billion|trillion)|E(9|12))?/gi)) {
+      const at = m[2] ? PLACES[m[2].toLowerCase()]! : m[3] ? Number(m[3]) : 0, v = BigInt(m[1]!) * 10n ** BigInt(at); // num-ok: index
+      if (places === 0 || v >= 10n ** BigInt(places) || v === 0n) return all;
+      sum += v; places = at;
+    }
+    return String(sum);
+  });
+}

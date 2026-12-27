@@ -8538,7 +8538,20 @@ return told&&!shut.length ? out:''
 function toldOf(t,comma=true){const e=localExpr(t)||t;
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
 }
-return Object.freeze({useWords,localExpr,toldOf})
+const PLACES=Object.freeze({thousand:3,million:6,billion:9,trillion:12});
+function oneAmount(t){if(!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))
+return t;
+return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu,(all,n,w,e,rest)=>{let places=w ? PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)* 10n ** BigInt(places);
+for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|million|billion|trillion)|E(9|12))?/gi)){const at=m[2]? PLACES[m[2].toLowerCase()]:m[3]? Number(m[3]):0,v=BigInt(m[1])* 10n ** BigInt(at);
+if(places===0||v >= 10n ** BigInt(places)||v===0n)
+return all;
+sum += v;
+places=at
+}
+return String(sum)
+})
+}
+return Object.freeze({useWords,localExpr,toldOf,oneAmount})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});
