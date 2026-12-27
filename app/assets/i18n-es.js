@@ -1830,6 +1830,8 @@
     "t.prices-below-1-at-least.9d7651": "; precios por debajo de 1: al menos {0} cifras significativas",
     "t.at-least-significant-digits.097504": "; por debajo de 1, al menos {0} cifras significativas",
     "t.it-is-not-at-x-at-any-time.7c5c19": "A partir del instante 0 nunca está en x",
+    "t.no-real-solution-to-look-for.6330b3": "No hay solución real. Para buscar soluciones complejas: {0}",
+    "t.not-solved-in-this-form-you.3446ad": "No se ha podido resolver en esta forma. Prueba con: {0}",
     "t.not-kept-worked-out-again.a44b3a": "No se guardó: al calcularla de nuevo, la expresión no da el resultado mostrado",
     "t.must-be-from-0-to.a43961": "{0} debe estar entre 0° y {1}°",
     "t.cannot-be-negative.cb80eb": "{0} no puede ser negativo",

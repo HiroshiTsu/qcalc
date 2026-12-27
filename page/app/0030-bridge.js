@@ -146,7 +146,7 @@
       // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
       // number is written so that it is read again as it is (NG-44)
       // ((2.3.1, D-196) told: the exact form too where it is what was typed, 1/3: sent as 1 × (1/3), a value, as an ans that is put in (UW02). The same number, exact as before; what was read is said as typed)
-      const asValue = (o) => { if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
+      const asValue = (o0) => { const o = Object.assign({}, o0); delete o.other; if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
       const asked = (o) => Promise.resolve(raw(cmd, asValue(o))).then((r) => {
         if (!r || typeof r !== 'object') return r;
         if (o.opts && o.opts.told && r.parsed) r.parsed = String(r.parsed).replace(/^1 × \((.*)\)$/, '$1');
@@ -155,6 +155,12 @@
         // that is a decimal as "ans"; worked out with decimals then; what it
         // kept of the refused one as ans is taken back first)
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        // (three equations the engine gives up on as they stand, x + y + z = 6, x + y − z = 0, x − y + z = 2: worked out with them in another order; the first answer stays when none is found)
+        if (!o.other && noted(r, 'isolate')) {
+          const list = QalcCore.asks.otherOrders(String(o.expr));
+          const next = (i) => (i >= list.length ? asked(Object.assign({}, o, { other: true })) : asked(Object.assign({}, o, { expr: list[i], other: true, store: false, preview: true })).then((x) => (noted(x, 'isolate') || !came(x) ? next(i + 1) : asked(Object.assign({}, o, { expr: list[i], other: true })).then((y) => Object.assign(y, r.parsed ? { parsed: r.parsed } : {})))));
+          if (list.length) return next(0);
+        }
         // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
         const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
         if (made && !QalcCore.symbols.ownAs(made[1]) && QalcCore.vars.isEngineWord(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
@@ -248,6 +254,12 @@
       return send(cmd, p);
     };
   }
+  // (x² + 2x + 5 = 0 is "false", and ln(x) + ln(x + 3) = 3 stayed as it was typed: said, with solve(…), which has the complex solutions, and Giac's)
+  QC.equationNote = (expr, result) => {
+    const eq = QalcCore.asks.unsolved(Bridge.typedOf(expr), result), ask = eq ? toDisplay(eq.ask) : '';
+    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べる時は：{0}', ask)
+      : trf('t.not-solved-in-this-form-you.3446ad', 'Not solved in this form. You can try: {0}', 'この形のままでは解けませんでした。次の式で解けることがあります：{0}', ask);
+  };
   // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an
   // expression. Bridge.ask changes nothing: preview true and store false whatever it is given (the tools, the preview, the graphs, a
   // value worked out again, the statistics, the checks of Giac's answers). Bridge.commit may change something (a definition, ans): only
