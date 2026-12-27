@@ -985,7 +985,7 @@
         if (res.assumed.length) row(tr('t.taken-in-the-units-shown.cd6c9b', 'Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr('t.x.d3bc9a', ', ', '、')));
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
-      }, 150);
+      }, 150, physGen);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
       const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
       const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });

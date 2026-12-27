@@ -26277,7 +26277,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         G.done = { k: sh.k, key: JSON.stringify(v) };
         if (G.link3d) modelValuesChanged(G.link3d);
       };
-      const run = QC.fn.answersOf([outs, amtVal], runNow, 220);
+      const run = QC.fn.answersOf([outs, amtVal], runNow, 220, G.gen);
       const choose = (k) => {
         G.k = k;
         const sh = cur();
@@ -32108,7 +32108,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
           el('div', { class: 'form-hint', text: tr('t.a-cell-can-have-a-unit-or-a.769711', 'A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
       };
-      const runTableSoon = QC.fn.answersOf(() => Array.from(tbox.querySelectorAll('.note-fx')), () => runTable(), 150);
+      const runTableSoon = QC.fn.answersOf(() => Array.from(tbox.querySelectorAll('.note-fx')), () => runTable(), 150, TB.gen);
       // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
       // tapped: it says why (its error again, or that there is nothing to work out)
       const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('t.this-column-has-no-numbers.0156ff', 'This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')
@@ -33383,14 +33383,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.3.0, NG-748) the ratios with every digit (a mile over a gallon, by their definitions), and each as the engine reads it (fuelAsk): the answer was
   // kept in the history as "36.19 mpg (US)", which the engine read as siemens, and "6.5 L/100 km" as 0.065 L·km: #n gave another quantity)
-  const FUEL = [['km/L', 'km/L', 1, 'km/L'], ['L/100km', 'L/100 km', 0, 'L/(100 km)'], ['mpgUS', 'mpg (US)', 1.609344 / 3.785411784, 'mi/gal'], ['mpgUK', 'mpg (UK)', 1.609344 / 4.54609, 'mi/UK_gal']];
+  const FUEL = [['km/L', 'km/L', ['1', '1'], 'km/L'], ['L/100km', 'L/100 km', null, 'L/(100 km)'], ['mpgUS', 'mpg (US)', ['1.609344', '3.785411784'], 'mi/gal'], ['mpgUK', 'mpg (UK)', ['1.609344', '4.54609'], 'mi/UK_gal']];
   /** @param {string} v the value, a number or in parentheses @param {string} a @param {string} b @returns {string} */
   const fuelAsk = (v, a, b) => {
     const u = (n) => FUEL.find((f) => f[0] === n)[3], from = a === 'L/100km' ? `100 km / (${v} L)` : `${v} ${u(a)}`;
     return QalcCore.vars.unitsKept(a === b ? `${v} ${u(a)}` : b === 'L/100km' ? `1 / (${from}) to L/(100 km)` : `(${from}) to ${u(b)}`);
   };
-  const fuelTo = (x, u) => (u === 'L/100km' ? 100 / x : x * FUEL.find((f) => f[0] === u)[2]); // to km/L
-  const fuelFrom = (k, u) => (u === 'L/100km' ? 100 / k : k / FUEL.find((f) => f[0] === u)[2]);
+  // ((2.3.1, WA-3) the decimal x (above 0) in the unit a as a quotient { n, d } of decimals in the unit b, every digit of it: through JavaScript's numbers 10000000000000001 km/L was
+  // 10000000000000000 km/L. It is rounded once, where it is shown
+  const fuelQuot = (x, a, b) => {
+    const N = QalcCore.numbers, r = (u) => { const f = FUEL.find((q) => q[0] === u)[2]; return f && f.map((t) => N.parseDec(t)); }, h = N.parseDec('100'), ra = r(a), rb = r(b);
+    const k = ra ? { n: N.decMul(x, ra[0]), d: ra[1] } : { n: h, d: x }; // (km/L)
+    return rb ? { n: N.decMul(k.n, rb[1]), d: N.decMul(k.d, rb[0]) } : { n: N.decMul(h, k.d), d: k.n };
+  };
   // the parts of the world, for the converter's list (the Caucasus and Turkey with Asia, as the United Nations have them)
   const CURRENCY_AREAS = {
     asia: 'AED AFN AMD AZN BDT BHD BND CNY GEL HKD IDR ILS INR IQD IRR JOD JPY KGS KHR KPW KRW KWD KZT LAK LBP LKR MMK MNT MOP MVR MYR NPR OMR PHP PKR QAR SAR SGD SYP THB TJS TMT TRY TWD UZS VND YER'.split(' '),
@@ -33540,7 +33545,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the converter in a panel, or in its pane (pane: the keys type into it)
   function buildConverter(p, pane) {
-      const C = { kind: 'Length', from: 'a', at: 'a', keep: false, early: false, gen: QalcCore.async.latest('convert'), units: [] };
+      // ((2.3.1, WA-1, WA-3) from and text: the box typed in, and what was typed there. Every sum is made of them alone; what the other box shows is written there and never read again
+      // (rounded, it was the value of the next sum after a swap: 6000 km/L was 5988.02, 1 km was 0.99999999639936 km). at: the box the keys type into
+      const C = { kind: 'Length', from: 'a', text: '1', at: 'a', keep: false, early: false, gen: QalcCore.async.latest('convert'), units: [] };
       // (vb: the value typed in the second box, when the first follows it; ((2.2.1, fix/convert-answer-221, CV-2) until then not kept)
       // ((2.3.0, NG-741) while the units are still on their way from the engine (the first time) nothing is kept nor converted: the units chosen last were
       // written over by none; load does both when they have come)
@@ -33560,7 +33567,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const kind = unitKind(it), other = [uB, uA][i], was = C.units.find((u) => u.name === other.value);
         if (kind === C.kind && it.name === faces[i].sel.value) return;
         const beside = kind === C.kind && was && unitGroup(was) === unitGroup(it) ? was : unitBeside(it);
-        if (kind !== C.kind) C.from = C.at = 'a';
+        if (kind !== C.kind) first();
         setKind(kind, i ? [beside.name, it.name] : [it.name, beside.name]); choose(); save(); convert();
       };
       const face = () => { for (const { sel, btn } of faces) {
@@ -33576,7 +33583,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (window.ResizeObserver) { const see = new ResizeObserver((seen) => { for (const x of seen) whole(x.target); }); for (const { btn } of faces) see.observe(btn); }
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
-        const va = vA.value; vA.value = vB.value || va; C.from = C.at = 'a';
+        const va = vA.value; vA.value = vB.value; vB.value = va; C.from = C.from === 'a' ? 'b' : 'a'; C.at = 'a'; // (the two amounts change places with their units: the one typed is still the one typed)
         face(); choose(); save(); convert();
       });
       const kinds = el('div', { class: 'geo-chips conv-kinds', role: 'group', 'aria-label': tr('t.kind-of-units.0021bf', 'Kind of units', '単位の種類') });
@@ -33625,32 +33632,33 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const leftOut = (r) => { const left = (r.messages || []).filter((x) => x && (isNote(x, 'left') || isNote(x, 'rates'))); if (left.length) msg.textContent = '⚠ ' + left.map((x) => localMessage(x.text)).join(' '); };
       const convert = QC.fn.answersOf([outs], async () => {
         if (!ready()) return;
-        const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
+        const seq = C.gen.next(), dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
         if (C.kind === 'Currency') ratesLine(); // ((NG-750) the time of the rates of now: they may have come while this was open)
-        const raw = src.value.trim();
+        const raw = C.text.trim();
         if (!raw) { dst.value = ''; C.keep = false; fit(); return; }
         if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; C.keep = false; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
         if (C.kind === 'fuel') {
-          let x = boxAmount(raw, QalcCore.numbers.POLICY.money); // (NG-751: not 15 % as 15)
+          const N = QalcCore.numbers, auto = { m: 'dec', n: 2, least: true }, typed = boxDec(raw, N.POLICY.money); // (NG-751: not 15 % as 15)
+          let x = typed;
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
-          if (!Number.isFinite(x)) {
-            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
+          if (!x) {
+            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: Math.max(20, digitsPrecision('convert', auto)) }), timeout: 3000 });
             if (!C.gen.current(seq)) return;
             const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
             if (k.kind === 'absent') { dst.value = ''; C.keep = false; msg.textContent = Bridge.noAnswer(k.why); return; } // (NG-303)
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
-            x = m ? Number(m[1].replace('−', '-')) : NaN;
+            x = m ? N.parseDec(m[1].replace(/−/g, '-')) : null;
             leftOut(r); // (UL-14)
           }
-          if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
-          const y = fuelFrom(fuelTo(x, su), du);
-          // (fuel economy: 2 decimals, recommended, without zeros at the end; calculated in JavaScript, so 12 digits at most)
-          const t = ruleDigits(jsDigits(y), ['convert', { m: 'dec', n: 2, least: true }]);
+          if (!decIs(x, '>', 0)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
+          // (fuel economy: 2 decimals, recommended, without zeros at the end)
+          const q = fuelQuot(x, su, du), rule = digitsRule('convert', auto), size = (d) => N.decText({ m: d.m, e: 0 }).length + d.e;
+          const t = ruleDigits(N.decQuotText(q.n, q.d, Math.max(0, size(q.d) - size(q.n) + 1) + rule.n + 25), rule), shown = N.parseDec(t);
           dst.value = fmtOut(t);
           const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
-          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), Number(t) !== y); // num-ok: approx (12 digits at most, as shown)
+          showRow(fmtOut(typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
@@ -33706,7 +33714,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (cur && !rule.chosen) { const k = currencyDecimals(B.name), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
         showRow(toDisplay(v) + ' ' + shortOf(A), fmtOut(num) + ' ' + shortOf(B), expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
-      }, 150);
+      }, 150, C.gen);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
         const value = { ask: expr, base: 10, rounded }, sign = rounded ? '≈ ' : '= '; // ((NG-746) = only for the whole value)
@@ -33734,9 +33742,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
-          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { C.from = 'a'; setKind(q.kind, [q.a, q.b]); convert(); }); }));
+          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { first(); setKind(q.kind, [q.a, q.b]); convert(); }); }));
       };
-      const typedIn = (at) => { C.from = C.at = at; C.keep = false; C.early = !ready(); save(); convert(); };
+      // (another kind, another pair: the value typed is the one of the first box)
+      const first = () => { if (C.from === 'b') vA.value = C.text; C.from = C.at = 'a'; };
+      const typedIn = (at) => { C.from = C.at = at; C.text = field().value; C.keep = false; C.early = !ready(); save(); convert(); };
       vA.addEventListener('input', () => typedIn('a'));
       vB.addEventListener('input', () => typedIn('b'));
       // ---- the pane: the box the keys type into (C.at), its value taken as a whole at first (what is typed takes its place, an operator
@@ -33756,11 +33766,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       uB.addEventListener('change', () => { face(); save(); convert(); });
       // ((2.2.1, fix/random-walk-221, RW-3) the first box is the one converted from before the kind is kept (setKind): it was kept with the second box
       // typed in before, and the app started again showed that box, not the values seen
-      other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });
+      other.addEventListener('change', () => { if (other.value) { first(); setKind(other.value); convert(); } });
       // what is kept, shown: when the converter is made, and when an answer is given to it (convertWith: ((2.2.1, CV-3) until then only when it
       // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
       const lastConv = () => store.kept('qalc.conv', null) || {};
-      const values = (saved) => { const b = typeof saved.vb === 'string'; vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = C.at = b ? 'b' : 'a'; choose(); };
+      const values = (saved) => { const b = typeof saved.vb === 'string'; vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = C.at = b ? 'b' : 'a'; C.text = field().value; choose(); };
       const load = () => {
         const saved = lastConv(), early = C.early;
         C.early = false;
@@ -33775,7 +33785,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the pane: money right after length, the two used most in sight without scrolling)
         for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => { const at = (k) => (k === 'Length' ? 0 : k === 'Currency' ? 1 : 2); return at(x[0]) - at(y[0]); }) : CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
-          kinds.insertBefore(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { C.from = C.at = 'a'; setKind(k); choose(); convert(); }), pane ? other : null);
+          kinds.insertBefore(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { first(); setKind(k); choose(); convert(); }), pane ? other : null);
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
@@ -34775,7 +34785,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (res.assumed.length) row(tr('t.taken-in-the-units-shown.cd6c9b', 'Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr('t.x.d3bc9a', ', ', '、')));
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
-      }, 150);
+      }, 150, physGen);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
       const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
       const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });

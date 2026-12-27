@@ -18,7 +18,7 @@
 | legacyInsertText | 8240 | 1 | 0120-giac-3.js | qalc-core.js |
 | halfUlp | 8266 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8421 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38628 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| openSettingAt | 38638 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（214）
 

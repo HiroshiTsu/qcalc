@@ -7,6 +7,8 @@
 //   AL03 the core refuses a name that is not a lane, and each call is a counter of its own;
 //   AL04 the counters made by hand stay 0 apart from the two version stamps of the lamp's lock of the 3D graph (Q3.lockSeq: not a wait,
 //        a version of a kept drawing, for stage 3, K4), as core/tools/ratchet.mjs counts them (latest).
+//   AL05 (2.3.1, WA-1) a tool that works its answers out a moment after a change (answersOf) and waits for the engine gives its generations to answersOf: a change
+//        makes the answers on their way old at once, not when the next sum starts (777 typed in the converter was written over by the answer before).
 // Run from the QCalc repository root with Node 24: node --test tests/refactor/async-lanes.cjs
 'use strict';
 const fs = require('node:fs');
@@ -77,4 +79,22 @@ test('AL03 the core refuses a name that is not a lane; each latest(lane) is a co
 test('AL04 no counter made by hand but the two version stamps of the lamp\'s lock (Q3.lockSeq)', () => {
   const out = execFileSync(process.execPath, ['core/tools/ratchet.mjs', '--list', 'latest', 'app.js'], {encoding: 'utf8'}).trim().split('\n').filter(Boolean);
   assert.deepEqual(out.map((l) => l.split('\t')[1]), ['Q3.lockSeq = (Q3.lockSeq || 0) + 1', 'Q3.lockSeq = (Q3.lockSeq || 0) + 1']);
+});
+
+test('AL05 every answersOf that waits is given its generations', () => {
+  const calls = fs.readdirSync('app/assets').filter((f) => f.endsWith('.js')).sort().flatMap((file) => {
+    const text = file === 'app.js' ? app : fs.readFileSync('app/assets/' + file, 'utf8');
+    if (!text.includes('answersOf(')) return [];
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS), out = [];
+    (function walk(n) {
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'answersOf') {
+        const work = n.arguments[1], still = work && ts.isArrowFunction(work) && !(work.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) && file !== 'app.js';
+        out.push({ at: file + ':' + (sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1), waits: !still, given: n.arguments.length === 4 });
+      }
+      ts.forEachChild(n, walk);
+    })(sf);
+    return out;
+  });
+  assert.ok(calls.filter((c) => c.waits).length >= 6, 'the calls are found: ' + JSON.stringify(calls));
+  assert.deepEqual(calls.filter((c) => c.waits && !c.given).map((c) => c.at), []);
 });
