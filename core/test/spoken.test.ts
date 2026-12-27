@@ -1,3 +1,4 @@
+import { INFIX_NAMES } from '../src/functions.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -104,6 +105,10 @@ test('SK23 the number of a unit in words, and a question about a conversion (VO-
   // (a decimal point is no unit pt, and a sentence that is no expression stays as it is)
   for (const t of ['1.5 million plus three point two', 'three point two over 1.5 million', 'a word that is not known', 'none where two are meant']) assert.equal(spokenExpr(t), '', t);
   assert.notEqual(typeof ofVoice('five miles in km', '6 miles in km'), 'string');
+});
+test('SK25 a word that is a sign between two values takes no article: a rem 123 is the rest of a ÷ 123', () => {
+  for (const t of ['A rem 123', 'a rem 10b', 'A rem', 'T+A rem 2', '5 m a rem 3', '10 dollars a rem 3', 'An rem 2']) assert.equal(spokenExpr(t), '', t);
+  for (const w of INFIX_NAMES) assert.equal(spokenExpr('a ' + w + ' 5'), '', w); // (every sign that is a word, those to come too)
 });
 test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day; plus and times beside a unit', () => {
   all({ '10 dollars an hour': '10 dollars/hour', '$12 an hour': '$12/hour', '$12.50 an hour times 8 hours': '$12.50/hour × 8 hours', '2 dollars a kilo': '2 dollars/kilo', '8 hours a day × 5 days': '8 hours/day × 5 days', '5 kg every month': '5 kg/month',

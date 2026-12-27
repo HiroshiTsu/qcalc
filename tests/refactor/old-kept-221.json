@@ -58,7 +58,7 @@
   "qalc.stl": {"kept":"table, mm","since":"2.2.0"},
   "qalc.rev": {"kept":"table, k, sk, own","since":"2.2.0"},
   "qalc.vol.custom": {"kept":"table, vals.*.*","since":"2.2.0"},
-  "qalc.shapes": {"kept":"table, v.*.*, amt.*, dv","since":"2.2.0"},
+  "qalc.shapes": {"kept":"table, v.*.*, amt.*, dv, step","since":"2.3.2","old":"tests/ui/test-textdot232.js TD03"},
   "qalc.profile": {"kept":"table, shrink, rows.*.*, inner.*.*, dv","since":"2.2.0"},
   "qalc.sections": {"kept":"table, rows.*.*, a, b, grid.*.*","since":"2.2.0"},
   "qalc.forms": {"kept":"table, *.vals.*","since":"2.2.0"},

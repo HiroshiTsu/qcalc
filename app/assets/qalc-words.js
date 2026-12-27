@@ -2,7 +2,8 @@
 (function(){'use strict';
 var core=window.QalcCore;
 // ---- core/src/spoken.ts
-core.spoken=(function(){var eitherScale=core.spellings.eitherScale;
+core.spoken=(function(){var INFIX_NAMES=core.functions.INFIX_NAMES;
+var eitherScale=core.spellings.eitherScale;
 var meaningOf=core.meaning.meaningOf;
 var own=core.symbols.own;
 var isUnit=core.tree.isUnit,parse=core.tree.parse;
@@ -51,10 +52,11 @@ function noArticle(t){for(let m;!own('a')&&(m=ARTICLE.exec(t));){const rest=t.sl
 if(/half/i.test(t)&&!own('a')){const num=(n)=>(/^an?$/i.test(n)?'1':/^\d/.test(n)?n:enNumber(n)),sized=(u)=>meaningOf(u).is==='unit'&&!own(u);t=t.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z\d(])/gi,(all,u)=>(sized(u)?'0.5 '+u:all)).replace(HALVES,(all,n,u,v)=>{const k=num(n),w=(u||v);return k&&sized(w)?'('+k+'+1/2) '+w:all})}
 if(own('a'))return t;
 t=t.replace(OFTEN,(all,n,w)=>{const v=/^\d/.test(n)?n:enNumber(n);return v&&!own('times')&&!own(w)?v+'/'+w:all});
-t=t.replace(OF_UNIT,(all,a,n,u)=>{const v=a?'1':enNumber(n);return v&&meaningOf(u).is==='unit'&&!own(u)?v+' '+u:all});
-return t.replace(EACH,(all,n,k,gap,u,w)=>{if(meaningOf(w).is!=='unit'||own(w)||u===w||(MONEY.test(u)&&MONEY.test(w)))return all;
+t=t.replace(OF_UNIT,(all,a,n,u)=>{const v=a?(sign(u)?'':'1'):enNumber(n);return v&&meaningOf(u).is==='unit'&&!own(u)?v+' '+u:all});
+return t.replace(EACH,(all,n,k,gap,u,w)=>{if(meaningOf(w).is!=='unit'||sign(w)||own(w)||u===w||(MONEY.test(u)&&MONEY.test(w)))return all;
 const fits=/^(?:[$€£¥%]|percent|[mg])$/.test(u)||(u?u.length>1&&!own(u)&&meaningOf(u).is==='unit':/^[$€£¥]/.test(n));
 return!fits?all:(k?n.replace(/[\d.]+/,(d)=>onPlaces(d,3*['thousand','million','billion'].indexOf(k.trim())+3)):n)+(u==='percent'?'%':gap+u)+'/'+w})}
+const sign=(w)=>INFIX_NAMES.includes(w.toLowerCase());
 const OFTEN=new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|'+NUMBER_WORD+') times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![\\p{L}\\d_(])','giu');
 const MONEY=/^(?:dollars?|euros?|yen|[$€£¥]|[A-Z]{3})$/;
 const EACH=/(?<![\p{L}\p{N}_.,])((?:[$€£¥] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;

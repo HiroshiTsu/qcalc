@@ -1,6 +1,7 @@
 // QCalc core: what a voice says and what is written in words (2.3.0, NG-342), as it is typed: 5足す3 → 5+3, 五分の三 → (3/5), 1000円の3割引 → (1000¥−30%), 2 to the
 // power of 3 → 2^(3), half of 10 → (1/2)×10, square root of 16 plus 9 → √(16)+9. All of the text is read, or nothing: a word that is not known here leaves the text as it is,
 // for the tree, which says so. Words that the tree reads itself (plus, times, percent) do not make a text a spoken one. A name of the user's own is never a word of it.
+import { INFIX_NAMES } from './functions.ts';
 import { eitherScale } from './spellings.ts';
 import { meaningOf } from './meaning.ts';
 import { own } from './symbols.ts';
@@ -88,14 +89,16 @@ function noArticle(t: string): string {
   if (own('a')) return t;
   // (3 times a day is how often, 3/day; it was 3 × 1 day)
   t = t.replace(OFTEN, (all, n: string, w: string) => { const v = /^\d/.test(n) ? n : enNumber(n); return v && !own('times') && !own(w) ? v + '/' + w : all; });
-  t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
+  t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? (sign(u) ? '' : '1') : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
   // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
   return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
-    if (meaningOf(w).is !== 'unit' || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
+    if (meaningOf(w).is !== 'unit' || sign(w) || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
     const fits = /^(?:[$€£¥%]|percent|[mg])$/.test(u) || (u ? u.length > 1 && !own(u) && meaningOf(u).is === 'unit' : /^[$€£¥]/.test(n));
     return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()) + 3)) : n) + (u === 'percent' ? '%' : gap + u) + '/' + w;
   });
 }
+// (a rem 123 is the rest of A ÷ 123, not 1 rem of radiation: it was rem(1, 123); a word that is a sign between two values takes no article)
+const sign = (w: string): boolean => INFIX_NAMES.includes(w.toLowerCase());
 const OFTEN = new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|' + NUMBER_WORD + ') times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![\\p{L}\\d_(])', 'giu');
 const MONEY = /^(?:dollars?|euros?|yen|[$€£¥]|[A-Z]{3})$/;
 const EACH = /(?<![\p{L}\p{N}_.,])((?:[$€£¥] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
