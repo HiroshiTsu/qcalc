@@ -39227,8 +39227,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
       await L.words;
-      if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
-      L.done = true; QC.start.mark('all'); tell();
+      if (!there) { p = null; return; } // (asked again by the next one who needs it; = and the first screen go on without it)
+      L.done = there; QC.start.mark('all'); tell();
     };
     return L;
   }
