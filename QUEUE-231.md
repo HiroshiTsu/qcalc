@@ -48,6 +48,7 @@
 | 22 | 絵に同じ 2 つ（ja・es-419 が先） | QCalc実装6 |
 | 23 | 説明文・サイト・README に同じ 2 つ（ja・es-419 が先） | QCalc実装2（14:30 の締めの後） |
 | 25 | **公開する言葉を自然に（D-205）。[WORDS-231.md](WORDS-231.md) の 2 の直しと、3 の読み合わせ** | QCalc実装2・6・8 |
+| 26 | 動画の残り 9 言語の新しい場面の文（store/video-2.3 の words-new-scenes.md）を読む。es-419 の題は「…y cálculos de TI」に（実装8 が直す） | QCalc実装2（more-2 の切れ目で、15:50 まで） |
 | 24 | Zenn・Qiita の記事の下書き：「IT エンジニアの計算を電卓アプリで」（サブネット、ビット、20 万桁）。公開はオーナーがする | **下書きは済**（QCalc実装2、store/article-it = 78bb1b36、store/article-it/zenn-ja.md。出すのは 2.3.1 の公開の後） |
 
 ### もっと探す（列が空の時）
