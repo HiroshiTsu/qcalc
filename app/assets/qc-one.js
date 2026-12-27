@@ -40,7 +40,7 @@
       + 'Werten:Wert Bytes:Byte Jahre:Jahr Jahren:Jahr Subnetze:Subnetz Hosts:Host Einträge:Eintrag Einträgen:Eintrag Nachkommastellen:Nachkommastelle Dezimalstellen:Dezimalstelle Minuten:Minute Plätze:Platz '
       + 'Runden:Runde Einsen:Eins Nullen:Null Punkte:Punkt Personen:Person Multiplikationen:Multiplikation Adressen:Adresse Wochen:Woche Geräte:Gerät Zustände:Zustand Zuständen:Zustand '
       + 'Bedingungen:Bedingung Regeln:Regel Tage:Tag Tagen:Tag Teile:Teil Teilen:Teil Stunden:Stunde Monate:Monat Monaten:Monat Klassen:Klasse Blöcke:Block Formen:Form Ebenen:Ebene Flächen:Fläche '
-      + 'Löcher:Loch Vergleiche:Vergleich Tausche:Tausch Versuche:Versuch Kollisionen:Kollision Züge:Zug Aufrufe:Aufruf Münzen:Münze Fälle:Fall Fällen:Fall Symbole:Symbol Symbolen:Symbol '
+      + 'Löcher:Loch Vergleiche:Vergleich Vertauschungen:Vertauschung Versuche:Versuch Kollisionen:Kollision Züge:Zug Aufrufe:Aufruf Münzen:Münze Fälle:Fall Fällen:Fall Symbole:Symbol Symbolen:Symbol '
       + 'Nachkommabits:Nachkommabit Abtastwerte:Abtastwert Primzahlen:Primzahl Quadrierungen:Quadrierung Divisionen:Division Ziffern:Ziffer Gliedern:Glied Bereiche:Bereich CIDR-Blöcke:CIDR-Block '
       + 'Codepunkte:Codepunkt UTF-16-Einheiten:UTF-16-Einheit Farben:Farbe Testwerte:Testwert Grenzen:Grenze Elemente:Element Variablen:Variable Terme:Term Buchstaben:Buchstabe Übergänge:Übergang '
       + 'Ereignisse:Ereignis Komponenten:Komponente Zusammenhangskomponenten:Zusammenhangskomponente Kantenfolgen:Kantenfolge Arbeitstage:Arbeitstag Eingabesymbole:Eingabesymbol Konfigurationen:Konfiguration '
