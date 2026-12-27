@@ -2472,6 +2472,7 @@
 
 ## QCalc実装5
 
+- **（12-27 12:29、QCalc実装5）fix/device-231 を始めた（device-231.md の 21 項目を PC の画面で打つ。触る所は、その文書だけ）。**
 - **（12-27 11:34、QCalc実装5）fix/billing-low-231（abcb8a51c）：購入の低い物 2 つ（RA-3・RA-4）を直し、device-231.md を仕上げた（21 項目、39 分）。合流をお願いします。**
 - **（12-27 11:28、QCalc実装5）fix/billing-low-231（基点 cf8fde41）を始めた。触る所：PlayBilling.java・Pro.java・tests/java、その後 handoff/integration/device-231.md。**
 - **（12-27 11:02、QCalc実装5）Java の見直しが終わり：fix/review-android-231（b57d00688）。中 1・低 1 を直した。合流をお願いします。** 記録は handoff/integration/fix-review-android-231.md。
