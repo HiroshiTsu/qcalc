@@ -5,14 +5,14 @@ import json, re, subprocess, sys, os, phunspell
 ID, DIC, *FILES = sys.argv[1:]; here = os.path.dirname(os.path.abspath(__file__))
 KNOWN = {'QCalc', 'Pro', 'Android', 'Google', 'Play', 'sin', 'YouTube', 'x', 'x²', 'π', 'D', 'cm', 'IEEE', 'MHz', 'SLA', 'VLSM', 'min', 's', 'mph', 'km', 'h', 'lb', 'F', 'to',
          'Conversor', 'escríbelo', 'escríbela'}  # (es: read and right; the dictionary of Mexico does not have them)
-KO = {'공학용', '도함수', '완전제곱식', '인수분해', '적분하면', '줄씩'}  # (words of mathematics; read and right)
+KO = {'가용성', '단계씩', '버블', '보레이트', '부동소수점', '분주비를', '서브넷', '서브넷으로', '임베디드', '클록에서', '표현식', '표현식을', '표현식의', '호스트', '공학용', '도함수', '완전제곱식', '인수분해', '적분하면', '줄씩'}  # (words of mathematics; read and right)
 js = "const {V}=require('./texts.cjs'),M=require('./more.cjs')[process.argv[1]],v=V[process.argv[1]],o=[];const w=(x)=>typeof x==='string'?o.push(x):x&&Object.values(x).forEach(w);['big','work','school','easy','history','units'].forEach((k)=>w(v.t[k]));w(M);console.log(JSON.stringify(o))"
 text = json.loads(subprocess.check_output(['node', '-e', js, ID], cwd=here, env={k: v for k, v in os.environ.items() if k != 'NODE_OPTIONS'}))
 for f in FILES:
     s = open(f, encoding='utf8').read()
     if f.endswith('youtube.md'): s = '\n'.join(re.findall(r'## Title\n\n(.*)|```\n(.*?)```', s, re.S) and [a or b for a, b in re.findall(r'## Title\n\n([^\n]*)|```\n(.*?)```', s, re.S)])
     text += [re.sub(r'https?://\S+|\{\w+\}', ' ', l) for l in s.split('\n') if '-->' not in l]
-KNOWN |= {'es-419': {'Lab', 'Subredes', 'subredes'}, 'es-ES': {'IVA', 'Subredes', 'subredes'}, 'pt-BR': {'Bhaskara'}, 'de': {'even', 'weiterrechnen'}, 'it': {'app'}, 'id': {'desimalnya', 'kotaknya', 'titiknya', 'pemfaktoran', 'masing', 'spreadsheet'}, 'ko': KO}.get(ID, set())  # (each read and right: a break-even, a verb of German, the -nya of Indonesian, masing-masing)
+KNOWN |= {'es-419': {'Lab', 'Subredes', 'subredes'}, 'es-ES': {'IVA', 'Lab', 'Subredes', 'subredes'}, 'en-US': {'Subnets', 'subnets'}, 'pt-BR': {'Bhaskara', 'Lab', 'baud', 'clock', 'hosts'}, 'de': {'even', 'weiterrechnen', 'Baudratenfehler', 'Bubblesort', 'Embedded'}, 'it': {'app', 'IT', 'Embedded', 'embedded', 'Lab', 'Sottoreti', 'sottoreti', 'bubble', 'sort', 'clock', 'host', 'nell'}, 'id': {'Algoritma', 'algoritma', 'Bubble', 'sort', 'Diagramnya', 'strukturnya', 'galatnya', 'Subnet', 'subnet', 'clock', 'floating', 'point', 'host', 'rate', 'desimalnya', 'kotaknya', 'titiknya', 'pemfaktoran', 'masing', 'spreadsheet'}, 'ko': KO}.get(ID, set())  # (each read and right: a break-even, a verb of German, the -nya of Indonesian, masing-masing)
 d = phunspell.Phunspell(DIC); words = {w for l in text for w in re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)*", re.sub(r'\{\w+\}', ' ', l))}
 ok = lambda w: w in KNOWN or d.lookup(w) or d.lookup(w.lower())
 if ID == 'ko':  # (phunspell cannot put the letters of Korean together: the program hunspell with hunspell-ko, from apt)

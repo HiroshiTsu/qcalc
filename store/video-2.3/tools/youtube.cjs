@@ -47,7 +47,7 @@ const Y = {
     c: ['30 秒認識 QCalc：工作、學校、日常', '分數與根號的精確計算', '方程式的解題步驟（公式解）', '微分與積分', '函數圖形：切線與曲線下的面積', '3D 圖形（QCalc Pro）', '單位與貨幣換算', '折扣、稅金、分帳', '邏輯電路與真值表'],
     n: '歷史紀錄有編號：輸入 #4 + {vat}，前面的答案都能像試算表一樣再用。', s: '畫面與答案都來自 {v} 版的應用程式本身。匯率為 {d}的匯率。' },
 };
-const M_ = require('./more.cjs')[ID]; if (M_.i) { const q = Y[ID], sp = /ja|zh/.test(ID) ? '' : ' '; q.i = M_.i[0] + sp + q.i + sp + M_.i[1]; q.c = [q.c[0], q.c[1], M_.c[0], ...q.c.slice(2, 8), ...M_.c.slice(1), q.c[8]]; } // (d9 is shown after d1, d10 … d14 before d8)
+const M_ = require('./more.cjs')[ID]; if (M_.i) { const q = Y[ID]; q.t = M_.t; const sp = /ja|zh/.test(ID) ? '' : ' '; q.i = M_.i[0] + sp + q.i + sp + M_.i[1]; q.c = [q.c[0], q.c[1], M_.c[0], ...q.c.slice(2, 8), ...M_.c.slice(1), q.c[8]]; } // (d9 is shown after d1, d10 … d14 before d8)
 const y = Y[ID], day = new Intl.DateTimeFormat(V[ID].locale, { dateStyle: 'long', timeZone: V[ID].tz }).format(new Date(DAY)), fill = (s) => s.replace('{vat}', V[ID].vat).replace('{v}', VER).replace('{d}', day);
 if (Array.from(y.t).length > 100 || y.c.length !== Object.keys(T).filter((k) => k === 'open' || /^d\d+$/.test(k)).length) throw new Error('title or contents of ' + ID);
 const PARTS = Object.keys(T).filter((k) => k === 'open' || /^d\d+$/.test(k));
