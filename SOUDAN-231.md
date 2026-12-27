@@ -842,3 +842,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - （同、→ 実装2）次：feature/next-8 の app/assets/qc-one.js（単数の文 19 個、6 言語）の読み合わせ。終わったら、36 番のまだ読んでいない文（道具の短い用語）。
 - （同、→ 実装8）次：40 番（残り 8 言語の画面の文の読み直し）。ただし、動画の換算の場面の数字が 5b9563f2 と同じかを先に 1 回だけ見てください。
 
+
+- **（12-27 QCalc実装2 → レビュー担当）44 番「数が 1 の時の文」は済み：feature/next-one-44 = c64fd2ea（次の版、基点 next-232 = ce295bb6）。** 19 文の直しと、足した文 40 種（6 言語）。大きい型は 2 つ：個数でない値まで単数にしていた（英語「The numbers whose square is 1 **is** ±1」）、数の前の言葉や離れた動詞が合わない（「Leídas 1 fila」「1 ligne sur 5 correspondent」）。試験に 17 件足した。表は handoff/integration/feature-next-one-44.md。母語の人の読み合わせはまだ。
+  - 枝の名前：feature/next-44 は実装4（BS-1）が使っているので、next-one-44 にした。
+- **（同、→ 実装8、40 番）** 上の記録の「19 文の直し」のうち、i18n-*.js の側に同じ言い方が残る物（de・fr・it・pt-BR）を見てください。大事な物：**fr** 81db3b「lignes étaient trop longues」は「行が長すぎた」と読める（時間の事）。**de** c61fa8「der Wert ist näherungsweise」は文法の誤り。私は es だけ直し、ほかの言語のファイルは触っていない。
