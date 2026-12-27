@@ -4,23 +4,29 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-Calculadora científica QCalc: equações passo a passo, derivadas, integrais e gráficos
+Calculadora científica QCalc: equações passo a passo, gráficos, até 200 mil dígitos e cálculos de TI
 
 ## Description
 
 ```
-QCalc é uma calculadora científica para Android que serve para o trabalho, para a escola e para as contas do dia a dia. Resolve equações passo a passo, calcula derivadas e integrais, desenha gráficos de funções e mostra frações e raízes exatas, junto com o valor decimal.
+Precisão de até 200 mil dígitos (QCalc Pro). QCalc é uma calculadora científica para Android que serve para o trabalho, para a escola e para as contas do dia a dia. Resolve equações passo a passo, calcula derivadas e integrais, desenha gráficos de funções e mostra frações e raízes exatas, junto com o valor decimal. Também há ferramentas para profissionais de TI: sub-redes, binário e ponto flutuante, algoritmos, expressões regulares e sistemas embarcados.
 
 Conteúdo:
 0:00 QCalc em 30 segundos: trabalho, escola e casa
 0:30 Frações e raízes exatas
-0:40 Equações passo a passo com a fórmula de Bhaskara
-0:52 Derivadas e integrais
-1:05 Gráficos de funções: reta tangente e área sob a curva
-1:19 Gráficos 3D (com o QCalc Pro)
-1:29 Conversor de unidades e moedas
-1:40 Descontos, impostos e divisão da conta
-1:52 Circuitos lógicos e tabelas-verdade
+0:40 Precisão de até 200 mil dígitos (QCalc Pro)
+1:06 Equações passo a passo com a fórmula de Bhaskara
+1:18 Derivadas e integrais
+1:31 Gráficos de funções: reta tangente e área sob a curva
+1:45 Gráficos 3D (com o QCalc Pro)
+1:55 Conversor de unidades e moedas
+2:06 Descontos, impostos e divisão da conta
+2:18 Cálculos de TI: sub-redes (VLSM) e SLA
+2:38 Binário e ponto flutuante (IEEE 754)
+2:53 Algoritmos de ordenação passo a passo
+3:10 Expressões regulares em diagrama
+3:26 Sistemas embarcados: erro da taxa de baud
+3:37 Circuitos lógicos e tabelas-verdade
 
 Você também vai ver o histórico numerado: digite #4 + 10% e reutilize qualquer resultado, como em uma planilha.
 
