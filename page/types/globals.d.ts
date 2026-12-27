@@ -29,6 +29,7 @@ declare const QalcCore: {
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
+  localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
   evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)
