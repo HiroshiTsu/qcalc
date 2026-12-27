@@ -88,7 +88,7 @@ function goesOn(e: Tree, s: string): Call | null {
     default: return null;
   }
 }
-type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean; readonly unit?: boolean; readonly said?: string }; // (mine: a name that the expression decides itself)
+type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean; readonly unit?: boolean; readonly said?: string; readonly of?: true }; // (of: the word, as ×; mine: a name that the expression decides itself)
 
 const SUP: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s: string): string => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
@@ -206,7 +206,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) { put('fn', 2, 'ln'); continue; } // (LN(5), as a spreadsheet writes it; not LN01)
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
-      if (r === 'of' && i === 0 && whole && sp && isOp(last(), '%') && /^\s+[^\s)\]},;]/.test(s.slice(a + 2))) { put('name', 2); continue; } // (15% of (3), 10% of 5² with an o or an f of the user's: the word, as without them; it was the rest by o × f, W-8 of fix-last-4-231.md)
+      // (15% of (3), 2/3 of (9), square root of (9) with an o and an f of the user's: the word, as without them; it was o × f, W-8 of fix-last-4-231.md and D-204)
+      if (/^of$/i.test(r) && i === 0 && whole && sp && last() && /^\s+[^\s)\]},;]/.test(s.slice(a + 2))) {
+        if (isOp(last(), '%')) { put('name', 2, 'of'); continue; }
+        if (ofPart()) { put('op', 2, '×', { of: true }); continue; }
+        if (letters().has('o') || letters().has('f')) refuse('word', r); // (else the first word that is not known is said: speed of light)
+      }
       const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74; hrs with hr, pts with pt, oRa with oR; NG-443)
       const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);
@@ -228,7 +233,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         if (/b/i.test(r) && sp && last() && !letters().has(r[0]) && /^[ \u00a0]+[\d.(\p{L}]/u.test(s.slice(a + r.length))) refuse('bars', r, '×', '÷'); // (60 km/h by 2 h: it was b · y, R-06)
       }
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3; and of after a part, 2/3 of 9, 10 percent of 200: it was 6 bytes)
-      if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
+      if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /* (OF: of is read above) */ /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3); mln is a million, and m · ln where m is a variable and no number is before it, integrate(mln m, m))
       if (whole && r.length < 28 /* (ans and the longest name) */ && !CALLS.has(r)) {
@@ -763,6 +768,15 @@ class Reader {
     refuse('bars', s.slice(t[f].a, t[k].b), 'integrate(' + (body ? body + ', ' + v + ', ' : '') + list + ')', body ? '∫ [' + list + '] × ' + body + ' ' + t[k].v : '∫ [' + list + '] ' + t[k].v);
   }
   private op(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
+  // (D-204) by a part of something, 10 ÷ 10% of 200, 10/10 percent of 200, 10 ÷ 1/3 of 9: by the 20 and the 3, as in the words of the other languages; it was 10 ÷ 10% × 200, which stays as it is
+  private partOf(b: Made): Made {
+    const from = b.a, isOf = (n: number): boolean => { const x = this.peek(n); return !!x && (!!x.of || (x.v === 'of' && this.word('of', n) && this.op('%', n - 1))); };
+    let part = !this.peek(-1) || this.peek(-1)!.k !== 'num'; // (2/3 of 9 is no 2 by 3 of 9)
+    if (b.k === 'num' && this.op('/') && this.peek(1) && this.peek(1)!.k === 'num' && isOf(2)) { part = true; this.p++; b = over(product(b, '/', this.expr(UNDER), false, from), false, false); }
+    if (!part || !isOf(0)) return b;
+    this.p++;
+    return over(product(b, '×', this.partOf(this.expr(20)), false, from), false, false);
+  }
   private word(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
   // 2 hadamard([1 2 3]): the function of one list, the product of its elements, after a number, a constant or a unit and right before its brackets; a hadamard b is of two (NG-415)
   private ofOne(n: number): boolean {
@@ -1174,7 +1188,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
     return b;
   }
   // what stands after mod, rem, //: 7 m/s mod 2 m/s is of the 2 m/s (NG-520)
-  private divisor(): Made { const q = this.quantity(), b = this.expr(20); return q ? this.perUnits(b) : b; }
+  private divisor(): Made { const q = this.quantity(), b = this.expr(20); return this.partOf(q ? this.perUnits(b) : b); }
 
   // (root: the operand of a function or a root without brackets, it ends at a space; radical: of a root, it ends at a ! too: √5! is (√5)!, ln 5! ln(5!), D-137)
   private expr(rbp: number, tight = false, root = false, signed = false, radical = false): Made {
@@ -1298,6 +1312,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left) && !timesNumber(left))), was = left.spaced;
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
+          if (v !== '×') b = this.partOf(b);
           left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
           if (v === '×' && beginsMeasured(b)) left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
           continue;
