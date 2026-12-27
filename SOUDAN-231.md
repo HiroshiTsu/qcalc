@@ -308,6 +308,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 14:1x、QCalc実装4）fix/last-4-231 = d79b81b8e。言葉を記号と比べる道具 words-signs.cjs（CI に追加）で「高」8 件（W-1〜W-8）を見つけて直した。W-8 は `15% de (3)` が、o か f という変数があると割り算の余りになっていた。core の tree.ts も 1 行変えた。**要判断（次の版）**：英語の `10 ÷ 10% of 200` は 20000（2.3.0 と同じ）、ほかの言語は 0.5。表は handoff/integration/fix-last-4-231.md。担当解除。
 
+- （12-27 14:18、QCalc実装4）fix/last-4b-231 開始：QUEUE の 1・2（core/src/tree.ts、evidence.ts、spoken.ts、words-signs.cjs）
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
