@@ -1,17 +1,23 @@
 # ストアの画像（2026-12-27、QCalc実装6）
 
-**使うのは `final/<掲載情報>/` だけ。** オーナーが決めた形（D-195、12-27 05:21）：電話の画像は案 A、上の大きな絵は案 B（端末の絵を入れない）。画面は 2.3.1（今は feature/names-231 の f1c37c6c）。Play・YouTube には、まだ入れていない（本人の「はい」の後に、本人とレビュー担当が入れる）。
+**使うのは `final/<掲載情報>/` だけ。** オーナーが決めた形（D-195、12-27 05:21）：電話の画像は案 A、上の大きな絵は案 B（端末の絵を入れない）。画面は 2.3.1（今は feature/names-231 の 1dfec525。12-27 の昼に全部撮り直した）。Play・YouTube には、まだ入れていない（本人の「はい」の後に、本人とレビュー担当が入れる）。
 
-## 最後の版で撮り直す
+## 最後の版が決まったら：変わった絵だけを入れ替える
 
 ```
 git worktree add --detach /tmp/app <2.3.1 の最後のコミット>
-NODE_PATH=<playwright のある node_modules> bash store/growth-1226/make.sh /tmp/app all
+export NODE_PATH=<playwright のある node_modules>
+RAW=/tmp/new-raw OUT=/tmp/new bash store/growth-1226/make.sh /tmp/app all          # 全部を別の場所に撮る（final/ は触らない）
+cd store/growth-1226
+python3 compare.py final /tmp/new /tmp/different.jpg                              # 変わった絵の一覧と、前・後を並べた絵（変わった所に赤い枠）
+python3 compare.py final /tmp/new --take                                         # 見てから：変わった絵だけを final/ に入れる
 ```
 
-- 1 つの掲載情報に約 6 分（電話の画面 10、タブレットの画面 12 を撮って、22 枚を作る）。`all` の代わりに `es-419,de` のように選べる。`SHOOT=no` なら、撮った画面から絵だけを作り直す（文や色を変えた時）。
+- compare.py の終了コード：0 変わった絵なし、1 ある、2 絵が足りない・大きさが違う。違いは、40/255 を超えて違う点が 12 以上ある時に数える。
+- 撮るのは全部（どの絵に出るかを推測で決めない）。見て、Play に入れ直すのは、変わった絵だけ。
+- 1 つの掲載情報に約 6 分（電話の画面 10、タブレットの画面 12 を撮って、22 枚を作る）。`all` の代わりに `es-419,de` のように選べる。`PORT` を変えて 2 つ並べて流せる（掲載情報は重ねない）。`SHOOT=no` なら、撮った画面から絵だけを作り直す（文や色を変えた時）。
 - 終わりに「22 pictures (22 are meant)」と出て、終了コードが 0 なら全部できている。途中の誤りは `ERROR` の行で出る。
-- 出た後に、つづりの点検 `python3 spell.py` と、縮めた一覧（`small.py`）を見る。絵は 1 枚ずつ開いて、字の欠けを見る。
+- 出た後に、つづりの点検 `python3 spell.py`、全部の言語の一覧 `python3 overview.py final final/overview.jpg`、縮めた一覧（`small.py`）を見る。絵は 1 枚ずつ開いて、字の欠けを見る。
 
 ## 中身（final/<掲載情報>/、22 枚）
 
@@ -26,12 +32,15 @@ NODE_PATH=<playwright のある node_modules> bash store/growth-1226/make.sh /tm
 
 - 掲載情報は 12：es-419（メキシコの書き方）、es-ES、en-GB、pt-BR、de、fr、it、id、ko、zh-TW、en-US、ja。fr-CA は fr と同じ絵でよい。en-IN・hi-IN・my は、自分の絵がなければ en-US が出る。
 - **スペイン語の「paso a paso」は 2 枚目の見出し**（Resuelve paso a paso）と、大きな絵の小さな行。
-- final/overview.jpg：12 の掲載情報の、大きな絵と電話の 8 枚の一覧。
+- final/overview.jpg：12 の掲載情報の、大きな絵と電話の 8 枚の一覧（overview.py が作る）。final/overview-t10.jpg は、10 インチの 6 枚の一覧。
 - final/alt-texts.md：Play に入れる代替テキスト（140 字まで）。
 
 ## 決めたこと
 
 - 画面の文字と答えは、全部アプリが出したもの。大きなカードの式と答えも、同じ画面を 6 倍の細かさで撮って切り出した物。
+- **6 枚目のカードは、その言語の書き方**（texts.cjs の inch）。どれも 1dfec525 で打って、答えを確かめた物：`5 pulgadas a cm`、`5 inches to cm`、`5 polegadas em cm`、`5 Zoll in cm`、`5 pouces en cm`、`5 pollici in cm`、`5 inci ke cm`、`5인치를 cm로`、`5吋換成公分`、`5インチをcmに`。
+  - タブレットの履歴の行（`60 mph a km/h`、`77 °F a °C`、`6 ft a cm`）も、その言語の言葉。履歴の `5 in to cm` は、アプリが読んだ式をそう書くため。
+  - 日本語・韓国語・中国語の履歴の 2 行だけ `60 mph to km/h` のまま。1dfec525 は、両方の単位が記号の時に `を…に` などを読まない（fix/local-signs-231 で直した）。それが入った版で撮る時は、texts.cjs の `to` を変えると、この 2 行もその言語になる。
 - 国の書き方に合わせた：小数点、税率（{vat}）、割り勘の金額、値段の単位（ja 800 円、ko 8,000 ウォン、id 8,000 ルピア、zh-TW 80 元。どれも 50 個で元が取れる）。
 - 見出しは 2 行まで、小さな行と合わせて画像の 20 % まで。値段・順位・「無料」・ほかのアプリの名前はない。
 - つづり：spell.py が 10 言語を辞書で点検する（ja と zh-TW は辞書がないので、目で読んだ）。辞書にない正しい語（subredes、weiterrechnen など）は、spell.py の中に書いてある。
