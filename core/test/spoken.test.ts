@@ -73,3 +73,11 @@ test('SK-R4 divided by 2 hours, 3 cubed squared, (5 plus 2) cubed', () => {
   }
   for (const [t, e] of [['3 cubed squared', '3^3^2'], ['4 divided by half of 4', '4÷(1/2)×4'], ['(5 plus 2) cubed', '5+2^3'], ['half of 3 cubed', '((1/2)×3)^3']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });
+
+// (feature/next-11) one "of" in another, and a power after what is in brackets: 2.3.0 answered them, the gate of 2.3.1 stopped them
+test('SK-N11 half of (half of 5) cubed, (cube root of 4) cubed cubed, 100 over 20% of half of 200', () => {
+  for (const [t, e] of Object.entries({ 'half of (half of 5) cubed': '(1/2)×(((1/2)×5))^3', '10% of (half of 5) cubed': '10%×(((1/2)×5))^3', '(cube root of 4) cubed cubed': '(((∛(4)))^3)^3', '6 ÷ half of 15% of 10': '6÷((1/2)×15%×10)', '100 over 20% of half of 200': '100÷(20%×(1/2)×200)', '100 divided by 20% of half of 200': '100÷(20%×(1/2)×200)' })) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t);
+  }
+  for (const [t, e] of [['half of (half of 5) cubed', '((1/2)×((1/2)×5))^3'], ['(cube root of 4) cubed cubed', '(∛(4))^3^3'], ['6 ÷ half of 15% of 10', '6÷(1/2)×15%×10'], ['100 over 20% of half of 200', '100÷20%×(1/2)×200'], ['100 over 20% of half of 200', '100÷(20%×(1/2))×200']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
+});

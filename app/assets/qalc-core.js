@@ -7775,13 +7775,14 @@ if(v){const sign=/add|sum/.test(v[1])? '+':/diff|sub/.test(v[1])? '-':/div/.test
 return '(' +(by ? l.reverse():l).map(lineOfVoice).join(')' + sign + '(')+ ')'
 }
 const kept=[],KEPT='([\uE100-\uE1FF]|(?:' + ONE.slice(1,-1).replace('[^()]*','(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]','|(?<![a-z])[a-z]')+ ')(?:\\^(?:[\\d.]+|\\([^()]*\\)))?!?)';
-const on=(r,by,first=true)=>{for(let was='';was!==s&&kept.length < 200;){was=s;
-s=s.replace(new RegExp(first ? KEPT + r:r + KEPT),(_,...a)=>{kept.push(by(...a));return String.fromCharCode(0xE0FF + kept.length)})
+const on=(r,by,first=true,then='')=>{for(let was='';was!==s&&kept.length < 200;){was=s;
+s=s.replace(new RegExp((first ? KEPT + r:r + KEPT)+ then),(_,...a)=>{kept.push(by(...a));return String.fromCharCode(0xE0FF + kept.length)})
 }
 };
 s=s.replace(/(?<![a-z])pi(?![a-z])/g,'π').replace(/ ?degrees?(?![a-z])/g,'°').replace(/ ?per ?cent(?![a-z])/g,'%');
 for(let n=0;n < 5;n++){on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])',(a,w,n)=>'((' + a + ')^' +(n||(w==='squared' ? '2':'3'))+ ')');
-on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'(' + p + '×' + a + ')',false)
+on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'(' + p + '×' + a + ')',false,'(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');
+on('(?:the )?(cube|square) root of ',(w,a)=>(w==='cube' ? '∛(':'√(')+ a + ')',false,'(?=\\))')
 }
 for(const[r,to]of WORDS_OF)
 s=s.replace(r,to);
