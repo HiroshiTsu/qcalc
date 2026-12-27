@@ -8456,6 +8456,25 @@ sp=false
 }
 return out
 }
+const SIGNS=/^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i;
+const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&!/^(?:ans|[xz])$/i.test(x.v)&&!SIGNS.test(x.v)&&!mine(x.v)&&!meaningOf(x.v,'(').is.startsWith('function');
+const UNREAD='ʼ';
+function stray(l,i){const x=l[i],a=l[i - 1],b=l[i + 1],c=l[i + 2];
+if(!b)
+return false;
+if(x.k==='unit'&&x.local&&b.k==='unit'&&b.local&&glued)
+return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v)&&!BIG.test(x.v);
+if(!chance(x)||!b.sp)
+return false;
+const next=b.k==='num'||(b.k==='unit'&&!!b.local);
+if(!a||a.v==='what')
+return next||((chance(b)||(x.v.length > 1&&b.k==='name'&&!b.local&&chance(x)))&&!!c&&c.sp&&c.k==='num');
+if(!x.sp||!next)
+return false;
+if(a.k==='num')
+return /^[aeouy]$/i.test(x.v)||(x.v.length > 1&&!BIG.test(x.v)&&b.k==='unit'&&/^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v));
+return a.v==='to' ? b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))
+}
 function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
 if(!m)
 return of(t);
@@ -8485,6 +8504,9 @@ return '';
 l[i]={k:'unit',v:l[i].raw,sp:l[i].sp}
 }
 }
+const odd=l ? l.findIndex((_,i)=>stray(l,i)):-1;
+if(odd >= 0)
+return !glued&&l.some((x)=>x.local&&x.k!=='op')? l[odd].v + UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
@@ -8737,7 +8759,7 @@ const v=(n||m)+ '.' +(cents||two).padStart(2,'0');
 return sign ? sign + v:v + ' ' + money
 })
 }
-return Object.freeze({useWords,localExpr,toldOf,oneAmount})
+return Object.freeze({useWords,UNREAD,localExpr,toldOf,oneAmount})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});

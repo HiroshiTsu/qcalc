@@ -93,6 +93,25 @@ function tokens(t: string): Tok[] | null {
   }
   return out;
 }
+// (words that are no words of the table but are units or names by chance, WD-1: o dólar em reais was in B·BRL, the o a byte; e 5 dólares en euros €11.95, by the e of 2.718; no total 5 dólares ¥0;
+// 10 dólares a hora in a·$·h, the a a year. They stop here, and the tree says which word it does not know. What is a name of the user's, a function (sin 5 grados) and the answer before are read)
+const SIGNS = /^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i; // (the English words of the tree: 3 Tausend minus 5)
+const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && !/^(?:ans|[xz])$/i.test(x.v) && !SIGNS.test(x.v) && !mine(x.v) && !meaningOf(x.v, '(').is.startsWith('function');
+/** What is put behind a word that is not to be read by its letters (the page leaves it out where it names the word). */
+export const UNREAD = 'ʼ';
+function stray(l: readonly Tok[], i: number): boolean {
+  const x = l[i], a = l[i - 1], b = l[i + 1], c = l[i + 2];
+  if (!b) return false;
+  // (일달러, 分美元, 5일달러: a day or a minute times money; 5百萬美元 is a number)
+  if (x.k === 'unit' && x.local && b.k === 'unit' && b.local && glued) return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v) && !BIG.test(x.v);
+  if (!chance(x) || !b.sp) return false;
+  const next = b.k === 'num' || (b.k === 'unit' && !!b.local);
+  if (!a || a.v === 'what') return next || ((chance(b) || (x.v.length > 1 && b.k === 'name' && !b.local && chance(x))) && !!c && c.sp && c.k === 'num'); // (quanto é o dólar em reais)
+  if (!x.sp || !next) return false;
+  // (5 a 10 metros was 5000 m³, the a an are; 5 no dólares en euros €0. 5 k dólares and 5 million dólares are amounts)
+  if (a.k === 'num') return /^[aeouy]$/i.test(x.v) || (x.v.length > 1 && !BIG.test(x.v) && b.k === 'unit' && /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v));
+  return a.v === 'to' ? b.k === 'unit' : a.k === 'unit' && (!!a.local || /^[aeouy]$/i.test(x.v)); // (5 N m segundos is typed so)
+}
 /**
  * The digits of 3萬5千 and 3만 5천. In Chinese the last digit is of the place below: 一百二 is 120, 三千五 3500, 一萬二 12000 (102 is 一百零二), where Japanese has 102 and 3005 (SC-2). 十二 is 12 in both.
  */
@@ -117,6 +136,9 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     const fits = !!u && u.k === 'unit' && isCode(u.v) && !!l[j - 2 - and] && l[j - 2 - and].k === 'num' && n.k === 'num' && (cents ? /^\d{1,2}$/ : /^\d\d$/).test(n.v) && (cents || !l[i + 1] || /^(?:op|sign)$/.test(l[i + 1].k));
     if (fits) { l[j - 2 - and].v += '.' + n.v.padStart(2, '0'); u.local = true; l.splice(j - and, i - j + 1 + and); i = j - 1 - and; } else if (cents && !fits) { if (meaningOf(l[i].raw!.toLowerCase()).is !== 'unit') return ''; l[i] = { k: 'unit', v: l[i].raw!, sp: l[i].sp }; } // (50 Cent in German)
   }
+  // (in German the tree reads the rest its own way, das 5 Dollar in Euro with an inch: the word is given back as one that nobody has, and the page names it)
+  const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
+  if (odd >= 0) return !glued && l!.some((x) => x.local && x.k !== 'op') ? l![odd].v + UNREAD : '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
