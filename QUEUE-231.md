@@ -34,12 +34,12 @@
 | 11 | `half of (half of 5) cubed`、`(cube root of 4) cubed cubed` など、2.3.0 は答えて今は断る 4 つ | QCalc実装7（14:26、枝 feature/next-11） |
 | 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | QCalc実装（14:30、枝 feature/next-12） |
 | 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | QCalc実装（14:30、枝 feature/next-12） |
-| 14 | es-419 の「値段：割引と税」の早押しの税率（今は 21・10・4 = スペインの物） | QCalc実装2（14:37、枝 feature/next-14） |
+| 14 | es-419 の「値段：割引と税」の早押しの税率（今は 21・10・4 = スペインの物） | **済**（QCalc実装2、feature/next-14 = 6eee534fc） |
 | 15 | スイス・カナダなどの `Cent`・`cents` | QCalc実装7（14:39、枝 feature/next-15） |
 | 16 | RT-3（10⁻⁵⁰⁰⁰ より小さい近似値の終わりの桁） | **オーナーへ**（14:49、QCalc実装4）：bridge/qalc-engine.cc の上限を変え、`.so` を作り直す（エンジンの変更）。承認が出たら始める |
 | 17 | 同梱の為替レートを新しくする手順（リリースのたびに。今は 9 月 28 日の物。`.so` が変わるので次の版で） | **済（QCalc実装、feature/next-17 = 4c811850）**。`.so` を変えずに済む形にした |
-| 18 | 計算メモの表で、数と % がまざる列の合計・平均（LT-1、fix-last-2-231.md） | QCalc実装2（14 の後、枝 feature/next-14） |
-| 19 | 数どうしの `and`・`or` は真偽で読む（`0xF0 and 0x3C` = 1）のに、`xor` はビットごと。1 行知らせる（LT-6） | QCalc実装2（18 の後、枝 feature/next-14） |
+| 18 | 計算メモの表で、数と % がまざる列の合計・平均（LT-1、fix-last-2-231.md） | **済**（QCalc実装2、feature/next-14 = 6eee534fc） |
+| 19 | 数どうしの `and`・`or` は真偽で読む（`0xF0 and 0x3C` = 1）のに、`xor` はビットごと。1 行知らせる（LT-6） | **済**（QCalc実装2、feature/next-14 = 6eee534fc） |
 
 ### ストア・紹介（アプリの版を待たない）
 | # | 仕事 | 担当 |
