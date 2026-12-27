@@ -19,7 +19,7 @@ def tool(name):
 
 # not worked out again here, and why
 NOT_HERE = {
-    'emb pid': 'a simulation in steps of 10 ms: its numbers depend on the method',
+    'emb pid': 'a simulation, against steps 320 times finer in tests/it-review/shown/pid.py',
     'ntheory hash': None,
 }
 NOT_HERE.pop('ntheory hash')
@@ -369,7 +369,7 @@ def _(i):
     if len(O) == 1: o = O[0]; e = nums(i['e']) or [mean(o)] * len(o); e = [x * sum(o) / sum(e) for x in e]; x, k = sum((a - b) ** 2 / b for a, b in zip(o, e)), len(o) - 1
     else:
         n = sum(map(sum, O)); C = [sum(c) for c in zip(*O)]; x = sum((O[r][c] - sum(O[r]) * C[c] / n) ** 2 / (sum(O[r]) * C[c] / n) for r in range(len(O)) for c in range(len(C))); k = (len(O) - 1) * (len(C) - 1)
-    p = tail_c(x, k); return [x, '%d degrees of freedom' % k, p, said(p, q(i['a']))]
+    p = tail_c(x, k); return [x, '%d degree%s of freedom' % (k, '' if k == 1 else 's'), p, said(p, q(i['a']))]
 @tool('prob corr')
 def _(i):
     x, y = nums(i['x']), nums(i['y']); c = sum((a - mean(x)) * (b - mean(y)) for a, b in zip(x, y)); d = var(x) * var(y) * (len(x) - 1) ** 2; r = m(c) / mp.sqrt(m(d)); return [r, r * r]
@@ -722,7 +722,7 @@ def _(i):
 def _(i):
     C = nets(i['x'].split('\n')); p = 32
     while not all(c.subnet_of(ipaddress.ip_network('%s/%d' % (C[0].network_address, p), strict=False)) for c in C): p -= 1
-    S = ipaddress.ip_network('%s/%d' % (C[0].network_address, p), strict=False); return ['%d blocks: ' % len(C) + ', '.join(map(str, C)), 'one route: %s, %d addresses' % (S, S.num_addresses - sum(c.num_addresses for c in C))]
+    S = ipaddress.ip_network('%s/%d' % (C[0].network_address, p), strict=False); return ['%d block%s: ' % (len(C), '' if len(C) == 1 else 's') + ', '.join(map(str, C)), 'one route: %s, %d addresses' % (S, S.num_addresses - sum(c.num_addresses for c in C))]
 @tool('prac v4c')
 def _(i): A = i['addrs'].split('\n'); N = [ipaddress.ip_network(l.split()[0]) for l in i['nets'].split('\n')]; return ['%d of %d' % (sum(any(ipaddress.ip_address(a) in n for n in N) for a in A), len(A))]
 @tool('prac v6')
@@ -845,7 +845,7 @@ def truth(f, d):
 def _(i, ans): return ['True' if truth(i['f'], i['d']) else 'False']
 @tool('circuit circuit')
 def _(i, ans):
-    e = ans[4:].split(' (')[0] if False else re.match(r'Y = (.*) \(\d+ gates', ans)[1]; V = sorted(set(re.findall('[A-Z]', e))); f = lambda t: eval(re.sub(r'\b([A-Z])\b', r'(\1)', t), {})
+    e = ans[4:].split(' (')[0] if False else re.match(r'Y = (.*) \(\d+ gates?', ans)[1]; V = sorted(set(re.findall('[A-Z]', e))); f = lambda t: eval(re.sub(r'\b([A-Z])\b', r'(\1)', t), {})
     src = i['x'].replace('・', '∧').replace('＋', '∨').replace(' + ', ' ∨ ').replace('C̄', '(¬C)'); src = re.sub(r'([A-Z])(?=[A-Z])', r'\1∧', src)
     py = lambda t: re.sub(r'¬', '1^', t).replace('∧', '&').replace('∨', '|').replace('⊕', '^')
     def nand(t):
