@@ -1891,7 +1891,7 @@ var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.me
 var runTogether=core.mixed.runTogether;
 var has=core.names.has,argsOf=core.names.argsOf,headOf=core.names.headOf,isTypedName=core.names.isTypedName,isWord=core.names.isWord,wordNamed=core.names.wordNamed;
 var scopeOf=core.scope.scopeOf;
-var SHORT=core.units.SHORT;
+var FIXED=core.units.FIXED,SHORT=core.units.SHORT;
 var isCode=core.unitcase.isCode;
 var isUnits=core.measures.isUnits,measureOf=core.measures.measureOf,usualFor=core.measures.usualFor;
 function refuse(why,text,first='',second='',open){throw Object.assign(new Error('refused: ' + why),{refused:Object.assign({k:'refused',why,text,first,second},open ?{open}:{})})}
@@ -2678,6 +2678,13 @@ const q=p.v==='/'&&j > 1 ? t[j - 2]:p,b=s.slice(q.a,p.b),gap=p.v==='/' ? '':' ';
 refuse('bars',s.slice(q.a,x.b),b + gap + 's',b + gap + 'sec(…)')
 })
 }
+function florins(t,s){t.forEach((x,j)=>{const p=t[j - 1],n=t[j + 1],y=t[j + 2];
+if(x.k!=='fn'||s.slice(x.a,x.b)!=='AWG'||!n)
+return;
+if((n.v===')'&&!!p&&p.v==='(')||((n.v==='to'||n.v==='→')&&!!y&&(/^\p{Sc}$/u.test(y.v)||FIXED.has(s.slice(y.a,y.b)))))
+t[j]={...x,k:'name',v:'AWG'};
+})
+}
 function digitsAt(w,end){let i=end;
 while(i > 0&&w[i - 1]>= '0'&&w[i - 1]<= '9')
 i--;
@@ -2766,7 +2773,7 @@ return out
 const ZONE=new Map(Object.entries({JST:'+9',KST:'+9',HKT:'+8',SGT:'+8',WITA:'+8',WIB:'+7',CEST:'+2',ART:'-3',BRT:'-3',EDT:'-4',EST:'-5',PET:'-5',COT:'-5',
 WET:'+0',WEST:'+1',WAT:'+1',CAT:'+2',EET:'+2',SAST:'+2',EAT:'+3',EEST:'+3',MSK:'+3',TRT:'+3',PKT:'+5',NPT:'+5:45',ICT:'+7',AWST:'+8',MYT:'+8',PHT:'+8',WIT:'+9',ACST:'+9:30',AEST:'+10',ACDT:'+10:30',AEDT:'+11',NZST:'+12',NZDT:'+13',
 UYT:'-3',CLST:'-3',BOT:'-4',CLT:'-4',VET:'-4',MDT:'-6',PDT:'-7',AKDT:'-8',AKST:'-9',HST:'-10'}));
-const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
+const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|ncr)$/i;
 function target(t,to){if(!t.some((x)=>x.k==='op'&&/^[+−×]$/.test(x.v)))
 return true;
 const n=readOnce(to),unit=(x)=>(x.k==='name' ? x.as!=='const':x.k==='prod' ? x.x.some((q)=>unit(q.v)):x.k==='pow' ? unit(x.base):x.k==='group'||x.k==='neg' ? unit(x.x):x.k!=='num');
@@ -2933,7 +2940,7 @@ if(/^[CF]$/i.test(e.to)&&measureOf(e.x)==='K')
 e={...e,to:'°' + e.to.toUpperCase()};
 if(!this.holes)
 unitLeftOut(this.s,e);
-if(NO_TARGET.test(e.to)||(this.p > from2&&!target(this.t.slice(from2,this.p),e.to)))
+if(NO_TARGET.test(e.to)||e.to==='nPr'||(this.p > from2&&!target(this.t.slice(from2,this.p),e.to)))
 refuse('target',e.to);
 }
 else if(this.word('where')){const by=this.values(true);
@@ -4004,6 +4011,7 @@ refuse('bars',s.slice(x.a,y.b),s.slice(x.a,y.b)+ ' ' + less,s.slice(x.a,u.b)+ ' 
 if(c&&!own(c[1]))
 refuse('bars',n + u.v,(c[1]==='C' ? 'comb(':'perm(')+ n +(s.includes(';')? '; ':', ')+ c[2]+ ')',n + ' ' + c[1]+ '^' + c[2]);
 });
+florins(t,s);
 if(!holes)
 seconds(t,s);
 const cut=holes ? '':opened(t,s),r=shallow(new Reader(t,s,holes).read()),n=/[′″'"]/.test(s)? angles(r):r;
@@ -9213,7 +9221,7 @@ out += by ? '(' + call + ' × ' + by + ')':call
 return out + text.slice(i)
 }
 const isTurned=(h)=>insertText(h)!==asKept(h);
-function insertText(h){const t=asKept(h);return t&&forUnit(t,h)}
+function insertText(h){const t=asKept(h);return t&&forUnit(t,h).replace(/(?<![\p{L}\p{N}_])AWG (\d[\d.]*(?:E[−+-]?\d+)?)/gu,'$1 (AWG)')}
 const forUnit=(t,h)=>(t.includes('arc')? turned(t,String(h.angle||''),unitNow()):t);
 function asKept(h){if(h.big||h.cut||(h.tool&&typeof h.input!=='string'))
 return null;
