@@ -68,6 +68,7 @@ final class Engine {
     }
 
     private final Context ctx;
+    private static boolean ratesPlaced; // (guarded by this: ensureRunning is called with the lock)
     private final SharedPreferences prefs;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Process proc;
@@ -303,6 +304,15 @@ final class Engine {
     private void ensureRunning() throws IOException {
         if (proc != null && isAlive(proc)) return;
         stop();
+        if (!ratesPlaced) {
+            ratesPlaced = true; // (once for each start of the app: the rates that came with it, where the engine has older ones)
+            RatesFiles.place(new RatesFiles.Source() {
+                @Override
+                public InputStream open(String name) throws IOException {
+                    return ctx.getAssets().open("rates/" + name);
+                }
+            }, userDir());
+        }
         File exe = new File(ctx.getApplicationInfo().nativeLibraryDir, "libqalcengine.so");
         ProcessBuilder pb = new ProcessBuilder(exe.getAbsolutePath());
         Map<String, String> env = pb.environment();

@@ -119,6 +119,7 @@ The prebuilt engine is already in `app/jniLibs`, so you do not need to build the
 
 - The test APK installs as a separate app, `io.github.hiroshitsu.qcalc.debug` ("QCalc (debug)"), so it can be used next to the Google Play version. It is signed with a test key, `signing/qcalc-debug.keystore`, which is created on the first build.
 - Before publishing a new version on Google Play, always make `VERSION_CODE` in `version.properties` larger than before.
+- For each release, renew the exchange rates that come with the app: `python3 make-rates.py` (they are in `app/assets/rates`; the engine does not have to be built again).
 
 To try the engine on a PC (optional; it runs the arm64 program under emulation):
 

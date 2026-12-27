@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Downloads the exchange-rate files from the same sources the official Qalculate! uses
@@ -41,6 +43,7 @@ final class RatesUpdater {
             if (sources == null) throw new IOException(info.optString("error", "rates_info failed"));
             int updated = 0;
             JSONArray failed = new JSONArray();
+            Map<File, Long> kept = new HashMap<File, Long>();
             for (int i = 0; i < sources.length(); i++) {
                 JSONObject src = sources.getJSONObject(i);
                 int index = src.getInt("index");
@@ -59,9 +62,14 @@ final class RatesUpdater {
                     }
                 }
                 if (ok) updated++;
-                else failed.put(hostOf(src.getString("url")));
+                else {
+                    failed.put(hostOf(src.getString("url")));
+                    File old = new File(src.getString("file"));
+                    kept.put(old, old.lastModified());
+                }
             }
             JSONObject reload = new JSONObject(engine.call("{\"id\":-3,\"cmd\":\"rates_reload\"}"));
+            double time = RatesFiles.afterReload(kept, reload.optDouble("time", 0));
             if (updated > 0 && !reload.optBoolean("loaded", false)) {
                 throw new IOException("The calculation engine could not load the new rates");
             }
@@ -69,7 +77,7 @@ final class RatesUpdater {
             result.put("updated", updated);
             result.put("total", sources.length());
             result.put("failed", failed);
-            result.put("time", reload.optDouble("time", 0));
+            result.put("time", time);
             if (updated == 0) result.put("error", "Could not download the exchange rates. Check the network connection.");
         } catch (Exception e) {
             try {
