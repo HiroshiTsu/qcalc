@@ -2745,6 +2745,8 @@
 
 ## QCalc実装8
 
+- 12-27 15:3x：**feature/next-8**（基点 83b29958、次の版）を始めた：1 subredes・4 h a year・20 万桁の終わりの「…」・fix-last-8-231.md の表の 9 件・zh-TW 子網路・pt-BR algarismos/dígitos。触る所：page/app の画面、style.css、i18n。
+
 - 12-27：fix/last-8-231 = 6f1b128b（合流済み：通貨の換算のキー、値の「…」）。store/video-2.3 = c4114eb4：ja・es-419 の 3 分 51 秒の版（20 万桁と IT）と、残り 9 言語の文（words-new-scenes.md）。待ち：オーナーの返事、最後の版、実装2 の読み合わせ。
 
 - 12-27：store/video-2.3 = 254936102。11 言語の長い動画を feature/names-231 = 2d9e0aba で全部撮り直した。見る物：store/video-2.3/overview-languages.jpg、es-419/video-long.mp4、ja/video-long.mp4。フランス語の冒頭に「計算中」が写ったので撮り直し、道具の点検で止まるようにした。最後の版が決まったら、画面が変わった言語だけを撮り直す。
