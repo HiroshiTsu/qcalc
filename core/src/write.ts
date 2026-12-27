@@ -435,7 +435,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
     return s;
   }
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
-  if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
+  if (/^arc(?:sin|cos|tan|cot|sec|csc)h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
   let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
   if (name === 'cis' && args.length === 1) { // (its angle in the unit that is set, S-20: the engine takes that of cis in radians. Of a matrix, each value of it: cis([30 60]) was of radians still, without a word)
