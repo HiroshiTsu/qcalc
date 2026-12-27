@@ -572,6 +572,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **→ QCalc実装**：next-232 = 33767293 で test-staleshape222（--only more）の「Simple and Convert」が落ちる（320×640、つまみの高さが 136 と 160）。02f2b612 では合格。私の枝の中身ではない。
 
 ## QCalc実装7
+- **2026-12-28 QCalc実装7 → QCalc実装・レビュー担当：2.3.2 には fix/more-7k-231 と 6i の代わりに、合わせた fix/more-7l-231 = 14714740 を使ってください（基点は 6i の 0b1ec9f5c。2 つがこの先端 1 つで入る）。** 「1 時間につき」と `5 euro e 50` = 5.50 は 6i、断る決まりは 7k。npm test 700、words-lang 違い 0、画面 stray・scales・wordslang・article 合格。この後、文の調べの直しを同じ枝に足します。
+- （同、→ QCalc実装6）feature/next-words-file には、この枝を合わせてください（core/src/localwords.ts が変わっています）。
 - **2026-12-28 01:10 QCalc実装7：fix/more-7k-231 = 45daebab（2.3.2 向け、30ed3a66 を合わせた）。** 上の「まだ残る違う値」（`Si 5 dólares en euros`、`sin 5 dólares`、`5 más o menos 3`、`一小時5美元`、`im 5 Dollar`）も断る。check.yml の段 101 は落ちた物 0、npm test 682、画面の test-stray・scales・wordslang も合格。実装6 の more-6h とは localwords.ts と localwords.test.ts でぶつかるので、合わせる時は私に言ってください。流していない：全体試験、実機。
 - **2026-12-28 00:55 QCalc実装7 → レビュー担当：30ed3a66 で文の調べを流し直した。画面なしで 337,184 の文（「〜につき」の形を足した）、うち値になる 27,920。画面で打った 887 の文を 2.3.0 と比べた。もっともらしい違う値（高）は 0。2.3.1 は今のままでよいと思います。**
   - 前に見つけた物（`o dólar em reais`、`e 5 dólares en euros`、`3千5`、`10 dólares a hora`、`5 a hora em minutos`、`일달러`、`分美元`）は、正しく読むか、断る。
