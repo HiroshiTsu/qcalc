@@ -691,7 +691,7 @@
     // (an approximate value with 10 significant digits at most: the line is for the units, and stays on one line)
     if (units.approx) base = base.replace(/^([−-]?)(\d+(?:\.\d+)?)/, (all, sg, num) => (num.replace(/[.0]/g, '').length > 10 ? sg + String(Number(Number(num).toPrecision(10))) : all));
     const same = base.replace(/\s/g, '') === res.replace(/\s/g, '');
-    if (same && !q) return;
+    if ((same && !q) || (/^m-?2$/.test(String(units.dim)) && res.includes('/'))) return; // ((2.3.2, SC-3) 7.2 L / (100 km), 12.5 km/L: "area · SI: 0.000 000 072 m²" says nothing of a consumption)
     if (q) unitEl.append(el('span', { class: 'u-q', text: q }));
     if (same) unitEl.append(tr('t.si-units.e388b9', ' (SI units)', '（SI の単位）'));
     else {

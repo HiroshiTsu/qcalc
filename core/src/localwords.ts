@@ -70,7 +70,7 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
 // what u measures; a unit after it is one of its parts when it is of the same (2 horas un minuto), but 8 horas al día are hours of each day
 /** What a unit measures, as money is '$'. */
 export const kindOf = (u: string): string | null => { const n = parse('1 ' + u); return n.k === 'refused' || n.k === 'other' ? null : u === 'dozen' ? '12' : measureOf(n); };
-const money = (x: Tok | undefined): boolean => !!x && (/^[€$£¥₩]$/.test(x.v) || ((x.k === 'unit' || x.k === 'name') && isCode(x.v) && !own(x.v)));
+const money = (x: Tok | undefined): boolean => !!x && (/^[€$£¥₩₹]$/.test(x.v) || ((x.k === 'unit' || x.k === 'name') && isCode(x.v) && !own(x.v)));
 const forEach = (p: Tok, u: string, said: boolean): boolean => { const a = money(p) ? '$' : p.k === 'unit' ? kindOf(p.v) : null, b = kindOf(u); return !!a && !!b && a !== '12' && (a !== b || (said && a === 'T' && meaningOf(p.v).is === 'unit' && p.v !== u)); };
 function tokens(t: string): Tok[] | null {
   const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
@@ -117,7 +117,7 @@ function stray(l: readonly Tok[], i: number): boolean {
   if (x.k === 'op' && x.v === 'to' && !glued && ((b.k === 'op' && b.v === 'to' && !(a && a.k === 'num')) || (b.k === 'num' && b.local && !!a && a.k === 'unit') || (a && a.k === 'num' && !money(l[i - 2]) && b.k === 'unit' && (x.typed || '').toLowerCase() !== 'in'))) return b.sp; // (5 Dollar in zu Euro, 5 zu Dollar)
   if (!a && !glued && x.k === 'op' && x.v === 'to' && (x.typed || '').length > 1) return b.k === 'num' || b.k === 'unit'; // (zu 5 Dollar in Euro)
   // (일달러, 分美元, 5일달러: a day or a minute times money; 5百萬美元 is a number)
-  if (x.k === 'unit' && x.local && glued) return !BIG.test(x.v) && (coin(b) || (b.k === 'num' && coin(c) && !coin(x))); // (一小時5美元 is a price)
+  if (x.k === 'unit' && x.local && glued) return !BIG.test(x.v) && (coin(b) || (b.k === 'num' && coin(c) && !coin(x) && !(a && a.k === 'num'))); // (2小時15美元 goes to the tree, which asks: × or for each. "小時" was said to be no unit, SC-2)
   // (sin 5 dólares: without; tan 5 metros; más o menos: about)
   if (/^(?:sin|tan)$/i.test(x.v) && !glued) { const u = b.k === 'num' ? c : b; return b.sp && !!u && u.k === 'unit' && !!u.local && !/^(?:deg|°|rad|gra|arc)/.test(u.v); }
   if (a && a.local && a.k === 'op' && b.local && b.k === 'op' && chance(x)) return x.sp && b.sp && a.v === '+' && b.v === '−';

@@ -92,15 +92,15 @@ function noArticle(t: string): string {
   // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
   return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
     if (meaningOf(w).is !== 'unit' || sign(w) || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
-    const fits = /^(?:[$€£¥%]|percent|[mg])$/.test(u) || (u ? u.length > 1 && !own(u) && meaningOf(u).is === 'unit' : /^[$€£¥]/.test(n));
+    const fits = /^(?:[$€£¥₩₹%]|percent|[mg])$/.test(u) || (u ? u.length > 1 && !own(u) && meaningOf(u).is === 'unit' : /^[$€£¥₩₹]/.test(n));
     return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()) + 3)) : n) + (u === 'percent' ? '%' : gap + u) + '/' + w;
   });
 }
 // (a rem 123 is the rest of A ÷ 123, not 1 rem of radiation: it was rem(1, 123); a word that is a sign between two values takes no article)
 const sign = (w: string): boolean => INFIX_NAMES.includes(w.toLowerCase());
 const OFTEN = new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|' + NUMBER_WORD + ') times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![\\p{L}\\d_(])', 'giu');
-const MONEY = /^(?:dollars?|euros?|yen|[$€£¥]|[A-Z]{3})$/;
-const EACH = /(?<![\p{L}\p{N}_.,])((?:[$€£¥] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
+const MONEY = /^(?:dollars?|euros?|yen|[$€£¥₩₹]|[A-Z]{3})$/;
+const EACH = /(?<![\p{L}\p{N}_.,])((?:[$€£¥₩₹] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥₩₹%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
 const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(?:and +(?!a ))?' + NUMBER_WORD + ')*) +(?:([a-z]{3,}) +and +a +half|and +a +half +([a-z]{3,}))(?![a-z\\d(])', 'gi');
 const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +(?!point(?![a-z]))([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
 const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
@@ -135,7 +135,7 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
     else if (next(JA_WORD)) { put('word', JA_WORDS.get(m![0])!); spoken = true; }
     else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i)) put('word', '×');
     else if (next(/^[xyzπ](?![\p{L}\d_])/iu)) put('name', m![0]);
-    else if (next(/^[$¥€£₩]/)) put('money', m![0]);
+    else if (next(/^[$¥€£₩₹]/)) put('money', m![0]);
     else if (next(/^[-+−×÷*/^()%°!²³=?]/)) put('word', ({ '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' } as Record<string, string>)[m![0]] || m![0]);
     else return null;
   }

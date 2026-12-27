@@ -1,6 +1,14 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "Gib Rechnungen so ein, wie du sie sagst: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "8 Stunden zu 15 Euro die Stunde",
+    "t.answers-per-unit-keep-the.327110": "Ergebnisse pro Einheit behalten die eingegebenen Einheiten: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "Hat ein Ausdruck keinen reellen Wert, nennt QCalc den Grund und schlägt eine andere Eingabe vor: root(−16; 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "Korrigiert: 12 $ ÷ 3 kg ergibt jetzt 4 $/kg; bisher wurde mit den kg multipliziert. Die Ergebnisse im Verlauf bleiben, wie sie sind",
+    "t.also-new-in-2-3-1.2946db": "Auch neu in 2.3.1",
+    "t.1-column.47eb8c": "1 Spalte: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} allein ist kein Wert. Schreibe, was abgeleitet werden soll: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -2173,7 +2181,7 @@
     "t.units-that-do-not-match-are.b09dbb": "Nicht zusammenpassende Einheiten werden addiert ({0} und {1}): das Ergebnis ist keine einzelne Größe",
     "t.not-put-in-the-decimal-sign.290f98": "Nicht übernommen: Das Dezimaltrennzeichen ist „,“ in {0} und „.“ in {1}. Schreib die Zahlen zuerst einheitlich",
     "t.these-numbers-can-be-read-in.eedcfe": "Diese Zahlen lassen sich auf mehr als eine Weise lesen. Welche ist richtig?",
-    "t.columns.c53a13": "Spalten: {0} · {1}",
+    "t.columns.c53a13": "{0} Spalten: {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "„{0}“ wurde als Dezimaltrennzeichen gelesen",
     "t.absorbed-dose.136e5e": "Energiedosis",
     "t.equivalent-dose.eb3880": "Äquivalentdosis",
@@ -5138,7 +5146,7 @@
     UK_qt: 'Britisches Quart', UK_gal: 'Britische Gallone', UK_bu: 'Britischer Scheffel (Bushel)', fl_oz: 'US-Flüssigunze', gi: 'US-Gill', liq_pt: 'US-Flüssigpint',
     liq_qt: 'US-Flüssigquart', dry_pt: 'US-Trockenpint', dry_qt: 'US-Trockenquart', pk: 'US-Peck', bu: 'US-Scheffel (Bushel)', bbl: 'Barrel (Erdöl)', acre_ft: 'Acre-Fuß',
     US_teaspoon: 'US-Teelöffel', US_tablespoon: 'US-Esslöffel', cup_US: 'US-Tasse', '合': 'Gō (合, Japan)', '升': 'Shō (升, Japan)', decare: 'Dekar', rood: 'Rood (Viertelacre)',
-    sqin: 'Quadratzoll', sqmi: 'Quadratmeile', '坪': 'Tsubo (坪, Japan)', '反': 'Tan (反, Japan)', oR: 'Grad Rankine', nautical_mile_p_h: 'Seemeile pro Stunde',
+    sqin: 'Quadratzoll', sqmi: 'Quadratmeile', '坪': 'Tsubo (坪, Japan)', '反': 'Tan (反, Japan)', oR: 'Grad Rankine', mpg: 'Meile pro Gallone', nautical_mile_p_h: 'Seemeile pro Stunde',
     min_p_km: 'Minuten pro Kilometer', min_p_mile: 'Minuten pro Meile', fortnight: 'Vierzehn Tage', Hz: 'Hertz' },
   functions: {
     montecarlo: 'Numerische Integration (Monte Carlo)', mod: 'Modulo',
@@ -5346,6 +5354,7 @@
     "Ratio": "Verhältnis",
     "Frequency": "Frequenz",
     "Fuel Consumption": "Kraftstoffverbrauch",
+    "Fuel Economy": "Kraftstoffverbrauch",
     "Mechanics": "Mechanik",
     "Thermodynamics": "Thermodynamik",
     "Algebra": "Algebra",

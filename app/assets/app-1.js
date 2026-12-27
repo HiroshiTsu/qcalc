@@ -695,6 +695,7 @@
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && QalcCore.value.moneyLong(String(o.expr)).some(Bridge.byRate)) { r.result = t; r.approx = true; } }
+        if (typeof r.result === 'string' && r.approx && QalcCore.answer.exchanged(String(o.expr), r)) r.result = QalcCore.value.priceShown(r.result); // ((2.3.2, SC-1) 10 USD/h in yen: 1568.817 ¥/h; what is kept has every digit)
         if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx, O.precision);
         // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
         { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
@@ -1227,7 +1228,7 @@
   function formatProblem(raw, sent) {
     if (sent) return barsProblem(raw) || treeProblem(raw, true);
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
-    if (given) return barsProblem(given) || treeProblem(given, true);
+    if (given) return barsProblem(given) || treeProblem(given, true, raw);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -3674,7 +3675,7 @@
   function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
-  function treeProblem(raw, sent) { // (sent: already in the engine's form)
+  function treeProblem(raw, sent, typed) { // (sent: already in the engine's form; typed: what it was made from)
     const t = sent ? raw : asRead(raw);
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
@@ -3689,6 +3690,9 @@
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
     // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
+    // ((2.3.2, SC-2) 15 l'heure, 15 all'ora: the word as it is typed, not « l », which is the litre)
+    const whole = /^\p{L}{1,4}$/u.test(a) ? new RegExp("(?<!\\p{L})" + a + "['’]\\p{L}+", 'iu').exec(typed || raw) : null; // regex-ok: the word of a message
+    if (n.why === 'word' && whole) return trf('t.is-not-a-known-unit-or-name.644b98', '“{0}” is not a known unit or name. Check the spelling', '「{0}」という単位や名前は見つかりません。つづりを確認してください', clip(whole[0], 40));
     if (n.why === 'word' && n.first) return trf('t.is-not-a-known-unit-or-name.372fb9', '“{0}” is not a known unit or name. Check the spelling, or type {1} for a product', '「{0}」という単位や名前は見つかりません。つづりを確認してください。掛け算なら {1} と書きます', a, b);
     if (n.why === 'word') return trf('t.is-not-a-known-unit-or-name.644b98', '“{0}” is not a known unit or name. Check the spelling', '「{0}」という単位や名前は見つかりません。つづりを確認してください', clip(a, 40));
     if (n.why === 'function') return trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', clip(a, 40));
@@ -4529,7 +4533,7 @@
   // of the app's own Java code and engine: [the English message, its Japanese text, the name of its
   // text in the files of the other languages (messages in i18n-es.js …)]
   const MESSAGES = [
-    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old'],
+    [/^It has been (\d+) days? since the exchange rates last were updated\.?$/, (m, d) => '為替レートが ' + d + ' 日間更新されていません（設定 →「為替レートを今すぐ更新」）', 'rates-old', (m, d) => 'The exchange rates are ' + d + (d === '1' ? ' day' : ' days') + ' old (Settings → “Update exchange rates now”)'],
     [/^Misplaced operator\(s\) "(.+)" ignored\.?$/, (m, o) => '余分な演算子「' + o + '」を無視しました', 'extra-operator'],
     [/^Misplaced '(.+)' ignored\.?$/, (m, o) => '余分な「' + o + '」を無視しました', 'extra-sign'],
     [/^Division by zero\.?$/, () => 'ゼロで割っています', 'division-by-zero'],
@@ -4839,7 +4843,7 @@
     if (typeof text !== 'string') return text;
     if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
-    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) if (en && re.test(text)) return en(); return text; }
+    if (LANG === 'en') { for (const [re, , , en] of MESSAGES) { const m = en ? re.exec(text) : null; if (en && m) return en(...m); } return text; }
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;
@@ -5561,7 +5565,7 @@
     // (an approximate value with 10 significant digits at most: the line is for the units, and stays on one line)
     if (units.approx) base = base.replace(/^([−-]?)(\d+(?:\.\d+)?)/, (all, sg, num) => (num.replace(/[.0]/g, '').length > 10 ? sg + String(Number(Number(num).toPrecision(10))) : all));
     const same = base.replace(/\s/g, '') === res.replace(/\s/g, '');
-    if (same && !q) return;
+    if ((same && !q) || (/^m-?2$/.test(String(units.dim)) && res.includes('/'))) return; // ((2.3.2, SC-3) 7.2 L / (100 km), 12.5 km/L: "area · SI: 0.000 000 072 m²" says nothing of a consumption)
     if (q) unitEl.append(el('span', { class: 'u-q', text: q }));
     if (same) unitEl.append(tr('t.si-units.e388b9', ' (SI units)', '（SI の単位）'));
     else {
@@ -7462,7 +7466,7 @@
       const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
       for (let i = 0; i < text[0].length && apart.length < 3; i++) if (text.some((t) => t[i] !== text[0][i])) apart.push(i);
       const k = await sheet(tr('t.these-numbers-can-be-read-in.eedcfe', 'These numbers can be read in more than one way. Which is right?', 'この数は 2 通り以上に読めます。どれが正しいですか？'), T.ways.map((w, i) => ['w' + i,
-        trf('t.columns.c53a13', 'Columns: {0} · {1}', '{0} 列：{1}', w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
+        ((n, s) => (n === 1 ? trf('t.1-column.47eb8c', '1 column: {0}', '1 列：{0}', s) : trf('t.columns.c53a13', '{0} columns: {1}', '{0} 列：{1}', n, s)))(w.reduce((n, r) => Math.max(n, r.length), 0), clip(apart.map((j) => text[i][j]).join(' / '), 60))]));
       if (!k) return null;
       at = T.ways.findIndex((w, i) => k === 'w' + i);
     }
@@ -13263,7 +13267,7 @@
     'Speed': '速さ', 'Velocity': '速さ', 'Temperature': '温度', 'Energy': 'エネルギー', 'Pressure': '圧力', 'Force': '力',
     'Information': '情報量', 'Angle': '角度', 'Acceleration': '加速度', 'Density': '密度', 'Electricity': '電気',
     'Magnetism': '磁気', 'Light': '光', 'Radioactivity': '放射線', 'Ratio': '比', 'Frequency': '周波数',
-    'Fuel Consumption': '燃費', 'Mechanics': '力学', 'Thermodynamics': '熱力学',
+    'Fuel Consumption': '燃費', 'Fuel Economy': '燃費', 'Mechanics': '力学', 'Thermodynamics': '熱力学',
     'Algebra': '代数', 'Calculus': '微積分', 'Combinatorics': '組合せ', 'Complex Numbers': '複素数',
     'Date & Time': '日付・時刻', 'Economics': '経済', 'Exponents & Logarithms': '指数・対数', 'Geometry': '幾何',
     'Logical': '論理', 'Matrices & Vectors': '行列・ベクトル', 'Miscellaneous': 'その他', 'Number Theory': '数論',
@@ -13331,7 +13335,7 @@
     UK_bu: '英ブッシェル', fl_oz: '米液量オンス', gi: '米ジル', liq_pt: '米液量パイント', liq_qt: '米液量クォート', dry_pt: '米乾量パイント', dry_qt: '米乾量クォート',
     pk: '米ペック', bu: '米ブッシェル', acre_ft: 'エーカーフィート', US_teaspoon: '米小さじ', US_tablespoon: '米大さじ', cup_US: '米カップ',
     decare: 'デカール（10アール）', rood: 'ルード', sqin: '平方インチ', sqmi: '平方マイル', oR: 'ランキン度',
-    nautical_mile_p_h: '海里毎時', min_p_km: 'ペース（1kmあたりの分）', min_p_mile: 'ペース（1マイルあたりの分）', fortnight: '2週間',
+    mpg: 'マイル毎ガロン', nautical_mile_p_h: '海里毎時', min_p_km: 'ペース（1kmあたりの分）', min_p_mile: 'ペース（1マイルあたりの分）', fortnight: '2週間',
     RON: 'ルーマニア・レウ', ISK: 'アイスランド・クローナ', eurocent: 'ユーロセント', US_cent: 'セント（米ドル）',
     cal_IT: '国際カロリー', Calorie: '大カロリー（キロカロリー）', gTNT: 'TNT火薬グラム', tTNT: 'TNT火薬トン', Btu: '英熱量単位', therm: 'サーム', erg: 'エルグ',
     ft_lbf: 'フィート重量ポンド', PS: '仏馬力', dBm: 'ミリワット基準のデシベル', dBW: 'ワット基準のデシベル',
@@ -15133,7 +15137,7 @@
   // did not see the card of 2.2 its rows are under it, as they were
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
-  const NEWS_VERSION = '2.3.1';
+  const NEWS_VERSION = '2.3.2';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -15143,6 +15147,17 @@
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
+  // ((2.3.2, a draft of QCalc実装8, 12-28: only what is in feature/next-232) the example is one that the language reads; Try it: the example in the field, its answer in the preview
+  const NEWS_232 = () => {
+    const put = (e) => () => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); }, said = tr('t.8-hours-at-15-an-hour.abc075', '8 hours at $15 an hour', '時給1200円で8時間');
+    return [
+      ['Aa', trf('t.type-a-calculation-the-way.ddea3f', 'Type a calculation the way you would say it: {0}', '話すように書いて計算できます：{0}', said), put(said.replace(/’/g, "'"))],
+      ['/', tr('t.answers-per-unit-keep-the.327110', 'Answers per unit keep the units you typed: 6 L/100 km × 1.2 = 7.2 L / (100 km)', '「〜あたり」の答えが、入力した単位のまま出ます：6 L/100 km × 1.2 = 7.2 L / (100 km)'), put('6 L/100 km × ' + toDisplay('1.2'))],
+      ['?', tr('t.when-an-expression-has-no.6f9802', 'When an expression has no real value, QCalc says why and suggests what to type instead: root(−16, 4)', '実数の値がない式は、理由と、代わりに何と入れればよいかをお知らせします：root(−16, 4)'), put('root(-16' + argSep() + '4)')],
+      ['✓', tr('t.corrected-12-3-kg-is-now-4.c4fb60', 'Corrected: $12 ÷ 3 kg is now $4 per kg; until now it was multiplied by the kg. The answers in the history stay as they are', '答えを直しました：12 $ ÷ 3 kg は 4 $/kg です（前の版では kg を掛けていました）。履歴の答えはそのままです'), put('12 $ ÷ 3 kg')],
+      ...(JA ? [['※', 'IT の道具「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
+    ];
+  };
   const NEWS_231 = () => [
     // ((D-196) Try it: the page Functions, where sin is)
     ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
@@ -15214,7 +15229,8 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
+    { v: '2.3.2', rows: NEWS_232(), long: true },
+    { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
     { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },
@@ -16531,6 +16547,7 @@
       if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
       if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove(c); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px');
     }
+    if (kept && histEl.offsetParent && histEl.clientHeight < HIST_LEAST && previewEl.classList.contains('kept-math')) entryBox.classList.add('low-answer'); // ((2.3.2, SC-7) an answer of three large lines pushed the last line of its message, what to type instead, under the keys)
     if (hid && !entryBox.classList.contains('kept')) caretDown();
     const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural');
     if (beside) wide.forEach((x, i) => { if (x.scrollLeft !== left[i]) x.scrollLeft = left[i]; }); // (measured wider, it had moved to the right end)
@@ -18700,10 +18717,10 @@
   // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
   /** @type {null | { ready: () => Promise<void>, there: Promise<void>, done: boolean }} */
   // (made by core/tools/split-start.mjs: the names of app-2.js, and those it is given)
-  let openCard = (...a) => LATER.there.then(() => openCard(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
+  let openCard = (...a) => LATER.there.then(() => openCard(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openIT = (...a) => LATER.there.then(() => openIT(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
   const LATER = laterScript('app-2.js', () => ({ $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSearch, closeHistSelect, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, foldKeys, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode,
     get NF() { return NF; }, set NF(v) { NF = v; }, get PRO() { return PRO; }, set PRO(v) { PRO = v; }, get S() { return S; }, set S(v) { S = v; }, get casUsed() { return casUsed; }, set casUsed(v) { casUsed = v; }, get commaMode() { return commaMode; }, set commaMode(v) { commaMode = v; }, get committing() { return committing; }, set committing(v) { committing = v; }, get engineError() { return engineError; }, set engineError(v) { engineError = v; }, get engineName() { return engineName; }, set engineName(v) { engineName = v; }, get engineReady() { return engineReady; }, set engineReady(v) { engineReady = v; }, get histImport() { return histImport; }, set histImport(v) { histImport = v; }, get history() { return history; }, set history(v) { history = v; }, get kept() { return kept; }, set kept(v) { kept = v; }, get ratesTime() { return ratesTime; }, set ratesTime(v) { ratesTime = v; }, get sheetResolve() { return sheetResolve; }, set sheetResolve(v) { sheetResolve = v; }, get statsFmtTo() { return statsFmtTo; }, set statsFmtTo(v) { statsFmtTo = v; },
-    $take(o) { ({ openCard = openCard, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
+    $take(o) { ({ openCard = openCard, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openIT = openIT, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
   function laterScript(file, names) {
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)

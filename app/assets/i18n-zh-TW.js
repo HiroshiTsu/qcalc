@@ -2,6 +2,14 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "可以用說話的方式輸入計算：{0}",
+    "t.8-hours-at-15-an-hour.abc075": "500打85折",
+    "t.answers-per-unit-keep-the.327110": "「每單位」的答案會保留您輸入的單位：6 L/100 km × 1.2 = 7.2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "算式沒有實數值時，QCalc 會說明原因，並建議可以輸入什麼：root(−16, 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "已修正：12 $ ÷ 3 kg 現在是 4 $/kg（先前誤乘了 kg）。歷史紀錄中的答案維持不變",
+    "t.also-new-in-2-3-1.2946db": "2.3.1 的新功能",
+    "t.1-column.47eb8c": "1 欄：{0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "只有 {0} 無法計算。請寫出要微分的式子：d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -5135,7 +5143,7 @@
     l_ton: '長噸（英噸）', stone: '英石', carat: '克拉', u: '原子質量單位', Da: '道爾頓', kDa_c: '千道爾頓', slug: '斯勒格', '匁': '匁（日本）', '貫': '貫（日本）', cl_c: '公勺（厘升）', cuin: '立方英寸', km_p_l: '公里每公升',
     UK_fl_oz: '英制液體盎司', UK_gi: '英制吉耳', UK_pt: '英制品脫', UK_qt: '英制夸脫', UK_gal: '英制加侖', UK_bu: '英制蒲式耳', fl_oz: '美制液體盎司', gi: '美制吉耳', liq_pt: '美制液體品脫', liq_qt: '美制液體夸脫',
     dry_pt: '美制乾量品脫', dry_qt: '美制乾量夸脫', pk: '美制配克', bu: '美制蒲式耳', bbl: '桶（石油）', acre_ft: '英畝英尺', US_teaspoon: '美制茶匙', US_tablespoon: '美制湯匙', cup_US: '美制杯', '合': '合（日本）',
-    '升': '升（日本）', decare: '十公畝（decare）', rood: '路德（四分之一英畝）', sqin: '平方英寸', sqmi: '平方英里', '坪': '坪（日本）', '反': '反（日本）', oR: '蘭金度', nautical_mile_p_h: '海里每小時',
+    '升': '升（日本）', decare: '十公畝（decare）', rood: '路德（四分之一英畝）', sqin: '平方英寸', sqmi: '平方英里', '坪': '坪（日本）', '反': '反（日本）', oR: '蘭金度', mpg: '英里每加侖', nautical_mile_p_h: '海里每小時',
     min_p_km: '分鐘每公里', min_p_mile: '分鐘每英里', fortnight: '兩星期（14 天）', Hz: '赫茲' },
   functions: {
     montecarlo: '數值積分（蒙地卡羅法）', mod: '模除（mod）',
@@ -5284,6 +5292,7 @@
     "Ratio": "比率",
     "Frequency": "頻率",
     "Fuel Consumption": "油耗",
+    "Fuel Economy": "油耗",
     "Mechanics": "力學",
     "Thermodynamics": "熱力學",
     "Algebra": "代數",
