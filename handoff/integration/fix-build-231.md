@@ -1,6 +1,6 @@
 # fix/build-231：2.3.1（60）の試し作りと、ライブラリの版（2026-12-27）
 
-- 担当：QCalc実装。基点：feature/names-231 = 11438adf。製品のコードは変えていない。足した物は試験の道具 `tests/java/after-r8.py` だけ。
+- 担当：QCalc実装。基点：feature/names-231 = 11438adf。足した物は試験の道具 `tests/java/after-r8.py`。製品で変えた物は KaTeX だけ（cf8fde41 を取り込んだ後。下の節）。試し作りの 2 つは、どちらも KaTeX 0.19.1 の時の物。
 - 作った AAB と APK は**出す物ではない**（未署名、作業の場の外に出していない）。最後の AAB は全体試験の後に作り直す。
 
 ## 試し作り（JDK 27.0.1.1、Gradle 9.9.4、AGP 9.5.3、課金あり）
@@ -32,7 +32,7 @@ npm test（654、不合格 0）、画面は next1-231（28）・wordslang231（6
 
 | 物 | 使っている版 | 最新の安定版 | |
 |---|---|---|---|
-| **KaTeX** | **0.19.1** | **0.19.3**（12-27） | **古い** |
+| KaTeX | 0.19.3（0.19.1 から上げた） | 0.19.3（12-27） | |
 | MathLive | 0.111.4 | 0.111.4 | |
 | MathJax | 4.1.3 | 4.1.3 | |
 | occt-import-js | 0.0.23 | 0.0.23 | |
@@ -50,4 +50,17 @@ npm test（654、不合格 0）、画面は next1-231（28）・wordslang231（6
 | build.gradle のほかの部品（AndroidX、Play services、DataTransport、Firebase encoders、Kotlin、coroutines、serialization、JSpecify、annotations） | — | 全部、最新と同じ | |
 | Gradle、Android Gradle Plugin、Zig（作る道具） | 9.9.4、9.5.3、0.17.1 | 同じ | |
 
-KaTeX 0.19.1 → 0.19.3 の違い（配布物の katex.js を比べた）：とても長い引数を渡したマクロで止まらないようにした、足りない引数を誤りと言う、画像のタグの直し。minified で +168 バイト。書体は全部同じ、CSS は版の数字だけの違い。**上げていない（返事を待つ）。**
+KaTeX 0.19.1 → 0.19.3 の違い（配布物の katex.js を比べた）：とても長い引数を渡したマクロで止まらないようにした、足りない引数を誤りと言う、画像のタグの直し。minified で +168 バイト。書体は全部同じ、CSS は版の数字だけの違い。
+
+## KaTeX を 0.19.3 に上げた（オーナーの決まり「リリースの時は必ず最新に」）
+
+- 元：npm の katex-0.19.3.tgz（integrity sha512-4iKRB0YN…、手元の計算と同じ）。katex.min.js と LICENSE は配布物のまま。katex.min.css は今までと同じ作り方（woff2 を data: で埋める）。同じ作り方で 0.19.1 を作ると、前のファイルと 1 バイトも違わない。
+- 直した所：app/assets/katex、make-licenses.py と licenses.js（ライセンスの表示）、handoff/plan/next-gen-plan.md の版。「使っている技術」の画面は licenses.js から版を読む。make-licenses.py は、Zig の部品とソースがこの場にないので流さず、licenses.js の版の 1 行を手で合わせた。
+- 描いた物の比べ：試験の式の一覧（18,871 個）と画面の文にある TeX、合わせて 9,325 種を、行の中と別の行の 2 通りで描いた。18,650 の HTML が前後で全部同じ（うち 146 は、前も今も同じ誤り）。
+- 画面の比べ：10 言語 × 3 画面（履歴の下と上、積分・根号・分数の入力）、411 × 891。30 組とも、画像が 1 バイトも違わない。
+- 試験：mathview-221（11）、review-impl4-221（16）、bars-221（4）、tree-draw-221（9）、drawing-221（7）、画面の tech210（10）、latex200（4）、steps200（4）、natdef122（14）、answerforms221（9）、mathdisplay210（13）、mathlive210（18）。不合格 0。
+- 流していない物：全体試験、実機、ダーク表示と文字 200 % の比べ。
+
+## 署名の道具（store/2.3.1/sign-2.3.1.sh）
+
+2.3.0 の物との違いは、ファイル名と版の番号だけ（鍵の指紋・確かめ方は同じ）。捨てる鍵をその場で作り、指紋の 1 行だけを替えた写しで、7 通りを試した（結果は store/2.3.1/README.md）。本物の鍵とパスワードには触っていない。README に使い方の 3 行を足した（2.3.1 の README にはなかった）。
