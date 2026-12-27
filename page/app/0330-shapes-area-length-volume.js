@@ -225,7 +225,7 @@
       unit = ' ' + ctx.base + '³';
       if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${QalcCore.vars.unitsKept(ctx.base)}^3) / (1 ${QalcCore.vars.unitsKept(ctx.vu)})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
     } else if (dim === 1 && ctx.base) unit = ' ' + ctx.base;
-    if (pct) unit = ' %';
+    if (pct) unit = QC.PCT;
     // (the number worked out here: rounded from all its digits for the shared digits, its kind by its power)
     const t = String(+val.toPrecision(10)), text = '≈ ' + t + unit, kind = pct ? 'pct' : dim === 3 ? 'vol' : dim === 2 ? 'area' : 'len';
     return { result: text, shown: '≈ ' + rowDigits('shapes', val, kind) + unit, num: val, expr: t + (dim === 3 && ctx.base ? (ctx.vu ? ' ' + ctx.vu : ' ' + ctx.base + '^3') : dim === 1 && ctx.base ? ' ' + ctx.base : ''),
@@ -522,7 +522,7 @@
       const cautionTank = cautionLine(tr('t.assumes-the-ideal-shape-of.181fb1', 'Assumes the ideal shape of the picture (no tilt, dents or fittings).', '前提：図のとおりの理想的な形（傾き・へこみ・付属物は含みません）。'));
       // (1.12.0, D1; QCalc Pro) the heads of a lying or a standing cylinder, and the quick-reference
       // table of every tank (the volume for each height, or the height for each volume)
-      const cautionHead = cautionLine(tr('t.inside-sizes-the-thickness.3a4a82', 'Inside sizes (the thickness of the plates is not counted). Dished heads: ASME F&D, crown radius = diameter, knuckle radius = 6 % of the diameter.', '内側の寸法です（板の厚さは含みません）。皿形は ASME F&D（皿の半径 = 直径、ナックルの半径 = 直径の 6 %）。'));
+      const cautionHead = cautionLine(tr('t.inside-sizes-the-thickness.3a4a82', 'Inside sizes (the thickness of the plates is not counted). Dished heads: ASME F&D, crown radius = diameter, knuckle radius = 6% of the diameter.', '内側の寸法です（板の厚さは含みません）。皿形は ASME F&D（皿の半径 = 直径、ナックルの半径 = 直径の 6%）。'));
       const headSeg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.heads.33e36a', 'Heads', '鏡板') });
       const headMoreRow = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.other-heads.4bb704', 'Other heads', 'ほかの鏡板') });
       const headMore = el('details', { class: 'sec-more head-more' }, el('summary', { text: tr('t.other-heads.d1c427', 'Other heads ▾', 'ほかの鏡板 ▾') }), headMoreRow);
@@ -635,7 +635,7 @@
         let lo = 0, hi = top;
         for (let i = 0; i < 200 && hi - lo > top * 1e-15; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; }
         const h = (lo + hi) / 2;
-        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr('t.x.d21048', ' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + ' %' + tr('t.full.0c4d94', ' full)', '）');
+        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr('t.x.d21048', ' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + QC.PCT + tr('t.full.0c4d94', ' full)', '）');
       };
       // the weight of the first volume of the list (the liquid of a tank) with the density chosen
       const wTitle = () => (cur().d === 4 ? tr('t.weight-of-the-liquid.dc1d84', 'Weight of the liquid', '液の重さ') : tr('t.weight.69c0b8', 'Weight', '重さ'));
@@ -735,7 +735,7 @@
               continue;
             }
           }
-          let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
+          let expr = sub(''), full = expr, suffix = row.def[5] === '%' ? QC.PCT : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
           const ru = pow === 3 ? G.vu : pow === 2 ? G.au : '';
           if (ru && (G.unit || own.length)) { expr = `(${sub(G.unit || target)}) to ${ru}`; full = expr; }
@@ -913,7 +913,7 @@
           // writes them (the shared digits of their kind), and the capacity, which does not change, as the tool
           // has it; D6P)
           const asRow = (v, kind) => rowDigits('shapes', v, kind);
-          const x = T.V(T.h) * model.vf, u = model.vunit ? ' ' + model.vunit : '', pq = asRow(T.V(T.h) / T.full * 100, 'pct') + ' %';
+          const x = T.V(T.h) * model.vf, u = model.vunit ? ' ' + model.vunit : '', pq = asRow(T.V(T.h) / T.full * 100, 'pct') + QC.PCT;
           return { amount: asRow(x, 'vol') + u, pct: pq, liq: '≈ ' + asRow(x, 'vol') + u, cap: cap && cap.result ? cap.shown : '≈ ' + asRow(T.full * model.vf, 'vol') + u };
         };
         const link = G.link3d = {
@@ -926,7 +926,7 @@
           rows: () => rows.map((q) => ({ name: q.def[0], small: typeof q.def[1] === 'string' ? q.def[1] : '', result: q.result, expr: q.expr, text: q.result ? '' : q.val.textContent })),
           // (the amount at the level in the 3D picture: rounded for reading, with the digits of the picture (D7: auto, 3
           // significant digits, % with one decimal); the exact values stay above the graph and in the tool)
-          levelText: () => { const T = model.tank, u = model.vunit ? ' ' + model.vunit : ''; return digPic(T.V(T.h) * model.vf, 'amount') + u + tr('t.x.d21048', ' (', '（') + digPic(T.V(T.h) / T.full * 100, 'pct') + ' %' + tr('t.x.e7064f', ')', '）'); },
+          levelText: () => { const T = model.tank, u = model.vunit ? ' ' + model.vunit : ''; return digPic(T.V(T.h) * model.vf, 'amount') + u + tr('t.x.d21048', ' (', '（') + digPic(T.V(T.h) / T.full * 100, 'pct') + QC.PCT + tr('t.x.e7064f', ')', '）'); },
           // the height dragged into the tool's field (in the unit of the sizes, rounded as the slider is)
           setLevel: (h, final) => {
             const inp = inputs.h;

@@ -340,6 +340,7 @@
   // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
   // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  QC.PCT = QC.percentSign(LANG); // (5 % or 5%: qc-one.js)
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
   const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
@@ -785,7 +786,7 @@
   // (x² + 2x + 5 = 0 is "false", and ln(x) + ln(x + 3) = 3 stayed as it was typed: said, with solve(…), which has the complex solutions, and Giac's)
   QC.equationNote = (expr, result) => {
     const eq = QalcCore.asks.unsolved(Bridge.typedOf(expr), result), ask = eq ? toDisplay(eq.ask) : '';
-    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べる時は：{0}', ask)
+    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べるときは：{0}', ask)
       : trf('t.not-solved-in-this-form-you.3446ad', 'Not solved in this form. You can try: {0}', 'この形のままでは解けませんでした。次の式で解けることがあります：{0}', ask);
   };
   // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an
@@ -3596,6 +3597,7 @@
     }
     const w = toInternal(normalizeJa(t)).trim();
     if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
+    const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
@@ -5280,7 +5282,7 @@
     if (u.why === 'large') return TOO_LARGE();
     if (u.why === 'none' || u.why === 'evenroot') { // ((2.3.2, EQ-1) ⁴√(−16), which came back as it was typed: √(−16) is 4i, and the power has the value of this one)
       const c = u.why === 'evenroot' && QalcCore.asks.calls(String(expr || ''), 'root')[0], x = c && c.args.length === 2 ? prettyExpr(toDisplay(c.args[0].trim())).replace(/-/g, '−') : '';
-      return x && sayable(x) ? trf('t.could-not-calculate-has-no.b7489e', 'Could not calculate: {0} has no real value. {1} gives the complex one', '計算できませんでした（{0} に実数の値はありません。複素数の値は {1} で求められます）', typedCall(expr, 'root'), '(' + x + ')^(1/' + c.args[1].trim() + ')') : tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）'); }
+      return x && sayable(x) ? trf('t.could-not-calculate-has-no.b7489e', 'Could not calculate: {0} has no real value. {1} gives the complex value', '計算できませんでした（{0} に実数の値はありません。複素数の値は {1} で求められます）', typedCall(expr, 'root'), '(' + x + ')^(1/' + c.args[1].trim() + ')') : tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）'); }
     if (u.why === 'integral') return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）'); // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
     if (u.why === 'sum') return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
     if (u.why === 'limit') return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
@@ -9226,7 +9228,7 @@
     const set = (n, show) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
       if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
-      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
+      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + QC.PCT; range.setAttribute('aria-valuetext', Math.round(f * 100) + QC.PCT);
       back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
     };
@@ -16318,7 +16320,7 @@
               if (v <= hi) marks.append(el('span', { style: 'left:' + ((v - lo) / (hi - lo) * 100).toFixed(2) + '%', text: name }));
             }
             const reset = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-to-normal.c7aa44', 'Back to normal', '標準に戻す') });
-            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + '%'; input.setAttribute('aria-valuetext', n + '%'); reset.hidden = n === 100; };
+            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + QC.PCT; input.setAttribute('aria-valuetext', n + QC.PCT); reset.hidden = n === 100; };
             input.addEventListener('input', () => { setTextFactor(w, Number(input.value) / 100); applyTextSize(); show(); });
             input.addEventListener('change', () => { settingsChanged(); show(); });
             reset.addEventListener('click', (e) => { e.preventDefault(); setTextFactor(w, 1); settingsChanged(); show(); });
@@ -16974,7 +16976,7 @@
     if (PRO.pro) {
       card.append(el('div', { class: 'pro-title', text: tr('t.qcalc-pro-is-unlocked.47141c', '✓ QCalc Pro is unlocked', '✓ QCalc Pro が使えます') }),
         el('div', { class: 'muted', text: PRO.legacy
-          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you, because you were using QCalc before QCalc Pro existed. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
+          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you because you were using QCalc before QCalc Pro existed. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
           : PRO.billing === 'debug' ? tr('t.unlocked-in-this-test-build.a0e07c', 'Unlocked in this test build.', 'このテスト版では最初から使えます。')
             : tr('t.thank-you-for-your-purchase.9e6674', 'Thank you for your purchase!', 'ご購入ありがとうございます！') }),
         tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use-the-pro-features.eda99e', 'How to use the Pro features ›', 'Pro の機能の使い方 ›') }, () => openManual('pro-features')));

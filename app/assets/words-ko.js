@@ -2,6 +2,7 @@
 // How it is written: words-es.js. Its words stand without spaces (digits: its signs of large numbers), and the longest is read first.
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).ko = {
   digits: '만=万|억=億|조=兆|천=千|백=百|십=十',
+  pct: '\\s*(?:를|을|은|는)\\s*(?:%|퍼센트|백분율)(?:로|으로)', // (1/8 … %: asked for as a per cent, more-2b)
   ops: '더하기,플러스=+|빼기,마이너스=−|곱하기=×|나누기=÷|의=ofr|를,을,는몇,은몇,가몇,이몇=to|배=fold|로,으로,는,은,는얼마,은얼마,는얼마입니까,는얼마인가요,입니까=what',
   lead: '루트,제곱근=√(|세제곱근=cbrt(|사인=sin(|코사인=cos(|탄젠트=tan(',
   post: '의제곱근=√(|의세제곱근=cbrt(|퍼센트,프로=%|의제곱,제곱=^2|의세제곱,세제곱=^3|의절반,의반=×(1/2)|팩토리얼=!',

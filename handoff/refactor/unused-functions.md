@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11825 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39234 | 21 | 0580-boot.js | — |
+| escRe | 11827 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39236 | 21 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8113 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8334 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8360 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8517 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39003 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8115 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8336 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8362 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8519 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39005 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（220）
 
@@ -62,7 +62,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 153 回 | ある |
+| QalcCore.symbols.own | core の中で 166 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -185,7 +185,7 @@
 | QalcCore.numbers.decIs | core の中で 2 回 | ある |
 | QalcCore.numbers.decWhole | core の中で 1 回 | ある |
 | QalcCore.numbers.readField | — | ある |
-| QalcCore.write.bare | core の中で 95 回 | ある |
+| QalcCore.write.bare | core の中で 97 回 | ある |
 | QalcCore.write.hasZero | core の中で 2 回 | ない |
 | QalcCore.async.LANES | core の中で 2 回 | ある |
 | QalcCore.clock.fixed | core の中で 7 回 | ある |

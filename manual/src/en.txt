@@ -606,13 +606,13 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :what: A is what percent of B, and the change from A to B in percent.
 :step: Open [[Percentages]] and choose what to work out.
 :step: Type A and B.
-:example: 30 of 120 → 25 %. From 80 to 100 → up 25 %
+:example: 30 of 120 → 25%. From 80 to 100 → up 25%
 
 ## unit-price | Unit price: which is cheaper
 :what: Compares the price per 100 g (100 mL, one piece) of two products.
 :step: Open [[Unit price: which is cheaper]].
 :step: Type the price and the amount (500 g, 1 kg) of A and B.
-:example: 298 for 500 g and 498 for 1 kg → B is cheaper (59.6 and 49.8 per 100 g, 16.4 % less)
+:example: 298 for 500 g and 498 for 1 kg → B is cheaper (59.6 and 49.8 per 100 g, 16.4% less)
 
 ## split | Split the bill
 :what: Each person's share, rounded as you choose.
@@ -626,15 +626,15 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :step: Type the amount, the annual rate and the years.
 :step: Choose how it is repaid.
 :step: Open [[Payments, month by month]] for the table.
-:shot: loan | [[Loan]] with an example (30,000,000 at 1 % for 35 years)
-:example: 30,000,000 at 1 % for 35 years (equal payments) → 84,685.71 a month, interest in all 5,567,998.07
+:shot: loan | [[Loan]] with an example (30,000,000 at 1% for 35 years)
+:example: 30,000,000 at 1% for 35 years (equal payments) → 84,685.71 a month, interest in all 5,567,998.07
 :pro: Saving the table as a CSV file is a QCalc Pro feature (showing and copying it are free).
-:mistake: Typing 0.01 for 1 % gives 0.01 %. Type the number of percent.
+:mistake: Typing 0.01 for 1% gives 0.01%. Type the number of percent.
 
 ## savings | Savings and compound interest
 :what: What a monthly saving or a sum grows to with compound interest.
 :step: Open [[Savings and compound interest]] and type the monthly amount (or the starting sum), the annual rate and the years.
-:example: 30,000 a month, 3 %, 20 years → 9,849,059.94 (put in 7,200,000; interest 2,649,059.94)
+:example: 30,000 a month, 3%, 20 years → 9,849,059.94 (put in 7,200,000; interest 2,649,059.94)
 
 ## invest | Stocks and investing
 :what: Profit and loss with the tax, the average cost, the maintenance ratio of a margin account and its margin call, the position size from a stop, yields, PER, PBR and compound growth, margin interest and lending fees, and foreign stocks in your money. No prices are fetched: everything comes from the numbers you type.
@@ -648,10 +648,10 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :what: From the prices bought and sold, the shares and the fees of buying and selling: the profit or loss, in %, the tax, after tax, what the sale brings in, and the break-even price.
 :step: Open [[Stock profit and loss]] and type the prices and the shares.
 :step: A fee can be an amount (500) or a share of the trade (0.1%).
-:step: Choose [[Taxed]] or [[Tax-free account]]. The tax rate is 20.315 % (Japan's) unless you type another.
+:step: Choose [[Taxed]] or [[Tax-free account]]. The tax rate is 20.315% (Japan's) unless you type another.
 :example: Bought at 1000, sold at 1200, 100 shares, no fees → +20,000.00, tax 4,063.00, after tax +15,937.00
 :tip: The % is of what was paid, with the fee. The break-even price is where selling leaves no loss after the fees.
-:note: The tax is worked out on this trade alone. At 20.315 %, the income taxes (15.315 %) and the resident tax (5 %) are each rounded down and added, as a broker withholds them (a profit of 19 yen pays 2). Offsetting losses in the year is not taken into account.
+:note: The tax is worked out on this trade alone. At 20.315%, the income taxes (15.315%) and the resident tax (5%) are each rounded down and added, as a broker withholds them (a profit of 19 yen pays 2). Offsetting losses in the year is not taken into account.
 
 ### avg-cost | Average cost
 :what: The average cost of shares bought in several buys, and how many shares at what price bring the average to a target.
@@ -668,8 +668,8 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :what: From the margin and the position: the maintenance ratio, and the price at which it falls to the margin call.
 :step: Open [[Margin: maintenance ratio]] and type the cash and, if any, the stocks as margin (after the haircut).
 :step: Choose [[Bought]] or [[Sold short]], and type the entry price, the shares and the price now. Costs (interest, fees) can be typed too.
-:step: The line of the margin call is 20 % unless you type another.
-:example: 1,000,000 cash, 3,000 shares bought at 1000, now 900 → 23.33 %, margin call at 866.67 (−3.70 % from now)
+:step: The line of the margin call is 20% unless you type another.
+:example: 1,000,000 cash, 3,000 shares bought at 1000, now 900 → 23.33%, margin call at 866.67 (−3.70% from now)
 The formulas:
 - Ratio = (cash + stocks as margin + profit or loss − costs) / value of the positions × 100
 - Value of the positions = entry price × shares (under [[More ▾]], other positions can be added with their profit or loss)
@@ -682,7 +682,7 @@ The formulas:
 :what: From the capital, the loss you allow in one trade (% of the capital), the entry and the stop: the shares (rounded down to the trading unit) and the loss at the stop. With a take-profit price, the risk:reward ratio.
 :step: Open [[Position size from a stop]] and type the capital, the risk, the entry and the stop.
 :step: A stop below the entry is a buy; above it, a short.
-:example: 3,000,000 capital, 1 %, buy at 1000, stop at 950 (unit 100) → 600 shares, loss at the stop 30,000.00; take profit at 1150: risk:reward 1 : 3.00
+:example: 3,000,000 capital, 1%, buy at 1000, stop at 950 (unit 100) → 600 shares, loss at the stop 30,000.00; take profit at 1150: risk:reward 1 : 3.00
 - Shares = capital × risk % / |entry − stop| (rounded down to the trading unit)
 - Risk:reward = 1 : |take profit − entry| / |entry − stop|
 :pro:
@@ -690,15 +690,15 @@ The formulas:
 ### yield | Yield, PER, PBR, growth
 :what: The dividend yield, PER, PBR and ROE; compound growth with a monthly saving; the growth a year between two values.
 :step: Open [[Yield, PER, PBR, growth]], choose what to find and type the numbers.
-:example: Price 2000, dividend 60, EPS 150, BPS 1600 → yield 3.00 %, PER 13.33 ×, PBR 1.25 ×, ROE 9.38 %
-:example: 1,000,000 → 1,800,000 in 6 years → +10.29 % a year
+:example: Price 2000, dividend 60, EPS 150, BPS 1600 → yield 3.00%, PER 13.33 ×, PBR 1.25 ×, ROE 9.38%
+:example: 1,000,000 → 1,800,000 in 6 years → +10.29% a year
 :tip: Growth can be compounded once a year or monthly; once a year, a month grows by (1 + the annual return)^(1/12).
 
 ### carry | Margin interest and lending fee
 :what: The interest on a margin buy, or the lending fee of a short, by the day.
 :step: Open [[Margin interest and lending fee]] and type the value of the position, the annual rate and the days.
 :step: Choose the days in a year (365 or 360).
-:example: 3,000,000 at 2.8 % for 30 days → 6,904.10 (230.14 a day)
+:example: 3,000,000 at 2.8% for 30 days → 6,904.10 (230.14 a day)
 - Cost = value × annual rate × days / days in a year (rounded down)
 :pro:
 
@@ -1207,7 +1207,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :what: Bases 2 to 36 with recurring fractions, complements, IEEE 754, zoned and packed decimals, the errors of floating point and absolute and relative errors.
 :step: Open [[Number representation and errors]] and choose a mode.
 :example: 0.1 in base 2 is 0.0(0011) (recurring); −5 in 8 bits is 1111 1011 (two's complement, 0xFB); 0.1 in single precision is 0x3DCCCCCD.
-:tip: "Errors of floating point" compares the exact value with double and single precision: √1000001 − √1000000 loses digits by cancellation (single precision is already 2 % off), and the example "Better form" keeps them.
+:tip: "Errors of floating point" compares the exact value with double and single precision: √1000001 − √1000000 loses digits by cancellation (single precision is already 2% off), and the example "Better form" keeps them.
 :mistake: A fraction ends in base 2 only when its denominator is a power of 2: 0.1 does not.
 
 ## circuit | Predicate logic and logic circuits
@@ -1241,7 +1241,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 ## prob-more | Probability and statistics (more)
 :what: Bayes, expected values, Markov chains, z- and t-tests, χ² tests, correlation, smoothing, x̄-R control charts, OC curves and Monte Carlo.
 :step: Open [[Probability and statistics (more)]] and choose a mode.
-:example: A test with 1 % ill, 90 % found and 5 % false alarms: P(ill | positive) ≈ 15.38 %.
+:example: A test with 1% ill, 90% found and 5% false alarms: P(ill | positive) ≈ 15.38%.
 :mistake: A p-value is not the chance that the hypothesis is true; "not rejected" does not prove it.
 
 ## linalg | Linear algebra and numerical analysis
@@ -1278,7 +1278,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 ## prac | Practical IT calculations
 :what: Calculations of daily IT work: IPv4 split (VLSM), aggregation and lookup, IPv6, KB and KiB, backup time, SLA and downtime, servers needed (M/M/c), text as bytes and bytes as text, CRC-32 and SHA, UNIX time, chmod and umask, bit masks, and color contrast.
 :step: Open [[Practical IT calculations]] and choose a mode.
-:example: 10.20.0.0/22 split by hosts (Tokyo 400, Osaka 200, Lab 50, a WAN link 2): 4 subnets using 836 addresses; 99.95 % availability is 4 h 22 min 48 s of downtime a year.
+:example: 10.20.0.0/22 split by hosts (Tokyo 400, Osaka 200, Lab 50, a WAN link 2): 4 subnets using 836 addresses; 99.95% availability is 4 h 22 min 48 s of downtime a year.
 :tip: Many lines can be typed at once (addresses, times, texts), and the tables copied or saved.
 :tip: Up to 10 lines at once are free; more than 10 lines at once are a QCalc Pro feature ([What QCalc Pro adds](#pro-features)).
 :tip: IPv6 addresses can be written as in URLs: `[2001:db8::1]:8080` (the port is shown). A time zone written as an abbreviation (EST, JST, IST, CST) is read as a fixed offset, and a line says how: EST as −05:00 without summer time (America/New_York for the east of the USA); IST and CST mean different zones in different countries.
@@ -1293,7 +1293,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 ## emb | Embedded, control and signals
 :what: Q format, integer overflow, A/D and D/A converters, dB and dBm, baud rate error, timer prescalers, DFT, moving averages and IIR filters, sampling and aliasing, and the response of a PID controller.
 :step: Open [[Embedded, control and signals]] and choose a mode.
-:example: 16 MHz and 115200 baud: an error of −3.549 % (too large); a 1 kHz timer at 16 MHz: prescaler 64, N = 250.
+:example: 16 MHz and 115200 baud: an error of −3.549% (too large); a 1 kHz timer at 16 MHz: prescaler 64, N = 250.
 :mistake: The PID response is simulated (a first-order plant with dead time, 10 ms steps); a real plant differs.
 
 ## gfx | Graphics and games
