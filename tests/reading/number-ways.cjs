@@ -64,7 +64,7 @@ const LOCALE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', 'zh-TW': 'zh-TW', de: 'd
     const P = pageVm(path.join(ROOT, 'app/assets'), LOCALE[lang], /^(?:en|ja|ko|zh-TW)$/.test(lang) ? 'dot' : 'comma', lang, [], 'window.qa = { normalizeExpr, engineForm, formatProblem };', {});
     const read = (t) => { const no = P.formatProblem(t), f = no ? { error: no } : P.engineForm(P.normalizeExpr(t)); return f.error ? { no: f.error } : { expr: f.expr }; }, seen = new Set();
     for (const form of FORMS[lang]) for (let i = 0; i < N; i++) {
-      const [t, a, b = 1] = form();
+      const [t0, a, b = 1] = form(), t = i % 4 === 3 ? t0.replace(/ /g, () => pick([' ', '  ', '\u00a0'])) : t0; // (every fourth with other spaces: 2  million and a half was 2000000.5 again)
       if (seen.has(t)) continue;
       seen.add(t); compared++;
       const f = read(t);

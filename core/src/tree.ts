@@ -1716,9 +1716,9 @@ function asMeant(t: Tok[], s: string): Tok[] {
     else if (x.v === '°' && x.a === p.b && p.k === 'name' && /^[CF]$/.test(p.v) && !p.mine && !own(p.v) && q.k === 'num' && !(t[j + 1] && t[j + 1].k === 'num')) t.splice(--j, 2, { ...p, v: '°' + p.v, b: x.b });
   }
   // (20 C to F, 100 F in C, 20 C to K: temperatures, for a charge is no capacitance; "in" was the inch there. $5B was bytes, $2T teslas)
-  const deg = new RegExp('\\d[ \\u00a0]?([CF])[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
+  const deg = new RegExp('\\d[ \\u00a0]*([CF])[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
   // (90 m in h, 90 m to h: minutes, for a length has no hours; "in" was the inch)
-  if (t.length > 3 && new RegExp('^[−\\-]?[\\d.,/ ]+m[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim()) && !own('m') && !own(Z.v)) {
+  if (t.length > 3 && new RegExp('^[−\\-]?[\\d.,/ \\u00a0]+m[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim()) && !own('m') && !own(Z.v)) {
     const i = t.findIndex((x) => x.k === 'name' && x.v === 'm' && !x.mine);
     if (i > 0) t.splice(i, t.length, { ...t[i], v: 'min' }, { ...t[i + 1], k: 'name', v: 'to' }, Z);
   }

@@ -37,3 +37,10 @@
 ## fix/words-232（3db46435b）を合わせた
 - ぶつかったのは core/src/tree.ts の 1 か所（asMeant の前に足した物どうし）。両方を残した。20 C to F と 90 m in h は words-232 の読み方のまま。
 - 合わせた後：npm test 731、in-ways 1,394 件で 0、number-ways 1,321 件で 0。
+
+## 合わせた後に見つけて直した物（2026-12-28）
+- 語の間の空白が 2 つの時や、改行されない空白の時に、VO-9 と「90 m in h」「20 C to F」が前の値に戻っていた。空白をそろえてから読む（explore.cjs が見つけた）。number-ways.cjs も、4 つに 1 つは空白を変えて試す。
+- 「five」は読めて「(five)」は断っていた。かっこの中も読む。accepted.tsv の「five」は「断る」から 5 に（スペイン語の dos が 2 になるのと同じ）。
+- check.yml の「%の記号」の段に、前が失敗しても流す指定を足した（words-232 からの抜け。scope.cjs が落ちていた）。
+- cover.cjs が落ちていた（tree.ts 90.8 %、下限 92.1 %）。words-232 と IN-1 の新しい読み方が、値の分かる試験に入っていなかった。手計算で確かめた 41 の式を people.txt・accepted.tsv に足し、in-ways.cjs を測る試験に入れて 92.5 %。前からある行の答えは 1 つも変えていない。
+- 一覧を増やしたので explore.cjs の式も変わり、2.3.1 でも同じ物が 4 つ出た（直していない。explore-known.json に理由を書いた）：`2^kWh2`、`sin2qt` の絵、`mins (m)` = 60 m·s²（`5 mins` は正しい）、`∫(x,x²)` の絵。

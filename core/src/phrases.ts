@@ -167,7 +167,9 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   if (t.length > 120 || !/[^\d\s.,+\-×÷*/^()=]/.test(t)) return '';
   // (a name of the user's is no word)
   if ((t.match(/\p{L}+/gu) || []).some((w) => own(w) || names.includes(w))) return '';
-  const s = t.trim().replace(/\s*[?？]$/, '').replace(/ +/g, ' '), said = amounts(s);
+  const s = t.trim().replace(/\s*[?？]$/, '').replace(/ +/g, ' '), inner = /^\((.*)\)$/.exec(s), said = amounts(s);
+  let deep = 0;
+  if (inner && Array.from(inner[1]!).every((c) => (deep += c === '(' ? 1 : c === ')' ? -1 : 0) >= 0)) { const e = phraseExpr(inner[1]!, read, names); return e && !e.includes(UNREAD) ? '(' + e + ')' : e; } // ((five), (half a million))
   if (SUMS.test(s) && s.search(AND_SCALE) >= 0) return ''; // (the sum of 3 and a half million: 3.5 million, or two values)
   if (said !== s) return phraseExpr(said, read, names) || read(said);
   const e = alone(s) || ofList(s, read);

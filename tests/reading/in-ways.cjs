@@ -7,7 +7,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const ROOT = path.join(__dirname, '../..'), W = {}; W.window = W; vm.createContext(W);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets/qalc-core.js'), 'utf8'), W);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets/qalc-core.js'), 'utf8'), W, { filename: path.join(ROOT, 'app/assets/qalc-core.js') }); // (its name: cover.cjs measures what runs)
 const { tree, write } = W.QalcCore;
 const KINDS = ['m cm mm km ft in yd mi inches feet miles meters', 'm² cm² ft² ha acre km²', 'L mL ml gal cup m³ cm³ l dl cl liters', 'g kg mg lb oz t pounds ounces', 's min h ms day days hours minutes seconds week year', '°C °F K celsius fahrenheit',
   'J kJ kWh cal kcal Wh eV MJ', 'W kW hp MW', 'V mV kV', 'A mA µA', 'Ω kΩ MΩ ohm', 'F µF nF pF', 'C mC', 'H mH', 'T mT', 'mol mmol', 'Pa kPa bar psi atm mmHg hPa', 'N kN lbf', 'Hz kHz MHz GHz', 'km/h m/s mph kn', 'B kB MB GB TB bit', '° rad deg',
