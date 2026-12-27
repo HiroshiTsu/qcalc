@@ -5634,7 +5634,7 @@ if(o.k==='num'&&o.text==='1'&&d.k==='num'&&/^\d*[13579]$/.test(d.text))
 root=[s[1],d.text];
 }
 }
-if(n.k==='prod'&&n.side&&!mixed)
+if(n.k==='prod')
 n.x.forEach(({v},i)=>{const l=i ? n.x[i - 1].v:v,f=l.k==='num'&&/^\d+$/.test(l.text)&&/^\s+\(/.test(t.slice(l.b))? properFraction(bare(v.k==='pow' ? v.base:v)):'';
 if(f&&l.k==='num'&&!mixed)
 mixed=[l.text + ' × ' + f,n===of&&n.x.length===2&&v.k!=='pow' ? l.text + ' + ' + f:'(' + l.text + ' + ' + f + ')'];

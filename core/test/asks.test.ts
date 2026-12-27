@@ -163,7 +163,7 @@ test('AS-D197 a whole number beside a fraction below 1, 1\\frac12 of the textboo
   for (const [latex, typed] of [['1\\left(\\frac12\\right)', '1(1/2)'], ['1\\cdot\\frac12', '1×(1/2)'], ['3\\frac54', '3(5/4)'], ['3\\frac55', '3(5/5)'], ['3\\frac05', '3(0/5)'], ['1.5\\frac12', '1.5(1/2)'], ['1\\frac{x}{2}', '1(x/2)'], ['x\\frac12', 'x (1/2)'], ['2^3\\frac12', '2^3 (1/2)']]) {
     assert.equal(field(latex), typed); assert.equal(said(typed), null, typed);
   }
-  for (const t of ['2 (3 + 4)', '2 (1/2/3)', '2 (1×2)', '2 (3)', '(1/2) 3 (4/5 + 1)']) assert.equal(said(t), null, t);
+  for (const t of ['2 (3 + 4)', '2 (1/2/3)', '2 (1×2)', '2 (3)', '2 (1.5/2)', '2 (1/2.5)', '2 × (1/2)', '2 / (1/2)', '(1/2) 3 (4/5 + 1)']) assert.equal(said(t), null, t);
   assert.deepEqual(said('v := 1 (1/2)'), ['1 × 1/2', '1 + 1/2']); assert.deepEqual(said('1 (1/2) to %'), ['1 × 1/2', '1 + 1/2']); assert.deepEqual(said('x where x = 1 (1/2)'), ['1 × 1/2', '(1 + 1/2)']);
   assert.ok(sameText('1(1/2)', '1 (1/2)'));
 });

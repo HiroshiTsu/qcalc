@@ -195,7 +195,7 @@ export function notices(t: string): Notice | null {
     if (n.k === 'prod' && n.side) n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list')) name(b.name, b === p && b.b === q.v.a); });
     if (n.k === 'pow' && !root) { const s = n.base.k === 'group' && sign(n.base), e = bare(n.exp); if (s && s[0] && e.k === 'prod' && e.x.length === 2 && e.x[1].op === '/') { const o = bare(e.x[0].v), d = bare(e.x[1].v); if (o.k === 'num' && o.text === '1' && d.k === 'num' && /^\d*[13579]$/.test(d.text)) root = [s[1], d.text]; } }
     // (1 (1/2), with a space, as 1\\frac12 of the textbook input and of a copied formula is written: times, where a book means 1½ by it. 1(1/2) with nothing between is meant so)
-    if (n.k === 'prod' && n.side && !mixed) n.x.forEach(({ v }, i) => {
+    if (n.k === 'prod') n.x.forEach(({ v }, i) => {
       const l = i ? n.x[i - 1].v : v, f = l.k === 'num' && /^\d+$/.test(l.text) && /^\s+\(/.test(t.slice(l.b)) ? properFraction(bare(v.k === 'pow' ? v.base : v)) : '';
       if (f && l.k === 'num' && !mixed) mixed = [l.text + ' × ' + f, n === of && n.x.length === 2 && v.k !== 'pow' ? l.text + ' + ' + f : '(' + l.text + ' + ' + f + ')'];
     });
