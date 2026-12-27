@@ -211,15 +211,16 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
 // (WD-2, 2.3.2) the and and the at of a language beside a number are no e, y, a of the signs; im in German is no imaginary part
 test('WD2: 5 euro e 50, 1 kg e 200, 3 kg a 5 €/kg, 50 Euro im Monat are not worked out by a letter', () => {
   try {
-    for (const [lang, l] of [['it', ['5 euro e 50', '1 kg e 200', '€ 5 e 50', '3 kg a 5 €/kg', '120 km a 60 km/h']], ['pt-BR', ['5 reais e 50', '1 kg e 200', '3 kg a 5 reais/kg']], ['es', ['5 euros y 50', '1 kg y 200', '3 kg a 5 €/kg']], ['de', ['50 Euro im Monat mal 12', 'im 5 Dollar']]] as const) {
+    for (const [lang, l] of [['it', ['5 euro e 50', '1 kg e 200', '€ 5 e 50', '3 kg a 5 €/kg', '120 km a 60 km/h']], ['pt-BR', ['5 reais e 50', '1 kg e 200', '3 kg a 5 reais/kg']], ['es', ['5 euros y 50', '1 kg y 200', '3 kg a 5 €/kg', 'Si 5 dólares en euros', 'sin 5 dólares en euros', '5 más o menos 3', '100 euros más o menos 5 euros']], ['de', ['50 Euro im Monat mal 12', 'im 5 Dollar']]] as const) {
       useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); }
     }
-    for (const [lang, t, e] of [['it', '3 km e 2 m', '3 km + 2 m'], ['it', '5 km e 300 m in m', '5 km + 300 m to m'], ['es', '3 horas y 30 minutos', '3 h + 30 min'], ['it', '2 e', ''], ['it', '3 + e', ''], ['es', '5 m a cm', ''], ['de', 'im(3)', '']] as const) { useWords(wordsOf(lang)); assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
+    for (const [lang, t, e] of [['it', '3 km e 2 m', '3 km + 2 m'], ['it', '5 km e 300 m in m', '5 km + 300 m to m'], ['es', '3 horas y 30 minutos', '3 h + 30 min'], ['it', '2 e', ''], ['it', '3 + e', ''], ['es', '5 m a cm', ''], ['de', 'im(3)', ''], ['es', 'sin 5 grados', 'sin 5 deg'], ['es', 'Si(5) más 3', 'Si(5) + 3']] as const) { useWords(wordsOf(lang)); assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
+    useWords(wordsOf('zh-TW')); assert.equal(localExpr('一小時5美元'), ''); assert.equal(localExpr('3公尺50公分').replace(/ +/g, ' '), '3 m 50 cm');
   } finally { useWords(null); }
 });
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
 const STRAY: Record<string, readonly string[]> = {
-  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 quilos a 10 reais', '5 a 10 metros'],
+  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 dólares o quilo', '10 reais a hora', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
   es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
   fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
   ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']

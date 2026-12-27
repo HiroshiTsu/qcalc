@@ -9,7 +9,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), ONLY =
 const T = {
   'pt-BR': [['no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
   de: [['das Dollar in Euro', 'das 5 Meter in cm', 'um 5 Dollar in Euro', '50 Euro im Monat mal 12'], [['5 Meter in cm', '500 cm']]],
-  es: [['e 5 dólares en euros', 'no 5 dólares en euros'], [['5 metros en cm', '500 cm']]], it: [['5 euro e 50', '1 kg e 200', '3 kg a 5 €/kg'], [['3 km e 2 m in m', '3002 m']]], ko: [['일달러를 원'], [['3만5천', '35,000']]],
+  es: [['e 5 dólares en euros', 'Si 5 dólares en euros', '5 más o menos 3', 'no 5 dólares en euros'], [['5 metros en cm', '500 cm']]], it: [['5 euro e 50', '1 kg e 200', '3 kg a 5 €/kg'], [['3 km e 2 m in m', '3002 m']]], ko: [['일달러를 원'], [['3만5천', '35,000']]],
   'zh-TW': [['分美元換成日圓', '一5公尺換成cm'], [['2萬5千', '25,000'], ['一公尺換成cm', '100 cm']]], ja: [['3千5', '1百5'], [['3千5百', '3500'], ['三メートルをcm', '300 cm']]]
 };
 (async () => {

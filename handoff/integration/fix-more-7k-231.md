@@ -16,3 +16,10 @@
 9. 残存リスク：`5 euro e 50` を 5.50 と読む事はしていない（別の案。読めるようにするのは実装6 の仕事と一緒がよい）。
 
 断る文のうち、よく使いそうな物：`3 kilos a 5 euros el kilo`、`8 hours at $15 an hour`、`時給1200円で8時間`、`500元打8折`、`100 euros menos el 20%`、`2 horas y media`（2.3.2 の実装6 の枝で読める）。
+
+## 足した物（2026-12-28 01:0x、基点に 30ed3a66 を合わせた）
+
+- 締めの版 30ed3a66 で文の調べを流し直した（337,184 の文を画面なし、887 を画面で 2.3.0 と比べた）。高は 0。残った物をここで断るようにした：
+  - 中：`Si 5 dólares en euros`（もし…）が €1.36（関数 Si）。Si・Ci・Chi の後に空白と、数か言葉の単位が来る文は読まない。`Si(5) más 3` は今までどおり。
+  - 低：es `sin 5 dólares en euros`（…なしで）が −€0.84、`5 más o menos 3` が 1 B + 2、中国語 `一小時5美元` が 時間 × お金。`sin 5 grados` は今までどおり sin(5°)。
+- 流した試験：npm test 682、words-lang.cjs（違い 0）、test-stray231 3/3、test-scales231 34/34、test-wordslang231 7/7、ratchet、typecheck、check.yml の段（下の SOUDAN）。core は約 541,400 バイト。

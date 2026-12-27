@@ -8306,7 +8306,7 @@ i += n[0].length;
 sp=false;
 continue
 }
-const art=w&&w.is[0]==='unit'&&p&&p.k==='unit' ? /^(?:um|uma|o|a) /i.exec(t.slice(i,i + w.n)):null;
+const art=w&&w.is[0]==='unit'&&p&&(p.k==='unit'||p.k==='num')?(p.k==='unit' ? /^(?:um|uma|o|a) /i:/^[oa] /i).exec(t.slice(i,i + w.n)):null;
 if(art){out.push({k:'name',v:art[0].trim(),sp});
 i += art[0].length;
 sp=true;
@@ -8327,13 +8327,18 @@ sp=false
 return out
 }
 const SIGNS=/^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i;
-const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&!/^(?:ans|[xz])$/i.test(x.v)&&!SIGNS.test(x.v)&&!mine(x.v)&&(!meaningOf(x.v,'(').is.startsWith('function')||(long&&/^im$/i.test(x.v)));
+const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&!/^(?:ans|[xz])$/i.test(x.v)&&!SIGNS.test(x.v)&&!mine(x.v)&&(!meaningOf(x.v,'(').is.startsWith('function')||/^(?:Si|Ci|Chi)$/.test(x.v)||(long&&/^im$/i.test(x.v)));
 const UNREAD='ʼ';
+const coin=(x)=>!!x&&x.k==='unit'&&!!x.local&&/^(?:[A-Z]{3}|\p{Sc})$/u.test(x.v);
 function stray(l,i){const x=l[i],a=l[i - 1],b=l[i + 1],c=l[i + 2];
 if(!b)
 return false;
-if(x.k==='unit'&&x.local&&b.k==='unit'&&b.local&&glued)
-return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v)&&!BIG.test(x.v);
+if(x.k==='unit'&&x.local&&glued)
+return !BIG.test(x.v)&&(coin(b)||(b.k==='num'&&coin(c)&&!coin(x)));
+if(x.v==='sin'&&words.has('más'))
+return b.sp&&(coin(b)||(b.k==='num'&&coin(c)));
+if(a&&a.local&&a.k==='op'&&b.local&&b.k==='op'&&chance(x))
+return x.sp&&b.sp&&a.v==='+'&&b.v==='−';
 if(x.one&&/^(?:and|to)$/.test(x.v))
 return x.sp&&b.sp&&b.k==='num'&&!!a&&(a.k==='unit'||(a.k==='num'&&!!l[i - 2]&&/\p{Sc}/u.test(l[i - 2].v)))&&!(x.v==='and'&&c&&c.k==='unit');
 if(!chance(x)||!b.sp)
@@ -8344,7 +8349,7 @@ return next||((chance(b)||(x.v.length > 1&&b.k==='name'&&!b.local&&chance(x)))&&
 if(!x.sp||!next)
 return false;
 if(a.k==='num')
-return /^[aeouy]$/i.test(x.v)||(x.v.length > 1&&!BIG.test(x.v)&&b.k==='unit'&&/^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v));
+return /^[aeouy]$/i.test(x.v)||(x.v.length > 1&&!BIG.test(x.v)&&coin(b));
 return a.v==='to' ? b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))
 }
 function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
@@ -8363,7 +8368,7 @@ l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 const odd=l ? l.findIndex((_,i)=>stray(l,i)):-1;
 if(odd >= 0)
-return !glued&&(l[odd].one||l.some((x)=>x.local&&x.k!=='op'))?(l[odd].one||l[odd].v)+ UNREAD:'';
+return !glued&&(l[odd].one||(odd > 0&&l[odd - 1].v==='+')||l.some((x)=>x.local&&x.k!=='op'))?(l[odd].one||l[odd].v)+ UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
