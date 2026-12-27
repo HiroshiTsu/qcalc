@@ -8,6 +8,7 @@
 git worktree add --detach /tmp/app <2.3.1 の最後のコミット>
 export NODE_PATH=<playwright のある node_modules>
 RAW=/tmp/new-raw OUT=/tmp/new bash store/growth-1226/make.sh /tmp/app all          # 全部を別の場所に撮る（final/ は触らない）
+RAW=/tmp/new-raw OUT=/tmp/new bash store/growth-1226/make-custom.sh /tmp/app         # カスタムの 4 つ
 cd store/growth-1226
 python3 compare.py final /tmp/new /tmp/different.jpg                              # 変わった絵の一覧と、前・後を並べた絵（変わった所に赤い枠）
 python3 compare.py final /tmp/new --take                                         # 見てから：変わった絵だけを final/ に入れる
@@ -15,8 +16,8 @@ python3 compare.py final /tmp/new --take                                        
 
 - compare.py の終了コード：0 変わった絵なし、1 ある、2 絵が足りない・大きさが違う。違いは、40/255 を超えて違う点が 12 以上ある時に数える。
 - 撮るのは全部（どの絵に出るかを推測で決めない）。見て、Play に入れ直すのは、変わった絵だけ。
-- 1 つの掲載情報に約 6 分（電話の画面 10、タブレットの画面 12 を撮って、22 枚を作る）。`all` の代わりに `es-419,de` のように選べる。`PORT` を変えて 2 つ並べて流せる（掲載情報は重ねない）。`SHOOT=no` なら、撮った画面から絵だけを作り直す（文や色を変えた時）。
-- 終わりに「22 pictures (22 are meant)」と出て、終了コードが 0 なら全部できている。途中の誤りは `ERROR` の行で出る。
+- 1 つの掲載情報に約 6 分（電話の画面 10、タブレットの画面 16 を撮って、26 枚を作る）。`all` の代わりに `es-419,de` のように選べる。`PORT` を変えて 2 つ並べて流せる（掲載情報は重ねない）。`SHOOT=no` なら、撮った画面から絵だけを作り直す（文や色を変えた時）。
+- 終わりに「26 pictures (26 are meant)」と出て、終了コードが 0 なら全部できている。途中の誤りは `ERROR` の行で出る。
 - 出た後に、つづりの点検 `python3 spell.py`、全部の言語の一覧 `python3 overview.py final final/overview.jpg`、縮めた一覧（`small.py`）を見る。絵は 1 枚ずつ開いて、字の欠けを見る。
 
 ## カスタムの掲載情報（IT・CAD × en-US・ja）
@@ -28,12 +29,16 @@ python3 compare.py final /tmp/new --take                                        
 - 図面と部品は、アプリに入っている見本。CAD の答えは手でも計算して合わせた（穴のある板 33,875.2 mm³、軸 109.497 g、円柱 1696.46 L）。
 - 今の 4 つの名前・説明・対象の検索の言葉は、手元に写しがない（Play Console の中だけ）。絵は 2.0 のころの IT・CAD の絵の中身に合わせた。
 
-## D-202 の案（add-1227/、12-27。オーナーの返事を待つ。final/ はまだ替えていない）
+## 次に final/ に入れる絵（add-1227/、12-27 15:0x。D-202・D-205・D-206・D-207）
 
-- ja と es-419 だけ。電話の 7 枚目と 8 枚目、タブレットの 7・8 枚目。見比べる絵は add-1227/overview.jpg。
-- 7：最大 20 万桁まで正確に（QCalc Pro の札）。カードの「200000桁」は、アプリの画面の右上の表示そのもの。下は「全体を見る」の画面。写っている π の 200,000 桁は、別の方法（チュドノフスキーの公式、整数だけの計算）と全部の桁が同じ。
-- 8：IT エンジニアの道具。案 a（phone-8）はサブネット、案 b（phone-8b）は今の論理回路のまま見出しだけ替えた物。**おすすめは a**：幅 110 px でも「サブネット 4 個」と読める。b は図が小さくなると読めない。
-- 作り方：`node shoot-custom.cjs <サーバー> <raw> ja,es-419 digits,subnet,circuit <phone|t7|t10>` → `node compose-custom.cjs <raw> add-1227 <掲載情報> add`。
+**12 の掲載情報（26 枚ずつ）とカスタム 4 つ（25 枚ずつ）の全部。** オーナーに見せて「はい」が出たら、`cp -r add-1227/. final/` で入れ替える（それまで final/ は 12:23 に見てもらった絵のまま）。一覧は add-1227/overview.jpg（電話）、overview-t10.jpg、overview-custom.jpg。
+
+- **言葉を自然に**（WORDS-231.md の表、QCalc実装2 の読み合わせ WORDS-231-2.md、自分の読み直し）。文は texts-design.cjs と texts-custom.cjs。
+- **7 枚目：最大 20 万桁まで正確に**（QCalc Pro の札）。カードの数は、アプリの画面の右上の表示（`200000桁`・`200000 dig` など）を数えて確かめ、その国の書き方で書いた物（200,000 桁、200.000 Stellen、200 000 chiffres）。アプリの短い書き方（dig・cif.・St.）は、絵の大きな字では不自然なので使わない。写っている π の 200,000 桁は、別の方法（チュドノフスキーの公式、整数だけの計算）と全部の桁が同じ。
+- **8 枚目：IT エンジニアの計算に**（サブネット 4 個。事務所の名前はその国の言葉）。
+- **タブレットは 8 枚**：1・2・3・5・6 と「前の答えを番号で使う」、その後に電話と同じ 7・8。電話の「前の答え」の絵は、なくなった（カスタムの CAD の 7 枚目も 20 万桁）。
+- add-1227/ja・es-419 の phone-8b・t7-8b・t10-8b は、使わない案 b（論理回路）。消していないだけ。final/ に入れても、pack.py は読まない。
+- 画面は、7・8 枚目が 3ab04b3b、ほかは 2d9e0aba（最後の版が決まったら、上の手順で全部を撮り直して比べる）。
 
 ## 中身（final/<掲載情報>/、22 枚）
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# All the pictures of the store of the given listings, taken from the app itself: 8 of the telephone, 6 of the 7-inch and 6 of the 10-inch tablet, the big picture and the cover of the video.
+# All the pictures of the store of the given listings, taken from the app itself: 8 of the telephone, 8 of the 7-inch and 8 of the 10-inch tablet, the big picture and the cover of the video.
 # Usage: bash store/growth-1226/make.sh <tree of the app> <listing,…|all>      e.g.  git worktree add --detach /tmp/app <commit>; bash make.sh /tmp/app all
 # RAW (default /tmp/store-raw): where the screens are kept. SHOOT=no: compose again from the screens of before. PORT (8898). OUT (default final/): where the pictures go,
 # e.g. OUT=/tmp/new to look first which pictures of another version are different (compare.py).
@@ -12,9 +12,10 @@ SRV=; if [ "${SHOOT:-yes}" = yes ] && ! curl -s -o /dev/null $URL; then
 cd "$HERE"; bad=0
 for L in ${LIST//,/ }; do echo "== $L $(grep VERSION_NAME= "$APP/version.properties") $(git -C "$APP" rev-parse --short=8 HEAD)"
   if [ "${SHOOT:-yes}" = yes ]; then
-    { node shoot-design.cjs $URL $RAW $L sum,inch,conv,again,it,steps,sell,split; node shoot.cjs $URL $RAW $L g2,g3
-      for d in t7 t10; do node shoot-design.cjs $URL $RAW $L steps,sell $d; node shoot-design.cjs $URL $RAW $L sum,conv,again ${d}l; node shoot.cjs $URL $RAW $L g3 $d; done; } > $RAW/$L.log 2>&1
+    { node shoot-design.cjs $URL $RAW $L sum,inch,conv,again,steps,sell,split; node shoot.cjs $URL $RAW $L g2,g3
+      for d in t7 t10; do node shoot-design.cjs $URL $RAW $L steps,sell $d; node shoot-design.cjs $URL $RAW $L sum,conv,again ${d}l; node shoot.cjs $URL $RAW $L g3 $d; done
+      for d in phone t7 t10; do node shoot-custom.cjs $URL $RAW $L digits,subnet $d; done; } > $RAW/$L.log 2>&1
     grep -E 'ERROR|Error' $RAW/$L.log && bad=1; fi
-  node compose-design.cjs $RAW "$OUT" $L final phone,t7,t10 > $RAW/$L.out && node compose-design.cjs $RAW "$OUT" $L final big >> $RAW/$L.out || bad=1
-  echo "$(ls "$OUT/$L" | wc -l) pictures (22 are meant)"; done
+  node compose-design.cjs $RAW "$OUT" $L final phone,t7,t10 > $RAW/$L.out && node compose-design.cjs $RAW "$OUT" $L final big >> $RAW/$L.out && node compose-custom.cjs $RAW "$OUT" $L add >> $RAW/$L.out || bad=1
+  echo "$(ls "$OUT/$L" | wc -l) pictures (26 are meant)"; done
 exit $bad

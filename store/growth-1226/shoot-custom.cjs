@@ -1,5 +1,5 @@
-// The screens of the pictures for the custom store listings (those shown to people who search for IT calculations or CAD; en-US and ja), taken as those of shoot-design.cjs are: the application itself, six times the pixels.
-// Usage: QCALC=<tree of the app> node shoot-custom.cjs <url of the test server> <raw dir> <en-US|ja,…> [scene,…|-] [phone|t7|t10]   (all of it in one go: make-custom.sh)
+// The screens of the pictures for the custom store listings (those shown to people who search for IT calculations or CAD; en-US and ja), and of the pictures 7 and 8 of all the listings (digits, subnet), taken as those of shoot-design.cjs are: the application itself, six times the pixels.
+// Usage: QCALC=<tree of the app> node shoot-custom.cjs <url of the test server> <raw dir> <listing,…> [scene,…|-] [phone|t7|t10]   (all of it in one go: make-custom.sh)
 // Of each scene boxes.json keeps: q and a, the question and its answer (cut out for the card), or pic, a part of the screen for the card; from: the line from which on the screen is seen under the card; said: what it answered.
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const lib = require(path.join(process.env.QCALC, 'tests/ui/lib-review210.js')), { V } = require('./texts.cjs'), { W } = require('./texts-custom.cjs'), sleep = lib.sleep;
@@ -16,7 +16,7 @@ const it = async (P, id, mode) => { await P.evaluate((i) => window.QalcLearn.it(
 const noBadge = (P) => P.evaluate(() => { for (const t of document.querySelectorAll('.tech-badge')) t.style.display = 'none'; }); // (the name of the graphics of this computer, not a telephone's)
 const S = {
   subnet: async (P, H, w) => { await it(P, 'prac'); await P.evaluate((h) => { SC.set(SC.q('input[data-k="net"], .it-in[data-k="net"]'), '10.20.0.0/22'); SC.set(SC.q('textarea'), h); }, w.hosts); await sleep(2500);
-    return P.evaluate((u) => { SC.up(SC.q('svg.it-chart'), 6); const a = SC.q('.it-ans'); return { q: SC.typed(SC.q('[data-k="net"]')), a: SC.letters(a.querySelector('.it-ans-v') || a, u), from: SC.q('svg.it-chart').getBoundingClientRect().top, chart: SC.box(SC.q('svg.it-chart')), table: SC.box(SC.q('table')), said: a.textContent }; }, w.upto); },
+    return P.evaluate(() => { const u = (/[,、，(（]/.exec(SC.q('.it-ans').textContent) || [])[0]; SC.up(SC.q('svg.it-chart'), 6); const a = SC.q('.it-ans'); return { q: SC.typed(SC.q('[data-k="net"]')), a: SC.letters(a.querySelector('.it-ans-v') || a, u), from: SC.q('svg.it-chart').getBoundingClientRect().top, chart: SC.box(SC.q('svg.it-chart')), table: SC.box(SC.q('table')), said: a.textContent }; }); },
   bases: async (P) => { await it(P, 'numrep', 'base'); await P.evaluate(() => { SC.set(SC.q('[data-k="x"]'), '255'); SC.set(SC.q('[data-k="from"]'), '10'); SC.set(SC.q('[data-k="to"]'), '2'); }); await sleep(2000); await P.evaluate(() => { SC.q('details.it-fold').open = true; SC.up(SC.q('details.it-fold'), 8); }); await sleep(800);
     return P.evaluate(() => { const a = SC.q('.it-ans'); return { q: SC.typed(SC.q('[data-k="x"]')), a: SC.letters(a), from: SC.q('details.it-fold').getBoundingClientRect().top, steps: SC.box(SC.q('details.it-fold')), said: a.textContent + ' | ' + SC.q('details.it-fold').innerText.replace(/\s+/g, ' ').slice(0, 300) }; }); },
   circuit: async (P) => { await it(P, 'circuit', 'circuit'); await sleep(1000);

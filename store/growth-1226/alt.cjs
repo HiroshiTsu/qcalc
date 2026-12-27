@@ -1,16 +1,21 @@
-// The alternative texts of the pictures for Google Play (140 characters at most): the headline, the small line, and what is worked out on the picture. node alt.cjs > final/alt-texts.md; those of the two pictures of D-202: node alt.cjs add > add-1227/alt-texts.md
+// The alternative texts of the pictures for Google Play (140 characters at most): the headline, the small line, and what is worked out on the picture. node alt.cjs > final/alt-texts.md
 const { D } = require('./texts-design.cjs'), { V } = require('./texts.cjs');
 const ON = { 1: '1/3 + 1/4 = 7/12', 2: 'x² − 5x + 6 = 0', 5: 'y = √x; z = sin x · cos y', 6: '{inch} = {cm} cm' };
 const J = { ja: '。', 'zh-TW': '。' };
-let bad = 0; const add = process.argv[2] === 'add', out = []; console.log('# 代替テキスト（alt）\n\nalt.cjs が作った。Play Console の画像の「代替テキスト」に入れる。' + (add ? 'タブレットも同じ文。' : 'タブレットは、同じ番号の電話の文を使う（t7・t10 の 1〜6 = 電話の 1・2・3・5・6・7）。custom- の 4 つは、タブレットも電話と同じ番号。'));
-const line = (n, l) => { if (l.length > 140) { bad++; console.error('too long', n, l.length); } return l; }, MAIN = {};
-for (const id in D) { const t = D[id], v = V[id], dec = (12.7).toLocaleString(v.locale), sp = J[id] ? '' : ' ', stop = J[id] || '.', join = J[id] || id === 'ko' ? (id === 'ko' ? ' ' : '') : ' ';
-  if (!add) console.log(`\n## ${id}\n`); const row = (n, [a, s], x) => { const h = a.join(J[id] || id === 'ko' ? { 5: ' ', 6: id === 'ko' ? ' · ' : '・' }[n] || join : join), l = line(id + ' ' + n, ['QCalc: ' + h + (/[?？]$/.test(h) ? '' : stop), s.replace('{vat}', v.vat) + stop, x ? x.replace('{inch}', v.inch).replace('{cm}', dec).replace('{vat}', v.vat) : ''].filter(Boolean).join(sp)); MAIN[id + n] = l; if (!add) console.log(`- ${n}：${l}`); };
-  row('大きな絵', t.big, ON[1]); for (const n in t.p) row(n, t.p[n], ON[n]); }
-// the custom listings and the two pictures of D-202 (texts-custom.cjs): what each card answers, in English (Spanish) and Japanese
-const X = require('./texts-custom.cjs'), VAL = { digits: ['π: 200000', 'π を 200000 桁'], subnet: ['10.20.0.0/22: 4 {subnets}', '10.20.0.0/22：サブネット 4 個'], bases: ['255 = 11111111 (2)', '255 = 11111111 (2)'], circuit: ['Y = (A ∧ B) ∨ ¬C', 'Y = A・B + C̄'], karnaugh: ['(¬B ∧ ¬D) ∨ (B ∧ D)', 'B̄・D̄ + B・D'], regex: ['\\d{4}-\\d{2}-\\d{2}: 2026-12-27', '\\d{4}-\\d{2}-\\d{2} は 2026-12-27 に一致'], compl: ['−5 = 1111 1011', '−5 = 1111 1011'],
+let bad = 0; const line = (n, l) => { if (l.length > 140) { bad++; console.error('too long', n, l.length); } return l; }, MAIN = {}, X = require('./texts-custom.cjs'), out = console.log;
+out('# 代替テキスト（alt）\n\nalt.cjs が作った。Play Console の画像の「代替テキスト」に入れる。タブレットは、「タブレットの 6」のほかは電話の文を使う（t7・t10 の 1〜5・7・8 = 電話の 1・2・3・5・6・7・8）。custom- の 4 つは、タブレットも電話と同じ番号。');
+// what the cards of texts-custom.cjs answer, in English and Japanese; those of the main listings (digits, subnet) in each language
+const NET = { en: '4 subnets', es: '4 subredes', 'pt-BR': '4 sub-redes', de: '4 Subnetze', fr: '4 sous-réseaux', it: '4 sottoreti', id: '4 subnet', ko: '서브넷 4개' };
+const digits = (id) => id === 'ja' ? 'π を ' + X.N(id, 2e5) + 'で表示' : 'π' + (id === 'zh-TW' ? '：' : id === 'fr' ? '\u00a0: ' : ': ') + X.N(id, 2e5), subnet = (id) => id === 'ja' ? '10.20.0.0/22：サブネット 4 個' : id === 'zh-TW' ? '10.20.0.0/22：4 個子網路' : '10.20.0.0/22: ' + NET[X.D[id].lang];
+// two lines of a headline as one: in Japanese and Chinese without a space, but beside a Latin letter or a digit with one
+const one = (a, id, n) => J[id] ? (n === 6 ? a.join('・') : a.join(/[A-Za-z0-9]$/.test(a[0]) || /^[A-Za-z0-9]/.test(a[1] || '') ? ' ' : '')) : a.join(id === 'ko' && n === 6 ? ' · ' : ' ');
+const say = (id, n, [a, s], x) => { const v = V[id], h = one(a, id, n), stop = J[id] || '.'; return line(id + ' ' + n, ['QCalc: ' + h + (/[?？]$/.test(h) ? '' : stop), s.replace('{vat}', v.vat) + stop, x ? x.replace('{inch}', v.inch).replace('{cm}', (12.7).toLocaleString(v.locale)) : ''].filter(Boolean).join(J[id] ? '' : ' ')); };
+for (const id in D) { const t = D[id], p = X.D[id].p; out(`\n## ${id}\n`); out(`- 大きな絵：${say(id, 0, t.big, ON[1])}`);
+  for (const n of [1, 2, 3, 4, 5, 6]) out(`- ${n}：${MAIN[id + n] = say(id, n, t.p[n], ON[n])}`);
+  out(`- 7：${say(id, 7, p.digits, digits(id) + (J[id] ? '（QCalc Pro）' : ' (QCalc Pro)'))}`); out(`- 8：${say(id, 8, p.tools, subnet(id))}`); out(`- タブレットの 6：${say(id, 't6', t.p[7])}`); }
+const VAL = { bases: ['255 = 11111111 (2)', '255 = 11111111 (2)'], circuit: ['Y = (A ∧ B) ∨ ¬C', 'Y = A・B + C̄'], karnaugh: ['(¬B ∧ ¬D) ∨ (B ∧ D)', 'B̄・D̄ + B・D'], regex: ['\\d{4}-\\d{2}-\\d{2}: 2026-12-27', '\\d{4}-\\d{2}-\\d{2} は 2026-12-27 に一致'], compl: ['−5 = 1111 1011', '−5 = 1111 1011'],
   dxf: ['Diameter = 32 mm. QCalc Pro', '直径 = 32 mm。QCalc Pro'], step: ['80 × 50 × 10 mm. QCalc Pro', '80 × 50 × 10 mm。QCalc Pro'], profile: ['Weight ≈ 109.497 g. QCalc Pro', '重さ ≈ 109.497 g。QCalc Pro'], solid: ['Volume ≈ 1696.46 L', '体積 ≈ 1696.46 L'], protractor: ['60.0°', '60.0°'] };
-for (const kind of add ? ['add'] : ['it', 'cad']) for (const id of add ? ['ja', 'es-419'] : ['en-US', 'ja']) { const d = X.D[id], ja = id === 'ja', stop = ja ? '。' : '.', sp = ja ? '' : ' ', text = (n, [a, s], x) => line(kind + id + n, ['QCalc: ' + a.join(sp) + stop, s + stop, x || ''].filter(Boolean).join(sp));
-  console.log(`\n## ${add ? '' : 'custom-' + kind + '-'}${id}\n`); if (!add) console.log(`- 大きな絵：${text(0, d.big[kind])}`);
-  X.K[kind].p.forEach((e, i) => { const n = e.n || i + 1; console.log(`- ${n}：` + (e.main ? MAIN[id + e.main] : text(n, d.p[e.t || e.k], VAL[e.k][ja ? 1 : 0].replace('{subnets}', id === 'es-419' ? 'subredes' : 'subnets')))); }); }
+for (const kind of ['it', 'cad']) for (const id of ['en-US', 'ja']) { const d = X.D[id], ja = id === 'ja', text = (e) => { const k = e.k; return k === 'digits' ? digits(id) + (ja ? '（QCalc Pro）' : ' (QCalc Pro)') : k === 'subnet' ? subnet(id) : VAL[k][ja ? 1 : 0]; };
+  out(`\n## custom-${kind}-${id}\n`); out(`- 大きな絵：${say(id, kind, d.big[kind])}`);
+  X.K[kind].p.forEach((e, i) => { const n = e.n || i + 1; out(`- ${n}：` + (e.main ? MAIN[id + e.main] : say(id, kind + n, d.p[e.t || e.k], text(e)))); }); }
 process.exit(bad ? 1 : 0);
