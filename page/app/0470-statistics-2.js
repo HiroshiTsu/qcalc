@@ -1151,9 +1151,9 @@
       const mine = unitKind(it) === kind, often = usual.includes(it.name), group = [plainText(unitMeasures(it)), plainText(unitKindName(unitKind(it)))];
       const best = alike.map((q, i) => {
         const country = q && mine && places.find((p) => plainText(p) === q), begins = q && places.find((p) => plainText(p).startsWith(q)), has = q && places.find((p) => plainText(p).includes(q));
-        const rank = unitShort(it) === sign ? 0 : it.currency && currencySign(it.name).toLowerCase() === sign.toLowerCase() ? 0.5 : it.currency && currencyOtherSigns(it.name).some((x) => x.toLowerCase() === sign.toLowerCase()) ? 0.6 : said && (it.abbr === said || it.name === said || unitShort(it) === said) ? 1 : !q ? -1 : codes.includes(q) ? 0.5 : words.includes(q) ? 1 : country ? 1.1
+        const rank = unitShort(it) === sign ? 0 : it.currency && currencySign(it.name).toLowerCase() === sign.toLowerCase() ? 0.5 : it.currency && currencyOtherSigns(it.name).some((x) => x.toLowerCase() === sign.toLowerCase()) ? 0.6 : said && (it.abbr === said || it.name === said || unitShort(it) === said) ? 1 : !q ? -1 : codes.includes(q) ? 0.5 : country ? 0.9 : words.includes(q) ? 1
           : codes.some((c) => c.startsWith(q)) ? 2 : words.some((w) => w.startsWith(q)) ? 3 : begins ? 4 : whole.some((w) => w.includes(q)) ? (often ? 3 : 5) : has || q && group.includes(q) ? 6 : -1; // (圧力: the units of pressure)
-        return { rank: rank < 0 ? 99 : rank + (i ? 0.2 : 0), by: rank === 1.1 ? country : rank === 4 ? begins : rank === 6 ? has || '' : '' };
+        return { rank: rank < 0 ? 99 : rank + (i ? 0.2 : 0), by: rank === 0.9 ? country : rank === 4 ? begins : rank === 6 ? has || '' : '' };
       }).sort((x, y) => x.rank - y.rank)[0];
       if (best.rank < 99) found.push({ it, rank: best.rank + (mine ? 0 : best.rank < 1.5 ? 0.9 : 2.5), by: !mine ? unitMeasures(it) : best.by, at: often ? usual.indexOf(it.name) : 99 });
     }

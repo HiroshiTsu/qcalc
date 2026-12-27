@@ -1,5 +1,5 @@
 // QCalc 2.3.2 (fix/cur-find-232): "Choose a currency" finds the currency of a country typed whole, first ("Japan": the yen was below ten units of Japan's old measures), and by the longer signs.
-//   CF01 each language: every country the app has a currency for, typed whole in that language: its currency first, the country beside it     CF02 US$, HK$, NT$, ₵ …: that currency first
+//   CF01 each language: every country the app has a currency for, typed whole in that language: its currency first, the country beside it     CF02 US$, HK$, NT$, ₵ …: that currency first (C$: also the córdoba's own sign, the Canadian dollar in the first two)
 //   CF03 in the list of lengths a country still finds its currency, below the units
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-curfind232.js [languages]
 const fs = require('fs'), path = require('path');
@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), lib = require('./lib-review210.js'),
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = lib.counter('CF');
 const DIR = path.join(__dirname, '../../page/app/'), SRC = fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(DIR + f, 'utf8')).join('\n');
 const REGIONS_ALL = Array.from(/const REGION_CURRENCY = [\s\S]*?return m;/.exec(SRC)[0].matchAll(/\b([A-Z]{2}):([A-Z]{3})\b/g), (m) => [m[1], m[2]]);
-const SIGNS = { 'US$': 'USD', 'HK$': 'HKD', 'NT$': 'TWD', 'A$': 'AUD', 'AU$': 'AUD', 'C$': 'CAD', 'CA$': 'CAD', 'NZ$': 'NZD', 'S$': 'SGD', 'R$': 'BRL', 'MX$': 'MXN', 'CN¥': 'CNY', RMB: 'CNY', '₫': 'VND', '€': 'EUR', '£': 'GBP', '₩': 'KRW', 'S/': 'PEN', '₵': 'GHS' };
+const SIGNS = { 'US$': 'USD', 'HK$': 'HKD', 'NT$': 'TWD', 'A$': 'AUD', 'AU$': 'AUD', 'CA$': 'CAD', 'NZ$': 'NZD', 'S$': 'SGD', 'R$': 'BRL', 'MX$': 'MXN', 'CN¥': 'CNY', RMB: 'CNY', '₫': 'VND', '€': 'EUR', '£': 'GBP', '₩': 'KRW', 'S/': 'PEN', '₵': 'GHS' };
 const LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), only = process.argv.slice(2).filter((a) => LANGS.includes(a));
 const setKind = async (p, k) => { await p.evaluate((k) => { const c = document.querySelector('#convpane [data-kind="' + k + '"]'); if (c) c.click(); else { const s = document.querySelector('#convpane .conv-kinds select'); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); } }, k); await sleep(700); };
 const openPick = async (p) => { await p.click('#convpane .cp-row:nth-child(1) .cur-btn'); await p.waitForSelector('.panel.open .cur-row'); await sleep(350); };
@@ -28,8 +28,8 @@ const find = (p, qs) => p.evaluate((qs) => qs.map((q) => {
       const names = await p.evaluate(([L, rs]) => { const n = new Intl.DisplayNames([L], { type: 'region' }); return rs.map((r) => n.of(r)); }, [L, REGIONS.map((r) => r[0])]);
       const got = await find(p, names), bad = got.filter((g, i) => g.first[0] !== REGIONS[i][1]).map((g) => g.q + ': ' + g.codes.slice(0, 4).join(' '));
       C.check('CF01 ' + L, REGIONS.length + ' countries, their currency first', REGIONS.length > 90 && !bad.length, { n: REGIONS.length, bad });
-      const signs = Object.keys(SIGNS).filter((k) => has.includes(SIGNS[k])), s = await find(p, signs), badS = s.filter((g) => g.first[0] !== SIGNS[g.q]).map((g) => g.q + ': ' + g.codes.slice(0, 4).join(' '));
-      C.check('CF02 ' + L, signs.length + ' signs, their currency first', signs.length > 17 && !badS.length, badS);
+      const signs = Object.keys(SIGNS).filter((k) => has.includes(SIGNS[k])), s = await find(p, signs), cd = (await find(p, ['C$']))[0].codes.slice(0, 2), badS = s.filter((g) => g.first[0] !== SIGNS[g.q]).map((g) => g.q + ': ' + g.codes.slice(0, 4).join(' '));
+      C.check('CF02 ' + L, signs.length + ' signs, their currency first', signs.length > 16 && !badS.length && cd.includes('CAD'), badS.concat(cd));
       await p.evaluate(() => window.qalcBack()); await sleep(300); await setKind(p, 'Length'); await openPick(p);
       const l = (await find(p, [names[REGIONS.findIndex((r) => r[0] === 'JP')], names[REGIONS.findIndex((r) => r[0] === 'PE')]]));
       C.check('CF03 ' + L, 'in the list of lengths: the yen by its country (' + l[0].codes.indexOf('JPY') + '), the sol (' + l[1].codes.indexOf('PEN') + ')', l[0].codes.includes('JPY') && l[1].codes[0] === 'PEN', l.map((x) => x.codes.slice(0, 12)));
