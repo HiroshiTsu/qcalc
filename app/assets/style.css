@@ -542,7 +542,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   font-size: 15.5px;
 }
 .drawer button:active { background: var(--surface-2); }
-.drawer .ico { width: 24px; text-align: center; font-size: 18px; color: var(--accent); }
+.drawer .ico { flex: 0 0 auto; min-width: 24px; text-align: center; font-size: 18px; color: var(--accent); }
 .drawer hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 
 /* ((2.2.2, feature/expr-keys-222) the keys for a formula typed on a panel: at its foot, the body gives way (0087-expr-keys.js) */
@@ -1088,7 +1088,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 .pro-state .btn { display: block; width: 100%; margin-top: 10px; padding: 11px 12px; font-size: 15px; white-space: normal; }
 .pro-feat { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
 .pro-feat + .pro-feat { border-top: 1px solid var(--line); }
-.pro-feat .ico { flex: 0 0 28px; font-size: 22px; text-align: center; line-height: 1.4; }
+.pro-feat .ico { flex: 0 0 auto; min-width: 28px; font-size: 22px; text-align: center; line-height: 1.4; }
 .pro-feat .n { font-weight: 700; }
 .sheet button.accent { color: var(--accent); font-weight: 700; }
 .msg.note { color: var(--muted); }
@@ -1730,7 +1730,8 @@ body.hselect .h-no { pointer-events: none; }
 }
 .tool-row + .tool-row { border-top: 1px solid var(--line); }
 .tool-row:active { background: var(--surface-2); }
-.tool-row .ico { font-size: 22px; width: 28px; text-align: center; flex: 0 0 auto; }
+/* ((2.3.1) min-width: with the letters of the phone at 200 % a sign is wider than 28 px, and lay over the name) */
+.tool-row .ico { font-size: 22px; min-width: 28px; text-align: center; flex: 0 0 auto; }
 .tool-row .tool-t { display: flex; flex-direction: column; min-width: 0; }
 .tool-row .n { font-weight: 600; font-size: 15px; }
 .tool-row .d { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
