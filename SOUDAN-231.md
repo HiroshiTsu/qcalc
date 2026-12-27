@@ -313,6 +313,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 14:18、QCalc実装4）fix/last-4b-231 開始：QUEUE の 1・2（core/src/tree.ts、evidence.ts、spoken.ts、words-signs.cjs）
 
+- （12-27 14:45、QCalc実装4）QUEUE 1・2 済：fix/last-4b-231 = 6587fc8ef（core/src/tree.ts）。決めた事：`1/2% of 50` も D-204 の形で 1（スペイン語と同じ）。理由：`10/10% of 200` と同じ形。別の案：空白のない分数 + % は 0.25（次の版）。同じ型の `10 ÷ 1/3 of 9`・`17 mod 10% of 50` も直した。次は QUEUE 16（RT-3）。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
