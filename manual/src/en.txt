@@ -47,7 +47,7 @@ In QCalc 2.3 the top left changes the screen, which leaves more room for the his
 - **A wheel for the history**: turn the ridged wheel at the right edge of the history up or down with a finger to move quickly through a long history; flick it and it goes on turning, touch it and it stops. It shows when there are more lines than fit. The line numbers (#5) are now buttons: a tap puts #5 into the expression ([History and memory](#history)).
 - **Graphs for work and daily life**: the row [[Work and daily life]] under the 2D graph has [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] and [[Length of the day]]. Tap one and move its sliders; the answer is under the graph. The 3D graph (QCalc Pro) has [[Best price]], [[Box with least material]] and [[Heat in a plate]]. There are new samples to look at too: [[Butterfly]], [[Flower pattern]], [[Mountains]] and [[Solid heart]] ([2D graph](#graph-2d)).
 - **Keys for formulas**: tap a box for a formula, in the graphs, the tools, statistics, calculation notes or your variables, and the keys of the calculator come up. With the phone’s keyboard too, a row with ^, =, √ and the signs of mathematics stays above it ([Keys for the box of a formula](#field-keys)).
-- **[[View whole]]**: the digits of a long answer use the whole width of the screen, with the expression shown once and one row of buttons ([Reading the answer](#results)).
+- **[[View in full]]**: the digits of a long answer use the whole width of the screen, with the expression shown once and one row of buttons ([Reading the answer](#results)).
 - **A Paste button**: after you copy a number or an expression in another app, [[Paste]] appears under the empty field. What you copied is not read until you press it ([Typing an expression](#typing)).
 - **Names of variables**: a variable with the name of a unit or a constant (m, s, c) no longer changes the others. After `m := 5 kg`, `2 km to m` could not be worked out in earlier versions; now it is 2000 m. Names with small digits, such as `x₁ = 5`, now work in calculation notes too ([Your variables and functions](#variables)).
 - **Messages in your language**: some messages of the calculation engine came in English. All the messages the engine can give were checked, and those shown on the screen are now in the language you chose.
@@ -107,7 +107,7 @@ QCalc 2.0 adds the math of computing, CAD files and AR measuring. Each tool work
 - **Fixed**: with the decimal comma, screen readers read the expression with a point (1.5 + 1 for 1,5 + 1).
 
 ## new-1-21 | New in 1.21
-- **All your data in one file** (free): the history, the calculation notes, your variables and functions, the settings and the study records are saved in one file with [[Export data…]] in [[More settings]], and brought back with [[Read data…]]: after reinstalling QCalc, or on a new phone ([Keeping your data](#backup)).
+- **All your data in one file** (free): the history, the calculation notes, your variables and functions, the settings and the study records are saved in one file with [[Export data…]] in [[More settings]], and brought back with [[Import data…]]: after reinstalling QCalc, or on a new phone ([Keeping your data](#backup)).
 - **A card that suggests it**: when the history passes 100 lines, a card suggests exporting, once.
 - **Google's backup**: what the phone's backup takes from QCalc is now QCalc's own data only (the history, the calculation notes, the settings, your variables and functions, the state of the purchase); not the data of the part that draws the screen (WebView).
 - **Fixed**: a very long history or memo (more than about 4 million characters) could come back older the next time QCalc was opened.
@@ -142,7 +142,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 ## new-1-17 | New in 1.17.1
 - **After =, the expression and its answer stay in the field**: [[!=]] leaves the expression in the field as one gray line (with the number of its line before it, such as "#12") and its answer large under it. The line goes into the history at once and shows at the end of the history when the field is left. A number or a function typed then starts a new calculation; + − × ÷ and the like go on from the answer (ans). Changed with ⌫ or a tap on the expression, [[!=]] makes a new line. Turn [[After =, keep the expression in the field with its answer]] off in the settings to have the field emptied as before ([Your first three calculations](#first-steps)).
 - **More room on the screen**: a short calculation whose expression and answer fit in one row shows in one row in the history (#12  12 × 7 = 84) ([History and memory](#history)). In a tool with a card of results, the main answer shows in one line at the bottom of the screen while the card is out of sight (a tap goes to the card; [Finding a tool](#find-tools)). Scrolling the history back a screen or more with a finger hides the keys ([[Hide the keys when scrolling back the history]] in the settings). On a large screen 840 dp wide or more, "123" and a page of functions show side by side ([The pages of keys](#key-pages)).
-- **Reading a history file (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] in 🕘 reads a file you exported, and you choose to add its lines at the end or to use them in place of the history. The exported file has columns for ★, notes and # (the number of the line) too ([Exporting and reading the history (CSV)](#export)).
+- **Reading a history file (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] in 🕘 reads a file you exported, and you choose to add its lines at the end or to use them in place of the history. The exported file has columns for ★, notes and # (the number of the line) too ([Exporting and reading the history (CSV)](#export)).
 - **Stopping the editing of a line**: [[Cancel]] in words at the right end of the band. The back button, AC and Esc stop it too (the history stays as it was; [Editing a line of the history](#edit-line)).
 - **Fixed**: in places with a time difference and summer time, a calculation of times could be one hour off. With TalkBack, reading back the history could jump back to its end. With answers of 200,000 digits in the history, two fingers changing the text size were slow. With a decimal comma, the sum of the lines selected showed like "8;25". An example of the first screen tapped in the middle of another calculation could make the next answer a decimal.
 - **What came in 1.17.0**:
@@ -161,7 +161,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 - **Your variables and functions**: the variables and functions you set with `k := 2` and the like, with their values, on one screen. Open it with the button [[Variables]] above the input field; a tap on a name puts it into the input field, and ⋯ changes the value or the name or deletes it (each can be undone) ([Your variables and functions](#variables)).
 - **Probability distributions**: [[Distributions]] in [[Statistics]] gives the probability of a range, the density and the quantiles of the normal, binomial, Poisson, t and χ² distributions, with the range shaded in a graph ([Probability distributions](#distributions)).
 - **Histogram and box plot**: for one column of data, a histogram (with a bin width you can change) and a box plot (outliers as points) ([Statistics](#stats)).
-- **Regression curves and CSV**: for two columns, choose a curve of degree 2 to 4, an exponential, a logarithmic or a power curve (other than the line: QCalc Pro). [[Read a CSV file]] reads a column of a CSV file ([Statistics](#stats)).
+- **Regression curves and CSV**: for two columns, choose a curve of degree 2 to 4, an exponential, a logarithmic or a power curve (other than the line: QCalc Pro). [[Import a CSV file]] reads a column of a CSV file ([Statistics](#stats)).
 - **Hints for the arguments of functions**: after a function name and "(", its arguments (the current one in bold), what it does and an example show under the input field. For about 60 functions; ✕ closes it ([Hints for the arguments](#arg-hints)).
 - **Tap to insert a result**: a tap on an answer in the history puts it at the cursor, as a click on a cell does in a spreadsheet. Another tap before you type anything replaces it, and right after a number a visible × goes in first. The lines used get colored marks. Answers with √ or π go in in their exact form, not as rounded decimals ([Tap to insert a result](#tap-insert)).
 - **Line numbers and #12 in the history**: the lines of the history have numbers, and `#12` in an expression is the answer of line 12; editing line 12 can work out again the lines that use #12. [[Select: sum and average]] in ⋯ starts with that line and shows the sum at once, and touching and holding a line chooses a range. [[Copy as a table]] copies the expressions and answers as two columns for a spreadsheet ([Line numbers and #12](#hist-refs), [Adding up lines](#select-sum)). A tap on the number of a line puts #12 in, and Copy as a table can copy the answers only (1 column).
@@ -184,7 +184,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 - **Editing a line of the history**: tap the expression of a line to edit it in place; = puts the new answer there, and the lines below can be worked out again ([Editing a line of the history](#edit-line)).
 - **The precision at hand**: the row at the top shows the precision (e.g. 15 dig); press it to choose 10, 15, 20, 30, 50, 100 or Other…, and the expression being typed is worked out again at once. ⋯ → [[Work it out with other digits]] in the history shows one line with other digits ([Reading the answer](#results)).
 - **3D close to real things**: 3D is drawn by the device's GPU (WebGL 2), with real light and shadows: the 3D graph, [[!⟳ 3D]] in the 2D graph, the solids and tanks of the shapes, and the solid from a profile ([3D graph](#graph-3d)).
-- **See-through**: [[See-through]] lets you see through surfaces and solids: their back and inner faces and where two surfaces meet. The slider sets how opaque, and moving it while the see-through is off turns it on; with two things or more, choose which are see-through (for example only a tank's [[Container]]).
+- **Transparent parts**: [[Transparent]] lets you see through surfaces and solids: their back and inner faces and where two surfaces meet. The slider sets the opacity, and moving it while the see-through is off turns it on; with two things or more, choose which are see-through (for example only a tank's [[Container]]).
 - **Turn it any way**: one finger turns 3D in any direction, over the top and under the bottom too. The cube button gives [[From the front]], [[From above]] or [[From the side]] at once.
 - **Materials**: a solid looks like the material chosen in [[Material (density)]], and a tank's liquid like water, seawater, kerosene or gasoline. New materials: stainless steel, aluminum, copper, brass, wood, PLA, ABS and acrylic.
 - **3D once for free**: without QCalc Pro, 3D can be opened once for free ([What is free](#pro-free)).
@@ -293,7 +293,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: While the next expression is typed, the row of buttons is put away so that more of the history is in sight; it comes back when the field is emptied, and right after [[!=]] it stays.
 :step: [[Details]] (or ⋯ → [[Details]]) shows the other forms of the answer together: for a number the exact value, the decimal, the fraction, the mixed fraction and the scientific notation (an integer in bases 2, 8 and 16 and its prime factors; with a unit, other units); for an expression in x a small graph, the zeros, the derivative, the integral, the Taylor series and the factored form. Tap a row for [[Put the expression in the field]], [[Keep it in the history]] or [[Copy result]].
 :tip: Without these buttons: [[Settings]] → [[Suggest the next steps under the newest answer]] off.
-:tip: A long expression or answer wraps at the right edge (math notation too, at its outermost + − × ÷ =, never inside a fraction, a root or brackets). A matrix is not wrapped: it gets smaller, or scrolls sideways with a finger (a soft edge shows where more is hidden). With [[Wrap]] in the settings, lines can instead wrap after a number of characters, counted as digits (they can be longer than the screen and scroll sideways; larger text keeps the number), or never wrap and scroll sideways. To read it whole and large, tap ⤢ above the input field, ⤢ at the left of a line that takes two lines or more or goes past the edge, or [[View whole]] in the ⋯ of a line: it fills the screen (two fingers make it larger or smaller, one finger scrolls, Back closes it). There, [[Edit expression]] edits it in large letters, with its answer just below; [[Done]] puts it in the line and works it out again (or back into the input field, when opened from there); [[Cancel]] or Back leaves it as it was.
+:tip: A long expression or answer wraps at the right edge (math notation too, at its outermost + − × ÷ =, never inside a fraction, a root or brackets). A matrix is not wrapped: it gets smaller, or scrolls sideways with a finger (a soft edge shows where more is hidden). With [[Wrap]] in the settings, lines can instead wrap after a number of characters, counted as digits (they can be longer than the screen and scroll sideways; larger text keeps the number), or never wrap and scroll sideways. To read it whole and large, tap ⤢ above the input field, ⤢ at the left of a line that takes two lines or more or goes past the edge, or [[View in full]] in the ⋯ of a line: it fills the screen (two fingers make it larger or smaller, one finger scrolls, Back closes it). There, [[Edit expression]] edits it in large letters, with its answer just below; [[Done]] puts it in the line and works it out again (or back into the input field, when opened from there); [[Cancel]] or Back leaves it as it was.
 
 ## undo | Deleting and undoing
 :what: ⌫ deletes one character, AC empties the input field. Right after that, [[Undo]] above the input field brings it back.
@@ -316,7 +316,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: The expressions and answers stay in the history, up to 300 lines. 🕘 at the top right searches, adds up chosen lines, exports and clears.
 :step: A line works in two ways, by where you tap it: **tap its answer** to use the value ([[!=]] makes a new line; [Tap to insert a result](#tap-insert)); **tap its expression** to edit the line ([[!=]] replaces it; [Editing a line of the history](#edit-line)).
 :step: ⋯ at the left of a line offers [[☆ Pin at the top]] and [[Add a short note]].
-:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] and [[Clear the whole history]].
+:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]] and [[Clear the whole history]].
 :shot: history | The history menu of 🕘
 :tip: To move quickly through a long history, turn the wheel at its right edge up or down with a finger. Flick it and it goes on turning; touch it and it stops. It shows when there are more lines than fit; a swipe on the lines works as before.
 :tip: Lines pinned with a star stay when the history is full.
@@ -388,7 +388,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: Saves the history as a CSV file that spreadsheets can open.
 :step: Choose [[Export the history (CSV file)]] in 🕘.
 :step: Choose where to save it on Android's save screen.
-:step: To read an exported file back, choose [[Read a history file (CSV file)]] in 🕘 and the file. Choose to add its lines at the end (a line with the same time and expression as one in the history is not added) or [[Use them in place of the history]]. Even then, [[Undo]] shown at once takes it back. The answers come as they are in the file (they are not worked out again).
+:step: To read an exported file back, choose [[Import a history file (CSV file)]] in 🕘 and the file. Choose to add its lines at the end (a line with the same time and expression as one in the history is not added) or [[Replace the history with them]]. Even then, [[Undo]] shown at once takes it back. The answers come as they are in the file (they are not worked out again).
 :step: Besides the time, the expression and the answer, the file has columns for ★, notes and # (the number of the line); ★ and notes come back when it is read. The lines read get new numbers, and #12 in their expressions is changed to the new number of that line (#12 of a line not in the file, or of an older file without the column #, becomes #?).
 :tip: To paste only the chosen lines into a spreadsheet, use [[Copy as a table]] ([Adding up lines](#select-sum)).
 :tip: To keep the notes and the settings too, not only the history, use [[Export data…]] (free; [Keeping your data](#backup)).
@@ -623,7 +623,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 ## loan | Loan
 :what: The monthly payment, the interest in all and the repayment table, with equal payments or equal principal.
 :step: Open [[Loan]].
-:step: Type the amount, the yearly rate and the years.
+:step: Type the amount, the annual rate and the years.
 :step: Choose how it is repaid.
 :step: Open [[Payments, month by month]] for the table.
 :shot: loan | [[Loan]] with an example (30,000,000 at 1% for 35 years)
@@ -633,7 +633,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 
 ## savings | Savings and compound interest
 :what: What a monthly saving or a sum grows to with compound interest.
-:step: Open [[Savings and compound interest]] and type the monthly amount (or the starting sum), the yearly rate and the years.
+:step: Open [[Savings and compound interest]] and type the monthly amount (or the starting sum), the annual rate and the years.
 :example: 30,000 a month, 3%, 20 years → 9,849,059.94 (put in 7,200,000; interest 2,649,059.94)
 
 ## invest | Stocks and investing
@@ -692,14 +692,14 @@ The formulas:
 :step: Open [[Yield, PER, PBR, growth]], choose what to find and type the numbers.
 :example: Price 2000, dividend 60, EPS 150, BPS 1600 → yield 3.00%, PER 13.33 ×, PBR 1.25 ×, ROE 9.38%
 :example: 1,000,000 → 1,800,000 in 6 years → +10.29% a year
-:tip: Growth can be compounded once a year or monthly; once a year, a month grows by (1 + the yearly return)^(1/12).
+:tip: Growth can be compounded once a year or monthly; once a year, a month grows by (1 + the annual return)^(1/12).
 
 ### carry | Margin interest and lending fee
 :what: The interest on a margin buy, or the lending fee of a short, by the day.
-:step: Open [[Margin interest and lending fee]] and type the value of the position, the yearly rate and the days.
+:step: Open [[Margin interest and lending fee]] and type the value of the position, the annual rate and the days.
 :step: Choose the days in a year (365 or 360).
 :example: 3,000,000 at 2.8% for 30 days → 6,904.10 (230.14 a day)
-- Cost = value × yearly rate × days / days in a year (rounded down)
+- Cost = value × annual rate × days / days in a year (rounded down)
 :pro:
 
 ### fx-stock | Foreign stocks in your money
@@ -775,7 +775,7 @@ The formulas:
 :shot: shapes3d | A lying tank with heads in 3D
 :example: A cylinder of diameter 30 cm and height 50 cm → volume 11,250π ≈ 35,342.9 cm³
 :tip: A tank is drawn as clear glass, its liquid as a solid that looks like what it is (water, seawater, kerosene or gasoline; other choices have the app's color). Drag up or down from the level (the box with the amount) to move it: [[Height of the liquid]] in the tool changes too. A drag elsewhere turns the graph. The slider [[Level]] below moves it as well.
-:tip: A solid is drawn in the look of the material chosen for its weight ([[Material (density)]]: iron, stainless steel, aluminum, copper, brass, wood, PLA, ABS, acrylic and others); with none chosen, in blue. [[See-through]] and the buttons under it work here too ([3D graph](#graph-3d)).
+:tip: A solid is drawn in the look of the material chosen for its weight ([[Material (density)]]: iron, stainless steel, aluminum, copper, brass, wood, PLA, ABS, acrylic and others); with none chosen, in blue. [[Transparent]] and the buttons under it work here too ([3D graph](#graph-3d)).
 :tip: The marks on the wall are round amounts: in a lying or a spherical tank their gaps are visibly uneven.
 :tip: The numbers at the level are rounded for reading (3 significant digits, % with one decimal); the exact values are above the graph and in the tool ([Digits shown by each tool](#digits)).
 :note: Without QCalc Pro, the row [[Turn it in 3D (QCalc Pro)]] appears just above the results.
@@ -821,7 +821,7 @@ The formulas:
 ## stats | Statistics
 :what: For one column: the mean, the median, the standard deviation, the quartiles and more, with a histogram and a box plot; for two columns: the regression line and the correlation. [[Distributions]] at the top gives the probabilities of distributions ([Probability distributions](#distributions)).
 :step: Open [[Statistics]] in [[Tools]].
-:step: Type the values, paste them from a spreadsheet, or read a column of a CSV file with [[Read a CSV file]] (a row of headings and cells that are not numbers are skipped).
+:step: Type the values, paste them from a spreadsheet, or read a column of a CSV file with [[Import a CSV file]] (a row of headings and cells that are not numbers are skipped).
 :step: With one column, a [[Histogram]] and a [[Box plot]] are under the results. − and + change the [[Width of the bins]] of the histogram; [[Auto]] goes back to the width from Sturges' rule.
 :step: With two columns, [[📈 Show in a graph]] draws the points and the line (or the curve chosen).
 :shot: stats | [[Statistics]] with an example
@@ -941,11 +941,11 @@ The formulas:
 :step: Type up to four functions and the ranges of x and y, then press [[Draw]].
 :step: Turn it any way with one finger (over the top and under the bottom too). With two fingers, pinch to zoom, move them together to shift the picture, and twist them to turn it in the screen.
 :step: The cube button gives [[From the front]], [[From above]] or [[From the side]] at once. [[!⟲]] gives the first view and size back.
-:step: [[See-through]] makes the surfaces and solids see-through: their back and inner faces and where two surfaces meet show, and their edges stay. The slider next to it sets how opaque they are; moving it while the see-through is off turns it on too (the switch of [[See-through]] shows on). Press [[See-through]] again to turn it off. With two things or more, the buttons under it choose which are see-through (for example only the [[Container]] of a tank, with the [[Liquid]] solid).
+:step: [[Transparent]] makes the surfaces and solids see-through: their back and inner faces and where two surfaces meet show, and their edges stay. The slider next to it sets how opaque they are; moving it while the see-through is off turns it on too (the switch of [[Transparent]] shows on). Press [[Transparent]] again to turn it off. With two things or more, the buttons under it choose which are see-through (for example only the [[Container]] of a tank, with the [[Liquid]] solid).
 :step: [[Box and axes]] hides or shows the box with its grid and axes.
 :shot: graph3d | The 3D graph (the sample sphere)
 :tip: 3D is drawn by the device's GPU (WebGL 2), with light and shadows close to real things; the colors by height stay. When it is slow, it is drawn a little coarser while you turn it and sharp again when you lift your finger.
-:tip: On a device without WebGL 2, 3D is drawn as before; then [[See-through]] cannot be pressed and says "[[Not available on this device]]".
+:tip: On a device without WebGL 2, 3D is drawn as before; then [[Transparent]] cannot be pressed and says "[[Not available on this device]]".
 :tip: [[Partial derivatives ▾]] draws ∂f/∂x and ∂f/∂y.
 :tip: The letters of the formulas get sliders in the 3D graph too (QCalc Pro).
 :tip: The row [[Work and daily life]] under the graph has [[Best price]], [[Box with least material]] and [[Heat in a plate]]. What x, y and the height mean is written under the graph.
@@ -981,7 +981,7 @@ The formulas:
 :what: Sends a picture of a graph, a table or an answer to another app; a 3D graph also as a moving GIF.
 :step: Press ↗ ([[Share a picture of the graph]]) on the graph.
 :step: Choose the app in the share sheet.
-:step: [[Moving picture (GIF)]] in a slider's ⋯ makes a GIF of the slider moving from its start to its end (2D and 3D).
+:step: [[Animation (GIF)]] in a slider's ⋯ makes a GIF of the slider moving from its start to its end (2D and 3D).
 :step: An answer: [[Share as a picture]] in the ⋯ of its line of the history. A table (of a tool, or the table of values): [[Share as a picture]] under it.
 :tip: A small "QCalc" is put in the corner of the pictures; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] turns it off (on a phone that had QCalc Pro before 1.22 it starts off, as the pictures were). No address or link is put in the pictures or in their text.
 :pro: Full-resolution pictures and moving GIFs are QCalc Pro features. Without Pro a picture is at most 800 px wide.
@@ -1068,7 +1068,7 @@ The formulas:
 :tip: Under the answer, "In QCalc, type it like this" is the calculation the tool did, with the units and "to": typed into the input field it gives the same answer. 📖 opens the card of physics formulas and units.
 
 ## learn-moving | Learn by moving
-:what: Seven graphs to move with sliders: [[Quadratic]] a(x − p)² + q with its vertex and axis, [[Sine wave]] A sin(ωx + φ) beside sin x, [[Tangent and slope]] of x³ − 3x, [[Rectangles → integral]] under x² from 0 to 2, [[Taylor polynomial]] of sin x, [[A throw]] (range, height, time in the air) and [[Oscillation]] (simple and damped).
+:what: Seven graphs to move with sliders: [[Quadratic]] a(x − p)² + q with its vertex and axis, [[Sine wave]] A sin(ωx + φ) beside sin x, [[Tangent and slope]] of x³ − 3x, [[Rectangles → integral]] under x² from 0 to 2, [[Taylor polynomial]] of sin x, [[Projectile motion]] (range, height, time in the air) and [[Oscillation]] (simple and damped).
 :step: Open [[Graph]] in the menu.
 :step: Under the samples, tap a graph in the row [[Learn by moving]].
 :step: Move the sliders. The text under the graph says what each letter means and shows a line worked out from their values (the vertex, the slope f′(a), the sum of the rectangles …).
@@ -1095,7 +1095,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Under the answer, [[Copy]], [[Keep in the history]] and [[To the notes]] use it again; a table also has [[Copy as a table]], [[Into the notes as a table]] and [[Save as CSV]] (the last two are QCalc Pro features).
 :tip: A line kept in the history shows the tool's mark, what you typed and the answer; a tap on it opens the tool again with the same input.
 :tip: A tap on a part of the answer lights the same thing in the diagram and the tables, and the other way round. ▶ Play goes through a run one step every half second.
-:tip: [[Signs of logic and sets (IT tools)]] in the settings chooses the signs of the exams (A・B, A＋B, Ā) or those of mathematics (∧, ∨, ¬).
+:tip: [[Logic and set symbols (IT tools)]] in the settings chooses the signs of the exams (A・B, A＋B, Ā) or those of mathematics (∧, ∨, ¬).
 :mistake: The answer of an IT tool is text (a set, a table, a word): #12 of such a line cannot be used in an expression. Copy the number you need instead.
 
 ## it-index | IT math: the index
@@ -1394,7 +1394,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :note: A QCalc Pro feature ([What QCalc Pro adds](#pro-features)).
 :step: Tap + at each corner of the floor, in order around it.
 :step: Tap ✓ when all the corners are in (3 or more): the area seen from above, the length around and the number of corners.
-:example: A room 4 × 3 m with one corner cut off 0.5 × 0.5 m: ≈ 11.9 m², around ≈ 13.71 m, 5 corners.
+:example: A room 4 × 3 m with one corner cut off 0.5 × 0.5 m: ≈ 11.9 m², perimeter ≈ 13.71 m, 5 corners.
 :mistake: The corners must go around the floor in order; sides that cross are said, and ↶ undoes the last point.
 
 ## ar-box | Box: volume and weight
@@ -1463,7 +1463,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: With digits chosen, [[Trailing zeros]] are [[Keep (2.50)]] (at first: exactly as many digits as chosen, 1.000000000) or [[Drop (2.5)]] (1).
 :step: A tool that does not use its default digits has the mark "[[changed]]" in the settings' list and in [[Digits shown…]] of its ⋯.
 :example: The volume of a cylinder 11,250π cm³ → recommended 11,250π ≈ 35,342.9 cm³; with 2 decimal places 11,250π ≈ 35,342.92 cm³; with 4 significant digits 11,250π ≈ 35,340 cm³
-:tip: For Shapes, Tanks, Solid from a profile and the graph, [[More: each kind, the 3D picture, rounding, CSV ▾]] also sets [[Each kind of quantity on its own]] (volume, area, length, weight and %), the numbers [[In the 3D picture]] (recommended: 3 significant digits, % with one decimal), the rounding ([[Round half up]], [[Round down]] or [[Round up]]) and the quick-reference tables saved as CSV ([[All the digits]] or [[As shown]]). Exact values (11250π) stay; only the numbers after "≈" change.
+:tip: For Shapes, Tanks, Solid from a profile and the graph, [[More: each kind, the 3D picture, rounding, CSV ▾]] also sets [[Set for each kind of quantity]] (volume, area, length, weight and %), the numbers [[In the 3D picture]] (recommended: 3 significant digits, % with one decimal), the rounding ([[Round half up]], [[Round down]] or [[Round up]]) and the quick-reference tables saved as CSV ([[All the digits]] or [[As shown]]). Exact values (11250π) stay; only the numbers after "≈" change.
 There are three ways back. For one tool, press [[Back to the default (recommended)]] in ⋯ → [[Digits shown…]]. For every tool, press [[All back to the default (recommended)]] under [[Digits shown by each tool]] in the settings (the calculator's [[Precision (significant digits)]] goes back to 15 and [[Maximum decimal places]] to no limit as well). For everything, press [[Reset all settings]] in the settings (the settings and the digits of each tool go back to their defaults; the language stays).
 The recommended digits are a digit or two more than are usually needed (no digits are added to values that are exact). Money is shown to the smallest unit of the currency of your region (1 yen, 0.01 dollar), with its zeros (19.90); Shapes, Tanks and Solid from a profile have 6 significant digits after "≈", the area, the length, Make a solid and the 3D values of the graph 8 (at least 5 decimals), and % one decimal. Recommended digits have no zeros at the end, but for money, unit prices and statistics.
 
@@ -1483,7 +1483,7 @@ Numeric integration (areas, lengths and volumes of the graph) is certain to abou
 :what: The history, the calculation notes, your variables and functions, the settings and the study records are kept on this phone. Before you uninstall QCalc or change phones, export them to a file.
 :step: Open [[Settings]] from ☰ and press [[Export data…]] in [[More settings]].
 :step: In Android's save screen, choose where to save it. Somewhere off the phone, such as Google Drive or a computer, keeps it safe even if the phone is lost. The file is called QCalc-backup-date.json.
-:step: To bring it back (after reinstalling, or on a new phone), press [[Read data…]] and choose the file.
+:step: To bring it back (after reinstalling, or on a new phone), press [[Import data…]] and choose the file.
 :step: What is in the file is shown (when it was made, the number of history lines and so on). Choose what to bring back (the history, the calculation notes, your variables and functions, the settings, the study records) and press [[Replace]].
 :step: What you choose replaces what is here now. For about 10 seconds after, [[Undo]] brings back what was here before.
 :tip: To add history lines after those you have, use the history's CSV file (QCalc Pro, [Exporting and reading the history](#export)).
@@ -1570,7 +1570,7 @@ The price is shown on the Google Play purchase screen.
 - **The 3D graph does not open**: the 3D graph is a QCalc Pro feature; without Pro it can be tried once for free ([QCalc Pro](#pro)).
 - **The CAD tool does not open**: it is a QCalc Pro feature; without Pro it can be tried once for free ([The free trial](#cad-trial)).
 - **AR measuring cannot be started**: the phone must support ARCore, and the camera must be allowed (Android's settings → Apps → QCalc → Permissions) ([Before you start](#ar-start)).
-- **The history is gone after reinstalling**: the phone's backup does not always bring it back. With a file you exported, [[Read data…]] brings it back ([Keeping your data](#backup)).
+- **The history is gone after reinstalling**: the phone's backup does not always bring it back. With a file you exported, [[Import data…]] brings it back ([Keeping your data](#backup)).
 
 ## errors | Error messages and how to fix them
 :what: An error message says what is wrong and how to fix it. The common ones:

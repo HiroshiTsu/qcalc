@@ -299,7 +299,7 @@
     const kids = [];
     const flat = (m) => { if ((n.op === 'and' || n.op === 'or') && m.op === n.op && kids.length < 4) { flat(m.a); flat(m.b); } else kids.push(toGates(m)); };
     if (n.op === 'and' || n.op === 'or') { flat(n.a); flat(n.b); } else { kids.push(toGates(n.a), toGates(n.b)); }
-    if (kids.length > 4) throw SetErr('t.up-to-4-inputs-a-gate.86dd47', 'Up to 4 inputs a gate', '1 つのゲートの入力は 4 つまでです');
+    if (kids.length > 4) throw SetErr('t.up-to-4-inputs-a-gate.86dd47', 'Up to 4 inputs per gate', '1 つのゲートの入力は 4 つまでです');
     return { kind: n.op, kids };
   }
   // the layout: columns by depth, rows by the leaves; the gates numbered X1, X2 … from the inputs
@@ -601,7 +601,7 @@
       compute: async (v) => {
         if (!String(v.s).trim()) return null;
         const F = FF[v.t], steps = ffRun(v.t, v.s, Number(v.q));
-        const actT = { set: T('t.set.65c10d', 'set', 'セット'), reset: T('t.reset.91ef0c', 'reset', 'リセット'), hold: T('t.hold.43c88f', 'hold', '保持'), toggle: T('t.turn-over.f2b227', 'turn over', '反転'), bad: T('t.not-allowed.574b28', 'not allowed', '禁止') };
+        const actT = { set: T('t.set.65c10d', 'set', 'セット'), reset: T('t.reset.91ef0c', 'reset', 'リセット'), hold: T('t.hold.43c88f', 'hold', '保持'), toggle: T('t.turn-over.f2b227', 'toggle', '反転'), bad: T('t.not-allowed.574b28', 'not allowed', '禁止') };
         const rows = steps.map((s, k) => ({ cells: [String(k + 1)].concat(s.v.map(String), [String(s.q), s.bad ? '—' : String(s.nq), actT[s.act]]), cls: s.bad ? 'it-bad-r' : '' }));
         const charRows = v.t === 'sr' ? [['0 0', 'Q', actT.hold], ['0 1', '0', actT.reset], ['1 0', '1', actT.set], ['1 1', '—', actT.bad]] : v.t === 'd' ? [['0', '0', actT.reset], ['1', '1', actT.set]]
           : v.t === 'jk' ? [['0 0', 'Q', actT.hold], ['0 1', '0', actT.reset], ['1 0', '1', actT.set], ['1 1', 'Q̄', actT.toggle]] : [['0', 'Q', actT.hold], ['1', 'Q̄', actT.toggle]];

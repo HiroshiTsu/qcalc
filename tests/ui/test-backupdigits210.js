@@ -1,4 +1,4 @@
-// (2.1.0, fix/backup-digits, B-10 R6-13: ChatGPT's sixth review of 12-14) Export data… and Read data… bring back the digits shared by the
+// (2.1.0, fix/backup-digits, B-10 R6-13: ChatGPT's sixth review of 12-14) Export data… and Import data… bring back the digits shared by the
 // shapes, the tanks, the solids, the graph and the 3D picture (Settings: qalc.settings.digits, an object) with its known parts only, each
 // checked as the setting reads them; until then the check of the file left it out (not a number, word or yes/no) and they came back as at
 // first (recommended, 2, half up, trailing zeros, CSV with all the digits). The digits of each tool (qalc.digits.<tool>) are their own.
@@ -96,7 +96,7 @@ async function open(browser, o) {
     await page.evaluate((parts) => { for (const i of document.querySelectorAll('#sheet .reset-row input')) if (parts.indexOf(i.dataset.part) < 0) i.click(); }, parts); await sleep(200);
     await page.evaluate(() => document.querySelector('#sheet .reset-go').click());
   };
-  // Read data… of a file: the text of the sheet that shows (what is in it, or why it is not read)
+  // Import data… of a file: the text of the sheet that shows (what is in it, or why it is not read)
   H.read = async (f) => {
     await H.settings();
     const fc = page.waitForEvent('filechooser', { timeout: 20000 });

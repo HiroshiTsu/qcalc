@@ -62,7 +62,7 @@ async function open(browser, o) {
   // IN01
   const s1 = await H.type('{1,2,3} ∪ {3,4}');
   check('IN01', '{1,2,3} ∪ {3,4} is worked out as sets before "="; the band of the signs of sets', s1.pv.replace(/\s+/g, ' ').trim() === '= {1, 2, 3, 4}' && !/cross|vector|ベクトル/i.test(s1.msg) &&
-    ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }'].every((x) => s1.band.indexOf(x) >= 0) && s1.band.some((x) => /Sets and Venn diagrams ›/.test(x)) && s1.bandLabel === 'Signs of sets', s1);
+    ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }'].every((x) => s1.band.indexOf(x) >= 0) && s1.band.some((x) => /Sets and Venn diagrams ›/.test(x)) && s1.bandLabel === 'Set symbols', s1);
   // IN02
   await H.eq();
   const l2 = (await H.lines()).pop() || {};
@@ -88,7 +88,7 @@ async function open(browser, o) {
   const s4 = await H.type('(在庫あり ∧ 支払済) ∨ 予約');
   await H.eq();
   const l4 = (await H.lines()).pop() || {};
-  check('IN04', '(在庫あり ∧ 支払済) ∨ 予約: true in 5 of 8 rows, a line with ∧ and a strip of 8 rows (5 filled)', /True in 5 of 8 rows/.test(s4.pv) && s4.bandLabel === 'Signs of logic' && s4.band.indexOf('∧') >= 0 &&
+  check('IN04', '(在庫あり ∧ 支払済) ∨ 予約: true in 5 of 8 rows, a line with ∧ and a strip of 8 rows (5 filled)', /True in 5 of 8 rows/.test(s4.pv) && s4.bandLabel === 'Logic symbols' && s4.band.indexOf('∧') >= 0 &&
     l4.ico === '∧' && /True in 5 of 8 rows/.test(l4.res) && l4.cells === 8 && l4.on === 5, { s4, l4 });
   // IN05
   const s5 = {};
@@ -142,7 +142,7 @@ async function open(browser, o) {
     return { W, sw: document.documentElement.scrollWidth, wide, scrolls: getComputedStyle(b).overflowX, h: Math.min(...Array.from(b.querySelectorAll('button')).map((x) => x.getBoundingClientRect().height)), rows: new Set(Array.from(b.querySelectorAll('button')).map((x) => Math.round(x.getBoundingClientRect().top))).size, label: b.getAttribute('aria-label'), names: Array.from(b.querySelectorAll('button')).every((x) => (x.getAttribute('aria-label') || x.textContent).trim().length > 0) };
   });
   check('IN09', 'German, 360 px, large text, dark: {1,5} says “,” separates the elements; the band scrolls in its own box and has names', /\{1, 2, 5\}/.test(g1.pv) && g1.msg.length > 5 && g1.msg !== 'In { }, “,” separates the elements' &&
-    /2 von|8|Zeilen/.test(g2.pv) && lay.sw <= lay.W && lay.wide === 0 && lay.scrolls === 'auto' && lay.h >= 32 && lay.label && lay.label !== 'Signs of logic' && lay.names, { g1, g2, lay });
+    /2 von|8|Zeilen/.test(g2.pv) && lay.sw <= lay.W && lay.wide === 0 && lay.scrolls === 'auto' && lay.h >= 32 && lay.label && lay.label !== 'Logic symbols' && lay.names, { g1, g2, lay });
   await G.ctx.close();
   check('IN--', 'no page errors', errors.length === 0, errors);
   await browser.close();

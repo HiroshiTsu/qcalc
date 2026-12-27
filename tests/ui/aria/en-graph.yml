@@ -8,7 +8,7 @@
   - group "Type of graph":
     - button "2D y = f(x)" [pressed]
     - button "3D z = f(x, y)"
-  - group "Kind of line":
+  - group "Kind of curve":
     - button "y = f(x)" [pressed]
     - button "Parametric"
     - button "Polar"
@@ -71,6 +71,6 @@
     - button "Tangent and slope"
     - button "Rectangles → integral"
     - button "Taylor polynomial"
-    - button "A throw"
+    - button "Projectile motion"
     - button "Oscillation"
   - text: Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.

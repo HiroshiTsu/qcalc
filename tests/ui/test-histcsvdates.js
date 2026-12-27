@@ -8,7 +8,7 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8787/', C = counter('HD'), fs 
 (async () => {
   const b = await chromium.launch();
   const act = (p, re) => p.evaluate(async (re) => { document.getElementById('btn-hist').click(); await new Promise((d) => setTimeout(d, 600)); const x = Array.from(document.querySelectorAll('#sheet.open button')).find((e) => new RegExp(re).test(e.textContent)); x.click(); }, re); // text-ok: the page in English
-  const read = async (q, buffer) => { const [fc] = await Promise.all([q.p.waitForEvent('filechooser', { timeout: 20000 }), act(q.p, 'Read a history file')]); await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer }); await sleep(3500); return q.p.evaluate(() => ((document.querySelector('#sheet.open') || {}).textContent || '') + ' | ' + document.getElementById('toast').textContent); };
+  const read = async (q, buffer) => { const [fc] = await Promise.all([q.p.waitForEvent('filechooser', { timeout: 20000 }), act(q.p, 'Import a history file')]); await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer }); await sleep(3500); return q.p.evaluate(() => ((document.querySelector('#sheet.open') || {}).textContent || '') + ' | ' + document.getElementById('toast').textContent); };
   try {
     let q = await startLines(b, BASE, C); const more = ['#1 × 3', '#1 + 1 day', '#2 × 3', '#2 + 1 day', '#1 - #2'], was = [], now = [];
     for (const t of ['2026-12-18 + 43 h + 4 min', '2026-12-18', '#2 + 7 days']) await q.line(t);

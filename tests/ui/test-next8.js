@@ -1,7 +1,7 @@
 // The next version (feature/next-8): words and screens.
 //   NX01 "1 subnet" in each language (the tool's answer)      NX02 the downtime field: the examples its label and its error give are in the language of the page and are read
 //   NX03 the same said in other ways (all’anno, a la semana, 年間 3 日, 연간 4 h …)
-//   NX04 200,000 digits of √2: View whole shows no form of the answer cut by "…"
+//   NX04 200,000 digits of √2: View in full shows no form of the answer cut by "…"
 //   NX05 the yellow notice of a line of the history: 4.5:1 or more, light and dark     NX06 Conversion lying at 640×320: no button of the history where it cannot be seen; back when it has room     NX-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-next8.js [languages]
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
@@ -35,7 +35,7 @@ const num = (t) => (/(\d+[.,]\d+)/.exec(String(t).replace(/[\s\u00a0\u202f]/g, '
     await p.waitForFunction(() => [...document.querySelectorAll('.h-res')].some((x) => x.textContent.length > 190000), null, { timeout: 60000 }); await sleep(1500);
     await p.evaluate(() => [...document.querySelectorAll('.h-wv')].pop().click()); await sleep(8000);
     const w = await p.evaluate(() => [...document.querySelectorAll('.wv-res, .wv-row')].map((x) => [x.textContent.length, x.textContent.slice(-12)]));
-    C.check('NX04', 'View whole: the digits once, to the last', w.length > 1 && w[0][0] === 200003 && /[0-9]$/.test(w[0][1]) && w.slice(1).every((x) => x[0] < 1000), w);
+    C.check('NX04', 'View in full: the digits once, to the last', w.length > 1 && w[0][0] === 200003 && /[0-9]$/.test(w[0][1]) && w.slice(1).every((x) => x[0] < 1000), w);
     await H.ctx.close();
   }
   if (!only.length || only.includes('en')) {

@@ -165,7 +165,7 @@
     if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
     await refreshDefined();
-    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was undone', '{0} の定義を取り消しました', shown), 2500);
     if (CF.id) formChanged(); else exprChanged();
     return '';
   } });

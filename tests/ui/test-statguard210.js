@@ -68,7 +68,7 @@ async function open(browser, stats) {
     inp.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   }, [text, at]);
   H.csv = async (csv) => {
-    const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), H.tap(/^Read a CSV file$/)]);
+    const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), H.tap(/^Import a CSV file$/)]);
     await fc.setFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
     await sleep(1000);
   };
@@ -146,13 +146,13 @@ const J = (x) => JSON.stringify(x);
     await H.sheetTap(/^Cancel$/); await sleep(400);
     const s0 = await H.saved();
     await H.csv('Score\n10\n20\nx\n30\n');
-    await H.sheetTap(/^Read 3 rows$/); await sleep(1000);
+    await H.sheetTap(/^Import 3 rows$/); await sleep(1000);
     const s1 = await H.saved(), t = await H.page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
     const u = await H.undo(); await sleep(600);
     const s2 = await H.saved();
     check('SG05', 'a CSV: "3 of 4 rows", row 4 left out, the first row headings, count 3 · total 60 · mean 20; Cancel nothing; Read: 10, 20, 30; Undo: 77, 88',
       /3 of 4 rows/.test(sh) && /Left out \(empty or not a number\): row 4/.test(sh) && head === true && /Count 3 · total 60 · mean 20/.test(sh) && J(s0.rows) === J(MINE.rows)
-        && J(s1.rows) === J([['10', ''], ['20', ''], ['30', '']]) && /Read 3 rows/.test(t) && u && J(s2.rows) === J(MINE.rows), { sh: sh.slice(0, 400), head, s0, s1, t, u, s2 });
+        && J(s1.rows) === J([['10', ''], ['20', ''], ['30', '']]) && /Imported 3 rows/.test(t) && u && J(s2.rows) === J(MINE.rows), { sh: sh.slice(0, 400), head, s0, s1, t, u, s2 });
     await H.ctx.close();
   }
   // SG06
@@ -164,7 +164,7 @@ const J = (x) => JSON.stringify(x);
     await H.page.evaluate(() => { const b = document.querySelector('#sheet.open .stat-read-head input'); if (b) b.click(); });
     await sleep(300);
     const sh2 = await H.sheet();
-    await H.sheetTap(/^Read 2 rows$/); await sleep(1000);
+    await H.sheetTap(/^Import 2 rows$/); await sleep(1000);
     const s = await H.saved();
     check('SG06', 'a CSV 2024,2025 / 1,10 / 2,20: data at first ("3 of 3 rows"); marked as headings: "2 of 2 rows"; Read: (1, 10), (2, 20)',
       head1 === false && /3 of 3 rows/.test(sh1) && /2 of 2 rows/.test(sh2) && J(s.rows) === J([['1', '10'], ['2', '20']]), { sh1: sh1.slice(0, 300), head1, sh2: sh2.slice(0, 300), s });

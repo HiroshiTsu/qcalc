@@ -498,7 +498,7 @@
   const MODES = () => [
     { k: 'v4s', label: T('t.ipv4-split-vlsm.d66df5', 'IPv4: split, VLSM', 'IPv4：分割・VLSM'),
       fields: [['net', TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), '10.20.0.0/22', {}],
-        ['need', T('t.subnets-a-number-8-a-prefix.294137', 'Subnets: a number (8), a prefix (/26), or each subnet’s hosts a line (name and hosts, VLSM)', 'サブネット：数（8）、プレフィックス（/26）、または 1 行に 1 つずつ名前とホスト数（VLSM）'), 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2', { multi: true, rows: 4 }]],
+        ['need', T('t.subnets-a-number-8-a-prefix.294137', 'Subnets: a number (8), a prefix (/26), or each subnet’s hosts, one per line (name and hosts, VLSM)', 'サブネット：数（8）、プレフィックス（/26）、または 1 行に 1 つずつ名前とホスト数（VLSM）'), 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2', { multi: true, rows: 4 }]],
       ex: [[T('t.vlsm-by-hosts.ce2b23', 'VLSM by hosts', 'ホスト数で VLSM'), { net: '10.20.0.0/22', need: 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2' }], [T('t.8-equal-subnets.ecde4d', '8 equal subnets', '8 つに等分'), { net: '172.16.32.0/20', need: '8' }],
         [T('t.by-prefix.ff764e', 'By prefix', 'プレフィックスで'), { net: '192.168.40.0/24', need: '/27' }], [T('t.too-big.396ffc', 'Too big', '入らない'), { net: '192.168.7.0/24', need: 'Floor 1 120\nFloor 2 120\nFloor 3 30' }]],
       hint: T('t.equal-subnets-borrow-k-host.8d41a5', 'Equal subnets: borrow k host bits so that 2^k ≥ the number; the new prefix is the old one + k and each subnet has 2^(32 − prefix) addresses (2 fewer hosts: the network and broadcast addresses). VLSM: the largest first, each one the smallest block of 2^n addresses with 2^n − 2 ≥ its hosts, placed on a boundary of its size. Up to 65,536 subnets (256 shown, all in the table copy).', '等分：2^k ≥ 数になるようにホスト部から k ビット借ります。新しいプレフィックスは元 + k、各サブネットのアドレスは 2^(32 − プレフィックス) 個（ホストはネットワークアドレスとブロードキャストの 2 つ少ない）。VLSM：大きいものから順に、2^n − 2 ≥ ホスト数となる最小の 2^n 個のブロックを、その大きさの境目に置きます。サブネットは 65,536 個まで（表示は 256 個、表としてコピーにはすべて）。'),
@@ -553,7 +553,7 @@
       } },
     { k: 'v4a', label: T('t.ipv4-aggregate.877acb', 'IPv4: aggregate', 'IPv4：集約'),
       fields: [['x', T('t.networks-or-addresses-one-a.530a71', 'Networks or addresses, one per line (up to 5000)', 'ネットワークかアドレス（1 行に 1 つ、5000 行まで）'), '10.8.0.0/24\n10.8.1.0/24\n10.8.2.0/23\n10.8.5.0/24', { multi: true, rows: 5 }]],
-      ex: [[T('t.four-routes.75e6a0', 'Four routes', '4 つの経路'), { x: '10.8.0.0/24\n10.8.1.0/24\n10.8.2.0/23\n10.8.5.0/24' }], [T('t.overlaps.a8f9e7', 'Overlaps', '重なり'), { x: '172.20.0.0/16\n172.20.64.0/18\n172.21.0.0/16\n172.20.200.7' }], [T('t.addresses-in-a-row.fae725', 'Addresses in a row', '連続したアドレス'), { x: '192.168.3.0\n192.168.3.1\n192.168.3.2\n192.168.3.3\n192.168.3.4' }]],
+      ex: [[T('t.four-routes.75e6a0', 'Four routes', '4 つの経路'), { x: '10.8.0.0/24\n10.8.1.0/24\n10.8.2.0/23\n10.8.5.0/24' }], [T('t.overlaps.a8f9e7', 'Overlaps', '重なり'), { x: '172.20.0.0/16\n172.20.64.0/18\n172.21.0.0/16\n172.20.200.7' }], [T('t.addresses-in-a-row.fae725', 'Consecutive addresses', '連続したアドレス'), { x: '192.168.3.0\n192.168.3.1\n192.168.3.2\n192.168.3.3\n192.168.3.4' }]],
       hint: T('t.the-networks-are-joined.146e44', 'The networks are joined where they overlap or touch, then each joined range is written as the fewest CIDR blocks (a block of 2^n addresses starts at a multiple of 2^n). The single summary route is the common prefix of the first and the last address: shorter, it may cover addresses that are not in the list.', '重なったり接したりするネットワークをつなぎ、つないだ範囲をそれぞれ最少の CIDR ブロックで書きます（2^n 個のブロックは 2^n の倍数から始まる）。1 本にまとめた経路は、最初と最後のアドレスに共通するプレフィックスです。短くまとめると、一覧にないアドレスまで含むことがあります。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
@@ -779,7 +779,7 @@
         const nines = down > 0 ? -Math.log10(downOf(av, 1)) : Infinity;
         const head = [T('t.period.170a28', 'Period', '期間'), T('t.allowed-downtime.117519', 'Allowed downtime', '許される停止時間'), T('t.minutes.092f99', 'Minutes', '分')];
         const ans = TF('t.availability.e789e2', 'Availability {0}', '稼働率 {0}', pc(av, 8));
-        return { ans, sub: TF('t.a-year-down.a4720f', '({0} a year down)', '（年 {0} 停止）', hms(downOf(av, 365 * 86400))), note: [Number.isFinite(nines) ? TF('t.nines.0daf8a', '{0} nines', '{0} ナイン', S0(nines, 3)) : T('t.no-downtime-at-all.3f2cc3', 'No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
+        return { ans, sub: TF('t.a-year-down.a4720f', '(down {0} a year)', '（年 {0} 停止）', hms(downOf(av, 365 * 86400))), note: [Number.isFinite(nines) ? TF('t.nines.0daf8a', '{0} nines', '{0} ナイン', S0(nines, 3)) : T('t.no-downtime-at-all.3f2cc3', 'No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
           blocks: [table(head, rows), linkBtn(T('t.parallel-and-k-of-n.e85de5', 'Parallel and k of n: availability', '並列・n 台中 k 台：稼働率'), () => openTool('sysperf', { m: 'rel' }))],
           answer: ans + '; ' + rows.map((r) => r[0] + ' ' + r[1]).join(LJ()), table: { head, rows, title: T('t.sla-and-downtime.dd28cb', 'SLA and downtime', 'SLA と停止時間') } };
       } },
@@ -870,7 +870,7 @@
     { k: 'dec', label: T('t.bytes-to-text.5d323a', 'Bytes to text', 'バイトから文字'),
       fields: [['x', T('t.bytes.8e5fda', 'Bytes', 'バイト列'), 'E6 96 87 E5 AD 97 E5 8C 96 E3 81 91', { multi: true, rows: 3 }], ['fmt', T('t.written-as.d92853', 'Written as', '書き方'), 'hex', { pick: [['hex', T('t.hex.2eb18b', 'Hex', '16 進')], ['b64', 'Base64'], ['url', T('t.url-xx.2ca94f', 'URL (%XX)', 'URL（%XX）')]] }]],
       ex: [[T('t.utf-8-or-shift-jis.735d00', 'UTF-8 or Shift_JIS?', 'UTF-8 か Shift_JIS か'), { x: 'E6 96 87 E5 AD 97 E5 8C 96 E3 81 91', fmt: 'hex' }], [T('t.shift-jis-bytes.b5f5cc', 'Shift_JIS bytes', 'Shift_JIS のバイト'), { x: '95 B6 8E 9A 89 BB 82 AF', fmt: 'hex' }], [T('t.base64.895c33', 'Base64', 'Base64'), { x: '5pel5pys6Kqe44Gn44GZ', fmt: 'b64' }],
-        [T('t.url.0e2d9b', 'URL', 'URL'), { x: '%E6%9D%B1%E4%BA%AC+%E9%A7%85', fmt: 'url' }], [T('t.accents-read-wrong.fba431', 'Accents read wrong', 'アクセントの化け'), { x: '43 61 66 C3 A9', fmt: 'hex' }]],
+        [T('t.url.0e2d9b', 'URL', 'URL'), { x: '%E6%9D%B1%E4%BA%AC+%E9%A7%85', fmt: 'url' }], [T('t.accents-read-wrong.fba431', 'Garbled accents', 'アクセントの化け'), { x: '43 61 66 C3 A9', fmt: 'hex' }]],
       hint: T('t.the-same-bytes-read-in.67b7b2', 'The same bytes read in several encodings side by side: mojibake shows which one the bytes were written in. A byte sequence that is not allowed in an encoding becomes � there. Up to 100,000 bytes.', '同じバイト列をいくつかの文字コードで読んで並べます。文字化けを見れば、どの文字コードで書かれたかが分かります。その文字コードで許されない並びは � になります。100,000 バイトまで。'),
       input: (v) => H.clipT(H.oneLine(v.x), 40),
       compute: async (v) => {
@@ -895,7 +895,7 @@
           answer: pick ? pick.n + ': ' + pick.txt.slice(0, 500) : '—', copy: pick ? pick.txt : '', table: { head, rows: rows.map((r) => [r.n, r.txt, String(r.bad)]), title: T('t.bytes-to-text.5d323a', 'Bytes to text', 'バイトから文字') } };
       } },
     { k: 'hash', label: 'CRC-32, SHA',
-      fields: [['x', T('t.text-or-hex-bytes.ff014c', 'Text (or hex bytes)', '文字列（または 16 進のバイト）'), 'QCalc 2.0.0', { multi: true, rows: 3 }], ['as', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'text', { pick: [['text', T('t.text-utf-8.bbc803', 'Text (UTF-8)', '文字列（UTF-8）')], ['hex', T('t.hex-bytes.736a12', 'Hex bytes', '16 進のバイト')], ['line', T('t.each-line-apart.5ba686', 'Each line apart', '1 行ずつ')]] }]],
+      fields: [['x', T('t.text-or-hex-bytes.ff014c', 'Text (or hex bytes)', '文字列（または 16 進のバイト）'), 'QCalc 2.0.0', { multi: true, rows: 3 }], ['as', T('t.read-as.a5f9ce', 'Read as', '読み方'), 'text', { pick: [['text', T('t.text-utf-8.bbc803', 'Text (UTF-8)', '文字列（UTF-8）')], ['hex', T('t.hex-bytes.736a12', 'Hex bytes', '16 進のバイト')], ['line', T('t.each-line-apart.5ba686', 'Each line separately', '1 行ずつ')]] }]],
       ex: [[T('t.text.c3328c', 'Text', '文字列'), { x: 'QCalc 2.0.0', as: 'text' }], [T('t.the-check-value.b19088', 'The check value', 'チェック値'), { x: '123456789', as: 'text' }], [T('t.each-line.3350b6', 'Each line', '1 行ずつ'), { x: 'apple\nApple\napple \nりんご', as: 'line' }], [T('t.bytes.8e5fda', 'Bytes', 'バイト'), { x: '00 FF 10 20', as: 'hex' }]],
       hint: T('t.crc-32-as-in-zip-png-and.c2ab1b', 'CRC-32 (as in zip, PNG and Ethernet) finds accidental changes; SHA-256 and the other SHA-2 functions are made so that no one can find two inputs with the same value. One letter, a space or a line end changed: a completely different value. SHA-1 is broken for collisions: use it only to compare with old systems.', 'CRC-32（zip・PNG・イーサネットと同じ）は偶然の変化を見つけます。SHA-256 などの SHA-2 は、同じ値になる 2 つの入力を誰も見つけられないように作られています。1 文字、空白、改行が変わるだけで、まったく違う値になります。SHA-1 は衝突が見つかっているので、古いシステムとの照合だけに。'),
       input: (v) => H.clipT(H.oneLine(v.x), 40),
@@ -921,7 +921,7 @@
         if (ctx.stale()) return null;
         const head = [T('t.function.f1e410', 'Function', '関数'), T('t.value-hex.f00df1', 'Value (hex)', '値（16 進）')];
         return { ans: 'SHA-256: ' + out[2][1].slice(0, 16) + '…', sub: '(CRC-32 ' + out[0][1] + ')', note: TF('t.bytes.beedf5', '{0} bytes', '{0} バイト', G(bytes.length)),
-          blocks: [table(head, out.map((r) => [r[0], { text: r[1], class: 'it-hex' }])), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.crc-step-by-step.5d6a2e', 'CRC step by step', 'CRC を 1 段ずつ') + ' ›' }, () => openTool('coding', { m: 'crc' })), A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.sha-256-and-the-avalanche.84dead', 'SHA-256 and the avalanche', 'SHA-256 と雪崩効果') + ' ›' }, () => openTool('ntheory', { m: 'hash', v: { a: t.slice(0, 200) } })))],
+          blocks: [table(head, out.map((r) => [r[0], { text: r[1], class: 'it-hex' }])), el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.crc-step-by-step.5d6a2e', 'CRC step by step', 'CRC を 1 段ずつ') + ' ›' }, () => openTool('coding', { m: 'crc' })), A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.sha-256-and-the-avalanche.84dead', 'SHA-256 and the avalanche effect', 'SHA-256 と雪崩効果') + ' ›' }, () => openTool('ntheory', { m: 'hash', v: { a: t.slice(0, 200) } })))],
           answer: out.map((r) => r[0] + ' ' + r[1]).join('; '), copy: out[2][1], table: { head, rows: out, title: 'CRC-32, SHA' } };
       } },
     { k: 'time', label: T('t.unix-time-iso-8601.c40f3d', 'UNIX time, ISO 8601', 'UNIX 時間・ISO 8601'),

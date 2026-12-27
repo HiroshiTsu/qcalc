@@ -39,7 +39,7 @@ const py = (code, input) => JSON.parse(execFileSync('python3', ['-c', code], { i
   const encWant = 'ABACDE'.split('').map((c) => codes[c]).join('');
   const mono = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return (p.querySelector('.it-form:not([hidden]) .it-mono') || {}).textContent || ''; });
   check('CO02a', 'Huffman: average 2.2 bits (73.33% of 3 bits), 4 joins, the tree with 5 leaves, ABACDE encoded with the codes of the table',
-    /^2\.2 bits a symbol on average$/.test(h1.ansV) && /73\.33%/.test(h1.ans) && h1.steps.length === 4 && /Join D \(0\.1\) and E \(0\.1\) → 0\.2/.test(h1.steps[0]) && tree === 5 && mono === encWant, [h1, tree, mono, encWant]);
+    /^2\.2 bits per symbol on average$/.test(h1.ansV) && /73\.33%/.test(h1.ans) && h1.steps.length === 4 && /Join D \(0\.1\) and E \(0\.1\) → 0\.2/.test(h1.steps[0]) && tree === 5 && mono === encWant, [h1, tree, mono, encWant]);
   const dists = py(`
 import random, json, heapq
 random.seed(5)

@@ -3,7 +3,7 @@
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-geoexpr.js
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = { errors: [] };
-const T = [['flat', 'Circle', { r: '1.5' }, 0], ['solids', 'Cylinder', { r: '1.5', h: '3' }, 0], ['solids', 'Ellipsoid', { a: '1.5', b: '3', c: '1' }, 0], ['tanks', 'Cylinder lying down', { r: '1.5', L: '3', h: '1' }, 0], ['tanks', 'Cylinder standing', { r: '1.5', H: '3', h: '1' }, 'Dished (ASME F&D)']];
+const T = [['flat', 'Circle', { r: '1.5' }, 0], ['solids', 'Cylinder', { r: '1.5', h: '3' }, 0], ['solids', 'Ellipsoid', { a: '1.5', b: '3', c: '1' }, 0], ['tanks', 'Horizontal cylinder', { r: '1.5', L: '3', h: '1' }, 0], ['tanks', 'Vertical cylinder', { r: '1.5', H: '3', h: '1' }, 'Dished (ASME F&D)']];
 (async () => {
   const b = await chromium.launch(); let bad = 0, n = 0;
   for (const [tool, shape, sizes, head] of T) {

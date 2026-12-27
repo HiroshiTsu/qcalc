@@ -99,8 +99,8 @@ print(json.dumps(out))`));
     /0x3DCCCCCD/.test(i1.ans) && /^≈1\.490116119×10\^−9$/.test(sp(rowv(i1, /^Error/) || '')) && /0x3DCCCCCD/.test(i1.last.answer) &&
     /0xC2ED4000/.test(i2.ans) && /0 \(exact\)/.test(rowv(i2, /^Error/) || '') && /0x3FB999999999999A/.test(i3.ans), [i1.rows, i2.rows, i3.ans]);
   check('NR03b', 'special values: 0x00000001 subnormal (kept ≈ 1.4 × 10^−45 as all its digits), inf, nan, −0, half 1',
-    rowv(i4, /Kind/) === 'subnormal' && /^0\.0{44}14012984643/.test(rowv(i4, /Value kept/) || '') && /0x7F800000/.test(i5.ans) && rowv(i5, /Kind/) === 'infinity' &&
-    /0x7FC00000/.test(i6.ans) && /NaN/.test(rowv(i6, /Kind/)) && /0x80000000/.test(i7.ans) && rowv(i7, /Value kept/) === '−0' && rowv(i8, /Value kept/) === '1', [i4.rows, i5.ans, i6.ans, i7.rows, i8.rows]);
+    rowv(i4, /Kind/) === 'subnormal' && /^0\.0{44}14012984643/.test(rowv(i4, /Stored value/) || '') && /0x7F800000/.test(i5.ans) && rowv(i5, /Kind/) === 'infinity' &&
+    /0x7FC00000/.test(i6.ans) && /NaN/.test(rowv(i6, /Kind/)) && /0x80000000/.test(i7.ans) && rowv(i7, /Stored value/) === '−0' && rowv(i8, /Stored value/) === '1', [i4.rows, i5.ans, i6.ans, i7.rows, i8.rows]);
   const rnd = JSON.parse(py(`
 import random, json, struct
 random.seed(7)
@@ -134,7 +134,7 @@ print(json.dumps(out))`));
   check('NR05', 'errors: cancellation (exact ≈ 0.000499999875, double 0.0004999998750463419); loss of information (double 0); overflow (∞); truncation ≈ 0.009948495126; 4 digits 2.709 / 2.707',
     /^≈0\.000499999875/.test(sp(e1.ansV)) && sp(rowv(e1, /^Double/)) === '0.0004999998750463419' && e1.notes.some((n) => /Cancellation/.test(n)) &&
     rowv(e2, /^Double/) === '0' && e2.notes.some((n) => /Loss of information/.test(n)) && rowv(e3, /^Double/) === '+∞' && sp(rowv(e3, /^Exact/)) === '1×10^309' && e3.notes.some((n) => /Overflow/.test(n)) &&
-    /^≈0\.009948495126/.test(sp(rowv(e4, /Truncation/) || '')) && rowv(e4, /digits, rounded/) === '2.709' && rowv(e4, /digits, cut/) === '2.707', [e1.rows, e1.notes, e2.notes, e3.rows, e4.rows]);
+    /^≈0\.009948495126/.test(sp(rowv(e4, /Truncation/) || '')) && rowv(e4, /digits, rounded/) === '2.709' && rowv(e4, /digits, truncated/) === '2.707', [e1.rows, e1.notes, e2.notes, e3.rows, e4.rows]);
   // NR06
   await H.mode('abs');
   const r6 = await H.set({ t: 'pi', a: '3.14' });

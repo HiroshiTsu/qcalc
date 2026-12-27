@@ -626,7 +626,7 @@
       : e === 'big' || e === 'too-big' ? tr('t.this-file-is-too-large-to.92ead1', 'This file is too large to read (up to 1 MB)', 'ファイルが大きすぎるので読み込みませんでした（1 MB まで）')
       : e === 'lines' ? trf('t.a-memo-holds-up-to-lines.6e22f8', 'A memo holds up to {0} lines: this has {1}', '1 つのメモは {0} 行までです。読み込もうとしたものは {1} 行あります', NOTE_MAX, n)
       : e === 'long' ? tr('t.a-line-is-too-long-to-read.726b45', 'A line is too long to read', '長すぎる行があるので読み込みませんでした')
-      : e === 'empty' ? tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')
+      : e === 'empty' ? tr('t.there-is-nothing-to-read-in.b6ec75', 'There are no rows in it to import', '読み込む行がありません')
       : e === 'binary' ? tr('t.this-is-not-a-text-file.583d87', 'This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
       : e === 'histformat' ? tr('t.this-is-not-a-history-file.27e9c2', 'This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
       : /^histtwice /.test(e) ? trf('t.the-number-is-on-two-lines.be2b94', 'The number #{0} is on two lines of this file. Each line of a history has a number of its own: nothing was read', '番号 #{0} が、このファイルの 2 つの行にあります。履歴の番号は 1 行に 1 つなので、読み込みませんでした', e.slice(10))
@@ -1365,7 +1365,7 @@
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
         const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;
         const lock = PRO_GATES.notes === 'pro' && !hasPro() && !empty;
-        const head = got.name ? trf('t.read-lines.bfa3f9', 'Read “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('t.text-received-lines.b8ad50', 'Text received: {0} lines', '受け取った文字（{0} 行）', n);
+        const head = got.name ? trf('t.read-lines.bfa3f9', 'Import “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('t.text-received-lines.b8ad50', 'Text received: {0} lines', '受け取った文字（{0} 行）', n);
         const asTable = got.csv === 'first' && got.rows && got.rows.length >= 2 && got.rows[0].length >= 2;
         // ((2.1.0, B-10 R3-03) more lines than a memo holds: as a table only (its rows of data are counted then)
         if (got.linesOver && !asTable) { messageSheet(importFailText('lines', got.linesOver)); return; }
@@ -1419,7 +1419,7 @@
             N.memos.push({ id, title: got.title || trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: got.lines.slice() }); N.cur = id;
           }
           N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
-          toast(got.pasted ? trf('t.put-into-lines.001c54', 'Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('t.read-into-lines.6fc440', 'Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
+          toast(got.pasted ? trf('t.put-into-lines.001c54', 'Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('t.read-into-lines.6fc440', 'Imported into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
           return true;
         }
         // at the end of this memo (its empty lines at the end go; a table memo shows its lines again)

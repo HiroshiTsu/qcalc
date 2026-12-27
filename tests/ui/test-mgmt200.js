@@ -6,7 +6,7 @@
 //   MG03 decisions: expected value → Big (28); maximin None, Laplace Small 25, Hurwicz 0.6 Small 27, minimax regret Small 15; without probabilities: maximin C,
 //        Hurwicz 0.5 a tie A, B
 //   MG04 decision trees: Extend 380; two steps: Test 146 (Launch 280 inside); probabilities adding up to 0.9 said
-//   MG05 EOQ 1000, yearly cost 120,000, order point ≈ 279.424 (SciPy 279.4240362); 600 and order point 100 without safety stock
+//   MG05 EOQ 1000, annual cost 120,000, order point ≈ 279.424 (SciPy 279.4240362); 600 and order point 100 without safety stock
 //   MG06 ABC: A 2 (68%), B 2 (22%), C 4 (10%); 3000 items: classes counted, the first 200 rows shown and said
 //   MG07 three-point: te = 74/3 ≈ 24.67, σ ≈ 2.728451, P(26) ≈ 68.75% (SciPy 0.68747); EVM: behind schedule, over budget, SPI 0.875, EAC 1200, TCPI ≈ 1.12069
 //   MG08 FP: UFP 91 × 1.07 = 97.37; Japanese type names → 41.82; COCOMO organic 32 KLOC ≈ 91.331 PM, ≈ 13.899 months; embedded 50 KLOC × 1.15 ≈ 452.65
@@ -62,7 +62,7 @@ const close = (x, w, tol) => Math.abs(x - w) <= tol;
   await H.mode('eoq');
   const e1 = await H.set({ D: '12000', S: '5000', H: '120', days: '240', L: '5', sd: '8', svc: '95%' });
   const e2 = await H.set({ D: '3600', S: '2000', H: '40', days: '360', L: '10', sd: '', svc: '' });
-  check('MG05', 'EOQ 1000, cost 120,000, order point ≈ 279.424; 600 and 100', sp(e1.ans) === 'EOQ = 1000 (yearly cost 120,000)' && close(num(e1.notes[0].split('point')[1]), 279.4240362, 1e-3) && sp(e2.ansV) === 'EOQ = 600' && /Order point 100 /.test(e2.notes[0]), [e1.ans, e1.notes, e2.ansV, e2.notes]);
+  check('MG05', 'EOQ 1000, cost 120,000, order point ≈ 279.424; 600 and 100', sp(e1.ans) === 'EOQ = 1000 (annual cost 120,000)' && close(num(e1.notes[0].split('point')[1]), 279.4240362, 1e-3) && sp(e2.ansV) === 'EOQ = 600' && /Order point 100 /.test(e2.notes[0]), [e1.ans, e1.notes, e2.ansV, e2.notes]);
   await H.mode('abc');
   const a1 = await H.set({ x: 'P01 4200\nP02 2600\nP03 1500\nP04 700\nP05 450\nP06 300\nP07 150\nP08 100', cut: '70 90' });
   const big = Array.from({ length: 3000 }, (z, i) => 'I' + (i + 1) + ' ' + (3000 - i)).join('\n');

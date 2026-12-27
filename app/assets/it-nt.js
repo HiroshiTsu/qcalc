@@ -403,7 +403,7 @@
           blocks: ms.length ? [table([T('t.message-m.8c625a', 'Message m', 'メッセージ m'), T('t.cipher-c-m-mod-n.7189d7', 'Cipher c = mᵉ mod n', '暗号文 c = mᵉ mod n'), T('t.c-mod-n.da6a00', 'cᵈ mod n', 'cᵈ mod n')], rows)] : [], answer: 'RSA n = ' + bigFull(n) + ', e = ' + bigFull(e) + ', d = ' + bigFull(d) };
       } },
     { k: 'dh', label: 'Diffie–Hellman',
-      fields: [['p', T('t.prime-p.d7cdcd', 'Prime p', '素数 p'), '1019', {}], ['g', T('t.base-g.a62ed1', 'Base g', '底 g'), '2', {}], ['a', T('t.secret-of-a.61e9c4', 'Secret of A', 'A の秘密'), '77', {}], ['b', T('t.secret-of-b.eae700', 'Secret of B', 'B の秘密'), '205', {}]],
+      fields: [['p', T('t.prime-p.d7cdcd', 'Prime p', '素数 p'), '1019', {}], ['g', T('t.base-g.a62ed1', 'Base g', '底 g'), '2', {}], ['a', T('t.secret-of-a.61e9c4', 'A’s secret', 'A の秘密'), '77', {}], ['b', T('t.secret-of-b.eae700', 'B’s secret', 'B の秘密'), '205', {}]],
       ex: [['p = 1019', { p: '1019', g: '2', a: '77', b: '205' }], [T('t.not-a-primitive-root.0b4a68', 'Not a primitive root', '原始根でない'), { p: '1019', g: '4', a: '77', b: '205' }], [T('t.large-p.3acda2', 'Large p', '大きな p'), { p: '2^127 - 1', g: '43', a: '123456789', b: '987654321' }]],
       hint: T('t.a-sends-g-mod-p-b-sends-g.786f6d', 'A sends gᵃ mod p, B sends gᵇ mod p over the open line; each raises what it got to its own secret: (gᵇ)ᵃ = (gᵃ)ᵇ = gᵃᵇ mod p, the shared key. An eavesdropper sees p, g, gᵃ, gᵇ but must solve the discrete logarithm. g is best a primitive root (its powers give every number from 1 to p − 1).', 'A は gᵃ mod p、B は gᵇ mod p を公開の通信路で送り、受け取った値を自分の秘密で累乗します：(gᵇ)ᵃ = (gᵃ)ᵇ = gᵃᵇ mod p が共有鍵。盗聴者は p、g、gᵃ、gᵇ が見えても離散対数を解く必要があります。g は原始根（べき乗で 1〜p − 1 のすべての数が出る）がよい。'),
       input: (v) => 'p ' + v.p + ', g ' + v.g,
