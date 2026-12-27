@@ -3959,7 +3959,15 @@ const NOON=Object.freeze({1:'13',2:'14',3:'15',4:'16',5:'17',6:'18',7:'19',8:'20
 const ofTheDay=(s)=>s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(:[0-5]\d(?::[0-5]\d)?)([ \u00a0]?(?:[ap]m|[AP]M|[ap]\.m\.))(?![\p{L}\p{N}_])/gu,(w,h,rest,half)=>{const n=h.replace(/^0/,''),pm=/p/i.test(half);
 return((n==='12' ?(pm ? '12':'0'):pm ? NOON[n]:n)+ rest).padEnd(w.length)
 });
-function parseIn(typed,holes){const t0=String(typed == null ? '':typed),h0=headOf(t0),s=ofTheDay(signed(plain(withTwins(t0,h0&&h0.args ? h0.args.split(/[,;]/).map((x)=>x.trim()):[])))).replace(own('E')? /(?!)/:/(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g,'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu,'\u00a0…\u00a0'),h=headOf(s),d=h&&h.body ? h:null;
+const PAIR=/^(\s*[-−]?[\d.,\s]*)(\p{L}+|\p{Sc})([\d.,\s]*(?:\bto\b|\bin\b|→)\s*)(\p{L}+|\p{Sc})\s*$/iu,DOUBLED=/^(?:sek|mnt|kzt)$/i;
+function moneyPair(t){const m=PAIR.exec(t),sure=(w)=>/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!DOUBLED.test(w)&&!longUnit(w));
+if(!m||(!DOUBLED.test(m[2])&&!DOUBLED.test(m[4]))||own(m[2])||own(m[4]))
+return t;
+const[a,b]=[m[2],m[4]].map((w,i,l)=>(DOUBLED.test(w)&&sure(l[1 - i])? w.toUpperCase():w));
+return m[1]+ a + m[3]+ b + t.slice(m[0].trimEnd().length)
+}
+function parseIn(typed,holes){typed=moneyPair(String(typed == null ? '':typed));
+const t0=String(typed == null ? '':typed),h0=headOf(t0),s=ofTheDay(signed(plain(withTwins(t0,h0&&h0.args ? h0.args.split(/[,;]/).map((x)=>x.trim()):[])))).replace(own('E')? /(?!)/:/(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g,'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu,'\u00a0…\u00a0'),h=headOf(s),d=h&&h.body ? h:null;
 const odd=/[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
 if(odd&&!holes&&!/["“”]/.test(s))
 refuse('value',odd[0]);
@@ -8367,7 +8375,7 @@ words=m;
 if(t.digits===undefined)
 return;
 glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
-const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
+const all=Array.from(glued),figure=(v)=>/^[〇一二三四五六七八九]$/.test(v),c=all.filter(([,v])=>!figure(v)).map(([k])=>k).join('')+ '百千万億兆',small='〇一二三四五六七八九十' + all.filter(([,v])=>figure(v)).map(([k])=>k).join('');
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
 const BIG=/^(?:thousand|million|billion|trillion|dozen)$/;
@@ -8400,7 +8408,7 @@ continue
 }
 big.lastIndex=i;
 const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],alone=!p||p.k==='op'||p.k==='lead'||/^[-+−×÷*/^=(,;]$/.test(p.v),w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||((f.is[1]==='hundred'||/^(?:one|half|num)$/.test(f.is[0]))&&!((alone||(!/^(?:one|half)$/.test(f.is[0])&&p.k==='unit'&&BIG.test(p.v)))&&!/^(?:cents|ratus)$/i.test(t.slice(i,i + f.n))))||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
-const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
+const n=!w&&glued&&big.exec(t),v=n ? gluedNumber(n[0].replace(/ /g,'')):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
 sp=false;
@@ -8448,6 +8456,12 @@ sp=false
 }
 return out
 }
+function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
+if(!m)
+return of(t);
+const a=of(m[1]),below={百:10n,千:100n,萬:1000n,億:10000000n}[m[2]];
+return /^\d+$/.test(a)? String(BigInt(a)+ BigInt(of(m[3]))* below):''
+}
 function localExpr(t,names=[]){if(words&&!glued)
 t=t.replace(/(?<!\p{L})(un|l|mezz)['’](?=\p{L}{2})/giu,'$1 ').replace(/(?<!\p{L})(demi)-(?=\p{L}{3})/giu,'$1 ');
 if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
@@ -8461,8 +8475,11 @@ l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:
 if(l&&!glued)
 for(let i=l.length - 1;i > 0;i--){const cents=l[i].raw!==undefined,n=cents ? l[i - 1]:l[i],j=cents ? i - 1:i,and=!!l[j - 1]&&l[j - 1].local===true&&l[j - 1].v==='and' ? 1:0,u=l[j - 1 - and];
 const fits=!!u&&u.k==='unit'&&isCode(u.v)&&!!l[j - 2 - and]&&l[j - 2 - and].k==='num'&&n.k==='num'&&(cents ? /^\d{1,2}$/:/^\d\d$/).test(n.v)&&(cents||!l[i + 1]||/^(?:op|sign)$/.test(l[i + 1].k));
-if(fits&&and)
-l.splice(j - 1,1);
+if(fits){l[j - 2 - and].v += '.' + n.v.padStart(2,'0');
+u.local=true;
+l.splice(j - and,i - j + 1 + and);
+i=j - 1 - and
+}
 else if(cents&&!fits){if(meaningOf(l[i].raw.toLowerCase()).is!=='unit')
 return '';
 l[i]={k:'unit',v:l[i].raw,sp:l[i].sp}
@@ -8541,7 +8558,7 @@ for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1],sp=x.sp||(!!a&&
 at.push(out.length);
 if(x.local&&x.v!=='what'&&(x.v!=='to'||glued)&&x.k!=='unit')
 told=true;
-if(x.k==='num'&&a&&a.k==='num'&&(x.local||a.local)&&!glued)
+if(x.k==='num'&&a&&a.k==='num'&&(x.local||a.local))
 return '';
 if(x.k==='num'||x.k==='name'){put('',sp);
 from=out.length

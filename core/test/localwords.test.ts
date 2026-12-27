@@ -254,3 +254,12 @@ test('LW17 (MO-1) money and its cents: 5 dollars 50 cents is 5.50 dollars, not t
     useWords(wordsOf('es')); for (const t of ['50 centavos', '5 kg con 50', '5 kg y 50 centavos']) assert.equal(localExpr(t), '', t);
   } finally { useWords(null); }
 });
+test('LW18 (SC-2) the numbers of Chinese and Japanese: the last digit is of the place below in Chinese; digits beside each other are no longer number', () => {
+  try {
+    useWords(wordsOf('zh-TW'));
+    for (const [t, want] of [['一百二加3', '120 + 3'], ['一百零二加3', '102 + 3'], ['三千零五加1', '3005 + 1'], ['兩萬五加1', '25000 + 1'], ['兩百加1', '200 + 1'], ['三千五加1', '3500 + 1'], ['一萬二加3', '12000 + 3'], ['3萬5加1', '35000 + 1'], ['十二加1', '12 + 1'], ['一百二十加1', '120 + 1'], ['二十五加1', '25 + 1'], ['五百二十三加1', '523 + 1'], ['3萬5千加1', '35000 + 1'], ['三千五百加1', '3500 + 1']]) assert.equal(localExpr(t!), want, t);
+    for (const t of ['4百1十7加1', '7十萬加1', '8千6百6十8加1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ja')); for (const t of ['3千5足す1', '8百8十9足す1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ko')); assert.equal(localExpr('3만 5천 더하기 1'), '35000 + 1');
+  } finally { useWords(null); }
+});

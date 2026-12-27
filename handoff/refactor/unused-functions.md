@@ -60,7 +60,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 155 回 | ある |
+| QalcCore.symbols.own | core の中で 157 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -79,7 +79,7 @@
 | QalcCore.units.LONG | core の中で 7 回 | ある |
 | QalcCore.units.COMPOSITE | core の中で 2 回 | ない |
 | QalcCore.units.SHORT | core の中で 15 回 | ある |
-| QalcCore.units.FIXED | core の中で 13 回 | ある |
+| QalcCore.units.FIXED | core の中で 14 回 | ある |
 | QalcCore.units.MONEY | core の中で 6 回 | ある |
 | QalcCore.units.K_WHOLE | core の中で 2 回 | ない |
 | QalcCore.units.LINED | core の中で 2 回 | ない |
@@ -87,7 +87,7 @@
 | QalcCore.units.SHORT_PREFIXES | core の中で 4 回 | ない |
 | QalcCore.unitcase.isLined | core の中で 6 回 | ない |
 | QalcCore.unitcase.anyCase | core の中で 6 回 | ない |
-| QalcCore.unitcase.isCode | core の中で 10 回 | ない |
+| QalcCore.unitcase.isCode | core の中で 11 回 | ない |
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 7 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |
