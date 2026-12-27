@@ -118,7 +118,7 @@
 | QalcCore.vars.isValueName | core の中で 6 回 | ない |
 | QalcCore.gate.badCut | core の中で 2 回 | ある |
 | QalcCore.meaning.ALIAS | core の中で 6 回 | ない |
-| QalcCore.meaning.functionOf | core の中で 26 回 | ない |
+| QalcCore.meaning.functionOf | core の中で 28 回 | ない |
 | QalcCore.meaning.degreesIn | core の中で 4 回 | ない |
 | QalcCore.meaning.isAlgebra | core の中で 6 回 | ある |
 | QalcCore.meaning.isPairWord | core の中で 5 回 | ある |
@@ -207,7 +207,7 @@
 | QalcCore.real.neg | core の中で 74 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
 | QalcCore.real.pow | core の中で 46 回 | ある |
-| QalcCore.real.whole | core の中で 102 回 | ある |
+| QalcCore.real.whole | core の中で 103 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

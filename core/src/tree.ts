@@ -191,12 +191,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && NUMBER_WORD.test(r) && !ownSet.has(r)) { put('name', r.length); continue; } // (inf with variables n and f was i × n × f, 5 million with m, l, o and n seven letters)
       if (whole && /^ans[1-9]?$/.test(r) && !ownSet.has(r) && (i === 0 || (last() && last()!.k === 'fn') || /^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0, i)))) { put('name', r.length); continue; } // (the last answer, whatever the variables are: with n and s it was a × n × s; sinans, πans, xans)
       // (tg·t*price with t and g of the user's: t · g, as 2.2.0 had it; tg(2) is the tangent, and tg 2 may be either)
-      if (i === 0 && whole && SPELT.has(r) && next !== '(' && !ownSet.has(r) && !longUnit(r) && !isMeasure(r) && !(r in EITHER) && Array.from(r).every((c) => here(c) || letters().has(c))) {
+      if (i === 0 && whole && SPELT.has(r) && next !== '(' && !ownSet.has(r) && !usersFunction(r) && !longUnit(r) && !isMeasure(r) && !(r in EITHER) && Array.from(r).every((c) => here(c) || letters().has(c))) {
         const l = Array.from(r);
         if (!NO_OPERAND.test(s.slice(a + r.length, a + r.length + 12))) refuse('bars', r, SPELT.get(r)!, l.join(' × '));
         l.forEach((c, k) => push('name', c, a + k, a + k + 1, markOf(c))); return;
       }
-      if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
+      if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !usersFunction(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
       // (laplace(t, t, s), expand (x+1)^2, partfrac(…) with values for all of their letters: the functions of Giac, as until 2.3.0; a product, R-03)
@@ -205,7 +205,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && /^[ms][23]$/.test(r) && !ownSet.has(r) && (unitAt(a) || isOp(last(), '/') || (sp && !!last() && last()!.k === 'num'))) { put('name', 2, undefined, { unit: true }); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) { put('fn', 2, 'ln'); continue; } // (LN(5), as a spreadsheet writes it; not LN01)
-      if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
+      if ((whole || R !== r) && (ownSet.has(R) || ((next === '(' || (whole && functionOf(r) !== r && functionOf(r) !== '')) && usersFunction(R)))) { // (sen(x) := x + 1 of the user's, sen²(3) and sen 3 too: it was the sine, OF-1)
+        put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
       // (15% of (3), 2/3 of (9), square root of (9) with an o and an f of the user's: the word, as without them; it was o × f, W-8 of fix-last-4-231.md and D-204)
       if (/^of$/i.test(r) && i === 0 && whole && sp && last() && /^\s+[^\s)\]},;]/.test(s.slice(a + 2))) {
         if (isOp(last(), '%')) { put('name', 2, 'of'); continue; }
@@ -628,7 +629,7 @@ function commaRows(L: readonly { readonly k: string; readonly a: number; readonl
 }
 // the name of a function read without brackets that w starts with, the longest (ln of lnx, log2 of log2x)
 function longest(w: string): string {
-  for (let n = Math.min(w.length, 7); n > 1; n--) { const h = w.slice(0, n), f = functionOf(h); if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))) && !(SPELT.has(h) && (longUnit(h) || !/^[xyzπθ\d]/.test(w.slice(n))))) return h; } // (senx, tg2x; send and tgv are words)
+  for (let n = Math.min(w.length, 7); n > 1; n--) { const h = w.slice(0, n), f = functionOf(h); if (f !== '' && isBare(f) && !(/\d$/.test(h) && /^\d/.test(w.slice(n))) && !(SPELT.has(h) && (usersFunction(h) || longUnit(h) || !/^[xyzπθ\d]/.test(w.slice(n))))) return h; } // (senx, tg2x; send and tgv are words)
   return '';
 }
 

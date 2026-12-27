@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { constantIn, lettersAt, spread } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
+import { SPELT } from '../src/functions.ts';
 import { forEngine } from '../src/write.ts';
 import { decidedNames, definitionRead, engineName, isPair, namesIn, ownTyped, unitsKept } from '../src/vars.ts';
 import { givenNames, ownAs, ownBody, ownFunction, ownValue, useDefined } from '../src/symbols.ts';
@@ -100,5 +101,17 @@ test('LB-6 a variable given a value by a function that uses it: the function wri
   useDefined(() => ['n', 'r'], (n) => n in F, (n) => F[n] || null, () => null, (n) => n);
   try {
     for (const [t, want] of Object.entries({ 'n := f(n) × 2': 'n := ((n*(n))+12)*2', 'n = f(3)': 'n = ((n*(3))+12)', 'n := g(1)': 'n := (((n*((1)))+12)+1)', 'r := f(n)': 'r := f(n)', 'n := h(n)': 'n := h(n)', 'n := k(2)': 'n := k(2)', 'n := n + 1': 'n := n+1', 'f(2)': 'f(2)', 'f(x) := f(x) + 1': 'f(x) := f(x)+1' })) assert.equal(sent(t), want, t);
+  } finally { useDefined(null); }
+});
+test('OF-1 (2.3.1) a function of one\'s own called sen, tg, senh …: it is called, not the sine; in every way it is written', () => {
+  const ask = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? n.k : String(forEngine(n)); };
+  const free = Array.from(SPELT.keys()).map((w) => ask(w + '(3)'));
+  assert.ok(free.every((x, i) => x === SPELT.get(Array.from(SPELT.keys())[i]) + '(3)'), 'without one: ' + free.join(' '));
+  useDefined(() => [], (n) => SPELT.has(n));
+  try {
+    for (const w of SPELT.keys()) for (const [t, want] of [[w + '(3)', w + '(3)'], ['2 + ' + w + '(5)', '2+' + w + '(5)'], [w + '²(3)', w + '(3)^2'], [w + '^2(3)', w + '(3)^2']] as const) {
+      const got = ask(t).replace(/ /g, ''); assert.ok(got === want || got === '(' + want + ')' || /^c?th$|^ch$/.test(w), t + ': ' + got); // (ch and th are units, too: with a power they are read as 2.3.0 did)
+    }
+    for (const w of SPELT.keys()) for (const t of [w + ' 3', '2 ' + w + ' 3', ...(/sine$/.test(w) ? [] : [w + '3']) /* (sine3 is sin(e · 3), as in 2.3.0) */]) assert.doesNotMatch(ask(t), new RegExp('\\b' + SPELT.get(w) + '\\b'), t);
   } finally { useDefined(null); }
 });
