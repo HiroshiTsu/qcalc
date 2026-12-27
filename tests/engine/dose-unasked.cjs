@@ -13,6 +13,9 @@ const ASK = [
   // an energy or a power of a mass
   ['4186 J/(kg °C) * 5 K', '20.93kJ/kg'], ['100 J / 2 kg', '50J/kg'], ['334 kJ/kg', '334kJ/kg'], ['5 J/kg', '5J/kg'], ['5 J/g', '5kJ/kg'], ['1 kW*h / kg', '3.6MJ/kg'], ['1000 cal / 5 g', '836.8kJ/kg'], ['-4000 J / (3 kg)', '−1.333333333kJ/kg'],
   ['8.314 J/(mol K) * 300 K / (0.029 kg/mol)', '86.00689655kJ/kg'], ['f1d(x) := x * 5 J/kg', null], ['f1d(3)', '15J/kg'],
+  // (RT-1) each value of a row by itself: 3 kg was 3 J·s²/m² beside a speed squared; a power of a mass is W/kg
+  ['[(5 m/s)^2, 3 kg, 2000 J/kg]', '[(25J/kg)(3kg)(2kJ/kg)]'], ['[(5 m/s)^2; 3 kg; 5 m]', '[(25m²/s²);(3kg);(5m)]'], ['[(3 m/s)^2, 2 Gy, 3 kg]', '[(9Gy)(2Gy)(3kg)]'], ['[1/3 J/kg, 4/3 kJ/kg, 3 kg]', '[(0.3333333333J/kg)(1.333333333kJ/kg)(3kg)]'],
+  ['10 W / (2 kg)', '5W/kg'], ['5 kW/kg', '5kW/kg'], ['0.08 W/kg * 1 h', '288J/kg'],
   // the other settings: exact, SI
   ['4000 J / (3 kg)', '(4/3)kJ/kg', { approx: 'exact' }], ['(1/3 m/s)^2', '(1/9)m²/s²', { approx: 'exact' }], ['(5 m/s)^2', '25m²/s²', { units: 'si' }], ['(5 m/s)^2', '25m²/s²', { units: 'none' }],
   // ans given back

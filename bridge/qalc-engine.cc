@@ -557,6 +557,9 @@ static string print_input(const MathStructure &value) {
 	po.use_unit_prefixes = true;
 	po.spell_out_logical_operators = true;
 	po.can_display_unicode_string_function = &can_be_read;
+	// (RT-3, 2.3.1: an amount of money that is approximate, by a rate, is written with 4 decimals at most where no limit of them is set: 5 JPY to USD went on as $0.0319, and #n × 3 was ¥15.0136)
+	po.use_max_decimals = true;
+	po.max_decimals = CALCULATOR->getPrecision() + 5000;
 	MathStructure m(value);
 	// (the constant of an integral is written 'C', and the coulomb C: ∫ (2 C) dx is 2x C + 'C', and #n and M+ use each as it is, 2.3.0, NG-576)
 	Variable *vc = CALCULATOR->getVariableById(VARIABLE_ID_C);
@@ -1347,31 +1350,53 @@ static bool has_unit(const MathStructure &m, const Unit *u) {
 	for(size_t i = 0; i < m.size(); i++) if(has_unit(m[i], u)) return true;
 	return false;
 }
-// to: what it was written in, for the exact form of the same answer (4/3 kJ/kg ≈ 1.33… kJ/kg)
-static void no_dose_unasked(MathStructure &m, const MathStructure &parsed, const EvaluationOptions &eo, string *to = NULL) {
+static bool is_dose_rate(const MathStructure &m, const Unit *gy) { // (gray per second, with its number or without)
+	const size_t n = m.isMultiplication() ? m.size() : 0;
+	if(n < 2 || n > 3 || (n == 3 && has_unit(m[0], gy))) return false;
+	const MathStructure &a = m[n - 2], &b = m[n - 1], *u = a.isUnit() ? &a : &b, *v = a.isUnit() ? &b : &a;
+	return u->isUnit() && u->unit() == gy && v->isPower() && (*v)[0].isUnit() && (*v)[0].unit()->referenceName() == "s" && (*v)[1].isMinusOne();
+}
+// to: what each value was written in, one after the other, for the exact form of the same answer (4/3 kJ/kg ≈ 1.33… kJ/kg)
+struct NoDose { vector<string> to; size_t at = 0; bool again = false; };
+static void write_no_dose(MathStructure &m, bool energy, const Unit *gy, const EvaluationOptions &eo, NoDose &d) {
+	// (each value of a row, a set, a solution by itself: beside a speed squared 3 kg was 3 J·s²/m²)
+	if(m.isVector() || m.isLogicalAnd() || m.isLogicalOr() || m.isComparison()) {
+		for(size_t i = 0; i < m.size(); i++) { write_no_dose(m[i], energy, gy, eo, d); m.childUpdated(i + 1); }
+		return;
+	}
+	if(!has_unit(m, gy)) return;
+	string unit = d.again && d.at < d.to.size() ? d.to[d.at] : "";
+	d.at++;
+	if(unit.empty()) {
+		unit = "m^2/s^2";
+		if(energy) {
+			// (kJ/kg and MJ/kg from a thousand and a million on, as they are written of a heat: 334 kJ/kg; a power of a mass is W/kg)
+			Number nr;
+			if(m.isMultiplication() && m.size() >= 2 && m[0].isNumber()) nr = m[0].number();
+			nr.abs();
+			const bool rate = is_dose_rate(m, gy);
+			unit = (m.size() > 2 && !rate) || nr.isLessThan(1000) ? "" : nr.isLessThan(1000000) ? "k" : "M";
+			unit += rate ? "W/kg" : "J/kg";
+		}
+		if(!d.again) d.to.push_back(unit);
+	}
+	MathStructure mc = CALCULATOR->convert(m, unit, eo);
+	if(has_unit(mc, gy)) mc = CALCULATOR->convertToBaseUnits(m, eo); // ((5 m/s)⁴, a gray times W·s/g: 625 m⁴/s⁴)
+	if(!mc.isAborted() && !CALCULATOR->aborted() && !has_unit(mc, gy)) m = mc;
+}
+static void no_dose_unasked(MathStructure &m, const MathStructure &parsed, const EvaluationOptions &eo, NoDose *before = NULL) {
 	if(eo.auto_post_conversion != POST_CONVERSION_OPTIMAL && eo.auto_post_conversion != POST_CONVERSION_OPTIMAL_SI) return;
 	const Unit *gy = CALCULATOR->getActiveUnit("Gy");
 	if(!gy || !has_unit(m, gy)) return;
 	Typed t;
 	look_at_typed(parsed, t);
 	if(t.dose) return;
-	string unit = to ? *to : "";
-	if(unit.empty()) {
-		unit = "m^2/s^2";
-		if(t.energy) {
-			// (kJ/kg and MJ/kg from a thousand and a million on, as they are written of a heat: 334 kJ/kg)
-			Number nr;
-			if(m.isMultiplication() && m.size() == 2 && m[0].isNumber() && m[1].isUnit()) nr = m[0].number();
-			nr.abs();
-			unit = nr.isGreaterThanOrEqualTo(1000000) ? "MJ/kg" : nr.isGreaterThanOrEqualTo(1000) ? "kJ/kg" : "J/kg";
-		}
-		if(to) *to = unit;
-	}
+	NoDose own, &d = before ? *before : own;
+	d.again = !d.to.empty();
+	d.at = 0;
 	CALCULATOR->beginTemporaryStopMessages();
-	MathStructure mc = CALCULATOR->convert(m, unit, eo);
-	if(has_unit(mc, gy)) mc = CALCULATOR->convertToBaseUnits(m, eo); // ((5 m/s)⁴, a gray times W·s/g: 625 m⁴/s⁴)
+	write_no_dose(m, t.energy, gy, eo, d);
 	CALCULATOR->endTemporaryStopMessages();
-	if(!mc.isAborted() && !CALCULATOR->aborted() && !has_unit(mc, gy)) m = mc;
 }
 
 // The same steps as Calculator::calculateAndPrint(), but the expression is evaluated only once,
@@ -1435,7 +1460,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 		CALCULATOR->startControl(left > 200 ? left : 200);
 		if(finished) {
 			if(!had_to && ((evalops.approximation == APPROXIMATION_EXACT && evalops.auto_post_conversion != POST_CONVERSION_NONE) || evalops.auto_post_conversion == POST_CONVERSION_OPTIMAL)) convert_unchanged_quantity_with_unit(parsed_struct, mstruct, evalops);
-			string no_dose;
+			NoDose no_dose;
 			if(!had_to) no_dose_unasked(mstruct, parsed_struct, evalops, &no_dose);
 			MathStructure mexact;
 			mexact.setUndefined();
