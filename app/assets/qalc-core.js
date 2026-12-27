@@ -695,7 +695,30 @@ const isUnits=(n)=>n.k==='name'||(n.k==='group'&&isUnits(n.x))||(n.k==='pow'&&is
 const usualFor=(measure,to)=>{const u=measure?USUAL[measure]:undefined;return u?(u[0]===to?u[1]:u[0]):''};
 function radiansOver(came,want,flat,unit,result){const turns=(t)=>{const m=/(?:^| )rad(-?\d)(?: |$)/.exec(t);return m?Number(m[1]):0},degrees=(t)=>/(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t);
 return flat?turns(came)-turns(want):came==='s-1'&&came===want&&degrees(unit)&&!degrees(result)? -1:0}
-return Object.freeze({measureOf,isUnits,usualFor,radiansOver})})();
+function unitsIn(n,any,value){switch(n.k){case'num':return new Map();case'group':case'neg':return unitsIn(n.x,any,value);case'post':return n.op==='%'?unitsIn(n.x,any,value):null;case'name':if(n.as==='own'||n.as==='ans'){const v=value(n.name);return v&&v.k!=='other'&&v.k!=='refused'?unitsIn(v,any,()=>null):null}return n.as==='word'&&(any||of1(n.name))?new Map([[n.name,1]]):null;case'pow':{const b=unitsIn(n.base,any,value),e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return b&&/^-?\d$/.test(t)?times(new Map(),b,Number(t)):null}case'prod':{if(n.side&&n.x.filter((f)=>f.v.k==='num').length>1)return null;const all=new Map();for(const f of n.x){const u=unitsIn(f.v,any,value);if(!u)return null;times(all,u,f.op==='/'? -1:1)}return all}case'sum':{const l=n.x.filter((t)=>!(t.v.k==='post'&&t.v.op==='%')),u=l.map((t)=>unitsIn(t.v,any,value)),m=u.map((x)=>(x?sizeOf(x):null));return l.length&&m[0]!==null&&m.every((x)=>x===m[0])?u[0]:null}default:return null;}}
+const sizeOf=(u)=>{const all=new Map();for(const[x,k]of u){const m=of1(x);if(!m||m==='one')return null;times(all,of(m),k)}return Array.from(all).filter(([,e])=>e).map(([d,e])=>d+e).sort().join(' ')};
+const of1=(u)=>OF.get(u)||((/^[A-Z]{3}$/.test(u)?FIXED.has(u):MONEY.has(u.toLowerCase()))?'$':/^(?:[kMGT]?bps|mpg)$/.test(u)?'one':'');
+function rateUnit(n0,r,value=()=>null){if(n0.k==='other'||n0.k==='refused'||r.k==='other'||r.k==='refused')return'';
+let n=n0;
+while(n.k==='define'||n.k==='where')n=n.x;
+const t=unitsIn(n,false,value),c=unitsIn(r,true,value);
+if(!t||!c)return'';
+const l=Array.from(t).filter(([,p])=>p),up=l.filter(([,p])=>p>0),down=l.filter(([,p])=>p<0),came=(re)=>Array.from(c.keys()).some((u)=>re.test(u));
+if(up.length!==1||down.length>1)return'';
+const was=sizeOf(t),is=sizeOf(c);
+if(was!==null&&is!==null&&was!==is)return'';
+const[a,p]=up[0],[b,q]=down[0]||['',-1],A=of1(a),B=b?of1(b):'',per='/'+b+(q===-1?'':'^'+ -q);
+if(c.get(b)===q&&c.has(a))return'';
+if(A==='one')return!b&&p===1&&!c.has(a)&&(a==='mpg'||came(/^[mµμn]s$/))?a.replace('bps','bit/s'):'';
+if(!b)return A==='L3'&&p===1&&a!=='m'&&l.length<t.size&&came(/^m$/)?a:'';
+if(A==='$'){const m=Array.from(c).find(([u,k])=>k===1&&of1(u)==='$');return p===1&&m&&c.get(b)!==q?m[0]+per:''}
+if(q!==-1)return'';
+if(p===1&&((A==='L3'&&B==='L')||(A==='L'&&B==='L3')))return a==='L'&&b==='km'?'L/100km':a+per;
+if(B!=='T')return'';
+const x=A==='D'&&/^s(?:econds?)?$/.test(b)&&came(/^ms$/)?{B:'kB',kB:'MB',MB:'GB',GB:'TB'}[Array.from(c.keys())[0]]:'';
+if(x&&/^[kMGT]?B$/.test(a))return x+'/s';
+return(A==='D'&&came(/^[mµμn]s$/))||(/^k?cal$/.test(a)&&!came(/^k?cal/))||((A==='M'||A==='L3'||A==='L2'||(A==='L'&&(p===2||p===3)))&&!/^s(?:econds?)?$/.test(b)&&came(/^[mµμn]?s$/))?a+(p===1?'':'^'+p)+per:''}
+return Object.freeze({measureOf,isUnits,usualFor,radiansOver,rateUnit})})();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
 var ENGINE_GREEK=core.symbols.ENGINE_GREEK,GREEK_FN=core.symbols.GREEK_FN,barsOf=core.symbols.barsOf,givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction,withTwins=core.symbols.withTwins;
@@ -2607,7 +2630,7 @@ function spokenExpr(t0,names=[]){let t=t0;
 if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))return'';
 if(names.some((n)=>(/^[a-z]/i.test(n)?t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))return'';
 if(t.length<300&&FIRST_WORD.test(t))t=noArticle(t);
-if(t.length<300&&ASKED.test(t)){const q=t.replace(ASKED,'').replace(/\s*\?\s*$/,''),n=parse(q);if(/ (?:in|to|into) /i.test(q)&&n.k==='to')t=q;}
+if(t.length<300&&ASKED.test(t)){const q=t.replace(ASKED,'').replace(/\s*\?\s*$/,''),n=parse(q);if(/\s(?:in|to|into)\s/i.test(q)&&n.k==='to')t=q;}
 const rest=t===t0?'':t.replace(/(?<![\p{L}\p{N}_])(?:plus|minus|times|multiplied by|divided by|over)(?![\p{L}\p{N}_(])/giu,(w)=>(own(w)?w:EN_WORDS.get(w.toLowerCase())));
 const left=rest&&parse(rest).k==='refused'?'':rest;
 const l=(t.length<300&&/[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t)&&tokens(t,left!==''))||[];

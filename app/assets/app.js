@@ -691,7 +691,9 @@
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
           if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
-          return asked(Object.assign({}, o, { expr: g.again }));
+          if (g.read === undefined) return asked(Object.assign({}, o, { expr: g.again }));
+          // (the same quantity in the unit that was typed, RU-1: it needs no gate, and what was read is said as it was typed, without the " to ¥/h")
+          return asked(Object.assign({}, o, { expr: g.again, opts: Object.assign({}, O, { ungated: true }) })).then((x) => (x && x.ok ? Object.assign(x, { parsed: g.read }) : asked(Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }))));
         });
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
@@ -5465,6 +5467,11 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
+    // ((2.3.2, RU-1) 10 USD/h, 6 L/100 km × 1.2, 100 MB / 8 s: in the unit of a pay, of a use of fuel, of a download as it was typed, asked once more; it came in ¥/s, μm², kB/ms)
+    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) {
+      const value = (x) => { const h = x === 'ans' ? history[ansNowIndex()] : null, t = h ? QalcCore.answer.lastForm(String(h.result)) : x === 'ans' ? '' : definedVars.values.get(x); return t ? QalcCore.tree.parse(String(t)) : null; };
+      const u = QalcCore.measures.rateUnit(QalcCore.tree.parse(typed), QalcCore.tree.parse(QalcCore.answer.lastForm(r.result)), value);
+      return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
