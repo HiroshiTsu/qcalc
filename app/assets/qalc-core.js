@@ -5281,8 +5281,9 @@ name='ar' + name.slice(3);
 if(name==='solve'&&n.args.length===2&&bare(n.args[0]).k==='matrix'&&bare(n.args[1]).k==='matrix')
 name='multisolve';
 let args=apart(n.name,variables(n.name,n.args,w.said,n.sure,w.keep),w.keep);
-if(name==='cis'&&args.length===1&&bare(args[0]).k!=='matrix')
-return '(1∠' + as(bare(args[0]),w)+ ')';
+if(name==='cis'&&args.length===1){const x=bare(args[0]);
+return x.k==='matrix'&&!x.rows.flat().some((v)=>/^(?:time|range)$/.test(v.k))? as({...x,rows:x.rows.map((r)=>r.map((v)=>({...n,args:[v]})))},w):'(1∠' + as(x,w)+ ')'
+}
 const arg=(x)=>write1(bare(x),asWritten(name)&&!w.hundred ?{...w,hundred:true}:w);
 if(/^(?:sum|product)$/.test(name)&&args.length >= 3&&infinite(args[2]))
 w.said.infinite=true;

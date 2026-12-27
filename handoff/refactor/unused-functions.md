@@ -178,7 +178,7 @@
 | QalcCore.numbers.withoutGroups | core の中で 1 回 | ある |
 | QalcCore.numbers.readField | — | ある |
 | QalcCore.numbers.sigText | — | ある |
-| QalcCore.write.bare | core の中で 85 回 | ある |
+| QalcCore.write.bare | core の中で 84 回 | ある |
 | QalcCore.write.hasZero | core の中で 2 回 | ない |
 | QalcCore.async.LANES | core の中で 2 回 | ある |
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
