@@ -29,7 +29,7 @@ Para secundaria, bachillerato e ingeniería.
 • 27 herramientas: tablas de verdad, expresiones regulares, algoritmos animados y más
 
 ■ Precisión de hasta 200 mil cifras
-• √2 o π con 1000 cifras, gratis; de ahí a 200 mil, con QCalc Pro
+• √2 o π con hasta 1000 cifras, gratis; más de 1000, con QCalc Pro
 
 ■ Para el día a día
 • Descuentos: 1200 − 25% = 900
