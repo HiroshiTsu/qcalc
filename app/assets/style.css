@@ -4041,9 +4041,10 @@ html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) *
 .cur-head .cats button { min-height: 48px; border-radius: 24px; font-size: 14px; }
 .cur-part h2 { margin: 12px 2px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .cur-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 6px; }
-.cur-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; text-align: left; }
+.cur-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; text-align: left; }
 .cur-row b { flex: 0 0 auto; min-width: 2.9em; }
-.cur-row .cur-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+/* (as wide as its longest word at least: with large text a name goes under its code where one was broken in the middle, estad-ounid-ense at 320 px and 200 %) */
+.cur-row .cur-name { flex: 1 1 0; min-width: auto; max-width: 100%; overflow-wrap: break-word; font-size: 15px; }
 .cur-row small { display: block; color: var(--muted); font-size: 12.5px; }
 .cur-row.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .cur-row.on::after { content: '✓'; color: var(--accent); font-weight: 700; }

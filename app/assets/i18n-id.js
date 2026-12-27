@@ -2266,6 +2266,7 @@
     "t.how-opaque.d7b23e": "Tingkat keburaman",
     "t.seen-when-the-container-is.dc9b23": "Terlihat saat wadahnya tembus pandang",
     "t.what-is-see-through.32d762": "Yang tembus pandang:",
+    "t.could-not-calculate-has-no.b7489e": "Tidak dapat dihitung: {0} tidak punya nilai real. {1} memberi nilai kompleksnya",
     "t.could-not-calculate-is-a.4a3e60": "Tidak dapat dihitung: {0} adalah titik tanpa nilai",
     "t.could-not-calculate-it-is-a.fcf1ac": "Tidak dapat dihitung: itu titik tanpa nilai",
     "t.could-not-calculate-is-not.f344da": "Tidak dapat dihitung: {0} tidak terdefinisi",

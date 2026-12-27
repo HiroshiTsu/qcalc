@@ -14,7 +14,7 @@ import { ALIAS, degreesIn, functionOf, meaningOf, saidOf, isAlgebra, isKnownName
 import { runTogether } from './mixed.ts';
 import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
-import { FIXED, SHORT } from './units.ts';
+import { FIXED, MONEY, SHORT } from './units.ts';
 import { isCode } from './unitcase.ts';
 import { isUnits, measureOf, usualFor } from './measures.ts';
 
@@ -871,10 +871,15 @@ class Reader {
     if (l.k === 'logic') { if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) { (l.x as Tree[]).push(r); (l as { b: number }).b = r.b; return l; } if (/^n/.test(l.op) || /^n/.test(op)) { if (this.holes) other('and or'); refuse('unread', this.s.slice(l.a, r.b)); } } // (nand and nor beside another: no order is known)
     return { k: 'logic', op, x: [l, r], a: from, b: r.b };
   }
-  private unit(n: number): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isMeasure(x.v); }
+  private unit(n: number): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && (isMeasure(x.v) || MONEY.has(x.v.toLowerCase())); }
   // a number (or a letter) and a unit after it, at p
   // (or after a sign: 6 m/s // -2 m/s, NG-550)
-  private quantity(): boolean { const n = this.op('−') || this.op('+') ? 1 : 0, x = this.peek(n); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(n + 1); }
+  // ($100 ÷ $20/h and 100 dollars ÷ 20 dollars/hour are 5 h, as 100 $ ÷ 20 $/h is; they were 5/h, VO-6)
+  private quantity(): boolean {
+    const n = this.op('−') || this.op('+') ? 1 : 0, x = this.peek(n), y = this.peek(n + 1);
+    if (!x || !y) return false;
+    return x.k === 'name' && /^\p{Sc}$/u.test(x.v) ? y.k === 'num' : (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(n + 1);
+  }
   // is it name²( or name^2( at p? (a power, then brackets)
   // (near: no space before the brackets, rydberg² (6π) is a product)
   private poweredCall(near = false): boolean { const x = this.peek(); if (x && x.k === 'sup') return this.op('(', 1) && !(near && this.peek(1)!.sp); if (!this.op('^')) return false; let k = 1; if (this.op('(', 1)) { for (let d = 0; this.peek(k); k++) { if (this.op('(', k)) d++; else if (this.op(')', k) && --d === 0) break; } } else if (this.op('−', 1)) k = 2; if (this.peek(k) && this.peek(k)!.k === 'fn') return false; return this.op('(', k + 1) && !(near && this.peek(k + 1)!.sp); }
@@ -1325,7 +1330,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         if (v === '×' || v === '÷' || v === '/' || v === '//' || v === '\\') {
           if (rbp >= 20) break;
           this.p++;
-          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left) && !timesNumber(left))), was = left.spaced;
+          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && (isMoney(left) || (isQuantity(left) && !timesNumber(left))))), was = left.spaced;
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           if (v !== '×') b = this.partOf(b);
@@ -1381,6 +1386,8 @@ export function isQuantity(n: Tree): boolean {
   return false;
 }
 // 60km/h × 1: a number after ×, no space in what is before it. 60km/h × 1/2 h is 60 km/h × (1/2 h), as in 2.2.0 (NG-547); with spaces, 60 km/h × 1/2 h, it is by the 2 h there and here
+// ($20: a quantity, as 20 $ is; $100/$20/h is 5 h, VO-6)
+const isMoney = (n: Tree): boolean => n.k === 'prod' && n.x.length === 2 && n.x[0].v.k === 'name' && /^\p{Sc}$/u.test(n.x[0].v.name) && n.x[1].v.k === 'num';
 const timesNumber = (n: Made): boolean => { if (n.k !== 'prod' || n.side || n.spaced) return false; const f = n.x[n.x.length - 1]; return f.op === '×' && !hasUnit(f.v) && !isQuantity(f.v); };
 // ---- a ± b (the field and the notation, texread.ts)
 const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after the unit in 2 m/s ± 0.1 m/s is of all of it)

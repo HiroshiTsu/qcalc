@@ -81,3 +81,32 @@ test('SK-N11 half of (half of 5) cubed, (cube root of 4) cubed cubed, 100 over 2
   }
   for (const [t, e] of [['half of (half of 5) cubed', '((1/2)×((1/2)×5))^3'], ['(cube root of 4) cubed cubed', '(∛(4))^3^3'], ['6 ÷ half of 15% of 10', '6÷(1/2)×15%×10'], ['100 over 20% of half of 200', '100÷20%×(1/2)×200'], ['100 over 20% of half of 200', '100÷(20%×(1/2))×200']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });
+test('SK20 a hundred, a thousand and five, a dozen: the article of a number (2.3.2, VO-1)', () => {
+  all({ 'a hundred plus 615': '100+615', 'a thousand times 3': '1000×3', 'a dozen times 3': '12×3', 'a hundred and five plus 3': '105+3', 'a hundred and twenty-five divided by 5': '125÷5', '2 times a hundred': '2×100', '20 percent of a thousand': '20%×1000', 'half of a hundred': '(1/2)×100',
+    'a billion divided by a thousand': '1000000000÷1000', 'a million minus 1': '1000000−1' });
+  // (the rest is the tree's: only the number is written)
+  assert.equal(spokenExpr('a hundred dollars to euros'), '100 dollars to euros'); assert.equal(typeof ofVoice('a hundred dollars to euros', '100 dollars to euros'), 'string');
+  for (const t of ['a+1', '10 a times 100', '100 a to m²', 'a × 3', '3 a hundred', 'a hundredth']) assert.equal(spokenExpr(t), '', t); // (the are, a name)
+  assert.equal(spokenExpr('a thousand times 3', ['a']), ''); // (an a of the note)
+});
+test('SK21 the zeros after a point, a point before million (VO-2, VO-3)', () => {
+  all({ 'fifty point zero eight': '50.08', 'five point zero five plus 1': '5.05+1', 'one point zero zero two': '1.002', 'two point five million': '2500000', 'one point two five thousand plus 3': '1250+3', 'two point one two three four thousand': '2123.4' });
+  assert.notEqual(typeof ofVoice('fifty point zero eight', '50.8'), 'string'); assert.notEqual(typeof ofVoice('two point five million', '2.51000000'), 'string');
+});
+test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the words (VO-3)', () => {
+  all({ '八百八十四点八たす1': '884.8+1', '七百四点九〇足す1': '704.90+1', '五十点〇五かける2': '50.05×2', '1000¥の2割増し': '(1000¥+20%)', '200の15%増し': '(200+15%)', '1000¥の3割引き': '(1000¥−30%)', '3 分の 5': '(5/3)', '100 の 2 乗': '100^2', 'ルート 16 たす 9': '√(16)+9' });
+  for (const [t, no] of [['1000¥の2割増し', '(1000¥−20%)'], ['八百八十四点八', '88.48'], ['五十点〇五', '50.5']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
+});
+test('SK23 the number of a unit in words, and a question about a conversion (VO-4)', () => {
+  all({ 'a mile in km': '1 mile in km', 'an hour in seconds': '1 hour in seconds', 'five miles in km': '5 miles in km', 'two hundred dollars to euros': '200 dollars to euros', 'what is a mile in km?': '1 mile in km', 'convert 5 miles to km': '5 miles to km', 'how much is 5 euros in yen': '5 euros in yen', 'three feet two inches to cm': '3 feet 2 inches to cm', 'half of a hundred': '(1/2)×100', 'half an hour in minutes': '0.5 hour in minutes', 'half a mile to km': '0.5 mile to km', 'two and a half hours in minutes': '(2+1/2) hours in minutes', 'an hour and a half in minutes': '(1+1/2) hour in minutes', '5 miles and a half': '(5+1/2) miles' });
+  for (const t of ['a × 3', 'ten × 2', 'a', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
+  assert.notEqual(typeof ofVoice('five miles in km', '6 miles in km'), 'string');
+});
+test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day; plus and times beside a unit', () => {
+  all({ '10 dollars an hour': '10 dollars/hour', '$12 an hour': '$12/hour', '$12.50 an hour times 8 hours': '$12.50/hour × 8 hours', '2 dollars a kilo': '2 dollars/kilo', '8 hours a day × 5 days': '8 hours/day × 5 days', '5 kg every month': '5 kg/month',
+    'twelve dollars an hour': '12 dollars/hour', 'what is 60 miles an hour in km/h': '60 miles/hour in km/h', '$1.5 million a year': '$1500000/year', '5 percent a year': '5%/year', '3 times a day': '3/day', 'three times a day': '3/day', 'a dollar a day': '1 dollar/day',
+    '100 dollars divided by 20 dollars an hour': '100 dollars ÷ 20 dollars/hour', '100 dollars over 20 dollars an hour': '100 dollars ÷ 20 dollars/hour', 'two and a half dollars a kilo': '(2+1/2) dollars/kilo', 'a hundred dollars times 3': '100 dollars × 3', 'an hour plus 5 minutes': '1 hour + 5 minutes' });
+  for (const t of ['5 a meter', '3 a + 2', '5 dollars a euro', '3 m a']) assert.equal(spokenExpr(t), '', t); // (the are)
+  assert.equal(spokenExpr('2 dollars a kilo', ['a']), '');
+  assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
+});

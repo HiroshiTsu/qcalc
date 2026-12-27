@@ -2274,6 +2274,7 @@
     "t.how-opaque.d7b23e": "不透明度",
     "t.seen-when-the-container-is.dc9b23": "容器設為透明才看得到",
     "t.what-is-see-through.32d762": "要透明的部分：",
+    "t.could-not-calculate-has-no.b7489e": "無法計算（{0} 沒有實數值，複數值請用 {1}）",
     "t.could-not-calculate-is-a.4a3e60": "無法計算（{0} 是沒有值的點）",
     "t.could-not-calculate-it-is-a.fcf1ac": "無法計算（沒有值的點）",
     "t.could-not-calculate-is-not.f344da": "無法計算（{0} 無法確定）",

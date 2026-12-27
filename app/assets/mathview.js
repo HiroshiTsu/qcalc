@@ -807,17 +807,17 @@
       case 'integrate': case 'integral': {
         const lo = vs ? vs.lo : 1, hi = vs ? vs.hi : 2, v = vs ? vs.v : 3;
         const undef = (i) => a[i] && a[i].t === 'id' && a[i].v === 'undefined';
-        const f = F(0), dv = has(v) ? A(v) : W.id('x');
-        return lo >= 0 && !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? W.intDef(f, dv, A(lo), A(hi)) : W.int(f, dv);
+        const dv = has(v) ? A(v) : W.id('x');
+        return O((f) => (lo >= 0 && !undef(lo) && (has(lo) || has(hi) || a.length > hi) ? W.intDef(f, dv, A(lo), A(hi)) : W.int(f, dv)));
       }
       case 'diff': case 'derivative':
-        return W.diff(F(0), has(1) ? A(1) : W.id('x'), has(2) ? A(2) : null, has(3) ? A(3) : null);
+        return O((x) => W.diff(x, has(1) ? A(1) : W.id('x'), has(2) ? A(2) : null, has(3) ? A(3) : null));
       case 'limit': {
         const dir = !vs && has(3) ? ({ '1': 1, '-1': -1, '−1': -1 }[S(strip(a[3])).replace(/\s/g, '')] || 0) : 0;
-        return W.lim(F(0), vs ? A(vs.v) : has(2) ? A(2) : W.id('x'), A(vs ? vs.at : 1), dir);
+        return O((x) => W.lim(x, vs ? A(vs.v) : has(2) ? A(2) : W.id('x'), A(vs ? vs.at : 1), dir));
       }
       case 'sum': case 'product':
-        return W.sum(name, F(0), vs ? A(vs.v) : has(3) ? A(3) : W.id('x'), A(vs ? vs.lo : 1), A(vs ? vs.hi : 2));
+        return O((x) => W.sum(name, x, vs ? A(vs.v) : has(3) ? A(3) : W.id('x'), A(vs ? vs.lo : 1), A(vs ? vs.hi : 2)));
       case 'dsolve': {
         // (as drawn: diff(y, x) is y′; the second argument is the value of y at x = 0)
         const eq = (x) => {
@@ -831,7 +831,7 @@
         return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null, has(2) ? A(2) : null);
       }
     }
-    return a.length === 1 ? O((x) => W.fn(n.said || (n.inv ? 'arc' + name : name), [x])) : W.fn(n.said || (n.inv ? 'arc' + name : name), a.map((x) => S(strip(x))));
+    return a.length === 1 ? O((x) => W.fn(n.said || (n.inv ? 'arc' + name : name), [x])) : W.fn(n.said || (n.inv ? 'arc' + name : name), a.map((x, i) => (i === a.length - 1 ? F(i) : S(strip(x))))); // (the last of several: "maximum of 2, x plus 3" was max(2, x) + 3 too)
   }
 
   // Renders text into el with KaTeX; false (and nothing changed) when it cannot be read or KaTeX is missing.
