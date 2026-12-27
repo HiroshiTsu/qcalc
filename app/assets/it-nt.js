@@ -258,26 +258,27 @@
       input: (v) => 'gcd(' + v.a + ', ' + v.b + ')',
       compute: async (v, ctx) => {
         if (!opt(v.a) || !opt(v.b)) return null;
-        const a = babs(bigIn(v.a, 'a')), b = babs(bigIn(v.b, 'b'));
+        // (GC-1: the signs of the two typed: gcd(−2647, 1173) had the s and t, and the inverse, of 2647, without a word)
+        const a0 = bigIn(v.a, 'a'), b0 = bigIn(v.b, 'b'), a = babs(a0), b = babs(b0);
         if (a === 0n && b === 0n) throw SetErr('t.gcd-0-0-is-not-defined.ad4e3f', 'gcd(0, 0) is not defined', 'gcd(0, 0) は定義されません');
         // the table of the extended algorithm: rᵢ₊₁ = rᵢ₋₁ − qᵢ·rᵢ, the same for s and t
         const R_ = [a, b], S_ = [1n, 0n], T_ = [0n, 1n], Qs = [];
         while (R_[R_.length - 1] !== 0n) { const k = R_.length - 1, q = R_[k - 1] / R_[k]; Qs[k] = q; R_.push(R_[k - 1] - q * R_[k]); S_.push(S_[k - 1] - q * S_[k]); T_.push(T_[k - 1] - q * T_[k]); }
         const rows = R_.map((r, i) => [String(i), big(r), Qs[i] !== undefined ? big(Qs[i]) : '', big(S_[i]), big(T_[i])]);
-        const g = R_[R_.length - 2], s0 = S_[S_.length - 2], t0 = T_[T_.length - 2], steps = [];
+        const g = R_[R_.length - 2], s0 = S_[S_.length - 2] * (a0 < 0n ? -1n : 1n), t0 = T_[T_.length - 2] * (b0 < 0n ? -1n : 1n), steps = [];
         let x = a, y = b; let k = 0;
         while (y && k < 12) { const q = x / y, r = x % y; steps.push(TF('t.x.e21b09', '{0} = {1} × {2} + {3}', '{0} = {1} × {2} + {3}', big(x), big(q), big(y), big(r))); [x, y] = [y, r]; k++; }
         if (y) steps.push('…');
-        steps.push(TF('t.gcd.6177cb', 'gcd = {0}; {1} × {2} + {3} × {4} = {0}', 'gcd = {0}、{1} × {2} + {3} × {4} = {0}', big(g), bp(s0), big(a), bp(t0), big(b)));
+        steps.push(TF('t.gcd.6177cb', 'gcd = {0}; {1} × {2} + {3} × {4} = {0}', 'gcd = {0}、{1} × {2} + {3} × {4} = {0}', big(g), bp(s0), bp(a0), bp(t0), bp(b0)));
         const lcm = a && b ? a / g * b : 0n;
         const notes = [TF('t.lcm.fe188c', 'lcm = {0}', 'lcm = {0}', big(lcm))];
-        if (g === 1n && b > 1n) notes.push(TF('t.mod.01653b', '{0}⁻¹ mod {1} = {2}', '{0}⁻¹ mod {1} = {2}', big(a), big(b), big(md(s0, b))));
-        else if (b > 1n) notes.push(TF('t.no-inverse-of-mod-gcd-1.6f58f0', 'No inverse of {0} mod {1} (gcd ≠ 1)', '{0} の mod {1} での逆元はない（gcd ≠ 1）', big(a), big(b)));
+        if (g === 1n && b > 1n) notes.push(TF('t.mod.01653b', '{0}⁻¹ mod {1} = {2}', '{0}⁻¹ mod {1} = {2}', bp(a0), big(b), big(md(s0, b))));
+        else if (b > 1n) notes.push(TF('t.no-inverse-of-mod-gcd-1.6f58f0', 'No inverse of {0} mod {1} (gcd ≠ 1)', '{0} の mod {1} での逆元はない（gcd ≠ 1）', bp(a0), big(b)));
         const chk = bits(a) < 2000 && bits(b) < 2000 ? await engRaw('gcd(' + a + ';' + b + ')') : null;
         if (ctx.stale()) return null;
         if (chk) notes.push(chk.v === g.toString() ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : 'CHECK FAILED');
-        if (s0 * a + t0 * b !== g) notes.push('CHECK FAILED (Bézout)');
-        return { ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a) + ', ' + bigFull(b) + ') = ' + bigFull(g), copy: bigFull(g) };
+        if (s0 * a0 + t0 * b0 !== g) notes.push('CHECK FAILED (Bézout)');
+        return { ans: 'gcd = ' + big(g), sub: '(s = ' + big(s0) + ', t = ' + big(t0) + ')', note: notes.join(' · '), steps, blocks: [table(['i', 'rᵢ', 'qᵢ', 'sᵢ', 'tᵢ'], rows.slice(0, 80))], answer: 'gcd(' + bigFull(a0) + ', ' + bigFull(b0) + ') = ' + bigFull(g), copy: bigFull(g) };
       } },
     { k: 'prime', label: T('t.primes-and-factors.b8b292', 'Primes and factors', '素数判定・素因数分解'),
       fields: [['n', T('t.number-or-2-61-1.2269df', 'Number (or 2^61 − 1 …)', '数（2^61 − 1 なども）'), '360', {}]],
