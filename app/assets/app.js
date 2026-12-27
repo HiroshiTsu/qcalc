@@ -683,7 +683,7 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(r.parsed, String(p.expr)); // (#1π: 5 × pi, not (1 × 5) × pi; D-195)
+        if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
@@ -31514,6 +31514,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       : e === 'empty' ? tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')
       : e === 'binary' ? tr('t.this-is-not-a-text-file.583d87', 'This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
       : e === 'histformat' ? tr('t.this-is-not-a-history-file.27e9c2', 'This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
+      : /^histtwice /.test(e) ? trf('t.the-number-is-on-two-lines.be2b94', 'The number #{0} is on two lines of this file. Each line of a history has a number of its own: nothing was read', '番号 #{0} が、このファイルの 2 つの行にあります。履歴の番号は 1 行に 1 つなので、読み込みませんでした', e.slice(10))
+      : /^histline /.test(e) ? trf('t.line-of-this-file-was.a12c79', 'Line {0} of this file was changed and cannot be read: nothing was read', 'このファイルの {0} 行目は、書き換わっていて読めません。何も読み込みませんでした', e.slice(9))
       : tr('t.could-not-read-the-file.2e3fef', 'Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)
@@ -37556,7 +37558,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (let i = 1; i < rows.length; i++) {
         const id = String(rows[i][col.no] || '').trim().replace(/^0+(?=\d)/, '');
         if (!/^\d{1,9}$/.test(id) || id === '0') continue;
-        if (seen.has(id)) return { error: 'histformat' };
+        if (seen.has(id)) return { error: 'histtwice ' + id }; // (LF-3: said so; the words were that the file has no columns Expression and Result)
         seen.add(id);
       }
     }
@@ -37618,7 +37620,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow) || (!!h.noans && !h.formula && keptValueOk({ input: val, result: res, shownHow: h.shownHow })));
       if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
-      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
+      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histline ' + (i + 1) };
       if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';

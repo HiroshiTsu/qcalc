@@ -2318,6 +2318,8 @@
     "t.read-a-history-file-csv-file.c77774": "Eine Verlaufsdatei einlesen (CSV-Datei)",
     "t.reading-a-history-file-is-a.4a51f0": "Das Einlesen einer Verlaufsdatei ist eine Funktion von QCalc Pro",
     "t.this-is-not-a-history-file.27e9c2": "Das ist keine Verlaufsdatei von QCalc: Ihr fehlen die Spalten Ausdruck und Ergebnis",
+    "t.the-number-is-on-two-lines.be2b94": "Die Nummer #{0} steht in zwei Zeilen dieser Datei. Jede Zeile eines Verlaufs hat ihre eigene Nummer: Es wurde nichts eingelesen",
+    "t.line-of-this-file-was.a12c79": "Zeile {0} dieser Datei wurde geändert und ist nicht lesbar: Es wurde nichts eingelesen",
     "t.lines-in-the-file.cda5a7": "{0} Zeilen in der Datei",
     "t.of-them-are-in-the-history.78309e": "({0} davon sind schon im Verlauf)",
     "t.this-file-was-written-before.da3dcd": "Diese Datei wurde vor QCalc 2.1 geschrieben: Ein aus einem Werkzeug übernommener Wert kommt so zurück, wie er angezeigt wurde (gerundet), und #n und ans verwenden ihn so. Eine Sicherung (JSON-Datei) behält solche Werte.",

@@ -441,6 +441,10 @@ jobs:
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+      # (2.3.1, LM-1: known limits, and random ones against the values far out, by mpmath)
+      - name: The limits of the engine (tests/engine/limits.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/limits.py --n 150 --seed 1
       # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
       - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
         if: always() && !matrix.variant
@@ -513,6 +517,8 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (D-184: a word that is not known is named, not worked out; what a word is read as is said. And no word reaches the engine that it would take apart into letters, none of its own names is stopped)
           r node tests/reading/words-said.cjs
+          # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
+          r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs
           r node tests/reading/words-known.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)

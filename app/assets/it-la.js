@@ -200,6 +200,13 @@
           roots = [r1].concat(D >= -1e-12 ? [(-b2 + Math.sqrt(Math.max(0, D))) / 2, (-b2 - Math.sqrt(Math.max(0, D))) / 2] : []);
           if (D < -1e-12) cplx = [[-b2 / 2, Math.sqrt(-D) / 2]];
         }
+        // (a root that is a whole number or a fraction is that one, by the polynomial itself: λ = 2, not ≈ 2; LF-2)
+        const den = c.reduce((m, co) => m * co.d / bgcd(m, co.d), 1n), exact = new Map();
+        roots = roots.map((x) => {
+          const q = x * fnum(F(den)), f = Math.abs(q) < 1e15 ? F(BigInt(Math.round(q)), den) : null;
+          if (!f || !fzero(c.reduce((s, co) => fadd(fmul(s, f), co), F(0n)))) return x;
+          exact.set(fnum(f), fshow(f)); return fnum(f);
+        });
         // an eigenvector of each real root: the null space of A − λI (floats, the largest pivot)
         const vecs = [];
         const uniq = [];
@@ -222,8 +229,8 @@
           const big = Math.max(...vv.map(Math.abs));
           vecs.push([lam, vv.map((x) => x / big)]);
         }
-        const rows = vecs.map(([lam, vv]) => [S(lam, 8).replace(/^≈ /, '≈ '), '(' + vv.map((x) => S(Math.abs(x) < 1e-12 ? 0 : x, 6).replace(/^≈ /, '')).join(', ') + ')']);
-        const lamT = roots.map((x) => S(Math.abs(x) < 1e-12 ? 0 : x, 10)).concat(cplx.flatMap(([re, im]) => [S(re, 8).replace(/^≈ /, '') + ' + ' + S(im, 8).replace(/^≈ /, '') + 'i', S(re, 8).replace(/^≈ /, '') + ' − ' + S(im, 8).replace(/^≈ /, '') + 'i']));
+        const rows = vecs.map(([lam, vv]) => [exact.get(lam) || S(lam, 8), '(' + vv.map((x) => S(Math.abs(x) < 1e-12 ? 0 : x, 6).replace(/^≈ /, '')).join(', ') + ')']);
+        const lamT = roots.map((x) => exact.get(x) || S(Math.abs(x) < 1e-12 ? 0 : x, 10)).concat(cplx.flatMap(([re, im]) => [S(re, 8).replace(/^≈ /, '') + ' + ' + S(im, 8).replace(/^≈ /, '') + 'i', S(re, 8).replace(/^≈ /, '') + ' − ' + S(im, 8).replace(/^≈ /, '') + 'i']));
         const engT = resTxt ? resTxt.replace(/^.*?(=|≈)\s*/, '').replace(/^\[|\]$/g, '').split(/\s{2,}/).join(', ') : '';
         return { ans: 'λ = ' + lamT.join(', '), sub: '', note: TF('t.characteristic-polynomial-0.15bf7c', 'Characteristic polynomial: {0} = 0', '固有多項式：{0} = 0', poly) + (engT ? ' · ' + TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', engT) : ''),
           steps: [TF('t.det-a-i.46163e', 'det(A − λI) = {0}', 'det(A − λI) = {0}', poly), TF('t.trace-det.3e1298', 'trace = {0}, det = {1}', 'トレース = {0}、det = {1}', fshow(tr(M)), fshow(det(M)))],

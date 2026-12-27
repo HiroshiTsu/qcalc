@@ -2316,6 +2316,8 @@
     "t.read-a-history-file-csv-file.c77774": "Leggi un file di cronologia (file CSV)",
     "t.reading-a-history-file-is-a.4a51f0": "Leggere un file di cronologia è una funzione di QCalc Pro",
     "t.this-is-not-a-history-file.27e9c2": "Questo non è un file di cronologia di QCalc: non ha le colonne Espressione e Risultato",
+    "t.the-number-is-on-two-lines.be2b94": "Il numero #{0} è su due righe di questo file. Ogni riga di una cronologia ha il suo numero: non è stato letto nulla",
+    "t.line-of-this-file-was.a12c79": "La riga {0} di questo file è stata modificata e non si può leggere: non è stato letto nulla",
     "t.lines-in-the-file.cda5a7": "{0} righe nel file",
     "t.of-them-are-in-the-history.78309e": "({0} sono già nella cronologia)",
     "t.this-file-was-written-before.da3dcd": "Questo file è stato scritto prima di QCalc 2.1: un valore conservato da uno strumento torna come era mostrato (arrotondato), e #n e ans lo usano così. Un backup (file JSON) conserva questi valori.",

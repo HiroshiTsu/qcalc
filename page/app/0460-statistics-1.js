@@ -625,6 +625,8 @@
       : e === 'empty' ? tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')
       : e === 'binary' ? tr('t.this-is-not-a-text-file.583d87', 'This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
       : e === 'histformat' ? tr('t.this-is-not-a-history-file.27e9c2', 'This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
+      : /^histtwice /.test(e) ? trf('t.the-number-is-on-two-lines.be2b94', 'The number #{0} is on two lines of this file. Each line of a history has a number of its own: nothing was read', '番号 #{0} が、このファイルの 2 つの行にあります。履歴の番号は 1 行に 1 つなので、読み込みませんでした', e.slice(10))
+      : /^histline /.test(e) ? trf('t.line-of-this-file-was.a12c79', 'Line {0} of this file was changed and cannot be read: nothing was read', 'このファイルの {0} 行目は、書き換わっていて読めません。何も読み込みませんでした', e.slice(9))
       : tr('t.could-not-read-the-file.2e3fef', 'Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)

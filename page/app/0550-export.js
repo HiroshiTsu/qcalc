@@ -313,7 +313,7 @@
       for (let i = 1; i < rows.length; i++) {
         const id = String(rows[i][col.no] || '').trim().replace(/^0+(?=\d)/, '');
         if (!/^\d{1,9}$/.test(id) || id === '0') continue;
-        if (seen.has(id)) return { error: 'histformat' };
+        if (seen.has(id)) return { error: 'histtwice ' + id }; // (LF-3: said so; the words were that the file has no columns Expression and Result)
         seen.add(id);
       }
     }
@@ -375,7 +375,7 @@
       const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow) || (!!h.noans && !h.formula && keptValueOk({ input: val, result: res, shownHow: h.shownHow })));
       if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
-      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
+      if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histline ' + (i + 1) };
       if (col.context >= 0) h.contextKnown = true;
       if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
       const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';

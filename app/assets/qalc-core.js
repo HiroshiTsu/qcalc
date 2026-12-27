@@ -2262,7 +2262,7 @@ continue
 }
 if(t.k==='num'){const L1=last(),more=!!L1&&L1.k==='num'&&L1.b===t.a;
 if(sp&&L1&&L1.k==='num'&&!row()&&!ofPower()&&/^0[xbo]/i.test(v)&&!/^0[xbo]/i.test(L1.v))
-refuse('digits',L1.v + ' ' + v,L1.v + v,L1.v + ' × ' + v);
+refuse('unread',L1.v + ' ' + v);
 if(v==='0'&&/^x[\p{L}\d_]/iu.test(s.slice(t.b,t.b + 3))){const w=/^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a,t.a + 40));
 refuse('value',w ? w[0]:v)
 }
@@ -4054,8 +4054,9 @@ return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,
 })();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
-var parts=core.tree.parts;
+var mapped=core.tree.mapped,parts=core.tree.parts;
 var CIRCULAR=core.functions.CIRCULAR,oneOf=core.functions.oneOf;
+var ownValue=core.symbols.ownValue;
 const fullTurn=(unit)=>({deg:'360',gra:'400'}[unit]||'2π');
 const INVERSE=new RegExp('^(?:a(?:rc)?(?:' + oneOf(CIRCULAR)+ '|tan2)|arg)$');
 const plain=(n)=>/^(?:num|name|call|group|pow)$/.test(n.k)||(n.k==='prod'&&(!!n.side||n.x.every(({v})=>v.k==='num'||(v.k==='name'&&v.as==='const'))));
@@ -4075,7 +4076,68 @@ for(const[i,w]of at.sort((p,q)=>q[0]- p[0]))
 out=out.slice(0,i)+ w + out.slice(i);
 return out.replace(/\\v₀/g,()=>box[k++])+(answer&&t.k==='call'&&(t.inverse||INVERSE.test(t.name))? ' to rad':'')
 }
-return Object.freeze({fullTurn,radians})
+const WITH_UNIT=/^(?:°|deg|degrees?|rad|radians?|gra|gradians?|gon|arcmin|arcsec|mrad)$/;
+const pure=(n)=>n.k==='num'||(n.k==='name' ? n.as==='const'&&/^(?:π|pi|e)$/.test(n.name):/^(?:group|neg|pow|prod|sum|call)$/.test(n.k)&&!(n.k==='call'&&(n.inverse||INVERSE.test(n.name)))&&parts(n).every(pure));
+function ofOwn(name){const v=ownValue(name),t=v!==null&&v.length < 200&&/°|rad|deg|gra|arc|\barg\b/.test(v)? parse(v):null;
+return t&&t.k!=='other'&&t.k!=='refused' ? kind(t):''
+}
+const kind1=(n)=>(n.k==='post' ?(WITH_UNIT.test(n.op)&&pure(n.x)? 'unit':''):n.k==='name' ?(n.as==='own' ? ofOwn(n.name):n.as==='word'&&WITH_UNIT.test(n.name)? 'unit':'')
+:n.k==='call'&&(n.inverse ? CIRCULAR.includes(n.name):INVERSE.test(n.name))? 'number':'');
+function kind(n){if(n.k==='group'||n.k==='neg')
+return kind(n.x);
+if(n.k==='sum'){const l=n.x.map((t)=>kind(t.v));
+return l.includes('')? '':l.includes('number')? 'number':'unit'
+}
+if(n.k!=='prod')
+return kind1(n);
+const of=n.x.filter((f)=>!pure(f.v));
+return of.length===1&&/^[×·*]?$/.test(of[0].op)&&n.x.every((f)=>/^[×·*/÷]?$/.test(f.op))? kind(of[0].v):''
+}
+const at=(n)=>({a:n.a,b:n.b}),named=(name,n)=>({k:'name',name,as:'word',...at(n)});
+const toDefault=(x)=>({k:'call',name:'radtodef',args:[x],bare:false,...at(x)});
+const asNumber=(n)=>toDefault({k:'prod',side:false,x:[{op:'',v:{k:'group',x:n,...at(n)}},{op:'/',v:named('rad',n)}],...at(n)});
+const asAngle=(n)=>({k:'prod',side:false,x:[{op:'',v:{k:'group',x:n,...at(n)}},{op:'×',v:named('rad',n)},{op:'/',v:toDefault({k:'num',text:'1',...at(n)})}],...at(n)});
+const TOGETHER=/^(?:max|min|mod|rem)$/;
+const has=(n,f)=>f(n)||parts(n).some((x)=>has(x,f));
+const oneAngle=(n)=>(has(n,(x)=>kind1(x)==='number')&&has(n,(x)=>kind1(x)==='unit')? together(n,false):n);
+function together(n,inside){const mixed=(l)=>{const k=l.map(kind);return k.includes('unit')&&k.includes('number')&&!k.includes('')};
+const one=(x,inSum=false)=>{const k=kind(x),y=together(x,false);return inside&&inSum ?(k==='number' ? asAngle(y):y):k==='unit' ? asNumber(y):y};
+if(n.k==='sum')
+return mixed(n.x.map((t)=>t.v))?{...n,x:n.x.map((t)=>({...t,v:one(t.v,true)}))}:{...n,x:n.x.map((t)=>({...t,v:together(t.v,inside)}))};
+if(n.k==='rel'&&mixed([n.l,n.r]))
+return{...n,l:one(n.l),r:one(n.r)};
+if(n.k==='call'){if(TOGETHER.test(n.name)&&mixed(n.args))
+return{...n,args:n.args.map((x)=>one(x))};
+return{...n,args:n.args.map((x)=>together(x,!n.inverse&&CIRCULAR.includes(n.name)))}
+}
+if(n.k==='prod'&&n.x.length===2&&/^(?:mod|rem)$/.test(n.x[1].op)&&mixed([n.x[0].v,n.x[1].v]))
+return{...n,x:n.x.map((f)=>({...f,v:one(f.v)}))};
+if(n.k==='prod'&&!inside){const by=n.x.filter((f)=>!pure(f.v));
+if(by.length===2&&by.some((f)=>/^[/÷]$/.test(f.op))&&mixed(by.map((f)=>f.v)))
+return{...n,x:n.x.map((f)=>({...f,v:one(f.v)}))};
+}
+if(n.k==='define')
+return{...n,x:together(n.x,false)};
+return mapped(n,(x)=>together(x,inside&&/^(?:group|neg|prod)$/.test(n.k)))
+}
+function anglesTyped(s){if(!s.includes('radtodef('))
+return s;
+const other=new Map(),opened=[];
+s.split('').forEach((c,k)=>{const o=c===')' ? opened.pop():undefined;if(c==='(')
+opened.push(k);if(o!==undefined)
+other.set(o,k).set(k,o);});
+for(const{index:at}of s.matchAll(/radtodef\(/g)){const end=other.get(at + 8),x=s.slice(at + 9,end),angle=/^(\(.*\)) \/ radian$/.exec(x),from=x==='1' ? other.get(at - 4):undefined;
+if(end===undefined)
+return s;
+if(angle)
+return anglesTyped(s.slice(0,at)+ angle[1]+ s.slice(end + 1));
+const number=from===undefined ? null:/^\((.*?)(?: ×)? radians?\) \/ $/.exec(s.slice(from,at));
+if(number)
+return anglesTyped(s.slice(0,from)+ number[1]+ s.slice(end + 1));
+}
+return s
+}
+return Object.freeze({fullTurn,radians,oneAngle,anglesTyped})
 })();
 // ---- core/src/engine.ts
 core.engine=(function(){const PM_NUM=/([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
@@ -4803,6 +4865,7 @@ var inBrackets=core.names.inBrackets;
 var own=core.symbols.own,ownBody=core.symbols.ownBody,ownFunction=core.symbols.ownFunction,ownValue=core.symbols.ownValue;
 var lettersBefore=core.vars.lettersBefore,putAll=core.vars.putAll,WHOLE=core.vars.WHOLE,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,LETTERS=core.vars.LETTERS,isUnit=core.vars.isUnit,isEngineUnit=core.vars.isEngineUnit,engineName=core.vars.engineName,isPair=core.vars.isPair,longOf=core.vars.longOf;
 var isPairWord=core.meaning.isPairWord,sentAs=core.meaning.sentAs;
+var oneAngle=core.angles.oneAngle;
 const asWritten=(f)=>/^(?:replace|roman|atom|planet)$/.test(f)||NUMBER_TEXTS.includes(f);
 const bare=(n)=>(n.k==='group' ? bare(n.x):n);
 const plain=(n)=>(n.k==='num'||n.k==='name'||n.k==='time'||n.k==='hole'||n.k==='call'||n.k==='matrix'||n.k==='text'||n.k==='date'||n.k==='list'||n.k==='ref');
@@ -5330,7 +5393,7 @@ case 'define':return define(n,w);
 }
 }
 const rel=(n,w)=>(n.k==='name'||n.k==='num' ? write1(n,w):as(n,w));
-function forEngine(n,said,inFunction=false){try{n=inFunction ? n:perKelvin(n);
+function forEngine(n,said,inFunction=false){try{n=inFunction ? n:perKelvin(oneAngle(n));
 return write1(n,{top:n,deep:0,keep:inFunction ?['x','y','z']:[],define:inFunction,spent:{n:0},said:said||{read:[],variable:[],large:false,infinite:false}})
 }
 catch(e){return{other:unread(e).why}

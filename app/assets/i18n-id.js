@@ -2311,6 +2311,8 @@
     "t.read-a-history-file-csv-file.c77774": "Baca file riwayat (file CSV)",
     "t.reading-a-history-file-is-a.4a51f0": "Membaca file riwayat adalah fitur QCalc Pro",
     "t.this-is-not-a-history-file.27e9c2": "Ini bukan file riwayat QCalc: tidak ada kolom Ekspresi dan Hasil",
+    "t.the-number-is-on-two-lines.be2b94": "Nomor #{0} ada di dua baris file ini. Setiap baris riwayat punya nomornya sendiri: tidak ada yang dibaca",
+    "t.line-of-this-file-was.a12c79": "Baris {0} file ini sudah diubah dan tidak bisa dibaca: tidak ada yang dibaca",
     "t.lines-in-the-file.cda5a7": "{0} baris dalam file",
     "t.of-them-are-in-the-history.78309e": "({0} di antaranya sudah ada di riwayat)",
     "t.this-file-was-written-before.da3dcd": "File ini ditulis sebelum QCalc 2.1: nilai yang disimpan dari alat kembali seperti yang ditampilkan (dibulatkan), dan #n serta ans memakainya begitu. Cadangan (file JSON) menyimpan nilai seperti itu.",

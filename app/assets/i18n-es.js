@@ -2330,6 +2330,8 @@
     "t.read-a-history-file-csv-file.c77774": "Leer un archivo de historial (archivo CSV)",
     "t.reading-a-history-file-is-a.4a51f0": "Leer un archivo de historial es una función de QCalc Pro",
     "t.this-is-not-a-history-file.27e9c2": "No es un archivo de historial de QCalc: no tiene las columnas Expresión y Resultado",
+    "t.the-number-is-on-two-lines.be2b94": "El número #{0} está en dos líneas de este archivo. Cada línea de un historial tiene su propio número: no se leyó nada",
+    "t.line-of-this-file-was.a12c79": "La línea {0} de este archivo se modificó y no se puede leer: no se leyó nada",
     "t.lines-in-the-file.cda5a7": "{0} líneas en el archivo",
     "t.of-them-are-in-the-history.78309e": "({0} ya están en el historial)",
     "t.this-file-was-written-before.da3dcd": "Este archivo se escribió antes de QCalc 2.1: un valor guardado desde una herramienta vuelve tal como se mostraba (redondeado), y #n y ans lo usan así. Una copia de seguridad (archivo JSON) conserva esos valores.",

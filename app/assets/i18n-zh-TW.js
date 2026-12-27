@@ -2319,6 +2319,8 @@
     "t.read-a-history-file-csv-file.c77774": "讀取歷史紀錄檔案（CSV 檔案）",
     "t.reading-a-history-file-is-a.4a51f0": "讀取歷史紀錄檔案是 QCalc Pro 的功能",
     "t.this-is-not-a-history-file.27e9c2": "這不是 QCalc 的歷史紀錄檔案（沒有「運算式」與「結果」欄）",
+    "t.the-number-is-on-two-lines.be2b94": "編號 #{0} 出現在此檔案的兩行中。歷史紀錄每一行只有一個編號，因此沒有讀取任何內容",
+    "t.line-of-this-file-was.a12c79": "此檔案的第 {0} 行已被更改，無法讀取。沒有讀取任何內容",
     "t.lines-in-the-file.cda5a7": "檔案中的行：{0} 行",
     "t.of-them-are-in-the-history.78309e": "（其中 {0} 行已在歷史紀錄中）",
     "t.this-file-was-written-before.da3dcd": "此檔案是 QCalc 2.1 之前的格式：從工具保留在歷史紀錄中的值會依顯示的樣子（已捨入）讀回，#n 與 ans 也會使用該值。備份（JSON 檔案）可保留原本的值。",
