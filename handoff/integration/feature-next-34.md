@@ -30,3 +30,10 @@
 ## 流した試験
 
 typecheck・ratchet・parts 合格。画面：histcsvdates 4/4、histcsvrefs210・histexport220・csvappend210・csvkept210・csvresults210・notecsv210・notememos210・statcsv210・backupdigits210 合格。tests/refactor の history-csv・csv-hist-review7・history-review-220 合格。
+
+## 残した物
+
+- **CS-3（低）**：`\a` のように「未知数」と書いた文字の行（`(\a+\b)^2 to expand` = a² + 2ab + b²）は、CSV から読み込むと、答えの a・b が単位（アール・バーン）になり、`#n × 3` が「30000 m⁴ + 600 ym²」になる。2.3.0 も同じ。答えの文は CSV でも同じに見える。直し方の案：読み込む時に、その行と、使っている行（`#n`・ans）の式の `\a` から未知数の名前を集めて、答えの中のその文字を未知数に戻す（ファイルの形は変えない。変えると前の版が読めなくなる）。
+- 通貨と近似値の行は、CSV に書いてある桁からの続きになる（`#1 × 3` が ¥14119.35 と ¥14119.353 のように、終わりの桁が違う）。CSV に書いた値がそのまま使われるためで、前からの決まり。
+
+無作為の比べ：30 種（1 種は 9 行と、その `#n × 3` の 9 行）。値の違いは CS-2 と CS-3 だけ。選んだ行の合計・平均の無作為の比べは未実施。
