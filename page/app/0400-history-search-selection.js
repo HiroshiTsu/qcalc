@@ -272,7 +272,7 @@
   async function valueNumber(expr, more) {
     if (!QalcCore.engine.isAutoSafe(String(expr))) return null;
     const r = await Bridge.ask('calc', { expr: String(expr), opts: engineOpts.value(Object.assign({ approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }, more)), timeout: 2000 });
-    if (!came(r)) return null;
+    if (!came(r) || (more && r.notThat)) return null; // (sameUnit: not 1 J as a temperature, E = kT)
     return answerNumber({ result: String(r.result), base: 10 });
   }
   // ((2.3.2, M7-6) the values in the unit of the first one: true when every one could be written in it (vals changed), else false (as they were)
