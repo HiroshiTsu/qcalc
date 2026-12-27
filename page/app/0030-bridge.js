@@ -81,9 +81,9 @@
     const forms = (inFunction, whole, stop) => (t) => {
       if (typeof t !== 'string' || !t.trim() || (passed.has(t) && !(whole && (written.get(t) || {}).cut))) return t;
       const T = treeForm(t, inFunction);
-      if (whole && T && T.cut) stop(trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', T.cut));
+      if (whole && T && T.cut) stop(trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', T.cut));
       if (T && !T.refused) return T.expr;
-      if (T || !QalcCore.gate.isPlain(t)) stop(Bridge.refused(t) || trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', String(T ? T.refused.text : t).slice(0, 40)));
+      if (T || !QalcCore.gate.isPlain(t)) stop(Bridge.refused(t) || trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', String(T ? T.refused.text : t).slice(0, 40)));
       return t;
     };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
@@ -146,7 +146,7 @@
       // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
       // number is written so that it is read again as it is (NG-44)
       // ((2.3.1, D-196) told: the exact form too where it is what was typed, 1/3: sent as 1 × (1/3), a value, as an ans that is put in (UW02). The same number, exact as before; what was read is said as typed)
-      const asValue = (o) => { if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
+      const asValue = (o0) => { const o = Object.assign({}, o0); delete o.other; if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
       const asked = (o) => Promise.resolve(raw(cmd, asValue(o))).then((r) => {
         if (!r || typeof r !== 'object') return r;
         if (o.opts && o.opts.told && r.parsed) r.parsed = String(r.parsed).replace(/^1 × \((.*)\)$/, '$1');
@@ -155,6 +155,12 @@
         // that is a decimal as "ans"; worked out with decimals then; what it
         // kept of the refused one as ans is taken back first)
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        // (three equations the engine gives up on as they stand, x + y + z = 6, x + y − z = 0, x − y + z = 2: worked out with them in another order; the first answer stays when none is found)
+        if (!o.other && noted(r, 'isolate')) {
+          const list = QalcCore.asks.otherOrders(String(o.expr));
+          const next = (i) => (i >= list.length ? asked(Object.assign({}, o, { other: true })) : asked(Object.assign({}, o, { expr: list[i], other: true, store: false, preview: true })).then((x) => (noted(x, 'isolate') || !came(x) ? next(i + 1) : asked(Object.assign({}, o, { expr: list[i], other: true })).then((y) => Object.assign(y, r.parsed ? { parsed: r.parsed } : {})))));
+          if (list.length) return next(0);
+        }
         // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
         const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
         if (made && !QalcCore.symbols.ownAs(made[1]) && QalcCore.vars.isEngineWord(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
@@ -233,7 +239,7 @@
     const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
     // what is said of lines that are not drawn (as they are given: a box gives them as typed)
     /** @param {string[]} lines */
-    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描きません：{0}。グラフでは名前を定義したり、何かを変えたりできません。定義は計算の欄でして、ここには関数だけを書いてください')
+    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描画できません：{0}。グラフの欄では、名前の定義や値の変更はできません。定義は計算の入力欄で行い、ここには関数だけを書いてください')
       .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
     Bridge.send = (cmd, p) => {
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {
@@ -248,6 +254,12 @@
       return send(cmd, p);
     };
   }
+  // (x² + 2x + 5 = 0 is "false", and ln(x) + ln(x + 3) = 3 stayed as it was typed: said, with solve(…), which has the complex solutions, and Giac's)
+  QC.equationNote = (expr, result) => {
+    const eq = QalcCore.asks.unsolved(Bridge.typedOf(expr), result), ask = eq ? toDisplay(eq.ask) : '';
+    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べる時は：{0}', ask)
+      : trf('t.not-solved-in-this-form-you.3446ad', 'Not solved in this form. You can try: {0}', 'この形のままでは解けませんでした。次の式で解けることがあります：{0}', ask);
+  };
   // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an
   // expression. Bridge.ask changes nothing: preview true and store false whatever it is given (the tools, the preview, the graphs, a
   // value worked out again, the statistics, the checks of Giac's answers). Bridge.commit may change something (a definition, ans): only

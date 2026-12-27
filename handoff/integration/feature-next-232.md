@@ -31,3 +31,37 @@
 - エンジン：listed-names 404、listed-units-231、為替レート（engine-rates）は合格。Java の試験は全部合格。
 - 未実施：全体試験、実機、since-230（2.3.0 の木が要る）、AAB。
 - リリースの前に：為替レートをその日の物にする（feature-next-17.md の手順）。fix/more-4b-231 など、4cb8e917 の後で 2.3.1 に入る物は、まだ入っていない。
+
+# 2 回目（QUEUE-231.md の 37 番、2026-12-27 夕方）
+
+## 入れた枝
+
+feature/next-15（bf91c7ba）、next-20b（107e5a8f）、next-30b（9b476404）、next-33（478122dc）、next-34（CSV、5d5b7955）、next-34b（グラフの札、f39f09ef）、next-8（b226ad73）、fix/more-2-231（64e5d0de）、fix/more-4c-231（6dad97a7）、fix/more-7d-231（M7-3、2574adec）、fix/gates-231（85516133）。
+
+- 手で直したぶつかり：0470-statistics-2.js（next-8 の 1 行が隣に足された。両方を残した）、function-names-221・failed-not-kept-221・型の上限（同じ直しが 2 つの枝にあったので、1 つだけ残した）。
+- feature/next-30（「新しい機能」の文）は、頼まれた一覧に無いので入れていない。
+
+## 合わせて初めて出た物と、直し
+
+| 出た物 | 直し |
+|---|---|
+| 部品のつながりが 2446（上限 2444） | 上限は上げず、2440 に下げた：niceNumber（きれいな分数）と viridis（3D の色）を QC.fn へ、そのまま移した |
+| 型の数が 205（上限 203） | QC.equationNote と QalcCore.mixed の宣言を足した。上限は 202 に下げた |
+| review7-stats-input・chatgpt-review-221 の A16（「quotNum is not defined」） | 1 回目にもう落ちていたのを、refactor の組を流さず見逃していた（QCalc実装の誤り）。試験が、本物の qc-num.js の関数を使うようにした（tests/lib/qc-fn.cjs） |
+| requests-wellformed-231 WF02 | next-8 が、上限を書いていない計算の頼みに max_chars を付けるようにしたため。期待値を合わせた |
+
+## 試験
+
+- `check` の 107 段のうち、手元で流せる 105 段を全部流して、不合格 0。npm test 686。
+- 読み：own-since 84,021、accepted 12,518、words-lang、words-signs など 9 つ合格。listed-names 404、Java 合格。
+- 画面（next-8 の新しい先端を合わせる前に流した）：next8 65、equation232 16、arctext231 4、graphwritten234 4、histcheck231 13、histcsvdates 4、keptunit231 4、mvmarks231 3、nextvalue221 13、notecolumn 9、noteforms 4、unitlist231 4、taxregion 16、statnum210 9、cad3d200 6、render3d 9、graph200 13、wordslang231（en・es・ja）。合わせた後：grapharea221 13、graphlow221 8、listorder231 5。不合格 0。
+- 未実施：全体試験、実機。
+- **core の大きさ：542,520 バイト（上限 550,000 の 98.6 %）。** 4cb8e917 は 536,210。残りは 7,480 バイトなので、core に足す枝は、合わせた時に上限を超えるおそれがある。
+
+## 続けて入れた物（頼まれた一覧の後で済みになった物）
+
+fix/more-7e-231（f85b6b71）と feature/next-36（日本語・スペイン語の文、49e94512）。
+
+- ぶつかり：it-prac.js の「SLA と停止時間」。読み方は next-8（「年 4 h」も「4 h / 年」も読む）、文は next-36 を採った。
+- 同じ番号の文が 2 か所で違った（t.is-this-address-in-it）ので、next-36 の文にそろえた（it-sys.js）。
+- prac200 16、pracgate200 2、next8 65、npm test 686、`check` の段は全部（npm ci と時刻の段を除く）：不合格 0。d5f8cc03 の記録に「i18n-meanings 合格」と書いたのは誤りで、その時はまだ落ちていた。次のコミットで直した。

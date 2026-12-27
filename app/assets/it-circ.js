@@ -68,7 +68,7 @@
       if (is('∀') || is('∃')) {
         const q = tk[i++].t, vars = [];
         while (peek() && peek().t === 'id') { vars.push(tk[i++].v); if (is(',') && peek(1) && peek(1).t === 'id' && !(peek(2) && peek(2).t === '(')) i++; else break; }
-        if (!vars.length) throw SetErr('t.a-name-is-needed-after.539b42', 'A name is needed after {0}', '{0} のあとに変数の名前が要ります', q);
+        if (!vars.length) throw SetErr('t.a-name-is-needed-after.539b42', 'A name is needed after {0}', '{0} のあとに変数の名前が必要です', q);
         let dom = null;
         if (is('∈')) { i++; const st = i; if (is('{')) { while (peek() && !is('}')) i++; want('}'); } else { while (peek() && (peek().t === 'n' || peek().t === '..' || peek().t === '-')) i++; } dom = tk.slice(st, i); }
         if (is(',') || is('.') || is(':')) i++;
@@ -85,18 +85,18 @@
       if (peek() && ops.indexOf(peek().t) >= 0) {
         const o = tk[i++].t;
         const b = arith();
-        if (b.bool) throw SetErr('t.a-comparison-of-two-numbers.99fa17', 'A comparison of two numbers is needed', '数どうしの比較が要ります');
+        if (b.bool) throw SetErr('t.a-comparison-of-two-numbers.99fa17', 'A comparison of two numbers is needed', '数どうしの比較が必要です');
         let node = { op: 'cmp', c: o, a: a.e, b: b.e };
         // a chain: 1 ≤ x < 5
         while (peek() && ops.indexOf(peek().t) >= 0 && peek().t !== '|') { const o2 = tk[i++].t, c2 = arith(); node = { op: 'and', a: node, b: { op: 'cmp', c: o2, a: b.e, b: c2.e } }; }
         return node;
       }
       if (a.e.op === 'id') return { op: 'pred', name: a.e.v, args: [] };
-      throw SetErr('t.a-comparison-or-a-predicate.4f0768', 'A comparison (= < ≤ …) or a predicate is needed after {0}', '{0} のあとに比較（= < ≤ など）か述語が要ります', showA(a.e));
+      throw SetErr('t.a-comparison-or-a-predicate.4f0768', 'A comparison (= < ≤ …) or a predicate is needed after {0}', '{0} のあとに比較（= < ≤ など）か述語が必要です', showA(a.e));
     }
     // arithmetic (or a formula in parentheses: then bool)
     function arith() { let e = term(); if (e.bool) return e; e = e.e; while (is('+') || is('-')) { const o = tk[i++].t; e = { op: o, a: e, b: req(term()) }; } return { e }; }
-    function req(x) { if (x.bool) throw SetErr('t.a-number-is-needed-here.3f31e1', 'A number is needed here', 'ここには数が要ります'); return x.e; }
+    function req(x) { if (x.bool) throw SetErr('t.a-number-is-needed-here.3f31e1', 'A number is needed here', 'ここには数が必要です'); return x.e; }
     function term() { let e = fac(); if (e.bool) return e; e = e.e; while (is('*') || is('/') || is('mod') || is('div')) { const o = tk[i++].t; e = { op: o, a: e, b: req(fac()) }; } return { e }; }
     function fac() { if (is('-')) { i++; const x = fac(); return { e: { op: 'neg', a: req(x) } }; } let e = pw(); if (e.bool) return e; return e; }
     function pw() { const b = prim(); if (b.bool) return b; if (is('^')) { i++; const x = fac(); return { e: { op: '^', a: b.e, b: req(x) } }; } return b; }

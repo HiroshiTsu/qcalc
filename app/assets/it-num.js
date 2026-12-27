@@ -241,7 +241,7 @@
         case 'call': if (n.args.length === 1 && !n.inverse && n.base === undefined && EX_FN.includes(n.name)) return { f: n.name, a: of(n.args[0]) }; throw unknown(n.name);
         default:
       }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(String(text).trim(), 8));
+      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', clipT(String(text).trim(), 8));
     };
     return r && { t: of(r.tree), src: r.src };
   }

@@ -6,6 +6,7 @@
 //   WL05 2 billion where it is 10¹² in the language: asked, not worked out
 //   WL06 a word of every day that is another thing after a number is told in one line, 5 ans in French; not after the keys 5 and ans; the answer is as it was
 //   WL07 5 cents where the money of the device has cents of its own (Canada, Switzerland, Ireland), and 2 EUR + 5 cent: how the cent was read is told; 5 Euro 50 Cent is 5.50 €, and nothing is told
+//   WL08 5 dollars where the money of the device is another dollar (Canada, Australia): read as USD, and told; not in the USA, nor in Japan, nor 5 dollars to CAD
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordslang231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
@@ -70,6 +71,12 @@ const TEXTS = {
     if (r.added !== 1 || !String(r.shown || '').replace(/0+$/, '').trim().endsWith(end.replace(/0+$/, '')) || (say ? !m.includes(say) : /[Cc]ents?[ "”“»]/.test(m)) || (/-C[AH]$/.test(locale) && /[Ee]uro/.test(all))) l.push([locale, t, r.shown, m]);
     await H.ctx.close(); }
   C.check('WL07', 'a cent that may be one of another currency', !l.length, l); }
+  { const l = []; for (const [locale, lang, t, word] of [['en-CA', 'en', '5 dollars', '"dollars"'], ['fr-CA', 'fr', '5 dollars', '« dollars »'], ['en-AU', 'en', '$5', '"$"'], ['zh-TW', 'zh-TW', '5 dollars', 'dollars'], ['es-CA', 'es', '5 dólares', 'dólares'], ['en-CA', 'en', '5 dollars to CAD', ''], ['en-US', 'en', '5 dollars', ''], ['ja-JP', 'ja', '5ドル', '']]) {
+    if (ONLY && ONLY !== lang) continue;
+    const H = await open(b, BASE, C, { lang, locale, numfmt: 'dot' }), r = await H.calc(t), m = (await H.page.evaluate(() => document.getElementById('msg').textContent)).trim();
+    if (r.added !== 1 || (word ? !m.includes(word) || !m.includes('USD') : /USD/.test(m))) l.push([locale, t, r.shown, m]);
+    await H.ctx.close(); }
+  C.check('WL08', 'a dollar that may be one of another country', !l.length, l); }
   C.check('WL--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });

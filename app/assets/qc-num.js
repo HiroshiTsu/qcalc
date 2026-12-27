@@ -148,7 +148,30 @@
   const near = (x) => Number(x); // num-ok: approx (a value shown with 15 digits at most)
   // about how much a quotient { n, d } of decimals is (the value beside an exact input n/d of the history)
   const quotNum = (q) => { const N = QalcCore.numbers; return Number(N.decQuotText(N.dec(q.n.m, q.n.e), N.dec(q.d.m, q.d.e), 25 + Math.max(0, -q.n.e - q.d.e) + q.d.m.toString().length)); }; // num-ok: approx
-  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor, farNumber, near, quotNum });
+  // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
+  // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
+  function niceNumber(v) {
+    const tol = 1e-10 * Math.max(1, Math.abs(v));
+    if (Math.abs(v) < 1e-13) return '0';
+    const sign = v < 0 ? '−' : '';
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(Math.abs(v) * q);
+      if (p && p <= 1000 && Math.abs(Math.abs(v) - p / q) < tol) return sign + (q === 1 ? String(p) : p + '/' + q);
+    }
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(Math.abs(v) * q / Math.PI);
+      if (p && p <= 100 && Math.abs(Math.abs(v) - p * Math.PI / q) < tol) return sign + (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q);
+    }
+    return '';
+  }
+  // (the colours of a surface by its height, t from 0 to 1)
+  const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
+  function viridis(t) {
+    t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
+    const i = Math.min(VIRIDIS.length - 2, Math.floor(t)), f = t - i, a = VIRIDIS[i], b = VIRIDIS[i + 1];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor, farNumber, near, quotNum, niceNumber, viridis });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of

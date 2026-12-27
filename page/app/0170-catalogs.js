@@ -584,13 +584,14 @@
   Bridge.wordNotes = async (expr, typed) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];
     let told = QalcCore.localwords.toldOf(typed || e, argSep() === '; '); // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
-    if (!told.length && !/[A-Za-z]{2}|KΩ|¢/.test(e) && !definedVars.size) return out; // (nothing that may be told)
+    if (!told.length && !/[A-Za-z]{2}|KΩ|[¢$]/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
     // ((feature/next-15) a cent that may be one of another currency: 5 cents in Canada, 2 EUR + 5 cent. The sentence of words-*.js speaks of euros: not where money is of another country, nor for 5 Euro 50 Cent)
     const mine = regionCurrency(), aCent = (w) => /^cents?$/i.test(w.word), cents = QalcCore.words.centsOf(n, e, told.some(aCent) ? 'EUR' : mine), elsewhere = mine !== 'EUR' && QalcCore.mixed.CENTS.has(mine);
     told = told.filter((w) => !aCent(w) || (cents.includes(w.word) && !elsewhere));
     for (const w of cents) if (!told.some((x) => x.word === w)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, argSep() === '; ' ? '0,01 USD' : '0.01 USD'));
+    for (const w of QalcCore.words.dollarsOf(n, e, mine, typed || e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, 'USD')); // (5 dollars in Canada)
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
@@ -795,7 +796,7 @@
     var: ['data', tr('t.variance-of-a-sample-divided.fb53bb', 'Variance of a sample (divided by n − 1)', '標本の分散（n − 1 で割る）'), 'var([1, 2, 3, 4]) = 5/3'],
     min: ['data', tr('t.the-smallest-value.db5226', 'The smallest value', 'いちばん小さい値'), 'min([3, 1, 2]) = 1'],
     max: ['data', tr('t.the-largest-value.eacbe5', 'The largest value', 'いちばん大きい値'), 'max([3, 1, 2]) = 3'],
-    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データのその割合（%）が下にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
+    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データを小さい順に並べて、下からその割合（%）の位置にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
     normdist: ['value mean? sd? cumulative?', tr('t.normal-distribution-the.99d353', 'Normal distribution: the density, or P(X ≤ x) with 1 at the end', '正規分布：密度、最後を 1 にすると P(X ≤ x)'), 'normdist(1.96, 0, 1, 1) ≈ 0.975'],
     normdistinv: ['prob mean? sd?', tr('t.the-x-with-p-x-x-p-in-a.d58064', 'The x with P(X ≤ x) = P in a normal distribution', '正規分布で P(X ≤ x) = P となる x'), 'normdistinv(0.975) ≈ 1.96'],
     binomdist: ['successes trials p cumulative?', tr('t.binomial-distribution-p-x-k.01c46f', 'Binomial distribution: P(X = k), or P(X ≤ k) with 1 at the end', '二項分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'binomdist(3, 10, 0.5) ≈ 0.117'],

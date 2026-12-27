@@ -70,7 +70,7 @@
       if (inf) return openPlotWith([f], { range: /^[−-]/.test(a) ? ['-60', '0'] : ['0', '60'] });
       const p = await near(a, 5);
       const y = numberOr(await askNumber(F.build(g, CF.dir)), NaN, () => NaN);
-      const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
+      const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? toDisplay(short(y)) : '') : pairText(p ? p.x : a, y);
       return openPlotWith([f], { range: p && p.range, pts: p && isFinite(y) ? [{ x: p.x, y, label: lbl }] : null, marks: p && !isFinite(y) ? [{ x: a }] : null });
     }
     if (id === 'dsolve') {
@@ -78,7 +78,7 @@
       if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('t.could-not-draw-the-solution.ef6954', 'Could not draw the solution', '解をグラフにできませんでした');
       if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('t.enter-y-0-to-draw-the.33e64d', 'Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
       const y0 = numberOr(await askNumber(g('y0')), NaN, () => NaN);
-      return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + short(y0) }] : null });
+      return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + toDisplay(short(y0)) }] : null });
     }
   }
   // the rows of a matrix (2 or 3 columns) as points in the 2D or 3D graph
@@ -526,7 +526,7 @@
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
     if (r.result && !r.comparison && QalcCore.engine.pmLost(String(r.result)) && !/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(String(shownExpr || ''))) {
       const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
-      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '確かな桁が残りませんでした（{0} は近似値で、この計算でその桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で出ることがあります）', label) }] };
+      return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと言える桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
     }
     const right = typeof r.result === 'string' ? settlePM(r.result) : r.result; // (with every digit that is right, a 0 too)
     if (right !== r.result) r.result = QalcCore.width.bareIn(right); // ((2.2.1, NG-97) shown without the zeros at the end, as every answer (20.11, not 20.110000000000)
@@ -537,7 +537,7 @@
       const m = /[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?/.exec(String(right).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, ''));
       const got = m ? sigDigits(m[0]) : 0;
       if (got && got < (prec || curPrecision())) r.messages = (r.messages || []).concat(low.slice(0, 2).map((x) => ({ type: 'warning',
-        text: trf('t.was-worked-out-with-digits.3d00ee', '{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
+        text: trf('t.was-worked-out-with-digits.3d00ee', '{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えが正しいのは約 {2} 桁までです', x.label, x.p, got) })));
     }
     return r;
   }
@@ -619,7 +619,7 @@
       if (kind === 'short' || (stopped && stopped())) return Object.assign({}, r, { lossDone: true });
       return { ok: true, result: '', lossDone: true, lossFail: true, srcExpr: expr, messages: [{ type: 'error', text: timedOut
         ? tr('t.could-not-calculate-exactly.84072e', 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit', '正確に計算できませんでした（桁を上げた計算が制限時間内に終わりませんでした）')
-        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、確かな桁が残りませんでした）', P) }] };
+        : trf('t.could-not-calculate-exactly.2facc8', 'Could not calculate exactly: the answer lost its digits, also with {0} digits', '正確に計算できませんでした（{0} 桁まで上げても、正しいと言える桁が残りませんでした）', P) }] };
     }
     const dec = found.dec ? (found.whole ? found.dec : decNoEndZeros(roundSig(found.dec, prec).text)) : '';
     let result = found.exact ? found.exact + (dec ? ' ≈ ' + dec : '') : dec, approx = !found.exact && !found.whole;
@@ -786,8 +786,10 @@
     // (F7-5: a tool that does not say in which base its number is shows it as it is set, or with decimals: it is another number only where it is one in both. With base 2, π r² ≈ 1.00111 was not kept)
     let agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
     if (agrees === false && !x.base && now.base && String(now.base) !== '10') agrees = await sameAsShown(input, text, now.base);
-    if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
-    return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
+    // (GE-2: an approximate value with a unit, 28.274333882308139146 m², is no more exact than one without: kept as exact, #1 × 2 was "= 56.548667764616278292 m²")
+    const val = input ? QalcCore.value.ofRow({ input, approx: !!(r && r.approx), expr: x.ask }) : null, whole = !val || val.exact;
+    if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: whole, dec: false };
+    return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && whole, dec: !!approxDecimal(input, true) };
   }
   // whether (true, false; null: it cannot be told) the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
   // base: that of the number shown (2: the notes with the settings in base 2: √2 is 1.0110…, and was refused as another number than 1.4142; T-23)
@@ -1003,7 +1005,7 @@
       for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
       histEl.append(el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
-        el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップで式に挿入、長押しでコピーできます。') }),
+        el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップすると式に挿入、長押しするとコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
         tapButton({ class: 'btn ex-more', text: tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例を見る') }, () => openExamples()),
         firstModes())); // ((2.3.1, D-196) in the place of the line that said where the natural display is turned off)

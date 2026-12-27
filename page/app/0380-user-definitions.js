@@ -219,7 +219,7 @@
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
-          if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前に使えるのは文字・数字・_ です（数字で始めることはできません）'), 4000); return; }
           if (QalcCore.names.isWord(to)) { toast(localMessage('"' + to + '" is a built-in name and cannot be used'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
@@ -263,7 +263,7 @@
         list.textContent = '';
         if (!r.ok) { list.append(el('div', { class: 'card muted', text: localMessage(r.error) })); return; }
         if (!r.variables.length && !r.functions.length) {
-          list.append(el('div', { class: 'card muted dv-empty', text: tr('t.no-variables-or-functions.97a3a8', 'No variables or functions yet. Calculate k := 2 (or f(x) := x^2 + 1) and they are listed here; or save one with the fields below.', 'まだ変数・関数はありません。k := 2（関数は f(x) := x^2 + 1）のように計算すると、ここに出ます。下の欄で保存することもできます。') }));
+          list.append(el('div', { class: 'card muted dv-empty', text: tr('t.no-variables-or-functions.97a3a8', 'No variables or functions yet. Calculate k := 2 (or f(x) := x^2 + 1) and they are listed here; or save one with the fields below.', 'まだ変数・関数はありません。k := 2（関数は f(x) := x^2 + 1）のように計算すると、ここに表示されます。下の欄で保存することもできます。') }));
         }
         if (r.variables.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.variables.ac018d', 'Variables', '変数') });

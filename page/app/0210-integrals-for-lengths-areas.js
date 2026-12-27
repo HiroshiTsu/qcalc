@@ -29,22 +29,31 @@
     }
     return depth === 0 ? out : t;
   }
-  // √(1 / (4 − x²)) as 1 / √(4 − x²): the engine integrates the second form exactly
-  function recipSqrt(t) {
-    t = absBars(t);
-    for (let i = t.indexOf('√(1 / '), guard = 0; i >= 0 && guard < 20; i = t.indexOf('√(1 / '), guard++) {
-      let d = 0, j = i + 1;
-      for (; j < t.length; j++) { if (t[j] === '(') d++; else if (t[j] === ')' && --d === 0) break; }
-      if (j >= t.length) break;
-      t = t.slice(0, i) + '(1 / √(' + t.slice(i + 6, j) + '))' + t.slice(j + 1);
+  // what the engine made of √(1 + f′²) (two: of √(1 + fx² + fy²)), for the integrals: the text t with its roots of 1 / … written as they are integrated (QalcCore.forms), when it has the values of what it was
+  // made of; else ''. ((fix/more-7d-231) the exact value and the numeric one are both worked out from this text: when it was read as another function, 1 / √(e^(2x) + 1) for √(1 / e^(2x) + 1), they agreed)
+  async function arcText(t, f, two) {
+    const L = QalcCore.forms.reciprocalRoots(absBars(t));
+    if (!L) return '';
+    let seen = 0;
+    for (const [x, y] of [['0.31', '0.23'], ['1.37', '0.52'], ['−0.73', '1.19'], ['3.6', '−2.3'], ['−4.1', '3.3'], ['12.7', '9.1']]) {
+      const at = (e) => subXY(e, `(${x})`, two ? `(${y})` : 'y'), d = (v, w) => `(diff(${v === 'x' ? subXY(f, 'x', two ? `(${y})` : 'y') : subXY(f, `(${x})`, 'y')}, ${v}, 1, ${w}))^2`;
+      const v = await sumVector(`[${at(L)}, √(1 + ${d('x', x)}${two ? ' + ' + d('y', y) : ''})]`, 15);
+      if (!v || !v.every(isFinite)) continue; // (no real value there)
+      if (Math.abs(v[0] - v[1]) > 1e-6 * Math.abs(v[1])) return '';
+      if (++seen === 2) break;
     }
-    return t;
+    return L;
   }
   // an expression worked out, as text for the next step, or ''
   async function symText(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
     const k = kindOf(r);
-    return (k.kind === 'value' || k.kind === 'form') && !k.text.includes('=') ? k.first : ''; // (none, and no answer alike: the expression goes on as it is written)
+    return (k.kind === 'value' || k.kind === 'form') && !String(k.first).includes('=') ? k.first : ''; // (none, and no answer alike: the expression goes on as it is written; fix/more-7e-231: "3/2 = 1 + 1/2 = 1.5" is one value in three forms, as in symInfo: the plane x − y/2 had no surface area)
+  }
+  // √(1 + fx² + fy²) of the surface z = f(x, y): as the engine writes it, or as it is asked when that is another function; '' when it has none
+  async function surfaceText(f) {
+    const e = `√(1 + (diff(${f}, x))^2 + (diff(${f}, y))^2)`, t = await symText(e);
+    return t && (await arcText(t, f, true) || e);
   }
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
   // shows them at once. Emptied when the user's definitions change (Bridge.fresh); the

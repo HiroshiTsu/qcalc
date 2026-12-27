@@ -66,6 +66,8 @@ ui leftover231
 ui last3-231
 # ((2.3.1, LB-1, LB-2) a line of the history that defines something, edited)
 ui defedit231
+# (after 2.3.1, CS-1, CS-2) a history file with dates and times, and one over 1 MB
+ui histcsvdates
 # (after 2.3.1, NT-1) the answers of the calculation notes in the forms of the field
 ui noteforms
 run histwalk231 node tests/ui/test-histwalk231.js "$BASE" --seeds "${HW_SEEDS:-1-6}"
@@ -73,6 +75,7 @@ ui namerace231
 ui bigicons231
 ui hiddenwide231
 ui histundo231
+ui mvmarks231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231
 # ((2.3.1, WA-11) the search of Tools in the 10 languages)

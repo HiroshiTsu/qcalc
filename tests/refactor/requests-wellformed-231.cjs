@@ -27,7 +27,7 @@ test('WF01 half a character alone is U+FFFD for both engines, in every text of t
 });
 test('WF02 what is no such half is sent as before, letter by letter', () => {
   const SAME = ['2+3', '😀 + 𝑥', '\\ud800', '\\\\ud800X', '"\\udfff"', 'C:\\udata', '\\', 'あ\t\n"', '\ud7ff\ue000\ufffd', '1'.repeat(200000)];
-  for (const t of SAME) { const [q, g] = given(t); for (const m of [q, g]) { const o = JSON.parse(m); assert.equal(o.expr, t); assert.equal(m, JSON.stringify(Object.assign({ id: o.id, cmd: o.cmd }, { expr: t }))); } }
+  for (const t of SAME) { const [q, g] = given(t); for (const m of [q, g]) { const o = JSON.parse(m); assert.equal(o.expr, t); assert.equal(m, JSON.stringify(Object.assign({ id: o.id, cmd: o.cmd, expr: t }, m === q ? { max_chars: 450000 } : {}))); /* (the longest answer, where the request says none: feature/next-8) */ } }
 });
 test('WF03 2,000 texts put together at random (seed 231)', () => {
   let s = 231; const rnd = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor(s / 2147483648 * n); };

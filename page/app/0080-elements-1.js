@@ -337,7 +337,7 @@
     if (o.cls) cls += ' ' + o.cls;
     else if (!inToolbar && !/^[0-9.,]$/.test(label)) cls += ' fn';
     // ((1.22.0, 7) RPN: = is ENTER)
-    if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
+    if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに入れる（空欄なら X をもう一度入れる）') });
     if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
     if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
@@ -491,7 +491,7 @@
       const row = el('div', { class: 'pages-row' });
       tabs.parentNode.insertBefore(row, tabs);
       row.append(tabs);
-      const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を出す'), hidden: true });
+      const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を表示'), hidden: true });
       bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
@@ -815,14 +815,14 @@
       if (!(await rpnTake())) { RPN.undo.pop(); return; }
       if (RPN.stack.length < n) {
         RPN.undo.pop();
-        toast(n === 2 ? tr('t.two-values-are-needed-on-the.cb7368', 'Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です：数を入れて ENTER') : tr('t.a-value-is-needed-on-the.5f489d', 'A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です：数を入れて ENTER'), 2400);
+        toast(n === 2 ? tr('t.two-values-are-needed-on-the.cb7368', 'Two values are needed on the stack: type a number and ENTER', 'スタックに値が 2 つ必要です。数を入力して ENTER を押してください') : tr('t.a-value-is-needed-on-the.5f489d', 'A value is needed on the stack: type a number and ENTER', 'スタックに値が必要です。数を入力して ENTER を押してください'), 2400);
         return;
       }
       const args = RPN.stack.splice(RPN.stack.length - n, n);
       const unc = [], ops = args.map((a) => rpnArg(a, unc));
       if (ops.some((o) => o === null)) {
         RPN.stack.push(...args); RPN.undo.pop();
-        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', 'スタックの値が長すぎて、履歴の行がないので使えません（ドロップで取り除けます）'), 4000);
+        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', '履歴から消えた行の値が長すぎるため、スタックから計算に使えません（ドロップで取り除けます）'), 4000);
         return;
       }
       let it = null;
@@ -917,7 +917,7 @@
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
   function openProgKeys() {
-    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを出しました（設定 › 詳しい設定）'), 3000); }
+    if (!S.prog_keys) { S.prog_keys = true; settingsChanged(); toast(tr('t.the-bits-page-is-on-settings.2844b6', 'The Bits page is on (Settings › More settings)', 'ビットのページを表示しました（設定 › 詳しい設定）'), 3000); }
     while (panelStack.length) closePanel();
     if (keysFolded) foldKeys(false);
     setPage('prog');
@@ -1230,7 +1230,7 @@
       if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
       const box = exprEl.value.includes('□');
       if (a === 'eq' && (box || (ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()))) {
-        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : ML.bad.startsWith('not read: ') ? trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', toDisplay(ML.bad.slice(10))) : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
+        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : ML.bad.startsWith('not read: ') ? trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', toDisplay(ML.bad.slice(10))) : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
         if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); QC.textbook.focus(ML.el); }
         return;
       }

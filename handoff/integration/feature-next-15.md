@@ -27,3 +27,11 @@
 9. 流していない物：全体試験、実機、20 万桁の試験。
 
 core の大きさ 531,655 バイト（上限 550,000）。
+
+## 追加（12-27 16:4x、レビュー担当の依頼）：`5 dollars` も、ほかの国のドルかもしれない時に知らせる
+
+- 値は 2.3.0 と同じ（米ドル）。端末の通貨が米ドル以外のドル（カナダ・豪・NZ・シンガポール・香港・台湾など 21）か、式の中にその通貨がある時、「"dollars" was read as USD」と出す。
+- 決めた事：`$5` も同じ（キーの `$` も米ドルなので）。`5 dollars to CAD` のように、ほかのドルへ換算する式では出さない（米ドルのつもりと分かるため）。`USD`・`US$`・`米ドル` では出さない。
+- es・pt・it・fr・de・id・ja・ko の言葉（dólares、dollari、ドル、달러 など）でも出す。
+- 直した所：core/src/words.ts の dollarsOf、mixed.ts の DOLLARS、page/app/0170 の wordNotes。訳文の追加なし。
+- 試験：core/test の WS10、画面の WL08（5 つの地域で出る事、米国・日本・to CAD で出ない事）。npm test、ratchet、check:core、check:app、words-known、gate-exit、test-wordslang231 合格。流していない物：全体試験、実機。

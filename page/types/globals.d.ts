@@ -39,12 +39,15 @@ declare const QalcCore: {
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
+  mixed: typeof import('../../core/src/mixed.ts'); // (feature/next-15)
 };
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
+  one(lang: string, id: string, text: string, parts: unknown[]): any; // (qc-one.js)
+  equationNote(expr: string, result: string): string; // (page/app/0030-bridge.js)
   text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string; tableWays(cut: (sep: string | null) => string[][], seps: string[], dec: string, units: boolean, group?: string): { ways: string[][][]; seps: (string | null)[]; sign: string; clash: string[] | null } };
-  fn: { quotNum(q: { n: any; d: any }): number; debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number, gen?: { next(): number }): () => void; farNumber(x: any, n: number, trim?: boolean): { m: string; e: number } | null; near(x: any): number; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
+  fn: { niceNumber(v: number): string; viridis(t: number): number[]; quotNum(q: { n: any; d: any }): number; debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number, gen?: { next(): number }): () => void; farNumber(x: any, n: number, trim?: boolean): { m: string; e: number } | null; near(x: any): number; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
   ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };

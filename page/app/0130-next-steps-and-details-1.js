@@ -321,7 +321,7 @@
               : v.none ? el('td', { class: 'vt-none', text: '—', title: tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし'), 'aria-label': tr('t.no-real-value.6efdc6', 'no real value', '実数の値なし') }) : el('td', { text: v.shown })));
         }
         const slow = p.rows.filter((r) => r.v.slow && !r.v.big).length, big = p.rows.filter((r) => r.v.big).length;
-        status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は時間がかかるので止めました）', slow) : '') +
+        status.textContent = trf('t.rows.1b97d0', '{0} rows', '{0} 行', X.xs.length) + (slow ? tr('t.x.b858cb', ' ', '') + trf('t.rows-took-too-long-so-they.81db3b', '(“…”: {0} rows took too long, so they were stopped)', '（「…」の {0} 行は、時間がかかるため計算を中止しました）', slow) : '') +
           (big ? tr('t.x.b858cb', ' ', '') + trf('t.rows-too-large-to-work-out.76eb8c', '(“…”: {0} rows too large to work out)', '（「…」の {0} 行は大きすぎて計算できません）', big) : '') + letters.map((t) => ' ' + t).join('');
         btns.hidden = false;
       }, 350);
@@ -638,7 +638,7 @@
         n.setAttribute('aria-label', row.label + ': ' + shown);
       } catch (e) { n.remove(); }
     }
-    if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について出せるものはありません') }));
+    if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について表示できる内容はありません') }));
   }
   // a small graph of f(x) from −10 to 10 (the engine's values); a tap opens the 2D graph
   async function detailGraph(box, fx, live) {

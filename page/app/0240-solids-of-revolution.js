@@ -29,7 +29,7 @@
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     // ((2.2.1, PG-4) an answer that did not come is not kept: asked again the next time (until then the surface had no value until a restart)
     if (s === undefined) return null;
-    const res = s ? { L: recipSqrt(s.text), points: s.points } : { L: '', points: [] };
+    const res = s ? { L: await arcText(s.text, e), points: s.points } : { L: '', points: [] };
     revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
     return res;
@@ -846,7 +846,7 @@
     }
     // ((1.18.3, the owner's report of 12-01 14:04: x = cos t, y = sin 2t, an 8) a line that crosses itself only on the axis is cut
     // there into loops, each a closed line turned as before (below); crossing itself anywhere else, the region is not clear
-    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The line crosses itself, so the region inside it is not clear', '線が自分と交わるので、内側の領域が決まりません') };
+    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The line crosses itself, so the region inside it is not clear', '線が自分自身と交わるため、内側の領域が決まりません') };
     const cross = selfCrossings(C), tolA = size * 2e-3;
     if (cross === null) return crossErr;
     if (cross.length && !cross.every((p) => Math.abs((ax.kind === 'h' ? p.y : p.x) - ax.kv) <= tolA)) return crossErr;
@@ -855,7 +855,7 @@
     if (cross.length && overlapShare(C) > 0.01) return crossErr;
     // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
     // the inside was not clear (its volume "could not be calculated"))
-    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません') };
+    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません') };
     // a closed line: its points around (the last one is the first again)
     const m = Math.hypot(W[n - 1] - W[0], U[n - 1] - U[0]) <= size * 1e-6 ? n - 1 : n;
     const sgn = (v) => (v > eps ? 1 : v < -eps ? -1 : 0), s = U.slice(0, m).map(sgn);
@@ -1197,7 +1197,7 @@
     R.curveMore = true; R.more.hidden = false;
     return { srow, erow, rows };
   }
-  const noSurfText = () => tr('t.the-surface-area-cannot-be.f82468', 'The surface area cannot be found for this shape', 'この形では表面積を出せません');
+  const noSurfText = () => tr('t.the-surface-area-cannot-be.f82468', 'The surface area cannot be found for this shape', 'この形では表面積を求められません');
   // (1.18.3) ds/dt = √(R) of the form √(a + a cos x) or √(a − a cos x) (a > 0), checked at points (with the angle in radians):
   // { k: 'cos' | 'sin', c: √(2a) as the engine writes it }, or null
   async function halfAngleSpeed(speed) {

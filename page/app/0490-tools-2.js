@@ -571,7 +571,7 @@
       symDictLoad().then((D) => {
         const [sum, trap, rel, ex] = D.s[id] || ['', '', [], []];
         const kind = s.kind === 'compute' ? tr('t.qcalc-computes-with-it.1fe87d', 'QCalc computes with it', 'QCalc で計算できます') : s.kind === 'split'
-          ? tr('t.read-differently-in.f1c76b', 'Read differently in different countries or fields: QCalc takes one reading and says how it read it', '国や分野で読み方が分かれます。QCalc は 1 つに決めて、どう読んだかを出します')
+          ? tr('t.read-differently-in.f1c76b', 'Read differently in different countries or fields: QCalc takes one reading and says how it read it', '国や分野によって読み方が違う記号です。QCalc は読み方を 1 つに決め、どう読んだかを表示します')
           : tr('t.a-sign-for-writing.a21644', 'A sign for writing: ', '書くための記号：') + (s.why ? sy.textIn(s.why, lang) : '');
         p.body.append(el('div', { class: 'sd-head' }, el('span', { class: 'sd-big', text: s.chars.join(' ') }),
           el('div', {}, el('div', { class: 'sd-read', text: trf('t.read.d39098', 'Read: {0}', '読み：{0}', sy.textIn(s.reading, lang)) }), el('div', { class: 'sd-kind', text: kind }))),
@@ -704,7 +704,7 @@
   function howGo(expr) { if (sheetResolve) closeSheet(null); useExample(toDisplay(expr)); }
   function howRow(expr, hint, card) {
     const shown = howShown(expr);
-    const box = el('div', { class: 'how-row' }, el('div', { class: 'how-t', text: tr('t.in-qcalc-type-it-like-this-a.30d224', 'In QCalc, type it like this (a tap puts it into the input field)', 'QCalc ならこう打つ（タップで入力欄へ）') }),
+    const box = el('div', { class: 'how-row' }, el('div', { class: 'how-t', text: tr('t.in-qcalc-type-it-like-this-a.30d224', 'In QCalc, type it like this (a tap puts it into the input field)', 'QCalc での入力例（タップで入力欄へ）') }),
       tapButton({ class: 'how-ex', 'data-how': expr, text: shown, 'aria-label': shown + tr('t.put-it-into-the-input-field.0833d2', ': put it into the input field', '：入力欄に入れる') }, () => howGo(expr)));
     if (hint) box.append(el('div', { class: 'how-k', text: hint }));
     const o = card ? cardOf(card) : null;
@@ -746,7 +746,7 @@
     const o = CARD_HOW[c.id], e = o ? o[0] : c.ex[0];
     if (!e) return null;
     const k = cardKeys(c.id)[0];
-    const hint = o ? o[1]() : k ? keyWhere(k) : c.tool ? '' : /[A-Za-z]{2,}\s*\(/.test(e) ? tr('t.type-the-name-with-or-put-it.2bd77f', 'Type the name with ⌨, or put it in from the lists', '名前は ⌨ で打つか、「一覧」から入れます') : tr('t.all-with-the-keys-of-the.0285db', 'All with the keys of the page "123"', '「123」のページのキーで打てます');
+    const hint = o ? o[1]() : k ? keyWhere(k) : c.tool ? '' : /[A-Za-z]{2,}\s*\(/.test(e) ? tr('t.type-the-name-with-or-put-it.2bd77f', 'Type the name with ⌨, or put it in from the lists', '名前は ⌨ で入力するか、「一覧」から選びます') : tr('t.all-with-the-keys-of-the.0285db', 'All with the keys of the page "123"', '「123」のページのキーで入力できます');
     return howRow(e, hint, null);
   }
   // ③: the line of each lesson, from the values of its sliders, the key and the card
@@ -784,7 +784,7 @@
     if (unitEl.hidden || !src) return;
     const o = cardOf('units');
     const a = await sheet(unitEl.textContent, [['card', '📖 ' + trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', o ? o.t : '')], ['convert', tr('t.convert.5b50b1', 'Convert…', 'ほかの単位に換算…')],
-      ['to', tr('t.type-to-and-a-unit-after-it.ccb8c3', 'Type "to" and a unit after it (→)', 'うしろに「to 単位」を打つ（→）')]]);
+      ['to', tr('t.type-to-and-a-unit-after-it.ccb8c3', 'Type "to" and a unit after it (→)', '後ろに「to 単位」と入力（→）')]]);
     if (a === 'card') openCard('units');
     else if (a === 'convert') convertWith(src);
     else if (a === 'to' && src.expr) QC.turn.put(() => { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }, '→');
@@ -821,12 +821,12 @@
       where: tr('t.menu-graph-or-above-the.e63e81', 'Menu → Graph, or 📈 above the input field', 'メニュー → グラフ、または入力欄の上の 📈'), sec: 'graph-2d', run: () => openPlotWith(['x^2 − 2x']) },
     { id: 'app-3d', pro: true, t: tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ'), one: tr('t.surfaces-z-f-x-y-and-solids.5b82a2', 'Surfaces z = f(x, y) and solids in 3D, turned with a finger.', 'z = f(x, y) の曲面や立体を 3D で。指で回せます。'),
       where: tr('t.graph-3d-z-f-x-y.5ab918', 'Graph → 3D z = f(x, y)', 'グラフ →「3D z = f(x, y)」'), sec: 'graph-3d', run: () => open3dTry() },
-    { id: 'app-convert', t: tr('t.units-and-currencies.561e69', 'Units and currencies', '単位と通貨の換算'), one: tr('t.convert-lengths-weights.233323', 'Convert lengths, weights, temperatures, currencies and more; in the input field too: 5 km to mi.', '長さ・重さ・温度・通貨などを換算。入力欄でも 5 km to mi のように打てます。'),
+    { id: 'app-convert', t: tr('t.units-and-currencies.561e69', 'Units and currencies', '単位と通貨の換算'), one: tr('t.convert-lengths-weights.233323', 'Convert lengths, weights, temperatures, currencies and more; in the input field too: 5 km to mi.', '長さ・重さ・温度・通貨などを換算。入力欄でも 5 km to mi のように入力できます。'),
       where: tr('t.tools-convert-units-and.3bd635', 'Tools → Convert units and currencies; → in the row above the keys', '道具 →「単位・通貨の換算」、キーの上の列の →'), sec: 'convert', run: () => openConverter() },
     { id: 'app-invest', t: tr('t.stocks-and-investing.93f54d', 'Stocks and investing', '株と投資の道具'), one: tr('t.the-profit-and-loss-of-a.5124b8', 'The profit and loss of a stock with its tax, the average cost, margin, position size, yield and foreign stocks.', '株の損益と税、平均取得単価、信用取引、建玉の大きさ、利回り、外国株。'),
       where: tr('t.tools-stocks-and-investing.993918', 'Tools → Stocks and investing', '道具 →「株・投資」'), sec: 'invest', run: () => openToolId('pnl') },
     { id: 'app-vars', t: tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), one: tr('t.set-k-2-or-f-x-x-2-1-once.7af85d', 'Set k := 2 or f(x) := x^2 + 1 once and use them in every calculation.', 'k := 2 や f(x) := x^2 + 1 を一度決めると、どの計算でも使えます。'),
-      where: tr('t.type-in-the-input-field.2fe685', 'Type := in the input field; Variables above the input field', '入力欄で := と打つ。入力欄の上の「変数」'), sec: 'variables', run: () => { useExample('k := 2'); } },
+      where: tr('t.type-in-the-input-field.2fe685', 'Type := in the input field; Variables above the input field', '入力欄で := と入力。入力欄の上の「変数」'), sec: 'variables', run: () => { useExample('k := 2'); } },
     { id: 'app-csv', pro: true, t: tr('t.the-history-as-a-csv-file.ad4b3e', 'The history as a CSV file', '履歴の CSV ファイル'), one: tr('t.save-the-history-for-a.1fc299', 'Save the history for a spreadsheet, and read a saved file back with its ★ and notes.', '履歴を表計算ソフト用に保存し、保存したファイルを ★ やメモごと読み込めます。'),
       where: tr('t.export-the-history-csv-file.456686', '🕘 → Export the history (CSV file)', '🕘 →「履歴を書き出す（CSV ファイル）」'), sec: 'export', run: () => exportHistory() },
     { id: 'app-keys', t: tr('t.more-room-hide-the-keys.a013bd', 'More room: hide the keys', 'キーを隠して広く'), one: tr('t.fold-the-keys-away-to-read.8544fc', 'Fold the keys away to read more of the history; a tap on the input field brings them back.', 'キーをたたむと履歴が広く見えます。入力欄をタップすると戻ります。'),

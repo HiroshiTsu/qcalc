@@ -137,7 +137,7 @@
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D のグラフに立体の形と体積を表示しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
@@ -370,7 +370,7 @@
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
       if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
-      p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
+      p.text = niceNumber(p.x) || short(p.x, 10);
     }
     // (the same crossing found from two neighbours: once; in order)
     pts.sort((p, q) => p.x - q.x);
@@ -392,23 +392,8 @@
     const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
     return pts && !pts.steep ? pts : null;
   }
-  // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
-  // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
-  function niceNumber(v) {
-    const tol = 1e-10 * Math.max(1, Math.abs(v));
-    if (Math.abs(v) < 1e-13) return '0';
-    const sign = v < 0 ? '−' : '';
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q);
-      if (p && p <= 1000 && Math.abs(Math.abs(v) - p / q) < tol) return sign + (q === 1 ? String(p) : p + '/' + q);
-    }
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q / Math.PI);
-      if (p && p <= 100 && Math.abs(Math.abs(v) - p * Math.PI / q) < tol) return sign + (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q);
-    }
-    return '';
-  }
-  const short = (v) => String(+(+v).toPrecision(5));
+  // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
+  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');

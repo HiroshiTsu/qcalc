@@ -144,13 +144,13 @@
     const s = Q.h.joinDigits(String(t || ''), String(t || '')).replace(/[ \u00a0\u2009\u202f_]/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').trim();
     let i = 0;
     const sp = () => { while (s[i] === ' ') i++; };
-    const atom = () => { sp(); if (s[i] === '(') { i++; const v = sum(); sp(); if (s[i] !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return { op: '()', a: v }; } if (s[i] === '-') { i++; return { op: 'neg', a: atom() }; } const m = /^\d+/.exec(s.slice(i)); if (!m) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8) || '…'); i += m[0].length; return { op: 'n', v: BigInt(m[0]) }; };
+    const atom = () => { sp(); if (s[i] === '(') { i++; const v = sum(); sp(); if (s[i] !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return { op: '()', a: v }; } if (s[i] === '-') { i++; return { op: 'neg', a: atom() }; } const m = /^\d+/.exec(s.slice(i)); if (!m) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8) || '…'); i += m[0].length; return { op: 'n', v: BigInt(m[0]) }; };
     const pw = () => { const b = atom(); sp(); if (s[i] === '^') { i++; return { op: '^', a: b, b: pw() }; } return b; };
     const prod = () => { let v = pw(); for (;;) { sp(); if (s[i] === '*') { i++; v = { op: '*', a: v, b: pw() }; } else return v; } };
     const sum = () => { let v = prod(); for (;;) { sp(); if (s[i] === '+' || s[i] === '-') { const o = s[i]; i++; v = { op: o, a: v, b: prod() }; } else return v; } };
     if (!s) return null;
     const v = sum(); sp();
-    if (i < s.length) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+    if (i < s.length) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8));
     return v;
   }
   function exprEval(e, n) {
@@ -315,7 +315,7 @@
         }
         const notes = [];
         if (full) notes.push(TF('t.x.1ae3e3', 'τ = {0}, σ = {1}, φ = {2}', 'τ = {0}、σ = {1}、φ = {2}', big(tau), big(sigma), big(phi)));
-        else notes.push(TF('t.not-fully-factored-in-s-left.69a321', 'Not fully factored in {0} s: {1} left (composite)', '{0} 秒で分解しきれません：{1} が残りました（合成数）', S((Date.now() - t0) / 1000, 2), fz.left.map(big).join(', ')));
+        else notes.push(TF('t.not-fully-factored-in-s-left.69a321', 'Not fully factored in {0} s: {1} left (composite)', '{0} 秒では分解しきれませんでした：{1} が残りました（合成数）', S((Date.now() - t0) / 1000, 2), fz.left.map(big).join(', ')));
         if (pr.p && !pr.sure) notes.push(T('t.above-3-3-10-probably-prime.4b10d0', 'Above 3.3 × 10²⁴: “probably prime” (24 bases passed)', '3.3 × 10²⁴ 以上：「おそらく素数」（24 個の底を通過）'));
         if (bits(n) <= 100) {
           const [ip, fe] = await Promise.all([engRaw('isprime(' + n + ')'), engRaw('factor(' + n + ')')]);
