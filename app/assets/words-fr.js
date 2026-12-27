@@ -15,7 +15,7 @@
     + 'seconde,secondes=s|minute,minutes=min|heure,heures=h|jour,jours=day|semaine,semaines=week|mois=month|an,année,années,annee,annees=year|ans=ans|milliseconde,millisecondes=ms|'
     + 'hectare,hectares=ha|acre,acres=acre|degré,degrés,degre,degres=deg|degrés celsius,degré celsius,degres celsius,celsius=°C|degrés fahrenheit,degré fahrenheit,degres fahrenheit,fahrenheit=°F|'
     + 'kilowatt,kilowatts=kW|kilowatt heure,kilowatts heure=kWh|calorie,calories=cal|kilocalorie,kilocalories=kcal|dollar,dollars=USD|euro,euros=EUR|livre sterling,livres sterling=GBP|yen,yens=JPY|'
-    + 'cent=hundred|mille=thousand|million,millions=million|milliard,milliards=billion|douzaine,douzaines=dozen',
+    + 'cent,cents=hundred|mille=thousand|million,millions=million|milliard,milliards=billion|douzaine,douzaines=dozen',
   long: true,
   // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
   told: { ans: '« ans » est la réponse précédente. Pour les années, tapez an ou années.',

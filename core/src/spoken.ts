@@ -2,8 +2,9 @@
 // power of 3 → 2^(3), half of 10 → (1/2)×10, square root of 16 plus 9 → √(16)+9. All of the text is read, or nothing: a word that is not known here leaves the text as it is,
 // for the tree, which says so. Words that the tree reads itself (plus, times, percent) do not make a text a spoken one. A name of the user's own is never a word of it.
 import { eitherScale } from './spellings.ts';
+import { meaningOf } from './meaning.ts';
 import { own } from './symbols.ts';
-import { isUnit } from './tree.ts';
+import { isUnit, parse } from './tree.ts';
 
 type Tok = { readonly k: 'num' | 'word' | 'name' | 'unit' | 'money'; readonly v: string };
 const table = (s: string): ReadonlyMap<string, string> => Object.freeze(new Map(s.split('|').map((p) => p.split('=') as [string, string])));
@@ -77,8 +78,12 @@ function noArticle(t: string): string {
     if (!v) break;
     t = t.slice(0, m.index) + v + rest.slice(n.length);
   }
-  return t;
+  // (a mile in km, an hour in seconds, five miles in km, two hundred dollars to euros: the number of a unit, VO-4)
+  return own('a') ? t : t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
 }
+const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,])(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
+const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
+const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|' + NUMBER_WORD + ')', 'i');
 const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
 /** 2.5 million: the point 6 places on. */
 const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).padEnd(n, '0')) + (b.length > n ? '.' + b.slice(n) : ''); };
@@ -121,7 +126,9 @@ export function spokenExpr(t0: string, names: readonly string[] = []): string {
   let t = t0;
   if (/illion/i.test(t) && t.split(/[^a-z]+/i).some((w) => eitherScale(w))) return ''; // (two billion plus one on a German page: asked by the tree, like 2 billion)
   if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
-  if (t.length < 300 && /(?<![a-z])an?\s/i.test(t)) t = noArticle(t);
+  if (t.length < 300 && FIRST_WORD.test(t)) t = noArticle(t);
+  // (what is 5 miles in km?)
+  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/ (?:in|to|into) /i.test(q) && n.k === 'to') t = q; }
   const left = t === t0 ? '' : t; // (100 dollars to euros: the rest is the tree's)
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t, left !== '')) || []; let p = 0;
   if (!l.length) return left;

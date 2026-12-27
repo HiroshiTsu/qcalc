@@ -7243,8 +7243,9 @@ return Object.freeze({LETTERS,ASKED,plainer,readTeX})
 })();
 // ---- core/src/spoken.ts
 core.spoken=(function(){var eitherScale=core.spellings.eitherScale;
+var meaningOf=core.meaning.meaningOf;
 var own=core.symbols.own;
-var isUnit=core.tree.isUnit;
+var isUnit=core.tree.isUnit,parse=core.tree.parse;
 const table=(s)=>Object.freeze(new Map(s.split('|').map((p)=>p.split('='))));
 const words=(m)=>'(?:' + Array.from(m.keys()).join('|')+ ')';
 const DIGITS='〇一二三四五六七八九',LARGE_AT='万億兆';
@@ -7310,8 +7311,11 @@ if(!v)
 break;
 t=t.slice(0,m.index)+ v + rest.slice(n.length)
 }
-return t
+return own('a')? t:t.replace(OF_UNIT,(all,a,n,u)=>{const v=a ? '1':enNumber(n);return v&&meaningOf(u).is==='unit'&&!own(u)? v + ' ' + u:all})
 }
+const OF_UNIT=new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,])(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +([a-z]{3,})(?![\\p{L}\\d_(])','giu');
+const ASKED=/^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
+const FIRST_WORD=new RegExp('(?<![a-z])(?:an?\\s|' + NUMBER_WORD + ')','i');
 const SCALE=/^(thousand|million|billion|trillion)(?![a-z])/i;
 const onPlaces=(t,n)=>{const[a,b='']=t.split('.');return cut0(a + b.slice(0,n).padEnd(n,'0'))+(b.length > n ? '.' + b.slice(n):'')};
 function tokens(t,sure){const l=[];
@@ -7382,8 +7386,12 @@ if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))
 return '';
 if(names.some((n)=>(/^[a-z]/i.test(n)? t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))
 return '';
-if(t.length < 300&&/(?<![a-z])an?\s/i.test(t))
+if(t.length < 300&&FIRST_WORD.test(t))
 t=noArticle(t);
+if(t.length < 300&&ASKED.test(t)){const q=t.replace(ASKED,'').replace(/\s*\?\s*$/,''),n=parse(q);
+if(/ (?:in|to|into) /i.test(q)&&n.k==='to')
+t=q;
+}
 const left=t===t0 ? '':t;
 const l=(t.length < 300&&/[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t)&&tokens(t,left!==''))||[];
 let p=0;
@@ -7955,7 +7963,7 @@ const NUMBERS='(?:(?:' +[...VALUE_OF.keys(),'hundred','[mbtr]+illion','thousand'
 const NUMBER=new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*','g');
 const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛ける','×'],['divided by|divide|over|割って|割る|わって|わる','/'],['plus|add|足して|足す|たして|たす|プラス','+'],['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス','-'],
 ['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],
-['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];
+['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|how much is|convert|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];
 const WORDS_OF=SPOKEN.map(([w,to])=>[new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])','g'),to]);
 const TENTHS=/([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g,ORDER='second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
 const ONE='((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
@@ -7963,6 +7971,7 @@ function lineOfVoice(said){let s=said.toLowerCase().replace(/[\u00a0\s]+/g,' ').
 const each=(r,by)=>{s=s.replace(new RegExp(r,'g'),(_,...a)=>by(...a))};
 s=s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g,'');
 each('(?<![a-z\\d])an? dozen(?![a-z])',()=>'12');
+s=s.replace(/(?<![a-z\d])an? ([a-z]{3,})(?![a-z(])/g,(all,u)=>(meaningOf(u).is==='unit' ? '1 ' + u:all));
 each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))',()=>'one ');
 JA_UNITS.forEach((u,w)=>{if(/[ァ-ヶ]/.test(w))
 s=s.split(w).join(' ' + u.toLowerCase()+ ' ');});
@@ -8340,7 +8349,6 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
-const NUMBER_OF=Object.freeze({hundred:'100',thousand:'1000',million:'1000000',billion:'1000000000',trillion:'1000000000000',dozen:'12'});
 const BIG=/^(?:thousand|million|billion|trillion|dozen)$/;
 const mine=(w)=>own(w)||ownFunction(w)||(w.length < 4&&w.length > 1&&Array.from(w).every((c)=>own(c)));
 const read=(w)=>meaningOf(w).is!=='unknown'||meaningOf(w,'(').is!=='unknown';
@@ -8370,14 +8378,26 @@ i++;
 continue
 }
 big.lastIndex=i;
-const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],alone=!p||p.k==='op'||p.k==='lead'||/^[-+−×÷*/^=(,;]$/.test(p.v),w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||((f.is[1]==='hundred'||f.is[0]==='one'||f.is[0]==='num')&&!alone)||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
+const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],alone=!p||p.k==='op'||p.k==='lead'||/^[-+−×÷*/^=(,;]$/.test(p.v),w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||((f.is[1]==='hundred'||f.is[0]==='one'||f.is[0]==='num')&&!((alone||(f.is[0]!=='one'&&p.k==='unit'&&BIG.test(p.v)))&&!/^(?:cents|ratus)$/i.test(t.slice(i,i + f.n))))||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
 const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
 sp=false;
 continue
 }
-if(w&&!glued&&alone&&(NUMBER_OF[w.is[1]]||w.is[0]==='num')){out.push({k:'num',v:NUMBER_OF[w.is[1]]||w.is[1],sp,local:true});
+if(f&&!glued&&f.is[1]==='hundred'&&p&&p.k==='num'&&/^[1-9]$/.test(p.v)&&(p.local||!/^cents?$/i.test(t.slice(i,i + f.n)))){p.v += '00';
+p.local=true;
+i += f.n;
+sp=false;
+continue
+}
+if(w&&!glued&&w.is[1]==='hundred'){out.push({k:'num',v:'100',sp,local:true});
+i += w.n
+}
+else if(w&&w.is[0]==='num'){out.push({k:'num',v:w.is[1],sp,local:true});
+i += w.n
+}
+else if(w&&!glued&&alone&&BIG.test(w.is[1])){out.push({k:'num',v:'1',sp,local:true},{k:'unit',v:w.is[1],sp:true,local:true});
 i += w.n
 }
 else if(w&&w.is[0]==='one'){out.push({k:'num',v:'1',sp,local:true},{k:'unit',v:w.is[1],sp:true,local:true});
@@ -8478,6 +8498,8 @@ for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1],sp=x.sp||(!!a&&
 at.push(out.length);
 if(x.local&&x.v!=='what'&&(x.v!=='to'||glued)&&x.k!=='unit')
 told=true;
+if(x.k==='num'&&a&&a.k==='num'&&(x.local||a.local)&&!glued)
+return '';
 if(x.k==='num'||x.k==='name'){put('',sp);
 from=out.length
 }
@@ -8631,7 +8653,20 @@ return told&&!shut.length ? out:''
 function toldOf(t,comma=true){const e=localExpr(t)||t;
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
 }
-return Object.freeze({useWords,localExpr,toldOf})
+const PLACES=Object.freeze({thousand:3,million:6,billion:9,trillion:12});
+function oneAmount(t){if(!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))
+return t;
+return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu,(all,n,w,e,rest)=>{let places=w ? PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)* 10n ** BigInt(places);
+for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|million|billion|trillion)|E(9|12))?/gi)){const at=m[2]? PLACES[m[2].toLowerCase()]:m[3]? Number(m[3]):0,v=BigInt(m[1])* 10n ** BigInt(at);
+if(places===0||v >= 10n ** BigInt(places)||v===0n)
+return all;
+sum += v;
+places=at
+}
+return String(sum)
+})
+}
+return Object.freeze({useWords,localExpr,toldOf,oneAmount})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});
@@ -9376,24 +9411,17 @@ const diff=k(A.d,A.x)- k(B.d,B.x);
 return(diff < 0n ? -diff:diff)<= k(5n,A.x - 1)+ k(5n,B.x - 1)
 }
 const decNoEndZeros=(d)=>String(d).replace(/(\.\d*?)0+(?=E|$)/,'$1').replace(/\.(?=E|$)/,'');
-const isAmount=(t)=>/^[−-]?(?:\p{Sc}|\p{Lu}{3} )\d+(?:\.\d+)?$/u.test(t);
-const amountOf=(t,approx)=>{const m=approx ? /^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+)\/(\d+)$/u.exec(t):null;
-if(!m||m[2].length + m[3].length < 18)
-return isAmount(t)? decNoEndZeros(t):t;
-const n=BigInt(m[2]),d=BigInt(m[3]);
-let q=d;
-for(const p of[2n,5n])
-while(q % p===0n)
-q /= p;
-const whole=n / d,places=q===1n ? m[3].length * 4:Math.max(15,m[2].length)-(whole > 0n ? String(whole).length:m[2].length - m[3].length),k=10n ** BigInt(Math.max(0,places));
-const r=String((2n * n * k + d)/(2n * d)).padStart(Math.max(0,places)+ 1,'0');
-return m[1]+(places > 0 ? decNoEndZeros(r.slice(0,-places)+ '.' + r.slice(-places)):r)
-};
-const inputKept=(input,result,approx=false)=>{const t=amountOf(input,approx);return t!==input||isAmount(t)? t:asShown(input,result)};
 const NUMBER='\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?',SPREAD=new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')','gu'),OWN=new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)','g');
 const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'uncertainty($1, $2, 0)'):t);
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
+const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+(?:\.\d+)?)$/u;
+function inputKept(input,result,approx,prec=15){const m=approx ? AMOUNT.exec(input):null,sign=(t)=>t.replace(/^[−-]/,'').trim(),last=sign(lastForm(String(result)));
+if(!m||!last.startsWith(sign(m[1]))||m[2].replace(/^0?\.0*|\./g,'').length < Math.min(15,Number(prec)||15))
+return asShown(input,result);
+const whole=m[2].replace(/^0?\..*|\..*/,'').length;
+return m[1]+ decNoEndZeros(roundSig(m[2],Math.max(6,whole > 6 ? whole:whole > 4 ? whole + 2:whole + 4)).text)
+}
 const digitsOf=(h)=>Number(h.prec)||0;
 function shownDecimal(h){if(h.cut||(h.base!==undefined&&String(h.base)!=='10'))
 return '';
@@ -9469,7 +9497,7 @@ return '';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');retu
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}
 }
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,isAmount,inputKept,ownSpread,withoutWidth,typedSpread,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,inputKept,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
 })();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
