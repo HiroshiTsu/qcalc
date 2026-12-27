@@ -8,6 +8,8 @@ a = [x for x in sys.argv[1:] if x != '--no-video']; OUT, VER, VIDEO = a[0], a[1]
 PIC, TEXT, FILM = ('origin/store/' + x for x in ('growth-1226', 'texts-1226', 'video-2.3'))
 # (the listing: its pictures, None: it has none of its own and shows those of en-US; its video; its texts: new, old: those of before are copied first, None: they stay as they are)
 L = [(l, l, l, 'new') for l in ('es-419', 'es-ES', 'en-US')] + [('en-GB', 'en-GB', 'en-US', 'new')] + [(l, l, l, 'new') for l in ('pt-BR', 'de', 'fr')] + [('fr-CA', 'fr', 'fr', 'new')] + [(l, l, l, 'new') for l in ('it', 'id', 'ko', 'zh-TW', 'ja')] + [('en-IN', None, 'en-US', 'old'), ('hi-IN', None, 'en-US', None)]
+# (the custom listings, for those who search for IT calculations or CAD: only their pictures and the video; 8 pictures of each tablet)
+L += [(f'custom-{k}-{l}', f'custom-{k}-{l}', l, None) for k in ('it', 'cad') for l in ('en-US', 'ja')]
 SIZE = {'feature': (1024, 500), 'video': (1280, 720), 'phone': (1080, 1920), 't7': (1200, 1920), 't10': (1600, 2560)}; LIMIT = {'name': 30, 'shortA': 80, 'full': 4000}; TAB = [1, 2, 3, 5, 6, 7]
 bad = []
 def get(ref, path):
@@ -29,11 +31,11 @@ for i, (l, pics, film, words) in enumerate(L):
         put(f'{d}/{n + 1}-{["name", "short-description", "full-description"][n]}.txt', t.get(x, ''))
     if words == 'old': put(f'{d}/before.txt', 'Short description before:\n\nFull description before:\n')
     if pics:
-        out = []
-        for f in ['feature-1024x500'] + [f'phone-{n}' for n in range(1, 9)] + [f'{s}-{n}' for s in ('t7', 't10') for n in range(1, 7)]:
+        out = []; own = l.startswith('custom-')
+        for f in ['feature-1024x500'] + [f'phone-{n}' for n in range(1, 9)] + [f'{s}-{n}' for s in ('t7', 't10') for n in range(1, 9 if own else 7)]:
             b = get(PIC, f'store/growth-1226/final/{pics}/{f}.jpg'); put(f'{d}/{f}.jpg', b); s, _, n = f.partition('-')
             if b and Image.open(io.BytesIO(b)).size != SIZE[s]: bad.append(f'{l}: the size of {f}')
-            w = alts.get(pics, {}).get('大きな絵' if s == 'feature' else n if s == 'phone' else str(TAB[int(n) - 1]), '')
+            w = alts.get(pics, {}).get('大きな絵' if s == 'feature' else n if s == 'phone' or own else str(TAB[int(n) - 1]), '')
             if not 0 < len(w) <= 140: bad.append(f'{l}: the alternative text of {f} has {len(w)} letters, 140 at most')
             out.append(f'{f}.jpg\n{w}\n')
         put(f'{d}/alt-texts.txt', '\n'.join(out))

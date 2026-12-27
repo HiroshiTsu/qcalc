@@ -19,6 +19,22 @@ python3 compare.py final /tmp/new --take                                        
 - 終わりに「22 pictures (22 are meant)」と出て、終了コードが 0 なら全部できている。途中の誤りは `ERROR` の行で出る。
 - 出た後に、つづりの点検 `python3 spell.py`、全部の言語の一覧 `python3 overview.py final final/overview.jpg`、縮めた一覧（`small.py`）を見る。絵は 1 枚ずつ開いて、字の欠けを見る。
 
+## カスタムの掲載情報（IT・CAD × en-US・ja）
+
+- final/custom-it-en-US・custom-it-ja・custom-cad-en-US・custom-cad-ja。1 つに 25 枚（電話 8、7 インチ 8、10 インチ 8、大きな絵）。一覧は final/overview-custom.jpg。画面は f8f59f4b。
+- 作り方：`bash make-custom.sh <アプリの作業コピー>`（make.sh の後。一部はメインの絵をそのまま使う）。文と順番は texts-custom.cjs、画面は shoot-custom.cjs、絵は compose-custom.cjs。OUT・RAW・PORT は make.sh と同じで、compare.py もそのまま使える。
+- IT：1 IT エンジニアの道具（サブネット）、2 最大 20 万桁（Pro）、3 基数変換、4 論理回路と真理値表、5 カルノー図、6 正規表現、7 2 の補数、8 関数電卓。
+- CAD：1 DXF を測る（Pro）、2 STEP・STL の 3D（Pro）、3 輪郭から体積と重さ（Pro）、4 立体の体積、5 定規と分度器、6 単位、7 前の答え、8 関数電卓。
+- 図面と部品は、アプリに入っている見本。CAD の答えは手でも計算して合わせた（穴のある板 33,875.2 mm³、軸 109.497 g、円柱 1696.46 L）。
+- 今の 4 つの名前・説明・対象の検索の言葉は、手元に写しがない（Play Console の中だけ）。絵は 2.0 のころの IT・CAD の絵の中身に合わせた。
+
+## D-202 の案（add-1227/、12-27。オーナーの返事を待つ。final/ はまだ替えていない）
+
+- ja と es-419 だけ。電話の 7 枚目と 8 枚目、タブレットの 7・8 枚目。見比べる絵は add-1227/overview.jpg。
+- 7：最大 20 万桁まで正確に（QCalc Pro の札）。カードの「200000桁」は、アプリの画面の右上の表示そのもの。下は「全体を見る」の画面。写っている π の 200,000 桁は、別の方法（チュドノフスキーの公式、整数だけの計算）と全部の桁が同じ。
+- 8：IT エンジニアの道具。案 a（phone-8）はサブネット、案 b（phone-8b）は今の論理回路のまま見出しだけ替えた物。**おすすめは a**：幅 110 px でも「サブネット 4 個」と読める。b は図が小さくなると読めない。
+- 作り方：`node shoot-custom.cjs <サーバー> <raw> ja,es-419 digits,subnet,circuit <phone|t7|t10>` → `node compose-custom.cjs <raw> add-1227 <掲載情報> add`。
+
 ## 中身（final/<掲載情報>/、22 枚）
 
 | ファイル | 大きさ | 入れる所 |

@@ -1,6 +1,6 @@
 # 代替テキスト（alt）
 
-alt.cjs が作った。Play Console の画像の「代替テキスト」に入れる。タブレットは、同じ番号の電話の文を使う（t7・t10 の 1〜6 = 電話の 1・2・3・5・6・7）。
+alt.cjs が作った。Play Console の画像の「代替テキスト」に入れる。タブレットは、同じ番号の電話の文を使う（t7・t10 の 1〜6 = 電話の 1・2・3・5・6・7）。custom- の 4 つは、タブレットも電話と同じ番号。
 
 ## es-419
 
@@ -145,3 +145,51 @@ alt.cjs が作った。Play Console の画像の「代替テキスト」に入�
 - 6：QCalc: 單位換算・匯率換算。長度、溫度、重量、貨幣。5吋換成公分 = 12.7 cm
 - 7：QCalc: 每個答案都能再用。輸入 #4 + 5% 就能接著算。
 - 8：QCalc: 工程與資訊計算。邏輯電路、真值表、子網路。
+
+## custom-it-en-US
+
+- 大きな絵：QCalc: Subnet and IT calculator. Binary · truth tables · regex.
+- 1：QCalc: Tools for IT engineers. Subnets, binary, truth tables, regex. 10.20.0.0/22: 4 subnets
+- 2：QCalc: Up to 200,000 digits. More than 1000 with QCalc Pro. π: 200000
+- 3：QCalc: Binary, hex and decimal. Bases 2 to 36, with the steps. 255 = 11111111 (2)
+- 4：QCalc: Logic circuits, truth tables. Type the expression, see the gates. Y = (A ∧ B) ∨ ¬C
+- 5：QCalc: Karnaugh map solver. The shortest expression, with the steps. (¬B ∧ ¬D) ∨ (B ∧ D)
+- 6：QCalc: Regex tester. See how it reads and what it matches. \d{4}-\d{2}-\d{2}: 2026-12-27
+- 7：QCalc: Two’s complement. Negative numbers in bits, and IEEE 754. −5 = 1111 1011
+- 8：QCalc: Scientific calculator. Exact fractions, works offline. 1/3 + 1/4 = 7/12
+
+## custom-it-ja
+
+- 大きな絵：QCalc: IT の計算。サブネット・2 進数・真理値表。
+- 1：QCalc: IT エンジニアの道具。サブネット・2 進数・真理値表・正規表現。10.20.0.0/22：サブネット 4 個
+- 2：QCalc: 最大 20 万桁まで正確に。1000 桁を超えて 20 万桁までは QCalc Pro。π を 200000 桁
+- 3：QCalc: 2 進・16 進の基数変換。2〜36 進。途中式つき。255 = 11111111 (2)
+- 4：QCalc: 論理回路と真理値表。式を打つと、ゲートの図になります。Y = A・B + C̄
+- 5：QCalc: カルノー図で簡略化。一番短い式を、途中式つきで。B̄・D̄ + B・D
+- 6：QCalc: 正規表現のテスト。読み方と、一致した文字が見えます。\d{4}-\d{2}-\d{2} は 2026-12-27 に一致
+- 7：QCalc: 2 の補数の計算。負の数のビット、IEEE 754 も。−5 = 1111 1011
+- 8：QCalc: 分数もそのまま関数電卓。ネットなしで使えます。1/3 + 1/4 = 7/12
+
+## custom-cad-en-US
+
+- 大きな絵：QCalc: Measure CAD files. DXF · STEP · STL with QCalc Pro.
+- 1：QCalc: Measure DXF drawings. Distances, angles, circles and areas. Diameter = 32 mm. QCalc Pro
+- 2：QCalc: STEP and STL in 3D. Size, holes, volume and weight. 80 × 50 × 10 mm. QCalc Pro
+- 3：QCalc: Turned parts and vessels. Volume and weight from the profile. Weight ≈ 109.497 g. QCalc Pro
+- 4：QCalc: Volume of solids. Cylinder, cone, box, sphere, tanks. Volume ≈ 1696.46 L
+- 5：QCalc: Ruler and protractor. On the screen, set once with a coin. 60.0°
+- 6：QCalc: Unit converter. Length, temperature, currencies and more. 5 inches to cm = 12.7 cm
+- 7：QCalc: Use every answer again. Type #4 + 10% and go on from there.
+- 8：QCalc: Scientific calculator. Exact fractions, works offline. 1/3 + 1/4 = 7/12
+
+## custom-cad-ja
+
+- 大きな絵：QCalc: CAD の図面を測る。DXF・STEP・STL（QCalc Pro）。
+- 1：QCalc: DXF の図面を測る。距離・角度・円の直径・面積。直径 = 32 mm。QCalc Pro
+- 2：QCalc: STEP・STL を3D で開く。寸法・穴の直径・体積・重さ。80 × 50 × 10 mm。QCalc Pro
+- 3：QCalc: 軸や容器の体積と重さ。輪郭の寸法を入れるだけ。重さ ≈ 109.497 g。QCalc Pro
+- 4：QCalc: 立体の体積計算。円柱・円錐・直方体・球・タンク。体積 ≈ 1696.46 L
+- 5：QCalc: 画面の定規と分度器。硬貨で一度合わせて、すぐ測れます。60.0°
+- 6：QCalc: 単位換算・通貨換算。長さ・温度・重さ・通貨など。5インチをcmに = 12.7 cm
+- 7：QCalc: 前の答えを番号で使う。#4 + 10% と打って、続きを計算。
+- 8：QCalc: 分数もそのまま関数電卓。ネットなしで使えます。1/3 + 1/4 = 7/12
