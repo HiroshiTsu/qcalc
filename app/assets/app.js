@@ -26879,13 +26879,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const d = clock.date(), z = (q) => String(q).padStart(2, '0');
       const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
       const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
-      savingWhat = 'stl';
       closeSheet(null);
-      if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(file, 'model/stl', text); return; }
-      const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'model/stl' })), download: file });
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      fileSaved({ ok: true });
+      saveText('stl', file, 'model/stl', text);
     });
     const k = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     setQ(st.q);
@@ -29699,7 +29694,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
     box.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
-  let savingWhat = '';
   // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
   // cells parted by sep, each row ended by CR LF; the one writer of the tables of the tools, the statistics and the calculation notes
   const csvCell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
@@ -29758,12 +29752,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (csv === null) return;
     const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
-    savingWhat = 'table';
-    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    fileSaved({ ok: true });
+    saveText('table', name, 'text/csv', csv);
   }
   // (1.16.0, the review of 11-24, T2) 1,234.50 × 1.19 / 0.01 was 146905.49999999997 and was rounded down to 1,469.05 (1,212 prices up to
   // 2,000.00 with the usual tax rates were one cent off): from 1.16.0 the quotient was read as a decimal of 12 significant digits first
@@ -32228,12 +32217,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           : [[tr('t.line.ea9676', 'Line', '行'), tr('t.calculation.dc6751', 'Calculation', '計算'), tr('t.result.5faa59', 'Result', '結果')]].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''])), sep) : asText() + '\n';
         if (text === null) return;
         const name = 'QCalc-notes-' + stamp + (kind === 'csv' ? '.csv' : '.txt');
-        savingWhat = 'notes';
-        if (kind === 'csv' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', text); return; }
-        if (kind === 'txt' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/plain', text); return; }
-        const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: kind === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8' })), download: name });
-        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-        fileSaved({ ok: true });
+        saveText('notes', name, kind === 'csv' ? 'text/csv' : 'text/plain', text);
       };
       const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('t.name-of-the-memo.f0af6e', 'Name of the memo', 'メモの名前') });
@@ -37773,14 +37757,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       if (k !== 'anyway') return;
       csv = historyCsv();
     }
-    // the app asks where to save the file (Android's file picker) and reports with a "saved" event
-    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    fileSaved({ ok: true });
+    saveText('history', name, 'text/csv', csv);
   }
   // ------------------------------------------- quick ways into the app (1.12.0, C3)
   // The widget on the home screen, the tile of the quick settings and the shortcuts of the app's
@@ -37904,10 +37881,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else if (r === 1) toast(tr('t.the-tile-is-already-in-the.80a671', 'The tile is already in the quick settings', 'タイルはもうクイック設定にあります'), 2500);
     else if (r !== 0) quickSteps('tile');
   }
+  // ((2.3.1, WA-5) the one way a file made by the page is saved: by the phone, which asks where (Android's file picker) and tells the end as a
+  // "saved" event, or by the browser. The event does not tell which file it was: what (backup, history, table, notes, stl) is kept here, and
+  // for "Export data…" also for a page loaded again meanwhile, until the next file of any kind. A data export left in the picker made the
+  // history saved after it count as "Data exported", with the time of an export that never was)
+  let savingWhat = '';
+  function saveText(what, name, mime, text) {
+    savingWhat = what;
+    if (what === 'backup') store.persist('qalc.backup.saving', clock.now()); else store.del('qalc.backup.saving');
+    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, mime, text); return; }
+    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: mime.startsWith('text/') ? mime + ';charset=utf-8' : mime })), download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    fileSaved({ ok: true });
+  }
   function fileSaved(ev) {
     let what = savingWhat; savingWhat = '';
-    // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open)
-    if (!what && clock.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
+    // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open. (2.3.1, WA-5)
+    // The mark is of the file asked for last (saveText), however long the save screen was open)
+    if (!what && Number(store.get('qalc.backup.saving', 0)) > 0) what = 'backup';
     if (what === 'backup') {
       store.del('qalc.backup.saving');
       if (ev.ok) backupSaved();
@@ -37915,7 +37909,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return;
     }
     if (ev.ok) reviewMoment('tool');
-    if (ev.ok) toast(what === 'table' ? tr('t.table-saved.113990', 'Table saved', '表を保存しました') : what === 'stl' ? tr('t.stl-file-saved.ba48c9', 'STL file saved', 'STL ファイルを保存しました') : what === 'notes' ? tr('t.memo-saved.a2953d', 'Memo saved', 'メモを保存しました') : tr('t.history-exported.869f8e', 'History exported', '履歴を書き出しました'), 2000);
+    if (ev.ok) toast(what === 'table' ? tr('t.table-saved.113990', 'Table saved', '表を保存しました') : what === 'stl' ? tr('t.stl-file-saved.ba48c9', 'STL file saved', 'STL ファイルを保存しました') : what === 'notes' ? tr('t.memo-saved.a2953d', 'Memo saved', 'メモを保存しました') : what === 'history' ? tr('t.history-exported.869f8e', 'History exported', '履歴を書き出しました') : tr('t.saved.c0ae8f', 'Saved', '保存しました'), 2000);
     else if (!ev.cancelled) toast(localMessage(ev.error) || tr('t.could-not-save-the-file.70c14d', 'Could not save the file', 'ファイルを保存できませんでした'), 3500);
   }
 
@@ -38431,12 +38425,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
     if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.persist('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    backupSaved();
+    saveText('backup', name, 'application/json', text);
   }
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {

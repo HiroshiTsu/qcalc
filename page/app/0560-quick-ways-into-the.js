@@ -120,10 +120,27 @@
     else if (r === 1) toast(tr('t.the-tile-is-already-in-the.80a671', 'The tile is already in the quick settings', 'タイルはもうクイック設定にあります'), 2500);
     else if (r !== 0) quickSteps('tile');
   }
+  // ((2.3.1, WA-5) the one way a file made by the page is saved: by the phone, which asks where (Android's file picker) and tells the end as a
+  // "saved" event, or by the browser. The event does not tell which file it was: what (backup, history, table, notes, stl) is kept here, and
+  // for "Export data…" also for a page loaded again meanwhile, until the next file of any kind. A data export left in the picker made the
+  // history saved after it count as "Data exported", with the time of an export that never was)
+  let savingWhat = '';
+  function saveText(what, name, mime, text) {
+    savingWhat = what;
+    if (what === 'backup') store.persist('qalc.backup.saving', clock.now()); else store.del('qalc.backup.saving');
+    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, mime, text); return; }
+    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: mime.startsWith('text/') ? mime + ';charset=utf-8' : mime })), download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    fileSaved({ ok: true });
+  }
   function fileSaved(ev) {
     let what = savingWhat; savingWhat = '';
-    // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open)
-    if (!what && clock.now() - Number(store.get('qalc.backup.saving', 0)) < 600000) what = 'backup';
+    // ((1.21.0) the data file of "Export data…": also when the page was loaded again while Android's save screen was open. (2.3.1, WA-5)
+    // The mark is of the file asked for last (saveText), however long the save screen was open)
+    if (!what && Number(store.get('qalc.backup.saving', 0)) > 0) what = 'backup';
     if (what === 'backup') {
       store.del('qalc.backup.saving');
       if (ev.ok) backupSaved();
@@ -131,7 +148,7 @@
       return;
     }
     if (ev.ok) reviewMoment('tool');
-    if (ev.ok) toast(what === 'table' ? tr('t.table-saved.113990', 'Table saved', '表を保存しました') : what === 'stl' ? tr('t.stl-file-saved.ba48c9', 'STL file saved', 'STL ファイルを保存しました') : what === 'notes' ? tr('t.memo-saved.a2953d', 'Memo saved', 'メモを保存しました') : tr('t.history-exported.869f8e', 'History exported', '履歴を書き出しました'), 2000);
+    if (ev.ok) toast(what === 'table' ? tr('t.table-saved.113990', 'Table saved', '表を保存しました') : what === 'stl' ? tr('t.stl-file-saved.ba48c9', 'STL file saved', 'STL ファイルを保存しました') : what === 'notes' ? tr('t.memo-saved.a2953d', 'Memo saved', 'メモを保存しました') : what === 'history' ? tr('t.history-exported.869f8e', 'History exported', '履歴を書き出しました') : tr('t.saved.c0ae8f', 'Saved', '保存しました'), 2000);
     else if (!ev.cancelled) toast(localMessage(ev.error) || tr('t.could-not-save-the-file.70c14d', 'Could not save the file', 'ファイルを保存できませんでした'), 3500);
   }
 

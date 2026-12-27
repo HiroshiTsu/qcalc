@@ -15,7 +15,8 @@ const ONLY = [
   ['JR02', 'another screen is opened for its result in one place, one at a time (openForResult)', /startActivityForResult\(/g, { 'MainActivity.java': 1 }],
   ['JR03', 'a file of another app is read by PickedFile (its size, its time, little memory)', /openInputStream\(|openFileDescriptor\(/g, { 'PickedFile.java': 1 }],
   ['JR04', 'whether an activity is gone is asked by Review.gone (closed, or made again)', /isFinishing\(\)/g, { 'Review.java': 1 }],
-  ['JR05', 'a file is replaced whole by SafeFile', /\.renameTo\(/g, { 'SafeFile.java': 1 }]
+  ['JR05', 'a file is replaced whole by SafeFile', /\.renameTo\(/g, { 'SafeFile.java': 1 }],
+  ['JR08', 'a file of the cache is made by the class that names it (KeptSaves, ShareFiles, Real): a number or a whole replacement, never one name written over', /new File\([^;]*getCacheDir\(\)/g, { 'Real.java': 1, 'ShareProvider.java': 1, 'RealViewActivity.java': 1 }]
 ];
 function broken(all, xml) {
   const out = [];
@@ -34,9 +35,9 @@ function broken(all, xml) {
 const bad = broken(files, manifest);
 // the test finds what it is for
 const more = (f, t) => Object.assign({}, files, { [f]: files[f] + t });
-const finds = [more('Quick.java', 'new Thread(r).start();'), more('Real.java', 'a.startActivityForResult(i, 1);'), more('Quick.java', 'r.openInputStream(u);'), more('Quick.java', 'if (a.isFinishing()) return;'), more('Quick.java', 'x.renameTo(y);'), more('Quick.java', 'new WebView(c);')].map((x) => broken(x, manifest).length === bad.length + 1);
+const finds = [more('Quick.java', 'new Thread(r).start();'), more('Real.java', 'a.startActivityForResult(i, 1);'), more('Quick.java', 'r.openInputStream(u);'), more('Quick.java', 'if (a.isFinishing()) return;'), more('Quick.java', 'x.renameTo(y);'), more('Quick.java', 'new File(c.getCacheDir(), "x");'), more('Quick.java', 'new WebView(c);')].map((x) => broken(x, manifest).length === bad.length + 1);
 finds.push(broken(files, manifest.replace('|colorMode', '')).length === bad.length + 1);
 if (finds.includes(false)) bad.push('JR00 a rule does not find what it is for: ' + finds.indexOf(false));
 bad.forEach((b) => console.log('FAIL ' + b));
-console.log((8 - new Set(bad.map((b) => b.slice(0, 4))).size) + ' passed, ' + bad.length + ' failed');
+console.log((9 - new Set(bad.map((b) => b.slice(0, 4))).size) + ' passed, ' + bad.length + ' failed');
 process.exit(bad.length ? 1 : 0);

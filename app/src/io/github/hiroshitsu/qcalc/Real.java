@@ -17,7 +17,8 @@ import java.io.IOException;
  * app without Filament: RealViewActivity (app/src-gltfio, in a process of its own) is in the builds that have Filament and gltfio
  * (Gradle always; build-apk.sh and build-aab.sh with FILAMENT_AAR and GLTFIO_AAR) and is reached by name. The page gives the model as
  * glTF (GLB) in Base64 parts (begin, part, open), written to cache/real/model.glb; what the viewer gives back comes to the page as a
- * "realview" event. One model at a time; the file is written again for the next.
+ * "realview" event. One model at a time; the file is written again for the next, beside the one there, which it replaces only when it is
+ * whole (2.3.1, WA-5: a second tap while the viewer started emptied the file it was reading).
  */
 final class Real {
     static final String VIEW = "io.github.hiroshitsu.qcalc.RealViewActivity";
@@ -51,7 +52,7 @@ final class Real {
             File f = file(c);
             File dir = f.getParentFile();
             if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) return false;
-            out = new FileOutputStream(f, false);
+            out = new FileOutputStream(SafeFile.temporary(f), false);
             size = n;
             written = 0;
             return true;
@@ -84,6 +85,11 @@ final class Real {
         boolean whole = out != null && written == size;
         close();
         if (!whole || setup == null || setup.length() > 4000) return null;
+        try {
+            SafeFile.finish(file(c));
+        } catch (IOException e) {
+            return null;
+        }
         return new Intent().setClassName(c, VIEW).putExtra("file", file(c).getPath()).putExtra("setup", setup)
                 .putExtra("t0", SystemClock.elapsedRealtime());
     }

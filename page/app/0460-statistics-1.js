@@ -1339,12 +1339,7 @@
           : [[tr('t.line.ea9676', 'Line', '行'), tr('t.calculation.dc6751', 'Calculation', '計算'), tr('t.result.5faa59', 'Result', '結果')]].concat(memo().lines.map((l, i) => [i + 1, l, N.cache[i] && N.cache[i].ok ? N.cache[i].shown : ''])), sep) : asText() + '\n';
         if (text === null) return;
         const name = 'QCalc-notes-' + stamp + (kind === 'csv' ? '.csv' : '.txt');
-        savingWhat = 'notes';
-        if (kind === 'csv' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', text); return; }
-        if (kind === 'txt' && window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/plain', text); return; }
-        const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: kind === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8' })), download: name });
-        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-        fileSaved({ ok: true });
+        saveText('notes', name, kind === 'csv' ? 'text/csv' : 'text/plain', text);
       };
       const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('t.name-of-the-memo.f0af6e', 'Name of the memo', 'メモの名前') });

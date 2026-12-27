@@ -528,12 +528,5 @@
       if (k !== 'anyway') return;
       csv = historyCsv();
     }
-    // the app asks where to save the file (Android's file picker) and reports with a "saved" event
-    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    fileSaved({ ok: true });
+    saveText('history', name, 'text/csv', csv);
   }
