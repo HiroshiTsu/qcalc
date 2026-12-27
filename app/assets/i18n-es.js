@@ -2279,6 +2279,7 @@
     "t.how-opaque.d7b23e": "Opacidad",
     "t.seen-when-the-container-is.dc9b23": "Se ve si el recipiente es transparente",
     "t.what-is-see-through.32d762": "Qué es transparente:",
+    "t.could-not-calculate-has-no.b7489e": "No se pudo calcular: {0} no tiene un valor real. {1} da el valor complejo",
     "t.could-not-calculate-is-a.4a3e60": "No se pudo calcular: {0} es un punto sin valor",
     "t.could-not-calculate-it-is-a.fcf1ac": "No se pudo calcular: es un punto sin valor",
     "t.could-not-calculate-is-not.f344da": "No se pudo calcular: {0} no está definido",

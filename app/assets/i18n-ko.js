@@ -2267,6 +2267,7 @@
     "t.how-opaque.d7b23e": "불투명도",
     "t.seen-when-the-container-is.dc9b23": "용기를 투명하게 하면 보입니다",
     "t.what-is-see-through.32d762": "투명하게 할 것:",
+    "t.could-not-calculate-has-no.b7489e": "계산할 수 없습니다({0}에는 실수 값이 없습니다. 복소수 값은 {1}로 구할 수 있습니다)",
     "t.could-not-calculate-is-a.4a3e60": "계산할 수 없습니다({0}은(는) 값이 없는 점입니다)",
     "t.could-not-calculate-it-is-a.fcf1ac": "계산할 수 없습니다(값이 없는 점입니다)",
     "t.could-not-calculate-is-not.f344da": "계산할 수 없습니다({0}은(는) 정해지지 않습니다)",

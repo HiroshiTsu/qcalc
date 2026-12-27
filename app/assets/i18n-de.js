@@ -2267,6 +2267,7 @@
     "t.how-opaque.d7b23e": "Deckkraft",
     "t.seen-when-the-container-is.dc9b23": "Sichtbar, wenn der Behälter durchsichtig ist",
     "t.what-is-see-through.32d762": "Was durchsichtig ist:",
+    "t.could-not-calculate-has-no.b7489e": "Konnte nicht berechnen: {0} hat keinen reellen Wert. Den komplexen liefert {1}",
     "t.could-not-calculate-is-a.4a3e60": "Konnte nicht berechnen: {0} ist eine Stelle ohne Wert",
     "t.could-not-calculate-it-is-a.fcf1ac": "Konnte nicht berechnen: eine Stelle ohne Wert",
     "t.could-not-calculate-is-not.f344da": "Konnte nicht berechnen: {0} ist nicht definiert",

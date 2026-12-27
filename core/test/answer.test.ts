@@ -148,3 +148,11 @@ test('LB-2 an exact form that has ans in it is not given: ans + #1 with #1 = π 
     ['x = √(ans) ≈ 2 or x = −√(ans) ≈ −2', 'x = 2 or x = −2']]) assert.equal(withoutAns(t), w);
   for (const t of ['2π ≈ 6.28318530717959', 'π + ans', '"ans" ≈ 2', 'transpose(x) ≈ 2', 'ansα ≈ 2', '1/3 ≈ 0.333', 'x = √(2) ≈ 1.41', '5', '']) assert.equal(withoutAns(t), t);
 });
+test('AN12 a function outside its range that came back as it was typed is no answer (2.3.2, EQ-1)', () => {
+  for (const [t, w] of [['root(−16, 4)', 'evenroot'], ['root(−5, 6) + 1', 'evenroot'], ['5^(1/4) × e^(1/4) × root(−1, 4) ≈ 1.92006584190108 × root(−1, 4)', 'evenroot'], ['erfinv(2)', 'pole'], ['arg(0)', 'pole'], ['bessely(3, 0)', 'pole'], ['binomial(−2, −3)', 'none'], ['even(2.5)', 'none'],
+    ['1.77245385090552 − igamma(0.5, −2)', 'none'], ['root(−8, 3)', 'none']] as const) assert.equal(why(t), w, t);
+  // "Always exact" keeps what has a value; beside an unknown it stays, as before
+  for (const t of ['erfinv(0.5)', 'root(2, 3)', 'bessely(1, 2)', 'arg(3)', 'Li(2, 0.5)']) assert.equal(why(t, { exact: true }), '', t);
+  for (const t of ['root(−16, 4)', 'erfinv(2)', 'arg(0)']) assert.notEqual(why(t, { exact: true }), '', t);
+  for (const t of ['x + root(−16, 4)', 'root(x, 4)', '2 × ∛(5)', '√(2) ≈ 1.4142135623731']) assert.equal(why(t), '', t);
+});

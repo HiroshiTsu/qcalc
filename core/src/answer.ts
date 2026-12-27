@@ -6,7 +6,7 @@ import { pmRight, settlePM } from './engine.ts';
 import { FIXED } from './units.ts';
 
 /** Why there is no answer; '' when there is one. call: the function it is about, as the engine wrote it; name: its name. */
-export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower'; call?: string; name?: string };
+export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower' | 'evenroot'; call?: string; name?: string };
 /** How it was asked: exact: "Always exact" (what stays a function is then the answer, cos(2)); angle: the unit of the angles without one; base: of the numbers. */
 export type Asked = { exact?: boolean; angle?: string; base?: number };
 
@@ -85,7 +85,7 @@ export const constantKept = (t: string): string => (/'C'|"C"|\\C/.test(t) ? t : 
 export const withConstant = (text: string, base = 10): boolean => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 
 const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
-const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
+const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas|root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
 // the number an argument is, near enough to know a whole number and a pole ("0.5π", "(3π) / 2", "−1", "1E30")
 function value(t: string): number {
   const m = /^\(?([−-]?)([\d.]*(?:E[−+-]?\d+)?)\s*×?\s*(π?)\)?(?:\s*\/\s*(\d+))?\s*°?$/.exec(t.trim());
@@ -103,6 +103,10 @@ function pole(f: string, a: number, b: number, arg: string, angle: string): bool
   return Math.abs(/^(?:tan|sec)$/.test(f) ? Math.cos(x) : Math.sin(x)) < 1e-9 && Math.abs(x) < 1e6;
 }
 
+// (2.3.2, EQ-1) functions that came back as they were typed, root(−16, 4) = root(−16, 4), and were a line: why there is no value, '' where "Always exact" keeps the one that there is
+const OUTSIDE = /^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
+const outside = (f: string, a: number, b: number): '' | 'evenroot' | 'pole' => (f === 'root' && a < 0 && b !== 0 && b % 2 === 0 ? 'evenroot' : (f === 'arg' && a === 0) || (f === 'erfinv' && Math.abs(a) > 1) || (f === 'bessely' && b === 0) ? 'pole' : '');
+
 /** Whether the answer is one, and why not. Until 2.2.1 this was in the page, on the text alone: what stays a function is the answer with "Always exact". */
 export function undone(result: string, asked: Asked = {}): Undone {
   const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
@@ -116,6 +120,7 @@ export function undone(result: string, asked: Asked = {}): Undone {
     const f = m[1] || '', arg = m[2] || '', a = value(arg), b = m[3] === undefined ? NaN : value(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
     const at = { call: m[0].replace(/^[^\p{L}]+/u, ''), name: f };
     if ((f === 'mod' || f === 'rem') && b === 0) return { why: 'zero' };
+    if (OUTSIDE.test(f)) { const no = outside(f, a, b); if (LETTERS.test(noCoulombs(last)) || (exact && !no)) continue; return { why: no || 'none', ...at }; }
     // (1/7 of π and the like: the engine gives the decimals beside it, but with "Always exact")
     if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
     // ((2.3.1, NG-183) those that stay with "Always exact" whatever their size: rem(10^30 π, π) was "too large")

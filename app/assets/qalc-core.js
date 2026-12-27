@@ -4483,7 +4483,7 @@ const noCoulombs=(t)=>t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu,'
 const constantKept=(t)=>(/'C'|"C"|\\C/.test(t)? t:t.replace(/(?<![\p{L}_°\\'"/·]|\d[\s\u202f])C(?=[xyz]{0,3}(?![\p{L}\p{N}_'"]))/gu,'\\C'));
 const withConstant=(text,base=10)=>{const t=noCoulombs(text);return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t)||(base < 13&&/(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t))};
 const NUM='[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)',ARG='\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
-const LEFT=new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)','gu');
+const LEFT=new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas|root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)','gu');
 function value(t){const m=/^\(?([−-]?)([\d.]*(?:E[−+-]?\d+)?)\s*×?\s*(π?)\)?(?:\s*\/\s*(\d+))?\s*°?$/.exec(t.trim());
 if(!m||(!m[2]&&!m[3]))
 return NaN;
@@ -4502,6 +4502,8 @@ return false;
 const u=/°/.test(arg)||(angle==='deg')? Math.PI / 180:angle==='gra' ? Math.PI / 200:1,x=a * u;
 return Math.abs(/^(?:tan|sec)$/.test(f)? Math.cos(x):Math.sin(x))< 1e-9&&Math.abs(x)< 1e6
 }
+const OUTSIDE=/^(?:root|erfinv|arg|bessely|igamma|lambertw|binomial|even|odd|powmod|Li)$/;
+const outside=(f,a,b)=>(f==='root'&&a < 0&&b!==0&&b % 2===0 ? 'evenroot':(f==='arg'&&a===0)||(f==='erfinv'&&Math.abs(a)> 1)||(f==='bessely'&&b===0)? 'pole':'');
 function undone(result,asked={}){const all=withoutPolar(result),t=all.split(' ≈ ')[0]||'',last=lastForm(all),exact=!!asked.exact,angle=asked.angle||'rad';
 if(/\]\s*[+−-]\s*\[/.test(t))
 return{why:'sizes'};
@@ -4515,6 +4517,11 @@ for(const m of last.matchAll(LEFT)){const f=m[1]||'',arg=m[2]||'',a=value(arg),b
 const at={call:m[0].replace(/^[^\p{L}]+/u,''),name:f};
 if((f==='mod'||f==='rem')&&b===0)
 return{why:'zero'};
+if(OUTSIDE.test(f)){const no=outside(f,a,b);
+if(LETTERS.test(noCoulombs(last))||(exact&&!no))
+continue;
+return{why:no||'none',...at}
+}
 if(!exact&&!/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim())&&!pole(f,a,b,arg,angle))
 continue;
 const stays=exact&&(trig||/^(?:zeta|digamma|beta|mod|rem)$/.test(f));

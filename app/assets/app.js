@@ -5240,7 +5240,12 @@
     // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
     if (u.why === 'pole') return POLE(sayable(u.call) || typedCall(expr, u.name));
     if (u.why === 'large') return TOO_LARGE();
-    if (u.why === 'none') return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
+    // ((2.3.2, EQ-1) ⁴√(−16), which came back as it was typed: √(−16) is 4i, and the power has the value of this one)
+    if (u.why === 'evenroot') {
+      const c = QalcCore.asks.calls(String(expr || ''), 'root')[0], x = c && c.args.length === 2 ? prettyExpr(toDisplay(c.args[0].trim())).replace(/-/g, '−') : '';
+      if (x && sayable(x)) return trf('t.could-not-calculate-has-no.b7489e', 'Could not calculate: {0} has no real value. {1} gives the complex one', '計算できませんでした（{0} に実数の値はありません。複素数の値は {1} で求められます）', typedCall(expr, 'root'), '(' + x + ')^(1/' + c.args[1].trim() + ')');
+    }
+    if (u.why === 'none' || u.why === 'evenroot') return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
     // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
     if (u.why === 'integral') return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
     if (u.why === 'sum') return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
