@@ -452,20 +452,20 @@
     const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください'));
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) return fail(tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
     const g = areaG(), ge = g ? g.expr : '0';
     const d = SEC_SHAPES.find((x) => x[0] === R.shape) || SEC_SHAPES[0];
     const s = `((${f.expr}) − (${ge}))`;
     let F;
     if (d[0] === 'own') {
-      const own = normalizeExpr(R.ownIn.value);
+      const own = normalizeExpr.typed(R.ownIn.value);
       // ((2.2.1, GR-16) s wherever it stands alone: 2s and 3s² as 2 s; until then "2s" was refused)
       // ((2.2.1, NG-838) sin s² and ln s² are of s², not of s: put in as a value of x is)
       F = QalcCore.write.substituted(own || '', { s: `abs${s}` });
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, Bridge.noAnswer) : NaN;
+      const kk = normalizeExpr.typed(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, Bridge.noAnswer) : NaN;
       if (stale()) return;
       if (typeof kv === 'string') return fail(kv); // (NG-303)
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
@@ -505,12 +505,12 @@
     if (stale()) return;
     revShow(vrow, V, vexpr.join(' + '));
     R.msg.textContent = '';
-    R.method.textContent = 'V = ∫ A(s(x)) dx,  A(s) = ' + (d[0] === 'own' ? normalizeExpr(R.ownIn.value) : d[0] === 'rect' ? toDisplay(normalizeExpr(R.skIn.value)) + ' × s²' : d[2].replace('s^2', 's²').replace(' × ', '·')) +
+    R.method.textContent = 'V = ∫ A(s(x)) dx,  A(s) = ' + (d[0] === 'own' ? normalizeExpr.typed(R.ownIn.value) : d[0] === 'rect' ? toDisplay(normalizeExpr.typed(R.skIn.value)) + ' × s²' : d[2].replace('s^2', 's²').replace(' × ', '·')) +
       ',  s = ' + revPretty(toDisplay(clip(f.expr, 24))) + (g ? ' − ' + (/^[^+\-−]+$/.test(g.expr.slice(1)) ? revPretty(toDisplay(clip(g.expr, 24))) : '(' + revPretty(toDisplay(clip(g.expr, 24))) + ')') : '') + '\n' + tr('t.the-volume-is-the-sum-of-the.3bbafa', '(the volume is the sum of the thin slices of area A and thickness dx)', '（面積 A、厚さ dx の薄い板を重ねた体積）');
     P.revVolText = shortValue('V', vrow.result); draw();
     // the STL file (D3): the sections lofted; not for a shape of one's own A(s), which has no form
     if (d[0] !== 'own' && V && isFinite(V.v)) {
-      const kk = d[0] === 'rect' ? numberOr(await askNumber(normalizeExpr(R.skIn.value)), NaN, () => NaN) : 1;
+      const kk = d[0] === 'rect' ? numberOr(await askNumber(normalizeExpr.typed(R.skIn.value)), NaN, () => NaN) : 1;
       if (stale()) return;
       R.stlSpec = { kind: 'sec', f: f.expr, g: g ? g.expr : null, parts, shape: d[0], k: kk, volume: Math.abs(V.v) }; stlShow(R.stlBtn);
     }
@@ -518,7 +518,7 @@
     const hiE = g ? `max(${f.expr}, ${ge})` : `max(${f.expr}, 0)`, loE = g ? `min(${f.expr}, ${ge})` : `min(${f.expr}, 0)`;
     const cut = `√(min(0, (y − ${loE}) × (${hiE} − y)))`, w = `(${hiE} − ${loE})`;
     const top = { sq: `${w} + ${cut}`, eq: `√(3) × min(y − ${loE}, ${hiE} − y) + ${cut}`, semi: `√((${w} / 2)^2 − (y − (${hiE} + ${loE}) / 2)^2)`,
-      rect: `(${normalizeExpr(R.skIn.value) || '1'}) × ${w} + ${cut}`, rl: `(${hiE} − y) + ${cut}`, rh: `min(y − ${loE}, ${hiE} − y) + ${cut}` }[d[0]];
+      rect: `(${normalizeExpr.typed(R.skIn.value) || '1'}) × ${w} + ${cut}`, rl: `(${hiE} − y) + ${cut}`, rh: `min(y − ${loE}, ${hiE} − y) + ${cut}` }[d[0]];
     if (top) {
       let y0 = Infinity, y1 = -Infinity;
       for (const ser of [f, g].filter(Boolean)) ser.x.forEach((x, i) => { const y = ser.y[i]; if (x >= rn.lo && x <= rn.hi && y !== null && isFinite(y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
@@ -1031,7 +1031,7 @@
     const C = list[R.curveIdx || 0];
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
-      k = normalizeExpr(R.k.value);
+      k = normalizeExpr.typed(R.k.value);
       { const n = k ? numberOr(await askNumber(k), NaN, Bridge.noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
@@ -1372,11 +1372,11 @@
     const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください'));
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) return fail(tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
-      k = normalizeExpr(R.k.value);
+      k = normalizeExpr.typed(R.k.value);
       { const n = k ? numberOr(await askNumber(k), NaN, Bridge.noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');

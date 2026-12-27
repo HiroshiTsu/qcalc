@@ -35,7 +35,7 @@
           const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
-          const line = await drawTangent(s1, normalizeExpr(at.value));
+          const line = await drawTangent(s1, normalizeExpr.typed(at.value));
           if (line) addLine(line);
         })),
       out);

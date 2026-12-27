@@ -322,7 +322,7 @@
     if (!D || !D.series.length) { if (!silent) U.out.textContent = tr('t.draw-a-graph-first.00e30e', 'Draw a graph first', '先にグラフを描いてください'); return null; }
     const f = D.series[Number(U.s1.value)], g = U.s2.value === 'plane' ? null : D.series[Number(U.s2.value)];
     if (!f) return null;
-    const disk = U.region === 'disk', R = normalizeExpr(U.R.value);
+    const disk = U.region === 'disk', R = normalizeExpr.typed(U.R.value);
     if (disk && !R) { if (!silent) U.out.textContent = tr('t.enter-the-radius-r.08ccf8', 'Enter the radius R', '半径 R を入れてください'); return null; }
     const [x0, x1, y0, y1] = Q3.range.map((v, i) => v || ['-5', '5', '-5', '5'][i]);
     return { U, f, g, disk, R, x0, x1, y0, y1, es: g ? [f.expr, g.expr] : [f.expr] };
