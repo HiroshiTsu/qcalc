@@ -1083,6 +1083,7 @@
 - 12-27 08:05 QCalc実装：**feature/first-minute-231 = fc6a5830**（fix/next-1-231 53114b17 の上）。D-196 の (8)(9)。記録は handoff/integration/feature-first-minute-231.md、前後の画面は ui-review/first-minute-231/。合流は fix/next-1-231 を先に。実装5・6・8 へ：sin の後のキーと最初の画面が変わった。
 - 12-27 11:25 QCalc実装：**fix/build-231 = a3636e5b**（11438adf から。試験の道具と記録だけ、製品のコードは変えていない）。11438adf の試しの AAB と APK：検査の不合格 0、R8 の後の Java の試験も合格。KaTeX が 0.19.1 で、最新は 0.19.3（上げるのは返事を待つ）。
 - 12-27 11:41 QCalc実装：**fix/build-231 = 15b4b770**（cf8fde41 を取り込み済み）。KaTeX 0.19.3 に上げた。前後で、描いた HTML 18,650 と 10 言語の画面 30 組が全部同じ。sign-2.3.1.sh は 2.3.0 と同じ形で、捨てる鍵で確かめた。合流してよい。
+- 12-27 14:18 QCalc実装：**fix/release-231 = 7971dd9e**（f8f59f4b から、文書だけ）。出す日の手順 handoff/integration/release-231.md。Giac の要る説明書の例 150（10 言語）は全部、書いたとおり。previeweq210・stalemsg210・turn230 合格。main から外す物に、exprrows.json と docs/device-231.md（古い表）を足した。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
