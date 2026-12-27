@@ -69,6 +69,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-ownfn231.js` | (2.3.1, OF-1) sen(x) and tg(x) of one's own are called, not the sine and the tangent (`--langs`) |
 | `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
 | `test-stray231.js` | (2.3.1, WD-1) A word outside the table that is a unit or a constant by chance gives no other value (o dólar em reais, e 5 dólares en euros, 3千5) |
+| `test-phrases232.js` | (2.3.2, PH-1, WD-3) Everyday sums said in words that have one reading (8 hours at $15 an hour, 時給1200円で8時間) are worked out in ten languages; those of two readings (2 hours 15 dollars) are asked about |
 | `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
 | `test-listorder231.js` | （2.3.1、GZ-1・GZ-2）solve() の正確な値と近似値が同じ並び（方程式 120）、ans と #1 も同じ並び、グラフの零点と面積、別の式を描いたら前の零点の一覧が消える |
 | `test-steps-read231.js` | （2.3.1、SD-1・SD-2）途中式を、画面に出る文字のとおりに読んで確かめる。3 × 2^x が 32^x と出ない、(2x + 1)² をふくむ積・商・合成にも途中式が出る、無作為の 2,100 問の全部の行が打った物と同じ（`TEST_SEED=…` で別の問題） |
@@ -238,6 +239,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-ownfn231.js` | （2.3.1、OF-1）自分で決めた sen(x)・tg(x) が、sin・tan にならずに呼ばれる（`--langs`） |
 | `test-next1-231.js` | （2.3.1、D-195）sin や √ のキーだけ・gcd(12,) で、入力中は赤い誤りを出さない（＝ では出す）、閉じかっこが二重にならない、#1π は 5π ≈、5 choose 2、now to JST など意味が 1 つの時間帯 |
 | `test-stray231.js` | （2.3.1、WD-1）ことばの表に無い字が、たまたま単位や定数の名前でも、黙って違う値にしない（o dólar em reais、e 5 dólares en euros、3千5） |
+| `test-phrases232.js` | （2.3.2、PH-1・WD-3）読み方が 1 つのふつうの言い回し（8 hours at $15 an hour、時給1200円で8時間）を 10 言語で計算する。2 つある物（2 hours 15 dollars）は聞き返す |
 | `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
 | `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |
 | `test-everyscreen230.js` | （2.3.0、NG-850〜852・855）全部の画面で：戻るボタンは 1 つずつ閉じる、読み上げの名前と順番、とても速い 2 度押しは 1 回と同じ（`--do back,read,taps`、`--part 1/4`、`--only`、`--lang de`。全部で 80 分。分けて並べて流す） |

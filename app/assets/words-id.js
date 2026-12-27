@@ -7,6 +7,7 @@
   post: 'persen=%|kuadrat,persegi=^2|kubik=^3|faktorial=!',
   ones: 'satu',
   halves: 'setengah,separuh',
+  small: 'kamu ada si', // (words of the language that are units or names by chance: the el of 5 EL metros is no exalitre, WD-3)
   rates: 'tiap,setiap',
   cents: 'sen',
   nums: 'dua=2|tiga=3|empat=4|lima=5|enam=6|tujuh=7|delapan=8|sembilan=9|sepuluh=10',

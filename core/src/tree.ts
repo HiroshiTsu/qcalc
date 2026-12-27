@@ -1596,7 +1596,12 @@ export function parse(t: string, h = false): Tree | Unread | Refused {
 }
 // (a reading inside another one, the unit after "to", is this: what it asks belongs to the one around it)
 function readOnce(typed: string, holes = false): Tree | Unread | Refused {
-  try { return parseIn(typed, holes); } catch (e) {
+  try {
+    // (2 hours 15 dollars, 5 euros 5: what phrases.ts asks about)
+    const m = typed.endsWith('ʼʼ') ? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed) : null;
+    if (m) refuse('bars', typed.slice(0, -2), m[1] + ' × ' + m[4] + (m[5] ? ' ' + m[5] : ''), !m[5] ? m[2] + '.0' + m[4] + ' ' + m[3] : MONEY.has(m[3]!.toLowerCase()) || isCode(m[3]!) || /^\p{Sc}$/u.test(m[3]!) ? m[1] + '/(' + m[4] + ' ' + m[5] + ')' : m[4] + ' ' + m[5] + '/(' + m[1] + ')');
+    return parseIn(typed, holes);
+  } catch (e) {
     const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
     if (w) return { k: 'refused', why: 'name', text: w, first: '', second: '' };
     return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
