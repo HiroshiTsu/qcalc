@@ -204,7 +204,7 @@
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          const lines = tableIn.rowsOf(t);
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
           const T = await tableIn.lines(lines, false);
           if (!T || !inp.isConnected) return;

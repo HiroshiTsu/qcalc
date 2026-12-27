@@ -1099,6 +1099,15 @@
     return { rows: T.ways[at], sep: T.seps[at], said: T.sign ? trf('t.was-read-as-the-decimal-sign.9fc0ee', '“{0}” was read as the decimal sign', '「{0}」を小数点として読みました', T.sign) : '' };
   }
   const splitRow = (l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/));
+  // ((2.3.1, WA-2) the rows of a text pasted into a table. An empty cell between others in a column, and a row of empty cells (tabs alone), are rows: left out, the values below them
+  // moved up beside other cells, and x 3 had the y of 5. Those at the ends go, and the blank lines between rows of several cells, which no spreadsheet writes
+  tableIn.rowsOf = (t) => {
+    const L = t.replace(/\r\n?/g, '\n').split('\n'), some = L.filter((l) => l.trim()), wide = some.some((l) => /[\t;]/.test(l)) || some.every((l) => l.trim().split(/\s+/).length > 1);
+    let a = 0, z = L.length;
+    while (a < z && !L[a].trim()) a++;
+    while (z > a && !L[z - 1].trim()) z--;
+    return L.slice(a, z).filter((l) => l.trim() || !wide || l.includes('\t'));
+  };
   // the lines of a pasted text; whole: how the place cuts a line of what is no table; seps: the signs that may stand between its cells
   tableIn.lines = (lines, units, whole = splitRow, seps = ['\t', '', ';', ',', ' ']) => tableIn((sep) => lines.map((l) => (sep === null ? whole(l) : sep === '' ? [l] : sep === ' ' ? l.trim().split(/\s+/) : l.split(sep))), seps, units);
   // a text pasted into a box of a table that is more than a value of the page's own form: several cells, or a number with the other sign (1,234 where the page has a decimal point)
@@ -1318,12 +1327,12 @@
     const t = text.replace(/\r\n?/g, '\n').replace(/[\s;]+$/, '');
     const m = parseMatrix(normalizeExpr(t));
     if (m) return { rows: m.rows };
-    let lines = t.split('\n').filter((l) => l.trim() !== '');
+    let lines = tableIn.rowsOf(t);
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
     const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
     if (t.indexOf('\t') >= 0) cut = (l) => l.split('\t');
-    else if (!commaMode && lines.every((l) => l.indexOf(',') >= 0)) cut = (l) => l.split(',');
+    else if (!commaMode && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
     return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
