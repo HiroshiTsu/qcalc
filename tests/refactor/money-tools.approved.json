@@ -1,4 +1,148 @@
 {
+ "en-comma/avgcost.buys/1 500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1,00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500,00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1 500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1,00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500,00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1 500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1,00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500,00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/2 3": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "2,00",
+     "expr": "(2 × 3) / (3)",
+     "exact": {
+      "input": "(2×3)/(3)",
+      "value": "2"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "3",
+     "expr": "3",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "6,00",
+     "expr": "2 × 3",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "en-comma/avgcost.fees/10%": {
   "reasons": [
    "FP2"
@@ -11945,6 +12089,222 @@
    "msg": "The price must be a number above 0",
    "bad": "price",
    "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1 500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1.00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500.00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1,5": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1.00",
+     "expr": "(1 × 5) / (5)",
+     "exact": {
+      "input": "(1×5)/(5)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "5",
+     "expr": "5",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "5.00",
+     "expr": "1 × 5",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1,500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1.00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500.00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1 500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1.00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500.00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1 500": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "1.00",
+     "expr": "(1 × 500) / (500)",
+     "exact": {
+      "input": "(1×500)/(500)",
+      "value": "1"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "500",
+     "expr": "500",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "500.00",
+     "expr": "1 × 500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/2 3": {
+  "reasons": [
+   "NX1"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Average cost",
+     "small": "1 buy",
+     "value": "2.00",
+     "expr": "(2 × 3) / (3)",
+     "exact": {
+      "input": "(2×3)/(3)",
+      "value": "2"
+     }
+    },
+    {
+     "name": "Shares in all",
+     "small": "",
+     "value": "3",
+     "expr": "3",
+     "exact": null
+    },
+    {
+     "name": "Paid in all",
+     "small": "",
+     "value": "6.00",
+     "expr": "2 × 3",
+     "exact": null
+    }
+   ],
    "table": null
   }
  },
