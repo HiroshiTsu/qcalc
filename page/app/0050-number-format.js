@@ -58,7 +58,14 @@
   applyNumFmt();
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
-  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.3.1, GR-1) with the decimal comma, 1.200 typed as a size, in a note or as an end of an area is 1200, as in every other tool (QalcCore.numbers.withoutGroups): it was 1,2, with no word.
+  // normalizeExpr.typed is only for what somebody typed there, never for a text in the engine's form, in which 1.234 is a decimal. TYPED: the keys that keep such texts, so that they come back the same)
+  normalizeExpr.ungrouped = (t) => { const f = store.form().nf; return t ? QalcCore.numbers.withoutGroups(String(t), { dec: f[0], group: f.slice(1) }) : t; };
+  normalizeExpr.typed = (t, ...o) => normalizeExpr(normalizeExpr.ungrouped(t), ...o);
+  const TYPED = new Set([ // cache-ok: state (a fixed list)
+    'qalc.shapes', 'qalc.profile', 'qalc.sections', 'qalc.area', 'qalc.rev', 'qalc.vol.custom', 'qalc.notes', 'qalc.tool.vtable',
+    ...['exprs', 'min', 'max', 'param.min', 'param.max', 'polar.min', 'polar.max'].map((k) => 'qalc.plot.' + k), ...['exprs', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => 'qalc.plot3d.' + k)]);
+  store.form = (k) => ({ nf: NF.dec + NF.group, toEngine: TYPED.has(k) ? (t) => toInternal(normalizeExpr.ungrouped(t)) : toInternal, toShown: toDisplay });
   // ((2.2.1, RW-21) what 2.2.0 kept of the input field is the engine's form, whatever the number format was
   store.engineDraft = (v) => (typeof v === 'string' ? { kept: 1, nf: store.form().nf, e: v } : v);
   // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):

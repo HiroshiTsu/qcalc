@@ -290,7 +290,7 @@
   // first and the last sample in it, of which 3 digits were right
   async function curveRange(C, range) {
     if (C.xs[0] !== null && C.xs[C.xs.length - 1] !== null) return range;
-    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr(String(t)));
+    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr.typed(String(t)));
     const rp = await iOpts.inRad(() => realParts(es, a, b, C.ts[0], C.ts[C.ts.length - 1]));
     return rp && rp.parts.length === 1 ? Object.assign([rp.parts[0].a, rp.parts[0].b], { real: true }) : range;
   }
@@ -413,7 +413,7 @@
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     P.fits.made(1);
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) { U.len.textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();
     // (1.12.0: the length follows the range by itself, so an older run that ends later must not

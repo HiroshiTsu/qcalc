@@ -138,7 +138,7 @@
     // 0050; until then (the settings read at the start) nothing of those kinds is written or read
     saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
     misfits: [],
-    /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
+    /** @type {null | ((k?: string) => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
     form: null,
     /** @type {(k: string, v: any, fmt: any) => any} */
     typedIn: (k, v) => v,
@@ -147,7 +147,7 @@
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
-      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form()));
+      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form(k)));
     },
     // a key as the page uses it (what was kept before 2.2.1 as it was)
     kept(k, d) {
@@ -161,8 +161,8 @@
     formHooks: [],
     onFormat(k, get, set) { store.formHooks.push({ k, get, set }); },
     formBefore() {
-      const f = store.form ? store.form() : null;
-      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f) : undefined; } catch (e) { return undefined; } });
+      const f = store.form;
+      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f(h.k)) : undefined; } catch (e) { return undefined; } });
     },
     formAfter(them) {
       const f = store.form ? store.form() : null;
