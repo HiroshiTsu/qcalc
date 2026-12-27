@@ -8320,6 +8320,14 @@ for(const w of p.slice(0,i).split(',')){m.set(w,[k,p.slice(i + 1)]);
 most=Math.max(most,t.digits===undefined ? w.split(' ').length:w.length)
 }
 }
+for(const a of(t.ones||'').split(',').filter(Boolean))
+for(const[w,is]of Array.from(m))
+if(is[0]==='unit'&&!w.startsWith(a + ' ')){m.set(a + ' ' + w,['one',is[1]]);
+most=Math.max(most,w.split(' ').length + 1)
+}
+for(const p of(t.nums||'').split('|').filter(Boolean)){const[w,v]=p.split('=');
+m.set(w,['num',v])
+}
 if(t.digits===undefined)
 for(const w of['celsius','fahrenheit'])
 for(const d of['degree ','degrees '])
@@ -8362,14 +8370,17 @@ i++;
 continue
 }
 big.lastIndex=i;
-const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],alone=!p||p.k==='op'||p.k==='lead'||/^[-+−×÷*/^=(,;]$/.test(p.v),w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||(f.is[1]==='hundred'&&!alone)||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
+const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],alone=!p||p.k==='op'||p.k==='lead'||/^[-+−×÷*/^=(,;]$/.test(p.v),w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||((f.is[1]==='hundred'||f.is[0]==='one'||f.is[0]==='num')&&!alone)||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
 const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
 sp=false;
 continue
 }
-if(w&&!glued&&alone&&NUMBER_OF[w.is[1]]){out.push({k:'num',v:NUMBER_OF[w.is[1]],sp,local:true});
+if(w&&!glued&&alone&&(NUMBER_OF[w.is[1]]||w.is[0]==='num')){out.push({k:'num',v:NUMBER_OF[w.is[1]]||w.is[1],sp,local:true});
+i += w.n
+}
+else if(w&&w.is[0]==='one'){out.push({k:'num',v:'1',sp,local:true},{k:'unit',v:w.is[1],sp:true,local:true});
 i += w.n
 }
 else if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true});

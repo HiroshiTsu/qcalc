@@ -7,6 +7,8 @@
     + 'seno de,el seno de=sin(|coseno de,el coseno de=cos(|tangente de,la tangente de=tan(|logaritmo natural de,el logaritmo natural de=ln(|factorial de,el factorial de=factorial(|'
     + 'mitad de,la mitad de=(1/2)×|doble de,el doble de=2×|triple de,el triple de=3×|un tercio de,la tercera parte de=(1/3)×|un cuarto de,la cuarta parte de=(1/4)×|negativo=−',
   post: 'por ciento,porciento,por cien=%|al cuadrado,cuadrado,cuadrados,cuadrada,cuadradas=^2|al cubo,cúbico,cúbicos,cubico,cubicos,cúbica,cúbicas=^3|factorial=!',
+  ones: 'un,una,el,la',
+  nums: 'uno=1|dos=2|tres=3|cuatro=4|cinco=5|seis=6|siete=7|ocho=8|nueve=9|diez=10',
   units: 'metro,metros=m|kilómetro,kilómetros,kilometro,kilometros=km|centímetro,centímetros,centimetro,centimetros=cm|milímetro,milímetros,milimetro,milimetros=mm|micrómetro,micrómetros,micra,micras=µm|'
     + 'pulgada,pulgadas=in|pie,pies=ft|yarda,yardas=yd|milla,millas=mi|milla náutica,millas náuticas,milla nautica,millas nauticas=nautical_mile|'
     + 'gramo,gramos=g|kilogramo,kilogramos,kilo,kilos=kg|miligramo,miligramos=mg|tonelada,toneladas=t|libra,libras=lb|onza,onzas=oz|onza líquida,onzas líquidas,onza liquida,onzas liquidas=fl_oz|'
@@ -15,7 +17,7 @@
     + 'hectárea,hectáreas,hectarea,hectareas=ha|acre,acres=acre|grado,grados=deg|grados celsius,grado celsius,grados centígrados,grado centígrado,grados centigrados,celsius,centígrados=°C|grados fahrenheit,grado fahrenheit,fahrenheit=°F|'
     + 'vatio,vatios,watts=W|kilovatio,kilovatios=kW|kilovatios hora,kilovatio hora=kWh|voltio,voltios=V|amperio,amperios=A|ohmio,ohmios=Ω|julio,julios=J|caloría,calorías,caloria,calorias=cal|kilocaloría,kilocalorías,kilocaloria,kilocalorias=kcal|'
     + 'caballos de fuerza,caballo de fuerza=hp|dólar,dólares,dolar,dolares=USD|euro,euros=EUR|libra esterlina,libras esterlinas=GBP|yen,yenes=JPY|real brasileño,reales brasileños=BRL|peso mexicano,pesos mexicanos=MXN|'
-    + 'cien=hundred|mil=thousand|millón,millones,millon,un millón,un millon=million|billón,billones,billon,un billón,un billon=trillion|docena,docenas,una docena=dozen',
+    + 'cien=hundred|mil=thousand|millón,millones,millon=million|billón,billones,billon=trillion|docena,docenas=dozen',
   long: true,
   // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
   told: { pares: '«pares» se leyó como picoáreas (pa). Para 5 pares, escribe 5 × 2.',

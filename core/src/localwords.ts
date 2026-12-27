@@ -10,8 +10,8 @@ import { isUnit, parse, unitSign } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
-export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
-type Kind = 'op' | 'lead' | 'post' | 'unit';
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
+type Kind = 'op' | 'lead' | 'post' | 'unit' | 'one' | 'num'; // (one: a unit after its article)
 type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 let says: Readonly<Record<string, string>> = {};
@@ -24,6 +24,9 @@ export function useWords(t: LocalWords | null | undefined): void {
     const i = p.lastIndexOf('=');
     for (const w of p.slice(0, i).split(',')) { m.set(w, [k, p.slice(i + 1)]); most = Math.max(most, t.digits === undefined ? w.split(' ').length : w.length); }
   }
+  // (un metro, um dólar em reais, das Kilo: one of it, where a unit of the table comes next. um was µm: um metro 1 mm², PT-1; dos, tres, cuatro: the numbers up to ten)
+  for (const a of (t.ones || '').split(',').filter(Boolean)) for (const [w, is] of Array.from(m)) if (is[0] === 'unit' && !w.startsWith(a + ' ')) { m.set(a + ' ' + w, ['one', is[1]]); most = Math.max(most, w.split(' ').length + 1); }
+  for (const p of (t.nums || '').split('|').filter(Boolean)) { const [w, v] = p.split('='); m.set(w, ['num', v]); }
   // (the English of the tree where celsius is a word of the table too: 5 degrees celsius, R-05)
   if (t.digits === undefined) for (const w of ['celsius', 'fahrenheit']) for (const d of ['degree ', 'degrees ']) if (m.has(w)) m.set(d + w, m.get(w)!);
   words = m;
@@ -64,11 +67,12 @@ function tokens(t: string): Tok[] | null {
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
     big.lastIndex = i;
-    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], alone = !p || p.k === 'op' || p.k === 'lead' || /^[-+−×÷*/^=(,;]$/.test(p.v), w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || (f.is[1] === 'hundred' && !alone) /* (cent fois 3 is 300; 5 cent is money, VO-1) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
+    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], alone = !p || p.k === 'op' || p.k === 'lead' || /^[-+−×÷*/^=(,;]$/.test(p.v), w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || ((f.is[1] === 'hundred' || f.is[0] === 'one' || f.is[0] === 'num') && !alone) /* (cent fois 3 is 300; 5 cent is money, VO-1) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
     const n = !w && glued && big.exec(t), v = n ? jaNumber(n[0].replace(/ /g, '').replace(/[^\d.]/g, (c) => glued!.get(c) || c)) : '';
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     // (un millón, cien, mil with no number before: a number of its own, so that la mitad de un millón and 15% de cien are read too)
-    if (w && !glued && alone && NUMBER_OF[w.is[1]]) { out.push({ k: 'num', v: NUMBER_OF[w.is[1]], sp, local: true }); i += w.n; } else if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
+    if (w && !glued && alone && (NUMBER_OF[w.is[1]] || w.is[0] === 'num')) { out.push({ k: 'num', v: NUMBER_OF[w.is[1]] || w.is[1], sp, local: true }); i += w.n; }
+    else if (w && w.is[0] === 'one') { out.push({ k: 'num', v: '1', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; } else if (w) { out.push({ k: w.is[0] as Tok['k'], v: w.is[1], sp, local: true }); i += w.n; } else {
       re.lastIndex = i;
       const m = re.exec(t)!;
       if (glued && !m[1] && !m[2] && /\p{L}/u.test(m[0])) return null; // (a word that is not in the table)
