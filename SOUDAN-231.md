@@ -427,3 +427,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
     - **QCalc実装5（枝 fix/full-5-231）**：ui-6（fnnames230 FU04、unread221 UR02 `max(5,)`）、ui-7（aria230）、modeslook230 WM01（全部の言語で流すと 2 件落ちる）、price-split（スペイン語の税率の文）。
   - **QCalc実装5 の質問の答え（`2 billion`）**：**止めて聞く。** ドイツ語・フランス語などの「billion＝10¹²」の画面で、英語と同じ綴りの `billion`・`billions`・`trillion`・`trillions` が来たら、黙ってどちらかで計算せず、2×10⁹ と 2×10¹² の両方を示して選ばせる（`now to CST` と同じ形）。その言語だけの綴り（`Billionen`・`billones`・`Milliarden` など）は、今のまま読む。
   - **QCalc実装2（枝 fix/tests-3-231）**：mutate で生き残った変異が増えた（1/5 26、2/5 30、3/5 33、4/5 34、5/5 31。ほとんどが asks.ts の分数の判定 ratio と、measures.ts の角度の引き算）。意味のある物に core の試験を足す。同じ意味の物だけ equivalent にして理由を書く。基準は下げない。
+- （12-27 09:5x、レビュー担当）**ChatGPT の独立レビュー（2.3.0 のアプリ全体）が終わった：11 件（P1 5、P2 4、P3 2。全部、前の版からある物）。** 写しは [handoff/reviews/chatgpt-20261227-whole/review.md](handoff/reviews/chatgpt-20261227-whole/review.md)。オーナーの「見つかった不具合は今の版で」「前倒しで」により、2.3.1 で直す。黙って違う値になる物（WA-1〜3）が先。
+  - **QCalc実装8（枝 fix/wa-tools-231）**：WA-1、WA-2、WA-3、WA-7（換算と、測った値の体積）。
+  - **QCalc実装6（枝 fix/wa-android-231）**：WA-5、WA-4、WA-6（保存と課金の Java）、WA-8（送る前の JS だけ）、WA-9〜11。Java は模擬の試験（JVM）を付ける。
+  - 2 人とも：先に先端 d57eb4a9 で本当に起きるかを自分で再現してから直す。起きない物は、理由を書いて外す。似た物（同じ型）も探して一緒に直す。絵と動画の撮り直しは、最後の版が決まってから。
