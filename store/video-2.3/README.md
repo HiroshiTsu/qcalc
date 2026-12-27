@@ -23,8 +23,11 @@ bash store/video-2.3/tools/make.sh <アプリの worktree> [作業場所] [言�
 ## 道具（`tools/`）
 
 - `texts.cjs` 国ごとの値と言葉（store/growth-1226 とそろえる）、`more.cjs` 動画だけの言葉（場面の題、字幕ファイルの文）、`youtube.cjs` 題と説明
-- `record.cjs`・`details.cjs` 撮影、`check.cjs` 字幕の数と画面の答えの照合、`captions.cjs` 字幕と札の絵、`compose.py` 動画、`srt.cjs` 字幕ファイル、`spell.py` つづり
+- `record.cjs`・`details.cjs` 撮影、`check.cjs` 字幕の数と画面の答えの照合、`captions.cjs` 字幕と札の絵、`compose.py` 動画、`srt.cjs` 字幕ファイル、`spell.py` つづり、`sheet.py` 言語ごとに 3 コマの一覧（`python3 store/video-2.3/tools/sheet.py store/video-2.3`）
 
 ## 今の様子
 
-2026-12-27：feature/names-231（f1c37c6c、2.3.1 の途中）で試しに撮ったもの。2.3.1 の最後の版で、もう一度全部を作り直して差し替える。
+2026-12-27：feature/names-231 = **2d9e0aba** で、11 言語全部を撮り直した（レートの時刻は 2026-09-27T15:00:00Z のまま）。前の試しの版（f1c37c6c）は置き換えた。最後の版が決まったら、画面が変わった言語だけを撮り直す（`make.sh … <言語>`。1 場面だけなら `SCENES=`）。
+
+- フランス語の冒頭に「計算中… 1 s」が写っていた（エンジンの最初の答えが 1 秒遅れた）。冒頭だけ撮り直した。`record.cjs` は答えが出るまで待ち、`check.cjs` は答えの前に撮った画面と、冒頭の答えの違いで止まるようにした
+- スペイン（es-ES）の損益分岐の画面は、アプリの言葉が costes から costos に変わった（アプリのスペイン語は 1 つ）

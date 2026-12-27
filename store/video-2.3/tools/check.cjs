@@ -3,6 +3,8 @@ const fs = require('node:fs'), path = require('node:path'), [RAW, ID] = process.
 const A = JSON.parse(fs.readFileSync(path.join(RAW, ID, 'answers.json'))), J = JSON.parse(fs.readFileSync(path.join(RAW, ID, 'frames.json'))), bad = [], v = V[ID];
 for (const k of ['open', 'work', 'school', 'steps', 'easy', 'history', 'units', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8']) if (!J[k] || !J[k].length || !A[k] || !A[k].length) bad.push('no scene ' + k);
 const nums = (s) => (s.normalize('NFKC').match(/\d[\d.,\s'’]*\d|\d/g) || []).map((n) => n.replace(/[.,]0{1,2}$/, '').replace(/[^\d]/g, '')), has = (k, n) => A[k] && A[k].some((s) => nums(s).includes(n));
+for (const k in A) for (const s of A[k]) if (/…\s*\d+\s*(?:s|秒|초|dtk|Sek)?/.test(s)) bad.push(k + ': filmed before the answer came: ' + s.slice(0, 80));
+if (!has('open', String(Math.round(1200 * (1 + parseFloat(v.vat) / 100))))) bad.push('open: not the answer: ' + (A.open || [])[0]);
 const last = (s) => nums(s.replace(/\b[1-9]0? ?%/g, '')).pop();
 const total = last(M.say.d7[0]), each = nums(M.say.d7[1]).pop(), p = +(M.price || 1500) * .8 * (1 + parseFloat(v.vat) / 100);
 if (+total !== Math.round(p) || !has('d7', total)) bad.push('d7 total ' + total + ', reckoned ' + p); if (+each !== Math.round(p / 4) || !has('d7', each)) bad.push('d7 each ' + each);

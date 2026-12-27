@@ -14,7 +14,7 @@
   "L’equazione x² − 5x + 6 = 0 | Due numeri con prodotto 6 e somma −5: −2 e −3 (x − 2)(x − 3) = 0 | Un prodotto è 0 quando uno dei suoi fattori è 0 x − 2 = 0 oppure x − 3 = 0"
  ],
  "easy": [
-  "⤢ ✓ #1 registrata = 495",
+  "⤢ #1 = 495",
   "450+10% = 495 #1 ¦ ⤢ ✓ #2 registrata = 165"
  ],
  "history": [
@@ -34,17 +34,17 @@
   "card5: 27 in to cm = 68,58 cm #5"
  ],
  "d1": [
-  "⤢ #1 = 24 19 ​ uguale 19 fratto 24 ≈ 0,791 666 666 666 667",
+  "(3 / 8) + (5 / 12) ⤢ ✓ #1 registrata = 24 19 ​ uguale 19 fratto 24 ≈ 0,791 666 666 666 667",
   "3÷8+5÷12 = 24 19 ​ uguale 19 fratto 24 ≈ 0,791 666 666 666 667 #1 ⤢ ¦ ⤢ #2 =5× 3 ​ uguale 5 per radice quadrata di 3 ≈ 8,660 254 037 844 39",
   "d1a: 3÷8+5÷12 = 24 19 ​ uguale 19 fratto 24 ≈ 0,791 666 666 666 667 #1 ⤢",
   "d1b: √(12)+√(27) =5× 3 ​ uguale 5 per radice quadrata di 3 ≈ 8,660 254 037 844 39 #2 ⤢"
  ],
  "d2": [
-  "⤢ ✓ #1 registrata x = 2 oppure x = −1/2 = −0,5",
+  "⤢ #1 x = 2 oppure x = −1/2 = −0,5",
   "L’equazione 2x² − 3x − 2 = 0 | I coefficienti di ax² + bx + c = 0 a = 2; b = −3; c = −2 | Il discriminante D = b² − 4ac D = b² − 4ac = (−3)² − 4 × 2 × (−2) = 25 | Due soluzioni reali diverse D > 0 | La formula risolutiva x = (−b ± √(b² − 4ac)) / (2a) x = (3 ± √25) / 4 | Calcola la radice quadrata: √25 = 5 x = (3 ± 5) / 4 | Calcola ogni soluzione x = −1/2 oppure x = 2"
  ],
  "d3": [
-  "⤢ ✓ #1 registrata = cos(x) × x + sin(x)",
+  "⤢ #1 = cos(x) × x + sin(x)",
   "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ #2 = 2",
   "d3b: diff(x×sin(x)) = cos(x) × x + sin(x) #1",
   "d3d: integrate(sin(x); 0; π) = 2 #2"
