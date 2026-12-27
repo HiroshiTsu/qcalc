@@ -2741,6 +2741,8 @@
 
 ## QCalc実装8
 
+- 12-27：fix/last-8-231 = 6f1b128b（合流済み：通貨の換算のキー、値の「…」）。store/video-2.3 = c4114eb4：ja・es-419 の 3 分 51 秒の版（20 万桁と IT）と、残り 9 言語の文（words-new-scenes.md）。待ち：オーナーの返事、最後の版、実装2 の読み合わせ。
+
 - 12-27：store/video-2.3 = 254936102。11 言語の長い動画を feature/names-231 = 2d9e0aba で全部撮り直した。見る物：store/video-2.3/overview-languages.jpg、es-419/video-long.mp4、ja/video-long.mp4。フランス語の冒頭に「計算中」が写ったので撮り直し、道具の点検で止まるようにした。最後の版が決まったら、画面が変わった言語だけを撮り直す。
 
 - 12-27：fix/wa-tools-231 = 8779a83a9（プッシュ済み）。WA-1・2・3・7 の 4 件が完了（WA-2 = 17cfc7ad）。同じ型：統計・輪郭・行列の貼り付けで空の行が詰まる、輪郭で遠い位置の部分が体積から抜ける、も直した。記録は handoff/integration/fix-wa-tools-231.md。新しいテスト 35 件と check.yml の速い 95 段は合格。全体試験と端末は未実施。枝の担当を解除。
