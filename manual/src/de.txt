@@ -32,7 +32,7 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche und korrigiert einige Ergebnisse.
 - **Rechnen mit Wörtern**: `15% von 200`, `5 Zoll in cm` und `10 geteilt durch 4` kannst du so eintippen ([Wie Ausdrücke gelesen werden](#reading)).
 - **Der Bruch einer Division**: `1 ÷ 3` zeigt 1/3 ≈ 0,333…, so wie bisher schon `2 ÷ 6`.
-- **84 Währungen**: 53 sind dazugekommen, aus Südamerika, Asien, dem Nahen Osten und Europa ([Einheiten und Währungen umrechnen](#convert)).
+- **148 Währungen**: 117 sind dazugekommen, jetzt gibt es Währungen aus aller Welt ([Einheiten und Währungen umrechnen](#convert)).
 - **Währungen und Einheiten suchen**: Tippe beim Umrechnen auf die Einheit einer Zeile und gib ein Land, einen Namen, einen Code oder ein Zeichen ein (Peru, Sol, PEN; Pferdestärke, psi). Zuletzt gewählte stehen oben.
 - **„in“ rechnet um**: `5 ft in cm` ist 152,4 cm, wie mit „to“; eine Zeile unter dem Ergebnis sagt es. Sonst ist „in“ weiter der Zoll.
 - **Schreibweisen und unbekannte Wörter**: `100 kmh`, `5 gm` und `3 HP` werden als 100 km/h, 5 g und 3 hp gelesen; eine Zeile unter dem Ergebnis sagt es. Bei einem Wort, das QCalc nicht kennt, wird nicht mehr gerechnet, und die Meldung nennt das Wort. Frühere Versionen haben seine Buchstaben multipliziert.
@@ -568,7 +568,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :what: Währungen werden wie `100 USD to EUR` umgerechnet. Die Wechselkurse werden beim Öffnen der App von selbst aktualisiert (beim Start oder wenn du zur App zurückkehrst; eine Internetverbindung ist nötig). Beim Roaming im Ausland und im Datensparmodus geschieht das nicht von selbst; drücke bei Bedarf [[Update now]].
 :step: Zum sofortigen Aktualisieren drücke [[Update exchange rates now]] in den [[Settings]].
 :step: Der Zeitpunkt der letzten Aktualisierung steht in derselben Zeile.
-:tip: Die Umrechnung bietet über 80 Währungen. Sie lassen sich auch über das Land finden (Peru → Sol, Deutschland → Euro).
+:tip: Die Umrechnung bietet über 140 Währungen. Sie lassen sich auch über das Land finden (Peru → Sol, Deutschland → Euro).
 :mistake: Ohne Internet lassen sich die Kurse nicht aktualisieren; es gelten die zuletzt geladenen.
 
 Die Preise von Bitcoin (BTC) und von Gold (XAU), Silber (XAG), Platin (XPT) und Palladium (XPD) werden zusammen mit den Wechselkursen aktualisiert.
