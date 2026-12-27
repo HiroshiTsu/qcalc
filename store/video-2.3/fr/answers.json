@@ -1,13 +1,13 @@
 {
  "open": [
-  "1200 × (1 + (20 / 100)) ⤢ ✓ #1 enregistré = 1440"
+  "⤢ ✓ #1 enregistré = 1440"
  ],
  "work": [
   "À partir de 100 pièces, les ventes couvrent les coûts (ventes 500)",
   "À partir de 50 pièces, les ventes couvrent les coûts (ventes 400)"
  ],
  "school": [
-  "√8 + √18 =5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48 #1 ⤢ ¦ 1/3 + 1/4 = 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333 #2 ⤢ ¦ ⤢ #3 = 2 1 ​ =0,5 égale 1 sur 2 égale 0,5"
+  "√8 + √18 =5× 2 ​ égale 5 fois racine carrée de 2 ≈ 7,071 067 811 865 48 #1 ⤢ ¦ 1/3 + 1/4 = 12 7 ​ égale 7 sur 12 ≈ 0,583 333 333 333 333 #2 ⤢ ¦ ⤢ ✓ #3 enregistré = 2 1 ​ =0,5 égale 1 sur 2 égale 0,5"
  ],
  "steps": [
   "⤢ #1 x = 3 ou x = 2",
@@ -15,7 +15,7 @@
  ],
  "easy": [
   "⤢ ✓ #1 enregistré = 495",
-  "450+10% = 495 #1 ¦ ⤢ ✓ #2 enregistré = 165"
+  "450+10% = 495 #1 ¦ ⤢ #2 = 165"
  ],
  "history": [
   "1500 × 3 = 4500 #1 ¦ 450 × 10 = 4500 #2 ¦ 1200 × 5 = 6000 #3 ¦ ⤢ #4 = 15 000",
@@ -34,17 +34,17 @@
   "card5: 27 in to cm = 68,58 cm #5"
  ],
  "d1": [
-  "⤢ #1 = 24 19 ​ égale 19 sur 24 ≈ 0,791 666 666 666 667",
-  "3÷8+5÷12 = 24 19 ​ égale 19 sur 24 ≈ 0,791 666 666 666 667 #1 ⤢ ¦ ⤢ #2 =5× 3 ​ égale 5 fois racine carrée de 3 ≈ 8,660 254 037 844 39",
+  "⤢ ✓ #1 enregistré = 24 19 ​ égale 19 sur 24 ≈ 0,791 666 666 666 667",
+  "3÷8+5÷12 = 24 19 ​ égale 19 sur 24 ≈ 0,791 666 666 666 667 #1 ⤢ ¦ ⤢ ✓ #2 enregistré =5× 3 ​ égale 5 fois racine carrée de 3 ≈ 8,660 254 037 844 39",
   "d1a: 3÷8+5÷12 = 24 19 ​ égale 19 sur 24 ≈ 0,791 666 666 666 667 #1 ⤢",
   "d1b: √(12)+√(27) =5× 3 ​ égale 5 fois racine carrée de 3 ≈ 8,660 254 037 844 39 #2 ⤢"
  ],
  "d2": [
-  "⤢ #1 x = 2 ou x = −1/2 = −0,5",
+  "⤢ ✓ #1 enregistré x = 2 ou x = −1/2 = −0,5",
   "L’équation 2x² − 3x − 2 = 0 | Les coefficients de ax² + bx + c = 0 a = 2 ; b = −3 ; c = −2 | Le discriminant D = b² − 4ac D = b² − 4ac = (−3)² − 4 × 2 × (−2) = 25 | Deux solutions réelles distinctes D > 0 | Remplacer dans la formule x = (−b ± √(b² − 4ac)) / (2a) x = (3 ± √25) / 4 | Calculer la racine : √25 = 5 x = (3 ± 5) / 4 | Calculer chaque solution x = −1/2 ou x = 2"
  ],
  "d3": [
-  "⤢ #1 = cos(x) × x + sin(x)",
+  "⤢ ✓ #1 enregistré = cos(x) × x + sin(x)",
   "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ #2 = 2",
   "d3b: diff(x×sin(x)) = cos(x) × x + sin(x) #1",
   "d3d: integrate(sin(x); 0; π) = 2 #2"
@@ -72,5 +72,32 @@
   "A = 1, B = 1, C = 1 → 1",
   "A = 1, B = 1, C = 0 → 1",
   "A = 0, B = 1, C = 0 → 1"
+ ],
+ "d9": [
+  "DEG200000 ch.▾",
+  "digits shown: 199999, first 2​≈1,4142135623730950488016887242096980785696718753769480731",
+  "the end: 74019531357807168987811269557…",
+  "2 1000 = 10 715 086 071 862 673 209 484 250 490 600 018 105 614 048 117 055 336 074 437 503 883 703 510 511 249 361 224 931 983 788 156 958 581 275 946 729 175 531 468 251 871 452 856 923 140 435 984 577 574 698 574 803 934 567 774 824 230 985 421 074 605 062 371 141 877 954 182 153 046 474 983 581 941 267 398 767 559 165 543 946 077 062 914 571 196 477 686 542 167 660 429 831 652 624 386 837 205 668 069 376"
+ ],
+ "d10": [
+  "IPv4 : découper, VLSM IPv4 : agréger IPv4 : quel réseau IPv6 KB et KiB Durée de sauvegarde SLA et temps d’arrêt Serveurs nécessaires (M/M/c) Texte en octets Des octets au texte CRC-32, SHA Temps UNIX, ISO 8601 chmod, umask Masques de bits Couleurs et contraste Essayez : VLSM par hôtes 8 sous-réseaux égaux Par préfixe Trop grand Réseau Sous-réseaux : un nombre (8), un préfixe (/26) ou les hôtes de chaque sous-réseau par ligne (nom et hôtes, VLSM) 3 sous-réseaux, 832 adresses utilisées (192 restantes dans /22) Copier Garder dans l’historique Vers les notes Copier en tableau Dans les notes en tableau Enregistrer en CSV Étapes 1 2 3 10.20.0.0/22 10.20.0.0 10.20.3.255 832 adresses utilisées sur 1024 (81,25 %) # Nom Nécessaires Sous-réseau Premier hôte Dernier hôte Diffusion Libres 1 Ventes 400 10.20.0.0/23 10.20.0.1 10.20.1.254 10.20.1.255 110 2 Support 200 10.20.2.0/24 10.20.2.1 10.20.2.254 10.20.2.255 54 3 Labo 50 10.20.3.0/26 10.20.3.1 10.20.3.62 10.20.3.63 12 Sous-réseaux égaux : emprunter k bits d’hôte tels que 2^k ≥ le nombre ; le nouveau préfixe est l’ancien + k et chaque sous-réseau a 2^(32 − préfixe) adresses (2 hôtes de moins : l’adresse de réseau et celle de diffusion). VLSM : le plus grand d’abord, chacun dans le plus petit bloc de 2^n adresses avec 2^n − 2 ≥ ses hôtes, placé sur une limite de sa taille. Jusqu’à 65 536 sous-réseaux (256 affichés, tous dans la copie du tableau).",
+  "SLA: Une année (365 jours) 4 h 22 min 48 s 262,8 min"
+ ],
+ "d11": [
+  "0,0(0011) ₍₂₎",
+  "99999999A (double précision, 64 bits) Copier Garder dans l’historique Vers les notes Copier en tableau Dans les notes en tableau Enregistrer en CSV Étapes Type normal Bits 0011 1111 1011 1001 1001 1001 1001 1001 1001 1001 1001 1001 1001 1001 1001 1010 Hexadécimal 0x3FB999999999999A Valeur gardée 0,1000000000000000055511151231257827021181583404541015625 Erreur (gardé − saisi) ≈ 5,551 115 123 × 10^−18 Erreur relative ≈ 5,551 115 123 × 10^−17 Écart avec la valeur suivante (ulp) ≈ 1,387 778 781 × 10^−17 Plus grand / plus petit normal ≈ 1,7976931 × 10^308 / 2^−1022 signe exposant (11) mantisse (52) x = (−1)^signe × 1,mantisse × 2^(exposant − biais) ; biais 15 (demi), 127 (simple), 1023 (double). La valeur gardée est la plus proche (à égalité, la paire) ; l’erreur est ce qui est perdu. Exposant tout à 0 : zéro et les sous-normaux (0,mantisse × 2^(1 − biais)) ; tout à 1 : ∞ (mantisse 0) et NaN."
+ ],
+ "d12": [
+  "54 steps filmed, the last: ⏮ ◀ ▶ ⏭ ▶ Lecture Étape 53 sur 53 1 2 3 4 5 6 7 8 9 Trié",
+  "Tri Recherche Hachage Pile, file, liste Arbre binaire de recherche Tas Arbre B Récursivité O( ) et temps Sac à dos (PD) PLSC (PD) Glouton Arbre couvrant minimal Bellman–Ford Trace du pseudo-langage (FE) Essayez : 9 nombres Déjà trié Inversé Avec des valeurs égales Nombres Algorithme Bulles Sélection Insertion Shell Rapide Fusion Tas 1 2 3 4 5 6 7 8 9 (30 comparaisons, 17 échanges) Copier Garder dans l’historique Vers les notes Copier en tableau Dans les notes en tableau Enregistrer en CSV ⏮ ◀ ▶ ⏭ ▶ Lecture Étape 53 sur 53 1 2 3 4 5 6 7 8 9 Trié Méthode Comparaisons Échanges / écritures Bulles 30 17 Sélection 36 7 Insertion 23 17 Shell 31 15 Rapide 16 11 Fusion 20 29 Tas 33 21 Le tri pas à pas (orange : comparés, rouge : échangés ou écrits, vert : à leur place). Le tableau compare les sept méthodes sur les mêmes nombres : comparaisons et échanges (fusion : écritures). Bulles, sélection, insertion : O(n²) ; Shell environ O(n^1,3) ; rapide O(n log n) en moyenne (O(n²) au pire) ; fusion et tas : O(n log n)."
+ ],
+ "d13": [
+  "(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])",
+  "✓ 2026-12-06 | ✗ 2026-13-01 | ✓ 2026-02-30 | ✗ 26-12-06"
+ ],
+ "d14": [
+  "Erreur −3,549 % ✗ (réel 111 111,1 bauds, diviseur 9)",
+  "Erreur +2,124 % ✗ (réel 117 647,1 bauds, diviseur 17)",
+  "Erreur −0,079 94 % ✓ (réel 115 107,9 bauds, diviseur 17,375)"
  ]
 }
