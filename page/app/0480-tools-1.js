@@ -1213,9 +1213,9 @@
   async function prJudge(P, text) {
     if (prIsIT(P.u)) return prJudgeIT(P, text);
     // ("f′(x) = …", "y′ = …", "f′(1) = …" and "x = …" in front are left out)
-    const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′]?)\s*=\s*/i, '');
+    const raw = String(text || '').trim().replace(/^\s*(?:f\s*['′’]?\s*\(\s*[\dx.\/−-]*\s*\)|y\s*['′’]?)\s*=\s*/i, '');
     if (!raw) return { empty: true };
-    if (/(?:^|[^A-Za-z_])(?:diff|deriv|derivative|integrate|solve|dsolve|taylor|limit)\s*\(/i.test(raw) || /['′]/.test(raw)) return { msg: tr('t.write-the-answer-itself.a153a5', 'Write the answer itself, without diff() or solve()', '答えそのものを書いてください（diff や solve は使わずに）') };
+    if (/(?:^|[^A-Za-z_])(?:diff|deriv|derivative|integrate|solve|dsolve|taylor|limit)\s*\(/i.test(raw) || /['′’]/.test(raw)) return { msg: tr('t.write-the-answer-itself.a153a5', 'Write the answer itself, without diff() or solve()', '答えそのものを書いてください（diff や solve は使わずに）') };
     if (P.ask === 'fx') {
       const t = toInternal(raw);
       const pts = ['0.37', '1.29', '2.63'];
