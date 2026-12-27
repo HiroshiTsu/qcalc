@@ -33,7 +33,7 @@
 ## 試験（流したものだけ）
 - check.yml の 106 段を手元で：104 合格。落ちた 2 つは、(1) trace-221 の TR14（下）を直した後に合格（6/6）、(2) 「15 分にどれだけ近いか」は、同時に画面の試験を流して遅かったため（809 秒。GitHub での時間ではない）。
 - 画面：pert232 6/6、graph200 13/13、itlast200 10/10、trace200 4/4、manual200 23/23。
-- toolexamples221 の `--sec pert,algo,mgmt`（en・ja・de）：TE1 の 3 件（「1 blocks」「1 degrees」「1 gates」）は fix/more-3c-231 で直してある物。**TE2 の ja（論理回路の答え）は、基点 7d1c49c1 でも同じに落ちる**（答えの文に、読み上げ用の「NOT C」の文が続けて入る）。この枝では触っていない。
+- toolexamples221 の `--sec pert,algo,mgmt`（en・ja・de）：TE1 の 3 件（「1 blocks」「1 degrees」「1 gates」）は fix/more-3c-231 で直してある物。TE2 の ja（論理回路の答え）は、基点 7d1c49c1 でも同じに落ちる。試験が、隠れている読み上げ用の文（NOT C）まで答えとして読んでいた（next-39 の後）。tests/ui/lib-toolnet.js を、見えている答えだけを読む形に直した。アプリは正しい。
 
 ## 期待値を変えた試験
 - tests/refactor/trace-221.cjs の TR14：実数型の 25! は `1.5511210043…` で始まる、を `1.551121004e+25` に。理由：実数型はどの数も 10 桁で見せる（TR-d）。整数型の 18! と、大きすぎる時の断りは変えていない。
