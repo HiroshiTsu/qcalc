@@ -105,7 +105,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   const f = s1.find((r) => r.name === EN.fil) || {}, p = s1.find((r) => r.name === EN.fps) || {};
   const f0 = s0.find((r) => r.name === EN.fil) || {};
   check('AF01', 'More settings: "' + f.name + '" ' + (f.on ? 'on' : 'off') + ', "' + p.name + '" ' + (p.on ? 'on' : 'off') + '; hidden before More settings is opened: ' + !f0.vis,
-    f.on === true && f.more && /OpenGL ES 2\.0 as up to version 2\.0\.1/.test(f.sub) && p.on === false && p.more && /in brackets/.test(p.sub) && f0.more && !f0.vis, { f, p, f0 });
+    f.on === true && f.more && /OpenGL ES 2\.0 as in versions up to 2\.0\.1/.test(f.sub) && p.on === false && p.more && /in brackets/.test(p.sub) && f0.more && !f0.vis, { f, p, f0 });
   // AF02
   const a = (await start(H))[0] || {};
   await settings(H, true);
@@ -149,7 +149,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   const r4d = await techRow(H);
   check('AF04', 'before: "' + r4a.why + '"; a cancel with Filament: "' + r4b.why + '"; values with OpenGL ES 2.0: "' + r4c.why + '"; an error with Filament: "' + r4d.why + '"',
     !r4a.why.includes(EN.last) && r4b.why.endsWith(EN.last + ' Filament 1.82.0 · OpenGL ES') && r4c.why.endsWith(EN.last + ' OpenGL ES 2.0') && r4d.why.endsWith(EN.last + ' Filament 1.82.0 · OpenGL ES') &&
-    cancel.msg === before.msg && cancel.res === before.res && val.res >= 1 && /used by another app/.test(err.msg), { r4a, r4b, r4c, r4d, before, cancel, val, err });
+    cancel.msg === before.msg && cancel.res === before.res && val.res >= 1 && /Another app is using the camera/.test(err.msg), { r4a, r4b, r4c, r4d, before, cancel, val, err });
   await H.ctx.close();
   // AF05
   const bad = [], ja = {};
