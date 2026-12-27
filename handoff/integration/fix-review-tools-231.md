@@ -51,4 +51,5 @@
 
 - npm test 654、check:app、ratchet、parts。tests/engine：whole-words 156、error-keeps-nothing 177、dose-unasked 51、ans-in-itself 14、great-answers 6、listed-units-231。20 万桁（precision.sh。`/usr/bin/time` がないので時間を測る所だけ外した写し）。
 - 画面：watools231 23、conv200 13、convertanswer221 7、convfirst230 6、convwhole210 4、fuelexpr210 4、fxread221 5、moneytables210 5、keptvalues230 9、keptapprox210 8、unitpick231 52。
-- 流していない：全体試験、実機、サニタイザー（この `.so`）、limits.py（limit は変えていない）。
+- その後：keptgate231 7、ans-given-back、whole-words-digits 18 式（違い 0）、サニタイザー（この bridge。式 130 余り、dose-unasked、requests.py。誤り 0）。
+- 流していない：全体試験、実機、limits.py（limit は変えていない）。
