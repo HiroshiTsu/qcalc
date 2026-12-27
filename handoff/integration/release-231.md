@@ -85,9 +85,11 @@ REL=<最後の版>; git fetch origin main; MAIN=$(git rev-parse FETCH_HEAD)
 export GIT_INDEX_FILE=$(mktemp -u)
 git read-tree $REL
 git rm -r -q --cached ui-review WORK-IN-PROGRESS.md exprrows.json docs/device-231.md
+# 公開ページ・README・アイコン・説明書の PDF は docs/count-231 の物（fd2531b7 の後に直した）
+git fetch origin docs/count-231; git ls-tree -r FETCH_HEAD -- README.md README.ja.md docs store/icon-512.png | grep -v docs/device-231.md | git update-index --index-info
 git ls-tree -r $MAIN -- handoff/integration/release-2.1.0.md handoff/integration/release-2.1.0-runs.tsv store/release-notes-2.1.0.txt | git update-index --index-info
 TREE=$(git write-tree); unset GIT_INDEX_FILE
-git diff --name-status $REL $TREE | grep -v ui-review/      # D が 3 行、A が 3 行だけ
+git diff --name-status $REL $TREE | grep -v ui-review/      # D が 3 行、A が 3 行、M が 15 行（README 2、docs/index.html、docs/icon-512.png、説明書の PDF 10、store/icon-512.png）だけ
 git diff --name-status --diff-filter=D $MAIN $TREE          # 何も出ない（main から消える物はない）
 NEW=$(git -c user.name=HiroshiTsu -c user.email=HiroshiTsu@users.noreply.github.com -c commit.gpgsign=false \
   commit-tree $TREE -p $MAIN -F message.txt)
