@@ -68,6 +68,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-ownfn231.js` | (2.3.1, OF-1) sen(x) and tg(x) of one's own are called, not the sine and the tangent (`--langs`) |
 | `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
 | `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
+| `test-listorder231.js` | （2.3.1、GZ-1・GZ-2）solve() の正確な値と近似値が同じ並び（方程式 120）、ans と #1 も同じ並び、グラフの零点と面積、別の式を描いたら前の零点の一覧が消える |
 | `test-steps-read231.js` | （2.3.1、SD-1・SD-2）途中式を、画面に出る文字のとおりに読んで確かめる。3 × 2^x が 32^x と出ない、(2x + 1)² をふくむ積・商・合成にも途中式が出る、無作為の 2,100 問の全部の行が打った物と同じ（`TEST_SEED=…` で別の問題） |
 | `test-pastegate231.js` | (2.3.1, S-09) The gate of pasted tables and of CSV, in every place: two ways to read are asked about, two decimal signs in one table refused, "," taken for the decimal sign said |
 | `test-everyscreen230.js` | (2.3.0, NG-850 to NG-852, NG-855) Every screen: the back button closes one thing at a time, what a screen reader gets (names, order), two quick taps do what one does (`--do back,read,taps`, `--part 1/4`, `--only`, `--lang de`; all of it 80 minutes, in parts side by side) |

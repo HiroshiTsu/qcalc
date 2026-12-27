@@ -1,5 +1,6 @@
 // QCalc core: what an answer of the engine says (2.2.1, fix/answer-forms-221, NG-42 to NG-44): the one place that tells from its text whether the
 // engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
+import { sameOrder } from './pairs.ts';
 import { hasZeroPow } from './symbols.ts';
 import { pmRight, settlePM } from './engine.ts';
 import { FIXED } from './units.ts';
@@ -51,9 +52,11 @@ const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL
  * cis: its angle in brackets of its own: "1 cis (−5/6) × π" is 1 cis ((−5/6) × π) (NG-44: read again, it was (1 cis −5/6) × π);
  * polar, with few digits: "5.5242 × cos(2.0355) + 5.5242i × sin(2.0355)" as the others, 5.5242(cos(2.0355) + i × sin(2.0355));
  * polar with the angle 0, "(cos(0) + i × sin(0)) × gamma(1.2)": the real number itself;
- * a difference of 0 worked out with decimals has no angle: "(0 + 0i)(cos(1.57±(√(…δ(…" is 0.
+ * a difference of 0 worked out with decimals has no angle: "(0 + 0i)(cos(1.57±(√(…δ(…" is 0;
+ * the exact and the approximate form of a list, in one order (pairs.ts).
  */
-export function answerForm(t: string): string {
+export function answerForm(t0: string): string {
+  const t = sameOrder(t0);
   if (!/cis|cos\(|δ/.test(t)) return t;
   if (/δ/.test(t) && /^(?:0|\(0 [+−-] 0i\))(?:\s?cis |\(cos\(|(?: ×)? ?e\^)/.test(t)) return '0';
   return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu, '$1($2)').replace(APART, '$1(cos($2) + i × sin($2))')

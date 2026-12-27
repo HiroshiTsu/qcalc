@@ -683,6 +683,7 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        if (typeof r.input === 'string') r.input = QalcCore.pairs.asShown(r.input, r.result);
         // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
         { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
         if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
@@ -6300,7 +6301,7 @@
     if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
-    input = ansResolved(h, input, used);
+    input = ansResolved(h, QalcCore.pairs.asShown(input, h.result), used);
     if (input === null) return;
     const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
@@ -15780,6 +15781,10 @@
     U.f.textContent = '';
     P.series.forEach((s1, i) => U.f.append(el('option', { value: String(i), text: clip(toDisplay(shownExpr(s1.expr)), 34) })));
     U.f.value = keep !== '' && P.series[Number(keep)] ? keep : '0';
+    // ((2.3.1, GZ-2) the zeros and extrema listed are those of a function that is no longer drawn (another one typed, a slider moved), or it was said that there are none in a
+    // range that is no longer the drawn one: until then they stood under the new graph as if they were its own
+    const s1 = U.of && P.series.find((q) => q.expr === U.of.expr);
+    if (U.of && (!s1 || (U.of.none && (s1.x[0] !== U.of.from || s1.x[s1.x.length - 1] !== U.of.to)))) { U.of = null; U.out.textContent = ''; P.marks = (P.marks || []).filter((k) => k.tangent); }
   }
   // the tangent of f at x = a: its line as an expression (to draw), the point marked, the equation shown
   // ((2.2.1, WW-1) the lane graphTangent: a newer tangent, or other functions drawn (the box drawn again, a slider moved: P.items made
@@ -15849,6 +15854,7 @@
     zeros.sort((p, q) => p.x - q.x);
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
+    if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
     const nice = (v) => niceNumber(v) || short(v);
     const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
