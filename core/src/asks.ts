@@ -124,23 +124,22 @@ export function giacKind(t: string, only: readonly string[]): 'only' | 'first' |
  * alone was not told: 2/6 is 1/3 ≈ 0.333…, 1/3 was 0.333…. Not 1/4 (it ends), 1.0 ÷ 3 (typed as a decimal), 10/3 (told as 3 + 1/3).
  */
 export function endless(t: string): boolean {
-  if (t.length > 200 || !/[/÷∕:]/.test(t) || /[.,]\d/.test(t)) return false; // regex-ok: is there a division at all
+  if (t.length > 200 || !/[/÷∕:]/.test(t)) return false; // regex-ok: is there a division at all
   const a = asked(t), ratio = (n: Tree): readonly [bigint, bigint] | null => {
     if (n.k === 'num') return /^\d+$/.test(n.text) ? [BigInt(n.text), 1n] : null;
-    if (n.k === 'group') return ratio(n.x);
-    if (n.k === 'neg') { const r = ratio(n.x); return r && [-r[0], r[1]]; }
+    if (n.k === 'group' || n.k === 'neg') return ratio(n.x); // (without its sign: it has nothing to say about the end, nor about below one)
     if (n.k !== 'prod') return null;
     let p = 1n, q = 1n;
     for (const f of n.x) { const r = ratio(f.v); if (!r) return null; if (f.op === '/') { p *= r[1]; q *= r[0]; } else { p *= r[0]; q *= r[1]; } }
     return [p, q];
   }, r = a ? ratio(a.tree) : null;
-  if (!r || !r[0] || !r[1]) return false;
-  const abs = (x: bigint): bigint => (x < 0n ? -x : x), gcd = (x: bigint, y: bigint): bigint => (y ? gcd(y, x % y) : x), p = abs(r[0]);
-  let q = abs(r[1]);
-  if (p >= q) return false;
-  q /= gcd(p, q);
+  if (!r) return false;
+  const gcd = (x: bigint, y: bigint): bigint => (y ? gcd(y, x % y) : x), p = r[0];
+  let q = r[1];
+  if (p >= q) return false; // (n/0 too)
+  q /= gcd(p, q); // (0/n: 1)
   for (const d of [2n, 5n]) while (q % d === 0n) q /= d;
-  return q > 1n;
+  return q !== 1n;
 }
 /** Is the name v in it (i, a letter)? */
 export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };

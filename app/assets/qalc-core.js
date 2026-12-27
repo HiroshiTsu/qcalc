@@ -5542,15 +5542,12 @@ if(c.some(ruled))
 return 'rule';
 return c.some((x)=>/^(?:integrate|limit|sum|product|solve|dsolve)$/.test(x.name))? 'fallback':null
 }
-function endless(t){if(t.length > 200||!/[/÷∕:]/.test(t)||/[.,]\d/.test(t))
+function endless(t){if(t.length > 200||!/[/÷∕:]/.test(t))
 return false;
 const a=asked(t),ratio=(n)=>{if(n.k==='num')
 return /^\d+$/.test(n.text)?[BigInt(n.text),1n]:null;
-if(n.k==='group')
+if(n.k==='group'||n.k==='neg')
 return ratio(n.x);
-if(n.k==='neg'){const r=ratio(n.x);
-return r&&[-r[0],r[1]]
-}
 if(n.k!=='prod')
 return null;
 let p=1n,q=1n;
@@ -5566,17 +5563,17 @@ q *= r[1]
 }
 return[p,q]
 },r=a ? ratio(a.tree):null;
-if(!r||!r[0]||!r[1])
+if(!r)
 return false;
-const abs=(x)=>(x < 0n ? -x:x),gcd=(x,y)=>(y ? gcd(y,x % y):x),p=abs(r[0]);
-let q=abs(r[1]);
+const gcd=(x,y)=>(y ? gcd(y,x % y):x),p=r[0];
+let q=r[1];
 if(p >= q)
 return false;
 q /= gcd(p,q);
 for(const d of[2n,5n])
 while(q % d===0n)
 q /= d;
-return q > 1n
+return q!==1n
 }
 const uses=(t,v)=>{const a=asked(t);return !!a&&a.names.has(v)};
 const bitwise=(t)=>{const a=asked(t);return !!a&&within(a.tree,(x)=>x.k==='bits'||(x.k==='logic'&&/^(?:[&|]|xor)$/.test(x.op))||(x.k==='not'&&x.op==='~')||(x.k==='call'&&/^(?:shift|xor|bit)/.test(x.name)))};
