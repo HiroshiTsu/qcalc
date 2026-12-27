@@ -2167,7 +2167,7 @@
     "t.found.bbba84": "Gefunden",
     "t.not-there.db50d7": "Nicht vorhanden",
     "t.1000-numbers.6ad010": "1000 Zahlen",
-    "t.linear-search-looks-at-each.e024ad": "Lineare Suche prüft eins nach dem anderen (im Mittel n/2, höchstens n). Binäre Suche braucht sortierte Zahlen: Sie schaut in die Mitte und behält die Hälfte, die den Wert enthalten kann (höchstens ⌊log₂ n⌋ + 1-mal).",
+    "t.linear-search-looks-at-each.e024ad": "Lineare Suche prüft eins nach dem anderen (im Mittel n/2, höchstens n). Binäre Suche braucht sortierte Zahlen: Man schaut in die Mitte und behält die Hälfte, die den Wert enthalten kann (höchstens ⌊log₂ n⌋ + 1-mal).",
     "t.binary-search-needs-the.5c0e6b": "Binäre Suche braucht sortierte Zahlen (erst sortieren)",
     "t.found-at-place.60b5f9": "Gefunden an Platz {0}",
     "t.not-found.475c84": "Nicht gefunden",
