@@ -18,7 +18,7 @@
 | legacyInsertText | 8239 | 1 | 0120-giac-3.js | qalc-core.js |
 | halfUlp | 8265 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8420 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38624 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| openSettingAt | 38636 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（210）
 
@@ -203,7 +203,7 @@
 | QalcCore.real.neg | core の中で 71 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 97 回 | ある |
+| QalcCore.real.whole | core の中で 100 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

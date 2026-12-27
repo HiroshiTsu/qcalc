@@ -5108,6 +5108,7 @@
   },
   // ((2.3.0, NG-623) the names of the usual units, by the engine's names (page/app/0170, as JA_NAMES)
   units: {
+    deg: 'Grado', rpm: 'Revoluciones por minuto', psi: 'Libra-fuerza por pulgada cuadrada',
     // the currencies (2.3.1, D-180): the ISO codes, and what the engine calls the cents
     EUR: 'Euro', USD: 'Dólar estadounidense', JPY: 'Yen japonés', CZK: 'Corona checa', DKK: 'Corona danesa', GBP: 'Libra esterlina', HUF: 'Forinto húngaro', PLN: 'Zloty polaco', RON: 'Leu rumano', SEK: 'Corona sueca', CHF: 'Franco suizo', ISK: 'Corona islandesa',
     NOK: 'Corona noruega', TRY: 'Lira turca', AUD: 'Dólar australiano', BRL: 'Real brasileño', CAD: 'Dólar canadiense', CNY: 'Yuan chino', HKD: 'Dólar de Hong Kong', IDR: 'Rupia indonesia', ILS: 'Nuevo séquel israelí', INR: 'Rupia india', KRW: 'Won surcoreano', MXN: 'Peso mexicano',

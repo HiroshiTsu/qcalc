@@ -4,7 +4,7 @@
 //   ND01 a := √2, a^2 at once: 2      ND02 f(x) := x/7, f(14): 2      ND03 Undo of b := 7, b × 2: not 14 any more
 //   ND04 keys pressed while = waits come after it, in their order: a^2 = + 1 =: 3      ND05 the app started again, a^2 at once: 2
 //   ND08 h := 7 deleted in the list of variables, h × 2 at once: not 14; ND09 named another way there (t := 6 is now g), g^2 at once: 36; ND10 its Undo, t^2 at once: 36
-//   ND11 the preview of w := 8, w^2 typed at once: 64      ND06 the list refused once by the engine: asked for again      ND07 without a definition = is not held up      ND-- no page errors
+//   ND12 the wait is said      ND11 the preview of w := 8, w^2 typed at once: 64      ND06 the list refused once by the engine: asked for again      ND07 without a definition = is not held up      ND-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-namerace231.js
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
@@ -28,6 +28,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
   await sleep(3500); await eq('k:=5'); await eq('k+1'); await sleep(3500);
   await eq('b:=7'); await p.evaluate(() => { const x = document.querySelector('#toast button, .toast button'); if (x) x.click(); }); await sleep(150);
   r = await eq('b×2'); C.check('ND03', 'Undo of b := 7, b × 2 at once (b is the bit or the barn again, not 7)', r.length === 1 && !/^14$/.test(r[0][1]) && /b/.test(r[0][1]), r);
+  await sleep(3500); { await eq('n:=4'); const n = (await lines()).length; await type('n^2'); await key('='); await sleep(700); const said = await p.evaluate(() => document.getElementById('preview').textContent), l = (await until(n + 1)).slice(n), then = await p.evaluate(() => document.getElementById('preview').textContent); C.check('ND12', '= waits for the names: said (Calculating…), and gone with the answer', /Calculating/.test(said) && is(l, '16') && !/Calculating/.test(then), [said, l, then]); }
   await sleep(3500); await eq('c:=3'); { const n = (await lines()).length; await type('c^2'); await key('='); await sleep(100); for (const k of ['+', '1', '=']) await key(k); const l = (await until(n + 2)).slice(n); C.check('ND04', 'c^2 = + 1 =, pressed while the first = waits', l.length === 2 && l[0][1] === '9' && l[1][1] === '10', l); }
   await sleep(3500); await p.evaluate(() => { window.__refuse = 1; }); await eq('d:=√3'); r = await eq('d^2'); C.check('ND06', 'the list refused once: asked for again', is(r, '3'), r);
   await sleep(3500); { const t = Date.now(); r = await eq('2+3'); C.check('ND07', '= without a definition before it is not held up', is(r, '5') && Date.now() - t < 1200, [r, Date.now() - t]); }

@@ -5086,6 +5086,7 @@
   },
   // ((2.3.0, NG-623) the names of the usual units, by the engine's names (page/app/0170, as JA_NAMES)
   units: {
+    deg: 'Derajat', rpm: 'Putaran per menit', psi: 'Pon-gaya per inci persegi',
     // the currencies (2.3.1, D-180): the ISO codes, and what the engine calls the cents
     EUR: 'Euro', USD: 'Dolar Amerika Serikat', JPY: 'Yen Jepang', CZK: 'Koruna Ceko', DKK: 'Krone Denmark', GBP: 'Pound Inggris', HUF: 'Forint Hungaria', PLN: 'Zloty Polandia', RON: 'Leu Rumania', SEK: 'Krona Swedia', CHF: 'Franc Swiss', ISK: 'Krona Islandia',
     NOK: 'Krone Norwegia', TRY: 'Lira Turki', AUD: 'Dolar Australia', BRL: 'Real Brasil', CAD: 'Dolar Kanada', CNY: 'Yuan Tiongkok', HKD: 'Dolar Hong Kong', IDR: 'Rupiah Indonesia', ILS: 'Shekel Baru Israel', INR: 'Rupee India', KRW: 'Won Korea Selatan', MXN: 'Peso Meksiko',
