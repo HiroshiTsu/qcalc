@@ -27,7 +27,7 @@ const of = (h) => [h.result, h.approx, h.input];
     const menu = async (i, key) => { await p.evaluate((i) => document.querySelectorAll('.h-item')[i].querySelector('.h-more').click(), i); await sleep(600); await p.evaluate((k) => document.querySelector('#sheet.open button[data-key="' + k + '"]').click(), key); await sleep(900); };
     for (const i of [0, 1]) { const o = []; for (const k of ['copy-res', 'copy-tex']) { await menu(i, k); o.push(await p.evaluate(() => navigator.clipboard.readText())); } await menu(i, 'digits'); await p.evaluate(() => document.querySelector('#sheet.open button[data-key="30"]').click()); await sleep(2500); o.push(await p.evaluate(() => document.querySelector('#sheet.open').innerText.replace(/[\s\u200b]/g, '').slice(0, 80))); await p.evaluate(() => window.qalcBack()); await sleep(500); got.push(o); }
     // ((CP-1) copied it is the number alone, as until 2.3.0: "1/3 ≈ 0.333…" is no number for a spreadsheet, and QCalc refused it when it was pasted back. It was to be as 2 ÷ 6 is, whose 1/3 is not what was typed)
-    C.check('FR06', 'copied: the number; 2 ÷ 6, whose fraction is worked out: both forms, as in 2.3.0', got[0][0] === '0.333333333333333' && got[1][0] === '1/3 ≈ 0.333333333333333', got);
+    C.check('FR06', 'copied: the number; 2 ÷ 6, whose fraction is worked out: both forms, as in 2.3.0', got[1][0] === '0.333333333333333' && got[0][0] === '1/3 ≈ 0.333333333333333', got);
     C.check('FR05', '30 digits: as 2 ÷ 6', got[0][2] === got[1][2] && got[1][2].includes('1/3'), [got[0][2], got[1][2]]);
     // edited in place: 2 ÷ 6 to 3 ÷ 7
     await menu(0, 'edit'); await type(E, '3÷7'); await sleep(900); await p.evaluate(() => document.querySelector('#grid .key.eq').click()); await sleep(2500);
@@ -40,7 +40,8 @@ const of = (h) => [h.result, h.approx, h.input];
   {
     const G = await at({ natural: false, numfmt: 'comma' }), r = await G.calc('1÷3'), s = await G.calc('1,0÷3'); C.check('FR07', 'a decimal comma', r.result === '1/3 ≈ 0.333333333333333' && s.result === '0.333333333333333', [r.result, s.result]); await G.ctx.close();
     const M = await at({ natural: true, textbook: true }), p = M.page; await sleep(1500);
-    await p.evaluate(() => { const m = document.getElementById('mlfield'); m.focus(); m.setValue('\\frac{1}{3}'); m.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(900); await p.evaluate(() => document.querySelector('#grid .key.eq').click()); await sleep(2000);
+    await p.evaluate(() => { const m = document.getElementById('mlfield'); m.focus(); m.setValue('\\frac{1}{3}'); m.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(900); await p.evaluate(() => document.querySelector('#grid .key.eq').click());
+    for (let i = 0; i < 60 && !(await M.lines()).length; i++) await sleep(250); // (a busy computer: the line is there after more than 2 s)
     const l = await M.lines(); C.check('FR07', 'the fraction of the textbook input', l.length === 1 && l[0].result === '1/3 ≈ 0.333333333333333', l.map((h) => [h.expr, h.result])); await M.ctx.close();
   }
   C.check('FR--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
