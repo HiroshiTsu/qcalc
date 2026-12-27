@@ -855,7 +855,7 @@ const n = QalcCore.tree.parse(String(t)), h = QalcCore.lex.hideTexts(String(t)),
 return b ? trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back)) : '';
 }
 function formatProblem(raw, sent) {
-if (sent) return barsProblem(raw) || treeProblem(raw, true);
+if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true);
 const given = givenExpr(raw);
 if (given) return barsProblem(given) || treeProblem(given, true);
 const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : '';
@@ -14959,13 +14959,14 @@ window.addEventListener('click', click, true);
 LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
 }
 function readKatex() {
-if (window.katex || !window.QMath) return;
+if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
 const s = document.createElement('script');
 s.src = 'katex/katex.min.js';
 s.onload = () => { if (!QMath.missed()) return; if (history.length) renderHistory(histPinned); updateMathView(); if (engineReady && exprEl.value.trim()) exprChanged(); };
 s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
 document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
 }
+function afterStart() { readKatex(); if (LATER) LATER.ready(); }
 async function boot() {
 const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
 QC.start.building = true;
@@ -14990,8 +14991,7 @@ exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
 step('field', () => { autosize(); focusExpr(); });
 startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
 step('mark', () => QC.start.mark('ui'));
-step('formulas', readKatex);
-if (LATER) setTimeout(() => LATER.ready(), 2000);
+setTimeout(afterStart, 2000);
 step('news', showNews);
 step('quick', syncQuick);
 try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
@@ -15001,7 +15001,8 @@ previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the ca
 const asked = engineAsked || Bridge.send('init');
 engineAsked = null;
 const r = await asked;
-if (LATER) { await LATER.words; setTimeout(() => LATER.ready(), 0); }
+if (LATER) await LATER.words;
+setTimeout(afterStart, 0);
 previewEl.textContent = '';
 engineError = r.ok ? '' : String(localMessage(r.error) || r.error || '');
 if (!r.ok) {

@@ -1218,7 +1218,7 @@
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return barsProblem(raw) || treeProblem(raw, true);
+    if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // (a plain number, ans at the start: nothing to look for)
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
     if (given) return barsProblem(given) || treeProblem(given, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
@@ -39242,13 +39242,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.3.2, item 46) KaTeX, 640 KB, is read after the first screen is there: until then a formula stands as text (QMath.render says no), and those that did are drawn then)
   function readKatex() {
-    if (window.katex || !window.QMath) return;
+    if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
     const s = document.createElement('script');
     s.src = 'katex/katex.min.js';
     s.onload = () => { if (!QMath.missed()) return; if (history.length) renderHistory(histPinned); updateMathView(); if (engineReady && exprEl.value.trim()) exprChanged(); };
     s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
+  // (what the first screen and an expression do without)
+  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
@@ -39276,8 +39278,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('field', () => { autosize(); focusExpr(); });
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
     step('mark', () => QC.start.mark('ui'));
-    step('formulas', readKatex);
-    if (LATER) setTimeout(() => LATER.ready(), 2000); // (however long the engine takes)
+    setTimeout(afterStart, 2000); // (however long the engine takes)
     step('news', showNews);
     step('quick', syncQuick);
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
@@ -39288,7 +39289,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const asked = engineAsked || Bridge.send('init');
     engineAsked = null; // (tapped to try again: asked anew)
     const r = await asked;
-    if (LATER) { await LATER.words; setTimeout(() => LATER.ready(), 0); } // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
+    if (LATER) await LATER.words; // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
+    setTimeout(afterStart, 0);
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
