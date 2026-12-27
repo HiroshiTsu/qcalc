@@ -2,8 +2,9 @@
 //   TW01 the meant value is kept in the history   TW02 what can be read in two ways is asked, and no line is written   (en, de with the decimal comma set, ja)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-twomeanings232.js
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('TW');
+const BASE = ARGS.base(8877), C = counter('TW');
 const GIVE = { en: [['20 C to F', /^68 °F$/], ["5'3'' to in", /^63 in$/], ['5°30', /^5\.5°$/], ["1 h 30'", /90 min|1 h \+ 30 min|1\.5 h/], ['10% 200 g', /^20 g$/], ['6"x4"', /^24 in²$/], ['5 °K', /^5 K$/]], de: [['20 C to F', /^68 °F$/], ['2,5"x4"', /^10 in²$/]], ja: [['5°30', /^5\.5°$/]] };
 const ASK = { en: ['10% 200', '5 km 300', '2 m 30 s', '5€50', '5° 30', '€5m'], de: ['10% 200', '5€50'], ja: ['10% 200', '2 kg 500'] };
 (async () => {

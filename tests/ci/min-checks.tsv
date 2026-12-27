@@ -188,6 +188,7 @@ tests/refactor/or-words-231.cjs	11
 tests/refactor/paste-decimals-231.cjs	4
 tests/refactor/paste-gate-231.cjs	6
 tests/refactor/pendulum-angle-221.cjs	2
+tests/refactor/percent-sign.cjs	67665
 tests/refactor/persist-words-221.cjs	8
 tests/refactor/phys-digits-221.cjs	2
 tests/refactor/polar-text-221.cjs	5
@@ -243,6 +244,7 @@ tests/review6/check6-strict.cjs .	2
 tests/stats/quantile-check.cjs	4
 tests/ui/test-about220.js	10
 tests/ui/test-algo200.js	10
+tests/ui/test-algo232.js	7
 tests/ui/test-ampm12210.js	7
 tests/ui/test-ansafter210.js	1
 tests/ui/test-ansinput201.js	8
@@ -260,6 +262,7 @@ tests/ui/test-arfil210.js	1
 tests/ui/test-aria230.js	1
 tests/ui/test-aria39.js	115
 tests/ui/test-article231.js	74
+tests/ui/test-aspercent231.js	21
 tests/ui/test-auto200.js	12
 tests/ui/test-avgtarget210.js	1
 tests/ui/test-backup210.js	1
@@ -308,6 +311,7 @@ tests/ui/test-csvappend210.js	10
 tests/ui/test-csvkept210.js	7
 tests/ui/test-csvresults210.js	1
 tests/ui/test-curbig231.js	6
+tests/ui/test-curfind232.js	31
 tests/ui/test-datadefs230.js	2
 tests/ui/test-dataguide210.js	7
 tests/ui/test-datetool210.js	6
@@ -341,6 +345,7 @@ tests/ui/test-exprrows220.js	23
 tests/ui/test-failed-kept221.js	5
 tests/ui/test-fastkeys230.js	1
 tests/ui/test-fieldgate231.js	1
+tests/ui/test-findall232.js	33
 tests/ui/test-firstminute231.js	1
 tests/ui/test-fitkept210.js	6
 tests/ui/test-fnnames230.js	1
@@ -405,6 +410,7 @@ tests/ui/test-itexact232.js	1
 tests/ui/test-itfix200.js	7
 tests/ui/test-itlast200.js	10
 tests/ui/test-itmath200.js	6
+tests/ui/test-itshown232.js	8
 tests/ui/test-itunits231.js	1
 tests/ui/test-itwait221.js	4
 tests/ui/test-k8-rows.js	6
@@ -499,6 +505,8 @@ tests/ui/test-pastetex231.js	19
 tests/ui/test-pcm200.js	6
 tests/ui/test-pdatm200.js	8
 tests/ui/test-pendulum221.js	2
+tests/ui/test-pert232.js	6
+tests/ui/test-phrases232.js	3
 tests/ui/test-physgate231.js	1
 tests/ui/test-pnlfee210.js	5
 tests/ui/test-polararea230.js	1
@@ -612,7 +620,9 @@ tests/ui/test-tooltexts220.js	4
 tests/ui/test-toolvalues230.js	1
 tests/ui/test-toolwords231.js	1
 tests/ui/test-trace200.js	4
+tests/ui/test-traceipa232.js	6
 tests/ui/test-turn230.js	1
+tests/ui/test-twomeanings232.js	6
 tests/ui/test-typing221.js	1
 tests/ui/test-ui230-doors.js	1
 tests/ui/test-ui230-modes.js	1

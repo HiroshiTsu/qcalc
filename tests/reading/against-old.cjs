@@ -270,7 +270,7 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set.startsWith('base') && BY_VOLUME.test(q.t)) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
       // (no answer in 2.2.0 without the setting, and here the same with it and without it)
       if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
@@ -308,7 +308,10 @@ async function withSettings(T, sets, kept) {
 // ---------------------------------------------------------------- what 2.2.0 kept, opened by this version (--saved)
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
+// (2.3.2: a distance by a volume is shown as a fuel economy, 20 km/L; 20 mm⁻² is the same value: 100,000 m ÷ 0.005 m³ = 2 × 10⁷ m⁻². In hexadecimal the form of before stays)
+const BY_VOLUME = /^100 km \/ 5 L$/;
 const SAVED_OK = [
+  [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
   [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],

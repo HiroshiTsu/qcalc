@@ -49,5 +49,5 @@ for (const l of LANGS.slice(2)) for (const x of ['', '-tools']) for (const m of 
 // 3 (`…` is what is typed)
 for (const l of LANGS) read(path.join(root, `manual/src/${l}.txt`)).split('\n').forEach((t, i) => { manual++; look(l, 'manual line ' + (i + 1), spaced(l) ? t.replace(/`[^`]*`/g, '') : t); });
 for (const b of bad.slice(0, 200)) console.log('✗ ' + b);
-console.log(`percent-sign: ${texts} texts, ${manual} lines of the manuals, ${files.length} scripts: ${bad.length ? bad.length + ' wrong' : 'one way in each language'}`);
+console.log(`percent-sign: ${texts} translated texts, ${manual} lines of the manuals, ${files.length} scripts: ${bad.length ? bad.length + ' wrong' : 'one way in each language'}`);
 process.exit(bad.length || texts < 60000 ? 1 : 0);

@@ -7,8 +7,9 @@
 //   TI05  the example of the divisors; in ten languages no text of it is cut or wider than a page of 320 px
 //   TI--  no page errors
 // The whole language against a second reading of it in Python: tests/it-review/shown/trace-gen.py. Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-traceipa232.js   (tests/server/dev_server.py)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 (async () => {
   const browser = await chromium.launch(), C = counter(), check = C.check, H = await open(browser, BASE, C, { lang: 'ja', pro: true }), page = H.page;
   await H.openTool('algo'); await H.mode('trace');

@@ -10,6 +10,30 @@ tests/engine/engine-whole-words.cjs	An engine for READ_ENGINE, by hand; the page
 tests/engine/steps/steps.py	Made steps.jsonl, which steps.cjs asks the engine; not made again
 tests/engine/whole-words-speed.cjs	A measurement of time, no test
 tests/it-review/shots.cjs	Pictures before and after, no test
+tests/it-review/shown/ask.cjs	Asks the tools of IT in the page for the fields made by the *-gen.py; by hand
+tests/it-review/shown/emb-check.py	The answers shown by embedded systems against those worked out in Python; by hand, after ask.cjs
+tests/it-review/shown/emb-gen.py	Makes random fields for embedded systems, for ask.cjs; by hand when a tool of IT changes
+tests/it-review/shown/gfx-check.py	The answers shown by graphics against those worked out in Python; by hand, after ask.cjs
+tests/it-review/shown/gfx-gen.py	Makes random fields for graphics, for ask.cjs; by hand when a tool of IT changes
+tests/it-review/shown/it-algo.py	Random values for the tools of IT and their answers another way; by hand, with ask.cjs
+tests/it-review/shown/it-code.py	Random values for the tools of IT and their answers another way; by hand, with ask.cjs
+tests/it-review/shown/it-lib.cjs	With ask.cjs and the it-*.py: the calculations of the tools of IT in the page
+tests/it-review/shown/it-numbers.py	Random values for the tools of IT and their answers another way; by hand, with ask.cjs
+tests/it-review/shown/it-prac.py	Random values for the tools of IT and their answers another way; by hand, with ask.cjs
+tests/it-review/shown/it-theory.cjs	With it-theory.py: the functions of the tools of theory, in node
+tests/it-review/shown/it-theory.py	Random values for the tools of IT and their answers another way; by hand, with ask.cjs
+tests/it-review/shown/mgmt-check.py	The answers shown by the tools of management against those worked out in Python; by hand, after ask.cjs
+tests/it-review/shown/mgmt-gen.py	Makes random fields for the tools of management, for ask.cjs; by hand when a tool of IT changes
+tests/it-review/shown/pert.py	PERT by its definition with exact fractions, against pure.cjs; by hand when it.js changes
+tests/it-review/shown/pid.py	The PID simulation with finer steps (EM-6), the values test-emb200.js expects; by hand
+tests/it-review/shown/pure.cjs	With trace-gen.py, trace-check.py and pert.py: the trace and PERT in node, without the page
+tests/it-review/shown/rest-check.py	The answers shown by the rest of the tools of IT against those worked out in Python; by hand, after ask.cjs
+tests/it-review/shown/rest-gen.py	Makes random fields for the rest of the tools of IT, for ask.cjs; by hand when a tool of IT changes
+tests/it-review/shown/shown.py	With the *-check.py: reads the numbers as the page writes them
+tests/it-review/shown/sysperf-check.py	The answers shown by system performance against those worked out in Python; by hand, after ask.cjs
+tests/it-review/shown/sysperf-gen.py	Makes random fields for system performance, for ask.cjs; by hand when a tool of IT changes
+tests/it-review/shown/trace-check.py	The answers shown by the trace of the pseudo-language against those worked out in Python; by hand, after ask.cjs
+tests/it-review/shown/trace-gen.py	Makes random fields for the trace of the pseudo-language, for ask.cjs; by hand when a tool of IT changes
 tests/java/after-r8.py	Needs the release build with R8 (Gradle and the Android SDK): by hand before a release
 tests/mathlive/latency.js	A measurement of time, no test
 tests/mathlive/roundtrip.js	Drives the textbook input in a page opened by hand; tests/ui/test-textbook222.js and still-read.cjs are the tests of it
@@ -20,6 +44,7 @@ tests/perf/rows-big.js	A measurement of time, no test
 tests/perf/start-all.cjs	A measurement of the start, no test
 tests/perf/start-keys.js	A measurement of time, no test
 tests/perf/start-parts.cjs	A measurement of the start, no test
+tests/perf/start-phases.cjs	Measures the phases of the start (item 46) on one computer; by hand, no pass or fail
 tests/phase2/apk.py	Looks into a built APK: by hand, and by tests/release/aab-make.sh
 tests/phase3/candidate.sh	Made the candidate of phase 3 (12-12) again; that phase is over
 tests/phase4/precision-page.cjs	200,000 digits on the page, for precision-page.py: about 20 minutes, by hand before a release (P4-precision does it on the engine)

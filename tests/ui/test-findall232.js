@@ -2,8 +2,9 @@
 //   FN01 the tools     FN02 the cards of Learn     FN03 the lists of functions, constants and units: found, and the name typed whole among the first (names that are the same stand together)
 //   FN04 the manual in the app: a heading without its accents shows its section     (each: what is no name finds nothing)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-findall232.js [languages]      (ALL=1: every name, not one of a few)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), lib = require('./lib-review210.js'), { sleep } = lib;
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = lib.counter('FN'), LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), only = process.argv.slice(2).filter((a) => LANGS.includes(a));
+const BASE = ARGS.base(8877), C = lib.counter('FN'), LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), only = ARGS.langs([]);
 const MAX = process.env.ALL ? 1e9 : 45;
 (async () => {
   const browser = await chromium.launch();

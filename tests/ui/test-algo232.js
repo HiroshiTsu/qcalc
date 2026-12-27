@@ -7,9 +7,10 @@
 //   AG06  gcd(−2647, 1173): s, t and the inverse are of −2647
 //   AG--  no page errors
 // All the modes with random values against Python: tests/it-review/shown/it-algo.py, it-code.py, it-numbers.py and it-prac.py. Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-algo232.js   (tests/server/dev_server.py)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-it3.js');
 (async () => {
-  const browser = await chromium.launch(), C = counter(), check = C.check, H = await open(browser, process.env.BASE || 'http://127.0.0.1:8787/', C, { lang: 'en', pro: true });
+  const browser = await chromium.launch(), C = counter(), check = C.check, H = await open(browser, ARGS.base(8787), C, { lang: 'en', pro: true });
   const ask = async (mode, v, h = H) => { await h.mode(mode); const r = await h.set(v), n = await h.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-form:not([hidden]) .it-note'), (x) => x.textContent).join(' | ')); return (r.err || r.ans + ' ' + (r.sub || '')).replace(/\s+/g, ' ').trim() + ' ¦ ' + n; };
   await H.openTool('algo');
   const cyc = (w) => 'D → A ' + w + '\nC → D 0.2\nA → B 1.7\nB → C -0.3', b0 = await ask('bf', { g: cyc('-1.6'), s: 'A' }), b1 = await ask('bf', { g: cyc('-1.7'), s: 'A' });
@@ -20,7 +21,7 @@ const { chromium, counter, open } = require('./lib-it3.js');
   const c4 = await ask('greedy', { c: '3 5', x: '4' }), c6 = await ask('greedy', { c: '3 5', x: '6' });
   check('AG04', 'an amount that cannot be made', /^Greedy: cannot pay ¦ Best \(DP\): cannot pay/.test(c4) && /^Greedy: cannot pay \(best 2\) ¦ Greedy is not the best here/.test(c6), [c4, c6]);
   const t = await ask('btree', { k: '1 2 2 3', m: '3' }); check('AG05', 'a key typed twice is one', /^Height 2 \(3 keys, order 3\)/.test(t), t);
-  const N = await open(browser, process.env.BASE || 'http://127.0.0.1:8787/', C, { lang: 'en', pro: true }); await N.openTool('ntheory'); const e = await ask('gcd', { a: '-2647', b: '1173' }, N);
+  const N = await open(browser, ARGS.base(8787), C, { lang: 'en', pro: true }); await N.openTool('ntheory'); const e = await ask('gcd', { a: '-2647', b: '1173' }, N);
   check('AG06', 'the greatest common divisor of a negative number', /^gcd = 1 \(s = −265, t = −598\) ¦ .*\(−2647\)⁻¹ mod 1173 = 908/.test(e), e);
   check('AG--', 'no page errors', !C.errors.length, C.errors);
   await browser.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
