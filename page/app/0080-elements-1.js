@@ -1386,8 +1386,8 @@
   // pasted are asked about (add them up, lines of the notes, data of the statistics, a matrix). One line pastes as before.
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
-    const P = pastedValues(e.clipboardData ? e.clipboardData.getData('text') : '');
-    if (!P) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
+    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) return;
     e.preventDefault();
     pasteChoice(P);
   });

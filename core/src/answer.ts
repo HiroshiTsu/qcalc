@@ -267,3 +267,22 @@ export function exchanged(expr: string, r: { result?: unknown }): boolean {
   for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
   return names.size > 1;
 }
+
+/**
+ * An answer of QCalc in its two forms, copied and pasted back (AS-1): "27/32 = 0.84375" is 27/32, "7/12 ≈ 0.583333333333333" 7/12, "1 + 27/64 = 1.421875" 1 + 27/64. As they stand they are a
+ * comparison (= true), or refused (≈). null for any other text: x = 5, 1/2 = 0.6, 3 + 4 = 7, two of them. With "=" only a fraction whose decimal is that number; mark: the decimal mark of now.
+ */
+export function pastedAnswer(text: string, mark: string): string | null {
+  const m = /^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
+  if (!m || /[=≈<>≤≥≠"]/.test(m[4]!)) return null;
+  const first = m[1]!.trim(), unit = m[4]!.trim();
+  if (m[2] === '≈') return /[\d√π]/.test(first) && !/(?<!\p{L})[xyz](?!\p{L})/u.test(first) ? first : null;
+  // (a fraction, or a whole number and one, with the same unit as the decimal)
+  const q = /^([−-]?)(?:(\d+) ([+−]) )?(\d+)\/(\d+)(?:\s?(\D.*))?$/u.exec(first.replace(mark === ',' ? /(?<=\d)[ \u202f\u2009\u00a0.](?=\d{3}(?!\d))/g : /(?<=\d)[ \u202f\u2009\u00a0,](?=\d{3}(?!\d))/g, ''));
+  if (!q || (q[6] || '').trim() !== unit) return null;
+  const d = m[3]!.replace(/[\s\u202f\u2009\u00a0'’]/g, '').split(mark === ',' ? '.' : ',').join('').replace(',', '.').replace('−', '-'), c = /^(-?)(\d+)(?:\.(\d+))?$/.exec(d), den = BigInt(q[5]!);
+  if (!c || !den) return null;
+  // (−1 − 1/2 is written with its sign on both: the sign of the whole)
+  const whole = BigInt(q[2] || '0') * den, part = BigInt(q[4]!), num = (q[1] ? -whole : whole) + (q[2] ? (q[3] === '+' ? part : -part) : q[1] ? -part : part), k = (c[3] || '').length;
+  return num * 10n ** BigInt(k) === (c[1] ? -1n : 1n) * BigInt(c[2]! + (c[3] || '')) * den ? first : null;
+}

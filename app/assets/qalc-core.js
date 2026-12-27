@@ -4663,7 +4663,22 @@ names.add(c);
 }
 return names.size > 1
 }
-return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged})
+function pastedAnswer(text,mark){const m=/^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
+if(!m||/[=≈<>≤≥≠"]/.test(m[4]))
+return null;
+const first=m[1].trim(),unit=m[4].trim();
+if(m[2]==='≈')
+return /[\d√π]/.test(first)&&!/(?<!\p{L})[xyz](?!\p{L})/u.test(first)? first:null;
+const q=/^([−-]?)(?:(\d+) ([+−]) )?(\d+)\/(\d+)(?:\s?(\D.*))?$/u.exec(first.replace(mark===',' ? /(?<=\d)[ \u202f\u2009\u00a0.](?=\d{3}(?!\d))/g:/(?<=\d)[ \u202f\u2009\u00a0,](?=\d{3}(?!\d))/g,''));
+if(!q||(q[6]||'').trim()!==unit)
+return null;
+const d=m[3].replace(/[\s\u202f\u2009\u00a0'’]/g,'').split(mark===',' ? '.':',').join('').replace(',','.').replace('−','-'),c=/^(-?)(\d+)(?:\.(\d+))?$/.exec(d),den=BigInt(q[5]);
+if(!c||!den)
+return null;
+const whole=BigInt(q[2]||'0')* den,part=BigInt(q[4]),num=(q[1]? -whole:whole)+(q[2]?(q[3]==='+' ? part:-part):q[1]? -part:part),k=(c[3]||'').length;
+return num * 10n ** BigInt(k)===(c[1]? -1n:1n)* BigInt(c[2]+(c[3]||''))* den ? first:null
+}
+return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,pastedAnswer})
 })();
 // ---- core/src/numbers.ts
 core.numbers=(function(){function frac(n,d){if(typeof n!=='bigint'||typeof d!=='bigint')
@@ -9347,12 +9362,21 @@ const NUMBER='\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?',SPREAD=new RegExp('(?<![\\p{L}
 const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'uncertainty($1, $2, 0)'):t);
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
-const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+\.\d+)$/u;
-function inputKept(input,result,approx){const m=approx ? AMOUNT.exec(input):null;
+const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+\.\d+)$/u,AMOUNT_OF=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d{9,})\/(\d{9,})$/u;
+function inputKept(input,result,approx){const m=approx ? AMOUNT_OF.exec(input):null;
+if(m){const n=BigInt(m[2]),d=BigInt(m[3]),q=(n / d).toString(),k=16 -(q==='0' ? 0:q.length);
+if(d&&k > 0){const t=(n * 10n ** BigInt(k)/ d).toString().padStart(k + 1,'0');
+return m[1]+ decNoEndZeros(roundSig(t.slice(0,-k)+ '.' + t.slice(-k),15).text)
+}
+}
+return approx&&AMOUNT.test(input)? decNoEndZeros(input):asShown(input,result)
+}
+const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
+function moneyShown(t){const m=AMOUNT.exec(t);
 if(!m)
-return asShown(input,result);
-const whole=m[2].replace(/^0?\..*|\..*/,'').length;
-return m[1]+ decNoEndZeros(roundSig(m[2],Math.max(6,whole > 6 ? whole:whole > 4 ? whole + 2:whole + 4)).text)
+return t;
+const whole=m[2].replace(/^0?\..*|\..*/,'').length,d=whole > 6 ? 0:whole > 4 ? 2:4,k=whole ? whole + d:Math.max(3,d - /^0?\.(0*)/.exec(m[2])[1].length);
+return m[2].split('.')[1].length <= d ? t:m[1]+ decNoEndZeros(roundSig(m[2],k).text)
 }
 const digitsOf=(h)=>Number(h.prec)||0;
 function shownDecimal(h){if(h.cut||(h.base!==undefined&&String(h.base)!=='10'))
@@ -9389,6 +9413,9 @@ return{input:of.length > 1 ? '[' + text + ']':text,...(near.length&&of.length > 
 }
 function answered(input,value,h,used=[]){if(!h.approx)
 return{input};
+const sum=AMOUNT.exec(input);
+if(sum)
+return{input,near:[sum[2]]};
 const prec=digitsOf(h)||15,d=approxDecimal(input,true);
 if(d){const at=ends(value),dec=at ? padSure(d,at,prec):'',span=at ? spanOf(dec,at,prec):'';
 return span ?{input:dec,near:[dec + '~' + span]}:{input:dec||input}
@@ -9429,7 +9456,7 @@ return '';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');retu
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}
 }
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,inputKept,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,inputKept,moneyBare,moneyShown,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
 })();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
