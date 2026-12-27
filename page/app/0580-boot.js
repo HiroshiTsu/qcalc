@@ -288,7 +288,9 @@
   }
   async function startEngine() { // await-ok(1): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
-    const r = await Bridge.send('init');
+    const asked = engineAsked || Bridge.send('init');
+    engineAsked = null; // (tapped to try again: asked anew)
+    const r = await asked;
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {

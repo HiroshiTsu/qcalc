@@ -11844,6 +11844,9 @@
       return send(cmd, p);
     };
   }
+  // ((2.3.2, item 46) the engine is told to start as soon as a request can be sent, and gets ready while the keys and the history are drawn; startEngine takes this answer
+  // up. Until then it was asked after all of that was drawn, and "Starting the calculation engine…" stood there longer)
+  let engineAsked = Bridge.send('init');
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i, u) {
@@ -39191,7 +39194,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   async function startEngine() { // await-ok(1): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
-    const r = await Bridge.send('init');
+    const asked = engineAsked || Bridge.send('init');
+    engineAsked = null; // (tapped to try again: asked anew)
+    const r = await asked;
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
