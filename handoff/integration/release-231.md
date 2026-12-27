@@ -117,7 +117,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> This version corrects 157 faults that were in 2.3.0. In 123 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
+> This version corrects more than 150 faults that were in 2.3.0. In more than 120 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
 >
 > **Corrected**
 > - `300 km / 100 kmh` is 3 h, and `5 ft in cm` is 152.4 cm.
@@ -133,7 +133,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 > - Where there are two readings (`6:2`, `5 m 80`), QCalc asks which you mean.
 >
 > **New**
-> - 84 currencies, 53 of them added. Find currencies and units by country, name or symbol.
+> - 148 currencies, 117 of them new. Find currencies and units by country, name or symbol.
 > - `1 ÷ 3` shows 1/3 ≈ 0.333…
 > - After a key such as sin, the keys go back to 123. This can be turned off in the settings.
 >
@@ -145,7 +145,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> 2.3.0 にあった不具合を 157 件直しました。そのうち 123 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
+> 2.3.0 にあった不具合を 150 件以上直しました。そのうち 120 件以上は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
 >
 > **直した答え**
 > - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm。
@@ -161,15 +161,15 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 > - 読み方が 2 つある式（`6:2`、`5 m 80`）は、どちらの意味かを聞きます。
 >
 > **新しい機能**
-> - 84 の通貨（53 を追加）。通貨も単位も、国・名前・記号で探せます。
-> - `1 ÷ 3` は 1/3 ≈ 0.333… と、分数でも出します。
+> - 148 の通貨に対応（117 を追加）。通貨も単位も、国・名前・記号で探せます。
+> - `1 ÷ 3` の答えを、分数でも表示します：1/3 ≈ 0.333…
 > - sin などのキーを押すと、キーが 123 に戻ります（設定でオフにできます）。
 >
 > [Google Play](https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc) から入れられます。説明書（10 言語）：https://hiroshitsu.github.io/qcalc/manual/
 >
 > この版のソースは、このタグです。作り方は README.ja.md にあります。
 
-出す前に：数（157・123）は、4cb8e917 の `count-231.md` に合わせた。この後に直しが入ったら、数え直す。例は、リリースノートと説明書にある物だけを使った。
+数は 4cb8e917 の `count-231.md`（157・123）。その後にも 2.3.0 からの不具合を直したので（BS-1、M7-3 など）、「150 件以上・120 件以上」と書いた（12-28、QCalc実装8。fd2531b7 で確かめた）。例は、リリースノートと説明書にある物だけを使った。
 
 ## 10. 公開ページ（main を押した後、数分で変わる）
 
