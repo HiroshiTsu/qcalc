@@ -416,3 +416,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
     - **実装5**：画面の側：ほかの言語の言葉（core/src/localwords.ts、words-*.js の読み込み）、使い始めの 3 つ、通貨と単位を選ぶ画面、T-24 の待ち方（待つ間のキー、時間切れの時）。前の版から上げた時（保存した変数・履歴・設定）。枝 fix/review-5-231。
   - **実装2**：**10 言語のリリースノート、「新しいこと」のカード、マニュアル**を、今の版に合わせて仕上げる（実装5 の下書き store/2.3.1/ から）。足す物：ほかの言語の書き方、1 ÷ 3 の分数、関数の後に 123 へ戻る（設定で切れる）、最初の画面。1 言語 500 文字以内。例は実際に打って確かめる。枝 fix/news-2-231。
   - （足し）先端は **89503792**（feature/fraction-7-231 ed3db583 と fix/notes-5-231 も合流した）。実装2 は、実装5 が書き終えたリリースノート（fix/notes-5-231）の上に、「関数の後に 123 へ戻る」の 1 行（store/2.3.1/README.md に各言語で用意してある）を足し、カードとマニュアルを確かめるところから。
+- （12-27 09:3x、レビュー担当）**feature/names-231 = d57eb4a9**：fix/news-2-231 11ae9909、fix/regress-4-231 e3b4944e、fix/review-5-231 2cf0af1e、fix/leftover-3-231 d0a38846（LM-1）、fix/review-7-231 c6c6a20d を合流。core の試験 649、不合格 0。**次の枝は、この先端から。**
+  - **オーナーが決めた（D-197、09:11）：limit の直し LM-1 を 2.3.1 に入れる。** RV-2 の直し（review-7-231-lm1.diff）も一緒に入れる。
+  - **QCalc実装3（枝 fix/engine-final-231。いちばん先）**：**`.so` を 1 つにまとめて作る：LM-1 ＋ RV-2（handoff/integration/review-7-231-lm1.diff）＋ RV-1（bridge/qalc-engine.cc。もう合流した）。** 今の先端の `.so` は 7fa81ccc（RV-1 が入っていない）なので、`7`、`5 dB`、`ans × 2` が 14 になる。できたら `.so` を先に push して知らせる。その後で、エンジンの試験を全部、limits.py、サニタイザー、20 万桁（18 式を 2.3.0 と比べる）。
+  - **全体試験 52020778585（948a8370）の不合格の分担**。1 件ずつ見て、決めた変更（1 ÷ 3 の分数、かっこの中が空の時は静か、新しいことのカードなど）のためなら期待値を理由つきで直し、違えば不具合として直す。先端 d57eb4a9 で流し直してから始める（直っている物がある）：
+    - **QCalc実装7（枝 fix/full-7-231）**：engine（function-forms、manual）、engine-doors（doors-old）、engine-old（against-defs、against-old、against-old-settings。`5 choose 2` は答えが変わった理由が無い）。CI の words-known KW3（`choose worked out as 5, not stop`）、manual-answers の残り 1 件。
+    - **QCalc実装4（枝 fix/full-4-231）**：ui-1（rpn200 RA01〜04、wordssaid221 WD04）、ui-2（intervalanswer210 IA03、answerforms221 AF06）、ui-4（rpn122 RP12・RP13）、ui-8（upgrade221 UP-03）。
+    - **QCalc実装5（枝 fix/full-5-231）**：ui-6（fnnames230 FU04、unread221 UR02 `max(5,)`）、ui-7（aria230）、modeslook230 WM01（全部の言語で流すと 2 件落ちる）、price-split（スペイン語の税率の文）。
+  - **QCalc実装5 の質問の答え（`2 billion`）**：**止めて聞く。** ドイツ語・フランス語などの「billion＝10¹²」の画面で、英語と同じ綴りの `billion`・`billions`・`trillion`・`trillions` が来たら、黙ってどちらかで計算せず、2×10⁹ と 2×10¹² の両方を示して選ばせる（`now to CST` と同じ形）。その言語だけの綴り（`Billionen`・`billones`・`Milliarden` など）は、今のまま読む。
+  - **QCalc実装2（枝 fix/tests-3-231）**：mutate で生き残った変異が増えた（1/5 26、2/5 30、3/5 33、4/5 34、5/5 31。ほとんどが asks.ts の分数の判定 ratio と、measures.ts の角度の引き算）。意味のある物に core の試験を足す。同じ意味の物だけ equivalent にして理由を書く。基準は下げない。
