@@ -4,7 +4,7 @@
 //        turned off in Settings
 //   ML02 ticked in Settings: the math-field above the field (MathLive read once), the natural display hidden; the row "in use"
 //   ML03 keys 2 × 3: the math-field 2 × 3, the field 2×3, the preview 6
-//   ML04 hold ÷ (a fraction), 1 ▶ 4 ▶ + √ 2 =: the field 2×3(1/4)+√(2), the line with √2 + 3/2 ≈ 2.914
+//   ML04 hold ÷ (a fraction), 1 ▶ 4 ▶ + √ 2 =: the field 2×3 (1/4)+√(2), the line with √2 + 3/2 ≈ 2.914
 //   ML05 after =: × 2 goes on from the answer (ans×2); AC empties the math-field and the field
 //   ML06 = with a box still empty: "Fill in the empty boxes first", no line
 //   ML07 ⌫ ◀ ▶ in the math-field: 1 2 3 ◀ ⌫ → 13, ▶ 4 → 134
@@ -123,7 +123,7 @@ async function techRow(page) {
   await P.key('÷', true); await P.keys('1', '▶', '4', '▶', '+', '√', '2'); await sleep(600);
   s = await P.state();
   let line = await P.eq();
-  check('ML04', 'a fraction and a root: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.latex === '2\\times3\\frac14+\\sqrt2' && s.expr === '2×3(1/4)+√(2)' && line && /equals the square root of 2 plus 3 over 2/.test(line.res) && /2\.914/.test(line.res), { s, line });
+  check('ML04', 'a fraction and a root: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.latex === '2\\times3\\frac14+\\sqrt2' && s.expr === "2×3 (1/4)+√(2)" && /3 × 1\/4/.test(s.msg) && line && /equals the square root of 2 plus 3 over 2/.test(line.res) && /2\.914/.test(line.res), { s, line });
   // ML05
   await P.keys('×', '2'); await sleep(500);
   const s5 = await P.state();

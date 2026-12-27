@@ -57,6 +57,7 @@
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} 是以 2 為底的對數（數字後的 lb 是磅：5 lb）",
     "t.0-has-no-set-value-the.af2189": "0⁰ 沒有確定的值。教科書的 a⁰ = 1 是在 a ≠ 0 時成立；二項式定理等處也有約定取 1",
     "t.worked-out-as.f40234": "{0} 以 {1} 計算",
+    "t.worked-out-as-a-whole-number.9f572c": "以 {0} 計算（帶分數：{1}）",
     "t.is-a-letter-times-the.a53597": "{0} 是 {1} × {2}（字母乘以括號）。函數請用 {3}",
     "t.is-a-letter-times-the.41667f": "{0} 是 {1} × {2}（字母乘以括號）",
     "t.signs-of-mathematics-as.7aef04": "照教科書寫法的符號也能計算：≦ ≧、₅C₂、log₂ 8、∜16",

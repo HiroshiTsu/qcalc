@@ -63,6 +63,7 @@ ui toollines231
 ui itunits231
 ui orwords231
 ui leftover231
+ui last3-231
 ui namerace231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231

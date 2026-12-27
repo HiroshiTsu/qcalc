@@ -56,6 +56,7 @@
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} est le logarithme en base 2 (lb après un nombre est la livre : 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ n’a pas de valeur fixée. Le a⁰ = 1 des manuels vaut pour a ≠ 0 ; certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1",
     "t.worked-out-as.f40234": "{0} : calculé comme {1}",
+    "t.worked-out-as-a-whole-number.9f572c": "Calculé comme {0} (entier avec une fraction : {1})",
     "t.is-a-letter-times-the.a53597": "{0} vaut {1} × {2} (une lettre fois la parenthèse). La fonction : {3}",
     "t.is-a-letter-times-the.41667f": "{0} vaut {1} × {2} (une lettre fois la parenthèse)",
     "t.signs-of-mathematics-as.7aef04": "Les signes comme dans les manuels sont calculés : ≦ ≧, ₅C₂, log₂ 8, ∜16",

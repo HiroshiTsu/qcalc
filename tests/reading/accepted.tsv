@@ -6434,9 +6434,9 @@ speed of light	REFUSED “speed” is not a known unit or name. Check the spelli
 planck	6.62607015E−34 J·s
 avogadro	602.214076 zmol^−1
 c to km/h	1079252848.8 km/h
-m c²	89.875517873681764 PGy·m
+m c²	89875517873681764 m³/s²
 5 kg c²	449.37758936840882 PJ
-G M m / r²	((66.743 / 0) pGy·m²/kg)±(0 / 0) { "M" is not a valid variable/function/unit. }
+G M m / r²	((0.000000000000066743 / 0) m⁴/(g·s²))±(0 / 0) { "M" is not a valid variable/function/unit. }
 1/2 m v²	0 m { "v" is not a valid variable/function/unit. }
 ½ m v²	0 m { "v" is not a valid variable/function/unit. }
 ½ × 5 × 3²	45/2 = 22 + 1/2 = 22.5
@@ -10369,7 +10369,7 @@ x h	3600x s
 10/5 km/h	2 km/h
 5 km/h + 1 km/h	6 km/h
 5 km/h / 2 km/h	5/2 = 2 + 1/2 = 2.5
-(5 km/h)²	1.9290123456790123457 Gy
+(5 km/h)²	1.9290123456790123457 m²/s²
 5 km/h^2	5 km/h²
 √(4 km/h)	(63.24555320336758664 × √(m)) / √(h)
 5 km/h 3	15 km/h
@@ -10393,7 +10393,7 @@ x km/h	x km/h
 10/5 m/s	2 m/s
 5 m/s + 1 m/s	6 m/s
 5 m/s / 2 m/s	5/2 = 2 + 1/2 = 2.5
-(5 m/s)²	25 Gy
+(5 m/s)²	25 m²/s²
 5 m/s^2	5 m/s²
 √(4 m/s)	(2 × √(m)) / √(s)
 5 m/s 3	15 m/s
@@ -11017,7 +11017,7 @@ x kWh	(18/5)x MJ
 1/2x	1 / (2x)
 1/(2x)	1 / (2x)
 2π r	6.2831853071795864769 { "r" is not a valid variable/function/unit. }
-a b c	2.99792458 aGy·s·m³
+a b c	0.00000000000000000299792458 m⁵/s
 ab	0.000000000000000001 b
 xy	xy
 x y	xy
@@ -11133,7 +11133,7 @@ root(27, 3)	3
 ‖[3, 4]‖	5
 ⌊2.5⌋	2
 ⌈2.5⌉	3
-c²	89.875517873681764 PGy
+c²	89875517873681764 m²/s²
 1 u to kg	1.66053907E−27 kg
 g × 10 kg	10000 g²
 3 × 10^8 m/s	300 km/ms
