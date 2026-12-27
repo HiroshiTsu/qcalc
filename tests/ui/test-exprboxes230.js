@@ -9,7 +9,7 @@
 const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js');
-const BASE = ARGS.base(8877), ONLY = ARGS.words()[0] || '';
+const BASE = ARGS.base(8877), PART = Number(ARGS.opt('part', 0)), ONLY = ARGS.words()[0] || ''; // (--part 1 to 4: one of SIZES)
 const C = counter('XB');
 // the boxes that are not for a formula: [the panel or sheet, what the box is like, why]
 const OTHER = [
@@ -25,7 +25,7 @@ const APART = /^(it|cad|ar$|tech$|convert$|manual$)/;
 const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarge']];
 (async () => {
   const browser = await chromium.launch(), no = [], bad = [], shut = [], seen = new Set(), boxes = new Set();
-  for (const [w, h, letters] of SIZES) {
+  for (const [w, h, letters] of SIZES.filter((x, i) => !PART || i === PART - 1)) {
     const H = await open(browser, BASE, C, { w, h, lang: 'ja', touch: true, settings: { natural: false, auto_rates: false, text_size: letters || 'normal' } }), p = H.page;
     await S.home(p);
     await p.evaluate(() => window.qalcOpen('tools')); await sleep(600);

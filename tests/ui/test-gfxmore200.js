@@ -14,7 +14,7 @@ const C = counter(), check = C.check;
   const browser = await chromium.launch();
   const H = await open(browser, BASE, C, { w: 412, h: 900, pro: true, lang: 'ja' });
   const { page } = H;
-  const txt = () => page.evaluate(() => document.querySelector('.panel.open .it-form:not([hidden])').textContent.replace(/[\s   ]+/g, ' '));
+  const txt = () => page.evaluate(() => { const f = document.querySelector('.panel.open .it-form:not([hidden])').cloneNode(true); f.querySelectorAll('.it-say').forEach((x) => x.remove()); return f.textContent.replace(/[\s   ]+/g, ' '); }); // (the line for a screen reader away: it follows a second later)
   await H.openTool('gfx');
   await H.mode('bez');
   let s = await H.set({ p: '0 0 0\n2 0 3\n4 4 3\n4 6 0', t: '0.5' });
@@ -24,7 +24,7 @@ const C = counter(), check = C.check;
   s = await H.set({ p: Array.from({ length: 10 }, (_, i) => i + ' ' + (i % 2 ? 3 : 0)).join('\n'), t: '0.5' });
   const s11 = await H.set({ p: Array.from({ length: 11 }, (_, i) => i + ' 0').join('\n'), t: '0.5' });
   const mix = await H.set({ p: '0 0 0\n1 1', t: '0.5' });
-  check('GM02', 'up to 10 points; 11 refused; 2D and 3D mixed refused', /B\(0\.5\) = /.test(s.ans) && !s.err && /10 行までです/.test(s11.err) && /2行目：数が3個いります/.test(mix.err.replace(/\s+/g, '')), [s.ans, s11.err, mix.err]);
+  check('GM02', 'up to 10 points; 11 refused; 2D and 3D mixed refused', /B\(0\.5\) = /.test(s.ans) && !s.err && /10 行までです/.test(s11.err) && /2行目：数が3個必要です/.test(mix.err.replace(/\s+/g, '')), [s.ans, s11.err, mix.err]);
   await H.mode('quat');
   s = await H.set({ ax: '0 0 1', th: '0', v: '0 1 0', ax2: '1 0 0', th2: '90', st: '0 0.25 0.5 0.75 1' });
   a = await txt();

@@ -6,7 +6,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUMS = [re.compile(r'\b(\d+) passed, (\d+) failed\b'), re.compile(r'\bpassed (\d+),? failed (\d+)\b'), re.compile(r'\b(\d+) pass(?:es)?, (\d+) fail\b')]
-NAMES = ['checks', 'compared', 'checked', 'asked', 'cases', 'steps', 'texts', 'expressions', 'requests', 'tests', 'answers', 'looked', 'patterns', 'names', 'symbols', 'languages', 'examples', 'read']
+NAMES = ['checks', 'compared', 'checked', 'asked', 'cases', 'steps', 'texts', 'expressions', 'requests', 'tests', 'answers', 'looked', 'patterns', 'names', 'symbols', 'languages', 'examples', 'read', 'typed', 'rows', 'units', 'made', 'found']
 SAID = [re.compile(r'\b\d+/(\d+) (?:ok|right|correct)\b'), re.compile(r'^refcheck \w+: (\d+) cases\b'), re.compile(r'\b(\d+) (?:looked at|lines read|translated texts)\b'), re.compile(r'^(?:#|ℹ) pass (\d+)$')]
 ROW = re.compile(r'\| ok \|$|^[A-Z]\w* \{"pass":true\b')
 

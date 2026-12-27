@@ -191,6 +191,10 @@ def main():
                 for v in ('2.2.0', '2.2.1', '2.3.0'):
                     jobs.append(('UI-' + name + ('' if v == '2.2.0' else '-from-' + v), 'node %s' % f, {'FROM': v}, root, o.limit))
                 continue
+            if name == 'test-exprboxes230':  # (each of its four sizes of screen by itself: until 2.3.2 the address was taken for the name of a screen here, and none was opened)
+                for k in '1234':
+                    jobs.append(('UI-' + name + '-' + k, 'node %s %s --part %s' % (f, o.url, k), {'BASE': o.url}, root, o.limit))
+                continue
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
                 jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), dict({'BASE': o.url}, **giac), root, o.limit))

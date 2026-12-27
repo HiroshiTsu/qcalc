@@ -55,6 +55,11 @@ function langs(dflt, more) { // more: other names this test knows (es-MX …)
 function lang(dflt) { const l = langs(dflt); if (l.length !== 1) stop('one language: ' + l.join()); return l[0]; }
 function stop(why) { console.log('FAIL the arguments  | ' + why + ' (' + process.argv.slice(2).join(' ') + ')'); process.exit(2); }
 
+// ---- a slow computer: QCALC_SLOW=3 waits three times as long wherever a test waits a fixed time (an engine under qemu starts in 1 to 2 s, on the runner in 0.2 s). A test that fails without it and
+// passes with it was too early; one that fails with it too has found something
+const SLOW = Number(process.env.QCALC_SLOW || 1);
+if (SLOW > 1) { const wait = globalThis.setTimeout; globalThis.setTimeout = Object.assign((f, ms, ...a) => wait(f, ms >= 50 && ms <= 10000 ? ms * SLOW : ms, ...a), wait); }
+
 // ---- the count
 const { counter, floorOf } = require('./checks.cjs');
 const seen = counter();
@@ -74,4 +79,4 @@ if (/^test-/.test(path.basename(main)) && require('worker_threads').isMainThread
     fs.writeSync(1, why.map((w) => 'FAIL ' + path.basename(main) + '  ' + w).join('\n') + '\n'); process.exitCode = 1;
   });
 }
-module.exports = { base, base2, noBase, opt, flag, words, lang, langs, LANGS };
+module.exports = { base, base2, noBase, opt, flag, words, lang, langs, LANGS, unread: () => given.filter((g) => !g.read).map((g) => g.t) };
