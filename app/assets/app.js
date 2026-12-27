@@ -25924,8 +25924,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     v = QalcCore.vars.unitsBeside(normalizeExpr(v)); // ((2.3.0, NG-364) with m := 2 a side of 3 m was 6, without a word)
     v += ')'.repeat(scanBox(v).open); // a "(" that was not closed
     unit = unit && QalcCore.vars.unitsKept(unit);
-    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit})`;
-    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
+    // ((GE-1, 2.3.1) an expression in brackets of its own: with "m", 1 + 1/2 went as 1 + 1/2 m and 3 / 2 as 3 ÷ (2 m), so that the volume in L and the area in cm² were
+    // none ("—"), the heads of a tank typed by its diameter (3 / 2) too, and the line kept in the history had another value than the one shown)
+    const whole = /^[\d.]+$/.test(v) ? v : `(${v})`;
+    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${whole} ${unit})`;
+    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${whole} ${unit}^2)`; // (an area, 1.11.0)
     return /^[\d.]+$/.test(v) ? v : `(${v})`;
   }
   // A size that is not a plain number (√2, 1/3, 2 cm, −2, abc): the engine works it out. It must
