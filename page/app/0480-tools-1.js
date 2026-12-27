@@ -1394,7 +1394,7 @@
       tod: [tr('t.add-up-each-digit-times-the.5722b6', 'Add up each digit times the weight of its place', '各桁 × 位の重みを足します'), P.expr.indexOf('₁₆') >= 0 ? '… + d₂×16² + d₁×16 + d₀' : '… + d₂×4 + d₁×2 + d₀ + d₋₁×0.5 + d₋₂×0.25 …'],
       tob: [tr('t.divide-by-2-again-and-again.45ad92', 'Divide by 2 again and again and read the remainders from the bottom (after the point: multiply by 2 and take the whole parts)', '2 で割り続けて余りを下から読みます（小数部は 2 を掛けて整数部を取る）'), 'n = 2q + r'],
       toh: [tr('t.group-the-bits-by-4-from-the.2f898d', 'Group the bits by 4 from the right, or divide by 16 again and again', '2 進数を右から 4 桁ずつ区切るか、16 で割り続けます'), '1111₂ = F₁₆'],
-      tc: [tr('t.turn-every-bit-over-and-add.c868fc', 'Turn every bit over and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
+      tc: [tr('t.turn-every-bit-over-and-add.c868fc', 'Invert every bit and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
       tcr: [tr('t.the-top-bit-1-means-negative.f2c745', 'The top bit 1 means negative: the value as unsigned minus 2ⁿ', '先頭のビットが 1 なら負：符号なしの値 − 2ⁿ'), P.p && P.p[0] === 16 ? 'v − 2¹⁶' : 'v − 2⁸'],
       dice: [tr('t.count-the-pairs-out-of-6-6.73ddfe', 'Count the pairs out of 6 × 6 = 36', '6 × 6 = 36 通りのうち何通りか数えます'), 'P = n / 36'],
       good: [tr('t.ways-to-take-2-good-ones.a5fc8f', 'Ways to take 2 good ones ÷ ways to take any 2', '良品 2 個の選び方 ÷ 2 個の選び方'), 'C(good, 2) ÷ C(all, 2)'],

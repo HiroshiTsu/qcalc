@@ -428,7 +428,7 @@
       fields: [['f', T('t.clock-frequency-2-ghz.4b9168', 'Clock frequency (2 GHz)', 'クロック周波数（2 GHz）'), '2 GHz', {}], ['mix', T('t.mix-ratio-and-cycles-a-line.0d5ca3', 'Mix: ratio and cycles a line (40 % 4), or the CPI alone', '命令の割合とサイクル数（1 行に 40 % 4 など）、または CPI だけ'), '40 % 4\n30 % 6\n20 % 5\n10 % 6', { multi: true, rows: 4 }],
         ['n', T('t.instructions-in-the-program.91432a', 'Instructions in the program (optional)', 'プログラムの命令数（なくてもよい）'), '1e9', {}]],
       ex: [[T('t.mix-of-four.df7c2e', 'Mix of four', '4 種類の命令'), { f: '2 GHz', mix: '40 % 4\n30 % 6\n20 % 5\n10 % 6', n: '1e9' }], [T('t.cpi-given.671cc5', 'CPI given', 'CPI だけ'), { f: '500 MHz', mix: '2.5', n: '' }], [T('t.with-names.fbf433', 'With names', '名前つき'), { f: '1.2 GHz', mix: 'load 0.2 5\nstore 0.1 4\nALU 0.5 2\nbranch 0.2 3', n: '' }]],
-      hint: T('t.cpi-cycles-per-instruction.f0b687', 'CPI (cycles per instruction) = Σ ratio × cycles. A clock cycle = 1 ÷ frequency; the time of an instruction = CPI × the clock cycle; MIPS (million instructions a second) = frequency ÷ (CPI × 10⁶); the time of a program = instructions × CPI ÷ frequency.', 'CPI（1 命令の平均サイクル数）= Σ 割合 × サイクル数。1 クロックの時間 = 1 ÷ 周波数、1 命令の平均時間 = CPI × 1 クロックの時間、MIPS（1 秒間に実行できる命令数（百万単位））= 周波数 ÷ (CPI × 10⁶)、プログラムの実行時間 = 命令数 × CPI ÷ 周波数。'),
+      hint: T('t.cpi-cycles-per-instruction.f0b687', 'CPI (cycles per instruction) = Σ ratio × cycles. A clock cycle = 1 ÷ frequency; the time of an instruction = CPI × the clock cycle; MIPS (million instructions per second) = frequency ÷ (CPI × 10⁶); the time of a program = instructions × CPI ÷ frequency.', 'CPI（1 命令の平均サイクル数）= Σ 割合 × サイクル数。1 クロックの時間 = 1 ÷ 周波数、1 命令の平均時間 = CPI × 1 クロックの時間、MIPS（1 秒間に実行できる命令数（百万単位））= 周波数 ÷ (CPI × 10⁶)、プログラムの実行時間 = 命令数 × CPI ÷ 周波数。'),
       input: (v) => v.f + '; ' + H.oneLine(v.mix),
       compute: async (v, ctx) => {
         const ft = unitFix(v.f);
@@ -506,7 +506,7 @@
         ['by', T('t.transfer-given-by.603e3a', 'Transfer given by', '転送の与え方'), 'track', { pick: [['track', T('t.bytes-a-track.3b03e9', 'Bytes a track', '1 トラックのバイト数')], ['rate', T('t.rate-mb-s.ff615f', 'Rate (MB/s)', '転送速度（MB/s）')]] }], ['tr', T('t.bytes-a-track-or-mb-s-1-mb.976f8f', 'Bytes a track, or MB/s (1 MB = 10⁶ B)', '1 トラックのバイト数、または MB/s（1 MB = 10⁶ B）'), '20000', {}],
         ['size', T('t.data-to-read-bytes.fcbc05', 'Data to read (bytes)', '読むデータ（バイト）'), '4000', {}]],
       ex: [[T('t.track.b1c5a7', 'Track', 'トラック'), { rpm: '6000', seek: '10', by: 'track', tr: '20000', size: '4000' }], [T('t.rate.3a9c73', 'Rate', '転送速度'), { rpm: '7500', seek: '8.5', by: 'rate', tr: '125', size: '1000000' }], [T('t.fast-disk.6444d4', 'Fast disk', '速いディスク'), { rpm: '15000', seek: '3.5', by: 'rate', tr: '200', size: '4096' }]],
-      hint: T('t.average-access-time-average.30d0ee', 'Average access time = average seek time + average rotational latency + transfer time. A rotation takes 60 ÷ rpm seconds; the average latency is half a rotation. Transfer time = data ÷ (bytes a track) × the time of a rotation (or data ÷ the transfer rate).', '平均アクセス時間 = 平均シーク時間 + 平均回転待ち時間 + データ転送時間。1 回転の時間 = 60 ÷ 回転数（秒）、平均回転待ち時間はその半分。データ転送時間 = データ量 ÷ 1 トラックのバイト数 × 1 回転の時間（または データ量 ÷ 転送速度）。'),
+      hint: T('t.average-access-time-average.30d0ee', 'Average access time = average seek time + average rotational latency + transfer time. A rotation takes 60 ÷ rpm seconds; the average latency is half a rotation. Transfer time = data ÷ (bytes per track) × the time of a rotation (or data ÷ the transfer rate).', '平均アクセス時間 = 平均シーク時間 + 平均回転待ち時間 + データ転送時間。1 回転の時間 = 60 ÷ 回転数（秒）、平均回転待ち時間はその半分。データ転送時間 = データ量 ÷ 1 トラックのバイト数 × 1 回転の時間（または データ量 ÷ 転送速度）。'),
       input: (v) => v.rpm + ' rpm, ' + v.seek + ' ms, ' + v.size + ' B',
       compute: async (v) => {
         if (![v.rpm, v.seek, v.tr, v.size].every((x) => String(x).trim())) return null;
@@ -570,7 +570,7 @@
     { k: 'xfer', label: T('t.transfer-time.4efc2f', 'Transfer time', '伝送時間'),
       fields: [['size', T('t.data-500-mb-2-gib.abd054', 'Data (500 MB, 2 GiB …)', 'データ量（500 MB、2 GiB など）'), '500 MB', {}], ['speed', T('t.line-speed-100-mbps.a5bf61', 'Line speed (100 Mbps)', '回線速度（100 Mbps）'), '100 Mbps', {}], ['eff', T('t.transmission-efficiency.711657', 'Transmission efficiency (%)', '伝送効率（%）'), '80 %', {}]],
       ex: [[T('t.file.2c3caf', 'File', 'ファイル'), { size: '500 MB', speed: '100 Mbps', eff: '80 %' }], [T('t.backup.dd9699', 'Backup', 'バックアップ'), { size: '2 TB', speed: '1 Gbps', eff: '70 %' }], [T('t.binary-units.ab90a1', 'Binary units', '2 進の単位'), { size: '4 GiB', speed: '1 Gbps', eff: '100 %' }]],
-      hint: T('t.transfer-time-data-in-bits.360323', 'Transfer time = data in bits ÷ (line speed × efficiency). 1 byte = 8 bits; k, M, G = 1000, 1000², 1000³; KiB, MiB, GiB = 1024, 1024², 1024³. Without a unit: bytes and bits a second.', '伝送時間 = データ量（ビット）÷（回線速度 × 伝送効率）。1 バイト = 8 ビット、k・M・G = 1000・1000²・1000³、KiB・MiB・GiB = 1024・1024²・1024³。単位なしはバイトとビット/秒。'),
+      hint: T('t.transfer-time-data-in-bits.360323', 'Transfer time = data in bits ÷ (line speed × efficiency). 1 byte = 8 bits; k, M, G = 1000, 1000², 1000³; KiB, MiB, GiB = 1024, 1024², 1024³. Without a unit: bytes and bits per second.', '伝送時間 = データ量（ビット）÷（回線速度 × 伝送効率）。1 バイト = 8 ビット、k・M・G = 1000・1000²・1000³、KiB・MiB・GiB = 1024・1024²・1024³。単位なしはバイトとビット/秒。'),
       input: (v) => v.size + ', ' + v.speed + ', ' + v.eff,
       compute: async (v, ctx) => {
         const st = unitFix(v.size), vt = unitFix(v.speed);
@@ -589,7 +589,7 @@
     { k: 'util', label: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率'),
       fields: [['size', T('t.size-of-a-message-bytes-or.bc4dc5', 'Size of a message (bytes, or with a unit)', '1 件の電文の大きさ（バイト、または単位付き）'), '1000', {}], ['cnt', T('t.messages-per-time-100-s-3600.76cb88', 'Messages per time (100/s, 3600/h)', '件数（100/s、3600/h）'), '100/s', {}], ['speed', T('t.line-speed-1-mbps.f74b8d', 'Line speed (1 Mbps)', '回線速度（1 Mbps）'), '1 Mbps', {}]],
       ex: [[T('t.messages.f1702b', 'Messages', '電文'), { size: '1000', cnt: '100/s', speed: '1 Mbps' }], [T('t.an-hour.1e1c72', 'An hour', '1 時間あたり'), { size: '2 kB', cnt: '36000/h', speed: '256 kbps' }], [T('t.overloaded.4f0f96', 'Overloaded', '過負荷'), { size: '1500', cnt: '1000/s', speed: '10 Mbps' }]],
-      hint: T('t.line-utilization-bits-sent-a.cf2c03', 'Line utilization = bits sent a second ÷ line speed = size × 8 × messages a second ÷ speed. Near 100 % the waits grow (M/M/1); the time to send one message is the service time Ts.', '回線利用率 = 1 秒あたりに送るビット数 ÷ 回線速度 = 大きさ × 8 × 1 秒あたりの件数 ÷ 回線速度。100 % に近いほど待ちが延びます（M/M/1）。1 件を送る時間がサービス時間 Ts です。'),
+      hint: T('t.line-utilization-bits-sent-a.cf2c03', 'Line utilization = bits sent per second ÷ line speed = size × 8 × messages per second ÷ speed. Near 100 % the waits grow (M/M/1); the time to send one message is the service time Ts.', '回線利用率 = 1 秒あたりに送るビット数 ÷ 回線速度 = 大きさ × 8 × 1 秒あたりの件数 ÷ 回線速度。100 % に近いほど待ちが延びます（M/M/1）。1 件を送る時間がサービス時間 Ts です。'),
       input: (v) => v.size + ' × ' + v.cnt + ' / ' + v.speed,
       compute: async (v, ctx) => {
         const st = unitFix(v.size), ct = unitFix(v.cnt), vt = unitFix(v.speed);
@@ -601,7 +601,7 @@
         const x = Number(u.v), bps = Number(sz.v) * 8 * Number(cn.v);
         return { ans: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' = ' + pc(x, 6), sub: '(' + show(u.v, u.approx) + ')',
           note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100 %: the line cannot carry it (messages pile up)', '100 % 以上：回線で送りきれません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
-          steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits a second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
+          steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits per second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
           blocks: x < 1 ? [linkBtn(T('t.waiting-time-with-m-m-1.558d8a', 'Waiting time with M/M/1', 'M/M/1 で待ち時間'), () => Q.open('sysperf', { state: { m: 'mm1', v: { lam: (hasU(ct) ? v.cnt : v.cnt + '/s'), ts: A.toDisplay(ts.v) + ' s' } } }, H.A()))] : [],
           answer: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' ' + pc(x, 6) };
       } },
@@ -637,7 +637,7 @@
       fields: [['w', T('t.width-pixels.e73a0a', 'Width (pixels)', '横（画素）'), '1920', { mode: 'numeric' }], ['h', T('t.height-pixels.f81c3e', 'Height (pixels)', '縦（画素）'), '1080', { mode: 'numeric' }], ['bits', T('t.bits-a-pixel-24-full-colour.193623', 'Bits a pixel (24 = full color)', '1 画素のビット数（24 = フルカラー）'), '24', { mode: 'numeric' }],
         ['colors', T('t.or-the-number-of-colours-256.3e9bfd', 'Or the number of colors (256)', 'または色数（256）'), '', { mode: 'numeric' }], ['fps', T('t.frames-a-second-empty-a.2f5449', 'Frames a second (empty: a still image)', '1 秒のフレーム数（空：静止画）'), '30', {}], ['sec', T('t.seconds.5fb1db', 'Seconds', '秒数'), '60', {}], ['ratio', T('t.compression-1-100-or-100.2f7be4', 'Compression (1/100 or 100)', '圧縮率（1/100 または 100）'), '1/100', {}]],
       ex: [[T('t.photo.d01d90', 'Photo', '写真'), { w: '4000', h: '3000', bits: '24', colors: '', fps: '', sec: '', ratio: '' }], [T('t.256-colours.447aaa', '256 colors', '256 色'), { w: '640', h: '480', bits: '', colors: '256', fps: '', sec: '', ratio: '' }], [T('t.video-1-minute.671fcf', 'Video, 1 minute', '動画 1 分'), { w: '1920', h: '1080', bits: '24', colors: '', fps: '30', sec: '60', ratio: '1/100' }], ['XGA', { w: '1024', h: '768', bits: '24', colors: '', fps: '', sec: '', ratio: '' }]],
-      hint: T('t.an-image-width-height-bits-a.d1edad', 'An image: width × height × bits a pixel ÷ 8 bytes (n colors need ⌈log₂ n⌉ bits). Video: × frames a second × seconds, then divided by the compression. Sound: the PCM tool.', '画像：横 × 縦 × 1 画素のビット数 ÷ 8 バイト（n 色には ⌈log₂ n⌉ ビット）。動画：× 1 秒のフレーム数 × 秒数、さらに圧縮率で割ります。音：PCM の道具へ。'),
+      hint: T('t.an-image-width-height-bits-a.d1edad', 'An image: width × height × bits per pixel ÷ 8 bytes (n colors need ⌈log₂ n⌉ bits). Video: × frames per second × seconds, then divided by the compression. Sound: the PCM tool.', '画像：横 × 縦 × 1 画素のビット数 ÷ 8 バイト（n 色には ⌈log₂ n⌉ ビット）。動画：× 1 秒のフレーム数 × 秒数、さらに圧縮率で割ります。音：PCM の道具へ。'),
       input: (v) => v.w + '×' + v.h + ', ' + (String(v.colors || '').trim() ? v.colors + ' colours' : v.bits + ' bit') + (String(v.fps || '').trim() ? ', ' + v.fps + ' fps × ' + v.sec + ' s' : ''),
       compute: async (v) => {
         if (!String(v.w).trim() || !String(v.h).trim()) return null;
@@ -646,7 +646,7 @@
         if (String(v.colors || '').trim()) {
           const c = countIn(v.colors, TC('count', 't.colours.eb4e91', 'Colors', '色数'), { min: 2, max: 2 ** 48 });
           let k = 0; while (2 ** k < c) k++;
-          b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colors: 2^{1} ≥ {0}, so {1} bits a pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
+          b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colors: 2^{1} ≥ {0}, so {1} bits per pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
         } else { if (!String(v.bits).trim()) return null; b = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 128 }); }
         const frameBits = w * hh * BigInt(b), frame = R(frameBits, 8n);
         steps.push(TF('t.bit-bit-b.bbb06e', '{0} × {1} × {2} bit = {3} bit = {4} B', '{0} × {1} × {2} bit = {3} bit = {4} B', S(Number(w)), S(Number(hh)), b, A.groupText(frameBits.toString()), rs(frame)));
@@ -654,7 +654,7 @@
         if (!still) {
           const fps = rIn(v.fps, 'fps', { pos: true }), sec = rIn(v.sec, T('t.seconds.5fb1db', 'Seconds', '秒数'), { pos: true });
           total = mul(mul(frame, fps), sec);
-          steps.push(TF('t.frames-a-second-s-b.850160', '× {0} frames a second × {1} s = {2} B', '× {0} フレーム/秒 × {1} 秒 = {2} B', rs(fps), rs(sec), rs(total)));
+          steps.push(TF('t.frames-a-second-s-b.850160', '× {0} frames per second × {1} s = {2} B', '× {0} フレーム/秒 × {1} 秒 = {2} B', rs(fps), rs(sec), rs(total)));
           rate = mul(R(frameBits), fps);
         }
         if (String(v.ratio || '').trim()) {

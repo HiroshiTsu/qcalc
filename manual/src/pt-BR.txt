@@ -606,7 +606,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :what: A é quantos por cento de B, e a variação de A para B em porcentagem.
 :step: Abra [[Percentages]] e escolha o que calcular.
 :step: Digite A e B.
-:example: 30 de 120 → 25 %. De 80 para 100 → alta de 25 %
+:example: 30 de 120 → 25%. De 80 para 100 → alta de 25%
 
 ## unit-price | Preço unitário: qual sai mais barato
 :what: Compara o preço por 100 g (100 mL, uma unidade) de dois produtos.
@@ -626,15 +626,15 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :step: Digite o valor, a taxa anual e os anos.
 :step: Escolha como será pago.
 :step: Abra [[Payments, month by month]] para a tabela.
-:shot: loan | [[Loan]] com um exemplo (30.000.000 a 1 % por 35 anos)
-:example: 30.000.000 a 1 % por 35 anos (parcelas iguais) → 84.685,71 por mês, juros totais 5.567.998,07
+:shot: loan | [[Loan]] com um exemplo (30.000.000 a 1% por 35 anos)
+:example: 30.000.000 a 1% por 35 anos (parcelas iguais) → 84.685,71 por mês, juros totais 5.567.998,07
 :pro: Salvar a tabela como arquivo CSV é um recurso do QCalc Pro (ver e copiar são grátis).
-:mistake: Digitar 0,01 para 1 % dá 0,01 %. Digite o número de pontos percentuais.
+:mistake: Digitar 0,01 para 1% dá 0,01%. Digite o número de pontos percentuais.
 
 ## savings | Poupança e juros compostos
 :what: Quanto rende uma economia mensal ou uma quantia com juros compostos.
 :step: Abra [[Savings and compound interest]] e digite o valor mensal (ou a quantia inicial), a taxa anual e os anos.
-:example: 30.000 por mês, 3 %, 20 anos → 9.849.059,94 (depositado 7.200.000; juros 2.649.059,94)
+:example: 30.000 por mês, 3%, 20 anos → 9.849.059,94 (depositado 7.200.000; juros 2.649.059,94)
 
 ## invest | Ações e investimentos
 :what: Lucro e prejuízo com o imposto, o preço médio, o índice de manutenção de uma conta de margem e sua chamada de margem, o tamanho da posição a partir de um stop, rendimentos, P/L, P/VP e crescimento composto, juros de margem e taxas de aluguel, e ações estrangeiras na sua moeda. Nenhuma cotação é baixada: tudo vem dos números que você digita.
@@ -651,7 +651,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :step: Escolha [[Taxed]] ou [[Tax-free account]]. A alíquota é de 20,315 % (a do Japão), a menos que você digite outra.
 :example: Compradas a 1000, vendidas a 1200, 100 ações, sem taxas → +20.000,00, imposto 4.063,00, depois do imposto +15.937,00
 :tip: A % é sobre o que foi pago, com a taxa. O preço de equilíbrio é aquele em que vender não deixa prejuízo depois das taxas.
-:note: O imposto é calculado só sobre esta operação. A 20,315 %, os impostos de renda (15,315 %) e o imposto de residência (5 %) são arredondados para baixo cada um e somados, como uma corretora os retém (um lucro de 19 ienes paga 2). A compensação de prejuízos no ano não é considerada.
+:note: O imposto é calculado só sobre esta operação. A 20,315%, os impostos de renda (15,315%) e o imposto de residência (5%) são arredondados para baixo cada um e somados, como uma corretora os retém (um lucro de 19 ienes paga 2). A compensação de prejuízos no ano não é considerada.
 
 ### avg-cost | Preço médio
 :what: O preço médio de ações compradas em várias compras, e quantas ações a que preço levam a média a um alvo.
@@ -668,8 +668,8 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :what: A partir da margem e da posição: o índice de manutenção, e o preço em que ele cai até a chamada de margem.
 :step: Abra [[Margin: maintenance ratio]] e digite o dinheiro e, se houver, as ações dadas como garantia (depois do deságio).
 :step: Escolha [[Bought]] ou [[Sold short]], e digite o preço de entrada, as ações e o preço atual. Custos (juros, taxas) também podem ser digitados.
-:step: A linha da chamada de margem é de 20 %, a menos que você digite outra.
-:example: 1.000.000 em dinheiro, 3.000 ações compradas a 1000, agora 900 → 23,33 %, chamada de margem em 866,67 (−3,70 % a partir de agora)
+:step: A linha da chamada de margem é de 20%, a menos que você digite outra.
+:example: 1.000.000 em dinheiro, 3.000 ações compradas a 1000, agora 900 → 23,33%, chamada de margem em 866,67 (−3,70 % a partir de agora)
 As fórmulas:
 - Índice = (dinheiro + ações como garantia + lucro ou prejuízo − custos) / valor das posições × 100
 - Valor das posições = preço de entrada × ações (em [[More ▾]], outras posições podem ser adicionadas com seu lucro ou prejuízo)
@@ -682,7 +682,7 @@ As fórmulas:
 :what: A partir do capital, da perda que você aceita em uma operação (% do capital), da entrada e do stop: as ações (arredondadas para baixo até o lote) e a perda no stop. Com um preço de realização de lucro, a relação risco:retorno.
 :step: Abra [[Position size from a stop]] e digite o capital, o risco, a entrada e o stop.
 :step: Um stop abaixo da entrada é uma compra; acima, uma venda a descoberto.
-:example: Capital de 3.000.000, 1 %, compra a 1000, stop em 950 (lote de 100) → 600 ações, perda no stop 30.000,00; realização em 1150: risco:retorno 1 : 3,00
+:example: Capital de 3.000.000, 1%, compra a 1000, stop em 950 (lote de 100) → 600 ações, perda no stop 30.000,00; realização em 1150: risco:retorno 1 : 3,00
 - Ações = capital × risco % / |entrada − stop| (arredondado para baixo até o lote)
 - Risco:retorno = 1 : |realização − entrada| / |entrada − stop|
 :pro:
@@ -690,15 +690,15 @@ As fórmulas:
 ### yield | Rendimento, P/L, P/VP, crescimento
 :what: O dividend yield, P/L, P/VP e ROE; o crescimento composto com uma economia mensal; o crescimento por ano entre dois valores.
 :step: Abra [[Yield, PER, PBR, growth]], escolha o que encontrar e digite os números.
-:example: Preço 2000, dividendo 60, LPA 150, VPA 1600 → yield 3,00 %, P/L 13,33 ×, P/VP 1,25 ×, ROE 9,38 %
-:example: 1.000.000 → 1.800.000 em 6 anos → +10,29 % ao ano
+:example: Preço 2000, dividendo 60, LPA 150, VPA 1600 → yield 3,00%, P/L 13,33 ×, P/VP 1,25 ×, ROE 9,38%
+:example: 1.000.000 → 1.800.000 em 6 anos → +10,29% ao ano
 :tip: O crescimento pode ser composto uma vez por ano ou todo mês; uma vez por ano, um mês cresce (1 + o retorno anual)^(1/12).
 
 ### carry | Juros de margem e taxa de aluguel
 :what: Os juros de uma compra na margem, ou a taxa de aluguel de uma venda a descoberto, por dia.
 :step: Abra [[Margin interest and lending fee]] e digite o valor da posição, a taxa anual e os dias.
 :step: Escolha os dias de um ano (365 ou 360).
-:example: 3.000.000 a 2,8 % por 30 dias → 6.904,10 (230,14 por dia)
+:example: 3.000.000 a 2,8% por 30 dias → 6.904,10 (230,14 por dia)
 - Custo = valor × taxa anual × dias / dias do ano (arredondado para baixo)
 :pro:
 
@@ -922,7 +922,7 @@ As fórmulas:
 :example: Entre y = x e y = x², em torno do eixo x → volume 2π/15 ≈ 0,418 879
 :example: A curva polar `r = 1 + cos(θ)` (uma cardioide) em torno do eixo x → volume 8π/3 ≈ 8,377 580 4
 :example: O número 8 `(cos(t), sin(2t))` (t de 0 a 2π) em torno do eixo x → volume 16π/15 ≈ 3,351 032, área da superfície ≈ 16,057 028
-:tip: Curvas paramétricas e polares também podem ser giradas, com [[!⟳ 3D]] ou [[Make a solid ▾]] (1.18.1). Uma curva aberta gira a região entre ela e o eixo, uma curva fechada a região dentro dela. Uma curva fechada dos dois lados do eixo gira a metade de um lado, como para y = f(x): o lado que contém o outro quando dobrado; quando os dois lados se cruzam ao dobrar, o volume dos dois juntos vem da curva desenhada (um valor ≈, sem 3D). O volume é V = π|∫u² dw| ao longo da curva (u: a distância ao eixo, w: a posição ao longo dele); o corte em 2D, a vista 3D e o volume aparecem como para y = f(x). Com duas curvas ou mais, escolha uma em [[Line to turn]]. A área da superfície fica em [[More: surface areas ▾]] (1.18.2): só as partes da curva do lado de fora do sólido são giradas, S = 2π∫|u| ds (o pequeno laço de dentro, quando a cardioide gira em torno do eixo y, não conta); para uma curva aberta, também o valor com as faces planas nas pontas. Quando o volume é o dos dois lados juntos, aparece “Não é possível encontrar a área da superfície desta forma”. Uma curva que se cruza sobre o eixo (o número 8 e outras) é cortada em laços onde se cruza, cada laço é girado, e os volumes e as áreas da superfície são somados; quando os laços formam o mesmo sólido, ele conta uma vez (1.18.3). Uma área da superfície aparece com “=” quando tem forma exata com π, encontrada escrevendo √(a + a·cos t) e parecidos com ângulos pela metade (a cardioide em torno do eixo x 32π/5, a cicloide 64π/3; 1.18.3).
+:tip: Curvas paramétricas e polares também podem ser giradas, com [[!⟳ 3D]] ou [[Make a solid ▾]] (1.18.1). Uma curva aberta gira a região entre ela e o eixo, uma curva fechada a região dentro dela. Uma curva fechada dos dois lados do eixo gira a metade de um lado, como para y = f(x): o lado que contém o outro quando dobrado; quando os dois lados se cruzam ao dobrar, o volume dos dois juntos vem da curva desenhada (um valor ≈, sem 3D). O volume é V = π|∫u² dw| ao longo da curva (u: a distância ao eixo, w: a posição ao longo dele); o corte em 2D, a vista 3D e o volume aparecem como para y = f(x). Com duas curvas ou mais, escolha uma em [[Curve to turn]]. A área da superfície fica em [[More: surface areas ▾]] (1.18.2): só as partes da curva do lado de fora do sólido são giradas, S = 2π∫|u| ds (o pequeno laço de dentro, quando a cardioide gira em torno do eixo y, não conta); para uma curva aberta, também o valor com as faces planas nas pontas. Quando o volume é o dos dois lados juntos, aparece “Não é possível encontrar a área da superfície desta forma”. Uma curva que se cruza sobre o eixo (o número 8 e outras) é cortada em laços onde se cruza, cada laço é girado, e os volumes e as áreas da superfície são somados; quando os laços formam o mesmo sólido, ele conta uma vez (1.18.3). Uma área da superfície aparece com “=” quando tem forma exata com π, encontrada escrevendo √(a + a·cos t) e parecidos com ângulos pela metade (a cardioide em torno do eixo x 32π/5, a cicloide 64π/3; 1.18.3).
 :tip: Quando uma curva não pode ser girada, uma linha diz por quê: só curvas implícitas ([[!⟳ 3D]] e [[Make a solid ▾]] não acendem), uma curva que se cruza (a rosácea `r = cos(2θ)`), uma curva que passa por cima de si mesma (`(abs(cos(t)), sin(t))`, 1.18.2), uma curva que vai e volta ao longo do eixo (a espiral `r = θ` em torno do eixo x). [[Cross sections (shapes standing on the region)]] é para curvas y = f(x). Uma curva que se cruza fora do eixo não é girada (1.18.3). [[!⟳ 3D]] em uma curva que não pode ser girada mostra o mesmo motivo cada vez que é pressionado (1.18.3).
 :tip: [[Show the method with lines]] desenha os discos (arruelas) ou as cascas. A linha [[Pappus–Guldinus theorem: ]] compara o volume a partir do centroide com a integral.
 :pro: Girar o sólido com o dedo em 3D é um recurso do QCalc Pro, como o gráfico 3D. Sem o Pro, aparece a linha [[Turn it in 3D (QCalc Pro)]] no lugar.
@@ -1207,7 +1207,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :what: Bases de 2 a 36 com dízimas periódicas, complementos, IEEE 754, decimais zonados e compactados, os erros de ponto flutuante e os erros absoluto e relativo.
 :step: Abra [[Number representation and errors]] e escolha um modo.
 :example: 0,1 na base 2 é 0,0(0011) (periódico); −5 em 8 bits é 1111 1011 (complemento de dois, 0xFB); 0,1 em precisão simples é 0x3DCCCCCD.
-:tip: “Erros de ponto flutuante” compara o valor exato com as precisões dupla e simples: √1000001 − √1000000 perde dígitos por cancelamento (a precisão simples já erra 2 %), e o exemplo “Forma melhor” os mantém.
+:tip: “Erros de ponto flutuante” compara o valor exato com as precisões dupla e simples: √1000001 − √1000000 perde dígitos por cancelamento (a precisão simples já erra 2%), e o exemplo “Forma melhor” os mantém.
 :mistake: Uma fração só termina na base 2 quando o denominador é uma potência de 2: 0,1 não termina.
 
 ## circuit | Lógica de predicados e circuitos lógicos
@@ -1240,7 +1240,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 ## prob-more | Probabilidade e estatística (mais)
 :what: Bayes, valores esperados, cadeias de Markov, testes z e t, testes χ², correlação, suavização, cartas de controle x̄-R, curvas CO e Monte Carlo.
 :step: Abra [[Probability and statistics (more)]] e escolha um modo.
-:example: Um exame com 1 % de doentes, 90 % detectados e 5 % de falsos alarmes: P(doente | positivo) ≈ 15,38 %.
+:example: Um exame com 1% de doentes, 90% detectados e 5% de falsos alarmes: P(doente | positivo) ≈ 15,38%.
 :mistake: Um valor-p não é a chance de a hipótese ser verdadeira; “não rejeitada” não a prova.
 
 ## linalg | Álgebra linear e análise numérica
@@ -1277,7 +1277,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 ## prac | Cálculos práticos de TI
 :what: Cálculos do dia a dia de TI: divisão IPv4 (VLSM), agregação e pertencimento, IPv6, KB e KiB, tempo de backup, SLA e tempo de inatividade, servidores necessários (M/M/c), texto como bytes e bytes como texto, CRC-32 e SHA, tempo UNIX, chmod e umask, máscaras de bits e contraste de cores.
 :step: Abra [[Practical IT calculations]] e escolha um modo.
-:example: 10.20.0.0/22 dividida por hosts (Tokyo 400, Osaka 200, Lab 50, um link WAN 2): 4 sub-redes usando 836 endereços; uma disponibilidade de 99,95 % são 4 h 22 min 48 s de inatividade por ano.
+:example: 10.20.0.0/22 dividida por hosts (Tokyo 400, Osaka 200, Lab 50, um link WAN 2): 4 sub-redes usando 836 endereços; uma disponibilidade de 99,95% são 4 h 22 min 48 s de inatividade por ano.
 :tip: Muitas linhas podem ser digitadas de uma vez (endereços, horários, textos), e as tabelas podem ser copiadas ou salvas.
 :tip: Até 10 linhas de uma vez é grátis; mais de 10 linhas de uma vez é um recurso do QCalc Pro ([O que o QCalc Pro acrescenta](#pro-features)).
 :tip: Endereços IPv6 podem ser escritos como em URLs: `[2001:db8::1]:8080` (a porta é mostrada). Um fuso horário escrito como sigla (EST, JST, IST, CST) é lido como um deslocamento fixo, e uma linha diz como: EST como −05:00 sem horário de verão (America/New_York para o leste dos EUA); IST e CST significam fusos diferentes em países diferentes.

@@ -280,7 +280,7 @@
           blocks: [plot(g, root - span, root + span, [[root, 0]]), table(head, rows)], answer: v.f + ' = 0: x ≈ ' + S(root, 12) + ' (' + rows.length + ')', table: { head, rows, title: v.f } };
       } },
     { k: 'interp', label: T('t.interpolation.6a9858', 'Interpolation', '補間'),
-      fields: [['p', T('t.points-x-y-one-a-line.c7ea6d', 'Points x y (one a line)', '点 x y（1 行に 1 つ）'), '1 1\n2 8\n4 64', { multi: true, rows: 3 }], ['x', T('t.x-to-find.97cbda', 'x to find', '求める x'), '3', {}]],
+      fields: [['p', T('t.points-x-y-one-a-line.c7ea6d', 'Points x y (one per line)', '点 x y（1 行に 1 つ）'), '1 1\n2 8\n4 64', { multi: true, rows: 3 }], ['x', T('t.x-to-find.97cbda', 'x to find', '求める x'), '3', {}]],
       ex: [[T('t.3-points.b23f7c', '3 points', '3 点'), { p: '1 1\n2 8\n4 64', x: '3' }], [T('t.2-points-linear.909f74', '2 points (linear)', '2 点（線形）'), { p: '10 20\n30 50', x: '18' }], [T('t.a-table-of-sin.eb47ff', 'A table of sin', 'sin の表'), { p: '0 0\n0.5 0.4794\n1 0.8415\n1.5 0.9975', x: '0.8' }]],
       hint: T('t.linear-interpolation-the.5df5ae', 'Linear interpolation: the straight line through two points. Lagrange: the polynomial of degree n − 1 through the n points, P(x) = Σ yᵢ·Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ). Exact fractions; many points of a smooth function can swing between them (Runge).', '線形補間：2 点を通る直線。ラグランジュ補間：n 点を通る n − 1 次の多項式、P(x) = Σ yᵢ・Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ)。分数で正確に計算します。点を増やすと点の間で大きく揺れることがあります（ルンゲ現象）。'),
       input: (v) => H.oneLine(v.p) + '; x = ' + v.x,

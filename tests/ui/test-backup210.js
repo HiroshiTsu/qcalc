@@ -206,7 +206,7 @@ async function open(browser, o) {
     if (shown) { await H.replace(); await sleep(3000); await H.ready(); await sleep(800); }
     const h = await H.hist(), raw = await H.page.evaluate(() => localStorage.getItem('qalc.resetstep'));
     check('BK05', 'a file whose history has a line without its answer: not read, said, the history of before stays (and no mark written at the start)',
-      !shown && /History/.test(s) && /cannot be brought back/.test(s) && h.length === 1 && h[0][1] === '2 + 3' && raw === null, { s, shown, h, raw });
+      !shown && /History/.test(s) && /cannot be restored/.test(s) && h.length === 1 && h[0][1] === '2 + 3' && raw === null, { s, shown, h, raw });
     await H.ctx.close();
   }
   // BK06
@@ -214,7 +214,7 @@ async function open(browser, o) {
     const H = await open(browser, { seed: { 'qalc.history': [LINE5], 'qalc.histno': 1 } });
     const s = await H.read(file('bk06.json', backup({ 'qalc.history': [LINE9], 'qalc.histno': 7 }, { defs: { variables: [{ name: 'a' }], functions: [] } })));
     const shown = await H.page.evaluate(() => !!document.querySelector('#sheet.open .backup-go'));
-    check('BK06', 'a file whose variable has no value: not read (not "variables: 0"), said', !shown && /variables and functions/.test(s) && /cannot be brought back/.test(s), { s, shown });
+    check('BK06', 'a file whose variable has no value: not read (not "variables: 0"), said', !shown && /variables and functions/.test(s) && /cannot be restored/.test(s), { s, shown });
     await H.ctx.close();
   }
   // BK07
@@ -223,7 +223,7 @@ async function open(browser, o) {
     const lines = Array.from({ length: 301 }, (_, i) => ({ expr: String(i) + ' + 1', result: String(i + 1), base: 10, n: i + 1, t: 1765000000000 }));
     const s = await H.read(file('bk07.json', backup({ 'qalc.history': lines, 'qalc.histno': 301 })));
     const shown = await H.page.evaluate(() => !!document.querySelector('#sheet.open .backup-go'));
-    check('BK07', 'a file with 301 lines of history: not read (not 300 of them without a word)', !shown && /History/.test(s) && /cannot be brought back/.test(s), { s, shown });
+    check('BK07', 'a file with 301 lines of history: not read (not 300 of them without a word)', !shown && /History/.test(s) && /cannot be restored/.test(s), { s, shown });
     await H.ctx.close();
   }
   // BK08

@@ -1,4 +1,59 @@
 {
+ "en-comma/avgcost.buys/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the buys: a price and a number of shares on each line",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/avgcost.buys/1 500": {
   "reasons": [
    "NX1"
@@ -32,6 +87,138 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/10%": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/100株": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
    "table": null
   }
  },
@@ -107,6 +294,28 @@
    "table": null
   }
  },
+ "en-comma/avgcost.buys/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/avgcost.buys/2 3": {
   "reasons": [
    "NX1"
@@ -140,6 +349,72 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/3割": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/avgcost.buys/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
    "table": null
   }
  },
@@ -261,6 +536,17 @@
    "table": null
   }
  },
+ "en-comma/carry.amount/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the value, the rate and the number of days",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/carry.amount/10%": {
   "reasons": [
    "FP2"
@@ -305,6 +591,28 @@
    "table": null
   }
  },
+ "en-comma/carry.days/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the value, the rate and the number of days",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/carry.rate/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the value, the rate and the number of days",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/carry.rate/2 3": {
   "reasons": [
    "FP1"
@@ -316,12 +624,90 @@
    "table": null
   }
  },
- "en-comma/date.n/100株": {
+ "en-comma/date.n/": {
   "reasons": [
-   "FP3"
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number, such as 100 or −30",
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/100株": {
+  "reasons": [
+   "FP3",
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
    "bad": "n",
    "rows": [],
    "table": null
@@ -329,10 +715,22 @@
  },
  "en-comma/date.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number, such as 100 or −30",
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
    "bad": "n",
    "rows": [],
    "table": null
@@ -340,10 +738,33 @@
  },
  "en-comma/date.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number, such as 100 or −30",
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/date.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
    "bad": "n",
    "rows": [],
    "table": null
@@ -378,12 +799,57 @@
    "table": null
   }
  },
- "en-comma/fxstock.bought/10%": {
+ "en-comma/fxstock.bought/-5": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -391,10 +857,33 @@
  },
  "en-comma/fxstock.bought/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -402,10 +891,22 @@
  },
  "en-comma/fxstock.bought/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -413,10 +914,22 @@
  },
  "en-comma/fxstock.bought/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.bought/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -448,6 +961,314 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/10%": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/100株": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/2 3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/3割": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.boughtRate/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
    "table": null
   }
  },
@@ -506,6 +1327,50 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
    "table": null
   }
  },
@@ -596,6 +1461,28 @@
    "table": null
   }
  },
+ "en-comma/fxstock.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/fxstock.n/1.500": {
   "reasons": [
    "T10-231"
@@ -651,6 +1538,17 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
    "table": null
   }
  },
@@ -718,10 +1616,22 @@
  },
  "en-comma/fxstock.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a number above 0",
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -845,10 +1755,11 @@
  },
  "en-comma/fxstock.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a number above 0",
+   "msg": "The number of shares must be above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -880,6 +1791,39 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/fxstock.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
    "table": null
   }
  },
@@ -1874,6 +2818,17 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/loan.amount/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the amount, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
    "table": null
   }
  },
@@ -7889,6 +8844,17 @@
    "table": null
   }
  },
+ "en-comma/loan.rate/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the amount, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/loan.rate/2 3": {
   "reasons": [
    "FP1"
@@ -7900,12 +8866,112 @@
    "table": null
   }
  },
- "en-comma/loan.years/10%": {
+ "en-comma/loan.years/": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "Enter the amount, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -7913,10 +8979,110 @@
  },
  "en-comma/loan.years/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -7924,10 +9090,33 @@
  },
  "en-comma/loan.years/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -7935,11 +9124,56 @@
  },
  "en-comma/loan.years/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/loan.years/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.cash/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
    "rows": [],
    "table": null
   }
@@ -8083,12 +9317,57 @@
    "table": null
   }
  },
- "en-comma/margin.coll/10%": {
+ "en-comma/margin.coll/-5": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -8096,10 +9375,22 @@
  },
  "en-comma/margin.coll/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -8200,12 +9491,35 @@
    "table": null
   }
  },
- "en-comma/margin.coll/2 3": {
+ "en-comma/margin.coll/1e-3": {
   "reasons": [
-   "FP1"
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/2 3": {
+  "reasons": [
+   "FP1",
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -8213,10 +9527,22 @@
  },
  "en-comma/margin.coll/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.coll/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -8346,6 +9672,17 @@
    "table": null
   }
  },
+ "en-comma/margin.entry/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/margin.entry/10%": {
   "reasons": [
    "FP2"
@@ -8471,6 +9808,116 @@
    "table": null
   }
  },
+ "en-comma/margin.n/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/margin.n/1234567890123": {
   "reasons": [
    "EX1"
@@ -8553,10 +10000,22 @@
  },
  "en-comma/margin.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -8564,11 +10023,56 @@
  },
  "en-comma/margin.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/margin.now/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
    "rows": [],
    "table": null
   }
@@ -9057,12 +10561,90 @@
    "table": null
   }
  },
- "en-comma/pnl.buy/10%": {
+ "en-comma/pnl.buy/": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "Enter the prices and the number of shares",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -9070,10 +10652,33 @@
  },
  "en-comma/pnl.buy/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -9081,10 +10686,22 @@
  },
  "en-comma/pnl.buy/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -9092,10 +10709,33 @@
  },
  "en-comma/pnl.buy/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.buy/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -9145,6 +10785,116 @@
    "table": null
   }
  },
+ "en-comma/pnl.n/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the prices and the number of shares",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/pnl.n/12345678901234567": {
   "reasons": [
    "NG-708"
@@ -9158,10 +10908,22 @@
  },
  "en-comma/pnl.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -9169,21 +10931,111 @@
  },
  "en-comma/pnl.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the prices and the number of shares",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
    "rows": [],
    "table": null
   }
  },
  "en-comma/pnl.sell/10%": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -9191,10 +11043,33 @@
  },
  "en-comma/pnl.sell/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -9202,10 +11077,22 @@
  },
  "en-comma/pnl.sell/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -9213,10 +11100,22 @@
  },
  "en-comma/pnl.sell/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/pnl.sell/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -9607,6 +11506,17 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-comma/savings.monthly/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the monthly saving, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
    "table": null
   }
  },
@@ -10143,6 +12053,17 @@
    "table": null
   }
  },
+ "en-comma/savings.rate/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the monthly saving, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-comma/savings.rate/2 3": {
   "reasons": [
    "FP1"
@@ -10154,12 +12075,57 @@
    "table": null
   }
  },
- "en-comma/savings.start/10%": {
+ "en-comma/savings.start/-5": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
    "bad": "start",
    "rows": [],
    "table": null
@@ -10167,10 +12133,22 @@
  },
  "en-comma/savings.start/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
    "bad": "start",
    "rows": [],
    "table": null
@@ -10503,12 +12481,35 @@
    }
   }
  },
- "en-comma/savings.start/2 3": {
+ "en-comma/savings.start/1e-3": {
   "reasons": [
-   "FP1"
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/2 3": {
+  "reasons": [
+   "FP1",
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
    "bad": "start",
    "rows": [],
    "table": null
@@ -10516,21 +12517,133 @@
  },
  "en-comma/savings.start/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
    "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.start/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the monthly saving, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
    "rows": [],
    "table": null
   }
  },
  "en-comma/savings.years/10%": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -10538,10 +12651,110 @@
  },
  "en-comma/savings.years/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -10549,10 +12762,33 @@
  },
  "en-comma/savings.years/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -10560,10 +12796,44 @@
  },
  "en-comma/savings.years/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-comma/savings.years/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -12092,6 +14362,61 @@
    "table": null
   }
  },
+ "en-dot/avgcost.buys/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the buys: a price and a number of shares on each line",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/avgcost.buys/1 500": {
   "reasons": [
    "NX1"
@@ -12200,6 +14525,116 @@
    "table": null
   }
  },
+ "en-dot/avgcost.buys/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/10%": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/100株": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/avgcost.buys/1 500": {
   "reasons": [
    "NX1"
@@ -12272,6 +14707,28 @@
    "table": null
   }
  },
+ "en-dot/avgcost.buys/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/avgcost.buys/2 3": {
   "reasons": [
    "NX1"
@@ -12305,6 +14762,72 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/3割": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/avgcost.buys/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Line 1: write a price and a number of shares, such as 1000 100",
+   "bad": "buys",
+   "rows": [],
    "table": null
   }
  },
@@ -12458,6 +14981,17 @@
   "value": {
    "msg": "The fees must be a number",
    "bad": "fees",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.amount/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the value, the rate and the number of days",
+   "bad": null,
    "rows": [],
    "table": null
   }
@@ -12844,12 +15378,123 @@
    "table": null
   }
  },
- "en-dot/carry.days/100株": {
+ "en-dot/carry.days/": {
   "reasons": [
-   "FP3"
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number above 0",
+   "msg": "Enter the value, the rate and the number of days",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/100株": {
+  "reasons": [
+   "FP3",
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
    "bad": "days",
    "rows": [],
    "table": null
@@ -12912,10 +15557,22 @@
  },
  "en-dot/carry.days/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number above 0",
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
    "bad": "days",
    "rows": [],
    "table": null
@@ -12923,19 +15580,96 @@
  },
  "en-dot/carry.days/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number above 0",
+   "msg": "The number of days must be a whole number above 0",
    "bad": "days",
    "rows": [],
    "table": null
   }
  },
- "en-dot/carry.n/1234567890123": {
+ "en-dot/carry.days/2個3個": {
   "reasons": [
-   "EX1",
-   "T01-231"
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.days/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number above 0",
+   "bad": "days",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1 500": {
+  "reasons": [
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -12957,7 +15691,163 @@
     },
     {
      "name": "A share",
-     "small": "the price must rise this much more to break even",
+     "small": "how much further the price must rise to break even",
+     "value": "4.60",
+     "expr": "6904.1 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
+     "value": "4.60",
+     "expr": "6904.1 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/100株": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
+     "value": "69.04",
+     "expr": "6904.1 / 100",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1234567890123": {
+  "reasons": [
+   "EX1",
+   "T01-231",
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
      "value": "0.00000000559",
      "expr": "6904.1 / 1234567890123",
      "exact": null
@@ -12969,7 +15859,8 @@
  "en-dot/carry.n/12345678901234567": {
   "reasons": [
    "NG-708",
-   "T01-231"
+   "T01-231",
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -12991,7 +15882,7 @@
     },
     {
      "name": "A share",
-     "small": "the price must rise this much more to break even",
+     "small": "how much further the price must rise to break even",
      "value": "0.000000000000559",
      "expr": "6904.1 / 12345678901234567",
      "exact": null
@@ -13002,18 +15893,30 @@
  },
  "en-dot/carry.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
    "table": null
   }
  },
- "en-dot/carry.n/1億": {
+ "en-dot/carry.n/1e-3": {
   "reasons": [
-   "T01-231"
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1 500": {
+  "reasons": [
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -13035,7 +15938,107 @@
     },
     {
      "name": "A share",
-     "small": "the price must rise this much more to break even",
+     "small": "how much further the price must rise to break even",
+     "value": "4.60",
+     "expr": "6904.1 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
+     "value": "4.60",
+     "expr": "6904.1 / 1500",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
+     "value": "0.69",
+     "expr": "6904.1 / 10000",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/1億": {
+  "reasons": [
+   "T01-231",
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
      "value": "0.000069",
      "expr": "6904.1 / 100000000",
      "exact": null
@@ -13046,11 +16049,122 @@
  },
  "en-dot/carry.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
+     "value": "2.32",
+     "expr": "6904.1 / 2980",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/carry.n/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Interest",
+     "small": "30 days, rounded down",
+     "value": "6,904.10",
+     "expr": "floor((3000000 × 2.8% × 30 / 365) × 100) / 100",
+     "exact": null
+    },
+    {
+     "name": "A day",
+     "small": "",
+     "value": "230.14",
+     "expr": "3000000 × 2.8% / 365",
+     "exact": null
+    },
+    {
+     "name": "A share",
+     "small": "how much further the price must rise to break even",
+     "value": "5.59",
+     "expr": "6904.1 / 1234",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
+ "en-dot/carry.rate/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the value, the rate and the number of days",
+   "bad": null,
    "rows": [],
    "table": null
   }
@@ -13066,12 +16180,90 @@
    "table": null
   }
  },
- "en-dot/date.n/100株": {
+ "en-dot/date.n/": {
   "reasons": [
-   "FP3"
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number, such as 100 or −30",
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/100株": {
+  "reasons": [
+   "FP3",
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
    "bad": "n",
    "rows": [],
    "table": null
@@ -13079,10 +16271,22 @@
  },
  "en-dot/date.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number, such as 100 or −30",
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
    "bad": "n",
    "rows": [],
    "table": null
@@ -13090,10 +16294,33 @@
  },
  "en-dot/date.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The days must be a whole number, such as 100 or −30",
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/date.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of days must be a whole number, such as 100 or −30",
    "bad": "n",
    "rows": [],
    "table": null
@@ -13128,12 +16355,46 @@
    "table": null
   }
  },
- "en-dot/fxstock.bought/10%": {
+ "en-dot/fxstock.bought/-5": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -13141,10 +16402,33 @@
  },
  "en-dot/fxstock.bought/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -13152,10 +16436,22 @@
  },
  "en-dot/fxstock.bought/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -13163,10 +16459,22 @@
  },
  "en-dot/fxstock.bought/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number",
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.bought/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
    "bad": "bought",
    "rows": [],
    "table": null
@@ -13198,6 +16506,314 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/10%": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/100株": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/2 3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/3割": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.boughtRate/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number",
+   "bad": "bought",
+   "rows": [],
    "table": null
   }
  },
@@ -13259,6 +16875,39 @@
    "table": null
   }
  },
+ "en-dot/fxstock.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/fxstock.n/0.1": {
   "reasons": [
    "T10-231"
@@ -13317,6 +16966,17 @@
    "table": null
   }
  },
+ "en-dot/fxstock.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/fxstock.n/1,500": {
   "reasons": [
    "T10-231"
@@ -13343,6 +17003,17 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
    "table": null
   }
  },
@@ -13433,6 +17104,17 @@
    "table": null
   }
  },
+ "en-dot/fxstock.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/fxstock.n/1234567890123": {
   "reasons": [
    "EX1",
@@ -13497,10 +17179,22 @@
  },
  "en-dot/fxstock.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a number above 0",
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -13624,10 +17318,11 @@
  },
  "en-dot/fxstock.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a number above 0",
+   "msg": "The number of shares must be above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -13659,6 +17354,39 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/fxstock.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be above 0",
+   "bad": "n",
+   "rows": [],
    "table": null
   }
  },
@@ -14711,6 +18439,17 @@
      }
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/loan.amount/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the amount, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
    "table": null
   }
  },
@@ -20726,6 +24465,17 @@
    "table": null
   }
  },
+ "en-dot/loan.rate/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the amount, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/loan.rate/2 3": {
   "reasons": [
    "FP1"
@@ -20737,12 +24487,112 @@
    "table": null
   }
  },
- "en-dot/loan.years/10%": {
+ "en-dot/loan.years/": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "Enter the amount, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -20750,10 +24600,110 @@
  },
  "en-dot/loan.years/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -20761,10 +24711,33 @@
  },
  "en-dot/loan.years/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -20772,11 +24745,56 @@
  },
  "en-dot/loan.years/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 35, or 2.5",
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
    "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/loan.years/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 35 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.cash/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
    "rows": [],
    "table": null
   }
@@ -20920,12 +24938,46 @@
    "table": null
   }
  },
- "en-dot/margin.coll/10%": {
+ "en-dot/margin.coll/-5": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -20933,10 +24985,22 @@
  },
  "en-dot/margin.coll/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -21037,12 +25101,35 @@
    "table": null
   }
  },
- "en-dot/margin.coll/2 3": {
+ "en-dot/margin.coll/1e-3": {
   "reasons": [
-   "FP1"
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/2 3": {
+  "reasons": [
+   "FP1",
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -21050,10 +25137,22 @@
  },
  "en-dot/margin.coll/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The stocks as margin must be a number",
+   "msg": "The value of the stocks used as margin must be a number",
+   "bad": "coll",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.coll/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The value of the stocks used as margin must be a number",
    "bad": "coll",
    "rows": [],
    "table": null
@@ -21183,6 +25282,17 @@
    "table": null
   }
  },
+ "en-dot/margin.entry/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/margin.entry/10%": {
   "reasons": [
    "FP2"
@@ -21308,6 +25418,116 @@
    "table": null
   }
  },
+ "en-dot/margin.n/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/margin.n/1234567890123": {
   "reasons": [
    "EX1"
@@ -21390,10 +25610,22 @@
  },
  "en-dot/margin.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -21401,11 +25633,56 @@
  },
  "en-dot/margin.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/margin.now/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the cash, the entry price, the number of shares and the current price",
+   "bad": null,
    "rows": [],
    "table": null
   }
@@ -21894,12 +26171,79 @@
    "table": null
   }
  },
- "en-dot/pnl.buy/10%": {
+ "en-dot/pnl.buy/": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "Enter the prices and the number of shares",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -21907,10 +26251,22 @@
  },
  "en-dot/pnl.buy/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -22025,12 +26381,35 @@
    "table": null
   }
  },
- "en-dot/pnl.buy/2 3": {
+ "en-dot/pnl.buy/1e-3": {
   "reasons": [
-   "FP1"
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/2 3": {
+  "reasons": [
+   "FP1",
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -22038,10 +26417,33 @@
  },
  "en-dot/pnl.buy/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price bought at must be a number above 0",
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
+   "bad": "buy",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.buy/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The buying price must be a number above 0",
    "bad": "buy",
    "rows": [],
    "table": null
@@ -22309,6 +26711,116 @@
    "table": null
   }
  },
+ "en-dot/pnl.n/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the prices and the number of shares",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/pnl.n/1234567890123": {
   "reasons": [
    "EX1",
@@ -22420,10 +26932,22 @@
  },
  "en-dot/pnl.n/1500円": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
    "rows": [],
    "table": null
@@ -22431,21 +26955,100 @@
  },
  "en-dot/pnl.n/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The shares must be a whole number above 0",
+   "msg": "The number of shares must be a whole number above 0",
    "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of shares must be a whole number above 0",
+   "bad": "n",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the prices and the number of shares",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
    "rows": [],
    "table": null
   }
  },
  "en-dot/pnl.sell/10%": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -22453,10 +27056,22 @@
  },
  "en-dot/pnl.sell/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -22572,12 +27187,35 @@
    "table": null
   }
  },
- "en-dot/pnl.sell/2 3": {
+ "en-dot/pnl.sell/1e-3": {
   "reasons": [
-   "FP1"
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/2 3": {
+  "reasons": [
+   "FP1",
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -22585,10 +27223,22 @@
  },
  "en-dot/pnl.sell/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The price sold at must be a number",
+   "msg": "The selling price must be a number",
+   "bad": "sell",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/pnl.sell/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The selling price must be a number",
    "bad": "sell",
    "rows": [],
    "table": null
@@ -22979,6 +27629,17 @@
      "exact": null
     }
    ],
+   "table": null
+  }
+ },
+ "en-dot/savings.monthly/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the monthly saving, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
    "table": null
   }
  },
@@ -23515,6 +28176,17 @@
    "table": null
   }
  },
+ "en-dot/savings.rate/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the monthly saving, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
  "en-dot/savings.rate/2 3": {
   "reasons": [
    "FP1"
@@ -23526,12 +28198,46 @@
    "table": null
   }
  },
- "en-dot/savings.start/10%": {
+ "en-dot/savings.start/-5": {
   "reasons": [
-   "FP2"
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/10%": {
+  "reasons": [
+   "FP2",
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
    "bad": "start",
    "rows": [],
    "table": null
@@ -23539,10 +28245,22 @@
  },
  "en-dot/savings.start/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
    "bad": "start",
    "rows": [],
    "table": null
@@ -23875,12 +28593,35 @@
    }
   }
  },
- "en-dot/savings.start/2 3": {
+ "en-dot/savings.start/1e-3": {
   "reasons": [
-   "FP1"
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/2 3": {
+  "reasons": [
+   "FP1",
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
    "bad": "start",
    "rows": [],
    "table": null
@@ -23888,21 +28629,133 @@
  },
  "en-dot/savings.start/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The amount at the start must be a number",
+   "msg": "The starting amount must be a number",
    "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.start/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The starting amount must be a number",
+   "bad": "start",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "Enter the monthly saving, the interest rate and the term in years",
+   "bad": null,
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/-5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
    "rows": [],
    "table": null
   }
  },
  "en-dot/savings.years/10%": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -23910,10 +28763,110 @@
  },
  "en-dot/savings.years/100株": {
   "reasons": [
-   "FP3"
+   "FP3",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1234567890123": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/12345678901234567": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1500円": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1 500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1万": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/1億": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -23921,10 +28874,33 @@
  },
  "en-dot/savings.years/2 3": {
   "reasons": [
-   "FP1"
+   "FP1",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/2980": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -23932,10 +28908,44 @@
  },
  "en-dot/savings.years/3割": {
   "reasons": [
-   "FP2"
+   "FP2",
+   "W40"
   ],
   "value": {
-   "msg": "The years must be a number of months: 20, or 2.5",
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/abc": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
+   "bad": "years",
+   "rows": [],
+   "table": null
+  }
+ },
+ "en-dot/savings.years/１２３４": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The term must come to a whole number of months: 20 or 2.5 years",
    "bad": "years",
    "rows": [],
    "table": null
@@ -240718,6 +245728,46 @@
    "table": null
   }
  },
+ "lang/en/avgcost.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Shares to buy",
+     "small": "rounded up to a multiple of 100 shares",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Cost of the buy",
+     "small": "",
+     "value": "180,000.00",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Average after it",
+     "small": "",
+     "value": "1,000.00",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Shares after it",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/en/fxstock.chip0": {
   "reasons": [
    "T10-231"
@@ -241100,6 +246150,46 @@
    "table": null
   }
  },
+ "lang/fr/avgcost.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Actions à acheter",
+     "small": "arrondi au supérieur, à 100 actions",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Coût de l’achat",
+     "small": "",
+     "value": "180 000,00",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Moyenne après",
+     "small": "",
+     "value": "1 000,00",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Actions après",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/fr/fxstock.chip0": {
   "reasons": [
    "T10-231"
@@ -241299,7 +246389,8 @@
  },
  "lang/id/unitprice.chip0": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -241307,7 +246398,7 @@
    "rows": [
     {
      "name": "B lebih murah",
-     "small": "9,8 lebih murah per 100 g (sekitar 16,4 %)",
+     "small": "9,8 lebih murah per 100 g (sekitar 16,4%)",
      "value": "",
      "expr": "",
      "exact": null
@@ -241330,6 +246421,45 @@
      "exact": {
       "input": "498/1000×100",
       "value": "49.8"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/id/unitprice.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "A lebih murah",
+     "small": "3,8 lebih murah per 100 mL (sekitar 19,4%)",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A per 100 mL",
+     "small": "",
+     "value": "15,8",
+     "expr": "158 / 1000 × 100",
+     "exact": {
+      "input": "158/1000×100",
+      "value": "15.8"
+     }
+    },
+    {
+     "name": "B per 100 mL",
+     "small": "",
+     "value": "19,6",
+     "expr": "98 / 500 × 100",
+     "exact": {
+      "input": "98/500×100",
+      "value": "19.6"
      }
     }
    ],
@@ -241417,7 +246547,8 @@
  },
  "lang/it/unitprice.chip0": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -241425,7 +246556,7 @@
    "rows": [
     {
      "name": "B costa meno",
-     "small": "9,8 in meno per 100 g (circa 16,4 %)",
+     "small": "9,8 in meno per 100 g (circa 16,4%)",
      "value": "",
      "expr": "",
      "exact": null
@@ -241448,6 +246579,45 @@
      "exact": {
       "input": "498/1000×100",
       "value": "49.8"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/it/unitprice.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "A costa meno",
+     "small": "3,8 in meno per 100 mL (circa 19,4%)",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A per 100 mL",
+     "small": "",
+     "value": "15,800",
+     "expr": "158 / 1000 × 100",
+     "exact": {
+      "input": "158/1000×100",
+      "value": "15.8"
+     }
+    },
+    {
+     "name": "B per 100 mL",
+     "small": "",
+     "value": "19,600",
+     "expr": "98 / 500 × 100",
+     "exact": {
+      "input": "98/500×100",
+      "value": "19.6"
      }
     }
    ],
@@ -245135,7 +250305,8 @@
  },
  "lang/ko/unitprice.chip0": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -245143,7 +250314,7 @@
    "rows": [
     {
      "name": "B가 쌈",
-     "small": "100 g당 9.8 쌈(약 16.4%)",
+     "small": "100 g당 9.8 저렴(약 16.4%)",
      "value": "",
      "expr": "",
      "exact": null
@@ -245166,6 +250337,45 @@
      "exact": {
       "input": "498/1000×100",
       "value": "49.8"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/ko/unitprice.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "A가 쌈",
+     "small": "100 mL당 3.8 저렴(약 19.4%)",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A의 단가(100 mL",
+     "small": "",
+     "value": "15.8",
+     "expr": "158 / 1000 × 100",
+     "exact": {
+      "input": "158/1000×100",
+      "value": "15.8"
+     }
+    },
+    {
+     "name": "B의 단가(100 mL",
+     "small": "",
+     "value": "19.6",
+     "expr": "98 / 500 × 100",
+     "exact": {
+      "input": "98/500×100",
+      "value": "19.6"
      }
     }
    ],
@@ -245253,7 +250463,8 @@
  },
  "lang/pt-BR/unitprice.chip0": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -245261,7 +250472,7 @@
    "rows": [
     {
      "name": "B é mais barato",
-     "small": "9,8 a menos por 100 g (cerca de 16,4 %)",
+     "small": "9,8 a menos por 100 g (cerca de 16,4%)",
      "value": "",
      "expr": "",
      "exact": null
@@ -245284,6 +250495,45 @@
      "exact": {
       "input": "498/1000×100",
       "value": "49.8"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/pt-BR/unitprice.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "A é mais barato",
+     "small": "3,8 a menos por 100 mL (cerca de 19,4%)",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A por 100 mL",
+     "small": "",
+     "value": "15,800",
+     "expr": "158 / 1000 × 100",
+     "exact": {
+      "input": "158/1000×100",
+      "value": "15.8"
+     }
+    },
+    {
+     "name": "B por 100 mL",
+     "small": "",
+     "value": "19,600",
+     "expr": "98 / 500 × 100",
+     "exact": {
+      "input": "98/500×100",
+      "value": "19.6"
      }
     }
    ],
@@ -245407,7 +250657,8 @@
  },
  "lang/zh-TW/unitprice.chip0": {
   "reasons": [
-   "NG-708"
+   "NG-708",
+   "W40"
   ],
   "value": {
    "msg": null,
@@ -245415,7 +250666,7 @@
    "rows": [
     {
      "name": "B 較便宜",
-     "small": "每 100 g 便宜 9.8（約 16.4 %）",
+     "small": "每 100 g 便宜 9.8（約 16.4%）",
      "value": "",
      "expr": "",
      "exact": null
@@ -245438,6 +250689,45 @@
      "exact": {
       "input": "498/1000×100",
       "value": "49.8"
+     }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/zh-TW/unitprice.chip1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "A 較便宜",
+     "small": "每 100 mL 便宜 3.8（約 19.4%）",
+     "value": "",
+     "expr": "",
+     "exact": null
+    },
+    {
+     "name": "A 每 100 mL",
+     "small": "",
+     "value": "15.8",
+     "expr": "158 / 1000 × 100",
+     "exact": {
+      "input": "158/1000×100",
+      "value": "15.8"
+     }
+    },
+    {
+     "name": "B 每 100 mL",
+     "small": "",
+     "value": "19.6",
+     "expr": "98 / 500 × 100",
+     "exact": {
+      "input": "98/500×100",
+      "value": "19.6"
      }
     }
    ],

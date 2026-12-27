@@ -370,7 +370,7 @@
       } },
     { k: 'ds', label: T('t.stack-queue-list.0d8517', 'Stack, queue, list', 'スタック・キュー・リスト'),
       fields: [['kind', T('t.kind.e00ac2', 'Kind', '種類'), 'stack', { pick: [['stack', T('t.stack-lifo.8ee688', 'Stack (LIFO)', 'スタック（後入れ先出し）')], ['queue', T('t.queue-fifo.d409ee', 'Queue (FIFO)', 'キュー（先入れ先出し）')], ['list', T('t.list.a1fffa', 'List', 'リスト')]] }],
-        ['ops', T('t.operations-one-a-line.1b266b', 'Operations (one a line)', '操作（1 行に 1 つ）'), 'push 3\npush 5\npush 7\npop\npush 2\npop\npop', { multi: true, rows: 5 }]],
+        ['ops', T('t.operations-one-a-line.1b266b', 'Operations (one per line)', '操作（1 行に 1 つ）'), 'push 3\npush 5\npush 7\npop\npush 2\npop\npop', { multi: true, rows: 5 }]],
       ex: [[T('t.stack.83e5a0', 'Stack', 'スタック'), { kind: 'stack', ops: 'push 3\npush 5\npush 7\npop\npush 2\npop\npop' }], [T('t.queue.d325fc', 'Queue', 'キュー'), { kind: 'queue', ops: 'enqueue A\nenqueue B\nenqueue C\ndequeue\nenqueue D\ndequeue' }], [T('t.list.a1fffa', 'List', 'リスト'), { kind: 'list', ops: 'append 10\nappend 30\ninsert 2 20\ndelete 1\nappend 40' }]],
       hint: T('t.stack-push-x-pop-the-last-in.442b79', 'Stack: push x, pop (the last in comes out first). Queue: enqueue x, dequeue (the first in comes out first). List: append x, insert i x (before place i), delete i. Also: peek / front.', 'スタック：push x、pop（最後に入れたものが先に出る）。キュー：enqueue x、dequeue（最初に入れたものが先に出る）。リスト：append x、insert i x（i 番目の前）、delete i。peek / front も使えます。'),
       input: (v) => v.kind + ': ' + H.oneLine(v.ops),
@@ -479,7 +479,7 @@
     { k: 'big', label: T('t.o-and-time.e88a54', 'O( ) and time', '計算量と時間'),
       fields: [['n', 'n', '1000', { mode: 'numeric' }], ['s', T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), '1e9', { ph: '1e9' }]],
       ex: [['n = 10', { n: '10' }], ['n = 1000', { n: '1000' }], ['n = 10⁶', { n: '1000000' }], ['n = 30', { n: '30' }]],
-      hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps a second: about a computer of today). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
+      hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps a second: roughly a computer of today). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
       input: (v) => 'n = ' + v.n,
       compute: async (v) => {
         const n = realIn(v.n, 'n', { min: 1, max: 1e18 }), sp = realIn(v.s, T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), { min: 1 });
@@ -509,7 +509,7 @@
           answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
       } },
     { k: 'knap', label: T('t.knapsack-dp.b92046', 'Knapsack (DP)', 'ナップサック（DP）'),
-      fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one a line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],
+      fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one per line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],
       ex: [[T('t.4-items-7.36a47a', '4 items, 7', '4 品、容量 7'), { it: '3 40\n4 50\n2 15\n5 65', c: '7' }], [T('t.greedy-fails.12db11', 'Greedy fails', '貪欲法では失敗'), { it: '1 1\n5 10\n6 11\n7 12', c: '11' }]],
       hint: T('t.dp-i-c-the-best-value-with.88135d', 'dp[i][c]: the best value with the first i items and capacity c = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ). The table is filled row by row; the items taken are found by going back. (Each item at most once: 0-1 knapsack.)', 'dp[i][c]：最初の i 個の品物・容量 c での最大の価値 = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ)。表を 1 行ずつ埋め、逆にたどって選んだ品物を求めます（各品物は 1 回まで：0-1 ナップサック）。'),
       input: (v) => H.oneLine(v.it) + ' / ' + v.c,
@@ -555,7 +555,7 @@
         return { ans: TF('t.coins-greedy.894951', '{0} coins (greedy)', '{0} 枚（貪欲法）', rest ? '—' : g.length), sub: best ? TF('t.best.03d68a', '(best {0})', '（最適 {0}）', best.length) : '', note: same ? T('t.greedy-is-the-best-here.20857e', 'Greedy is the best here', 'ここでは貪欲法が最適') : T('t.greedy-is-not-the-best-here.96de53', 'Greedy is not the best here', 'ここでは貪欲法は最適ではありません'), blocks: [table([TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.coins.2bef47', 'Coins', '枚数'), T('t.which.343e80', 'Which', '内訳')], rows)], answer: amt + ': greedy ' + g.length + ', best ' + (best ? best.length : '—') };
       } },
     { k: 'mst', label: T('t.minimum-spanning-tree.c0342f', 'Minimum spanning tree', '最小全域木'),
-      fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one a line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5 }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
+      fields: [['g', T('t.edges-with-weights-one-a.0264f1', 'Edges with weights (one per line)', '重みつきの辺（1 行に 1 本）'), 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3', { multi: true, rows: 5 }], ['w', T('t.method.883069', 'Method', '方法'), 'kruskal', { pick: [['kruskal', T('t.kruskal.0780ff', 'Kruskal', 'クラスカル法')], ['prim', T('t.prim.c4a698', 'Prim', 'プリム法')]] }]],
       ex: [[T('t.6-towns.746ea7', '6 towns', '6 つの町'), { g: 'A - B 4\nA - C 2\nB - C 1\nB - D 5\nC - D 8\nC - E 10\nD - E 2\nD - F 6\nE - F 3' }], [T('t.office-network.0cd53f', 'Office network', '事務所の回線'), { g: '本社 - 支店1 12\n本社 - 支店2 9\n支店1 - 支店2 4\n支店2 - 倉庫 7\n支店1 - 倉庫 15' }]],
       hint: T('t.kruskal-the-edges-from-the.7037d5', 'Kruskal: the edges from the lightest; an edge is taken unless it closes a cycle. Prim: from one vertex, always the lightest edge to a new vertex. Both give a tree of the least total weight (the same total). The graph can also be seen in “Graph theory”.', 'クラスカル法：軽い辺から順に、閉路にならなければ採用。プリム法：1 つの頂点から、新しい頂点へ行く一番軽い辺を繰り返し採用。どちらも重みの合計が最小の木になります（合計は同じ）。グラフは「グラフ理論」でも見られます。'),
       input: (v) => H.oneLine(v.g),

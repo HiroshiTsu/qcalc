@@ -9,7 +9,7 @@
 ## what-qcalc-does | Apa yang dilakukan QCalc
 QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di kertas dan langsung mendapat jawabannya. Perhitungannya dilakukan oleh libqalculate, mesin kalkulator desktop Qalculate!.
 - Dari aritmetika sampai pecahan, akar, satuan, mata uang, turunan, integral, persamaan, dan matriks, semuanya dalam satu baris.
-- Bila memungkinkan, jawabannya eksak (√2, π/2, 7/12), dengan pendekatan desimal di bawahnya.
+- Bila memungkinkan, jawabannya eksak (√2, π/2, 7/12), dengan perkiraan desimal di bawahnya.
 - Perhitungan sehari-hari seperti harga, pinjaman, tanggal, konversi, statistik, dan tangki ada di “Alat”: ketik angkanya dan jawabannya muncul.
 - Grafik 2D dan 3D, dengan luas, panjang, dan volume benda putar.
 - QCalc sendiri tidak mengumpulkan data pribadi dan hanya memakai internet untuk mengunduh kurs. Hanya saat Anda memakai pengukuran AR, Google Play Services for AR menangani data sesuai Kebijakan Privasi Google ([Pengukuran AR](#ar)).
@@ -53,7 +53,7 @@ Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas.
 - **Pesan dalam bahasa Anda**: sebagian pesan mesin hitung muncul dalam bahasa Inggris. Semua pesan yang bisa diberikannya sudah diperiksa, dan yang tampil di layar kini memakai bahasa pilihan Anda.
 - **Pembaca layar**: dengan TalkBack dan lainnya, Anda bisa berpindah antarjudul di pengaturan dan kalkulator. Tombol sudut menyebutkan apa itu (“Satuan sudut: RAD”), dan ⋯ di riwayat menyebutkan nomor barisnya.
 - **Tombol di atas**: di [[Scientific (keys)]], selain sudut dan digit, yang tampil hanya yang Anda ubah dari pengaturan awal.
-- **Tombol sudut dan digit**: “RAD · 15 dig ▾” di atas membuka daftar berisi satuan sudut, eksak atau pendekatan, basis hasil, dan presisi. Semuanya diubah dengan dua ketukan. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil, “15 dig ▾” ([Layar](#screen)).
+- **Tombol sudut dan digit**: “RAD · 15 dig ▾” di atas membuka daftar berisi satuan sudut, eksak atau perkiraan, basis hasil, dan presisi. Semuanya diubah dengan dua ketukan. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil, “15 dig ▾” ([Layar](#screen)).
 - **Nama di daftar**: untuk fungsi, satuan, dan konstanta, nama dalam bahasa Anda ditampilkan lebih dulu jika ada ([Daftar](#lists)).
 - **Jawaban yang diperbaiki**: setelah `5`, `a := ans`, dan `7`, `a × 3` menghasilkan 15 (dulu 21). `∫x² dx where x = 2` menghasilkan 8/3 + C (dulu 4x + C). Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
 
@@ -79,8 +79,8 @@ QCalc 2.2 membaca lebih banyak tanda matematika seperti yang ditulis buku pelaja
 QCalc 2.1 menambahkan mesin kedua untuk matematika simbolik, cara mengetik rumus seperti di buku pelajaran, dan penanganan data Anda yang lebih hati-hati.
 - **Perhitungan simbolik** (gratis, dengan mesin Giac di samping mesin biasa): transformasi Laplace (`laplace(sin(t), t, s)`), nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit yang oleh mesin biasa hanya diberikan sebagai desimal (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Setiap jawaban Giac diperiksa lebih dulu: jawaban yang tidak lolos pemeriksaannya tidak ditampilkan. Integral tentu dengan kutub di dalam selangnya dinyatakan divergen.
 - **Input buku pelajaran** (MathLive, mati di awal): pecahan, pangkat, dan akar diketik di atas kolom input dalam bentuk buku pelajaran, dengan tombol QCalc. [[Try it]] pada kartu yang baru menyalakannya ([Input buku pelajaran](#textbook)).
-- **Statistik**: contoh dicoba tanpa mengganti tabel Anda ([[Back to your table]], [[Use this example]]); berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan baris yang tidak dipakai disebutkan; nilai terkecil atau terbesar dari sebuah hasil bisa dipakai sendiri.
-- **Data Anda**: pengaturan ulang, atau berkas data yang dibaca, tidak mengubah apa pun bila yang diperlukan untuk membatalkannya tidak bisa disimpan, dan berkas data yang tidak bisa dibaca ulang seluruhnya tidak dibaca.
+- **Statistik**: contoh dicoba tanpa mengganti tabel Anda ([[Back to your table]], [[Use this example]]); file CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan baris yang tidak dipakai disebutkan; nilai terkecil atau terbesar dari sebuah hasil bisa dipakai sendiri.
+- **Data Anda**: pengaturan ulang, atau file data yang dibaca, tidak mengubah apa pun bila yang diperlukan untuk membatalkannya tidak bisa disimpan, dan file data yang tidak bisa dibaca ulang seluruhnya tidak dibaca.
 
 ## new-2-0 | Yang baru di 2.0
 QCalc 2.0 menambahkan matematika komputasi, file CAD, dan pengukuran AR. Setiap alat bisa dipakai sebagai kalkulator untuk bekerja sekaligus untuk belajar: ketik nilai Anda sendiri, dapatkan jawaban beserta langkah dan diagramnya, lalu salin, simpan di riwayat, atau kirim ke catatan perhitungan.
@@ -149,7 +149,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Contoh di layar pertama**: saat riwayat kosong, tampil contoh perhitungan sehari-hari. `48 + 20%` (tip) dan `60 mph to km/h` langsung dihitung dengan satu ketukan; pinjaman membuka alat [[Loan]] dengan angkanya sudah terisi, dan 📈 menggambar grafik `x² − 2x` ([Tiga perhitungan pertama Anda](#first-steps)).
 - **Baris terpilih ke statistik, grafik, atau catatan**: ⋯ di bawah [[Select lines: sum, average, copy]] menawarkan [[See them in the statistics (the answers as data)]], [[Draw them in a graph (the number of each line and its answer)]], dan [[Send them to the calculation notes]]. [[Text size]] untuk baris terpilih juga ada di sana ([Menjumlahkan baris](#select-sum)).
 - **Kolom tabel ke statistik atau grafik**: ketuk nama kolom pada tabel di catatan untuk [[See it in the statistics]] dan [[Draw it in a graph (the number of each row and its value)]] ([Mode tabel](#notes-table)).
-- **Dari jawaban ke alat dan konversi**: di bawah jumlah uang, [[Split the bill]], [[Price: discount and tax]], dan [[Convert…]] terbuka dengan jumlah itu sudah terisi. [[Convert…]] di bawah jawaban bersatuan membuka konversi dengan nilai dan satuannya ([Membaca jawaban: eksak, pendekatan, pecahan](#results), [Konversi satuan dan mata uang](#convert)).
+- **Dari jawaban ke alat dan konversi**: di bawah jumlah uang, [[Split the bill]], [[Price: discount and tax]], dan [[Convert…]] terbuka dengan jumlah itu sudah terisi. [[Convert…]] di bawah jawaban bersatuan membuka konversi dengan nilai dan satuannya ([Membaca jawaban: eksak, perkiraan, pecahan](#results), [Konversi satuan dan mata uang](#convert)).
 - **Menyimpan jawaban alat**: [[Keep in the history]] dan [[Copy]] di bawah jawaban utama suatu alat ([Menemukan alat](#find-tools)).
 - **Panel QCalc Pro**: fitur-fitur diurutkan menurut yang paling sering dipakai orang (grafik 3D, catatan perhitungan, mode tabel…), dengan satu baris selama uji coba gratis 3D masih tersisa ([Yang ditambahkan QCalc Pro](#pro-features)).
 - **Perbaikan**: setelah ukuran teks diubah, jawaban di riwayat bisa melewati tepi kanan (sekarang langsung disesuaikan lagi). Jawaban dengan eksponen sangat besar (lebih dari 10 pangkat sejuta) yang tersimpan di ans bisa menghentikan setiap perhitungan setiap kali aplikasi dibuka. Kembali dari memilih file, file itu tidak masuk ke catatan jika ponsel telah membuat ulang aplikasinya.
@@ -177,8 +177,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Penggeser**: huruf seperti a dan b dalam rumus grafik mendapat penggeser, dan menggeser salah satunya langsung mengubah grafik; ▶ membuatnya terus bergerak. Gratis di 2D; penggeser di 3D dan GIF penggeser adalah QCalc Pro ([Grafik 2D](#graph-2d)).
 - **Langkah berikutnya**: tombol di bawah jawaban terbaru untuk detail, grafik, pemfaktoran, turunan, dan lainnya; perhitungan sebuah tombol menjadi baris baru ([Membaca jawaban](#results)).
 - **Detail**: nilai eksak, desimal, pecahan, basis, dan faktor prima suatu jawaban, atau grafik, titik nol, turunan, integral, dan deret Taylor suatu ekspresi, dalam satu lembar ([Membaca jawaban](#results)).
-- **Dua baris**: hasil eksak dengan pendekatannya menampilkan “= eksak” di satu baris dan “≈ pendekatan” di baris berikutnya. Pecahan dan akar digambar dengan huruf yang sama seperti hasil lainnya.
-- **Angka**: tidak ada nol di akhir pendekatan; bilangan yang sangat besar atau kecil seperti 1,606 938 × 10⁶⁰ (disalin sebagai 1,606938E60); bilangan bulat dan desimal yang berhenti ditampilkan lengkap sampai 60 digit, bahkan melebihi presisi (misalnya 30!).
+- **Dua baris**: hasil eksak dengan pendekatannya menampilkan “= eksak” di satu baris dan “≈ perkiraan” di baris berikutnya. Pecahan dan akar digambar dengan huruf yang sama seperti hasil lainnya.
+- **Angka**: tidak ada nol di akhir perkiraan; bilangan yang sangat besar atau kecil seperti 1,606 938 × 10⁶⁰ (disalin sebagai 1,606938E60); bilangan bulat dan desimal yang berhenti ditampilkan lengkap sampai 60 digit, bahkan melebihi presisi (misalnya 30!).
 - **Hasil panjang dan satuan**: hasil yang terlalu panjang untuk satu baris mendapat huruf lebih kecil, dan baru setelah itu dipotong di antara kelompok tiga digit; hasil bersatuan tetap dalam satu baris (m/s).
 - **Riwayat**: ekspresinya ditulis dengan ×, √, π, dan pangkat yang dinaikkan (2^10 → 2¹⁰).
 - **Mengedit baris riwayat**: ketuk ekspresi suatu baris untuk mengeditnya di tempat; = menaruh jawaban baru di sana, dan baris di bawahnya bisa dihitung ulang ([Mengedit baris riwayat](#edit-line)).
@@ -223,7 +223,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :svg: main | Bagian-bagian layar utama (nomornya sesuai tabel)
 | No. | Nama | Kegunaan |
 | 1 | ☰ (menu) | Membuka alat, grafik, daftar, setelan, dan lainnya |
-| 2 | Chip | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau pendekatan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Chip eksak atau pendekatan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
+| 2 | Chip | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau perkiraan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Chip eksak atau perkiraan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
 | 3 | 🕘 (menu riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
 | 4 | Riwayat | Ekspresi dan jawabannya, yang terbaru di bawah |
 | 5 | Kolom input | Tempat Anda mengetik. Jawaban selama mengetik (pratinjau) tampil di bawahnya |
@@ -276,15 +276,15 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Bentuk buku pelajaran**: `≦` dan `≧` adalah ≤ dan ≥; `₅C₂`, `₅P₂`, dan `₃H₂` adalah kombinasi, permutasi, dan kombinasi dengan pengulangan; `log₂ 8` adalah logaritma basis 2; `∜16` akar pangkat empat; `‖v‖` panjang vektor; `ℯ` adalah e.
 :example: `6÷2 (1+2)` → `= 9`, dengan “6÷2 (1+2): dari kiri, (a÷b) × c, karena ada spasi setelah pembagian” di bawahnya
 
-## results | Membaca jawaban: eksak, pendekatan, pecahan
-:what: Jawaban yang diawali “=” adalah eksak; yang diawali “≈” adalah pendekatan. Jawaban dengan pecahan atau √ juga menampilkan desimalnya di baris berikutnya.
+## results | Membaca jawaban: eksak, perkiraan, pecahan
+:what: Jawaban yang diawali “=” adalah eksak; yang diawali “≈” adalah perkiraan. Jawaban dengan pecahan atau √ juga menampilkan desimalnya di baris berikutnya.
 - `1/3 + 1/4` → `= 7/12`, lalu `≈ 0,583 333 333 333 333` (pecahannya tetap, beserta desimalnya)
 - `sqrt(8)` → `= 2√2`, lalu `≈ 2,828 427 124 746 19`
 - `30!` → `= 265.252.859.812.191.058.636.308.480.000.000` (bilangan bulat ditampilkan lengkap sampai 60 digit)
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (bilangan yang sangat besar)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (ekspresi yang hanya berisi desimal punya jawaban desimal; [[As a fraction]] menampilkan pecahannya)
 - `10/4` → `= 5/2 = 2,5` (paling banyak dua bentuk)
-:step: [[Exact or approximate]] di [[Settings]] memilih otomatis, eksak, atau pendekatan. Jika bukan pengaturan awal, chip-nya juga ada di atas.
+:step: [[Exact or approximate]] di [[Settings]] memilih otomatis, eksak, atau perkiraan. Jika bukan pengaturan awal, chip-nya juga ada di atas.
 :step: [[Precision (significant digits)]] di [[Settings]] mengubah presisi (bawaannya 15 digit). Chip dengan jumlah digit, misalnya “30 dig”, lalu tampil di atas, dengan pilihan 10, 15, 20, 30, 50, 100, dan Lainnya… (ketik angka). Jawaban ekspresi yang sedang diketik langsung dihitung ulang, dan jawaban di riwayat tetap seperti semula. Hasil ditampilkan dengan digit dalam kelompok tiga ([[Digit grouping (1,000)]] mematikannya).
 :step: Untuk melihat satu baris riwayat dengan lebih banyak digit, pilih 30, 50, 100, atau Lainnya… di ⋯ baris itu → [[Work it out with other digits]]. Jawabannya tampil di lembar dengan [[Put the expression into the input field]], [[Keep it in the history]], dan [[Copy the result]]. Presisi di setelan dan barisnya tetap seperti semula.
 :pro: Sampai 1000 digit gratis. Lebih dari 1000, sampai 200000 digit, adalah fitur QCalc Pro.
@@ -320,7 +320,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :shot: history | Menu riwayat di 🕘
 :tip: Untuk bergerak cepat di riwayat yang panjang, putar roda di tepi kanan ke atas atau ke bawah dengan jari. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat; mengusap baris tetap seperti biasa.
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
-:tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan pendekatan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.
+:tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan perkiraan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.
 
 ## tap-insert | Ketuk untuk menyisipkan hasil
 :what: Ketukan pada jawaban di riwayat menaruhnya di kolom input pada posisi kursor, seperti mengklik sel saat Anda mengetik rumus di spreadsheet.
@@ -606,13 +606,13 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :what: A adalah berapa persen dari B, dan perubahan dari A ke B dalam persen.
 :step: Buka [[Percentages]] dan pilih apa yang dihitung.
 :step: Ketik A dan B.
-:example: 30 dari 120 → 25 %. Dari 80 ke 100 → naik 25 %
+:example: 30 dari 120 → 25%. Dari 80 ke 100 → naik 25%
 
 ## unit-price | Harga satuan: mana yang lebih murah
 :what: Membandingkan harga per 100 g (100 mL, satu buah) dua produk.
 :step: Buka [[Unit price: which is cheaper]].
 :step: Ketik harga dan jumlah (500 g, 1 kg) untuk A dan B.
-:example: 298 untuk 500 g dan 498 untuk 1 kg → B lebih murah (59,6 dan 49,8 per 100 g, 16,4 % lebih murah)
+:example: 298 untuk 500 g dan 498 untuk 1 kg → B lebih murah (59,6 dan 49,8 per 100 g, 16,4% lebih murah)
 
 ## split | Membagi tagihan
 :what: Bagian setiap orang, dibulatkan sesuai pilihan Anda.
@@ -626,15 +626,15 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Ketik jumlah pinjaman, bunga per tahun, dan lama tahunnya.
 :step: Pilih cara pelunasannya.
 :step: Buka [[Payments, month by month]] untuk tabelnya.
-:shot: loan | [[Loan]] dengan contoh (30.000.000 dengan bunga 1 % selama 35 tahun)
-:example: 30.000.000 dengan bunga 1 % selama 35 tahun (cicilan tetap) → 84.686 per bulan, total bunga 5.567.998
+:shot: loan | [[Loan]] dengan contoh (30.000.000 dengan bunga 1% selama 35 tahun)
+:example: 30.000.000 dengan bunga 1% selama 35 tahun (cicilan tetap) → 84.686 per bulan, total bunga 5.567.998
 :pro: Menyimpan tabel sebagai file CSV adalah fitur QCalc Pro (menampilkan dan menyalinnya gratis).
-:mistake: Mengetik 0,01 untuk 1 % menghasilkan 0,01 %. Ketik angka persennya.
+:mistake: Mengetik 0,01 untuk 1% menghasilkan 0,01%. Ketik angka persennya.
 
 ## savings | Tabungan dan bunga majemuk
 :what: Berapa jadinya tabungan bulanan atau sejumlah uang dengan bunga majemuk.
 :step: Buka [[Savings and compound interest]] dan ketik jumlah bulanan (atau jumlah awal), bunga per tahun, dan lama tahunnya.
-:example: 30.000 per bulan, 3 %, 20 tahun → 9.849.060 (disetor 7.200.000; bunga 2.649.060)
+:example: 30.000 per bulan, 3%, 20 tahun → 9.849.060 (disetor 7.200.000; bunga 2.649.060)
 
 ## invest | Saham dan investasi
 :what: Untung dan rugi beserta pajaknya, harga rata-rata, rasio pemeliharaan akun margin dan margin call-nya, ukuran posisi dari stop, imbal hasil, PER, PBV, dan pertumbuhan majemuk, bunga margin dan biaya pinjam, serta saham luar negeri dalam mata uang Anda. Tidak ada harga yang diunduh: semuanya berasal dari angka yang Anda ketik.
@@ -651,7 +651,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Pilih [[Taxed]] atau [[Tax-free account]]. Tarif pajaknya 20,315 % (tarif Jepang) kecuali Anda mengetik yang lain.
 :example: Dibeli 1000, dijual 1200, 100 saham, tanpa biaya → +20.000, pajak 4.063, setelah pajak +15.937
 :tip: Persentasenya dihitung dari yang dibayar, termasuk biaya. Harga impas adalah harga ketika penjualan tidak menyisakan rugi setelah biaya.
-:note: Pajak dihitung hanya untuk transaksi ini. Pada 20,315 %, pajak penghasilan (15,315 %) dan pajak penduduk (5 %) masing-masing dibulatkan ke bawah lalu dijumlahkan, seperti dipotong oleh pialang (untung 19 yen membayar 2). Kompensasi rugi dalam setahun tidak diperhitungkan.
+:note: Pajak dihitung hanya untuk transaksi ini. Pada 20,315%, pajak penghasilan (15,315%) dan pajak penduduk (5%) masing-masing dibulatkan ke bawah lalu dijumlahkan, seperti dipotong oleh pialang (untung 19 yen membayar 2). Kompensasi rugi dalam setahun tidak diperhitungkan.
 
 ### avg-cost | Harga rata-rata
 :what: Harga rata-rata saham yang dibeli dalam beberapa kali pembelian, dan berapa saham pada harga berapa yang membawa rata-rata ke target.
@@ -668,8 +668,8 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :what: Dari margin dan posisi: rasio pemeliharaan, dan harga ketika rasio turun sampai margin call.
 :step: Buka [[Margin: maintenance ratio]] dan ketik uang tunai serta, jika ada, saham sebagai jaminan (setelah haircut).
 :step: Pilih [[Bought]] atau [[Sold short]], lalu ketik harga masuk, jumlah saham, dan harga sekarang. Biaya (bunga, komisi) juga bisa diketik.
-:step: Batas margin call adalah 20 % kecuali Anda mengetik yang lain.
-:example: Tunai 1.000.000, 3.000 saham dibeli pada 1000, sekarang 900 → 23,33 %, margin call pada 866,67 (−3,70 % dari sekarang)
+:step: Batas margin call adalah 20% kecuali Anda mengetik yang lain.
+:example: Tunai 1.000.000, 3.000 saham dibeli pada 1000, sekarang 900 → 23,33%, margin call pada 866,67 (−3,70% dari sekarang)
 Rumus-rumusnya:
 - Rasio = (tunai + saham sebagai jaminan + untung atau rugi − biaya) / nilai posisi × 100
 - Nilai posisi = harga masuk × jumlah saham (di bawah [[More ▾]], posisi lain bisa ditambahkan beserta untung atau ruginya)
@@ -682,7 +682,7 @@ Rumus-rumusnya:
 :what: Dari modal, rugi yang Anda izinkan dalam satu transaksi (% dari modal), harga masuk, dan stop: jumlah saham (dibulatkan ke bawah ke satuan perdagangan) dan rugi saat kena stop. Dengan harga ambil untung, rasio risiko:imbalan.
 :step: Buka [[Position size from a stop]] dan ketik modal, risiko, harga masuk, dan stop.
 :step: Stop di bawah harga masuk berarti beli; di atasnya, jual kosong.
-:example: Modal 3.000.000, 1 %, beli pada 1000, stop pada 950 (satuan 100) → 600 saham, rugi saat kena stop 30.000; ambil untung pada 1150: risiko:imbalan 1 : 3,00
+:example: Modal 3.000.000, 1%, beli pada 1000, stop pada 950 (satuan 100) → 600 saham, rugi saat kena stop 30.000; ambil untung pada 1150: risiko:imbalan 1 : 3,00
 - Saham = modal × risiko % / |masuk − stop| (dibulatkan ke bawah ke satuan perdagangan)
 - Risiko:imbalan = 1 : |ambil untung − masuk| / |masuk − stop|
 :pro:
@@ -690,15 +690,15 @@ Rumus-rumusnya:
 ### yield | Imbal hasil, PER, PBV, pertumbuhan
 :what: Imbal hasil dividen, PER, PBV, dan ROE; pertumbuhan majemuk dengan tabungan bulanan; pertumbuhan per tahun antara dua nilai.
 :step: Buka [[Yield, PER, PBR, growth]], pilih apa yang dicari, lalu ketik angkanya.
-:example: Harga 2000, dividen 60, EPS 150, BVPS 1600 → imbal hasil 3,00 %, PER 13,33 ×, PBV 1,25 ×, ROE 9,38 %
-:example: 1.000.000 → 1.800.000 dalam 6 tahun → +10,29 % per tahun
+:example: Harga 2000, dividen 60, EPS 150, BVPS 1600 → imbal hasil 3,00%, PER 13,33 ×, PBV 1,25 ×, ROE 9,38%
+:example: 1.000.000 → 1.800.000 dalam 6 tahun → +10,29% per tahun
 :tip: Pertumbuhan bisa dimajemukkan sekali setahun atau setiap bulan; jika sekali setahun, satu bulan tumbuh sebesar (1 + imbal hasil tahunan)^(1/12).
 
 ### carry | Bunga margin dan biaya pinjam saham
 :what: Bunga atas pembelian dengan margin, atau biaya pinjam untuk jual kosong, per hari.
 :step: Buka [[Margin interest and lending fee]] dan ketik nilai posisi, bunga per tahun, dan jumlah harinya.
 :step: Pilih jumlah hari dalam setahun (365 atau 360).
-:example: 3.000.000 dengan 2,8 % selama 30 hari → 6.904 (230,14 per hari)
+:example: 3.000.000 dengan 2,8% selama 30 hari → 6.904 (230,14 per hari)
 - Biaya = nilai × bunga per tahun × hari / hari dalam setahun (dibulatkan ke bawah)
 :pro:
 
@@ -922,7 +922,7 @@ Rumus-rumusnya:
 :example: Antara y = x dan y = x², mengelilingi sumbu x → volume 2π/15 ≈ 0,418 879
 :example: Kurva polar `r = 1 + cos(θ)` (kardioid) mengelilingi sumbu x → volume 8π/3 ≈ 8,377 580 4
 :example: Angka 8 `(cos(t), sin(2t))` (t dari 0 sampai 2π) mengelilingi sumbu x → volume 16π/15 ≈ 3,351 032, luas permukaan ≈ 16,057 028
-:tip: Kurva parametrik dan polar juga bisa diputar, dengan [[!⟳ 3D]] atau [[Make a solid ▾]] (1.18.1). Kurva terbuka memutar daerah antara kurva dan sumbu, kurva tertutup memutar daerah di dalamnya. Kurva tertutup di kedua sisi sumbu memutar separuh di satu sisi, seperti untuk y = f(x): sisi yang memuat sisi lain saat dilipat; jika kedua sisi bersilangan saat dilipat, volume keduanya bersama berasal dari kurva yang digambar (nilai ≈, tanpa 3D). Volumenya V = π|∫u² dw| di sepanjang kurva (u: jarak dari sumbu, w: posisi di sepanjang sumbu); penampang 2D, tampilan 3D, dan volumenya ditampilkan seperti untuk y = f(x). Dengan dua kurva atau lebih, pilih salah satu di [[Line to turn]]. Luas permukaan ada di [[More: surface areas ▾]] (1.18.2): hanya bagian kurva di sisi luar benda yang diputar, S = 2π∫|u| ds (simpul kecil di dalam, saat kardioid diputar mengelilingi sumbu y, tidak dihitung); untuk kurva terbuka, juga nilainya bersama sisi datar di ujung-ujungnya. Jika volumenya adalah volume kedua sisi bersama, tampil “Luas permukaan bangun ini tidak dapat ditemukan”. Kurva yang memotong dirinya sendiri di sumbu (angka 8 dan lainnya) dipotong menjadi simpul-simpul di titik potongnya, setiap simpul diputar, dan volume serta luas permukaannya dijumlahkan; jika simpul-simpul membentuk benda yang sama, benda itu dihitung sekali (1.18.3). Luas permukaan ditampilkan dengan “=” jika punya bentuk eksak dengan π, yang ditemukan dengan menulis √(a + a·cos t) dan sejenisnya memakai sudut setengah (kardioid mengelilingi sumbu x 32π/5, sikloid 64π/3; 1.18.3).
+:tip: Kurva parametrik dan polar juga bisa diputar, dengan [[!⟳ 3D]] atau [[Make a solid ▾]] (1.18.1). Kurva terbuka memutar daerah antara kurva dan sumbu, kurva tertutup memutar daerah di dalamnya. Kurva tertutup di kedua sisi sumbu memutar separuh di satu sisi, seperti untuk y = f(x): sisi yang memuat sisi lain saat dilipat; jika kedua sisi bersilangan saat dilipat, volume keduanya bersama berasal dari kurva yang digambar (nilai ≈, tanpa 3D). Volumenya V = π|∫u² dw| di sepanjang kurva (u: jarak dari sumbu, w: posisi di sepanjang sumbu); penampang 2D, tampilan 3D, dan volumenya ditampilkan seperti untuk y = f(x). Dengan dua kurva atau lebih, pilih salah satu di [[Curve to turn]]. Luas permukaan ada di [[More: surface areas ▾]] (1.18.2): hanya bagian kurva di sisi luar benda yang diputar, S = 2π∫|u| ds (simpul kecil di dalam, saat kardioid diputar mengelilingi sumbu y, tidak dihitung); untuk kurva terbuka, juga nilainya bersama sisi datar di ujung-ujungnya. Jika volumenya adalah volume kedua sisi bersama, tampil “Luas permukaan bangun ini tidak dapat ditemukan”. Kurva yang memotong dirinya sendiri di sumbu (angka 8 dan lainnya) dipotong menjadi simpul-simpul di titik potongnya, setiap simpul diputar, dan volume serta luas permukaannya dijumlahkan; jika simpul-simpul membentuk benda yang sama, benda itu dihitung sekali (1.18.3). Luas permukaan ditampilkan dengan “=” jika punya bentuk eksak dengan π, yang ditemukan dengan menulis √(a + a·cos t) dan sejenisnya memakai sudut setengah (kardioid mengelilingi sumbu x 32π/5, sikloid 64π/3; 1.18.3).
 :tip: Jika suatu kurva tidak bisa diputar, satu baris menjelaskan alasannya: hanya kurva implisit ([[!⟳ 3D]] dan [[Make a solid ▾]] tidak menyala), kurva yang memotong dirinya sendiri (kurva mawar `r = cos(2θ)`), kurva yang melintasi dirinya sendiri (`(abs(cos(t)), sin(t))`, 1.18.2), kurva yang bolak-balik di sepanjang sumbu (spiral `r = θ` mengelilingi sumbu x). [[Cross sections (shapes standing on the region)]] untuk kurva y = f(x). Kurva yang memotong dirinya sendiri di luar sumbu tidak diputar (1.18.3). [[!⟳ 3D]] pada kurva yang tidak bisa diputar menampilkan alasan yang sama setiap kali ditekan (1.18.3).
 :tip: [[Show the method with lines]] menggambar cakram (cincin) atau kulit tabung. Baris [[Pappus–Guldinus theorem: ]] membandingkan volume dari titik berat dengan integralnya.
 :pro: Memutar benda dengan jari dalam 3D adalah fitur QCalc Pro, seperti grafik 3D. Tanpa Pro, baris [[Turn it in 3D (QCalc Pro)]] yang tampil.
@@ -1207,7 +1207,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Basis 2 sampai 36 dengan pecahan berulang, komplemen, IEEE 754, desimal zona dan desimal terkemas, galat floating point, serta galat mutlak dan relatif.
 :step: Buka [[Number representation and errors]] dan pilih mode.
 :example: 0,1 dalam basis 2 adalah 0,0(0011) (berulang); −5 dalam 8 bit adalah 1111 1011 (komplemen dua, 0xFB); 0,1 dalam presisi tunggal adalah 0x3DCCCCCD.
-:tip: “Galat floating point” membandingkan nilai eksak dengan presisi ganda dan tunggal: √1000001 − √1000000 kehilangan digit karena pembatalan (presisi tunggal sudah meleset 2 %), dan contoh “Bentuk lebih baik” mempertahankannya.
+:tip: “Galat floating point” membandingkan nilai eksak dengan presisi ganda dan tunggal: √1000001 − √1000000 kehilangan digit karena pembatalan (presisi tunggal sudah meleset 2%), dan contoh “Bentuk lebih baik” mempertahankannya.
 :mistake: Pecahan berhenti dalam basis 2 hanya jika penyebutnya pangkat dari 2: 0,1 tidak.
 
 ## circuit | Logika predikat dan rangkaian logika
@@ -1240,7 +1240,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 ## prob-more | Peluang dan statistik (tambahan)
 :what: Bayes, nilai harapan, rantai Markov, uji z dan t, uji χ², korelasi, pemulusan, peta kendali x̄-R, kurva OC, dan Monte Carlo.
 :step: Buka [[Probability and statistics (more)]] dan pilih mode.
-:example: Tes dengan 1 % orang sakit, 90 % terdeteksi, dan 5 % alarm palsu: P(sakit | positif) ≈ 15,38 %.
+:example: Tes dengan 1% orang sakit, 90% terdeteksi, dan 5% alarm palsu: P(sakit | positif) ≈ 15,38%.
 :mistake: Nilai p bukan peluang bahwa hipotesisnya benar; “tidak ditolak” tidak membuktikannya.
 
 ## linalg | Aljabar linear dan analisis numerik
@@ -1277,7 +1277,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 ## prac | Perhitungan TI praktis
 :what: Perhitungan pekerjaan TI sehari-hari: pembagian IPv4 (VLSM), agregasi dan pencarian, IPv6, KB dan KiB, waktu cadangan, SLA dan waktu henti, jumlah server yang dibutuhkan (M/M/c), teks sebagai byte dan byte sebagai teks, CRC-32 dan SHA, waktu UNIX, chmod dan umask, bit mask, serta kontras warna.
 :step: Buka [[Practical IT calculations]] dan pilih mode.
-:example: 10.20.0.0/22 dibagi menurut jumlah host (Tokyo 400, Osaka 200, Lab 50, satu link WAN 2): 4 subnet memakai 836 alamat; ketersediaan 99,95 % berarti waktu henti 4 jam 22 menit 48 detik per tahun.
+:example: 10.20.0.0/22 dibagi menurut jumlah host (Tokyo 400, Osaka 200, Lab 50, satu link WAN 2): 4 subnet memakai 836 alamat; ketersediaan 99,95% berarti waktu henti 4 jam 22 menit 48 detik per tahun.
 :tip: Banyak baris bisa diketik sekaligus (alamat, waktu, teks), dan tabelnya bisa disalin atau disimpan.
 :tip: Sampai 10 baris sekaligus gratis; lebih dari 10 baris sekaligus adalah fitur QCalc Pro ([Yang ditambahkan QCalc Pro](#pro-features)).
 :tip: Alamat IPv6 bisa ditulis seperti dalam URL: `[2001:db8::1]:8080` (port ditampilkan). Zona waktu yang ditulis sebagai singkatan (EST, JST, IST, CST) dibaca sebagai selisih tetap, dan satu baris menyebutkan caranya: EST sebagai −05:00 tanpa waktu musim panas (America/New_York untuk wilayah timur AS); IST dan CST berarti zona yang berbeda di negara yang berbeda.

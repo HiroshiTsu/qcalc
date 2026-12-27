@@ -171,6 +171,36 @@
    "rows": []
   }
  },
+ "en-comma/split.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
  "en-comma/split.n/1 500": {
   "reasons": [
    "I5"
@@ -230,6 +260,46 @@
    ]
   }
  },
+ "en-comma/split.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/1,500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
  "en-comma/split.n/1.500": {
   "reasons": [
    "I5"
@@ -287,6 +357,26 @@
      "copy": "6,67 × 1000 people, 6,66 × 500 people (adds up to 10.000,00)"
     }
    ]
+  }
+ },
+ "en-comma/split.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/10⁻⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
   }
  },
  "en-comma/split.n/1234567890123": {
@@ -471,10 +561,31 @@
  "en-comma/split.n/1500円": {
   "reasons": [
    "I5",
-   "I6"
+   "I6",
+   "W40"
   ],
   "value": {
-   "msg": "The number of people must be a whole number of 1 or more",
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/19.99": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
    "bad": "n",
    "rows": []
   }
@@ -658,10 +769,11 @@
  },
  "en-comma/split.n/2 3": {
   "reasons": [
-   "I1"
+   "I1",
+   "W40"
   ],
   "value": {
-   "msg": "The number of people must be a whole number of 1 or more",
+   "msg": "The number of people must be a whole number, 1 or more",
    "bad": "n",
    "rows": []
   }
@@ -723,6 +835,26 @@
      "copy": "3,36 × 1700 people, 3,35 × 1280 people (adds up to 10.000,00)"
     }
    ]
+  }
+ },
+ "en-comma/split.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-comma/split.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
   }
  },
  "en-comma/split.n/１２３４": {
@@ -2170,6 +2302,36 @@
    ]
   }
  },
+ "en-dot/split.n/-0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/0.1": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
  "en-dot/split.n/1 500": {
   "reasons": [
    "I5"
@@ -2229,6 +2391,16 @@
    ]
   }
  },
+ "en-dot/split.n/1,5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
  "en-dot/split.n/1,500": {
   "reasons": [
    "I5"
@@ -2286,6 +2458,56 @@
      "copy": "6.67 × 1000 people, 6.66 × 500 people (adds up to 10,000.00)"
     }
    ]
+  }
+ },
+ "en-dot/split.n/1.2.3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/1.5": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/1.500": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/10⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/10⁻⁹⁰": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
   }
  },
  "en-dot/split.n/1234567890123": {
@@ -2470,10 +2692,31 @@
  "en-dot/split.n/1500円": {
   "reasons": [
    "I5",
-   "I6"
+   "I6",
+   "W40"
   ],
   "value": {
-   "msg": "The number of people must be a whole number of 1 or more",
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/19.99": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/1e-3": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
    "bad": "n",
    "rows": []
   }
@@ -2657,10 +2900,11 @@
  },
  "en-dot/split.n/2 3": {
   "reasons": [
-   "I1"
+   "I1",
+   "W40"
   ],
   "value": {
-   "msg": "The number of people must be a whole number of 1 or more",
+   "msg": "The number of people must be a whole number, 1 or more",
    "bad": "n",
    "rows": []
   }
@@ -2722,6 +2966,26 @@
      "copy": "3.36 × 1700 people, 3.35 × 1280 people (adds up to 10,000.00)"
     }
    ]
+  }
+ },
+ "en-dot/split.n/2個3個": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
+  }
+ },
+ "en-dot/split.n/−0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": "The number of people must be a whole number, 1 or more",
+   "bad": "n",
+   "rows": []
   }
  },
  "en-dot/split.n/１２３４": {
