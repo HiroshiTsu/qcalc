@@ -121,7 +121,7 @@ const IPC = [["22.61.102.201", 22, "22.61.100.0", "22.61.103.255", 1022, "22.61.
   const g3 = await H.set({ w: '1920', h: '1080', bits: '24', colors: '', fps: '30', sec: '60', ratio: '1/100' });
   const g4 = await H.set({ w: '1024', h: '768', bits: '24', colors: '', fps: '', sec: '', ratio: '' });
   check('SY10', 'data: 36,000,000 B; 256 colours 8 bits 307,200 B; video 111,974,400 B; XGA 2,359,296 B = 2.25 MiB',
-    g1.ansV === '36,000,000 B' && g2.ansV === '307,200 B' && /8 bits a pixel/.test(g2.steps[0]) && g3.ansV === '111,974,400 B' && g4.ansV === '2,359,296 B' && /2\.25 MiB/.test(g4.ans), [g1.ansV, g2.ansV, g2.steps, g3.ansV, g4.ans]);
+    g1.ansV === '36,000,000 B' && g2.ansV === '307,200 B' && /8 bits per pixel/.test(g2.steps[0]) && g3.ansV === '111,974,400 B' && g4.ansV === '2,359,296 B' && /2\.25 MiB/.test(g4.ans), [g1.ansV, g2.ansV, g2.steps, g3.ansV, g4.ans]);
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('sysperf');
   await G.mode('mm1');

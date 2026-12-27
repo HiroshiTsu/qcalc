@@ -337,7 +337,7 @@
           TF('t.s4-b4-b5-b6-b7.38c112', 's4 = b4 ⊕ b5 ⊕ b6 ⊕ b7 = {0}', 's4 = b4 ⊕ b5 ⊕ b6 ⊕ b7 = {0}', d.s[0]), TF('t.syndrome-s4-s2-s1.c99b2b', 'Syndrome s4 s2 s1 = {0}₂ = {1}', 'シンドローム s4 s2 s1 = {0}₍₂₎ = {1}', d.s.join(''), d.pos)];
         return { ans: d.pos ? TF('t.bit-is-wrong-data.c3d10f', 'Bit {0} is wrong: {1} → data {2}', '{0} ビット目が誤り：{1} → データ {2}', d.pos, d.fixed, d.data) : TF('t.no-error-data.131261', 'No error: data {0}', '誤りなし：データ {0}', d.data),
           steps, blocks: [table(['1', '2', '3', '4', '5', '6', '7'], [{ cells: ['p1', 'p2', 'd1', 'p4', 'd2', 'd3', 'd4'] }, { cells: x.split('').map((c, i) => (i + 1 === d.pos ? { text: c + '→' + (c === '1' ? '0' : '1'), class: 'it-bad' } : c)) }])],
-          note: T('t.two-wrong-bits-are-not-found.a3eb7d', 'Two wrong bits are not found right by (7,4): it corrects one bit', '(7,4) は 1 ビットの訂正までで、2 ビットの誤りは正しく見つけられません'), answer: x + ': ' + (d.pos ? 'bit ' + d.pos + ' → ' + d.fixed : 'OK') + ', data ' + d.data };
+          note: T('t.two-wrong-bits-are-not-found.a3eb7d', '(7,4) does not find two wrong bits correctly: it corrects one bit', '(7,4) は 1 ビットの訂正までで、2 ビットの誤りは正しく見つけられません'), answer: x + ': ' + (d.pos ? 'bit ' + d.pos + ' → ' + d.fixed : 'OK') + ', data ' + d.data };
       } },
     { k: 'crc', label: 'CRC',
       fields: [['x', T('t.data-bits.3cc547', 'Data bits', 'データのビット'), '11010011101100', { ph: '1101011011' }], ['g', T('t.generator-polynomial.8b44e6', 'Generator polynomial', '生成多項式'), 'x^3 + x + 1', { ph: 'x^3 + x + 1, 1011' }],
@@ -370,7 +370,7 @@
     { k: 'sum', label: T('t.checksum.d8fcd1', 'Checksum', 'チェックサム'),
       fields: [['x', T('t.bytes-hexadecimal-or-numbers.ecac50', 'Bytes (hexadecimal) or numbers', 'バイト（16 進数）または数'), '45 00 00 3C 1C 46', { ph: '45 00 1C 46' }], ['m', TC('method', 't.way.1b4a70', 'Way', '方法'), 'mod256', { pick: [['mod256', T('t.sum-mod-256.257a82', 'Sum mod 256', '合計 mod 256')], ['twos', T('t.2-s-complement-of-the-sum-8.3151b5', '2’s complement of the sum (8 bits)', '合計の 2 の補数（8 ビット）')], ['inet', T('t.internet-16-bits-1-s.562fa5', 'Internet (16 bits, 1’s complement)', 'インターネット（16 ビット・1 の補数）')]] }]],
       ex: [['45 00 00 3C 1C 46', { x: '45 00 00 3C 1C 46', m: 'mod256' }], ['01 02 03 FF', { x: '01 02 03 FF', m: 'twos' }], [T('t.a-header-of-20-bytes.664bbc', 'A header of 20 bytes', '20 バイトのヘッダー'), { x: '45 00 00 54 1A 2B 40 00 40 01 00 00 0A 00 00 01 0A 00 00 02', m: 'inet' }]],
-      hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit turned over.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
+      hint: T('t.sum-mod-256-the-bytes-added.f45012', 'Sum mod 256: the bytes added, only the last 8 bits kept. 2’s complement: the byte that makes the total 0 (mod 256). Internet checksum: 16-bit words added with the carry wrapped around, then every bit inverted.', '合計 mod 256：バイトを足して下位 8 ビットだけ残します。2 の補数：合計を 0（mod 256）にするバイト。インターネットのチェックサム：16 ビットずつ足し、あふれた桁は下に戻し、最後にすべてのビットを反転します。'),
       input: (v) => v.x,
       compute: async (v) => {
         const toks = String(v.x || '').trim().split(/[\s,]+/).filter(Boolean);

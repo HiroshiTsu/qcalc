@@ -200,7 +200,7 @@
   // bytes in hex back to the number: zoned (each byte Zd, the last zone the sign) or packed (digits, the last nibble the sign)
   function unzone(hex, kind) {
     const h = String(hex).replace(/[\s,:]/g, '').toUpperCase();
-    if (!/^[0-9A-F]+$/.test(h) || h.length % 2 || h.length > 64) throw SetErr('t.bytes-in-hexadecimal-2.575968', 'Bytes in hexadecimal (2 digits a byte), up to 32 bytes', '16 進数のバイト（1 バイト 2 桁）、32 バイトまで');
+    if (!/^[0-9A-F]+$/.test(h) || h.length % 2 || h.length > 64) throw SetErr('t.bytes-in-hexadecimal-2.575968', 'Bytes in hexadecimal (2 digits per byte), up to 32 bytes', '16 進数のバイト（1 バイト 2 桁）、32 バイトまで');
     const signOf = (c) => (c === 'D' || c === 'B' ? -1 : c === 'C' || c === 'A' || c === 'E' || c === 'F' ? 1 : 0);
     let digits = '', sg;
     if (kind === 'zoned') {
@@ -501,7 +501,7 @@
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
       fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric' }]],
       ex: [['−5, 8 bits', { x: '-5', n: '8' }], ['−128, 8 bits', { x: '-128', n: '8' }], ['200, 8 bits', { x: '200', n: '8' }], ['0b10000000', { x: '0b10000000', n: '8' }], ['0b1111', { x: '0b1111', n: '4' }], ['−1, 32 bits', { x: '-1', n: '32' }]],
-      hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit turned over; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
+      hint: T('t.a-number-in-base-10-or-a.be9795', 'A number in base 10, or a pattern of bits after 0b (read in each way). The 1’s complement: every bit inverted; the 2’s complement: the 1’s complement + 1 (= 2ⁿ − x). n bits in 2’s complement hold −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1.',
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),
       input: (v) => v.x + ' (' + v.n + ' bit)',
       compute: async (v) => {
@@ -516,7 +516,7 @@
           const rows = [[T('t.unsigned.e91344', 'Unsigned', '符号なし'), big(r.unsigned)], [T('t.2-s-complement.08402b', '2’s complement', '2 の補数'), big(r.two)], [T('t.1-s-complement.6ff5f3', '1’s complement', '1 の補数'), r.negZero === 'one' ? '−0' : big(r.one)], [T('t.sign-and-magnitude.c5d79f', 'Sign and magnitude', '符号と絶対値'), r.negZero === 'sm' ? '−0' : big(r.sm)]];
           const steps = bits[0] === '1' ? [
             TF('t.the-top-bit-is-1-negative-in.29f000', 'The top bit is 1: negative in the signed ways', '最上位ビットが 1 なので、符号つきでは負の数'),
-            TF('t.2-s-complement-turn-over-and.700bd8', '2’s complement: turn over and add 1: {0} → {1}, the value −{2}', '2 の補数：反転して 1 を足す：{0} → {1}、値は −{2}', grp4(bits), grp4(((1n << BigInt(n)) - r.unsigned).toString(2).padStart(n, '0').slice(-n)), big(-r.two)),
+            TF('t.2-s-complement-turn-over-and.700bd8', '2’s complement: invert and add 1: {0} → {1}, the value −{2}', '2 の補数：反転して 1 を足す：{0} → {1}、値は −{2}', grp4(bits), grp4(((1n << BigInt(n)) - r.unsigned).toString(2).padStart(n, '0').slice(-n)), big(-r.two)),
             TF('t.or-2.a908cb', 'Or: {0} − 2^{1} = {2}', 'または：{0} − 2^{1} = {2}', big(r.unsigned), n, big(r.two))] : [T('t.the-top-bit-is-0-the-same.3578fc', 'The top bit is 0: the same value in every way', '最上位ビットが 0 なので、どの読み方でも同じ値')];
           return { ans: big(r.two), sub: '(' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')', steps, blocks: [table([T('t.read-as.a5f9ce', 'Read as', '読み方'), T('t.value.8dce17', 'Value', '値')], rows)],
             answer: '0b' + bits + ' = ' + big(r.two) + ' (' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')', table: { head: [T('t.read-as.a5f9ce', 'Read as', '読み方'), T('t.value.8dce17', 'Value', '値')], rows, title: '0b' + bits } };
@@ -626,7 +626,7 @@
       fields: [['x', T('t.number-or-bytes-in-hex.15021d', 'Number (or bytes in hex)', '数（または 16 進数のバイト）'), '-123', { ph: '−123, F1 F2 D3' }], ['sg', T('t.sign.8b3d8d', 'Sign', '符号'), 'yes', { pick: [['yes', T('t.with-a-sign-c-d.1e57f2', 'With a sign (C/D)', '符号あり（C/D）')], ['no', T('t.without-f.872023', 'Without (F)', 'なし（F）')]] }],
         ['k', T('t.bytes-are.0bcb1c', 'Bytes are', 'バイトの形式'), 'zoned', { pick: [['zoned', T('t.zoned.3cc722', 'Zoned', 'ゾーン')], ['packed', T('t.packed.ac9f7c', 'Packed', 'パック')]] }]],
       ex: [['−123', { x: '-123', sg: 'yes' }], ['+4096', { x: '4096', sg: 'yes' }], ['F1 F2 D3', { x: 'F1 F2 D3', k: 'zoned' }], ['12 3C', { x: '12 3C', k: 'packed' }], ['00 12 5D', { x: '00125D', k: 'packed' }]],
-      hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: a byte a digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits a byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
+      hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: a byte a digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits per byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
         'ゾーン 10 進数：1 桁 1 バイトで、ゾーン部 F と数値部（F1 = 1）。最後のバイトのゾーン部が符号（C は +、D は −、F は符号なし）。パック 10 進数：1 バイトに 2 桁、最後の半バイトが符号。先頭のバイトは 0 で埋めます。16 進数のバイトを入れると、元の数に戻します。'),
       input: (v) => v.x,
       compute: async (v) => {
@@ -635,7 +635,7 @@
         if (/[A-Fa-f]/.test(raw) || /^[0-9A-Fa-f]{2}(\s+[0-9A-Fa-f]{2})+$/.test(raw)) {
           const r = unzone(raw, v.k);
           return { ans: big(r.v), sub: '(' + (v.k === 'zoned' ? T('t.zoned.212b4f', 'zoned', 'ゾーン') : T('t.packed.7aca22', 'packed', 'パック')) + ')', answer: raw + ' = ' + big(r.v),
-            steps: [v.k === 'zoned' ? T('t.each-byte-the-zone-left-and.b7c845', 'Each byte: the zone (left) and a digit (right); the zone of the last byte is the sign', '各バイト：左がゾーン部、右が数値部。最後のバイトのゾーン部が符号') : T('t.two-digits-a-byte-the-last.c56e98', 'Two digits a byte; the last half byte is the sign', '1 バイトに 2 桁、最後の半バイトが符号'),
+            steps: [v.k === 'zoned' ? T('t.each-byte-the-zone-left-and.b7c845', 'Each byte: the zone (left) and a digit (right); the zone of the last byte is the sign', '各バイト：左がゾーン部、右が数値部。最後のバイトのゾーン部が符号') : T('t.two-digits-a-byte-the-last.c56e98', 'Two digits per byte; the last half byte is the sign', '1 バイトに 2 桁、最後の半バイトが符号'),
               TF('t.digits-sign.5c4580', 'Digits {0}, sign {1}', '数字 {0}、符号 {1}', r.digits, r.v < 0n ? '−' : '+')] };
         }
         const z = zoned(H.toEng(raw).replace(/^\+/, ''), v.sg === 'yes');

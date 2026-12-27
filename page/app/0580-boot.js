@@ -194,7 +194,7 @@
     const now = trf('t.now.e2a4ff', '(now {0})', '（今は {0}）', name);
     return (LANG === 'en' ? 'Same as device' : tr('t.same-as-device.13cf93', 'Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
   }
-  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'When QCalc does not have the language of the device, it is in English', '端末の言語に QCalc がないときは英語になります'); }
+  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'If QCalc does not have the language of the device, it is shown in English', '端末の言語に QCalc がないときは英語になります'); }
   function setLanguage(lang) {
     if (lang === 'auto') {
       // no language of one's own: qalc.lang and qalc.langsys go, and on Android 13 and later the
@@ -314,7 +314,7 @@
         else if (ansFromPage && !ansLater) Bridge.send('set_ans', ANS_NONE);
       } else if (ansFromPage) Bridge.send('set_ans', ANS_NONE); // ((H04) no line that is ans: an empty history, only lines of tools
     });
-    if (r.defs_error) step('defs toast', () => toast(tr('t.the-saved-user-definitions.1a6b96', 'The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
+    if (r.defs_error) step('defs toast', () => toast(tr('t.the-saved-user-definitions.1a6b96', 'The saved definitions could not be read, so their file was set aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
     engineName = r.engine || '';
     ratesTime = r.rates_time || 0;
     step('rates', autoUpdateRates);

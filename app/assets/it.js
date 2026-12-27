@@ -826,7 +826,7 @@
   tools.sets = function (arg) {
     const p = toolPanel('sets', T('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図'), (p) => {
       const sv = kept('sets') || {};
-      const [rDefs, inDefs] = field(T('t.sets-one-a-line.56ba43', 'Sets (one a line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4 });
+      const [rDefs, inDefs] = field(T('t.sets-one-a-line.56ba43', 'Sets (one per line)', '集合（1 行に 1 つ）'), sv.defs !== undefined ? sv.defs : 'U = {1..10}\nA = {1, 2, 3, 4, 5}\nB = {2, 4, 6, 8}\nC = {3, 6, 9}', { multi: true, rows: 4 });
       const [rEx, inEx] = field(T('t.expression.97b695', 'Expression', '式'), sv.ex !== undefined ? sv.ex : '(A ∪ B) ∩ C', { ph: 'A ∪ B' });
       const signs = signRow(inEx, [['∪', T('t.union.67ad5a', 'union', '和集合')], ['∩', T('t.intersection.4b6914', 'intersection', '積集合（共通部分）')], ['−', T('t.difference.48d53c', 'difference', '差集合')], ['Δ', T('t.symmetric-difference.fda22a', 'symmetric difference', '対称差')],
         [exam() ? '¯' : 'ᶜ', T('t.complement.6d5c9d', 'complement', '補集合')], ['∈', T('t.is-an-element-of.3e64de', 'is an element of', '要素である')], ['∉', T('t.is-not-an-element-of.434e0d', 'is not an element of', '要素でない')], ['⊆', T('t.subset.32ee4f', 'subset', '部分集合')], ['⊂', T('t.proper-subset.48230f', 'proper subset', '真部分集合')],
@@ -1693,7 +1693,7 @@
       if ((m = new RegExp('^(' + NM + ')\\s*[,\\s]\\s*([^\\s,]+)\\s*[,\\s]\\s*(?:->|→)?\\s*\\{?([^}]*)\\}?$', 'u').exec(l))) { const p = stM(m[1], start); add(p, sym(m[2]), targets(m[3])); continue; }
       throw SetErr('t.write-a-transition-as-q0-0.d0206f', 'Write a transition as “q0 0 q1”, or start q0 / accept q2: {0}', '遷移は「q0 0 q1」、または start q0・accept q2 の形で書いてください：{0}', l0);
     }
-    if (!K.length) throw SetErr('t.write-the-transitions-one-a.1ca2b0', 'Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
+    if (!K.length) throw SetErr('t.write-the-transitions-one-a.1ca2b0', 'Write the transitions, one per line', '遷移を 1 行に 1 つ書いてください');
     if (q0 === null) q0 = K[0];
     S.sort();
     return { K, S, d, q0, F };
@@ -2228,7 +2228,7 @@
   tools.automata = function (arg) {
     const p = toolPanel('automata', T('t.finite-automata-dfa-nfa.7343ea', 'Finite automata (DFA, NFA)', '有限オートマトン（DFA・NFA）'), (p) => {
       const sv = kept('automata') || {};
-      const [rT, inT] = field(T('t.transitions-one-a-line.00dfdf', 'Transitions (one a line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.transitions-one-a-line.00dfdf', 'Transitions (one per line)', '遷移（1 行に 1 つ）'), sv.text !== undefined ? sv.text : AUTO_EX().three, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
@@ -3448,7 +3448,7 @@
       const msg = msgEl();
       const readOut = el('div', { class: 'it-live' });
       // the strings to try (one a line): ✓ or ✗ and the parts in their colours; a tap runs the automaton on the line
-      const [rT, inT] = field(T('t.strings-to-try-one-a-line.04516b', 'Strings to try (one a line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
+      const [rT, inT] = field(T('t.strings-to-try-one-a-line.04516b', 'Strings to try (one per line)', '試す文字列（1 行に 1 つ）'), sv.t !== undefined ? sv.t : ex0.t, { multi: true, rows: 4 });
       const linesOut = el('div', { class: 'it-rxlines it-live', 'aria-live': 'polite' });
       const matchOut = el('div', { class: 'it-live' });
       const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
@@ -3513,7 +3513,7 @@
                 b.append(el('span', { class: 'it-rxmark', text: ok ? '✓' : '✗' }), el('span', { class: 'it-rxtext' }, ...(segs.length ? segs.map((sg) => el('span', { class: sg.c >= 0 ? 'rr-s rr-p' + (sg.c % 8) : sg.c === -1 ? 'rr-s rr-m' : '', text: sg.t })) : [el('span', { class: 'it-rxempty', text: T('t.empty.48b2f0', '(empty)', '（空）') })])),
                   ...(find && r.list.length > 1 ? [el('span', { class: 'it-rxn', text: TF('t.matches.fec411', '{0} matches', '{0} か所', r.list.length) })] : []));
                 linesOut.append(b);
-                if (long) linesOut.append(el('div', { class: 'it-note', text: TF('t.up-to-characters-a-line-the.2ce5d1', 'Up to {0} characters a line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
+                if (long) linesOut.append(el('div', { class: 'it-note', text: TF('t.up-to-characters-a-line-the.2ce5d1', 'Up to {0} characters per line: the rest is left out', '1 行は {0} 文字までです（残りは使いません）', RX_LINE) }));
               });
               if (lines.length) linesOut.append(el('div', { class: 'it-note', text: TF('t.of-lines-match-tap-a-line-to.9a6fb8', '{0} of {1} lines match. Tap a line to run it on the automaton.', '{1} 行のうち {0} 行が合います。行をタップするとオートマトンで動かします。', okN, lines.length) }));
               const marks = () => lines.map((line, li) => (res[li].list.length ? '✓ ' : '✗ ') + line);
@@ -3691,7 +3691,7 @@
         });
       }
     }
-    if (!K.length) throw SetErr('t.write-the-transitions-one-a.1ca2b0', 'Write the transitions, one a line', '遷移を 1 行に 1 つ書いてください');
+    if (!K.length) throw SetErr('t.write-the-transitions-one-a.1ca2b0', 'Write the transitions, one per line', '遷移を 1 行に 1 つ書いてください');
     if (q0 === null) q0 = K[0];
     const mealy = K.some((q) => mo.get(q).size > 0), moore = so.size > 0;
     if (mealy && moore) throw SetErr('t.write-the-outputs-either-on.364b16', 'Write the outputs either on the transitions (Mealy: A 0/1 B) or on the states (Moore: out A 1), not both', '出力は遷移（ミーリー：A 0/1 B）か状態（ムーア：out A 1）のどちらかに書いてください');
@@ -3929,14 +3929,14 @@
   const MACH_EX = () => ({
     mealy: '# ' + T('t.the-output-is-1-when-the.529563', 'the output is 1 when the last two inputs are 1', '直前の 2 つの入力が 1 のとき出力 1') + '\nstart A\nA 0/0 A\nA 1/0 B\nB 0/0 A\nB 1/1 B',
     moore: '# ' + T('t.the-output-is-1-while-the.1b389c', 'the output is 1 while the number of 1s is odd', '1 の数が奇数の間は出力 1') + '\nstart E\nout E 0\nout O 1\nE 0 E\nE 1 O\nO 0 O\nO 1 E',
-    twos: '# ' + T('t.the-two-s-complement-the.5511a8', 'the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('t.the-bits-up-to-the-first-1.043e18', 'the bits up to the first 1 as they are, then each bit turned over', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0',
+    twos: '# ' + T('t.the-two-s-complement-the.5511a8', 'the two’s complement, the lowest bit first:', '2 の補数（下の桁から）：') + '\n# ' + T('t.the-bits-up-to-the-first-1.043e18', 'the bits up to the first 1 as they are, then each bit inverted', '最初の 1 まではそのまま、そのあとは各ビットを反転') + '\nstate 0 1\nA A0 B1\nB B1 B0',
     light: '# ' + T('t.a-traffic-light-with-a.0b9dd9', 'a traffic light with a button for walkers (Moore: the lamps of each state)', '歩行者ボタンつきの信号機（ムーア型：状態ごとの灯火）') + '\nstart green\nout green go\nout yellow slow\nout red stop\nout walk walk\ngreen button yellow\ngreen timer green\nyellow timer red\nred timer walk\nwalk timer green',
     screen: '# ' + T('t.a-login-screen-mealy-what-is.6d0eb8', 'a login screen (Mealy: what is shown on each event)', 'ログイン画面（ミーリー型：イベントごとの表示）') + '\nstart idle\nidle login/ask auth\nauth ok/show home\nauth fail/beep idle\nauth timeout/beep idle\nhome logout/bye idle'
   });
   tools.machines = function (arg) {
     const p = toolPanel('machines', T('t.sequential-machines-mealy.d971dd', 'Sequential machines (Mealy, Moore)', '順序機械（ミーリー型・ムーア型）'), (p) => {
       const sv = kept('machines') || {};
-      const [rT, inT] = field(T('t.the-machine-one-a-line-or-a.e670ae', 'The machine (one a line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.the-machine-one-a-line-or-a.e670ae', 'The machine (one per line, or a table)', '機械（1 行に 1 つ、または表）'), sv.text !== undefined ? sv.text : MACH_EX().mealy, { multi: true, rows: 6 });
       const msg = msgEl();
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.mealy-a-0-1-b-from-a-the.0536f2', 'Mealy: “A 0/1 B” (from A, the input 0 gives the output 1 and goes to B), or “A 0 B 1”. Moore: “A 0 B” with “out A 1” for the output of each state (or the states written A/1). Or a table: a first line “state 0 1” (Moore: “state 0 1 out”), then a row a state with the next state and the output in each cell (B/1 or B1). “start A”; without it, the first state. An input or an output is a character or a word (login, ok, timeout; then the inputs are typed with spaces between). Up to 200 states and 64 kinds of inputs.',
@@ -4709,7 +4709,7 @@
   tools.graph = function (arg) {
     const p = toolPanel('graph', T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論'), (p) => {
       const sv = kept('graph') || {};
-      const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one a line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one per line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
       const [rS, inS] = field(TC('place', 't.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
       const [rG, inG] = field(TC('place', 't.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
       const [rK, inK] = field(T('t.k-of-m.774a8e', 'k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
@@ -5095,7 +5095,7 @@
     const p = toolPanel('pert', T('t.pert-the-critical-path-on.54513c', 'PERT: the critical path on working days', 'PERT：稼働日でクリティカルパス'), (p) => {
       const sv = kept('pert') || {};
       const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-      const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one a line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
+      const [rT, inT] = field(T('t.tasks-one-a-line-task-days.4d1d17', 'Tasks (one per line: task, days, what it waits for)', '作業（1 行に 1 つ：作業、日数、先行作業）'), sv.text !== undefined ? sv.text : PERT_EX(), { multi: true, rows: 6 });
       const [rD, inD] = field(T('t.start-date.ff99f5', 'Start date', '開始日'), sv.start || iso, { ph: 'YYYY-MM-DD' });
       const [rH, inH] = field(T('t.holidays-dates-optional.b8f633', 'Holidays (dates, optional)', '休日（日付、なくてもよい）'), sv.hol || '', { ph: 'YYYY-MM-DD, YYYY-MM-DD' });
       let days = new Set(sv.days || [1, 2, 3, 4, 5]);

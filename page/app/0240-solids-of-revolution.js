@@ -646,10 +646,10 @@
     digRuns.add(() => { if (!box.hidden) { if (R.kind === 'sec') computeSections(); else computeRevolution(); } });
     const fxHint = el('div', { class: 'form-hint', text: tr('t.the-shaded-region-between.530077', 'The shaded region (between the two functions chosen above, x from a to b) is turned once around the axis. Where the region is on both sides of the axis, the solid is the one both sides make together: the part where they overlap counts once.', '色の付いた部分（上で選んだ 2 つの関数の間、x = a 〜 b）を軸のまわりに 1 回転させた立体です。領域が軸の両側にあるときは、両側を回した立体を合わせたもの（重なる部分は 1 回だけ）です。') });
     // ((1.18.1) a parametric or polar line: which one (when there are several), and what is turned)
-    const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Line to turn', '回す線') });
+    const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Curve to turn', '回す線') });
     curveSel.addEventListener('change', () => { R.curveIdx = Number(curveSel.value) || 0; computeRevolution(); });
     const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('t.line.ea9676 (curve)', 'Line', '線') }), curveSel);
-    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
+    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the curve is turned once around the axis: an open curve with the axis, a closed curve inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
     const box = el('div', { class: 'rev-box' }, kinds, curveRow, axisRow, secRow,
       kErr, proRow, msg, outs, method, pappus, slicesRow, more, view, stlBtn, exRow,
       fxHint, curveHint);
@@ -746,13 +746,13 @@
   function noFnReason(forSolid) {
     const cs = P.curves || [];
     if (cs.some((C) => C.kind === 'param' || C.kind === 'polar')) {
-      return forSolid ? tr('t.the-parametric-or-polar-line.94c690', 'The parametric or polar line has no points in its range: check the range', '媒介変数・極座標の線に、範囲の中の点がありません。範囲を確かめてください') : tr('t.for-a-parametric-or-polar.06b55d', 'For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). "Make a solid" turns it around an axis.', '媒介変数・極座標の線の長さと囲む面積は、グラフの下の線の行（長さ・面積）で出せます。「立体にする」で軸のまわりに回せます。');
+      return forSolid ? tr('t.the-parametric-or-polar-line.94c690', 'The parametric or polar curve has no points in its range: check the range', '媒介変数・極座標の線に、範囲の中の点がありません。範囲を確かめてください') : tr('t.for-a-parametric-or-polar.06b55d', 'For a parametric or polar curve, its length and the area inside it are in its row under the graph (Length, Area). "Make a solid" turns it around an axis.', '媒介変数・極座標の線の長さと囲む面積は、グラフの下の線の行（長さ・面積）で出せます。「立体にする」で軸のまわりに回せます。');
     }
     if (cs.length) {
-      return forSolid ? tr('t.an-implicit-line-cannot-be.23bb69', 'An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line', '陰関数の線は立体にできません。y = f(x)、媒介変数、極座標の線を描いてください')
-        : tr('t.the-area-tools-are-for-lines.8fb39f', 'The area tools are for lines y = f(x): an implicit line has none', '面積の道具は y = f(x) の線に使えます（陰関数の線には使えません）');
+      return forSolid ? tr('t.an-implicit-line-cannot-be.23bb69', 'An implicit curve cannot be turned into a solid: draw y = f(x), or a parametric or polar curve', '陰関数の線は立体にできません。y = f(x)、媒介変数、極座標の線を描いてください')
+        : tr('t.the-area-tools-are-for-lines.8fb39f', 'The area tools are for curves y = f(x): an implicit curve has none', '面積の道具は y = f(x) の線に使えます（陰関数の線には使えません）');
     }
-    return forSolid ? tr('t.draw-a-line-first-y-f-x-or-a.5f4360', 'Draw a line first: y = f(x), or a parametric or polar line', '先に線を描いてください（y = f(x)、媒介変数、極座標）') : tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください');
+    return forSolid ? tr('t.draw-a-line-first-y-f-x-or-a.5f4360', 'Draw a curve first: y = f(x), or a parametric or polar curve', '先に線を描いてください（y = f(x)、媒介変数、極座標）') : tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください');
   }
   // the parts of the box shown for a line (no function drawn) or for functions
   function syncCurveMode() {
@@ -802,13 +802,13 @@
       T.push(C.ts[i]);
       if (ax.kind === 'h') { W.push(x); U.push(y - ax.kv); } else { W.push(y); U.push(x - ax.kv); }
     }
-    if (gap) return { error: tr('t.the-line-has-gaps-no-real.c13436', 'The line has gaps (no real values in a part of its range): it cannot be turned into a solid', '線に切れ目があります（範囲の一部で実数の値がありません）。立体にできません') };
+    if (gap) return { error: tr('t.the-line-has-gaps-no-real.c13436', 'The curve has gaps (no real values in a part of its range): it cannot be turned into a solid', '線に切れ目があります（範囲の一部で実数の値がありません）。立体にできません') };
     const n = T.length;
     if (n < 4) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
     let w0 = Infinity, w1 = -Infinity, um = 0;
     for (let i = 0; i < n; i++) { w0 = Math.min(w0, W[i]); w1 = Math.max(w1, W[i]); um = Math.max(um, Math.abs(U[i])); }
     const size = Math.max(w1 - w0, um) || 1, eps = size * 1e-9;
-    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The line lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
+    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The curve lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
     // the ends of the range as written (0 and 2π), when the line has values there
     const endA = { t: T[0], text: range && (first === 0 || range.real) ? range[0] : '' }, endB = { t: T[n - 1], text: range && (last === C.xs.length - 1 || range.real) ? range[1] : '' };
     const seg = (i, j) => (U[i] * U[i] + U[j] * U[j]) / 2 * (W[j] - W[i]);
@@ -819,7 +819,7 @@
         const d = W[i] - W[i - 1];
         if (Math.abs(d) <= eps) continue;
         const sg = d > 0 ? 1 : -1;
-        if (dir && sg !== dir) return { error: tr('t.the-line-goes-back-along-the.91dc25', 'The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.', '線が軸に沿って行ったり来たりするので、線と軸の間の領域が決まりません。閉じた線か、軸に沿って一方向に進む線を回してください。') };
+        if (dir && sg !== dir) return { error: tr('t.the-line-goes-back-along-the.91dc25', 'The curve goes back along the axis, so the region between it and the axis is not clear. Turn a closed curve, or a curve that goes one way along the axis.', '線が軸に沿って行ったり来たりするので、線と軸の間の領域が決まりません。閉じた線か、軸に沿って一方向に進む線を回してください。') };
         dir = sg;
       }
       let sum = 0;
@@ -846,7 +846,7 @@
     }
     // ((1.18.3, the owner's report of 12-01 14:04: x = cos t, y = sin 2t, an 8) a line that crosses itself only on the axis is cut
     // there into loops, each a closed line turned as before (below); crossing itself anywhere else, the region is not clear
-    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The line crosses itself, so the region inside it is not clear', '線が自分自身と交わるため、内側の領域が決まりません') };
+    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The curve crosses itself, so the region inside it is not clear', '線が自分自身と交わるため、内側の領域が決まりません') };
     const cross = selfCrossings(C), tolA = size * 2e-3;
     if (cross === null) return crossErr;
     if (cross.length && !cross.every((p) => Math.abs((ax.kind === 'h' ? p.y : p.x) - ax.kv) <= tolA)) return crossErr;
@@ -855,7 +855,7 @@
     if (cross.length && overlapShare(C) > 0.01) return crossErr;
     // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
     // the inside was not clear (its volume "could not be calculated"))
-    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません') };
+    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The curve goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません') };
     // a closed line: its points around (the last one is the first again)
     const m = Math.hypot(W[n - 1] - W[0], U[n - 1] - U[0]) <= size * 1e-6 ? n - 1 : n;
     const sgn = (v) => (v > eps ? 1 : v < -eps ? -1 : 0), s = U.slice(0, m).map(sgn);
@@ -1027,7 +1027,7 @@
     R.curveSel.value = String(R.curveIdx || 0);
     syncCurveMode();
     if (!list.length) { P.revAxis = null; return fail(noFnReason(true)); }
-    if (R.kind === 'sec') { P.revAxis = null; return fail(tr('t.cross-sections-stand-on-a.6e55be', 'Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.', '断面の立体は、y = f(x) の線の間の領域に立てます。媒介変数・極座標の線は「回転体」を選んでください。')); }
+    if (R.kind === 'sec') { P.revAxis = null; return fail(tr('t.cross-sections-stand-on-a.6e55be', 'Cross sections stand on a region between curves y = f(x). For a parametric or polar curve, choose Revolution.', '断面の立体は、y = f(x) の線の間の領域に立てます。媒介変数・極座標の線は「回転体」を選んでください。')); }
     const C = list[R.curveIdx || 0];
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
@@ -1051,13 +1051,13 @@
     const vrow = revRow(R, tr('t.volume.3b18e8', 'Volume', '体積'), 'π|∫u² dw|');
     R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: 'π|∫u² dw|' }];
     R.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
-    const method = tr('t.along-the-line-v-u-dw-u-the.2a6699', 'Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
+    const method = tr('t.along-the-line-v-u-dw-u-the.2a6699', 'Along the curve: V = π|∫u² dw| (u: the distance of the curve from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
     const what = sh.kind === 'open' ? tr('t.the-region-between-the-line.bf0a6a', 'The region between the line and the axis', '線と軸の間の領域')
-      : sh.kind === 'inside' ? tr('t.the-region-inside-the-line.dc5d40', 'The region inside the line (on one side of the axis)', '線が囲む領域（軸の片側）')
-      : sh.kind === 'union' ? tr('t.the-line-is-on-both-sides-of.830b64', 'The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
-      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('t.the-line-crosses-itself-on.3b72bd', 'The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
-        : tr('t.the-line-crosses-itself-on.9d61a4', 'The line crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
-      : tr('t.the-line-is-on-both-sides-of.7e8076', 'The line is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
+      : sh.kind === 'inside' ? tr('t.the-region-inside-the-line.dc5d40', 'The region inside the curve (on one side of the axis)', '線が囲む領域（軸の片側）')
+      : sh.kind === 'union' ? tr('t.the-line-is-on-both-sides-of.830b64', 'The curve is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn curve', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
+      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('t.the-line-crosses-itself-on.3b72bd', 'The curve crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
+        : tr('t.the-line-crosses-itself-on.9d61a4', 'The curve crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
+      : tr('t.the-line-is-on-both-sides-of.7e8076', 'The curve is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
     if (sh.kind === 'union') {
       revShow(vrow, { text: '≈ ' + fmtV(+sh.vol.toPrecision(4)), exact: '', v: sh.vol, digits: 4 }, String(+sh.vol.toPrecision(4)));
       R.msg.textContent = '';
@@ -1157,7 +1157,7 @@
       const S1 = await sumValues(curved);
       if (stale()) return;
       revShow(su.srow, S1, sexpr.join(' + '));
-      R.method.textContent += '\n' + tr('t.surface-area-s-2-u-ds-along.c3bdfd', 'Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
+      R.method.textContent += '\n' + tr('t.surface-area-s-2-u-ds-along.c3bdfd', 'Surface area: S = 2π∫|u| ds along the parts of the curve on the outside of the solid (a part of the curve inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
       if (su.erow) {
         // the flat faces at the ends of an open line, π u², where it ends away from the axis
         const faces = [], fexpr = [];

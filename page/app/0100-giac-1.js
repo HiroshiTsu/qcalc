@@ -552,7 +552,7 @@
     return down.length ? top + '/' + (down.length > 1 ? '(' + down.join('·') + ')' : down[0]) : top;
   }
   function mismatchNote(mm) {
-    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
+    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match were added together ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
   // ((2.3.1, S-15, S-24; gate 3 of handoff/plan/no-silent-reading.md, D-189) GATE 3: every answer of the engine (Bridge.send) comes through here, and is not taken at its word: is it the quantity that
@@ -620,7 +620,7 @@
   const otherKind = (a, b, law) => (a !== b && (/^(?:12|21|34|43)$/.test('' + a + b) || a === 5 || b === 5)) || (/Hz/.test(law) && (a === 2 || b === 2));
   // … and those that are often meant for each other, the number the same: a torque in N·m for work in J, VA for W. Given, and said
   const TORQUE = /(?:^| )(?:[kMGmcdµμ]?N|[kM]?lbf|kgf|gf|ozf|dyn|pdl)1(?: |$)/, APPARENT = /(?<![A-Za-z])[kMGTmµμ]?VA(?![A-Za-z])/;
-  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit, and is another quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
+  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit but is a different quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
     : dimSum(dim) === dimSum('kg1 m2 s-3') && APPARENT.test(had) !== APPARENT.test(unit) ? tr('t.worked-out-for-a-power.87b0fe', 'Worked out for a power factor of 1: VA is apparent power, W is real power', '力率 1 として換算しました。VA は皮相電力、W は有効電力です') : '');
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
@@ -878,7 +878,7 @@
       committing = false; stopping = false; // await-ok: the busy state of this = let go after its exception
       clearInterval(busyTimer); clearInterval(cancelTimer);
       previewEl.textContent = '';
-      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
+      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
     } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
   }
@@ -912,7 +912,7 @@
       releaseKept('type');
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
-    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
+    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the previous calculation: press = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
     if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; }
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
@@ -1132,7 +1132,7 @@
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
         // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
         releaseKept('edit', false);
-        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
+        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; press = to work it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
       exprEl.value = '';

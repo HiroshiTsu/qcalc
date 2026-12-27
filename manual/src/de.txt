@@ -46,7 +46,7 @@ In QCalc 2.3 wechselst du den Bildschirm oben links; so bleibt mehr Platz für d
 - **Einfach, Wissenschaftlich, Umrechnen**: Tippe oben links auf [[Scientific (keys)]] ▾ und wähle den Bildschirm aus der Liste. [[Simple]] hat 20 große Tasten, [[Scientific (keys)]] ist der bisherige Bildschirm, [[Conversion]] rechnet Einheiten und Währungen um. Am Anfang gilt [[Scientific (keys)]]; deine Wahl bleibt erhalten ([Einfach, Wissenschaftlich, Umrechnen](#key-modes)).
 - **Ein Rad für den Verlauf**: Dreh das geriffelte Rad am rechten Rand des Verlaufs mit dem Finger nach oben oder unten, um dich schnell durch einen langen Verlauf zu bewegen. Mit Schwung dreht es weiter, eine Berührung hält es an. Es erscheint, wenn nicht alle Zeilen Platz haben. Die Zeilennummern (#5) sind jetzt Tasten: Ein Tipp setzt #5 in den Ausdruck ([Verlauf und Speicher](#history)).
 - **Graphen für Beruf und Alltag**: Die Reihe [[Work and daily life]] unter dem 2D-Graphen enthält [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] und [[Length of the day]]. Tippe eines an und bewege die Schieberegler; das Ergebnis steht unter dem Graphen. Der 3D-Graph (QCalc Pro) hat [[Best price]], [[Box with least material]] und [[Heat in a plate]]. Neu zum Anschauen sind [[Butterfly]], [[Flower pattern]], [[Mountains]] und [[Solid heart]] ([2D-Graph](#graph-2d)).
-- **Tasten für Formeln**: Tippe auf ein Formelfeld, ob bei Graphen, Werkzeugen, Statistik, Rechennotizen oder eigenen Variablen, und die Tasten des Rechners erscheinen. Auch über der Tastatur des Telefons bleibt eine Zeile mit ^, =, √ und mathematischen Zeichen ([Tasten für Formelfelder](#field-keys)).
+- **Tasten für Formeln**: Tippe auf ein Formelfeld, ob bei Graphen, Werkzeugen, Statistik, Rechennotizen oder eigenen Variablen, und die Tasten des Rechners erscheinen. Auch über der Tastatur des Handys bleibt eine Zeile mit ^, =, √ und mathematischen Zeichen ([Tasten für Formelfelder](#field-keys)).
 - **[[View whole]]**: Die Ziffern eines langen Ergebnisses nutzen die ganze Breite des Bildschirms; der Ausdruck steht nur einmal da, die Schalter in einer Zeile ([Das Ergebnis lesen](#results)).
 - **Einfügen mit einem Tippen**: Hast du in einer anderen App eine Zahl oder einen Ausdruck kopiert, erscheint unter dem leeren Feld [[Paste]]. Das Kopierte wird erst gelesen, wenn du darauf tippst ([Einen Ausdruck eingeben](#typing)).
 - **Namen von Variablen**: Eine Variable mit dem Namen einer Einheit oder Konstanten (m, s, c) ändert die anderen nicht mehr. Nach `m := 5 kg` ließ sich `2 km to m` in früheren Versionen nicht berechnen; jetzt ergibt es 2000 m. Namen mit kleinen Ziffern wie `x₁ = 5` gehen jetzt auch in Rechennotizen ([Eigene Variablen und Funktionen](#variables)).
@@ -76,8 +76,8 @@ QCalc 2.2 liest mehr Zeichen der Mathematik so, wie Schulbücher sie schreiben, 
 - **Symboltasten und Wörterbuch**: die Tastenseite ≦∈α hat die Zeichen nach Gebiet, zuerst „Meine Zeichen“; ein getippter Name (`leq`, `alpha`, `sum`) schlägt sein Zeichen vor; [[Learn: the math of each calculation]] › [[Symbols]] hat eine Karte für jedes der 183 Zeichen ([Symboltasten und Wörterbuch](#symbol-keys)).
 
 ## new-2-1 | Neu in 2.1
-QCalc 2.1 bringt eine zweite Rechen-Engine für symbolische Mathematik, eine Eingabe von Formeln wie im Lehrbuch und mehr Sorgfalt mit deinen Daten.
-- **Symbolisches Rechnen** (kostenlos, mit der Engine Giac neben der gewohnten): Laplace-Transformationen (`laplace(sin(t), t, s)`), Eigenwerte und Eigenvektoren, Partialbrüche und die exakten Formen von Integralen, Summen und Grenzwerten, die die gewohnte Engine nur als Dezimalzahl liefert (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Jedes Ergebnis von Giac wird zuerst geprüft: Eines, das die Probe nicht besteht, wird nicht angezeigt. Bei einem bestimmten Integral mit einem Pol im Intervall wird gesagt, dass es divergiert.
+QCalc 2.1 bringt einen zweiten Rechenkern für symbolische Mathematik, eine Eingabe von Formeln wie im Lehrbuch und mehr Sorgfalt mit deinen Daten.
+- **Symbolisches Rechnen** (kostenlos, mit dem Rechenkern Giac neben dem gewohnten): Laplace-Transformationen (`laplace(sin(t), t, s)`), Eigenwerte und Eigenvektoren, Partialbrüche und die exakten Formen von Integralen, Summen und Grenzwerten, die der gewohnte Rechenkern nur als Dezimalzahl liefert (`integrate(x^4 (1 − x)^5, 0, 1)` → `= 1/1260 ≈ 0,000793650793650794`). Jedes Ergebnis von Giac wird zuerst geprüft: Eines, das die Probe nicht besteht, wird nicht angezeigt. Bei einem bestimmten Integral mit einem Pol im Intervall wird gesagt, dass es divergiert.
 - **Lehrbuch-Eingabe** (MathLive, anfangs aus): Brüche, Potenzen und Wurzeln über dem Eingabefeld in Lehrbuchform eingeben, mit den Tasten von QCalc. [[Try it]] auf der Karte der Neuheiten schaltet sie ein ([Lehrbuch-Eingabe](#textbook)).
 - **Statistik**: Ein Beispiel wird ausprobiert, ohne deine Tabelle zu ersetzen ([[Back to your table]], [[Use this example]]); eine CSV-Datei oder eingefügte Werte werden vor dem Einlesen geprüft, und weggelassene Zeilen werden genannt; der kleinste oder der größte Wert eines Ergebnisses lässt sich einzeln verwenden.
 - **Deine Daten**: Ein Zurücksetzen oder eine eingelesene Datendatei ändert nichts, wenn das zum Rückgängigmachen Nötige nicht gespeichert werden kann, und eine Datendatei, die sich nicht vollständig zurücklesen lässt, wird nicht eingelesen.
@@ -88,7 +88,7 @@ QCalc 2.0 bringt die Mathematik der Informatik, CAD-Dateien und die AR-Messung. 
 - **Bilder mit dem Ergebnis verbunden**: Ein Tippen auf einen Teil des Ergebnisses hebt dasselbe im Venn-Diagramm, in der Wahrheitstabelle, im KV-Diagramm, im Zustandsdiagramm oder im Graphen hervor, und umgekehrt. Die Bilder passen auf den Bildschirm und lassen sich vergrößern.
 - **Mengen und Logik im Eingabefeld**: `{1, 2, 3} ∪ {3, 4}` oder `p → q` auf dem Hauptbildschirm wird als Menge oder Logik berechnet, mit einem kleinen Bild im Verlauf ([Mengen und Logik im Eingabefeld](#it-input)).
 - **CAD-Zeichnungen und -Modelle** (QCalc Pro, einmal kostenlos testbar): DXF, SVG, STL, OBJ, PLY, STEP und IGES öffnen, schneiden und messen: Abstände, Durchmesser von Löchern, Flächen, Volumen und Gewicht ([CAD-Zeichnungen und -Modelle](#cad)).
-- **AR-Messung**: der Abstand zweier Punkte und eine Höhe, mit der Kamera gemessen, auf Telefonen, die ARCore unterstützen; die Bodenfläche und eine Kiste mit Volumen und Gewicht sind QCalc Pro ([AR-Messung](#ar)).
+- **AR-Messung**: der Abstand zweier Punkte und eine Höhe, mit der Kamera gemessen, auf Handys, die ARCore unterstützen; die Bodenfläche und eine Kiste mit Volumen und Gewicht sind QCalc Pro ([AR-Messung](#ar)).
 - **Lineal und Winkelmesser auf dem Bildschirm**, einmal mit einer Münze eingestellt, und **Messen in den Graphen** in 2D und 3D ([Lineal](#ruler), [Messen in den Graphen](#graph-measure)).
 - **Mehr Platz beim Tippen**: Während der nächste Ausdruck getippt wird, wird die Reihe der Schaltflächen unter der letzten Antwort weggeräumt, und die Antwort unter dem Feld nimmt nur so viele Zeilen, wie sie braucht; so bleibt mehr vom Verlauf im Blick (bei 360 × 780: 259 px Antworten statt 151).
 - **Mehr in den IT-Werkzeugen**: die Ablauftabelle der Pseudosprache der FE-Prüfung, Spiele zweier Personen mit ihren Nash-Gleichgewichten, reguläre Ausdrücke wie in Programmen (\b, Lookarounds, Rückverweise, (?i)), weitere Zeichen der Logik, Mengen per Regel ({x ∈ A | …}), jeder kritische Pfad von PERT und Bézierkurven in 3D ([IT und Informatik](#it)).
@@ -121,13 +121,13 @@ QCalc 2.0 bringt die Mathematik der Informatik, CAD-Dateien und die AR-Messung. 
 - **Edle Designs** (QCalc Pro): das Aussehen des ganzen Rechners, in sechs Designs: [[Black & Gold]], [[Silver]], [[Navy]], [[Rose gold]], [[Retro]] und [[Carbon]]. Nur Farben und Oberflächen ändern sich; die Tasten, ihre Plätze und die Rechnungen bleiben gleich. Gewählt wird unter [[Settings]] → [[Theme]], wo alle die Muster sehen können. [[Standard]] bleibt kostenlos und folgt wie bisher [[Light or dark]] ([Designs](#themes)).
 - **Kleine Schrift über den Tasten** mit einem Design: was langes Drücken einer Taste tut: „a/b“ über ÷ (ein Bruch), „y z t“ über x (die Buchstaben) und „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen. Nicht auf niedrigen Bildschirmen.
 - Die Leisten oben und unten am Bildschirm nehmen die Farben des Designs an.
-- **Behoben**: Die Horsepower (hp) ist 745,69987158227022 W (genau 550 ft·lbf/s) und der Millimeter Quecksilbersäule (mmHg) 133,322387415 Pa. Bisher hatte die Horsepower eine 9 zu viel (745,699987… W), und der Millimeter Quecksilbersäule hatte den Wert des Torr (133,322368… Pa). Die Entwicklungsversion der Rechen-Engine (libqalculate) hat dieselben Werte.
+- **Behoben**: Die Horsepower (hp) ist 745,69987158227022 W (genau 550 ft·lbf/s) und der Millimeter Quecksilbersäule (mmHg) 133,322387415 Pa. Bisher hatte die Horsepower eine 9 zu viel (745,699987… W), und der Millimeter Quecksilbersäule hatte den Wert des Torr (133,322368… Pa). Die Entwicklungsversion des Rechenkerns (libqalculate) hat dieselben Werte.
 
 ## new-1-18 | Neu in 1.18
 QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. Alles ist kostenlos; das Drucken von Übungsblättern und das Speichern eigener Physikformeln sind Funktionen von QCalc Pro.
-- **Lernen: die Mathematik jeder Rechnung**: [[Learn: the math of each calculation]] im Menü hat 72 Karten nach Stufe ([[Junior high]], [[High school]], [[University]], [[Work and life]]): was eine Rechnung bedeutet, in einfachen Worten, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, von der Engine berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. Jede andere Funktion der Engine hat eine Karte aus ihrer Liste. Eine Karte öffnet sich auch, wenn du eine Taste gedrückt hältst (sin, √, ∫ …), mit 📖 in den Listen und mit „?“ in einem Werkzeug ([Lernen: die Mathematik jeder Rechnung](#learn)).
-- **Rechenweg**: [[Steps]] unter dem Ergebnis einer Gleichung oder einer Ableitung zeigt den Rechenweg Zeile für Zeile, mit dem Grund jeder Zeile; jede Zeile wird mit der Engine geprüft ([Rechenweg](#steps)).
-- **Übungsaufgaben**: [[Practice problems]] in [[Tools]] hat lineare Gleichungen, quadratische Gleichungen und Ableitungen in drei Stufen. Die Engine prüft deine Antwort, bei einer falschen Antwort ist die erste Zeile des Rechenwegs der Hinweis, und die Aufgabe kommt später noch einmal ([Übungsaufgaben](#practice)).
+- **Lernen: die Mathematik jeder Rechnung**: [[Learn: the math of each calculation]] im Menü hat 72 Karten nach Stufe ([[Junior high]], [[High school]], [[University]], [[Work and life]]): was eine Rechnung bedeutet, in einfachen Worten, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, vom Rechenkern berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. Jede andere Funktion des Rechenkerns hat eine Karte aus ihrer Liste. Eine Karte öffnet sich auch, wenn du eine Taste gedrückt hältst (sin, √, ∫ …), mit 📖 in den Listen und mit „?“ in einem Werkzeug ([Lernen: die Mathematik jeder Rechnung](#learn)).
+- **Rechenweg**: [[Steps]] unter dem Ergebnis einer Gleichung oder einer Ableitung zeigt den Rechenweg Zeile für Zeile, mit dem Grund jeder Zeile; jede Zeile wird mit dem Rechenkern geprüft ([Rechenweg](#steps)).
+- **Übungsaufgaben**: [[Practice problems]] in [[Tools]] hat lineare Gleichungen, quadratische Gleichungen und Ableitungen in drei Stufen. Der Rechenkern prüft deine Antwort, bei einer falschen Antwort ist die erste Zeile des Rechenwegs der Hinweis, und die Aufgabe kommt später noch einmal ([Übungsaufgaben](#practice)).
 - **Physikformeln**: [[Physics formulas]] in [[Tools]] hat 46 Formeln der Schulphysik. Wähle die gesuchte Größe und gib die Werte mit ihren Einheiten ein ([Physikformeln](#physics)).
 - **Lernen durch Bewegen**: sieben Graphen des 2D-Graphen, die man mit Schiebereglern bewegt: eine quadratische Funktion, eine Sinuswelle, eine Tangente mit ihrer Steigung, Rechtecke, die sich einem Integral nähern, und mehr ([Lernen durch Bewegen](#learn-moving)).
 - **Mit Einheiten prüfen**: unter einem Ergebnis mit Einheiten die Größe und das Ergebnis in SI-Basiseinheiten („Kraft · SI: 49 kg·m/s²“); eine Summe, deren Einheiten nicht zusammenpassen, bekommt eine Warnung ([Mit Einheiten prüfen](#unit-check)).
@@ -152,7 +152,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 - **Von einer Antwort zu den Werkzeugen und zur Umrechnung**: Unter einem Geldbetrag öffnen [[Split the bill]], [[Price: discount and tax]] und [[Convert…]] mit dem Betrag. [[Convert…]] unter einer Antwort mit Einheit öffnet die Umrechnung mit ihrem Wert und ihrer Einheit ([Das Ergebnis lesen: exakt, genähert, Brüche](#results), [Einheiten und Währungen umrechnen](#convert)).
 - **Die Antwort eines Werkzeugs behalten**: [[Keep in the history]] und [[Copy]] unter der Hauptantwort eines Werkzeugs ([Ein Werkzeug finden](#find-tools)).
 - **Das Fenster von QCalc Pro**: die Funktionen in der Reihenfolge, in der die meisten sie nutzen (3D-Graphen, Rechennotizen, Tabellenmodus …), mit einer Zeile, solange die kostenlose 3D-Probe noch offen ist ([Was QCalc Pro hinzufügt](#pro-features)).
-- **Behoben**: Nach einer Änderung der Textgröße konnten Antworten des Verlaufs über den rechten Rand hinausragen (sie werden jetzt sofort neu eingepasst). Eine in ans gespeicherte Antwort mit riesigem Exponenten (über 10 hoch eine Million) konnte bei jedem Öffnen der App alle Rechnungen anhalten. Nach der Auswahl einer Datei kam sie nicht in die Notizen, wenn das Telefon die App neu erstellt hatte.
+- **Behoben**: Nach einer Änderung der Textgröße konnten Antworten des Verlaufs über den rechten Rand hinausragen (sie werden jetzt sofort neu eingepasst). Eine in ans gespeicherte Antwort mit riesigem Exponenten (über 10 hoch eine Million) konnte bei jedem Öffnen der App alle Rechnungen anhalten. Nach der Auswahl einer Datei kam sie nicht in die Notizen, wenn das Handy die App neu erstellt hatte.
 
 ## new-1-16 | Neu in 1.16.0
 - **Aktien und Anlage**: [[Stocks and investing]] in [[Tools]] bietet Gewinn und Verlust einer Aktie mit Steuer (auch steuerfrei), den Einstandskurs, Erhaltungsquote und Nachschusskurs eines Margin-Kontos, die Positionsgröße aus dem Stop, Rendite, KGV, KBV und Zinseszins, Sollzinsen und Leihgebühr je Tag sowie ausländische Aktien in deiner Währung. Es zählt nur, was du eingibst ([Aktien und Anlage](#invest)).
@@ -167,7 +167,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 - **Zeilennummern und #12 im Verlauf**: Die Zeilen des Verlaufs haben Nummern, und `#12` in einem Ausdruck ist das Ergebnis von Zeile 12; wird Zeile 12 bearbeitet, können die Zeilen mit #12 neu berechnet werden. [[Select: sum and average]] im ⋯ beginnt mit dieser Zeile und zeigt sofort die Summe; langes Drücken auf eine Zeile wählt einen Bereich. [[Copy as a table]] kopiert Ausdrücke und Ergebnisse als zwei Spalten für eine Tabellenkalkulation ([Zeilennummern und #12](#hist-refs), [Zeilen addieren](#select-sum)). Ein Tippen auf die Nummer einer Zeile setzt #12 ein, und Als Tabelle kopieren kann auch nur die Ergebnisse (1 Spalte) kopieren.
 - **Formen der Ergebnisse**: Ein Ausdruck nur aus Dezimalzahlen behält ein dezimales Ergebnis (123456,789, 2,5, 0,5; der Bruch mit [[As a fraction]]), und ein Ergebnis hat höchstens zwei Formen (10/4 = 5/2 = 2,5) ([Ergebnisse lesen](#results)).
 - **Eine Zeile bearbeiten**: Die Zeile und ihr Ergebnis bleiben sichtbar, neu berechnete Zeilen leuchten kurz auf. Eine Zeile behält die Winkeleinheit, mit der sie berechnet wurde, und wird damit bearbeitet. Auch AC beendet das Bearbeiten, und [[Cancel]] bei der Frage nach den Zeilen darunter kehrt zum Bearbeiten zurück ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
-- **Weitere Korrekturen**: Solange „Volumen und Oberfläche“ im 3D-Graphen offen ist, zeigt die Legende die Farbe des gemessenen Körpers. Geldbeträge runden einen halben Cent richtig auf (manche Summen waren einen Cent zu klein). Ergebnisse werden ohne Zifferngruppierung kopiert. `nPr(5, 2)` und `nCr(5, 2)` funktionieren. Weitere Meldungen der Rechen-Engine (der Hinweis zu 6/2(1+2) und andere) erscheinen auf Deutsch. Der Umrechner lässt selten genutzte Einheiten weg (eingeben lassen sie sich weiterhin).
+- **Weitere Korrekturen**: Solange „Volumen und Oberfläche“ im 3D-Graphen offen ist, zeigt die Legende die Farbe des gemessenen Körpers. Geldbeträge runden einen halben Cent richtig auf (manche Summen waren einen Cent zu klein). Ergebnisse werden ohne Zifferngruppierung kopiert. `nPr(5, 2)` und `nCr(5, 2)` funktionieren. Weitere Meldungen des Rechenkerns (der Hinweis zu 6/2(1+2) und andere) erscheinen auf Deutsch. Der Umrechner lässt selten genutzte Einheiten weg (eingeben lassen sie sich weiterhin).
 
 ## new-1-15 | Neu in 1.15.0
 - **Besser lesbare Ergebnisse**: Ergebnisse mit 15 gültigen Stellen, in Dreiergruppen. Geräte, die noch die bisherigen Standardwerte hatten (10 Stellen, ohne Gruppen), wechseln mit dieser Version einmal. [[Precision (significant digits)]] und [[Digit grouping (1,000)]] in den [[Settings]] stellen es zurück ([Das Ergebnis lesen](#results)).
@@ -197,7 +197,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 - **Nullen am Ende**: Mit gewählten Stellen [[Keep (2.50)]] oder [[Drop (2.5)]].
 - **Markierung**: Ein Werkzeug, das nicht seine Standardstellen verwendet, trägt die Markierung „[[changed]]“ unter ⋯ → [[Digits shown…]] und in der Liste der Einstellungen.
 - **Zurück zum Standard**: [[Back to the default (recommended)]] für ein Werkzeug; [[All back to the default (recommended)]] unter [[Digits shown by each tool]] in den Einstellungen für alle Werkzeuge.
-- **Geld**: Geldbeträge haben die Nachkommastellen der Währung der Region des Telefons (Yen keine, Euro und Dollar zwei). Es entscheidet die Region, nicht die Sprache (Euro auf einem Telefon in Deutschland, in jeder Sprache).
+- **Geld**: Geldbeträge haben die Nachkommastellen der Währung der Region des Handys (Yen keine, Euro und Dollar zwei). Es entscheidet die Region, nicht die Sprache (Euro auf einem Handy in Deutschland, in jeder Sprache).
 
 ## new-1-12 | Neu in 1.12.0
 - **Übersichtlicher**: Das Menü hat acht Einträge, die Werkzeuge sind unter [[Tools]] zusammengefasst. In jedem Werkzeug füllt ein Beispiel per Tippen die Felder aus; das Ergebnis erscheint sofort.
@@ -232,14 +232,14 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 | 8 | Taste = | Rechnet und legt Ausdruck und Ergebnis im Verlauf ab |
 | 9 | [[Scientific (keys)]] ▾ | Wechselt den Bildschirm: Liste mit [[Simple]], [[Scientific (keys)]] und [[Conversion]] ([Einfach, Wissenschaftlich, Umrechnen](#key-modes)) |
 :shot: main | Der Hauptbildschirm (die Nummern entsprechen der Tabelle)
-:tip: Auf einem Telefon mit großer Schrift ist die obere Tastenreihe (x, ans, Pfeile, ⌨) ausgeblendet. ⌨ am rechten Ende der Reiter zeigt sie an.
-:tip: Die Tasten sind 48 dp groß oder größer, damit man sie gut trifft. Auf Bildschirmen schmaler als 394 dp (die meisten Telefone hochkant, ein Telefon mit 640 × 360 dp im Querformat, hochkant gehaltene Tablets mit 600 bis 729 dp Breite) sind die acht Tasten der oberen Reihe 37 bis 46 dp breit; sie sind 48 dp hoch, und eine Berührung neben ihnen zählt mit.
+:tip: Auf einem Handy mit großer Schrift ist die obere Tastenreihe (x, ans, Pfeile, ⌨) ausgeblendet. ⌨ am rechten Ende der Reiter zeigt sie an.
+:tip: Die Tasten sind 48 dp groß oder größer, damit man sie gut trifft. Auf Bildschirmen schmaler als 394 dp (die meisten Telefone hochkant, ein Handy mit 640 × 360 dp im Querformat, hochkant gehaltene Tablets mit 600 bis 729 dp Breite) sind die acht Tasten der oberen Reihe 37 bis 46 dp breit; sie sind 48 dp hoch, und eine Berührung neben ihnen zählt mit.
 :tip: Im Querformat steht die Leiste oben (☰, die Schalter, 🕘) nur über dem Verlauf, und die Tasten nutzen die ganze Höhe des Bildschirms.
 
 # basics | Grundrechnen
 
 ## typing | Einen Ausdruck eingeben
-:what: Gib einen Ausdruck so ein, wie ein Mathematikbuch ihn schreibt, mit den Tasten oder nach ⌨ mit der Tastatur des Telefons.
+:what: Gib einen Ausdruck so ein, wie ein Mathematikbuch ihn schreibt, mit den Tasten oder nach ⌨ mit der Tastatur des Handys.
 :step: Tippe den Ausdruck mit den Ziffern- und Operatortasten. Klammern liegen auf den Tasten ( ).
 :step: Eine Funktionstaste der Seite Funktionen (sin, log, √ und andere) schreibt „sin(“ und Ähnliches.
 :step: Einheiten und Währungen schreibe mit Namen (`5 km`, `100 USD`). Umgerechnet wird mit „to“ (`5 km to mi`).
@@ -257,7 +257,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Kopierst du in einer anderen App Text und kommst zu QCalc zurück, erscheint unter dem Feld [[Paste]], wenn es leer ist (bis 10 Minuten nach dem Kopieren, ab Android 8). Ein Tippen fügt die kopierte Zahl oder den Ausdruck ein. Vorher liest QCalc nicht, was du kopiert hast.
 
 ## reading | Wie Ausdrücke gelesen werden
-:what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn die Engine) und unter dem Ergebnis.
+:what: Wo Rechner einen Ausdruck verschieden lesen, folgt QCalc den Regeln unten. Wie er gelesen wurde, steht klein über dem Eingabefeld (so liest ihn der Rechenkern) und unter dem Ergebnis.
 - **log**: `log(x)` ohne Basis ist der natürliche Logarithmus ln, wie in Büchern der Oberstufe und der Hochschule. Der Zehnerlogarithmus ist die Taste log₁₀ auf der Seite Funktionen, `lg(x)` oder `log₁₀(x)`; der Logarithmus zur Basis 2 ist `lb(x)` oder `log₂ x`. lb nach einer Zahl ist das Pfund: `5 lb to kg`. Ohne Klammern endet das, was log nimmt, vor + oder −: `log x + 1` ist log(x) + 1.
 - **Division und Multiplikation ohne Zeichen**: `6 ÷ 2(1 + 2)` ist 1, gelesen als 6 ÷ (2(1 + 2)): Die Multiplikation ohne Zeichen zwischen einer Zahl und Klammern kommt zuerst, und ein Hinweis sagt es. Nur wenn die Division ohne Leerzeichen geschrieben ist und danach ein Leerzeichen folgt, wie in `6÷2 (1+2)`, wird von links gerechnet: (6 ÷ 2) × (1 + 2) = 9; mit Leerzeichen um ÷ ist `6 ÷ 2 (1 + 2)` wieder 1. Ebenso ist `1/2π` gleich 1/(2π), `1/2 π` gleich π/2 und `1 / 2 π` gleich 1/(2π). Klammern machen es eindeutig.
 - **Potenzen einer Funktion, einer Zahl mit Exponent und eines Prozentwerts**: `sin^2 x` und `sin²(x)` sind (sin x)², `ln²(x)` ist (ln x)²; in Grad ist `sin^2 30` = 1/4. Nur `sin^-1 x` ist die Umkehrfunktion arcsin x. Steht die Potenz am Ende, ist `sin x^2` gleich sin(x²). `√5e-2` ist √(5 × 10⁻²) = √0,05, `2e3²` ist (2 × 10³)² = 4 × 10⁶ und `50%²` ist (50 %)² = 1/4.
@@ -302,8 +302,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: [[Undo]] holt den Ausdruck zurück.
 :tip: Eine aus dem Verlauf gelöschte Zeile lässt sich ebenfalls einige Sekunden lang mit [[Undo]] unten am Bildschirm zurückholen.
 
-## number-format | Zahlenformat: das Dezimalzeichen
-:what: Wähle, ob das Dezimalzeichen „.“ oder „,“ ist und wie Ziffern gruppiert werden. Anfangs schreibt QCalc Zahlen wie die Region deines Telefons.
+## number-format | Zahlenformat: das Dezimaltrennzeichen
+:what: Wähle, ob das Dezimaltrennzeichen „.“ oder „,“ ist und wie Ziffern gruppiert werden. Anfangs schreibt QCalc Zahlen wie die Region deines Handys.
 :step: Öffne die [[Settings]].
 :step: Wähle unter [[Number format]] [[Automatic]], 1,234.5, 1.234,5 oder 1 234,5.
 :step: Eingabe und Anzeige folgen dem gewählten Format.
@@ -438,11 +438,11 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf ein Zeichen, um es einzugeben. ∫, Σ, ∏, lim und d/dx öffnen ihre Formulare wie auf der Seite [[Calculus]]; |x|, ⌊x⌋ und ‖v‖ geben beide Zeichen ein, mit dem Cursor dazwischen.
 :tip: Das blaue [[!=]] unten rechts rechnet den Ausdruck aus, wie auf den anderen Seiten. Eine Gruppe, in der alle 20 Plätze belegt sind (etwa die griechischen Buchstaben), hat es nicht; das = bei den Relationen schreibt nur das Zeichen.
 :step: Halte ein Zeichen gedrückt, um es an „Meine Zeichen“, das erste Gebiet, anzuheften (nochmals gedrückt halten löst es). Dort folgen die zuletzt benutzten Zeichen den angehefteten.
-:example: Im Gebiet „Relationen“ ≤ tippen → `x ≤ 3` ist ohne die Tastatur des Telefons eingegeben
+:example: Im Gebiet „Relationen“ ≤ tippen → `x ≤ 3` ist ohne die Tastatur des Handys eingegeben
 :tip: Ein getippter Name zeigt das Zeichen unter den Vorschlägen: `leq` gibt ≤, `alpha` gibt α, `sum` gibt Σ, auch deutsche Namen wie `Wurzel`. Ein Tipp setzt das Zeichen an die Stelle des Namens.
-:tip: Mit der Tastatur des Telefons getippt, werden <= >= != -> zu ≤ ≥ ≠ →; 5!=120 bleibt Fakultät und Gleichheitszeichen. Um sie so zu lassen, wie sie getippt sind, schalte [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] in [[More settings]] aus.
+:tip: Mit der Tastatur des Handys getippt, werden <= >= != -> zu ≤ ≥ ≠ →; 5!=120 bleibt Fakultät und Gleichheitszeichen. Um sie so zu lassen, wie sie getippt sind, schalte [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] in [[More settings]] aus.
 :step: Für das Wörterbuch öffne [[Learn: the math of each calculation]] im Menü (☰) und wähle die Stufe [[Symbols]]. Unter [[Symbol of the day]] stehen die Zeichen nach Gebiet, jedes Gebiet mit einem Überblick.
-:step: Tippe auf ein Zeichen. Seine Karte sagt, wie es gelesen wird; ob QCalc damit rechnet, eine Lesart gewählt hat oder es nur zum Schreiben führt; einen häufigen Fehler; von der Engine berechnete Beispiele (ein Tipp setzt eines ins Eingabefeld) und verwandte Zeichen. ∫ und Σ haben einen Schieberegler. [[Pin to My symbols]] legt es auf das erste Gebiet der Tasten.
+:step: Tippe auf ein Zeichen. Seine Karte sagt, wie es gelesen wird; ob QCalc damit rechnet, eine Lesart gewählt hat oder es nur zum Schreiben führt; einen häufigen Fehler; vom Rechenkern berechnete Beispiele (ein Tipp setzt eines ins Eingabefeld) und verwandte Zeichen. ∫ und Σ haben einen Schieberegler. [[Pin to My symbols]] legt es auf das erste Gebiet der Tasten.
 :tip: [[Practice with cards]] zeigt ein Zeichen; [[Show]] nennt Name und Bedeutung. Ein mit [[I knew it]] markiertes Zeichen kommt erst wieder, wenn alle gelernt sind.
 :note: Zeichen zum Schreiben (≈, ∀, ⊥ …) halten eine Rechnung mit dem Grund an; in Anführungszeichen, als Notiz, können sie geschrieben werden ([Wie Ausdrücke gelesen werden](#reading)).
 
@@ -451,9 +451,9 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: Tippe auf das Feld der Formel. Unten erscheinen die Tasten 123, [[Functions]], [[Calculus]] und ≦∈α.
 :step: ^ und = ganz links sind immer zu sehen. Danach kommen die Buchstaben dieser Formel (x und y, t, θ, z). ⏎ führt zur nächsten Formel.
 :step: Die Taste unten rechts heißt so wie das, was der Bildschirm tut: bei den Graphen [[Draw]].
-:step: ⌨ wechselt zur Tastatur des Telefons. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. 123 führt zurück zu den Tasten des Rechners.
+:step: ⌨ wechselt zur Tastatur des Handys. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. 123 führt zurück zu den Tasten des Rechners.
 :shot: fieldkeys | Die Tasten für eine Formel (2D-Graph)
-:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Telefons, darüber die Zeile für Formeln. 123 wechselt zu den Tasten des Rechners.
+:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Handys, darüber die Zeile für Formeln. 123 wechselt zu den Tasten des Rechners.
 :tip: Beim nächsten Mal erscheinen die zuletzt benutzten Tasten. ⌄ oder Zurück blendet nur die Tasten aus.
 
 ## boxes | Kästchen □ (die Formulare)
@@ -465,7 +465,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 
 ## natural | Natürliche Anzeige (Brüche, Wurzeln und Potenzen in Kästchen)
 :what: Brüche, Wurzeln und Potenzen werden in Kästchen □ eingegeben, die wie im Mathebuch aussehen. Das Eingabefeld bleibt eine Zeile Text; darüber steht der Ausdruck groß, so wie man ihn schreibt.
-:tip: Ab 1.22 ist sie beim Installieren von QCalc von Anfang an eingeschaltet (ein Telefon mit den Einstellungen einer früheren Version behält sie).
+:tip: Ab 1.22 ist sie beim Installieren von QCalc von Anfang an eingeschaltet (ein Handy mit den Einstellungen einer früheren Version behält sie).
 :step: Schalte [[Natural display: fractions, roots and powers in boxes]] unter [[Settings]] → [[Input]] ein.
 :step: Die Bruchtaste (□/□) der oberen Reihe erzeugt einen Bruch mit ausgewähltem Zählerkästchen. Eine eingegebene Zahl tritt an die Stelle des Kästchens.
 :step: ▶ springt in den Nenner; gib eine Zahl ein, und ▶ führt aus dem Bruch heraus.
@@ -474,7 +474,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :tip: Auch √ und xʸ erzeugen Kästchen. xʸ nach einer Zahl, einem Buchstaben oder „)“ erzeugt das Kästchen des Exponenten, ohne etwas davor auch ein Kästchen für die Basis. Ist ein Teil des Ausdrucks ausgewählt, wird dieser Teil in Klammern zur Basis. ∛, eˣ und |x| auf der Seite der Funktionen erzeugen Kästchen, und langes Drücken von ÷ einen Bruch.
 :tip: Das Kästchen mit dem Cursor (Zähler, Nenner, Exponent, das unter der Wurzel) ist gepunktet umrahmt. ◀ ▶ gehen zur nächsten Stelle des Ausdrucks oben (die Klammern und der „/“ eines Bruchs werden in einem Schritt übersprungen). Ein Tippen auf den Ausdruck oben setzt den Cursor ebenfalls dorthin.
 :tip: ⌫ zerstört keinen Bruch und keine Potenz: Am Anfang eines Kästchens geht es zur Stelle davor, und ein Bruch oder eine Potenz mit lauter leeren Kästchen wird als Ganzes gelöscht.
-:tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. Das = einer Gleichung steht auf der Tastenseite ≦∈α (und auf der Tastatur des Telefons, ⌨); ohne die natürliche Anzeige ist die Taste a=b wieder da.
+:tip: Mit der natürlichen Anzeige wird a=b in der oberen Tastenreihe zur Bruchtaste (□/□); die anderen Tasten (x , → ans ⌨ ◀ ▶) bleiben an ihrem Platz. Das = einer Gleichung steht auf der Tastenseite ≦∈α (und auf der Tastatur des Handys, ⌨); ohne die natürliche Anzeige ist die Taste a=b wieder da.
 :tip: Das Eingabefeld unter der Darstellung wird ausgeblendet, wenn es dasselbe sagt (kein Bruch, keine Potenz, keine Wurzel, alles im Blick), und die Antwort steht direkt unter der Darstellung. Eine Darstellung, die breiter als ihr Platz ist, zeigt „…“ auf der Seite, wo sie abgeschnitten ist.
 :mistake: Ein leeres Kästchen □ lässt sich nicht berechnen. [[!=]] wählt das übrige Kästchen aus.
 
@@ -498,7 +498,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :example: Eingabe: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; das Band: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
 :example: NOT, 0, [[!=]] in 8 Bit: [[unsigned]] FF = 255, [[signed]] FF = −1
 :tip: Ein Tipp auf einen Wert des Bands kopiert ihn mit seinem Präfix (0xF3, 0b…, 0o…). Die Ergebnisse sind Zeilen des Verlaufs, nutzbar als #12.
-:note: Die Engine rechnet mit der ganzen Zahl; das Band zeigt ihre untersten Bits in der gewählten Breite und sagt es, wenn sie nicht hineinpasst. Das Band zeigt nur ganze Zahlen; ÷ und mod sind auf der Seite 123.
+:note: Der Rechenkern rechnet mit der ganzen Zahl; das Band zeigt ihre untersten Bits in der gewählten Breite und sagt es, wenn sie nicht hineinpasst. Das Band zeigt nur ganze Zahlen; ÷ und mod sind auf der Seite 123.
 
 ## rpn | UPN
 :what: Umgekehrte polnische Notation: Zahlen kommen mit ENTER auf einen Stapel, und eine Rechenart nimmt die letzten Zahlen des Stapels.
@@ -809,7 +809,7 @@ Die Formeln:
 :tip: Prüfe vor dem Drucken Größe und Wände in deinem Slicer.
 
 ## ruler | Lineal und Winkelmesser auf dem Bildschirm
-:what: Misst eine kleine Länge oder einen Winkel auf dem Bildschirm. Das Lineal wird einmal mit einer Münze eingestellt, damit seine Millimeter auf deinem Telefon echt sind.
+:what: Misst eine kleine Länge oder einen Winkel auf dem Bildschirm. Das Lineal wird einmal mit einer Münze eingestellt, damit seine Millimeter auf deinem Handy echt sind.
 :step: Öffne [[Ruler and protractor on the screen]] unter [[Tools]].
 :step: Beim ersten Mal drücke [[Set the size]], lege eine Münze auf den Kreis und verschiebe den Regler, bis der Kreis so groß wie die Münze ist (oder miss die gezeigte Linie mit einem echten Lineal und gib ihre Länge ein).
 :step: Lege den Gegenstand auf den Bildschirm und verschiebe die Enden A und B: Die Länge erscheint in mm, cm und Zoll.
@@ -855,7 +855,7 @@ Die Formeln:
 :step: Wähle in einer anderen App (Notizen, E-Mail …) Text oder eine .txt- oder .csv-Datei und dann QCalc unter „Teilen“ dieser App: Die Rechennotizen öffnen sich.
 :step: Wähle dann [[As a new memo]] oder [[At the end of this memo]]; bei einer einzigen Zeile auch [[Put it into the input field]]. Eine neue Notiz bekommt den Namen der Datei (ohne Endung).
 :tip: Eingelesenes ist nur Text und wird nach denselben Regeln wie getippte Zeilen berechnet. Eine Datei über 1 MB oder mit mehr als 300 Zeilen (so viel fasst eine Notiz) wird nicht eingelesen, und die App sagt es.
-:tip: Eingefügter Text einer Gehaltsabrechnung oder eines Kassenbons wird zu Zeilen wie `Grundgehalt = 2500`: Der Betrag am Ende jeder Zeile ist der Wert, die Wörter davor sind der Name. 2.500,00, 2 500,00, 2.500,00 €, −1.475 und △1.475 werden gelesen (△ und ▲ sind minus); das Dezimalzeichen ist das des Zahlenformats. Zeilen mit Namen, gefolgt von Zeilen mit Beträgen (eine spaltenweise kopierte Tabelle), werden der Reihe nach gepaart. Eine Gehaltsabrechnung mit Bezügen, Abzügen und Auszahlungsbetrag erhält Zeilen mit den Summen der Bezüge und der Abzüge und die Zeile „Bezüge_gesamt − Abzüge_gesamt“ und eine Zeile „⚠ Stimmt nicht“, wenn der Auszahlungsbetrag abweicht. [[Undo]] in der Meldung stellt die Zeilen wie eingefügt wieder her (1.18.3).
+:tip: Eingefügter Text einer Gehaltsabrechnung oder eines Kassenbons wird zu Zeilen wie `Grundgehalt = 2500`: Der Betrag am Ende jeder Zeile ist der Wert, die Wörter davor sind der Name. 2.500,00, 2 500,00, 2.500,00 €, −1.475 und △1.475 werden gelesen (△ und ▲ sind minus); das Dezimaltrennzeichen ist das des Zahlenformats. Zeilen mit Namen, gefolgt von Zeilen mit Beträgen (eine spaltenweise kopierte Tabelle), werden der Reihe nach gepaart. Eine Gehaltsabrechnung mit Bezügen, Abzügen und Auszahlungsbetrag erhält Zeilen mit den Summen der Bezüge und der Abzüge und die Zeile „Bezüge_gesamt − Abzüge_gesamt“ und eine Zeile „⚠ Stimmt nicht“, wenn der Auszahlungsbetrag abweicht. [[Undo]] in der Meldung stellt die Zeilen wie eingefügt wieder her (1.18.3).
 
 ### notes-refs | Zeilennummern und #3
 :what: Die Zeilen der Notizen haben ihre Nummern. #3 verwendet das Ergebnis von Zeile 3 (einer Zeile darüber). Ändert sich eine Zeile darüber, werden die Zeilen, die sie verwenden, sofort neu berechnet.
@@ -900,7 +900,7 @@ Die Formeln:
 :tip: [[Calculus ▾]] liefert Ableitung, Tangenten, Nullstellen und Extrema.
 :tip: Tippe auf ein Beispiel unter dem Graphen, um es zu zeichnen. Ist der Graph aus dem Blick, rollt die Seite zu ihm zurück.
 :tip: Stelle die Schieberegler eines Graphen aus der Reihe [[Work and daily life]] auf deine eigenen Zahlen. Bei [[Monthly savings]] ist a der Betrag im Monat und r der Zins im Jahr (%). Was die Buchstaben bedeuten und das Ergebnis stehen unter dem Graphen. Steuern und Gebühren sind nicht enthalten.
-:tip: Bei quer gehaltenem Telefon stehen links die Felder und Tasten und rechts der Graph, sodass du beides siehst. Beim 3D-Graphen und bei Fläche und Länge ist es genauso.
+:tip: Bei quer gehaltenem Handy stehen links die Felder und Tasten und rechts der Graph, sodass du beides siehst. Beim 3D-Graphen und bei Fläche und Länge ist es genauso.
 
 ## area-length | Fläche und Länge
 :what: Die Fläche zwischen einer Kurve und der x-Achse oder zwischen zwei Kurven, und die Länge einer Kurve. Die Enden des Bereichs lassen sich mit dem Finger ziehen.
@@ -922,7 +922,7 @@ Die Formeln:
 :example: Zwischen y = x und y = x², um die x-Achse → Volumen 2π/15 ≈ 0,418 879
 :example: Die Polarkurve `r = 1 + cos(θ)` (eine Kardioide) um die x-Achse → Volumen 8π/3 ≈ 8,377 580 4
 :example: Die Acht `(cos(t), sin(2t))` (t von 0 bis 2π) um die x-Achse → Volumen 16π/15 ≈ 3,351 032, Oberfläche ≈ 16,057 028
-:tip: Auch Parameter- und Polarkurven lassen sich drehen, mit [[!⟳ 3D]] oder [[Make a solid ▾]] (1.18.1). Eine offene Linie dreht den Bereich zwischen ihr und der Achse, eine geschlossene Linie ihr Inneres. Liegt eine geschlossene Linie auf beiden Seiten der Achse, wird wie bei y = f(x) die Hälfte auf einer Seite gedreht: die Seite, die beim Umklappen die andere enthält; kreuzen sich die beiden Seiten beim Umklappen, kommt das Volumen beider zusammen aus der gezeichneten Linie (ein ≈-Wert, ohne 3D). Das Volumen ist V = π|∫u² dw| entlang der Linie (u: Abstand von der Achse, w: Lage entlang der Achse); Schnitt in 2D, 3D-Ansicht und Volumen erscheinen wie bei y = f(x). Bei zwei oder mehr Linien wähle eine unter [[Line to turn]]. Die Oberfläche steht unter [[More: surface areas ▾]] (1.18.2): nur die Teile der Linie außen am Körper werden gedreht, S = 2π∫|u| ds (die kleine Schleife innen, wenn die Kardioide um die y-Achse dreht, zählt nicht); bei einer offenen Linie auch der Wert mit den ebenen Flächen an ihren Enden. Ist das Volumen das beider Seiten zusammen, steht dort „Für diese Form lässt sich die Oberfläche nicht bestimmen“. Eine Linie, die sich auf der Achse selbst schneidet (die Acht und andere), wird an den Schnittpunkten in Schleifen geteilt, jede Schleife gedreht, und Volumen und Oberflächen werden addiert; ergeben die Schleifen denselben Körper, zählt er einmal (1.18.3). Eine Oberfläche wird mit „=“ gezeigt, wenn sie eine genaue Form mit π hat, gefunden über halbe Winkel (√(a + a·cos t) und Ähnliches): die Kardioide um die x-Achse 32π/5, die Zykloide 64π/3 (1.18.3).
+:tip: Auch Parameter- und Polarkurven lassen sich drehen, mit [[!⟳ 3D]] oder [[Make a solid ▾]] (1.18.1). Eine offene Linie dreht den Bereich zwischen ihr und der Achse, eine geschlossene Linie ihr Inneres. Liegt eine geschlossene Linie auf beiden Seiten der Achse, wird wie bei y = f(x) die Hälfte auf einer Seite gedreht: die Seite, die beim Umklappen die andere enthält; kreuzen sich die beiden Seiten beim Umklappen, kommt das Volumen beider zusammen aus der gezeichneten Linie (ein ≈-Wert, ohne 3D). Das Volumen ist V = π|∫u² dw| entlang der Linie (u: Abstand von der Achse, w: Lage entlang der Achse); Schnitt in 2D, 3D-Ansicht und Volumen erscheinen wie bei y = f(x). Bei zwei oder mehr Linien wähle eine unter [[Curve to turn]]. Die Oberfläche steht unter [[More: surface areas ▾]] (1.18.2): nur die Teile der Linie außen am Körper werden gedreht, S = 2π∫|u| ds (die kleine Schleife innen, wenn die Kardioide um die y-Achse dreht, zählt nicht); bei einer offenen Linie auch der Wert mit den ebenen Flächen an ihren Enden. Ist das Volumen das beider Seiten zusammen, steht dort „Für diese Form lässt sich die Oberfläche nicht bestimmen“. Eine Linie, die sich auf der Achse selbst schneidet (die Acht und andere), wird an den Schnittpunkten in Schleifen geteilt, jede Schleife gedreht, und Volumen und Oberflächen werden addiert; ergeben die Schleifen denselben Körper, zählt er einmal (1.18.3). Eine Oberfläche wird mit „=“ gezeigt, wenn sie eine genaue Form mit π hat, gefunden über halbe Winkel (√(a + a·cos t) und Ähnliches): die Kardioide um die x-Achse 32π/5, die Zykloide 64π/3 (1.18.3).
 :tip: Lässt sich eine Linie nicht drehen, sagt eine Zeile warum: nur implizite Linien ([[!⟳ 3D]] und [[Make a solid ▾]] leuchten nicht auf), eine Linie, die sich selbst schneidet (die Rosette `r = cos(2θ)`), eine Linie, die über sich selbst verläuft (`(abs(cos(t)), sin(t))`, 1.18.2), eine Linie, die entlang der Achse hin und her läuft (die Spirale `r = θ` um die x-Achse). [[Cross sections (shapes standing on the region)]] ist für Linien y = f(x). Eine Linie, die sich außerhalb der Achse schneidet, wird nicht gedreht (1.18.3). [[!⟳ 3D]] bei einer Linie, die sich nicht drehen lässt, zeigt bei jedem Tippen denselben Grund (1.18.3).
 :tip: [[Show the method with lines]] zeichnet die Scheiben (Ringe) oder Zylinderschalen. Die Zeile [[Pappus–Guldinus theorem: ]] vergleicht das Volumen aus dem Schwerpunkt mit dem Integral.
 :pro: Den Körper in 3D mit dem Finger zu drehen ist, wie der 3D-Graph, eine Funktion von QCalc Pro. Ohne Pro erscheint stattdessen die Zeile [[Turn it in 3D (QCalc Pro)]].
@@ -961,7 +961,7 @@ Die Formeln:
 :tip: Wo die Flächen in einem Teil des Bereichs keine reellen Werte haben, misst [[Measure the enclosed part]] nur dort, wo sie reell sind.
 
 ## graph-measure | Messen in den Graphen
-:what: In den 2D- und 3D-Graphen misst [[Measure ▾]] zwischen Punkten auf den Kurven oder der Fläche: die Punkte, den Abstand und in 2D die Steigung und den Winkel, jeweils von der Rechen-Engine berechnet.
+:what: In den 2D- und 3D-Graphen misst [[Measure ▾]] zwischen Punkten auf den Kurven oder der Fläche: die Punkte, den Abstand und in 2D die Steigung und den Winkel, jeweils vom Rechenkern berechnet.
 :step: Zeichne eine Funktion und drücke [[Measure ▾]] unter dem Graphen.
 :step: Tippe nahe an eine Kurve: Der Punkt springt auf die Kurve. Tippe einen zweiten Punkt.
 :step: Punkte, Abstand, Steigung und Winkel erscheinen; ein Tippen auf einen Wert legt ihn im Verlauf ab.
@@ -983,7 +983,7 @@ Die Formeln:
 :step: Wähle die App im Teilen-Menü.
 :step: [[Moving picture (GIF)]] im ⋯ eines Schiebereglers macht ein GIF, in dem er vom Anfang bis zum Ende läuft (2D und 3D).
 :step: Ein Ergebnis: [[Share as a picture]] im ⋯ seiner Zeile des Verlaufs. Eine Tabelle (eines Werkzeugs oder die Wertetabelle): [[Share as a picture]] darunter.
-:tip: In der Ecke der Bilder steht ein kleines „QCalc“; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] schaltet es aus (auf einem Telefon, das schon vor 1.22 QCalc Pro hatte, ist es anfangs aus, wie die Bilder bisher waren). Weder in die Bilder noch in ihren Text kommt eine Adresse oder ein Link.
+:tip: In der Ecke der Bilder steht ein kleines „QCalc“; [[A small "QCalc" in the corner of the pictures you share]] in [[More settings]] schaltet es aus (auf einem Handy, das schon vor 1.22 QCalc Pro hatte, ist es anfangs aus, wie die Bilder bisher waren). Weder in die Bilder noch in ihren Text kommt eine Adresse oder ein Link.
 :pro: Bilder in voller Auflösung und bewegte GIFs sind Funktionen von QCalc Pro. Ohne Pro ist ein Bild höchstens 800 px breit.
 
 # forms | Formulare: Analysis, Gleichungen, Matrizen
@@ -1018,13 +1018,13 @@ Die Formeln:
 # study | Lernen: Mathematik und Physik
 
 ## learn | Lernen: die Mathematik jeder Rechnung
-:what: Karten, die in einfachen Worten sagen, was eine Rechnung bedeutet: ein Satz, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, von der Engine berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. 72 von Hand geschriebene Karten decken die wichtigsten Tasten, jedes Werkzeug und die Rechnungen der Menüs ab; jede andere Funktion der Engine hat eine Karte aus ihrer Liste (Name, Schreibweise, ein von der Engine berechnetes Beispiel und ein kleiner Graph).
+:what: Karten, die in einfachen Worten sagen, was eine Rechnung bedeutet: ein Satz, ein Beispiel aus dem Alltag, die Formel mit einem kleinen Graphen, vom Rechenkern berechnete Beispiele, ein häufiger Fehler und verwandte Rechnungen. 72 von Hand geschriebene Karten decken die wichtigsten Tasten, jedes Werkzeug und die Rechnungen der Menüs ab; jede andere Funktion des Rechenkerns hat eine Karte aus ihrer Liste (Name, Schreibweise, ein vom Rechenkern berechnetes Beispiel und ein kleiner Graph).
 :step: Öffne [[Learn: the math of each calculation]] im Menü (☰).
 :step: Wähle eine Stufe ([[Junior high]], [[High school]], [[University]], [[Work and life]]) oder suche die Karten mit einem Namen oder Wort (sin, Kredit, Fläche …).
 :step: Tippe auf eine Karte. Ein Tippen auf ein Beispiel setzt es ins Eingabefeld; ein Tippen auf eine verwandte Rechnung öffnet ihre Karte.
 :step: Eine Karte öffnet sich auch, wenn du eine Taste mit Karte gedrückt hältst (sin, √, log, ∫, π …), mit 📖 in einer Zeile von [[Lists: functions, units, constants]] und mit „?“ oben in einem Werkzeug (zuerst seine Karte; [[How to use (user manual)]] auf der Karte öffnet den Abschnitt dieser Anleitung).
-:example: [[!sin]] gedrückt halten → die Karte „Sinus (sin)“ mit sin θ = a / c, und `sin(30°)` = 1/2, von der Engine berechnet
-:tip: Die Beispiele berechnet die Engine beim Öffnen der Karte, mit deinen Einstellungen (Winkeleinheit, Zahlenformat). Sie wurden mit SymPy und mpmath geprüft.
+:example: [[!sin]] gedrückt halten → die Karte „Sinus (sin)“ mit sin θ = a / c, und `sin(30°)` = 1/2, vom Rechenkern berechnet
+:tip: Die Beispiele berechnet der Rechenkern beim Öffnen der Karte, mit deinen Einstellungen (Winkeleinheit, Zahlenformat). Sie wurden mit SymPy und mpmath geprüft.
 :note: Eine Taste, die beim Gedrückthalten etwas anderes tut, tut das weiter (÷ gibt einen Bruch); ihre Karte ist unter Lernen.
 :step: [[Using QCalc]] (der fünfte Teil) hat Karten zu den Funktionen von QCalc selbst: Zeilennummern #12, Zeilen addieren, eine Zeile bearbeiten, die Notizen, die Graphen, Einheiten und Währungen, Aktien, Variablen, CSV, Tasten ausblenden und mehr. Jede sagt, was sie tut und wo sie ist, mit [[Try it]] (die Funktion geöffnet oder ein Beispiel eingesetzt) und [[How to use (user manual)]]. Die Funktionen von QCalc Pro haben ein kleines „Pro“.
 :tip: Am Ende einer Karte zeigt „In QCalc so eingeben“ die Rechnung in einer Zeile mit der Taste dafür; ein Tippen setzt sie ins Eingabefeld. Darunter zeichnet [[See it in the graph]] ihre Funktion, und [[Open the form]] öffnet das Formular dafür (d/dx, ∫, lim, Σ, solve, Matrizen); eine Karte eines Werkzeugs öffnet das Werkzeug. Das ⋯ einer Zeile im Verlauf hat „📖 Die Mathematik dazu: …“.
@@ -1034,17 +1034,17 @@ Die Formeln:
 :step: Rechne eine Gleichung wie `2(x − 3) = x + 4` oder eine Ableitung wie `diff(x^2 × ln(x))`.
 :step: Tippe auf [[Steps]] in der Zeile unter dem Ergebnis oder auf [[Steps of the working]] im ⋯ seiner Zeile im Verlauf.
 :step: Die erste Zeile erscheint. [[Next line]] zeigt eine weitere; [[Show all]] zeigt alle. Bei einer quadratischen Gleichung wählst du oben den Lösungsweg.
-:step: [[Keep in the history]] behält jede Zeile (von der Engine berechnet, mit ihrem Grund als Notiz); [[Send to the notes]] setzt sie in die Rechennotizen.
+:step: [[Keep in the history]] behält jede Zeile (vom Rechenkern berechnet, mit ihrem Grund als Notiz); [[Send to the notes]] setzt sie in die Rechennotizen.
 :example: `x^2 − 5x + 6 = 0` → [[Factoring]]: die zwei Zahlen mit Produkt 6 und Summe −5 sind −2 und −3, also (x − 2)(x − 3) = 0 und x = 2 oder x = 3
 :example: `1/3 + 1/4` → gemeinsamer Nenner 12: 4/12 + 3/12 = 7/12
 :example: `(x + 1)(x − 2)` → x · x + x · (−2) + 1 · x + 1 · (−2) = x² − 2x + x − 2 = x² − x − 2; zum Faktorisieren tippe bei einem Ergebnis wie `x^2 − 5x + 6` auf [[Factor]] in der Zeile darunter, dann auf [[Steps]]
 :example: `integrate(sin(3x + 1))` → u = 3x + 1, du = 3 dx: (1/3) ∫ sin(u) du = −(1/3) cos(u), also −(1/3) cos(3x + 1) + C
-:tip: Jede Zeile wird vor dem Anzeigen mit der Engine gegen den eingegebenen Ausdruck geprüft (eine Gleichung an mehreren Werten von x, die Lösung in die Gleichung eingesetzt, eine Ableitung an drei Stellen). Eine Zeile, die nicht passt, wird weggelassen.
+:tip: Jede Zeile wird vor dem Anzeigen mit dem Rechenkern gegen den eingegebenen Ausdruck geprüft (eine Gleichung an mehreren Werten von x, die Lösung in die Gleichung eingesetzt, eine Ableitung an drei Stellen). Eine Zeile, die nicht passt, wird weggelassen.
 :note: Ein Rechenweg erscheint nur, wo er sich schreiben lässt: lineare und quadratische Gleichungen in x, Ableitungen und Integrale der üblichen Funktionen (Integrale der Formen oben), Brüche ganzer Zahlen und Polynome (Faktorisieren: Grad 2 oder 3 mit ganzen Koeffizienten). Ableitungen und Integrale werden im Bogenmaß gerechnet. Eine Zeile eines Integrals wird über ihre Ableitung geprüft.
 :tip: Unter den Zeilen zeigt „In QCalc so eingeben“ solve(…) oder diff(…), dasselbe in einer Zeile, und 📖 öffnet die Karte der Mathematik dazu.
 
 ## practice | Übungsaufgaben
-:what: Aufgaben zu [[Linear equations]], [[Quadratic equations]] und [[Derivatives]] in drei Stufen. Die Lösungen sind ganze Zahlen oder einfache Brüche, und die Engine prüft deine: für 3/2 sind 6/4 und 1,5 beide richtig.
+:what: Aufgaben zu [[Linear equations]], [[Quadratic equations]] und [[Derivatives]] in drei Stufen. Die Lösungen sind ganze Zahlen oder einfache Brüche, und der Rechenkern prüft deine: für 3/2 sind 6/4 und 1,5 beide richtig.
 :step: Öffne [[Practice problems]] in [[Tools]] (die Gruppe [[Study]]).
 :step: Wähle [[Topic]] und [[Difficulty]]: [[Easy]], [[Medium]] oder [[Hard]].
 :step: Gib deine Antwort ein und drücke [[Check]] (oder Enter). Zwei Lösungen trennst du mit einem Semikolon (beim Dezimalpunkt mit einem Komma), in beliebiger Reihenfolge. Eine Ableitung gibst du als Ausdruck in x ein, etwa `3x^2 − 2x`.
@@ -1061,8 +1061,8 @@ Die Formeln:
 :step: Gib die Werte ein. Jeder kann eine Einheit haben (`36 km/h`); eine Zahl allein hat die angezeigte Einheit. [[Put in an example]] setzt Beispielwerte ein.
 :step: Das Ergebnis steht in der angezeigten Einheit, gerundet auf die signifikanten Stellen der eingegebenen Werte ([[Not rounded]] gibt den vollen Wert). Darunter sind [[Keep in the history]] und [[Copy]].
 :example: [[Uniform acceleration: velocity]], v₀ = 10 m/s, a = 2 m/s², t = 3 s → v = 16 m/s
-:tip: Temperaturen werden zuerst in Kelvin umgerechnet (eine Temperaturdifferenz zählt °C wie K). Die Konstanten (G, c, h, e …) sind die Werte der Engine (CODATA 2022); g ist ein Feld mit 9,8.
-:tip: [[My own formula…]]: Schreibe eine Formel mit einem „=“ (`F = m a`), wähle den gesuchten Buchstaben, und die Engine löst die Formel danach auf.
+:tip: Temperaturen werden zuerst in Kelvin umgerechnet (eine Temperaturdifferenz zählt °C wie K). Die Konstanten (G, c, h, e …) sind die Werte des Rechenkerns (CODATA 2022); g ist ein Feld mit 9,8.
+:tip: [[My own formula…]]: Schreibe eine Formel mit einem „=“ (`F = m a`), wähle den gesuchten Buchstaben, und der Rechenkern löst die Formel danach auf.
 :mistake: ✗ bei den Einheiten: Die eingegebenen Einheiten ergeben die Größe nicht (etwa eine Geschwindigkeit in Metern). Prüfe die Einheiten der Werte.
 :pro: Eigene Formeln in der Liste speichern ([[Save in the list]]); eine einmal zu benutzen ist kostenlos.
 :tip: Unter dem Ergebnis steht bei „In QCalc so eingeben“ die Rechnung des Werkzeugs, mit den Einheiten und „to“: Im Eingabefeld gerechnet gibt sie dasselbe Ergebnis. 📖 öffnet die Karte zu Physikformeln und Einheiten.
@@ -1077,7 +1077,7 @@ Die Formeln:
 :tip: Unter der Zeile der Lektion zeigt „In QCalc so eingeben“ die Rechnung mit den Werten der Schieberegler (solve(…), diff(x^3 − 3x, x, 1, a), integrate(x^2, 0, 2) …) und 📖 ihre Karte. [[Keep these formulas as my graph (the values put in)]] behält die Formeln mit diesen Werten als deinen eigenen Graphen; die Lektion endet.
 
 ## unit-check | Mit Einheiten prüfen
-:what: Unter einem Ergebnis mit Einheiten nennt eine kleine Zeile die Größe und gibt das Ergebnis in SI-Basiseinheiten. Eine Summe, deren Einheiten nicht zusammenpassen und die die Engine so stehen lässt, bekommt eine Warnung.
+:what: Unter einem Ergebnis mit Einheiten nennt eine kleine Zeile die Größe und gibt das Ergebnis in SI-Basiseinheiten. Eine Summe, deren Einheiten nicht zusammenpassen und die der Rechenkern so stehen lässt, bekommt eine Warnung.
 :example: `5 kg × 9,8 m/s^2` → 49 N, darunter „Kraft · SI: 49 kg·m/s²“
 :example: `1 m + 1 s` → „Nicht zusammenpassende Einheiten werden addiert (m und s): das Ergebnis ist keine einzelne Größe“
 :tip: Die Zeile erscheint unter dem Ergebnis während der Eingabe und unter dem Ergebnis, das nach = stehen bleibt; die Warnung steht auch in der Zeile des Verlaufs. Für einen Winkel, Geld, eine Unbekannte oder ein langes Ergebnis gibt es keine.
@@ -1102,7 +1102,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :what: [[IT math: the index]] ordnet die Werkzeuge nach Gebieten (Zahlen, Logik, Algorithmen, Netze, Management, KI …), jedes mit seinen Werkzeugen, den Karten seiner Mathematik (unter Lernen) und seinen Übungsaufgaben.
 :step: Öffne [[IT math: the index]] unter [[Tools]] (oder Lernen → IT-Mathematik).
 :step: Suche ein Wort (Subnetz, Bayes, Huffman) oder öffne ein Gebiet.
-:step: Tippe ein Werkzeug zum Rechnen, eine Karte zum Lesen der Mathematik oder einen Übungssatz für Aufgaben, die die Engine prüft.
+:step: Tippe ein Werkzeug zum Rechnen, eine Karte zum Lesen der Mathematik oder einen Übungssatz für Aufgaben, die der Rechenkern prüft.
 :shot: itindex | Das Verzeichnis der IT-Mathematik: die Gebiete mit Werkzeugen, Karten und Übungsaufgaben
 :tip: Die IT-Übungsaufgaben (Zahlensysteme, Zweierkomplement, Wahrscheinlichkeit, Verfügbarkeit, Subnetze, M/M/1) gibt es in drei Stufen; mit QCalc Pro lassen sie sich für eine Klasse drucken ([Übungsaufgaben](#practice)).
 
@@ -1311,14 +1311,14 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 
 # cad | CAD-Zeichnungen und -Modelle
 :pro: Einmal kostenlos testbar.
-:what: Öffnet Zeichnungen (DXF, SVG) und Modelle (STL, OBJ, PLY, STEP, IGES) auf dem Telefon: Ebenen und Einheiten, Modelle in 3D gedreht und geschnitten, und das Messen von Abständen, Durchmessern, Flächen, Winkeln, Volumen und Gewicht.
+:what: Öffnet Zeichnungen (DXF, SVG) und Modelle (STL, OBJ, PLY, STEP, IGES) auf dem Handy: Ebenen und Einheiten, Modelle in 3D gedreht und geschnitten, und das Messen von Abständen, Durchmessern, Flächen, Winkeln, Volumen und Gewicht.
 :note: Die Werte werden an der Datei gemessen, wie sie gezeichnet ist. Prüfe wichtige Maße an der ursprünglichen Zeichnung.
 
 ## cad-open | Eine Datei öffnen
 :step: Öffne [[CAD drawings and models]] unter [[Tools]].
 :step: Drücke [[Open a file…]] und wähle die Datei in der Dateiauswahl von Android (bis 64 MB). Oder tippe ein Muster unter „Beispiel:“ an.
 :step: Eine Zeichnung erscheint auf dem Bildschirm; ein Modell öffnet sich in der 3D-Ansicht.
-:tip: Die Datei wird nur auf dem Telefon gelesen, nur im Speicher gehalten, solange das Werkzeug sie zeigt, und nirgendwohin gesendet.
+:tip: Die Datei wird nur auf dem Handy gelesen, nur im Speicher gehalten, solange das Werkzeug sie zeigt, und nirgendwohin gesendet.
 :tip: Was in der Datei steht und nicht gelesen oder gezeichnet werden konnte, steht unter dem Dateinamen: Arten von Formen, die nicht gezeichnet sind, Teile, die nicht in der Datei sind, Werte, die nicht gelesen werden können, und eine Datei, die zu früh endet.
 :mistake: DWG kann nicht gelesen werden: Speichere es zuerst in deinem CAD-Programm als DXF.
 
@@ -1367,17 +1367,17 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :tip: Das Speichern der Tabelle als CSV und das Einfügen als Tabelle in die Notizen sind auch in der Testversion Funktionen von QCalc Pro.
 
 # ar | AR-Messung (Kamera)
-:what: Misst mit der Kamera auf einem Telefon, das ARCore unterstützt: den Abstand zweier Punkte, eine Höhe, eine Bodenfläche und eine Kiste mit Breite, Tiefe und Höhe, Volumen und Gewicht. Richte den Ring in der Mitte des Bildschirms auf einen Punkt und tippe +. Bodenfläche und Kiste sind Funktionen von QCalc Pro.
+:what: Misst mit der Kamera auf einem Handy, das ARCore unterstützt: den Abstand zweier Punkte, eine Höhe, eine Bodenfläche und eine Kiste mit Breite, Tiefe und Höhe, Volumen und Gewicht. Richte den Ring in der Mitte des Bildschirms auf einen Punkt und tippe +. Bodenfläche und Kiste sind Funktionen von QCalc Pro.
 :note: AR-Werte sind ungefähr (≈): Fehler von einigen cm sind üblich, größer bei einfarbigen, glänzenden oder dunklen Flächen, bei wenig Licht und in großer Entfernung. Prüfe wichtige Maße mit einem Maßband.
 
 ## ar-start | Bevor du anfängst
-- Das Telefon muss ARCore unterstützen. Ist Google Play Services for AR (kostenlos, von Google) nicht installiert, bietet Google Play beim Start die Installation an.
+- Das Handy muss ARCore unterstützen. Ist Google Play Services for AR (kostenlos, von Google) nicht installiert, bietet Google Play beim Start die Installation an.
 - Die Kamera wird beim ersten Start der Messung erfragt und nur verwendet, solange der AR-Bildschirm offen ist. QCalc speichert und sendet die Bilder nicht.
 - Die AR-Messung läuft mit Google Play Services for AR (ARCore), das von Google bereitgestellt wird und der Google-Datenschutzerklärung unterliegt; Google kann dabei Informationen über das Gerät und die Nutzung von ARCore erheben ([Über diese App und Datenschutz](#about)).
-- Auf einem Telefon ohne ARCore sagt das Werkzeug es; kleine Dinge lassen sich mit dem [Lineal auf dem Bildschirm](#ruler) messen.
+- Auf einem Handy ohne ARCore sagt das Werkzeug es; kleine Dinge lassen sich mit dem [Lineal auf dem Bildschirm](#ruler) messen.
 :step: Öffne [[AR measuring (camera)]] unter [[Tools]].
 :step: Wähle, was gemessen wird, und die Einheiten (metrisch oder imperial), und drücke [[Start measuring]].
-:step: Bewege das Telefon langsam, bis es den Boden und die Flächen findet; folge dann der Zeile oben auf dem Bildschirm.
+:step: Bewege das Handy langsam, bis es den Boden und die Flächen findet; folge dann der Zeile oben auf dem Bildschirm.
 :step: Tippe ✓, um die Werte zu verwenden: Sie kommen ins Werkzeug zurück.
 
 ## ar-dist | Abstand zweier Punkte
@@ -1387,7 +1387,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 
 ## ar-height | Höhe
 :step: Richte den Ring auf das untere Ende, wo es auf dem Boden steht, und tippe +.
-:step: Hebe das Telefon an: Von diesem Punkt geht eine Linie nach oben. Richte ihn auf die Oberkante und tippe +.
+:step: Hebe das Handy an: Von diesem Punkt geht eine Linie nach oben. Richte ihn auf die Oberkante und tippe +.
 :tip: Die Oberkante muss keine Fläche sein: Die Höhe ist dort, wo die Linie durch die Bildschirmmitte der senkrechten Linie am nächsten kommt.
 
 ## ar-area | Bodenfläche
@@ -1401,7 +1401,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :note: Eine Funktion von QCalc Pro ([Was QCalc Pro hinzufügt](#pro-features)).
 :step: Tippe + an einer unteren Ecke, dann an der nächsten unteren Ecke (die Breite).
 :step: Tippe + an der hinteren Kante der Unterseite (die Tiefe).
-:step: Hebe das Telefon an und tippe + an der Oberkante (die Höhe).
+:step: Hebe das Handy an und tippe + an der Oberkante (die Höhe).
 :step: Wähle im Werkzeug das Material: Volumen und Gewicht werden aus den gerundeten Maßen berechnet.
 :example: 62 × 41 × 35 cm: ≈ 89,0 L; als Holz (0,5 g/cm³) ≈ 44,5 kg.
 :shot: ar | Eine mit AR gemessene Kiste: Maße, Volumen und Gewicht aus Holz
@@ -1419,7 +1419,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 | Einstellung | Was sie ändert |
 | [[Angle unit]] | Radiant, Grad, Gon. Wo QCalc zum ersten Mal benutzt wird, zuerst Grad |
 | [[Exact or approximate]] | Automatisch, immer exakt, immer genähert |
-| [[Number format]] | Dezimalzeichen und Zifferngruppen ([Zahlenformat](#number-format)) |
+| [[Number format]] | Dezimaltrennzeichen und Zifferngruppen ([Zahlenformat](#number-format)) |
 | [[Fractions]] | Automatisch, dezimal, Bruch, gemischter Bruch |
 | [[Precision (significant digits)]] | Die Rechengenauigkeit (Standard 15) |
 | [[Digits shown by each tool]] | Die Stellen jedes Werkzeugs und die gemeinsamen Stellen von Figuren, Behältern, Körpern und Graph ([Angezeigte Stellen je Werkzeug](#digits)) |
@@ -1452,7 +1452,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 | [[Retro]] | Braunes Gehäuse und eine Anzeige wie bei einem alten Rechner, die Ziffern in Festbreitenschrift; dunkel |
 | [[Carbon]] | Kohlefasermuster und eine blau leuchtende Anzeige; dunkel |
 :tip: Solange ein Design verwendet wird, gelten seine Farben statt [[Light or dark]] und [[Color theme]]. Mit [[Standard]] gelten diese beiden Einstellungen wieder wie eingestellt.
-:tip: Mit einem Design zeigt kleine Schrift über den Tasten, was langes Drücken tut („a/b“ über ÷, „y z t“ über x, „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen). Sie fehlt auf Bildschirmen unter 720 dp Höhe, bei einem quer gehaltenen Telefon ohne genug Höhe und wenn große Schrift die oberste Tastenreihe ausblendet. Die kleine Schrift ist keine eigene Tippfläche: Tippe auf die Taste.
+:tip: Mit einem Design zeigt kleine Schrift über den Tasten, was langes Drücken tut („a/b“ über ÷, „y z t“ über x, „Lernen“ über den Tasten, die ihre Karte von Lernen öffnen). Sie fehlt auf Bildschirmen unter 720 dp Höhe, bei einem quer gehaltenen Handy ohne genug Höhe und wenn große Schrift die oberste Tastenreihe ausblendet. Die kleine Schrift ist keine eigene Tippfläche: Tippe auf die Taste.
 :tip: Die Leisten oben und unten am Bildschirm nehmen die Farben des Designs an, ebenso die Graphen, die 3D-Ansicht, die Werkzeuge, die Rechennotizen und Lernen. In jedem Design hat die Schrift einen Kontrast von 4,5:1 oder mehr zu ihrem Hintergrund.
 :tip: Ab dem dritten Öffnen erscheint einmal nach einer gelungenen Rechnung die Karte „Du kannst ein Design wählen“. [[Take a look]] öffnet diese Einstellung.
 
@@ -1476,8 +1476,8 @@ Numerische Integration (Flächen, Längen und Volumen im Graphen) ist auf etwa 2
 :what: Die App gibt es auf English, 日本語, Español, Deutsch, Français, 한국어, 繁體中文, Italiano, Português (Brasil) und Bahasa Indonesia, und diese Anleitung in denselben zehn Sprachen.
 :step: Wähle [[Language]] in ☰.
 :step: Wähle eine Sprache: Die App öffnet sich darin neu, mit Verlauf und dem gerade getippten Ausdruck.
-:step: [[Same as device]] folgt wieder der Sprache des Telefons.
-:tip: Ab Android 13 lässt sich die Sprache auch für jede App in den Einstellungen des Telefons festlegen.
+:step: [[Same as device]] folgt wieder der Sprache des Handys.
+:tip: Ab Android 13 lässt sich die Sprache auch für jede App in den Einstellungen des Handys festlegen.
 
 ## backup | Deine Daten sichern (vor einer Neuinstallation oder einem Handywechsel)
 :what: Verlauf, Rechennotizen, deine Variablen und Funktionen, Einstellungen und Lernstand liegen auf diesem Handy. Exportiere sie in eine Datei, bevor du QCalc deinstallierst oder das Handy wechselst.
@@ -1557,7 +1557,7 @@ Ist die Sicherung des Handys eingeschaltet, werden die Daten von QCalc (Verlauf,
 Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 :step: Öffne [[!QCalc Pro]] über ☰ (oder über das Fenster einer gesperrten Funktion).
 :step: Drücke [[Buy QCalc Pro]] und kaufe im Bildschirm von Google Play.
-:step: Auf einem Telefon, auf dem du schon gekauft hast, oder nach einer Neuinstallation drücke [[Restore a purchase]].
+:step: Auf einem Handy, auf dem du schon gekauft hast, oder nach einer Neuinstallation drücke [[Restore a purchase]].
 :tip: Der Kauf gehört zu deinem Google-Konto und gilt deshalb auch auf deinen anderen Geräten.
 
 # trouble | Wenn etwas nicht klappt
@@ -1569,7 +1569,7 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 - **Die obere Tastenreihe fehlt**: Bei großer Schrift ist sie ausgeblendet; ⌨ am rechten Ende der Reiter zeigt sie.
 - **Der 3D-Graph öffnet sich nicht**: Der 3D-Graph ist eine Funktion von QCalc Pro; ohne Pro lässt er sich einmal kostenlos ausprobieren ([QCalc Pro](#pro)).
 - **Das CAD-Werkzeug öffnet sich nicht**: Es ist eine Funktion von QCalc Pro; ohne Pro lässt es sich einmal kostenlos testen ([Die kostenlose Testversion](#cad-trial)).
-- **Die AR-Messung startet nicht**: Das Telefon muss ARCore unterstützen, und die Kamera muss erlaubt sein (Android-Einstellungen → Apps → QCalc → Berechtigungen) ([Bevor du anfängst](#ar-start)).
+- **Die AR-Messung startet nicht**: Das Handy muss ARCore unterstützen, und die Kamera muss erlaubt sein (Android-Einstellungen → Apps → QCalc → Berechtigungen) ([Bevor du anfängst](#ar-start)).
 - **Nach der Neuinstallation ist der Verlauf weg**: Die Sicherung des Handys holt ihn nicht immer zurück. Mit einer exportierten Datei holt [[Read data…]] ihn zurück ([Deine Daten sichern](#backup)).
 
 ## errors | Fehlermeldungen und ihre Behebung
@@ -1610,4 +1610,4 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 | QCalc Pro | Die Funktionen für die Arbeit, freigeschaltet mit einem Kauf |
 | DXF, STEP, IGES | Dateiformate von Zeichnungen und Modellen aus CAD-Programmen |
 | Netz (Mesh) | Eine Fläche aus kleinen ebenen Dreiecken (STL, OBJ, PLY) |
-| ARCore | Software von Google, mit der ein Telefon mit der Kamera messen kann (AR) |
+| ARCore | Software von Google, mit der ein Handy mit der Kamera messen kann (AR) |

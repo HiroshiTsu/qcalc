@@ -155,7 +155,7 @@ const KEYS = Array.from(JAVA.slice(JAVA.indexOf('DEFAULTS = {'), JAVA.indexOf('}
   await send(H, { mode: 'box', w: -1, d: 0.4, h: 0.3 });
   const after5 = await panelState(H);
   check('AR05', 'camera: “' + e5.camera.slice(0, 50) + '…”; never: “' + never.msg.slice(0, 40) + '…” + settings (' + never.log.join() + '); busy, not installed, unsupported, failed said; cancel: nothing; −1 m: refused (“' + after5.msg + '”)',
-    /camera was not allowed/.test(e5.camera) && /allow the camera in the app’s settings/.test(never.msg) && never.log[0] === 'settings' && /used by another app/.test(e5['camera-busy']) &&
+    /camera was not allowed/.test(e5.camera) && /allow the camera in the app’s settings/.test(never.msg) && never.log[0] === 'settings' && /Another app is using the camera/.test(e5['camera-busy']) &&
     /is not installed: install it/.test(e5.notinstalled) && /does not support ARCore/.test(e5.unsupported) && /could not be started/.test(e5.failed) &&
     JSON.stringify(after5.res) === JSON.stringify(before5) && /could not be read/.test(after5.msg), [e5, never, after5]);
 

@@ -71,7 +71,7 @@
     const rows = H.lines(t, 12).map((l) => H.numList(l, T('t.matrix.58947e', 'Matrix', '行列'), 12));
     if (!rows.length) return null;
     const n = rows.length;
-    rows.forEach((r, i) => { if (r.length !== n) throw SetErr('t.the-matrix-must-be-square.7739da', 'The matrix must be square ({0} rows: {0} numbers a row)', '行列は正方形にしてください（{0} 行なら 1 行に {0} 個）', n); const s = r.reduce((a, x) => a + x, 0); if (r.some((x) => x < 0) || Math.abs(s - 1) > 1e-9) throw SetErr('t.row-must-add-up-to-1-now.a5495a', 'Row {0} must add up to 1 (now {1})', '{0} 行目の合計を 1 にしてください（今は {1}）', i + 1, S(s)); });
+    rows.forEach((r, i) => { if (r.length !== n) throw SetErr('t.the-matrix-must-be-square.7739da', 'The matrix must be square ({0} rows: {0} numbers per row)', '行列は正方形にしてください（{0} 行なら 1 行に {0} 個）', n); const s = r.reduce((a, x) => a + x, 0); if (r.some((x) => x < 0) || Math.abs(s - 1) > 1e-9) throw SetErr('t.row-must-add-up-to-1-now.a5495a', 'Row {0} must add up to 1 (now {1})', '{0} 行目の合計を 1 にしてください（今は {1}）', i + 1, S(s)); });
     return rows;
   }
   const vecMul = (v, P) => P[0].map((x, j) => v.reduce((s, vi, i) => s + vi * P[i][j], 0));
@@ -149,7 +149,7 @@
           answer: 'P(' + na + '|' + nb + ') = ' + (post ? show(post.v, post.approx) : ''), table: { head: ['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows, title: 'Bayes' } };
       } },
     { k: 'exp', label: T('t.expected-value.7afd56', 'Expected value', '期待値'),
-      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one a line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4 }]],
+      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4 }]],
       ex: [[T('t.a-lottery.222c1a', 'A lottery', 'くじ'), { x: '0 0.5\n100 0.3\n1000 0.15\n10000 0.05' }], [T('t.a-die.3c98d0', 'A die', 'さいころ'), { x: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6' }], [T('t.counts.35ecb6', 'Counts', '回数'), { x: '0 12\n1 25\n2 8\n3 5' }]],
       hint: T('t.e-x-x-p-v-x-x-e-p-e-x-e-x-v.5023c2', 'E[X] = Σ x·p; V[X] = Σ (x − E)²·p = E[X²] − E[X]²; σ = √V. Counts instead of probabilities are divided by their total.', 'E[X] = Σ x・p、V[X] = Σ (x − E)²・p = E[X²] − E[X]²、σ = √V。確率の代わりに回数を書くと、合計で割ります。'),
       input: (v) => H.oneLine(v.x),
@@ -318,7 +318,7 @@
           answer: 'forecast ' + S(F[x.length], 5), table: { head: ['t', 'x', 'MA(' + k + ')', 'F(α=' + a + ')'], rows, title: T('t.moving-average-and-smoothing.630c04', 'Moving average and smoothing', '移動平均と指数平滑') } };
       } },
     { k: 'xr', label: T('t.x-r-control-chart.cf3325', 'x̄-R control chart', 'x̄-R 管理図'),
-      fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one a line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5 }]],
+      fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one per line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5 }]],
       ex: [[T('t.8-subgroups-of-5.6af937', '8 subgroups of 5', '5 個ずつ 8 群'), { x: '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1' }]],
       hint: T('t.each-subgroup-the-mean-x-and.43293e', 'Each subgroup: the mean x̄ and the range R. Center lines: the mean of the x̄ and of the R. Limits: x̄ ± A₂·R̄; R: D₄·R̄ and D₃·R̄ (the constants depend on the size of a subgroup, 2 to 10). A point outside the limits (red) needs a cause to be found.', '各群の平均 x̄ と範囲 R。中心線は x̄ の平均と R の平均。管理限界：x̄ ± A₂・R̄、R は D₄・R̄ と D₃・R̄（係数は群の大きさ 2〜10 で決まる）。限界の外の点（赤）は原因を調べます。'),
       input: (v) => H.oneLine(v.x),

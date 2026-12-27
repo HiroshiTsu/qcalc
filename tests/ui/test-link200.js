@@ -153,7 +153,7 @@ async function open(browser, o) {
   await G.svgClick('.it-venn', 92, 82); await sleep(200);
   const g2 = await G.st();
   const lay = await G.page.evaluate(() => ({ W: document.documentElement.clientWidth, sw: Array.from(document.querySelectorAll('.panel.open')).pop().scrollWidth, cw: Array.from(document.querySelectorAll('.panel.open')).pop().clientWidth, pick: getComputedStyle(document.querySelector('.panel.open .it-el.sel, .panel.open .it-v-c.on') || document.body).getPropertyValue('--pick').trim() }));
-  check('LK08', 'German, 360 px, dark: the words are German, the light in the colour of the dark theme, nothing wider than the screen', /^3: in A, C; nicht in B · in der Antwort$/.test(g1.info[0] || '') && /^In A, nicht in B, C: 1, 5/.test(g2.info[0] || '') && lay.sw <= lay.cw + 1 && lay.pick === '#fb923c', { g1, g2, lay });
+  check('LK08', 'German, 360 px, dark: the words are German, the light in the colour of the dark theme, nothing wider than the screen', /^3: in A, C; nicht in B · im Ergebnis$/.test(g1.info[0] || '') && /^In A, nicht in B, C: 1, 5/.test(g2.info[0] || '') && lay.sw <= lay.cw + 1 && lay.pick === '#fb923c', { g1, g2, lay });
   await G.ctx.close();
   check('LK--', 'no page errors', errors.length === 0, errors);
   await browser.close();

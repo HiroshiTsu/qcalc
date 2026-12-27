@@ -207,7 +207,7 @@
     const s = jpU(t).replace(/\s*per\s*/i, '/');
     if (!s) return null;
     const m = /^([\d.,]+)\s*\/\s*([a-z]+)$/i.exec(s);
-    if (m) { const u = TU[H.unitKey(m[2], TU)]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return realIn(m[1], what) / u; }
+    if (m) { const u = TU[H.unitKey(m[2], TU)]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: a rate (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return realIn(m[1], what) / u; }
     const iv = timeIn(s, what);
     if (!(iv > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
     return 1 / iv;
@@ -552,7 +552,7 @@
           answer: 'VLSM ' + cidr(N.net, N.p) + ': ' + order.map((w) => w.name + ' ' + cidr(w.a, w.q)).join(LJ()), table: { head: vhead, rows, title: 'VLSM ' + cidr(N.net, N.p) } };
       } },
     { k: 'v4a', label: T('t.ipv4-aggregate.877acb', 'IPv4: aggregate', 'IPv4：集約'),
-      fields: [['x', T('t.networks-or-addresses-one-a.530a71', 'Networks or addresses, one a line (up to 5000)', 'ネットワークかアドレス（1 行に 1 つ、5000 行まで）'), '10.8.0.0/24\n10.8.1.0/24\n10.8.2.0/23\n10.8.5.0/24', { multi: true, rows: 5 }]],
+      fields: [['x', T('t.networks-or-addresses-one-a.530a71', 'Networks or addresses, one per line (up to 5000)', 'ネットワークかアドレス（1 行に 1 つ、5000 行まで）'), '10.8.0.0/24\n10.8.1.0/24\n10.8.2.0/23\n10.8.5.0/24', { multi: true, rows: 5 }]],
       ex: [[T('t.four-routes.75e6a0', 'Four routes', '4 つの経路'), { x: '10.8.0.0/24\n10.8.1.0/24\n10.8.2.0/23\n10.8.5.0/24' }], [T('t.overlaps.a8f9e7', 'Overlaps', '重なり'), { x: '172.20.0.0/16\n172.20.64.0/18\n172.21.0.0/16\n172.20.200.7' }], [T('t.addresses-in-a-row.fae725', 'Addresses in a row', '連続したアドレス'), { x: '192.168.3.0\n192.168.3.1\n192.168.3.2\n192.168.3.3\n192.168.3.4' }]],
       hint: T('t.the-networks-are-joined.146e44', 'The networks are joined where they overlap or touch, then each joined range is written as the fewest CIDR blocks (a block of 2^n addresses starts at a multiple of 2^n). The single summary route is the common prefix of the first and the last address: shorter, it may cover addresses that are not in the list.', '重なったり接したりするネットワークをつなぎ、つないだ範囲をそれぞれ最少の CIDR ブロックで書きます（2^n 個のブロックは 2^n の倍数から始まる）。1 本にまとめた経路は、最初と最後のアドレスに共通するプレフィックスです。短くまとめると、一覧にないアドレスまで含むことがあります。'),
       input: (v) => H.oneLine(v.x),
@@ -578,8 +578,8 @@
           answer: blocks.map(([a, p]) => cidr(a, p)).slice(0, 50).join(LJ()) + (blocks.length > 50 ? ' …' : ''), table: { head, rows, title: T('t.ipv4-aggregate.877acb', 'IPv4: aggregate', 'IPv4：集約') } };
       } },
     { k: 'v4c', label: T('t.ipv4-which-network.4c9810', 'IPv4: which network', 'IPv4：どのネットワーク'),
-      fields: [['nets', T('t.networks-a-name-after-it-if.c0c51b', 'Networks (a name after it if you like), one a line', 'ネットワーク（後ろに名前も書ける）、1 行に 1 つ'), '10.0.0.0/8 Inside\n10.20.0.0/16 Branch\n10.20.4.0/22 Lab\n0.0.0.0/0 Internet', { multi: true, rows: 4 }],
-        ['addrs', T('t.addresses-one-a-line-up-to.8e3e53', 'Addresses, one a line (up to 5000)', 'アドレス（1 行に 1 つ、5000 行まで）'), '10.20.5.9\n10.20.200.1\n10.3.3.3\n8.8.4.4', { multi: true, rows: 4 }]],
+      fields: [['nets', T('t.networks-a-name-after-it-if.c0c51b', 'Networks (a name after it if you like), one per line', 'ネットワーク（後ろに名前も書ける）、1 行に 1 つ'), '10.0.0.0/8 Inside\n10.20.0.0/16 Branch\n10.20.4.0/22 Lab\n0.0.0.0/0 Internet', { multi: true, rows: 4 }],
+        ['addrs', T('t.addresses-one-a-line-up-to.8e3e53', 'Addresses, one per line (up to 5000)', 'アドレス（1 行に 1 つ、5000 行まで）'), '10.20.5.9\n10.20.200.1\n10.3.3.3\n8.8.4.4', { multi: true, rows: 4 }]],
       ex: [[T('t.routing-table.5f1947', 'Routing table', 'ルーティングテーブル'), { nets: '10.0.0.0/8 Inside\n10.20.0.0/16 Branch\n10.20.4.0/22 Lab\n0.0.0.0/0 Internet', addrs: '10.20.5.9\n10.20.200.1\n10.3.3.3\n8.8.4.4' }],
         [T('t.allowed-list.15f154', 'Allowed list', '許可リスト'), { nets: '192.168.10.0/25 Office\n192.168.10.128/26 Guests\n203.0.113.16/28 Partner', addrs: '192.168.10.130\n192.168.10.200\n203.0.113.20\n198.51.100.1' }]],
       hint: T('t.each-address-is-checked.9eadfb', 'Each address is checked against every network: (address AND mask) = network. When several contain it, the longest prefix wins (as a router chooses its route). Up to 2000 networks and 5000 addresses.', '各アドレスをすべてのネットワークと比べます：(アドレス AND マスク) = ネットワーク。いくつにも入るときは、プレフィックスがいちばん長いものを選びます（ルーターが経路を選ぶのと同じ）。ネットワークは 2000 行、アドレスは 5000 行まで。'),
@@ -610,7 +610,7 @@
         ['mac', T('t.mac-address-for-eui-64.c3f5ab', 'MAC address for EUI-64 (optional)', 'EUI-64 にする MAC アドレス（なくてもよい）'), '3c:52:a1:07:9e:f4', {}], ['chk', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', '含まれるかを調べるアドレス（なくてもよい）'), '2001:db8:4a0:12ff::1', {}]],
       ex: [[T('t.a-site-56.059993', 'A site /56', 'サイトの /56'), { a: '2001:db8:4a0:1200::2b/56', sub: '/64', mac: '3c:52:a1:07:9e:f4', chk: '2001:db8:4a0:12ff::1' }], [T('t.link-local.9320d7', 'Link-local', 'リンクローカル'), { a: 'fe80::3e52:a1ff:fe07:9ef4%wlan0/64', sub: '', mac: '', chk: '' }],
         [T('t.zeros-to-compress.ef4cdb', 'Zeros to compress', '0 の省略'), { a: '2001:0db8:0000:0000:0001:0000:0000:00a0/48', sub: '/52', mac: '', chk: '2001:db8:0:f::1' }], [T('t.ipv4-mapped.52dccc', 'IPv4-mapped', 'IPv4 射影'), { a: '::ffff:192.0.2.33/128', sub: '', mac: '', chk: '' }]],
-      hint: T('t.128-bits-written-as-8-groups.d94091', '128 bits written as 8 groups of 4 hex digits. Shortened (RFC 5952): leading zeros dropped, the longest run of zero groups (two or more) once as ::, lower case. The network part is the first prefix-length bits; a /64 is one LAN. EUI-64: the MAC split in the middle with ff:fe put in, and the 7th bit of the first byte turned over.', '128 ビットを 4 桁の 16 進 8 組で書きます。省略形（RFC 5952）：先頭の 0 を省き、0 の組がいちばん長く続く所（2 組以上）を 1 回だけ :: にし、小文字で書く。プレフィックス長のビットがネットワーク部で、/64 が 1 つの LAN。EUI-64：MAC を真ん中で分けて ff:fe を入れ、最初のバイトの 7 ビット目を反転します。'),
+      hint: T('t.128-bits-written-as-8-groups.d94091', '128 bits written as 8 groups of 4 hex digits. Shortened (RFC 5952): leading zeros dropped, the longest run of zero groups (two or more) once as ::, lower case. The network part is the first prefix-length bits; a /64 is one LAN. EUI-64: the MAC split in the middle with ff:fe put in, and the 7th bit of the first byte flipped.', '128 ビットを 4 桁の 16 進 8 組で書きます。省略形（RFC 5952）：先頭の 0 を省き、0 の組がいちばん長く続く所（2 組以上）を 1 回だけ :: にし、小文字で書く。プレフィックス長のビットがネットワーク部で、/64 が 1 つの LAN。EUI-64：MAC を真ん中で分けて ff:fe を入れ、最初のバイトの 7 ビット目を反転します。'),
       input: (v) => v.a + (opt(v.sub) ? ' → ' + v.sub : ''),
       compute: async (v) => {
         if (!opt(v.a)) return null;
@@ -925,7 +925,7 @@
           answer: out.map((r) => r[0] + ' ' + r[1]).join('; '), copy: out[2][1], table: { head, rows: out, title: 'CRC-32, SHA' } };
       } },
     { k: 'time', label: T('t.unix-time-iso-8601.c40f3d', 'UNIX time, ISO 8601', 'UNIX 時間・ISO 8601'),
-      fields: [['x', T('t.times-one-a-line-unix.6b148a', 'Times, one a line: UNIX seconds or milliseconds, or ISO 8601', '時刻（1 行に 1 つ）：UNIX 秒かミリ秒、または ISO 8601'), '1796548260\n2027-01-01T00:00:00+09:00', { multi: true, rows: 3 }],
+      fields: [['x', T('t.times-one-a-line-unix.6b148a', 'Times, one per line: UNIX seconds or milliseconds, or ISO 8601', '時刻（1 行に 1 つ）：UNIX 秒かミリ秒、または ISO 8601'), '1796548260\n2027-01-01T00:00:00+09:00', { multi: true, rows: 3 }],
         ['tz', T('t.time-zone-empty-this-device.6fdb2b', 'Time zone (empty: this device’s; +09:00, UTC, Asia/Tokyo)', 'タイムゾーン（空ならこの端末の；+09:00、UTC、Asia/Tokyo）'), 'Asia/Tokyo', {}]],
       ex: [[T('t.both-ways.1becbb', 'Both ways', '両方向'), { x: '1796548260\n2027-01-01T00:00:00+09:00', tz: 'Asia/Tokyo' }], [T('t.milliseconds-of-a-log.7dbb5a', 'Milliseconds of a log', 'ログのミリ秒'), { x: '1796548260123\n1796548321987', tz: 'UTC' }], [T('t.the-2038-limit.b9ce77', 'The 2038 limit', '2038 年の限界'), { x: '2147483647\n2147483648', tz: 'UTC' }],
         [T('t.summer-time-in-new-york.434207', 'Summer time in New York', 'ニューヨークの夏時間'), { x: '2026-03-08 01:30\n2026-03-08 03:30', tz: 'America/New_York' }]],
@@ -1019,7 +1019,7 @@
         ['b', T('t.mask-or-shift.3ff565', 'Mask or shift', 'マスクかシフト量'), '0x0F', {}], ['w', T('t.width.a58ddf', 'Width', '幅'), '8', { pick: [['8', '8'], ['16', '16'], ['32', '32'], ['64', '64']] }], ['fl', T('t.flags-optional-name-value.56c43c', 'Flags (optional): NAME=value …', 'フラグ（なくてもよい）：名前=値 …'), 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80', {}]],
       ex: [[T('t.low-4-bits.c82f71', 'Low 4 bits', '下位 4 ビット'), { a: '0b1011_0110', op: 'and', b: '0x0F', w: '8', fl: 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80' }], [T('t.set-a-flag.8fc321', 'Set a flag', 'フラグを立てる'), { a: '0x05', op: 'or', b: '0x80', w: '8', fl: 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80' }],
         [T('t.clear-a-flag.8b0134', 'Clear a flag', 'フラグを下ろす'), { a: '0x97', op: 'clr', b: '0x02', w: '8', fl: 'READ=1 WRITE=2 EXEC=4 HIDDEN=0x10 ADMIN=0x80' }], [T('t.shift-right-signed.b79a99', 'Shift right, signed', '符号付き右シフト'), { a: '-100', op: 'sar', b: '2', w: '16', fl: '' }]],
-      hint: T('t.and-keeps-the-bits-where-the.371009', 'AND keeps the bits where the mask has 1 (to test or take out), OR sets them, XOR turns them over, AND NOT clears them, NOT turns every bit over. << and >> move the bits; >> (signed) copies the sign bit in from the left (the same as dividing by 2ⁿ and rounding down). Negative values are kept in two’s complement in the width.', 'AND はマスクが 1 のビットを残し（調べる・取り出す）、OR は立て、XOR は反転し、AND NOT は下ろし、NOT はすべてを反転します。<< と >> はビットをずらし、>>（符号付き）は左から符号ビットを入れます（2ⁿ で割って切り下げるのと同じ）。負の数は、その幅の 2 の補数で持ちます。'),
+      hint: T('t.and-keeps-the-bits-where-the.371009', 'AND keeps the bits where the mask has 1 (to test or take out), OR sets them, XOR flips them, AND NOT clears them, NOT inverts every bit. << and >> move the bits; >> (signed) copies the sign bit in from the left (the same as dividing by 2ⁿ and rounding down). Negative values are kept in two’s complement in the width.', 'AND はマスクが 1 のビットを残し（調べる・取り出す）、OR は立て、XOR は反転し、AND NOT は下ろし、NOT はすべてを反転します。<< と >> はビットをずらし、>>（符号付き）は左から符号ビットを入れます（2ⁿ で割って切り下げるのと同じ）。負の数は、その幅の 2 の補数で持ちます。'),
       input: (v) => v.a + ' ' + v.op + ' ' + v.b,
       compute: async (v) => {
         const w = Number(v.w) || 8, M = (1n << BigInt(w)) - 1n;

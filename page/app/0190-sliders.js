@@ -479,9 +479,9 @@
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
-    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the line crosses itself, so no area is given', '面積：曲線が自分自身と交わるため、求められません'); return; }
+    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the curve crosses itself, so no area is given', '面積：曲線が自分自身と交わるため、求められません'); return; }
     // ((2.2.1, GR-1) nor of a line drawn over itself: r = cos θ on 0 … 2π is its circle twice, and the integral twice its area)
-    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません'); return; }
+    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The curve goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
     if (parts) expr = parts;
@@ -500,8 +500,8 @@
     if (P.toolsNote) {
       P.toolsNote.hidden = !(P.curves && P.curves.length);
       P.toolsNote.textContent = (P.curves || []).some((c) => c.kind !== 'implicit')
-        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for lines y = f(x): parametric and polar lines have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
-        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for lines y = f(x), not for parametric, polar or implicit lines', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
+        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for curves y = f(x): parametric and polar curves have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
+        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for curves y = f(x), not for parametric, polar or implicit curves', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
     }
     for (const C of (P.curves || []).filter((c) => c.kind !== 'implicit')) {
       if (!(C.xs || []).some((x) => x !== null)) continue;

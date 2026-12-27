@@ -508,7 +508,7 @@
     { k: 'gates', label: T('t.gates.c63ff6', 'Gates', 'ゲート'),
       fields: [['g', T('t.gate.5701b5', 'Gate', 'ゲート'), 'and', { pick: [['and', 'AND'], ['or', 'OR'], ['not', 'NOT'], ['nand', 'NAND'], ['nor', 'NOR'], ['xor', 'XOR'], ['xnor', 'XNOR']] }],
         ['n', T('t.inputs.bbcf64', 'Inputs', '入力の数'), '2', { pick: [['2', '2'], ['3', '3'], ['4', '4']] }]],
-      hint: T('t.the-symbols-of-mil-ansi-as.d39745', 'The symbols of MIL (ANSI), as in the exams. A small circle at the output turns the value over (NOT). NAND alone can make every gate.', 'MIL 記号（試験と同じ）。出力の小さな丸は値を反転（NOT）します。NAND だけですべてのゲートを作れます。'),
+      hint: T('t.the-symbols-of-mil-ansi-as.d39745', 'The symbols of MIL (ANSI), as in the exams. A small circle at the output inverts the value (NOT). NAND alone can make every gate.', 'MIL 記号（試験と同じ）。出力の小さな丸は値を反転（NOT）します。NAND だけですべてのゲートを作れます。'),
       input: (v) => GNAME()[v.g] + (v.g === 'not' ? '' : ' ' + v.n),
       compute: async (v) => {
         const n = v.g === 'not' ? 1 : Number(v.n);
@@ -533,7 +533,7 @@
     { k: 'circuit', label: T('t.circuit-from-an-expression.95ee32', 'Circuit from an expression', '論理式から回路'),
       fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A ∧ B) ∨ ¬C', { ph: 'A・B ＋ C̄', signs: [['¬'], ['∧'], ['∨'], ['⊕'], ['↑', 'NAND'], ['↓', 'NOR'], ['( )']] }], ['in', T('t.inputs-tap-the-switches-too.2bd069', 'Inputs (tap the switches too)', '入力（スイッチをタップしても）'), '', { ph: 'A=1 B=0 C=1' }]],
       ex: [['A・B ＋ C̄', { x: 'A・B ＋ C̄', in: '' }], [T('t.majority-of-3.8371f1', 'Majority of 3', '3 入力の多数決'), { x: 'AB + BC + CA', in: '' }], ['A ⊕ B', { x: 'A ⊕ B', in: '' }], ['(A ↑ B) ↑ C', { x: '(A ↑ B) ↑ C', in: '' }], [T('t.multiplexer.c807c9', 'Multiplexer', 'マルチプレクサ'), { x: '(¬S ∧ A) ∨ (S ∧ B)', in: '' }]],
-      hint: T('t.the-gates-are-drawn-from-the.e8074d', 'The gates are drawn from the expression (the inputs on the left, the output on the right; X1, X2 … are the gates’ outputs, also in the table). Tap a switch to turn an input over: the wires that are 1 light up. → is drawn as ¬a ∨ b, ↔ as XNOR.',
+      hint: T('t.the-gates-are-drawn-from-the.e8074d', 'The gates are drawn from the expression (the inputs on the left, the output on the right; X1, X2 … are the gates’ outputs, also in the table). Tap a switch to change an input: the wires that are 1 light up. → is drawn as ¬a ∨ b, ↔ as XNOR.',
         '式からゲートの回路を描きます（左が入力、右が出力。X1・X2 … は各ゲートの出力で、表にもあります）。スイッチをタップすると入力が反転し、1 の線が光ります。→ は ¬a ∨ b、↔ は XNOR として描きます。'),
       input: (v) => v.x,
       compute: async (v, ctx) => {
@@ -595,7 +595,7 @@
       fields: [['t', T('t.kind.e00ac2', 'Kind', '種類'), 'jk', { pick: [['sr', 'SR'], ['d', 'D'], ['jk', 'JK'], ['t', 'T']] }], ['s', T('t.inputs-at-each-clock-pulse.1fbd55', 'Inputs at each clock pulse', 'クロックごとの入力'), '10 00 11 11 01 00', { ph: 'JK: 10 00 11 01' }],
         ['q', T('t.q-at-the-start.e3bb8a', 'Q at the start', '最初の Q'), '0', { pick: [['0', '0'], ['1', '1']] }]],
       ex: [['SR', { t: 'sr', s: '10 00 01 00 11', q: '0' }], ['D', { t: 'd', s: '1 0 0 1 1 0', q: '0' }], ['JK', { t: 'jk', s: '10 00 11 11 01 00', q: '0' }], ['T', { t: 't', s: '1 1 0 1 0 1', q: '0' }]],
-      hint: T('t.at-each-rising-edge-of-the.ca01b8', 'At each rising edge of the clock Q takes its next value. SR: S sets, R resets, S = R = 1 is not allowed. D: Q takes D. JK: like SR, J = K = 1 turns Q over. T: T = 1 turns Q over (a counter halves the frequency).',
+      hint: T('t.at-each-rising-edge-of-the.ca01b8', 'At each rising edge of the clock Q takes its next value. SR: S sets, R resets, S = R = 1 is not allowed. D: Q takes D. JK: like SR, J = K = 1 toggles Q. T: T = 1 toggles Q (a counter halves the frequency).',
         'クロックの立ち上がりごとに Q が次の値になります。SR：S でセット、R でリセット、S = R = 1 は禁止。D：Q は D になる。JK：SR と同じで、J = K = 1 で Q が反転。T：T = 1 で Q が反転（カウンタは周波数を半分に）。'),
       input: (v) => v.t.toUpperCase() + ': ' + v.s,
       compute: async (v) => {
