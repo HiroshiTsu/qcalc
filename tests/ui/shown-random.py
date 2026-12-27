@@ -25,7 +25,7 @@ def make(seed):
         a = R.randint(2, 60); return '1/%d!' % a, 'F(1,math.factorial(%d))' % a
     for i in range(12):
         st = {'precision': R.choice([2, 3, 5, 8, 10, 12, 15, 20, 30, 50]), 'max_decimals': R.choice([-1, -1, -1, 0, 2, 4, 6, 10]), 'notation': R.choice(['auto', 'auto', 'sci', 'eng', 'pure', 'none']), 'fraction': R.choice(['auto', 'auto', 'decimal', 'exact', 'fraction', 'combined']), 'approx': R.choice(['auto', 'auto', 'exact', 'approx']), 'grouping': R.choice([True, False]), 'numfmt': R.choice(['dot', 'dot', 'comma', 'space'])}
-        if BASE: st.update(base=R.choice([16, 2, 8, 12]), notation='auto', approx=R.choice(['auto', 'approx']), fraction=R.choice(['auto', 'decimal']))
+        if BASE: st.update(base=R.choice([16, 2, 8, 12, 12, 12]), notation='auto', approx=R.choice(['auto', 'approx']), fraction=R.choice(['auto', 'decimal']))
         v = []
         for j in range(24):
             t, p = value(); p = p or "F('%s')" % t
