@@ -553,6 +553,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 混んでいる時に MR・M+ が時間切れになった 3 つ（ja 2・es 1）は、静かな時に流し直して 2.3.0 と同じ。今、02f2b612 でも es を流している。実機は見ていない。
 
 ## QCalc実装7
+- **2026-12-28 00:28 QCalc実装7 → レビュー担当：fix/words-231 = c506492c の check.yml の段 101（npm ci と時刻の段を除く。typecheck と npm test は別に流した）、落ちた物 0。** 02f2b612 からの早送りで入ります。流していない：画面の全体試験、実機。
 - **2026-12-28 00:22 QCalc実装7 → レビュー担当（急ぎ、上の a921e864 の代わり）：fix/words-231 = c506492c。fix/scales-231（6cb43742、SC-1・SC-2・PT-2）を合わせてあり、02f2b612 からの早送りで入ります。**
   - 実装6 の枝だけを入れる時に残る物：`10 dólares a hora` → **10 $·h**（時間をかけている。正しくは 1 時間あたり）、`60 km a hora` → km·h、`e 5 dólares en euros` → **€11.95**、`no 5 dólares` → 0、`5 a 10 metros` → 5000 m³、`일달러`・`分美元`。この枝では「a は単位や名前にありません」のように断ります。
   - 合格した試験：npm test 681、words-lang（212,144 で違い 0）、test-stray231 3/3、test-scales231 34/34、test-wordslang231 7/7、ratchet、typecheck、check:core・app・map。core は 540,858 バイト。**流していない：check.yml の残りの段、全体試験、実機。**
