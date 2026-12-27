@@ -19,8 +19,8 @@ const S = {
   simple: [770, async (H, v) => { await lib.keyMode(H.page, 'easy'); await sleep(900); await calc(H, ['495 / 3', '1250 + 10%']); await sleep(3500); return field(H); }],
   // the big picture: a sum of roots; and for the pictures 6 to 8 a unit, a line of the history used by its number, a circuit with its table
   root: [770, async (H, v) => { await calc(H, ['1200 + ' + v.vat, v.unit, '√8 + √18']); await sleep(3500); return field(H); }],
-  inch: [770, async (H) => { await calc(H, ['60 mph to km/h', '5 in to cm']); await sleep(3500); return field(H); }],
-  conv: [770, async (H) => { await calc(H, ['60 mph to km/h', '77 °F to °C', '5 in to cm']); await lib.keyMode(H.page, 'conv'); await sleep(1500);
+  inch: [770, async (H, v) => { await calc(H, [`60 mph ${v.to} km/h`, v.inch]); await sleep(3500); return field(H); }],
+  conv: [770, async (H, v) => { await calc(H, [`60 mph ${v.to} km/h`, `77 °F ${v.to} °C`, v.inch]); await lib.keyMode(H.page, 'conv'); await sleep(1500);
     await H.page.evaluate(async () => { const w = (m) => new Promise((r) => setTimeout(r, m)), P = document.getElementById('convpane'), s = P.querySelectorAll('.cp-row select'), i = P.querySelectorAll('.cp-row input'), c = ['27', 'in', 'cm_c']; for (const k of [0, 1]) { s[k].value = c[k + 1]; s[k].dispatchEvent(new Event('change', { bubbles: true })); await w(500); } i[0].value = c[0]; i[0].dispatchEvent(new InputEvent('input', { bubbles: true })); await w(2500); i[0].blur(); getSelection().removeAllRanges(); });
     return { pane: await box(H.page, '#convpane'), keys: await box(H.page, '#keypad'), said: await H.page.evaluate(() => Array.from(document.querySelectorAll('#convpane .cp-row input'), (x) => x.value).join(' = ')) }; }],
   again: [860, async (H, v) => { await calc(H, ['1500 × 3', '450 × 10', '1200 × 5', '#1 + #2 + #3', '#4 + ' + v.vat]); await sleep(3500); const f = await field(H); f.list = await H.page.evaluate(() => { const h = Array.from(document.querySelectorAll('.h-item')).filter((x) => x.offsetHeight), a = h[0].getBoundingClientRect(), b = h[3].getBoundingClientRect(); return [0, a.top - 8, innerWidth, b.bottom - a.top + 7]; }); return f; }],

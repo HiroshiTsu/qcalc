@@ -23,13 +23,15 @@ const EN = {
   units: ['Units and currencies', 'Pick the units, or type 60 mph to km/h'],
   it: ['Circuits and truth tables', 'With steps: logic, subnets, number bases, regex and more'],
 };
-const simple = ['450 + 10%', '495 / 3', '12 × (3 + 4)'], inch = '5 in to cm';
+const simple = ['450 + 10%', '495 / 3', '12 × (3 + 4)'];
+// (picture 6 and the lines of the history before it: inch, 60 mph to km/h, 77 °F to °C as the people of the language write them. The app of 2.3.1 reads each of these; to: its word for “to”.
+// Not in Korean, Chinese and Japanese: there it reads the word after a unit in words, 5인치를 cm로, but not after a sign, 60 mph를 km/h로. So these two lines keep “to” there.)
 const V = {
-  'es-419': { upto: ' las ventas', lang: 'es', locale: 'es-MX', tz: 'America/Mexico_City', vat: '16%', unit: inch, cur: ['USD', 'MXN'], easy: simple, t: ES },
-  'es-ES': { upto: ' las ventas', lang: 'es', locale: 'es-ES', tz: 'Europe/Madrid', vat: '21%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: ES },
-  'en-US': { upto: ' the sales', lang: 'en', locale: 'en-US', tz: 'America/New_York', vat: '10%', unit: '6 ft to cm', cur: ['EUR', 'USD'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
-  'en-GB': { upto: ' the sales', lang: 'en', locale: 'en-GB', tz: 'Europe/London', vat: '20%', unit: '6 ft to cm', cur: ['EUR', 'GBP'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
-  ja: { upto: '（', bill: '12800', price: '800', lang: 'ja', locale: 'ja-JP', tz: 'Asia/Tokyo', vat: '10%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'JPY'], easy: ['1980 + 10%', '2178 / 3', '12 × (3 + 4)'], t: {
+  'es-419': { inch: '5 pulgadas a cm', to: 'a', upto: ' las ventas', lang: 'es', locale: 'es-MX', tz: 'America/Mexico_City', vat: '16%', unit: '6 ft a cm', cur: ['USD', 'MXN'], easy: simple, t: ES },
+  'es-ES': { inch: '5 pulgadas a cm', to: 'a', upto: ' las ventas', lang: 'es', locale: 'es-ES', tz: 'Europe/Madrid', vat: '21%', unit: '6 ft a cm', cur: ['USD', 'EUR'], easy: simple, t: ES },
+  'en-US': { inch: '5 inches to cm', to: 'to', upto: ' the sales', lang: 'en', locale: 'en-US', tz: 'America/New_York', vat: '10%', unit: '6 ft to cm', cur: ['EUR', 'USD'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
+  'en-GB': { inch: '5 inches to cm', to: 'to', upto: ' the sales', lang: 'en', locale: 'en-GB', tz: 'Europe/London', vat: '20%', unit: '6 ft to cm', cur: ['EUR', 'GBP'], conv: ['5', 'mi', 'km_c'], easy: simple, t: EN },
+  ja: { inch: '5インチをcmに', to: 'to', upto: '（', bill: '12800', price: '800', lang: 'ja', locale: 'ja-JP', tz: 'Asia/Tokyo', vat: '10%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'JPY'], easy: ['1980 + 10%', '2178 / 3', '12 × (3 + 4)'], t: {
     big: ['関数電卓', '仕事・学校・毎日の計算に'],
     all: ['仕事・学校・毎日の計算に', '分数のまま正確。履歴は番号で使い回せます'],
     work: ['仕事に', '損益分岐点：いくつ売れば費用をまかなえるか'],
@@ -39,7 +41,7 @@ const V = {
     graphs: ['2D・3D のグラフ', '面積・零点・接線も。3D は QCalc Pro'],
     units: ['単位と通貨', '単位を選ぶか、60 mph to km/h と打つだけ'],
     it: ['論理回路と真理値表', '途中式つき：論理・サブネット・基数変換・正規表現など'] } },
-  'pt-BR': { upto: ', as vendas', lang: 'pt-BR', locale: 'pt-BR', tz: 'America/Sao_Paulo', vat: '10%', unit: inch, cur: ['USD', 'BRL'], easy: simple, t: {
+  'pt-BR': { inch: '5 polegadas em cm', to: 'em', upto: ', as vendas', lang: 'pt-BR', locale: 'pt-BR', tz: 'America/Sao_Paulo', vat: '10%', unit: '6 ft em cm', cur: ['USD', 'BRL'], easy: simple, t: {
     big: ['Calculadora científica', 'Trabalho · escola · casa'],
     all: ['Trabalho, escola e casa', 'Frações exatas, histórico numerado, sem internet'],
     work: ['Para o trabalho', 'Ponto de equilíbrio: quantas vendas cobrem os custos?'],
@@ -49,7 +51,7 @@ const V = {
     graphs: ['Gráficos 2D e 3D', 'Áreas, zeros e tangentes; 3D com QCalc Pro'],
     units: ['Unidades e moedas', 'Escolha a unidade ou digite 60 mph to km/h'],
     it: ['Circuitos e tabelas-verdade', 'Com passos: lógica, sub-redes, bases, regex e mais'] } },
-  de: { upto: ' deckt', lang: 'de', locale: 'de-DE', tz: 'Europe/Berlin', vat: '19%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: {
+  de: { inch: '5 Zoll in cm', to: 'in', upto: ' deckt', lang: 'de', locale: 'de-DE', tz: 'Europe/Berlin', vat: '19%', unit: '6 ft in cm', cur: ['USD', 'EUR'], easy: simple, t: {
     big: ['Wissenschaftlicher\nTaschenrechner', 'Beruf · Schule · Alltag'],
     all: ['Beruf, Schule und Alltag', 'Exakte Brüche, nummerierter Verlauf, offline'],
     work: ['Für den Beruf', 'Break-even: Wie viele Verkäufe decken die Kosten?'],
@@ -59,7 +61,7 @@ const V = {
     graphs: ['2D- und 3D-Graphen', 'Flächen, Nullstellen, Tangenten; 3D mit QCalc Pro'],
     units: ['Einheiten und Währungen', 'Einheit wählen oder 60 mph to km/h eintippen'],
     it: ['Schaltungen, Wahrheitstabellen', 'Mit Schritten: Logik, Subnetze, Zahlensysteme, Regex'] } },
-  fr: { upto: ', les ventes', lang: 'fr', locale: 'fr-FR', tz: 'Europe/Paris', vat: '20%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: {
+  fr: { inch: '5 pouces en cm', to: 'en', upto: ', les ventes', lang: 'fr', locale: 'fr-FR', tz: 'Europe/Paris', vat: '20%', unit: '6 ft en cm', cur: ['USD', 'EUR'], easy: simple, t: {
     big: ['Calculatrice scientifique', 'Travail · études · maison'],
     all: ['Travail, études, maison', 'Fractions exactes, historique numéroté, hors ligne'],
     work: ['Pour le travail', 'Seuil de rentabilité : combien de ventes à faire ?'],
@@ -69,7 +71,7 @@ const V = {
     graphs: ['Graphiques 2D et 3D', 'Aires, zéros et tangentes ; 3D avec QCalc Pro'],
     units: ['Unités et devises', 'Choisissez l’unité ou tapez 60 mph to km/h'],
     it: ['Circuits, tables de vérité', 'Avec les étapes : logique, sous-réseaux, bases, regex'] } },
-  it: { upto: ' i ricavi', lang: 'it', locale: 'it-IT', tz: 'Europe/Rome', vat: '22%', unit: inch, cur: ['USD', 'EUR'], easy: simple, t: {
+  it: { inch: '5 pollici in cm', to: 'in', upto: ' i ricavi', lang: 'it', locale: 'it-IT', tz: 'Europe/Rome', vat: '22%', unit: '6 ft in cm', cur: ['USD', 'EUR'], easy: simple, t: {
     big: ['Calcolatrice scientifica', 'Lavoro · studio · casa'],
     all: ['Lavoro, studio e casa', 'Frazioni esatte, cronologia numerata, offline'],
     work: ['Per il lavoro', 'Punto di pareggio: quante vendite coprono i costi?'],
@@ -79,7 +81,7 @@ const V = {
     graphs: ['Grafici 2D e 3D', 'Aree, zeri e tangenti; 3D con QCalc Pro'],
     units: ['Unità e valute', 'Scegli l’unità o scrivi 60 mph to km/h'],
     it: ['Circuiti e tabelle di verità', 'Con i passaggi: logica, sottoreti, basi, regex e altro'] } },
-  id: { upto: ', penjualan', bill: '250000', price: '8000', lang: 'id', locale: 'id-ID', tz: 'Asia/Jakarta', vat: '11%', unit: inch, cur: ['USD', 'IDR'], easy: simple, t: {
+  id: { inch: '5 inci ke cm', to: 'ke', upto: ', penjualan', bill: '250000', price: '8000', lang: 'id', locale: 'id-ID', tz: 'Asia/Jakarta', vat: '11%', unit: '6 ft ke cm', cur: ['USD', 'IDR'], easy: simple, t: {
     big: ['Kalkulator ilmiah', 'Kerja · sekolah · sehari-hari'],
     all: ['Kerja, sekolah, sehari-hari', 'Pecahan persis, riwayat bernomor, tanpa internet'],
     work: ['Untuk kerja', 'Titik impas: berapa penjualan untuk menutup biaya?'],
@@ -89,7 +91,7 @@ const V = {
     graphs: ['Grafik 2D dan 3D', 'Luas, akar, garis singgung; 3D dengan QCalc Pro'],
     units: ['Satuan dan mata uang', 'Pilih satuan atau ketik 60 mph to km/h'],
     it: ['Rangkaian & tabel kebenaran', 'Dengan langkah: logika, subnet, basis, regex, dll.'] } },
-  ko: { upto: ' 매출이', bill: '62000', price: '8000', lang: 'ko', locale: 'ko-KR', tz: 'Asia/Seoul', vat: '10%', unit: inch, cur: ['USD', 'KRW'], easy: simple, easyName: '간단', t: {
+  ko: { inch: '5인치를 cm로', to: 'to', upto: ' 매출이', bill: '62000', price: '8000', lang: 'ko', locale: 'ko-KR', tz: 'Asia/Seoul', vat: '10%', unit: '6 ft to cm', cur: ['USD', 'KRW'], easy: simple, easyName: '간단', t: {
     big: ['공학용 계산기', '업무 · 학교 · 일상'],
     all: ['업무·학교·일상 계산', '분수 그대로 정확하게, 답은 번호로 다시 사용'],
     work: ['업무에', '손익분기점: 몇 개를 팔아야 비용이 나올까?'],
@@ -99,7 +101,7 @@ const V = {
     graphs: ['2D·3D 그래프', '넓이·근·접선까지. 3D는 QCalc Pro'],
     units: ['단위와 통화', '단위를 고르거나 60 mph to km/h 입력'],
     it: ['논리 회로와 진리표', '풀이 과정과 함께: 논리·서브넷·진법·정규 표현식'] } },
-  'zh-TW': { upto: '（', bill: '2800', price: '80', lang: 'zh-TW', locale: 'zh-TW', tz: 'Asia/Taipei', vat: '5%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'TWD'], easy: simple, easyName: '簡易', t: {
+  'zh-TW': { inch: '5吋換成公分', to: 'to', upto: '（', bill: '2800', price: '80', lang: 'zh-TW', locale: 'zh-TW', tz: 'Asia/Taipei', vat: '5%', unit: '30 坪 to m²', card: '27 in to cm', cur: ['USD', 'TWD'], easy: simple, easyName: '簡易', t: {
     big: ['工程計算機', '工作・學校・日常'],
     all: ['工作、學校、日常都好用', '分數保持精確，答案可用編號再算，離線可用'],
     work: ['工作用', '損益兩平點：賣出多少才夠付成本？'],
