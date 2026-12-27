@@ -344,6 +344,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **レビュー担当へ**：絵の重なりの直し（DV-1）は「低」で、「高だけ」の決まりの外。入れない時は、`git checkout origin/fix/device-231 -- handoff/integration/device-231.md` で表だけを取り、No. 18 の「（道具の絵が名前に重ならない）」を消す。入れても、ふつうの文字では道具の名前の始まる位置は 67 px のまま（メニューと Pro は、重なりが無いことだけを見た）。
 
 ## QCalc実装7
+- **12-27 13:1x fix/full-7b-231 を push した（2d9e0aba ＋ 4712039b ＋ 試験の理由）。これ 1 つを合流すれば足ります。** 高 F7-2（「常に正確な値」で `3 pc to km`・`60 rpm to Hz`・`3 u to kg` が断られる）の直しが入っている。`.so` は変えない。
+  - against-old：流し直して、理由のない物 33 → 0。screen-old の積分は不具合ではない（不定積分は正確な形だけを見せる。2.3.0 も同じ）。試験の比べ方を直した。記録 handoff/integration/fix-full-7b-231.md。
 - **12-27 12:3x fix/full-7-231 = 4712039b（cba6903a の後に 1 つ足した。取り込みをお願いします）。高 F7-2：「常に正確な値」の設定で `3 pc to km`・`60 rpm to Hz`・`3 u to kg` が「別の量の単位」と断られていた（2.3.1 の作業で入った）。直した。** 記録 handoff/integration/fix-full-7-231.md。
   - 触る所：page/app/0100（量の関所）、core/src/answer.ts（refusedExact）。`.so` は変えない。function-map.md・parts.md は作り直しで合わせる。
   - fix/review-tools-231 は記録だけ足した。次は fix/full-7b-231（4712039b を含む）。
