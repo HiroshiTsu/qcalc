@@ -22,7 +22,7 @@
     "t.5-inches-to-cm.2cedf8": "5 pouces en cm",
     "t.everyday-words-can-be-typed.1770f1": "Vous pouvez aussi écrire vos calculs avec des mots français : {0}",
     "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 affiche maintenant aussi la fraction : 1/3 ≈ 0,333…",
-    "t.148-currencies-from-every.0307a3": "148 monnaies du monde entier. Cherchez monnaies et unités par pays, nom ou symbole",
+    "t.148-currencies-from-every.0307a3": "148 devises du monde entier. Cherchez devises et unités par pays, nom ou symbole",
     "t.in-between-two-amounts.1353f0": "« in » entre deux grandeurs convertit : 5 ft in cm donne 152,4 cm. Pour 6:2 et 9 to cm, QCalc demande ce que vous voulez dire. Corrigé aussi : 0,5 °C/W + 1,2 K/W donne 1,7 K/W. Les résultats de l’historique restent tels quels",
     "t.what-is-new-in-2-3-1-user.dce172": "Nouveautés de la 2.3.1 (manuel) ›",
     "t.also-new-in-2-3.1d6be1": "Aussi nouveau dans la 2.3",
