@@ -370,7 +370,7 @@
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
       if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
-      p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
+      p.text = niceNumber(p.x) || short(p.x, 10);
     }
     // (the same crossing found from two neighbours: once; in order)
     pts.sort((p, q) => p.x - q.x);
@@ -408,7 +408,8 @@
     }
     return '';
   }
-  const short = (v) => String(+(+v).toPrecision(5));
+  // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
+  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');

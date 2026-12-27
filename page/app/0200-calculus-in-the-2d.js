@@ -200,7 +200,7 @@
     out.textContent = '';
     if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
     const nice = (v) => niceNumber(v) || short(v);
-    const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
+    const pair = (x, y) => pairText(nice(x), nice(y));
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
     ext.forEach((e, k) => {
       const yy = ys[k];

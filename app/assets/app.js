@@ -7807,7 +7807,8 @@
     return out.length && out.every(isFinite) ? out : null;
   }
   const around = (xs, w) => [r6(Math.min(...xs) - w), r6(Math.max(...xs) + w)];
-  const pairText = (...v) => '(' + v.map(short).join(', ') + ')';
+  // (a point as it is written in the number format of now: (−1.5, 2), with the decimal comma (−1,5; 2))
+  const pairText = (...v) => toDisplay('(' + v.map((x) => (typeof x === 'number' ? short(x) : x)).join(', ') + ')');
   async function formGraph() {
     if (!formGraphable()) return;
     const id = CF.id, F = FORMS[id], g = formValue;
@@ -7880,7 +7881,7 @@
       if (inf) return openPlotWith([f], { range: /^[−-]/.test(a) ? ['-60', '0'] : ['0', '60'] });
       const p = await near(a, 5);
       const y = numberOr(await askNumber(F.build(g, CF.dir)), NaN, () => NaN);
-      const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
+      const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? toDisplay(short(y)) : '') : pairText(p ? p.x : a, y);
       return openPlotWith([f], { range: p && p.range, pts: p && isFinite(y) ? [{ x: p.x, y, label: lbl }] : null, marks: p && !isFinite(y) ? [{ x: a }] : null });
     }
     if (id === 'dsolve') {
@@ -7888,7 +7889,7 @@
       if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('t.could-not-draw-the-solution.ef6954', 'Could not draw the solution', '解をグラフにできませんでした');
       if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('t.enter-y-0-to-draw-the.33e64d', 'Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
       const y0 = numberOr(await askNumber(g('y0')), NaN, () => NaN);
-      return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + short(y0) }] : null });
+      return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + toDisplay(short(y0)) }] : null });
     }
   }
   // the rows of a matrix (2 or 3 columns) as points in the 2D or 3D graph
@@ -15856,7 +15857,7 @@
     out.textContent = '';
     if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
     const nice = (v) => niceNumber(v) || short(v);
-    const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
+    const pair = (x, y) => pairText(nice(x), nice(y));
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
     ext.forEach((e, k) => {
       const yy = ys[k];
@@ -17003,7 +17004,7 @@
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
       if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await P.lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
-      p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
+      p.text = niceNumber(p.x) || short(p.x, 10);
     }
     // (the same crossing found from two neighbours: once; in order)
     pts.sort((p, q) => p.x - q.x);
@@ -17041,7 +17042,8 @@
     }
     return '';
   }
-  const short = (v) => String(+(+v).toPrecision(5));
+  // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
+  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');
