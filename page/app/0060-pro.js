@@ -350,6 +350,7 @@
   // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
   engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
   engineOpts.withFraction = withFraction; // (for the other parts: a name less that they take from this one)
+  engineOpts.line = optsFor; engineOpts.forms = plainerForms; // (an answer in the forms of the field, for the notes)
   engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
