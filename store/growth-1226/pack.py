@@ -25,7 +25,7 @@ for l in get(PIC, 'store/growth-1226/final/alt-texts.md').decode().split('\n'):
     elif l.startswith('- ') and k: n, t = l[2:].split('：', 1); alts[k][n] = t
 films = []
 for i, (l, pics, film, words) in enumerate(L):
-    d = os.path.join(OUT, f'{i + 1:02d}-{l}'); p = re.split(r'^@(\w+)\n', get(TEXT, f'store/texts-1226/text/{l}.txt').decode(), flags=re.M); t = {x: y.strip('\n') for x, y in zip(p[1::2], p[2::2])}
+    d = os.path.join(OUT, f'{i + 1:02d}-{l}'); p = re.split(r'^@(\w+)\n', (get(TEXT, f'store/texts-1226/text/{l}.txt').decode() if words else ''), flags=re.M); t = {x: y.strip('\n') for x, y in zip(p[1::2], p[2::2])}
     for n, (x, m) in enumerate(LIMIT.items() if words else []):
         if not 0 < len(t.get(x, '')) <= m: bad.append(f'{l}: {x} has {len(t.get(x, ""))} letters, {m} at most')
         put(f'{d}/{n + 1}-{["name", "short-description", "full-description"][n]}.txt', t.get(x, ''))
