@@ -192,6 +192,16 @@
     }
     return tot;
   }
+  // a time in a period, "4 h a year", as it is said in any of the languages of the app: [the time as typed, the seconds of the period], or null
+  // ((feature/next-8) the period first too, as in Japanese, Korean and Chinese: 年 4 h, 연간 4 h, 每年 4 h; and 4 h all’anno, a la semana, in der Woche)
+  const PERIODS = [[365 * 86400, 'year y jahr año ano an année anno tahun 년 年 年間 年间'], [30 * 86400, 'month mo monat mes mês mois mese bulan 월 月 か月 ヶ月 개월 個月'], [604800, 'week w woche semana semaine settimana minggu 주 週 周 週間 星期'], [86400, 'day d tag día dia jour giorno hari 일 日 天 日間']];
+  function perPeriod(t) {
+    const raw = String(t || '').trim(), per = {}; for (const [n, ws] of PERIODS) for (const w of ws.split(' ')) per[w] = n;
+    const f = /^(?:[毎每매]?\s*([年月週周日년월주일])[間间간]?に?|연간?)\s*(\d.*)$/.exec(raw); // (first: in 年 3 日 the 日 is of the time)
+    if (f) return [f[2], per[f[1] || '년']];
+    const m = /^(.+?)(?:\s*\/\s*|\s+(?:(?:per|every|each|a|pro|im|in der|jede[ns]?|por|al|a la|cada|ao|à|par|chaque|au|alla|ogni|setiap|tiap)\s+|all['’]|l['’])?)([^\s\d/]+)$/i.exec(raw);
+    return m && Object.hasOwn(per, m[2].toLowerCase()) ? [m[1], per[m[2].toLowerCase()]] : null;
+  }
   // a rate per second ("120/h", "2 per min") or the mean interval ("30 s")
   function rateIn(t, what) {
     const s = jpU(t).replace(/\s*per\s*/i, '/');
@@ -731,7 +741,7 @@
       } },
     { k: 'sla', label: T('t.sla-and-downtime.dd28cb', 'SLA and downtime', 'SLA と停止時間'),
       fields: [['a', T('t.availability-99-95-or.0a6c1c', 'Availability (99.95 %) or downtime (4 h a year)', '稼働率（99.95 %）か停止時間（年 4 h）'), '99.95 %', {}], ['parts', T('t.services-in-series-each-one.9e256e', 'Services in series (each one’s SLA, optional)', '直列のサービス（それぞれの SLA、なくてもよい）'), '', {}]],
-      ex: [[T('t.three-and-a-half-nines.3a77bd', 'Three and a half nines', 'スリーナインハーフ'), { a: '99.95 %', parts: '' }], [T('t.downtime-given.856665', 'Downtime given', '停止時間から'), { a: '8 h 45 min per year', parts: '' }], [T('t.web-app-and-db.b4c05f', 'Web, app and DB', 'Web・アプリ・DB'), { a: '', parts: '99.99 % 99.95 % 99.9 %' }]],
+      ex: [[T('t.three-and-a-half-nines.3a77bd', 'Three and a half nines', 'スリーナインハーフ'), { a: '99.95 %', parts: '' }], [T('t.downtime-given.856665', 'Downtime given', '停止時間から'), { a: T('t.8-h-45-min-a-year.6f178b', '8 h 45 min a year', '年 8 h 45 min'), parts: '' }], [T('t.web-app-and-db.b4c05f', 'Web, app and DB', 'Web・アプリ・DB'), { a: '', parts: '99.99 % 99.95 % 99.9 %' }]],
       hint: T('t.allowed-downtime-1.307701', 'Allowed downtime = (1 − availability) × the period: a year of 365 days, a month of 30 days, a week, a day. Services that all must work (in series) multiply: 99.99 % × 99.95 % × 99.9 % ≈ 99.84 %. For devices side by side (in parallel) and k of n: the availability in “Queues, reliability, performance and networks”.', '許される停止時間 = (1 − 稼働率) × 期間：1 年は 365 日、1 か月は 30 日、1 週間、1 日。すべて動く必要のあるサービス（直列）は掛け算：99.99 % × 99.95 % × 99.9 % ≈ 99.84 %。並列や n 台中 k 台は「待ち行列・信頼性・性能・ネットワーク」の稼働率へ。'),
       input: (v) => (opt(v.a) ? v.a : '') + (opt(v.parts) ? ' ' + v.parts : ''),
       compute: async (v, ctx) => {
@@ -750,13 +760,9 @@
           const s = jpU(v.a);
           if (/^[\d.,]+\s*%?$/.test(s)) { const a0 = pct(v.a, T('t.availability.681b5b', 'Availability', '稼働率')); av = av === null ? a0 : FR.mul(a0, av); }
           else {
-            // the period in any of the languages: year, Jahr, año, an, anno, ano, tahun, 년, 年 …
-            const Y = 365 * 86400, Mo = 30 * 86400, Wk = 604800, D = 86400, per = {};
-            for (const [v, ws] of [[Y, 'year y jahr año ano an année anno tahun 년 年'], [Mo, 'month mo monat mes mês mois mese bulan 월 月 か月 ヶ月'], [Wk, 'week w woche semana semaine settimana minggu 주 週 周'], [D, 'day d tag día dia jour giorno hari 일 日 天']]) for (const w of ws.split(' ')) per[w] = v;
-            const raw = String(v.a).trim();
-            const mm = /^(.+?)\s*(?:\/|\s(?:per|a|pro|im|por|al|ao|par|au|setiap|tiap)?)\s*([^\s\d/]+)$/i.exec(raw);
-            if (!mm || !per[mm[2].toLowerCase()]) throw SetErr('t.downtime-a-time-and-the.895408', 'Downtime: a time and the period (4 h a year, 20 min / month)', '停止時間：時間と期間（4 h a year、20 min / month）');
-            const dtF = timeFr(mm[1], T('t.downtime.99b2b5', 'Downtime', '停止時間')), P = per[mm[2].toLowerCase()], PF = FR.R(BigInt(P)), dt = FR.num(dtF);
+            const mm = perPeriod(v.a);
+            if (!mm) throw SetErr('t.downtime-a-time-and-the.895408', 'Downtime: a time and the period (4 h a year, 20 min / month)', '停止時間：時間と期間（年 4 h、20 min / 月）');
+            const dtF = timeFr(mm[0], T('t.downtime.99b2b5', 'Downtime', '停止時間')), P = mm[1], PF = FR.R(BigInt(P)), dt = FR.num(dtF);
             if (FR.cmp(dtF, PF) > 0) throw SetErr('t.the-downtime-is-longer-than.3b74b6', 'The downtime is longer than the period', '停止時間が期間より長いです');
             const a0 = FR.sub(FR.ONE, FR.div(dtF, PF));
             steps.push(TF('t.1.a968bb', '1 − {0} ÷ {1} = {2}', '1 − {0} ÷ {1} = {2}', hms(dt), hms(P), pc(a0, 8)));

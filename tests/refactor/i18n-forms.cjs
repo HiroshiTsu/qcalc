@@ -1,6 +1,7 @@
 // The form of the texts of the page (2.3.1, fix/spelling-2-231): mistakes that a rule sees without a dictionary, in every language file (texts, messages, names of the keys, categories).
 //   1 French, Italian: ’ between letters, not ' (l’intervalle)   2 French: a space before : ; ? !   3 the same word twice (de de)   4 two spaces, a space before , or .
 //   5 Spanish: ¿ with ? and ¡ with !
+//   7 (feature/next-8) one word for one thing: 子網路 (not 子網) in zh-TW, dígito in pt-BR (algarismo only in the terms algarismo romano and algarismos significativos)
 //   6 (D-195) the English of the page and of its manual is American: center, meter, color, aluminum (what is typed, metre and litre, is read as before: core/src/spellings.ts, not looked at)
 // What is right though a rule says no is in FINE, each with its reason. Usage: node tests/refactor/i18n-forms.cjs [TREE]
 'use strict';
@@ -22,7 +23,9 @@ const RULES = [
   ['two spaces', null, /[^\s_] {2,}\S/],
   ['a space before , or .', null, new RegExp('[' + L + '\\d)] [,.](?:\\s|$)')],
   ['? without ¿', ['es'], (s) => /[a-záéíóúñ)»]\?(?:\s|$)/.test(s) && !s.includes('¿')],
-  ['! without ¡', ['es'], (s) => /[a-záéíóúñ)»]!(?:\s|$)/.test(s) && !s.includes('¡')]
+  ['! without ¡', ['es'], (s) => /[a-záéíóúñ)»]!(?:\s|$)/.test(s) && !s.includes('¡')],
+  ['子網 for 子網路', ['zh-TW'], /子網(?!路)/],
+  ['algarismo for dígito', ['pt-BR'], /algarismos?(?! ?(?:romano|significativo))(?!s)|\balg\./i]
 ];
 // the texts between quotes of a file, the comments left out
 function texts(src) {
@@ -64,9 +67,9 @@ if (english.length < 9000) bad.push('only ' + english.length + ' English texts f
 for (const t of ['Disk with a centre', 'in square metres', 'Text colour', 'Normalised']) if (!BRITISH.test(t)) bad.push('the check does not see «' + t + '»');
 for (const t of ['clockwise', 'otherwise it rises', 'exercises', 'programmer keys', 'Cancellation', 'a precise value']) if (BRITISH.test(t)) bad.push('the check refuses «' + t + '»');
 // it sees each of the mistakes that were there in 2.3.0, and leaves the right ones
-const MUST = [['fr', "Vérifiez l'intervalle", "' for ’"], ['it', "Controlla l'intervallo", "' for ’"], ['fr', 'Wi-Fi: 20 dBm', 'no space before : ; ? !'], ['de', 'Tippe auf eine Achse, um um sie zu drehen', 'the same word twice'], ['es', 'usar una una vez', 'the same word twice'], ['es', 'Quieres salir?', '? without ¿']];
+const MUST = [['zh-TW', '每個子網', '子網 for 子網路'], ['pt-BR', '3 algarismos', 'algarismo for dígito'], ['pt-BR', '15 alg.', 'algarismo for dígito'], ['fr', "Vérifiez l'intervalle", "' for ’"], ['it', "Controlla l'intervallo", "' for ’"], ['fr', 'Wi-Fi: 20 dBm', 'no space before : ; ? !'], ['de', 'Tippe auf eine Achse, um um sie zu drehen', 'the same word twice'], ['es', 'usar una una vez', 'the same word twice'], ['es', 'Quieres salir?', '? without ¿']];
 for (const [l, t, w] of MUST) if (!look(l, t).includes(w)) bad.push('the check does not see «' + t + '»: ' + w);
-for (const [l, t] of [['de', 'Flächen, die die Oberfläche bilden'], ['fr', 'n! = n × (n − 1)'], ['fr', 'Plage : 3 ; fin !'], ['it', 'passo passo'], ['es', '¿Salir?']]) if (look(l, t).length) bad.push('the check refuses «' + t + '»: ' + look(l, t));
+for (const [l, t] of [['de', 'Flächen, die die Oberfläche bilden'], ['fr', 'n! = n × (n − 1)'], ['fr', 'Plage : 3 ; fin !'], ['it', 'passo passo'], ['es', '¿Salir?'], ['zh-TW', '子網路遮罩'], ['pt-BR', 'algarismos significativos, um algarismo romano']]) if (look(l, t).length) bad.push('the check refuses «' + t + '»: ' + look(l, t));
 for (const b of bad) console.log('NG  ' + b);
 console.log((bad.length || n < 60000 ? 'FAIL' : 'PASS') + ' the form of the texts: ' + n + ' texts of the eight languages, ' + english.length + ' in English, ' + bad.length + ' wrong');
 process.exitCode = bad.length || n < 60000 ? 1 : 0;
