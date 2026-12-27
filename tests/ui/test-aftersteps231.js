@@ -49,7 +49,7 @@ const last = (r) => String(r).split(/ [=≈] /).pop();
         const names = (await chips()).slice(1);
         for (const name of names) {
           // (the line used again for each button: under the newest answer only)
-          const g = await more(() => p.evaluate((name) => { const l = Array.from(document.querySelectorAll('.h-steps')).filter((x) => x.getClientRects().length).pop(), x = l && Array.from(l.querySelectorAll('button')).find((y) => y.textContent.trim() === name); if (x) x.click(); return !!x; }, name), t + ' → ' + name); looks++;
+          const g = await more(() => p.evaluate((name) => { const l = Array.from(document.querySelectorAll('.h-steps')).filter((x) => x.getClientRects().length).pop(), x = l && Array.from(l.querySelectorAll('button')).find((y) => y.textContent.trim() === name); if (x) x.click(); return !!x; }, name), t + ' → ' + name); looks++; // text-ok: the name read from the button itself
           if (g && !near(value(last(g.result)), want, !g.approx && !/≈/.test(g.result))) faults.push({ of: t, button: name, line: g.expr, result: g.result });
           if (names.length > 1 && name !== names[names.length - 1]) await calc(typed(t));
         }
@@ -64,10 +64,10 @@ const last = (r) => String(r).split(/ [=≈] /).pop();
         }
       }
       // the memory
-      let sum = F(0n); await p.evaluate(() => Array.from(document.querySelectorAll('.key.mem')).find((x) => x.textContent.trim() === 'MC').click());
+      let sum = F(0n); await p.evaluate(() => Array.from(document.querySelectorAll('.key.mem')).find((x) => x.textContent.trim() === 'MC').click()); // text-ok: M+, M−, MR and MC in every language
       const did = [];
-      for (const [t, v] of items) { const op = R() < 0.6 ? 'M+' : 'M−'; const was = (await H.kept(['memory'])).memory; await field(typed(t)); await sleep(250); await p.evaluate((op) => Array.from(document.querySelectorAll('.key.mem')).find((x) => x.textContent.trim() === op).click(), op); for (let i = 0; i < 40; i++) { await sleep(200); const m = await H.kept(['memory']); if (m.memory !== was) break; } await sleep(200); sum = add(sum, op === 'M+' ? v : neg(v)); did.push(op + ' ' + t); if (R() < 0.3) { await field(''); await p.evaluate(() => window.qalcPause()); await p.reload(); await p.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 }); await sleep(700); did.push('(again)'); } }
-      await field(''); await p.evaluate(() => Array.from(document.querySelectorAll('.key.mem')).find((x) => x.textContent.trim() === 'MR').click()); await sleep(500);
+      for (const [t, v] of items) { const op = R() < 0.6 ? 'M+' : 'M−'; const was = (await H.kept(['memory'])).memory; await field(typed(t)); await sleep(250); await p.evaluate((op) => Array.from(document.querySelectorAll('.key.mem')).find((x) => x.textContent.trim() === op).click(), op); for (let i = 0; i < 40; i++) { await sleep(200); const m = await H.kept(['memory']); if (m.memory !== was) break; } await sleep(200); sum = add(sum, op === 'M+' ? v : neg(v)); did.push(op + ' ' + t); if (R() < 0.3) { await field(''); await p.evaluate(() => window.qalcPause()); await p.reload(); await p.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 }); await sleep(700); did.push('(again)'); } } // text-ok: M+, M−, MR and MC in every language
+      await field(''); await p.evaluate(() => Array.from(document.querySelectorAll('.key.mem')).find((x) => x.textContent.trim() === 'MR').click()); await sleep(500); // text-ok: M+, M−, MR and MC in every language
       const put = await p.evaluate(() => document.getElementById('expr').value);
       if (put) { const m = await more(() => p.keyboard.press('Enter'), 'MR ='); looks++; if (m && !near(value(last(m.result)), sum)) faults.push({ memory: did, put, result: m.result, right: sum.join('/') }); } else if (sum[0]) faults.push({ memory: did, put });
     } catch (e) { faults.push({ stopped: String(e && e.message).slice(0, 300) }); }
