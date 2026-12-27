@@ -532,6 +532,8 @@ jobs:
           r node tests/reading/words-said.cjs
           # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)
           r node tests/reading/evidence.cjs
+          # (VO-6, VO-8: $5, 5 $, 5$, 5 USD and 5 dollars are one value in any expression)
+          r node tests/reading/money-ways.cjs
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs

@@ -1207,7 +1207,9 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
 
   // 2 m and the /s after it
   private perUnits(b: Made): Made {
-    while ((this.op('/') || this.op('÷')) && this.unit(1)) { const at = this.peek(-1)!.a; this.p++; b = product(b, '/', this.expr(24, true), false, at); }
+    // (÷ $1 is by a dollar, no unit after what is before it: $5/2 kg ÷ $1, 6 km/2 h ÷ $3)
+    const amount = (): boolean => { const x = this.peek(1), y = this.peek(2); return !!x && x.k === 'name' && /^\p{Sc}$/u.test(x.v) && !!y && y.k === 'num'; };
+    while ((this.op('/') || this.op('÷')) && this.unit(1) && !amount()) { const at = this.peek(-1)!.a; this.p++; b = product(b, '/', this.expr(24, true), false, at); }
     return b;
   }
   // what stands after mod, rem, //: 7 m/s mod 2 m/s is of the 2 m/s (NG-520)
@@ -1332,7 +1334,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         if (v === '×' || v === '÷' || v === '/' || v === '//' || v === '\\') {
           if (rbp >= 20) break;
           this.p++;
-          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && (isMoney(left) || (isQuantity(left) && !timesNumber(left))))), was = left.spaced;
+          const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && (paid(left) || (isQuantity(left) && !timesNumber(left))))), was = left.spaced;
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           if (v !== '×') b = this.partOf(b);
@@ -1390,6 +1392,8 @@ export function isQuantity(n: Tree): boolean {
 // 60km/h × 1: a number after ×, no space in what is before it. 60km/h × 1/2 h is 60 km/h × (1/2 h), as in 2.2.0 (NG-547); with spaces, 60 km/h × 1/2 h, it is by the 2 h there and here
 // ($20: a quantity, as 20 $ is; $100/$20/h is 5 h, VO-6)
 const isMoney = (n: Tree): boolean => n.k === 'prod' && n.x.length === 2 && n.x[0].v.k === 'name' && /^\p{Sc}$/u.test(n.x[0].v.name) && n.x[1].v.k === 'num';
+// (so many of a money at the end of it: 2×$2, 8 ÷ $5, 4 dollars)
+const paid = (n: Tree): boolean => n.k === 'prod' && (isMoney(n) || (n.x.length > 1 && (paid(n.x[n.x.length - 1].v) || ((u, k) => u.k === 'name' && u.as === 'word' && MONEY.has(u.name.toLowerCase()) && k.k === 'num')(n.x[n.x.length - 1].v, n.x[n.x.length - 2].v))));
 const timesNumber = (n: Made): boolean => { if (n.k !== 'prod' || n.side || n.spaced) return false; const f = n.x[n.x.length - 1]; return f.op === '×' && !hasUnit(f.v) && !isQuantity(f.v); };
 // ---- a ± b (the field and the notation, texread.ts)
 const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after the unit in 2 m/s ± 0.1 m/s is of all of it)
@@ -1603,7 +1607,12 @@ export function parse(t: string, h = false): Tree | Unread | Refused {
 }
 // (a reading inside another one, the unit after "to", is this: what it asks belongs to the one around it)
 function readOnce(typed: string, holes = false): Tree | Unread | Refused {
-  try { return parseIn(typed, holes); } catch (e) {
+  try {
+    // (2 hours 15 dollars, 5 euros 5: what phrases.ts asks about)
+    const m = typed.endsWith('ʼʼ') ? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed) : null;
+    if (m) refuse('bars', typed.slice(0, -2), m[1] + ' × ' + m[4] + (m[5] ? ' ' + m[5] : ''), !m[5] ? m[2] + '.0' + m[4] + ' ' + m[3] : MONEY.has(m[3]!.toLowerCase()) || isCode(m[3]!) || /^\p{Sc}$/u.test(m[3]!) ? m[1] + '/(' + m[4] + ' ' + m[5] + ')' : m[4] + ' ' + m[5] + '/(' + m[1] + ')');
+    return parseIn(typed, holes);
+  } catch (e) {
     const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
     if (w) return { k: 'refused', why: 'name', text: w, first: '', second: '' };
     return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }

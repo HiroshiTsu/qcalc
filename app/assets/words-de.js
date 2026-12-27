@@ -8,6 +8,7 @@
   post: 'prozent=%|zum quadrat,im quadrat=^2|fakultät=!',
   ones: 'ein,eine,einen,einem,einer,der,die,das,den',
   halves: 'halbe,halber,halbes,halben,ein halber,eine halbe,ein halbes,einen halben,einer halben',
+  small: 'im dem ins am um sind es ca da das ab zu', // (words of the language that are units or names by chance: the el of 5 EL metros is no exalitre, WD-3)
   rates: 'am,im,in der,jede,jeder,jedes,jeden',
   cents: 'cent,cents',
   nums: 'eins=1|zwei=2|drei=3|vier=4|fünf=5|sechs=6|sieben=7|acht=8|neun=9|zehn=10',

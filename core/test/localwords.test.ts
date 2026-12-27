@@ -225,6 +225,16 @@ test('LW15 un millón, cien, cent, eine Million: a number of its own where none 
   } finally { useWords(null); }
 });
 
+// (WD-2, 2.3.2) the and and the at of a language beside a number are no e, y, a of the signs; im in German is no imaginary part
+test('WD2: 1 kg e 200, 3 kg a 5 €/kg, 50 Euro im Monat are not worked out by a letter', () => {
+  try {
+    for (const [lang, l] of [['it', ['1 kg e 200', '€ 5 e 50', '3 kg a 5 €/kg', '120 km a 60 km/h']], ['pt-BR', ['1 kg e 200', '3 kg a 5 reais/kg']], ['es', ['1 kg y 200', '3 kg a 5 €/kg', 'Si 5 dólares en euros', 'sin 5 dólares en euros', '5 más o menos 3', '100 euros más o menos 5 euros']], ['de', ['im 5 Dollar', '5 Meter im Meter']]] as const) {
+      useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); }
+    }
+    for (const [lang, t, e] of [['it', '5 euro e 50', '5.50 EUR'], ['de', '50 Euro im Monat mal 12', '50 EUR/month × 12'], ['es', '5 euros y 50', '5.50 EUR'], ['it', '3 km e 2 m', '3 km + 2 m'], ['it', '5 km e 300 m in m', '5 km + 300 m to m'], ['es', '3 horas y 30 minutos', '3 h + 30 min'], ['it', '2 e', ''], ['it', '3 + e', ''], ['es', '5 m a cm', ''], ['de', 'im(3)', ''], ['es', 'sin 5 grados', 'sin 5 deg'], ['es', 'Si(5) más 3', 'Si(5) + 3']] as const) { useWords(wordsOf(lang)); assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
+    useWords(wordsOf('zh-TW')); assert.equal(localExpr('一小時5美元'), ''); assert.equal(localExpr('3公尺50公分').replace(/ +/g, ' '), '3 m 50 cm');
+  } finally { useWords(null); }
+});
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
 const STRAY: Record<string, readonly string[]> = {
   'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '5 metros a quilômetros', '2 horas um minuto', '5 dólares o euro', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
@@ -269,7 +279,7 @@ test('LW17 (MO-1) money and its cents: 5 dollars 50 cents is 5.50 dollars, not t
   for (const [t, want] of [['5 dollars 50 cents', '5.50 dollars'], ['5 dollars and 5 cents', '5.05 dollars'], ['5 dollars 50 × 2', '5.50 dollars × 2'], ['$5 and 50 cents', '$5.50'], ['5 € 50', '5.50 €'], ['3 EUR 50 + 1', '3.50 EUR + 1'], ['5 euros 50 to dollars', '5.50 euros to dollars'], ['2 thousand 500 dollars 50 cents', '2500.50 dollars']]) assert.equal(oneAmount(t!), want, t);
   for (const t of ['5 pounds 50', '100 yen 50', '100 JPY 50', '5 EUR 5', '3 euros 500', '5 dollars 50 kg', '5 dollars × 50', '5 dollars 50%', '50 cents', '3 PSI 50', '5 dollars 50.5', '5 dollars 50 x']) assert.equal(oneAmount(t), t, t);
   try {
-    for (const [lang, t, want] of [['es', '5 euros con 50', '5.50 EUR'], ['es', '5 dólares y 5 centavos por 3', '5.05 USD × 3'], ['pt-BR', '5 reais e 50 centavos', '5.50 BRL'], ['fr', '5 euros et 50 centimes', '5.50 EUR'], ['fr', '3 euros 50 fois 2', '3.50 EUR × 2'], ['it', '5 euro e 50', '5.50 EUR'], ['de', '3 Euro und 50 Cent', '3.50 EUR'], ['de', '3 Euro 50 mal 2', '3.50 EUR × 2'], ['de', '50 Cent mal 3', '50 Cent × 3']] as const) { useWords(wordsOf(lang)); assert.equal(oneAmount(localExpr(t)), want, lang + ' ' + t); }
+    for (const [lang, t, want] of [['es', '5 euros con 50', '5.50 EUR'], ['es', '5 dólares y 5 centavos por 3', '5.05 USD × 3'], ['pt-BR', '5 reais e 50 centavos', '5.50 BRL'], ['fr', '5 euros et 50 centimes', '5.50 EUR'], ['fr', '3 euros 50 fois 2', '3.50 EUR × 2'], ['it', '5 euro e 50', '5.50 EUR'], ['de', '50 Euro im Monat mal 12', '50 EUR/month × 12'], ['de', '3 Euro und 50 Cent', '3.50 EUR'], ['de', '3 Euro 50 mal 2', '3.50 EUR × 2'], ['de', '50 Cent mal 3', '50 Cent × 3']] as const) { useWords(wordsOf(lang)); assert.equal(oneAmount(localExpr(t)), want, lang + ' ' + t); }
     useWords(wordsOf('es')); for (const t of ['50 centavos', '5 kg con 50', '5 kg y 50 centavos']) assert.equal(localExpr(t), '', t);
   } finally { useWords(null); }
 });

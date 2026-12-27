@@ -180,7 +180,9 @@
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
           if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
-          return asked(Object.assign({}, o, { expr: g.again }));
+          if (g.read === undefined) return asked(Object.assign({}, o, { expr: g.again }));
+          // (the same quantity in the unit that was typed, RU-1: it needs no gate, and what was read is said as it was typed, without the " to ¥/h")
+          return asked(Object.assign({}, o, { expr: g.again, opts: Object.assign({}, O, { ungated: true }) })).then((x) => (x && x.ok ? Object.assign(x, { parsed: g.read }) : asked(Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }))));
         });
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);

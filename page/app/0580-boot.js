@@ -333,8 +333,8 @@
   }
   async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
-    const asked = engineAsked || Bridge.send('init');
-    engineAsked = null; // (tapped to try again: asked anew)
+    const asked = QC.start.engine || Bridge.send('init');
+    QC.start.engine = null; // (tapped to try again: asked anew)
     const r = await asked;
     if (LATER) await LATER.words; // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
     setTimeout(afterStart, 0);

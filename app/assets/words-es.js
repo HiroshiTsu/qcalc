@@ -10,6 +10,7 @@
   ones: 'un,una,el,la',
   halves: 'medio,media',
   more: 'y media,y medio',
+  small: 'el y o u e a en es no ya da mi si', // (words of the language that are units or names by chance: the el of 5 EL metros is no exalitre, WD-3)
   rates: 'a la,al,cada,por cada', // (10 € a la hora: for each of them, VO-5)
   cents: 'centavo,centavos,céntimo,céntimos,centimo,centimos',
   nums: 'uno=1|dos=2|tres=3|cuatro=4|cinco=5|seis=6|siete=7|ocho=8|nueve=9|diez=10',

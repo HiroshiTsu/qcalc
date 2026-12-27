@@ -9,6 +9,7 @@
   ones: 'um,uma,o,a',
   halves: 'meio,meia',
   more: 'e meia,e meio',
+  small: 'o a as da das em no num um e', // (words of the language that are units or names by chance: the el of 5 EL metros is no exalitre, WD-3)
   rates: 'ao,à,cada,a cada,por cada',
   cents: 'centavo,centavos,cêntimo,cêntimos',
   nums: 'dois=2|duas=2|três=3|tres=3|quatro=4|cinco=5|seis=6|sete=7|oito=8|nove=9|dez=10',

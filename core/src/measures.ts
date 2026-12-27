@@ -1,6 +1,6 @@
 // QCalc core: what the usual units measure (2.3.1, D-181): one table, for what a conversion needs to know before the engine is asked. "5 ft in cm" is a conversion, for both are lengths; "5 kg in cm" is
 // not; and "9 to cm" has no unit to convert from. A unit that is not here measures nothing that is known (null), and nothing is decided by it.
-import type { Tree } from './tree.ts';
+import type { Refused, Tree, Unread } from './tree.ts';
 import { mixed } from './mixed.ts';
 import { FIXED, MONEY } from './units.ts';
 const TABLE: Readonly<Record<string, string>> = {
@@ -44,4 +44,48 @@ export const usualFor = (measure: string | null, to: string): string => { const 
 export function radiansOver(came: string, want: string, flat: boolean, unit: string, result: string): number {
   const turns = (t: string): number => { const m = /(?:^| )rad(-?\d)(?: |$)/.exec(t); return m ? Number(m[1]) : 0; }, degrees = (t: string): boolean => /(?<![A-Za-z])deg(?![a-z])|°(?![CF])/.test(t); // num-ok: count
   return flat ? turns(came) - turns(want) : came === 's-1' && came === want && degrees(unit) && !degrees(result) ? -1 : 0;
+}
+// the units in a value, each with its power: 10 USD/h × 8: USD 1, h −1; null when it is not known (a variable, an unknown, a function, 5 ft 3 in)
+type Read = Tree | Unread | Refused; type Value = (name: string) => Read | null;
+function unitsIn(n: Tree, any: boolean, value: Value): Powers | null { // (any: of an answer, whose units are the engine's, GJ, kilobits; value: of ans and of a name of the user's)
+  switch (n.k) {
+    case 'num': return new Map();
+    case 'group': case 'neg': return unitsIn(n.x, any, value);
+    case 'post': return n.op === '%' ? unitsIn(n.x, any, value) : null;
+    case 'name': if (n.as === 'own' || n.as === 'ans') { const v = value(n.name); return v && v.k !== 'other' && v.k !== 'refused' ? unitsIn(v, any, () => null) : null; } return n.as === 'word' && (any || of1(n.name)) ? new Map([[n.name, 1]]) : null;
+    case 'pow': { const b = unitsIn(n.base, any, value), e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x.k === 'num' ? '-' + e.x.text : e.k === 'num' ? e.text.replace('−', '-') : ''; return b && /^-?\d$/.test(t) ? times(new Map(), b, Number(t)) : null; } // num-ok: count
+    case 'prod': { if (n.side && n.x.filter((f) => f.v.k === 'num').length > 1) return null; const all: Powers = new Map(); for (const f of n.x) { const u = unitsIn(f.v, any, value); if (!u) return null; times(all, u, f.op === '/' ? -1 : 1); } return all; }
+    case 'sum': { const l = n.x.filter((t) => !(t.v.k === 'post' && t.v.op === '%')), u = l.map((t) => unitsIn(t.v, any, value)), m = u.map((x) => (x ? sizeOf(x) : null)); return l.length && m[0] !== null && m.every((x) => x === m[0]) ? u[0]! : null; }
+    default: return null;
+  }
+}
+// what units with their powers measure, L −2 of km/L; null when one is not known
+const sizeOf = (u: Powers): string | null => { const all: Powers = new Map(); for (const [x, k] of u) { const m = of1(x); if (!m || m === 'one') return null; times(all, of(m), k); } return Array.from(all).filter(([, e]) => e).map(([d, e]) => d + e).sort().join(' '); };
+const of1 = (u: string): string => OF.get(u) || ((/^[A-Z]{3}$/.test(u) ? FIXED.has(u) : MONEY.has(u.toLowerCase())) ? '$' : /^(?:[kMGT]?bps|mpg)$/.test(u) ? 'one' : '');
+/**
+ * The unit to give an answer in when the engine's best one is one that nobody uses (2.3.2, RU-1): a pay per hour came in ¥/s, 6 L/100 km × 1.2 in μm², a download of 100 MB in 8 s in kB/ms, 3 L/h in mm³/s.
+ * n: what was typed; r: the answer. The typed unit, the money of the answer in it: ¥/h; '' when the answer is well as it is (60 m/min is 1 m/s, 500 N/m² 500 Pa).
+ */
+export function rateUnit(n0: Read, r: Read, value: Value = () => null): string {
+  if (n0.k === 'other' || n0.k === 'refused' || r.k === 'other' || r.k === 'refused') return '';
+  let n: Tree = n0;
+  while (n.k === 'define' || n.k === 'where') n = n.x;
+  const t = unitsIn(n, false, value), c = unitsIn(r, true, value);
+  if (!t || !c) return '';
+  const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0), down = l.filter(([, p]) => p < 0), came = (re: RegExp): boolean => Array.from(c.keys()).some((u) => re.test(u));
+  if (up.length !== 1 || down.length > 1) return '';
+  const was = sizeOf(t), is = sizeOf(c);
+  if (was !== null && is !== null && was !== is) return ''; // (another line was ans)
+  const [a, p] = up[0]!, [b, q] = down[0] || ['', -1], A = of1(a), B = b ? of1(b) : '', per = '/' + b + (q === -1 ? '' : '^' + -q);
+  if (c.get(b) === q && c.has(a)) return '';
+  if (A === 'one') return !b && p === 1 && !c.has(a) && (a === 'mpg' || came(/^[mµμn]s$/)) ? a.replace('bps', 'bit/s') : '';
+  if (!b) return A === 'L3' && p === 1 && a !== 'm' && l.length < t.size && came(/^m$/) ? a : ''; // (6 L/100 km × 50 km: 3 L, it was 0.003 m³)
+  if (A === '$') { const m = Array.from(c).find(([u, k]) => k === 1 && of1(u) === '$'); return p === 1 && m && c.get(b) !== q ? m[0] + per : ''; }
+  if (q !== -1) return '';
+  if (p === 1 && ((A === 'L3' && B === 'L') || (A === 'L' && B === 'L3'))) return a === 'L' && b === 'km' ? 'L/100km' : a + per;
+  if (B !== 'T') return '';
+  // (1 GB in 100 s is 10 MB/s: kB/ms with the thousand on the other side)
+  const x = A === 'D' && /^s(?:econds?)?$/.test(b) && came(/^ms$/) ? { B: 'kB', kB: 'MB', MB: 'GB', GB: 'TB' }[Array.from(c.keys())[0]!] : '';
+  if (x && /^[kMGT]?B$/.test(a)) return x + '/s';
+  return (A === 'D' && came(/^[mµμn]s$/)) || (/^k?cal$/.test(a) && !came(/^k?cal/)) || ((A === 'M' || A === 'L3' || A === 'L2' || (A === 'L' && (p === 2 || p === 3))) && !/^s(?:econds?)?$/.test(b) && came(/^[mµμn]?s$/)) ? a + (p === 1 ? '' : '^' + p) + per : '';
 }
