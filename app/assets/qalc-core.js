@@ -2005,6 +2005,9 @@ continue
 if(i===0&&whole&&(m=/^(?:[A-Z]{3}|usd|eur|gbp|jpy)(?=\d+$)/.exec(r))&&isCode(m[0])&&!ownSet.has(r)&&!dec.includes(r)&&next!=='('&&!(last()&&(/^(?:num|name|sup)$/.test(last().k)||/^[)\]!%]$/.test(last().v)))){put('name',3);
 continue
 }
+if(i===0&&whole&&/^(?:\^[-−]?\d+|[⁻¹²³⁰-⁹]+)?\(/.test(s.slice(a + r.length,a + r.length + 8))&&usersFunction(r)){put(next==='(' ? 'fn':'name',r.length,r,markOf(r));
+continue
+}
 if(i===0&&whole&&NUMBER_WORD.test(r)&&!ownSet.has(r)){put('name',r.length);
 continue
 }
@@ -8152,7 +8155,7 @@ return out
 }
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
-if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f]+)\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
+if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
 return '';
 const l=tokens(t.replace(/[¿?？]/g,' ').trim());
 if(l)

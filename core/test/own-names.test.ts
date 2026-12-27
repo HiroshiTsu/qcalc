@@ -108,3 +108,8 @@ test('OF-1 (2.3.1) a function of one\'s own called sen, tg, senh …: it is call
     for (const w of SPELT.keys()) for (const t of [w + ' 3', '2 ' + w + ' 3', ...(/sine$/.test(w) ? [] : [w + '3']) /* (sine3 is sin(e · 3), as in 2.3.0) */]) assert.doesNotMatch(ask(t), new RegExp('\\b' + SPELT.get(w) + '\\b'), t);
   } finally { useDefined(null); }
 });
+test('OF-2 (after 2.3.1) and one called as a word, a unit or a constant that the app knows: pct²(3), kilo²(3) and million²(3) are of it', () => {
+  const list = ['pct', 'kilo', 'half', 'million', 'lim', 'loge', 'sind', 'ln2', 'log3', 'by', 'of', 'per', 'percent', 'square', 'raíz'];
+  useDefined(() => [], (n) => list.includes(n));
+  try { for (const w of list) assert.deepEqual([w + '(3)', '2 + ' + w + '(5)', w + '²(3)', w + '^2(3)'].map((t) => String(sent(t)).replace(/[ ]/g, '')), [w + '(3)', '2+' + w + '(5)', w + '(3)^2', w + '(3)^2'], w); } finally { useDefined(null); }
+});
