@@ -1,6 +1,7 @@
 # feature/next-232：次の版の枠（QCalc実装、2026-12-27）
 
 - 基点：feature/names-231 = f6c51904。版の番号は変えていない（2.3.1、60 のまま）。
+- 16:4x に feature/names-231 の先端 4cb8e917 も合わせた（npm test 679 合格。関係する読みと画面の試験を流し直して合格。つながりは 2444 で、上限ちょうど）。
 - 上限（core/tools/parts-limits.json など）は 1 つも変えていない。
 
 ## 入れた枝
@@ -29,4 +30,4 @@
 - 読みの試験：accepted 12,518（変わり 0）、function-names、names-put、decided、still-read、defs-texts、words-lang、words-signs、own-since 84,021（黙って違う値 0）は合格。
 - エンジン：listed-names 404、listed-units-231、為替レート（engine-rates）は合格。Java の試験は全部合格。
 - 未実施：全体試験、実機、since-230（2.3.0 の木が要る）、AAB。
-- リリースの前に：為替レートをその日の物にする（feature-next-17.md の手順）。fix/more-4b-231 など、f6c51904 の後で 2.3.1 に入る物は、まだ入っていない。
+- リリースの前に：為替レートをその日の物にする（feature-next-17.md の手順）。fix/more-4b-231 など、4cb8e917 の後で 2.3.1 に入る物は、まだ入っていない。
