@@ -15,7 +15,7 @@
     + 'hectárea,hectáreas,hectarea,hectareas=ha|acre,acres=acre|grado,grados=deg|grados celsius,grado celsius,grados centígrados,grado centígrado,grados centigrados,celsius,centígrados=°C|grados fahrenheit,grado fahrenheit,fahrenheit=°F|'
     + 'vatio,vatios,watts=W|kilovatio,kilovatios=kW|kilovatios hora,kilovatio hora=kWh|voltio,voltios=V|amperio,amperios=A|ohmio,ohmios=Ω|julio,julios=J|caloría,calorías,caloria,calorias=cal|kilocaloría,kilocalorías,kilocaloria,kilocalorias=kcal|'
     + 'caballos de fuerza,caballo de fuerza=hp|dólar,dólares,dolar,dolares=USD|euro,euros=EUR|libra esterlina,libras esterlinas=GBP|yen,yenes=JPY|real brasileño,reales brasileños=BRL|peso mexicano,pesos mexicanos=MXN|'
-    + 'mil=thousand|millón,millones,millon=million|billón,billones,billon=trillion|docena,docenas=dozen',
+    + 'cien=hundred|mil=thousand|millón,millones,millon,un millón,un millon=million|billón,billones,billon,un billón,un billon=trillion|docena,docenas,una docena=dozen',
   long: true,
   // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
   told: { pares: '«pares» se leyó como picoáreas (pa). Para 5 pares, escribe 5 × 2.',

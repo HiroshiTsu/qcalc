@@ -207,3 +207,18 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
     assert.equal(text('2 of'), '2*o__v*f');
   } finally { useDefined(null); }
 });
+test('LW14 un millón, cien, cent, eine Million: a number of its own where none is before it (2.3.2, VO-1)', () => {
+  const L: Record<string, readonly (readonly [string, string])[]> = {
+    es: [['un millón por 3', '1000000 × 3'], ['cien más 3', '100 + 3'], ['mil más 3', '1000 + 3'], ['15% de cien', '15% of 100'], ['la mitad de un millón', '(1/2)×1000000'], ['raíz cuadrada de cien', '√(100)'], ['cien mil más 3', '100 thousand + 3'], ['mil millones más 1', '1000 million + 1'], ['2 mil por 3', '2 thousand × 3'], ['una docena por 3', '12 × 3'], ['cien por ciento', '100%'], ['cien metros a pies', '100 m to ft']],
+    'pt-BR': [['um milhão vezes 3', '1000000 × 3'], ['um milhão mais 3', '1000000 + 3'], ['cem mais 3', '100 + 3'], ['10% de mil', '10% of 1000'], ['uma dúzia vezes 3', '12 × 3']],
+    fr: [['cent fois 3', '100 × 3'], ['un million fois 3', '1000000 × 3'], ['20 % de cent', '20% of 100'], ['cent pour cent', '100%'], ['mille fois mille', '1000 × 1000']],
+    it: [['cento per 3', '100 × 3'], ['un milione per 3', '1000000 × 3'], ['10 per cento di 50', '10% of 50']], de: [['hundert plus 3', '100 + 3'], ['eine Million mal 3', '1000000 × 3'], ['eine Milliarde plus 1', '1000000000 + 1'], ['ein Dutzend mal 3', '12 × 3']],
+    id: [['seratus tambah 3', '100 + 3'], ['satu juta kali 3', '1000000 × 3'], ['sejuta kali 3', '1000000 × 3'], ['seribu kali 3', '1000 × 3']]
+  };
+  try {
+    for (const [lang, l] of Object.entries(L)) { useWords(wordsOf(lang)); for (const [t, want] of l) { const e = localExpr(t); assert.equal(String(forEngine(parse(e) as never)), String(forEngine(parse(want) as never)), lang + ' ' + t + ' → ' + e); } }
+    // (5 cent is money, 2 um a length; a number before it: no word of a hundred)
+    useWords(wordsOf('fr')); for (const t of ['5 cent', '3 cents', '5 cent + 2']) assert.ok(!/hundred|100/.test(localExpr(t)), t);
+    useWords(wordsOf('pt-BR')); assert.equal(localExpr('2 um'), '');
+  } finally { useWords(null); }
+});

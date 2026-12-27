@@ -283,8 +283,9 @@ function valueOf(l: readonly string[]): string {
     digits = '';
   }
   total += below + (digits ? num(digits) : 0n);
-  const rest = total % ONE;
-  return total / ONE + (rest ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '') : '');
+  // (七百四点九〇 is 704.90, as it is said)
+  const rest = total % ONE, said = digits.includes('.') ? digits.length - digits.indexOf('.') - 1 : 0;
+  return total / ONE + (rest || said ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '').padEnd(said, '0') : '');
 }
 const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'thousand'].join('|') + ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
 const NUMBER = new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');
@@ -299,16 +300,21 @@ const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]
 export function lineOfVoice(said: string): string {
   let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').trim();
   const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
+  // (3 分の 5: the spaces of a Japanese line say nothing; a hundred, a dozen: the article of a number, VO-1)
+  s = s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g, '');
+  each('(?<![a-z\\d])an? dozen(?![a-z])', () => '12'); each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))', () => 'one ');
   JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
   // (3割5分: 35 %; the third power, 3rd; three point one four)
   s = s.replace(TENTHS, (_, a: string, b?: string) => String(BigInt(valueOf([a])) * 10n + BigInt(b ? valueOf([b]) : '0')) + '%');
   each('(?:to the )(\\d+)(?:st|nd|rd|th)(?: power)?', (n) => '^' + n); each('(?:to the )(' + ORDER + ')(?: power)?(?![a-z])', (o) => '^' + String(ORDER.split('|').indexOf(o) + 2));
   each('(?<![a-z])(and )?(?:a|one) (half|third|quarter)(?![a-z])', (and, w) => (and ? '&' : '') + '(1/' + (w === 'half' ? '2' : w === 'third' ? '3' : '4') + ')');
   each('(?<![a-z])half(?![a-z])', () => '(1/2)');
-  each('point((?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))));
+  each('point((?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point ' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))).replace(/\D/g, '').replace(/\d/g, (c) => String.fromCharCode(0xE200 + Number(c)))); // num-ok: index (the digits after a point are no number of their own: "point zero eight" was 8, and 50.08 was stopped, VO-2)
   s = s.replace(NUMBER, (t) => valueOf(t.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g)!.filter((x) => x !== 'and' && x !== '-')) + (/ $/.test(t) ? ' ' : ''));
   each('([\\d.]+) ?&\\((1/\\d)\\)', (n, h) => '(' + n + '+' + h + ')');
-  each('(\\d+) point((?: \\d+)+) ?', (a, b) => a + '.' + b.replace(/ /g, '') + ' ');
+  each('(\\d+) point ([\uE200-\uE209]+) ?', (a, b) => a + '.' + b.replace(/./g, (c) => String(c.charCodeAt(0) - 0xE200)) + ' ');
+  // (2.5 1000000 of two point five million)
+  each('(\\d+)\\.(\\d+) (1(?:000)+)(?!\\d)', (a, b, z) => { const n = z.length - 1; return String(BigInt(a + b.slice(0, n).padEnd(n, '0'))) + (b.length > n ? '.' + b.slice(n) : ''); });
   each('(\\d+) (' + ORDER.slice(7) + '|quarter)s?(?![a-z])', (n, o) => '(' + n + '/' + (o === 'quarter' ? '4' : String(ORDER.split('|').indexOf(o) + 2)) + ')');
   for (const [r, to] of WORDS_OF.slice(-1)) s = s.replace(r, to);
   s = s.trim();
@@ -334,7 +340,7 @@ export function lineOfVoice(said: string): string {
   s = s.replace(/時間/g, ' h ').replace(/(\d ?)分/g, '$1 min ').replace(/秒/g, ' s ').replace(/ドル/g, '$').replace(/ユーロ/g, '€').replace(/ +(?=の)/g, '');
   // (5の2乗, 9の平方根, 10の半分, 10の3倍, 1000円の3割引, 200の10%, 100の5分の3; 15% off 80, 20% of 50, half of 10)
   // (and on: 3の2乗の3乗 is of the 3の2乗)
-  on('の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? '((' + a + ')^' + p + ')' : w ? (w === '!' ? '((' + a + ')!)' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? '-' : '×') + (k || pc || f) + ')'));
+  on('の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ|増し?)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? '((' + a + ')^' + p + ')' : w ? (w === '!' ? '((' + a + ')!)' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? (/増/.test(off) ? '+' : '-') : '×') + (k || pc || f) + ')'));
   s = s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km squared is of the 5 km)
   each('([\\d.]+%) off ' + ONE, (p, a) => '(' + a + '-' + p + ')');
   for (let n = kept.length; n > 0; n--) s = s.split(String.fromCharCode(0xE0FF + n)).join(kept[n - 1]);

@@ -32,6 +32,7 @@ export function useWords(t: LocalWords | null | undefined): void {
   const c = Array.from(glued.keys()).join('') + '百千万億兆', small = '〇一二三四五六七八九十';
   big = new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`, 'uy');
 }
+const NUMBER_OF: Readonly<Record<string, string>> = Object.freeze({ hundred: '100', thousand: '1000', million: '1000000', billion: '1000000000', trillion: '1000000000000', dozen: '12' });
 const BIG = /^(?:thousand|million|billion|trillion|dozen)$/; // (part of the number before it: 5 mil al cuadrado is of the 5000, it was 5 × 1000², W-7)
 const mine = (w: string): boolean => own(w) || ownFunction(w) || (w.length < 4 && w.length > 1 && Array.from(w).every((c) => own(c))); // (más(x) := x + 1 too; an with an a and an n of the user's is a · n in French too, as on the English page, R-10)
 const read = (w: string): boolean => meaningOf(w).is !== 'unknown' || meaningOf(w, '(').is !== 'unknown';
@@ -63,10 +64,11 @@ function tokens(t: string): Tok[] | null {
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
     big.lastIndex = i;
-    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
+    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], alone = !p || p.k === 'op' || p.k === 'lead' || /^[-+−×÷*/^=(,;]$/.test(p.v), w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || (f.is[1] === 'hundred' && !alone) /* (cent fois 3 is 300; 5 cent is money, VO-1) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
     const n = !w && glued && big.exec(t), v = n ? jaNumber(n[0].replace(/ /g, '').replace(/[^\d.]/g, (c) => glued!.get(c) || c)) : '';
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
-    if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
+    // (un millón, cien, mil with no number before: a number of its own, so that la mitad de un millón and 15% de cien are read too)
+    if (w && !glued && alone && NUMBER_OF[w.is[1]]) { out.push({ k: 'num', v: NUMBER_OF[w.is[1]], sp, local: true }); i += w.n; } else if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
       re.lastIndex = i;
       const m = re.exec(t)!;
       if (glued && !m[1] && !m[2] && /\p{L}/u.test(m[0])) return null; // (a word that is not in the table)

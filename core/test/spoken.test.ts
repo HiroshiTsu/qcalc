@@ -73,3 +73,19 @@ test('SK-R4 divided by 2 hours, 3 cubed squared, (5 plus 2) cubed', () => {
   }
   for (const [t, e] of [['3 cubed squared', '3^3^2'], ['4 divided by half of 4', '4÷(1/2)×4'], ['(5 plus 2) cubed', '5+2^3'], ['half of 3 cubed', '((1/2)×3)^3']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });
+test('SK20 a hundred, a thousand and five, a dozen: the article of a number (2.3.2, VO-1)', () => {
+  all({ 'a hundred plus 615': '100+615', 'a thousand times 3': '1000×3', 'a dozen times 3': '12×3', 'a hundred and five plus 3': '105+3', 'a hundred and twenty-five divided by 5': '125÷5', '2 times a hundred': '2×100', '20 percent of a thousand': '20%×1000', 'half of a hundred': '(1/2)×100',
+    'a billion divided by a thousand': '1000000000÷1000', 'a million minus 1': '1000000−1' });
+  // (the rest is the tree's: only the number is written)
+  assert.equal(spokenExpr('a hundred dollars to euros'), '100 dollars to euros'); assert.equal(typeof ofVoice('a hundred dollars to euros', '100 dollars to euros'), 'string');
+  for (const t of ['a+1', '10 a times 100', '100 a to m²', 'a × 3', '3 a hundred', 'a hundredth']) assert.equal(spokenExpr(t), '', t); // (the are, a name)
+  assert.equal(spokenExpr('a thousand times 3', ['a']), ''); // (an a of the note)
+});
+test('SK21 the zeros after a point, a point before million (VO-2, VO-3)', () => {
+  all({ 'fifty point zero eight': '50.08', 'five point zero five plus 1': '5.05+1', 'one point zero zero two': '1.002', 'two point five million': '2500000', 'one point two five thousand plus 3': '1250+3', 'two point one two three four thousand': '2123.4' });
+  assert.notEqual(typeof ofVoice('fifty point zero eight', '50.8'), 'string'); assert.notEqual(typeof ofVoice('two point five million', '2.51000000'), 'string');
+});
+test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the words (VO-3)', () => {
+  all({ '八百八十四点八たす1': '884.8+1', '七百四点九〇足す1': '704.90+1', '五十点〇五かける2': '50.05×2', '1000¥の2割増し': '(1000¥+20%)', '200の15%増し': '(200+15%)', '1000¥の3割引き': '(1000¥−30%)', '3 分の 5': '(5/3)', '100 の 2 乗': '100^2', 'ルート 16 たす 9': '√(16)+9' });
+  for (const [t, no] of [['1000¥の2割増し', '(1000¥−20%)'], ['八百八十四点八', '88.48'], ['五十点〇五', '50.5']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
+});
