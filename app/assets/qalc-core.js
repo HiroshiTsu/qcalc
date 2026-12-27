@@ -4176,6 +4176,86 @@ return s
 }
 return Object.freeze({fullTurn,radians,oneAngle,anglesTyped})
 })();
+// ---- core/src/pairs.ts
+core.pairs=(function(){const times=(a,b)=>[a[0]* b[0]- a[1]* b[1],a[0]* b[1]+ a[1]* b[0]];
+const over=(a,b)=>{const d=b[0]* b[0]+ b[1]* b[1];return[(a[0]* b[0]+ a[1]* b[1])/ d,(a[1]* b[0]- a[0]* b[1])/ d]};
+const root=(a)=>{const r=Math.hypot(a[0],a[1]),x=Math.sqrt((r + a[0])/ 2),y=Math.sqrt((r - a[0])/ 2);return[x,a[1]< 0 ? -y:y]};
+function about(t){const s=t.replace(/[\s\u202f\u2009]/g,'').replace(/−/g,'-');
+let i=0,bad=false;
+const at=(c)=>(s[i]===c ?(i++,true):false);
+const sum=()=>{let v=product();for(;;){if(at('+')){const b=product();
+v=[v[0]+ b[0],v[1]+ b[1]]
+}
+else if(at('-')){const b=product();
+v=[v[0]- b[0],v[1]- b[1]]
+}
+else
+return v;
+}};
+const product=()=>{let v=signed();for(;;){if(at('×'))
+v=times(v,signed());
+else if(at('/'))
+v=over(v,signed());
+else if(i < s.length&&/[\d(√i]/.test(s[i]))
+v=times(v,power());
+else
+return v;
+}};
+const signed=()=>{if(!at('-'))
+return power();const v=signed();return[-v[0],-v[1]]};
+const power=()=>{let v=atom();const m=/^(?:\^(\d{1,2})|([²³]))(?!\d)/.exec(s.slice(i));if(m){i += m[0].length;
+const n=m[1]? Number(m[1]):m[2]==='²' ? 2:3,b=v;
+v=[1,0];
+for(let k=0;k < n;k++)
+v=times(v,b);
+}return v};
+const atom=()=>{if(at('√'))
+return root(atom());
+if(at('(')){const v=sum();
+if(!at(')'))
+bad=true;
+return v
+}
+if(at('i'))
+return[0,1];
+const m=/^\d+(?:\.\d+)?(?:E[+-]?\d+)?/.exec(s.slice(i));
+if(!m){bad=true;
+i=s.length;
+return[0,0]
+}
+i += m[0].length;
+return[Number(m[0]),0]
+};
+const v=sum();
+return bad||i < s.length||!isFinite(v[0])||!isFinite(v[1])? null:v
+}
+function row(t){const m=/^\[([^[\];]+)\]$/.exec(t.trim());
+if(!m)
+return null;
+const e=m[1].trim().split(/ {2,}/);
+return e.length > 1&&e.length <= 40&&e.every((x)=>x.length < 400)? e:null
+}
+function sameOrder(t){const k=t.indexOf('] ≈ [');
+if(k < 0||t.length > 20000)
+return t;
+const near=row(t.slice(k + 4)),N=near&&near.map(about);
+if(!near||!N||N.some((v)=>!v)||near.some((x)=>/[√/×^²³]/.test(x)))
+return t;
+const digits=Math.min(14,Math.max(...near.map((x)=>(x.match(/\d[\d.]*/g)||[]).reduce((n,d)=>Math.max(n,d.replace('.','').replace(/^0+/,'').length),1))));
+const goes=(a,j)=>{const w=N[j],size=Math.hypot(w[0],w[1]);return Math.hypot(a[0]- w[0],a[1]- w[1])<=(size ? Math.pow(10,Math.floor(Math.log10(size))+ 1 - digits):1e-12)};
+const forms=t.slice(0,k + 1).split(' = ').map((f)=>{const e=row(f),V=e&&e.length===near.length ? e.map(about):null;
+if(!e||!V||V.some((v)=>!v)||V.every((v,j)=>goes(v,j)))
+return f;
+const to=near.map((_,j)=>V.map((v,q)=>(goes(v,j)? q:-1)).filter((q)=>q >= 0));
+return to.every((q)=>q.length===1)&&new Set(to.map((q)=>q[0])).size===e.length ? '[' + to.map((q)=>e[q[0]]).join('  ')+ ']':f
+});
+return forms.join(' = ')+ t.slice(k + 1)
+}
+function asShown(input,result){const near=String(result).split(/ [=≈] |^≈ /).pop();
+return row(input)&&row(near)? sameOrder(input + ' ≈ ' + near).slice(0,-3 - near.length):input
+}
+return Object.freeze({about,sameOrder,asShown})
+})();
 // ---- core/src/engine.ts
 core.engine=(function(){const PM_NUM=/([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
 const parts=(m,e)=>{const[i,f='']=m.split('.');
@@ -4335,7 +4415,8 @@ return -1
 return Object.freeze({settlePM,pmRight,pmLost,hasOwnSpread,raiseDigits,MAX_DEF_INPUT,definitionLength,changesSomething,isAutoSafe})
 })();
 // ---- core/src/answer.ts
-core.answer=(function(){var hasZeroPow=core.symbols.hasZeroPow;
+core.answer=(function(){var sameOrder=core.pairs.sameOrder;
+var hasZeroPow=core.symbols.hasZeroPow;
 var pmRight=core.engine.pmRight,settlePM=core.engine.settlePM;
 var FIXED=core.units.FIXED;
 const askedAs=(o)=>({exact:o.approx==='exact',angle:String(o.angle||'rad'),base:Number(o.base)||10});
@@ -4368,7 +4449,8 @@ return out + t.slice(from)
 const leftCall=(t)=>/∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:integrate|limit|solve|dsolve|desolve|diff|derivative|taylor|sum|product)\(/u.test(t);
 const REAL='[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
 const APART=new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL + ')\\) \\+ \\1i × sin\\(\\2\\)','gu');
-function answerForm(t){if(!/cis|cos\(|δ/.test(t))
+function answerForm(t0){const t=sameOrder(t0);
+if(!/cis|cos\(|δ/.test(t))
 return t;
 if(/δ/.test(t)&&/^(?:0|\(0 [+−-] 0i\))(?:\s?cis |\(cos\(|(?: ×)? ?e\^)/.test(t))
 return '0';
