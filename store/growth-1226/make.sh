@@ -4,7 +4,7 @@
 # RAW (default /tmp/store-raw): where the screens are kept. SHOOT=no: compose again from the screens of before. PORT (8898). OUT (default final/): where the pictures go,
 # e.g. OUT=/tmp/new to look first which pictures of another version are different (compare.py).
 # It needs playwright (NODE_PATH) and tests/server/dev_server.py of that tree (with Giac through qemu, as in tests/ci).
-set -u; APP=$(cd "$1" && pwd); LIST=$2; HERE=$(cd "$(dirname "$0")" && pwd); RAW=${RAW:-/tmp/store-raw}; OUT=${OUT:-$HERE/final}; PORT=${PORT:-8898}; URL=http://127.0.0.1:$PORT/; export QCALC=$APP
+set -u; APP=$(cd "$1" && pwd); LIST=$2; HERE=$(cd "$(dirname "$0")" && pwd); RAW=${RAW:-/tmp/store-raw}; OUT=${OUT:-$HERE/final}; PORT=${PORT:-8898}; URL=http://127.0.0.1:$PORT/; mkdir -p "$RAW" "$OUT"; export QCALC=$APP
 [ "$LIST" = all ] && LIST=es-419,es-ES,en-GB,pt-BR,de,fr,it,id,ko,zh-TW,en-US,ja
 SRV=; if [ "${SHOOT:-yes}" = yes ] && ! curl -s -o /dev/null $URL; then
   printf '#!/bin/sh\nexec qemu-aarch64-static %s/app/jniLibs/arm64-v8a/libgiacengine.so "$@"\n' "$APP" > /tmp/giac-store.sh; chmod +x /tmp/giac-store.sh
