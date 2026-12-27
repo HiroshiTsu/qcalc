@@ -90,7 +90,8 @@ const C = counter('NV');
       return S.keepRows(id === 'solids' ? 3 : 1);
     }, id);
     const c1 = (await shape('flat'))[0][1], c2 = await line(H, '#' + c1.n + ' × 1000 to m^2');
-    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /^0\.282743338823081±5E-16\*(?:m\^2|m²)\*1000/.test(bare(c2.asked)) && c2.approx, { c1, c2 });
+    // ((2.3.1, F7-4) kept with 20 digits, not 15: the gate of the history asks for 20 at least, and #n has them)
+    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /^0\.28274333882308139146±5E-21\*(?:m\^2|m²)\*1000/.test(bare(c2.asked)) && c2.approx, { c1, c2 });
     const w1 = (await shape('solids'))[2][1], w2 = await line(H, '#' + w1.n + ' × 2');
     C.check('NV11', 'the weight of a solid, twice', / kg/.test(w1.result) && /^1776(\.\d+)? kg$/.test(w2.result), { w1, w2 });
     await H.page.evaluate(() => window.__sw.back());
