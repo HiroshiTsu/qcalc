@@ -866,7 +866,7 @@
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
-    if (own) QC.turn.start();
+    if (own) { QC.turn.start(); if (given === undefined) $('#status').textContent = ''; } // (the same words twice are said twice)
     try { if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -876,7 +876,14 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    } finally { if (own) { const was = given === undefined ? unanswered() : ''; QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+    } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+  }
+  // ((2.3.2, feature/next-39, TB-5) a screen reader was told of an answer only: after = with an error it heard nothing, and how a line was read ("," as
+  // the separator of values, sin(30) in radians) was only on the screen. The message under the field goes to it too, after the answer if there is one)
+  function sayNote() {
+    const st = $('#status'), note = msgEl.textContent.replace(/\s+/g, ' ').trim();
+    if (!st || !note || committing || $('#toast').textContent === note) return;
+    st.textContent = /error/.test(msgEl.className) ? note : st.textContent && !st.textContent.endsWith(note) ? st.textContent + tr('t.x.d3bc9a', ', ', '、') + note : note;
   }
   // ((2.3.0, NG-377) keys wait and the = before them gave no answer (an error, the time is up): its reason went as the first of them went in, before it could be read: shown a while. And a
   // number that was to begin the next calculation is not put behind the expression that failed (1 ÷ 0 = 5 + 1 = gave 1 ÷ 05 + 1 = 1.2): it begins, and that expression can be brought back

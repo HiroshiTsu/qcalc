@@ -1272,11 +1272,12 @@
       // ((2.2.1, fix/convert-ignored-221, UL-14) what the engine left out of the value is said, as the calculator does: 1.2.3 was converted as
       // 1.23 with no word
       // ((2.3.0, NG-750) and that the rates are old)
-      const leftOut = (r) => { const left = (r.messages || []).filter((x) => x && (isNote(x, 'left') || isNote(x, 'rates'))); if (left.length) msg.textContent = '⚠ ' + left.map((x) => localMessage(x.text)).join(' '); };
+      const leftOut = (r) => { const left = (r.messages || []).filter((x) => x && (isNote(x, 'left') || isNote(x, 'rates'))); const t = left.length ? '⚠ ' + left.map((x) => localMessage(x.text)).join(' ') : ''; if (t ? msg.textContent !== t : msg.textContent === C.told) msg.textContent = t; C.told = t; }; // ((2.3.2, TB-7) the same note is not written again: a screen reader said that the rates are old at every key)
       const convert = QC.fn.answersOf([outs], async () => {
         if (!ready()) return;
         const seq = C.gen.next(), dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
-        msg.textContent = ''; outs.textContent = '';
+        if (!C.told || msg.textContent !== C.told || C.kind !== 'Currency' || !C.text.trim()) msg.textContent = '';
+        outs.textContent = '';
         if (C.kind === 'Currency') ratesLine(); // ((NG-750) the time of the rates of now: they may have come while this was open)
         const raw = C.text.trim();
         if (!raw) { dst.value = ''; C.keep = false; fit(); return; }
@@ -1365,7 +1366,7 @@
         const value = { ask: expr, base: 10, rounded }, sign = rounded ? '≈ ' : '= '; // ((NG-746) = only for the whole value)
         fit();
         if (C.keep) { // ((2.3.0) = of the pane)
-          C.keep = false;
+          C.keep = false; $('#status').textContent = from + tr('t.x.d3bc9a', ', ', '、') + sign + to; // ((2.3.2, TB-6) said, as the answer of a calculation: until then only "Kept in the history")
           const now = C.gen.now();
           keepAsAns(expr, () => keepResult({ expr, shown: sign + to, value, isans: true })).then(() => { if (C.gen.current(now)) choose(); });
         }
