@@ -7,7 +7,7 @@
 const SAYS = [
   // new-2-3-1
   ['1 ÷ 3', '1/3', { quiet: true }], ['2 ÷ 6', '1/3', { quiet: true }],
-  ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }], ['100 kmh', '100 km/h', { text: true, gives: '100 km/h' }], ['5 gm', '5 g', { text: true, gives: '5 g' }], ['10 mps', '10 m/s', { text: true, gives: '10 m/s' }],
+  ['limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)', '2/3'], ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }], ['100 kmh', '100 km/h', { text: true, gives: '100 km/h' }], ['5 gm', '5 g', { text: true, gives: '5 g' }], ['10 mps', '10 m/s', { text: true, gives: '10 m/s' }],
   // new-2-2-1, new-2-2
   ['√|-16|', '4'], ['50%²', '1/4'], ['2 gcd(12, 8)', '8'], ['₅C₂', '10', { quiet: true }], ['₅P₂', '20', { quiet: true }], ['₃H₂', '6', { quiet: true }], ['ℯ', 'e'], ['golden', '(1+√5)/2', { quiet: true }],
   // typing

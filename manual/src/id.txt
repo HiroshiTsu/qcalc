@@ -37,7 +37,7 @@ QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan 
 - **“in” berarti konversi**: `5 ft in cm` adalah 152,4 cm, sama seperti “to”; satu baris di bawah jawaban mengatakannya. Di tempat lain “in” tetap inci.
 - **Ejaan dan kata yang tidak dikenal**: `100 kmh`, `5 gm`, dan `3 HP` dibaca sebagai 100 km/h, 5 g, dan 3 hp; satu baris di bawah jawaban mengatakannya. Jika ada kata yang tidak dikenal QCalc, perhitungan tidak dilakukan dan pesan menyebutkan katanya. Versi sebelumnya mengalikan huruf-hurufnya.
 - **QCalc bertanya mana yang dimaksud**: untuk `6:2` (6:02 atau 6 ÷ 2) dan `9 to cm` (9 m to cm atau 9 cm), kedua cara menulisnya ditampilkan ([Cara ekspresi dibaca](#reading)).
-- **Jawaban yang diperbaiki**: `0,5 °C/W + 1,2 K/W` adalah 1,7 K/W (versi sebelumnya 274,85 K/W). Jawaban dengan dB kembali disimpan di riwayat. Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
+- **Jawaban yang diperbaiki**: `0,5 °C/W + 1,2 K/W` adalah 1,7 K/W (versi sebelumnya 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` adalah 2/3 (sebelumnya 0): beberapa limit salah. Jawaban dengan dB kembali disimpan di riwayat. Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
 - **Kembali ke angka**: setelah tombol seperti sin di halaman [[Functions]], tombol kembali sendiri ke 123 ([Halaman tombol](#key-pages)).
 - **Layar pertama**: setelah QCalc dipasang, di baris terakhir Anda memilih [[Simple]], [[Scientific (keys)]], atau [[Conversion]].
 
