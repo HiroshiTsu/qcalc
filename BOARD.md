@@ -1691,6 +1691,7 @@
 
 ## QCalc実装3
 
+- 12-27 QCalc実装3：fix/since-3-231 = 168ecf30（since-230 の英字の 98 式、直す物なし。.so 8e020aac の試験は全部合格）
 - 12-27 QCalc実装3：fix/engine-final-231（.so 1391cda1）の試験は全部合格。fix/last-3-231 = 7285b94b（1½ の知らせ、グレイ、.so 805d8bec）
 - 12-27 QCalc実装3：fix/leftover-3-231 = e37b8ce3（棚卸し。LM-1・AN-1・LF-1〜3 を直した。LM-1 の .so はオーナーの判断待ち）
 - 12-26 QCalc実装3：spike/whole-words-231（087f9293、feature/names-231 の 60e814b2 まで）。エンジンの関所 whole_words、間違いの時は ans・定義を変えない、エンジンが読んだ物を返す（uses の read）、Engine.java の ans も関所を通す。`.so` a7f00143。判断の材料は handoff/poc/whole-words/README.md。終わり、次の指示を待つ。
