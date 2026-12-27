@@ -13,7 +13,7 @@
 | 0040-settings.js | 789〜934 | 7 | 28 | placeNumbers, autosize, applyCompactKeys, pinch, fitMatrices, histEl, previewEl |
 | 0050-number-format.js | 935〜1232 | 5 | 41 | S, statsAmbiguous, trf, treeProblem, givenExpr |
 | 0060-pro.js | 1233〜1597 | 9 | 41 | S, lastSaved, PRO_INFO, proPrompt, trf, tr, Q3, toast, DEFAULTS |
-| 0070-history.js | 1598〜1848 | 13 | 22 | hasHistoryRoom, Bridge, setAnsFromPage, ansBack, ansLater, ANS_NONE, insertText, unkeptAns, ansLaterGiven, askUsesOf |
+| 0070-history.js | 1598〜1848 | 13 | 22 | Bridge, hasHistoryRoom, setAnsFromPage, ansBack, ansLater, ANS_NONE, insertText, unkeptAns, ansLaterGiven, askUsesOf |
 | 0080-elements-1.js | 1849〜3348 | 89 | 27 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
 | 0085-key-tabs-fit.js | 3349〜3415 | 1 | 1 | applyCompactKeys |
 | 0086-key-modes.js | 3416〜3494 | 19 | 7 | tr, tgt, insert, endsWithValue, boxSelected, tapButton, sheet, CF, histEdit, convertPane |

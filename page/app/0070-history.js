@@ -6,7 +6,7 @@
   // history adds up to HISTORY_BUDGET characters; older long results keep only their first
   // SHORT_RESULT characters and "…", so that the saved history stays small. A result can be
   // inserted into an expression up to MAX_INPUT characters.
-  const MAX_RESULT = 450000, TAIL_RESULT = 20000, HISTORY_BUDGET = 1000000, SHORT_RESULT = 2000, MAX_INPUT = 20000;
+  const MAX_RESULT = Bridge.MAX_RESULT, TAIL_RESULT = 20000, HISTORY_BUDGET = 1000000, SHORT_RESULT = 2000, MAX_INPUT = 20000;
   function fitHistory() {
     let used = 0;
     const changed = new Set();

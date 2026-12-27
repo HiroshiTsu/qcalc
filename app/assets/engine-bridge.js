@@ -41,7 +41,11 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
       }
     });
   }
+  // the longest answer asked for, in bytes: where a request says none, too (feature/next-8). The engine's own limit is 200,000: the 200,000 digits of √2 with their
+  // point are 200,001, so a form of an answer asked without a limit lost its last digits to "…" (View whole)
+  const MAX_RESULT = 450000;
   function send(cmd, params) {
+    if (cmd === 'calc' && params && params.max_chars === undefined) params = Object.assign({}, params, { max_chars: MAX_RESULT });
     const t = Number((params && params.timeout) || 30000);
     const n = params && Array.isArray(params.exprs) ? Math.max(1, params.exprs.length) : 1;
     return request(Math.max(120000, 2 * t * n + 60000), id => {
@@ -122,5 +126,5 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   // ((2.1.0, B-10 M02) whether a request to Giac waits for its answer: the stop of = stops Giac only then (giacCancel ends its process,
   // which is started again at the next request)
   const giacBusy = () => gpending.size > 0;
-  return { send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel, giacBusy };
+  return { MAX_RESULT, send, updateRates, autoRatesAllowed, receive, receiveText, receiveEvent, setEventHandler: (f) => { onEvent = f; }, giac, receiveGiac, giacPresent, giacCancel, giacBusy };
 };
