@@ -4365,7 +4365,7 @@ const busy = committing;
 if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
 const own = !QC.turn.busy();
 if (own) { QC.turn.start(); if (given === undefined) $('#status').textContent = ''; }
-try { if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); }
+try { const rest = QC.start.rest(); if (rest) await rest; if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); }
 catch (e) {
 try { console.error('commit', e); } catch (e2) { }
 if (!committing) throw e;
@@ -6890,7 +6890,7 @@ const sec = el('div', { class: 'h-pinned', role: 'group', 'aria-label': tr('t.pi
 for (const h of pinned) sec.append(historyItem(h));
 histEl.append(sec);
 }
-const first = Math.max(0, history.length - HIST_CHUNK);
+const first = Math.max(0, history.length - (engineReady ? HIST_CHUNK : 12));
 const frag = document.createDocumentFragment();
 for (let i = first; i < history.length; i++) if (!history[i].star) frag.append(historyItem(history[i]));
 histEl.append(frag);
@@ -14937,13 +14937,12 @@ function laterScript(file, names) {
 let p = null, tell = () => { };
 const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null };
 const script = (f, run, left) => new Promise((ok) => {
-const s = document.createElement('script');
-s.src = f;
+const s = (document.querySelector('script[src="' + f + '"]') || document.createElement('script'));
 s.onload = () => { run(); ok(true); };
 s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
-document.head.append(s);
+if (!s.isConnected) { s.src = f; document.head.append(s); }
 });
-L.words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+L.words = QalcCore.localwords ? Promise.resolve(true) : script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
 const read = async () => {
 const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
 await L.words;
@@ -14953,12 +14952,18 @@ L.done = true; QC.start.mark('all'); tell();
 return L;
 }
 function holdTaps() {
-const held = (e) => { const t = (e.target); return !LATER.done && !!t.closest && !t.closest('.key, #expr'); };
-const down = (e) => { if (held(e)) e.stopImmediatePropagation(); };
-const click = (e) => { if (!held(e)) return; e.stopImmediatePropagation(); e.preventDefault(); const t = (e.target); LATER.there.then(() => { if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }); };
-for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.addEventListener(k, down, true);
+const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], kept = [];
+const free = (t) => { const k = t.closest && t.closest('.key'); return !kept.length && (!t.closest || (k ? /^[\d.,+\-−×÷*/^()=⌫]$/.test(k.textContent.trim()) : !!t.closest('#expr'))); };
+const down = (e) => { if (!free(e.target)) e.stopImmediatePropagation(); };
+const click = (e) => { if (free(e.target)) return; e.stopImmediatePropagation(); e.preventDefault(); kept.push(e.target); };
+for (const k of EVENTS) window.addEventListener(k, down, true);
 window.addEventListener('click', click, true);
-LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
+LATER.there.then(() => {
+for (const k of EVENTS) window.removeEventListener(k, down, true);
+window.removeEventListener('click', click, true);
+for (const t of kept) if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+if (!kept.length && engineReady && exprEl.value.trim()) exprChanged();
+});
 }
 function readKatex() {
 if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
@@ -15042,6 +15047,7 @@ function bootInTwo() {
 const open = window.qalcOpen;
 window.qalcOpen = (what) => { if (LATER.done) open(what); else LATER.there.then(() => open(what)); };
 holdTaps();
+QC.start.rest = () => (LATER.done ? null : LATER.ready());
 if (store.get('qalc.keymode', '') === 'conv') LATER.ready().then(boot); else boot();
 }
 if (LATER) bootInTwo(); else

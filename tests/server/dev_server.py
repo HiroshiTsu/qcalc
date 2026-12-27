@@ -160,6 +160,16 @@ def engine_process(home):
                             env=env, cwd=home, bufsize=0)
 
 
+# (DEV_WARM=1, to measure the start: an engine that is running already when the page asks, as in the app, whose Java starts it before the WebView (Engine.warmUp); else it is started at the
+# first request, and the page waits for that)
+spares = []
+
+
+def spare():
+    home = tempfile.mkdtemp(prefix='w-', dir=HOMES)
+    spares.append((home, engine_process(home)))
+
+
 class Direct:
     """POST /engine: a request line to an engine of its own (not a page's), and the reply with the same id."""
 
@@ -316,7 +326,12 @@ class Session:
             return
         self.stop_engine()
         self.replies = collections.deque()
-        self.proc = engine_process(self.home)
+        ready = spares.pop() if spares else None
+        if ready:
+            self.home, self.proc = ready
+            threading.Timer(0.5, spare).start()
+        else:
+            self.proc = engine_process(self.home)
         threading.Thread(target=self.read, args=(self.proc, self.replies), daemon=True).start()
         ans = self.saved_answer()
         if ans:
@@ -553,6 +568,8 @@ if __name__ == '__main__':
     threading.Thread(target=reaper, daemon=True).start()
     print('QCalc test server: http://127.0.0.1:%d/ (page %s, engine %s%s%s)' % (port, ASSETS, ENGINE, ' under ' + QEMU if QEMU else '', ', Giac ' + GIAC if GIAC else ''), flush=True)
     try:
+        if os.environ.get('DEV_WARM') == '1':
+            spare()
         Server(('127.0.0.1', port), Handler).serve_forever()
     finally:
         for s in list(sessions.values()):

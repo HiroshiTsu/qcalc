@@ -286,6 +286,7 @@
   const steps = {};
   QC.start = {
     building: false,
+    rest: () => null, // (the parts of the page that are still to be read: = waits for them, commit)
     mark(k) {
       if (k in steps) return;
       steps[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
