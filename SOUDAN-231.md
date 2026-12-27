@@ -259,6 +259,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27、QCalc実装4）**急ぎの `5 aN` は fix/full-4-231 の 22625c19 で直した**（先端 a0f4a493 の上）。試験は words-lang.cjs に入れた。画面の試験の見直しは続けている。
 
+- （12-27 11:0x、QCalc実装4、触る所）fix/full-4-231 で、`5 ans` などの知らせ：core/src/localwords.ts、app/assets/words-*.js（新しい欄 told）、page/app/0170-catalogs.js の wordNotes。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
