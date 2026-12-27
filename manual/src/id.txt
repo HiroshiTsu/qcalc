@@ -134,7 +134,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Terhubung dengan bagian lain QCalc**: di akhir kartu, di langkah pengerjaan, di bawah jawaban rumus fisika, di Belajar sambil menggeser, dan di latihan soal yang sudah dijawab, “Di QCalc, ketik seperti ini” memberikan perhitungan yang sama dalam satu baris (satu ketukan memasukkannya ke kolom input) beserta tombol untuk mengetiknya. Kartu membuka grafik, formulir, atau alatnya; ⋯ pada baris riwayat membuka kartu matematikanya; [[Using QCalc]] di Belajar berisi 17 kartu tentang fitur QCalc sendiri dengan Coba ([Belajar: matematika di balik setiap perhitungan](#learn)).
 - **Hapus seluruh riwayat** memulai nomor lagi dari #1; Urungkan mengembalikan nomor baris-baris lama ([Nomor baris dan #12](#hist-refs)).
 - **Atur ulang semuanya** di akhir [[More settings]]: pilih apa yang dihapus; QCalc Pro tetap ada, dan Urungkan tampil selama beberapa detik ([Setelan](#settings)).
-- **Perbaikan**: setelah =, setelan yang diubah dengan chip di atas (RAD, AUTO, DEC, jumlah digit) membiarkan baris riwayat dengan jawaban lama, dan = tidak melakukan apa pun. Sekarang baris kembali ke riwayat seperti semula dan = membuat baris baru. “✓ #12 tercatat” tampil sebentar setelah = ([Tiga perhitungan pertama Anda](#first-steps)).
+- **Perbaikan**: setelah =, setelan yang diubah dengan tombol di atas (RAD, AUTO, DEC, jumlah digit) membiarkan baris riwayat dengan jawaban lama, dan = tidak melakukan apa pun. Sekarang baris kembali ke riwayat seperti semula dan = membuat baris baru. “✓ #12 tercatat” tampil sebentar setelah = ([Tiga perhitungan pertama Anda](#first-steps)).
 - **1.18.1**: Kurva parametrik dan polar bisa diputar mengelilingi sumbu menjadi benda putar dengan [[!⟳ 3D]] dan [[Make a solid ▾]] ([Membuat benda putar](#solid)). Jika tidak ada kurva yang bisa diputar, tombolnya tidak menyala dan satu baris menjelaskan alasannya. Tombol yang dulu tidak melakukan apa pun sekarang menampilkan hasil atau alasan: empat tombol [[Calculus ▾]] tanpa kurva y = f(x), [[!1:1]] dengan kurva parametrik dan polar, contoh yang diketuk saat grafik tidak terlihat, [[More: surface areas ▾]] saat benda putar sedang dihitung. Latihan soal membaca “x = ±3” dan “(5 ± 1)/2” sebagai dua penyelesaian. Satuan berpangkat pecahan, seperti (1 m)^(1/3), tidak mendapat baris satuan. Dua gambar sekaligus tidak lagi menampilkan gambar lama di atas yang baru. Baris hasil suatu alat yang tidak punya ekspresi (pajak, total bunga…) menawarkan menyalin nilainya saat diketuk; di tabel catatan perhitungan, total, rata-rata, atau sel rumus tanpa nilai, dan baris aturan Simpson saat tidak bisa dipakai, menjelaskan alasannya. Di antara pasangan yang terakhir dipakai di konverter, pasangan yang sedang tampil diberi tanda, dan “Lainnya ▾” yang kosong tidak ditampilkan.
 - **1.18.2**: Benda putar dari kurva parametrik dan polar juga menampilkan luas permukaannya, di [[More: surface areas ▾]]: hanya permukaan di sisi luar benda putar yang dihitung, dan bentuk yang permukaannya tidak bisa ditemukan memberitahukannya. Kurva tertutup yang melintasi dirinya sendiri tidak diputar (satu baris menjelaskan alasannya). Setelah riwayat digulir cepat sampai ujung, tombol yang terlipat karena menggulir ke belakang kadang tetap terlipat (di ujung, menggeser jari ke atas juga memunculkannya kembali).
 - **1.18.3**: Kurva yang memotong dirinya sendiri di sumbu, seperti angka 8 (`(cos(t), sin(2t))`), dipotong menjadi simpul-simpul di titik potongnya, dan setiap simpul diputar: volume dan luas permukaannya. Luas permukaan yang punya bentuk eksak dengan π ditampilkan dengan “=” (32π/5 untuk kardioid dan lainnya). [[!⟳ 3D]] pada kurva yang tidak bisa membentuk benda putar menjelaskan alasannya setiap kali ditekan. Agar tombol bulat di kanan grafik tidak lagi menutupi kurva parametrik atau polar, rentang otomatisnya menyisakan lebar kolom tombol itu di sebelah kanan (tampilan yang digeser dengan jari tetap seperti sebelumnya, dan gambar untuk dibagikan tidak punya ruang itu). Di bawah grafik, kurva parametrik atau polar disebut sekali, di barisnya bersama [[Length]] dan [[Area]]. Teks slip gaji atau struk yang ditempel di catatan perhitungan menjadi baris-baris nama dan jumlah seperti `Gaji_pokok = 3000` ([Catatan perhitungan](#notes)). Garis kisi dan angka pada sumbu grafik 2D, serta tanda pada kotak 3D, hilang sejak 1.16.0; sekarang sudah kembali. Aplikasinya lebih kecil.
@@ -223,7 +223,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :svg: main | Bagian-bagian layar utama (nomornya sesuai tabel)
 | No. | Nama | Kegunaan |
 | 1 | ☰ (menu) | Membuka alat, grafik, daftar, setelan, dan lainnya |
-| 2 | Chip | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau perkiraan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Chip eksak atau perkiraan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
+| 2 | Tombol | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau perkiraan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Tombol eksak atau perkiraan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
 | 3 | 🕘 (menu riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
 | 4 | Riwayat | Ekspresi dan jawabannya, yang terbaru di bawah |
 | 5 | Kolom input | Tempat Anda mengetik. Jawaban selama mengetik (pratinjau) tampil di bawahnya |
@@ -284,8 +284,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (bilangan yang sangat besar)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (ekspresi yang hanya berisi desimal punya jawaban desimal; [[As a fraction]] menampilkan pecahannya)
 - `10/4` → `= 5/2 = 2,5` (paling banyak dua bentuk)
-:step: [[Exact or approximate]] di [[Settings]] memilih otomatis, eksak, atau perkiraan. Jika bukan pengaturan awal, chip-nya juga ada di atas.
-:step: [[Precision (significant digits)]] di [[Settings]] mengubah presisi (bawaannya 15 digit). Chip dengan jumlah digit, misalnya “30 dig”, lalu tampil di atas, dengan pilihan 10, 15, 20, 30, 50, 100, dan Lainnya… (ketik angka). Jawaban ekspresi yang sedang diketik langsung dihitung ulang, dan jawaban di riwayat tetap seperti semula. Hasil ditampilkan dengan digit dalam kelompok tiga ([[Digit grouping (1,000)]] mematikannya).
+:step: [[Exact or approximate]] di [[Settings]] memilih otomatis, eksak, atau perkiraan. Jika bukan pengaturan awal, tombolnya juga ada di atas.
+:step: [[Precision (significant digits)]] di [[Settings]] mengubah presisi (bawaannya 15 digit). Tombol dengan jumlah digit, misalnya “30 dig”, lalu tampil di atas, dengan pilihan 10, 15, 20, 30, 50, 100, dan Lainnya… (ketik angka). Jawaban ekspresi yang sedang diketik langsung dihitung ulang, dan jawaban di riwayat tetap seperti semula. Hasil ditampilkan dengan digit dalam kelompok tiga ([[Digit grouping (1,000)]] mematikannya).
 :step: Untuk melihat satu baris riwayat dengan lebih banyak digit, pilih 30, 50, 100, atau Lainnya… di ⋯ baris itu → [[Work it out with other digits]]. Jawabannya tampil di lembar dengan [[Put the expression into the input field]], [[Keep it in the history]], dan [[Copy the result]]. Presisi di setelan dan barisnya tetap seperti semula.
 :pro: Sampai 1000 digit gratis. Lebih dari 1000, sampai 200000 digit, adalah fitur QCalc Pro.
 :tip: Jawaban yang sangat panjang bisa digulir di riwayat sehingga setiap digit terbaca; menyalinnya menyalin semua digit, tanpa pemisah ribuan.
@@ -492,8 +492,8 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 ## programmer | Tombol pemrogram (bit)
 :what: Halaman tombol untuk bit: AND, OR, XOR, NOT, pergeseran, dan digit A–F, dengan jawaban dalam basis 16, 10, 8, dan 2 beserta bitnya.
 :step: Nyalakan [[Show the Bits page of keys (for programmers)]] di [[More settings]] (atau buka [[Programmer keys (bits)]] di [[Tools]]): tab [[Bits]] muncul setelah [[Matrix]].
-:step: Chip pertama di pita atas tombol memilih basis untuk mengetik digit ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). Di HEX, F dan 3 mengetik `0xF3`; di BIN dan OCT, tombol digit yang bukan bagian dari basis itu dimatikan.
-:step: Chip kedua memilih lebar (8, 16, 32, atau 64 bit), chip ketiga [[signed]] (komplemen dua) atau [[unsigned]].
+:step: Tombol pertama di pita atas tombol memilih basis untuk mengetik digit ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). Di HEX, F dan 3 mengetik `0xF3`; di BIN dan OCT, tombol digit yang bukan bagian dari basis itu dimatikan.
+:step: Tombol kedua memilih lebar (8, 16, 32, atau 64 bit), tombol ketiga [[signed]] (komplemen dua) atau [[unsigned]].
 :step: Ketik ekspresi dengan AND, OR, XOR, NOT, <<, dan >>, lalu tekan [[!=]].
 :example: Masukan: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; pita: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
 :example: NOT, 0, [[!=]] dalam 8 bit: [[unsigned]] FF = 255, [[signed]] FF = −1
@@ -722,7 +722,7 @@ Rumus-rumusnya:
 
 ## convert | Konversi satuan dan mata uang
 :what: Ketik angka di salah satu dari dua baris; baris lainnya mengonversi. Panjang, berat, volume, suhu, efisiensi bahan bakar, mata uang, dan lainnya.
-:step: Buka [[Convert units and currencies]] dan pilih jenis besaran dengan chip di atas.
+:step: Buka [[Convert units and currencies]] dan pilih jenis besaran dengan tombol di atas.
 :step: Tekan tombol satuan pada baris untuk memilih satuannya. Kotak pencarian menemukannya lewat nama, simbol, atau untuk uang lewat negaranya (tenaga kuda, psi, Peru, PEN), juga satuan jenis lain.
 :step: Ketik angka di salah satu baris.
 :step: ⇅ menukar baris.
@@ -1091,7 +1091,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :what: Setiap alat TI punya contoh untuk diketuk, kotak atau baris untuk mengetik nilai Anda sendiri, jawaban beserta pengerjaannya, dan diagram yang terhubung ke jawaban.
 :step: Buka [[Tools]] dari ☰ dan pilih alat di bawah TI dan komputasi (atau cari: “subnet”, “Huffman”, “keadaan”).
 :step: Ketuk contoh di bawah “Coba:” untuk melihat cara kerjanya, lalu ketik nilai Anda sendiri.
-:step: Alat yang punya beberapa perhitungan memiliki chip di atas (mode): pilih salah satu. Alat yang punya tujuh perhitungan atau lebih memakai satu kotak pilihan di atas: ketuk untuk melihat daftarnya.
+:step: Alat yang punya beberapa perhitungan memiliki tombol di atas (mode): pilih salah satu. Alat yang punya tujuh perhitungan atau lebih memakai satu kotak pilihan di atas: ketuk untuk melihat daftarnya.
 :step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi; tabel juga punya [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
 :tip: Baris yang disimpan di riwayat menampilkan tanda alatnya, yang Anda ketik, dan jawabannya; ketukan padanya membuka alat itu lagi dengan masukan yang sama.
 :tip: Ketukan pada bagian jawaban menyorot hal yang sama di diagram dan tabel, dan sebaliknya. ▶ menjalankan proses satu langkah setiap setengah detik.
@@ -1325,7 +1325,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 ## cad-2d | Gambar: lapisan dan satuan
 :what: Gambar DXF atau SVG dengan garis, lingkaran, busur, polyline, spline, teks, dimensi, dan bloknya.
 :step: Geser gambar dengan satu jari, cubit untuk memperbesar, dan ketuk dua kali (atau [[See all]]) untuk melihat semuanya.
-:step: Chip [[Layers]] mematikan dan menyalakan setiap lapisan.
+:step: Tombol [[Layers]] mematikan dan menyalakan setiap lapisan.
 :step: Satuannya berasal dari file ($INSUNITS pada DXF, ukuran pada SVG); jika file tidak punya, dianggap mm dan satuan lain bisa dipilih.
 :example: Contoh pelat (DXF) dalam mm, dengan 4 lapisan, blok yang diulang 2 × 2, sudut membulat, dan teks dengan ⌀.
 
@@ -1337,8 +1337,8 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :tip: Model yang sangat besar digambar dengan lebih sedikit segitiga (paling banyak 40.000, 12.000 saat diputar) dan diukur dengan semua segitiganya.
 
 ## cad-measure | Mengukur
-:what: Chip memilih apa yang diukur: di gambar, jarak (menempel ke ujung, titik tengah, dan pusat), lingkaran atau busur, sudut, luas, dan titik; di model, jarak antartitik sudut, rusuk, sisi, sudut, dan titik.
-:step: Pilih chip, lalu ketuk titik, rusuk, atau sisinya.
+:what: Tombol memilih apa yang diukur: di gambar, jarak (menempel ke ujung, titik tengah, dan pusat), lingkaran atau busur, sudut, luas, dan titik; di model, jarak antartitik sudut, rusuk, sisi, sudut, dan titik.
+:step: Pilih tombol, lalu ketuk titik, rusuk, atau sisinya.
 :step: Nilainya tampil di bawah tampilan; ketukan pada salah satunya menaruh ekspresinya di kolom input, menyimpannya di riwayat, atau menyalinnya.
 :step: Setiap nilai ditambahkan ke tabel, yang bisa disalin ([[Copy as a table]]), dimasukkan ke catatan sebagai tabel, atau disimpan sebagai CSV (QCalc Pro).
 :example: Pada contoh pelat STEP, ketukan di dinding lubang besar: diameter 22 mm, kedalaman 10 mm, luas 2π × 11 × 10 = 220π ≈ 691,15 mm².
@@ -1563,7 +1563,7 @@ Harganya ditampilkan di layar pembelian Google Play.
 # trouble | Pemecahan masalah
 
 ## faq | Pertanyaan umum
-- **Jawabannya bukan desimal**: periksa chip di atas atau [[Exact or approximate]].
+- **Jawabannya bukan desimal**: periksa tombol di atas atau [[Exact or approximate]].
 - **x memberi jawaban aneh**: x adalah variabel; kalikan dengan tombol ×.
 - **Kursnya sudah lama**: tekan [[Update exchange rates now]] (dengan internet).
 - **Baris tombol teratas hilang**: baris itu disembunyikan saat ukuran teks besar; ⌨ di ujung kanan tab memunculkannya.

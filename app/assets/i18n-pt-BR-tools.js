@@ -83,7 +83,7 @@
     "t.too-large.5e3304": "Grande demais: {0}",
     "t.critical-paths.9c2de5": "caminhos críticos ({0}): {1}",
     "t.three-point-estimates-the.83295a": "Estimativa de três pontos: os dias esperados (a + 4m + b) / 6. O desvio-padrão de cada caminho crítico está no resultado; com o maior, σ = {0} dias, cerca de 95%: {1} ± {2}",
-    "t.these-values-give-no-number.92bc43": "Estes valores não dão um número como resultado (seria infinito ou não um número: uma divisão por 0, ou grande demais no caminho). Verifique os valores.",
+    "t.these-values-give-no-number.92bc43": "Estes valores não dão um número como resultado (seria infinito ou não um número: uma divisão por 0, ou um valor grande demais no meio do cálculo). Verifique os valores.",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.more-than-10-lines-at-once.601c55": "Mais de 10 linhas de uma vez é um recurso do QCalc Pro (até 10 linhas é grátis)",
     "t.a-port-is-0-to-65535.294e96": "Uma porta vai de 0 a 65535: {0}",
@@ -386,7 +386,7 @@
     "t.drawn-with-of-its-triangles.c94e98": "Desenhado com {0} dos seus {1} triângulos; medido com todos",
     "t.back-to-the-file.6a72bd": "← Voltar ao arquivo",
     "t.the-file.98a9a8": "O arquivo {0}",
-    "t.the-values-of-the-file-cut.d7ddb9": "Os valores do arquivo. Corte com “Corte” abaixo da vista.",
+    "t.the-values-of-the-file-cut.d7ddb9": "Os valores do arquivo. Corte com “Corte” abaixo da visão.",
     "t.the-cut-measuring.868bc1": "Corte: medindo…",
     "t.the-cut-could-not-be.72984b": "Não foi possível medir o corte",
     "t.the-plane-does-not-cut-the.cd3785": "O plano não corta a forma aqui",

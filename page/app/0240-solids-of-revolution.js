@@ -649,7 +649,7 @@
     const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Curve to turn', '回す線') });
     curveSel.addEventListener('change', () => { R.curveIdx = Number(curveSel.value) || 0; computeRevolution(); });
     const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('t.line.ea9676 (curve)', 'Line', '線') }), curveSel);
-    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the curve is turned once around the axis: an open curve with the axis, a closed curve inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
+    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the curve is turned once around the axis: for an open curve, the region between it and the axis; for a closed curve, the region inside it (if it is on both sides of the axis, the half on one side: the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
     const box = el('div', { class: 'rev-box' }, kinds, curveRow, axisRow, secRow,
       kErr, proRow, msg, outs, method, pappus, slicesRow, more, view, stlBtn, exRow,
       fxHint, curveHint);
@@ -1052,7 +1052,7 @@
     R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: 'π|∫u² dw|' }];
     R.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const method = tr('t.along-the-line-v-u-dw-u-the.2a6699', 'Along the curve: V = π|∫u² dw| (u: the distance of the curve from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
-    const what = sh.kind === 'open' ? tr('t.the-region-between-the-line.bf0a6a', 'The region between the line and the axis', '線と軸の間の領域')
+    const what = sh.kind === 'open' ? tr('t.the-region-between-the-line.bf0a6a', 'The region between the curve and the axis', '線と軸の間の領域')
       : sh.kind === 'inside' ? tr('t.the-region-inside-the-line.dc5d40', 'The region inside the curve (on one side of the axis)', '線が囲む領域（軸の片側）')
       : sh.kind === 'union' ? tr('t.the-line-is-on-both-sides-of.830b64', 'The curve is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn curve', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
       : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('t.the-line-crosses-itself-on.3b72bd', 'The curve crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')

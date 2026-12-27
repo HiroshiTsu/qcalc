@@ -83,7 +83,7 @@
     "t.too-large.5e3304": "Troppo grande: {0}",
     "t.critical-paths.9c2de5": "percorsi critici ({0}): {1}",
     "t.three-point-estimates-the.83295a": "Stima a tre punti: i giorni attesi (a + 4m + b) / 6. La deviazione standard di ogni percorso critico è nel risultato; con la maggiore, σ = {0} giorni, circa 95%: {1} ± {2}",
-    "t.these-values-give-no-number.92bc43": "Questi valori non danno un numero come risultato (sarebbe infinito o non un numero: una divisione per 0, o troppo grande lungo il calcolo). Controllare i valori.",
+    "t.these-values-give-no-number.92bc43": "Questi valori non danno un numero come risultato (sarebbe infinito o non un numero: una divisione per 0, o un valore troppo grande durante il calcolo). Controlla i valori.",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.more-than-10-lines-at-once.601c55": "Più di 10 righe insieme è una funzione di QCalc Pro (fino a 10 righe è gratis)",
     "t.a-port-is-0-to-65535.294e96": "Una porta va da 0 a 65535: {0}",

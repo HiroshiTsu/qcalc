@@ -134,7 +134,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 - **Ligado ao resto do QCalc**: no fim de um cartão, no passo a passo, embaixo da resposta de uma fórmula de física, em Aprender movendo e em um exercício respondido, “No QCalc, digite assim” dá o mesmo cálculo em uma linha (um toque o coloca no campo de entrada) com a tecla que o digita. Um cartão abre seu gráfico, formulário ou ferramenta; o ⋯ de uma linha do histórico abre o cartão da sua matemática; [[Using QCalc]] em Aprender tem 17 cartões sobre os recursos do próprio QCalc com Experimentar ([Aprender: a matemática de cada cálculo](#learn)).
 - **Apagar todo o histórico** recomeça os números em #1; Desfazer devolve às linhas antigas os seus números ([Números das linhas e #12](#hist-refs)).
 - **Redefinir tudo** no fim de [[More settings]]: escolha o que apagar; o QCalc Pro continua, e Desfazer aparece por alguns segundos ([Configurações](#settings)).
-- **Correções**: depois de =, uma configuração alterada com os chips do topo (RAD, AUTO, DEC, os dígitos) deixava a linha do histórico com a resposta antiga, e = não fazia nada. Agora a linha volta ao histórico como era e = cria uma nova linha. “✓ #12 registrada” aparece por um instante depois de = ([Seus três primeiros cálculos](#first-steps)).
+- **Correções**: depois de =, uma configuração alterada com os botões do topo (RAD, AUTO, DEC, os dígitos) deixava a linha do histórico com a resposta antiga, e = não fazia nada. Agora a linha volta ao histórico como era e = cria uma nova linha. “✓ #12 registrada” aparece por um instante depois de = ([Seus três primeiros cálculos](#first-steps)).
 - **1.18.1**: Curvas paramétricas e polares podem ser giradas em torno de um eixo para formar um sólido com [[!⟳ 3D]] e [[Make a solid ▾]] ([Criar um sólido](#solid)). Quando nenhuma curva pode ser girada, os botões não acendem e uma linha diz por quê. Botões que não faziam nada agora mostram um resultado ou um motivo: os quatro de [[Calculus ▾]] sem uma curva y = f(x), [[!1:1]] com curvas paramétricas e polares, um exemplo tocado com o gráfico fora de vista, [[More: surface areas ▾]] enquanto o sólido é calculado. Os exercícios leem “x = ±3” e “(5 ± 1)/2” como as duas soluções. Uma unidade elevada a uma potência fracionária, como em (1 m)^(1/3), não recebe a linha de unidades. Dois desenhos ao mesmo tempo não mostram mais a imagem antiga por cima da nova. Uma linha de resultado de uma ferramenta sem expressão (o imposto, os juros totais…) oferece copiar seu valor quando tocada; na tabela das notas de cálculo, um total, uma média ou uma célula de fórmula sem valor, e a linha da regra de Simpson quando não pode ser usada, dizem por quê. Entre os pares usados por último no conversor, o que está na tela fica marcado, e um “Mais ▾” vazio não aparece.
 - **1.18.2**: Sólidos de curvas paramétricas e polares também mostram sua área da superfície, em [[More: surface areas ▾]]: só contam as superfícies do lado de fora do sólido, e uma forma cuja superfície não pode ser encontrada avisa. Uma curva fechada que passa por cima de si mesma não é girada (uma linha diz por quê). Depois de arrastar rapidamente o histórico até o fim, as teclas recolhidas ao rolar para trás às vezes continuavam recolhidas (no fim, deslizar o dedo para cima também as traz de volta).
 - **1.18.3**: Uma curva que se cruza sobre o eixo, como o número 8 (`(cos(t), sin(2t))`), é cortada em laços onde se cruza, e cada laço é girado: o volume e a área da superfície. Uma área da superfície que tem forma exata com π aparece com “=” (os 32π/5 da cardioide e outras). [[!⟳ 3D]] em uma curva que não pode formar um sólido diz por quê, cada vez que é pressionado. Para que os botões redondos à direita do gráfico não escondam mais uma curva paramétrica ou polar, seu intervalo automático deixa livre à direita a largura da coluna deles (uma vista movida com os dedos fica como antes, e uma imagem para compartilhar não tem esse espaço). Embaixo do gráfico, uma curva paramétrica ou polar é nomeada uma vez, na sua linha com [[Length]] e [[Area]]. O texto de um holerite ou de um recibo colado nas notas de cálculo vira linhas de nomes e valores como `Salario_base = 3000` ([Notas de cálculo](#notes)). As linhas da grade e os números nos eixos do gráfico 2D, e as marcas da caixa 3D, faltavam desde a 1.16.0; voltaram. O app ficou menor.
@@ -223,7 +223,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :svg: main | As partes da tela principal (os números são os da tabela)
 | Nº | Nome | Para que serve |
 | 1 | ☰ (menu) | Abre as ferramentas, os gráficos, as listas, as configurações e mais |
-| 2 | Chips | “RAD · 15 alg. ▾” é a unidade de ângulo e a precisão atuais. Um toque abre uma lista com a unidade de ângulo, exato ou aproximado, a base e a precisão; ela fecha quando você escolhe. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos. Os chips de exato ou aproximado e decimal ou hexadecimal só aparecem se você os mudou em relação à configuração inicial |
+| 2 | Botões | “RAD · 15 alg. ▾” é a unidade de ângulo e a precisão atuais. Um toque abre uma lista com a unidade de ângulo, exato ou aproximado, a base e a precisão; ela fecha quando você escolhe. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos. Os botões de exato ou aproximado e decimal ou hexadecimal só aparecem se você os mudou em relação à configuração inicial |
 | 3 | 🕘 (menu do histórico) | Busca no histórico, seleciona linhas, exporta, apaga |
 | 4 | Histórico | As expressões e suas respostas, as mais novas embaixo |
 | 5 | Campo de entrada | Onde você digita. A resposta enquanto você digita (a prévia) aparece embaixo |
@@ -284,8 +284,8 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (um número muito grande)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (uma expressão só com decimais tem resposta decimal; [[As a fraction]] mostra a fração)
 - `10/4` → `= 5/2 = 2,5` (no máximo duas formas)
-:step: [[Exact or approximate]] nas [[Settings]] escolhe automático, exato ou aproximado. Quando não é a configuração inicial, o chip também fica no topo.
-:step: [[Precision (significant digits)]] nas [[Settings]] muda a precisão (15 dígitos por padrão). Aparece então no topo um chip com o número de dígitos, por exemplo “30 díg.”, que oferece 10, 15, 20, 30, 50, 100 e Outro… (digite um número). A resposta da expressão que está sendo digitada é recalculada na hora, e as respostas do histórico ficam como estão. Os resultados aparecem com os dígitos em grupos de três ([[Digit grouping (1,000)]] desliga isso).
+:step: [[Exact or approximate]] nas [[Settings]] escolhe automático, exato ou aproximado. Quando não é a configuração inicial, o botão também fica no topo.
+:step: [[Precision (significant digits)]] nas [[Settings]] muda a precisão (15 dígitos por padrão). Aparece então no topo um botão com o número de dígitos, por exemplo “30 díg.”, que oferece 10, 15, 20, 30, 50, 100 e Outro… (digite um número). A resposta da expressão que está sendo digitada é recalculada na hora, e as respostas do histórico ficam como estão. Os resultados aparecem com os dígitos em grupos de três ([[Digit grouping (1,000)]] desliga isso).
 :step: Para ver uma linha do histórico com mais dígitos, escolha 30, 50, 100 ou Outro… no ⋯ dela → [[Work it out with other digits]]. A resposta aparece em uma folha com [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. A precisão das configurações e a linha ficam como estão.
 :pro: Até 1000 dígitos é grátis. Mais de 1000, até 200000 dígitos, é um recurso do QCalc Pro.
 :tip: Uma resposta muito longa rola no histórico para que cada dígito possa ser lido; copiá-la copia todos os dígitos, sem separadores de milhar.
@@ -492,8 +492,8 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 ## programmer | Teclas para programadores (bits)
 :what: Uma página de teclas para bits: AND, OR, XOR, NOT, os deslocamentos e os dígitos A–F, com a resposta nas bases 16, 10, 8 e 2 e seus bits.
 :step: Ative [[Show the Bits page of keys (for programmers)]] em [[More settings]] (ou abra [[Programmer keys (bits)]] em [[Tools]]): a aba [[Bits]] vem depois de [[Matrix]].
-:step: O primeiro chip da faixa acima das teclas escolhe a base em que os dígitos são digitados ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). Em HEX, F e 3 digitam `0xF3`; em BIN e OCT as teclas dos dígitos que não pertencem à base ficam desligadas.
-:step: O segundo chip escolhe a largura (8, 16, 32 ou 64 bits), o terceiro [[signed]] (complemento de dois) ou [[unsigned]].
+:step: O primeiro botão da faixa acima das teclas escolhe a base em que os dígitos são digitados ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). Em HEX, F e 3 digitam `0xF3`; em BIN e OCT as teclas dos dígitos que não pertencem à base ficam desligadas.
+:step: O segundo botão escolhe a largura (8, 16, 32 ou 64 bits), o terceiro [[signed]] (complemento de dois) ou [[unsigned]].
 :step: Digite a expressão com AND, OR, XOR, NOT, << e >>, e pressione [[!=]].
 :example: Em: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; a faixa: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
 :example: NOT, 0, [[!=]] em 8 bits: [[unsigned]] FF = 255, [[signed]] FF = −1
@@ -722,7 +722,7 @@ As fórmulas:
 
 ## convert | Converter unidades e moedas
 :what: Digite um número em qualquer uma das duas linhas; a outra converte. Comprimento, peso, volume, temperatura, consumo de combustível, moedas e mais.
-:step: Abra [[Convert units and currencies]] e escolha o tipo de grandeza com os chips do topo.
+:step: Abra [[Convert units and currencies]] e escolha o tipo de grandeza com os botões do topo.
 :step: Toque no botão da unidade de uma linha para escolhê-la. A busca a encontra pelo nome, pelo símbolo ou, no caso de moedas, pelo país (cavalo, psi, Peru, PEN), também unidades de outro tipo.
 :step: Digite um número em qualquer uma das linhas.
 :step: ⇅ troca as linhas.
@@ -1091,7 +1091,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :what: Cada ferramenta de TI tem exemplos para tocar, caixas ou linhas para digitar seus próprios valores, a resposta com as contas e um diagrama ligado à resposta.
 :step: Abra [[Tools]] pelo ☰ e escolha uma ferramenta em TI e computação (ou busque: “sub-rede”, “Huffman”, “estado”).
 :step: Toque em um exemplo em “Experimente:” para ver como funciona, e depois digite seus próprios valores.
-:step: Uma ferramenta com vários cálculos tem chips no topo (os modos): escolha um. Uma ferramenta com sete cálculos ou mais tem no topo uma única caixa de escolha: toque nela para ver a lista.
+:step: Uma ferramenta com vários cálculos tem botões no topo (os modos): escolha um. Uma ferramenta com sete cálculos ou mais tem no topo uma única caixa de escolha: toque nela para ver a lista.
 :step: Embaixo da resposta, [[Copy]], [[Keep in the history]] e [[To the notes]] a reutilizam; uma tabela também tem [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (os dois últimos são recursos do QCalc Pro).
 :tip: Uma linha guardada no histórico mostra a marca da ferramenta, o que você digitou e a resposta; um toque nela abre a ferramenta de novo com a mesma entrada.
 :tip: Um toque em uma parte da resposta destaca a mesma coisa no diagrama e nas tabelas, e vice-versa. ▶ avança uma execução um passo a cada meio segundo.
@@ -1325,7 +1325,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 ## cad-2d | Desenhos: camadas e unidades
 :what: Um desenho DXF ou SVG com suas linhas, círculos, arcos, polilinhas, splines, textos, cotas e blocos.
 :step: Mova o desenho com um dedo, faça pinça para ampliar e toque duas vezes (ou em [[See all]]) para ver tudo.
-:step: Os chips de [[Layers]] desligam e ligam cada camada.
+:step: Os botões de [[Layers]] desligam e ligam cada camada.
 :step: As unidades vêm do arquivo ($INSUNITS de um DXF, o tamanho de um SVG); quando o arquivo não tem, presume-se mm e outras unidades podem ser escolhidas.
 :example: A placa de exemplo (DXF) está em mm, com 4 camadas, um bloco repetido 2 × 2, um canto arredondado e um texto com ⌀.
 
@@ -1337,8 +1337,8 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :tip: Um modelo muito grande é desenhado com menos triângulos (no máximo 40.000, 12.000 enquanto gira) e medido em todos eles.
 
 ## cad-measure | Medir
-:what: Os chips escolhem o que medir: num desenho, a distância (presa a pontas, pontos médios e centros), um círculo ou um arco, um ângulo, uma área e um ponto; num modelo, a distância entre vértices, uma aresta, uma face, um ângulo e um ponto.
-:step: Escolha um chip e toque nos pontos, na aresta ou na face.
+:what: Os botões escolhem o que medir: num desenho, a distância (presa a pontas, pontos médios e centros), um círculo ou um arco, um ângulo, uma área e um ponto; num modelo, a distância entre vértices, uma aresta, uma face, um ângulo e um ponto.
+:step: Escolha um botão e toque nos pontos, na aresta ou na face.
 :step: Os valores aparecem embaixo da vista; um toque em um deles coloca a expressão no campo de entrada, guarda no histórico ou copia.
 :step: Cada valor é adicionado à tabela, que pode ser copiada ([[Copy as a table]]), colocada nas notas como tabela ou salva como CSV (QCalc Pro).
 :example: Na placa STEP de exemplo, um toque na parede do furo grande: diâmetro 22 mm, profundidade 10 mm, área 2π × 11 × 10 = 220π ≈ 691,15 mm².
@@ -1563,7 +1563,7 @@ O preço aparece na tela de compra do Google Play.
 # trouble | Solução de problemas
 
 ## faq | Perguntas frequentes
-- **A resposta não é um decimal**: confira o chip do topo ou [[Exact or approximate]].
+- **A resposta não é um decimal**: confira o botão do topo ou [[Exact or approximate]].
 - **x dá respostas estranhas**: x é uma variável; multiplique com a tecla ×.
 - **As taxas de câmbio estão velhas**: pressione [[Update exchange rates now]] (com internet).
 - **A fileira de cima das teclas sumiu**: ela fica escondida com um tamanho de texto grande; ⌨ na ponta direita das abas a mostra.

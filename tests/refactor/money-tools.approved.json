@@ -245610,6 +245610,46 @@
    "table": null
   }
  },
+ "lang/de/avgcost.chip1": {
+  "reasons": [
+   "W40b"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Zu kaufende Aktien",
+     "small": "auf ein Vielfaches von 100 Aktien aufgerundet",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Kosten des Kaufs",
+     "small": "",
+     "value": "180.000,00",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Durchschnitt danach",
+     "small": "",
+     "value": "1.000,00",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Aktien danach",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/de/fxstock.chip0": {
   "reasons": [
    "T10-231"
@@ -245924,7 +245964,8 @@
  },
  "lang/es/avgcost.chip1": {
   "reasons": [
-   "SP3"
+   "SP3",
+   "W40b"
   ],
   "value": {
    "msg": null,
@@ -245932,7 +245973,7 @@
    "rows": [
     {
      "name": "Acciones a comprar",
-     "small": "redondeado hacia arriba a 100 acciones",
+     "small": "redondeado hacia arriba a un múltiplo de 100 acciones",
      "value": "200",
      "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
      "exact": null
@@ -246152,7 +246193,8 @@
  },
  "lang/fr/avgcost.chip1": {
   "reasons": [
-   "W40"
+   "W40",
+   "W40b"
   ],
   "value": {
    "msg": null,
@@ -246160,7 +246202,7 @@
    "rows": [
     {
      "name": "Actions à acheter",
-     "small": "arrondi au supérieur, à 100 actions",
+     "small": "arrondi au multiple supérieur de 100 actions",
      "value": "200",
      "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
      "exact": null
@@ -246327,6 +246369,46 @@
    "table": null
   }
  },
+ "lang/id/avgcost.chip1": {
+  "reasons": [
+   "W40b"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Lembar yang dibeli",
+     "small": "dibulatkan ke atas ke kelipatan 100 lembar",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Biaya pembelian",
+     "small": "",
+     "value": "180.000",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Rata-rata sesudahnya",
+     "small": "",
+     "value": "1.000",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Lembar sesudahnya",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/id/fxstock.chip0": {
   "reasons": [
    "T10-231"
@@ -246480,6 +246562,46 @@
       "input": "98/500×100",
       "value": "19.6"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/it/avgcost.chip1": {
+  "reasons": [
+   "W40b"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Azioni da comprare",
+     "small": "arrotondato per eccesso a un multiplo di 100 azioni",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Costo dell’acquisto",
+     "small": "",
+     "value": "180.000,00",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Media dopo",
+     "small": "",
+     "value": "1.000,00",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Azioni dopo",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
     }
    ],
    "table": null
@@ -250396,6 +250518,46 @@
       "input": "98/500×100",
       "value": "19.6"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/pt-BR/avgcost.chip1": {
+  "reasons": [
+   "W40b"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Ações a comprar",
+     "small": "arredondado para cima, a um múltiplo de 100 ações",
+     "value": "200",
+     "expr": "ceil(100 × (1200 − 1000) / (1000 − 900) / 100) × 100",
+     "exact": null
+    },
+    {
+     "name": "Custo da compra",
+     "small": "",
+     "value": "180.000,00",
+     "expr": "200 × 900",
+     "exact": null
+    },
+    {
+     "name": "Média depois",
+     "small": "",
+     "value": "1.000,00",
+     "expr": "(100 × 1200 + 200 × 900) / (100 + 200)",
+     "exact": null
+    },
+    {
+     "name": "Ações depois",
+     "small": "",
+     "value": "300",
+     "expr": "",
+     "exact": null
     }
    ],
    "table": null
