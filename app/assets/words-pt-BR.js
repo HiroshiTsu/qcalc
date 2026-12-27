@@ -1,6 +1,7 @@
 // The words of Portuguese for the calculations and units of every day (2.3.1, D-195), read by core/src/localwords.ts when it is the language of the page: 15% de 200, 5 polegadas em cm, 60 km por hora, raiz quadrada de 16.
 // How it is written: words-es.js. (bilhão is 10⁹ in Brazil)
 (window.QCALC_WORDS = window.QCALC_WORDS || {})['pt-BR'] = {
+  pct: '\\s+(?:em|para|como)\\s+(?:%|por ?cento|porcentagem|percentual|percentagem)', // (1/8 … %: asked for as a per cent, more-2b)
   ops: 'mais=+|menos=−|vezes,multiplicado por,multiplicada por=×|por=each|sobre,dividido por,dividida por=÷|de,do,da=of|em,para=to|e=and|elevado a,elevado à,elevada a,elevada à=^|'
     + 'quanto é,quanto e,quanto são,qual é,calcule,calcular=what',
   lead: 'raiz quadrada de,a raiz quadrada de,raiz de,a raiz de=√(|raiz cúbica de,raiz cubica de,a raiz cúbica de=cbrt(|seno de,o seno de=sin(|cosseno de,o cosseno de=cos(|tangente de,a tangente de=tan(|'

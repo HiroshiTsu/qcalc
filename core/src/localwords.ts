@@ -10,14 +10,14 @@ import { isUnit, parse, unitSign } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
-export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string; readonly long?: boolean; readonly pct?: string; readonly told?: Readonly<Record<string, string>> };
 type Kind = 'op' | 'lead' | 'post' | 'unit';
 type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
-let says: Readonly<Record<string, string>> = {};
+let says: Readonly<Record<string, string>> = {}, pct = /(?!)/u;
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
 export function useWords(t: LocalWords | null | undefined): void {
-  words = null; glued = null; most = 1; says = (t && t.told) || {}; longScale(!!t && t.long === true); long = !!t && t.long === true;
+  words = null; glued = null; most = 1; pct = t && t.pct ? new RegExp(t.pct + '\\s*[?？]?$', 'iu') : /(?!)/u; says = (t && t.told) || {}; longScale(!!t && t.long === true); long = !!t && t.long === true;
   if (!t) return;
   const m = new Map<string, readonly [Kind, string]>();
   for (const [k, l] of [['unit', t.units], ['post', t.post], ['lead', t.lead], ['op', t.ops]] as [Kind, string][]) for (const p of l.split('|')) {
@@ -167,6 +167,15 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }
   return told && !shut.length ? out : '';
+}
+const PER_CENT = /\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\s+(?:%|per ?cents?|(?:an? )?percentages?))\s*\??$/i;
+/** What is asked for as a per cent, 1/8 of "1/8 as a percentage", "1/8 in Prozent", 1/8をパーセントに: the page works out … to %. '' when it is not: 5 km in %, a name of the user's. names: those of a note.
+ * (1/8 in % was 1/8 inch × 1 %, and 1/8 to percent, which the page itself says to type, was refused: more-2b) */
+export function percentAsked(t: string, names: readonly string[] = []): string {
+  const m = t.length > 300 ? null : PER_CENT.exec(t) || pct.exec(t), x = m ? t.slice(0, m.index).trim() : '';
+  if (!m || (m[0].match(/\p{L}+/gu) || []).some((n) => own(n) || names.includes(n))) return '';
+  const w = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(x);
+  return (w ? own(w[0]) || names.includes(w[0]) || /^(?:ans|pi|π|e)$/.test(w[0]) : /[\d)\]²³!%‰]$/.test(x)) ? x : '';
 }
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */

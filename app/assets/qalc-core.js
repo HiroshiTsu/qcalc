@@ -8294,10 +8294,11 @@ var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.sym
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse,unitSign=core.tree.unitSign;
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
-let says={};
+let says={},pct=/(?!)/u;
 function useWords(t){words=null;
 glued=null;
 most=1;
+pct=t&&t.pct ? new RegExp(t.pct + '\\s*[?？]?$','iu'):/(?!)/u;
 says=(t&&t.told)||{};
 longScale(!!t&&t.long===true);
 long=!!t&&t.long===true;
@@ -8603,10 +8604,17 @@ shut.pop()
 }
 return told&&!shut.length ? out:''
 }
+const PER_CENT=/\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\s+(?:%|per ?cents?|(?:an? )?percentages?))\s*\??$/i;
+function percentAsked(t,names=[]){const m=t.length > 300 ? null:PER_CENT.exec(t)||pct.exec(t),x=m ? t.slice(0,m.index).trim():'';
+if(!m||(m[0].match(/\p{L}+/gu)||[]).some((n)=>own(n)||names.includes(n)))
+return '';
+const w=/[\p{L}_][\p{L}\p{N}_]*$/u.exec(x);
+return(w ? own(w[0])||names.includes(w[0])||/^(?:ans|pi|π|e)$/.test(w[0]):/[\d)\]²³!%‰]$/.test(x))? x:''
+}
 function toldOf(t,comma=true){const e=localExpr(t)||t;
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
 }
-return Object.freeze({useWords,localExpr,toldOf})
+return Object.freeze({useWords,localExpr,percentAsked,toldOf})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});
