@@ -294,6 +294,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 高：言葉の式で、1 つの値が切れていた（`10 entre la mitad de 4` が 80、`3 horas y 30 minutos por 2` が 4 h、`seno de 30° más 1`、ko・zh-TW の「10 ÷ 200 の 15%」）。直して LW4・LW5 を付けた。
   - **レビュー担当へ（決めてほしい）**：de・fr の画面の `2 billion` は、2.3.0 では 2×10⁹、今は 2×10¹²。知らせは出ない。おすすめは、英語と同じつづりの `billion(s)` だけ止めて知らせる。
   - **レビュー担当へ（担当を決めてほしい）**：89503792 でも不合格の試験が 4 本（期待値の直し）：codec-tools（key_back）、old-kept-221（qalc.first231）、price-split（es の Tasa de impuesto）、still-read（de の Stunden）。私は触っていない。
+- （12-27）**fix/full-5-231（4638c5dfc）の終わり。** (1) `2 billion`：de・fr・es・it の画面で billion(s)・trillion(s) を止めて、両方の値を示す（もう合流済み）。その言語の言葉は 2E9・2E12 と書いて渡す。(2) 全体試験の 5 件：FU04・UR02・aria230 は決めた変更（かっこが空の時は静か、123 に戻る設定、アメリカ式の綴り、`#1` の分数）なので期待値を直した。price-split は合格。modeslook230 は 10 言語で 1,920 画面、不合格 0。前の 2 件は、時間切れで止まったページを WM01 に数えた物と見られる（記録がなく、確かめられない）。止まったページは WM00 に分けた。
 
 ## QCalc実装7
 - **12-27 見直し（エンジンの側）が終わった。枝 fix/review-7-231、記録 handoff/integration/fix-review-7-231.md。高 1（直した）、中 1（LM-1、直しの案あり）、低 3。**
