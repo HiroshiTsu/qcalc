@@ -308,7 +308,8 @@
   function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
     // answer is a number (a limit not found is said as such: undoneMessage)
-    if (r && r.ok && r.result) Object.assign(r, QalcCore.value.plainAnswer(String(expr || ''), String(r.result), !!r.approx)); // (0 for −0; 1E400001 is not near itself)
+    if (r && r.ok && r.result) Object.assign(r, QalcCore.value.plainAnswer(String(expr || ''), QalcCore.answer.doubleRoot(String(r.result), engineOpts.shown().precision), !!r.approx)); // (0 for −0; 1E400001 is not near itself)
+    { const said = r && r.ok && QC.equationNote(String(expr || ''), String(r.result || '')); if (said) r.messages = [{ type: 'warning', text: said }].concat(r.messages || []); }
     const all = String((r && r.result) || '');
     if (all && noted(r, 'limit') && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(lastForm(all).trim())) r.messages = r.messages.filter((m) => !isNote(m, 'limit'));
     if (!all || r.comparison || S.fraction !== 'auto' || /[\[\]]/.test(all)) return r;

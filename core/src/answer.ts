@@ -238,7 +238,7 @@ export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/,
 /** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
 const NOTES = {
   ratio: /^Logarithmic ratio/, numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
-  few: /^You need at least \d+ arguments? /, bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
+  few: /^You need at least \d+ arguments? /, bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/, isolate: /^Unable to isolate /
 } as const;
 export type Noted = keyof typeof NOTES;
 /** Whether a message is of this kind; whether a reply (or its messages) has one. */
@@ -248,6 +248,16 @@ export const noted = (r: Reply | Reply['messages'] | null | undefined, what: Not
 export function truthOf(r: Reply | null | undefined): boolean | null { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 /** The sign or the text that a message says was left out of the expression ('Misplaced operator(s) "*" ignored'); null: another message. */
 export function leftOut(m: { readonly text?: unknown } | null | undefined): string | null { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
+/** The double root of e^(2x) − 12e^x + 36 = 0 is found from both its sides, "x ≈ 1.79176 or x ≈ 1.791759": one solution, with the digits it is known to. Only those of about half the digits asked for (a double root
+ * has no more) that agree to the last digit of the shorter: two that are close to each other have all their digits. */
+export function doubleRoot(result: string, digits: number): string {
+  const m = result.split(' or ').map((t) => /^(\S+) ≈ ([−-]?)(\d+)(?:\.(\d+))?$/.exec(t)), p = m[0], q = m[1];
+  if (m.length !== 2 || !p || !q || p[1] !== q[1] || p[2] !== q[2] || p[3] !== q[3]) return result;
+  const [short, long] = (p[4] || '').length <= (q[4] || '').length ? [p, q] : [q, p], n = (short[4] || '').length, l = long[4] || '';
+  if (l.length + long[3]!.length > digits * 0.7 || l.length === n) return result;
+  const unit = 10n ** BigInt(l.length - n), far = BigInt(long[3]! + l) - BigInt(short[3]! + (short[4] || '')) * unit;
+  return (far < 0n ? -far : far) <= unit ? long[0] : result;
+}
 /** (2.3.0, NG-750) Whether an answer was worked out with a rate of exchange: two currencies in what was asked and in what came (100 USD to EUR = €87.89). */
 export function exchanged(expr: string, r: { result?: unknown }): boolean {
   const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY' }, names = new Set<string>();

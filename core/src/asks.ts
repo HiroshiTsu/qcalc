@@ -160,6 +160,30 @@ export function lettersAt(t: string): { readonly name: string; readonly a: numbe
   })(s.tree);
   return out.sort((x, y) => x.a - y.a);
 }
+/** The unknown of an equation that is all of t (x² + 2x + 5 = 0), with whether it is solved (x = 2); null: anything else (5 = 6, two unknowns, an inequality, a definition). */
+function equation(t: string): { readonly unknown: string; readonly solved: boolean } | null {
+  const a = asked(t), n = a && bare(a.tree), of = new Set<string>();
+  if (!n || n.k !== 'rel' || n.op !== '=') return null;
+  // (x, y and z without a value of the user's are words that the engine knows)
+  const isUnknown = (x: Tree): boolean => x.k === 'name' && (x.as === 'unknown' || (x.as === 'word' && /^[xyz]$/.test(x.name)));
+  within(n, (x) => { if (x.k === 'name' && isUnknown(x)) of.add(x.name); return false; });
+  return of.size === 1 ? { unknown: Array.from(of)[0]!, solved: isUnknown(bare(n.l)) && !within(n.r, isUnknown) } : null;
+}
+/** An equation that has no real solution (the answer is false) or that the engine left as it is: why, and the expression that has more to say (its complex solutions, or Giac's). null: solved, or no equation. */
+export function unsolved(t: string, result: string): { readonly why: 'none' | 'left'; readonly ask: string } | null {
+  const eq = result === 'false' || (/ [=≈] /.test(result) && !/ or /.test(result)) ? equation(t) : null;
+  if (!eq) return null;
+  const left = result === 'false' ? null : equation(result.replace(/^≈ /, '').replace(' ≈ ', ' = '));
+  return result === 'false' || (left && !left.solved) ? { why: left ? 'left' : 'none', ask: 'solve(' + t + (eq.unknown === 'x' ? '' : ', ' + eq.unknown) + ')' } : null;
+}
+/** multisolve([…], […]) with its equations in every other order, 23 at most: the engine takes them as they stand and gives up where a letter goes out of one (x + y + z = 6, x + y − z = 0). The letters keep their order, so the answer does. */
+export function otherOrders(t: string): readonly string[] {
+  const c = calls(t, 'multisolve')[0], m = c && c.trees[0] && bare(c.trees[0]), row = m && m.k === 'matrix' && m.rows.length === 1 ? m.rows[0]! : [];
+  if (row.length < 2) return [];
+  const e = row.map((x) => t.slice(x.a, x.b)), all: string[][] = [];
+  (function put(done: string[], left: string[]): void { if (all.length > 23) return; if (!left.length) all.push(done); else left.forEach((x, i) => put(done.concat(x), left.filter((_, j) => j !== i))); })([], e);
+  return all.slice(1).map((o) => t.slice(0, row[0]!.a) + o.join(', ') + t.slice(row[row.length - 1]!.b));
+}
 /** Is a function of an angle in it: sin, arctan (not sinh), atan2 … */
 export const angled = (t: string): boolean => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
 const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));

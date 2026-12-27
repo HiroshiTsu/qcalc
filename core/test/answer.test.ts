@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns } from '../src/answer.ts';
+import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -147,4 +147,8 @@ test('LB-2 an exact form that has ans in it is not given: ans + #1 with #1 = π 
   for (const [t, w] of [['π + ans ≈ 9.42477796076938', '9.42477796076938'], ['ans / π ≈ 2 m', '2 m'], ['[(π + ans)  2] ≈ [6.28  2]', '[6.28  2]'], ['1 + π / ans2 ≈ 3.86', '3.86'], ['x = π + ans ≈ 6.28', 'x = 6.28'],
     ['x = √(ans) ≈ 2 or x = −√(ans) ≈ −2', 'x = 2 or x = −2']]) assert.equal(withoutAns(t), w);
   for (const t of ['2π ≈ 6.28318530717959', 'π + ans', '"ans" ≈ 2', 'transpose(x) ≈ 2', 'ansα ≈ 2', '1/3 ≈ 0.333', 'x = √(2) ≈ 1.41', '5', '']) assert.equal(withoutAns(t), t);
+});
+test('EQ3 a double root found from both its sides is one solution; two that are close stay two', () => {
+  assert.equal(doubleRoot('x ≈ 1.79176 or x ≈ 1.791759', 15), 'x ≈ 1.791759'); assert.equal(doubleRoot('x ≈ −0.49999 or x ≈ −0.499993', 15), 'x ≈ −0.499993');
+  for (const t of ['x ≈ 1.41421356237309 or x ≈ 1.4142135623731', 'x ≈ 1.41 or x ≈ 1.41', 'x ≈ 1.79176 or x ≈ −1.791759', 'x ≈ 1.79 or x ≈ 1.85123', 'x = 2 or x = 3', 'x ≈ 1.79176', '5']) assert.equal(doubleRoot(t, 15), t);
 });

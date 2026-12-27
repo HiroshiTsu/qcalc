@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
+import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, unsolved, otherOrders } from '../src/asks.ts';
 import { useDefined } from '../src/symbols.ts';
 import { typedText, sameText } from '../src/typed.ts';
 import { readTeX } from '../src/texread.ts';
@@ -166,4 +166,20 @@ test('AS-D197 a whole number beside a fraction below 1, 1\\frac12 of the textboo
   for (const t of ['2 (3 + 4)', '2 (1/2/3)', '2 (1×2)', '2 (3)', '2 (1.5/2)', '2 (1/2.5)', '2 × (1/2)', '2 / (1/2)', '(1/2) 3 (4/5 + 1)']) assert.equal(said(t), null, t);
   assert.deepEqual(said('v := 1 (1/2)'), ['1 × 1/2', '1 + 1/2']); assert.deepEqual(said('1 (1/2) to %'), ['1 × 1/2', '1 + 1/2']); assert.deepEqual(said('x where x = 1 (1/2)'), ['1 × 1/2', '(1 + 1/2)']);
   assert.ok(sameText('1(1/2)', '1 (1/2)'));
+});
+test('EQ1 an equation with no real solution, or left as it is: said, with the solve(…) that has more to say (next version, item 30)', () => {
+  const u = (t: string, r: string): string => { const x = unsolved(t, r); return x ? x.why + ' ' + x.ask : ''; };
+  assert.equal(u('x^2+2x+5 = 0', 'false'), 'none solve(x^2+2x+5 = 0)');
+  assert.equal(u('y^2+1 = 0', 'false'), 'none solve(y^2+1 = 0, y)');
+  assert.equal(u('ln(x)+ln(x+3) = 3', 'ln(x) + ln(x + 3) = 3'), 'left solve(ln(x)+ln(x+3) = 3)');
+  assert.equal(u('e^(2x)-2e^x+1 = 0', '7.38905609893065^x − 2 × 2.71828182845905^x ≈ −1'), 'left solve(e^(2x)-2e^x+1 = 0)');
+  // controls: solved, no unknown, two of them, an inequality, an answer that is a number
+  for (const [t, r] of [['x^2 = 4', 'x = 2 or x = −2'], ['e^x = 6', 'x = ln(6) ≈ 1.79175946922806'], ['2x = 4', 'x = 2'], ['5 = 6', 'false'], ['x+y = 3', 'x = 3 − y'], ['x^2 < -1', 'false'], ['2+3', '5']]) assert.equal(u(t, r), '', t);
+});
+test('EQ2 the equations of multisolve in another order, the letters as they are', () => {
+  const o = otherOrders('multisolve([x+y+z = 6, x+y-z = 0, x-y+z = 2], [x, y, z])');
+  assert.equal(o.length, 5); assert.equal(o[0], 'multisolve([x+y+z = 6, x-y+z = 2, x+y-z = 0], [x, y, z])');
+  assert.ok(o.every((t) => t.endsWith('], [x, y, z])')) && new Set(o).size === 5);
+  assert.equal(otherOrders('multisolve([a = 1, b = 2, c = 3, d = 4, x = 5], [a, b, c, d, x])').length, 23);
+  assert.deepEqual([otherOrders('solve(x = 2)'), otherOrders('2 + 3')], [[], []]);
 });

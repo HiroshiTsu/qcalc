@@ -1818,6 +1818,8 @@
     "t.prices-below-1-at-least.9d7651": "; Preise unter 1: mindestens {0} signifikante Stellen",
     "t.at-least-significant-digits.097504": "; unter 1 mindestens {0} signifikante Stellen",
     "t.it-is-not-at-x-at-any-time.7c5c19": "Ab dem Zeitpunkt 0 ist der Körper nie bei x",
+    "t.no-real-solution-to-look-for.6330b3": "Keine reelle Lösung. Komplexe Lösungen suchen: {0}",
+    "t.not-solved-in-this-form-you.3446ad": "In dieser Form nicht gelöst. Versuch es so: {0}",
     "t.not-kept-worked-out-again.a44b3a": "Nicht gespeichert: Neu berechnet ergibt der Ausdruck nicht das angezeigte Ergebnis",
     "t.must-be-from-0-to.a43961": "{0} muss zwischen 0° und {1}° liegen",
     "t.cannot-be-negative.cb80eb": "{0} kann nicht negativ sein",
