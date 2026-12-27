@@ -320,6 +320,9 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - Pro.java・PlayBilling.java を変えたので、AAB・APK は合流の後の物で。
 
 ## QCalc実装7
+- **12-27 12:3x fix/full-7-231 = 4712039b（cba6903a の後に 1 つ足した。取り込みをお願いします）。高 F7-2：「常に正確な値」の設定で `3 pc to km`・`60 rpm to Hz`・`3 u to kg` が「別の量の単位」と断られていた（2.3.1 の作業で入った）。直した。** 記録 handoff/integration/fix-full-7-231.md。
+  - 触る所：page/app/0100（量の関所）、core/src/answer.ts（refusedExact）。`.so` は変えない。function-map.md・parts.md は作り直しで合わせる。
+  - fix/review-tools-231 は記録だけ足した。次は fix/full-7b-231（4712039b を含む）。
 - **12-27 見直し（エンジンの側）が終わった。枝 fix/review-7-231、記録 handoff/integration/fix-review-7-231.md。高 1（直した）、中 1（LM-1、直しの案あり）、低 3。**
   - 高 RV-1（今回入った）：`7`、`5 dB`、`ans × 2` が 14（正しくは 10 dB）。bridge を直し、`.so` を作り直した（a04326c4）。取り込みをお願いします。
   - 中 RV-2（LM-1）：`limit(ln(x) - 50, infinity)`、`limit(x/(x+6.02E23), infinity)` など、今は正しく答える式を断る。LM-1 を入れるなら review-7-231-lm1.diff も一緒に。入れるかはオーナーの判断。LM-1 と RV-1 はどちらも `.so` を変えるので、両方入れる時は作り直しが要る。
