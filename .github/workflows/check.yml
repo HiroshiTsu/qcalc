@@ -471,6 +471,9 @@ jobs:
       - name: The currencies and the units with a prefix that the page adds to the engine's lists (tests/engine/listed-units-231.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/listed-units-231.cjs
+      - name: Every unit of the list, as the list puts it into the field (tests/engine/listed-names.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/listed-names.cjs
       # (2.3.0, NG-447 to NG-459: compared with mpmath)
       - name: The solutions of equations, inequalities and systems, put back and looked for (tests/engine/solutions.py)
         if: always() && !matrix.variant

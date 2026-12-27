@@ -12978,6 +12978,15 @@
     }
     return catalogs[way];
   }
+  // (UL-1) the units whose name in the engine's list is not read as that unit where it is typed: ch is the chain or the PS and gr the grain or the gram (spellings.ts, EITHER), and the inner names of
+  // the atomic units are no names at all. Until 2.3.0 "Convert" and "Insert" of the list put these into the field. All units of the list are asked in tests/engine/listed-names.cjs
+  const TYPED_AS = {
+    ch: 'chain', gr: 'grain', sqdeg: 'deg²' /* (5 °² is the square of 5°) */, Ha_p_e: 'Ha/e_unit', Ha_p_bohr: 'Ha/bohr_unit', planck_p_Ha: 'planck_unit/Ha', planck_p_e_sqbohr: 'planck_unit/(e_unit·bohr_unit²)', bohr_Ha_p_planck: 'bohr_unit·Ha/planck_unit',
+    planck_p_bohr: 'planck_unit/bohr_unit', Ha_p_e_bohr: 'Ha/(e_unit·bohr_unit)', electron_sqc: 'electron_unit·c²', electron_c: 'electron_unit·c', planck_p_electron_sqc: 'planck_unit/(electron_unit·c²)',
+    e_planck_p_electron: 'e_unit·planck_unit/electron_unit'
+  };
+  /** What is typed for a unit of the list. */
+  const unitTyped = (it) => own(TYPED_AS, it.name) || it.abbr || it.name;
   async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
@@ -13356,7 +13365,7 @@
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
-      const text = it.abbr || it.name;
+      const text = unitTyped(it);
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
       acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
@@ -13441,7 +13450,7 @@
   function unitText(it) {
     if (it.currency) return it.name;
     if (it.display && it.display[0] === '°' && it.display.length === 2) return it.display;
-    return it.abbr || it.name;
+    return unitTyped(it);
   }
   function loadSugData() {
     if (!sugLoading) {
@@ -33735,11 +33744,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const temp = C.kind === 'Temperature';
         // ((2.3.0, NG-361) the units chosen are units, whatever names the user has given: with m := 2 the metre was the 2, and 7.5 m was 3.75 cm. One whose whole name is the user's and
         // that has no longer one (mi := 11) cannot be written: not converted)
-        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : A.abbr), ub = unit(C.kind === 'Currency' ? B.name : B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
+        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : unitTyped(A)), ub = unit(C.kind === 'Currency' ? B.name : unitTyped(B)), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
         // ((2.3.1, NG-176) money by the rate that "to" gives (fxRateText): the line that = keeps in the history is worked out so
         const money = C.kind === 'Currency', notes = /** @type {any[]} */ ([]), rate = money && !taken ? await fxRateText(ua, ub, notes) : '';
         if (!C.gen.current(seq)) return;
-        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : rate ? `${v} * ${rate}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
+        const pace = (u) => /^min\/(?:km|mi)$/.test(u.abbr); // (UL-2: 5 min/km is 12 km/h, one over it, as the field reads it; the list of speeds offers both, and it was "This cannot be converted")
+        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : rate ? `${v} * ${rate}` : pace(A) !== pace(B) ? `1 / ((${v} ${ua}) * (1 ${ub}))` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
         const expr = `${v} ${ua} to ${ub}`;
         // the digits (feature/screen-digits): currencies with 2 decimals more than the smallest unit of the
         // currency converted to (the zeros at the end shown up to that unit, as money: 0.60 USD, 155.2 JPY), the
