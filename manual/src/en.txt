@@ -1185,7 +1185,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Open [[PERT: the critical path on working days]] and write the tasks, one per line: the task, its days and what it waits for.
 :step: Choose the start date, the working days and the holidays.
 :example: The small project (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 days) takes 21 working days; the critical path is spec → design → build → test → release. Started on Monday 7 December 2026, Mon–Fri, it ends on Monday 4 January 2027.
-:tip: Three times for a task (optimistic, most likely, pessimistic) give its expected time and the chance to finish by a date.
+:tip: Three times for a task, `build 3/5/10` (optimistic, most likely, pessimistic), give its expected time, and the whole project its standard deviation σ and its range of about 95%. For the chance to finish by a due date, use [[Three-point estimate]] in [[OR, projects and accounting]].
 :tip: When two paths or more are critical, all of them are listed and drawn in red, each with its σ from the three-point estimates.
 :mistake: A task on the critical path has no float: a day late there makes the whole project a day late.
 
@@ -1236,6 +1236,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :example: 5 3 8 1 9 2 7 4 6 sorted with 30 comparisons and 17 swaps (bubble sort); 42 found at place 7 in 4 looks by binary search.
 :tip: "O( ) and time" shows how long n = 1000 takes in each order at 10⁹ steps a second.
 :tip: The mode [[Pseudo-language trace (FE)]] runs a program in the pseudo-language of the FE exam of Japan (subject B) and makes its trace table: a row for each step with the line, what it gave and the values after it; a tap on a row lights its line. The example gcd(84, 36) returns 12 in 12 steps.
+:tip: It also reads the words of the questions that IPA publishes: `7 ÷ 2 の商`, `n が 2 以下`, `{5個の 0}`, `x の値 を出力する` (what is printed is shown), `繰返し処理を終了する`. ÷ of two whole numbers drops the fraction, and a line says so; with the note `/* 実数として計算する */` on its line it is kept.
 
 ## prob-more | Probability and statistics (more)
 :what: Bayes, expected values, Markov chains, z- and t-tests, χ² tests, correlation, smoothing, x̄-R control charts, OC curves and Monte Carlo.

@@ -1185,7 +1185,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Ouvrez [[PERT: the critical path on working days]] et écrivez les tâches, une par ligne : la tâche, ses jours et ce qu’elle attend.
 :step: Choisissez la date de début, les jours ouvrés et les jours fériés.
 :example: Le petit projet (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 jours) dure 21 jours ouvrés ; le chemin critique est spec → design → build → test → release. Commencé le lundi 7 décembre 2026, du lundi au vendredi, il finit le lundi 4 janvier 2027.
-:tip: Trois durées pour une tâche (optimiste, la plus probable, pessimiste) donnent sa durée attendue et la probabilité de finir avant une date.
+:tip: Trois durées pour une tâche, `travaux 3/5/10` (optimiste, la plus probable, pessimiste), donnent sa durée attendue et, pour tout le projet, l’écart type σ et l’intervalle à environ 95 %. Pour la probabilité de finir dans un délai, utilisez [[Three-point estimate]] dans [[OR, projects and accounting]].
 :tip: Quand deux chemins ou plus sont critiques, tous sont listés et dessinés en rouge, chacun avec son σ tiré des estimations à trois points.
 :mistake: Une tâche du chemin critique n’a pas de marge : un jour de retard là retarde tout le projet d’un jour.
 
@@ -1236,6 +1236,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :example: 5 3 8 1 9 2 7 4 6 triés par le tri à bulles : 30 comparaisons et 17 échanges ; 42 trouvé à la place 7 en 4 regards par recherche dichotomique.
 :tip: « O( ) et temps » montre combien de temps prend n = 1000 dans chaque ordre à 10⁹ pas par seconde.
 :tip: Le mode [[Pseudo-language trace (FE)]] exécute un programme dans le pseudo-langage de l’examen FE du Japon (partie B) et fait sa table de trace : une ligne par pas avec la ligne du programme, ce qu’elle a donné et les valeurs après ; toucher une ligne surligne sa ligne de programme. L’exemple gcd(84, 36) renvoie 12 en 12 pas.
+:tip: Il lit aussi les tournures des questions publiées par l’IPA : `7 ÷ 2 の商`, `n が 2 以下`, `{5個の 0}`, `x の値 を出力する` (ce qui est affiché apparaît), `繰返し処理を終了する`. ÷ de deux entiers abandonne la partie décimale, et une ligne le signale ; avec la note `/* 実数として計算する */` sur la ligne, elle est gardée.
 
 ## prob-more | Probabilités et statistique (plus)
 :what: Bayes, espérances, chaînes de Markov, tests z et t, tests du χ², corrélation, lissage, cartes de contrôle x̄-R, courbes OC et Monte-Carlo.

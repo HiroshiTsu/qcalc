@@ -1185,7 +1185,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Abre [[PERT: the critical path on working days]] y escribe las tareas, una por línea: la tarea, sus días y lo que espera.
 :step: Elige la fecha de inicio, los días laborables y los festivos.
 :example: El proyecto pequeño (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 días) dura 21 días laborables; la ruta crítica es spec → design → build → test → release. Empezado el lunes 7 de diciembre de 2026, de lunes a viernes, termina el lunes 4 de enero de 2027.
-:tip: Tres tiempos para una tarea (optimista, más probable, pesimista) dan su tiempo esperado y la probabilidad de acabar antes de una fecha.
+:tip: Tres tiempos para una tarea, `obra 3/5/10` (optimista, más probable, pesimista), dan su tiempo esperado y, para todo el proyecto, la desviación estándar σ y el intervalo de alrededor del 95 %. Para saber la probabilidad de acabar en un plazo, usa [[Three-point estimate]] en [[OR, projects and accounting]].
 :tip: Cuando dos caminos o más son críticos, se listan todos y se dibujan en rojo, cada uno con su σ de las estimaciones de tres puntos.
 :mistake: Una tarea de la ruta crítica no tiene holgura: un día de retraso allí retrasa un día todo el proyecto.
 
@@ -1236,6 +1236,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :example: 5 3 8 1 9 2 7 4 6 ordenados por burbuja: 30 comparaciones y 17 intercambios; 42 encontrado en el lugar 7 en 4 consultas por búsqueda binaria.
 :tip: «O( ) y tiempo» muestra cuánto tarda n = 1000 en cada orden a 10⁹ pasos por segundo.
 :tip: El modo [[Pseudo-language trace (FE)]] ejecuta un programa en el pseudolenguaje del examen FE de Japón (parte B) y hace su tabla de traza: una fila por paso con la línea, lo que dio y los valores después; un toque en una fila resalta su línea. El ejemplo gcd(84, 36) devuelve 12 en 12 pasos.
+:tip: También lee las expresiones de las preguntas que publica la IPA: `7 ÷ 2 の商`, `n が 2 以下`, `{5個の 0}`, `x の値 を出力する` (se muestra lo que se imprime), `繰返し処理を終了する`. ÷ de dos enteros descarta la fracción, y una línea lo avisa; con la nota `/* 実数として計算する */` en la línea se conserva.
 
 ## prob-more | Probabilidad y estadística (más)
 :what: Bayes, valores esperados, cadenas de Markov, pruebas z y t, pruebas χ², correlación, suavizado, gráficas de control x̄-R, curvas OC y Monte Carlo.

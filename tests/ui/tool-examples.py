@@ -334,6 +334,7 @@ def _(i):
 @tool('algo trace')
 def _(i):
     f, a = re.fullmatch(r'(\w+)\((.*)\)', i['call']).groups()
+    if f == 'divisors': return [' '.join(str(d) for d in range(1, int(a) + 1) if int(a) % d == 0) + ')']
     if f == 'sortUp': return ['{' + ', '.join(map(str, sorted(map(int, a.strip('{}').split(','))))) + '}']
     v = {'total': lambda: sum(range(int(a) + 1)), 'findMax': lambda: max(map(int, a.strip('{}').split(','))), 'fact': lambda: math.factorial(int(a)), 'gcd': lambda: math.gcd(*map(int, a.split(','))), 'digitsOf': lambda: '{' + ', '.join(reversed(a)) + '}'}[f]()
     return ['= %s ' % v]
