@@ -1696,6 +1696,7 @@
 
 ## QCalc実装3
 
+- 12-28 QCalc実装3：feature/next-core-size = 32e9f3bc（core 547,142 → 531,477 バイト、動きは同じ。次の版の最後に合流）。
 - 12-27 QCalc実装3：feature/next-trace-ipa = fc4f719b（次の版。擬似言語のトレースが IPA の公開問題の書き方を読む）。次は、重い式の #n × 3 が混んだ機械で違う件（fix/next-late-231）。
 - 12-27 QCalc実装3：fix/more-3d-231 = 69335050（次の版。PERT の三点見積りで終わりの日が 1 日遅い、を直した。トレースは違い 0）。次は feature/next-trace-ipa。
 - 12-27 QCalc実装3：MK-2 は feature/next-mk2 = d1d898e6（次の版）。次は疑似言語のトレースと PERT の答え合わせ（fix/more-3d-231）。
