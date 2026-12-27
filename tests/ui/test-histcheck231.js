@@ -24,11 +24,12 @@ function run(lines) {
     const p = val(e[1], x, deep), q = val(e[2], x, deep);
     return e[0] === '+' ? p + q : e[0] === '−' ? p - q : e[0] === '×' ? p * q : p / q;
   };
-  // (n := m × m is a formula: m := 8 after it changes n, in QCalc as in 2.3.0; #2 and ans in it are values; a := a + 1 is a value)
-  const uses = (e, name, deep) => (typeof e === 'number' || deep > 9 ? false : typeof e === 'string' ? e === name || (e !== 'x' && e in V && uses(V[e], name, deep + 1)) : e[0] === '#' || e[0] === 'ans' ? false : e[0] === 'f' ? uses(F[e[1]], name, deep + 1) || uses(e[2], name, deep + 1) : uses(e[1], name, deep + 1) || uses(e[2], name, deep + 1));
+  // (n := m × m is a formula: m := 8 after it changes n, in QCalc as in 2.3.0; #2 and ans in it are values; a := a + 1 after a := m × 2 is m × 2 + 1, with the m of now)
+  const uses = (e, name, deep) => (e === undefined || typeof e === 'number' || deep > 9 ? false : typeof e === 'string' ? e === name || (e !== 'x' && e in V && uses(V[e], name, deep + 1)) : e[0] === '#' || e[0] === 'ans' ? false : e[0] === 'f' ? uses(F[e[1]], name, deep + 1) || uses(e[2], name, deep + 1) : uses(e[1], name, deep + 1) || uses(e[2], name, deep + 1));
+  const own = (e, name) => (e === name ? (name in V ? V[name] : e) : !Array.isArray(e) || e[0] === '#' || e[0] === 'ans' ? e : e[0] === 'f' ? ['f', e[1], own(e[2], name)] : [e[0], own(e[1], name), own(e[2], name)]);
   const held = (e) => (!Array.isArray(e) ? e : e[0] === '#' || e[0] === 'ans' ? val(e, undefined, 0) : e[0] === 'f' ? ['f', e[1], held(e[2])] : [e[0], held(e[1]), held(e[2])]);
   for (const l of lines) {
-    if (l.fn) { F[l.fn] = l.e; val(l.e, 1, 0); out.push(undefined); } else { const v = val(l.e, undefined, 0); if (l.def) V[l.def] = uses(l.e, l.def, 0) ? v : held(l.e); out.push(v); }
+    if (l.fn) { F[l.fn] = l.e; val(l.e, 1, 0); out.push(undefined); } else { const v = val(l.e, undefined, 0); if (bad) return null; if (l.def) V[l.def] = held(own(l.e, l.def)); if (uses(V[l.def], l.def, 0)) return null; out.push(v); }
     if (bad || (out[out.length - 1] !== undefined && !(Math.abs(out[out.length - 1]) < 1e9))) return null;
   }
   if (ONCE) { const D = lines.map((l) => l.def || l.fn).filter(Boolean); if (new Set(D).size < D.length) return null; }
