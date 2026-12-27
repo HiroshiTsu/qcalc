@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { useDefined } from '../src/symbols.ts';
-import { centsOf, wordsOf } from '../src/words.ts';
+import { centsOf, dollarsOf, wordsOf } from '../src/words.ts';
 import { forEngine } from '../src/write.ts';
 
 const of = (s: string): string => { const n = parse(s); return n.k === 'other' || n.k === 'refused' ? n.k : wordsOf(n, s).map((w) => w.word + ':' + w.read).join(' '); };
@@ -24,4 +24,10 @@ test('WS9 5 dollars 50 cents, 5 Euro 50 Cent, 1 CAD 25 cents; a cent that may be
   for (const [t, e] of Object.entries({ '5 dollars 50 cents': '(5*dollars)+(50*cents)', '5 USD 50 ¢': '(5*USD)+(50*¢)', '5 Euro 50 Cent': '(5*Euro)+(50*eurocent)', '2 € 50 eurocent': '(2*€)+(50*eurocent)', '1 CAD 25 cents': '(1*CAD)+(25*0.01*CAD)', '5 JPY 50 cents': '5*JPY*50*cents', '50 cents 5 dollars': '50*cents*5*dollars', '5 dollars × 50 cents': '(5*dollars)*(50*cents)' })) assert.equal(sent(t), e, t);
   const say = (t: string, region: string): string => { const n = parse(t); return n.k === 'other' || n.k === 'refused' ? n.k : centsOf(n, t, region).join(); };
   for (const [t, r, w] of [['5 cents', 'CAD', 'cents'], ['5 Cent', 'EUR', 'Cent'], ['5 cents', 'USD', ''], ['5 cents', 'JPY', ''], ['2 EUR + 5 cent', 'USD', 'cent'], ['5 cents to CAD', 'USD', 'cents'], ['5 Euro 50 Cent', 'EUR', ''], ['1 CAD 25 cents + 5 ¢', 'CAD', '¢'], ['5 m', 'CAD', '']]) assert.equal(say(t, r), w, t + ' ' + r);
+});
+// (the reviewer, 12-27 16:32) and a dollar that may be one of another country
+test('WS10 5 dollars in Canada; not converted to one, nor USD', () => {
+  const say = (t: string, region: string, typed = t): string => { const n = parse(t); return n.k === 'other' || n.k === 'refused' ? n.k : dollarsOf(n, t, region, typed).join(); };
+  for (const [t, r, w] of [['5 dollars', 'CAD', 'dollars'], ['$5 + 10%', 'AUD', '$'], ['5 dollars 50 cents', 'CAD', 'dollars'], ['5 dollars', 'USD', ''], ['5 dollars', 'EUR', ''], ['5 dollars', 'JPY', ''], ['5 USD', 'CAD', ''], ['5 dollars to CAD', 'CAD', ''], ['5 dollars to EUR', 'CAD', 'dollars'], ['5 dollars + 2 CAD', 'USD', 'dollars'], ['5 m', 'CAD', '']]) assert.equal(say(t, r), w, t + ' ' + r);
+  for (const [t, w] of [['5 dólares', 'dólares'], ['5ドル', 'ドル'], ['5 dollari', 'dollari'], ['5달러', '달러'], ['5米ドル', ''], ['5 USD', '']]) assert.equal(say('5 USD', 'CAD', t), w, t);
 });

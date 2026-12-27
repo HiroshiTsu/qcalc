@@ -4,7 +4,7 @@ import { isEngineUnit, unitsKept, VARIABLE_AT } from './vars.ts';
 import { isBare } from './functions.ts';
 import { givenNames } from './symbols.ts';
 import { parts, whereGives } from './tree.ts';
-import { CENT, CENTS, EURO, follows } from './mixed.ts';
+import { CENT, CENTS, DOLLARS, EURO, follows } from './mixed.ts';
 import type { Tree } from './tree.ts';
 
 /** read: how the tree read it, "cos(t)". */
@@ -70,6 +70,21 @@ export function centsOf(n: Tree, s: string, region: string): string[] {
     if (x.k === 'prod') x.x.forEach((f, i) => { const u = x.x[i - 2]; look(f.v, u && u.v.k === 'name' && x.x[i - 1].v.k === 'num' ? u.v.name : ''); }); else parts(x).forEach((y) => look(y, ''));
   };
   look(n, '');
+  return other ? out : [];
+}
+// ($, dollars; as the languages of the app say it, which localwords.ts makes USD of: 5 dólares, 5ドル; not US dollars, 美元)
+const DOLLAR_NAME = /^(?:\$|dollars?)$/i, DOLLAR_SAID = /(?<!\p{L})(?:dollars?|dollar[oi]|d[oó]lar(?:es)?)(?!\p{L})|(?<!米)ドル|(?<!미국 ?)달러/iu;
+/** The words for a dollar in n that may be meant as one of another country (5 dollars in Canada; 5 dollars + 2 CAD), as centsOf; none when it is converted to one, 5 dollars to CAD. typed: the text before the words of the language were read. */
+export function dollarsOf(n: Tree, s: string, region: string, typed = s): string[] {
+  const out: string[] = []; let other = DOLLARS.has(region), us = false;
+  if (n.k === 'to' && (n.to.match(/[A-Z]{3}/g) || []).some((w) => DOLLARS.has(w))) return out;
+  same(n, (x) => {
+    if (x.k !== 'name' || x.as !== 'word') return;
+    const w = s.slice(x.a, x.b); other = other || DOLLARS.has(x.name); us = us || x.name === 'USD';
+    if (DOLLAR_NAME.test(x.name) && !out.includes(w)) out.push(w);
+  });
+  const m = us && !out.length && !/USD|US\$/.test(typed) && DOLLAR_SAID.exec(typed);
+  if (m) out.push(m[0]);
   return other ? out : [];
 }
 const isUnitLetter = (c: string): boolean => /^[gmstLJWVNACKFHTSBdhl]$/.test(c);
