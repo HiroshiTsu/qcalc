@@ -54,18 +54,6 @@
    "msg": "",
    "steps": false
   },
-  "60 mph to km/h": {
-   "answer": "= 96.560 64 km/h",
-   "entry": "⤢ #10 = 96.560 64 km/h velocidad · SI: 26.8224 m/s",
-   "msg": "",
-   "steps": false
-  },
-  "pi × (0.6 m)^2 × 1.5 m to L": {
-   "answer": "≈ 1696.460 032 938 49 L",
-   "entry": "⤢ #11 ≈ 1696.460 032 938 49 L volumen · SI: ≈ 1.696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",

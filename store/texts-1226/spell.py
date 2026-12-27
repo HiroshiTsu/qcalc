@@ -9,7 +9,7 @@ import phunspell
 HERE = os.path.dirname(os.path.abspath(__file__))
 DICT = {'es-419': ['es_MX'], 'es-ES': ['es_ES'], 'es': ['es_MX', 'es_ES'], 'de': ['de_DE'], 'fr': ['fr_FR'], 'it': ['it_IT'], 'pt-BR': ['pt_BR'], 'id': ['id_ID'], 'ko': ['ko_KR'],
         'en-US': ['en_US'], 'en-GB': ['en_GB'], 'en-IN': ['en_GB'], 'fr-CA': ['fr_FR']}
-LIMIT = {'name': 30, 'shortA': 80, 'shortB': 80, 'full': 4000}
+LIMIT = {'name': 30, 'shortA': 80, 'shortB': 80, 'shortC': 80, 'full': 4000}
 ALLOW = json.load(open(os.path.join(HERE, 'allow.json'), encoding='utf-8'))
 SP = {}
 def look(w, d):
