@@ -44,7 +44,7 @@ libqalculate のパッチは limits だけが変わった（RV-2。review-7-231-
 | ほかのエンジンの試験（steps、whole-words、error-keeps-nothing、ans-given-back、ans-in-itself、great-answers、listed-units、engine-fixes、engine-defs、no-end、powers、integrals、complex、factgcd、large、solutions、sici、builtin、cancel、20 万桁の whole_words、accepted、dose-unasked は 805d8bec だけ） | 全部合格 | 全部合格 |
 | サニタイザー（ASan・UBSan：limits、tests/sanitize/run.sh。805d8bec は dose-unasked・error-keeps-nothing も） | 報告 0 | 報告 0 |
 
-fix/last-3-231 の画面と core：npm test 651、ratchet・parts、check.yml の refactor・review6・core/tools の段（ratchet-guard と mutate を除く）、読みの試験（tree-oracle の textbook 4,000・unit 4,000、manual-answers、still-read、engine-read など）、画面の試験 28 本（教科書入力、単位、知らせ）が合格。画面の試験は PC 用のエンジンで流した。
+fix/last-3-231 の画面と core：npm test 651、ratchet・parts、check.yml の refactor・review6・core/tools の段（ratchet-guard と mutate を除く）、読みの試験（tree-oracle の textbook 4,000・unit 4,000、manual-answers、still-read、engine-read など）、画面の試験 30 本（教科書入力、単位、知らせ）が合格。画面の試験は PC 用のエンジンで流した。
 
 - since-230.cjs（2.3.0 と比べる）は、一覧にない違いが 441。AN-1（`arcsin(0.5) + 30°` など）の物は 1 つずつ読み、全部、意図した変更だった。残りは試験の文が増えた物と、ほかの枝の変更で、読み終えていない。一覧は直していない。
 - 終わっていない：against-old.cjs（2.2.0 と比べる。手元のメモリー不足で止まった）、modeslook230（途中で止めた）。
