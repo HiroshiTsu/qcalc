@@ -626,7 +626,7 @@
       fields: [['x', T('t.number-or-bytes-in-hex.15021d', 'Number (or bytes in hex)', '数（または 16 進数のバイト）'), '-123', { ph: '−123, F1 F2 D3' }], ['sg', T('t.sign.8b3d8d', 'Sign', '符号'), 'yes', { pick: [['yes', T('t.with-a-sign-c-d.1e57f2', 'With a sign (C/D)', '符号あり（C/D）')], ['no', T('t.without-f.872023', 'Without (F)', 'なし（F）')]] }],
         ['k', T('t.bytes-are.0bcb1c', 'Bytes are', 'バイトの形式'), 'zoned', { pick: [['zoned', T('t.zoned.3cc722', 'Zoned', 'ゾーン')], ['packed', T('t.packed.ac9f7c', 'Packed', 'パック')]] }]],
       ex: [['−123', { x: '-123', sg: 'yes' }], ['+4096', { x: '4096', sg: 'yes' }], ['F1 F2 D3', { x: 'F1 F2 D3', k: 'zoned' }], ['12 3C', { x: '12 3C', k: 'packed' }], ['00 12 5D', { x: '00125D', k: 'packed' }]],
-      hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: a byte a digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits per byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
+      hint: T('t.zoned-a-byte-a-digit-the.47412e', 'Zoned: one byte per digit, the zone F and the digit (F1 = 1); the zone of the last byte is the sign (C +, D −, F none). Packed: two digits per byte, the last half byte the sign; a 0 in front fills the first byte. Bytes typed (hexadecimal) are read back.',
         'ゾーン 10 進数：1 桁 1 バイトで、ゾーン部 F と数値部（F1 = 1）。最後のバイトのゾーン部が符号（C は +、D は −、F は符号なし）。パック 10 進数：1 バイトに 2 桁、最後の半バイトが符号。先頭のバイトは 0 で埋めます。16 進数のバイトを入れると、元の数に戻します。'),
       input: (v) => v.x,
       compute: async (v) => {

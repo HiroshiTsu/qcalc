@@ -479,7 +479,7 @@
     { k: 'big', label: T('t.o-and-time.e88a54', 'O( ) and time', '計算量と時間'),
       fields: [['n', 'n', '1000', { mode: 'numeric' }], ['s', T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), '1e9', { ph: '1e9' }]],
       ex: [['n = 10', { n: '10' }], ['n = 1000', { n: '1000' }], ['n = 10⁶', { n: '1000000' }], ['n = 30', { n: '30' }]],
-      hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps a second: roughly a computer of today). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
+      hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps a second: roughly what a computer of today does). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
       input: (v) => 'n = ' + v.n,
       compute: async (v) => {
         const n = realIn(v.n, 'n', { min: 1, max: 1e18 }), sp = realIn(v.s, T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), { min: 1 });

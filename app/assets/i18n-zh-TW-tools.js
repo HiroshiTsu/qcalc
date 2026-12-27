@@ -264,7 +264,7 @@
     "t.around.ed6dfd": "周長 {0}",
     "t.approximate-values.75367e": "概略值",
     "t.the-camera-was-not-allowed.158bfc": "未允許相機，因此無法用 AR 測量。再次開始時會再詢問。",
-    "t.the-camera-is-not-allowed.bac5b7": "QCalc 未獲得相機權限。若要用 AR 測量，請在 App 設定（權限 → 相機）中允許。",
+    "t.the-camera-is-not-allowed.bac5b7": "QCalc 未獲得相機權限。若要用 AR 測量，請在 App 的設定（權限 → 相機）中允許。",
     "t.the-camera-is-used-by.341c38": "相機正被其他 App 使用。請關閉該 App 後再開始。",
     "t.google-play-services-for-ar.b546d9": "未安裝 Google Play Services for AR，因此無法用 AR 測量。",
     "t.this-phone-does-not-support.399314": "這支手機不支援 ARCore，無法用 AR 測量。",

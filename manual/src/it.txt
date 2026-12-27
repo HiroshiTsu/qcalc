@@ -134,7 +134,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 - **Collegato al resto di QCalc**: alla fine di una scheda, nei passaggi, sotto la risposta di una formula di fisica, in Impara muovendo e in un esercizio risolto, «In QCalc, scrivilo così» dà lo stesso calcolo in una riga (un tocco lo mette nel campo di inserimento) con il tasto che lo scrive. Una scheda apre il suo grafico, modulo o strumento; il ⋯ di una riga della cronologia apre la scheda della sua matematica; [[Using QCalc]] in Impara ha 17 schede sulle funzioni di QCalc con Prova ([Impara: la matematica di ogni calcolo](#learn)).
 - **Cancella tutta la cronologia** fa ripartire i numeri da #1; Annulla restituisce alle vecchie righe i loro numeri ([Numeri delle righe e #12](#hist-refs)).
 - **Ripristina tutto** alla fine di [[More settings]]: scegli che cosa cancellare; QCalc Pro resta, e Annulla compare per qualche secondo ([Impostazioni](#settings)).
-- **Correzioni**: dopo =, un'impostazione cambiata con i chip in alto (RAD, AUTO, DEC, le cifre) lasciava la riga della cronologia con la vecchia risposta, e = non faceva nulla. Ora la riga torna nella cronologia com'era e = crea una nuova riga. Dopo = compare per un attimo «✓ #12 registrata» ([I tuoi primi tre calcoli](#first-steps)).
+- **Correzioni**: dopo =, un'impostazione cambiata con i pulsanti in alto (RAD, AUTO, DEC, le cifre) lasciava la riga della cronologia con la vecchia risposta, e = non faceva nulla. Ora la riga torna nella cronologia com'era e = crea una nuova riga. Dopo = compare per un attimo «✓ #12 registrata» ([I tuoi primi tre calcoli](#first-steps)).
 - **1.18.1**: Le curve parametriche e polari si possono far ruotare attorno a un asse per ottenere un solido con [[!⟳ 3D]] e [[Make a solid ▾]] ([Creare un solido](#solid)). Quando nessuna curva si può far ruotare, i pulsanti non si illuminano e una riga dice perché. I pulsanti che non facevano nulla ora mostrano un risultato o un motivo: i quattro di [[Calculus ▾]] senza una curva y = f(x), [[!1:1]] con curve parametriche e polari, un esempio toccato con il grafico fuori vista, [[More: surface areas ▾]] mentre il solido è in calcolo. Gli esercizi leggono «x = ±3» e «(5 ± 1)/2» come le due soluzioni. Un'unità elevata a una potenza frazionaria, come in (1 m)^(1/3), non riceve la riga delle unità. Due disegni insieme non mostrano più l'immagine vecchia sopra quella nuova. Una riga di risultato di uno strumento senza espressione (l'imposta, gli interessi totali…) offre di copiare il suo valore quando la tocchi; nella tabella delle note di calcolo, un totale, una media o una cella con formula senza valore, e la riga della regola di Simpson quando non si può usare, dicono perché. Tra le coppie usate per ultime nel convertitore è segnata quella sullo schermo, e un «Altro ▾» vuoto non compare.
 - **1.18.2**: Anche i solidi di curve parametriche e polari mostrano la loro area della superficie, sotto [[More: surface areas ▾]]: si contano solo le superfici all'esterno del solido, e una forma di cui non si trova la superficie lo dice. Una curva chiusa che passa sopra sé stessa non viene fatta ruotare (una riga dice perché). Dopo un rapido scorrimento della cronologia fino alla fine, i tasti ripiegati scorrendo indietro a volte restavano ripiegati (alla fine, anche far scorrere il dito verso l'alto li riporta).
 - **1.18.3**: Una curva che incrocia sé stessa sull'asse, come il numero 8 (`(cos(t), sin(2t))`), viene tagliata in anelli dove si incrocia, e ogni anello viene fatto ruotare: il volume e l'area della superficie. Un'area della superficie che ha una forma esatta con π si mostra con «=» (i 32π/5 della cardioide e altri). [[!⟳ 3D]] su una curva che non può formare un solido dice perché, ogni volta che lo tocca. Perché i pulsanti rotondi a destra del grafico non nascondano più una curva parametrica o polare, il suo intervallo automatico lascia libera a destra la larghezza della loro colonna (una vista spostata con le dita resta come prima, e un'immagine da condividere non ha questo spazio). Sotto il grafico una curva parametrica o polare è nominata una volta, nella sua riga con [[Length]] e [[Area]]. Il testo di una busta paga o di uno scontrino incollato nelle note di calcolo diventa righe di nomi e importi come `Paga_base = 3000` ([Note di calcolo](#notes)). Le linee della griglia e i numeri sugli assi del grafico 2D, e i segni della scatola 3D, mancavano dalla 1.16.0 in poi; sono tornati. L'app è più piccola.
@@ -223,7 +223,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :svg: main | Le parti della schermata principale (i numeri sono quelli della tabella)
 | N. | Nome | A che cosa serve |
 | 1 | ☰ (menu) | Apre gli strumenti, i grafici, gli elenchi, le impostazioni e altro |
-| 2 | Chip | «RAD · 15 cif. ▾» è l’unità degli angoli e la precisione attuali. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. In [[Simple]] e [[Conversion]] mostra solo le cifre. I chip di esatto o approssimato e decimale o esadecimale compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
+| 2 | Pulsante | «RAD · 15 cif. ▾» è l’unità degli angoli e la precisione attuali. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. In [[Simple]] e [[Conversion]] mostra solo le cifre. I pulsanti di esatto o approssimato e decimale o esadecimale compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
 | 3 | 🕘 (menu della cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
 | 4 | Cronologia | Le espressioni e le loro risposte, le più recenti in basso |
 | 5 | Campo di inserimento | Dove scrivi. La risposta mentre scrivi (l'anteprima) compare sotto |
@@ -284,8 +284,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (un numero molto grande)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (un'espressione di soli decimali ha una risposta decimale; [[As a fraction]] mostra la frazione)
 - `10/4` → `= 5/2 = 2,5` (al massimo due forme)
-:step: [[Exact or approximate]] nelle [[Settings]] fa scegliere automatico, esatto o approssimato. Se non è l’impostazione iniziale, il suo chip è anche in alto.
-:step: [[Precision (significant digits)]] nelle [[Settings]] cambia la precisione (15 cifre in modo predefinito). In alto compare allora un chip con il numero di cifre, per esempio «30 cif.», che offre 10, 15, 20, 30, 50, 100 e Altro… (scrivi un numero). La risposta dell’espressione che stai scrivendo viene subito ricalcolata, e le risposte nella cronologia restano come sono. I risultati si mostrano con le cifre in gruppi di tre ([[Digit grouping (1,000)]] lo disattiva).
+:step: [[Exact or approximate]] nelle [[Settings]] fa scegliere automatico, esatto o approssimato. Se non è l’impostazione iniziale, il suo pulsante è anche in alto.
+:step: [[Precision (significant digits)]] nelle [[Settings]] cambia la precisione (15 cifre in modo predefinito). In alto compare allora un pulsante con il numero di cifre, per esempio «30 cif.», che offre 10, 15, 20, 30, 50, 100 e Altro… (scrivi un numero). La risposta dell’espressione che stai scrivendo viene subito ricalcolata, e le risposte nella cronologia restano come sono. I risultati si mostrano con le cifre in gruppi di tre ([[Digit grouping (1,000)]] lo disattiva).
 :step: Per vedere una riga della cronologia con più cifre, scegli 30, 50, 100 o Altro… nel suo ⋯ → [[Work it out with other digits]]. La risposta compare in un foglio con [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. La precisione delle impostazioni e la riga restano come sono.
 :pro: Fino a 1000 cifre è gratis. Oltre 1000, fino a 200000 cifre, è una funzione di QCalc Pro.
 :tip: Una risposta molto lunga scorre nella cronologia così che ogni cifra si possa leggere; copiarla copia tutte le cifre, senza separatori delle migliaia.
@@ -492,8 +492,8 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 ## programmer | Tasti per programmatori (bit)
 :what: Una pagina di tasti per i bit: AND, OR, XOR, NOT, gli spostamenti e le cifre A–F, con la risposta in base 16, 10, 8 e 2 e i suoi bit.
 :step: Attiva [[Show the Bits page of keys (for programmers)]] in [[More settings]] (o apri [[Programmer keys (bits)]] in [[Tools]]): la scheda [[Bits]] viene dopo [[Matrix]].
-:step: Il primo chip della fascia sopra i tasti sceglie la base in cui si scrivono le cifre ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). In HEX, F e 3 scrivono `0xF3`; in BIN e OCT i tasti delle cifre che non appartengono alla base sono spenti.
-:step: Il secondo chip sceglie la larghezza (8, 16, 32 o 64 bit), il terzo [[signed]] (complemento a due) o [[unsigned]].
+:step: Il primo pulsante della fascia sopra i tasti sceglie la base in cui si scrivono le cifre ([[DEC]], [[HEX]], [[BIN]], [[OCT]]). In HEX, F e 3 scrivono `0xF3`; in BIN e OCT i tasti delle cifre che non appartengono alla base sono spenti.
+:step: Il secondo pulsante sceglie la larghezza (8, 16, 32 o 64 bit), il terzo [[signed]] (complemento a due) o [[unsigned]].
 :step: Scrivi l'espressione con AND, OR, XOR, NOT, << e >>, e tocca [[!=]].
 :example: In: HEX, F, 3, XOR, F, F, [[!=]] → `0xF3 xor 0xFF = 12`; la fascia: HEX 0000 000C, DEC 12, OCT 14, BIN 0000 … 1100
 :example: NOT, 0, [[!=]] a 8 bit: [[unsigned]] FF = 255, [[signed]] FF = −1
@@ -722,7 +722,7 @@ Le formule:
 
 ## convert | Convertire unità e valute
 :what: Scrivi un numero in una delle due righe; l'altra converte. Lunghezza, peso, volume, temperatura, consumi, valute e altro.
-:step: Apri [[Convert units and currencies]] e scegli il tipo di grandezza con i chip in alto.
+:step: Apri [[Convert units and currencies]] e scegli il tipo di grandezza con i pulsanti in alto.
 :step: Tocca il pulsante dell’unità di una riga per sceglierla. La ricerca la trova per nome, simbolo o, per le valute, per Paese (cavallo, psi, Perù, PEN), anche tra le unità di altro tipo.
 :step: Scrivi un numero in una delle due righe.
 :step: ⇅ scambia le righe.
@@ -1091,7 +1091,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :what: Ogni strumento di informatica ha esempi da toccare, caselle o righe per scrivere i tuoi valori, la risposta con lo svolgimento e un diagramma collegato alla risposta.
 :step: Apri [[Tools]] da ☰ e scegli uno strumento sotto Informatica (o cerca: «sottorete», «Huffman», «stato»).
 :step: Tocca un esempio sotto «Prova:» per vederlo funzionare, poi scrivi i tuoi valori.
-:step: Uno strumento con più calcoli ha dei chip in alto (le modalità): scegline uno. Uno strumento con sette calcoli o più ha invece in alto un solo menu di scelta: toccalo per vedere l'elenco.
+:step: Uno strumento con più calcoli ha dei pulsanti in alto (le modalità): scegline uno. Uno strumento con sette calcoli o più ha invece in alto un solo menu di scelta: toccalo per vedere l'elenco.
 :step: Sotto la risposta, [[Copy]], [[Keep in the history]] e [[To the notes]] la riusano; una tabella ha anche [[Copy as a table]], [[Into the notes as a table]] e [[Save as CSV]] (gli ultimi due sono funzioni di QCalc Pro).
 :tip: Una riga tenuta nella cronologia mostra il segno dello strumento, ciò che hai scritto e la risposta; un tocco su di essa riapre lo strumento con lo stesso input.
 :tip: Un tocco su una parte della risposta illumina la stessa cosa nel diagramma e nelle tabelle, e viceversa. ▶ fa avanzare un'esecuzione di un passo ogni mezzo secondo.
@@ -1325,7 +1325,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 ## cad-2d | Disegni: livelli e unità
 :what: Un disegno DXF o SVG con le sue linee, cerchi, archi, polilinee, spline, testi, quote e blocchi.
 :step: Sposta il disegno con un dito, pizzica per ingrandire, e tocca due volte (o [[See all]]) per vederlo tutto.
-:step: I chip di [[Layers]] spengono e accendono ogni livello.
+:step: I pulsanti di [[Layers]] spengono e accendono ogni livello.
 :step: Le unità vengono dal file ($INSUNITS di un DXF, la dimensione di un SVG); quando il file non ne ha, si assumono i mm e si possono scegliere altre unità.
 :example: La piastra di esempio (DXF) è in mm, con 4 livelli, un blocco ripetuto 2 × 2, un angolo arrotondato e un testo con ⌀.
 
@@ -1337,8 +1337,8 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :tip: Un modello molto grande è disegnato con meno triangoli (al massimo 40.000, 12.000 mentre ruota) e misurato su tutti.
 
 ## cad-measure | Misurare
-:what: I chip scelgono che cosa misurare: in un disegno la distanza (agganciata a estremi, punti medi e centri), un cerchio o un arco, un angolo, un'area e un punto; su un modello la distanza tra vertici, uno spigolo, una faccia, un angolo e un punto.
-:step: Scegli un chip, poi tocca i punti, lo spigolo o la faccia.
+:what: I pulsanti scelgono che cosa misurare: in un disegno la distanza (agganciata a estremi, punti medi e centri), un cerchio o un arco, un angolo, un'area e un punto; su un modello la distanza tra vertici, uno spigolo, una faccia, un angolo e un punto.
+:step: Scegli un pulsante, poi tocca i punti, lo spigolo o la faccia.
 :step: I valori compaiono sotto la vista; un tocco su uno mette la sua espressione nel campo di inserimento, lo tiene nella cronologia o lo copia.
 :step: Ogni valore viene aggiunto alla tabella, che si può copiare ([[Copy as a table]]), mettere nelle note come tabella o salvare come CSV (QCalc Pro).
 :example: Sulla piastra STEP di esempio, un tocco sulla parete del foro grande: diametro 22 mm, profondità 10 mm, area 2π × 11 × 10 = 220π ≈ 691,15 mm².
@@ -1563,7 +1563,7 @@ Il prezzo è mostrato nella schermata di acquisto di Google Play.
 # trouble | Risoluzione dei problemi
 
 ## faq | Domande frequenti
-- **La risposta non è un decimale**: controlla il chip in alto o [[Exact or approximate]].
+- **La risposta non è un decimale**: controlla il pulsante in alto o [[Exact or approximate]].
 - **x dà risposte strane**: x è una variabile; moltiplica con il tasto ×.
 - **I tassi di cambio sono vecchi**: tocca [[Update exchange rates now]] (con Internet).
 - **Manca la riga in alto dei tasti**: è nascosta con una dimensione del testo grande; ⌨ all'estremità destra delle schede la mostra.
