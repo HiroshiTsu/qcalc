@@ -501,6 +501,7 @@
     if (!r || !r.ok || !r.result) return '';
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
+    if (own && QalcCore.value.isAmount(r.input)) return r.input; // ((2.3.1, MK-1) as a line of the history keeps it: with a width it was $(113.78±5E-13), shown "M ≈ $(113.78", and 3 times it ¥53550.0000000000±0.0000000002
     const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
     const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';

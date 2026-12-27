@@ -5,6 +5,7 @@
 import { isName } from './names.ts';
 import { lastForm, lastPlain } from './answer.ts';
 import { unsure } from './asks.ts';
+import { asShown } from './pairs.ts';
 import { ansIn, fromAnswer } from './lex.ts';
 import { unitsKept } from './vars.ts';
 import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
@@ -182,6 +183,22 @@ export function decAgree(a: string, b: string): boolean {
 
 /** Without the zeros at its end. */
 export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+/** An amount of money by itself, as the engine writes it: €87.8889084197574, −$2.5, PEN 339.813006830086. Its decimals are those of the rate, not a value cut at 15 digits: it has no width. */
+export const isAmount = (t: string): boolean => /^[−-]?(?:\p{Sc}|\p{Lu}{3} )\d+(?:\.\d+)?$/u.test(t);
+// 3 times €87.8889084197574 is €1318333626296361/5000000000000 for the engine, a seventh €439444542098787/35000000000000: the decimal, all of it or as many digits as the fraction has. A short one, €5/7, is as it was
+const amountOf = (t: string, approx: boolean): string => {
+  const m = approx ? /^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+)\/(\d+)$/u.exec(t) : null;
+  if (!m || m[2]!.length + m[3]!.length < 18) return isAmount(t) ? decNoEndZeros(t) : t;
+  const n = BigInt(m[2]!), d = BigInt(m[3]!); let q = d; for (const p of [2n, 5n]) while (q % p === 0n) q /= p;
+  const whole = n / d, places = q === 1n ? m[3]!.length * 4 : Math.max(15, m[2]!.length) - (whole > 0n ? String(whole).length : m[2]!.length - m[3]!.length), k = 10n ** BigInt(Math.max(0, places));
+  const r = String((2n * n * k + d) / (2n * d)).padStart(Math.max(0, places) + 1, '0');
+  return m[1]! + (places > 0 ? decNoEndZeros(r.slice(0, -places) + '.' + r.slice(-places)) : r);
+};
+/**
+ * What a line keeps of the engine's text of its answer for the next calculation (input): a list in the order of the answer shown (pairs.asShown), and an amount of money as a decimal without the
+ * zeros at its end: the engine gives every digit of it since 2.3.1 (RT-4), and a tap on ≈ $113.78 put ($113.780000000000) into the field (MK-1).
+ */
+export const inputKept = (input: string, result: unknown, approx = false): string => { const t = amountOf(input, approx); return t !== input || isAmount(t) ? t : asShown(input, result); };
 
 // ((2.3.0, NG-234) two kinds of ± go to the engine: how far an approximate decimal is right, which the page adds (0.78±5E-9) and takes out of the answer again (settleUnc), and
 // the one that a value has of its own, 4.5±2.3 m, which is the answer. Until then nothing told them apart, and 4.5±2.3 m, then #1 × 3, had "no digit that is sure". The page's
