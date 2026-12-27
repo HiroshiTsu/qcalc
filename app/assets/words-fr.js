@@ -9,6 +9,7 @@
   ones: 'un,une,le,la,l',
   halves: 'demi,un demi,une demi',
   more: 'et demie,et demi',
+  small: 'l d a au en et c ma ta pas y as quart si', // (words of the language that are units or names by chance: the el of 5 EL metros is no exalitre, WD-3)
   rates: 'à l,à la,au,de l,chaque,par',
   cents: 'centime,centimes',
   nums: 'deux=2|trois=3|quatre=4|cinq=5|six=6|sept=7|huit=8|neuf=9|dix=10',

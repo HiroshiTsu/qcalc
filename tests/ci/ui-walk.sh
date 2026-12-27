@@ -83,6 +83,7 @@ ui stray231
 ui wordsfile232
 # ((2.3.2, RU-1) so much for each of something: the unit as typed)
 ui rateunit232
+ui phrases232
 # ((2.3.1, SC-1, PT-1) 1 juta 200 ribu, 2 mil 500: one number; um dólar em reais)
 ui scales231
 ui histundo231
