@@ -70,7 +70,7 @@
     const L = String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
     if (!L.length) throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what);
     if (L.length > max) throw SetErr('t.up-to-lines.4159d4', '{0}: up to {1} lines', '{0}：{1} 行までです', what, max);
-    return L.map((l, i) => { const a = H.numList(l.replace(/[()]/g, ' '), what, 4); if (a.length !== dim) throw SetErr('t.line-numbers-are-needed.bf3423', '{0}, line {1}: {2} numbers are needed', '{0} の {1} 行目：数が {2} 個いります', what, i + 1, dim); return a; });
+    return L.map((l, i) => { const a = H.numList(l.replace(/[()]/g, ' '), what, 4); if (a.length !== dim) throw SetErr('t.line-numbers-are-needed.bf3423', '{0}, line {1}: {2} numbers are needed', '{0} の {1} 行目：数が {2} 個必要です', what, i + 1, dim); return a; });
   }
   // exact cos and sin of an angle in degrees at multiples of 30° and 45° (as text), else null
   function trigEx(deg) {

@@ -226,7 +226,7 @@
         if (x.length < 2) return null;
         let t, df, steps;
         if (y.length) {
-          if (y.length < 2) throw SetErr('t.each-group-needs-at-least-2.16e7b2', 'Each group needs at least 2 numbers', '各グループに数が 2 個以上要ります');
+          if (y.length < 2) throw SetErr('t.each-group-needs-at-least-2.16e7b2', 'Each group needs at least 2 numbers', '各グループに数が 2 個以上必要です');
           const m1 = mean(x), m2 = mean(y), v1 = sd(x) ** 2 / x.length, v2 = sd(y) ** 2 / y.length;
           t = (m1 - m2) / Math.sqrt(v1 + v2); df = (v1 + v2) ** 2 / (v1 * v1 / (x.length - 1) + v2 * v2 / (y.length - 1));
           steps = [TF('t.x-s-n-x-s-n.41ddfd', 'x̄₁ = {0}, s₁ = {1}, n₁ = {2}; x̄₂ = {3}, s₂ = {4}, n₂ = {5}', 'x̄₁ = {0}、s₁ = {1}、n₁ = {2}；x̄₂ = {3}、s₂ = {4}、n₂ = {5}', S(m1), S(sd(x)), x.length, S(m2), S(sd(y)), y.length), TF('t.t-degrees-of-freedom-welch.2c965f', 't = {0}, degrees of freedom (Welch) {1}', 't = {0}、自由度（ウェルチ）{1}', S(t, 5), S(df, 5))];
@@ -270,7 +270,7 @@
           E = rows.map((r, i) => r.map((z, j) => R[i] * Cc[j] / N)); df = (rows.length - 1) * (c - 1); kind = 'ind';
           rows.forEach((r, i) => r.forEach((o, j) => { chi += (o - E[i][j]) ** 2 / E[i][j]; }));
         }
-        if (df < 1) throw SetErr('t.at-least-2-classes-are.3b4dfe', 'At least 2 classes are needed', '区分が 2 つ以上要ります');
+        if (df < 1) throw SetErr('t.at-least-2-classes-are.3b4dfe', 'At least 2 classes are needed', '区分が 2 つ以上必要です');
         const p = await pChi(chi, df);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a, small = E.flat().some((x) => x < 5);
