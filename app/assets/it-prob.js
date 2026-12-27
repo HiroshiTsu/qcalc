@@ -7,7 +7,7 @@
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
   Q._.prob = Q._.prob || {};
-  const S = (x, d) => showN(x, d || 6);
+  const S = (x, d) => showN(x, d || 6), REAL = window.QalcCore.real;
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
   const pr = (t, nm) => { const s = String(t).trim(); const pc = /%$/.test(s); const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s); const x = fr ? Number(fr[1]) / Number(fr[2]) : realIn(s.replace(/%$/, ''), nm) / (pc ? 100 : 1); if (!(x >= 0 && x <= 1)) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', nm); return x; };
   // ((2.0.0, the review of 12-07 14:38, 5) a significance level of 0 or 1 gives infinite critical values: more than 0 and less than 1)
@@ -42,8 +42,7 @@
   const pT = (t, df) => eng('betainc(' + df + '/(' + df + '+(' + t + ')^2);' + (df / 2) + ';1/2)');
   // (igamma is the upper incomplete gamma Γ(a, x), not divided by Γ(a))
   const pChi = (x, df) => eng('igamma(' + (df / 2) + ';' + (x / 2) + ')/gamma(' + (df / 2) + ')');
-  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-  const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)); };
+  const mean = (a) => H.moments(a).mean, sd = (a) => Math.sqrt(H.moments(a).sxx / (a.length - 1)); // ((2.3.2, M7-8) exact sums)
 
   // ------------------------------------------------------------ a small chart: lines of points (x, y) with marks
   function chart(series, o) {
@@ -160,7 +159,7 @@
         const tot = L.reduce((s, x) => s + x[1], 0);
         if (!(tot > 0)) throw SetErr('t.the-probabilities-add-up-to.237d32', 'The probabilities add up to 0', '確率の合計が 0 です');
         const P = L.map(([x, p]) => [x, p / tot]);
-        const E = P.reduce((s, [x, p]) => s + x * p, 0), V = P.reduce((s, [x, p]) => s + (x - E) * (x - E) * p, 0);
+        const mo = H.moments(L.map((l) => l[0]), null, L.map((l) => l[1])), E = mo.mean, V = mo.sxx / tot;
         const ee = await eng('(' + L.map(([x, _p, q]) => '(' + x + ')*' + q).join('+') + ')/(' + L.map((l) => l[2]).join('+') + ')'); // (1/6 and the total as they are typed: a die is 3.5, not ≈ 3.5; LF-2)
         if (ctx.stale()) return null;
         const note = Math.abs(tot - 1) > 1e-9 ? TF('t.the-total-is-used-as-1-each.3b2b7a', 'The total {0} is used as 1 (each divided by it)', '合計 {0} を 1 として、それぞれを割りました', S(tot)) : '';
@@ -225,18 +224,18 @@
         const x = H.numList(v.x, T('t.data.e5e429', 'Data', 'データ'), 10000), y = H.numList(v.y, T('t.second-group.1aa101', 'Second group', '2 つ目のグループ'), 10000), a = alpha(v.a);
         if (x.length < 2) return null;
         let t, df, steps;
+        if (!sd(x) && !(y.length > 1 && sd(y))) throw SetErr('t.all-the-numbers-are-equal-no.d1fd3e', 'All the numbers are equal: no spread to test', 'すべて同じ値なのでばらつきがなく、検定できません'); // ((M7-8) before the steps are written)
         if (y.length) {
           if (y.length < 2) throw SetErr('t.each-group-needs-at-least-2.16e7b2', 'Each group needs at least 2 numbers', '各グループに数が 2 個以上要ります');
           const m1 = mean(x), m2 = mean(y), v1 = sd(x) ** 2 / x.length, v2 = sd(y) ** 2 / y.length;
-          t = (m1 - m2) / Math.sqrt(v1 + v2); df = (v1 + v2) ** 2 / (v1 * v1 / (x.length - 1) + v2 * v2 / (y.length - 1));
+          t = H.moments.gap(x, y) / Math.sqrt(v1 + v2); df = (v1 + v2) ** 2 / (v1 * v1 / (x.length - 1) + v2 * v2 / (y.length - 1));
           steps = [TF('t.x-s-n-x-s-n.41ddfd', 'x̄₁ = {0}, s₁ = {1}, n₁ = {2}; x̄₂ = {3}, s₂ = {4}, n₂ = {5}', 'x̄₁ = {0}、s₁ = {1}、n₁ = {2}；x̄₂ = {3}、s₂ = {4}、n₂ = {5}', S(m1), S(sd(x)), x.length, S(m2), S(sd(y)), y.length), TF('t.t-degrees-of-freedom-welch.2c965f', 't = {0}, degrees of freedom (Welch) {1}', 't = {0}、自由度（ウェルチ）{1}', S(t, 5), S(df, 5))];
         } else {
           if (!String(v.mu).trim()) return null;
           const mu = realIn(v.mu, 'μ₀'), m = mean(x), s = sd(x);
-          t = (m - mu) / (s / Math.sqrt(x.length)); df = x.length - 1;
+          t = H.moments.gap(x, [mu]) / (s / Math.sqrt(x.length)); df = x.length - 1;
           steps = [TF('t.x-s-n-1-n.bd80e9', 'x̄ = {0}, s = {1} (n − 1), n = {2}', 'x̄ = {0}、s = {1}（n − 1 で割る）、n = {2}', S(m), S(s), x.length), TF('t.t-degrees-of-freedom.4dd55b', 't = ({0} − {1}) ÷ ({2}/√{3}) = {4}, degrees of freedom {5}', 't = ({0} − {1}) ÷ ({2}/√{3}) = {4}、自由度 {5}', S(m), S(mu), S(s), x.length, S(t, 5), df)];
         }
-        if (!Number.isFinite(t)) throw SetErr('t.all-the-numbers-are-equal-no.d1fd3e', 'All the numbers are equal: no spread to test', 'すべて同じ値なのでばらつきがなく、検定できません');
         const p = await pT(t, df);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a;
@@ -258,6 +257,7 @@
         if (rows.length === 1) {
           const O = rows[0], N = O.reduce((s, x) => s + x, 0);
           let w = H.numList(v.e, T('t.expected.6ac87f', 'Expected', '期待'), 20);
+          if (w.some((x) => x < 0)) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', T('t.expected.6ac87f', 'Expected', '期待'), 0); // ((M7-9) a ratio under 0 gave p = 341)
           if (!w.length) w = O.map(() => 1);
           if (w.length !== O.length) throw SetErr('t.the-ratio-needs-numbers.77fa98', 'The ratio needs {0} numbers', '比は {0} 個です', O.length);
           const ws = w.reduce((s, x) => s + x, 0);
@@ -271,6 +271,7 @@
           rows.forEach((r, i) => r.forEach((o, j) => { chi += (o - E[i][j]) ** 2 / E[i][j]; }));
         }
         if (df < 1) throw SetErr('t.at-least-2-classes-are.3b4dfe', 'At least 2 classes are needed', '区分が 2 つ以上要ります');
+        REAL.need(chi); // (a row or a column of 0: no expected count, said)
         const p = await pChi(chi, df);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a, small = E.flat().some((x) => x < 5);
@@ -288,11 +289,10 @@
         const x = H.numList(v.x, 'x', 10000), y = H.numList(v.y, 'y', 10000);
         if (x.length < 3 || y.length < 3) return null;
         if (x.length !== y.length) throw SetErr('t.x-and-y-need-the-same-number.f14245', 'x and y need the same number of values ({0} and {1})', 'x と y の個数をそろえてください（{0} と {1}）', x.length, y.length);
-        const n = x.length, mx = mean(x), my = mean(y);
-        let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; sxy += (x[i] - mx) * (y[i] - my); }
+        const n = x.length, { mean: mx, meanY: my, sxx, syy, sxy, rest } = H.moments(x, y);
         if (!sxx || !syy) throw SetErr('t.all-the-x-or-y-are-equal-no.7d42d2', 'All the x (or y) are equal: no correlation', 'x（または y）がすべて同じなので相関はありません');
-        const r = sxy / Math.sqrt(sxx * syy), b = sxy / sxx, a0 = my - b * mx, t = r * Math.sqrt((n - 2) / (1 - r * r));
-        const p = Math.abs(r) < 1 ? await pT(t, n - 2) : { v: '0', approx: false };
+        const r = rest ? Math.sign(sxy) * Math.sqrt(1 - rest) : Math.sign(sxy), b = sxy / sxx, a0 = my - b * mx, t = r * Math.sqrt((n - 2) / rest);
+        const p = rest ? await pT(t, n - 2) : { v: '0', approx: false };
         if (ctx.stale()) return null;
         return { ans: 'r = ' + S(r, 6), sub: 'R² = ' + S(r * r, 6), note: TF('t.y-x-test-of-r-0-t-p.715fa2', 'y = {0} + {1}·x; test of r = 0: t = {2}, p = {3}', 'y = {0} + {1}・x；r = 0 の検定：t = {2}、p = {3}', S(a0), S(b), Number.isFinite(t) ? S(t, 5) : '∞', p ? show(p.v, true) : '—'),
           steps: [TF('t.sxx-syy-sxy.2fac77', 'Sxx = {0}, Syy = {1}, Sxy = {2}', 'Sxx = {0}、Syy = {1}、Sxy = {2}', S(sxx), S(syy), S(sxy)), TF('t.r.d55347', 'r = {0} ÷ √({1} × {2}) = {3}', 'r = {0} ÷ √({1} × {2}) = {3}', S(sxy), S(sxx), S(syy), S(r, 6))],

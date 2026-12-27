@@ -5757,6 +5757,29 @@
     }
     return { gcd, R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num: toNum, near, rDec, rDecStr, rIn };
   })();
+  // ((2.3.2, M7-8) the sums of numbers typed as decimals, without the noise of doubles (0.1 + 0.1 + 0.1 is 0.3): each list as whole numbers over one power of ten.
+  // Until then three times 0.1 had a spread of 1.7E-17, and a t-test against 0.2 rejected with t = −10¹⁶.
+  // moments(x, y, w): w the weights (1 without); { mean, sxx, meanY, syy, sxy (the sums of squares and products about the means), rest: 1 − r², dev(i): xᵢ − mean }
+  const moments = (() => {
+    const whole = (a) => {
+      const p = a.map((x) => { const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([-+]\d+))?$/.exec(String(REAL.need(x))); return { n: BigInt(m[1] + m[2] + (m[3] || '')), e: parseInt(m[4] || '0', 10) - (m[3] || '').length }; }); // num-ok: count (an exponent)
+      const e = p.reduce((m, q) => Math.min(m, q.e), 0);
+      return { v: p.map((q) => q.n * 10n ** BigInt(q.e - e)), e };
+    };
+    // n·10^e ÷ d as a number
+    const num = (n, d, e) => FR.near(e < 0 ? FR.R(n, d * 10n ** BigInt(-e)) : FR.R(n * 10n ** BigInt(e), d), 17);
+    const moments = (x, y, w) => {
+      const X = whole(x), Y = y ? whole(y) : X, W = w ? whole(w) : null, q = (i) => (W ? W.v[i] : 1n);
+      let N = 0n, a = 0n, b = 0n, aa = 0n, bb = 0n, ab = 0n;
+      for (let i = 0; i < x.length; i++) { const k = q(i), u = X.v[i], v = Y.v[i]; N += k; a += k * u; b += k * v; aa += k * u * u; bb += k * v * v; ab += k * u * v; }
+      const xx = N * aa - a * a, yy = N * bb - b * b, xy = N * ab - a * b, we = W ? W.e : 0;
+      return { mean: num(a, N, X.e), meanY: num(b, N, Y.e), sxx: num(xx, N, 2 * X.e + we), syy: num(yy, N, 2 * Y.e + we), sxy: num(xy, N, X.e + Y.e + we),
+        rest: xx && yy ? num(xx * yy - xy * xy, xx * yy, 0) : 0, dev: (i) => num(N * X.v[i] - a, N, X.e) };
+    };
+    // the mean of x less the mean of y
+    const gap = (x, y) => { const Z = whole(x.concat(y)), S = (v) => v.reduce((p, q) => p + q, 0n), n = BigInt(x.length), m = BigInt(y.length); return num(S(Z.v.slice(0, x.length)) * m - S(Z.v.slice(x.length)) * n, n * m, Z.e); };
+    return Object.assign(moments, { gap });
+  })();
   // whole numbers written in groups of digits, as copied from a book (1 000 007, 12345 67890: groups as long as each other, of 3 or more, the first
   // no longer) → without the spaces; 1 2 is two numbers, and said ((2.2.1, NT-1): it was 12 without a word)
   function joinDigits(t, what) {
@@ -6026,7 +6049,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
+    toolPanel, moments, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
