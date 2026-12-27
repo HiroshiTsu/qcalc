@@ -89,7 +89,7 @@ function differ(was, now, parts) {
       await C.readCsv(whole(read(fm + '.csv')));
       const key = (h) => [h.expr, h.result.length > 400 ? h.result.length + h.result.slice(0, 20) + h.result.slice(-20) : h.result, !!h.star, h.note || ''], csv = (await C.hist()).map(key), old = JSON.parse(raw['qalc.history'].replace(/^\u0001g\d+\u0001/, '')).map(key);
       // (FROM=2.3.0: its file has the text of a function as it is shown, x² + 0.5, not as the engine has it, "\\x^2+(1/2)": the line shows the same)
-      if (FROM === '2.3.0') for (const x of old) if (/^fq\(x\) := /.test(x[0])) x[1] = L.typed(fm, 'x² + 0.5');
+      if (FROM === '2.3.0') for (const x of old) if (/^fq\(x\) := /.test(x[0])) x[1] = 'x² + 0.5';
       check('UP-05', fm + ': the history file of 2.2.0 read into an empty app: the same lines', JSON.stringify(csv) === JSON.stringify(old), old.map((x, i) => [x, csv[i]]).filter(([a, b]) => JSON.stringify(a) !== JSON.stringify(b)));
       await end(C);
 
