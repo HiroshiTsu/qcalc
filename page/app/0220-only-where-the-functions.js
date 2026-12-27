@@ -323,6 +323,7 @@
             cuts.push(q);
           }
         }
+        if (len) cuts.push(...await cuspsOf(C, es, p));
         cuts.sort((x, y) => x.v - y.v);
         const at = [{ v: p.lo, text: p.a }].concat(cuts.filter((q, i) => !i || q.v - cuts[i - 1].v > 1e-9), [{ v: p.hi, text: p.b }]);
         for (let i = 0; i + 1 < at.length; i++) {
@@ -345,6 +346,26 @@
       }
       return pieces.length ? { v: +Math.abs(sum).toPrecision(digits) } : null; // num-ok: approx
     });
+  }
+  // where the point of the line C stands still between the ends of p, the tips of a deltoid or an astroid: the speed bends there like |t|, and the integral over it had one digit more than were right (16.0001 for 16)
+  async function cuspsOf(C, es, p) {
+    const T = C.ts, n = T.length, v = [], out = [];
+    for (let i = 1; i < n; i++) v.push(C.xs[i] === null || C.xs[i - 1] === null ? NaN : Math.hypot(C.xs[i] - C.xs[i - 1], C.ys[i] - C.ys[i - 1]) / Math.abs(T[i] - T[i - 1]));
+    const top = Math.max(...v.filter(isFinite)), speed = C.kind === 'polar' ? `√((${es[0]})^2 + (diff(${es[0]}, x))^2)` : `√((diff(${es[0]}, x))^2 + (diff(${es[1]}, x))^2)`;
+    for (let i = 1; i + 1 < v.length && out.length < 24; i++) {
+      if (!(v[i] <= v[i - 1] && v[i] < v[i + 1] && v[i] < top / 20)) continue;
+      // (looked at closer twice, 400 steps each time)
+      let lo = Math.min(T[i - 1], T[i + 2]), hi = Math.max(T[i - 1], T[i + 2]), at = NaN, low = NaN;
+      for (let k = 0; k < 2; k++) {
+        const r = await Bridge.send('plot', { exprs: [speed], min: engineNum(lo), max: engineNum(hi), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 }), q = r.ok && r.series && r.series[0];
+        if (!q || q.x.length < 9) { at = NaN; break; }
+        let m = -1; q.y.forEach((y, j) => { if (y !== null && (m < 0 || y < q.y[m])) m = j; });
+        if (m < 1 || m > q.x.length - 2) { at = NaN; break; }
+        at = q.x[m]; low = q.y[m]; lo = q.x[m - 1]; hi = q.x[m + 1];
+      }
+      if (at > p.lo && at < p.hi && low < top * 1e-5) out.push({ v: at, text: engineNum(at), kind: 'cusp' });
+    }
+    return out;
   }
   // √(1 + f′²) between a and b without the derivative, from two values of f close together, the second one towards a point inside. ((2.3.0, NG-263) the
   // engine has no derivative of floor, min and max, and one with δ for sgn: these lines had no length and their solids no surface area)

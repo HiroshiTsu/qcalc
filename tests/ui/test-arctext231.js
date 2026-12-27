@@ -2,6 +2,7 @@
 //   AT01 the length of e^(−x) from 0 to 1.5 is 1.7136166, with 2^(−x), −e^(−x), ln(x + 1), √(4 − x²) against the lengths of 200,000 chords
 //   AT02 the surface z = e^(−x) over 0 … 2 × −1 … 1 is 4.4428373 (and the floor, 4)
 //   AT03 the solid of e^(−x) from 0 to 1.5 around the x axis: 5.7982836 of curved surface
+//   AT04 (fix/more-7e-231) the plane x − y/2 over 0 … 2 × −1 … 1: 3/2 × 4, and the floor, 10 ("could not calculate" until then)
 //   AT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-arctext231.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -30,6 +31,9 @@ const last = (t) => Number(((/[≈=] ?([\d.]+)$/.exec(t.replace(/[\s,]/g, '')) |
   await H.graph('3D'); await H.draw('e^(−x)', ['0', '2', '−1', '1'], 2500); await press('^Volume and surface');
   const area = await read('.area-out');
   C.check('AT02', 'the area of the surface', /Surface area ≈ 8\.442 ?837/.test(area), area);
+  await H.draw('x − y/2', ['0', '2', '−1', '1'], 2500);
+  const plane = await read('.area-out');
+  C.check('AT04', 'the area of a plane', /Surface area (?:= )?10(?!\d|\.)/.test(plane), plane);
   C.check('AT--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });
