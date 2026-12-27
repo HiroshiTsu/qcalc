@@ -539,7 +539,7 @@
         const need = want.map((w) => { let n = 0; while (2 ** n - 2 < w.h || n < 2) n++; return Object.assign(w, { bits: n, sz: 2 ** n, q: 32 - n }); });
         const order = need.slice().sort((a, b) => b.sz - a.sz || a.i - b.i);
         const total = order.reduce((t, w) => t + w.sz, 0);
-        if (total > size) throw SetErr('t.it-does-not-fit-addresses.51f65f', 'It does not fit: {0} addresses are needed, /{1} has {2}', '入りません：{0} 個のアドレスが要りますが、/{1} は {2} 個です', G(total), N.p, G(size));
+        if (total > size) throw SetErr('t.it-does-not-fit-addresses.51f65f', 'It does not fit: {0} addresses are needed, /{1} has {2}', '入りません：{0} 個のアドレスが必要ですが、/{1} は {2} 個です', G(total), N.p, G(size));
         let at = N.net;
         for (const w of order) { at = Math.ceil((at - N.net) / w.sz) * w.sz + N.net; w.a = at; at += w.sz; }
         steps.push(...order.slice(0, 12).map((w) => TF('t.hosts-2-2-at.61366e', '{0}: {1} hosts → 2^{2} − 2 = {3} ≥ {1} → /{4} at {5}', '{0}：ホスト {1} → 2^{2} − 2 = {3} ≥ {1} → /{4}、{5} から', w.name, G(w.h), w.bits, G(w.sz - 2), w.q, ipStr(w.a))));
@@ -607,7 +607,7 @@
       } },
     { k: 'v6', label: 'IPv6',
       fields: [['a', T('t.address-and-prefix.f58b95', 'Address and prefix', 'アドレスとプレフィックス'), '2001:db8:4a0:1200::2b/56', {}], ['sub', T('t.split-into-a-longer-prefix.729529', 'Split into (a longer prefix, optional)', '分割（より長いプレフィックス、なくてもよい）'), '/64', {}],
-        ['mac', T('t.mac-address-for-eui-64.c3f5ab', 'MAC address for EUI-64 (optional)', 'EUI-64 にする MAC アドレス（なくてもよい）'), '3c:52:a1:07:9e:f4', {}], ['chk', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', 'このアドレスは入るか（なくてもよい）'), '2001:db8:4a0:12ff::1', {}]],
+        ['mac', T('t.mac-address-for-eui-64.c3f5ab', 'MAC address for EUI-64 (optional)', 'EUI-64 にする MAC アドレス（なくてもよい）'), '3c:52:a1:07:9e:f4', {}], ['chk', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', '含まれるかを調べるアドレス（なくてもよい）'), '2001:db8:4a0:12ff::1', {}]],
       ex: [[T('t.a-site-56.059993', 'A site /56', 'サイトの /56'), { a: '2001:db8:4a0:1200::2b/56', sub: '/64', mac: '3c:52:a1:07:9e:f4', chk: '2001:db8:4a0:12ff::1' }], [T('t.link-local.9320d7', 'Link-local', 'リンクローカル'), { a: 'fe80::3e52:a1ff:fe07:9ef4%wlan0/64', sub: '', mac: '', chk: '' }],
         [T('t.zeros-to-compress.ef4cdb', 'Zeros to compress', '0 の省略'), { a: '2001:0db8:0000:0000:0001:0000:0000:00a0/48', sub: '/52', mac: '', chk: '2001:db8:0:f::1' }], [T('t.ipv4-mapped.52dccc', 'IPv4-mapped', 'IPv4 射影'), { a: '::ffff:192.0.2.33/128', sub: '', mac: '', chk: '' }]],
       hint: T('t.128-bits-written-as-8-groups.d94091', '128 bits written as 8 groups of 4 hex digits. Shortened (RFC 5952): leading zeros dropped, the longest run of zero groups (two or more) once as ::, lower case. The network part is the first prefix-length bits; a /64 is one LAN. EUI-64: the MAC split in the middle with ff:fe put in, and the 7th bit of the first byte turned over.', '128 ビットを 4 桁の 16 進 8 組で書きます。省略形（RFC 5952）：先頭の 0 を省き、0 の組がいちばん長く続く所（2 組以上）を 1 回だけ :: にし、小文字で書く。プレフィックス長のビットがネットワーク部で、/64 が 1 つの LAN。EUI-64：MAC を真ん中で分けて ff:fe を入れ、最初のバイトの 7 ビット目を反転します。'),
@@ -740,7 +740,7 @@
           answer: ans + '; ' + TF('t.storage-for-weeks.a4bbd8', 'Storage for {0} weeks: {1}', '{0} 週分の保存容量：{1}', keep, bShort(store)), table: { head, rows, title: T('t.backup-time.81557a', 'Backup time', 'バックアップ時間') } };
       } },
     { k: 'sla', label: T('t.sla-and-downtime.dd28cb', 'SLA and downtime', 'SLA と停止時間'),
-      fields: [['a', T('t.availability-99-95-or.0a6c1c', 'Availability (99.95 %) or downtime (4 h a year)', '稼働率（99.95 %）か停止時間（年 4 h）'), '99.95 %', {}], ['parts', T('t.services-in-series-each-one.9e256e', 'Services in series (each one’s SLA, optional)', '直列のサービス（それぞれの SLA、なくてもよい）'), '', {}]],
+      fields: [['a', T('t.availability-99-95-or.0a6c1c', 'Availability (99.95 %) or downtime (4 h a year)', '稼働率（99.95 %）か停止時間（4 h / 年）'), '99.95 %', {}], ['parts', T('t.services-in-series-each-one.9e256e', 'Services in series (each one’s SLA, optional)', '直列のサービス（それぞれの SLA、なくてもよい）'), '', {}]],
       ex: [[T('t.three-and-a-half-nines.3a77bd', 'Three and a half nines', 'スリーナインハーフ'), { a: '99.95 %', parts: '' }], [T('t.downtime-given.856665', 'Downtime given', '停止時間から'), { a: T('t.8-h-45-min-a-year.6f178b', '8 h 45 min a year', '年 8 h 45 min'), parts: '' }], [T('t.web-app-and-db.b4c05f', 'Web, app and DB', 'Web・アプリ・DB'), { a: '', parts: '99.99 % 99.95 % 99.9 %' }]],
       hint: T('t.allowed-downtime-1.307701', 'Allowed downtime = (1 − availability) × the period: a year of 365 days, a month of 30 days, a week, a day. Services that all must work (in series) multiply: 99.99 % × 99.95 % × 99.9 % ≈ 99.84 %. For devices side by side (in parallel) and k of n: the availability in “Queues, reliability, performance and networks”.', '許される停止時間 = (1 − 稼働率) × 期間：1 年は 365 日、1 か月は 30 日、1 週間、1 日。すべて動く必要のあるサービス（直列）は掛け算：99.99 % × 99.95 % × 99.9 % ≈ 99.84 %。並列や n 台中 k 台は「待ち行列・信頼性・性能・ネットワーク」の稼働率へ。'),
       input: (v) => (opt(v.a) ? v.a : '') + (opt(v.parts) ? ' ' + v.parts : ''),
@@ -761,9 +761,9 @@
           if (/^[\d.,]+\s*%?$/.test(s)) { const a0 = pct(v.a, T('t.availability.681b5b', 'Availability', '稼働率')); av = av === null ? a0 : FR.mul(a0, av); }
           else {
             const mm = perPeriod(v.a);
-            if (!mm) throw SetErr('t.downtime-a-time-and-the.895408', 'Downtime: a time and the period (4 h a year, 20 min / month)', '停止時間：時間と期間（年 4 h、20 min / 月）');
+            if (!mm) throw SetErr('t.downtime-a-time-and-the.895408', 'Downtime: a time and the period (4 h a year, 20 min / month)', '停止時間：時間と期間（4 h / 年、20 min / 月）');
             const dtF = timeFr(mm[0], T('t.downtime.99b2b5', 'Downtime', '停止時間')), P = mm[1], PF = FR.R(BigInt(P)), dt = FR.num(dtF);
-            if (FR.cmp(dtF, PF) > 0) throw SetErr('t.the-downtime-is-longer-than.3b74b6', 'The downtime is longer than the period', '停止時間が期間より長いです');
+            if (FR.cmp(dtF, PF) > 0) throw SetErr('t.the-downtime-is-longer-than.3b74b6', 'The downtime is longer than the period', '停止時間が期間を超えています');
             const a0 = FR.sub(FR.ONE, FR.div(dtF, PF));
             steps.push(TF('t.1.a968bb', '1 − {0} ÷ {1} = {2}', '1 − {0} ÷ {1} = {2}', hms(dt), hms(P), pc(a0, 8)));
             if (av !== null) notes.push(TF('t.together-with-the-services.2b4eb6', 'Together with the services: {0}', 'サービスと合わせると {0}', pc(FR.mul(a0, av), 6)));

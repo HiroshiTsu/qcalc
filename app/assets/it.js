@@ -227,7 +227,7 @@
         const sc = Math.max(fracLen(last || '0'), fracLen(end || '0'), two ? fracLen(out[out.length - 2].d) : 0);
         const p = two ? [scaled(out[out.length - 2].d, sc), scaled(last, sc)] : last !== undefined && end !== undefined && end !== last ?
           [scaled(last, sc) - (decCmp(end, last) > 0 ? 1n : -1n) * 10n ** BigInt(sc), scaled(last, sc)] : null; // (one number before: a step of 1)
-        if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('t.needs-a-number-before-it-and.2592fb', '“…” needs a number before it and one after it (1, …, 10 or 1, 3, …, 9)', '「…」の前と後に数が要ります（1, …, 10 や 1, 3, …, 9）');
+        if (!p || p.some((x) => x === undefined) || end === undefined || p[1] === p[0]) throw SetErr('t.needs-a-number-before-it-and.2592fb', '“…” needs a number before it and one after it (1, …, 10 or 1, 3, …, 9)', '「…」の前と後に数が必要です（1, …, 10 や 1, 3, …, 9）');
         const step = p[1] - p[0], E = scaled(end, sc), span = E - p[1];
         // (the numbers strictly between the last and the end, each step; none when the end is not ahead)
         const n = (span > 0n) === (step > 0n) && span !== 0n ? (span - (step > 0n ? 1n : -1n)) / step : 0n;
@@ -319,7 +319,7 @@
       if (eat('pre')) return { op: 'c', a: post() };
       if (eat('(')) { const a = rel(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return a; }
       if (eat('|')) { const a = uni(); if (!eat('|')) throw SetErr('t.a-is-not-closed.acdbf4', 'A “|” is not closed', '「|」が閉じていません'); return { op: 'card', a }; }
-      if (eat('pow')) { if (!eat('(')) throw SetErr('t.p-needs.c2a6a3', 'P needs ( )', 'P には ( ) が要ります'); const a = uni(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return { op: 'pow', a }; }
+      if (eat('pow')) { if (!eat('(')) throw SetErr('t.p-needs.c2a6a3', 'P needs ( )', 'P には ( ) が必要です'); const a = uni(); if (!eat(')')) throw SetErr('t.a-is-not-closed.302918', 'A “(” is not closed', '「(」が閉じていません'); return { op: 'pow', a }; }
       if (t.t === 'lit') { i++; return setBuilder(t.v) || { op: 'lit', v: t.v }; }
       if (t.t === 'name') { i++; return { op: 'name', v: t.v }; }
       if (t.t === 'num') throw SetErr('t.a-number-alone-is-not-a-set.a04ee3', 'A number alone is not a set: write {{0}}', '数だけでは集合になりません。{{0}} と書いてください', t.v);
@@ -455,7 +455,7 @@
         default: return false;
       }
     };
-    const need = (v, what) => { if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が要ります', what); return v; };
+    const need = (v, what) => { if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が必要です', what); return v; };
     function ev(n) {
       let v;
       switch (n.op) {
@@ -2308,7 +2308,7 @@
     for (const t of tries) { try { new RegExp('\\p{' + t + '}', 'u'); js = t; break; } catch (e) { /* (not this name) */ } }
     if (!js) {
       if (/^In[A-Z]/.test(name)) throw SetErr('t.the-blocks-of-unicode-in-are.7b7856', '{0}: the blocks of Unicode (In…) are not supported; write a script, such as \\p{Script=Greek}', '{0}：Unicode のブロック（In…）は使えません。\\p{Script=Greek} のように用字で書いてください', at);
-      throw SetErr('t.no-such-class-of-unicode.463713', 'No such class of Unicode: {0}', 'そういう Unicode の分類はありません：{0}', at);
+      throw SetErr('t.no-such-class-of-unicode.463713', 'No such class of Unicode: {0}', 'その名前の Unicode の分類はありません：{0}', at);
     }
     if (!PROPS.has(js)) PROPS.set(js, propScan(js));
     return { set: PROPS.get(js), js, neg };
@@ -3038,7 +3038,7 @@
       const timer = setTimeout(() => {
         if (!rxwJob || rxwJob.id !== id) return;
         rxwJob = null; try { w.terminate(); } catch (e) { /* gone */ } rxw = null;
-        const x = SetErr('t.stopped-after-seconds-this.fdcd69', 'Stopped after {0} seconds: this expression takes too long on these strings. An expression such as (a+)+b, which can read the same string in many ways, is slow in the RegExp of browsers. Try writing it another way.', '{0} 秒たったので止めました：この式は、この文字列では時間がかかりすぎます。(a+)+b のように、同じ文字列をいくつもの読み方で読める式は、ブラウザの RegExp では遅くなります。書き方を変えてみてください。', RXW_MS / 1000);
+        const x = SetErr('t.stopped-after-seconds-this.fdcd69', 'Stopped after {0} seconds: this expression takes too long on these strings. An expression such as (a+)+b, which can read the same string in many ways, is slow in the RegExp of browsers. Try writing it another way.', '{0} 秒たったので中止しました：この式は、この文字列では時間がかかりすぎます。(a+)+b のように、同じ文字列をいくつもの読み方で読める式は、ブラウザの RegExp では遅くなります。書き方を変えてみてください。', RXW_MS / 1000);
         x.timeout = true; rej(x);
       }, RXW_MS);
       rxwJob = { id, timer, rej };
@@ -4012,13 +4012,13 @@
           const bytesUnit = (b) => { const x = Number(b); return x >= 1e12 ? ['TB', '1e12', 'TiB', '1099511627776'] : x >= 1e9 ? ['GB', '1e9', 'GiB', '1073741824'] : x >= 1e6 ? ['MB', '1e6', 'MiB', '1048576'] : ['kB', '1e3', 'KiB', '1024']; };
           const [rate, total, bytes, lev, half] = await Promise.all([eng(F + ' * ' + per), eng(F + ' * ' + per + ' * ' + Tt), eng(F + ' * ' + per + ' * ' + Tt + ' / 8'), eng('2^' + n), eng(F + ' / 2')]);
           if (my !== seq) return;
-          if (!rate || !total || !bytes || !lev || !half) throw SetErr('t.not-worked-out-too-large.08da7c', 'Not worked out (too large?)', '計算できません（大きすぎませんか）');
+          if (!rate || !total || !bytes || !lev || !half) throw SetErr('t.not-worked-out-too-large.08da7c', 'Not worked out (too large?)', '計算できません（値が大きすぎる可能性があります）');
           const bu = bytesUnit(bytes.v);
           const pu = Number(F) >= 1e7 ? ['ns', '1e9'] : Number(F) >= 1e3 ? ['µs', '1e6'] : Number(F) >= 1 ? ['ms', '1e3'] : ['s', '1'];
           const [dec, bin, kbit, per1] = await Promise.all([eng(bytes.v + ' / ' + bu[1]), eng(bytes.v + ' / ' + bu[3]), eng(rate.v + ' / 1000'), eng(pu[1] + ' / ' + F)]);
           const twice = fm ? await eng('2 * ' + fm.v) : null;
           if (my !== seq) return;
-          if (!dec || !bin || !kbit || !per1) throw SetErr('t.not-worked-out-too-large.08da7c', 'Not worked out (too large?)', '計算できません（大きすぎませんか）');
+          if (!dec || !bin || !kbit || !per1) throw SetErr('t.not-worked-out-too-large.08da7c', 'Not worked out (too large?)', '計算できません（値が大きすぎる可能性があります）');
           const N = pcmNum, hz = (x) => (Number(x.v) >= 1000 ? N({ v: String(Number(x.v) / 1000), approx: x.approx }) + ' kHz' : N(x) + ' Hz');
           const fT = N(f), tT = N(t);
           out.textContent = '';
@@ -5019,7 +5019,7 @@
     const q = [], order = [];
     for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
     while (q.length) { const v = q.shift(); order.push(v); for (const w of succ[v]) if (--indeg[w] === 0) q.push(w); }
-    if (order.length < n) { const left = tasks.filter((t, i) => order.indexOf(i) < 0).map((t) => t.name); throw SetErr('t.the-tasks-wait-for-each.04bc2f', 'The tasks wait for each other in a circle: {0}', '作業が輪になって待っています：{0}', left.slice(0, 8).join(', ')); }
+    if (order.length < n) { const left = tasks.filter((t, i) => order.indexOf(i) < 0).map((t) => t.name); throw SetErr('t.the-tasks-wait-for-each.04bc2f', 'The tasks wait for each other in a circle: {0}', '先行作業が循環しています：{0}', left.slice(0, 8).join(', ')); }
     const r6 = (x) => Math.round(x * 1e6) / 1e6;
     const ES = Array(n).fill(0), EF = Array(n).fill(0);
     for (const v of order) { ES[v] = r6(Math.max(0, ...tasks[v].pre.map((p) => EF[p]))); EF[v] = r6(ES[v] + tasks[v].dur); }
@@ -5904,7 +5904,7 @@
   // the tree of that text (.tree), from which the tool works out its own values: what is drawn, what the engine works out and what the calculator reads are one.
   // log is the common logarithm (log10), said under the fields. null: nothing typed
   const fxUnknown = (w) => SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', A.toDisplay ? A.toDisplay(w) : w);
-  const fxBad = (t) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(t, 8));
+  const fxBad = (t) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', clipT(t, 8));
   function readTyped(src, vars, most) {
     const typed = String(src), s = A.normalizeExpr ? A.normalizeExpr(NUMS.withoutGroups(typed, numFormat())) : toEng(typed);
     if (s.length > most) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', most);
@@ -6044,7 +6044,7 @@
         // a set defined: kept for the next expressions
         const tree = setParse(m[2]);
         const said = [], v = setEval(tree, setDefs(defsText).defs, [], { none: said, push() { } }); // (of what is said, a condition with no value)
-        if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が要ります', m[1]);
+        if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が必要です', m[1]);
         vars[m[1]] = setText(v) === '∅' ? '{}' : setText(v);
         if (!dry) keep('setvars', vars); // (not by the preview)
         return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('t.a-set-for-a-vector.8f9371', 'A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : said.join(' ') };

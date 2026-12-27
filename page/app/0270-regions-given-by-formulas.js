@@ -453,7 +453,7 @@
     if (err) return localMessage(err.text);
     const notes = [], vars = three ? tr('t.x-and-y.9c7489', 'x and y', 'x と y') : 'x';
     if (exprs.more > 0) notes.push(trf('t.up-to-functions-are-drawn.af846b', 'Up to {0} functions are drawn: {1} more left out', '描けるのは {0} つまでです（残りの {1} つは描いていません）', max, exprs.more));
-    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}は値が出ません。式と範囲を確認してください（変数は {1}）',
+    if (empty.length) notes.push(trf('t.no-values-for-check-the.59c489', 'No values for {0}: check the expression and the range (the variable is {1})', '{0}は値を計算できません。式と範囲を確認してください（変数は {1}）',
       JA ? empty.map((e) => '「' + clip(e, 18) + '」').join('、') : empty.map((e) => '"' + clip(e, 18) + '"').join(', '), vars));
     // (a letter that has a value of its own is no longer the variable of the tools below the graph)
     const dv = (three ? ['x', 'y'] : ['x']).find((l) => definedVars.has(l));

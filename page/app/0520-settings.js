@@ -21,7 +21,7 @@
       // (1.18.0, ④) the quantity and the SI base units of an answer with units, one line under it
       ['show_units', tr('t.check-the-units-of-the.b3ef0e', 'Check the units of the answer', '答えの単位を確かめる'), 'bool',
         tr('t.one-small-line-under-the.36b94f', 'One small line under the answer being typed and the answer kept after =: what it is (force) and the answer in the SI base units (49 kg·m/s²). A sum whose units do not match (1 m + 1 s) is said even when this is off',
-          '入力中の答えと ＝ のあとの答えの下に、何の量か（力）と SI の基本の単位で表した答え（49 kg·m/s²）を 1 行で出します。単位の合わない足し算（1 m + 1 s など）は、オフでも知らせます')],
+          '入力中の答えと ＝ のあとの答えの下に、何の量か（力）と、SI の基本単位で表した答え（49 kg·m/s²）を 1 行で表示します。単位の合わない足し算（1 m + 1 s など）は、オフでも知らせます')],
       ['time_limit', tr('t.time-limit-seconds.08e1ba', 'Time limit (seconds)', '計算の制限時間（秒）'), 'number',
         tr('t.1-to-3600-seconds-default-20.32bea8', '1 to 3600 seconds (default 20). A calculation with = is stopped after this time; tap "Calculating…" to stop it sooner',
           '1〜3600 秒（既定 20）。「=」の計算がこの時間を過ぎると中止します。「計算中…」をタップすれば途中でも止められます')]
@@ -56,15 +56,15 @@
         tr('t.graphs-tables-and-answers.a389bf', 'Graphs, tables and answers shared or saved as pictures. No address or link is put in them', 'グラフ・表・答えを画像で共有・保存するときです。URL やリンクは入れません')],
       // ((2.0.0) the signs of logic and sets in the tools of IT and computing
       // ((2.1.0, feature/ar-filament, D-026) the drawing of the AR screen, and its frames per second (under "More settings")
-      ['ar_filament', tr('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの絵を Filament で描く'), 'bool',
+      ['ar_filament', tr('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く'), 'bool',
         tr('t.off-drawn-with-opengl-es-2-0.aef599', 'Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way', 'オフにすると、2.0.1 までと同じく OpenGL ES 2.0 で描きます。測り方はどちらも同じです')],
-      ['ar_fps', tr('t.ar-measuring-show-the-frames.259ad6', 'AR measuring: show the frames per second', 'AR 計測：1 秒あたりのコマ数（FPS）を出す'), 'bool',
-        tr('t.in-the-label-in-the-corner.e37e77', 'In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame', 'AR の画面の隅のラベルに、1 秒に描いた絵の数・カメラの絵の数（かっこの中）・1 コマの時間を出します')],
+      ['ar_fps', tr('t.ar-measuring-show-the-frames.259ad6', 'AR measuring: show the frames per second', 'AR 計測：1 秒あたりのコマ数（FPS）を表示'), 'bool',
+        tr('t.in-the-label-in-the-corner.e37e77', 'In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame', 'AR の画面の隅のラベルに、1 秒あたりの描画回数・カメラの映像のコマ数（かっこの中）・1 コマの時間を表示します')],
       // ((2.1.0, feature/filament-viewer, D-027) the realistic view: Vulkan or OpenGL ES, and its frames per second (under "More settings")
       ['real_vulkan', tr('t.realistic-view-draw-with.4fdc37', 'Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く'), 'bool',
         tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
-      ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を出す'), 'bool',
-        tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the pictures drawn in a second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒に描いた絵の数と開くまでの時間を出します')],
+      ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を表示'), 'bool',
+        tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the pictures drawn in a second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
       ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
         tr('t.how-the-tools-of-it-write.652dc5', 'How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('t.color-theme.eb1abc', 'Color theme', '配色テーマ'), THEMES, tr('t.the-color-of-the-keys-and.b81b27', 'The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
@@ -75,39 +75,39 @@
       // (1.17.1, the owner's request of 11-29 14:28) as a calculator: the expression and its answer stay after =
       ['keep_eq', tr('t.after-keep-the-expression-in.930460', 'After =, keep the expression in the field with its answer', '＝ のあと、入力欄に式と答えを残す'), 'bool',
         tr('t.a-number-or-a-function-typed.815308', 'A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0',
-          '続けて数字や関数を打つと新しい計算、演算子を打つと答え（ans）から続けます。⌫ や式のタップで直せます。オフにすると、1.17.0 までのように ＝ のあと入力欄を空にします')],
+          '続けて数字や関数を入力すると新しい計算になり、演算子を入力すると答え（ans）から計算を続けます。⌫ を押すか式をタップすると、式を直せます。オフにすると、1.17.0 までと同じように、＝ のあと入力欄が空になります')],
       // ((1.20.0) the natural display (light): boxes in the field, the notation above it with the caret)
       ['natural', tr('t.natural-display-fractions.4a10d3', 'Natural display: fractions, roots and powers in boxes', '自然表示：分数・根号・べき乗を箱で入力'), 'bool',
         tr('t.x-e-and-x-make-a-box-to-fill.e8d93a', 'xʸ, √, ∛, eˣ and |x| make a box □ to fill in (a fraction: hold ÷). Above the field the expression is drawn as written, with the caret and the box it is in; ◀ ▶ go from box to box',
-          'xʸ・√・∛・eˣ・|x| で、埋める箱 □ ができます（分数は ÷ の長押し）。入力欄の上に、式を書いたとおりの形で、カーソルと今の箱を出します。◀ ▶ で箱から箱へ動きます')],
+          'xʸ・√・∛・eˣ・|x| で、埋める箱 □ ができます（分数は ÷ の長押し）。入力欄の上に、式を書いたとおりの形で、カーソルと今の箱を表示します。◀ ▶ で箱から箱へ動きます')],
       // ((2.1.0, feature/mathlive, B-4 PoC-1) the textbook input: MathLive's math-field above the field, typed with QCalc's keys
       ['textbook', tr('t.textbook-input-mathlive.e9593f', 'Textbook input (MathLive): fractions, powers and roots typed as in a textbook', '教科書入力（MathLive）：分数・べき乗・根号を教科書の形で入力'), 'bool',
         tr('t.above-the-field-the.85b67c', 'Above the field the expression is typed in its textbook form with the keys (a fraction: hold ÷; ◀ ▶ move in it); the field under it shows what is worked out. Used instead of the natural display',
-          '入力欄の上で、式を教科書の形のままキーで入れます（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を出します。自然表示の代わりに使います')],
+          '入力欄の上で、式を教科書の形のままキーで入力します（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を表示します。自然表示の代わりに使います')],
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
         tr('t.more-than-a-screen-above-the.d0682c', 'More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
           '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
-        tr('t.on-the-page-functions-after.3b7aeb', 'On the page Functions, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に打つ数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
+        tr('t.on-the-page-functions-after.3b7aeb', 'On the page Functions, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
       ['auto_ans', tr('t.an-operator-in-an-empty.5845c7', 'An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('t.vibrate-when-a-key-is.386a5c', 'Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
-      ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を出す'), 'bool'],
+      ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を表示'), 'bool'],
       // ((1.22.0, 7) RPN: ENTER and a stack (QCalc Pro as proposed to the owner)
       ['rpn', tr('t.rpn-numbers-onto-a-stack.28b596', 'RPN: numbers onto a stack with ENTER (QCalc Pro)', 'RPN：ENTER で数をスタックに（QCalc Pro）'), 'bool',
-        tr('t.becomes-enter-x-take-the.ef8155', '= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history', '= が ENTER に。+ − × ÷ xʸ は最後の 2 つの数に、関数は最後の数に。スタック（X・Y・Z・T …）を入力欄の上に、x↔y・ドロップ・↶ と出します。1 回ごとに履歴の行になります')],
+        tr('t.becomes-enter-x-take-the.ef8155', '= becomes ENTER; + − × ÷ xʸ take the last two numbers, a function the last one. The stack (X, Y, Z, T …) is shown above the field, with x↔y, Drop and ↶. Each step is a line of the history', '= キーが ENTER になります。+ − × ÷ xʸ は最後の 2 つの数、関数は最後の数を計算します。スタック（X・Y・Z・T …）と、x↔y・ドロップ・↶ を、入力欄の上に表示します。計算は 1 回ごとに履歴の行になります')],
       // ((1.22.0, 6) the programmer's page of keys, a fifth tab: off at first, so that the four tabs keep their room; (2.2.0, D-054 S2) the
       // sixth tab since the page of symbols ≦∈α: its text says so, its ID kept, fix/key-page-count)
-      ['prog_keys', tr('t.show-the-bits-page-of-keys.3178ec', 'Show the Bits page of keys (for programmers)', 'ビットのページ（プログラマー向けのキー）を出す'), 'bool',
-        tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A sixth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '6 つ目のタブ：AND・OR・XOR・NOT・シフトと A〜F。答えを 16・10・8・2 進とビットの並びで（8〜64 ビット、符号あり・なし）')],
-      ['next_steps', tr('t.suggest-the-next-steps-under.906370', 'Suggest the next steps under the newest answer', '次の操作の候補を出す'), 'bool',
-        tr('t.buttons-under-the-newest.146155', 'Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを出します')],
+      ['prog_keys', tr('t.show-the-bits-page-of-keys.3178ec', 'Show the Bits page of keys (for programmers)', 'ビットのページ（プログラマー向けのキー）を表示'), 'bool',
+        tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A sixth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '6 つ目のタブに、AND・OR・XOR・NOT・シフトと A〜F のキーを表示します。答えは 16・10・8・2 進とビットの並びで表示します（8〜64 ビット、符号あり・なし）')],
+      ['next_steps', tr('t.suggest-the-next-steps-under.906370', 'Suggest the next steps under the newest answer', '次の操作の候補を表示'), 'bool',
+        tr('t.buttons-under-the-newest.146155', 'Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを表示します')],
       // ((2.2.0, D-054 ⑥ S2) the replacement of what is typed with the keyboard; kept in its own storage key, not in S
       ['qalc.symreplace', tr('t.replace-with-as-you-type.73a4fa', 'Replace <= >= != -> with ≤ ≥ ≠ → as you type', '入力した <= >= != -> を ≤ ≥ ≠ → に置き換える'), 'store',
-        tr('t.with-the-keyboard-of-the.89c14e', 'With the keyboard of the phone. 5!=120 stays a factorial and =', 'スマホのキーボードで打ったとき。5!=120 は階乗と = のまま')],
-      ['arg_hints', tr('t.show-the-arguments-of-a.b658ab', 'Show the arguments of a function while typing', '関数の引数のヒントを出す'), 'bool',
-        tr('t.after-a-function-name-and.29f340', 'After a function name and "(", above the keys: its arguments (the one being typed in bold), what it does and an example', '関数の名前と「(」のあとに、キーの上に引数（入力中の引数は太字）・説明・例を出します')]
+        tr('t.with-the-keyboard-of-the.89c14e', 'With the keyboard of the phone. 5!=120 stays a factorial and =', 'スマホのキーボードで入力したときの設定です。5!=120 は、階乗と = のまま変わりません')],
+      ['arg_hints', tr('t.show-the-arguments-of-a.b658ab', 'Show the arguments of a function while typing', '関数の引数のヒントを表示'), 'bool',
+        tr('t.after-a-function-name-and.29f340', 'After a function name and "(", above the keys: its arguments (the one being typed in bold), what it does and an example', '関数の名前と「(」を入力すると、キーの上に引数（入力中の引数は太字）・説明・例を表示します')]
     ]],
     // 1.12.0: updating the rates was an item of the menu until 1.11.0
     [tr('t.exchange-rates.f7600c', 'Exchange rates', '為替レート'), [
@@ -264,16 +264,16 @@
       }
       // ((1.18.0, the owner's request of 11-30 07:12) the last row of More settings: Reset everything…)
       const resetRow = tapButton({ class: 'setting reset-all-row' }, () => resetSheet());
-      resetRow.append(el('div', { class: 'lbl' }, tr('t.reset-everything.b42caa', 'Reset everything…', 'すべてリセット…'), el('div', { class: 's', text: tr('t.history-notes-variables.3857d9', 'History, notes, variables, settings, study records: you choose; QCalc Pro stays', '履歴・計算メモ・変数・設定・勉強の記録から選べます。QCalc Pro はそのまま') })),
+      resetRow.append(el('div', { class: 'lbl' }, tr('t.reset-everything.b42caa', 'Reset everything…', 'すべてリセット…'), el('div', { class: 's', text: tr('t.history-notes-variables.3857d9', 'History, notes, variables, settings, study records: you choose; QCalc Pro stays', '履歴・計算メモ・変数・設定・勉強の記録から選べます。QCalc Pro の購入は消えません') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       // ((1.21.0, the owner's answers of 12-03 21:40) Data: all of it in one file, and back from one (free); when it was last written)
       const lastOut = Number(store.get('qalc.backup.last', 0)) || 0;
       const outRow = tapButton({ class: 'setting backup-out-row' }, () => backupExport());
-      outRow.append(el('div', { class: 'lbl' }, tr('t.export-data.7a9ba0', 'Export data…', 'データを書き出す…'), el('div', { class: 's', text: tr('t.history-notes-variables-and.4c3f44', 'History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones', '履歴・計算メモ・変数と関数・設定・勉強の記録を 1 つのファイルに。入れ直しや機種変更の前に') }),
+      outRow.append(el('div', { class: 'lbl' }, tr('t.export-data.7a9ba0', 'Export data…', 'データを書き出す…'), el('div', { class: 's', text: tr('t.history-notes-variables-and.4c3f44', 'History, notes, variables and functions, settings, study records in one file: before you reinstall QCalc or change phones', '履歴・計算メモ・変数と関数・設定・勉強の記録を、1 つのファイルに保存します。アプリの入れ直しや機種変更の前に使います') }),
         lastOut ? el('div', { class: 's backup-last', text: trf('t.last-exported.6f4bdb', 'Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(lastOut / 1000)) }) : null),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
-      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here', '「データを書き出す…」で作ったファイルから。選んだものは今のデータと置き換わります') })),
+      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',

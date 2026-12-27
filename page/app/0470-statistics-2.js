@@ -821,7 +821,7 @@
           }
           use = got.slice(0, Math.max(0, o.room));
           const lines = [trf('t.of-rows.24457c', '{0} of {1} rows', '{1} 行のうち {0} 行', groupedInt(use.length), groupedInt(rows.length - from))];
-          if (out.length) lines.push(trf('t.left-out-empty-or-not-a.a7f322', 'Left out (empty or not a number): row {0}', '空か数でないので除く行：{0} 行目', list(out)));
+          if (out.length) lines.push(trf('t.left-out-empty-or-not-a.a7f322', 'Left out (empty or not a number): row {0}', '空欄か、数ではないため除く行：{0} 行目', list(out)));
           if (got.length > use.length) lines.push(trf('t.only-the-first-the-table.206637', 'Only the first {0}: the table holds {1} rows at most', '最初の {0} 行だけです（表は {1} 行まで）', groupedInt(use.length), groupedInt(STAT_MAX)));
           if (use.length) {
             const xs = use.map((r) => statVal(r[0])), n = xs.length;

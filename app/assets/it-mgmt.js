@@ -86,7 +86,7 @@
         const f = /^(\d+)\s*\/\s*(\d+)$/.exec(mn[0]);
         return f ? R(BigInt(f[1]), BigInt(f[2])) : rDec(numIn(mn[0], T('t.coefficient.720b8d', 'Coefficient', '係数')));
       };
-      const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+      const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8));
       let k = number();
       sp();
       const star = !!k && s[i] === '*';
@@ -951,7 +951,7 @@
       fields: [['bac', T('t.budget-at-completion-bac.4e16c3', 'Budget at completion BAC', '完成時総予算 BAC'), '1000', {}], ['pv', T('t.planned-value-pv.5fdac4', 'Planned value PV', '計画価値 PV'), '400', {}], ['ev', T('t.earned-value-ev.9ebeb0', 'Earned value EV', '出来高 EV'), '350', {}], ['ac', T('t.actual-cost-ac.9d8ea1', 'Actual cost AC', '実コスト AC'), '420', {}]],
       ex: [[T('t.late-and-over.658af0', 'Late and over', '遅れ・超過'), { bac: '1000', pv: '400', ev: '350', ac: '420' }], [T('t.ahead-and-under.6d4c47', 'Ahead and under', '先行・節約'), { bac: '2000', pv: '800', ev: '900', ac: '750' }],
         [T('t.monthly-reports.4c50fc', 'Monthly reports', '月ごとの報告'), { bac: '1200', pv: '100 250 450 700 950 1200', ev: '90 220 380', ac: '110 260 450' }]],
-      hint: T('t.sv-ev-pv-negative-behind.ae88dd', 'SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.', 'SV = EV − PV（負なら遅れ）、CV = EV − AC（負なら超過）、SPI = EV ÷ PV、CPI = EV ÷ AC（1 未満なら悪い）。完成時総コスト見積り EAC = BAC ÷ CPI（同じ効率が続く場合）、ETC = EAC − AC、VAC = BAC − EAC、TCPI = (BAC − EV) ÷ (BAC − AC)（これから要る効率）。PV・EV・AC は、期間ごとの累計の値を並べてもかまいません：PV は計画の終わりまで、EV と AC は今日まで。'),
+      hint: T('t.sv-ev-pv-negative-behind.ae88dd', 'SV = EV − PV (negative: behind schedule), CV = EV − AC (negative: over budget); SPI = EV ÷ PV, CPI = EV ÷ AC (below 1: worse). Forecast at completion EAC = BAC ÷ CPI (the same efficiency to the end); ETC = EAC − AC; VAC = BAC − EAC; TCPI = (BAC − EV) ÷ (BAC − AC) (the efficiency needed from now). PV, EV and AC can also be lists, a cumulative value for each period: PV to the planned end, EV and AC up to today.', 'SV = EV − PV（負なら遅れ）、CV = EV − AC（負なら超過）、SPI = EV ÷ PV、CPI = EV ÷ AC（1 未満なら悪い）。完成時総コスト見積り EAC = BAC ÷ CPI（同じ効率が続く場合）、ETC = EAC − AC、VAC = BAC − EAC、TCPI = (BAC − EV) ÷ (BAC − AC)（これから必要な効率）。PV・EV・AC は、期間ごとの累計の値を並べてもかまいません：PV は計画の終わりまで、EV と AC は今日まで。'),
       input: (v) => 'BAC ' + v.bac + ', PV ' + H.oneLine(v.pv) + ', EV ' + H.oneLine(v.ev) + ', AC ' + H.oneLine(v.ac),
       compute: async (v) => {
         if (![v.bac, v.pv, v.ev, v.ac].every(opt)) return null;
@@ -1059,7 +1059,7 @@
           steps.push(TF('t.contribution-margin-profit.44bf26', 'Contribution margin = {0} − {1} = {2}; profit = {2} − {3} = {4}', '限界利益 = {0} − {1} = {2}、営業利益 = {2} − {3} = {4}', rs(S0), rs(V0), rs(cm), rs(F), rs(prof)), TF('t.margin-of-safety.30ce43', 'Margin of safety = ({0} − {1}) ÷ {0} = {2}', '安全余裕率 = ({0} − {1}) ÷ {0} = {2}', rs(S0), rsD(bepS), mos ? pc(num(mos), 5) : '—'));
           notes.push(TF('t.profit-margin-of-safety.0f066f', 'Profit {0}, margin of safety {1}', '営業利益 {0}、安全余裕率 {1}', rs(prof), mos ? pc(num(mos), 5) : '—'));
         }
-        if (opt(v.tp)) { const tp = rIn(v.tp, T('t.target-profit.4cee8f', 'Target profit', '目標利益')); const need = div(add(F, tp), ratio); notes.push(TF('t.sales-for-a-profit-of.ffed51', 'Sales for a profit of {0}: {1}', '利益 {0} に要る売上高：{1}', rs(tp), rsD(need))); steps.push(TF('t.x.666243', '({0} + {1}) ÷ {2} = {3}', '({0} + {1}) ÷ {2} = {3}', rs(F), rs(tp), rsD(ratio), rsD(need))); }
+        if (opt(v.tp)) { const tp = rIn(v.tp, T('t.target-profit.4cee8f', 'Target profit', '目標利益')); const need = div(add(F, tp), ratio); notes.push(TF('t.sales-for-a-profit-of.ffed51', 'Sales for a profit of {0}: {1}', '利益 {0} に必要な売上高：{1}', rs(tp), rsD(need))); steps.push(TF('t.x.666243', '({0} + {1}) ÷ {2} = {3}', '({0} + {1}) ÷ {2} = {3}', rs(F), rs(tp), rsD(ratio), rsD(need))); }
         const xmax = Math.max(num(bepS) * 1.8, S0 ? num(S0) * 1.2 : 0), vr = num(v0) / num(s0);
         const blocks = [chart([{ pts: [[0, 0], [xmax, xmax]], c: 2, label: T('t.sales.59248c', 'sales', '売上高') }, { pts: [[0, num(F)], [xmax, num(F) + vr * xmax]], c: 6, label: T('t.total-cost.b62e84', 'total cost', '総費用') }, { pts: [[0, num(F)], [xmax, num(F)]], c: 5 }, { pts: [[num(bepS), num(bepS)]], marks: true, noline: true, c: 4 }], { x0: 0, y0: 0, xl: T('t.sales.59248c', 'sales', '売上高'), aria: T('t.break-even-chart.16e12a', 'Break-even chart', '損益分岐図') })];
         return { ans: T('t.break-even-sales.efbcc4', 'Break-even sales', '損益分岐点売上高') + ' = ' + rsD(bepS), sub: bepQ ? TF('t.units.86663b', '({0} units)', '（{0} 個）', rsD(bepQ)) : '(' + T('t.cm-ratio.5c82ea', 'CM ratio', '限界利益率') + ' ' + pc(num(ratio), 5) + ')', note: notes.join(' · '), steps, blocks,
@@ -1074,7 +1074,7 @@
       compute: async (v) => {
         if (!opt(v.c) || !opt(v.n)) return null;
         const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = countIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { min: 1, max: 100 }), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
-        if (cmp(sal, c) > 0) throw SetErr('t.the-salvage-value-is-more.66f3d8', 'The salvage value is more than the cost', '残存価額が取得価額より大きいです');
+        if (cmp(sal, c) > 0) throw SetErr('t.the-salvage-value-is-more.66f3d8', 'The salvage value is more than the cost', '残存価額が取得価額を超えています');
         const rate = opt(v.r) ? rIn(v.r, TC('percent', 't.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
         // the schedule of a method: for each year the book value at the start, the depreciation, the total so far, the book value at the end
         const sched = (m) => {

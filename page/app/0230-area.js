@@ -137,7 +137,7 @@
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D のグラフに立体の形と体積を表示しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();

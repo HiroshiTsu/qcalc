@@ -116,7 +116,7 @@
         if (!vals.has(mw[0])) throw SetErr('t.no-value-for-add-0-9-to-the.3e20e4', 'No value for “{0}” (add {0}=0.9 to the list)', '「{0}」の値がありません（一覧に {0}=0.9 を足してください）', mw[0]);
         return leaf(mw[0], vals.get(mw[0]), rs(vals.get(mw[0])));
       }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8) || '…');
+      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8) || '…');
     }
     function ser() {
       const kids = [];
@@ -131,7 +131,7 @@
     }
     if (!s.trim()) return null;
     const e = par();
-    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8));
+    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」の部分を読み取れません', s.slice(i, i + 8));
     return e;
   }
   function relVals(t) {
@@ -301,7 +301,7 @@
         if (!rho) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', lt);
         const r = Number(rho.v);
         if (!(r > 0)) throw SetErr('t.must-be-more-than-0.6dc336', 'ρ must be more than 0', 'ρ は 0 より大きくしてください');
-        if (r >= 1) throw SetErr('t.1-the-queue-grows-without.f7e322', 'ρ = {0} ≥ 1: the queue grows without end (more servers or faster service)', 'ρ = {0} ≥ 1：行列は限りなく延びます（窓口を増やすかサービスを速く）', show(rho.v, rho.approx));
+        if (r >= 1) throw SetErr('t.1-the-queue-grows-without.f7e322', 'ρ = {0} ≥ 1: the queue grows without end (more servers or faster service)', 'ρ = {0} ≥ 1：行列は限りなく延びます（窓口を増やすか、サービスを速くしてください）', show(rho.v, rho.approx));
         const [wq, w, ts, L, Lq] = await Promise.all([eng(rhoE + '/(1-' + rhoE + ')*' + tsE), eng(tsE + '/(1-' + rhoE + ')'), eng(tsE), eng(rhoE + '/(1-' + rhoE + ')'), eng(rhoE + '^2/(1-' + rhoE + ')')]);
         if (ctx.stale() || !wq || !w || !ts) return null;
         const U = u ? ' ' + u : '', R_ = show(rho.v, rho.approx);
@@ -471,7 +471,7 @@
       fields: [['h', T('t.hit-rate-of-the-cache.e5ee25', 'Hit rate of the cache', 'キャッシュのヒット率'), '0.9', {}], ['tc', T('t.cache-access-time-ns.fba43e', 'Cache access time (ns)', 'キャッシュのアクセス時間（ns）'), '10', {}], ['tm', T('t.main-memory-access-time-ns.5d01c5', 'Main memory access time (ns)', '主記憶のアクセス時間（ns）'), '50', {}],
         ['h2', T('t.second-level-hit-rate.6ec213', 'Second level: hit rate (optional)', '2 次キャッシュ：ヒット率（なくてもよい）'), '', {}], ['t2', T('t.second-level-access-time-ns.b5cfa3', 'Second level: access time (ns)', '2 次キャッシュ：アクセス時間（ns）'), '', {}], ['tgt', T('t.target-time-to-find-the-hit.f2c029', 'Target time (to find the hit rate)', '目標の時間（ヒット率を求める）'), '', {}]],
       ex: [[T('t.one-level.5f1573', 'One level', '1 段'), { h: '0.9', tc: '10', tm: '50', h2: '', t2: '', tgt: '' }], [T('t.two-levels.448464', 'Two levels', '2 段'), { h: '0.95', tc: '2', tm: '80', h2: '0.8', t2: '10', tgt: '' }], [T('t.hit-rate-needed.f4e3b8', 'Hit rate needed', '必要なヒット率'), { h: '0.9', tc: '10', tm: '60', h2: '', t2: '', tgt: '15' }]],
-      hint: T('t.effective-access-time-h.c0b010', 'Effective access time = h × (cache time) + (1 − h) × (main memory time), h the hit rate. With a second level: h₁·t₁ + (1 − h₁)·(h₂·t₂ + (1 − h₂)·t_memory), h₂ the hit rate of the second level among the misses of the first. The hit rate for a target time T: h = (t_memory − T) ÷ (t_memory − t_cache).', '実効アクセス時間 = h × キャッシュのアクセス時間 + (1 − h) × 主記憶のアクセス時間（h はヒット率）。2 次キャッシュがあるとき：h₁・t₁ + (1 − h₁)・(h₂・t₂ + (1 − h₂)・t主記憶)（h₂ は 1 次で外れたときの 2 次のヒット率）。目標の時間 T に要るヒット率：h = (t主記憶 − T) ÷ (t主記憶 − tキャッシュ)。'),
+      hint: T('t.effective-access-time-h.c0b010', 'Effective access time = h × (cache time) + (1 − h) × (main memory time), h the hit rate. With a second level: h₁·t₁ + (1 − h₁)·(h₂·t₂ + (1 − h₂)·t_memory), h₂ the hit rate of the second level among the misses of the first. The hit rate for a target time T: h = (t_memory − T) ÷ (t_memory − t_cache).', '実効アクセス時間 = h × キャッシュのアクセス時間 + (1 − h) × 主記憶のアクセス時間（h はヒット率）。2 次キャッシュがあるとき：h₁・t₁ + (1 − h₁)・(h₂・t₂ + (1 − h₂)・t主記憶)（h₂ は 1 次で外れたときの 2 次のヒット率）。目標の時間 T に必要なヒット率：h = (t主記憶 − T) ÷ (t主記憶 − tキャッシュ)。'),
       input: (v) => 'h = ' + v.h + ', ' + v.tc + ' ns / ' + v.tm + ' ns' + (String(v.h2 || '').trim() ? ', L2 ' + v.h2 + ' ' + v.t2 + ' ns' : ''),
       compute: async (v) => {
         if (![v.h, v.tc, v.tm].every((x) => String(x).trim())) return null;
@@ -493,7 +493,7 @@
           const T0 = rIn(v.tgt, T('t.target.61ad50', 'Target', '目標'), { min: 0 });
           if (num(tm) === num(tc)) throw SetErr('t.the-two-times-are-the-same.72c42f', 'The two times are the same', '2 つの時間が同じです');
           const hn = div(sub(tm, T0), sub(tm, tc));
-          note = num(hn) > 1 || num(hn) < 0 ? TF('t.no-hit-rate-gives-ns-it-must.d678af', 'No hit rate gives {0} ns (it must be between the two times)', '{0} ns にするヒット率はありません（2 つの時間の間にしてください）', rs(T0)) : TF('t.hit-rate-for-ns.d56d20', 'Hit rate for {0} ns: ({1} − {0}) ÷ ({1} − {2}) = {3}', '{0} ns にするヒット率：({1} − {0}) ÷ ({1} − {2}) = {3}', rs(T0), rs(tm), rs(tc), rs(hn));
+          note = num(hn) > 1 || num(hn) < 0 ? TF('t.no-hit-rate-gives-ns-it-must.d678af', 'No hit rate gives {0} ns (it must be between the two times)', '平均が {0} ns になるヒット率はありません（2 つの時間の間にしてください）', rs(T0)) : TF('t.hit-rate-for-ns.d56d20', 'Hit rate for {0} ns: ({1} − {0}) ÷ ({1} − {2}) = {3}', '{0} ns にするヒット率：({1} − {0}) ÷ ({1} − {2}) = {3}', rs(T0), rs(tm), rs(tc), rs(hn));
           steps.push(note);
         }
         const pts = []; for (let x = 0; x <= 1.0001; x += 0.05) pts.push([x, x * num(tc) + (1 - x) * num(miss)]);
@@ -600,7 +600,7 @@
         if (ctx.stale() || !u || !ts) return null;
         const x = Number(u.v), bps = Number(sz.v) * 8 * Number(cn.v);
         return { ans: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' = ' + pc(x, 6), sub: '(' + show(u.v, u.approx) + ')',
-          note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100 %: the line cannot carry it (messages pile up)', '100 % 以上：回線が運べません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
+          note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100 %: the line cannot carry it (messages pile up)', '100 % 以上：回線で送りきれません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
           steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits a second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
           blocks: x < 1 ? [linkBtn(T('t.waiting-time-with-m-m-1.558d8a', 'Waiting time with M/M/1', 'M/M/1 で待ち時間'), () => Q.open('sysperf', { state: { m: 'mm1', v: { lam: (hasU(ct) ? v.cnt : v.cnt + '/s'), ts: A.toDisplay(ts.v) + ' s' } } }, H.A()))] : [],
           answer: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' ' + pc(x, 6) };

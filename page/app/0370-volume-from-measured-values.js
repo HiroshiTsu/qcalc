@@ -164,9 +164,9 @@
             const nx = await num(x), nA = await num(A);
             if (!M.gen.current(seq)) return;
             if (gone(nx, nA)) return;
-            if (!isNum(nx)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
-            if (!isNum(nA)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
-            if (below0(nA)) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
+            if (!isNum(nx)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離には数を入れてください', r + 1));
+            if (!isNum(nA)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積には数を入れてください', r + 1));
+            if (below0(nA)) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積に負の数は使えません', r + 1));
             pts.push({ x: nx, A: nA, r });
           }
           if (pts.length < 2) return bad(null, tr('t.enter-at-least-two-sections.08d1fc', 'Enter at least two sections', '断面を 2 つ以上入れてください'));
@@ -208,8 +208,8 @@
         const na = await num(M.a), nb = await num(M.b);
         if (!M.gen.current(seq)) return;
         if (gone(na, nb)) return;
-        if (!above0(na)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
-        if (!above0(nb)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
+        if (!above0(na)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a には正の数を入れてください'));
+        if (!above0(nb)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b には正の数を入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
         for (let r = 0; r < R; r++) {
           H.push([]);
@@ -219,7 +219,7 @@
             const v = await num(t);
             if (!M.gen.current(seq)) return;
             if (gone(v)) return;
-            if (!isNum(v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
+            if (!isNum(v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さには数を入れてください', r + 1, c + 1));
             H[r].push(v);
           }
         }

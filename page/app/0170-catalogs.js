@@ -796,7 +796,7 @@
     var: ['data', tr('t.variance-of-a-sample-divided.fb53bb', 'Variance of a sample (divided by n − 1)', '標本の分散（n − 1 で割る）'), 'var([1, 2, 3, 4]) = 5/3'],
     min: ['data', tr('t.the-smallest-value.db5226', 'The smallest value', 'いちばん小さい値'), 'min([3, 1, 2]) = 1'],
     max: ['data', tr('t.the-largest-value.eacbe5', 'The largest value', 'いちばん大きい値'), 'max([3, 1, 2]) = 3'],
-    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データのその割合（%）が下にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
+    percentile: ['data percent', tr('t.the-value-below-which-that.acd1b5', 'The value below which that percent of the data lies', 'データを小さい順に並べて、下からその割合（%）の位置にある値'), 'percentile([1, 2, 3, 4, 5], 50) = 3'],
     normdist: ['value mean? sd? cumulative?', tr('t.normal-distribution-the.99d353', 'Normal distribution: the density, or P(X ≤ x) with 1 at the end', '正規分布：密度、最後を 1 にすると P(X ≤ x)'), 'normdist(1.96, 0, 1, 1) ≈ 0.975'],
     normdistinv: ['prob mean? sd?', tr('t.the-x-with-p-x-x-p-in-a.d58064', 'The x with P(X ≤ x) = P in a normal distribution', '正規分布で P(X ≤ x) = P となる x'), 'normdistinv(0.975) ≈ 1.96'],
     binomdist: ['successes trials p cumulative?', tr('t.binomial-distribution-p-x-k.01c46f', 'Binomial distribution: P(X = k), or P(X ≤ k) with 1 at the end', '二項分布：P(X = k)、最後を 1 にすると P(X ≤ k)'), 'binomdist(3, 10, 0.5) ≈ 0.117'],

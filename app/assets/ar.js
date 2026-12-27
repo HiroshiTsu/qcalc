@@ -273,7 +273,7 @@
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });
       res.append(el('div', { class: 'ar-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
-        el('div', { class: 'form-hint', text: T('t.the-weight-is-that-of-a.e52082', 'The weight is that of a solid block of the material, from its typical density: a box with air or other things in it weighs less.', '重さは、その材料が詰まった塊として、密度の目安から出した値です。中に空気やほかの物が入った箱は軽くなります。') }));
+        el('div', { class: 'form-hint', text: T('t.the-weight-is-that-of-a.e52082', 'The weight is that of a solid block of the material, from its typical density: a box with air or other things in it weighs less.', '重さは、中身がすべてその材料で詰まっているものとして、密度の目安から計算した値です。中に空気やほかの物が入った箱は軽くなります。') }));
     }
     const all = rows.filter((r) => r.copy).map((r) => r.what + ': ' + r.copy).join('\n');
     res.append(el('div', { class: 'tool-acts ar-acts' },
