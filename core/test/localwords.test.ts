@@ -183,3 +183,12 @@ test('LW11 (S4-2) a power or a factorial after 半分, 倍 or a typed power is o
     useWords(wordsOf(lang!)); try { const e = localExpr(t!); assert.notEqual(e, '', t); assert.equal(String(forEngine(parse(e) as never)).replace(/x\*\(1\/2\)/, 'x/2').replace(/[()]/g, ''), String(forEngine(parse(want!) as never)).replace(/[()]/g, ''), t); assert.ok(lang !== 'ja' || want![0] !== '(' || e.startsWith('('), e); } finally { useWords(null); }
   }
 });
+test('LW12 (W-1 to W-5 of fix-last-4-231.md) what a word is of: after a typed power, after ÷, before 15% de, with an a of the user\'s', () => {
+  const same = (lang: string, t: string, signs: string): void => { useWords(wordsOf(lang)); const e = localExpr(t); assert.notEqual(e, '', lang + ' ' + t); assert.equal(String(forEngine(parse(e) as never)), String(forEngine(parse(signs) as never)), lang + ' ' + t + ' → ' + e); };
+  try {
+    for (const [lang, t, signs] of [['ko', '2^3의 2배', '2^3 × 2'], ['ko', '3^2의 절반', '3^2×(1/2)'], ['zh-TW', '3^2的2倍', '3^2 × 2'], ['ko', '200의 10%의 제곱', '(200 × 10%)^2'], ['es', '10 entre 10% de 200', '10 ÷ (10% of 200)'], ['fr', '10 divisé par 10% de 200', '10 ÷ (10% of 200)'],
+      ['es', 'raíz de 20 por ciento de 200', '√(20% of 200)'], ['es', '2 elevado a 10% de 20', '2^(10% of 20)'], ['es', '3 al cubo elevado a 2', '(3^3)^(2)'], ['es', '3 + 10% de 200', '3 + 10% of 200'], ['es', '5 mil al cuadrado', '(5 thousand)^2'], ['de', '2 million hoch 2', '(2 million)^(2)'], ['es', '5 metros cuadrados', '5 m^2'], ['es', '√(16) al cubo al cubo', '(√(16)^3)^3']]) same(lang!, t!, signs!);
+    useDefined(() => ['a', 'o', 'l'], () => false, () => null);
+    for (const [lang, t, signs] of [['es', '15% de (3)', '(15%) × (3)'], ['es', '10% de 5²', '(10%) × 5²'], ['pt-BR', 'a raiz de 16', '√(16)'], ['pt-BR', 'a metade de 10', '(1/2)× 10'], ['pt-BR', '3 mais o dobro de 5', '3 + 2× 5'], ['es', '2 a la 3', '2^(3)'], ['es', '2 elevado a 3', '2^(3)'], ['pt-BR', '2 a raiz de 3', '2 a √(3)']]) same(lang!, t!, signs!);
+  } finally { useDefined(null); useWords(null); }
+});
