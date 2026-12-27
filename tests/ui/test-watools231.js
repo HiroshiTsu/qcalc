@@ -7,6 +7,7 @@
 //   WA24 a row of empty cells between others is a row: the values below it are not moved up beside other cells
 //   WA30 fuel: 6000 km/L is 0.0167 L/100 km; swapped, still 6000, and swapped again     WA31 km/L to km/L keeps every digit     WA32 1 km in miles swapped is still 1 km; the kind changed takes the value typed
 //   WA33 1/3 and 2 + 3 in the fuel, and a value of 20 digits
+//   WA34 (RT-3) 5 JPY in USD, a small amount: = keeps the line, and #1 × 3 is 15 yen (not kept, as the engine's own line had 4 decimals; 100 JPY × 3 was 299.9892)     WA35 (RT-2) 1E100000 km/L: its power of ten, not 100,000 digits
 //   WA25 the same in the solid from a profile, the statistics and a matrix
 //   WA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [ONLY=WA1] node tests/ui/test-watools231.js
@@ -74,6 +75,16 @@ const plain = (t) => String(t).replace(/[\s,\u00a0\u202f\u2009]/g, '').replace(/
     // (km/L × 3.785411784 / 1.609344, by hand: 1/3 → 0.784, three digits below 1; 5 → 11.76; the third with BigInt below)
     const want = (n, d) => { const q = (BigInt(n) * 3785411784n * 1000n * 1000n * 2n / (BigInt(d) * 1609344000n * 1000n * 10n) + 1n) / 2n, t = q.toString().padStart(3, '0'); return (t.slice(0, -2) + '.' + t.slice(-2)).replace(/\.?0+$/, ''); };
     C.check('WA33', 'expressions, 20 digits, and what is no fuel economy', out[0][1] === '0.784' && out[1][1] === want(5, 1) && out[2][1] === want('12345678901234567890', 1) && out.slice(3).every((x) => x[1] === ''), { out, want: [want(1, 3), want(5, 1), want('12345678901234567890', 1)] }); await H.ctx.close();
+  });
+  await part('WA34', async () => {
+    const H = await conv({ kind: 'Currency', a: 'JPY', b: 'USD', va: '5' }, true), p = H.page; await p.evaluate(() => { const f = document.querySelectorAll('#convpane .cp-row input')[0]; f.focus(); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+    let l = []; for (let i = 0; i < 40 && !l.length; i++) { await sleep(250); l = (await H.kept(['history'])).history || []; }
+    const h = l[l.length - 1] || {}; await keyMode(p, 'calc').catch(() => {}); await p.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '#1 × 3'; x.dispatchEvent(new Event('input', { bubbles: true })); });
+    let t = ''; for (let i = 0; i < 40 && !t; i++) { await sleep(250); t = await p.evaluate(() => (document.getElementById('preview').textContent.match(/¥\S*/) || [''])[0]); }
+    C.check('WA34', '5 JPY to USD is kept, and three times it is 15 yen', h.expr === '5 JPY to USD' && /^0\.0\d{4}? USD$|^0\.0\d+ USD$/.test(h.result) && t === '¥15', { h, t }); await H.ctx.close();
+  });
+  await part('WA35', async () => {
+    const H = await conv({ kind: 'fuel', a: 'km/L', b: 'mpgUS', va: '1E100000' }), s = await H.is(); C.check('WA35', '1E100000 km/L', s.b === '2.3521458E100000' && s.row.length < 80, { b: s.b.slice(0, 60), row: s.row.slice(0, 200) }); await H.ctx.close();
   });
   // ---- the volume from measured values
   const sect = async (kept) => {

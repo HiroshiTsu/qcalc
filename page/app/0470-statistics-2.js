@@ -1319,10 +1319,12 @@
           if (!decIs(x, '>', 0)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; C.keep = false; return; }
           // (fuel economy: 2 decimals, recommended, without zeros at the end)
           const q = fuelQuot(x, su, du), rule = digitsRule('convert', auto), size = (d) => N.decText({ m: d.m, e: 0 }).length + d.e;
-          const t = ruleDigits(N.decQuotText(q.n, q.d, Math.max(0, size(q.d) - size(q.n) + 1) + rule.n + 25), rule), shown = N.parseDec(t);
+          // (RT-2: a value of more than 40 digits with its power of ten, as the engine writes it: 1E100000 km/L filled the box and the history with 100,000 digits)
+          const order = size(q.n) - size(q.d), far = order > 40 && N.parseDec(N.sigText(N.decQuotText(q.n, { m: q.d.m, e: q.d.e + order }, 30), 8)), fd = far && String(far.m).replace(/0+$/, '');
+          const t = far ? fd[0] + (fd[1] ? '.' + fd.slice(1) : '') + 'E' + (order + size(far) - 1) : ruleDigits(N.decQuotText(q.n, q.d, Math.max(0, 1 - order) + rule.n + 25), rule), shown = N.parseDec(t);
           dst.value = fmtOut(t);
           const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
-          showRow(fmtOut(typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
+          showRow(fmtOut(size(x) > 40 ? w0 : typed ? N.decText(x) : N.sigText(N.decText(x), 10)) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), !shown || N.decCmp(N.decMul(shown, q.d), q.n) !== 0);
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
