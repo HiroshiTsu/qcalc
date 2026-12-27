@@ -95,3 +95,10 @@ test('U-17 the arguments of a function that is defined are not the variables of 
     assert.equal(parse('tg 2').k, 'refused'); assert.equal(parse('tg(2)').k, 'call');
   } finally { useDefined(null); }
 });
+test('LB-6 a variable given a value by a function that uses it: the function written out, so that it is the value of before (2.3.1)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { f: { sig: 'f(x)', expr: 'n x + 12' }, g: { sig: 'g(x)', expr: 'f(x) + 1' }, h: { sig: 'h(x)', expr: 'x²' }, k: { sig: 'k(n)', expr: 'n + 1' } };
+  useDefined(() => ['n', 'r'], (n) => n in F, (n) => F[n] || null, () => null, (n) => n);
+  try {
+    for (const [t, want] of Object.entries({ 'n := f(n) × 2': 'n := ((n*(n))+12)*2', 'n = f(3)': 'n = ((n*(3))+12)', 'n := g(1)': 'n := (((n*((1)))+12)+1)', 'r := f(n)': 'r := f(n)', 'n := h(n)': 'n := h(n)', 'n := k(2)': 'n := k(2)', 'n := n + 1': 'n := n+1', 'f(2)': 'f(2)', 'f(x) := f(x) + 1': 'f(x) := f(x)+1' })) assert.equal(sent(t), want, t);
+  } finally { useDefined(null); }
+});

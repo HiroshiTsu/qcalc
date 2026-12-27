@@ -1159,7 +1159,7 @@
     announce(entry);
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
-    definitionMade(r, expr, rx ? rx.expr : expr);
+    definitionMade(r, expr, rx ? rx.expr : expr, entry);
     startupMark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
@@ -1370,7 +1370,7 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map(), near: new Set(), spread: false }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map(), near: new Set(), spread: false, lines: /** @type {any} */ (null) }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one; lines: which line of the history defined them, 0380) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
@@ -1399,6 +1399,7 @@
     definedVars.spread = Array.from(definedVars.values.values()).concat((r.functions || []).map((f) => f.expr), tempFuncs.entries().map((x) => x[1].expr)).some((t) => /±|uncertainty|interval/.test(String(t))); // await-ok: the engine answers in order: the answer of the newest request comes last
     // (what was written with the names of before is old from here on, not from when they were asked for: c, the speed of light, written between c := 3 and this answer, stayed that)
     if (named() !== before) Bridge.fresh.defsChanged(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    definedVars.lines.read(); // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
   // ((2.3.0, NG-578) the names made of an approximate line, a := #1 of 0.84147 with 5 digits: their ± says only how far the digits are right, which the engine does not keep. Kept with the
@@ -1437,7 +1438,7 @@
   }
   // ((2.3.1, LB-1) what the engine has just been given as a definition, kept by the page: the expression of a function (f(3) is written out with it when the
   // user's own a, or a sum, is in it) and how near a variable is. The one place, after = and for a line of the history: { name, kind, was }, or null
-  function definitionKept(r, expr, sent) {
+  function definitionKept(r, expr, sent, h) {
     // (the engine writes save(2, 'k', "Temporary", 'k') for k := 2, save(5 centimeters, 'r', "Temporary", 'r', 1) or
     // save(5, 'x', "Temporary", "", 1) for r = 5 cm and x = 5, and save(x² + 1, "f(x)") for f(x) := x² + 1: the name is
     // always the second argument, in single or double quotes. 1.15.0: until then a third argument was looked for,
@@ -1457,17 +1458,11 @@
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    definedVars.lines.keep(name, h, expr, kind === 'function');
     return { name, kind, was };
   }
-  // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
-  // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3)
-  async function definedByLine(r, expr, sent) {
-    const d = came(r) ? definitionKept(r, expr, sent) : null;
-    if (d) { Bridge.fresh.defsChanged(); await refreshDefined(); }
-    return d;
-  }
-  function definitionMade(r, expr, sent) {
-    const d = definitionKept(r, expr, sent);
+  function definitionMade(r, expr, sent, h) {
+    const d = definitionKept(r, expr, sent, h);
     if (!d) return;
     const { name, kind, was } = d;
     if (kind === 'variable' && was && !was.temporary) keepSaved(name);

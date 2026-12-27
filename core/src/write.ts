@@ -17,8 +17,8 @@ import { oneAngle } from './angles.ts';
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
 export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
-// define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
-type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
+// define: in the expression of a function (what it uses is written out where it is used); gives: the variable that is given its value here; spent: the parts written out so far
+type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly gives?: string; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
 
 // (a function that takes what is written in it, a text or a number to look for: replace(600%, 2, 3): the 2 of 10^2 is not the user's, NG-573; roman(20%) is of the text 20/100)
 const asWritten = (f: string): boolean => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
@@ -317,10 +317,17 @@ const renamed = (n: Tree, params: readonly string[], deep = 0): boolean => {
   const b = deep < 7 ? bodyTree(n) : null;
   return (b !== null && renamed(b.t, b.params, deep + 1)) || parts(n).some((x) => renamed(x, params, deep));
 };
+// has n the variable v in it, here or in a function in it? n := f(n), f(x) := n x + 12: the engine puts the value of before in the place of n in what is typed, not in f, and went on without
+// an end: it stopped, and every name of the day was gone with it (2.3.1, LB-6). So f is written out there
+const within = (n: Tree, v: string, params: readonly string[], deep = 0): boolean => {
+  if (n.k === 'name') return n.name === v && !params.includes(v);
+  const b = deep < 7 ? bodyTree(n) : null;
+  return (b !== null && within(b.t, v, b.params, deep + 1)) || parts(n).some((x) => within(x, v, params, deep));
+};
 function written(n: Extract<Tree, { k: 'call' }>, w: Where): Tree | null {
   if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX) return null;
   const b = bodyTree(n), keep = n.args.flatMap(lettersIn);
-  if (!b || b.params.length !== n.args.length || w.define || !(binds(b.t) || renamed(b.t, b.params))) return null;
+  if (!b || b.params.length !== n.args.length || w.define || !(binds(b.t) || renamed(b.t, b.params) || (w.gives !== undefined && within(b.t, w.gives, b.params)))) return null;
   w.spent.n += size(b.t);
   if (w.spent.n > WRITTEN_MAX) { w.said.large = true; return null; }
   return putIn(b.params.reduce(free, b.t), b.params, n.args, keep);
@@ -406,7 +413,8 @@ const named = (n: Tree, v: string, to: Tree): Tree => (n.k !== 'name' ? mapped(n
 const gives = (n: Tree): n is Extract<Tree, { readonly k: 'rel' | 'bits' | 'range' }> => n.k === 'rel' && n.op === '=' && !n.asks && n.l.k === 'name' && !n.l.quoted && n.l.as !== 'ans' && !/^[xyz]$/.test(n.l.name);
 function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
   const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
-  if (!m) return n.head.replace(/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u, (_a, v: string) => engineName(v)) + ' ' + write1(n.x, w); // (m := 3, NG-844)
+  const v0 = /^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u.exec(n.head);
+  if (!m) return (v0 ? engineName(v0[1]) + n.head.slice(v0[0].length) : n.head) + ' ' + write1(n.x, v0 ? { ...w, gives: v0[1] } : w); // (m := 3, NG-844)
   const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
   let body = n.x;
   // (f(x, kx): the longer names are unknowns before the letters in them, NG-557)
@@ -506,7 +514,8 @@ function write1(n: Tree, w: Where): string {
       if (p) { w.said.percent = true; return x + '/' + p; }
       return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
-    case 'rel': if (n.asks && w.top === n && n.l.k === 'name') return '(' + rel(n.l, w) + REL[n.op] + rel(n.r, w) + ')'; // (NG-580: in brackets the engine compares, or solves for x; without them x = 3 gives x the value)
+    case 'rel': if (w.top === n && w.gives === undefined && gives(n) && n.l.k === 'name') return write1(n, { ...w, gives: n.l.name }); // (n = f(n), LB-6)
+      if (n.asks && w.top === n && n.l.k === 'name') return '(' + rel(n.l, w) + REL[n.op] + rel(n.r, w) + ')'; // (NG-580: in brackets the engine compares, or solves for x; without them x = 3 gives x the value)
       return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);

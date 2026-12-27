@@ -5172,10 +5172,15 @@ return !params.includes(n.name)&&n.as==='own'&&engineName(n.name)!==n.name;
 const b=deep < 7 ? bodyTree(n):null;
 return(b!==null&&renamed(b.t,b.params,deep + 1))||parts(n).some((x)=>renamed(x,params,deep))
 };
+const within=(n,v,params,deep=0)=>{if(n.k==='name')
+return n.name===v&&!params.includes(v);
+const b=deep < 7 ? bodyTree(n):null;
+return(b!==null&&within(b.t,v,b.params,deep + 1))||parts(n).some((x)=>within(x,v,params,deep))
+};
 function written(n,w){if(ownBody(n.name)===null||w.deep > 7||w.spent.n > WRITTEN_MAX)
 return null;
 const b=bodyTree(n),keep=n.args.flatMap(lettersIn);
-if(!b||b.params.length!==n.args.length||w.define||!(binds(b.t)||renamed(b.t,b.params)))
+if(!b||b.params.length!==n.args.length||w.define||!(binds(b.t)||renamed(b.t,b.params)||(w.gives!==undefined&&within(b.t,w.gives,b.params))))
 return null;
 w.spent.n += size(b.t);
 if(w.spent.n > WRITTEN_MAX){w.said.large=true;
@@ -5254,8 +5259,9 @@ const namesTyped=(t)=>t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu,(_all,_q,v)=>
 const named=(n,v,to)=>(n.k!=='name' ? mapped(n,(x)=>named(x,v,to)):n.name===v&&n.as!=='const' ? to:n);
 const gives=(n)=>n.k==='rel'&&n.op==='='&&!n.asks&&n.l.k==='name'&&!n.l.quoted&&n.l.as!=='ans'&&!/^[xyz]$/.test(n.l.name);
 function define(n,w){const m=/^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
+const v0=/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u.exec(n.head);
 if(!m)
-return n.head.replace(/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u,(_a,v)=>engineName(v))+ ' ' + write1(n.x,w);
+return(v0 ? engineName(v0[1])+ n.head.slice(v0[0].length):n.head)+ ' ' + write1(n.x,v0 ?{...w,gives:v0[1]}:w);
 const many=m[2].split(/[,;]/).length > 3,keep=['x','y','z'];
 let body=n.x;
 for(const v of m[2].split(/[,;]/).map((t)=>t.trim()).filter((t)=>/^\p{L}{2,}$/u.test(t)))
@@ -5358,6 +5364,8 @@ return x + '/' + p
 return x + '*' +(n.op==='°' ? 'deg':n.op==='′' ? 'ft':n.op==='″' ? 'in':n.op)
 }
 case 'rel':
+if(w.top===n&&w.gives===undefined&&gives(n)&&n.l.k==='name')
+return write1(n,{...w,gives:n.l.name});
 if(n.asks&&w.top===n&&n.l.k==='name')
 return '(' + rel(n.l,w)+ REL[n.op]+ rel(n.r,w)+ ')';
 return(n.op==='='&&w.top===n&&n.l.k==='name'&&n.l.b - n.l.a===1 ? engineName(n.l.name):n.op==='='&&w.top===n&&n.l.k==='name'&&(n.l.as==='word'||n.l.as==='own')&&engineName(n.l.name)!==n.l.name ? engineName(n.l.name):rel(n.l,w))+ REL[n.op]+ rel(n.r,w);
