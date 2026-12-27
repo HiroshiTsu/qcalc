@@ -243,6 +243,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - (3) LW4・LW5 と words-lang.cjs（エンジンの名前 898 個）、画面 WL04。
 - **ce507a6b で tree-draw-221 の TD05 が落ちていた**（断る決定が増えて数の上限を超えた）。直した。GR01 は手元の Giac が古くて落ちる。CI で見てほしい。
 
+- （12-27 9:30、QCalc実装4、触る所）枝 fix/full-4-231（d57eb4a9 から）：全体試験 52020778585 で落ちた rpn200・wordssaid221・intervalanswer210・answerforms221・rpn122・upgrade221 を 1 件ずつ見る（試験の期待値、不具合なら page/app/ の該当する部品）。localwords.ts の合流の確かめ。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
