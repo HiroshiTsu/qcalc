@@ -1,6 +1,7 @@
 // QCalc 2.3.1 (fix/last-8-231): the converter with text at 200 %, on narrow screens and lying, while the notice of old rates is there.
 //   LE01 every key on the screen, the two boxes and the button between them too     LE02 the rest of the part is reached by scrolling it: "Update now" is seen whole
-//   LE03 a value cut by its box ends in "…"     LE04 with ordinary text at 320 px nothing gave way: the whole notice is seen     LE-- no page errors
+//   LE03 a value cut by its box ends in "…"     LE04 with ordinary text at 320 px nothing gave way: the whole notice is seen
+//   LE05 a value that can be whole in its box is whole, with no "…": 140468,2368 at 360 px ended in "…", 1 px too long     LE-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-last8231.js [languages]
 const lib = require('./lib-review210.js'), { chromium, sleep, keyMode, counter } = lib;
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('LE'), only = process.argv.slice(2).filter((a) => /^[a-z]{2}(-|$)/.test(a));
@@ -23,6 +24,17 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('LE'), on
     C.check('LE02', at + ': "Update now"', s.now === true, s);
     if (big) C.check('LE03', at + ': a value longer than its box says so', s.cut && s.dots === 'ellipsis', s);
     if (!big && w === 320) C.check('LE04', at + ': the whole notice', s.whole, s);
+    await H.ctx.close();
+  }
+  for (const w of [320, 340, 360, 375, 393, 412]) {
+    const H = await lib.open(b, BASE, C, { lang: 'de', w, h: 740 }), p = H.page;
+    await keyMode(p, 'conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .cp-row option').length > 2, null, { timeout: 40000 });
+    const bad = [], got = [];
+    for (const v of ['1234', '12345.6', '123456', '1234567', '9876543', '12345678']) {
+      await p.evaluate((v) => { const x = document.querySelector('#convpane .cp-row input'); x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); }, v); await sleep(700);
+      for (const x of await p.evaluate(() => [...document.querySelectorAll('#convpane .cp-row input')].map((f) => { const n = getComputedStyle(f); return { v: f.value, px: parseFloat(n.fontSize), dots: n.textOverflow === 'ellipsis', over: f.scrollWidth - f.clientWidth }; }))) { got.push(x.v + ' ' + x.px); if (x.over > 0 && (!x.dots || x.px > 12 || x.v.length <= 11)) bad.push(x); }
+    }
+    C.check('LE05', 'de ' + w + ': whole when it can be', !bad.length && got.length === 12, [bad, got]);
     await H.ctx.close();
   }
   C.check('LE--', 'no page errors', !C.errors.length, C.errors.slice(0, 4)); await b.close(); C.done();
