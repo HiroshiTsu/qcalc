@@ -53,13 +53,13 @@ for (const l of ['en', ...LANGS]) {
   check(`${l}: words after a number not in a list`, [...miss].map(([w, id]) => `${w} (${id})`).join(', '), '');
 }
 // 3.
-// (feature/next-44: a second part of a text has the id with #2; a language that is not written there is right by the lists of words, and is looked at in 4.)
+// (feature/next-one-44: a second part of a text has the id with #2; a language that is not written there is right by the lists of words, and is looked at in 4.)
 for (const [key, [i, by]] of Object.entries(one.whole)) for (const l of ['en', ...LANGS]) {
   const id = key.split('#')[0]; if (by[l] === undefined && T[l][id] !== undefined) { check(`${key} ${l}: another language is written`, Object.keys(by).length > 0, true); continue; }
   const parts = (t) => [...new Set(t.match(/\{\d\}/g) || [])].filter((x) => x !== `{${i}}`).sort().join('');
   check(`${id} ${l}: the parts`, by[l] === undefined ? 'none' : parts(by[l]), T[l][id] === undefined ? 'no text' : parts(T[l][id]));
 }
-// 4. read by another than the writer (feature/next-44): a value that is no count stays; a word before the number, and a verb after another number, go with the 1
+// 4. read by another than the writer (feature/next-one-44): a value that is no count stays; a word before the number, and a verb after another number, go with the 1
 const SQ = 't.the-numbers-whose-square-is.6931ad', LM = 't.of-lines-match.5d13f7', BK = 't.the-first-bits-kept-the.ce4cfb', AM = 't.of-addresses-matched.223e56';
 check('en x² = 1', say('en', SQ, 1, 1), 'The numbers whose square is 1 are ±1');
 check('de x² = 1', say('de', SQ, 1, 1), 'Die Zahlen mit dem Quadrat 1 sind ±1');
