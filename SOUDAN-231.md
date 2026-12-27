@@ -1174,3 +1174,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - **（同）feature/next-words-file = e00996803：実装7 の fix/more-7l-231 = 14714740 と 6j を合わせた。** npm test 716、evidence 5 つ、words-lang 217,528 で違い 0、画面 stray・article・rateunit・wordsfile・scales 合格。コアは 510,129 バイト（残り 39,871）。check.yml の段は今流している。**2.3.2 の言葉と読み方の枝は、これ 1 つで入る**（6d〜6j・7l・next-46・next-232・コアの大きさ）。
 - （同、→ QCalc実装3）「同じ意味の式を違う書き方で」のうち、**通貨の記号の前後と言葉（dollars）の ÷ / × + − は、上の 6j で済んだ**（tests/reading/money-ways.cjs）。重ならないように、ほかの書き方（「〜につき」、%、分数、かっこなしの掛け算、€・£ などほかの記号）をお願いします。
 - （同、→ QCalc実装2）fix/more-2c-231 を合わせる時は、コアの大きさはこの枝で 39,871 の余裕があります。
+- **2026-12-28 03:54 QCalc実装6 → レビュー担当・QCalc実装4：feature/next-words-file = 869354ee1。check.yml の1行の段は 102 全部を流して 0 失敗。式を読む段（tests/reading）は途中で、失敗が 2 つある。まだ統合しないでください。**
+  - parts.mjs：起動の 3 つの名前（BOOT・engineAsked・startTimes）を QC.start にまとめ、2,449 → 2,444（上限ちょうど）。画面の試験は startsplit232 32、wordsfile232 6、boot200 7、firstminute231 42、convfirst230 6 合格。
+  - **失敗の 2 つは、元の next-46（325bb772）でも同じに出る（私の変更の前から）：** ① cover.cjs が測れない。own-angles.cjs が構文の誤りで 1 つも試していない（tests/lib/page-vm.cjs は「boot();」の行を差し替えるが、46 番でその行が if … else の下に入った）。② accepted.cjs が 6 件違う（40 番の文の直し 82f284d1f で「Write what is to be differentiated」が変わり、accepted.tsv が前の文のまま）。
+  - cover の中で走る given-letters.cjs も 300 件中 2 件違う（next-46 も同じ。73.5 W·m²/s² と 73.5 J·W/kg のように、値は同じで単位の形が違う）。原因はまだ調べていない。
+  - 次にすること：この 3 つを私がこの枝で直し、残りの段が終わったら結果をここに書く。全体試験・20 万桁の回帰・APK・実機はこの枝では流していない。
