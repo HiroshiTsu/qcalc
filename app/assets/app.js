@@ -1220,7 +1220,7 @@
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // (a plain number, ans at the start: nothing to look for)
+    if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // regex-ok: digits and a point only, in the engine's form (a plain number, ans at the start: nothing to look for)
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
     if (given) return barsProblem(given) || treeProblem(given, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
@@ -5725,7 +5725,7 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok(2): one = at a time (committing, and those that wait for the names: QC.turn): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(3): one = at a time (committing, and those that wait for the names or, at the start, for the rest of the page: QC.turn): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
@@ -8881,7 +8881,7 @@
       for (const h of pinned) sec.append(historyItem(h));
       histEl.append(sec);
     }
-    const first = Math.max(0, history.length - (engineReady ? HIST_CHUNK : 12)); // ((2.3.2, item 46) at the start those that can be seen, the rest when the page has nothing else to do)
+    const first = Math.max(0, history.length - QC.start.lines(HIST_CHUNK)); // ((2.3.2, item 46) at the start those that can be seen, the rest when the page has nothing else to do)
     const frag = document.createDocumentFragment();
     for (let i = first; i < history.length; i++) if (!history[i].star) frag.append(historyItem(history[i]));
     histEl.append(frag);
@@ -39252,7 +39252,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
     const s = document.createElement('script');
     s.src = 'katex/katex.min.js';
-    s.onload = () => { if (!QMath.missed()) return; if (history.length) renderHistory(histPinned); updateMathView(); if (engineReady && exprEl.value.trim()) exprChanged(); };
+    s.onload = () => {
+      if (!QMath.missed()) return;
+      const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
+      if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
+      if (exprEl.value.trim()) exprChanged();
+    };
     s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }

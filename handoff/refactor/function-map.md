@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 39,373、ページの関数の一番上の関数 1,808、共有の変数（let）124。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 39,378、ページの関数の一番上の関数 1,808、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -47,7 +47,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | 変数 | 宣言の行 | 読む関数 | 書く関数 | 書く関数（10 まで） |
 |---|---|---|---|---|
 | sheetResolve | 12429 | 20 | 18 | backupSheet, closeSheet, digitsSheet, lineSizeSheet, messageSheet, openDetails, openQuickSheet, openStatsTool, openSteps, openStlSheet |
-| histPinned | 1892 | 8 | 10 | addToolLine, commitWork, keepResultLine, keysBackAtEnd, openSteps, pinHistHere, readHistoryFile, renderHistory, revealCaret, revealHistLine |
+| histPinned | 1892 | 7 | 10 | addToolLine, commitWork, keepResultLine, keysBackAtEnd, openSteps, pinHistHere, readHistoryFile, renderHistory, revealCaret, revealHistLine |
 | editTarget | 2887 | 17 | 9 | buildEquations, buildMatrixGrid, closeForm, focusBox, formCalculate, formClear, makeFormBox, openForm, setMatrixCells |
 | histNo | 1713 | 10 | 4 | clearAllHistory, numberLines, renumberRead, resetAll |
 | histEdit | 11483 | 40 | 3 | applyHistEdit, endHistEdit, startHistEdit |
@@ -87,7 +87,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | S | 918 | 81 | 1 | openSettings |
 | NF | 985 | 46 | 1 | applyNumFmt |
 | commaMode | 985 | 30 | 1 | applyNumFmt |
-| engineReady | 3609 | 14 | 1 | startEngine |
+| engineReady | 3609 | 12 | 1 | startEngine |
 | ansNos | 1731 | 10 | 1 | setAnsNos |
 | PRO | 1271 | 6 | 1 | proChanged |
 | dualKeys | 2392 | 6 | 1 | applyDualKeys |
@@ -2152,8 +2152,8 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | setLanguage | 39163 | 25 | — | 0580-boot.js |
 | laterScript | 39216 | 19 | — | 0580-boot.js |
 | holdTaps | 39236 | 14 | — | 0580-boot.js |
-| readKatex | 39251 | 8 | — | 0580-boot.js |
-| afterStart | 39260 | 1 | — | 0580-boot.js |
-| boot | 39261 | 33 | — | 0580-boot.js |
-| startEngine | 39294 | 45 | commitWaiting, engineAsked, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
-| bootInTwo | 39339 | 8 | — | 0580-boot.js |
+| readKatex | 39251 | 13 | — | 0580-boot.js |
+| afterStart | 39265 | 1 | — | 0580-boot.js |
+| boot | 39266 | 33 | — | 0580-boot.js |
+| startEngine | 39299 | 45 | commitWaiting, engineAsked, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
+| bootInTwo | 39344 | 8 | — | 0580-boot.js |

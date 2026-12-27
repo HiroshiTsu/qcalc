@@ -286,6 +286,7 @@
   const steps = {};
   QC.start = {
     building: false,
+    lines: (all) => ('engine' in steps ? all : 12), // (the lines of the history drawn at once: at the start those that can be seen)
     rest: () => null, // (the parts of the page that are still to be read: = waits for them, commit)
     mark(k) {
       if (k in steps) return;

@@ -1024,7 +1024,7 @@
       for (const h of pinned) sec.append(historyItem(h));
       histEl.append(sec);
     }
-    const first = Math.max(0, history.length - (engineReady ? HIST_CHUNK : 12)); // ((2.3.2, item 46) at the start those that can be seen, the rest when the page has nothing else to do)
+    const first = Math.max(0, history.length - QC.start.lines(HIST_CHUNK)); // ((2.3.2, item 46) at the start those that can be seen, the rest when the page has nothing else to do)
     const frag = document.createDocumentFragment();
     for (let i = first; i < history.length; i++) if (!history[i].star) frag.append(historyItem(history[i]));
     histEl.append(frag);

@@ -287,7 +287,12 @@
     if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
     const s = document.createElement('script');
     s.src = 'katex/katex.min.js';
-    s.onload = () => { if (!QMath.missed()) return; if (history.length) renderHistory(histPinned); updateMathView(); if (engineReady && exprEl.value.trim()) exprChanged(); };
+    s.onload = () => {
+      if (!QMath.missed()) return;
+      const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
+      if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
+      if (exprEl.value.trim()) exprChanged();
+    };
     s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
