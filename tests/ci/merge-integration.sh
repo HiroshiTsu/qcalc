@@ -6,7 +6,7 @@
 # made again; any other conflict stops here: the branch cannot be merged as it is.
 # Writes MERGED=1 to $GITHUB_ENV when there was something to merge (the later steps run only then).
 set -euo pipefail
-INTEGRATION="${INTEGRATION:-integration/2.2.1}"
+INTEGRATION="${INTEGRATION:?the branch to merge with (check.yml says it)}"
 git config user.name "ci"
 git config user.email "ci@localhost"
 git fetch --no-tags --quiet origin "+refs/heads/$INTEGRATION:refs/remotes/origin/$INTEGRATION"
@@ -19,6 +19,7 @@ fi
 if ! git merge --no-ff --no-edit "$base" > /dev/null 2>&1; then
   made=" handoff/refactor/function-map.md handoff/refactor/parts.md app/assets/app.js app/assets/app-1.js app/assets/app-2.js app/assets/qalc-core.js app/assets/qalc-words.js "
   left=$(git diff --name-only --diff-filter=U)
+  if [ -z "$left" ]; then echo "::error::git could not merge $INTEGRATION ($(git rev-parse --short "$base")) into this branch, and not for a conflict in a file"; exit 1; fi
   other=""
   for f in $left; do case "$made" in *" $f "*) ;; *) other="$other $f";; esac; done
   if [ -n "$other" ]; then
