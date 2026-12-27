@@ -29,6 +29,8 @@ KNOWN = [
     ('gamma(x)*x', '0', 1), ('gamma(x)/gamma(2x)', '0', 2), ('(x!-1)/x', '0', -g), ('(gamma(1+x)-1)/x', '0', -g), ('gamma(x)*sin(x)', '0', 1), ('(x+1)*gamma(x)', '-1', -1), ('x*digamma(x)', '0', -1), ('(x!-6)/(x-3)', '3', 6 * mp.digamma(4)),
     # other functions left as they are at infinity, or at a pole
     ('li(x)*ln(x)/x', '∞', 1), ('Ei(x)*x/e^x', '∞', 1), ('lambertw(x)/ln(x)', '∞', 1), ('digamma(x)-ln(x)', '∞', 0), ('digamma(x)/ln(x)', '∞', 1), ('zeta(1+x)*x', '0', 1), ('(x-1)*zeta(x)', '1', 1), ('zeta(x)-1/(x-1)', '1', g),
+    # what the values up to 10^16 say another thing of: they are looked at far out too (RV-2)
+    ('ln(x)-50', '∞', inf), ('50-ln(x)', '∞', -inf), ('ln(x)/x^0.01', '∞', 0), ('x/(x+6.02E23)', '∞', 1), ('ln(ln(x))-5', '∞', inf), ('x^0.001/ln(x)', '∞', inf), ('sqrt(ln(x))*ln(ln(x))/ln(x^3+x)', '∞', 0),
     # as before
     ('(1+1/x)^x', '∞', e), ('((x+1)/(x-1))^x', '∞', e ** 2), ('x^(1/x)', '∞', 1), ('(2^x+3^x)^(1/x)', '∞', 3), ('e^x/x^10', '∞', inf), ('x^10/e^x', '∞', 0), ('sqrt(x^2+x)-x', '∞', mp.mpf(1) / 2), ('(3x^2+2)/(5x^2-x)', '∞', mp.mpf(3) / 5),
     ('sin(x)/x', '∞', 0), ('(x+sin(x))/x', '∞', 1), ('besselj(0,x)', '∞', 0), ('atan(x)', '∞', pi / 2), ('e^(x^2)*erfc(x)*x', '∞', 1 / mp.sqrt(pi)), ('x^2-x^3', '∞', -inf), ('5^x/(5^x+x^5)', '∞', 1), ('sin(x)/x', '0', 1),
