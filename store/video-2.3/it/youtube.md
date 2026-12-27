@@ -4,23 +4,29 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-Calcolatrice scientifica QCalc: equazioni passo passo, derivate, integrali e grafici
+Calcolatrice scientifica QCalc: equazioni passo passo, grafici, fino a 200.000 cifre e strumenti IT
 
 ## Description
 
 ```
-QCalc è una calcolatrice scientifica per Android, per il lavoro, lo studio e i conti di ogni giorno. Risolve equazioni passo passo, calcola derivate e integrali, disegna grafici di funzioni e mostra frazioni e radici esatte, insieme al valore decimale.
+Precisione fino a 200.000 cifre (QCalc Pro). QCalc è una calcolatrice scientifica per Android, per il lavoro, lo studio e i conti di ogni giorno. Risolve equazioni passo passo, calcola derivate e integrali, disegna grafici di funzioni e mostra frazioni e radici esatte, insieme al valore decimale. Ci sono anche strumenti per chi lavora nell’IT: sottoreti, binario e virgola mobile, algoritmi, espressioni regolari e sistemi embedded.
 
 Contenuto:
 0:00 QCalc in 30 secondi: lavoro, studio e casa
 0:30 Frazioni e radici esatte
-0:40 Equazioni passo passo con la formula risolutiva
-0:52 Derivate e integrali
-1:05 Grafici di funzioni: retta tangente e area sotto la curva
-1:19 Grafici 3D (con QCalc Pro)
-1:29 Convertitore di unità e valute
-1:40 Sconti, IVA e conto da dividere
-1:52 Circuiti logici e tabelle di verità
+0:40 Precisione fino a 200.000 cifre (QCalc Pro)
+1:06 Equazioni passo passo con la formula risolutiva
+1:18 Derivate e integrali
+1:31 Grafici di funzioni: retta tangente e area sotto la curva
+1:45 Grafici 3D (con QCalc Pro)
+1:55 Convertitore di unità e valute
+2:06 Sconti, IVA e conto da dividere
+2:18 Per l’IT: sottoreti (VLSM) e SLA
+2:38 Binario e virgola mobile (IEEE 754)
+2:53 Algoritmi di ordinamento passo passo
+3:10 Espressioni regolari in diagramma
+3:26 Sistemi embedded: errore del baud rate
+3:37 Circuiti logici e tabelle di verità
 
 Vedrai anche la cronologia numerata: scrivi #4 + 22% e riusa ogni risultato, come in un foglio di calcolo.
 
