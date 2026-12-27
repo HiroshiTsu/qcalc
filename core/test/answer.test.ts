@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -142,4 +142,9 @@ test('RK9 the forms of a text, whether one came, and what the messages are about
 test('RK10 a comparison', () => { assert.deepEqual([ok('true'), ok('1'), ok('false'), ok('0'), ok('x > 1'), ok('true', { timeout: true }), null].map((r) => truthOf(r as { ok: true })), [true, true, false, false, null, null, null]); });
 test('AN-C the constant that the engine has marked is left as it is, and the coulombs beside it (NG-576)', () => {
   for (const t of ["2x C + 'C'", "3'C'x + 5 C", 'x² + \\C + 2 C']) assert.equal(constantKept(t), t);
+});
+test('LB-2 an exact form that has ans in it is not given: ans + #1 with #1 = π (2.3.1)', () => {
+  for (const [t, w] of [['π + ans ≈ 9.42477796076938', '9.42477796076938'], ['ans / π ≈ 2 m', '2 m'], ['[(π + ans)  2] ≈ [6.28  2]', '[6.28  2]'], ['1 + π / ans2 ≈ 3.86', '3.86'], ['x = π + ans ≈ 6.28', 'x = 6.28'],
+    ['x = √(ans) ≈ 2 or x = −√(ans) ≈ −2', 'x = 2 or x = −2']]) assert.equal(withoutAns(t), w);
+  for (const t of ['2π ≈ 6.28318530717959', 'π + ans', '"ans" ≈ 2', 'transpose(x) ≈ 2', 'ansα ≈ 2', '1/3 ≈ 0.333', 'x = √(2) ≈ 1.41', '5', '']) assert.equal(withoutAns(t), t);
 });

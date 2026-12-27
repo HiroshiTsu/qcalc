@@ -412,7 +412,14 @@
     // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
-    rx.own = () => (rx.hidden ? ownAns(expr, h, prec) : Promise.resolve(null)); // (DL-b)
+    // ((2.3.1, LB-3) past: a name in it has another definition now than at the line (price := 200 below it, or QCalc was closed since)
+    rx.past = i >= 0 && namesPast(i, namesOf(expr, i)).length > 0;
+    rx.own = async () => { // (DL-b)
+      const a = rx.hidden ? await ownAns(expr, h, prec) : null;
+      if (a === false || !rx.past) return a;
+      const named = async (f) => { const was = new Map(); try { await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was); return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
+      return a ? (f) => a(() => named(f)) : (f) => heldFor(() => named(f));
+    };
     return rx;
   }
   // ((2.2.1, fix/undo-words-221, DL-b, the owner's decision of 12-22) the line h (its text e) worked out with the ans the engine reads inside a word
@@ -425,11 +432,15 @@
     const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p, h) : null;
     if (!t) return false;
     return async (f) => {
-      await Bridge.eqDone(); // ((NG-736)
-      let done = () => { };
-      Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
-      try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
+      return heldFor(async () => { try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); } });
     };
+  }
+  // f, with what uses ans waiting for it ((NG-736)
+  async function heldFor(f) {
+    await Bridge.eqDone();
+    let done = () => { };
+    Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+    try { return await f(); } finally { done(); }
   }
   // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
   // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
@@ -502,10 +513,21 @@
   // whether another line goes on from h (its #n, its ans)
   const usedBelow = (h) => history.some((x, k) => x !== h && !x.tool && (lineRefs(String(x.expr || '')).includes(h.n) || QalcCore.lex.lineUses(String(x.expr || ''), x.uses).ans.some((d) => history[ansIdx(k, d)] === h)));
   // soon: see withGiac
-  async function recalcLine(i, expr, soon) {
+  // ((2.3.1, LB-3) with the names as they were at the line. was: those given to the engine for it, for the one who works out several lines and gives them back after the last;
+  // without it they are given back here
+  async function recalcLine(i, expr, soon, was) {
+    const target = history[i], dn = defName(expr), past = /** @type {any} */ (was || new Map()); // cache-ok: work (this line)
+    try {
+      // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
+      if (!past.read) { past.read = true; await definedVars.lines.again(); }
+      await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past);
+      if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
+      return await recalcNamed(history.indexOf(target), expr, soon, target, past);
+    } finally { if (!was) await namesBack(past); }
+  }
+  async function recalcNamed(i, expr, soon, target, past) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
-    // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
-    const target = history[i];
+    // (target: ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place)
     if (lineRefs(expr).length || QalcCore.lex.ansIn(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
@@ -522,6 +544,9 @@
     let r;
     try {
       r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
+      await definedVars.lines.by(r, expr, ex, target); // ((2.3.1, LB-1)
+      if (!came(r)) past.read = false; // await-ok: of this work alone
+      if (came(r) && defName(expr) && defAbove(defName(expr), history.length) <= i) past.delete(defName(expr)); // (its own definition stays, when no line below has another one)
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
@@ -563,6 +588,47 @@
     }
     return true;
   }
+  // ((2.3.1, LB-3 to LB-5, the reviewer's rule of 12-27 14:1x) a line worked out again has the names as they were at that line: price := 100, n := 3, price × n, price := 200, and n
+  // edited to 4: the line is 400, not the 800 of the price of now. The engine has one definition of a name, so it is given those that the lines above have, and after it the ones of
+  // before. Until then the names of now were taken, or, when QCalc had been closed since, none (a × n was "4 a", four ares), with no word
+  // the newest line above place `to` that defines nm, or −1; the names a line goes on from
+  const defAbove = (nm, to) => { for (let j = to - 1; j >= 0; j--) if (defName(history[j].expr) === nm) return j; return -1; };
+  const usedNames = (h) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(h.expr)), h.uses).names;
+  const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
+  const isFunction = (e) => { const d = QalcCore.names.defines(String(e)); return !!d && d.args !== null; };
+  // the names used at place i, also by the definitions above it (b := a + 1 is that a), as [name, the line that defines it there], what a definition needs before it
+  function namesAt(i, used) {
+    const seen = new Set(), out = []; // cache-ok: work (one line)
+    const add = (l) => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = defAbove(nm, i); if (k >= 0) { add(usedNames(history[k])); out.push([nm, k]); } } };
+    add(used);
+    return out;
+  }
+  // (the names whose definition at place i is another one than the engine has now)
+  const namesPast = (i, used) => namesAt(i, used).filter(([nm, k]) => !definedVars.lines.has(nm, history[k]));
+  // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave
+  // (until then it was worked out from the a of now, which is that line's own: 5, a := a + 1 and line 1 edited to 50 left a at 52)
+  async function giveLine(nm, k, was) {
+    const h = history[k], fn = isFunction(h.expr);
+    if (!was.has(nm)) was.set(nm, definedVars.lines.had(nm, fn));
+    let e = String(h.expr), at = /** @type {any} */ ({ h });
+    if (!fn && usedNames(h).indexOf(nm) >= 0) {
+      const up = defAbove(nm, k);
+      if (up >= 0) { if (!definedVars.lines.has(nm, history[up])) await giveLine(nm, up, was); } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
+    }
+    const rx = resolveRefs(e, at);
+    // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
+    if (rx.error || !history.includes(h)) return;
+    await definedVars.lines.by(await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(h), timeout: timeLimit() * 1000 }), String(h.expr), rx.expr, h);
+  }
+  const giveNames = async (i, used, was) => { for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was); };
+  // the names of was as they were before (one the engine did not have, or cannot be given so: as its newest line has it)
+  async function namesBack(was) {
+    for (const [nm, w] of Array.from(was)) {
+      was.delete(nm);
+      const k = (await definedVars.lines.back(nm, w)) ? -1 : defAbove(nm, history.length);
+      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map());
+    }
+  }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
   // changed line defines (until a line defines it again)
   // ((T2b-2, T2b-3) the lines below with a word in which the engine may read more and no answer of the engine yet (ask): asked first, then
@@ -579,6 +645,12 @@
     const changed = new Set([i]), list = [];
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
+    // ((2.3.1, LB-5) a name above that goes on from a changed one has another value with it: f(x) := a x, a := 5, f(3), and a edited to 6: f(3) is 18. It stayed 15, with no
+    // question. defs: name → the names its definition uses, as of the line looked at
+    const defs = new Map(); // cache-ok: work (one edit)
+    const alsoLive = () => { for (let more = true; more;) { more = false; for (const [nm, l] of defs) if (!names.has(nm) && l.some((x) => names.has(x))) { names.add(nm); more = true; } } };
+    for (let j = 0; j < i; j++) { const dn = defName(history[j].expr); if (dn) defs.set(dn, usedNames(history[j]).filter((x) => x !== dn)); }
+    if (names.size) alsoLive();
     for (let j = i + 1; j < history.length; j++) {
       // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
       // worked out again when budget changes, nor the lines that go on from it. ((2.2.1 stage 4, K7) the names as the core reads them
@@ -589,7 +661,8 @@
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
-      if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
+      if (dn) defs.set(dn, used.filter((x) => x !== dn));
+      if (dep) { changed.add(j); list.push(j); if (dn) { names.add(dn); alsoLive(); } } else if (dn) names.delete(dn);
     }
     return list;
   }
@@ -597,17 +670,19 @@
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
   // again (until then the newest line, which may be a line of a tool)
   const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
-  async function engineAsHistory(ansChanged, names, held) {
+  // was: the names given to the engine for the lines worked out again (recalcLine): those that are not of names are given back
+  async function engineAsHistory(ansChanged, names, held, was = new Map()) {
     if (ansChanged === true && !held) { const x = history[ansNowIndex()]; await Bridge.eqDone(); ansChanged = isAnsNow(x); } // ((NG-736) held: the caller holds every = itself
     const k = ansChanged ? ansNowIndex() : -1;
     if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
+    if (names.size || was.size) await definedVars.lines.again(); // (the engine may have started again: Stop)
     for (const nm of names) {
-      let k = -1;
-      for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
-      // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-      const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
-      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
+      const k = defAbove(nm, history.length), had = was.get(nm) || (k >= 0 ? definedVars.lines.had(nm, isFunction(history[k].expr)) : null);
+      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was); // (a function is in no list of the engine: always)
+      if (had && had.d && !had.fn && !had.temp) await definedVars.lines.saved(nm); // ((2.3.1, LB-1) a saved one stays saved, with the value of the line, as after =)
+      was.delete(nm);
     }
+    await namesBack(was);
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
   function redrawEntries(set) {
@@ -696,10 +771,10 @@
   // pressed meanwhile was right, and the ans of the line edited was given to the engine after it: ans × 1 was then 19 with no word
   async function heldHistEdit(h, s, raw, typed, fg) {
     let done = null;
-    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); } };
-    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { hold.off(); }
+    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); }, was: new Map() };
+    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { await namesBack(hold.was); hold.off(); }
   }
-  async function applyHistEdit(h, s, raw, typed, fg, hold = { on() { }, off() { } }) { // await-ok(11): part of = (committing): after its wait it checks the line edited and the field's lane
+  async function applyHistEdit(h, s, raw, typed, fg, hold = { on() { }, off() { }, was: new Map() }) { // await-ok(11): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -807,7 +882,7 @@
             failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
-          const e0 = d.expr, n = await recalcLine(j, e0);
+          const e0 = d.expr, n = await recalcLine(j, e0, undefined, hold.was);
           if (!history.includes(d)) continue;
           // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
           // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
@@ -830,7 +905,7 @@
         revealHistLine(h);
       }
     }
-    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true, hold.was);
     hold.off();
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake

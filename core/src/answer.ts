@@ -61,6 +61,12 @@ export function answerForm(t: string): string {
 }
 
 /**
+ * The answer without an exact form that has ans in it: ans + #1, #1 being π, is 9.42477796076938, not "π + ans ≈ 9.42477796076938" (2.3.1, LB-2). In the history, or
+ * copied, that ans is the one of another day. The engine leaves the name in the form when ans is a decimal and a value beside it is exact.
+ */
+export const withoutAns = (t: string): string => t.replace(/(^| = )[^=≈"]*(?<![\p{L}\p{N}_])ans[1-5]?(?![\p{L}\p{N}_])[^=≈"]* ≈ /gu, '$1');
+
+/**
  * Whether "Always exact" kept the engine from the answer, so that the same is asked with decimals: an argument refused as no number of its range (π is none
  * then), or an ans that is a decimal left as its name, or an approximate value left with its width, (3 (0.0872664625997165) rad)±(1.5E−16 rad) for #1 × 3 (NG-726),
  * or a measured constant with nounit( ) about it, which no one can read: 3 u to kg was ((56794887 × nounit(R_∞ / electron_u)) / (…α²)) kg.

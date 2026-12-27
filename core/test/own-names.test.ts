@@ -113,3 +113,10 @@ test('OF-2 (after 2.3.1) and one called as a word, a unit or a constant that the
   useDefined(() => [], (n) => list.includes(n));
   try { for (const w of list) assert.deepEqual([w + '(3)', '2 + ' + w + '(5)', w + '²(3)', w + '^2(3)'].map((t) => String(sent(t)).replace(/[ ]/g, '')), [w + '(3)', '2+' + w + '(5)', w + '(3)^2', w + '(3)^2'], w); } finally { useDefined(null); }
 });
+test('LB-6 a variable given a value by a function that uses it: the function written out, so that it is the value of before (2.3.1)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { f: { sig: 'f(x)', expr: 'n x + 12' }, g: { sig: 'g(x)', expr: 'f(x) + 1' }, h: { sig: 'h(x)', expr: 'x²' }, k: { sig: 'k(n)', expr: 'n + 1' } };
+  useDefined(() => ['n', 'r'], (n) => n in F, (n) => F[n] || null, () => null, (n) => n);
+  try {
+    for (const [t, want] of Object.entries({ 'n := f(n) × 2': 'n := ((n*(n))+12)*2', 'n = f(3)': 'n = ((n*(3))+12)', 'n := g(1)': 'n := (((n*((1)))+12)+1)', 'r := f(n)': 'r := f(n)', 'n := h(n)': 'n := h(n)', 'n := k(2)': 'n := k(2)', 'n := n + 1': 'n := n+1', 'f(2)': 'f(2)', 'f(x) := f(x) + 1': 'f(x) := f(x)+1' })) assert.equal(sent(t), want, t);
+  } finally { useDefined(null); }
+});
