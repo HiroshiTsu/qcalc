@@ -79,7 +79,8 @@ const SETS = { deg: { angle: 'deg' }, gra: { angle: 'gra' }, base2: { base: 2 },
 // ---------------------------------------------------------------- one version: what = makes of a text
 // (as = does, page/app/0100: the engine, a value made from approximate lines, an answer that lost its digits worked out again. Giac: tree-oracle.cjs --door giac)
 const textsOf = (l) => l.map((m) => String(m && m.text !== undefined ? m.text : m)).filter(Boolean);
-const LIMIT = 1500;
+let LIMIT = 1500; // (6000 for what is asked again: a calculation of 1.4 s, 1e99999999 of the memory × 3, was a time-out or an answer by how busy the computer was)
+const AGAIN = 6000;
 class Version {
   constructor(root, own) { this.root = root; this.own = own; }
   async start() {
@@ -123,7 +124,9 @@ class Version {
     if (!r || !r.result || undone || (r.messages || []).some((m) => m.type === 'error')) return { expr: x.expr, no: undone || said[0] || 'NONE', said };
     P.plainerForms(r, x.expr);
     const out = { expr: x.expr, text: P.resultText(r), raw: String(r.result), said, giac: P.casKind(x.expr) || undefined };
-    for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
+    // (its exact form comes after the answer and before the reply of anything asked later: one short question, as the page waits for it before #n is used (exactCame of page/app/0100, NG-310). Until
+    // 12-28 it was waited for 60 ms: that of -e^(7*10^8) comes after 0.5 s, so #n × 3 was that of the decimal with its ±, too large for the engine: no answer, or "too large", by how busy the computer was)
+    if (!(event && event.id === id) && !(await this.E.ask({ cmd: 'rates_info' }))) return { no: 'TIME' }; // (null: the engine was stopped, type())
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
     if (event && event.id === id) { P.setInput(h, P.fullInput ? P.fullInput(event.input, event.value) : event.input, event.value); out.input = h.input; }
     this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
@@ -155,7 +158,7 @@ class Version {
   }
   // (an engine that does not come back is stopped: a new one, and no answer)
   async type(q) {
-    let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 12000); });
+    let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 8 * LIMIT); });
     const r = await Promise.race([this.typed(q), late]); clearTimeout(t);
     // (a text that may define something: a new engine for the next one, x = 3 would be there for all of them)
     if (r && (q.stay || !/:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu.test(q.t))) return r;
@@ -220,8 +223,7 @@ function agrees(n, n0, set) {
 const SET_OK = [['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
   ...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
   ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
-  ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ...['digits', 'approx', 'base2', 'base8', 'base16'].map((b) => [b, /^e\^\(2\^29\)$/, 'the same in both, given a minute: #n × 3 has no digit that is sure, said; within the time of this test it was ready in one of them only']), ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
-  ...['base2', 'base8', 'base16'].map((b) => [b, /^-e\^\(7\*10\^8\)$/, 'the same answer; #n × 3 cannot be used, said, in both, and the memory × 3 is right here (2.2.0: none)']),
+  ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
   ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],
   ...['base2', 'base8', 'base16'].flatMap((b) => [[b, /^3\+4i to polar$/, 'the same numbers, in that base; no answer in 2.2.0'], [b, /^(?:stdev|var)\(1,2,3\)$/, 'typed where the comma is the decimal sign: 1,2,3 is no number there; 2.2.0: 0 / 0. Refused, and said'], [b, /^log₂\(x\) = 3$/, 'x is 8']])];
 // true: the one value is the other in another unit (1500 A² and 15 abA², ¥2353.2255 and $15), by the engine; else what the one through the other is
@@ -249,7 +251,7 @@ async function withSettings(T, sets, kept) {
   }));
   // (what differs is asked once more, each of the two with an engine of its own that nothing was asked of before, as without a setting: an earlier text left √2 in the engine of
   // 2.2.0 as 1767766952966368811/1250000000000000000, on arm64 only, and its -√2.5 was −0.707: the full test of b19 to b22)
-  const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(), still = []; O.asSet = W.asSet = true;
+  const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(), still = []; O.asSet = W.asSet = true; LIMIT = AGAIN;
   for (const r of rows) {
     for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); }
     let x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q));
@@ -443,6 +445,7 @@ if (require.main === module) (async () => {
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
   const again = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved));
+  LIMIT = AGAIN;
   for (const r of again) {
     for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
     const old = await K.type(r), now = await J.type(r), d = differ(old, now);
@@ -450,6 +453,7 @@ if (require.main === module) (async () => {
     count[r.d]--; if (d) count[d] = (count[d] || 0) + 1; else count.same = (count.same || 0) + 1;
     Object.assign(r, { d, old, now, again: true, right: undefined, not: undefined, unproved: undefined }); r.why = d ? why(r) : 'the same, asked again';
   }
+  LIMIT = 1500;
   const other = again.filter((r) => r.again && r.d);
   if (other.length) { const more = await judged(other); for (const [k, n] of Object.entries(more)) proved[k] = (proved[k] || 0) + n; }
   J.E.p.kill(); K.E.p.kill();
