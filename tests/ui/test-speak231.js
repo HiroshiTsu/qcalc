@@ -3,6 +3,7 @@
 //   SP01 formulas made at random (+ − × ÷ ^ !, roots, |x|, functions, products without a sign), their leaves in one order, in the 10 languages: the words of each
 //        belong to one value (worked out here from the tree that the text was written from)
 //   SP02 the words of a few of them; SP03 controls: what had one reading is said as before
+//   SP05 two by two: a derivative, an integral, a function of several values and what is beside or in it (fix/more-6f-231)
 //   SP04 a long formula is said in no time (the words of a part are made once)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-speak231.js [ja,en]
 const { chromium, counter, open } = require('./lib-invariants.js');
@@ -27,6 +28,8 @@ const SAME = {
   ja: [['1/2+3', '2 分の 1 たす 3'], ['-2^2', 'マイナス 2 の 2 乗'], ['sin(x)^2', 'かっこ サイン x かっことじ の 2 乗'], ['sin(x^2)', 'サイン x の 2 乗'], ['2x+1', '2 x たす 1'], ['sqrt(x+1)', 'ルート かっこ x たす 1 かっことじ'], ['1/(2x)', '2 x 分の 1'], ['abs(x)', 'x の絶対値']],
   en: [['1/2+3', '1 over 2 plus 3'], ['-2^2', 'minus 2 squared'], ['sin(x)^2', 'open bracket sine of x close bracket squared'], ['sin(x^2)', 'sine of x squared'], ['2x+1', '2 x plus 1'], ['x^2/2', 'x squared over 2'], ['abs(-2)', 'the absolute value of minus 2'], ['integrate(1/x, 1, 2)', 'the integral from 1 to 2 of 1 over x d x']]
 };
+const PAIRS = [['diff(2/x, x)', 'diff(2, x)/x'], ['cos(diff(2, x))', 'diff(cos(2), x)'], ['sqrt(diff(2*x, x))', 'diff(sqrt(2*x), x)'], ['max(2, x)*3', 'max(2, x*3)'], ['binomial(2, x)+3', 'binomial(2, x+3)'], ['integrate(2/x, 1, 2, x)', 'integrate(2, 1, 2, x)/x'],
+  ['binomial(2, integrate(x, 1, 2, x))', 'integrate(binomial(2, x), 1, 2, x)'], ['sum(x, 1, 3, x)+2', 'sum(x+2, 1, 3, x)'], ['limit(x, 2, x)/3', 'limit(x/3, 2, x)']];
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -35,6 +38,7 @@ const SAME = {
       const r = await H.page.evaluate(make, [7000, 12345]);
       C.check('SP01 ' + lang, r.n + ' formulas, the same words for two values: ' + r.coll, r.n > 2000 && r.coll === 0, r.ex);
       for (const [id, L] of [['SP02', WORDS], ['SP03', SAME]]) if (L[lang]) { const got = await H.page.evaluate((l) => l.map(([e]) => window.qalcMathWords(e)), L[lang]), bad = L[lang].map(([e, w], i) => [e, got[i], w]).filter((x) => x[1] !== x[2]); C.check(id + ' ' + lang, id === 'SP02' ? 'the words of a few' : 'controls', !bad.length, bad); }
+      const same = await H.page.evaluate((l) => l.map((p) => p.map((e) => window.qalcMathWords(e))).filter(([a, b]) => !a || !b || a === b), PAIRS); C.check('SP05 ' + lang, 'two by two', !same.length, same);
       if (lang === LANGS[0]) { const ms = await H.page.evaluate(() => { let e = 'x'; for (let i = 0; i < 60; i++) e = 'sqrt(1/(' + e + '+2))'; const t = performance.now(), w = window.qalcMathWords(e); return [performance.now() - t, (w || '').length]; }); C.check('SP04', 'sixty fractions under roots, one in another', ms[1] > 1000 && ms[0] < 1500, ms); }
       await H.ctx.close();
     }

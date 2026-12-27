@@ -6360,6 +6360,13 @@ while(y)
 [x,y]=[y,x % y];
 return[String(p / x),String(q / x)]
 }
+const isUnit=(w)=>{const m=meaningOf(w);return m.is==='unit'};
+const plainer=(s)=>s.replace(/\\(?:big|Big|bigg|Bigg)[lrm]? *(?![A-Za-z])/g,'')
+.replace(/(?:\{\})?\^ *(?:\\circ|\{ *\\circ *\}) *(?:\\,|\\ )? *(?:\\(?:mathrm|text|textrm) *\{ *([CF]) *\}|([CF])(?![A-Za-z_^({]| *\\left))/g,(_,a,b)=>'\\,\\mathrm{°' +(a||b)+ '}')
+.replace(/\\(?:mu|upmu|textmu) *\\(?:mathrm|text|textrm) *\{ *([A-Za-z]{1,3}) *\}|(?<=\d(?:\\[, ;]| )*)\\mu *([A-Za-z])(?![A-Za-z_({])/g,(all,a,b)=>(isUnit('μ' +(a||b))? '\\mathrm{μ' +(a||b)+ '}':all))
+.replace(/\\(?:mathrm|text|textrm|mbox) *\{((?:[^{}\\]|\\(?:cdot|times|,|;| |%|mu|Omega)|\^ *\{ *[-−]?\d+ *\})+)\}/g,(all,t)=>{const u=t.replace(/\\mu *(?=[A-Za-z])/g,'μ').replace(/\\Omega *(?![A-Za-z])/g,'Ω'),l=u.replace(/\\(?:cdot|times)(?![A-Za-z])/g,'·').match(/[\p{L}µ°]+/gu)||[];
+return /[/·^⁻²³]|\\(?:cdot|times|,)|[\p{L}] +[\p{L}]/u.test(u.trim())&&!/[^\p{L}µ°\s/·*^{}()\d⁻⁰¹²³⁴⁵⁶⁷⁸⁹\-−\\,;]/u.test(u)&&l.length > 0&&l.every(isUnit)? '\\,' + u.replace(/\\[A-Za-z]+|[\p{L}µ°]+/gu,(w)=>(w[0]==='\\' ? w:'\\mathrm{' + w + '}')):all
+});
 function tokens(s,comma){return s.split(QUOTED).flatMap((x,i)=>(i % 2 ?[{t:'str',v:x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g,(c)=>UNESCAPED[c]||c.slice(1))}]:signs(x,comma)))
 }
 function signs(s,comma){const out=[];
@@ -6369,6 +6376,7 @@ else
 s=s.replace(/(?<![\d.}])(\d+)\{,\}(?! *(?:\d|\{?,))/g,'$1.');
 s=s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g,(_m,a,b)=>'\\mathrm{' +(a||b)+ '}');
 s=s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g,'\\operatorname{$1}');
+s=plainer(s);
 for(const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g,(u)=>'^{' + Array.from(u,(c)=>'0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('')+ '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+|\.(?![\d.]))?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)){if(m[1]!==undefined||m[2]!==undefined)
 out.push({t:'cs',v:m[1]!==undefined ? m[1]:m[2]});
 else if(m[3]!==undefined){if(m[4]===undefined||!m[3].includes('.'))
@@ -6519,7 +6527,22 @@ return out
 fail(T[p]? 'left over: ' + T[p].v:'a bracket is not closed')
 }
 }
-function brackets(alone=false){const was=taking;
+function braced(){if(!ch('{')||!(ch('(',1)||(cs('left',1)&&ch('(',2))))
+return false;
+for(let i=p + 1,d=0;i < T.length;i++){const{t,v}=T[i];
+if(t==='ch'&&'({['.includes(v))
+d++;
+else if(t==='ch'&&')}]'.includes(v)&&--d===0)
+return !!T[i + 1]&&T[i + 1].t==='ch'&&T[i + 1].v==='}';
+}
+return false
+}
+function brackets(alone=false){if(!alone&&braced()){p++;
+const l=brackets();
+need('}');
+return l
+}
+const was=taking;
 taking=alone;
 if(ch('(')){p++;
 const l=list(()=>ch(')'));
@@ -6859,6 +6882,8 @@ need(']')
 const e=box();
 return n===null ? call('sqrt',[e]):n.k==='num'&&n.text==='3' ? call('cbrt',[e]):call('root',[e,n])
 }
+if(v==='substack'||v==='boxed')
+return box();
 if(/^[dt]?binom$/.test(v))
 return call('comb',[box(),box()]);
 if(v==='neg'||v==='lnot')
@@ -7207,7 +7232,7 @@ if(p < T.length)
 fail('left over: ' + T.slice(p).map((t)=>t.v).join(''));
 return angles(e)
 }
-return Object.freeze({LETTERS,ASKED,readTeX})
+return Object.freeze({LETTERS,ASKED,plainer,readTeX})
 })();
 // ---- core/src/spoken.ts
 core.spoken=(function(){var eitherScale=core.spellings.eitherScale;
@@ -7534,9 +7559,9 @@ function product(minus,bare=false){let up=[],down=[],under=false;
 const add=(e)=>{if(/^\(- /.test(e)&&plain(e.slice(3,-1))){minus=!minus;
 e=e.slice(3,-1)
 }
-const m=/^\[(.*) \/ (.*)\]$/.exec(e);
-if(m&&plain(m[1])&&plain(m[2])){(under ? down:up).push(...cut(m[1]));
-(under ? up:down).push(...cut(m[2]))
+const at=e[0]==='[' ? slash(e):0,a=e.slice(1,at),b=e.slice(at + 3,-1);
+if(at&&plain(a)&&plain(b)){(under ? down:up).push(...cut(a));
+(under ? up:down).push(...cut(b))
 }
 else
 (under ? down:up).push(e);
@@ -7577,6 +7602,13 @@ return false;
 if(d===0&&c==='/')
 return false;
 }return d===0};
+const slash=(t)=>{for(let j=0,d=0;j < t.length;j++){if('[({'.includes(t[j]))
+d++;
+else if('])}'.includes(t[j]))
+d--;
+else if(d===1&&t.startsWith(' / ',j))
+return j;
+}return 0};
 const cut=(t)=>{const l=[''];let d=0;for(const c of t){if('[({'.includes(c))
 d++;
 else if('])}'.includes(c))
@@ -7682,7 +7714,14 @@ throw x
 }
 const SIGN=Object.freeze({times:'×',cdot:'×',ast:'×',div:'/',pm:'±',mp:'∓',degree:'°',circ:'°',le:'≤',leq:'≤',leqq:'≤',leqslant:'≤',ge:'≥',geq:'≥',geqq:'≥',geqslant:'≥',ne:'≠',neq:'≠',lt:'<',gt:'>',approx:'≈',equiv:'=',prime:"'",ldots:'…',dots:'…',cdots:'…',
 neg:'¬',lnot:'¬',partial:' d ',differentialD:' d ',bmod:' mod ',mod:' mod ',land:' and ',wedge:' and ',and:' and ',lor:' or ',vee:' or ',or:' or ',to:' to ',rightarrow:' to ',longrightarrow:' to ',mapsto:' to ',lbrack:'[',rbrack:']','|':'‖'});
-const SILENT=/^(?:[,;:! ]|q?quad|enspace|(?:thin|med|thick|negthin|nobreak)space|(?:display|text)style|mathstrut|(?:no)?limits|middle)$/,TEXT=/^(?:text|mathrm|mathit|textrm|mathbf|mathsf|operatorname|textit|mbox|mathnormal|mathup|mathbin)$/;
+const SILENT=/^(?:[,;:! ]|q?quad|enspace|(?:thin|med|thick|negthin|nobreak)space|(?:display|text)style|mathstrut|(?:no)?limits|middle|(?:big|Big|bigg|Bigg)[lrm]?)$/,TEXT=/^(?:text|mathrm|mathit|textrm|mathbf|mathsf|operatorname|textit|mbox|mathnormal|mathup|mathbin)$/;
+const lone=(e)=>{let d=0;for(let i=0;i < e.length;i++){if(e[i]==='(')
+d++;
+else if(e[i]===')'&&--d===0)
+return i===e.length - 1;
+if(!d)
+return false;
+}return false};
 function lineOfTeX(latex,comma){let s=latex.replace(/(?<!\d)\d+(?:\{,\}\d+)+(?:\.\d+)?/g,(n)=>(comma ? n.replace(/\{,\}/g,','):n.split('{,}').join(n.includes('.')||n.split('{,}').length > 2 ? '':'.'))).replace(/\{,\}/g,',').replace(/\\_/g,'_').replace(/(\d)[Eᴇ] *$/,'$1');
 if(comma)
 s=s.replace(/(?<![\d.])\d{1,3}(?:\.\d{3})+(?![\d.])(,(?=\d))?/g,(n,c)=>(c||n.split('.').length > 2 ? n.replace(/\./g,''):n)).replace(/(\d),(?=\d)/g,'$1.');
@@ -7692,6 +7731,8 @@ return '{' + n / k + '/' + q / k + '}'
 });
 s=s.replace(/(?<![\d.])\d*(?:\.\d+)?(?:\\,\d{1,3}(?!\d))+/g,(n)=>(/^\d*\./.test(n)||/^\d{1,3}(?:\\,\d{3})+$/.test(n)? n.replace(/\\,/g,''):n));
 s=s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g,'\\operatorname{$1}');
+s=s.replace(/\\(mathrm|mathit|operatorname|text) +(?=\{)/g,'\\$1');
+s=s.replace(/\\mu *(?:\\(?:mathrm|text|textrm) *\{ *([A-Za-z]{1,3}) *\}|([A-Za-z])(?![A-Za-z]))/g,(all,a,b,at,of)=>(meaningOf('μ' +(a||b)).is==='unit'&&(a||/\d(?:\\[, ;]| )*$/.test(of.slice(Math.max(0,at - 20),at)))? '\\mathrm{μ' +(a||b)+ '}':all));
 const T=s.match(/\\[A-Za-z]+|\\[^]|[^]/g)||[];
 let i=0,of='';
 const blank=()=>{while(T[i]===' '||(T[i]&&T[i][0]==='\\'&&SILENT.test(T[i].slice(1))))
@@ -7714,8 +7755,8 @@ if(T[i++]==='_')
 o.sub=group();
 else
 o.sup=group();return o};
-const body=()=>{let o='',d=0;blank();if(/^[-−]$/.test(T[i]||''))
-o=T[i++];while(i < T.length&&(d > 0||!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))){if(T[i]==='(')
+const body=()=>{let o='',d=0;const was=of;blank();if(/^[-−]$/.test(T[i]||''))
+o=T[i++];while(i < T.length&&of===was&&(d > 0||!/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))){if(T[i]==='(')
 d++;
 else if(T[i]===')')
 d--;
@@ -7724,7 +7765,7 @@ o += item()
 const applied=(f)=>' ' + f +(f==='min' ? '\u2061 ':' ');
 function item(){const t=T[i++],c=t.slice(1);
 if(t==='{'){const e=until((x)=>x==='}');
-return e.trim().length > 1&&/[-+−×/=]/.test(e)? '{' + e + '}':e
+return e.trim().length > 1&&!lone(e.trim())&&/[-+−×/=]/.test(e)? '{' + e + '}':e
 }
 if(t==='^'){const e=group();
 return /^[°'"]+$/.test(e)? e:'^{' + e + '}'
@@ -7754,7 +7795,7 @@ return t;
 if(SILENT.test(c))
 return ' ';
 if(/^[dtc]?frac$/.test(c)){const at=i,a=raw(),b=raw(),D='(?:\\\\(?:mathrm|operatorname) *\\{?d\\}?|\\\\differentialD|\\\\partial|d)',m=new RegExp('^ *' + D + ' *(?:\\^ *(\\d|\\{\\d+\\}))? *([^]*)$').exec(a),n=new RegExp('^ *' + D + ' *(\\p{L}|\\\\[a-z]+)(?: *\\^ *(?:\\d|\\{\\d+\\}))? *$','u').exec(b.replace(/\\mathit *\{(\w)\}|\\mathit *(\w)/,'$1$2'));
-if(m&&n&&of!=='?'&&(m[2]===''||/^[^\p{L}]|^\p{L}$/u.test(m[2]))){const e=m[2]? lineOfTeX(m[2],comma):body(),v=lineOfTeX(n[1],comma),k=(m[1]||'').replace(/[{}]/g,'');
+if(m&&n&&(of!=='?'||m[2]==='')&&(m[2]===''||/^[^\p{L}]|^\p{L}$/u.test(m[2]))){const e=m[2]? lineOfTeX(m[2],comma):body(),v=lineOfTeX(n[1],comma),k=(m[1]||'').replace(/[{}]/g,'');
 return ' diff(' + e + ',' + v +(k ? ',' + k:'')+ ')'
 }
 i=at;
@@ -7770,6 +7811,9 @@ if(c[0]==='p'&&T[i]==='{')
 raw();
 return '□'
 }
+if(c==='substack'||c==='boxed'){const e=group();
+return c==='boxed'&&/[-+−×/=]/.test(e)? '{' + e + '}':e
+}
 if(c==='binom')
 return ' comb(' + group()+ ',' + group()+ ')';
 if(c==='left'){blank();
@@ -7777,7 +7821,7 @@ const open=T[i++],e=until((x)=>x==='\\right');
 blank();
 const shut=T[i++];
 if(open==='.'){const v=ends().sub;
-return /^ ?diff\(/.test(e)&&!/ and /.test(v)? e.trim().replace(/\)$/,(e.match(/,/g)||[]).length < 2 ? ',1,':',')+ v.replace(/^.*=/,'')+ ')':e + ' where ' + v
+return /^ *diff\(/.test(e)&&!/ and /.test(v)? e.trim().replace(/\)$/,(e.match(/,/g)||[]).length < 2 ? ',1,':',')+ v.replace(/^.*=/,'')+ ')':e + ' where ' + v
 }
 if(open==='\\{'&&/[,;]/.test(e))
 return '[' + e.replace(/;/g,',')+ ']';
@@ -7812,7 +7856,7 @@ return(c==='sum' ? ' sum(':' product(')+ body()+ ',' + a + ',' + l.sup + ',' + v
 if(c==='lim'){const[v,a='']=ends().sub.split(' to '),m=/^([^]*)\^\{([-+−])\}\s*$/.exec(a);
 return ' limit(' + body()+ ',' +(m ? m[1]:a)+ ',' + v +(m ?(m[2]==='+' ? ',1':',-1'):'')+ ')'
 }
-if(TEXT.test(c)){const w=raw().replace(/\\([A-Za-z]+) ?/g,(x,l)=>LETTERS.get(l)||x).replace(/\\(?=[%$&# ])/g,'');
+if(TEXT.test(c)){const w=raw().replace(/\\(?:cdot|times)(?![A-Za-z])/g,'·').replace(/\\[,; ]/g,' ').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,(u)=>'^' + Array.from(u,(d)=>'0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(d)]).join('')).replace(/\\([A-Za-z]+) ?/g,(x,l)=>LETTERS.get(l)||x).replace(/\\(?=[%$&# ])/g,'');
 if(c==='mathbin')
 return w==='.\\wedge' ? ' .^ ':w.includes('\\')? lineOfTeX(w,comma):' ' + w + ' ';
 const k=/^n([CP])r$/.exec(w);
@@ -7842,7 +7886,7 @@ return applied(c)
 }
 let line=until(()=>false);
 line=line.replace(/(\d+|\p{L}|\([^()]*\)) *⟨([CP])⟩ *((?:\d+|\p{L}|\([^()]*\))(?:\^\{[^{}]*\})?)/gu,(_,n,f,r)=>(f==='C' ? ' comb(':' perm(')+ n + ',' + r + ')').replace(/(?:_\((\d+)\)|\^\{(\d+)\}) +([CP]) +_\((\d+)\)/g,(_,a,b,f,r)=>(f==='C' ? ' comb(':' perm(')+(a||b)+ ',' + r + ')');
-return line.replace(/⏎/g,';').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g,'$1')
+return line.replace(/⏎/g,';').replace(/° +(?=[CF] )/g,'° ').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g,'$1')
 }
 function apart(line,made,tex=true){const mark=differs(marksOf(line),marksOf(made)),a=shapeOf(line,tex),b=a===null ? null:shapeOf(made);
 return a!==null&&b!==null ?(a===b ? '':mark||made):mark

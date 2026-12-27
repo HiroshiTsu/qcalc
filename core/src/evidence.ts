@@ -80,8 +80,9 @@ export function shapeOf(text: string, tex = false): string | null { // (tex: a l
     let up: string[] = [], down: string[] = [], under = false;
     const add = (e: string): void => {
       if (/^\(- /.test(e) && plain(e.slice(3, -1))) { minus = !minus; e = e.slice(3, -1); }
-      const m = /^\[(.*) \/ (.*)\]$/.exec(e);
-      if (m && plain(m[1]) && plain(m[2])) { (under ? down : up).push(...cut(m[1])); (under ? up : down).push(...cut(m[2])); } else (under ? down : up).push(e);
+      // (at its own " / ", not at one inside it: [1 / √([1 / 2])] over 3 was not put into the row, and \frac{\frac{1}{\sqrt{\frac{1}{2}}}}{3} was stopped, 2.3.2)
+      const at = e[0] === '[' ? slash(e) : 0, a = e.slice(1, at), b = e.slice(at + 3, -1);
+      if (at && plain(a) && plain(b)) { (under ? down : up).push(...cut(a)); (under ? up : down).push(...cut(b)); } else (under ? down : up).push(e);
     };
     const row = (): string => (up.length === 1 && !down.length ? up[0] : '[' + up.join(' ') + ' / ' + down.join(' ') + ']');
     add(factor());
@@ -100,6 +101,7 @@ export function shapeOf(text: string, tex = false): string | null { // (tex: a l
   }
   // (is a text of factors one that can be put into the row around it: no bracket cut)
   const plain = (t: string): boolean => { let d = 0; for (const c of t) { if ('[({'.includes(c)) d++; else if ('])}'.includes(c) && --d < 0) return false; if (d === 0 && c === '/') return false; } return d === 0; };
+  const slash = (t: string): number => { for (let j = 0, d = 0; j < t.length; j++) { if ('[({'.includes(t[j])) d++; else if ('])}'.includes(t[j])) d--; else if (d === 1 && t.startsWith(' / ', j)) return j; } return 0; };
   const cut = (t: string): string[] => { const l = ['']; let d = 0; for (const c of t) { if ('[({'.includes(c)) d++; else if ('])}'.includes(c)) d--; if (c === ' ' && !d) l.push(''); else l[l.length - 1] += c; } return l.filter(Boolean); };
   const starts = (): boolean => !!P[i] && (P[i].k !== 'sign' || /^[([{¬]$/.test(P[i].v));
   function factor(): string {
@@ -153,7 +155,9 @@ export function shapeOf(text: string, tex = false): string | null { // (tex: a l
 // ---- the LaTeX of the textbook input as one line
 const SIGN: Readonly<Record<string, string>> = Object.freeze({ times: '×', cdot: '×', ast: '×', div: '/', pm: '±', mp: '∓', degree: '°', circ: '°', le: '≤', leq: '≤', leqq: '≤', leqslant: '≤', ge: '≥', geq: '≥', geqq: '≥', geqslant: '≥', ne: '≠', neq: '≠', lt: '<', gt: '>', approx: '≈', equiv: '=', prime: "'", ldots: '…', dots: '…', cdots: '…',
   neg: '¬', lnot: '¬', partial: ' d ', differentialD: ' d ', bmod: ' mod ', mod: ' mod ', land: ' and ', wedge: ' and ', and: ' and ', lor: ' or ', vee: ' or ', or: ' or ', to: ' to ', rightarrow: ' to ', longrightarrow: ' to ', mapsto: ' to ', lbrack: '[', rbrack: ']', '|': '‖' });
-const SILENT = /^(?:[,;:! ]|q?quad|enspace|(?:thin|med|thick|negthin|nobreak)space|(?:display|text)style|mathstrut|(?:no)?limits|middle)$/, TEXT = /^(?:text|mathrm|mathit|textrm|mathbf|mathsf|operatorname|textit|mbox|mathnormal|mathup|mathbin)$/;
+const SILENT = /^(?:[,;:! ]|q?quad|enspace|(?:thin|med|thick|negthin|nobreak)space|(?:display|text)style|mathstrut|(?:no)?limits|middle|(?:big|Big|bigg|Bigg)[lrm]?)$/, TEXT = /^(?:text|mathrm|mathit|textrm|mathbf|mathsf|operatorname|textit|mbox|mathnormal|mathup|mathbin)$/;
+// ( … ) and nothing after its end
+const lone = (e: string): boolean => { let d = 0; for (let i = 0; i < e.length; i++) { if (e[i] === '(') d++; else if (e[i] === ')' && --d === 0) return i === e.length - 1; if (!d) return false; } return false; };
 /** A LaTeX as one line, as it would be typed, every group in its brackets. */
 export function lineOfTeX(latex: string, comma: boolean): string {
   // (1{,}234{,}567 and 1{,}234.5 are groups with a decimal point, 1{,}5 is 1.5; every pattern begins at a number's first digit: 200,000 of them are read once)
@@ -169,6 +173,9 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   s = s.replace(/(?<![\d.])\d*(?:\.\d+)?(?:\\,\d{1,3}(?!\d))+/g, (n) => (/^\d*\./.test(n) || /^\d{1,3}(?:\\,\d{3})+$/.test(n) ? n.replace(/\\,/g, '') : n));
   // (MathLive writes the names of its keys so: lcm, sgn, Re; stopped until U-16)
   s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
+  s = s.replace(/\\(mathrm|mathit|operatorname|text) +(?=\{)/g, '\\$1'); // (\mathrm {d} x, as an encyclopedia has it)
+  // (\mu\mathrm{m}, 10\,\mu s: the micro of a unit)
+  s = s.replace(/\\mu *(?:\\(?:mathrm|text|textrm) *\{ *([A-Za-z]{1,3}) *\}|([A-Za-z])(?![A-Za-z]))/g, (all, a: string, b: string, at: number, of: string) => (meaningOf('μ' + (a || b)).is === 'unit' && (a || /\d(?:\\[, ;]| )*$/.test(of.slice(Math.max(0, at - 20), at))) ? '\\mathrm{μ' + (a || b) + '}' : all));
   const T = s.match(/\\[A-Za-z]+|\\[^]|[^]/g) || [];
   let i = 0, of = ''; // (of: the variable of the dx that was met)
   const blank = (): void => { while (T[i] === ' ' || (T[i] && T[i][0] === '\\' && SILENT.test(T[i].slice(1)))) i++; };
@@ -178,12 +185,13 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   // (what is below and above a sign)
   const ends = (): { sub: string; sup: string } => { const o = { sub: '', sup: '' }; for (blank(); T[i] === '_' || T[i] === '^'; blank()) if (T[i++] === '_') o.sub = group(); else o.sup = group(); return o; };
   // (the body of Σ, ∏, lim, d/dx: up to the next sign that is in no bracket of its own: d/dx (x² + 1), d/dx sin(x) were stopped, R-02)
-  const body = (): string => { let o = '', d = 0; blank(); if (/^[-−]$/.test(T[i] || '')) o = T[i++]; while (i < T.length && (d > 0 || !/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))) { if (T[i] === '(') d++; else if (T[i] === ')') d--; o += item(); } return o; };
+  const body = (): string => { let o = '', d = 0; const was = of; blank(); if (/^[-−]$/.test(T[i] || '')) o = T[i++]; while (i < T.length && of === was && (d > 0 || !/^(?:[-+−=<>,;)}&·×÷]|\\(?:times|cdot|div|pm|to|rightarrow|right|end|le|leq|ge|geq|ne|neq|approx|land|lor|\\))$/.test(T[i]))) { if (T[i] === '(') d++; else if (T[i] === ')') d--; o += item(); } return o; };
   // (min, a function here and no minute: with the sign for "of" after it)
   const applied = (f: string): string => ' ' + f + (f === 'min' ? '\u2061 ' : ' ');
   function item(): string {
     const t = T[i++], c = t.slice(1);
-    if (t === '{') { const e = until((x) => x === '}'); return e.trim().length > 1 && /[-+−×/=]/.test(e) ? '{' + e + '}' : e; }
+    // ({\left(2 + 3\right)}: its bracket alone, TX-1)
+    if (t === '{') { const e = until((x) => x === '}'); return e.trim().length > 1 && !lone(e.trim()) && /[-+−×/=]/.test(e) ? '{' + e + '}' : e; }
     if (t === '^') { const e = group(); return /^[°'"]+$/.test(e) ? e : '^{' + e + '}'; }
     if (t === '_') return '_(' + group() + ')';
     if (t === '|') { const e = until((x) => x === '|'); return 'abs(' + e + ')'; }
@@ -196,17 +204,18 @@ export function lineOfTeX(latex: string, comma: boolean): string {
     if (SILENT.test(c)) return ' ';
     if (/^[dtc]?frac$/.test(c)) {
       const at = i, a = raw(), b = raw(), D = '(?:\\\\(?:mathrm|operatorname) *\\{?d\\}?|\\\\differentialD|\\\\partial|d)', m = new RegExp('^ *' + D + ' *(?:\\^ *(\\d|\\{\\d+\\}))? *([^]*)$').exec(a), n = new RegExp('^ *' + D + ' *(\\p{L}|\\\\[a-z]+)(?: *\\^ *(?:\\d|\\{\\d+\\}))? *$', 'u').exec(b.replace(/\\mathit *\{(\w)\}|\\mathit *(\w)/, '$1$2'));
-      if (m && n && of !== '?' && (m[2] === '' || /^[^\p{L}]|^\p{L}$/u.test(m[2]))) { const e = m[2] ? lineOfTeX(m[2], comma) : body(), v = lineOfTeX(n[1], comma), k = (m[1] || '').replace(/[{}]/g, ''); return ' diff(' + e + ',' + v + (k ? ',' + k : '') + ')'; }
+      if (m && n && (of !== '?' || m[2] === '') && (m[2] === '' || /^[^\p{L}]|^\p{L}$/u.test(m[2]))) { const e = m[2] ? lineOfTeX(m[2], comma) : body(), v = lineOfTeX(n[1], comma), k = (m[1] || '').replace(/[{}]/g, ''); return ' diff(' + e + ',' + v + (k ? ',' + k : '') + ')'; }
       i = at;
       const up = group() || '1', low = group();
       return '{{' + up + '}/{' + low + '}}';
     }
     if (c === 'sqrt') { blank(); const n = T[i] === '[' ? (i++, until((x) => x === ']')) : ''; return ' √(' + group() + (n ? ',' + n : '') + ')'; }
     if (c === 'placeholder' || c === 'square') { blank(); if (c[0] === 'p' && T[i] === '{') raw(); return '□'; }
+    if (c === 'substack' || c === 'boxed') { const e = group(); return c === 'boxed' && /[-+−×/=]/.test(e) ? '{' + e + '}' : e; }
     if (c === 'binom') return ' comb(' + group() + ',' + group() + ')';
     if (c === 'left') {
       blank(); const open = T[i++], e = until((x) => x === '\\right'); blank(); const shut = T[i++];
-      if (open === '.') { const v = ends().sub; return /^ ?diff\(/.test(e) && !/ and /.test(v) ? e.trim().replace(/\)$/, (e.match(/,/g) || []).length < 2 ? ',1,' : ',') + v.replace(/^.*=/, '') + ')' : e + ' where ' + v; }
+      if (open === '.') { const v = ends().sub; return /^ *diff\(/.test(e) && !/ and /.test(v) ? e.trim().replace(/\)$/, (e.match(/,/g) || []).length < 2 ? ',1,' : ',') + v.replace(/^.*=/, '') + ')' : e + ' where ' + v; }
       if (open === '\\{' && /[,;]/.test(e)) return '[' + e.replace(/;/g, ',') + ']';
       const f = ({ '|': 'abs(', '\\vert': 'abs(', '\\lvert': 'abs(', '\\|': 'norm(', '\\Vert': 'norm(', '\\lfloor': 'floor(', '\\lceil': 'ceil(' } as Record<string, string>)[open];
       return f ? (f === 'abs(' && /^\s*\[/.test(e) ? ' det(' : ' ' + f) + e + ')' : (open === '\\lbrack' ? '[' : open === '\\{' ? '(' : open) + e + (shut === '\\rbrack' ? ']' : shut === '\\}' ? ')' : shut);
@@ -223,7 +232,7 @@ export function lineOfTeX(latex: string, comma: boolean): string {
     if (c === 'sum' || c === 'prod') { const l = ends(), [v, a] = l.sub.split('='); return (c === 'sum' ? ' sum(' : ' product(') + body() + ',' + a + ',' + l.sup + ',' + v + ')'; }
     if (c === 'lim') { const [v, a = ''] = ends().sub.split(' to '), m = /^([^]*)\^\{([-+−])\}\s*$/.exec(a); return ' limit(' + body() + ',' + (m ? m[1] : a) + ',' + v + (m ? (m[2] === '+' ? ',1' : ',-1') : '') + ')'; }
     if (TEXT.test(c)) {
-      const w = raw().replace(/\\([A-Za-z]+) ?/g, (x, l: string) => LETTERS.get(l) || x).replace(/\\(?=[%$&# ])/g, '');
+      const w = raw().replace(/\\(?:cdot|times)(?![A-Za-z])/g, '·').replace(/\\[,; ]/g, ' ').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (u) => '^' + Array.from(u, (d) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(d)]).join('')).replace(/\\([A-Za-z]+) ?/g, (x, l: string) => LETTERS.get(l) || x).replace(/\\(?=[%$&# ])/g, '');
       if (c === 'mathbin') return w === '.\\wedge' ? ' .^ ' : w.includes('\\') ? lineOfTeX(w, comma) : ' ' + w + ' ';
       const k = /^n([CP])r$/.exec(w);
       blank();
@@ -243,7 +252,7 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   let line = until(() => false);
   // (5 nCr 2, ₅C₂)
   line = line.replace(/(\d+|\p{L}|\([^()]*\)) *⟨([CP])⟩ *((?:\d+|\p{L}|\([^()]*\))(?:\^\{[^{}]*\})?)/gu, (_, n: string, f: string, r: string) => (f === 'C' ? ' comb(' : ' perm(') + n + ',' + r + ')').replace(/(?:_\((\d+)\)|\^\{(\d+)\}) +([CP]) +_\((\d+)\)/g, (_, a: string, b: string, f: string, r: string) => (f === 'C' ? ' comb(' : ' perm(') + (a || b) + ',' + r + ')');
-  return line.replace(/⏎/g, ';').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g, '$1'); // (5 − +3: a plus that adds nothing)
+  return line.replace(/⏎/g, ';').replace(/° +(?=[CF] )/g, '° ').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g, '$1'); // (5 − +3: a plus that adds nothing)
 }
 
 /** What is in one of the two and not in the other, or stands otherwise in them; '' when they are the same. */

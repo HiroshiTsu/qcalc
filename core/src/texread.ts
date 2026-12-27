@@ -41,6 +41,16 @@ function recurring(t: string): readonly [string, string] {
   while (y) [x, y] = [y, x % y];
   return [String(p / x), String(q / x)];
 }
+// (2.3.2, TX-3) as formulas are written by others: \big( … \big) is a bracket of another size; \text{m/s}, \mathrm{kg\,m^2\,s^{-2}} are their units one by one; \mu\mathrm{m} is μm
+const isUnit = (w: string): boolean => { const m = meaningOf(w); return m.is === 'unit'; };
+export const plainer = (s: string): string => s.replace(/\\(?:big|Big|bigg|Bigg)[lrm]? *(?![A-Za-z])/g, '')
+  // (25^{\circ}\mathrm{C}, 25^\circ C; 2\,\mu\mathrm{m}, 10\,\mu s after a number)
+  .replace(/(?:\{\})?\^ *(?:\\circ|\{ *\\circ *\}) *(?:\\,|\\ )? *(?:\\(?:mathrm|text|textrm) *\{ *([CF]) *\}|([CF])(?![A-Za-z_^({]| *\\left))/g, (_, a?: string, b?: string) => '\\,\\mathrm{°' + (a || b) + '}')
+  .replace(/\\(?:mu|upmu|textmu) *\\(?:mathrm|text|textrm) *\{ *([A-Za-z]{1,3}) *\}|(?<=\d(?:\\[, ;]| )*)\\mu *([A-Za-z])(?![A-Za-z_({])/g, (all, a?: string, b?: string) => (isUnit('μ' + (a || b)) ? '\\mathrm{μ' + (a || b) + '}' : all))
+  .replace(/\\(?:mathrm|text|textrm|mbox) *\{((?:[^{}\\]|\\(?:cdot|times|,|;| |%|mu|Omega)|\^ *\{ *[-−]?\d+ *\})+)\}/g, (all, t: string) => {
+    const u = t.replace(/\\mu *(?=[A-Za-z])/g, 'μ').replace(/\\Omega *(?![A-Za-z])/g, 'Ω'), l = u.replace(/\\(?:cdot|times)(?![A-Za-z])/g, '·').match(/[\p{L}µ°]+/gu) || [];
+    return /[/·^⁻²³]|\\(?:cdot|times|,)|[\p{L}] +[\p{L}]/u.test(u.trim()) && !/[^\p{L}µ°\s/·*^{}()\d⁻⁰¹²³⁴⁵⁶⁷⁸⁹\-−\\,;]/u.test(u) && l.length > 0 && l.every(isUnit) ? '\\,' + u.replace(/\\[A-Za-z]+|[\p{L}µ°]+/gu, (w) => (w[0] === '\\' ? w : '\\mathrm{' + w + '}')) : all;
+  });
 // comma: the decimal sign is ",": 1,5 and 1.234,5 as they are typed on a keyboard, and the values are apart by ";" (NG-528)
 function tokens(s: string, comma: boolean): Tok[] {
   return s.split(QUOTED).flatMap((x, i): Tok[] => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x, comma)));
@@ -56,6 +66,7 @@ function signs(s: string, comma: boolean): Tok[] {
   s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a: string, b: string) => '\\mathrm{' + (a || b) + '}');
   // (MathLive writes the names it does not know so, of the keys ₙCᵣ and ₙPᵣ: {perm}(5, 2) could not be read, NG-162)
   s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
+  s = plainer(s);
   for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+|\.(?![\d.]))?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
     if (m[1] !== undefined || m[2] !== undefined) out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
     // (MathLive writes a decimal comma as {,}: 1{,}5)
@@ -180,8 +191,16 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
     }
   }
+  // {\left(2\right)} at p, a { } with one bracket in it and nothing else, as SymPy writes the values of a function: \ln{\left(2\right)}^{2} is drawn as \ln\left(2\right)^2
+  // is, and is (ln 2)² as that one (2.3.2, TX-1: it was ln(2²))
+  function braced(): boolean {
+    if (!ch('{') || !(ch('(', 1) || (cs('left', 1) && ch('(', 2)))) return false;
+    for (let i = p + 1, d = 0; i < T.length; i++) { const { t, v } = T[i]; if (t === 'ch' && '({['.includes(v)) d++; else if (t === 'ch' && ')}]'.includes(v) && --d === 0) return !!T[i + 1] && T[i + 1].t === 'ch' && T[i + 1].v === '}'; }
+    return false;
+  }
   // (…) or \left(…\right), its values; null: none here
   function brackets(alone = false): Tree[] | null {
+    if (!alone && braced()) { p++; const l = brackets(); need('}'); return l; }
     const was = taking;
     taking = alone;
     if (ch('(')) { p++; const l = list(() => ch(')')); shut(')'); taking = was; return l; }
@@ -405,6 +424,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const e = box();
       return n === null ? call('sqrt', [e]) : n.k === 'num' && n.text === '3' ? call('cbrt', [e]) : call('root', [e, n]);
     }
+    if (v === 'substack' || v === 'boxed') return box(); // (one line of it: \right|_{\substack{x=1}})
     if (/^[dt]?binom$/.test(v)) return call('comb', [box(), box()]);
     if (v === 'neg' || v === 'lnot') return not(true);
     if (v === 'int' || v === 'intop') return integral();
