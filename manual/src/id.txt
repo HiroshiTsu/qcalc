@@ -1236,6 +1236,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :example: 5 3 8 1 9 2 7 4 6 diurutkan dengan 30 perbandingan dan 17 pertukaran (bubble sort); 42 ditemukan di posisi 7 dalam 4 kali pencarian dengan pencarian biner.
 :tip: “O( ) dan waktu” menunjukkan berapa lama n = 1000 diproses pada setiap orde dengan 10⁹ langkah per detik.
 :tip: Mode [[Pseudo-language trace (FE)]] menjalankan program dalam bahasa semu ujian FE Jepang (bagian B) dan membuat tabel penelusurannya: satu baris per langkah dengan baris program, hasilnya, dan nilai-nilai sesudahnya; ketuk satu baris untuk menyorot baris programnya. Contoh gcd(84, 36) mengembalikan 12 dalam 12 langkah.
+:tip: Mode ini juga membaca ungkapan dari soal yang diterbitkan IPA: `7 ÷ 2 の商`, `n が 2 以下`, `{5個の 0}`, `x の値 を出力する` (hasil cetaknya ditampilkan), `繰返し処理を終了する`. ÷ dari dua bilangan bulat membuang bagian desimalnya, dan ada baris yang memberitahukannya; dengan catatan `/* 実数として計算する */` pada barisnya, bagian itu dipertahankan.
 
 ## prob-more | Peluang dan statistik (tambahan)
 :what: Bayes, nilai harapan, rantai Markov, uji z dan t, uji χ², korelasi, pemulusan, peta kendali x̄-R, kurva OC, dan Monte Carlo.

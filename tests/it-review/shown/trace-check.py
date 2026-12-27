@@ -19,6 +19,7 @@ for i, (x, y) in enumerate(zip(q, a)):
         kinds['value'] += 1
         if y['err']: why = 'error: %s' % y['err']
         elif y['stopped'] or not same(w['v'], y['v']): why = 'value %s, shown %s' % (w['v'], y['v'])
+        elif 'out' in w and w['out'] != y.get('printed'): why = 'printed %s, shown %s' % (str(w['out'])[:80], str(y.get('printed'))[:80])
         elif y['steps'] != w['steps']: why = 'steps %d, shown %d' % (w['steps'], y['steps'])
     if not why:
         for j, (r, s) in enumerate(zip(w['rows'], y['rows'])):

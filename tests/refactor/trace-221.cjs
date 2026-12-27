@@ -5,6 +5,7 @@
 //   TR14  (TR-a) a whole number beyond 2^53 is refused, not rounded without a word; a 実数型 is not
 //   TR15  (TR-b) a while loop inside a do … while
 //   TR16  (TR-c) a text in quotes stays as typed; '…' and “…” in a declaration; if (i<-1); a parameter without a type
+//   TR17  (2.3.2, feature/next-trace-ipa) the words of the questions of IPA; a name with the letters of such a word stays a name; what is not read is refused
 // node --test tests/refactor/trace-221.cjs, on another tree: node tests/refactor/trace-221.cjs <tree>
 'use strict';
 const vm = require('node:vm');
@@ -60,4 +61,19 @@ test('TR16 texts, <- and types', () => {
   assert.equal(run('○整数型: f(整数型: i)\nif (i<-1)\nreturn 1\nendif\nreturn 0', 'f(-2)'), '1');
   assert.equal(run('○整数型: f(整数型: i)\n整数型: k<-3\nk<-k＋i<-2\nreturn k', 'f(-9)'), 'true');
   assert.equal(run('大域: 実数型: x ← 1\n○整数型: f(x)\nreturn x ÷ 2', 'f(7)'), '3');
+});
+test('TR17 the words of the questions of IPA', () => {
+  const f = (body, call, head) => run('○' + (head || '整数型: f(整数型: a, 整数型: b)') + '\n' + body, call || 'f(17, 5)');
+  assert.equal(f('return (a ＋ b) ÷ 2 の商'), '11'); assert.equal(f('return a×2＋a÷bの余り×3'), '40');
+  assert.equal(f('if (a が 17 と等しい and bが5以下 and not (b が 5 より小さい))\nreturn 1\nendif\nreturn 2'), '1');
+  assert.equal(f('return {2個の {3個の 7}}', 'f(1, 2)', '整数型の二次元配列: f(整数型: a, 整数型: b)'), '{{7, 7, 7}, {7, 7, 7}}');
+  assert.equal(f('整数型の二次元配列: m ← {a行b列の 0}\nreturn mの行数 × 10 ＋ m の列数', 'f(3, 4)'), '34');
+  assert.equal(f('return sの(iの値＋1)文字目の文字', 'f("あいう", 1)', '文字型: f(文字列型: s, 整数型: i)'), '"い"');
+  assert.equal(f('整数型: s ← 0, x\nfor (xにaの要素を順に代入する)\nif (x が 未定義)\n繰返し処理を終了する\nendif\ns ← s ＋ x\nendfor\nreturn s', 'f({1, 2, 未定義の値, 4})', '整数型: f(整数型の配列: a)'), '3');
+  assert.equal(f('return a ÷ b /* 実数として計算する */', 'f(3, 4)', '実数型: f(整数型: a, 整数型: b)'), '0.75');
+  assert.equal(f('整数型: 行 ← 2, 以上 ← 3\nreturn 合計が × 10 + 行 + 以上', 'f(4)', '整数型: f(整数型: 合計が)'), '45');
+  for (const x of ['a × b の商', 'a の 3', '{3行の 0}']) assert.throws(() => f('return ' + x), /cannot be read/, x);
+  assert.throws(() => f('if (a が 3)\nreturn 1\nendif\nreturn 2'), /cannot be read/); assert.throws(() => f('繰返し処理を終了する\nreturn 1'), /outside a loop/);
+  const r = trace.run(trace.parse('○g()\n整数型: y ← 1, z ← 2\nyの値 と zの値 をこの順にコンマ区切りで出力する\n"と" を出力する\nz ← z ÷ y\ny ← y ÷ z'), 'g()');
+  assert.equal(r.printed.join('|'), '1,2|と'); assert.equal(r.dropped, 6); // (1 ÷ 2 dropped its fraction, 2 ÷ 1 did not)
 });

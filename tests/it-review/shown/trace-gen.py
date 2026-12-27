@@ -9,13 +9,14 @@ class Err(Exception):
 U = object()   # undefined
 class Stop(Exception): pass
 # --- expressions: (kind, …), typed: 'i' int, 'r' real, 'b' bool, 's' string
-PREC = {'or':1,'and':2,'≠':4,'≦':4,'≧':4,'<':4,'=':4,'>':4,'+':5,'-':5,'×':6,'÷':6,'mod':6}
+PREC = {'or':1,'and':2,'≠':4,'≦':4,'≧':4,'<':4,'=':4,'>':4,'+':5,'-':5,'×':6,'÷':6,'mod':6,'商':6,'余り':6}
+SAID = {'=': ['と等しい'], '≠': ['と等しくない'], '<': ['より小さい', '未満'], '>': ['より大きい'], '≦': ['以下'], '≧': ['以上']}
 def text(e, up=0, right=False):
     k = e[0]
     if k == 'num': return e[2] if len(e) > 2 else str(e[1])
     if k == 'str': return '"%s"' % e[1]
     if k == 'bool': return 'true' if e[1] else 'false'
-    if k == 'var': return e[1]
+    if k == 'var': return e[1] + (R.choice(['の値', ' の値']) if R.random() < .04 else '')
     if k == 'idx': return '%s[%s]' % (e[1], (', ' if R.random()<.7 else ',').join(text(x) for x in e[2]))
     if k == 'len': return R.choice(['%s の要素数','%sの要素数']) % e[1]
     if k == 'len2': return '%s[%s]の要素数' % (e[1], text(e[2]))
@@ -27,7 +28,9 @@ def text(e, up=0, right=False):
         t = 'not ' + text(e[1], 7 if e[1][0] in ('bin',) else 3); return '(' + t + ')' if up > 3 else t
     if k == 'bin':
         op = e[1]; p = PREC[op]
-        t = text(e[2], p) + sp(op) + text(e[3], p, True)
+        if op in ('商', '余り'): t = text(e[2], p) + sp('÷') + text(e[3], p, True) + R.choice([' の', 'の']) + op
+        elif op in SAID and R.random() < .3: g = R.choice(['', ' ']); t = text(e[2], p) + R.choice([' が ', 'が', 'が ']) + text(e[3], p, True) + g + R.choice(SAID[op])
+        else: t = text(e[2], p) + sp(op) + text(e[3], p, True)
         need = p < up or (p == up and right) or (p == 4 and up == 4)
         return '(' + t + ')' if need or R.random() < .05 else t
     raise Exception(k)
@@ -52,8 +55,9 @@ def js(x):   # a double as JavaScript writes it
 class F: pass
 def tdiv(a, b): q = abs(a) // abs(b); return q if (a < 0) == (b < 0) else -q
 def tmod(a, b): return a - b * tdiv(a, b)
+BRK = object()
 class M:
-    def __init__(s, prog): s.fn = prog['fn']; s.G = {}; s.rows = []; s.steps = 0; s.d = 0
+    def __init__(s, prog): s.out = []; s.fn = prog['fn']; s.G = {}; s.rows = []; s.steps = 0; s.d = 0
     def log(s, ln, res, v):
         s.steps += 1
         if s.steps > 3000: raise Stop()
@@ -101,7 +105,7 @@ class M:
             r = a + b
         elif op == '-': r = a - b
         elif op == '×': r = a * b
-        elif op == '÷':
+        elif op in ('÷', '商'):
             if b == 0: raise Err('div', ln)
             r = a / b if real else tdiv(a, b)
         else:
@@ -139,6 +143,19 @@ class M:
             elif k == 'push':
                 a = v[st[2]] if st[2] in v else s.G[st[2]]; a.append(s.conv(s.ev(st[3], v, ln), st[4])); s.log(ln, None, v)
             elif k == 'call': r = s.call(st[2], [s.ev(x, v, ln) for x in st[3]], ln); s.log(ln, None, v)
+            elif k == 'brk': s.log(ln, '', v); return BRK
+            elif k == 'out':
+                t = st[3].join((lambda x: x if isinstance(x, str) else fmt(x))(s.ev(e, v, ln)) for e in st[2])
+                if len(t) > 10000: raise Err('long', ln)
+                s.out.append(t); s.log(ln, t, v)
+            elif k == 'each':
+                _, _, name, a, body2 = st; xs = list(s.ev(a, v, ln))
+                if name not in v: v[name] = U
+                if not xs: s.log(ln, None, v)
+                for x in xs:
+                    v[name] = x; s.log(ln, None, v); r = s.run(body2, v)
+                    if r is BRK: break
+                    if r: return r
             elif k == 'ret':
                 x = s.ev(st[2], v, ln); s.log(ln, fmt(x), v); return (x,)
             elif k == 'if':
@@ -157,10 +174,12 @@ class M:
                     x = s.ev(st[2], v, ln); s.log(ln, fmt(x), v)
                     if not x: break
                     r = s.run(st[3], v)
+                    if r is BRK: break
                     if r: return r
             elif k == 'do':
                 while True:
                     r = s.run(st[3], v)
+                    if r is BRK: break
                     if r: return r
                     x = s.ev(st[2], v, st[4]); s.log(st[4], fmt(x), v)
                     if not x: break
@@ -171,6 +190,7 @@ class M:
                     lim = s.ev(b, v, ln); ok = v[name] >= lim if down else v[name] <= lim; s.log(ln, None, v)
                     if not ok: break
                     r = s.run(body2, v)
+                    if r is BRK: break
                     if r: return r
                     q = s.ev(c, v, ln) if c else 1
                     v[name] = v[name] - q if down else v[name] + q; s.log(ln, None, v)
@@ -187,7 +207,7 @@ class M:
         return s.conv(r[0], f['ret']) if r else None
 # --- making a program
 class G:
-    def __init__(s): s.lines = []; s.fns = {}; s.glob = {}; s.n = 0
+    def __init__(s): s.loops = 0; s.lines = []; s.fns = {}; s.glob = {}; s.n = 0
     def name(s, pre): s.n += 1; return R.choice([pre + str(s.n), pre + '_' + str(s.n), '変数' + str(s.n), pre.upper() + str(s.n)])
     def w(s, t, ind):
         t = R.choice(['  ', '\t', '　']) * ind + t
@@ -210,7 +230,7 @@ class G:
                 c = [k for k, f in s.fns.items() if f['ret'] == 'i']
                 if c: f = R.choice(c); return ('call', f, [s.arg(t, sc, d) for _, t in s.fns[f]['p']])
             if r < .62: return ('neg', s.expr('i', sc, d + 1))
-            return ('bin', R.choice(['+','-','×','÷','mod','+','-','×']), s.expr('i', sc, d + 1), s.expr('i', sc, d + 1))
+            return ('bin', R.choice(['+','-','×','÷','mod','+','-','×','商','余り']), s.expr('i', sc, d + 1), s.expr('i', sc, d + 1))
         if ty == 'r':
             ar = [k for k, t in sc.items() if t == 'ar']
             if d > 2 or r < .35:
@@ -238,7 +258,7 @@ class G:
         if t[0] == 'a': c = [k for k, q in sc.items() if q == t]; return ('var', R.choice(c)) if c else ('arr', [('num', 1), ('num', 2)] if t == 'ai' else [('num', 1.5, '1.5')])
         return s.expr(t, sc, max(d + 1, 2))
     def block(s, sc, ind, ret, depth, fresh):
-        out = []; loc = dict(sc)
+        out = []
         for _ in range(R.randint(1, 4 if depth else 6)):
             r = R.random()
             if r < .4:
@@ -263,17 +283,25 @@ class G:
                 v = s.name('i'); down = R.random() < .4; lo, hi = ('num', R.randint(0, 3)), s.expr('i', sc, 2) if R.random() < .3 else ('num', R.randint(0, 6))
                 st = R.choice([None, None, ('num', 1), ('num', 2), ('num', 3)]); a, b = (hi, lo) if down else (lo, hi)
                 ln = s.w('for (%s を %s から %s まで %s%s)' % (v, text(a), text(b), (text(st) + R.choice([' ずつ ','ずつ'])) if st else '', '減らす' if down else '増やす'), ind)
-                body = s.block({**sc, v: 'i'}, ind + 1, ret, depth + 1, fresh | {v}); s.w('endfor', ind); out.append(('for', ln, v, a, b, st, down, body))
+                s.loops += 1; body = s.block({**sc, v: 'i'}, ind + 1, ret, depth + 1, fresh | {v}); s.loops -= 1; s.w('endfor', ind); out.append(('for', ln, v, a, b, st, down, body))
             elif r < .93 and depth < 2:
                 # a counted while / do
                 v = s.name('w'); ln = s.w('整数型: %s ← 0' % v, ind); out.append(('decl', ln, [(v, ('num', 0), 'i')])); lim = R.randint(0, 5); c = ('bin', '<', ('var', v), ('num', lim))
                 if R.random() < .4: c = ('bin', 'and', c, s.expr('b', sc))
                 inc = lambda ind: ('set', s.w(v + ' ← ' + v + ' + 1', ind), ('var', v), ('bin', '+', ('var', v), ('num', 1)), 'i')
                 if R.random() < .5:
-                    ln = s.w('while (' + text(c) + ')', ind); body = [inc(ind + 1)] + s.block({**sc, v: 'i'}, ind + 1, ret, depth + 1, fresh | {v}); s.w('endwhile', ind); out.append(('while', ln, c, body))
+                    ln = s.w('while (' + text(c) + ')', ind); s.loops += 1; body = [inc(ind + 1)] + s.block({**sc, v: 'i'}, ind + 1, ret, depth + 1, fresh | {v}); s.loops -= 1; s.w('endwhile', ind); out.append(('while', ln, c, body))
                 else:
-                    ln = s.w('do', ind); body = [inc(ind + 1)] + s.block({**sc, v: 'i'}, ind + 1, ret, depth + 1, fresh | {v}); l2 = s.w('while (' + text(c) + ')', ind); out.append(('do', ln, c, body, l2))
-            elif ret and depth and r < .96:
+                    ln = s.w('do', ind); s.loops += 1; body = [inc(ind + 1)] + s.block({**sc, v: 'i'}, ind + 1, ret, depth + 1, fresh | {v}); s.loops -= 1; l2 = s.w('while (' + text(c) + ')', ind); out.append(('do', ln, c, body, l2))
+            elif r < .945 and depth < 3 and [k for k, t in sc.items() if t in ('ai', 'ar')]:
+                a = R.choice([k for k, t in sc.items() if t in ('ai', 'ar')]); v = s.name('e'); ln = s.w('for (%s に %s の要素を順に代入する)' % (v, a) if R.random() < .5 else 'for (%sに%sの要素を順に代入する)' % (v, a), ind)
+                s.loops += 1; body = s.block({**sc, v: sc[a][1]}, ind + 1, ret, depth + 1, fresh | {v}); s.loops -= 1; s.w('endfor', ind); out.append(('each', ln, v, ('var', a), body))
+            elif r < .955 and s.loops:
+                out.append(('brk', s.w(R.choice(['繰返し処理を終了する', '繰り返し処理を終了する']), ind)))
+            elif r < .97:
+                es = [s.expr(R.choice('iisb'), sc, 2) for _ in range(R.randint(1, 3))]; q = R.choice([('コンマ', ','), ('空白', ' ')])
+                out.append(('out', s.w(' と '.join(text(e) for e in es) + (R.choice([' を', 'を']) if len(es) == 1 else ' をこの順に%s区切りで' % q[0]) + '出力する', ind), es, q[1]))
+            elif ret and depth and r < .985:
                 e = s.expr(ret, sc); ln = s.w('return ' + text(e), ind); out.append(('ret', ln, e))
         return out
     def func(s, name, main):
@@ -308,7 +336,7 @@ for _ in range(N):
     m = M({'fn': g.fns}); w = {}
     try:
         for ln, v, x in gl: m.G[v] = x; m.log(ln, [v, fmt(x)], None)
-        r = m.call(names[-1], args, 0); w = {'v': fmt(r)}
+        r = m.call(names[-1], args, 0); w = {'v': fmt(r), 'out': m.out[:400]}
     except Err as e: w = {'err': list(e.args)}
     except Stop: w = {'stopped': True}
     w['steps'] = min(m.steps, 3000); w['rows'] = m.rows

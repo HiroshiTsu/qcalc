@@ -1236,6 +1236,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :example: 5 3 8 1 9 2 7 4 6 ordenados com 30 comparações e 17 trocas (bubble sort); 42 encontrado na posição 7 em 4 tentativas por busca binária.
 :tip: “O( ) e tempo” mostra quanto tempo n = 1000 leva em cada ordem a 10⁹ passos por segundo.
 :tip: O modo [[Pseudo-language trace (FE)]] executa um programa na pseudolinguagem do exame FE do Japão (parte B) e faz a sua tabela de rastreamento: uma linha por passo com a linha do programa, o que deu e os valores depois; um toque numa linha destaca a linha do programa. O exemplo gcd(84, 36) devolve 12 em 12 passos.
+:tip: Ele também lê as expressões das questões publicadas pela IPA: `7 ÷ 2 の商`, `n が 2 以下`, `{5個の 0}`, `x の値 を出力する` (o que é impresso aparece), `繰返し処理を終了する`. ÷ de dois inteiros descarta a parte decimal, e uma linha avisa; com a nota `/* 実数として計算する */` na linha, ela é mantida.
 
 ## prob-more | Probabilidade e estatística (mais)
 :what: Bayes, valores esperados, cadeias de Markov, testes z e t, testes χ², correlação, suavização, cartas de controle x̄-R, curvas CO e Monte Carlo.

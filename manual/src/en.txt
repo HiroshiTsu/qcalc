@@ -1236,6 +1236,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :example: 5 3 8 1 9 2 7 4 6 sorted with 30 comparisons and 17 swaps (bubble sort); 42 found at place 7 in 4 looks by binary search.
 :tip: "O( ) and time" shows how long n = 1000 takes in each order at 10⁹ steps a second.
 :tip: The mode [[Pseudo-language trace (FE)]] runs a program in the pseudo-language of the FE exam of Japan (subject B) and makes its trace table: a row for each step with the line, what it gave and the values after it; a tap on a row lights its line. The example gcd(84, 36) returns 12 in 12 steps.
+:tip: It also reads the words of the questions that IPA publishes: `7 ÷ 2 の商`, `n が 2 以下`, `{5個の 0}`, `x の値 を出力する` (what is printed is shown), `繰返し処理を終了する`. ÷ of two whole numbers drops the fraction, and a line says so; with the note `/* 実数として計算する */` on its line it is kept.
 
 ## prob-more | Probability and statistics (more)
 :what: Bayes, expected values, Markov chains, z- and t-tests, χ² tests, correlation, smoothing, x̄-R control charts, OC curves and Monte Carlo.
