@@ -1696,6 +1696,7 @@
 
 ## QCalc実装3
 
+- 12-27 QCalc実装3：38 番 済み。feature/next-38 = 232e65e5（作業の枝は速い 4 組だけ、枠は全部を終わりまで。時間 59 % 減。SOUDAN (33)）。
 - 12-27 QCalc実装3：20 万桁は 4cb8e917 でも桁の違い 0。計算メモ・CSV・RPN の無作為の比べで「高」は無し。次の版：feature/next-28（メモの答えの形）、feature/next-34（履歴の CSV）は済。
 - 12-27 QCalc実装3：LB-1〜6（履歴の行を直した時の名前の値、ans + π、n := f(n)）を直して push（fix/last-3b-231 = c055a7b3、fa550f81 入り）。test-defedit231 15/15、test-histwalk231 12/12、core 664。
 - 12-27 QCalc実装3：fix/since-3-231 = 168ecf30（since-230 の英字の 98 式、直す物なし。.so 8e020aac の試験は全部合格）
