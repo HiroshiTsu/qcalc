@@ -131,6 +131,7 @@
       if (H && it._h === H) continue;
       it.classList.remove('live');
       const l = it.querySelector(':scope > .h-live'); if (l) l.remove();
+      fitMatrices(it); // ((2.3.1, HW-1) its answer, hidden until now, made to fit the width of now)
     }
     if (!H) { liveCellOff(true); return; }
     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === H);

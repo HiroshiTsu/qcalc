@@ -4443,7 +4443,7 @@
       one(l, base);
     }
     // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
-    for (const l of fit.filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    for (const l of fit.filter((x) => !(x.clientWidth > 0) || x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
     function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
@@ -4454,7 +4454,8 @@
         l.style.fontSize = (base * k).toFixed(3) + 'em';
       }
       // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
-      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + slack) l.classList.remove('nw');
+      // ((2.3.1, HW-1) and a line that is not shown now (its row edited in its place) has no width to measure: it may break, so that nothing is past the edge when it is shown)
+      if (wrapMode() !== 'none' && (!(l.clientWidth > 0) || l.scrollWidth > l.clientWidth + slack)) l.classList.remove('nw');
       // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
       if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack) mjRedraw(l);
     }
@@ -8579,10 +8580,14 @@
     return got;
   }
   async function askValue(x, text) {
-    const now = engineOpts.shown(), o = engineOpts.value({ fraction: 'auto' }, x.opts || {}), r = x.ask ? await lineAgain(x.ask, o, 4000) : null;
+    const now = engineOpts.shown(), o0 = engineOpts.value({ fraction: 'auto' }, x.opts || {});
+    // (F7-4: whether the line gives the answer shown is asked with 20 digits at least: with the digits set to 5, 3 pc to km, 92570327000000, was not kept, compared with 9.2570E13)
+    const o = x.near ? Object.assign({}, o0, { precision: Math.max(Number(o0.precision) || 0, 20) }) : o0, r = x.ask ? await lineAgain(x.ask, o, 4000) : null; // num-ok: count
     const given = came(r) && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
     const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
-    const agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
+    // (F7-5: a tool that does not say in which base its number is shows it as it is set, or with decimals: it is another number only where it is one in both. With base 2, π r² ≈ 1.00111 was not kept)
+    let agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
+    if (agrees === false && !x.base && now.base && String(now.base) !== '10') agrees = await sameAsShown(input, text, now.base);
     if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
@@ -11540,6 +11545,7 @@
       if (H && it._h === H) continue;
       it.classList.remove('live');
       const l = it.querySelector(':scope > .h-live'); if (l) l.remove();
+      fitMatrices(it); // ((2.3.1, HW-1) its answer, hidden until now, made to fit the width of now)
     }
     if (!H) { liveCellOff(true); return; }
     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === H);
