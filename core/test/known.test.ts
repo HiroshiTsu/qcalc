@@ -70,7 +70,7 @@ test('KN10 after "to": every form that the engine takes there (Calculator-calcul
   for (const f of forms.split('|')) assert.equal(parse('5 to ' + f).k, 'to', f);
   for (const c of ['3 km to m to cm', 'factorize 360 to hex', 'expand (x+1)^2 to hex']) assert.equal(parse(c).k, 'to', c);
   for (const u of ['km', 'ft + in', 'mtr', '?km', 'b?m', 'km/h', 'mph', 'arcsec', 'rem', 'jpy', 'EUR', 'nautical_mile', 'kWh', 'fl oz', 'm2']) assert.notEqual(parse('x to ' + u).k, 'refused', u);
-  for (const [t, w] of [['now to IST', 'IST'], ['5 m to apples', 'apples'], ['255 to int8', 'int8'], ['5 to unit', 'unit'], ['5 kWh to foo J', 'foo']]) { const n = parse(t); assert.equal(n.k === 'refused' && n.why + ':' + n.text, 'word:' + w, t); }
+  for (const [t, w] of [['now to GST', 'GST'], ['5 m to apples', 'apples'], ['255 to int8', 'int8'], ['5 to unit', 'unit'], ['5 kWh to foo J', 'foo']]) { const n = parse(t); assert.equal(n.k === 'refused' && n.why + ':' + n.text, 'word:' + w, t); }
 });
 test('KN11 sen, tg, cotg, ctg, cotan, cosec, with arc, h, arg: the functions of the schools of Spain, Latin America, Brazil, Italy; a name of the user\'s first; no word is cut at them', () => {
   const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) : String(forEngine(n)); };
@@ -139,8 +139,8 @@ test('KN20 (full test of 2.3.1) mln is a million, and m · ln where m is a varia
   for (const [t, w] of [['mln 2', 'million*2'], ['5 mln', '5*million'], ['5 mln m', '5*million*m'], ['(5) mln', '(5)*million'], ['5 mln USD', '5*million*USD'], ['2piEi(5)', '2*pi*Ei(5)'], ['piFV(5)', 'pi*FV(5)'], ['2pimod(5, 2)', '2*pi*mod(5, 2)'], ['2pixor(5, 2)', '2*pi*xor(5, 2)']] as const) assert.equal(sent(t).replace(/ /g, ''), w.replace(/ /g, ''), t);
   assert.match(sent('integrate(mln m, m)'), /\\m\*ln\(\\m\)/);
 });
-test('KN21 a function that is not known is named also with an accent in its name: raíz(9), máximo(3, 4), média(3, 4)', () => {
-  for (const [t, w] of [['raíz(9)', 'raíz'], ['máximo(3, 4)', 'máximo'], ['2média(3, 4)', 'média'], ['Größe(2)', 'Größe'], ['√(raíz(9))', 'raíz']] as const) { const n = parse(t); assert.equal(n.k === 'refused' ? n.why + ' ' + n.text : n.k, 'function ' + w, t); }
+test('KN21 a function that is not known is named also with an accent in its name: raízes(9), máximo(3, 4), média(3, 4)', () => {
+  for (const [t, w] of [['raízes(9)', 'raízes'], ['máximo(3, 4)', 'máximo'], ['2média(3, 4)', 'média'], ['Größe(2)', 'Größe'], ['√(raízes(9))', 'raízes']] as const) { const n = parse(t); assert.equal(n.k === 'refused' ? n.why + ' ' + n.text : n.k, 'function ' + w, t); }
 });
 test('KN22 (full test of 2.3.1) the last answer and the words of numbers are whole, whatever letters are variables: ans was a × n × s beside n and s', () => {
   const words = ['ans', 'ans2', 'inf', 'true', 'false', '5 million', '5 billion', '5 percent', '2 ans', '1/ans', 'sin ans', '√ans', 'πans', 'ans!', 'pi', '5 thousand'], sent = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text].join(' ') : n.k === 'other' ? 'other' : String(forEngine(n)); };
@@ -166,4 +166,21 @@ test('KN25 (full test of 2.3.1) money with its code first, USD100 to EUR, as EUR
   for (const [t, w] of [['USD100 to EUR', 'USD*100 to EUR'], ['EUR2', 'EUR*2'], ['usd5', 'usd*5'], ['JPY1000 + 5 JPY', 'JPY*1000+5*JPY'], ['2 × EUR5', '2*EUR*5'], ['USD5/h', 'USD*5/h'], ['EUR2.50', 'EUR*2.50']] as const) assert.equal(sent(t).replace(/[()]/g, ''), w, t);
   for (const t of ['3 usd2', '5 USD2', '(5)USD2', 'try1', 'all5', 'CO2 + 1', 'USD2x', 'top2']) assert.equal(parse(t).k, 'refused', t);
   useDefined(() => ['USD1']); try { assert.equal(sent('USD1 + 1').replace(/ /g, ''), 'USD1+1'); } finally { useDefined(null); }
+});
+test('KN31 the functions of the lower school by their names in other languages, before a bracket: mcd, mdc, pgcd, ggT, FPB; mcm, mmc, ppcm, kgV, KPK; raíz, racine, radice, Wurzel, akar; máx, mín (item 12)', () => {
+  const sent = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? String(n.why) + ' ' + ('text' in n ? n.text : '') : String(forEngine(n)); };
+  for (const [t, w] of [['mcd(12, 8)', 'gcd(12, 8)'], ['MCD(12; 8)', 'gcd(12, 8)'], ['mdc (12, 8)', 'gcd(12, 8)'], ['2pgcd(12, 18)', '2*gcd(12, 18)'], ['ggT(12, 8)', 'gcd(12, 8)'], ['FPB(12, 8)', 'gcd(12, 8)'], ['mcm(4, 6)', 'lcm(4, 6)'], ['mcm((1 + 2) × 2, 4)', 'lcm((1+2)*2, 4)'],
+    ['mmc(4, 6)', 'lcm(4, 6)'], ['ppcm(4, 6)', 'lcm(4, 6)'], ['kgV(4, 6)', 'lcm(4, 6)'], ['KPK(4, 6)', 'lcm(4, 6)'], ['raíz(9)', 'sqrt(9)'], ['Raiz (9) + 1', 'sqrt(9)+1'], ['racine(2)²', 'sqrt(2)^2'], ['radice(9)', 'sqrt(9)'], ['Wurzel(9)', 'sqrt(9)'], ['akar(9)', 'sqrt(9)'], ['máx(3, 4)', 'max(3, 4)'], ['Mín(3, 4)', 'min(3, 4)'],
+    // (micrometers stay, and a word alone is none of them)
+    ['5 mcm', '5*mcm'], ['raíz', 'word raíz'], ['mdc', 'word mdc'], ['xraiz(9)', 'function xraiz'], ['raíz(8, 3)', 'function raíz']]) assert.equal(sent(t!), w, t);
+  useDefined(() => ['mcd'], () => false, () => null);
+  try { assert.doesNotMatch(sent('mcd(12)'), /gcd/); assert.doesNotMatch(sent('mcd(12, 8)'), /gcd/); } finally { useDefined(null); }
+});
+test('KN32 now to CST: two places have it, and both ways to write it are said; beside no time it is an unknown word (item 13)', () => {
+  const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text, n.first, n.second].filter(Boolean).join(' ') : n.k; };
+  for (const [t, w] of [['now to CST', 'bars CST utc-6 utc+8'], ['10:30 to IST', 'bars IST utc+5:30 utc+2'], ['2026-12-27 10:00 to BST', 'bars BST utc+1 utc+6'], ['today → PST', 'bars PST utc-8 utc+8'], ['5 to CST', 'word CST C·S·T'], ['now to JST', 'to']]) assert.equal(why(t!), w, t);
+  // (both are times that the places have)
+  const at = (tz: string, m: number): string => new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(new Date(Date.UTC(2026, m, 15))).find((x) => x.type === 'timeZoneName')!.value.slice(3).replace(/^([+-])0?(\d+):(\d\d)$/, (_, s, h, q) => s + h + (q === '00' ? '' : ':' + q));
+  for (const [z, a, am, b, bm] of [['CST', 'America/Chicago', 0, 'Asia/Shanghai', 0], ['IST', 'Asia/Kolkata', 0, 'Asia/Jerusalem', 0], ['BST', 'Europe/London', 6, 'Asia/Dhaka', 0], ['PST', 'America/Los_Angeles', 0, 'Asia/Manila', 0], ['MST', 'America/Denver', 0, 'Asia/Kuala_Lumpur', 0], ['AST', 'America/Halifax', 0, 'Asia/Riyadh', 0]] as const)
+    assert.equal(why('now to ' + z), 'bars ' + z + ' utc' + at(a, am) + ' utc' + at(b, bm), z);
 });

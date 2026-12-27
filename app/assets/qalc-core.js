@@ -272,6 +272,10 @@ const oneOf=(names)=>names.join('|');
 const SPELT=Object.freeze(new Map(Object.entries({sen:'sin',ctg:'cot',tg:'tan',cotg:'cot',cotan:'cot',cosec:'csc'})
 .flatMap(([w,f])=>[[w,f],[w + 'h',f + 'h'],['arc' + w,'arc' + f],['a' + w,'a' + f],['a' + w + 'h','a' + f + 'h']].concat(['ar','arc','arg'].map((p)=>[p + w + 'h','ar' + f + 'h'])))
 .concat(CIRCULAR.map((f)=>['arg' + f + 'h','ar' + f + 'h']),[['ctan','cot'],['sh','sinh'],['ch','cosh'],['th','tanh'],['cth','coth'],['sine','sin'],['cosine','cos'],['tangent','tan'],['cotangent','cot'],['secant','sec'],['cosecant','csc'],['arcsine','arcsin'],['arccosine','arccos'],['arctangent','arctan']])));
+const SCHOOL=new Map(Object.entries({gcd:'mcd mdc pgcd ggt fpb',lcm:'mcm mmc ppcm kgv kpk',sqrt:'raíz raiz racine radice wurzel akar',max:'máx',min:'mín'}).flatMap(([f,w])=>w.split(' ').map((x)=>[x,f])));
+function schoolName(word,after){const f=word.length < 3 ? undefined:SCHOOL.get(word.normalize('NFC').toLowerCase());
+return f&&/^ ?\(/.test(after)&&(f==='sqrt')!==/^ ?\([^()]*(?:\([^()]*\)[^()]*)*[,;]/.test(after)? f:''
+}
 const BARE_SET=new Set(BARE_NAMES),POWERED_SET=new Set(POWERED_NAMES);
 const isBare=(name)=>BARE_SET.has(name);
 const isPowered=(name)=>POWERED_SET.has(name);
@@ -350,7 +354,7 @@ out.push({name,a:t[a - 1]==='\\' ? a - 1:a,b});
 }
 return out
 }
-return Object.freeze({CIRCULAR,POWERED_NAMES,BARE_NAMES,CALL_START,oneOf,SPELT,isBare,isPowered,OTHER_NAMES,CALL_NAMES,TEXT_NAMES,TEXT_GIVING,NUMBER_TEXTS,DIGIT_NAMES,outsideTextCalls,OBJECT_NAMES,REST_NAMES,isOther,INFIX_NAMES,takingOf,isOfExpression,quantities})
+return Object.freeze({CIRCULAR,POWERED_NAMES,BARE_NAMES,CALL_START,oneOf,SPELT,schoolName,isBare,isPowered,OTHER_NAMES,CALL_NAMES,TEXT_NAMES,TEXT_GIVING,NUMBER_TEXTS,DIGIT_NAMES,outsideTextCalls,OBJECT_NAMES,REST_NAMES,isOther,INFIX_NAMES,takingOf,isOfExpression,quantities})
 })();
 // ---- core/src/symbols.ts
 core.symbols=(function(){var BARE_NAMES=core.functions.BARE_NAMES,CALL_START=core.functions.CALL_START,INFIX_NAMES=core.functions.INFIX_NAMES,OTHER_NAMES=core.functions.OTHER_NAMES,oneOf=core.functions.oneOf;
@@ -1864,7 +1868,7 @@ return Object.freeze({measureOf,isUnits,usualFor,radiansOver})
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
 var ENGINE_GREEK=core.symbols.ENGINE_GREEK,GREEK_FN=core.symbols.GREEK_FN,barsOf=core.symbols.barsOf,givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction,withTwins=core.symbols.withTwins;
 var unclearInverse=core.forms.unclearInverse;
-var SPELT=core.functions.SPELT,CALL_NAMES=core.functions.CALL_NAMES,REST_NAMES=core.functions.REST_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,TEXT_NAMES=core.functions.TEXT_NAMES,TEXT_GIVING=core.functions.TEXT_GIVING,NUMBER_TEXTS=core.functions.NUMBER_TEXTS,DIGIT_NAMES=core.functions.DIGIT_NAMES,OBJECT_NAMES=core.functions.OBJECT_NAMES,isBare=core.functions.isBare,isOfExpression=core.functions.isOfExpression,isOther=core.functions.isOther,isPowered=core.functions.isPowered,takingOf=core.functions.takingOf;
+var SPELT=core.functions.SPELT,schoolName=core.functions.schoolName,CALL_NAMES=core.functions.CALL_NAMES,REST_NAMES=core.functions.REST_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,TEXT_NAMES=core.functions.TEXT_NAMES,TEXT_GIVING=core.functions.TEXT_GIVING,NUMBER_TEXTS=core.functions.NUMBER_TEXTS,DIGIT_NAMES=core.functions.DIGIT_NAMES,OBJECT_NAMES=core.functions.OBJECT_NAMES,isBare=core.functions.isBare,isOfExpression=core.functions.isOfExpression,isOther=core.functions.isOther,isPowered=core.functions.isPowered,takingOf=core.functions.takingOf;
 var badCut=core.gate.badCut,gate=core.gate.gate,isStop=core.gate.isStop;
 var OTHER_NAME=core.vars.OTHER_NAME,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,inWord=core.vars.inWord,isConstant=core.vars.isConstant,isEngineWord=core.vars.isEngineWord,longUnit=core.vars.isUnit,lettersBefore=core.vars.lettersBefore,valuesThen=core.vars.valuesThen,nameOf=core.vars.nameOf,typedName=core.vars.ownTyped,decidedNames=core.vars.decidedNames;
 var EITHER=core.spellings.EITHER,eitherScale=core.spellings.eitherScale,kiloOf=core.spellings.kiloOf,unitMeant=core.spellings.unitMeant,unitOf=core.spellings.unitOf;
@@ -2019,6 +2023,11 @@ if(!NO_OPERAND.test(s.slice(a + r.length,a + r.length + 12)))
 refuse('bars',r,SPELT.get(r),l.join(' × '));
 l.forEach((c,k)=>push('name',c,a + k,a + k + 1,markOf(c)));
 return
+}
+if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&!dec.includes(r)){const f=schoolName(r,s.slice(a + r.length));
+if(f){put('fn',r.length,f);
+continue
+}
 }
 if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!usersFunction(r)&&!dec.includes(r)&&(!longUnit(r)||/^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length,a + r.length + 4)))){put('fn',r.length,SPELT.get(r));
 continue
@@ -2747,6 +2756,8 @@ return out
 const ZONE=new Map(Object.entries({JST:'+9',KST:'+9',HKT:'+8',SGT:'+8',WITA:'+8',WIB:'+7',CEST:'+2',ART:'-3',BRT:'-3',EDT:'-4',EST:'-5',PET:'-5',COT:'-5',
 WET:'+0',WEST:'+1',WAT:'+1',CAT:'+2',EET:'+2',SAST:'+2',EAT:'+3',EEST:'+3',MSK:'+3',TRT:'+3',PKT:'+5',NPT:'+5:45',ICT:'+7',AWST:'+8',MYT:'+8',PHT:'+8',WIT:'+9',ACST:'+9:30',AEST:'+10',ACDT:'+10:30',AEDT:'+11',NZST:'+12',NZDT:'+13',
 UYT:'-3',CLST:'-3',BOT:'-4',CLT:'-4',VET:'-4',MDT:'-6',PDT:'-7',AKDT:'-8',AKST:'-9',HST:'-10'}));
+const ZONES=new Map(Object.entries({CST:['-6','+8'],IST:['+5:30','+2'],BST:['+1','+6'],PST:['-8','+8'],MST:['-7','+8'],AST:['-4','+3']}));
+const OF_TIME=/(?<![\p{L}_])(?:now|today|tomorrow|yesterday)(?![\p{L}_])|\d:\d|\d{4}-\d/u;
 const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
 function target(t,to){if(!t.some((x)=>x.k==='op'&&/^[+−×]$/.test(x.v)))
 return true;
@@ -2904,6 +2915,10 @@ e={k:'to',x:e,to:this.s.slice(x.b,end ? end.a:undefined).trim().replace(/^[A-Z]{
 told.push({word:w,read:saidOf(w,u)});return u||w}).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu,(w)=>{const d=degreesIn(w);return d ? d.unit + w.slice(d.n):w}).replace(/(\/ ?)?(?<![\p{L}\p{N}_])([mµμ])(°[CF])(?![\p{L}\p{N}_])/gu,(w,bar,m,c,at,all)=>(!perMetre(all,at +(bar||'').length)? w:bar ? bar + '(' + m + '*' + c + ')':m + '*' + c)).replace(/[℃℉℧℔㍱-㏟㏿]/g,(c)=>{const u=unitSign(c);return u ? u[0]+(u[1]&&'^' + u[1]):c}).replace(/^\d.*$/,(m)=>{const d=dateIn(m);return d&&d[0]===m ? d[1]:m}),a:from,b:end ? this.t[this.p - 1].b:this.s.length};
 if(told.length)
 e={...e,said:told};
+{const z=own(e.to)? undefined:ZONES.get(e.to);
+if(z&&OF_TIME.test(this.s.slice(0,x.a)))
+refuse('bars',e.to,'utc' + z[0],'utc' + z[1]);
+}
 if(e.to===''&&!this.holes)
 this.wrong('to');
 if(e.x.k==='call'&&e.x.name==='limit'&&e.x.args.length < 2)
@@ -5656,7 +5671,7 @@ const sign=(n)=>{const x=bare(n),y=x.k==='neg' ? bare(x.x):x;return y.k==='num' 
 const name=(n,now)=>{if(Array.from(n).length > 1)
 called.set(n,now||!!called.get(n));};
 for(const c of a.calls){if(!c.bare&&c.name!=='integrate'&&/^[\p{L}_]/u.test(c.named))
-name(c.named,c.text.slice(c.named.length).trimStart()[0]==='(');
+name(c.name&&c.named.toLowerCase()!==c.name.toLowerCase()? c.name:c.named,c.text.slice(c.named.length).trimStart()[0]==='(');
 const s=!angle&&c.trees.length===1&&!c.inverse&&CIRCULAR.includes(c.name)? sign(c.trees[0]):null;
 const of1=CIRCULAR.includes(c.name)&&!c.inverse&&c.trees.length===1 ? c.text.slice(c.named.length).replace(/^\s*\((.*)\)$/,'$1').trim():'';
 if(!pi&&/π|pi/.test(of1)&&/^(?:pi|[\dπ.\s()+\-−*×·/÷])+$/.test(of1))
