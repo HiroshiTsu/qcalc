@@ -1185,7 +1185,7 @@ QCalc 2.0 tiene 27 herramientas para las matemáticas de la informática. Son ca
 :step: Abre [[PERT: the critical path on working days]] y escribe las tareas, una por línea: la tarea, sus días y lo que espera.
 :step: Elige la fecha de inicio, los días laborables y los festivos.
 :example: El proyecto pequeño (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 días) dura 21 días laborables; la ruta crítica es spec → design → build → test → release. Empezado el lunes 7 de diciembre de 2026, de lunes a viernes, termina el lunes 4 de enero de 2027.
-:tip: Tres tiempos para una tarea (optimista, más probable, pesimista) dan su tiempo esperado y la probabilidad de acabar antes de una fecha.
+:tip: Tres tiempos para una tarea, `obra 3/5/10` (optimista, más probable, pesimista), dan su tiempo esperado y, para todo el proyecto, la desviación estándar σ y el intervalo de alrededor del 95 %. Para saber la probabilidad de acabar en un plazo, usa [[Three-point estimate]] en [[OR, projects and accounting]].
 :tip: Cuando dos caminos o más son críticos, se listan todos y se dibujan en rojo, cada uno con su σ de las estimaciones de tres puntos.
 :mistake: Una tarea de la ruta crítica no tiene holgura: un día de retraso allí retrasa un día todo el proyecto.
 

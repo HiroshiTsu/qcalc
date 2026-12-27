@@ -1185,7 +1185,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Ouvrez [[PERT: the critical path on working days]] et écrivez les tâches, une par ligne : la tâche, ses jours et ce qu’elle attend.
 :step: Choisissez la date de début, les jours ouvrés et les jours fériés.
 :example: Le petit projet (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 jours) dure 21 jours ouvrés ; le chemin critique est spec → design → build → test → release. Commencé le lundi 7 décembre 2026, du lundi au vendredi, il finit le lundi 4 janvier 2027.
-:tip: Trois durées pour une tâche (optimiste, la plus probable, pessimiste) donnent sa durée attendue et la probabilité de finir avant une date.
+:tip: Trois durées pour une tâche, `travaux 3/5/10` (optimiste, la plus probable, pessimiste), donnent sa durée attendue et, pour tout le projet, l’écart type σ et l’intervalle à environ 95 %. Pour la probabilité de finir dans un délai, utilisez [[Three-point estimate]] dans [[OR, projects and accounting]].
 :tip: Quand deux chemins ou plus sont critiques, tous sont listés et dessinés en rouge, chacun avec son σ tiré des estimations à trois points.
 :mistake: Une tâche du chemin critique n’a pas de marge : un jour de retard là retarde tout le projet d’un jour.
 

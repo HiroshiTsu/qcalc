@@ -1184,7 +1184,7 @@ QCalc 2.0에는 정보의 수학 도구가 27개 있습니다. 업무용 계산�
 :step: [[PERT: the critical path on working days]]를 열고 작업을 한 줄에 하나씩 씁니다: 작업, 일수, 기다리는 작업.
 :step: 시작일, 근무일, 휴일을 고릅니다.
 :example: 작은 프로젝트(spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1일)는 21근무일이고, 임계 경로는 spec → design → build → test → release입니다. 2026년 12월 7일(월)에 시작해 월~금이면 2027년 1월 4일(월)에 끝납니다.
-:tip: 작업에 세 가지 추정(낙관·최빈·비관)을 쓰면 기댓값과 어느 날까지 끝날 확률이 나옵니다.
+:tip: 작업 일수에 세 가지 추정을 `구현 3/5/10`(낙관·최빈·비관)처럼 쓰면 기댓값이 나오고, 전체의 표준편차 σ와 약 95% 범위도 나옵니다. 기한까지 끝날 확률은 [[OR, projects and accounting]]의 [[Three-point estimate]]에서 구합니다.
 :tip: 임계 경로가 둘 이상이면 모두 적고 빨갛게 그리며, 3점 추정의 σ도 경로마다 보여 줍니다.
 :mistake: 임계 경로의 작업에는 여유가 없습니다. 거기서 하루 늦으면 전체가 하루 늦습니다.
 

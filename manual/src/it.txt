@@ -1185,7 +1185,7 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :step: Apri [[PERT: the critical path on working days]] e scrivi le attività, una per riga: l'attività, i suoi giorni e ciò che attende.
 :step: Scegli la data di inizio, i giorni lavorativi e le festività.
 :example: Il piccolo progetto (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 giorni) richiede 21 giorni lavorativi; il percorso critico è spec → design → build → test → release. Iniziato lunedì 7 dicembre 2026, lun–ven, finisce lunedì 4 gennaio 2027.
-:tip: Tre tempi per un'attività (ottimistico, più probabile, pessimistico) danno il suo tempo atteso e la probabilità di finire entro una data.
+:tip: Tre tempi per un'attività, `lavori 3/5/10` (ottimistico, più probabile, pessimistico), danno il suo tempo atteso e, per tutto il progetto, la deviazione standard σ e l'intervallo di circa il 95%. Per la probabilità di finire entro una scadenza, usa [[Three-point estimate]] in [[OR, projects and accounting]].
 :tip: Quando due o più cammini sono critici, sono elencati tutti e disegnati in rosso, ciascuno con il suo σ dalle stime a tre punti.
 :mistake: Un'attività sul percorso critico non ha margine: un giorno di ritardo lì fa ritardare di un giorno l'intero progetto.
 

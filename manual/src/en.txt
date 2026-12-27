@@ -1185,7 +1185,7 @@ QCalc 2.0 has 27 tools for the math of computing. They are calculators for work 
 :step: Open [[PERT: the critical path on working days]] and write the tasks, one a line: the task, its days and what it waits for.
 :step: Choose the start date, the working days and the holidays.
 :example: The small project (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 days) takes 21 working days; the critical path is spec → design → build → test → release. Started on Monday 7 December 2026, Mon–Fri, it ends on Monday 4 January 2027.
-:tip: Three times for a task (optimistic, most likely, pessimistic) give its expected time and the chance to finish by a date.
+:tip: Three times for a task, `build 3/5/10` (optimistic, most likely, pessimistic), give its expected time, and the whole project its standard deviation σ and its range of about 95%. For the chance to finish by a due date, use [[Three-point estimate]] in [[OR, projects and accounting]].
 :tip: When two paths or more are critical, all of them are listed and drawn in red, each with its σ from the three-point estimates.
 :mistake: A task on the critical path has no float: a day late there makes the whole project a day late.
 

@@ -39,7 +39,7 @@ test('TR14 whole numbers too large', () => {
   const fact = (t) => '○' + t + ': f(整数型: n)\n' + t + ': r ← 1\n整数型: i\nfor (i を 1 から n まで 1 ずつ増やす)\nr ← r × i\nendfor\nreturn r';
   assert.equal(run(fact('整数型'), 'f(18)'), '6402373705728000');
   assert.throws(() => run(fact('整数型'), 'f(25)'), /too large/);
-  assert.match(run(fact('実数型'), 'f(25)'), /^1\.5511210043/);
+  assert.equal(run(fact('実数型'), 'f(25)'), '1.551121004e+25'); // (TR-d of fix/more-3d-231: 10 digits, as every number of 実数型; until then a whole one had the 17 of the double, and 2^60 ended in wrong ones)
   assert.throws(() => run('○整数型: f(整数型: n)\nreturn n × n', 'f(94906267)'), /too large/);
   assert.throws(() => run('○整数型: f(整数型: n)\nreturn n + 1', 'f(9007199254740991)'), /too large/);
   assert.throws(() => run('○整数型: f(整数型: n)\nreturn n', 'f(9007199254740993)'), /too large/);

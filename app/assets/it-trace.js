@@ -213,8 +213,9 @@
     if (typeof v === 'boolean') return String(v);
     if (typeof v === 'string') return '"' + v + '"';
     if (Array.isArray(v)) { if ((d || 0) > 3) return '{…}'; const s = v.slice(0, 40).map((x) => fmt(x, (d || 0) + 1)); return '{' + s.join(', ') + (v.length > 40 ? ', …' : '') + '}'; }
-    if (Number.isInteger(v)) return String(v).replace('-', '−');
-    return String(Number(v.toPrecision(10))).replace('-', '−');
+    // (TR-d: a whole number of 実数型 beyond 2^53 has 10 digits, as other real numbers: 2^60 was 1152921504606847000, it is 1152921504606846976)
+    if (Number.isSafeInteger(v)) return String(v).replace('-', '−');
+    return String(Number(v.toPrecision(10))).replace(/-/g, '−');
   };
   const copy = (v) => (Array.isArray(v) ? v.map(copy) : v);
   function run(prog, callSrc) {

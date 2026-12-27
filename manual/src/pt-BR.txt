@@ -1185,7 +1185,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :step: Abra [[PERT: the critical path on working days]] e escreva as tarefas, uma por linha: a tarefa, seus dias e o que ela espera.
 :step: Escolha a data de início, os dias úteis e os feriados.
 :example: O pequeno projeto (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 dias) leva 21 dias úteis; o caminho crítico é spec → design → build → test → release. Começando na segunda-feira, 7 de dezembro de 2026, de segunda a sexta, termina na segunda-feira, 4 de janeiro de 2027.
-:tip: Três tempos para uma tarefa (otimista, mais provável, pessimista) dão o tempo esperado e a chance de terminar até uma data.
+:tip: Três tempos para uma tarefa, `obra 3/5/10` (otimista, mais provável, pessimista), dão o tempo esperado e, para todo o projeto, o desvio padrão σ e o intervalo de cerca de 95%. Para a chance de terminar em um prazo, use [[Three-point estimate]] em [[OR, projects and accounting]].
 :tip: Quando dois caminhos ou mais são críticos, todos são listados e desenhados em vermelho, cada um com seu σ das estimativas de três pontos.
 :mistake: Uma tarefa no caminho crítico não tem folga: um dia de atraso nela atrasa o projeto inteiro em um dia.
 

@@ -1185,7 +1185,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :step: Öffne [[PERT: the critical path on working days]] und schreibe die Aufgaben, eine pro Zeile: die Aufgabe, ihre Tage und worauf sie wartet.
 :step: Wähle das Anfangsdatum, die Arbeitstage und die Feiertage.
 :example: Das kleine Projekt (spec 3, design 5, build 8, test_plan 2, test 4, manual 3, release 1 Tage) dauert 21 Arbeitstage; der kritische Pfad ist spec → design → build → test → release. Begonnen am Montag, 7. Dezember 2026, Mo–Fr, endet es am Montag, 4. Januar 2027.
-:tip: Drei Zeiten für eine Aufgabe (optimistisch, wahrscheinlich, pessimistisch) ergeben ihre erwartete Dauer und die Wahrscheinlichkeit, bis zu einem Datum fertig zu sein.
+:tip: Drei Zeiten für eine Aufgabe, `Bau 3/5/10` (optimistisch, wahrscheinlich, pessimistisch), ergeben ihre erwartete Dauer und für das ganze Projekt die Standardabweichung σ und den Bereich von etwa 95 %. Die Wahrscheinlichkeit, bis zu einem Termin fertig zu sein, berechnet [[Three-point estimate]] in [[OR, projects and accounting]].
 :tip: Sind zwei oder mehr Pfade kritisch, werden alle aufgeführt und rot gezeichnet, jeder mit seinem σ aus den Dreipunktschätzungen.
 :mistake: Eine Aufgabe auf dem kritischen Pfad hat keinen Puffer: Ein Tag Verzug dort verzögert das ganze Projekt um einen Tag.
 

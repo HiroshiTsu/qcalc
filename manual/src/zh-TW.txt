@@ -1184,7 +1184,7 @@ QCalc 2.0 有 27 個資訊數學的工具。可以當作工作用的計算機（
 :step: 開啟 [[PERT: the critical path on working days]]，每行寫一項作業：作業、天數、等待的作業。
 :step: 選擇開始日、工作日和假日。
 :example: 小專案（spec 3、design 5、build 8、test_plan 2、test 4、manual 3、release 1 天）需要 21 個工作日，要徑是 spec → design → build → test → release。2026 年 12 月 7 日（一）開始、週一到週五工作，會在 2027 年 1 月 4 日（一）結束。
-:tip: 為作業寫三種估計（樂觀、最可能、悲觀），就會得到期望值和在某日之前完成的機率。
+:tip: 把作業的天數寫成三種估計，例如 `實作 3/5/10`（樂觀、最可能、悲觀），就會得到期望值，以及整個專案的標準差 σ 和約 95% 的範圍。要算出在期限內完成的機率，請用 [[OR, projects and accounting]] 的 [[Three-point estimate]]。
 :tip: 要徑有兩條以上時，全部列出並以紅色繪製，三點估計的 σ 也逐條顯示。
 :mistake: 要徑上的作業沒有浮時：那裡晚一天，整個專案就晚一天。
 

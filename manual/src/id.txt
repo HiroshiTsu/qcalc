@@ -1185,7 +1185,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Buka [[PERT: the critical path on working days]] dan tulis tugas-tugasnya, satu per baris: tugas, jumlah harinya, dan yang ditunggunya.
 :step: Pilih tanggal mulai, hari kerja, dan hari libur.
 :example: Proyek kecil (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 hari) memakan 21 hari kerja; jalur kritisnya spec → design → build → test → release. Dimulai Senin, 7 Desember 2026, Senin–Jumat, selesai Senin, 4 Januari 2027.
-:tip: Tiga perkiraan waktu untuk satu tugas (optimis, paling mungkin, pesimis) memberikan waktu harapannya dan peluang selesai sebelum suatu tanggal.
+:tip: Tiga perkiraan waktu untuk satu tugas, `bangun 3/5/10` (optimis, paling mungkin, pesimis), memberikan waktu harapannya, dan untuk seluruh proyek simpangan baku σ serta rentang sekitar 95%. Untuk peluang selesai dalam suatu tenggat, gunakan [[Three-point estimate]] di [[OR, projects and accounting]].
 :tip: Bila dua jalur atau lebih kritis, semuanya dicantumkan dan digambar merah, masing-masing dengan σ dari perkiraan tiga titik.
 :mistake: Tugas di jalur kritis tidak punya kelonggaran: terlambat sehari di sana membuat seluruh proyek terlambat sehari.
 

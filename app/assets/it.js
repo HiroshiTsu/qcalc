@@ -5039,7 +5039,8 @@
       idx.set(name, tasks.length);
       tasks.push({ name, dur, three, preN: pre });
     }
-    for (const t of tasks) t.pre = t.preN.map((p) => { if (!idx.has(p)) throw SetErr('t.waits-for-which-is-not-a.c557a9', '{0} waits for {1}, which is not a task', '{0} の先行作業 {1} がありません', t.name, p); return idx.get(p); });
+    // (PE-2: each once: "B 3 A A" had its critical path twice)
+    for (const t of tasks) t.pre = Array.from(new Set(t.preN), (p) => { if (!idx.has(p)) throw SetErr('t.waits-for-which-is-not-a.c557a9', '{0} waits for {1}, which is not a task', '{0} の先行作業 {1} がありません', t.name, p); return idx.get(p); });
     return tasks;
   }
   function pertCalc(tasks) {
@@ -5052,11 +5053,14 @@
     while (q.length) { const v = q.shift(); order.push(v); for (const w of succ[v]) if (--indeg[w] === 0) q.push(w); }
     if (order.length < n) { const left = tasks.filter((t, i) => order.indexOf(i) < 0).map((t) => t.name); throw SetErr('t.the-tasks-wait-for-each.04bc2f', 'The tasks wait for each other in a circle: {0}', '先行作業が循環しています：{0}', left.slice(0, 8).join(', ')); }
     const r6 = (x) => Math.round(x * 1e6) / 1e6;
-    const ES = Array(n).fill(0), EF = Array(n).fill(0);
-    for (const v of order) { ES[v] = r6(Math.max(0, ...tasks[v].pre.map((p) => EF[p]))); EF[v] = r6(ES[v] + tasks[v].dur); }
-    const end = Math.max(0, ...EF), LF = Array(n).fill(end), LS = Array(n).fill(0);
-    for (const v of order.slice().reverse()) { LF[v] = r6(Math.min(end, ...succ[v].map((w) => LS[w]))); LS[v] = r6(LF[v] - tasks[v].dur); }
-    const TF = tasks.map((t, i) => r6(LS[i] - ES[i])), FF = tasks.map((t, i) => r6((succ[i].length ? Math.min(...succ[i].map((w) => ES[w])) : end) - EF[i]));
+    // ((2.3.2, PE-1) the sums as they are, rounded once at the end. Rounded at each step, three tasks of 8/3 days (1/3/3) ended at 8.000001: the
+    // date was a working day too late, and of two paths of the same length one had a float of 0.000001 and was not critical)
+    const es = Array(n).fill(0), ef = Array(n).fill(0);
+    for (const v of order) { es[v] = Math.max(0, ...tasks[v].pre.map((p) => ef[p])); ef[v] = es[v] + tasks[v].dur; }
+    const last = Math.max(0, ...ef), lf = Array(n).fill(last), ls = Array(n).fill(0);
+    for (const v of order.slice().reverse()) { lf[v] = Math.min(last, ...succ[v].map((w) => ls[w])); ls[v] = lf[v] - tasks[v].dur; }
+    const [ES, EF, LS, LF] = [es, ef, ls, lf].map((a) => a.map(r6)), end = r6(last);
+    const TF = tasks.map((t, i) => r6(ls[i] - es[i])), FF = tasks.map((t, i) => r6((succ[i].length ? Math.min(...succ[i].map((w) => es[w])) : last) - ef[i]));
     // the critical path(s): float 0, joined from a start to an end
     const crit = tasks.map((t, i) => TF[i] === 0);
     // ((2.0.0, the review of 12-07 16:14, 29) every critical path (up to 20; it was the first only): from a critical task no critical task
@@ -5142,7 +5146,8 @@
     try { fmt = new Intl.DateTimeFormat(lang, { month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC' }); } catch (e) { fmt = null; }
     const dt = (d) => (d ? (fmt ? fmt.format(d) : d.toISOString().slice(0, 10)) : '—');
     const isoD = (d) => (d ? d.toISOString().slice(0, 10) : '');
-    const sDay = (i) => (wd ? wd(Math.floor(R.ES[i])) : null), fDay = (i) => (wd ? wd(Math.max(Math.floor(R.ES[i]), Math.ceil(R.EF[i]) - 1)) : null);
+    // (PE-3: a milestone, 0 days, is on the day on which what it waits for ends: it was on the working day after it, the last one after the end of the project)
+    const sDay = (i) => (!wd ? null : tasks[i].dur > 0 ? wd(Math.floor(R.ES[i])) : fDay(i)), fDay = (i) => (wd ? wd(Math.max(tasks[i].dur > 0 ? Math.floor(R.ES[i]) : 0, Math.ceil(R.EF[i]) - 1)) : null);
     const endD = wd && R.end > 0 ? wd(Math.ceil(R.end) - 1) : wd ? wd(0) : null;
     const three = tasks.some((t) => t.three);
     // ((29) every critical path in the answer, each with its σ when the days are three-point estimates)
