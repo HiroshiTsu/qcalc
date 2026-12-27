@@ -28753,51 +28753,51 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
   const NEWS_231 = () => [
     // ((D-196) Try it: the page Functions, where sin is)
-    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the page Functions, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After you tap a key such as sin on the Functions page, the number keys (123) come back automatically, so sin 30 takes fewer taps. You can turn this off in Settings › Input', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を、少ないタップで入力できます。設定 › 操作 でオフにできます'),
       () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
     // ((D-195) not in English, whose words were read before; Try it: the example of the language in the field, its answer in the preview)
     ...(document.documentElement.lang === 'en' ? [] : [['Aa', tr('t.everyday-words-can-be-typed.1770f1', 'Everyday words can be typed in calculations, in the language of the app: {0}', 'ふだんの言葉でも計算できます：{0}').replace('{0}', tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')),
       () => { if (kept) releaseKept('clear'); setExpr(tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')); focusExpr(); }]]),
     ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'),
       () => { if (kept) releaseKept('clear'); setExpr('1 ÷ 3'); focusExpr(); }],
-    ['💱', tr('t.84-currencies-south-america.34bf1a', '84 currencies: South America, Asia, the Middle East and Europe were added. Search for currencies and units by country, name or symbol', '84 の通貨：南米・アジア・中東・ヨーロッパを増やしました。通貨も単位も、国・名前・記号で探せます'),
+    ['💱', tr('t.84-currencies-south-america.34bf1a', '84 currencies, 53 of them new, including those of South America, Asia, the Middle East and Europe. Search for currencies and units by country, name or symbol', '84 の通貨に対応：南米・アジア・中東・ヨーロッパなどの 53 の通貨を増やしました。通貨も単位も、国・名前・記号で探せます'),
       () => QC.findCurrency()],
-    ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
+    ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between a quantity and a unit now converts: 5 ft in cm is 152.4 cm. For 6:2 and 9 to cm, QCalc asks which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. Answers already in the history are not changed', '量と単位の間の in で、単位を換算できます：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W の答えも直しました（1.7 K/W）。履歴にある答えは変わりません'),
       () => { if (kept) releaseKept('clear'); setExpr('5 ft in cm'); focusExpr(); }]
   ];
   const NEWS_23 = () => [
     // (Try it: the list of the three screens, as a tap on the button at the top left)
-    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is in sight', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
+    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left switches the screen: Simple (large keys), Scientific or Conversion. You also see more of the history', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
       () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
     // ((D-173, D-174) Try it: the oldest line in sight, and its number tapped: #1 in the field)
-    ['↕', tr('t.turn-the-wheel-at-the-right.8aa966', 'Turn the wheel at the right edge of the history with a finger to move quickly through a long history. The line numbers (#5) are now buttons that are easy to press', '履歴の右端のドラムを指で回すと、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
+    ['↕', tr('t.turn-the-wheel-at-the-right.8aa966', 'Turn the wheel at the right edge of the history with your finger to move quickly through a long history. The line numbers (#5) are now buttons that are easy to press', '履歴の右端のドラムを指で回すと、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
       () => { if (kept) releaseKept('clear'); setExpr(''); histEl.scrollTop = 0; const n = /** @type {HTMLElement|null} */ (histEl.querySelector('.h-no:not([disabled])')); if (n) n.click(); }],
     // (Try it: the first card of the row under the 2D graph, monthly savings)
-    ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Move the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
+    ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Set the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
       () => { openPlot(); const t = /** @type {HTMLElement|null} */ (document.querySelector('.graph-cards .sample')); if (t) t.click(); }],
-    ['√', tr('t.formulas-are-typed-with-the.aeff96', 'Formulas are typed with the calculator’s own keys everywhere, in the graphs, the tools and the notes too: ^, =, √, ∫ and more', 'グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^、=、√、∫ など'),
+    ['√', tr('t.formulas-are-typed-with-the.aeff96', 'You can now type formulas with the calculator’s own keys everywhere, including graphs, tools and notes: ^, =, √, ∫ and more', 'グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^、=、√、∫ など'),
       () => { const t = /** @type {HTMLElement|null} */ (document.querySelector('[data-menu=plot]')); if (t) t.click(); }],
-    ['DEG', tr('t.the-button-with-the-angle.2099b9', 'The button with the angle and the digits (RAD, 15 dig) opens one list: the angle unit, exact or approximate, the base and the digits', '上の「RAD・15桁 ▾」を押すと、角度の単位、厳密・近似、進数、桁数を 1 つの一覧で選べます'),
+    ['DEG', tr('t.the-button-with-the-angle.2099b9', 'The button that shows the angle unit and the digits (RAD, 15 dig) opens one list for the angle unit, exact or approximate answers, the number base and the number of digits', '上の「RAD・15桁 ▾」を押すと、角度の単位、厳密・近似、進数、桁数を 1 つの一覧で選べます'),
       () => { const t = document.getElementById('chip-angle'); if (t) t.click(); }],
-    ['✓', tr('t.some-answers-were-corrected.5aea24', 'Some answers were corrected: ∫x² dx where x = 2 is 8/3 + C, not 4x + C. The answers in the history stay as they are, so please work out important ones again', '答えを直した所があります：∫x² dx where x = 2 は 8/3 + C（前は 4x + C）。履歴の答えはそのままなので、大事な答えは、もう一度計算してお確かめください'),
+    ['✓', tr('t.some-answers-were-corrected.5aea24', 'Some answers were corrected: ∫x² dx where x = 2 is 8/3 + C, not 4x + C. Answers already in the history are not changed, so please recalculate the important ones', '一部の答えを直しました：∫x² dx where x = 2 は 8/3 + C（前は 4x + C）。履歴にある答えは変わらないので、大事な答えは、もう一度計算してお確かめください'),
       () => { if (kept) releaseKept('clear'); setExpr('∫x² dx where x = 2'); focusExpr(); }]
   ];
   const NEWS_221 = () => [
-    ['✓', tr('t.the-way-expressions-are-read.a1b6c0', 'The way expressions are read, and their answers, were corrected: sin^2 x is (sin x)², 50%² is 0.25, 3²! is 9!. The answers in the history stay as they are. Calculation notes, tables and graphs are worked out with the new reading, so their values may change. Please work out important answers again to check them',
-      '式の読み方と答えを直しました：sin^2 x は (sin x)²、50%² は 0.25、3²! は 9!。履歴の答えはそのままです。計算メモ・表・グラフは新しい読み方で計算するので、値が変わることがあります。大事な答えは、もう一度計算してお確かめください'),
+    ['✓', tr('t.the-way-expressions-are-read.a1b6c0', 'Some expressions are now read differently, and their answers were corrected: sin^2 x is (sin x)², 50%² is 0.25, 3²! is 9!. Answers already in the history are not changed. Calculation notes, tables and graphs use the new reading, so their values may change. Please recalculate important answers to check them',
+      '一部の式の読み方と答えを直しました：sin^2 x は (sin x)²、50%² は 0.25、3²! は 9!。履歴にある答えは変わりません。計算メモ・表・グラフは新しい読み方で計算するので、値が変わることがあります。大事な答えは、もう一度計算してお確かめください'),
       () => { if (kept) releaseKept('clear'); setExpr('sin^2 30°'); focusExpr(); }]
   ];
   const NEWS_22 = () => [
     // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
-    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs as textbooks write them are worked out: ≦ ≧, ₅C₂, log₂ 8, ∜16',
-      '教科書の書き方の記号を計算：≦ ≧、₅C₂、log₂ 8、∜16'),
+    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Calculate with symbols written as in textbooks: ≦ ≧, ₅C₂, log₂ 8, ∜16',
+      '教科書と同じ書き方の記号で計算できます：≦ ≧、₅C₂、log₂ 8、∜16'),
       () => { if (kept) releaseKept('clear'); setExpr('₅C₂ + log₂ 8 + α'); focusExpr(); }],
-    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators differ, how it was read is shown under the answer: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
-      '電卓で読み方が分かれる式は、読み方を答えの下に表示：log、6 ÷ 2(1 + 2)、0⁰、≈'),
+    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators disagree, QCalc shows under the answer how it read it: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
+      '電卓によって読み方が分かれる式は、QCalc の読み方を答えの下に表示します：log、6 ÷ 2(1 + 2)、0⁰、≈'),
       () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }],
     // ((2.2.0, D-054 S4) the symbol keys and the dictionary: Try it shows the page ≦∈α, as a tap on its tab (no name of another part))
-    ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys by field (≦∈α), and 📖 Learn › Symbols explains 183 signs',
-      '分野ごとの記号のキー（≦∈α）と、📖 学ぶの「記号」で 183 個の記号の説明'),
+    ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys grouped by field (≦∈α), and explanations of 183 symbols in 📖 Learn › Symbols',
+      '分野ごとの記号のキー（≦∈α）を追加しました。📖 学ぶの「記号」では、183 個の記号を説明しています'),
       () => { const t = document.getElementById('tab-sym'); if (t) t.click(); }]
   ];
   // ((2.2.0, D-061 ②, the owner's decision of 12-20 05:3x) the rows of the card of 2.1, as they were (c0b1698c), under the rows of 2.2 for
@@ -28805,13 +28805,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // works the integral out (=), as on the card of 2.1: Giac's exact form 1/1260 comes with = only. (commit, a name of another part, is paid
   // for by statsWith moved to the statistics tool, 0470: the names a part takes may not go up, parts.md)
   const NEWS_21 = () => [
-    ['✏️', tr('t.textbook-input-mathlive.75afa6', 'Textbook input (MathLive): fractions, powers and roots typed as in a textbook with the keys of QCalc. Off at first: Try it turns it on (Settings › Input to turn it off)',
-      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで教科書の形のまま入力。初めはオフです。「試す」でオンにします（設定 › 操作でオフ）'), () => tryTextbook()],
-    ['∫', tr('t.symbolic-calculations-free.3a1545', 'Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
-      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
+    ['✏️', tr('t.textbook-input-mathlive.75afa6', 'Textbook input (MathLive): type fractions, powers and roots as they look in a textbook, with the keys of QCalc. It is off at first; Try it turns it on (to turn it off: Settings › Input)',
+      '教科書入力（MathLive）：分数・べき乗・根号を、QCalc のキーで、教科書と同じ形のまま入力できます。初めはオフです。「試す」を押すとオンになります（設定 › 操作でオフにできます）'), () => tryTextbook()],
+    ['∫', tr('t.symbolic-calculations-free.3a1545', 'Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits. Answers that fail the check are not shown',
+      '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算に合わない答えは表示しません'),
       async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
-    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
-      '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
+    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: you can try an example without replacing your own table, CSV files and pasted values are checked before they are read, and you can use the smallest or the largest value on its own',
+      '統計：例を試しても、自分の表は消えません。CSV や貼り付けた値は、読み込む前に確認します。最小値だけ、最大値だけを使うこともできます'), () => openStatsTool()]
   ];
   // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1", "2.2.1"), by its numbers
   const newsOlder = (v, w) => {
@@ -28823,10 +28823,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
     { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
-    { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
-    { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
-    { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },
-    { v: '2.1', title: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能も'), rows: NEWS_21(), more: [tr('t.what-is-new-in-2-1-user.2f3909', 'What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›'), 'new-2-1'] }
+    { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
+    { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能'), rows: NEWS_221(), long: true },
+    { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },
+    { v: '2.1', title: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能'), rows: NEWS_21(), more: [tr('t.what-is-new-in-2-1-user.2f3909', 'What is new in 2.1 (user manual) ›', '2.1 の新しい機能（説明書）›'), 'new-2-1'] }
   ];
   // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
   function tryTextbook() {
