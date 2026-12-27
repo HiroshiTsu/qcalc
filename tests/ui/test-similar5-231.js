@@ -103,7 +103,8 @@ const C = counter('T'), want = (id) => !ONLY || ONLY === id;
   if (want('T16')) {
     const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('sysperf'); await S.wait(900); const s = S.top().querySelector('.it-mode-pick'); s.value = 'mtbf'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(300); const out = [];
       for (const t of ['1,234.5', '1234.5', '100,200', '1, 234.5']) { const x = Array.from(S.top().querySelectorAll('input.it-in[data-k="mtbf"], [data-k="mtbf"] input')).filter((q) => q.offsetParent)[0]; S.set(x, t); await S.wait(300); await S.settle(() => Array.from(S.top().querySelectorAll('.it-out, .it-ans-v')).map((q) => q.textContent), 4000); const see = (c) => Array.from(S.top().querySelectorAll(c)).filter((q) => q.offsetParent), m = see('.it-msg, .geo-msg, .it-err').map((q) => q.textContent).join(''), v = see('.it-ans-v')[0]; out.push([t, m, v ? v.textContent.slice(0, 40) : '']); } return out; });
-    C.check('T16', 'a grouped number in a list', /thousands separators/.test(r[0][1]) && !r[0][2] && r.slice(1).every((q) => !q[1] && !!q[2]), r);
+    // (100,200 is refused too since VL-2 of fix-more-4-231.md: 120,000 hours were 120 and 0, two devices, with no word)
+    C.check('T16', 'a grouped number in a list', [r[0], r[2]].every((q) => /thousands separators/.test(q[1]) && !q[2]) && [r[1], r[3]].every((q) => !q[1] && !!q[2]), r);
   }
   if (want('T21')) {
     const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('profile'); await S.wait(900); const s = Array.from(S.top().querySelectorAll('select')).find((x) => Array.from(x.options).some((o) => o.value === 'own')); s.value = 'own'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(200);
