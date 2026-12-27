@@ -1,10 +1,11 @@
 // QCalc 2.3.1 (MK-1): an amount of money that was converted, in the memory and put into the field. Since the engine gives every digit of it (RT-4) M+ of 100 € to $ was
 // kept as $(113.78±5E-13): "M ≈ $(113.78" was shown, MR put ($(113.78±5E-13)) into the field and 3 times it was ¥53550.0000000000±0.0000000002; a tap on ≈ $113.78 put ($113.780000000000).
 //   MK01  100 € to $, M+: M = $113.78; MR: ($113.78); × 3: ¥53550, with no ±
-//   MK02  100 $ to €, −100 $ to €, 5 USD × sin(1) to € and 100 $ to PEN: the memory is that money (not the phone's own), and no ± anywhere
+//   MK02  100 $ to €, −100 $ to €, 5 USD × sin(1) to € and 100 $ to PEN: the memory is that money (not the phone's own), as it is shown, and no ± anywhere
 //   MK03  M+ twice adds: 100 € to $ and 50 € to $ are $170.67
 //   MK04  a tap on the answer puts the amount without zeros at its end; #n × 1000 has its digits
-//   MK06  3 times 100 $ to € and a seventh of it, tapped: a decimal (€263.6667252592722), not €1318333626296361/5000000000000
+//   MK06  100 $ to €: 3 times it, it + 5 € and it + 500 ¥ have 4 decimals at most, shown and tapped (≈ ¥16,188.170 152 926 7 and €1318333626296361/5000000000000 were theirs)
+//   MK07  5 ¥ to $ is shown $0.0319 and goes on as $0.0318711 (3 times $0.0319 was ¥15.0136)
 //   MK05  other approximate values keep their width in the memory (an integral worked out by numbers)
 //   MK--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-moneykept231.js   (tests/server/dev_server.py)
@@ -36,9 +37,14 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   await p.evaluate(() => { const l = document.querySelectorAll('#history .h-res'); l[l.length - 1].click(); }); await sleep(400);
   const tapped = await field(); await set('');
   C.check('MK04', 'a tap on ≈ $113.78', tapped === '($113.78)' && !!r && r.result === '$113.78', [tapped, r && r.result]);
-  const chain = []; await H.calc('100 $ to €'); const n = await p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]', a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a[a.length - 1].n; }); // (3 times it is €1318333626296361/5000000000000 for the engine)
-  for (const [e, w] of [['#' + n + ' × 3', /^\(€26\d\.\d+\)$/], ['#' + n + '/7 to €', /^\(€12\.\d+\)$/]]) { await H.calc(e); await set(''); await sleep(300); await p.evaluate(() => { const l = document.querySelectorAll('#history .h-res'); l[l.length - 1].click(); }); await sleep(400); const t = await field(); await set(''); if (!w.test(t)) chain.push([e, t]); }
-  C.check('MK06', 'what is worked out of it is a decimal in the field, not a long fraction', !chain.length, chain);
+  const chain = []; await H.calc('100 $ to €'); const n = await p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]', a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a[a.length - 1].n; });
+  for (const [e, w] of [['#' + n + ' × 3', /^\(€26\d\.\d{1,4}\)$/], ['#' + n + ' + 5 € to €', /^\(€9\d\.\d{1,4}\)$/], ['#' + n + ' + 500 ¥', /^\(¥500 \+ €\d+\.\d{1,4}\)$/]]) {
+    const r = await H.calc(e); await set(''); await sleep(300); await p.evaluate(() => { const l = document.querySelectorAll('#history .h-res'); l[l.length - 1].click(); }); await sleep(400);
+    const t = await field(); await set(''); if (!w.test(t) || !r || /\.\d{5}/.test(r.result)) chain.push([e, r && r.result, t]);
+  }
+  C.check('MK06', 'what is worked out of it has 4 decimals at most, shown and in the field', !chain.length, chain);
+  const small = await H.calc('5 ¥ to $'); await set(''); await sleep(300); await p.evaluate(() => { const l = document.querySelectorAll('#history .h-res'); l[l.length - 1].click(); }); await sleep(400); const st = await field(); await set('');
+  C.check('MK07', 'a small amount goes on with 6 digits', /^\(\$0\.0\d{5,7}\)$/.test(st) && !!small && /^\$0\.0\d{3}$/.test(small.result), [small && small.result, st]);
   if (has) { await clear(); const m = await add('integrate(e^(sin(x)), 0, 1)'), kept = await recall(); C.check('MK05', 'an integral keeps its width', /^M ≈ 1\.6318\d+$/.test(m) && /±/.test(kept), [m, kept]); }
   C.check('MK--', 'no page errors', !C.errors.length, C.errors);
   await browser.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
