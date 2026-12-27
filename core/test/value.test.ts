@@ -174,7 +174,9 @@ test('solutions: what is shown, where the text of the engine is an equation agai
 test('inputKept: an amount of money by a rate as it is shown, 6 digits at least; a list in the order of the answer (MK-1)', () => {
   for (const [i, w] of [['$113.780000000000', '$113.78'], ['−€87.8889084197574', '−€87.8889'], ['CHF 94.6400000000000', 'CHF 94.64'], ['₩154505.000000000', '₩154505'], ['PEN 339.813006830086', 'PEN 339.813'], ['¥15688.1701529267', '¥15688.17'],
     ['€6727.29917384426', '€6727.2992'], ['¥193680.971611883', '¥193680.97'], ['¥1936810.97117244', '¥1936811'], ['€878889084.197574', '€878889084'], ['$0.0318711484593838', '$0.0318711'], ['€0.878889084197574', '€0.878889'], ['$1.70670000000000', '$1.7067'],
-    ['€9.93144665143259', '€9.93145'], ['€99999.9999999999', '€100000'], ['€0.000000878889084197574', '€0.000000878889']] as const) { assert.equal(inputKept(i, i, true), w); assert.equal(inputKept(i, i, false), i); }
+    ['€' + '9.93144665143259', '€9.93145'], ['€99999.9999999999', '€100000'], ['€0.000000878889084197574', '€0.000000878889']] as const) { assert.equal(inputKept(i, w, true), w); assert.equal(inputKept(i, 'x = 1 ≈ ' + w, true), w); assert.equal(inputKept(i, i, false), i); }
+  // (typed, and exact: the answer is in the money of the phone; every digit is kept)
+  for (const [i, r] of [['€15241.5765279684', '¥2720621'], ['€12345.678', '¥2203704'], ['$1234567.891', '−$3'], ['€1.23456789', ''], ['€1.23456789', undefined]] as const) assert.equal(inputKept(i, r, true), i);
   for (const t of ['1.54829219575800 $/lb', '$100 + €3', '2.50', '3.14159265358979', '$5 × sin(1)', '1.50000000000000 m', '€5/7', '¥1500', '¥1568817/700']) assert.equal(inputKept(t, t, true), t, t);
   assert.equal(inputKept('[(2 − √(2))  (2 + √(2))  −1]', '[−1  0.585786437626905  3.4142135623731]', true), '[−1  (2 − √(2))  (2 + √(2))]');
 });

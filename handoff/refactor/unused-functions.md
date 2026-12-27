@@ -8,17 +8,17 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11769 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11773 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8061 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8282 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8308 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8463 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38834 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8065 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8286 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8312 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8467 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 38838 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（214）
 
@@ -219,7 +219,7 @@
 | QalcCore.real.isNoValue | — | ある |
 | QalcCore.real.need | core の中で 16 回 | ある |
 | QalcCore.real.ratio | core の中で 10 回 | ある |
-| QalcCore.real.shown | core の中で 24 回 | ある |
+| QalcCore.real.shown | core の中で 27 回 | ある |
 | QalcCore.real.bisect | — | ある |
 | QalcCore.real.newton | core の中で 2 回 | ある |
 | QalcCore.result.valueForNext | — | ある |
