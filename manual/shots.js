@@ -65,6 +65,8 @@ async function type(page, s) {
 }
 // ((2.2.1) until something is as meant, 30 s at most: with fixed waits, a slow engine left lines and results out of the photos)
 const until = (page, f, what) => page.waitForFunction(f, null, { timeout: 30000 }).catch(() => { throw new Error('not seen: ' + what); });
+// ((2.3.1) no row of results still waiting, a … in the place of its value: three languages had such a photo of the tank)
+const worked = (page) => until(page, () => !Array.from(document.querySelectorAll('.panel.open .geo-out *')).some((x) => !x.children.length && x.getClientRects().length && x.textContent.trim() === '…'), 'every result (… is still shown)');
 async function eq(page) {
   const n = () => page.evaluate(() => JSON.parse((localStorage.getItem('qalc.history') || '[]').replace(/^\u0001g\d+\u0001/, '')).length);
   const n0 = await n();
@@ -160,7 +162,9 @@ const SHOTS = {
     await m2.locator('.area-toggles .area-toggle:not(.rev-toggle)').click(); await sleep(600);
     const ab = m2.locator('.area-box').nth(1);
     await ab.locator('input[placeholder="a"]').fill('0'); await ab.locator('input[placeholder="b"]').fill('2'); await ab.locator('input[placeholder="b"]').press('Enter');
-    await sleep(4000);
+    // ((2.3.1) until the area is there and shown in the graph: with 4 s, six languages had a photo without it)
+    await until(page, () => { const m = document.querySelector('.panel.open .plot-mode'); return /1[.,]885\s?618/.test(m.textContent); }, 'the area 1.885 618');
+    await sleep(3000); // (the page scrolls to the result by itself: after that, not before)
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); b.scrollTop = 120; });
     await sleep(400);
   },
@@ -254,7 +258,7 @@ const SHOTS = {
       if (ONLY && ONLY.indexOf(name) < 0) continue;
       const { ctx, page } = await start(browser, lang, name === 'pro' ? '?pro=play-noprice' : '?pro=all');
       let marks = null;
-      try { marks = await run(page); } catch (e) { console.log(lang, name, 'ERROR', e.message.split('\n')[0]); bad++; await ctx.close(); continue; }
+      try { marks = await run(page); await worked(page); } catch (e) { console.log(lang, name, 'ERROR', e.message.split('\n')[0]); bad++; await ctx.close(); continue; }
       await sleep(300);
       await page.screenshot({ path: path.join(dir, name + '.jpg'), type: 'jpeg', quality: 72 });
       if (marks) fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ marks }));
