@@ -265,7 +265,7 @@
     // and 16 with the bits, in the width and sign chosen (PROG). ÷ and mod are on the page 123)
     prog: [
       ['AND', { ins: ' & ', op: true, cls: 'fn sm', title: tr('t.bitwise-and.18d350', 'Bitwise AND (&)', 'ビットごとの AND（&）') }], ['OR', { ins: ' | ', op: true, cls: 'fn sm', title: tr('t.bitwise-or.82b528', 'Bitwise OR (|)', 'ビットごとの OR（|）') }],
-      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit turned over (~)', 'ビットの反転 NOT（~）') }],
+      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit inverted (~)', 'ビットの反転 NOT（~）') }],
       ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['<<', { ins: ' << ', op: true, cls: 'fn', title: tr('t.shift-left.114670', 'Shift left (<<)', '左シフト（<<）') }], ['>>', { ins: ' >> ', op: true, cls: 'fn', title: tr('t.shift-right.7e5213', 'Shift right (>>)', '右シフト（>>）') }],
       ['(', { ins: '(' }], [')', { ins: ')' }], ['A', { hex: 1 }], ['B', { hex: 1 }],
@@ -436,7 +436,7 @@
     const pin = (k) => {
       const was = store.get('qalc.sympins', []), now = sy.pinned(was, k.id), on = now.includes(k.id), off = on && sy.pinDropped(was, k.id), gone = off ? sy.keyOf(sy.symbolById(off), lang).label : ''; // ((R-4) the 21st: the oldest comes off, said)
       store.persist('qalc.sympins', now);
-      toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} came off (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
+      toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} was removed (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
       if (cur === 'mine') redraw();
     };
     const keys = sy.keysOf(cur, mine, lang);
@@ -822,7 +822,7 @@
       const unc = [], ops = args.map((a) => rpnArg(a, unc));
       if (ops.some((o) => o === null)) {
         RPN.stack.push(...args); RPN.undo.pop();
-        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', '履歴から消えた行の値が長すぎるため、スタックから計算に使えません（ドロップで取り除けます）'), 4000);
+        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value on the stack is too long to use now that its line is gone from the history (Drop removes it)', '履歴から消えた行の値が長すぎるため、スタックから計算に使えません（ドロップで取り除けます）'), 4000);
         return;
       }
       let it = null;
@@ -898,7 +898,7 @@
     const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
     rpnEl.append(el('div', { class: 'rpn-btns' },
       btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
-      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Take back the last change of the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
+      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Undo the last change to the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
     const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
     const rows = el('div', { class: 'rpn-rows' });
     if (n > 4) rows.append(el('div', { class: 'rpn-more', text: trf('t.more.17f78d', '{0} more', 'ほかに {0} 個', n - 4) }));
@@ -962,7 +962,7 @@
     }
     progEl.append(vals);
     const note = !exprEl.value.trim() && !kept ? '' : P === null ? tr('t.the-band-shows-whole-numbers.9e838c', 'The band shows whole numbers', '帯には整数だけを表示します')
-      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Not within {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
+      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Does not fit in {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
     if (note) progEl.append(el('div', { class: 'prog-note', text: note }));
   }
 
@@ -1189,7 +1189,7 @@
   function mlWords() {
     if (!ML.words) return;
     const t = exprEl.value.trim();
-    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'An empty box is still to be filled in', 'まだ空の箱があります') : '';
+    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'There is still an empty box to fill in', 'まだ空の箱があります') : '';
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
@@ -1386,8 +1386,8 @@
   // pasted are asked about (add them up, lines of the notes, data of the statistics, a matrix). One line pastes as before.
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
-    const P = pastedValues(e.clipboardData ? e.clipboardData.getData('text') : '');
-    if (!P) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
+    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) return;
     e.preventDefault();
     pasteChoice(P);
   });

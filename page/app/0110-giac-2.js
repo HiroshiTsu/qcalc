@@ -856,7 +856,7 @@
       if (!CF.gen.current(seq) || !CF.id) return;
       const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';
-      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
+      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes a long time: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
       else if (late) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
       // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
       // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
@@ -1155,7 +1155,7 @@
     const P = pastedValues(raw);
     if (P) { pasteChoice(P); return; }
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-    if (t) insert(t);
+    if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
   }
   // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
   // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when

@@ -2,6 +2,7 @@
 //   1 French, Italian: ’ between letters, not ' (l’intervalle)   2 French: a space before : ; ? !   3 the same word twice (de de)   4 two spaces, a space before , or .
 //   5 Spanish: ¿ with ? and ¡ with !
 //   7 (feature/next-8) one word for one thing: 子網路 (not 子網) in zh-TW, dígito in pt-BR (algarismo only in the terms algarismo romano and algarismos significativos)
+//   8 (feature/next-40) the · of a formula (a·b, η·f′(x)) is kept: in 23 texts of zh-TW it had become 、, which reads as a list
 //   6 (D-195) the English of the page and of its manual is American: center, meter, color, aluminum (what is typed, metre and litre, is read as before: core/src/spellings.ts, not looked at)
 // What is right though a rule says no is in FINE, each with its reason. Usage: node tests/refactor/i18n-forms.cjs [TREE]
 'use strict';
@@ -61,6 +62,14 @@ for (const d of ['page/app', 'app/assets']) for (const f of fs.readdirSync(path.
   const src = fs.readFileSync(path.join(root, d, f), 'utf8');
   for (const m of src.matchAll(ID)) { let t = '', k; PIECE.lastIndex = m.index + m[0].length; while ((k = PIECE.exec(src))) { t += k[1] !== undefined ? k[1] : k[2]; if (!k[3]) break; } if (t) english.push([f, t]); }
 }
+// 8: a text whose English is a formula (= or ÷) has as many · as the English
+const dots = (t) => (t.match(/·/g) || []).length, DOTS = new Map();
+for (const d of ['page/app', 'app/assets']) for (const f of fs.readdirSync(path.join(root, d)).filter((x) => /\.js$/.test(x) && !/^(?:app|qalc-core|i18n-.*)\.js$/.test(x)))
+  for (const m of fs.readFileSync(path.join(root, d, f), 'utf8').matchAll(/(['"])(t\.[a-z0-9.-]+\.[0-9a-f]{6})\1\s*,\s*'((?:[^'\\]|\\.)*)'/g)) if (dots(m[3]) && /[=÷]/.test(m[3])) DOTS.set(m[2], dots(m[3]));
+const lost = (id, t) => DOTS.has(id) && dots(t) < DOTS.get(id);
+for (const f of fs.readdirSync(dir).filter((x) => /^i18n-.*\.js$/.test(x))) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/"(t\.[^"]+)":\s*"((?:[^"\\]|\\.)*)"/g))
+  if (lost(m[1], m[2])) bad.push(f + '  a · of the formula is lost  ' + m[1] + '  ' + m[2].slice(0, 120));
+if (DOTS.size < 60 || !lost([...DOTS.keys()][0], 'a、b = 0')) bad.push('the check of the · does not work: ' + DOTS.size + ' formulas');
 fs.readFileSync(path.join(root, 'manual/src/en.txt'), 'utf8').split('\n').forEach((l, i) => { if (!l.startsWith('//')) english.push(['en.txt:' + (i + 1), l.replace(/`[^`]*`|\]\(#[^)]*\)/g, '')]); });
 for (const [f, t] of english) { const w = BRITISH.exec(t); if (w) bad.push(f + '  British: ' + w[0] + '  ' + JSON.stringify(t.slice(Math.max(0, w.index - 40), w.index + 50))); }
 if (english.length < 9000) bad.push('only ' + english.length + ' English texts found');

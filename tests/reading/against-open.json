@@ -6,5 +6,12 @@
  "gained ,arctan tanh x",
  "memory .sans|",
  "next .1 to h k°C",
- "value .3 xbt"
+ "value .3 xbt",
+ "memory .12.5 €/h × 1.1 to USD",
+ "memory .12.5 €/h × 1.1 to USD/h",
+ "memory .12345.678 € × 1.2345678",
+ "memory .3 $/h to €",
+ "memory .3 $/h to €/h",
+ "memory .3 $/lb to €/lb",
+ "gained .((2e3)²)!"
 ]

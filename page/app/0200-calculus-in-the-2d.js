@@ -10,7 +10,7 @@
     // nothing, and the tangent without its x neither: they say why)
     const need = () => {
       const s1 = sel();
-      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
+      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for curves y = f(x): draw one first (not for parametric, polar or implicit curves)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
       return s1;
     };
     // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) drawn again first: its zeros and extrema were worked out in degrees
@@ -79,10 +79,10 @@
   function buildMeasure2d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
     const info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
+    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (on a curve or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
     const clr = tapButton({ class: 'btn', text: tr('t.clear.719ea3', 'Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
-      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
+      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a curve, the point stays on the curve: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
     box.hidden = true;
     const toggle = el('button', { class: 'btn area-toggle', text: tr('t.measure.012db0', 'Measure ▾', '計測 ▾') });
     toggle.setAttribute('aria-expanded', 'false');

@@ -1,5 +1,6 @@
 // refactor/draw-brackets-221 (2.2.1): which parts of a drawn expression get brackets of their own is decided in one place of app/assets/mathview.js, the table
 // shut: for the drawing (QMath.toTeX) and for the words of a screen reader (QMath.speak).
+//   (2.3.2, SP-1: what is said in brackets though the drawing has none, in one place too: the table heard, beside compound)
 //   DB01  no other place decides: the questions behind the table (complexBase, openEnd, divided, hasSci, simpleArg) are asked in its section alone, and
 //         nothing else puts a part in brackets by a condition of its own
 // node --test tests/refactor/draw-brackets-221.cjs, on another tree: node tests/refactor/draw-brackets-221.cjs <tree>
@@ -18,7 +19,7 @@ function elsewhere(text) {
   const from = text.indexOf('  // does the node need parentheses as the base'), to = text.indexOf('  const paren = (s) =>');
   assert.ok(from > 0 && to > from, 'the section');
   const lines = (text.slice(0, from) + text.slice(to)).split('\n').filter((l) => !/^\s*\/\//.test(l));
-  return lines.filter((l) => /\b(?:complexBase|openEnd|divided|hasSci|isSci|simpleArg)\b/.test(l) || (/\?[^:]*\b(?:W\.)?paren\(/.test(l) && !/shut\b|compound\(|RADICAL|P\.paren/.test(l))).map((l) => l.trim().slice(0, 120));
+  return lines.filter((l) => /\b(?:complexBase|openEnd|divided|hasSci|isSci|simpleArg)\b/.test(l) || (/\?[^:]*\b(?:W\.)?paren\(/.test(l) && !/shut\b|heard\b|compound\(|RADICAL|P\.paren/.test(l))).map((l) => l.trim().slice(0, 120));
 }
 test('DB01 one place', () => {
   assert.deepEqual(elsewhere(src), []);

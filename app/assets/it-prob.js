@@ -7,7 +7,7 @@
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
   const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
   Q._.prob = Q._.prob || {};
-  const S = (x, d) => showN(x, d || 6);
+  const S = (x, d) => showN(x, d || 6), REAL = window.QalcCore.real;
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
   const pr = (t, nm) => { const s = String(t).trim(); const pc = /%$/.test(s); const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s); const x = fr ? Number(fr[1]) / Number(fr[2]) : realIn(s.replace(/%$/, ''), nm) / (pc ? 100 : 1); if (!(x >= 0 && x <= 1)) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', nm); return x; };
   // ((2.0.0, the review of 12-07 14:38, 5) a significance level of 0 or 1 gives infinite critical values: more than 0 and less than 1)
@@ -42,8 +42,7 @@
   const pT = (t, df) => eng('betainc(' + df + '/(' + df + '+(' + t + ')^2);' + (df / 2) + ';1/2)');
   // (igamma is the upper incomplete gamma Γ(a, x), not divided by Γ(a))
   const pChi = (x, df) => eng('igamma(' + (df / 2) + ';' + (x / 2) + ')/gamma(' + (df / 2) + ')');
-  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-  const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)); };
+  const mean = (a) => H.moments(a).mean, sd = (a) => Math.sqrt(H.moments(a).sxx / (a.length - 1)); // ((2.3.2, M7-8) exact sums)
 
   // ------------------------------------------------------------ a small chart: lines of points (x, y) with marks
   function chart(series, o) {
@@ -72,7 +71,7 @@
     const rows = H.lines(t, 12).map((l) => H.numList(l, T('t.matrix.58947e', 'Matrix', '行列'), 12));
     if (!rows.length) return null;
     const n = rows.length;
-    rows.forEach((r, i) => { if (r.length !== n) throw SetErr('t.the-matrix-must-be-square.7739da', 'The matrix must be square ({0} rows: {0} numbers a row)', '行列は正方形にしてください（{0} 行なら 1 行に {0} 個）', n); const s = r.reduce((a, x) => a + x, 0); if (r.some((x) => x < 0) || Math.abs(s - 1) > 1e-9) throw SetErr('t.row-must-add-up-to-1-now.a5495a', 'Row {0} must add up to 1 (now {1})', '{0} 行目の合計を 1 にしてください（今は {1}）', i + 1, S(s)); });
+    rows.forEach((r, i) => { if (r.length !== n) throw SetErr('t.the-matrix-must-be-square.7739da', 'The matrix must be square ({0} rows: {0} numbers per row)', '行列は正方形にしてください（{0} 行なら 1 行に {0} 個）', n); const s = r.reduce((a, x) => a + x, 0); if (r.some((x) => x < 0) || Math.abs(s - 1) > 1e-9) throw SetErr('t.row-must-add-up-to-1-now.a5495a', 'Row {0} must add up to 1 (now {1})', '{0} 行目の合計を 1 にしてください（今は {1}）', i + 1, S(s)); });
     return rows;
   }
   const vecMul = (v, P) => P[0].map((x, j) => v.reduce((s, vi, i) => s + vi * P[i][j], 0));
@@ -150,7 +149,7 @@
           answer: 'P(' + na + '|' + nb + ') = ' + (post ? show(post.v, post.approx) : ''), table: { head: ['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows, title: 'Bayes' } };
       } },
     { k: 'exp', label: T('t.expected-value.7afd56', 'Expected value', '期待値'),
-      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one a line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4 }]],
+      fields: [['x', T('t.values-and-probabilities-one.0be080', 'Values and probabilities (one per line)', '値と確率（1 行に 1 つ）'), '0 0.5\n100 0.3\n1000 0.15\n10000 0.05', { multi: true, rows: 4 }]],
       ex: [[T('t.a-lottery.222c1a', 'A lottery', 'くじ'), { x: '0 0.5\n100 0.3\n1000 0.15\n10000 0.05' }], [T('t.a-die.3c98d0', 'A die', 'さいころ'), { x: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6' }], [T('t.counts.35ecb6', 'Counts', '回数'), { x: '0 12\n1 25\n2 8\n3 5' }]],
       hint: T('t.e-x-x-p-v-x-x-e-p-e-x-e-x-v.5023c2', 'E[X] = Σ x·p; V[X] = Σ (x − E)²·p = E[X²] − E[X]²; σ = √V. Counts instead of probabilities are divided by their total.', 'E[X] = Σ x・p、V[X] = Σ (x − E)²・p = E[X²] − E[X]²、σ = √V。確率の代わりに回数を書くと、合計で割ります。'),
       input: (v) => H.oneLine(v.x),
@@ -160,7 +159,7 @@
         const tot = L.reduce((s, x) => s + x[1], 0);
         if (!(tot > 0)) throw SetErr('t.the-probabilities-add-up-to.237d32', 'The probabilities add up to 0', '確率の合計が 0 です');
         const P = L.map(([x, p]) => [x, p / tot]);
-        const E = P.reduce((s, [x, p]) => s + x * p, 0), V = P.reduce((s, [x, p]) => s + (x - E) * (x - E) * p, 0);
+        const mo = H.moments(L.map((l) => l[0]), null, L.map((l) => l[1])), E = mo.mean, V = mo.sxx / tot;
         const ee = await eng('(' + L.map(([x, _p, q]) => '(' + x + ')*' + q).join('+') + ')/(' + L.map((l) => l[2]).join('+') + ')'); // (1/6 and the total as they are typed: a die is 3.5, not ≈ 3.5; LF-2)
         if (ctx.stale()) return null;
         const note = Math.abs(tot - 1) > 1e-9 ? TF('t.the-total-is-used-as-1-each.3b2b7a', 'The total {0} is used as 1 (each divided by it)', '合計 {0} を 1 として、それぞれを割りました', S(tot)) : '';
@@ -225,18 +224,18 @@
         const x = H.numList(v.x, T('t.data.e5e429', 'Data', 'データ'), 10000), y = H.numList(v.y, T('t.second-group.1aa101', 'Second group', '2 つ目のグループ'), 10000), a = alpha(v.a);
         if (x.length < 2) return null;
         let t, df, steps;
+        if (!sd(x) && !(y.length > 1 && sd(y))) throw SetErr('t.all-the-numbers-are-equal-no.d1fd3e', 'All the numbers are equal: no spread to test', 'すべて同じ値なのでばらつきがなく、検定できません'); // ((M7-8) before the steps are written)
         if (y.length) {
-          if (y.length < 2) throw SetErr('t.each-group-needs-at-least-2.16e7b2', 'Each group needs at least 2 numbers', '各グループに数が 2 個以上要ります');
+          if (y.length < 2) throw SetErr('t.each-group-needs-at-least-2.16e7b2', 'Each group needs at least 2 numbers', '各グループに数が 2 個以上必要です');
           const m1 = mean(x), m2 = mean(y), v1 = sd(x) ** 2 / x.length, v2 = sd(y) ** 2 / y.length;
-          t = (m1 - m2) / Math.sqrt(v1 + v2); df = (v1 + v2) ** 2 / (v1 * v1 / (x.length - 1) + v2 * v2 / (y.length - 1));
+          t = H.moments.gap(x, y) / Math.sqrt(v1 + v2); df = (v1 + v2) ** 2 / (v1 * v1 / (x.length - 1) + v2 * v2 / (y.length - 1));
           steps = [TF('t.x-s-n-x-s-n.41ddfd', 'x̄₁ = {0}, s₁ = {1}, n₁ = {2}; x̄₂ = {3}, s₂ = {4}, n₂ = {5}', 'x̄₁ = {0}、s₁ = {1}、n₁ = {2}；x̄₂ = {3}、s₂ = {4}、n₂ = {5}', S(m1), S(sd(x)), x.length, S(m2), S(sd(y)), y.length), TF('t.t-degrees-of-freedom-welch.2c965f', 't = {0}, degrees of freedom (Welch) {1}', 't = {0}、自由度（ウェルチ）{1}', S(t, 5), S(df, 5))];
         } else {
           if (!String(v.mu).trim()) return null;
           const mu = realIn(v.mu, 'μ₀'), m = mean(x), s = sd(x);
-          t = (m - mu) / (s / Math.sqrt(x.length)); df = x.length - 1;
+          t = H.moments.gap(x, [mu]) / (s / Math.sqrt(x.length)); df = x.length - 1;
           steps = [TF('t.x-s-n-1-n.bd80e9', 'x̄ = {0}, s = {1} (n − 1), n = {2}', 'x̄ = {0}、s = {1}（n − 1 で割る）、n = {2}', S(m), S(s), x.length), TF('t.t-degrees-of-freedom.4dd55b', 't = ({0} − {1}) ÷ ({2}/√{3}) = {4}, degrees of freedom {5}', 't = ({0} − {1}) ÷ ({2}/√{3}) = {4}、自由度 {5}', S(m), S(mu), S(s), x.length, S(t, 5), df)];
         }
-        if (!Number.isFinite(t)) throw SetErr('t.all-the-numbers-are-equal-no.d1fd3e', 'All the numbers are equal: no spread to test', 'すべて同じ値なのでばらつきがなく、検定できません');
         const p = await pT(t, df);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a;
@@ -258,6 +257,7 @@
         if (rows.length === 1) {
           const O = rows[0], N = O.reduce((s, x) => s + x, 0);
           let w = H.numList(v.e, T('t.expected.6ac87f', 'Expected', '期待'), 20);
+          if (w.some((x) => x < 0)) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', T('t.expected.6ac87f', 'Expected', '期待'), 0); // ((M7-9) a ratio under 0 gave p = 341)
           if (!w.length) w = O.map(() => 1);
           if (w.length !== O.length) throw SetErr('t.the-ratio-needs-numbers.77fa98', 'The ratio needs {0} numbers', '比は {0} 個です', O.length);
           const ws = w.reduce((s, x) => s + x, 0);
@@ -270,7 +270,8 @@
           E = rows.map((r, i) => r.map((z, j) => R[i] * Cc[j] / N)); df = (rows.length - 1) * (c - 1); kind = 'ind';
           rows.forEach((r, i) => r.forEach((o, j) => { chi += (o - E[i][j]) ** 2 / E[i][j]; }));
         }
-        if (df < 1) throw SetErr('t.at-least-2-classes-are.3b4dfe', 'At least 2 classes are needed', '区分が 2 つ以上要ります');
+        if (df < 1) throw SetErr('t.at-least-2-classes-are.3b4dfe', 'At least 2 classes are needed', '区分が 2 つ以上必要です');
+        REAL.need(chi); // (a row or a column of 0: no expected count, said)
         const p = await pChi(chi, df);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a, small = E.flat().some((x) => x < 5);
@@ -288,11 +289,10 @@
         const x = H.numList(v.x, 'x', 10000), y = H.numList(v.y, 'y', 10000);
         if (x.length < 3 || y.length < 3) return null;
         if (x.length !== y.length) throw SetErr('t.x-and-y-need-the-same-number.f14245', 'x and y need the same number of values ({0} and {1})', 'x と y の個数をそろえてください（{0} と {1}）', x.length, y.length);
-        const n = x.length, mx = mean(x), my = mean(y);
-        let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; sxy += (x[i] - mx) * (y[i] - my); }
+        const n = x.length, { mean: mx, meanY: my, sxx, syy, sxy, rest } = H.moments(x, y);
         if (!sxx || !syy) throw SetErr('t.all-the-x-or-y-are-equal-no.7d42d2', 'All the x (or y) are equal: no correlation', 'x（または y）がすべて同じなので相関はありません');
-        const r = sxy / Math.sqrt(sxx * syy), b = sxy / sxx, a0 = my - b * mx, t = r * Math.sqrt((n - 2) / (1 - r * r));
-        const p = Math.abs(r) < 1 ? await pT(t, n - 2) : { v: '0', approx: false };
+        const r = rest ? Math.sign(sxy) * Math.sqrt(1 - rest) : Math.sign(sxy), b = sxy / sxx, a0 = my - b * mx, t = r * Math.sqrt((n - 2) / rest);
+        const p = rest ? await pT(t, n - 2) : { v: '0', approx: false };
         if (ctx.stale()) return null;
         return { ans: 'r = ' + S(r, 6), sub: 'R² = ' + S(r * r, 6), note: TF('t.y-x-test-of-r-0-t-p.715fa2', 'y = {0} + {1}·x; test of r = 0: t = {2}, p = {3}', 'y = {0} + {1}・x；r = 0 の検定：t = {2}、p = {3}', S(a0), S(b), Number.isFinite(t) ? S(t, 5) : '∞', p ? show(p.v, true) : '—'),
           steps: [TF('t.sxx-syy-sxy.2fac77', 'Sxx = {0}, Syy = {1}, Sxy = {2}', 'Sxx = {0}、Syy = {1}、Sxy = {2}', S(sxx), S(syy), S(sxy)), TF('t.r.d55347', 'r = {0} ÷ √({1} × {2}) = {3}', 'r = {0} ÷ √({1} × {2}) = {3}', S(sxy), S(sxx), S(syy), S(r, 6))],
@@ -318,7 +318,7 @@
           answer: 'forecast ' + S(F[x.length], 5), table: { head: ['t', 'x', 'MA(' + k + ')', 'F(α=' + a + ')'], rows, title: T('t.moving-average-and-smoothing.630c04', 'Moving average and smoothing', '移動平均と指数平滑') } };
       } },
     { k: 'xr', label: T('t.x-r-control-chart.cf3325', 'x̄-R control chart', 'x̄-R 管理図'),
-      fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one a line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5 }]],
+      fields: [['x', T('t.subgroups-one-a-line.be439e', 'Subgroups (one per line)', '群（1 行に 1 つ）'), '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1', { multi: true, rows: 5 }]],
       ex: [[T('t.8-subgroups-of-5.6af937', '8 subgroups of 5', '5 個ずつ 8 群'), { x: '10.2 10.4 9.9 10.1 10.0\n10.1 9.8 10.3 10.2 10.0\n9.9 10.0 10.1 10.4 10.2\n10.3 10.5 10.2 10.6 10.4\n10.0 9.9 10.1 10.0 9.8\n10.2 10.1 9.9 10.0 10.3\n11.0 10.9 11.2 10.8 11.1\n10.1 10.0 10.2 9.9 10.1' }]],
       hint: T('t.each-subgroup-the-mean-x-and.43293e', 'Each subgroup: the mean x̄ and the range R. Center lines: the mean of the x̄ and of the R. Limits: x̄ ± A₂·R̄; R: D₄·R̄ and D₃·R̄ (the constants depend on the size of a subgroup, 2 to 10). A point outside the limits (red) needs a cause to be found.', '各群の平均 x̄ と範囲 R。中心線は x̄ の平均と R の平均。管理限界：x̄ ± A₂・R̄、R は D₄・R̄ と D₃・R̄（係数は群の大きさ 2〜10 で決まる）。限界の外の点（赤）は原因を調べます。'),
       input: (v) => H.oneLine(v.x),

@@ -50,7 +50,7 @@
       if (/^-?\d+$/.test(num) && !h.approx) {
         const out = [D];
         if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), expr: `${t} to factors` });
-        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16進で'), expr: `${t} to hex` });
+        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16 進で'), expr: `${t} to hex` });
         return out;
       }
       const out = [D];
@@ -338,7 +338,7 @@
   const detailGen = QalcCore.async.latest('details');
   const UNIT_FAMILIES = [
     ['m', 'km', 'cm', 'mm', 'in', 'ft', 'yd', 'mi'], ['kg', 'g', 'lb', 'oz'], ['s', 'min', 'h', 'd'], ['L', 'mL', 'm³', 'gal'],
-    ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'kn'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
+    ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'knot'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
     ['Pa', 'kPa', 'bar', 'atm', 'psi'], ['W', 'kW', 'hp']];
   function detailRows(h, t, fx) {
     const rows = [];
@@ -679,8 +679,8 @@
   async function unitRows(v, live) {
     // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
     const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
-    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' ? k.last : ''; };
-    const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
+    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' && !r.notThat ? k.last : ''; }; // ((2.3.2, M7-10) not J for 20 °C (E = kT) or for 440 Hz (E = hν))
+    const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + (u === 'knot' ? 's?' : '') + '$').test(res); // ((M7-11) kn is kN or a knot since 2.3.1, and asked back)
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
     for (const fam of UNIT_FAMILIES) {
       if (!live()) return [];

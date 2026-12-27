@@ -75,7 +75,7 @@
     timeout: tr('t.could-not-calculate-it-took.393822', 'Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
     nolimit: tr('t.could-not-calculate-the.4172e2', 'Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
     empty: tr('t.no-solution-was-found.bc319f', 'No solution was found', '解は見つかりませんでした'),
-    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
+    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が必要ですが、このアプリの版には入っていません）'),
     differ: tr('t.could-not-calculate-the-two.d81d0a', 'Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
     check: tr('t.could-not-calculate-the.475df4', 'Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
   });
@@ -552,7 +552,7 @@
     return down.length ? top + '/' + (down.length > 1 ? '(' + down.join('·') + ')' : down[0]) : top;
   }
   function mismatchNote(mm) {
-    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
+    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match were added together ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
   // ((2.3.1, S-15, S-24; gate 3 of handoff/plan/no-silent-reading.md, D-189) GATE 3: every answer of the engine (Bridge.send) comes through here, and is not taken at its word: is it the quantity that
@@ -620,7 +620,7 @@
   const otherKind = (a, b, law) => (a !== b && (/^(?:12|21|34|43)$/.test('' + a + b) || a === 5 || b === 5)) || (/Hz/.test(law) && (a === 2 || b === 2));
   // … and those that are often meant for each other, the number the same: a torque in N·m for work in J, VA for W. Given, and said
   const TORQUE = /(?:^| )(?:[kMGmcdµμ]?N|[kM]?lbf|kgf|gf|ozf|dyn|pdl)1(?: |$)/, APPARENT = /(?<![A-Za-z])[kMGTmµμ]?VA(?![A-Za-z])/;
-  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit, and is another quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
+  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit but is a different quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
     : dimSum(dim) === dimSum('kg1 m2 s-3') && APPARENT.test(had) !== APPARENT.test(unit) ? tr('t.worked-out-for-a-power.87b0fe', 'Worked out for a power factor of 1: VA is apparent power, W is real power', '力率 1 として換算しました。VA は皮相電力、W は有効電力です') : '');
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
@@ -653,8 +653,11 @@
     const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit);
     // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in a unit that is of one quantity alone, KINDS: in Hz 1 is a turn, and 60 rpm is no 6.28 Bq; nor from one, 50 Hz is not 50 rad/s, but 2π × 50 Hz is 314)
     const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !kTo && (!kFrom || (kFrom === 1 && /π|pi(?![a-z])|rad/.test(had)));
+    // (a price or a pay into a money by its name alone, PU-1: 3 $/h to € comes as 2.64 €/h, the same quantity with that money in it, as until 2.3.0. The engine tells no dimension of money: by the units
+    // named, that money once, beside others that are none)
+    const MONEY = /^(?:[A-Z]{3}|\p{Sc})-?\d+$/u, price = !want.dim && !got && /^(?:[A-Z]{3}|\p{Sc})1$/u.test(want.named) && came !== want.named && came.split(' ').filter((u) => MONEY.test(u)).join() === want.named;
     const kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat || price) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)
@@ -666,6 +669,7 @@
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
+    if (price && !equal) passed.notThat = true; // (€/h, and no € for a place that needs a number)
     if (!how) return passed;
     passed.notThat = true; // (for a place that needs a number)
     passed.messages = [{ type: 'warning', text: trf('t.was-turned-into-a-unit-of.8fe573', '{0} was turned into {1}, a unit of another quantity ({2})', '{0} を、別の量の単位 {1} に変えました（{2}）', had, unit, how) }].concat(passed.messages || []);
@@ -874,7 +878,7 @@
       committing = false; stopping = false; // await-ok: the busy state of this = let go after its exception
       clearInterval(busyTimer); clearInterval(cancelTimer);
       previewEl.textContent = '';
-      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
+      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
     } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
   }
@@ -908,7 +912,7 @@
       releaseKept('type');
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
-    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
+    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the previous calculation: press = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
     if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; }
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
@@ -1128,7 +1132,7 @@
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
         // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
         releaseKept('edit', false);
-        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
+        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; press = to work it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
       exprEl.value = '';
@@ -1464,7 +1468,7 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
-    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spreadShown(expr, sent));
     definedVars.lines.keep(name, h, expr, kind === 'function');
     return { name, kind, was };
   }
@@ -1483,7 +1487,7 @@
     if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
-    input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx), used);
+    input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;
     const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);

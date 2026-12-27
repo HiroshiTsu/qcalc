@@ -86,14 +86,14 @@
     precision: tr('t.or-2-to-tens-of-thousands-of.dc083d', 'π or √2 to tens of thousands of digits', 'π や √2 を何万桁でも計算できます'),
     '3d': tr('t.turn-it-with-a-finger-and.31cca8', 'Turn it with a finger and see it from every side', '指で回して、どの向きからでも見られます'),
     themes: tr('t.the-keys-and-the-highlights.4904a4', 'The keys and the highlights in the color you like', 'キーと強調の色を、好きな色にできます'),
-    skins: tr('t.a-calculator-that-looks-the.c61967', 'A calculator that looks the way you like, the keys where they were', 'キーの並びはそのままに、好みの見た目の電卓に'),
+    skins: tr('t.a-calculator-that-looks-the.c61967', 'A calculator that looks the way you like, with the keys where they were', 'キーの並びはそのままに、好みの見た目の電卓に'),
     export: tr('t.open-the-whole-history-in-a.b1e9d5', 'Open the whole history in a spreadsheet', '履歴をまとめて表計算ソフトで開けます'),
     tables: tr('t.use-the-loan-and-savings.694251', 'Use the loan and savings tables in a spreadsheet', 'ローンや積立の表を、表計算ソフトで使えます'),
     tank_heads: tr('t.tanks-with-heads-too-the.3ab90d', 'Tanks with heads too: the amount of liquid from its level', '鏡板の付いたタンクでも、液面の高さから液量が分かります'),
     profile: tr('t.volume-weight-and-surface.3e578f', 'Volume, weight and surface from the diameters you measured', '測った直径から、体積・重さ・表面積が分かります'),
-    stl: tr('t.print-the-solids-you-made-on.ae1b7e', 'Print the solids you made on a 3D printer', '作った立体を 3D プリンターで印刷できます'),
+    stl: tr('t.print-the-solids-you-made-on.ae1b7e', 'Print the solids you made with a 3D printer', '作った立体を 3D プリンターで印刷できます'),
     share_pro: tr('t.send-the-turning-3d-graph-as.a7af2c', 'Send the turning 3D graph as a GIF', '回る 3D グラフを GIF で送れます'),
-    notes: tr('t.keep-several-memos-and-save.fb010c', 'Keep several memos and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
+    notes: tr('t.keep-several-memos-and-save.fb010c', 'Keep several notes and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
     sliders3d: tr('t.move-the-letters-of-a-3d.6d837a', 'Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('t.fit-a-curve-of-degree-2-to-4.4a09cd', 'Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
     physics_own: tr('t.keep-your-own-formulas-in.cdf277', 'Keep your own formulas in the list of physics formulas', '自分の公式を、物理の公式の一覧に保存できます'),
@@ -104,7 +104,7 @@
     rpn: tr('t.calculate-with-enter-and-a.d3dfdc', 'Calculate with ENTER and a stack, as on the calculators of engineers', 'エンジニアの電卓のように、ENTER とスタックで計算できます'), // ((1.22.0, 7) found by the full suite of 12-06: no line until then)
     // ((2.0.0, the owner's choice of 12-07 23:58) the two features made Pro before 2.0.0 is out
     ar_work: tr('t.measure-a-room-or-a-parcel.bd8b8b', 'Measure a room or a parcel with the camera: its area, or its size, volume and weight', 'カメラで部屋や荷物を測れます：床の面積、箱の大きさ・体積・重さ'),
-    prac_many: tr('t.work-out-a-whole-list-of.322374', 'Work out a whole list of addresses, networks or times at once', 'アドレス・ネットワーク・時刻の一覧を、まとめて計算できます')
+    prac_many: tr('t.work-out-a-whole-list-of.322374', 'Work out a whole list of addresses, networks or times in one go', 'アドレス・ネットワーク・時刻の一覧を、まとめて計算できます')
   });
   // the features that PRO_GATES can make Pro: icon, name, what it gives
   const PRO_INFO = () => ({
@@ -127,15 +127,15 @@
     tank_heads: ['🛢', tr('t.tank-heads-and-quick.ee09cf', 'Tank heads and quick-reference tables', 'タンクの鏡板と早見表'), tr('t.hemispherical-semi.7b27a1', 'Hemispherical, semi-elliptical and dished heads; the amount for each height and the height for each amount', '半球・半楕円・皿形の鏡板、高さごとの液量と液量ごとの高さの表')],
     profile: ['🏺', tr('t.solid-from-a-profile.6abbc0', 'Solid from a profile', '輪郭から回転体'), tr('t.volume-capacity-weight-and.3d60c5', 'Volume, capacity, weight and surface from positions and diameters (turned parts, pottery)', '位置と直径から体積・容量・重さ・表面積（旋盤の部品・陶芸）')],
     stl: ['🖨', tr('t.stl-files-for-3d-printers.81b9aa', 'STL files for 3D printers', 'STL ファイル（3D プリンター）'), tr('t.solids-of-revolution-solids.569cc9', 'Solids of revolution, solids with cross sections and solids from a profile, saved as closed meshes in millimeters', '回転体・断面の立体・輪郭から回転体を、閉じた立体の面（mm）として保存')],
-    notes: ['📝', tr('t.more-calculation-notes-saved.4df2b9', 'More calculation notes, saved as files', '計算メモの 2 つ目以降と書き出し'), tr('t.several-memos-of.e533fc', 'Several memos of calculations, and saving them as text or CSV (the first memo is free)', '計算メモをいくつも作り、テキストや CSV で保存（1 つ目のメモは無料）')],
-    share_pro: ['🎞', tr('t.gif-and-pictures-at-full.cc3895', 'GIF and pictures at full resolution', 'GIF と高解像度の画像'), tr('t.the-3d-graph-and-a-slider.5544d2', 'The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度で共有')],
+    notes: ['📝', tr('t.more-calculation-notes-saved.4df2b9', 'More calculation notes, saved as files', '計算メモの 2 つ目以降と書き出し'), tr('t.several-memos-of.e533fc', 'Several calculation notes, and saving them as text or CSV (the first one is free)', '計算メモをいくつも作り、テキストや CSV で保存（1 つ目のメモは無料）')],
+    share_pro: ['🎞', tr('t.gif-and-pictures-at-full.cc3895', 'GIF and pictures at full resolution', 'GIF と高解像度の画像'), tr('t.the-3d-graph-and-a-slider.5544d2', 'The 3D graph and a moving slider as an animated picture (GIF), and pictures of the graphs at full resolution', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度で共有')],
     sliders3d: ['🎛', tr('t.sliders-in-3d.0b4d8f', 'Sliders in 3D', '3D のスライダー'), tr('t.change-a-letter-such-as-a-in.57eff2', 'Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)', '3D グラフで a sin(x) cos(y) の a などをスライダーで動かす（2D は無料）')],
     notes_table: ['▦', tr('t.table-mode-of-the.0473ca', 'Table mode of the calculation notes', '計算メモの表'), tr('t.columns-with-names-and-a.db1ba0', 'Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files read in and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
     trading: ['🛡', tr('t.margin-and-position-sizing.1d40ce', 'Margin and position sizing', '信用取引と建玉の計算'), tr('t.the-maintenance-ratio-and.c77ead', 'The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
-    stats_fit: ['📈', tr('t.regression-curves.e4a160', 'Regression curves', '回帰曲線'), tr('t.for-two-columns-choose-a.b1b688', 'For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
+    stats_fit: ['📈', tr('t.regression-curves.e4a160', 'Regression curves', '回帰曲線'), tr('t.for-two-columns-choose-a.b1b688', 'For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the straight line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('t.your-own-physics-formulas.4b4a92', 'Your own physics formulas', '自分の物理の公式'), tr('t.save-the-formulas-you-write.447df0', 'Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
     cad: ['🗂', tr('t.cad-drawings-and-models.90db13', 'CAD drawings and models', 'CAD の図面とモデル'), tr('t.open-dxf-svg-stl-obj-and-ply.1c52cc', 'Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight', 'DXF・SVG・STL・OBJ・PLY を開き、断面を見て、距離・直径・面積・体積・重さを測る')],
-    prac_many: ['📋', tr('t.many-lines-at-once-in-the.e33c55', 'Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('t.more-than-10-addresses.6d1c9d', 'More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（10 行までは無料）')],
+    prac_many: ['📋', tr('t.many-lines-at-once-in-the.e33c55', 'Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('t.more-than-10-addresses.6d1c9d', 'More than 10 addresses, networks or times worked out in one go in the IT calculations for work (up to 10 lines are free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（10 行までは無料）')],
     ar_work: ['📐', tr('t.ar-measuring-of-floors-and.2a7314', 'AR measuring of floors and boxes', '床と箱の AR 計測'), tr('t.the-area-of-a-floor-and-the.d19693', 'The area of a floor, and the width, depth and height of a box with its volume and weight, measured with the camera', 'カメラで、床の面積と、箱の幅・奥行き・高さ（体積・重さも）を測る')],
     practice_print: ['🖨', tr('t.practice-sheets-for-a-class.3e8373', 'Practice sheets for a class', '授業用の練習プリント'), tr('t.10-problems-of-the-unit-and.44ca0c', '10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
@@ -221,7 +221,7 @@
     if (PRO.pro) {
       card.append(el('div', { class: 'pro-title', text: tr('t.qcalc-pro-is-unlocked.47141c', '✓ QCalc Pro is unlocked', '✓ QCalc Pro が使えます') }),
         el('div', { class: 'muted', text: PRO.legacy
-          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you, because you used QCalc before QCalc Pro began. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
+          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you, because you were using QCalc before QCalc Pro existed. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
           : PRO.billing === 'debug' ? tr('t.unlocked-in-this-test-build.a0e07c', 'Unlocked in this test build.', 'このテスト版では最初から使えます。')
             : tr('t.thank-you-for-your-purchase.9e6674', 'Thank you for your purchase!', 'ご購入ありがとうございます！') }),
         tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use-the-pro-features.eda99e', 'How to use the Pro features ›', 'Pro の機能の使い方 ›') }, () => openManual('pro-features')));

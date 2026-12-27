@@ -150,7 +150,7 @@ async function open(browser, o) {
   // AU08
   const notes = [];
   for (const [lang, loc] of [['ja', 'ja-JP'], ['de', 'de-DE']]) { const X = await open(browser, { lang, locale: loc }); await X.openTool(); notes.push(await X.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('textarea.it-in').value.split('\n')[0])); await X.ctx.close(); }
-  check('AU08', 'the note of the example in the language of the page (the review of 12-06, 9): Japanese and German', notes[0] === '# 1 の数が 3 の倍数' && notes[1] === '# die Anzahl der 1 ist ein Vielfaches von 3', notes);
+  check('AU08', 'the note of the example in the language of the page (the review of 12-06, 9): Japanese and German', notes[0] === '# 1 の数が 3 の倍数' && notes[1] === '# die Anzahl der Einsen ist ein Vielfaches von 3', notes);
   // AU10 (no arrow passes through a state: the review of 12-06, 6)
   const H2 = await open(browser, { w: 360 });
   await H2.openTool();

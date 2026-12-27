@@ -691,7 +691,8 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx);
+        if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && QalcCore.value.moneyLong(String(o.expr)).some(Bridge.byRate)) { r.result = t; r.approx = true; } }
+        if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx, O.precision);
         // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
         { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
         if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
@@ -1617,10 +1618,10 @@
   function timeLimit() {
     return Math.max(MIN_TIME_LIMIT, Math.min(MAX_TIME_LIMIT, Math.round(Number(S.time_limit)) || DEFAULT_TIME_LIMIT));
   }
-  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10進'), 16: tr('t.hex.887bb1', 'HEX', '16進'), 2: tr('t.bin.688325', 'BIN', '2進'), 8: tr('t.oct.aa5816', 'OCT', '8進'), 12: tr('t.duo.bd84b1', 'DUO', '12進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
+  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10 進'), 16: tr('t.hex.887bb1', 'HEX', '16 進'), 2: tr('t.bin.688325', 'BIN', '2 進'), 8: tr('t.oct.aa5816', 'OCT', '8 進'), 12: tr('t.duo.bd84b1', 'DUO', '12 進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
   const BASE_NAME = {
-    10: tr('t.decimal.45932d', 'decimal', '10進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数'), 2: tr('t.binary.7e57cf', 'binary', '2進数'), 8: tr('t.octal.8eb277', 'octal', '8進数'),
-    12: tr('t.duodecimal.683509', 'duodecimal', '12進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
+    10: tr('t.decimal.45932d', 'decimal', '10 進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16 進数'), 2: tr('t.binary.7e57cf', 'binary', '2 進数'), 8: tr('t.octal.8eb277', 'octal', '8 進数'),
+    12: tr('t.duodecimal.683509', 'duodecimal', '12 進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
   };
 
   // ------------------------------------------------------------ history
@@ -1873,6 +1874,7 @@
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';
+  Bridge.byRate = (d) => memory.includes(d) || history.some((h) => (h.near || []).includes(d)); // (the digits of an amount by a rate, of a line or of the memory: tapped or recalled)
 
   // ---------------------------------------------------------- elements
   const exprEl = $('#expr');
@@ -2141,7 +2143,7 @@
     // and 16 with the bits, in the width and sign chosen (PROG). ÷ and mod are on the page 123)
     prog: [
       ['AND', { ins: ' & ', op: true, cls: 'fn sm', title: tr('t.bitwise-and.18d350', 'Bitwise AND (&)', 'ビットごとの AND（&）') }], ['OR', { ins: ' | ', op: true, cls: 'fn sm', title: tr('t.bitwise-or.82b528', 'Bitwise OR (|)', 'ビットごとの OR（|）') }],
-      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit turned over (~)', 'ビットの反転 NOT（~）') }],
+      ['XOR', { ins: ' xor ', op: true, cls: 'fn sm', title: tr('t.bitwise-exclusive-or-xor.5fde48', 'Bitwise exclusive OR (xor)', 'ビットごとの排他的論理和（xor）') }], ['NOT', { ins: '~', cls: 'fn sm', title: tr('t.bitwise-not-every-bit-turned.a9607a', 'Bitwise NOT: every bit inverted (~)', 'ビットの反転 NOT（~）') }],
       ['⌫', { act: 'del', cls: 'ctl', repeat: true }], ['AC', { act: 'clear', cls: 'ctl' }],
       ['<<', { ins: ' << ', op: true, cls: 'fn', title: tr('t.shift-left.114670', 'Shift left (<<)', '左シフト（<<）') }], ['>>', { ins: ' >> ', op: true, cls: 'fn', title: tr('t.shift-right.7e5213', 'Shift right (>>)', '右シフト（>>）') }],
       ['(', { ins: '(' }], [')', { ins: ')' }], ['A', { hex: 1 }], ['B', { hex: 1 }],
@@ -2312,7 +2314,7 @@
     const pin = (k) => {
       const was = store.get('qalc.sympins', []), now = sy.pinned(was, k.id), on = now.includes(k.id), off = on && sy.pinDropped(was, k.id), gone = off ? sy.keyOf(sy.symbolById(off), lang).label : ''; // ((R-4) the 21st: the oldest comes off, said)
       store.persist('qalc.sympins', now);
-      toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} came off (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
+      toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} was removed (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
       if (cur === 'mine') redraw();
     };
     const keys = sy.keysOf(cur, mine, lang);
@@ -2698,7 +2700,7 @@
       const unc = [], ops = args.map((a) => rpnArg(a, unc));
       if (ops.some((o) => o === null)) {
         RPN.stack.push(...args); RPN.undo.pop();
-        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value of the stack is too long to use now that its line is gone from the history (Drop takes it away)', '履歴から消えた行の値が長すぎるため、スタックから計算に使えません（ドロップで取り除けます）'), 4000);
+        toast(tr('t.a-value-of-the-stack-is-too.f03782', 'A value on the stack is too long to use now that its line is gone from the history (Drop removes it)', '履歴から消えた行の値が長すぎるため、スタックから計算に使えません（ドロップで取り除けます）'), 4000);
         return;
       }
       let it = null;
@@ -2774,7 +2776,7 @@
     const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
     rpnEl.append(el('div', { class: 'rpn-btns' },
       btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
-      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Take back the last change of the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
+      btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Undo the last change to the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
     const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
     const rows = el('div', { class: 'rpn-rows' });
     if (n > 4) rows.append(el('div', { class: 'rpn-more', text: trf('t.more.17f78d', '{0} more', 'ほかに {0} 個', n - 4) }));
@@ -2838,7 +2840,7 @@
     }
     progEl.append(vals);
     const note = !exprEl.value.trim() && !kept ? '' : P === null ? tr('t.the-band-shows-whole-numbers.9e838c', 'The band shows whole numbers', '帯には整数だけを表示します')
-      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Not within {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
+      : !P.fits ? trf('t.not-within-bits-the-lowest.adc169', 'Does not fit in {0} bits: the lowest {0} bits are shown', '{0} ビットに入りません：下の {0} ビットを表示', PROG.w) : '';
     if (note) progEl.append(el('div', { class: 'prog-note', text: note }));
   }
 
@@ -3065,7 +3067,7 @@
   function mlWords() {
     if (!ML.words) return;
     const t = exprEl.value.trim();
-    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'An empty box is still to be filled in', 'まだ空の箱があります') : '';
+    ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'There is still an empty box to fill in', 'まだ空の箱があります') : '';
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
@@ -3262,8 +3264,8 @@
   // pasted are asked about (add them up, lines of the notes, data of the statistics, a matrix). One line pastes as before.
   exprEl.addEventListener('paste', (e) => {
     if (kept) { releaseKept('type'); exprEl.select(); } // ((1.17.1) what is pasted after = is a new calculation)
-    const P = pastedValues(e.clipboardData ? e.clipboardData.getData('text') : '');
-    if (!P) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text') : '', P = pastedValues(text);
+    if (!P && QalcCore.answer.pastedAnswer(text, decSign('0.0').charAt(1))) { e.preventDefault(); pasteText(text); return; } else if (!P) return;
     e.preventDefault();
     pasteChoice(P);
   });
@@ -3431,7 +3433,7 @@
     if (!on) return;
     // (what is above the keys and as high as it is, the bar, the pane of Conversion, the stack of RPN, and the least of the field and of the history)
     let above = LOW_KEEP.line;
-    for (const e of /** @type {NodeListOf<HTMLElement>} */ (app.querySelectorAll(':scope > *'))) if (e !== hist && e !== kp && e.offsetParent) above += e.classList.contains('entry') ? LOW_KEEP.field : e.offsetHeight;
+    for (const e of /** @type {NodeListOf<HTMLElement>} */ (app.querySelectorAll(':scope > *'))) if (e !== hist && e !== kp && e.offsetParent) above += e.classList.contains('entry') ? LOW_KEEP.field : e.id === 'convpane' ? e.scrollHeight + e.offsetHeight - e.clientHeight : e.offsetHeight; // ((2.3.1, LE-4) the pane of Conversion gives way since LE-1: as high as what is in it, or the keys took its room and its answer was cut in half, 411 × 430 with a calculator of Pro)
     const rows = getComputedStyle(grid).gridTemplateRows.split(' '), tall = parseFloat(rows[0]) || 48, over = kp.offsetHeight + above - h; // num-ok: draw
     if (over > 0) { kp.style.setProperty('--low-key', Math.max(LOW_KEEP.key, Math.floor(tall - over / rows.length)) + 'px'); kp.classList.add('low-keys'); }
     root.style.setProperty('--keys-h', kp.offsetHeight + 'px');
@@ -3669,7 +3671,7 @@
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
     if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     // (dy/dx, d/dx with nothing after it: how a derivative is written, D-181)
-    if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write what is to be differentiated: d/dx (x^2)', '{0} だけでは計算できません。微分する式も入力してください。例：d/dx (x^2)', a);
+    if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write the expression to differentiate: d/dx (x^2)', '{0} だけでは計算できません。微分する式も入力してください。例：d/dx (x^2)', a);
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', clip(a, 40));
     // (5 choose 2, 5 gn: a word that is no unit and no name is not worked out as a product of its letters, D-184)
@@ -3678,7 +3680,7 @@
     if (n.why === 'function') return trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
     if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
-    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is not something to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」は値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
@@ -3807,8 +3809,8 @@
   Bridge.plainNotes = (/** @type {any} */ N) => {
     const notes = [];
     if ((N.list || N.apart) && !commaMode) {
-      notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: {0} is of {1} values here (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
-        : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+      notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: here {0} is worked out from {1} values (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
+        : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values; it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
         N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
@@ -3867,7 +3869,7 @@
         : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
     // ((2.3.1, S-29) the other way round, sin(π/6) with degrees set)
-    if ((opts || engineOpts.shown()).angle === 'deg' && N.pi) notes.push(trf('t.angle-in-degrees-is-of.439665', 'Angle in degrees: {0} is of {1} degrees. For radians, type ({1}) rad', '角度は度です。{0} の {1} は、ラジアンではなく度として計算しました。ラジアンなら ({1}) rad と書いてください', ...N.pi));
+    if ((opts || engineOpts.shown()).angle === 'deg' && N.pi) notes.push(trf('t.angle-in-degrees-is-of.439665', 'Angle in degrees: {0} is for {1} degrees. For radians, type ({1}) rad', '角度は度です。{0} の {1} は、ラジアンではなく度として計算しました。ラジアンなら ({1}) rad と書いてください', ...N.pi));
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
     const neg = N.root;
@@ -4206,7 +4208,9 @@
   const hasUnits = (t) => /\d[   ]+[\p{L}µΩ°℃℉$€£¥₩]/u.test(t);
   // the numbers of a line of plain text: digits with their groups and decimals, and an exponent
   // ((2.2.1, HX-1) a hexadecimal number first, whole: the E of 0x1E6 is a digit; it was written 0x1 × 10⁶)
-  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
+  // ((2.3.1, BS-1) then one with letters among its digits, of base 12, 20 …, whole too: 12.429570A was written 12.42957A and 0.00…0A8A492372 0A8A492372, their zeros before the A
+  // taken for ending ones; 1.85E37J in base 20 as 1.85 × 10³⁷J)
+  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|((?=[\d.,]*[A-Z])(?![\d.,]*E[−-]?\d+(?![\dA-Z]))\d[\dA-Z]*(?:[.,][\dA-Z]+)?)|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
   // a number without its ending zeros (an approximation): 1.414 213 562 373 10 → 1.414 213 562 373 1, 2.50 → 2.5, 3.0 → 3
   // (the exponent kept as it is: 1.606 938 044 258 99E60 stays …E60, not …E6)
   function noEndZeros(num) {
@@ -4268,7 +4272,7 @@
       if (mm.index > at) line.append(t.slice(at, mm.index));
       // (not a part of a name or of a date such as 2026-11-23: only numbers that stand alone are changed)
       const before = t[mm.index - 1] || '';
-      if (mm[0][1] === 'x') { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
+      if (mm[0][1] === 'x' || mm[1]) { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
       const num = /[\p{L}_]/u.test(before) ? mm[0] : (approx ? noEndZeros(mm[0]) : mm[0]);
       line.append(...numberNodes(num));
       at = mm.index + mm[0].length;
@@ -4288,7 +4292,7 @@
     const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;
     return t.replace(re, (num, at, all) => {
       const b = all[at - 1] || '';
-      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#')) return num;
+      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#') || /^(?!E[−-]?\d+(?![\dA-Z]))[A-Z]/.test(all.slice(at + num.length, at + num.length + 12))) return num; // (123456A in base 12)
       const k = num.indexOf(NF.dec), i = k < 0 ? num : num.slice(0, k), f = k < 0 ? '' : num.slice(k + 1);
       const gi = i.length >= minG ? i.replace(GROUP3_END, NF.group) : i;
       const gf = f.length >= 5 ? f.replace(/(\d{3})(?=\d)/g, '$1\u202f') : f;
@@ -4717,7 +4721,7 @@
     const m = (msgs || []).find(isMisplaced);
     if (!m) return '';
     const op = toDisplay(QalcCore.answer.leftOut(m) || '');
-    return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
+    return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was ignored: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
   // (2.2.2) what an argument must be, in the words of the language: the engine puts it together from these pieces ("an integer >= 1 and <= 10"); the other languages: kinds of i18n-*.js
   const KIND_WORDS = {
@@ -4776,9 +4780,9 @@
     Factor: '因数', Numerator: '分子', Denominator: '分母', Base: '底', Exponent: '指数', Steps: 'ずらす数', Factorial: '階乗の段の数', Number: '数', Position: '位置', 'First position': '始めの位置',
     'Last position': '終わりの位置', Polynomial: '多項式', 'Complex number': '複素数', 'Lower endpoint': '下端', 'Upper endpoint': '上端', Uncertainty: '不確かさ', Degree: '次数',
     Order: '次数（階数）', Angle: '角度', Radians: 'ラジアン', 'Integral point': '値を求める点', Argument: '引数', Data: 'データ', Percentile: 'パーセンタイル', Rate: '率', Year: '年', Timestamp: 'UNIX時刻',
-    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2進数', 'Octal number': '8進数',
-    'Decimal number': '10進数', 'Hexadecimal number': '16進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Zの26進数', 'Binary-coded decimal number': '二進化十進数',
-    'Floating-point number (binary)': '浮動小数点数（2進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
+    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2 進数', 'Octal number': '8 進数',
+    'Decimal number': '10 進数', 'Hexadecimal number': '16 進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Z の 26 進数', 'Binary-coded decimal number': '二進化十進数',
+    'Floating-point number (binary)': '浮動小数点数（2 進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
     Min: '最小', Max: '最大', 'Starting value': '始めの値', 'Increment or Ending value': '増分か終わりの値', 'Initial value of counter': 'カウンターの始めの値', 'Counter variable': 'カウンターの変数',
     'For condition': '続ける条件', 'Counter update function': 'カウンターを進める式', 'Initial value': '始めの値', 'Do function': '繰り返す式', 'Value variable': '値の変数', 'Term expression': '項の式',
     'Lower limit': '下端', 'Upper limit': '上端', 'Factor expression': '因数の式', 'Element variable': '要素の変数', 'First element': '始めの要素', 'Last element': '終わりの要素', Condition: '条件',
@@ -4927,7 +4931,7 @@
     timeout: tr('t.could-not-calculate-it-took.393822', 'Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
     nolimit: tr('t.could-not-calculate-the.4172e2', 'Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
     empty: tr('t.no-solution-was-found.bc319f', 'No solution was found', '解は見つかりませんでした'),
-    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
+    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が必要ですが、このアプリの版には入っていません）'),
     differ: tr('t.could-not-calculate-the-two.d81d0a', 'Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
     check: tr('t.could-not-calculate-the.475df4', 'Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
   });
@@ -5404,7 +5408,7 @@
     return down.length ? top + '/' + (down.length > 1 ? '(' + down.join('·') + ')' : down[0]) : top;
   }
   function mismatchNote(mm) {
-    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match are added ({0} and {1}): the answer is not one quantity',
+    return trf('t.units-that-do-not-match-are.b09dbb', 'Units that do not match were added together ({0} and {1}): the answer is not one quantity',
       '単位の合わない量の足し算です（{0} と {1}）。答えは 1 つの量になりません', dimText(mm.a), dimText(mm.b));
   }
   // ((2.3.1, S-15, S-24; gate 3 of handoff/plan/no-silent-reading.md, D-189) GATE 3: every answer of the engine (Bridge.send) comes through here, and is not taken at its word: is it the quantity that
@@ -5472,7 +5476,7 @@
   const otherKind = (a, b, law) => (a !== b && (/^(?:12|21|34|43)$/.test('' + a + b) || a === 5 || b === 5)) || (/Hz/.test(law) && (a === 2 || b === 2));
   // … and those that are often meant for each other, the number the same: a torque in N·m for work in J, VA for W. Given, and said
   const TORQUE = /(?:^| )(?:[kMGmcdµμ]?N|[kM]?lbf|kgf|gf|ozf|dyn|pdl)1(?: |$)/, APPARENT = /(?<![A-Za-z])[kMGTmµμ]?VA(?![A-Za-z])/;
-  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit, and is another quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
+  const nearKind = (dim, had, unit, from, to) => (dimSum(dim) === dimSum('kg1 m2 s-2') && TORQUE.test(from) !== TORQUE.test(to) ? trf('t.was-taken-as-work-energy-a.d0397d', '{0} was taken as work (energy): a torque has the same unit but is a different quantity', '{0} は仕事（エネルギー）として換算しました。トルクは、単位が同じでも別の量です', had)
     : dimSum(dim) === dimSum('kg1 m2 s-3') && APPARENT.test(had) !== APPARENT.test(unit) ? tr('t.worked-out-for-a-power.87b0fe', 'Worked out for a power factor of 1: VA is apparent power, W is real power', '力率 1 として換算しました。VA は皮相電力、W は有効電力です') : '');
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
@@ -5505,8 +5509,11 @@
     const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit);
     // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in a unit that is of one quantity alone, KINDS: in Hz 1 is a turn, and 60 rpm is no 6.28 Bq; nor from one, 50 Hz is not 50 rad/s, but 2π × 50 Hz is 314)
     const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !kTo && (!kFrom || (kFrom === 1 && /π|pi(?![a-z])|rad/.test(had)));
+    // (a price or a pay into a money by its name alone, PU-1: 3 $/h to € comes as 2.64 €/h, the same quantity with that money in it, as until 2.3.0. The engine tells no dimension of money: by the units
+    // named, that money once, beside others that are none)
+    const MONEY = /^(?:[A-Z]{3}|\p{Sc})-?\d+$/u, price = !want.dim && !got && /^(?:[A-Z]{3}|\p{Sc})1$/u.test(want.named) && came !== want.named && came.split(' ').filter((u) => MONEY.test(u)).join() === want.named;
     const kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat || price) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)
@@ -5518,6 +5525,7 @@
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
+    if (price && !equal) passed.notThat = true; // (€/h, and no € for a place that needs a number)
     if (!how) return passed;
     passed.notThat = true; // (for a place that needs a number)
     passed.messages = [{ type: 'warning', text: trf('t.was-turned-into-a-unit-of.8fe573', '{0} was turned into {1}, a unit of another quantity ({2})', '{0} を、別の量の単位 {1} に変えました（{2}）', had, unit, how) }].concat(passed.messages || []);
@@ -5726,7 +5734,7 @@
       committing = false; stopping = false; // await-ok: the busy state of this = let go after its exception
       clearInterval(busyTimer); clearInterval(cancelTimer);
       previewEl.textContent = '';
-      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
+      msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: an internal error occurred; you can go on with the next calculation', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
     } finally { if (own) { const was = given === undefined ? unanswered() : ''; if (given === undefined) sayNote(); QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
   }
@@ -5760,7 +5768,7 @@
       releaseKept('type');
     }
     // ((1.18.0, 11-30 07:28) "=" that records nothing says why)
-    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the calculation before: = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
+    if (committing) { toast(tr('t.still-working-out-the.5df412', 'Still working out the previous calculation: press = again when it is done', '前の計算の途中です。終わってからもう一度 = を押してください'), 2000); return; }
     if (!raw) { if (given === undefined) toast(tr('t.type-an-expression-first.0ffbab', 'Type an expression first', '先に式を入れてください'), 1400); return; }
     // 1.12.0: "=" while the engine is starting is kept, and the expression in the field then is
     // calculated as soon as the engine is ready (startEngine); until 1.11.0 it only said so
@@ -5980,7 +5988,7 @@
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
         // a new calculation with the settings now, and = makes it a new line (as when a setting changes after =))
         releaseKept('edit', false);
-        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
+        toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; press = to work it out again', '#{0} は、変更前の設定で計算しました。もう一度 = を押すと、今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
     } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
       exprEl.value = '';
@@ -6316,7 +6324,7 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
-    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spreadShown(expr, sent));
     definedVars.lines.keep(name, h, expr, kind === 'function');
     return { name, kind, was };
   }
@@ -6335,7 +6343,7 @@
     if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
-    input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx), used);
+    input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;
     const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
@@ -7201,7 +7209,7 @@
       if (!CF.gen.current(seq) || !CF.id) return;
       const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';
-      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
+      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes a long time: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
       else if (late) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
       // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
       // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
@@ -7500,7 +7508,7 @@
     const P = pastedValues(raw);
     if (P) { pasteChoice(P); return; }
     const t = String(raw || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t+/g, ' ').trim();
-    if (t) insert(t);
+    if (t) insert(QalcCore.answer.pastedAnswer(t, decSign('0.0').charAt(1)) || t); // (AS-1: an answer of QCalc in two forms, 27/32 = 0.84375: its exact one)
   }
   // ((2.3.0, D-122, proposal 2) "Paste" over the empty field while something was copied in another app in the last 10 minutes. What was copied is
   // not read before the button is tapped (Android 12 and later tell the user of each reading): until then only that there is a text, and when
@@ -8348,7 +8356,8 @@
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
     const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
     const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
-    const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
+    // (money by a rate with every digit, and no ±: a rate has six digits, and MR would put ($(113.78±5E-13)) into the field)
+    const t = k ? QalcCore.value.moneyBare(QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1')) : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
   }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
@@ -8365,7 +8374,7 @@
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
     // ((NG-234, NG-734) a value with a ± of its own used, in the text, of a line or of ans: the answer has one
-    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spread(String(shownExpr || ''), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
+    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(String(shownExpr || ''), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -8373,8 +8382,9 @@
       const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
       return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと言える桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
     }
-    const right = typeof r.result === 'string' ? settlePM(r.result) : r.result; // (with every digit that is right, a 0 too)
-    if (right !== r.result) r.result = QalcCore.width.bareIn(right); // ((2.2.1, NG-97) shown without the zeros at the end, as every answer (20.11, not 20.110000000000)
+    const right = typeof r.result === 'string' ? settlePM(QalcCore.value.moneySpread(r.result)) : r.result; // (with every digit that is right, a 0 too)
+    // (an amount by a rate as money is shown; a typed one, €12345.678 × 1.2345678, with every digit)
+    if (right !== r.result) { const t = QalcCore.width.bareIn(right), long = QalcCore.value.moneyLong(String(engineExpr || '')); r.result = !long.length || long.some(Bridge.byRate) ? QalcCore.value.moneyShown(t) : t; } // ((2.2.1, NG-97) shown without the zeros at the end, as every answer (20.11, not 20.110000000000)
     if (r.result && !r.comparison) r.approx = true; // (made from an approximate value: ≈, also when the engine's digits hide the uncertainty)
     if (typeof r.input === 'string' && r.input.indexOf('±') >= 0) r.input = settlePM(r.input);
     const low = (refs || []).filter((x) => x && x.low);
@@ -9386,7 +9396,7 @@
       if (/^-?\d+$/.test(num) && !h.approx) {
         const out = [D];
         if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), expr: `${t} to factors` });
-        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16進で'), expr: `${t} to hex` });
+        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16 進で'), expr: `${t} to hex` });
         return out;
       }
       const out = [D];
@@ -9674,7 +9684,7 @@
   const detailGen = QalcCore.async.latest('details');
   const UNIT_FAMILIES = [
     ['m', 'km', 'cm', 'mm', 'in', 'ft', 'yd', 'mi'], ['kg', 'g', 'lb', 'oz'], ['s', 'min', 'h', 'd'], ['L', 'mL', 'm³', 'gal'],
-    ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'kn'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
+    ['m²', 'km²', 'ha', 'ft²', 'acre'], ['m/s', 'km/h', 'mph', 'knot'], ['J', 'kJ', 'kWh', 'kcal'], ['°C', '°F', 'K'],
     ['Pa', 'kPa', 'bar', 'atm', 'psi'], ['W', 'kW', 'hp']];
   function detailRows(h, t, fx) {
     const rows = [];
@@ -10015,8 +10025,8 @@
   async function unitRows(v, live) {
     // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
     const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
-    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' ? k.last : ''; };
-    const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
+    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' && !r.notThat ? k.last : ''; }; // ((2.3.2, M7-10) not J for 20 °C (E = kT) or for 440 Hz (E = hν))
+    const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + (u === 'knot' ? 's?' : '') + '$').test(res); // ((M7-11) kn is kN or a knot since 2.3.1, and asked back)
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
     for (const fam of UNIT_FAMILIES) {
       if (!live()) return [];
@@ -11479,7 +11489,7 @@
     tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '編集をやめる（何も変わりません）') }, () => endHistEdit(false)),
     el('span', { class: 'hedit-n', hidden: true }),
     // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式をタップすると、その行を編集できます。= を押すと置き換わります。やめる・戻る・AC・Esc で編集をやめられます（履歴は変わりません）。') }));
+    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Tapping an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式をタップすると、その行を編集できます。= を押すと置き換わります。やめる・戻る・AC・Esc で編集をやめられます（履歴は変わりません）。') }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -13008,8 +13018,8 @@
       ['[1, 2, 3] + 2 × [4, 5, 6]', tr('t.sum-and-scalar-multiple.05568d', 'Sum and scalar multiple', '和とスカラー倍')]
     ]],
     [tr('t.number-bases-and-integers.4a5c76', 'Number bases and integers', '進数・整数'), [
-      ['255 to hex', tr('t.to-hexadecimal-to-bin-and-to.a1392a', 'To hexadecimal (to bin and to oct too)', '16進数に（to bin、to oct も）')],
-      ['0xFF + 0b1010', tr('t.mix-hexadecimal-and-binary.afcf47', 'Mix hexadecimal and binary', '16進数と2進数をまぜて計算')],
+      ['255 to hex', tr('t.to-hexadecimal-to-bin-and-to.a1392a', 'To hexadecimal (to bin and to oct too)', '16 進数に（to bin、to oct も）')],
+      ['0xFF + 0b1010', tr('t.mix-hexadecimal-and-binary.afcf47', 'Mix hexadecimal and binary', '16 進数と 2 進数をまぜて計算')],
       ['2026 to roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')],
       ['factor(360)', tr('t.prime-factorization.4a9ea4', 'Prime factorization', '素因数分解')],
       ['gcd(84, 36)', tr('t.greatest-common-divisor-lcm.aa6c21', 'Greatest common divisor (lcm: least common multiple)', '最大公約数（lcm は最小公倍数）')]
@@ -13060,7 +13070,7 @@
     tr('t.with-a-decimal-comma.7ae6fe', 'With a decimal comma (Settings → Number format: 1.234,5 or 1 234,5, or automatically in such a region) type 1,5 and separate the arguments with ";": max(1,5; 2). In a matrix the elements are separated by spaces: [1,5 2; 3 4]. The history stays as it was when the setting is changed.', '小数点を「,」にした場合（設定 →「数の書き方」で 1.234,5 か 1 234,5、または自動でその地域）は、1,5 のように入れ、引数は「;」で区切ります：max(1,5; 2)。行列の要素は空白で区切ります：[1,5 2; 3 4]。設定を変えても履歴はそのままです。'),
     tr('t.type-a-matrix-as-1-2-3-4.240d66', 'Type a matrix as [1, 2; 3, 4]: "," between the elements and ";" between the rows. Matrix results are shown as tables in the history.', '行列は [1, 2; 3, 4] のように、要素を「,」、行を「;」で区切って入力します。結果の行列は履歴に表の形で表示されます。'),
     tr('t.the-key-of-the-matrix-page.4235be', 'The ▦ key of the Matrix page opens a grid of cells: set the rows and columns with + and −, type the elements and choose what to calculate (determinant, inverse, transpose, rank, eigenvalues, linear system). det, Aᵀ and A⁻¹ open it too when the input field is empty. Touch and hold a matrix result to edit it there.', '「行列」ページの ▦ キーで、行列を表の形で入力する画面が開きます。行と列の数を + と − で決めて要素を入れ、計算（行列式・逆行列・転置・階数・固有値・連立方程式）を選びます。入力欄が空のときは det・Aᵀ・A⁻¹ のキーでも開きます。結果の行列を長押しすると、その画面で編集できます。'),
-    tr('t.tap-rad-auto-and-dec-at-the.563a27', 'Tap RAD, AUTO and DEC at the top to switch the angle unit, exact or approximate results, and the number base of results.', '上の「RAD」「自動」「10進」をタップすると、角度の単位、厳密・近似、結果の進数が切り替わります。'),
+    tr('t.tap-rad-auto-and-dec-at-the.563a27', 'Tap RAD, AUTO and DEC at the top to switch the angle unit, exact or approximate results, and the number base of results.', '上の「RAD」「自動」「10 進」をタップすると、角度の単位、厳密・近似、結果の進数が切り替わります。'),
     tr('t.find-functions-units-and.75d72e', 'Find functions, units and constants in "Lists" in the menu (search by name or description, for example "integral", "mile" or "speed of light").', '関数・単位・定数は、メニューの「一覧」から日本語でも探せます（例：「積分」「マイル」「光速」）。'),
     tr('t.the-at-the-top-right-is-the.79924c', 'The 🕘 at the top right is the menu of the history (export, clear). The ⋯ at the left of a result is the menu of that result, the same as touching and holding it.', '右上の 🕘 は履歴のメニュー（書き出し・消去）です。結果の左の ⋯ は、その結果のメニューです（長押しと同じ）。'),
     tr('t.draw-graphs-with-graph-in.5dac2a', 'Draw graphs with "Graph" in the menu: 2D graphs of y = f(x) and 3D graphs of z = f(x, y). Expressions with derivatives or integrals such as diff(x^3 − 3x) can be drawn as they are.', 'グラフはメニューの「グラフ」から。y = f(x) の 2D と、z = f(x, y) の 3D が描けます。diff(x^3 − 3x) のように、微分や積分の式もそのまま描けます。'),
@@ -13177,7 +13187,18 @@
     MNT: 'Mongolian Tugrik', MOP: 'Macanese Pataca', MVR: 'Maldivian Rufiyaa', NPR: 'Nepalese Rupee', OMR: 'Omani Rial', PKR: 'Pakistani Rupee',
     QAR: 'Qatari Riyal', SAR: 'Saudi Riyal', SYP: 'Syrian Pound', TJS: 'Tajikistani Somoni', TMT: 'Turkmenistani Manat', TWD: 'New Taiwan Dollar',
     UZS: 'Uzbekistani Som', VND: 'Vietnamese Dong', YER: 'Yemeni Rial', ALL: 'Albanian Lek', BAM: 'Bosnian Convertible Mark', BYN: 'Belarusian Ruble',
-    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia'
+    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia',
+    // (Africa, North and Central America, the Caribbean and Oceania: the owner's request of 12-27. Not here, for the rates have none: BTN, SHP, SSP, WST, XCG, ZWG)
+    AOA: 'Angolan Kwanza', AWG: 'Aruban Florin', BBD: 'Barbadian Dollar', BIF: 'Burundian Franc', BMD: 'Bermudian Dollar', BSD: 'Bahamian Dollar', BWP: 'Botswanan Pula',
+    BZD: 'Belize Dollar', CDF: 'Congolese Franc', CRC: 'Costa Rican Colón', CUP: 'Cuban Peso', CVE: 'Cape Verdean Escudo', DJF: 'Djiboutian Franc', DOP: 'Dominican Peso',
+    DZD: 'Algerian Dinar', EGP: 'Egyptian Pound', ERN: 'Eritrean Nakfa', ETB: 'Ethiopian Birr', FJD: 'Fijian Dollar', FKP: 'Falkland Islands Pound', GHS: 'Ghanaian Cedi',
+    GIP: 'Gibraltar Pound', GMD: 'Gambian Dalasi', GNF: 'Guinean Franc', GTQ: 'Guatemalan Quetzal', HNL: 'Honduran Lempira', HTG: 'Haitian Gourde', JMD: 'Jamaican Dollar',
+    KES: 'Kenyan Shilling', KMF: 'Comorian Franc', KYD: 'Cayman Islands Dollar', LRD: 'Liberian Dollar', LSL: 'Lesotho Loti', LYD: 'Libyan Dinar', MAD: 'Moroccan Dirham',
+    MGA: 'Malagasy Ariary', MRU: 'Mauritanian Ouguiya', MUR: 'Mauritian Rupee', MWK: 'Malawian Kwacha', MZN: 'Mozambican Metical', NAD: 'Namibian Dollar', NGN: 'Nigerian Naira',
+    NIO: 'Nicaraguan Córdoba', PAB: 'Panamanian Balboa', PGK: 'Papua New Guinean Kina', RWF: 'Rwandan Franc', SBD: 'Solomon Islands Dollar', SCR: 'Seychellois Rupee', SDG: 'Sudanese Pound',
+    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Eswatini Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
+    TTD: 'Trinidad and Tobago Dollar', TZS: 'Tanzanian Shilling', UGX: 'Ugandan Shilling', VUV: 'Vanuatu Vatu', XAF: 'Central African CFA Franc', XCD: 'East Caribbean Dollar',
+    XOF: 'West African CFA Franc', XPF: 'CFP Franc', ZMW: 'Zambian Kwacha'
   };
   // ((2.3.1, D-180, the owner's request of 12-25: units easy to find) everyday units that the engine reads (hPa, mg, kW, mA) but does not list, so that nobody could choose them: each with the
   // name of its unit and of its prefix, in the language of the page. All of them converted by tests/engine/listed-units-231.cjs
@@ -13257,6 +13278,14 @@
     KZT: 'テンゲ カザフスタン', LAK: 'キープ ラオス', LBP: 'レバノン・ポンド ポンド', LKR: 'スリランカ・ルピー ルピー', MMK: 'チャット ミャンマー', MNT: 'トゥグルグ トグログ モンゴル',
     MOP: 'パタカ マカオ', MVR: 'ルフィヤ モルディブ', NPR: 'ネパール・ルピー ルピー', OMR: 'オマーン・リアル リアル', PKR: 'パキスタン・ルピー ルピー', QAR: 'カタール・リヤル リヤル リアル',
     SAR: 'サウジアラビア・リヤル リヤル リアル', SYP: 'シリア・ポンド ポンド', TJS: 'ソモニ タジキスタン', TMT: 'トルクメニスタン・マナト マナト', UZS: 'ウズベキスタン・スム スム', YER: 'イエメン・リアル リアル',
+    AOA: 'アンゴラ・クワンザ クワンザ', AWG: 'アルバ・フロリン フロリン', BBD: 'バルバドス・ドル', BIF: 'ブルンジ・フラン フラン', BMD: 'バミューダ・ドル', BSD: 'バハマ・ドル', BWP: 'ボツワナ・プラ プラ', BZD: 'ベリーズ・ドル', CDF: 'コンゴ・フラン フラン',
+    CRC: 'コスタリカ・コロン コロン', CUP: 'キューバ・ペソ ペソ', CVE: 'カーボベルデ・エスクード エスクード', DJF: 'ジブチ・フラン フラン', DOP: 'ドミニカ・ペソ ペソ', DZD: 'アルジェリア・ディナール ディナール', EGP: 'エジプト・ポンド ポンド', ERN: 'エリトリア・ナクファ ナクファ',
+    ETB: 'エチオピア・ブル ブル', FJD: 'フィジー・ドル', FKP: 'フォークランド諸島ポンド ポンド', GHS: 'ガーナ・セディ セディ', GIP: 'ジブラルタル・ポンド ポンド', GMD: 'ガンビア・ダラシ ダラシ', GNF: 'ギニア・フラン フラン', GTQ: 'グアテマラ・ケツァル ケツァル',
+    HNL: 'ホンジュラス・レンピラ レンピラ', HTG: 'ハイチ・グールド グールド', JMD: 'ジャマイカ・ドル', KES: 'ケニア・シリング シリング', KMF: 'コモロ・フラン フラン', KYD: 'ケイマン諸島ドル', LRD: 'リベリア・ドル', LSL: 'レソト・ロティ ロティ', LYD: 'リビア・ディナール ディナール',
+    MAD: 'モロッコ・ディルハム ディルハム', MGA: 'マダガスカル・アリアリ アリアリ', MRU: 'モーリタニア・ウギア ウギア', MUR: 'モーリシャス・ルピー ルピー', MWK: 'マラウイ・クワチャ クワチャ', MZN: 'モザンビーク・メティカル メティカル', NAD: 'ナミビア・ドル', NGN: 'ナイジェリア・ナイラ ナイラ',
+    NIO: 'ニカラグア・コルドバ コルドバ', PAB: 'パナマ・バルボア バルボア', PGK: 'パプアニューギニア・キナ キナ', RWF: 'ルワンダ・フラン フラン', SBD: 'ソロモン諸島ドル', SCR: 'セーシェル・ルピー ルピー', SDG: 'スーダン・ポンド ポンド', SLE: 'シエラレオネ・レオン レオン',
+    SOS: 'ソマリア・シリング シリング', STN: 'サントメ・プリンシペ・ドブラ ドブラ', SZL: 'エスワティニ・リランゲニ リランゲニ スワジランド', TND: 'チュニジア・ディナール ディナール', TOP: 'トンガ・パアンガ パアンガ', TTD: 'トリニダード・トバゴ・ドル', TZS: 'タンザニア・シリング シリング',
+    UGX: 'ウガンダ・シリング シリング', VUV: 'バヌアツ・バツ バツ', XAF: '中央アフリカCFAフラン CFAフラン セーファーフラン', XCD: '東カリブ・ドル', XOF: '西アフリカCFAフラン CFAフラン セーファーフラン', XPF: 'CFPフラン 太平洋フラン', ZMW: 'ザンビア・クワチャ クワチャ',
     ALL: 'レク アルバニア', BAM: '兌換マルク ボスニア・ヘルツェゴビナ ボスニア', BYN: 'ベラルーシ・ルーブル ルーブル', MDL: 'モルドバ・レウ レウ', MKD: 'デナル 北マケドニア マケドニア', RSD: 'セルビア・ディナール ディナール',
     UAH: 'フリヴニャ ウクライナ',
     m: 'メートル', km_c: 'キロメートル', cm_c: 'センチメートル', mm_c: 'ミリメートル', um_c: 'マイクロメートル', nm_c: 'ナノメートル',
@@ -13313,7 +13342,7 @@
     lowerEndpoint: '区間の下端', upperEndpoint: '区間の上端', midpoint: '区間の中点', errorPart: '不確かさの大きさを取り出す', allroots: 'n乗根をすべて求める', powertower: 'テトレーション（べき乗の塔）',
     cis: 'cis関数（複素数の指数関数）', radtodef: 'ラジアンを今の角度の単位に変換', deftorad: '今の角度の単位をラジアンに変換', airy: 'エアリー関数', bessely: 'ベッセル関数（第2種）', erfi: '虚誤差関数', erfinv: '逆誤差関数',
     randpoisson: '乱数（ポアソン分布）', randuniform: '乱数（一様分布）', randexp: '乱数（指数分布）', randrayleigh: '乱数（レイリー分布）', datetime: '日付と時刻を作る', timevalue: '日時の時刻の部分（時間の数）',
-    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Zの26進数（全単射記数法）', bcd: '二進化十進数（BCD）',
+    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Z の 26 進数（全単射記数法）', bcd: '二進化十進数（BCD）',
     float: '浮動小数点数として読む（IEEE754）', floatBits: '浮動小数点数のビット列（IEEE754）', floatParts: '浮動小数点数の符号・指数・仮数（IEEE754）', floatValue: '浮動小数点数で表せる一番近い値（IEEE754）',
     floatError: '浮動小数点数にしたときの誤差（IEEE754）', qFormat: '固定小数点数の変換（Q形式）', qError: '固定小数点数にしたときの誤差（Q形式）', string: '文字列に変換', characters: '1文字ずつのベクトルに分ける', replace: '式の中の値を置き換える',
     process: 'ベクトルの各要素に式を当てはめる', processm: '行列の各要素に式を当てはめる', csum: '要素を順に集計（式を指定）', function: '式に値を入れて計算', select: '条件に合う要素を選ぶ', find: '条件に合う要素の位置', title: '関数・単位・変数の名称',
@@ -13353,8 +13382,8 @@
     powmod: 'べき剰余', parallel: '並列和（並列抵抗）', numerator: '分子', denominator: '分母', div: '整数の割り算（商）', neg: '符号反転',
     even: '偶数かどうか', odd: '奇数かどうか', isprime: '素数かどうか', primes: '素数の一覧', nextprime: '次の素数', prevprime: '前の素数',
     nthprime: 'n番目の素数', primePi: '素数の個数', round: '四捨五入 丸め', floor: '切り捨て', ceil: '切り上げ', trunc: '0の方向へ切り捨て',
-    int: '整数部分', frac: '小数部分', clip: '範囲に収める', base: '進数を指定して読む', bin: '2進数として読む', oct: '8進数として読む',
-    dec: '10進数として読む', hex: '16進数として読む', roman: 'ローマ数字として読む', coeff: '係数', degree: '多項式の次数',
+    int: '整数部分', frac: '小数部分', clip: '範囲に収める', base: '進数を指定して読む', bin: '2 進数として読む', oct: '8 進数として読む',
+    dec: '10 進数として読む', hex: '16 進数として読む', roman: 'ローマ数字として読む', coeff: '係数', degree: '多項式の次数',
     det: '行列式', inv: '逆行列', transpose: '転置行列', identity: '単位行列', rank: '順位', rk: '行列の階数（ランク）', adj: '余因子行列',
     cofactor: '余因子', rref: '行簡約階段形', dot: '内積', cross: '外積', norm: 'ノルム（長さ）', magnitude: '大きさ', vector: 'ベクトルを作る',
     matrix: '行列を作る', rows: '行数', columns: '列数', element: '要素を取り出す', dimension: '要素数', sort: '並べ替え', unique: '重複を除く',
@@ -13584,7 +13613,7 @@
   const JP_UNIT_CATEGORY = { '坪': 'Area', '反': 'Area', '寸': 'Length', '尺': 'Length', '間': 'Length', '里': 'Length', '合': 'Volume', '升': 'Volume', '匁': 'Mass', '貫': 'Mass' };
   // after "to" when the expression has no unit: other ways to write a number
   const NUMBER_FORMS = [
-    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2進数')], ['oct', tr('t.octal.8eb277', 'octal', '8進数')],
+    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16 進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2 進数')], ['oct', tr('t.octal.8eb277', 'octal', '8 進数')],
     ['factors', tr('t.prime-factors.d0ffd5', 'prime factors', '素因数分解')], ['sci', tr('t.scientific-notation.54bc7d', 'scientific notation', '指数表記')], ['roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]
   ];
   // How a unit is written in an expression: the spelling the engine has checked (abbr), but the
@@ -14732,9 +14761,9 @@
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
-    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the line crosses itself, so no area is given', '面積：曲線が自分自身と交わるため、求められません'); return; }
+    if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the curve crosses itself, so no area is given', '面積：曲線が自分自身と交わるため、求められません'); return; }
     // ((2.2.1, GR-1) nor of a line drawn over itself: r = cos θ on 0 … 2π is its circle twice, and the integral twice its area)
-    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません'); return; }
+    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The curve goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
     if (parts) expr = parts;
@@ -14753,8 +14782,8 @@
     if (P.toolsNote) {
       P.toolsNote.hidden = !(P.curves && P.curves.length);
       P.toolsNote.textContent = (P.curves || []).some((c) => c.kind !== 'implicit')
-        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for lines y = f(x): parametric and polar lines have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
-        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for lines y = f(x), not for parametric, polar or implicit lines', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
+        ? tr('t.the-tools-below-are-for.35b156', 'The tools below are for curves y = f(x): parametric and polar curves have their length and area above', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません。媒介変数と極座標の長さと面積は上のボタンで出せます）')
+        : tr('t.the-tools-below-are-for.831f50', 'The tools below are for curves y = f(x), not for parametric, polar or implicit curves', '下の道具は y = f(x) の線に使えます（媒介変数・極座標・陰関数の線には使えません）');
     }
     for (const C of (P.curves || []).filter((c) => c.kind !== 'implicit')) {
       if (!(C.xs || []).some((x) => x !== null)) continue;
@@ -15722,7 +15751,7 @@
     // nothing, and the tangent without its x neither: they say why)
     const need = () => {
       const s1 = sel();
-      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for lines y = f(x): draw one first (not for parametric, polar or implicit lines)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
+      if (!s1) toast(tr('t.these-tools-are-for-lines-y.8e3efb', 'These tools are for curves y = f(x): draw one first (not for parametric, polar or implicit curves)', 'この道具は y = f(x) の線に使えます。先に y = f(x) の線を描いてください（媒介変数・極座標・陰関数の線には使えません）'), 3500);
       return s1;
     };
     // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) drawn again first: its zeros and extrema were worked out in degrees
@@ -15791,10 +15820,10 @@
   function buildMeasure2d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
     const info = el('div', { class: 'meas-info' });
-    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (a line or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
+    const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (on a curve or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
     const clr = tapButton({ class: 'btn', text: tr('t.clear.719ea3', 'Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
-      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a line, the point is on the line: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
+      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a curve, the point stays on the curve: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
     box.hidden = true;
     const toggle = el('button', { class: 'btn area-toggle', text: tr('t.measure.012db0', 'Measure ▾', '計測 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
@@ -17257,7 +17286,7 @@
       return;
     }
     if (wrong || k.kind !== 'value' && k.kind !== 'form') {
-      U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
+      U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes a long time: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
         : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
       P.area = null; draw();
@@ -18059,10 +18088,10 @@
     digRuns.add(() => { if (!box.hidden) { if (R.kind === 'sec') computeSections(); else computeRevolution(); } });
     const fxHint = el('div', { class: 'form-hint', text: tr('t.the-shaded-region-between.530077', 'The shaded region (between the two functions chosen above, x from a to b) is turned once around the axis. Where the region is on both sides of the axis, the solid is the one both sides make together: the part where they overlap counts once.', '色の付いた部分（上で選んだ 2 つの関数の間、x = a 〜 b）を軸のまわりに 1 回転させた立体です。領域が軸の両側にあるときは、両側を回した立体を合わせたもの（重なる部分は 1 回だけ）です。') });
     // ((1.18.1) a parametric or polar line: which one (when there are several), and what is turned)
-    const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Line to turn', '回す線') });
+    const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Curve to turn', '回す線') });
     curveSel.addEventListener('change', () => { R.curveIdx = Number(curveSel.value) || 0; computeRevolution(); });
     const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('t.line.ea9676 (curve)', 'Line', '線') }), curveSel);
-    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
+    const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the curve is turned once around the axis: for an open curve, the region between it and the axis; for a closed curve, the region inside it (if it is on both sides of the axis, the half on one side: the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
     const box = el('div', { class: 'rev-box' }, kinds, curveRow, axisRow, secRow,
       kErr, proRow, msg, outs, method, pappus, slicesRow, more, view, stlBtn, exRow,
       fxHint, curveHint);
@@ -18159,13 +18188,13 @@
   function noFnReason(forSolid) {
     const cs = P.curves || [];
     if (cs.some((C) => C.kind === 'param' || C.kind === 'polar')) {
-      return forSolid ? tr('t.the-parametric-or-polar-line.94c690', 'The parametric or polar line has no points in its range: check the range', '媒介変数・極座標の線に、範囲の中の点がありません。範囲を確かめてください') : tr('t.for-a-parametric-or-polar.06b55d', 'For a parametric or polar line, its length and the area inside it are in its row under the graph (Length, Area). "Make a solid" turns it around an axis.', '媒介変数・極座標の線の長さと囲む面積は、グラフの下の線の行（長さ・面積）で出せます。「立体にする」で軸のまわりに回せます。');
+      return forSolid ? tr('t.the-parametric-or-polar-line.94c690', 'The parametric or polar curve has no points in its range: check the range', '媒介変数・極座標の線に、範囲の中の点がありません。範囲を確かめてください') : tr('t.for-a-parametric-or-polar.06b55d', 'For a parametric or polar curve, its length and the area inside it are in its row under the graph (Length, Area). "Make a solid" turns it around an axis.', '媒介変数・極座標の線の長さと囲む面積は、グラフの下の線の行（長さ・面積）で出せます。「立体にする」で軸のまわりに回せます。');
     }
     if (cs.length) {
-      return forSolid ? tr('t.an-implicit-line-cannot-be.23bb69', 'An implicit line cannot be turned into a solid: draw y = f(x), or a parametric or polar line', '陰関数の線は立体にできません。y = f(x)、媒介変数、極座標の線を描いてください')
-        : tr('t.the-area-tools-are-for-lines.8fb39f', 'The area tools are for lines y = f(x): an implicit line has none', '面積の道具は y = f(x) の線に使えます（陰関数の線には使えません）');
+      return forSolid ? tr('t.an-implicit-line-cannot-be.23bb69', 'An implicit curve cannot be turned into a solid: draw y = f(x), or a parametric or polar curve', '陰関数の線は立体にできません。y = f(x)、媒介変数、極座標の線を描いてください')
+        : tr('t.the-area-tools-are-for-lines.8fb39f', 'The area tools are for curves y = f(x): an implicit curve has none', '面積の道具は y = f(x) の線に使えます（陰関数の線には使えません）');
     }
-    return forSolid ? tr('t.draw-a-line-first-y-f-x-or-a.5f4360', 'Draw a line first: y = f(x), or a parametric or polar line', '先に線を描いてください（y = f(x)、媒介変数、極座標）') : tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください');
+    return forSolid ? tr('t.draw-a-line-first-y-f-x-or-a.5f4360', 'Draw a curve first: y = f(x), or a parametric or polar curve', '先に線を描いてください（y = f(x)、媒介変数、極座標）') : tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください');
   }
   // the parts of the box shown for a line (no function drawn) or for functions
   function syncCurveMode() {
@@ -18215,13 +18244,13 @@
       T.push(C.ts[i]);
       if (ax.kind === 'h') { W.push(x); U.push(y - ax.kv); } else { W.push(y); U.push(x - ax.kv); }
     }
-    if (gap) return { error: tr('t.the-line-has-gaps-no-real.c13436', 'The line has gaps (no real values in a part of its range): it cannot be turned into a solid', '線に切れ目があります（範囲の一部で実数の値がありません）。立体にできません') };
+    if (gap) return { error: tr('t.the-line-has-gaps-no-real.c13436', 'The curve has gaps (no real values in a part of its range): it cannot be turned into a solid', '線に切れ目があります（範囲の一部で実数の値がありません）。立体にできません') };
     const n = T.length;
     if (n < 4) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
     let w0 = Infinity, w1 = -Infinity, um = 0;
     for (let i = 0; i < n; i++) { w0 = Math.min(w0, W[i]); w1 = Math.max(w1, W[i]); um = Math.max(um, Math.abs(U[i])); }
     const size = Math.max(w1 - w0, um) || 1, eps = size * 1e-9;
-    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The line lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
+    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The curve lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
     // the ends of the range as written (0 and 2π), when the line has values there
     const endA = { t: T[0], text: range && (first === 0 || range.real) ? range[0] : '' }, endB = { t: T[n - 1], text: range && (last === C.xs.length - 1 || range.real) ? range[1] : '' };
     const seg = (i, j) => (U[i] * U[i] + U[j] * U[j]) / 2 * (W[j] - W[i]);
@@ -18232,7 +18261,7 @@
         const d = W[i] - W[i - 1];
         if (Math.abs(d) <= eps) continue;
         const sg = d > 0 ? 1 : -1;
-        if (dir && sg !== dir) return { error: tr('t.the-line-goes-back-along-the.91dc25', 'The line goes back along the axis, so the region between it and the axis is not clear. Turn a closed line, or a line that goes one way along the axis.', '線が軸に沿って行ったり来たりするので、線と軸の間の領域が決まりません。閉じた線か、軸に沿って一方向に進む線を回してください。') };
+        if (dir && sg !== dir) return { error: tr('t.the-line-goes-back-along-the.91dc25', 'The curve goes back along the axis, so the region between it and the axis is not clear. Turn a closed curve, or a curve that goes one way along the axis.', '線が軸に沿って行ったり来たりするので、線と軸の間の領域が決まりません。閉じた線か、軸に沿って一方向に進む線を回してください。') };
         dir = sg;
       }
       let sum = 0;
@@ -18259,7 +18288,7 @@
     }
     // ((1.18.3, the owner's report of 12-01 14:04: x = cos t, y = sin 2t, an 8) a line that crosses itself only on the axis is cut
     // there into loops, each a closed line turned as before (below); crossing itself anywhere else, the region is not clear
-    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The line crosses itself, so the region inside it is not clear', '線が自分自身と交わるため、内側の領域が決まりません') };
+    const crossErr = { error: tr('t.the-line-crosses-itself-so.79323f', 'The curve crosses itself, so the region inside it is not clear', '線が自分自身と交わるため、内側の領域が決まりません') };
     const cross = selfCrossings(C), tolA = size * 2e-3;
     if (cross === null) return crossErr;
     if (cross.length && !cross.every((p) => Math.abs((ax.kind === 'h' ? p.y : p.x) - ax.kv) <= tolA)) return crossErr;
@@ -18268,7 +18297,7 @@
     if (cross.length && overlapShare(C) > 0.01) return crossErr;
     // ((1.18.2) a closed line that goes over itself, as (|cos t|, sin t), up a half circle and back down it: no crossing is found, and
     // the inside was not clear (its volume "could not be calculated"))
-    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません') };
+    if (overlapShare(C) > 0.01) return { error: tr('t.the-line-goes-over-itself-so.af4782', 'The curve goes over itself, so the region inside it is not clear', '曲線が自分自身と重なるため、内側の領域が決まりません') };
     // a closed line: its points around (the last one is the first again)
     const m = Math.hypot(W[n - 1] - W[0], U[n - 1] - U[0]) <= size * 1e-6 ? n - 1 : n;
     const sgn = (v) => (v > eps ? 1 : v < -eps ? -1 : 0), s = U.slice(0, m).map(sgn);
@@ -18440,7 +18469,7 @@
     R.curveSel.value = String(R.curveIdx || 0);
     syncCurveMode();
     if (!list.length) { P.revAxis = null; return fail(noFnReason(true)); }
-    if (R.kind === 'sec') { P.revAxis = null; return fail(tr('t.cross-sections-stand-on-a.6e55be', 'Cross sections stand on a region between lines y = f(x). For a parametric or polar line, choose Revolution.', '断面の立体は、y = f(x) の線の間の領域に立てます。媒介変数・極座標の線は「回転体」を選んでください。')); }
+    if (R.kind === 'sec') { P.revAxis = null; return fail(tr('t.cross-sections-stand-on-a.6e55be', 'Cross sections stand on a region between curves y = f(x). For a parametric or polar curve, choose Revolution.', '断面の立体は、y = f(x) の線の間の領域に立てます。媒介変数・極座標の線は「回転体」を選んでください。')); }
     const C = list[R.curveIdx || 0];
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
@@ -18464,13 +18493,13 @@
     const vrow = revRow(R, tr('t.volume.3b18e8', 'Volume', '体積'), 'π|∫u² dw|');
     R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: 'π|∫u² dw|' }];
     R.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
-    const method = tr('t.along-the-line-v-u-dw-u-the.2a6699', 'Along the line: V = π|∫u² dw| (u: the distance of the line from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
-    const what = sh.kind === 'open' ? tr('t.the-region-between-the-line.bf0a6a', 'The region between the line and the axis', '線と軸の間の領域')
-      : sh.kind === 'inside' ? tr('t.the-region-inside-the-line.dc5d40', 'The region inside the line (on one side of the axis)', '線が囲む領域（軸の片側）')
-      : sh.kind === 'union' ? tr('t.the-line-is-on-both-sides-of.830b64', 'The line is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn line', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
-      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('t.the-line-crosses-itself-on.3b72bd', 'The line crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
-        : tr('t.the-line-crosses-itself-on.9d61a4', 'The line crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
-      : tr('t.the-line-is-on-both-sides-of.7e8076', 'The line is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
+    const method = tr('t.along-the-line-v-u-dw-u-the.2a6699', 'Along the curve: V = π|∫u² dw| (u: the distance of the curve from the axis, w: the place along the axis; Green\'s theorem, the same as π∫R² dx for y = f(x))', '線に沿って：V = π|∫u² dw|（u：線と軸の距離、w：軸に沿った位置。グリーンの定理で、y = f(x) の π∫R² dx と同じ）');
+    const what = sh.kind === 'open' ? tr('t.the-region-between-the-line.bf0a6a', 'The region between the curve and the axis', '線と軸の間の領域')
+      : sh.kind === 'inside' ? tr('t.the-region-inside-the-line.dc5d40', 'The region inside the curve (on one side of the axis)', '線が囲む領域（軸の片側）')
+      : sh.kind === 'union' ? tr('t.the-line-is-on-both-sides-of.830b64', 'The curve is on both sides of the axis, and the two sides cross when folded: the two together, from the drawn curve', '線が軸の両側にあり、折り返すと両側が交わるので、両側を合わせたもの（描いた線から）')
+      : sh.kind === 'loops' ? (sh.used < sh.loops ? tr('t.the-line-crosses-itself-on.3b72bd', 'The curve crosses itself on the axis: cut there into loops, each turned; the loops make the same solid, which is counted once', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回しました。輪が同じ立体になるので、1 つだけ数えます')
+        : tr('t.the-line-crosses-itself-on.9d61a4', 'The curve crosses itself on the axis: cut there into loops, each turned, the solids added', '線が軸の上で自分と交わるので、そこで輪に分けて輪ごとに回し、立体を足しました'))
+      : tr('t.the-line-is-on-both-sides-of.7e8076', 'The curve is on both sides of the axis: the half on one side, which holds the other side when folded', '線が軸の両側にあるので、片側の半分（折り返すともう片側が入る側）');
     if (sh.kind === 'union') {
       revShow(vrow, { text: '≈ ' + fmtV(+sh.vol.toPrecision(4)), exact: '', v: sh.vol, digits: 4 }, String(+sh.vol.toPrecision(4)));
       R.msg.textContent = '';
@@ -18570,7 +18599,7 @@
       const S1 = await sumValues(curved);
       if (stale()) return;
       revShow(su.srow, S1, sexpr.join(' + '));
-      R.method.textContent += '\n' + tr('t.surface-area-s-2-u-ds-along.c3bdfd', 'Surface area: S = 2π∫|u| ds along the parts of the line on the outside of the solid (a part of the line inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
+      R.method.textContent += '\n' + tr('t.surface-area-s-2-u-ds-along.c3bdfd', 'Surface area: S = 2π∫|u| ds along the parts of the curve on the outside of the solid (a part of the curve inside the solid is not counted)', '表面積：S = 2π∫|u| ds（立体の外側に出ている線に沿って。立体の中に入る線は数えません）');
       if (su.erow) {
         // the flat faces at the ends of an open line, π u², where it ends away from the axis
         const faces = [], fexpr = [];
@@ -20653,7 +20682,7 @@
       } },
     { id: 'taylor', t: tr('t.taylor-polynomial.d7d692', 'Taylor polynomial', 'テイラー展開'), e: ['sin(x)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
       f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
-      note: () => tr('t.sin-x-and-its-taylor.7085ff', 'sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
+      note: () => tr('t.sin-x-and-its-taylor.7085ff', 'sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: with more terms it follows sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
       info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
         return trf('t.up-to-x-at-x-2-the.2a6e9b', 'Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
       over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
@@ -27227,7 +27256,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sh.append(el('div', { class: 'stitle', text: tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有') }),
       el('button', { text: tr('t.picture-png.473b31', 'Picture (PNG)', '画像（PNG）'), onclick: () => closeSheet('png') }),
       el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (locked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }),
-      el('div', { class: 'pro-sheet-note', text: Q3.revInfo ? tr('t.the-gif-shows-the-solid.9d35fc', 'The GIF shows the solid turning into being (3 seconds).', 'GIF は、立体ができていく様子です（3 秒）。') : tr('t.the-gif-shows-the-graph.7728e7', 'The GIF shows the graph turning around once (3 seconds).', 'GIF は、グラフが 1 回転する様子です（3 秒）。') }),
+      el('div', { class: 'pro-sheet-note', text: Q3.revInfo ? tr('t.the-gif-shows-the-solid.9d35fc', 'The GIF shows the solid taking shape (3 seconds).', 'GIF は、立体ができていく様子です（3 秒）。') : tr('t.the-gif-shows-the-graph.7728e7', 'The GIF shows the graph turning around once (3 seconds).', 'GIF は、グラフが 1 回転する様子です（3 秒）。') }),
       el('button', { text: tr('t.not-now.e45714', 'Not now', 'あとで'), onclick: () => closeSheet(null) }));
     const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     if (k === 'png') shareData(graphPng(Q3.canvas, words, shareFull()), 'image/png', text);
@@ -28494,7 +28523,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
   async function lineDecimal(h, digits) {
     const src = insertText(h, h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
-    if (digits) { o.precision = Math.max(Number(o.precision) || 0, digits); o.max_decimals = -1; } // num-ok: count (a number of digits; (2.2.1, M4-6) a value: every decimal place)
+    if (digits) { o.precision = Math.max(Number(o.precision) || 0, digits); o.max_decimals = -1; o.mixed_units = false; } // num-ok: count (a number of digits; (2.2.1, M4-6) a value: every decimal place; (M7-6) 1 h + 15 min as one number, 1.25 h)
     return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
   // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) the digits of the value of a line given to the statistics and a graph: as many as
@@ -28529,19 +28558,35 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
   // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
-  async function valueNumber(expr) {
+  async function valueNumber(expr, more) {
     if (!QalcCore.engine.isAutoSafe(String(expr))) return null;
-    const r = await Bridge.ask('calc', { expr: String(expr), opts: engineOpts.value({ approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000 });
-    if (!came(r)) return null;
+    const r = await Bridge.ask('calc', { expr: String(expr), opts: engineOpts.value(Object.assign({ approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }, more)), timeout: 2000 });
+    if (!came(r) || (more && r.notThat)) return null; // (sameUnit: not 1 J as a temperature, E = kT)
     return answerNumber({ result: String(r.result), base: 10 });
+  }
+  // ((2.3.2, M7-6) the values in the unit of the first one: true when every one could be written in it (vals changed), else false (as they were)
+  async function sameUnit(vals) {
+    const to = vals[0].unit, got = [];
+    if (vals.some((q) => !q.unit || /[¥$€£₩₹]/.test(q.unit))) return false; // (a number without a unit, money: not converted)
+    for (const q of vals) {
+      if (q.unit === to) { got.push(q.v); continue; }
+      const x = await valueNumber('(' + q.v + ' ' + q.unit + ') to ' + to, { mixed_units: false, precision: VALUE_DIGITS });
+      if (!x || x.unit !== to) return false;
+      got.push(x.v);
+    }
+    vals.forEach((q, i) => { q.v = got[i]; q.unit = to; });
+    return true;
   }
   // the numbers of some items (the lines selected, the cells of a column): { vals: [{ x: item, v }], unit, note } (or { msg } when
   // there are none, or their units differ)
   async function numbersOf(items, get) {
     const vals = [], units = new Set();
     let skipped = 0;
-    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v }); units.add(x.unit); } else skipped++; }
+    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v, unit: x.unit }); units.add(x.unit); } else skipped++; }
     if (!vals.length) return { msg: tr('t.none-of-the-answers-selected.9ae373', 'None of the answers selected is a number', '選んだ答えに数がありません') };
+    // ((2.3.2, M7-6) 5 km, 300 m and 2 mi are one kind of quantity: all in the unit of the first (5, 0.3 and 3.218688 km), as the bar adds them
+    // up; until then "the units do not match". Units that cannot be converted (5 km and 3 kg) as before
+    if (units.size > 1 && await sameUnit(vals)) { units.clear(); units.add(vals[0].unit); }
     if (units.size > 1) return { msg: tr('t.the-units-of-the-answers-do.cb2b26', 'The units of the answers do not match', '答えの単位がそろっていません') };
     const unit = Array.from(units)[0] || '';
     const notes = [];
@@ -28720,11 +28765,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (own: 4.5±2.3 m, its own ±, as it is typed; (NG-738) \C, the constant of an integral)
     const v = $('#mem-val'), own = QalcCore.value.typedSpread(memory), text = own.replace(/\\(?=C)/g, '');
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
-    const pm = own === memory && !QalcCore.value.measuredText(memory) ? /^([^±]*)±[^±]*$/.exec(memory) : null; // ((NG-734) 5.00±0.10 is shown whole
+    const pm = own === memory ? QalcCore.value.nearShown(memory) : ''; // ((NG-734) 5.00±0.10 is shown whole; (MK-2) with its unit
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
-    const long = !pm && !!memory && displayText(text).length > 16;
+    const long = !pm && !!memory && QalcCore.value.moneyShown(memory) === memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
-    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(text), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
+    const money = QalcCore.value.moneyShown(memory); // (an amount by a rate has more digits than are shown: M ≈ €87.8889)
+    if (v) v.textContent = memory ? (money !== memory ? 'M ≈ ' + displayText(money) : pm ? 'M ≈ ' + clip(displayText(pm), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(text), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-2) the operations of the memory one after another: each starts when the one before it
   // has ended (an M+ adds to the memory as the M+ before it left it; MR puts in the memory as it is then), and MC makes the operations
@@ -28837,24 +28883,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
   const NEWS_231 = () => [
     // ((D-196) Try it: the page Functions, where sin is)
-    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the page Functions, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
       () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
     // ((D-195) not in English, whose words were read before; Try it: the example of the language in the field, its answer in the preview)
     ...(document.documentElement.lang === 'en' ? [] : [['Aa', tr('t.everyday-words-can-be-typed.1770f1', 'Everyday words can be typed in calculations, in the language of the app: {0}', 'ふだんの言葉でも計算できます：{0}').replace('{0}', tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')),
       () => { if (kept) releaseKept('clear'); setExpr(tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')); focusExpr(); }]]),
     ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'),
       () => { if (kept) releaseKept('clear'); setExpr('1 ÷ 3'); focusExpr(); }],
-    ['💱', tr('t.84-currencies-south-america.34bf1a', '84 currencies: South America, Asia, the Middle East and Europe were added. Search for currencies and units by country, name or symbol', '84 の通貨：南米・アジア・中東・ヨーロッパを増やしました。通貨も単位も、国・名前・記号で探せます'),
+    ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'),
       () => QC.findCurrency()],
     ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
       () => { if (kept) releaseKept('clear'); setExpr('5 ft in cm'); focusExpr(); }]
   ];
   const NEWS_23 = () => [
     // (Try it: the list of the three screens, as a tap on the button at the top left)
-    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is in sight', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
+    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is visible', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
       () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
     // ((D-173, D-174) Try it: the oldest line in sight, and its number tapped: #1 in the field)
-    ['↕', tr('t.turn-the-wheel-at-the-right.8aa966', 'Turn the wheel at the right edge of the history with a finger to move quickly through a long history. The line numbers (#5) are now buttons that are easy to press', '履歴の右端のドラムを指で回すと、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
+    ['↕', tr('t.turn-the-wheel-at-the-right.8aa966', 'Turn the wheel at the right edge of the history with a finger to move quickly through a long history. The line numbers (#5) are now buttons that are easy to tap', '履歴の右端のドラムを指で回すと、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
       () => { if (kept) releaseKept('clear'); setExpr(''); histEl.scrollTop = 0; const n = /** @type {HTMLElement|null} */ (histEl.querySelector('.h-no:not([disabled])')); if (n) n.click(); }],
     // (Try it: the first card of the row under the 2D graph, monthly savings)
     ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Move the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
@@ -28873,10 +28919,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   ];
   const NEWS_22 = () => [
     // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
-    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs as textbooks write them are worked out: ≦ ≧, ₅C₂, log₂ 8, ∜16',
+    ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs written as in textbooks work: ≦ ≧, ₅C₂, log₂ 8, ∜16',
       '教科書の書き方の記号を計算：≦ ≧、₅C₂、log₂ 8、∜16'),
       () => { if (kept) releaseKept('clear'); setExpr('₅C₂ + log₂ 8 + α'); focusExpr(); }],
-    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators differ, how it was read is shown under the answer: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
+    ['÷', tr('t.readings-shown-where.e32b3c', 'Where calculators differ, the way the expression was read is shown under the answer: log, 6 ÷ 2(1 + 2), 0⁰, ≈',
       '電卓で読み方が分かれる式は、読み方を答えの下に表示：log、6 ÷ 2(1 + 2)、0⁰、≈'),
       () => { if (kept) releaseKept('clear'); setExpr('6÷2 (1+2)'); focusExpr(); }],
     // ((2.2.0, D-054 S4) the symbol keys and the dictionary: Try it shows the page ≦∈α, as a tap on its tab (no name of another part))
@@ -28894,7 +28940,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['∫', tr('t.symbolic-calculations-free.3a1545', 'Symbolic calculations (free, with Giac): Laplace transforms, eigenvalues and eigenvectors, partial fractions, and exact forms of integrals, sums and limits; an answer that does not pass its check is not shown',
       '記号計算（無料、Giac）：ラプラス変換、固有値・固有ベクトル、部分分数分解、積分・和・極限の厳密な形。検算で合わない答えは出しません'),
       async () => { if (kept) releaseKept('clear'); setExpr('integrate(x^4 (1 − x)^5, 0, 1)'); focusExpr(); await commit(); }],
-    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
+    ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: you can try an example without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used on its own',
       '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ];
   // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1", "2.2.1"), by its numbers
@@ -29460,12 +29506,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         plus.disabled = kind === 'js' && c.n >= max;
       }
       line.textContent = !c ? tr('t.recommended-now.71aaef', 'Recommended now: ', 'おすすめ（今）：') + a.why
-        : kind === 'js' && c.n >= JS_DIGITS ? trf('t.at-most-digits-this-tool.f9e7ec', 'At most {0} digits: this tool calculates with the about 16 digits of a JavaScript number, and keeps 4 in reserve', '{0} 桁まで：この道具は JavaScript の数（約 16 桁）で計算するため、4 桁の余裕を残しています', JS_DIGITS)
-        : group && c.n > JS_DIGITS ? trf('t.the-numbers-worked-out-with.34379f', 'The numbers worked out with double precision (the height of a liquid, the tables of the tanks, the solids from a profile, the 3D picture) show {0} digits at most; numeric integration {1}. The engine works with {2} digits more than are shown.', '倍精度で計算する値（液面の高さ、容器の早見表、輪郭から回転体、3D の絵の中の数）は {0} 桁まで、数値積分の値は {1} 桁までです。計算は表示より {2} 桁多く行います。', JS_DIGITS, INT_DIGITS, ENGINE_GUARD)
-        : kind === 'integral' && c.m === 'sig' && c.n > INT_DIGITS ? trf('t.numeric-integration-is.9714ae', 'Numeric integration is certain to about {0} digits: {0} are shown (the engine works with {1})', '数値積分で確かなのは約 {0} 桁までです（{0} 桁で表示し、計算は {1} 桁）', INT_DIGITS, INT_PRECISION)
-        : kind === 'js' ? trf('t.worked-out-with-the-about-16.a194f8', 'Worked out with the about 16 digits of a JavaScript number ({0} at most)', 'JavaScript の数（約 16 桁）で計算します（{0} 桁まで）', JS_DIGITS)
-        : group ? trf('t.the-engine-works-with-digits.cb7e09', 'The engine works with {0} digits more than are shown (numeric integration: {1} more, {2} at most); the numbers worked out with double precision show {3} digits at most.', '計算は表示より {0} 桁多く行います（数値積分は {1} 桁多く、{2} 桁まで）。倍精度で計算する値は {3} 桁までです。', ENGINE_GUARD, DIGITS_GUARD, INT_PRECISION, JS_DIGITS)
-        : trf('t.the-engine-works-with-digits.64789f', 'The engine works with {0} digits more than are shown (at least {1} near its limit)', '計算は表示より {0} 桁多く行います（計算の上限の近くでは {1} 桁以上）', ENGINE_GUARD, DIGITS_GUARD);
+        : kind === 'js' && c.n >= JS_DIGITS ? trf('t.at-most-digits-this-tool.f9e7ec', 'At most {0} digits: this tool calculates with JavaScript numbers (about 16 digits) and keeps 4 in reserve', '{0} 桁まで：この道具は JavaScript の数（約 16 桁）で計算するため、4 桁の余裕を残しています', JS_DIGITS)
+        : group && c.n > JS_DIGITS ? trf('t.the-numbers-worked-out-with.34379f', 'The numbers worked out with double precision (the height of a liquid, the tables of the tanks, the solids from a profile, the 3D picture) show {0} digits at most; numeric integration {1}. The engine works with {2} more digits than are shown.', '倍精度で計算する値（液面の高さ、容器の早見表、輪郭から回転体、3D の絵の中の数）は {0} 桁まで、数値積分の値は {1} 桁までです。計算は表示より {2} 桁多く行います。', JS_DIGITS, INT_DIGITS, ENGINE_GUARD)
+        : kind === 'integral' && c.m === 'sig' && c.n > INT_DIGITS ? trf('t.numeric-integration-is.9714ae', 'Numeric integration is reliable to about {0} digits: {0} are shown (the engine works with {1})', '数値積分で確かなのは約 {0} 桁までです（{0} 桁で表示し、計算は {1} 桁）', INT_DIGITS, INT_PRECISION)
+        : kind === 'js' ? trf('t.worked-out-with-the-about-16.a194f8', 'Worked out with JavaScript numbers of about 16 digits ({0} at most)', 'JavaScript の数（約 16 桁）で計算します（{0} 桁まで）', JS_DIGITS)
+        : group ? trf('t.the-engine-works-with-digits.cb7e09', 'The engine works with {0} more digits than are shown (numeric integration: {1} more, {2} at most); the numbers worked out with double precision show {3} digits at most.', '計算は表示より {0} 桁多く行います（数値積分は {1} 桁多く、{2} 桁まで）。倍精度で計算する値は {3} 桁までです。', ENGINE_GUARD, DIGITS_GUARD, INT_PRECISION, JS_DIGITS)
+        : trf('t.the-engine-works-with-digits.64789f', 'The engine works with {0} more digits than are shown (at least {1} near its limit)', '計算は表示より {0} 桁多く行います（計算の上限の近くでは {1} 桁以上）', ENGINE_GUARD, DIGITS_GUARD);
     }
     const ui = { sync: () => { show(); if (rows) rows.sync(); } };
     sh.append(el('div', { class: 'stitle digits-title', text: tr('t.digits-shown.8f1d74', 'Digits shown: ', '表示桁数：') + digitScreen(key)[1] }), el('div', { class: 'digits-box' }, seg, row, zeroRow, line, where || ''), more || '', back,
@@ -29636,8 +29682,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lines = boxLines(inputs[f.k].value, f.area), i = lines.findIndex((l) => hs.some((h) => h[1] === l));
       if (i < 0) continue;
       const nf = nfOf(hs.find((h) => h[1] === lines[i])[0]) || NF, ex = '1' + nf.group + '234' + nf.dec + '5';
-      return { bad: f.k, msg: f.area ? trf('t.line-was-written-in-the.90f3fa', 'Line {0} was written in the number format used before ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
-        : trf('t.written-in-the-number-format.7f7677', '{0}: written in the number format used before ({1}); check it and write it again', '{0}：前の数の書き方（{1}）で書かれています。確かめて書き直してください', f.label, ex) };
+      return { bad: f.k, msg: f.area ? trf('t.line-was-written-in-the.90f3fa', 'Line {0} was written in the earlier number format ({1}): check it and write it again', '{0} 行目は前の数の書き方（{1}）で書かれています。確かめて書き直してください', i + 1, ex)
+        : trf('t.written-in-the-number-format.7f7677', '{0}: written in the earlier number format ({1}); check it and write it again', '{0}：前の数の書き方（{1}）で書かれています。確かめて書き直してください', f.label, ex) };
     }
     return null;
   }
@@ -30087,7 +30133,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'off2', label: tr('t.second-discount.746c00', 'Second discount (%)', '続けての割引（%）'), def: '', ph: tr('t.e-g-5.803175', 'e.g. 5', '例：5'), more: true, when: (v) => v.dir === 'add', read: QalcCore.numbers.POLICY.rate }
       ],
       hint: tr('t.the-discount-is-taken-first.f040dc', 'The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.', '割引を先に引いてから税を足し、最後に端数を処理します（日本語では 1 円単位）。'),
-      caution: tr('t.the-tax-rates-are-the-usual.2b7c49', 'The tax rates are the usual rates of the language as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
+      caution: tr('t.the-tax-rates-are-the-usual.2b7c49', 'The tax rates are the usual rates as of November 2026; check the rate that applies.', '前提：税率の初期値は 2026 年 11 月時点のもの。当てはまる税率を確かめてください。'),
       run: async (v) => {
         // ((2.1.0, B-10 R5-04: ChatGPT's fifth review) the discounts only for a price before tax, where they are asked; a second discount
         // of 120 % hidden in "More" stopped "with tax → before tax" (1100 at 10 %: 1000) and marked the first discount)
@@ -30272,7 +30318,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'n', label: tr('t.people.b37554', 'People', '人数'), def: '', ph: tr('t.e-g-3.c73a0d', 'e.g. 3', '例：3'), read: QalcCore.numbers.POLICY.count },
         { k: 'unit', label: tr('t.each-pays-in-steps-of.4f1654', 'Each pays in steps of', '1 人分の単位'), opts: MONEY().dec ? [0, 1, 2].map((k) => { const d = MONEY().dec - k, v = d > 0 ? '0.' + '0'.repeat(d - 1) + '1' : String(Math.pow(10, -d)); return [v, d > 0 ? decSign((+v).toFixed(MONEY().dec)) : v]; }) : [['1', JA ? '1 円' : '1'], ['10', JA ? '10 円' : '10'], ['100', JA ? '100 円' : '100']], def: MONEY().dec ? moneyStepText() : '100' }
       ],
-      hint: tr('t.each-pays-the-share-rounded.fd1210', 'Each pays the share rounded up to the step; what is paid too much is shown (or, rounded down, what one person pays more).', '1 人分を選んだ単位で切り上げた額と、集めすぎになる額を計算します（切り捨てたときに 1 人が多く払う額も表示します）。'),
+      hint: tr('t.each-pays-the-share-rounded.fd1210', 'Each person pays their share rounded up to the step; the amount overpaid is shown (or, when rounding down, how much more one person pays).', '1 人分を選んだ単位で切り上げた額と、集めすぎになる額を計算します（切り捨てたときに 1 人が多く払う額も表示します）。'),
       run: async (v) => {
         // ((fix/pilot-price-split-reading, 12-15, D-043) the boxes read in three answers with every digit (QalcCore.numbers.readAmount), the
         // shares worked out exactly from those decimals: "2 3" people were 23 (P1), the expressions were cut to 12 significant digits and
@@ -30285,7 +30331,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = QalcCore.shop.split(T, P, String(v.unit));
         if (s.bad === 'total') return { msg: tr('t.the-total-must-be-a-number.f65511', 'The total must be a number', '合計は数にしてください'), bad: 'total' };
         if (countRatio(v.n)) return countMsg(tr('t.people.b37554', 'People', '人数'), '3', 'n');
-        if (s.bad) return { msg: tr('t.the-number-of-people-must-be.157ec1', 'The number of people must be a whole number of 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
+        if (s.bad) return { msg: tr('t.the-number-of-people-must-be.157ec1', 'The number of people must be a whole number, 1 or more', '人数は 1 以上の整数にしてください'), bad: 'n' };
         // ((fix/pilot-price-split-reading, QRF-03) the rows that can be kept carry their exact amount and how it was rounded, as those of the
         // price: the history keeps that amount, not the number shown (with fewer digits chosen for the screen it was the number shown)
         const kept = (x, m) => ({ input: Q.exprText(x), value: x, round: { m, step: String(v.unit), cur: MONEY().cur } });
@@ -30330,14 +30376,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-35.2054dc', 'e.g. 35', '例：35') },
         { k: 'method', label: tr('t.payments.44357a', 'Payments', '返し方'), opts: [['equal', tr('t.equal-payments.3d96fa', 'Equal payments', '元利均等（毎月同じ額）')], ['principal', tr('t.equal-principal.6b79c7', 'Equal principal', '元金均等（元金が同じ額）')]], def: 'equal' }
       ],
-      hint: tr('t.monthly-payments-with-the.62131b', 'Monthly payments with the interest of a year divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
+      hint: tr('t.monthly-payments-with-the.62131b', 'Monthly payments, with the yearly interest rate divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('t.rounded-to-whole-units-at.d6e6f2', 'Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
       run: async (v) => {
         const rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
-        if (!v.amount || !v.years || v.rate === '') return { msg: tr('t.enter-the-amount-the.85d925', 'Enter the amount, the interest and the years', '借りる額、年利、年数を入れてください') };
+        if (!v.amount || !v.years || v.rate === '') return { msg: tr('t.enter-the-amount-the.85d925', 'Enter the amount, the interest rate and the term in years', '借りる額、年利、年数を入れてください') };
         if (!decIs(boxDec(v.amount, FP.money), '>', 0)) return { msg: tr('t.the-amount-must-be-a-number.469ceb', 'The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The years must be a number of months: 35, or 2.5', '年数は 35 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The term must come to a whole number of months: 35 or 2.5 years', '年数は 35 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
         // (the payments and the balances are worked out with the computer's numbers, log1p and expm1: about 15 digits)
         const P0 = boxAmount(v.amount, FP.money), r = boxAmount(v.rate, FP.rate) / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
@@ -30390,8 +30436,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // year: 83 a month shown, 996 in the table, 1,000 worked out; the difference is the rounding of what is shown)
         const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(T);
         const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
-        const note = !diff ? '' : !diff.m ? trf('t.the-payments-shown-add-up-to.a06004', 'The payments shown add up to {0}, the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
-          : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), T + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
+        const note = !diff ? '' : !diff.m ? trf('t.the-payments-shown-add-up-to.a06004', 'The payments shown add up to {0}, the same as the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
+          : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; the total worked out is {1}: a difference of {2}, because each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), T + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
         return { rows, table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Left', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
@@ -30410,15 +30456,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20') },
         { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'At the start', '最初にある額'), def: '', ph: '0', more: true }
       ],
-      hint: tr('t.interest-added-every-month.088a9b', 'Interest added every month (the interest of a year divided by 12); a saving at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
+      hint: tr('t.interest-added-every-month.088a9b', 'Interest is added every month (the yearly rate divided by 12), and the saving is paid in at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('t.before-tax-on-the-interest.374ae6', 'Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
       run: async (v) => {
         const zero = decOf(0), mD = v.monthly === '' ? zero : boxDec(v.monthly, FP.money), s0D = v.start === '' ? zero : boxDec(v.start, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
-        if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('t.enter-the-saving-the.c57804', 'Enter the saving, the interest and the years', '積立額、年利、年数を入れてください') };
+        if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('t.enter-the-saving-the.c57804', 'Enter the monthly saving, the interest rate and the term in years', '積立額、年利、年数を入れてください') };
         if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-saving-must-be-a-number.aeb61e', 'The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
         if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
-        if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The amount at the start must be a number', '最初にある額は数にしてください'), bad: 'start' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The starting amount must be a number', '最初にある額は数にしてください'), bad: 'start' };
         // ((NG-709) what was put in is a sum of what was typed, exactly; the interest is worked out with the computer's numbers, about 15 digits)
         const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), i = boxAmount(v.rate, FP.rate) / 100 / 12;
         const paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
@@ -30510,12 +30556,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       hint: tr('t.profit-sold-bought-shares.9d56df', 'Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); "Break-even" is the price at which selling leaves no loss after the fees.', '損益 ＝（売値 − 買値）× 株数 − 手数料。手数料は額でも、売買代金の % でも入れられます。税は利益にだけかかり、1 円未満は切り捨てです（20.315 % のときは、証券会社の源泉徴収と同じく、所得税と復興特別所得税の 15.315 % と住民税の 5 % を別々に切り捨てて足します）。「損益ゼロの売値」は、手数料を引いても損が出ない売値です。'),
       caution: tr('t.the-tax-is-worked-out-on.3cfa5a', 'The tax is worked out on this trade alone (20.315 %: Japan\'s rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315 % は上場株式の税率で、15.315 % と 5 % を別々に切り捨て）。年間の損益通算は考えません。'),
       run: async (v) => {
-        if (!v.buy || !v.sell || !v.n) return { msg: tr('t.enter-the-prices-and-the.dce3ee', 'Enter the prices and the shares', '買値・売値・株数を入れてください') };
+        if (!v.buy || !v.sell || !v.n) return { msg: tr('t.enter-the-prices-and-the.dce3ee', 'Enter the prices and the number of shares', '買値・売値・株数を入れてください') };
         const bD = boxDec(v.buy, FP.money), sD = boxDec(v.sell, FP.money), nD = boxDec(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rateD = v.account === 'taxed' ? boxDec(v.tax, FP.rate) : D0;
-        if (!decIs(bD, '>', 0)) return { msg: tr('t.the-price-bought-at-must-be.fa8571', 'The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
-        if (!decIs(sD, '>=', 0)) return { msg: tr('t.the-price-sold-at-must-be-a.a5fc96', 'The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
+        if (!decIs(bD, '>', 0)) return { msg: tr('t.the-price-bought-at-must-be.fa8571', 'The buying price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
+        if (!decIs(sD, '>=', 0)) return { msg: tr('t.the-price-sold-at-must-be-a.a5fc96', 'The selling price must be a number', '売値は数にしてください'), bad: 'sell' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
-        if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The number of shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!fb) return { msg: tr('t.a-fee-is-an-amount-500-or-a.53c657', 'A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeBuy' };
         if (!fs) return { msg: tr('t.a-fee-is-an-amount-500-or-a.53c657', 'A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeSell' };
         // ((2.1.0, fix/pnl-fee, B-10 R5-08) a fee of 100 % of the trade or more: refused (the break-even price divides by 1 − the fee
@@ -30590,12 +30636,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'lot', read: FP.shares, label: tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'], when: (v) => v.mode === 'target' && v.find === 'n' }
       ],
       hint: tr('t.average-price-shares-all-the.26031c', 'Average = (price × shares + …) / all the shares. To reach a target T from N shares at A, buying at P: N × (A − T) / (T − P) shares, rounded up to the trading unit.', '平均 ＝（株価 × 株数 ＋ …）÷ 株数の合計。N 株・平均 A から目標 T にするには、買値 P で N ×（A − T）÷（T − P）株（単元で切り上げ）。'),
-      caution: tr('t.the-average-here-is-what-was.e72592', 'The average here is what was paid a share (with the fees typed); a broker\'s average for tax may be worked out another way.', '前提：ここでの平均は 1 株あたりに払った額（入れた手数料を含む）です。税のための取得価額の計算は、証券会社で違うことがあります。'),
+      caution: tr('t.the-average-here-is-what-was.e72592', 'The average here is what was paid per share (with the fees typed); a broker\'s average for tax may be worked out another way.', '前提：ここでの平均は 1 株あたりに払った額（入れた手数料を含む）です。税のための取得価額の計算は、証券会社で違うことがあります。'),
       run: async (v) => {
         if (v.mode === 'avg') {
-          if (!v.buys.trim()) return { msg: tr('t.enter-the-buys-a-price-and.51fd5f', 'Enter the buys: a price and the shares on each line', '買いを、1 行に株価と株数で入れてください') };
+          if (!v.buys.trim()) return { msg: tr('t.enter-the-buys-a-price-and.51fd5f', 'Enter the buys: a price and a number of shares on each line', '買いを、1 行に株価と株数で入れてください') };
           const L = buyLines(v.buys), feesD = v.fees === '' ? D0 : boxDec(v.fees, FP.money);
-          if (L.bad) return { msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and the shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
+          if (L.bad) return { msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and a number of shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
           if (!decIs(feesD, '>=', 0)) return { msg: tr('t.the-fees-must-be-a-number.0ba671', 'The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
           const feesE = v.fees === '' ? '' : boxExpr(v.fees, FP.money), feesOn = feesD.m !== 0n;
           const e = `(${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}) / (${L.buys.map((q) => q.nE).join(' + ')})`;
@@ -30607,10 +30653,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             { name: tr('t.shares-in-all.b568da', 'Shares in all', '株数の合計'), value: sharesD(cntD), expr: L.buys.map((q) => q.nE).join(' + ') },
             { name: tr('t.paid-in-all.8246a8 (buying)', 'Paid in all', '取得額の合計'), small: feesOn ? tr('t.with-the-fees.23fafc', 'with the fees', '手数料を含む') : '', value: moneyD('avgcost', paidD), expr: `${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}` }] };
         }
-        if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('t.enter-the-shares-held-their.857199', 'Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
+        if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('t.enter-the-shares-held-their.857199', 'Enter the number of shares held, their average price and the target', '持っている株数、今の平均、目標の平均を入れてください') };
         const ND = boxDec(v.n0, FP.shares), AD = boxDec(v.a0, FP.money), TD = boxDec(v.goal, FP.money);
         if (countRatio(v.n0)) return countMsg(tr('t.shares-held.d88627', 'Shares held', '持っている株数'), '100', 'n0');
-        if (!shareCount(ND)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
+        if (!shareCount(ND)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The number of shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
         if (!decIs(AD, '>', 0)) return { msg: tr('t.the-average-must-be-a-number.a8ea3f', 'The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
         // ((2.2.0, QRF-35) the average, the target and the price compared, and the shares and the bound worked out, from the decimals typed
         // (boxDec): an average of 1200.00000000000001 was 1,200 in JavaScript, and 200 shares were said to reach 1,000 (300 do)
@@ -30632,7 +30678,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), TE = boxExpr(v.goal, FP.money), PE = boxExpr(v.p, FP.money), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares);
           const xrD = decMul({ m: units, e: 0 }, lotD), xrE = decExpr(xrD), costD = decMul(xrD, PD);
           // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed
-          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: decIs(lotD, '>', 1) ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', groupedNum(decText(lotD))) : '', value: sharesD(xrD), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
+          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: decIs(lotD, '>', 1) ? trf('t.rounded-up-to-shares.223282', 'rounded up to a multiple of {0} shares', '{0} 株単位で切り上げ', groupedNum(decText(lotD))) : '', value: sharesD(xrD), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
             { name: tr('t.cost-of-the-buy.c1cbf3', 'Cost of the buy', '買う額'), value: moneyD('avgcost', costD), expr: `${xrE} × ${PE}` },
             { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, AD), costD), d: decAdd(ND, xrD) }, priceAuto()), expr: `(${NE} × ${AE} + ${xrE} × ${PE}) / (${NE} + ${xrE})` },
             { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: sharesD(decAdd(ND, xrD)), expr: '' }] };
@@ -30640,7 +30686,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.x) return { msg: tr('t.enter-the-shares-to-buy.9ac86a', 'Enter the shares to buy', '買う株数を入れてください') };
         const XD = boxDec(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), '100', 'x');
-        if (!shareCount(XD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
+        if (!shareCount(XD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The number of shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         // ((2.2.0, QRF-35) the bound of the price from the decimals: T × (N + X) − N × A, over X)
         const bound = decAdd(decMul(TD, decAdd(ND, XD)), decNeg(decMul(ND, AD)));
         const noPrice = { msg: tr('t.with-these-shares-no-price.afe931', 'With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
@@ -30689,16 +30735,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'oAmt', read: FP.money, label: tr('t.other-positions-value-at.7794c8', 'Other positions: value at entry', 'ほかの建玉の建玉金額'), def: '', ph: '0', more: true }
       ],
       hint: tr('t.ratio-cash-stocks-as-margin.69257e', 'Ratio = (cash + stocks as margin ± profit or loss − costs) / (entry price × shares). The margin-call price is where the ratio reaches the line: below the entry for a buy, above it for a short.', '維持率 ＝（保証金 ＋ 代用有価証券 ± 評価損益 − 諸経費）÷（建値 × 株数）。追証の株価は維持率がラインになる株価で、買建は建値より下、売建は上です。'),
-      caution: tr('t.the-way-a-broker-counts.b7ae2c', 'The way a broker counts gains, the haircut and the costs, and the time of the check (the close), differ; check with your broker.', '前提：評価益や掛目、諸経費の扱いと判定の時刻（大引け）は証券会社で違います。証券会社の画面で確かめてください。'),
+      caution: tr('t.the-way-a-broker-counts.b7ae2c', 'How gains, the haircut and the costs are counted, and when the check is made (the close), differ from broker to broker; ask your broker.', '前提：評価益や掛目、諸経費の扱いと判定の時刻（大引け）は証券会社で違います。証券会社の画面で確かめてください。'),
       run: async (v) => {
-        if (!v.cash || !v.entry || !v.n || !v.now) return { msg: tr('t.enter-the-cash-the-entry.636160', 'Enter the cash, the entry price, the shares and the price now', '保証金、建値、株数、現在値を入れてください') };
+        if (!v.cash || !v.entry || !v.n || !v.now) return { msg: tr('t.enter-the-cash-the-entry.636160', 'Enter the cash, the entry price, the number of shares and the current price', '保証金、建値、株数、現在値を入れてください') };
         const D_ = (t) => (t === '' ? D0 : boxDec(t, FP.money));
         const cashD = boxDec(v.cash, FP.money), collD = D_(v.coll), eD = boxDec(v.entry, FP.money), nD = boxDec(v.n, FP.shares), nowD = boxDec(v.now, FP.money), costD = D_(v.cost), thD = v.th === '' ? { m: 20n, e: 0 } : boxDec(v.th, FP.rate), oPlD = D_(v.oPl), oAmtD = D_(v.oAmt);
         if (!decIs(cashD, '>=', 0)) return { msg: tr('t.the-cash-must-be-a-number.c2e77d', 'The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
-        if (!decIs(collD, '>=', 0)) return { msg: tr('t.the-stocks-as-margin-must-be.4a1eab', 'The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
+        if (!decIs(collD, '>=', 0)) return { msg: tr('t.the-stocks-as-margin-must-be.4a1eab', 'The value of the stocks used as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
         if (!decIs(eD, '>', 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
-        if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The number of shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!decIs(nowD, '>=', 0)) return { msg: tr('t.the-price-now-must-be-a.495f96', 'The price now must be a number', '現在値は数にしてください'), bad: 'now' };
         if (!decIs(costD, '>=', 0)) return { msg: tr('t.the-costs-must-be-a-number.1de0f1', 'The costs must be a number', '諸経費は数にしてください'), bad: 'cost' };
         if (!decIs(thD, '>', 0) || !decIs(thD, '<', 100)) return { msg: tr('t.the-line-of-the-margin-call.833287', 'The line of the margin call must be from 0 to 100 %', '追証のラインは 0〜100 % にしてください'), bad: 'th' };
@@ -30835,21 +30881,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return { rows };
         }
         if (v.mode === 'cagr') {
-          if (!v.from || !v.to || !v.years) return { msg: tr('t.enter-the-two-values-and-the.a6eb8d', 'Enter the two values and the years', '最初の値、最後の値、年数を入れてください') };
+          if (!v.from || !v.to || !v.years) return { msg: tr('t.enter-the-two-values-and-the.a6eb8d', 'Enter the two values and the number of years', '最初の値、最後の値、年数を入れてください') };
           const aD = boxDec(v.from, FP.money), bD = boxDec(v.to, FP.money), yD = boxDec(v.years, FP.count);
-          if (!decIs(aD, '>', 0)) return { msg: tr('t.the-value-at-the-start-must.f20dbe', 'The value at the start must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
-          if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-value-at-the-end-must-be.f5f1a3', 'The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
+          if (!decIs(aD, '>', 0)) return { msg: tr('t.the-value-at-the-start-must.f20dbe', 'The starting value must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
+          if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-value-at-the-end-must-be.f5f1a3', 'The final value must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!decIs(yD, '>', 0)) return { msg: tr('t.the-years-must-be-above-0.5266d6', 'The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
           const g = (Math.pow(quotNum({ n: bD, d: aD }), 1 / boxAmount(v.years, FP.count)) - 1) * 100, aE = boxExpr(v.from, FP.money), bE = boxExpr(v.to, FP.money), yE = boxExpr(v.years, FP.count);
           return { rows: [{ name: tr('t.growth-a-year.4395be', 'Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${bE} / ${aE})^(1 / ${yE}) − 1) to %` },
             { name: tr('t.growth-in-all.93a6ba', 'Growth in all', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(bD, decNeg(aD)), HUNDRED), d: aD }, pctAuto, null, true) + ' %', decAdd(bD, decNeg(aD))), expr: `(${bE} / ${aE} − 1) to %` }] };
         }
         const s0D = v.start === '' ? D0 : boxDec(v.start, FP.money), mD = v.monthly === '' ? D0 : boxDec(v.monthly, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
-        if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('t.enter-the-amount-at-the.1fce5a', 'Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
-        if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The amount at the start must be a number', '最初の額は数にしてください'), bad: 'start' };
-        if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-amount-each-month-must.eedaae', 'The amount each month must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
+        if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('t.enter-the-amount-at-the.1fce5a', 'Enter the starting or monthly amount, the return and the number of years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
+        if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The starting amount must be a number', '最初の額は数にしてください'), bad: 'start' };
+        if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-amount-each-month-must.eedaae', 'The monthly amount must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
         if (!decIs(rateD, '>', -100) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-return-must-be-from-100.815cec', 'The return must be from −100 to 100 %', '年利回りは −100〜100 % にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
         // ((NG-709) what was put in exactly; the growth with the computer's numbers, about 15 digits)
         const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = boxAmount(v.rate, FP.rate), paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
         const i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
@@ -30884,23 +30930,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'n', read: FP.shares, label: tr('t.shares-for-a-share.d7a33c', 'Shares (for a share)', '株数（1 株あたりを出す）'), def: '', ph: tr('t.e-g-3000.a8b542', 'e.g. 3000', '例：3000'), more: true }
       ],
       hint: tr('t.cost-value-rate-a-year-days.d94d3d', 'Cost = value × rate a year × days / days in a year, rounded down. The days are those your broker counts (often from the settlement day of the opening to that of the closing).', '費用 ＝ 建玉金額 × 年率 × 日数 ÷ 1 年の日数（切り捨て）。日数は証券会社の数え方によります（建てた日と返した日の受渡日の間など）。'),
-      caution: tr('t.rates-and-the-way-days-are.189dd4', 'Rates and the way days are counted differ by broker and change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
+      caution: tr('t.rates-and-the-way-days-are.189dd4', 'Rates and the way days are counted differ from broker to broker and can change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
       run: async (v) => {
-        if (!v.amount || v.rate === '' || !v.days) return { msg: tr('t.enter-the-value-the-rate-and.740766', 'Enter the value, the rate and the days', '建玉金額、年率、日数を入れてください') };
+        if (!v.amount || v.rate === '' || !v.days) return { msg: tr('t.enter-the-value-the-rate-and.740766', 'Enter the value, the rate and the number of days', '建玉金額、年率、日数を入れてください') };
         const aD = boxDec(v.amount, FP.money), rateD = boxDec(v.rate, FP.rate), dD = boxDec(v.days, FP.count), B = v.basis === '360' ? 360 : 365, nD = v.n === '' ? null : boxDec(v.n, FP.shares);
         if (!decIs(aD, '>', 0)) return { msg: tr('t.the-value-must-be-a-number.34bafa', 'The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-rate-must-be-from-0-to.ebcacc', 'The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
         if (countRatio(v.days)) return countMsg(tr('t.days.f6bb0f', 'Days', '日数'), '30', 'days');
-        if (!shareCount(dD)) return { msg: tr('t.the-days-must-be-a-whole.902509', 'The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
+        if (!shareCount(dD)) return { msg: tr('t.the-days-must-be-a-whole.902509', 'The number of days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
-        if (v.n !== '' && !shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (v.n !== '' && !shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The number of shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the cost (rounded down) as an exact decimal for the row of a share
         const AE = boxExpr(v.amount, FP.money), RE = boxExpr(v.rate, FP.rate), dE = boxExpr(v.days, FP.count);
         const costD = floorMoneyDec(decMul(aD, decPct(rateD), dD), { m: BigInt(B), e: 0 });
         const e = `${AE} × ${RE}% × ${dE} / ${B}`;
         const rows = [{ name: v.kind === 'lend' ? tr('t.lending-fee.3492be', 'Lending fee', '貸株料') : tr('t.interest.3a1201', 'Interest', '金利'), small: trf('t.days-rounded-down.b35c95', '{0} days, rounded down', '{0} 日分（切り捨て）', groupedNum(decText(dD))), value: moneyD('carry', costD), expr: floorMoneyE(e) },
           { name: tr('t.a-day.4286c1 (rate)', 'A day', '1 日あたり'), value: fmtDigitsDec('carry', { n: decMul(aD, decPct(rateD)), d: { m: BigInt(B), e: 0 } }, priceAuto()) + unitWord(), expr: `${AE} × ${RE}% / ${B}` }];
-        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'A share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'the price must fall this much more to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'the price must rise this much more to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
+        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'A share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'how much further the price must fall to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'how much further the price must rise to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
         return { rows };
       }
     });
@@ -30943,7 +30989,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'bought', read: FP.money, label: tr('t.bought-at-in-it.9ee796', 'Bought at (in it)', '買値（外貨）'), def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), more: true },
         { k: 'boughtRate', read: FP.money, label: tr('t.rate-when-bought.eba81f', 'Rate when bought', '買ったときのレート'), def: '', ph: tr('t.e-g-140.00e9d4', 'e.g. 140', '例：140'), more: true }
       ],
-      hint: tr('t.value-price-shares-rate-with.4c7af7', 'Value = price × shares × rate. With the price and the rate when bought: profit = shares × (price × rate − bought × rate then), of which the price gives shares × (price − bought) × rate then, and the rate the rest.', '評価額 ＝ 株価 × 株数 × レート。買値と買ったときのレートを入れると、損益 ＝ 株数 ×（株価 × レート − 買値 × 当時のレート）。うち株価の分は 株数 ×（株価 − 買値）× 当時のレート、残りが為替の分です。'),
+      hint: tr('t.value-price-shares-rate-with.4c7af7', 'Value = price × shares × rate. With the price and the rate when bought: profit = shares × (price × rate − bought × rate then), of which shares × (price − bought) × rate then comes from the price and the rest from the exchange rate.', '評価額 ＝ 株価 × 株数 × レート。買値と買ったときのレートを入れると、損益 ＝ 株数 ×（株価 × レート − 買値 × 当時のレート）。うち株価の分は 株数 ×（株価 − 買値）× 当時のレート、残りが為替の分です。'),
       caution: tr('t.with-the-exchange-rates-of.919000', 'With the exchange rates of the app (not a broker\'s, which adds a spread), without fees or tax.', '前提：アプリの為替レート（証券会社の為替手数料は含みません）で、手数料と税は考えません。'),
       run: async (v) => {
         const cur = String(v.cur || '').trim().toUpperCase();
@@ -30953,11 +30999,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pD = boxDec(v.price, FP.money), nD = boxDec(v.n, FP.shares);
         if (!decIs(pD, '>=', 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '株価は数にしてください'), bad: 'price' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '10', 'n');
-        if (!decIs(nD, '>', 0)) return { msg: tr('t.the-shares-must-be-a-number.10964f', 'The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
+        if (!decIs(nD, '>', 0)) return { msg: tr('t.the-shares-must-be-a-number.10964f', 'The number of shares must be above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
         const typed = v.rate !== '';
         if (typed && !decIs(boxDec(v.rate, FP.money), '>', 0)) return { msg: tr('t.the-rate-must-be-a-number.efa4bd', 'The rate must be a number above 0', 'レートは 0 より大きい数にしてください'), bad: 'rate' };
         let rE = typed ? boxExpr(v.rate, FP.money) : '';
-        if (!typed) { rE = await fxRateText(cur, home); if (!rE) return { msg: trf('t.no-exchange-rate-for-type.b5ec4c', 'No exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
+        if (!typed) { rE = await fxRateText(cur, home); if (!rE) return { msg: trf('t.no-exchange-rate-for-type.b5ec4c', 'There is no exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
         const homeDec = { m: 'dec', n: MONEY().dec, zeros: true }, pE = boxExpr(v.price, FP.money), nE = boxExpr(v.n, FP.shares);
         // ((2.2.0, D-060【３】 continued) the values from the decimals: the price and the shares typed, the rate typed or the engine's text
         const rD = QalcCore.numbers.parseDec(rE.replace('−', '-'));
@@ -30968,7 +31014,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           { name: trf('t.in.ebba36', 'In {0}', '{0} で', cur), value: seenExact(groupedNum(roundDigits(decText(decMul(pD, nD)), 'dec', 4, false)), decText(decMul(pD, nD))) + ' ' + cur, expr: `${pE} ${cur} × ${nE}`, exact: { input: decText(decMul(pD, nD)) + ' ' + cur, value: decText(decMul(pD, nD)) } }]; // ((2.3.1, T-10) with its currency: #n of 1,500 EUR was 1500
         if (v.bought !== '' || v.boughtRate !== '') {
           const bD = boxDec(v.bought, FP.money), rbD = boxDec(v.boughtRate, FP.money);
-          if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-price-bought-at-must-be.953c30', 'The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
+          if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-price-bought-at-must-be.953c30', 'The buying price must be a number', '買値は数にしてください'), bad: 'bought' };
           if (!decIs(rbD, '>', 0)) return { msg: tr('t.enter-the-rate-when-bought.c2f15f', 'Enter the rate when bought too', '買ったときのレートも入れてください'), bad: 'boughtRate' };
           const bE = boxExpr(v.bought, FP.money), rbE = boxExpr(v.boughtRate, FP.money);
           const pl = decMul(nD, decAdd(decMul(pD, rD), decNeg(decMul(bD, rbD)))), byPrice = decMul(nD, decAdd(pD, decNeg(bD)), rbD), byRate = decMul(nD, pD, decAdd(rD, decNeg(rbD)));
@@ -31040,7 +31086,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (v.mode === 'after') {
           const afterD = boxDec(v.n, FP.count), n = decWhole(afterD) && decIs(decAbs(afterD), '<=', 1e7) ? Number(decText(afterD)) : 1e8; // num-ok: count (more than any date here)
           if (countRatio(v.n)) return countMsg(tr('t.days.f6bb0f', 'Days', '日数'), '100', 'n');
-          if (!decWhole(afterD)) return { msg: tr('t.the-days-must-be-a-whole.177436', 'The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
+          if (!decWhole(afterD)) return { msg: tr('t.the-days-must-be-a-whole.177436', 'The number of days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
           if (!dateIn(r)) return { msg: tr('t.that-date-would-be-outside.d7e9cf', 'That date would be outside the years 100 to 9999', 'その日付は 100〜9999 年の範囲の外になります'), bad: 'n' };
           return { rows: [{ name: n >= 0 ? trf('t.days-after.13dc64', '{0} days after', '{0} 日後', fmtNum(n)) : trf('t.days-before.f88725', '{0} days before', '{0} 日前', fmtNum(-n)), value: dateText(r) + (JA && eraOf(r.y, r.m, r.d) ? '　' + eraOf(r.y, r.m, r.d).text : ''), expr: '' }] };
@@ -33679,8 +33725,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the parts of the world, for the converter's list (the Caucasus and Turkey with Asia, as the United Nations have them)
   const CURRENCY_AREAS = {
     asia: 'AED AFN AMD AZN BDT BHD BND CNY GEL HKD IDR ILS INR IQD IRR JOD JPY KGS KHR KPW KRW KWD KZT LAK LBP LKR MMK MNT MOP MVR MYR NPR OMR PHP PKR QAR SAR SGD SYP THB TJS TMT TRY TWD UZS VND YER'.split(' '),
-    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
-    south: 'ARS BOB BRL CLP COP GYD PEN PYG SRD UYU VES'.split(' ')
+    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP GIP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
+    south: 'ARS BOB BRL CLP COP FKP GYD PEN PYG SRD UYU VES'.split(' '),
+    north: 'AWG BBD BMD BSD BZD CAD CRC CUP DOP GTQ HNL HTG JMD KYD MXN NIO PAB TTD USD XCD'.split(' '),
+    africa: 'AOA BIF BWP CDF CVE DJF DZD EGP ERN ETB GHS GMD GNF KES KMF LRD LSL LYD MAD MGA MRU MUR MWK MZN NAD NGN RWF SCR SDG SLE SOS STN SZL TND TZS UGX XAF XOF ZAR ZMW'.split(' '),
+    oceania: 'AUD FJD NZD PGK SBD TOP VUV XPF'.split(' ')
   };
   const KIND_ALIASES = { Speed: ['Speed', 'Velocity'], Mass: ['Mass', 'Weight'] };
   const JP_UNIT_KIND = { 坪: 'Area', 反: 'Area', 畝: 'Area', 町歩: 'Area', 歩: 'Area', 寸: 'Length', 尺: 'Length', 間: 'Length', 丈: 'Length', 里: 'Length', 町: 'Length',
@@ -33705,12 +33754,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return usual.map((s) => list.find((u) => (u.currency ? u.name : unitShort(u)) === s)).find(Boolean) || list[0] || it;
   };
 
-  // ((2.3.1, D-180, the owner's requests of 12-25: currencies and units easy to find) choosing a unit, or one of the 86 currencies: a screen of its own in the place of the phone's long list. A box to
+  // ((2.3.1, D-180, the owner's requests of 12-25: currencies and units easy to find) choosing a unit, or one of the 148 currencies: a screen of its own in the place of the phone's long list. A box to
   // search in (the name or the sign, of every kind; for money also the country: Germany finds the euro, for every country goes with its currency), those chosen last, the usual ones, then all of the kind:
   // the units by what they measure, the currencies by part of the world
   const unitPick = { places: null, words: null, signs: new Map() }; // cache-ok: work (the names of the countries, and the signs, do not change while the app is open)
   /** What is typed and what it is looked for in, made alike: m² as m2, μ as u, no accents, small letters, hiragana as katakana, nothing between words @param {string} t */
-  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’/^_°()（）-]/g, '');
+  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’ʻʼ‘/^_°()（）-]/g, '');
   /** The countries of each currency, in the language of the page and in English (none where the phone does not know their names) @returns {Map<string, string[]>} */
   const currencyPlaces = () => {
     if (unitPick.places) return unitPick.places;
@@ -33741,7 +33790,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (kind === 'Currency') {
       const A = CURRENCY_AREAS, of = (codes) => list.filter((it) => codes.includes(it.name)).sort(byCode);
       parts.push(['asia', tr('t.asia-and-the-middle-east.ba09bc', 'Asia and the Middle East', 'アジア・中東'), of(A.asia)], ['europe', tr('t.europe.576347', 'Europe', 'ヨーロッパ'), of(A.europe)], ['south', tr('t.south-america.b1ffb4', 'South America', '南米'), of(A.south)],
-        ['other', tr('t.other-currencies.1aba38', 'Other currencies', 'その他の通貨'), list.filter((it) => !A.asia.includes(it.name) && !A.europe.includes(it.name) && !A.south.includes(it.name)).sort(byCode)]);
+        ['north', tr('t.north-and-central-america.2703cd', 'North and Central America, the Caribbean', '北米・中米・カリブ海'), of(A.north)], ['africa', tr('t.africa.1d3511', 'Africa', 'アフリカ'), of(A.africa)], ['oceania', tr('t.oceania.364295', 'Oceania', 'オセアニア'), of(A.oceania)],
+        ['other', tr('t.other-currencies.1aba38', 'Other currencies', 'その他の通貨'), list.filter((it) => !Object.values(A).some((l) => l.includes(it.name))).sort(byCode)]);
     } else for (const c of Array.from(new Set(list.map((it) => (it._cat === 'Japanese Units' ? 'Japanese Units' : it._cat))))) parts.push([c, catName(c.split('/').pop()), list.filter((it) => it._cat === c)]);
     return parts.filter((p) => p[2].length);
   };
@@ -35480,7 +35530,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       tod: [tr('t.add-up-each-digit-times-the.5722b6', 'Add up each digit times the weight of its place', '各桁 × 位の重みを足します'), P.expr.indexOf('₁₆') >= 0 ? '… + d₂×16² + d₁×16 + d₀' : '… + d₂×4 + d₁×2 + d₀ + d₋₁×0.5 + d₋₂×0.25 …'],
       tob: [tr('t.divide-by-2-again-and-again.45ad92', 'Divide by 2 again and again and read the remainders from the bottom (after the point: multiply by 2 and take the whole parts)', '2 で割り続けて余りを下から読みます（小数部は 2 を掛けて整数部を取る）'), 'n = 2q + r'],
       toh: [tr('t.group-the-bits-by-4-from-the.2f898d', 'Group the bits by 4 from the right, or divide by 16 again and again', '2 進数を右から 4 桁ずつ区切るか、16 で割り続けます'), '1111₂ = F₁₆'],
-      tc: [tr('t.turn-every-bit-over-and-add.c868fc', 'Turn every bit over and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
+      tc: [tr('t.turn-every-bit-over-and-add.c868fc', 'Invert every bit and add 1 (that is 2ⁿ − x)', '全ビットを反転して 1 を足します（2ⁿ − x）'), '2⁸ − x'],
       tcr: [tr('t.the-top-bit-1-means-negative.f2c745', 'The top bit 1 means negative: the value as unsigned minus 2ⁿ', '先頭のビットが 1 なら負：符号なしの値 − 2ⁿ'), P.p && P.p[0] === 16 ? 'v − 2¹⁶' : 'v − 2⁸'],
       dice: [tr('t.count-the-pairs-out-of-6-6.73ddfe', 'Count the pairs out of 6 × 6 = 36', '6 × 6 = 36 通りのうち何通りか数えます'), 'P = n / 36'],
       good: [tr('t.ways-to-take-2-good-ones.a5fc8f', 'Ways to take 2 good ones ÷ ways to take any 2', '良品 2 個の選び方 ÷ 2 個の選び方'), 'C(good, 2) ÷ C(all, 2)'],
@@ -35840,7 +35890,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { id: 'pow', lv: 'jh', t: tr('t.powers.236656', 'Powers', '累乗'), one: tr('t.a-is-a-multiplied-by-itself.960a5b', 'aⁿ is a multiplied by itself n times.', 'aⁿ は a を n 回かけた数です。'), life: tr('t.a-sheet-folded-10-times-is-2.96800d', 'A sheet folded 10 times is 2¹⁰ = 1024 sheets thick.', '紙を 10 回折ると 2¹⁰ = 1024 枚分の厚さ。'), f: 'aᵐ × aⁿ = aᵐ⁺ⁿ,   a⁰ = 1,   a⁻ⁿ = 1 / aⁿ', ex: ['2^10', '10^(-3)', '2^0.5'], err: tr('t.2-is-2-2-2-8-not-2-3-6.370567', '2³ is 2 × 2 × 2 = 8, not 2 × 3 = 6.', '2³ は 2 × 3 = 6 ではなく 2 × 2 × 2 = 8。'), rel: ['sqrt', 'sci', 'log'], g: ['2^x', -3, 3] },
     { id: 'sqrt', lv: 'jh', t: tr('t.square-root.f1b6e7', 'Square root (√)', '平方根（√）'), one: tr('t.a-is-the-number-not-negative.fbf747', '√a is the number (not negative) whose square is a.', '√a は 2 乗すると a になる数（負でないほう）です。'), life: tr('t.a-square-room-of-50-m-has.d3d526', 'A square room of 50 m² has sides of √50 ≈ 7.07 m.', '50 m² の正方形の部屋の 1 辺は √50 ≈ 7.07 m。'), f: '(√a)² = a,   √(ab) = √a × √b  (a, b ≥ 0)', ex: ['sqrt(2)', 'sqrt(144)', 'sqrt(8)'], err: tr('t.a-b-is-not-a-b-9-16-5-but-3.8151ff', '√(a + b) is not √a + √b: √(9 + 16) = 5, but 3 + 4 = 7.', '√(a + b) ≠ √a + √b：√(9 + 16) = 5 だが 3 + 4 = 7。'), rel: ['pow', 'pythag', 'cbrt'], g: ['sqrt(x)', 0, 9] },
     { id: 'cbrt', lv: 'jh', t: tr('t.cube-root.27e7f5', 'Cube root (∛)', '立方根（∛）'), one: tr('t.a-is-the-number-whose-cube.1d0780', '∛a is the number whose cube is a; negative numbers have one too.', '∛a は 3 乗すると a になる数。負の数にもあります。'), life: tr('t.a-cube-that-holds-1-l-1000.ad44d9', 'A cube that holds 1 L (1000 cm³) has sides of ∛1000 = 10 cm.', '1 L（1000 cm³）入る立方体の 1 辺は ∛1000 = 10 cm。'), f: '(∛a)³ = a,   ∛(−8) = −2', ex: ['cbrt(27)', 'cbrt(-8)', 'cbrt(1000)'], err: tr('t.8-1-3-can-be-a-complex.a35d8e', '(−8)^(1/3) can be a complex number on calculators; ∛ gives the real −2.', '(−8)^(1/3) は電卓では複素数になることがある。∛ なら実数の −2。'), rel: ['sqrt', 'pow', 'solids'], g: ['cbrt(x)', -8, 8] },
-    { id: 'pi', lv: 'jh', t: tr('t.pi.878839', 'Pi (π)', '円周率（π）'), one: tr('t.the-length-around-a-circle.3a1ea8', 'The length around a circle divided by its width: always 3.14159…', '円周 ÷ 直径。どの円でも 3.14159… です。'), life: tr('t.a-bicycle-wheel-70-cm-wide.126596', 'A bicycle wheel 70 cm wide moves π × 70 ≈ 220 cm in one turn.', '直径 70 cm の自転車の車輪は 1 回転で π × 70 ≈ 220 cm 進む。'), f: 'C = 2πr,   S = πr²', ex: ['pi', '2 × pi × 5', 'pi × 5^2'], err: tr('t.using-the-diameter-for-r-the.6bc64a', 'Using the diameter for r: the area of a circle 10 wide is π × 5², not π × 10².', '直径を r に使う：直径 10 の円の面積は π × 10² ではなく π × 5²。'), rel: ['flat', 'rad', 'solids'] },
+    { id: 'pi', lv: 'jh', t: tr('t.pi.878839', 'Pi (π)', '円周率（π）'), one: tr('t.the-length-around-a-circle.3a1ea8', 'The circumference of a circle divided by its diameter: always 3.14159…', '円周 ÷ 直径。どの円でも 3.14159… です。'), life: tr('t.a-bicycle-wheel-70-cm-wide.126596', 'A bicycle wheel 70 cm in diameter moves π × 70 ≈ 220 cm in one turn.', '直径 70 cm の自転車の車輪は 1 回転で π × 70 ≈ 220 cm 進む。'), f: 'C = 2πr,   S = πr²', ex: ['pi', '2 × pi × 5', 'pi × 5^2'], err: tr('t.using-the-diameter-for-r-the.6bc64a', 'Using the diameter for r: the area of a circle of diameter 10 is π × 5², not π × 10².', '直径を r に使う：直径 10 の円の面積は π × 10² ではなく π × 5²。'), rel: ['flat', 'rad', 'solids'] },
     { id: 'abs', lv: 'jh', t: tr('t.absolute-value-x.4104d0', 'Absolute value |x|', '絶対値 |x|'), one: tr('t.how-far-a-number-is-from-0.6ca987', 'How far a number is from 0, without its sign.', '0 からの距離。符号をとった大きさです。'), life: tr('t.from-3-c-to-7-c-is-7-3-10.5ac2c0', 'From −3 °C to 7 °C is |7 − (−3)| = 10 degrees.', '−3 °C から 7 °C までは |7 − (−3)| = 10 度。'), f: '|x| = x (x ≥ 0),  −x (x < 0)', ex: ['abs(-7)', 'abs(3 - 10)', 'abs(3 + 4i)'], err: tr('t.a-b-is-not-always-a-b-3-5-2.fd611a', '|a + b| is not always |a| + |b|: |3 + (−5)| = 2, but 3 + 5 = 8.', '|a + b| はいつも |a| + |b| ではない：|3 + (−5)| = 2、3 + 5 = 8。'), rel: ['neg', 'complex'], g: ['abs(x)', -5, 5] },
     { id: 'round', lv: 'jh', t: tr('t.rounding-and-significant.870349', 'Rounding and significant digits', '四捨五入と有効数字'), one: tr('t.keep-the-digits-that-mean.fc3980', 'Keep the digits that mean something; 5 and up rounds up.', '意味のある桁だけ残します。5 以上は切り上げます。'), life: tr('t.a-ruler-marked-in-mm-12-3-cm.fad918', 'A ruler marked in mm: 12.3 cm has 3 significant digits.', 'mm 目盛りの定規で 12.3 cm と読めば有効数字 3 桁。'), f: 'round(2.5) = 3,   trunc(−2.7) = −2', ex: ['round(2.5)', 'round(3.14159 × 100) / 100', 'trunc(-2.7)'], err: tr('t.rounding-in-the-middle-of-a.b06e28', 'Rounding in the middle of a calculation: keep all digits and round the answer.', '途中で丸める：途中はすべての桁で計算し、答えだけ丸めます。'), rel: ['sci', 'frac'] },
     { id: 'gcd', lv: 'jh', t: tr('t.greatest-common-divisor-and.e5c818', 'Greatest common divisor and least common multiple', '最大公約数と最小公倍数'), one: tr('t.the-largest-number-dividing.7c347a', 'The largest number dividing both, and the smallest number both divide.', '両方を割り切る最大の数と、両方で割り切れる最小の数です。'), life: tr('t.buses-every-12-and-18.601d2e', 'Buses every 12 and 18 minutes leave together again after lcm = 36 minutes.', '12 分おきと 18 分おきのバスは、最小公倍数の 36 分後にまた同時に出る。'), f: 'gcd(a, b) × lcm(a, b) = a × b', ex: ['gcd(12, 18)', 'lcm(12, 18)', 'gcd(84, 126)'], err: tr('t.mixing-them-up-the-lcm-is.ba6bf4', 'Mixing them up: the lcm is never smaller than the numbers, the gcd never larger.', '取り違える：最小公倍数は元の数より小さくならず、最大公約数は大きくならない。'), rel: ['factors', 'frac', 'mod'] },
@@ -35883,7 +35933,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { id: 'det', lv: 'uni', t: tr('t.determinant.41aa45', 'Determinant', '行列式'), one: tr('t.a-number-of-a-square-matrix.8e0a2d', 'A number of a square matrix: how much it stretches areas; 0 means it squashes flat.', '正方行列の値。面積を何倍にするかを表し、0 なら押しつぶします。'), life: tr('t.a-system-of-equations-has.4062a1', 'A system of equations has exactly one solution when the determinant is not 0.', '連立方程式の解がただ 1 つになるのは、行列式が 0 でないとき。'), f: 'det [a, b; c, d] = ad − bc', ex: ['det([1, 2; 3, 4])', 'det([2, 0, 0; 0, 3, 0; 0, 0, 4])', 'det([1, 2; 2, 4])'], err: tr('t.det-a-b-is-not-det-a-det-b.553b98', 'det(A + B) is not det A + det B.', 'det(A + B) は det A + det B ではない。'), rel: ['matrix', 'inverse', 'eigen'] },
     { id: 'inverse', lv: 'uni', t: tr('t.inverse-matrix.a6def2', 'Inverse matrix', '逆行列'), one: tr('t.the-matrix-that-undoes-a-a-a.e644c8', 'The matrix that undoes A: A⁻¹A = I; it exists when det A ≠ 0.', 'A を元に戻す行列：A⁻¹A = I。det A ≠ 0 のときだけあります。'), life: tr('t.solving-ax-b-at-once-x-a-b.2c955d', 'Solving Ax = b at once: x = A⁻¹b.', '連立方程式 Ax = b を一度に解く：x = A⁻¹b。'), f: '[a, b; c, d]⁻¹ = 1/(ad − bc) [d, −b; −c, a]', ex: ['inverse([1, 2; 3, 4])', 'inverse([2, 0; 0, 4])', 'inverse([1, 2; 3, 4]) × [5; 6]'], err: tr('t.taking-1-over-each-element.a1eda1', 'Taking 1 over each element: that is not the inverse.', '要素ごとに逆数をとる：それは逆行列ではない。'), rel: ['det', 'matrix', 'system'] },
     { id: 'eigen', lv: 'uni', t: tr('t.eigenvalues.79c996', 'Eigenvalues', '固有値'), one: tr('t.numbers-with-av-v-directions.642777', 'Numbers λ with Av = λv: directions the matrix only stretches.', 'Av = λv となる λ。行列が向きを変えずに伸ばすだけの方向です。'), life: tr('t.vibrations-of-a-bridge-and.48085b', 'Vibrations of a bridge and Google’s first ranking of pages come from eigenvalues.', '橋の揺れ方や、ウェブページの順位付けに使われます。'), f: 'det(A − λI) = 0', ex: ['solve(det([2, 1; 1, 2] - x × identity(2)) = 0)', 'solve(det([4, 1; 2, 3] - x × identity(2)) = 0)'], err: tr('t.forgetting-the-on-every.67d75c', 'Forgetting the λ on every diagonal element of A − λI.', 'A − λI で対角のすべてから λ を引き忘れる。'), rel: ['det', 'matrix'] },
-    { id: 'partial', lv: 'uni', t: tr('t.partial-derivatives.be6a5c', 'Partial derivatives', '偏微分'), one: tr('t.for-a-function-of-several.4fc04e', 'For a function of several letters: the derivative by one, the others held still.', '文字が複数ある関数を、1 つの文字で微分（ほかは止めて考える）。'), life: tr('t.how-the-area-of-a-box-s-base.75c264', 'How the area of a box’s base x·y changes with x alone: ∂(xy)/∂x = y.', '箱の底面積 x·y が x だけで変わる速さ：∂(xy)/∂x = y。'), f: '∂f/∂y,   ∂(x²y)/∂y = x²', ex: ['diff(x^2 y, y)', 'diff(x^2 y, x)'], err: tr('t.treating-the-other-letters.f896b6', 'Treating the other letters as 0 instead of as constants.', 'ほかの文字を定数ではなく 0 として扱う。'), rel: ['diff', 'graph3d'] },
+    { id: 'partial', lv: 'uni', t: tr('t.partial-derivatives.be6a5c', 'Partial derivatives', '偏微分'), one: tr('t.for-a-function-of-several.4fc04e', 'For a function of several variables: the derivative with respect to one, the others held constant.', '文字が複数ある関数を、1 つの文字で微分（ほかは止めて考える）。'), life: tr('t.how-the-area-of-a-box-s-base.75c264', 'How the area of a box’s base x·y changes with x alone: ∂(xy)/∂x = y.', '箱の底面積 x·y が x だけで変わる速さ：∂(xy)/∂x = y。'), f: '∂f/∂y,   ∂(x²y)/∂y = x²', ex: ['diff(x^2 y, y)', 'diff(x^2 y, x)'], err: tr('t.treating-the-other-letters.f896b6', 'Treating the other variables as 0 instead of as constants.', 'ほかの文字を定数ではなく 0 として扱う。'), rel: ['diff', 'graph3d'] },
     { id: 'graph3d', lv: 'uni', t: tr('t.surfaces-z-f-x-y.d99acb', 'Surfaces z = f(x, y)', '曲面 z = f(x, y)'), one: tr('t.a-height-for-every-point-x-y.2f3991', 'A height for every point (x, y): a landscape you can turn around.', '点 (x, y) ごとの高さ。回して見られる地形のような面です。'), life: tr('t.a-map-of-heights-or-the-cost.6889e6', 'A map of heights, or the cost of a product as two prices change.', '地図の標高や、2 つの値段で決まる費用のグラフ。'), f: 'z = x² + y²  (a bowl)', ex: ['3^2 + 4^2'], err: tr('t.reading-it-from-one-side.67652b', 'Reading it from one side only: turn it to see its shape.', '一方向からだけ見る：回して形を確かめます。'), rel: ['graph', 'partial'] },
     { id: 'area2d', lv: 'uni', t: tr('t.area-between-curves-and-arc.b262e3', 'Area between curves and arc length', '曲線間の面積と曲線の長さ'), one: tr('t.integrate-the-top-curve.8b7626', 'Integrate the top curve minus the bottom one; a length adds up tiny straight pieces.', '上の曲線 − 下の曲線を積分します。長さは小さな直線を足し合わせます。'), life: tr('t.the-area-of-a-curved-garden.1d860e', 'The area of a curved garden bed, or the length of a cable that sags.', '曲がった花壇の面積や、たるんだケーブルの長さ。'), f: 'S = ∫ₐᵇ (f − g) dx,   L = ∫ₐᵇ √(1 + f′²) dx', ex: ['integrate(x - x^2, 0, 1)', 'integrate(sqrt(1 + (2x)^2), 0, 1)'], err: tr('t.not-finding-where-the-curves.a40404', 'Not finding where the curves cross: the top and bottom can swap.', '交点を求めない：上と下が入れ替わることがある。'), rel: ['int', 'revolution'], g: ['x - x^2', -0.2, 1.2], tool: 'area2d' },
     { id: 'revolution', lv: 'uni', t: tr('t.solids-of-revolution.df876b', 'Solids of revolution', '回転体の体積'), one: tr('t.a-curve-turned-around-an.4cf569', 'A curve turned around an axis makes a solid; add up thin discs of area πy².', '曲線を軸のまわりに回してできる立体。面積 πy² の薄い円板を足します。'), life: tr('t.vases-bottles-and-turned.6eec3a', 'Vases, bottles and turned parts on a lathe.', '花瓶やびん、旋盤で削った部品。'), f: 'V = π ∫ₐᵇ f(x)² dx', ex: ['pi × integrate(x, 0, 4)', 'pi × integrate((sqrt(4 - x^2))^2, -2, 2)'], err: tr('t.forgetting-to-square-f-x-or.22246b', 'Forgetting to square f(x), or the π.', 'f(x) の 2 乗や π を忘れる。'), rel: ['int', 'solids', 'profile'], g: ['sqrt(x)', 0, 4], tool: 'revolution' },
@@ -36580,7 +36630,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['mixed_units', tr('t.mixed-units-3-ft-2-in-and.e94754', 'Mixed units (3 ft + 2 in and the like)', '複合単位で表示（3 ft + 2 in など）'), 'bool'],
       // (1.18.0, ④) the quantity and the SI base units of an answer with units, one line under it
       ['show_units', tr('t.check-the-units-of-the.b3ef0e', 'Check the units of the answer', '答えの単位を確かめる'), 'bool',
-        tr('t.one-small-line-under-the.36b94f', 'One small line under the answer being typed and the answer kept after =: what it is (force) and the answer in the SI base units (49 kg·m/s²). A sum whose units do not match (1 m + 1 s) is said even when this is off',
+        tr('t.one-small-line-under-the.36b94f', 'One small line under the answer being typed and the answer kept after =: what it is (force) and the answer in the SI base units (49 kg·m/s²). You are told about a sum whose units do not match (1 m + 1 s) even when this is off',
           '入力中の答えと ＝ のあとの答えの下に、何の量か（力）と、SI の基本単位で表した答え（49 kg·m/s²）を 1 行で表示します。単位の合わない足し算（1 m + 1 s など）は、オフでも知らせます')],
       ['time_limit', tr('t.time-limit-seconds.08e1ba', 'Time limit (seconds)', '計算の制限時間（秒）'), 'number',
         tr('t.1-to-3600-seconds-default-20.32bea8', '1 to 3600 seconds (default 20). A calculation with = is stopped after this time; tap "Calculating…" to stop it sooner',
@@ -36595,7 +36645,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ? tr('t.2-to-200000-digits-default.630d5a', '2 to 200000 digits (default 15; above 1000 with QCalc Pro). Higher values take longer to calculate', '計算の精度（2〜200000桁、既定 15。1000 桁を超えるには QCalc Pro）。大きくするほど計算に時間がかかります')
         : tr('t.2-to-200000-digits-default.b2c997', '2 to 200000 digits (default 15). Higher values take longer to calculate', '計算の精度（2〜200000桁、既定 15）。大きくするほど計算に時間がかかります')],
       ['max_decimals', tr('t.maximum-decimal-places.80453b', 'Maximum decimal places', '小数点以下の最大桁数'), [['-1', tr('t.no-limit.10850b', 'No limit', '制限なし')], ['0', '0'], ['2', '2'], ['4', '4'], ['6', '6'], ['8', '8'], ['10', '10']]],
-      ['base', tr('t.number-base-of-results.aa7eca', 'Number base of results', '結果の進数'), [['10', tr('t.decimal.e4c3a2 (base)', 'Decimal', '10進数')], ['16', tr('t.hexadecimal.54b1a9', 'Hexadecimal', '16進数')], ['2', tr('t.binary.66639f', 'Binary', '2進数')], ['8', tr('t.octal.10500e', 'Octal', '8進数')], ['12', tr('t.duodecimal.731769', 'Duodecimal', '12進数')], ['-1', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]]],
+      ['base', tr('t.number-base-of-results.aa7eca', 'Number base of results', '結果の進数'), [['10', tr('t.decimal.e4c3a2 (base)', 'Decimal', '10 進数')], ['16', tr('t.hexadecimal.54b1a9', 'Hexadecimal', '16 進数')], ['2', tr('t.binary.66639f', 'Binary', '2 進数')], ['8', tr('t.octal.10500e', 'Octal', '8 進数')], ['12', tr('t.duodecimal.731769', 'Duodecimal', '12 進数')], ['-1', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]]],
       ['notation', tr('t.exponential-notation.bc599a', 'Exponential notation', '指数表記'), [['auto', tr('t.automatic.ac9041', 'Automatic', '自動')], ['sci', tr('t.scientific-exponent-from.75012b', 'Scientific (exponent from about 1000)', '科学表記（1000 以上などで指数）')], ['eng', tr('t.engineering-exponent-a.bcc5c0', 'Engineering (exponent a multiple of 3)', '工学表記（指数は 3 の倍数）')], ['pure', tr('t.always.a91bcc', 'Always', '常に指数表記')], ['none', tr('t.never-all-digits.6b8edd', 'Never (all digits)', '使わない（全桁を表示）')]],
         tr('t.never-shows-all-digits-of.70d839', '"Never" shows all digits of large integers too', '「使わない」にすると大きな整数も全桁を表示します')],
       ['grouping', tr('t.digit-grouping-1-000.ce93f5', 'Digit grouping (1,000)', '3桁ごとに区切る'), 'bool'],
@@ -36617,16 +36667,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.0.0) the signs of logic and sets in the tools of IT and computing
       // ((2.1.0, feature/ar-filament, D-026) the drawing of the AR screen, and its frames per second (under "More settings")
       ['ar_filament', tr('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く'), 'bool',
-        tr('t.off-drawn-with-opengl-es-2-0.aef599', 'Off: drawn with OpenGL ES 2.0 as up to version 2.0.1. The measuring is the same either way', 'オフにすると、2.0.1 までと同じく OpenGL ES 2.0 で描きます。測り方はどちらも同じです')],
+        tr('t.off-drawn-with-opengl-es-2-0.aef599', 'Off: drawn with OpenGL ES 2.0 as in versions up to 2.0.1. The measuring is the same either way', 'オフにすると、2.0.1 までと同じく OpenGL ES 2.0 で描きます。測り方はどちらも同じです')],
       ['ar_fps', tr('t.ar-measuring-show-the-frames.259ad6', 'AR measuring: show the frames per second', 'AR 計測：1 秒あたりのコマ数（FPS）を表示'), 'bool',
-        tr('t.in-the-label-in-the-corner.e37e77', 'In the label in the corner of the AR screen: the pictures drawn in a second, the camera pictures in a second (in brackets) and the time of a frame', 'AR の画面の隅のラベルに、1 秒あたりの描画回数・カメラの映像のコマ数（かっこの中）・1 コマの時間を表示します')],
+        tr('t.in-the-label-in-the-corner.e37e77', 'In the label in the corner of the AR screen: the frames drawn per second, the camera frames per second (in brackets) and the time of one frame', 'AR の画面の隅のラベルに、1 秒あたりの描画回数・カメラの映像のコマ数（かっこの中）・1 コマの時間を表示します')],
       // ((2.1.0, feature/filament-viewer, D-027) the realistic view: Vulkan or OpenGL ES, and its frames per second (under "More settings")
       ['real_vulkan', tr('t.realistic-view-draw-with.4fdc37', 'Realistic view: draw with Vulkan', 'リアル表示：Vulkan で描く'), 'bool',
         tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
       ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を表示'), 'bool',
-        tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the pictures drawn in a second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
+        tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the frames drawn per second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
       ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
-        tr('t.how-the-tools-of-it-write.652dc5', 'How the tools of IT write AND, OR, NOT and the complement. Both are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
+        tr('t.how-the-tools-of-it-write.652dc5', 'How the IT tools write AND, OR, NOT and the complement. Both ways are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('t.color-theme.eb1abc', 'Color theme', '配色テーマ'), THEMES, tr('t.the-color-of-the-keys-and.b81b27', 'The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
     // (1.12.0, D7: "Digits of the tools" was here; feature/screen-digits: a row of "Digits shown by each tool")
@@ -36634,7 +36684,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['preview', tr('t.show-the-result-while-typing.9ff20d', 'Show the result while typing', '入力中に結果を表示'), 'bool'],
       // (1.17.1, the owner's request of 11-29 14:28) as a calculator: the expression and its answer stay after =
       ['keep_eq', tr('t.after-keep-the-expression-in.930460', 'After =, keep the expression in the field with its answer', '＝ のあと、入力欄に式と答えを残す'), 'bool',
-        tr('t.a-number-or-a-function-typed.815308', 'A number or a function typed then starts a new calculation, an operator goes on from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as up to 1.17.0',
+        tr('t.a-number-or-a-function-typed.815308', 'A number or a function typed then starts a new calculation, an operator continues from the answer (ans); ⌫ or a tap on the expression changes it. Off: the field is emptied after =, as in versions up to 1.17.0',
           '続けて数字や関数を入力すると新しい計算になり、演算子を入力すると答え（ans）から計算を続けます。⌫ を押すか式をタップすると、式を直せます。オフにすると、1.17.0 までと同じように、＝ のあと入力欄が空になります')],
       // ((1.20.0) the natural display (light): boxes in the field, the notation above it with the caret)
       ['natural', tr('t.natural-display-fractions.4a10d3', 'Natural display: fractions, roots and powers in boxes', '自然表示：分数・根号・べき乗を箱で入力'), 'bool',
@@ -36646,11 +36696,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           '入力欄の上で、式を教科書の形のままキーで入力します（分数は ÷ の長押し、◀ ▶ で中を動きます）。下の入力欄に、計算する式を表示します。自然表示の代わりに使います')],
       // (1.17.1, the owner's request of 11-29 16:03 (C④)) the keys out of the way while older lines are read
       ['fold_scroll', tr('t.hide-the-keys-when-scrolling.236ae8', 'Hide the keys when scrolling back the history', 'さかのぼるとキーを隠す'), 'bool',
-        tr('t.more-than-a-screen-above-the.d0682c', 'More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns',
+        tr('t.more-than-a-screen-above-the.d0682c', 'When you scroll more than a screen above the newest answer with a finger, the keys fold away (as with ⌄). They come back at the end of the history, or with a tap on the field, ⌃ or an answer put into the field. Not in landscape or with two columns',
           '指で履歴を 1 画面以上さかのぼると、キーを隠します（⌄ と同じ）。いちばん下まで戻る、入力欄をタップ、⌃、履歴の答えを入力欄に入れると戻ります。横向きや 2 列の画面では隠しません')],
       // ((2.3.1, D-196) back to the digits after a key of a function: makeKey, 0080)
       ['key_back', tr('t.go-back-to-123-after-a.f2ea5b', 'Go back to 123 after a function key (sin, ln …)', '関数のキー（sin・ln など）の後に「123」に戻る'), 'bool',
-        tr('t.on-the-page-functions-after.3b7aeb', 'On the page Functions, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
+        tr('t.on-the-page-functions-after.3b7aeb', 'On the Functions page, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side', '「関数」のページで、かっこが開くキーを押したとき、次に入力する数字のページに戻ります。横向きや、2 ページ並ぶ画面では変わりません')],
       ['auto_ans', tr('t.an-operator-in-an-empty.5845c7', 'An operator in an empty field continues from ans', '空欄で演算子を押すと ans から続ける'), 'bool'],
       ['haptics', tr('t.vibrate-when-a-key-is.386a5c', 'Vibrate when a key is pressed', 'キーを押したときに振動'), 'bool'],
       ['memkeys', tr('t.show-the-memory-keys-m-m-mr.fb70f5', 'Show the memory keys (M+ M− MR MC)', 'メモリーキー（M+ M− MR MC）を表示'), 'bool'],
@@ -36660,7 +36710,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((1.22.0, 6) the programmer's page of keys, a fifth tab: off at first, so that the four tabs keep their room; (2.2.0, D-054 S2) the
       // sixth tab since the page of symbols ≦∈α: its text says so, its ID kept, fix/key-page-count)
       ['prog_keys', tr('t.show-the-bits-page-of-keys.3178ec', 'Show the Bits page of keys (for programmers)', 'ビットのページ（プログラマー向けのキー）を表示'), 'bool',
-        tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A sixth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '6 つ目のタブに、AND・OR・XOR・NOT・シフトと A〜F のキーを表示します。答えは 16・10・8・2 進とビットの並びで表示します（8〜64 ビット、符号あり・なし）')],
+        tr('t.a-fifth-tab-and-or-xor-not.9877e8', 'A sixth tab: AND, OR, XOR, NOT, shifts and A–F; the answer in base 16, 10, 8 and 2 with its bits, in 8 to 64 bits, signed or not', '6 つ目のタブに、AND・OR・XOR・NOT・シフトと A〜F のキーを表示します。答えは 16・10・8・2 進とビットの並びで表示します（8〜64 ビット、符号あり・なし）')],
       ['next_steps', tr('t.suggest-the-next-steps-under.906370', 'Suggest the next steps under the newest answer', '次の操作の候補を表示'), 'bool',
         tr('t.buttons-under-the-newest.146155', 'Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like', 'いちばん新しい答えの下に、次によく使う操作（詳しく・グラフ・因数分解・微分など）のボタンを表示します')],
       // ((2.2.0, D-054 ⑥ S2) the replacement of what is typed with the keyboard; kept in its own storage key, not in S
@@ -36833,7 +36883,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         lastOut ? el('div', { class: 's backup-last', text: trf('t.last-exported.6f4bdb', 'Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(lastOut / 1000)) }) : null),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
-      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
+      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
@@ -36860,7 +36910,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
         el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           // every tool, and the calculator's "Precision" (10) and "Maximum decimal places" (no limit)
-          if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Put the digits of every tool, the precision and the maximum decimal places back to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
+          if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Reset the digits of every tool, the precision and the maximum decimal places to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           digitsClearAll();
           S.precision = DEFAULTS.precision; S.max_decimals = DEFAULTS.max_decimals; settingsChanged();
           for (const k of ['precision', 'max_decimals']) if (p.inputs && p.inputs[k]) p.inputs[k].value = String(S[k]);
@@ -37298,14 +37348,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     precision: tr('t.or-2-to-tens-of-thousands-of.dc083d', 'π or √2 to tens of thousands of digits', 'π や √2 を何万桁でも計算できます'),
     '3d': tr('t.turn-it-with-a-finger-and.31cca8', 'Turn it with a finger and see it from every side', '指で回して、どの向きからでも見られます'),
     themes: tr('t.the-keys-and-the-highlights.4904a4', 'The keys and the highlights in the color you like', 'キーと強調の色を、好きな色にできます'),
-    skins: tr('t.a-calculator-that-looks-the.c61967', 'A calculator that looks the way you like, the keys where they were', 'キーの並びはそのままに、好みの見た目の電卓に'),
+    skins: tr('t.a-calculator-that-looks-the.c61967', 'A calculator that looks the way you like, with the keys where they were', 'キーの並びはそのままに、好みの見た目の電卓に'),
     export: tr('t.open-the-whole-history-in-a.b1e9d5', 'Open the whole history in a spreadsheet', '履歴をまとめて表計算ソフトで開けます'),
     tables: tr('t.use-the-loan-and-savings.694251', 'Use the loan and savings tables in a spreadsheet', 'ローンや積立の表を、表計算ソフトで使えます'),
     tank_heads: tr('t.tanks-with-heads-too-the.3ab90d', 'Tanks with heads too: the amount of liquid from its level', '鏡板の付いたタンクでも、液面の高さから液量が分かります'),
     profile: tr('t.volume-weight-and-surface.3e578f', 'Volume, weight and surface from the diameters you measured', '測った直径から、体積・重さ・表面積が分かります'),
-    stl: tr('t.print-the-solids-you-made-on.ae1b7e', 'Print the solids you made on a 3D printer', '作った立体を 3D プリンターで印刷できます'),
+    stl: tr('t.print-the-solids-you-made-on.ae1b7e', 'Print the solids you made with a 3D printer', '作った立体を 3D プリンターで印刷できます'),
     share_pro: tr('t.send-the-turning-3d-graph-as.a7af2c', 'Send the turning 3D graph as a GIF', '回る 3D グラフを GIF で送れます'),
-    notes: tr('t.keep-several-memos-and-save.fb010c', 'Keep several memos and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
+    notes: tr('t.keep-several-memos-and-save.fb010c', 'Keep several notes and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
     sliders3d: tr('t.move-the-letters-of-a-3d.6d837a', 'Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('t.fit-a-curve-of-degree-2-to-4.4a09cd', 'Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
     physics_own: tr('t.keep-your-own-formulas-in.cdf277', 'Keep your own formulas in the list of physics formulas', '自分の公式を、物理の公式の一覧に保存できます'),
@@ -37316,7 +37366,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     rpn: tr('t.calculate-with-enter-and-a.d3dfdc', 'Calculate with ENTER and a stack, as on the calculators of engineers', 'エンジニアの電卓のように、ENTER とスタックで計算できます'), // ((1.22.0, 7) found by the full suite of 12-06: no line until then)
     // ((2.0.0, the owner's choice of 12-07 23:58) the two features made Pro before 2.0.0 is out
     ar_work: tr('t.measure-a-room-or-a-parcel.bd8b8b', 'Measure a room or a parcel with the camera: its area, or its size, volume and weight', 'カメラで部屋や荷物を測れます：床の面積、箱の大きさ・体積・重さ'),
-    prac_many: tr('t.work-out-a-whole-list-of.322374', 'Work out a whole list of addresses, networks or times at once', 'アドレス・ネットワーク・時刻の一覧を、まとめて計算できます')
+    prac_many: tr('t.work-out-a-whole-list-of.322374', 'Work out a whole list of addresses, networks or times in one go', 'アドレス・ネットワーク・時刻の一覧を、まとめて計算できます')
   });
   // the features that PRO_GATES can make Pro: icon, name, what it gives
   const PRO_INFO = () => ({
@@ -37339,15 +37389,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     tank_heads: ['🛢', tr('t.tank-heads-and-quick.ee09cf', 'Tank heads and quick-reference tables', 'タンクの鏡板と早見表'), tr('t.hemispherical-semi.7b27a1', 'Hemispherical, semi-elliptical and dished heads; the amount for each height and the height for each amount', '半球・半楕円・皿形の鏡板、高さごとの液量と液量ごとの高さの表')],
     profile: ['🏺', tr('t.solid-from-a-profile.6abbc0', 'Solid from a profile', '輪郭から回転体'), tr('t.volume-capacity-weight-and.3d60c5', 'Volume, capacity, weight and surface from positions and diameters (turned parts, pottery)', '位置と直径から体積・容量・重さ・表面積（旋盤の部品・陶芸）')],
     stl: ['🖨', tr('t.stl-files-for-3d-printers.81b9aa', 'STL files for 3D printers', 'STL ファイル（3D プリンター）'), tr('t.solids-of-revolution-solids.569cc9', 'Solids of revolution, solids with cross sections and solids from a profile, saved as closed meshes in millimeters', '回転体・断面の立体・輪郭から回転体を、閉じた立体の面（mm）として保存')],
-    notes: ['📝', tr('t.more-calculation-notes-saved.4df2b9', 'More calculation notes, saved as files', '計算メモの 2 つ目以降と書き出し'), tr('t.several-memos-of.e533fc', 'Several memos of calculations, and saving them as text or CSV (the first memo is free)', '計算メモをいくつも作り、テキストや CSV で保存（1 つ目のメモは無料）')],
-    share_pro: ['🎞', tr('t.gif-and-pictures-at-full.cc3895', 'GIF and pictures at full resolution', 'GIF と高解像度の画像'), tr('t.the-3d-graph-and-a-slider.5544d2', 'The 3D graph and a slider moving as a moving picture (GIF), and pictures of the graphs at full resolution', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度で共有')],
+    notes: ['📝', tr('t.more-calculation-notes-saved.4df2b9', 'More calculation notes, saved as files', '計算メモの 2 つ目以降と書き出し'), tr('t.several-memos-of.e533fc', 'Several calculation notes, and saving them as text or CSV (the first one is free)', '計算メモをいくつも作り、テキストや CSV で保存（1 つ目のメモは無料）')],
+    share_pro: ['🎞', tr('t.gif-and-pictures-at-full.cc3895', 'GIF and pictures at full resolution', 'GIF と高解像度の画像'), tr('t.the-3d-graph-and-a-slider.5544d2', 'The 3D graph and a moving slider as an animated picture (GIF), and pictures of the graphs at full resolution', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度で共有')],
     sliders3d: ['🎛', tr('t.sliders-in-3d.0b4d8f', 'Sliders in 3D', '3D のスライダー'), tr('t.change-a-letter-such-as-a-in.57eff2', 'Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)', '3D グラフで a sin(x) cos(y) の a などをスライダーで動かす（2D は無料）')],
     notes_table: ['▦', tr('t.table-mode-of-the.0473ca', 'Table mode of the calculation notes', '計算メモの表'), tr('t.columns-with-names-and-a.db1ba0', 'Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files read in and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
     trading: ['🛡', tr('t.margin-and-position-sizing.1d40ce', 'Margin and position sizing', '信用取引と建玉の計算'), tr('t.the-maintenance-ratio-and.c77ead', 'The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
-    stats_fit: ['📈', tr('t.regression-curves.e4a160', 'Regression curves', '回帰曲線'), tr('t.for-two-columns-choose-a.b1b688', 'For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
+    stats_fit: ['📈', tr('t.regression-curves.e4a160', 'Regression curves', '回帰曲線'), tr('t.for-two-columns-choose-a.b1b688', 'For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the straight line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('t.your-own-physics-formulas.4b4a92', 'Your own physics formulas', '自分の物理の公式'), tr('t.save-the-formulas-you-write.447df0', 'Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
     cad: ['🗂', tr('t.cad-drawings-and-models.90db13', 'CAD drawings and models', 'CAD の図面とモデル'), tr('t.open-dxf-svg-stl-obj-and-ply.1c52cc', 'Open DXF, SVG, STL, OBJ and PLY files; cut them and measure distances, diameters, areas, volume and weight', 'DXF・SVG・STL・OBJ・PLY を開き、断面を見て、距離・直径・面積・体積・重さを測る')],
-    prac_many: ['📋', tr('t.many-lines-at-once-in-the.e33c55', 'Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('t.more-than-10-addresses.6d1c9d', 'More than 10 addresses, networks or times worked out at once in the practical calculations of IT (up to 10 lines are free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（10 行までは無料）')],
+    prac_many: ['📋', tr('t.many-lines-at-once-in-the.e33c55', 'Many lines at once in the practical calculations', '実務の計算をまとめて'), tr('t.more-than-10-addresses.6d1c9d', 'More than 10 addresses, networks or times worked out in one go in the IT calculations for work (up to 10 lines are free)', 'IT の実務の計算で、アドレス・ネットワーク・時刻を 11 行以上まとめて計算（10 行までは無料）')],
     ar_work: ['📐', tr('t.ar-measuring-of-floors-and.2a7314', 'AR measuring of floors and boxes', '床と箱の AR 計測'), tr('t.the-area-of-a-floor-and-the.d19693', 'The area of a floor, and the width, depth and height of a box with its volume and weight, measured with the camera', 'カメラで、床の面積と、箱の幅・奥行き・高さ（体積・重さも）を測る')],
     practice_print: ['🖨', tr('t.practice-sheets-for-a-class.3e8373', 'Practice sheets for a class', '授業用の練習プリント'), tr('t.10-problems-of-the-unit-and.44ca0c', '10 problems of the unit and level you choose, with room to work, and their answers on a page of their own; Android\'s printing can also save them as a PDF', '選んだ単元と難しさの 10 問を、解く場所つきで印刷します。答えは別のページです。Android の印刷で PDF にも保存できます')],
   });
@@ -37433,7 +37483,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (PRO.pro) {
       card.append(el('div', { class: 'pro-title', text: tr('t.qcalc-pro-is-unlocked.47141c', '✓ QCalc Pro is unlocked', '✓ QCalc Pro が使えます') }),
         el('div', { class: 'muted', text: PRO.legacy
-          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you, because you used QCalc before QCalc Pro began. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
+          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you, because you were using QCalc before QCalc Pro existed. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
           : PRO.billing === 'debug' ? tr('t.unlocked-in-this-test-build.a0e07c', 'Unlocked in this test build.', 'このテスト版では最初から使えます。')
             : tr('t.thank-you-for-your-purchase.9e6674', 'Thank you for your purchase!', 'ご購入ありがとうございます！') }),
         tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use-the-pro-features.eda99e', 'How to use the Pro features ›', 'Pro の機能の使い方 ›') }, () => openManual('pro-features')));
@@ -37977,7 +38027,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       : trf('t.lines-of-tools-their-tools.1380d1', '{0} lines of tools: their tools open empty (what was put in them is not in a CSV file).', '道具の行 {0} 行：道具は空で開きます（道具に入れた内容は CSV ファイルにありません）。', tools)) : '';
     // ((2.1.0, B-10 R6-03) a file written before 2.1 (without the kind and the value of its lines): what it cannot give back is said before
     // it is read, also into an empty history
-    const old21 = got.form21 ? '' : '\n' + tr('t.this-file-was-written-before.da3dcd', 'This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use it so. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
+    const old21 = got.form21 ? '' : '\n' + tr('t.this-file-was-written-before.da3dcd', 'This file was written before QCalc 2.1: a value kept from a tool comes back as it was shown (rounded), and #n and ans use that value. A backup (JSON file) keeps such values.', 'このファイルは QCalc 2.1 より前の形式です。道具から履歴に残した値は表示のとおり（丸めたまま）戻り、#n と ans はその値を使います。バックアップ（JSON ファイル）なら元の値のまま戻せます。');
     if (!history.length && old21) {
       how = await sheet(trf('t.lines-in-the-file.cda5a7', '{0} lines in the file', 'ファイルの行：{0} 行', got.lines.length) + old21 + (toolNote ? '\n' + toolNote : ''), [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', got.lines.length)]], true);
       if (!how) return;
@@ -38243,7 +38293,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['history', tr('t.history-the-numbers-start.b4559b', 'History (the numbers start again at #1)', '履歴（番号も #1 から）')],
     ['notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ')],
     ['defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分で決めた変数・関数')],
-    ['settings', tr('t.settings-as-at-the-first.061fcc', 'Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
+    ['settings', tr('t.settings-as-at-the-first.061fcc', 'Settings: as when first opened (in the language of the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
     ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
   const RESET_UNDO_MS = 10000;
@@ -38271,7 +38321,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const b of Object.values(boxes)) b.addEventListener('change', upd);
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) resetAll(chosen); });
     sh.append(el('div', { class: 'stitle', text: tr('t.reset-everything-choose-what.518076', 'Reset everything: choose what to clear', 'すべてリセット：消すものを選びます') }), ...rows,
-      el('div', { class: 'reset-note', text: tr('t.your-qcalc-pro-purchase-is.e52f8b', 'Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
+      el('div', { class: 'reset-note', text: tr('t.your-qcalc-pro-purchase-is.e52f8b', 'Your QCalc Pro purchase is not removed (nor is the free trial of 3D, nor what you have already seen). Undo is shown for a few seconds afterward.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
     $('#scrim').classList.add('show', 'over-panels');
@@ -38298,7 +38348,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     store.persist(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
-  const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
+  const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (QCalc’s storage is full). Delete some long lines from the history or the notes, then try again.',
     '何も変えていません：「元に戻す」のための控えを取る場所がありません（QCalc の保存場所がいっぱいです）。履歴や計算メモの長い行を消してから、もう一度試してください。');
   const ENGINE_WAIT = () => tr('t.nothing-was-changed-the.19a6de', 'Nothing was changed: the calculation engine is not ready. Try again in a moment', '何も変えていません：計算エンジンの準備ができていません。少し待ってから、もう一度試してください');
   // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
@@ -38306,8 +38356,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function undoAfterFailure(ru) {
     const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
     if (!keys.length && !defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys, defs);
-    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (the storage of QCalc is full). Part of what was here before is not back yet. The rest is put back the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
-      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (QCalc’s storage is full). Part of your earlier data is not back yet. The rest will be restored the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
+      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (QCalc’s storage is full). Your earlier data was restored.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
   async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
@@ -38399,8 +38449,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function lostSheet(ru) {
     const D = ru.defs || { variables: [], functions: [] }, all = D.functions.map((f) => [f.sig || f.name, f.expr]).concat(D.variables.map((v) => [v.name, v.value])).map(([n, v]) => n + ' = ' + toDisplay(String(v)));
     const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
-    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of what was here before could not be put back.', '前のデータの一部を戻せませんでした。')];
-    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not put back: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
+    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of your earlier data could not be restored.', '前のデータの一部を戻せませんでした。')];
+    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not restored: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
     if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
     const said = messageSheet(text.join('\n'), true);
     if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
@@ -38438,7 +38488,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const defs = back.defs ? await putBackDefs(back) : null;
         if (defs || back.left.length) { putBackLater(back, back.left, defs); return; } // ((RS-1) not said to be back when it is not
         store.del(RESET_STEP); store.del(RESET_UNDO);
-        messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
+        messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change to your data (Reset everything or Read data…) did not finish: your earlier data was restored.',
           '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
       })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
       return;
@@ -38711,7 +38761,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // counted in characters (a character of Japanese is 3 bytes), made a file that could not be read back)
     const over = backupOver(data);
     if (over.length) {
-      const list = tr('t.these-cannot-go-in-a-data.33d17d', 'These cannot go in a data file ("Read data…" would not take them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
+      const list = tr('t.these-cannot-go-in-a-data.33d17d', 'These cannot go in a data file ("Read data…" would not bring them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
       if ((await sheet(list, [['rest', tr('t.export-without-them.94c43d', 'Export without them', 'これを除いて書き出す'), 'accent']], true)) !== 'rest') return;
       for (const o of over) o.drop();
     }
@@ -38727,7 +38777,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     // ((2.2.0, D-056 Codec) read back and compared part by part (BACKUP_FILE): the text written is the one checked
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
-    if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
+    if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it was about to write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     saveText('backup', name, 'application/json', text);
   }
@@ -38768,7 +38818,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.1.0, B-10 H02) a part that cannot be brought back whole: named, and nothing changed)
     if (e === 'broken') {
       const label = (BACKUP_PARTS().find((x) => x[0] === part) || [part, part])[1];
-      return trf('t.not-read-in-this-file-cannot.2ea775', 'Not read: "{0}" in this file cannot be brought back as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
+      return trf('t.not-read-in-this-file-cannot.2ea775', 'Not read: "{0}" in this file cannot be restored as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
         'このファイルの「{0}」は、そのままでは戻せないため読み込みませんでした（欠けている・壊れている、または QCalc が持てる量を超えています）。何も変えていません。', label);
     }
     if (e === 'big' || e === 'too-big') return tr('t.the-file-is-too-large-16-mb.534176', 'The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
@@ -38804,7 +38854,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
     sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
       ...(made ? [el('div', { class: 'reset-note backup-made', text: made })] : []), ...rows, // (UL-08: "null" was written for a file without its date)
-      el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
+      el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo is shown for a few seconds afterward.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
     $('#scrim').classList.add('show', 'over-panels');
@@ -38893,7 +38943,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     store.persist('qalc.backuptip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データをバックアップできます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データをバックアップできます') })),
-      el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
+      el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has more than 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
         '履歴が 100 行を超えました。入れ直しや機種変更の前に、履歴・計算メモ・変数・設定を 1 つのファイルに保存できます（無料）。') }),
       el('div', { class: 'skin-tip-b' },
         el('button', { class: 'btn primary backup-tip-go', type: 'button', text: tr('t.export.f3e4fa', 'Export', '書き出す'), onclick: () => { closeBackupTip(); backupExport(); } }),
@@ -39105,7 +39155,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const now = trf('t.now.e2a4ff', '(now {0})', '（今は {0}）', name);
     return (LANG === 'en' ? 'Same as device' : tr('t.same-as-device.13cf93', 'Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
   }
-  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'When QCalc does not have the language of the device, it is in English', '端末の言語に QCalc がないときは英語になります'); }
+  function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'If QCalc does not have the language of the device, it is shown in English', '端末の言語に QCalc がないときは英語になります'); }
   function setLanguage(lang) {
     if (lang === 'auto') {
       // no language of one's own: qalc.lang and qalc.langsys go, and on Android 13 and later the
@@ -39264,7 +39314,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else if (ansFromPage && !ansLater) Bridge.send('set_ans', ANS_NONE);
       } else if (ansFromPage) Bridge.send('set_ans', ANS_NONE); // ((H04) no line that is ans: an empty history, only lines of tools
     });
-    if (r.defs_error) step('defs toast', () => toast(tr('t.the-saved-user-definitions.1a6b96', 'The saved user definitions could not be read, so their file was moved aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
+    if (r.defs_error) step('defs toast', () => toast(tr('t.the-saved-user-definitions.1a6b96', 'The saved definitions could not be read, so their file was set aside', '保存されていたユーザー定義のファイルが読めなかったため、別の場所に移しました'), 5000));
     engineName = r.engine || '';
     ratesTime = r.rates_time || 0;
     step('rates', autoUpdateRates);

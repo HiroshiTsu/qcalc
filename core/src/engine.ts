@@ -96,6 +96,14 @@ export function pmLost(text: string): boolean {
 
 /** Is a value with a ± of its own in this text for the engine? */
 export const hasOwnSpread = (t: string): boolean => /(?<![\p{L}\p{N}_])uncertainty\(/u.test(t);
+/**
+ * A text without the ± that the page itself gave a decimal: 1.63186960841805±5E-15, half a unit of its last digit, as MR puts an approximate value into the field. What is worked out of it
+ * has no ± (MK-2: MR × 3 was 4.89560882525415±0.00000000000002, #1 × 3 is 4.89560882525415). A ± that a person types stays: fewer than 7 digits, or another width.
+ */
+export const withoutGiven = (t: string): string => t.replace(/(?<![\p{L}\p{N}_.])(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?±(\d(?:\.\d+)?)E([−-]?\d+)(?![\d.])/gu, (all: string, w: string, f: string | undefined, x: string | undefined, u: string, e: string) => {
+  const n = (w + (f || '')).replace(/^0+/, '').length, to = Number((x || '0').replace('−', '-')) - (f || '').length - 1, at = Number(e.replace('−', '-')); // num-ok: count (exponents)
+  return (n > 6 && u === '5' && at === to) || (n > 13 && at <= to + 1) ? all.slice(0, all.indexOf('±')) : all;
+});
 /** A reply of the engine, as far as the gate reads it. */
 export type Reply = { readonly timeout?: boolean; readonly input?: string };
 /** What a reply worked out with more digits gave: its exact form and decimal, or ≈ 0 (zero). */

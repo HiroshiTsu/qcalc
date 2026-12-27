@@ -114,7 +114,7 @@ const TRUE = {
     // IA08 (simulation)
     const words = {};
     for (const lang of ['ja', 'de']) { const L = await page(SIM, lang); words[lang] = (await L.eq('integrate(x^60*e^x, 0, 1)')).msg; await L.ctx.close(); }
-    check('IA08', '(simulation) Japanese and German', words.ja === '正確に計算できませんでした（1380 桁まで上げても、正しいと言える桁が残りませんでした）' && /^Konnte nicht genau berechnen: /.test(words.de || '') && /1380/.test(words.de || ''), words);
+    check('IA08', '(simulation) Japanese and German', words.ja === '正確に計算できませんでした（1380 桁まで上げても、正しいと言える桁が残りませんでした）' && /^Nicht genau berechenbar: /.test(words.de || '') && /1380/.test(words.de || ''), words);
   }
   if (SIMG) {
     // IA09 (simulation, with Giac)

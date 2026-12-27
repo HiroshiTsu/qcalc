@@ -24,7 +24,7 @@
     ['history', tr('t.history-the-numbers-start.b4559b', 'History (the numbers start again at #1)', '履歴（番号も #1 から）')],
     ['notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ')],
     ['defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分で決めた変数・関数')],
-    ['settings', tr('t.settings-as-at-the-first.061fcc', 'Settings: as at the first start (the language as the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
+    ['settings', tr('t.settings-as-at-the-first.061fcc', 'Settings: as when first opened (in the language of the device), with what the tools and the graph keep', '設定：初めて開いたときの状態に（言語は端末に合わせる）。道具やグラフに残る入力も')],
     ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
   const RESET_UNDO_MS = 10000;
@@ -52,7 +52,7 @@
     for (const b of Object.values(boxes)) b.addEventListener('change', upd);
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) resetAll(chosen); });
     sh.append(el('div', { class: 'stitle', text: tr('t.reset-everything-choose-what.518076', 'Reset everything: choose what to clear', 'すべてリセット：消すものを選びます') }), ...rows,
-      el('div', { class: 'reset-note', text: tr('t.your-qcalc-pro-purchase-is.e52f8b', 'Your QCalc Pro purchase is not removed (nor the free trial of 3D, nor the marks of what you have seen). Undo shows for a few seconds after.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
+      el('div', { class: 'reset-note', text: tr('t.your-qcalc-pro-purchase-is.e52f8b', 'Your QCalc Pro purchase is not removed (nor is the free trial of 3D, nor what you have already seen). Undo is shown for a few seconds afterward.', 'QCalc Pro の購入は消えません（3D のお試しの記録や、見たお知らせの印も残ります）。リセットのあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
     $('#scrim').classList.add('show', 'over-panels');
@@ -79,7 +79,7 @@
     store.persist(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
-  const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
+  const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (QCalc’s storage is full). Delete some long lines from the history or the notes, then try again.',
     '何も変えていません：「元に戻す」のための控えを取る場所がありません（QCalc の保存場所がいっぱいです）。履歴や計算メモの長い行を消してから、もう一度試してください。');
   const ENGINE_WAIT = () => tr('t.nothing-was-changed-the.19a6de', 'Nothing was changed: the calculation engine is not ready. Try again in a moment', '何も変えていません：計算エンジンの準備ができていません。少し待ってから、もう一度試してください');
   // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
@@ -87,8 +87,8 @@
   async function undoAfterFailure(ru) {
     const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
     if (!keys.length && !defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys, defs);
-    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (the storage of QCalc is full). Part of what was here before is not back yet. The rest is put back the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
-      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (QCalc’s storage is full). Part of your earlier data is not back yet. The rest will be restored the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
+      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (QCalc’s storage is full). Your earlier data was restored.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
   async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
@@ -180,8 +180,8 @@
   function lostSheet(ru) {
     const D = ru.defs || { variables: [], functions: [] }, all = D.functions.map((f) => [f.sig || f.name, f.expr]).concat(D.variables.map((v) => [v.name, v.value])).map(([n, v]) => n + ' = ' + toDisplay(String(v)));
     const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
-    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of what was here before could not be put back.', '前のデータの一部を戻せませんでした。')];
-    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not put back: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
+    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of your earlier data could not be restored.', '前のデータの一部を戻せませんでした。')];
+    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not restored: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
     if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
     const said = messageSheet(text.join('\n'), true);
     if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
@@ -219,7 +219,7 @@
         const defs = back.defs ? await putBackDefs(back) : null;
         if (defs || back.left.length) { putBackLater(back, back.left, defs); return; } // ((RS-1) not said to be back when it is not
         store.del(RESET_STEP); store.del(RESET_UNDO);
-        messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
+        messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change to your data (Reset everything or Read data…) did not finish: your earlier data was restored.',
           '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
       })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
       return;
@@ -492,7 +492,7 @@
     // counted in characters (a character of Japanese is 3 bytes), made a file that could not be read back)
     const over = backupOver(data);
     if (over.length) {
-      const list = tr('t.these-cannot-go-in-a-data.33d17d', 'These cannot go in a data file ("Read data…" would not take them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
+      const list = tr('t.these-cannot-go-in-a-data.33d17d', 'These cannot go in a data file ("Read data…" would not bring them back):', 'これはデータのファイルに入れられません（「データを読み込む…」で戻せません）：') + '\n' + over.map((o) => '・' + o.text).join('\n');
       if ((await sheet(list, [['rest', tr('t.export-without-them.94c43d', 'Export without them', 'これを除いて書き出す'), 'accent']], true)) !== 'rest') return;
       for (const o of over) o.drop();
     }
@@ -508,7 +508,7 @@
     }
     // ((2.2.0, D-056 Codec) read back and compared part by part (BACKUP_FILE): the text written is the one checked
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
-    if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
+    if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it was about to write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
     saveText('backup', name, 'application/json', text);
   }
@@ -549,7 +549,7 @@
     // ((2.1.0, B-10 H02) a part that cannot be brought back whole: named, and nothing changed)
     if (e === 'broken') {
       const label = (BACKUP_PARTS().find((x) => x[0] === part) || [part, part])[1];
-      return trf('t.not-read-in-this-file-cannot.2ea775', 'Not read: "{0}" in this file cannot be brought back as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
+      return trf('t.not-read-in-this-file-cannot.2ea775', 'Not read: "{0}" in this file cannot be restored as it is (something is missing or damaged, or it is more than QCalc keeps). Nothing was changed.',
         'このファイルの「{0}」は、そのままでは戻せないため読み込みませんでした（欠けている・壊れている、または QCalc が持てる量を超えています）。何も変えていません。', label);
     }
     if (e === 'big' || e === 'too-big') return tr('t.the-file-is-too-large-16-mb.534176', 'The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
@@ -585,7 +585,7 @@
     const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
     sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
       ...(made ? [el('div', { class: 'reset-note backup-made', text: made })] : []), ...rows, // (UL-08: "null" was written for a file without its date)
-      el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
+      el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo is shown for a few seconds afterward.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
     $('#scrim').classList.add('show', 'over-panels');
@@ -674,7 +674,7 @@
     store.persist('qalc.backuptip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データをバックアップできます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データをバックアップできます') })),
-      el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
+      el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has more than 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
         '履歴が 100 行を超えました。入れ直しや機種変更の前に、履歴・計算メモ・変数・設定を 1 つのファイルに保存できます（無料）。') }),
       el('div', { class: 'skin-tip-b' },
         el('button', { class: 'btn primary backup-tip-go', type: 'button', text: tr('t.export.f3e4fa', 'Export', '書き出す'), onclick: () => { closeBackupTip(); backupExport(); } }),

@@ -234,7 +234,7 @@
   // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
   async function lineDecimal(h, digits) {
     const src = insertText(h, h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
-    if (digits) { o.precision = Math.max(Number(o.precision) || 0, digits); o.max_decimals = -1; } // num-ok: count (a number of digits; (2.2.1, M4-6) a value: every decimal place)
+    if (digits) { o.precision = Math.max(Number(o.precision) || 0, digits); o.max_decimals = -1; o.mixed_units = false; } // num-ok: count (a number of digits; (2.2.1, M4-6) a value: every decimal place; (M7-6) 1 h + 15 min as one number, 1.25 h)
     return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
   // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) the digits of the value of a line given to the statistics and a graph: as many as
@@ -269,19 +269,35 @@
   // the same for a value of the calculation notes (a cell of a table: what is typed, or the expression of its formula)
   // ((2.2.1, the reviewer's CN-1 of 12-21) a cell that defines or changes something (k := 5, 2 + save(9, "k")) is not a number, and it is
   // not worked out: its column seen in the statistics or drawn defined k (asked with preview false). The same check as the graphs (QalcCore.engine.isAutoSafe)
-  async function valueNumber(expr) {
+  async function valueNumber(expr, more) {
     if (!QalcCore.engine.isAutoSafe(String(expr))) return null;
-    const r = await Bridge.ask('calc', { expr: String(expr), opts: engineOpts.value({ approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }), timeout: 2000 });
-    if (!came(r)) return null;
+    const r = await Bridge.ask('calc', { expr: String(expr), opts: engineOpts.value(Object.assign({ approx: 'approx', fraction: 'decimal', grouping: false, base: 10 }, more)), timeout: 2000 });
+    if (!came(r) || (more && r.notThat)) return null; // (sameUnit: not 1 J as a temperature, E = kT)
     return answerNumber({ result: String(r.result), base: 10 });
+  }
+  // ((2.3.2, M7-6) the values in the unit of the first one: true when every one could be written in it (vals changed), else false (as they were)
+  async function sameUnit(vals) {
+    const to = vals[0].unit, got = [];
+    if (vals.some((q) => !q.unit || /[¥$€£₩₹]/.test(q.unit))) return false; // (a number without a unit, money: not converted)
+    for (const q of vals) {
+      if (q.unit === to) { got.push(q.v); continue; }
+      const x = await valueNumber('(' + q.v + ' ' + q.unit + ') to ' + to, { mixed_units: false, precision: VALUE_DIGITS });
+      if (!x || x.unit !== to) return false;
+      got.push(x.v);
+    }
+    vals.forEach((q, i) => { q.v = got[i]; q.unit = to; });
+    return true;
   }
   // the numbers of some items (the lines selected, the cells of a column): { vals: [{ x: item, v }], unit, note } (or { msg } when
   // there are none, or their units differ)
   async function numbersOf(items, get) {
     const vals = [], units = new Set();
     let skipped = 0;
-    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v }); units.add(x.unit); } else skipped++; }
+    for (const it of items) { const x = await get(it); if (x) { vals.push({ x: it, v: x.v, unit: x.unit }); units.add(x.unit); } else skipped++; }
     if (!vals.length) return { msg: tr('t.none-of-the-answers-selected.9ae373', 'None of the answers selected is a number', '選んだ答えに数がありません') };
+    // ((2.3.2, M7-6) 5 km, 300 m and 2 mi are one kind of quantity: all in the unit of the first (5, 0.3 and 3.218688 km), as the bar adds them
+    // up; until then "the units do not match". Units that cannot be converted (5 km and 3 kg) as before
+    if (units.size > 1 && await sameUnit(vals)) { units.clear(); units.add(vals[0].unit); }
     if (units.size > 1) return { msg: tr('t.the-units-of-the-answers-do.cb2b26', 'The units of the answers do not match', '答えの単位がそろっていません') };
     const unit = Array.from(units)[0] || '';
     const notes = [];

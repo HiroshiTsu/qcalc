@@ -45,7 +45,7 @@ async function typed(page, t, until) {
   check('WN01', 'to := 5 and a variable and: refused with the reason, in ten languages', a.ok && a.field === 'to := 5' && /built-in name/.test(b.toast) && b.kept === 'and' && Object.values(said).every(Boolean), { a, b, names, said });
   page = await open(browser, 'en');
   await line(page, 'save(5, "to")', /= 5/); await sleep(1200); // (the way that is left to have one, as an earlier version did)
-  const d = await typed(page, '2 to', /built-in name/), c = await line(page, '1 + to', /“\+ to” was left out: worked out as 1/);
+  const d = await typed(page, '2 to', /built-in name/), c = await line(page, '1 + to', /“\+ to” was ignored: worked out as 1/);
   await page.locator('#expr').fill('3 km to m'); await sleep(2500);
   const e = await page.evaluate(() => ({ said: document.getElementById('msg').textContent, all: document.body.innerText })), list = await page.evaluate(() => Array.from(QalcCore.symbols.givenNames()).join());
   check('WN02', 'a variable to of an earlier version: kept, said in 2 to, and 1 + to after = says what was left out, not in 3 km to m', c.ok && /built-in name/.test(d) && !/built-in name/.test(e.said) && /3.?000 m/.test(e.all) && /^to$/.test(list), { c, d, e: e.said, list });

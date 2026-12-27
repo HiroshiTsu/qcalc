@@ -111,8 +111,8 @@
       ['[1, 2, 3] + 2 × [4, 5, 6]', tr('t.sum-and-scalar-multiple.05568d', 'Sum and scalar multiple', '和とスカラー倍')]
     ]],
     [tr('t.number-bases-and-integers.4a5c76', 'Number bases and integers', '進数・整数'), [
-      ['255 to hex', tr('t.to-hexadecimal-to-bin-and-to.a1392a', 'To hexadecimal (to bin and to oct too)', '16進数に（to bin、to oct も）')],
-      ['0xFF + 0b1010', tr('t.mix-hexadecimal-and-binary.afcf47', 'Mix hexadecimal and binary', '16進数と2進数をまぜて計算')],
+      ['255 to hex', tr('t.to-hexadecimal-to-bin-and-to.a1392a', 'To hexadecimal (to bin and to oct too)', '16 進数に（to bin、to oct も）')],
+      ['0xFF + 0b1010', tr('t.mix-hexadecimal-and-binary.afcf47', 'Mix hexadecimal and binary', '16 進数と 2 進数をまぜて計算')],
       ['2026 to roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')],
       ['factor(360)', tr('t.prime-factorization.4a9ea4', 'Prime factorization', '素因数分解')],
       ['gcd(84, 36)', tr('t.greatest-common-divisor-lcm.aa6c21', 'Greatest common divisor (lcm: least common multiple)', '最大公約数（lcm は最小公倍数）')]
@@ -163,7 +163,7 @@
     tr('t.with-a-decimal-comma.7ae6fe', 'With a decimal comma (Settings → Number format: 1.234,5 or 1 234,5, or automatically in such a region) type 1,5 and separate the arguments with ";": max(1,5; 2). In a matrix the elements are separated by spaces: [1,5 2; 3 4]. The history stays as it was when the setting is changed.', '小数点を「,」にした場合（設定 →「数の書き方」で 1.234,5 か 1 234,5、または自動でその地域）は、1,5 のように入れ、引数は「;」で区切ります：max(1,5; 2)。行列の要素は空白で区切ります：[1,5 2; 3 4]。設定を変えても履歴はそのままです。'),
     tr('t.type-a-matrix-as-1-2-3-4.240d66', 'Type a matrix as [1, 2; 3, 4]: "," between the elements and ";" between the rows. Matrix results are shown as tables in the history.', '行列は [1, 2; 3, 4] のように、要素を「,」、行を「;」で区切って入力します。結果の行列は履歴に表の形で表示されます。'),
     tr('t.the-key-of-the-matrix-page.4235be', 'The ▦ key of the Matrix page opens a grid of cells: set the rows and columns with + and −, type the elements and choose what to calculate (determinant, inverse, transpose, rank, eigenvalues, linear system). det, Aᵀ and A⁻¹ open it too when the input field is empty. Touch and hold a matrix result to edit it there.', '「行列」ページの ▦ キーで、行列を表の形で入力する画面が開きます。行と列の数を + と − で決めて要素を入れ、計算（行列式・逆行列・転置・階数・固有値・連立方程式）を選びます。入力欄が空のときは det・Aᵀ・A⁻¹ のキーでも開きます。結果の行列を長押しすると、その画面で編集できます。'),
-    tr('t.tap-rad-auto-and-dec-at-the.563a27', 'Tap RAD, AUTO and DEC at the top to switch the angle unit, exact or approximate results, and the number base of results.', '上の「RAD」「自動」「10進」をタップすると、角度の単位、厳密・近似、結果の進数が切り替わります。'),
+    tr('t.tap-rad-auto-and-dec-at-the.563a27', 'Tap RAD, AUTO and DEC at the top to switch the angle unit, exact or approximate results, and the number base of results.', '上の「RAD」「自動」「10 進」をタップすると、角度の単位、厳密・近似、結果の進数が切り替わります。'),
     tr('t.find-functions-units-and.75d72e', 'Find functions, units and constants in "Lists" in the menu (search by name or description, for example "integral", "mile" or "speed of light").', '関数・単位・定数は、メニューの「一覧」から日本語でも探せます（例：「積分」「マイル」「光速」）。'),
     tr('t.the-at-the-top-right-is-the.79924c', 'The 🕘 at the top right is the menu of the history (export, clear). The ⋯ at the left of a result is the menu of that result, the same as touching and holding it.', '右上の 🕘 は履歴のメニュー（書き出し・消去）です。結果の左の ⋯ は、その結果のメニューです（長押しと同じ）。'),
     tr('t.draw-graphs-with-graph-in.5dac2a', 'Draw graphs with "Graph" in the menu: 2D graphs of y = f(x) and 3D graphs of z = f(x, y). Expressions with derivatives or integrals such as diff(x^3 − 3x) can be drawn as they are.', 'グラフはメニューの「グラフ」から。y = f(x) の 2D と、z = f(x, y) の 3D が描けます。diff(x^3 − 3x) のように、微分や積分の式もそのまま描けます。'),

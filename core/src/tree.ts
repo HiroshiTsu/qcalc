@@ -14,7 +14,7 @@ import { ALIAS, degreesIn, functionOf, meaningOf, saidOf, isAlgebra, isKnownName
 import { runTogether } from './mixed.ts';
 import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
-import { SHORT } from './units.ts';
+import { FIXED, SHORT } from './units.ts';
 import { isCode } from './unitcase.ts';
 import { isUnits, measureOf, usualFor } from './measures.ts';
 
@@ -613,6 +613,14 @@ function seconds(t: Tok[], s: string): void {
     refuse('bars', s.slice(q.a, x.b), b + gap + 's', b + gap + 'sec(…)');
   });
 }
+// (1 (AWG)), 100 AWG to JPY: the Aruban florin, a unit alone in its brackets or converted to a currency; the wire gauge has no value there, and was refused (CU-2). 12 AWG stays the gauge
+function florins(t: Tok[], s: string): void {
+  t.forEach((x, j) => {
+    const p = t[j - 1], n = t[j + 1], y = t[j + 2];
+    if (x.k !== 'fn' || s.slice(x.a, x.b) !== 'AWG' || !n) return;
+    if ((n.v === ')' && !!p && p.v === '(') || ((n.v === 'to' || n.v === '→') && !!y && (/^\p{Sc}$/u.test(y.v) || FIXED.has(s.slice(y.a, y.b))))) t[j] = { ...x, k: 'name', v: 'AWG' };
+  });
+}
 // w up to end, as what is before the digits it ends with, and the digits; null: no digits, or nothing before them
 function digitsAt(w: string, end: number): readonly [string, string] | null {
   let i = end;
@@ -693,7 +701,7 @@ const ZONE: ReadonlyMap<string, string> = new Map(Object.entries({ JST: '+9', KS
 // … and those of two places, asked for with both (item 13): North America and China, India and Israel, London and Dhaka, the Pacific and the Philippines, the mountains and Malaysia, the Atlantic and Arabia
 const ZONES: ReadonlyMap<string, readonly [string, string]> = new Map(Object.entries({ CST: ['-6', '+8'], IST: ['+5:30', '+2'], BST: ['+1', '+6'], PST: ['-8', '+8'], MST: ['-7', '+8'], AST: ['-4', '+3'] }));
 const OF_TIME = /(?<![\p{L}_])(?:now|today|tomorrow|yesterday)(?![\p{L}_])|\d:\d|\d{4}-\d/u;
-const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
+const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|ncr)$/i; // (nPr is by itself: NPR, 100 USD to NPR, is the Nepalese rupee, and was refused as the permutations, CU-1)
 // is it a unit, or a form of an answer: h + min, m/s, base 7, 1/8; not m + 3, m × 2 (NG-68). What is not read is left to the engine
 function target(t: readonly Tok[], to: string): boolean {
   if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v))) return true;
@@ -829,7 +837,7 @@ class Reader {
         if (MOLAR.test(e.to) && !own('M')) e = { ...e, x: mapped(e.x, function molar(n: Tree): Tree { return n.k !== 'name' || n.name !== 'M' || n.quoted ? mapped(n, molar) : { k: 'group', a: n.a, b: n.b, x: { k: 'prod', side: false, a: n.a, b: n.b, x: [{ op: '', v: { ...n, name: 'mol', said: 'mol/L' } }, { op: '/', v: { ...n, name: 'L' } }] } }; }) };
         if (/^[CF]$/i.test(e.to) && measureOf(e.x) === 'K') e = { ...e, to: '°' + e.to.toUpperCase() }; // (a temperature is never converted to coulombs or farads, S-23)
         if (!this.holes) unitLeftOut(this.s, e);
-        if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
+        if (NO_TARGET.test(e.to) || e.to === 'nPr' || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {
         const by = this.values(true);
         e = this.put({ k: 'where' as const, x: e, by }, from);
@@ -1662,7 +1670,17 @@ const ofTheDay = (s: string): string => s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(
   const n = h.replace(/^0/, ''), pm = /p/i.test(half); // (12 pm is 12, 12 am 0)
   return ((n === '12' ? (pm ? '12' : '0') : pm ? NOON[n] : n) + rest).padEnd(w.length);
 });
+// (CU-3) 100 usd to sek, 100 mnt to €, 100 kzt to jpy: with money on the other side the word is the money too, not to be asked back (s or SEK, min or MNT) nor kilo-zeptotonnes; they were converted until
+// 2.3.0. The same letters as capitals, so that each stands where it was typed. Not cup and kgs, which are units that many write: refused, with the currency offered
+const PAIR = /^(\s*[-−]?[\d.,\s]*)(\p{L}+|\p{Sc})([\d.,\s]*(?:\bto\b|\bin\b|→)\s*)(\p{L}+|\p{Sc})\s*$/iu, DOUBLED = /^(?:sek|mnt|kzt)$/i;
+function moneyPair(t: string): string {
+  const m = PAIR.exec(t), sure = (w: string): boolean => /^\p{Sc}$/u.test(w) || FIXED.has(w) || (isCode(w) && !DOUBLED.test(w) && !longUnit(w));
+  if (!m || (!DOUBLED.test(m[2]) && !DOUBLED.test(m[4])) || own(m[2]) || own(m[4])) return t;
+  const [a, b] = [m[2], m[4]].map((w, i, l) => (DOUBLED.test(w) && sure(l[1 - i]) ? w.toUpperCase() : w));
+  return m[1] + a + m[3] + b + t.slice(m[0].trimEnd().length);
+}
 function parseIn(typed: string, holes: boolean): Tree {
+  typed = moneyPair(String(typed == null ? '' : typed));
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
   const t0 = String(typed == null ? '' : typed), h0 = headOf(t0), s = ofTheDay(signed(plain(withTwins(t0, h0 && h0.args ? h0.args.split(/[,;]/).map((x) => x.trim()) : [])))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
@@ -1704,6 +1722,7 @@ function parseIn(typed: string, holes: boolean): Tree {
     if (less && y && y.k === 'num' && (u.v !== 'm' || /^[1-9]\d$/.test(y.v)) && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
     if (c && !own(c[1])) refuse('bars', n + u.v, (c[1] === 'C' ? 'comb(' : 'perm(') + n + (s.includes(';') ? '; ' : ', ') + c[2] + ')', n + ' ' + c[1] + '^' + c[2]);
   });
+  florins(t, s);
   if (!holes) seconds(t, s);
   const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
   noStranger(n);

@@ -195,7 +195,7 @@
       const m = {
         camera: T('t.the-camera-was-not-allowed.158bfc', 'The camera was not allowed, so AR cannot measure. Start again to be asked again.', 'カメラが許可されなかったため、AR で測れません。もう一度開始すると、また確認されます。'),
         'camera-never': T('t.the-camera-is-not-allowed.bac5b7', 'The camera is not allowed for QCalc. To measure with AR, allow the camera in the app’s settings (Permissions → Camera).', 'QCalc にカメラが許可されていません。AR で測るには、アプリの設定（権限 → カメラ）で許可してください。'),
-        'camera-busy': T('t.the-camera-is-used-by.341c38', 'The camera is used by another app. Close it and start again.', 'カメラをほかのアプリが使っています。そのアプリを閉じてから、もう一度開始してください。'),
+        'camera-busy': T('t.the-camera-is-used-by.341c38', 'Another app is using the camera. Close it and start again.', 'カメラをほかのアプリが使っています。そのアプリを閉じてから、もう一度開始してください。'),
         declined: T('t.google-play-services-for-ar.b546d9', 'Google Play Services for AR was not installed, so AR cannot measure.', 'Google Play Services for AR がインストールされなかったため、AR で測れません。'),
         unsupported: T('t.this-phone-does-not-support.399314', 'This phone does not support ARCore, so it cannot measure with AR.', 'この端末は ARCore に対応していないため、AR で測ることはできません。'),
         old: T('t.google-play-services-for-ar.d01dee', 'Google Play Services for AR is too old: update it in Google Play and start again.', 'Google Play Services for AR が古すぎます。Google Play で更新してから、もう一度開始してください。'),

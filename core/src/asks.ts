@@ -5,7 +5,7 @@ import { parse, parts, properFraction, withTo, whereGives, wordForName, type Tre
 import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
-import { hasOwnSpread, pmRight } from './engine.ts';
+import { hasOwnSpread, pmRight, withoutGiven } from './engine.ts';
 import { inWord } from './vars.ts';
 import { has, defines } from './names.ts';
 
@@ -56,6 +56,8 @@ export const spread = (t: string, sent = ''): boolean => {
   const own = withOwn(t).slice(t.length);
   return hasOwnSpread(own) || /(?<![\p{L}\p{N}_])interval\(/u.test(own) || (own.includes('±') && pmRight(own) < 10);
 };
+/** The same of what is shown of an expression, for its answer: an approximate value of the memory put into the field has the width that the page gave it, and its answer none (MK-2). */
+export const spreadShown = (t: string, sent = ''): boolean => spread(t.includes('±') ? withoutGiven(t) : t, sent);
 /**
  * An expression of the engine with what is done to all of it apart: ['', '3*km', ' to m'], ['expand ', '(x+1)^2', '']. What is put around it goes inside: "to" is read only at
  * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
