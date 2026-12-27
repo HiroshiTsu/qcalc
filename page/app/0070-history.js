@@ -248,4 +248,5 @@
   // the memory of M+ M− MR MC, in the engine's form ('' when empty)
   let memory = store.get('qalc.memory', '');
   if (typeof memory !== 'string') memory = '';
+  Bridge.byRate = (d) => memory.includes(d) || history.some((h) => (h.near || []).includes(d)); // (the digits of an amount by a rate, of a line or of the memory: tapped or recalled)
 

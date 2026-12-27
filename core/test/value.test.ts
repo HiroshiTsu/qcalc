@@ -171,16 +171,19 @@ test('solutions: what is shown, where the text of the engine is an equation agai
   for (const [r, i, b] of [['x ≈ 1.8', '1.8', 10], ['x ≈ −19.35', 'x⁵ = −17', 10], ['x ≈ 1.8 or y = 0', 'x = 0', 10], ['x > 2 or x < −2', 'x > 2 or x < −2', 10], ['x = 10', 'x = 0', 16], ['x = 0 or 2^x × x^2 = 1', 'x = 0 or 2^x × x^2 = 1', 10]] as const) assert.equal(solutions(r, i, b, 15), null, r);
   assert.equal(insertText({ input: 'x = 0 or 2^x × x^2 = 1', result: '', base: 10 }), null);
 });
-test('inputKept: an amount of money by a rate with every digit, moneyShown: as it is shown; a list in the order of the answer (MK-1, MK-2)', () => {
+test('inputKept: an amount of money by a rate with every digit, moneyShown: as it is shown; a list in the order of the answer (MK-1, MK-3)', () => {
   // (until 2.3.1 the line kept what is shown, 6 digits at least: 5 ¥ to $ × 1000 was $31.8711 and 2 500 000 ¥ to $ and back ¥2,499,999)
   for (const [i, w] of [['$113.780000000000', '$113.78'], ['−€87.8889084197574', '−€87.8889084197574'], ['CHF 94.6400000000000', 'CHF 94.64'], ['₩154505.000000000', '₩154505'], ['€1318333626296361/5000000000000', '€263.666725259272'], ['$159355742296919/5000000000000000', '$0.0318711484593838']] as const) assert.equal(inputKept(i, i, true), w);
   for (const t of ['1.54829219575800 $/lb', '$100 + €3', '2.50', '3.14159265358979', '$5 × sin(1)', '1.50000000000000 m', '€5/7', '¥1500', '¥1568817/700']) assert.equal(inputKept(t, t, true), t, t);
+  // (typed, and exact: the answer is in the money of the phone; every digit is kept, and there is no width)
+  for (const [i, r] of [['€15241.5765279684', '¥2720621'], ['€12345.678', '¥2203704'], ['$1234567.891', '−$3'], ['€1.23456789', ''], ['€1.23456789', undefined]] as const) assert.equal(inputKept(i, r, true), i);
+  assert.deepEqual(answered('€15241.5765279684', '', { result: '¥2720621', approx: true, prec: 15 } as never), { input: '€15241.5765279684' });
   for (const t of ['$113.780000000000', '€1318333626296361/5000000000000']) assert.equal(inputKept(t, t, false), t);
   for (const [i, w] of [['−€87.8889084197574', '−€87.8889'], ['PEN 339.813006830086', 'PEN 339.813'], ['¥15688.1701529267', '¥15688.17'], ['€6727.29917384426', '€6727.2992'], ['¥193680.971611883', '¥193680.97'], ['¥1936810.97117244', '¥1936811'], ['€878889084.197574', '€878889084'],
     ['$0.0318711484593838', '$0.0319'], ['$0.0000637422969187676', '$0.0000637'], ['€0.878889084197574', '€0.8789'], ['€99999.9999999999', '€100000'], ['$113.78', '$113.78'], ['¥5000', '¥5000'], ['1.5 m', '1.5 m'], ['', '']] as const) assert.equal(moneyShown(i), w);
   assert.equal(moneySpread('(−¥3633.0263)±(¥2.321E−12)'), '−¥3633.0263±2.321E−12'); assert.equal(moneySpread('(¥5)±($1)'), '(¥5)±($1)'); assert.equal(moneySpread('4.5±2.3 m'), '4.5±2.3 m');
   for (const t of ['¥220368.96', '−$40.392', '$0.00000006375']) assert.deepEqual(answered(t, '', { result: t, approx: true, prec: 15 } as never), { input: t }, t);
-  for (const [t, w] of [['(¥5923.22552293901) × 3', true], ['(¥*5923.22552293901)*3', true], ['(PEN*67.9286200653342)*3', true], ['($0.0318711484593838) + 1', true], ['$0.0000123456 × 3', false], ['3.14159265358979 × ¥5', false], ['¥5923.2255 × 3', false]] as const) assert.equal(moneyLong(t), w, t);
+  for (const [t, w] of [['(¥5923.22552293901) × 3', ['5923.22552293901']], ['(¥*5923.22552293901)*3', ['5923.22552293901']], ['(PEN*67.9286200653342)*3', ['67.9286200653342']], ['((€*(87.8889084197570±5E-14)))*1000', ['87.888908419757']], ['$0.0000123456 × 3', []], ['3.14159265358979 × ¥5', []], ['¥5923.2255 × 3', []]] as const) assert.deepEqual(moneyLong(t), w, t);
   assert.equal(moneyBare('€(87.8889084197574±5E-14)'), '€87.8889084197574'); assert.equal(moneyBare('1.63±5E-15'), '1.63±5E-15');
   assert.deepEqual(answered('€87.8889084197574', '', { result: '€87.8889', approx: true, prec: 15 } as never), { input: '€87.8889084197574', near: ['87.8889084197574'] });
   assert.equal(inputKept('[(2 − √(2))  (2 + √(2))  −1]', '[−1  0.585786437626905  3.4142135623731]', true), '[−1  (2 − √(2))  (2 + √(2))]');

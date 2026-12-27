@@ -6,8 +6,9 @@
 //   MK04  a tap on the answer puts the amount without zeros at its end; #n × 1000 has its digits
 //   MK06  100 $ to €: 3 times it, it + 5 € and it + 500 ¥ have 4 decimals at most, shown and tapped (≈ ¥16,188.170 152 926 7 and €1318333626296361/5000000000000 were theirs)
 //   MK07  5 ¥ to $ is shown $0.0319 and goes on as $0.0318711 (3 times $0.0319 was ¥15.0136)
+//   MK09  an amount that was typed and is only shown in another money, 12345.678 € × 1.2345678, keeps every digit: 1000 times it is €15241576.5279684 (it is no amount by a rate. With GE-2 of 2.3.2 an approximate value with a unit has a width: 13 digits or more)
 //   MK05  other approximate values keep their width in the memory (an integral worked out by numbers)
-//   (feature/next-money-45, MK-2: the lines, the memory and a tap have every digit of it, and what is shown is rounded, with ≈. Until 2.3.1 they had what is shown, 6 digits at least: 2 500 000 ¥ to $ and
+//   (feature/next-money-45, MK-3: the lines, the memory and a tap have every digit of it, and what is shown is rounded, with ≈. Until 2.3.1 they had what is shown, 6 digits at least: 2 500 000 ¥ to $ and
 //   back was ¥2,499,999)
 //   MK08  there and back is the amount again, 1000 times too; M+ twice and M− once is what it was; RPN
 //   MK--  no page errors
@@ -53,8 +54,10 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   if (has) { await clear(); await add('0.75 $ to €'); const one = await recall(); await add('0.75 $ to €'); await set(''); await key('M−'); await clear(); const w = await add('0.75 $ to €'); await add('0.75 $ to €'); await set('0.75 $ to €'); await sleep(300); await key('M−'); for (let i = 0; i < 40 && (await mem()) !== w; i++) await sleep(150); const z = await recall(); if (Math.abs(Number(one.replace(/[^\d.]/g, '')) - Number(z.replace(/[^\d.]/g, ''))) > 1e-13) back.push(['M+ M+ M−', one, z]); }
   await H.calc('19.99 $ to PEN'); { const n = await num(), r = await H.calc('#' + n + ' + 500 ¥'); if (!r || !/^¥\d+(\.\d{1,4})?$/.test(r.result)) back.push(['two currencies', r && r.result]); }
   await H.calc('1234.56 € to ¥'); { const n = await num(), r = await H.calc('#' + n + ' × 3'); if (!r || !near(r.result, 3 * 220368.96) || !/\.\d\d$/.test(r.result)) back.push(['an amount that ends', r && r.result]); }
-  { const r = await H.calc('(¥5923.22552293901) × 3'), q = await H.calc('¥0.0000123456 × 3'); if (r.result !== '¥17769.68' || !/^≈/.test(r.shown)) back.push(['a tapped amount × 3', r.result, r.shown]); if (!/0\.0000370368/.test(q.result)) back.push(['a small price typed', q.result]); }
+  { await H.calc('20 € + 15 $ to ¥'); const r = await H.calc('(¥5923.22552293901) × 3'), q = await H.calc('¥0.0000123456 × 3'); if (r.result !== '¥17769.68' || !/^≈/.test(r.shown)) back.push(['a tapped amount × 3', r.result, r.shown]); if (!/0\.0000370368/.test(q.result)) back.push(['a small price typed', q.result]); }
   C.check('MK08', 'there and back; M+ M+ M−', !back.length, back);
+  const typed = await H.calc('12345.678 € × 1.2345678'), tn = await p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]', a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a[a.length - 1].n; }), more = await H.calc('#' + tn + ' × 1000 to €');
+  C.check('MK09', 'an amount that was typed keeps every digit', !!typed && !!more && /^€15241576\.52(79684|7968|797)$/.test(more.result), [typed && typed.result, more && more.result]);
   if (has) { await clear(); const m = await add('integrate(e^(sin(x)), 0, 1)'), kept = await recall(); C.check('MK05', 'an integral keeps its width', /^M ≈ 1\.6318\d+$/.test(m) && /±/.test(kept), [m, kept]); }
   C.check('MK--', 'no page errors', !C.errors.length, C.errors);
   await browser.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);

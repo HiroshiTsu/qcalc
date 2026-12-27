@@ -9363,15 +9363,17 @@ const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'unce
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
 const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+\.\d+)$/u,AMOUNT_OF=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d{9,})\/(\d{9,})$/u;
+const byRate=(money,result)=>(/^[−-]?(\p{Sc}|\p{Lu}{3} )\d/u.exec(lastForm(String(result)))||['',''])[1]===money.replace(/^[−-]/,'');
 function inputKept(input,result,approx){const m=approx ? AMOUNT_OF.exec(input):null;
-if(m){const n=BigInt(m[2]),d=BigInt(m[3]),q=(n / d).toString(),k=16 -(q==='0' ? 0:q.length);
+if(m&&byRate(m[1],result)){const n=BigInt(m[2]),d=BigInt(m[3]),q=(n / d).toString(),k=16 -(q==='0' ? 0:q.length);
 if(d&&k > 0){const t=(n * 10n ** BigInt(k)/ d).toString().padStart(k + 1,'0');
 return m[1]+ decNoEndZeros(roundSig(t.slice(0,-k)+ '.' + t.slice(-k),15).text)
 }
 }
-return approx&&AMOUNT.test(input)? decNoEndZeros(input):asShown(input,result)
+const a=approx ? AMOUNT.exec(input):null;
+return a&&byRate(a[1],result)? decNoEndZeros(input):asShown(input,result)
 }
-const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *]))[ *]?(\d+\.\d{3,})(?![\d.E])/gu)].some((m)=>m[1].replace(/^0?\.0*|\./g,'').length > 12);
+const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])/gu)].map((m)=>decNoEndZeros(m[1])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length > 11);
 const moneySpread=(t)=>t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u,'$1$2$3±$4');
 const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
 function moneyShown(t){const m=AMOUNT.exec(t);
@@ -9417,7 +9419,7 @@ function answered(input,value,h,used=[]){if(!h.approx)
 return{input};
 const sum=AMOUNT.exec(input);
 if(sum)
-return sum[2].replace(/^0?\.0*|\./g,'').length < 12 ?{input}:{input,near:[sum[2]]};
+return !byRate(sum[1],h.result)||sum[2].replace(/^0?\.0*|\./g,'').length < 12 ?{input}:{input,near:[sum[2]]};
 const prec=digitsOf(h)||15,d=approxDecimal(input,true);
 if(d){const at=ends(value),dec=at ? padSure(d,at,prec):'',span=at ? spanOf(dec,at,prec):'';
 return span ?{input:dec,near:[dec + '~' + span]}:{input:dec||input}
