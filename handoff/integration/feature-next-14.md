@@ -14,5 +14,5 @@
 - 英語の国（英国・インドなど）とカナダ・ブラジルは、今までどおりボタンなし。
 - 新しい 1 行の訳は、母語の人の確かめがまだ。
 
-試験：core 662、不合格 0（OU8 を足した）。check.yml の tests/refactor のうち 26 合格（typed-before.cjs の 4 つは、比べる 2.1.1 の版がこの PC にないので未実施）。画面：test-taxregion.js 16、test-notecolumn.js 9（どちらも新しい）、priceexact210 6、low221 4、toolvalues230 31 が合格。sweep2-221 は @SW@。
+試験：core 662、不合格 0（OU8 を足した）。check.yml の tests/refactor のうち 26 合格（typed-before.cjs の 4 つは、比べる 2.1.1 の版がこの PC にないので未実施）。画面：test-taxregion.js 16、test-notecolumn.js 9（どちらも新しい）、priceexact210 6、low221 4、toolvalues230 31 が合格。sweep2-221 は、重い時に 18 合格・1 不合格（memory の C：答えの欄を読む前に読んだ空の行）。同じ組だけを 2 回流し直して 4・4 合格。基点では 19 合格。
 未実施：全体試験、実機、moneytables210 と priceshown210（時間がかかり、途中で止めた）。
