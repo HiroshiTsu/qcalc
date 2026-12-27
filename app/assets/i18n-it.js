@@ -1288,7 +1288,7 @@
     "t.along-the-line-v-u-dw-u-the.2a6699": "Lungo la curva: V = π|∫u² dw| (u: la distanza della curva dall’asse, w: la posizione lungo l’asse; teorema di Green, uguale a π∫R² dx per y = f(x))",
     "t.the-region-between-the-line.bf0a6a": "La regione tra la curva e l’asse",
     "t.the-region-inside-the-line.dc5d40": "La regione dentro la curva (su un lato dell’asse)",
-    "t.the-line-is-on-both-sides-of.830b64": "La curva è sui due lati dell’asse, e i due lati si incrociano quando si piega: le due insieme, dalla curva disegnata",
+    "t.the-line-is-on-both-sides-of.830b64": "La curva è sui due lati dell’asse, e i due lati si incrociano quando si piega: i due lati insieme, dalla curva disegnata",
     "t.the-line-is-on-both-sides-of.7e8076": "La curva è sui due lati dell’asse: la metà su un lato, quella che contiene l’altro lato quando si piega",
     "t.the-3d-view-is-not-made-for.e659e0": "La vista 3D non è fatta per questa regione",
     "t.solid-of-revolution.e21282": "Solido di rotazione",

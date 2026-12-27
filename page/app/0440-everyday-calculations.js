@@ -858,7 +858,7 @@
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('t.enter-the-amount-the.85d925', 'Enter the amount, the interest rate and the term in years', '借りる額、年利、年数を入れてください') };
         if (!decIs(boxDec(v.amount, FP.money), '>', 0)) return { msg: tr('t.the-amount-must-be-a-number.469ceb', 'The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
         if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100%', '年利は 0〜100% にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The term must come to a whole number of months: 35 or 2.5 years', '年数は 35 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The term must come to a whole number of months: 35 or 2.5 years', '年数は 35 や 2.5 のように、月数が整数になる値にしてください'), bad: 'years' };
         // (the payments and the balances are worked out with the computer's numbers, log1p and expm1: about 15 digits)
         const P0 = boxAmount(v.amount, FP.money), r = boxAmount(v.rate, FP.rate) / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
@@ -938,7 +938,7 @@
         if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('t.enter-the-saving-the.c57804', 'Enter the monthly saving, the interest rate and the term in years', '積立額、年利、年数を入れてください') };
         if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-saving-must-be-a-number.aeb61e', 'The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
         if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100%', '年利は 0〜100% にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、月数が整数になる値にしてください'), bad: 'years' };
         if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The starting amount must be a number', '最初にある額は数にしてください'), bad: 'start' };
         // ((NG-709) what was put in is a sum of what was typed, exactly; the interest is worked out with the computer's numbers, about 15 digits)
         const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), i = boxAmount(v.rate, FP.rate) / 100 / 12;

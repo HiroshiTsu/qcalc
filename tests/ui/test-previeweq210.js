@@ -114,7 +114,7 @@ async function open(browser, o) {
   const say = {};
   for (const lang of ['ja', 'de']) { P = await open(browser, { lang, settings: { angle: 'deg' } }); await P.type(LAP); say[lang] = (await P.settled(60000)).msg; await P.ctx.close(); }
   check('PE06', 'ja: ' + say.ja + ' | de: ' + say.de, say.ja === '計算できませんでした（記号計算（Giac）はラジアンで計算します。角度をラジアンにしてください）' &&
-    say.de === 'Nicht berechenbar: das symbolische Rechnen (Giac) rechnet im Bogenmaß; den Winkel auf Bogenmaß stellen', say);
+    say.de === 'Nicht berechenbar: Das symbolische Rechnen (Giac) rechnet im Bogenmaß; den Winkel auf Bogenmaß stellen', say);
   check('PE--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);

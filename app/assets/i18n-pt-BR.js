@@ -858,7 +858,7 @@
     "t.none-a-vertical-line.a4d7c0": "nenhuma (uma linha vertical)",
     "t.angle-with-the-x-axis.34b894": "Ângulo com o eixo x",
     "t.tap-two-points.338053": "Tocar em dois pontos",
-    "t.tap-point-a-on-the-graph-a.0f2309": "Toque o ponto A no gráfico (numa curva ou em qualquer lugar)",
+    "t.tap-point-a-on-the-graph-a.0f2309": "Toque no ponto A do gráfico (numa curva ou em qualquer lugar)",
     "t.on-a-line-the-point-is-on.82681c": "Numa curva, o ponto fica na curva: seu x é arredondado para a vista e seu y calculado exatamente. Os resultados são calculados pelo motor: = exato, ≈ arredondado. Comprimentos de curvas e áreas: “Área e comprimento”.",
     "t.measure.012db0": "Medir ▾",
     "t.on.bac8e7": " em ",

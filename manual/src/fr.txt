@@ -71,7 +71,7 @@ QCalc 2.2.1 démarre en degrés sur un nouvel appareil et utilise la valeur exac
 ## new-2-2 | Nouveautés de la 2.2
 QCalc 2.2 lit davantage de signes mathématiques tels que les manuels les écrivent, et indique comment il a lu une expression là où les calculatrices diffèrent.
 - **Signes des manuels** : `≦` et `≧`, `₅C₂`, `₅P₂` et `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` et `ℯ` sont calculés. Les lettres grecques minuscules sauf π (α, β, θ, σ…) sont des lettres, comme dans un manuel ; les constantes ont leur nom (`fine_structure`, `golden`) ([Comment les expressions sont lues](#reading)).
-- **Lectures affichées** : log sans base est le logarithme naturel (la touche log₁₀ et `lg` donnent le logarithme décimal), `6÷2 (1+2)`, avec une espace après la division, est calculé de gauche à droite, `¬(1 > 2)` est le « non » logique, et 0⁰ reste tel quel, avec la raison.
+- **Lectures affichées** : log sans base est le logarithme naturel (la touche log₁₀ et `lg` donnent le logarithme décimal), `6÷2 (1+2)`, avec un espace après la division, est calculé de gauche à droite, `¬(1 > 2)` est le « non » logique, et 0⁰ reste tel quel, avec la raison.
 - **Signes pour écrire** : ≈, ≒ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison ; dans une note (entre guillemets), on peut les écrire.
 - **Touches de symboles et dictionnaire** : la page ≦∈α des touches a les signes par domaine, d'abord « Mes symboles » ; un nom tapé (`leq`, `alpha`, `sum`) propose son signe ; [[Learn: the math of each calculation]] › [[Symbols]] a une carte pour chacun des 183 signes ([Touches de symboles et dictionnaire](#symbol-keys)).
 
@@ -252,14 +252,14 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Une colonne ou un tableau copié dans un tableur (Excel, Google Sheets), deux valeurs ou plus sur des lignes ou séparées par des tabulations, collé dans le champ de saisie demande quoi en faire : les additionner avec +, les mettre en lignes dans les notes de calcul, en faire les données des statistiques ou une matrice (à partir de deux colonnes). Les cellules de mots seuls (titres) sont laissées de côté. Une seule ligne se colle comme avant.
 :tip: [[Make them lines of the history (worked out one by one)]] prend une expression de chaque ligne et les calcule depuis le haut comme si chacune était tapée puis [[!=]] appuyé, en les ajoutant à l’historique (depuis [[Copy as a table]] de QCalc, la colonne des expressions). Les lignes qui ne peuvent pas être calculées sont laissées de côté et indiquées ; [[⤶ Undo]] retire toutes les lignes ajoutées.
 :tip: Les parenthèses qui ne vont pas par paires sont complétées : `(2+3` est calculé comme (2+3) = 5. S’il y en a plusieurs, regardez au-dessus du champ comment l’expression a été lue.
-:mistake: Une espace entre des chiffres (`2 3/4`, `1 2`) n’est pas calculée : un message montre comment l’écrire (`2 + 3/4`, `1 × 2`). Les groupes de trois, comme `1 000`, sont lus comme un seul nombre.
+:mistake: Un espace entre des chiffres (`2 3/4`, `1 2`) n’est pas calculée : un message montre comment l’écrire (`2 + 3/4`, `1 × 2`). Les groupes de trois, comme `1 000`, sont lus comme un seul nombre.
 :tip: Un `=` tapé en premier, comme dans un tableur, est laissé de côté : `=2+3` → `= 5`
 :tip: Si vous copiez du texte dans une autre app et revenez à QCalc, [[Paste]] apparaît sous le champ quand il est vide (jusqu’à 10 minutes après la copie, à partir d’Android 8). Touchez-le pour insérer le nombre ou l’expression copiés. Avant cela, QCalc ne lit pas ce que vous avez copié.
 
 ## reading | Comment les expressions sont lues
 :what: Là où les calculatrices lisent une expression de façons différentes, QCalc suit les règles ci-dessous. La façon dont elle a été lue s'affiche en petit au-dessus du champ (telle que le moteur de calcul la lit) et sous le résultat.
 - **log** : `log(x)` sans base est le logarithme naturel ln, comme dans les manuels du lycée et de l'université. Le logarithme décimal est la touche log₁₀ de la page des fonctions, `lg(x)` ou `log₁₀(x)` ; le logarithme en base 2 est `lb(x)` ou `log₂ x`. lb après un nombre est la livre : `5 lb to kg`. Sans parenthèses, ce que log prend s’arrête avant + ou − : `log x + 1` est log(x) + 1.
-- **Une division et une multiplication sans signe** : `6 ÷ 2(1 + 2)` vaut 1, lu comme 6 ÷ (2(1 + 2)) : la multiplication sans signe entre un nombre et une parenthèse passe d'abord, et un avertissement le dit. Seulement quand la division est écrite sans espace et suivie d'une espace, comme dans `6÷2 (1+2)`, le calcul se fait de gauche à droite : (6 ÷ 2) × (1 + 2) = 9 ; avec des espaces autour de ÷, `6 ÷ 2 (1 + 2)` vaut de nouveau 1. De même, `1/2π` vaut 1/(2π), `1/2 π` vaut π/2 et `1 / 2 π` vaut 1/(2π). Les parenthèses lèvent le doute.
+- **Une division et une multiplication sans signe** : `6 ÷ 2(1 + 2)` vaut 1, lu comme 6 ÷ (2(1 + 2)) : la multiplication sans signe entre un nombre et une parenthèse passe d'abord, et un avertissement le dit. Seulement quand la division est écrite sans espace et suivie d'un espace, comme dans `6÷2 (1+2)`, le calcul se fait de gauche à droite : (6 ÷ 2) × (1 + 2) = 9 ; avec des espaces autour de ÷, `6 ÷ 2 (1 + 2)` vaut de nouveau 1. De même, `1/2π` vaut 1/(2π), `1/2 π` vaut π/2 et `1 / 2 π` vaut 1/(2π). Les parenthèses lèvent le doute.
 - **Puissances d’une fonction, d’un nombre avec exposant et d’un pourcentage** : `sin^2 x` et `sin²(x)` sont (sin x)², et `ln²(x)` est (ln x)² ; en degrés, `sin^2 30` = 1/4. Seul `sin^-1 x` est la fonction réciproque, arcsin x. Avec la puissance à la fin, `sin x^2` est sin(x²). `√5e-2` est √(5 × 10⁻²) = √0,05, `2e3²` est (2 × 10³)² = 4 × 10⁶ et `50%²` est (50 %)² = 1/4.
 - **|…|, ! et %** : `|…|` est la valeur absolue, même juste après √, une fonction ou un nombre : `√|-16|` = 4, `2|-3|+1` = 7. Entre des nombres entiers seuls, `5|3` est le OU de leurs bits (7). `!` après une fonction prend la valeur de la fonction : `sin(0,5)!` est (sin 0,5)!, et `sin(0,5!)` est le sinus de 0,5!. % juste entre deux nombres est le reste d’une division : `5%3` = 2. Écrivez 5 pour cent de 3 avec × : `5% × 3` = 0,15.
 - **Lettres grecques minuscules** : toutes sauf π (α, β, γ, θ, σ, φ…) sont des lettres (inconnues) : `α + β`, `sin(θ)`. Les constantes s'écrivent par leur nom ou se choisissent dans la liste des constantes : la constante de structure fine `fine_structure`, le nombre d'or `golden`, la constante d'Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Après `α = 0,5`, α vaut 0,5. Les unités restent : Ω, et μ devant une unité (μm, μs). Σ et Π aussi. Devant une parenthèse, une lettre est la lettre fois la parenthèse : `θ(x)` vaut θ × (x), `σ(12)` vaut 12σ ; la fonction de Heaviside, la distribution de Dirac et l'indicatrice d'Euler ont leur nom : `heaviside(x)`, `dirac(x)` et `totient(n)`. Seules `ζ(s)`, `ψ(x)`, `β(a, b)` et `Γ(x)` sont calculées comme des fonctions : `zeta`, `digamma`, `beta` et `gamma`. Sous le résultat, QCalc indique comment chacune a été lue.
@@ -310,7 +310,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: Avec 1 234,5 (le format habituel en France), deux et demi s'écrit `2,5` : `2,5 + 3,75` → `= 6,25`
 :tip: Avec la virgule décimale, séparez les arguments d'une fonction par « ; » : `max(1,5; 2)`.
 :mistake: Taper `1.5` avec la virgule décimale donne une erreur ; le message montre la bonne forme.
-:mistake: Grouper les chiffres dans une liste de nombres d’un outil. Saisissez `1000 2000` : une espace y sépare deux nombres (`1 234` est 1 et 234), et pour `1 000 2 000` un message dit quoi taper.
+:mistake: Grouper les chiffres dans une liste de nombres d’un outil. Saisissez `1000 2000` : un espace y sépare deux nombres (`1 234` est 1 et 234), et pour `1 000 2 000` un message dit quoi taper.
 
 # history | Historique et mémoire
 :what: Les calculs et les résultats restent dans l'historique, jusqu'à 300 lignes. 🕘 en haut à droite recherche, additionne les lignes choisies, exporte et efface.
@@ -648,7 +648,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :what: À partir des prix d’achat et de vente, des actions et des frais d’achat et de vente : le gain ou la perte, en %, l’impôt, après impôt, ce que rapporte la vente et le prix du point mort.
 :step: Ouvrez [[Stock profit and loss]] et saisissez les prix et les actions.
 :step: Des frais peuvent être un montant (500) ou une part de l’opération (`0,1%`).
-:step: Choisissez [[Taxed]] ou [[Tax-free account]]. Le taux d’imposition est 20,315 % (celui du Japon) si vous n’en saisissez pas d’autre.
+:step: Choisissez [[Taxed]] ou [[Tax-free account]]. Le taux d’imposition est de 20,315 % (celui du Japon) si vous n’en saisissez pas d’autre.
 :example: Achetée à 1000, vendue à 1200, 100 actions, sans frais → +20 000,00, impôt 4 063,00, après impôt +15 937,00
 :tip: Le % porte sur ce qui a été payé, frais compris. Le point mort est le prix auquel vendre ne laisse aucune perte après les frais.
 :note: L’impôt est calculé pour cette seule opération. À 20,315 %, les impôts sur le revenu (15,315 %) et la taxe des résidents (5 %) sont arrondis vers le bas chacun puis additionnés, comme le courtier les retient (un gain de 19 yens paie 2). La compensation des pertes de l’année n’est pas prise en compte.
@@ -668,7 +668,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :what: À partir de la garantie et de la position : le ratio de maintien, et le prix auquel il tombe à l’appel de marge.
 :step: Ouvrez [[Margin: maintenance ratio]] et saisissez les espèces et, s’il y en a, les titres en garantie (après décote).
 :step: Choisissez [[Bought]] ou [[Sold short]], puis saisissez le prix d’entrée, les actions et le cours actuel. Les coûts (intérêts, frais) peuvent aussi être tapés.
-:step: La ligne d’appel de marge est 20 % si vous n’en saisissez pas d’autre.
+:step: La ligne d’appel de marge est à 20 % si vous n’en saisissez pas d’autre.
 :example: 1 000 000 en espèces, 3 000 actions achetées à 1000, maintenant 900 → 23,33 %, appel de marge à 866,67 (−3,70 % depuis maintenant)
 Les formules :
 - Ratio = (espèces + titres en garantie + gain ou perte − coûts) / valeur des positions × 100
@@ -1155,7 +1155,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Chaque ligne montre ✓ ou ✗ avec ses parties en couleurs ; « Comment elle se lit » explique chaque partie.
 :example: Exemple du travail « Numéro de téléphone » : `0\d{1,4}-\d{1,4}-\d{4}` correspond à 03-1234-5678, 090-1234-5678 et 0120-12-3456, pas à 03-1234-567 ni à 3-1234-5678 (3 lignes sur 5).
 :tip: Les assertions avant et arrière, les références arrière et (?> ) sont testées par le RegExp du navigateur (arrêt après 2 secondes) ; elles n’ont pas d’automate fini, et le schéma dit pourquoi il n’est pas dessiné. La même expression est écrite pour JavaScript, Python, Java et grep (grep -P s’il lui faut des assertions). Toucher une ligne la fait passer dans l’automate.
-:mistake: Ce qui n’est pas pris en charge est signalé (« … n’est pas pris en charge ») ; ce n’est jamais lu avec un autre sens. Une espace est un caractère à trouver.
+:mistake: Ce qui n’est pas pris en charge est signalé (« … n’est pas pris en charge ») ; ce n’est jamais lu avec un autre sens. Un espace est un caractère à trouver.
 
 ## machines | Machines séquentielles (Mealy, Moore)
 :what: Machines avec une sortie : Mealy (la sortie sur chaque flèche, entrée/sortie) et Moore (la sortie dans chaque état), avec la table d’états, les sorties d’une suite d’entrées et le code.

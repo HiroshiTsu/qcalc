@@ -349,7 +349,7 @@
         let at = -1, looks = 0;
         if (v.m === 'lin') { for (let i = 0; i < a.length; i++) { looks++; if (rows.length < 40) rows.push([String(looks), String(i + 1), fmtN(a[i]), a[i] === x ? '=' : '≠']); if (a[i] === x) { at = i; break; } } }
         else {
-          for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) throw SetErr('t.binary-search-needs-the.5c0e6b', 'Binary search needs the numbers in order (sort them first)', '2 分探索は数が整列している必要があります（先に整列してください）');
+          for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) throw SetErr('t.binary-search-needs-the.5c0e6b', 'Binary search needs the numbers in order (sort them first)', '2 分探索では、数が整列している必要があります（先に整列してください）');
           let lo = 0, hi = a.length - 1;
           while (lo <= hi) { const mid = (lo + hi) >> 1; looks++; const c = a[mid] === x ? '=' : a[mid] < x ? '<' : '>'; rows.push([String(looks), (lo + 1) + '–' + (hi + 1), String(mid + 1), fmtN(a[mid]) + ' ' + c + ' ' + fmtN(x)]); if (c === '=') { at = mid; break; } if (c === '<') lo = mid + 1; else hi = mid - 1; }
         }
