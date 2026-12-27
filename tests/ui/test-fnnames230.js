@@ -2,7 +2,7 @@
 //   FU01 the list of functions, 320 px wide, the text of the phone at 100 % and 200 %, each category: no row, name or button outside the screen, nothing cut, 48 dp
 //   FU02 found by its name: every sixth function of the list, its whole name typed: the first row; and by its first word, small letters: among the rows
 //   FU03 "Convert units", 320 px, 200 %: every unit of the lists has a name in the language (the list of feature-aria-230-units.tsv), the boxes inside the screen
-//   FU04 gcd() and gammadist(): the message names the arguments in the language, inside the screen at 320 px and 200 %
+//   FU04 gcd() and gammadist(): nothing while typing, after = the message names the arguments in the language, inside the screen at 320 px and 200 %
 //   FU05 the line under a name, "date(Year, [Month=1])": the arguments in the language, ";" between them with a decimal comma, "," with a point; Insert puts the same boxes as before;
 //        a card made from the list: its title and its line in the language, inside the screen at 320 px and 200 %
 //   FU-- no page errors
@@ -85,7 +85,9 @@ async function functions(H) {
       const got = [];
       for (const x of ['gcd()', 'gammadist()']) {
         await p.evaluate((x) => { const e = document.getElementById('expr'); e.value = x; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, x); let t = '';
+        await sleep(900); const typing = await p.evaluate(() => document.getElementById('msg').textContent); await p.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); // (2.3.1, D-195 (1): an empty bracket is quiet while typing, said after =)
         for (let i = 0; i < 40 && (!t.includes(x) || !/\(\).*[(（]/.test(t)); i++) { await sleep(150); t = await p.evaluate(() => document.getElementById('msg').textContent); }
+        if (typing) got.push(['', false, 'while typing: ' + typing]);
         got.push([t, await p.evaluate(() => { const e = document.getElementById('msg'), b = e.getBoundingClientRect(); return b.right <= innerWidth + 0.5 && e.scrollWidth <= e.clientWidth + 1; })]);
       }
       C.check('FU04', lang + ': the arguments named', got.every((g) => g[1] && g[0] && !/Value|Shape|Scale|need at least/.test(g[0])) && /k/.test(got[1][0]) && /θ/.test(got[1][0]), got);

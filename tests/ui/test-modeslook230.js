@@ -1,4 +1,5 @@
 // QCalc 2.3.0: the three screens of the calculator (Simple, Functions, Convert) looked at in every language, on small, low and wide screens, letters 100 % and 200 %, light and dark, and the six calculators of QCalc Pro:
+//   WM00  every screen looked at to its end (a page that did not answer in its time; until 2.3.1 it was counted under WM01)
 //   WM01  the field (Convert: the box typed into) in sight, a line of it at least (NG-150)
 //   WM02  the keys on the screen, none under 32 × 30 px (the tabs of the keys on a low screen, as in 2.2.1), none covered
 //   WM03  the measures of lib-ui-audit.js: nothing wider than the screen, cut, split, or over something else, every text 4.5:1
@@ -10,7 +11,7 @@ const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--
 const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', SHOTS = opt('shots', '');
 const LANGS = opt('lang', 'ja,en,de,es,fr,it,pt-BR,id,ko,zh-TW').split(','), SIZES = [[411, 926], [360, 740], [320, 640], [320, 568], [411, 520], [411, 470], [411, 430], [740, 360], [926, 411], [640, 320]];
 const C = lib.counter('WM'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const bad = { WM01: new Map(), WM02: new Map(), WM03: new Map() };
+const bad = { WM00: new Map(), WM01: new Map(), WM02: new Map(), WM03: new Map() };
 const put = (id, key, where) => { const m = bad[id]; if (!m.has(key)) m.set(key, []); m.get(key).push(where); };
 (async () => {
   const browser = await chromium.launch(); let n = 0;
@@ -42,7 +43,7 @@ const put = (id, key, where) => { const m = bad[id]; if (!m.has(key)) m.set(key,
   const jobs = []; for (const lang of LANGS) for (const big of [false, true]) for (const dark of [false, true]) for (const mode of ['easy', 'func', 'conv']) jobs.push([lang, big, dark, mode]);
   // (the calculators of QCalc Pro, in Japanese and German)
   for (const lang of LANGS.filter((l) => l === 'ja' || l === 'de')) for (const [skin, dark] of [['black', true], ['silver', false], ['navy', true], ['rose', false], ['retro', true], ['carbon', true]]) for (const mode of ['easy', 'func', 'conv']) for (const big of [false, true]) jobs.push([lang, big, dark, mode, skin]);
-  await Promise.all([0, 1].map(async () => { for (let j; (j = jobs.shift());) try { await one(...j); } catch (e) { put('WM01', 'ERR ' + String(e && e.message).slice(0, 160), j.join(' ')); } }));
+  await Promise.all([0, 1].map(async () => { for (let j; (j = jobs.shift());) try { await one(...j); } catch (e) { put('WM00', 'ERR ' + String(e && e.message).slice(0, 160), j.join(' ')); } }));
   for (const [id, m] of Object.entries(bad)) { for (const [k, l] of m) console.log('  ' + id + ' ' + k + '  (' + l.length + ')  ' + l.slice(0, 3).join('  |  ')); C.check(id, n + ' screens', !m.size, [m.size]); }
   C.check('WM--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await browser.close(); C.done();
