@@ -51,7 +51,7 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');
   const js = read('app.js');
   assert(js.includes('\n  boot();'), 'app.js: boot() not found');
-  run('app.js', js.replace('\n  boot();', () => '\n  ' + hook)); // (a function: "$'" in the hook is text)
+  run('app.js', js.replace('\n  boot();', () => '\n  {\n  ' + hook + '\n  }')); // (in a block: the line may stand under an else (2.3.2, item 46), where a hook that begins with let is no statement)
   return s.qa;
 }
 

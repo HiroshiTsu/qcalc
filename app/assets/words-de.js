@@ -6,6 +6,11 @@
   lead: 'quadratwurzel aus,quadratwurzel von,die quadratwurzel aus,wurzel aus,wurzel von,die wurzel aus=√(|kubikwurzel aus,kubikwurzel von,dritte wurzel aus=cbrt(|sinus von,der sinus von=sin(|kosinus von,cosinus von=cos(|tangens von=tan(|'
     + 'natürlicher logarithmus von=ln(|fakultät von=factorial(|hälfte von,die hälfte von=(1/2)×|das doppelte von=2×|das dreifache von=3×|ein drittel von=(1/3)×|ein viertel von=(1/4)×',
   post: 'prozent=%|zum quadrat,im quadrat=^2|fakultät=!',
+  ones: 'ein,eine,einen,einem,einer,der,die,das,den',
+  halves: 'halbe,halber,halbes,halben,ein halber,eine halbe,ein halbes,einen halben,einer halben',
+  rates: 'am,im,in der,jede,jeder,jedes,jeden',
+  cents: 'cent,cents',
+  nums: 'eins=1|zwei=2|drei=3|vier=4|fünf=5|sechs=6|sieben=7|acht=8|neun=9|zehn=10',
   units: 'meter,metern=m|kilometer,kilometern=km|zentimeter,zentimetern=cm|millimeter,millimetern=mm|quadratmeter=m^2|quadratkilometer=km^2|quadratzentimeter=cm^2|kubikmeter=m^3|kubikzentimeter=cm^3|'
     + 'zoll=in|fuß,fuss=ft|yard,yards=yd|meile,meilen=mi|seemeile,seemeilen=nautical_mile|'
     + 'gramm=g|kilogramm,kilo,kilos=kg|milligramm=mg|tonne,tonnen=t|unze,unzen=oz|'
@@ -13,7 +18,7 @@
     + 'sekunde,sekunden=s|minute,minuten=min|stunde,stunden=h|tag,tage,tagen=day|woche,wochen=week|monat,monate,monaten=month|jahr,jahre,jahren=year|millisekunde,millisekunden=ms|'
     + 'hektar=ha|grad=deg|grad celsius,celsius=°C|grad fahrenheit,fahrenheit=°F|'
     + 'kilowatt=kW|kilowattstunde,kilowattstunden=kWh|kalorie,kalorien=cal|kilokalorie,kilokalorien=kcal|dollar=USD|euro,euros=EUR|pfund sterling=GBP|yen=JPY|'
-    + 'tausend=thousand|million,millionen=million|milliarde,milliarden=billion|billionen=trillion|dutzend=dozen',
+    + 'hundert,einhundert=hundred|tausend,eintausend=thousand|million,millionen=million|milliarde,milliarden=billion|billionen=trillion|dutzend=dozen',
   long: true,
   // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
   told: { Cent: '„Cent“ ist hier der US-Cent (0,01 USD). Für Euro-Cent tippe 0,05 EUR.',

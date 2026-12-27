@@ -387,6 +387,9 @@
       return send(cmd, p);
     };
   }
+  // ((2.3.2, item 46) the engine is told to start as soon as a request can be sent, and gets ready while the keys and the history are drawn; startEngine takes this answer
+  // up. Until then it was asked after all of that was drawn, and "Starting the calculation engine…" stood there longer)
+  QC.start.engine = Bridge.send('init');
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i, u) {

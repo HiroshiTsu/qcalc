@@ -144,6 +144,8 @@ public class MainActivity extends Activity {
     private String configLocales;
     /** When onCreate began (SystemClock.elapsedRealtime), for the times of the start in the log. */
     private long createdAt;
+    /** (2.3.2, item 46) The steps of the start, in ms after onCreate: the WebView made, the page asked for, the page begun (startTimes). */
+    private volatile long webAt, loadAt, pageAt;
     /**
      * What waits until the page is ready to be told (pageReady): the place the widget, a shortcut or the tile asked for (QuickText; 1.12.0),
      * and text or a file shared to QCalc (the "import" event of NotesImport, 1.15.0) or (1.17.0, the ECC review of 1.16.5) sent back by the
@@ -251,6 +253,7 @@ public class MainActivity extends Activity {
                     + "Aggiornalo dal Play Store o attivalo nell’app Impostazioni, poi riapri QCalc."));
             return;
         }
+        webAt = SystemClock.elapsedRealtime() - createdAt;
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -262,6 +265,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (view == web && pageAt == 0) pageAt = SystemClock.elapsedRealtime() - createdAt;
                 if (view != web || !waiting.started()) return;
                 ui.removeCallbacks(pageWaited);
                 ui.postDelayed(pageWaited, PAGE_WAIT_MS);
@@ -311,6 +315,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new JsApi(), "QalcNative");
+        loadAt = SystemClock.elapsedRealtime() - createdAt;
         web.loadUrl(START_PAGE);
         content.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1630,6 +1635,27 @@ public class MainActivity extends Activity {
                     waiting.ready(page());
                 }
             });
+        }
+
+        /**
+         * (2.3.2, item 46) The steps of this start in ms after onCreate (About shows them, so that the start can be measured on a phone without a
+         * computer): process (how long before onCreate the process was started; -1 when it was there already), web, load, page, and now (the time of
+         * this call, from which the page places its own).
+         */
+        @JavascriptInterface
+        public String startTimes() {
+            JSONObject o = new JSONObject();
+            try {
+                long process = Build.VERSION.SDK_INT >= 24 ? createdAt - android.os.Process.getStartElapsedRealtime() : -1;
+                o.put("process", process > 10000 ? -1 : process);
+                o.put("web", webAt);
+                o.put("load", loadAt);
+                o.put("page", pageAt);
+                o.put("now", SystemClock.elapsedRealtime() - createdAt);
+            } catch (Exception ignored) {
+                // quiet-ok: what could be read is given
+            }
+            return o.toString();
         }
 
         /** QCalc Pro: {billing, pro, legacy, price, state} (see Pro.info()). */

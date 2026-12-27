@@ -4,6 +4,7 @@
 //   TN03 the steps of check.yml that run a test go through tests/ci/counted.mjs
 //   TN04 every test that runs has its least number of checks in tests/ci/min-checks.tsv, and every row is of a script that is there
 // Usage: node --test tests/refactor/tests-run.cjs      (LIST=1: what runs what)
+// tree-ok: it looks at the tests themselves, not at the app
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..'), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');

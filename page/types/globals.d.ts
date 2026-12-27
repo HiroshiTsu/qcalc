@@ -30,6 +30,7 @@ declare const QalcCore: {
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
+  voice: typeof import('../../core/src/voice.ts'); // (2.3.2; spoken, localwords and voice are in qalc-words.js, read after the first screen)
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
   evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)
@@ -66,6 +67,7 @@ declare const QC: {
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
+  start: { on: boolean; engine: Promise<any> | null; times(): { app: number; web: number; page: number; ui: number; engine: number } }; // ((2.3.2, item 46) the start of the page
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
   grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)
   textbook: { [name: string]: (...args: any[]) => any }; // ((2.2.2) the textbook input: tex, open, put, keyboard)

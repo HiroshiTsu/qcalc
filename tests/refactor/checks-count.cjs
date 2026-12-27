@@ -4,6 +4,7 @@
 //   CC03 counted.mjs: a script, a file of node --test and a program of Python with nothing in them fail; with a check they pass, and what fails goes on failing
 //   CC04 fewer than the row of the table says fails
 // Usage: node --test tests/refactor/checks-count.cjs
+// tree-ok: it looks at the tests themselves, not at the app
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-count-'));

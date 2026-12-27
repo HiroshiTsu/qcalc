@@ -28,7 +28,7 @@ const QC = box.QalcCore || box.window.QalcCore;
 const LANES = QC.async.LANES;
 
 // the scripts of app/assets that name it: app.js, and the tools' (window.QalcCore there)
-const scripts = fs.readdirSync('app/assets').filter((f) => f.endsWith('.js') && f !== 'qalc-core.js').sort()
+const scripts = fs.readdirSync('app/assets').filter((f) => f.endsWith('.js') && !/^qalc-(?:core|words)\.js$/.test(f)).sort()
   .map((f) => [f, f === 'app.js' ? app : fs.readFileSync('app/assets/' + f, 'utf8')]).filter(([, t]) => t.includes('QalcCore.async'));
 
 // the uses of QalcCore.async.latest in them, with the script, the line and the name of the lane (null: not a call with one string literal)

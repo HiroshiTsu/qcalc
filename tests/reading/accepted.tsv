@@ -6154,7 +6154,7 @@ x xor 2i	x xor (2i)
 3+4i xor 10 °C	(10 °C) xor (3 + 4i)
 3+4i xor 2 min	(2 min) xor (3 + 4i)
 3+4i xor 2i	(3 + 4i) xor (2i)
-dy/dx	REFUSED dy/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
+dy/dx	REFUSED dy/dx alone is not a value. Write the expression to differentiate: d/dx (x^2)
 ∂x²/∂x	REFUSED “x” cannot be read here: check how it is written
 f'(x)	0 ft { "f" is not a valid variable/function/unit. }
 lim x→0 sin(x)/x	REFUSED “→” cannot be read here: check how it is written
@@ -6565,7 +6565,7 @@ derivative of x²	REFUSED “of” is not a known unit or name. Check the spelli
 diff x²	2x
 integral x²	x³ / 3 + C
 integrate x²	x³ / 3 + C
-convert 5 m to ft	REFUSED “convert” is not a known unit or name. Check the spelling
+convert 5 m to ft	16 ft + 4.8503937007874015748 in
 5 m → ft	16 ft + 4.8503937007874015748 in
 360 to factors	2³ × 3² × 5
 x²-1 to factors	(x − 1)(x + 1)
@@ -6932,15 +6932,15 @@ d/dx x sin x	cos(x) × x + sin(x)
 d/dx x/2	1/2 = 0.5
 d/dx x!	digamma(x + 1) × factorial(x)
 d/dt t²	2't'
-d/dx	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
-d/dx + 1	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
-5 d/dx	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
+d/dx	REFUSED d/dx alone is not a value. Write the expression to differentiate: d/dx (x^2)
+d/dx + 1	REFUSED d/dx alone is not a value. Write the expression to differentiate: d/dx (x^2)
+5 d/dx	REFUSED d/dx alone is not a value. Write the expression to differentiate: d/dx (x^2)
 d/dx(x²) + 1	2x + 1
 d/dx x² = 0	x = 0
 d/dx |x|	x / |x|
 d/dx x²·3	6x
 d/dx 2x · x	4x
-d / dx	REFUSED d / dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
+d / dx	REFUSED d / dx alone is not a value. Write the expression to differentiate: d/dx (x^2)
 3 d/2 h	36
 d/2	12 h
 5 d/d	5
@@ -11394,7 +11394,7 @@ log₂(8)	3
 3M/2k	1500
 2k x	2000x
 1.5M + 500k	2000000
-d/dt	REFUSED d/dt alone is not a value. Write what is to be differentiated: d/dx (x^2)
+d/dt	REFUSED d/dt alone is not a value. Write the expression to differentiate: d/dx (x^2)
 2 to the 5	32
 1E-31.5	REFUSED “1E-31.5” is not a value
 5 qt	4731764.73 mm³
@@ -11436,6 +11436,15 @@ ut + 1/2 at² where u = 1, a = 2, t = 3	12
 60km/h × 1/2 h	30 km
 60 km/h by 2 h	REFUSED by can be read in two ways: type × or ÷
 x by y	REFUSED by can be read in two ways: type × or ÷
+12 AWG to mm	REFUSED A value is missing at “AWG to”
+0.5 M to mol/L	0.5 mol/L
+30 sek to min	REFUSED 30 sek can be read in two ways: type 30 s or 30 SEK
+60 sek to mnt	REFUSED to mnt can be read in two ways: type to min or to MNT
+$100 ÷ $20/h	5 h
+$100/$20/h	5 h
+$30 ÷ $10	3
+$12/3 kg ÷ $1	4 kg^−1
+6 km/2 h ÷ $3 × $1	1 km/h
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

@@ -535,12 +535,15 @@ jobs:
           # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (D-184: a word that is not known is named, not worked out; what a word is read as is said. And no word reaches the engine that it would take apart into letters, none of its own names is stopped)
-          # (2.3.2: no job had run these four: the gate of the textbook input, the gate of the exit, ans at the precision of its line, 20,000 digits with whole_words and without)
-          r node tests/reading/evidence.cjs
+          # (2.3.2: no job had run these three: the gate of the exit, ans at the precision of its line, 20,000 digits with whole_words and without)
           r node tests/reading/gate-exit.cjs
           r python3 tests/ans-precision/set-ans.py
           r node tests/engine/whole-words-digits.cjs --digits 20000
           r node tests/reading/words-said.cjs
+          # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)
+          r node tests/reading/evidence.cjs
+          # (VO-6, VO-8: $5, 5 $, 5$, 5 USD and 5 dollars are one value in any expression)
+          r node tests/reading/money-ways.cjs
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs

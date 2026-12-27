@@ -2,8 +2,9 @@
 // power of 3 → 2^(3), half of 10 → (1/2)×10, square root of 16 plus 9 → √(16)+9. All of the text is read, or nothing: a word that is not known here leaves the text as it is,
 // for the tree, which says so. Words that the tree reads itself (plus, times, percent) do not make a text a spoken one. A name of the user's own is never a word of it.
 import { eitherScale } from './spellings.ts';
+import { meaningOf } from './meaning.ts';
 import { own } from './symbols.ts';
-import { isUnit } from './tree.ts';
+import { isUnit, parse } from './tree.ts';
 
 type Tok = { readonly k: 'num' | 'word' | 'name' | 'unit' | 'money'; readonly v: string };
 const table = (s: string): ReadonlyMap<string, string> => Object.freeze(new Map(s.split('|').map((p) => p.split('=') as [string, string])));
@@ -22,6 +23,8 @@ function four(s: string): string {
 const cut0 = (s: string): string => s.replace(/^0+(?=\d)/, '');
 /** 1万2千, 三億五千万, 二十三, 1.5万, 三点一四 as digits; '' when it is no number (万千), or may be two (3千5: 3005, 3500). */
 export function jaNumber(t: string): string {
+  const p = /^(.*[十百千].*)[点.]([\d〇一二三四五六七八九]+)$/.exec(t); // (八百八十四点八)
+  if (p) { const a = jaNumber(p[1]); return a && a + '.' + arabic(p[2]); }
   const s = arabic(t).replace('点', '.'), m = /^(?:([^兆億万.]+)兆)?(?:([^億万.]+)億)?(?:([^万.]+)万)?([^.]*)$/.exec(s), l = /^(\d+)\.(\d+)([万億兆])$/.exec(s);
   if (/^\d+(?:\.\d+)?$/.test(s)) return s;
   if (l) { const n = 4 * LARGE_AT.indexOf(l[3]) + 4; return l[2].length > n ? '' : cut0(l[1] + l[2].padEnd(n, '0')); }
@@ -30,7 +33,7 @@ export function jaNumber(t: string): string {
   return all.includes('') ? '' : cut0(all.join(''));
 }
 const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
-  '分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
+  '分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|増し=on|増=on|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
   'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
 export const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
@@ -67,15 +70,54 @@ const VERBS: Readonly<Record<string, readonly [string, string]>> = Object.freeze
 const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d(])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
 
+// a hundred, a thousand and five, a dozen: the article of a number, no a of its own (a thousand times 3 was 3 ka, a hundred plus 615 100 a + 615, VO-1, 2.3.2)
+const ARTICLE = /(?<=(?:^|[-+−×÷*/^(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|what'?s|equals)\s)\s*)an?\s+(?=(hundred|thousand|million|billion|trillion|dozen)(?![a-z]))/i;
+function noArticle(t: string): string {
+  for (let m; !own('a') && (m = ARTICLE.exec(t));) {
+    const rest = t.slice(m.index + m[0].length), n = m[1].toLowerCase() === 'dozen' ? 'dozen' : EN_NUMBER.exec('one ' + rest)![0].slice(4), v = n === 'dozen' ? '12' : enNumber('one ' + n);
+    if (!v) break;
+    t = t.slice(0, m.index) + v + rest.slice(n.length);
+  }
+  // (half an hour, two and a half hours, an hour and a half)
+  if (/half/i.test(t) && !own('a')) {
+    const num = (n: string): string => (/^an?$/i.test(n) ? '1' : /^\d/.test(n) ? n : enNumber(n)), sized = (u: string): boolean => meaningOf(u).is === 'unit' && !own(u);
+    t = t.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z\d(])/gi, (all, u: string) => (sized(u) ? '0.5 ' + u : all))
+      .replace(HALVES, (all, n: string, u: string | undefined, v: string | undefined) => { const k = num(n), w = (u || v)!; return k && sized(w) ? '(' + k + '+1/2) ' + w : all; });
+  }
+  // (a mile in km, an hour in seconds, five miles in km, two hundred dollars to euros: the number of a unit, VO-4)
+  if (own('a')) return t;
+  // (3 times a day is how often, 3/day; it was 3 × 1 day)
+  t = t.replace(OFTEN, (all, n: string, w: string) => { const v = /^\d/.test(n) ? n : enNumber(n); return v && !own('times') && !own(w) ? v + '/' + w : all; });
+  t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
+  // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
+  return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
+    if (meaningOf(w).is !== 'unit' || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
+    const fits = /^(?:[$€£¥%]|percent|[mg])$/.test(u) || (u ? u.length > 1 && !own(u) && meaningOf(u).is === 'unit' : /^[$€£¥]/.test(n));
+    return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()) + 3)) : n) + (u === 'percent' ? '%' : gap + u) + '/' + w;
+  });
+}
+const OFTEN = new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|' + NUMBER_WORD + ') times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![\\p{L}\\d_(])', 'giu');
+const MONEY = /^(?:dollars?|euros?|yen|[$€£¥]|[A-Z]{3})$/;
+const EACH = /(?<![\p{L}\p{N}_.,])((?:[$€£¥] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
+const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(?:and +(?!a ))?' + NUMBER_WORD + ')*) +(?:([a-z]{3,}) +and +a +half|and +a +half +([a-z]{3,}))(?![a-z\\d(])', 'gi');
+const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +(?!point(?![a-z]))([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
+const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
+const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|each|every|half|' + NUMBER_WORD + ')', 'i');
+const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
+/** 2.5 million: the point 6 places on. */
+const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).padEnd(n, '0')) + (b.length > n ? '.' + b.slice(n) : ''); };
+
 // ---- the tokens of all of the text, null when a part of it is none; spoken: is there a word that only a voice writes (a number in words alone may be a name: ten × 2)
-function tokens(t: string): readonly Tok[] | null {
+function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it is one, a hundred plus 20)
   const l: Tok[] = [];
   let s = t.trim().replace(/\s+/g, ' '), spoken = false, worded = false, said = false, m: RegExpExecArray | null = null;
   const put = (k: Tok['k'], v: string): void => { l.push({ k, v }); };
   const next = (r: RegExp): boolean => { m = r.exec(s); if (!m) return false; s = s.slice(m[0].length).trimStart(); return true; };
   const after = (): string => (l.length ? l[l.length - 1].k : '');
   while (s) {
-    if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) { put('num', m![1] || String(at(ORDINALS, m![2].toLowerCase(), 2))); spoken = true; }
+    // (2.5 million plus three, two point five million: it was 2.51000000, stopped by the gate, VO-3)
+    if (after() === 'num' && l.length > 1 && l.slice(-9).some((x) => x.v === 'point') && next(SCALE)) put('word', 'E' + (3 * ['thousand', 'million', 'billion', 'trillion'].indexOf(m![1].toLowerCase()) + 3));
+    else if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) { put('num', m![1] || String(at(ORDINALS, m![2].toLowerCase(), 2))); spoken = true; }
     else if (next(JA_TENTHS)) { put('num', cut0((m![1] === '十' ? '10' : arabic(m![1])) + (m![2] ? arabic(m![2]) : '0'))); put('word', '%'); spoken = true; }
     else if (!/^one half/i.test(s) && next(EN_NUMBER)) { const v = enNumber(m![0]); if (!v) return null; put('num', v); worded = worded || !/^\d/.test(m![0]); spoken = spoken || /\d$/.test(m![0]); }
     else if (next(JA_NUMBER)) { const v = jaNumber(m![0]); if (!v) return null; put('num', v); }
@@ -95,15 +137,22 @@ function tokens(t: string): readonly Tok[] | null {
     else if (next(/^[-+−×÷*/^()%°!²³=?]/)) put('word', ({ '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' } as Record<string, string>)[m![0]] || m![0]);
     else return null;
   }
-  return spoken || (worded && said) ? l : null;
+  return sure || spoken || (worded && said) ? l : null;
 }
 
 /** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is), or a name of the note (names) is in it: half × 2, 半分 × 2; o = 5 is no part of "2 to the 3". */
-export function spokenExpr(t: string, names: readonly string[] = []): string {
+export function spokenExpr(t0: string, names: readonly string[] = []): string {
+  let t = t0;
   if (/illion/i.test(t) && t.split(/[^a-z]+/i).some((w) => eitherScale(w))) return ''; // (two billion plus one on a German page: asked by the tree, like 2 billion)
   if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
-  const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || []; let p = 0;
-  if (!l.length) return '';
+  if (t.length < 300 && FIRST_WORD.test(t)) t = noArticle(t);
+  // (what is 5 miles in km?)
+  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/\s(?:in|to|into)\s/i.test(q) && n.k === 'to') t = q; }
+  // (100 dollars to euros: the rest is the tree's; a hundred dollars times 3 was (a × hundred × dollars) × 3 as the gate saw no sign)
+  const rest = t === t0 ? '' : t.replace(/(?<![\p{L}\p{N}_])(?:plus|minus|times|multiplied by|divided by|over)(?![\p{L}\p{N}_(])/giu, (w) => (own(w) ? w : EN_WORDS.get(w.toLowerCase())!));
+  const left = rest && parse(rest).k === 'refused' ? '' : rest; // (a sentence that is no expression, "a word that is not known", is left as it is)
+  const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t, left !== '')) || []; let p = 0;
+  if (!l.length) return left;
   const NO = {}, fail = (): never => { throw NO; };
   const is = (...v: readonly string[]): boolean => p < l.length && l[p].k !== 'num' && v.includes(l[p].v);
   const take = (...v: readonly string[]): string => (is(...v) ? l[p++].v : '');
@@ -137,7 +186,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (letter) return after(letter);
     const money = kind('money');
     let e = money + num();
-    if (take('point')) { e += '.' + num(); while (p < l.length && l[p].k === 'num') e += num(); }
+    if (take('point')) { e += '.' + num(); while (p < l.length && l[p].k === 'num') e += num(); const z = take('E3', 'E6', 'E9', 'E12'); if (z) e = onPlaces(e, Number(z.slice(1))); } // num-ok: index
     else if (take('part')) e = `(${e}/${num()})`;
     else if (take('+½')) e = `(${e}+1/2)`;
     else if (take('over')) e = `(${num()}/${e})`; // (五分の三)
@@ -166,12 +215,12 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (take('fold')) return after(`${e}×${n}`);
     if (take('over')) return `${e}×(${num()}/${n})`;
     if (!take('%')) fail();
-    return after(take('off') ? `(${e}−${n}%)` : `${e}×${n}%`);
+    return after(take('off') ? `(${e}−${n}%)` : take('on') ? `(${e}+${n}%)` : `${e}×${n}%`); // (1000円の2割増し)
   }
   try {
     take('what');
     const e = verb();
     while (take('equals'));
-    return p === l.length ? e : '';
-  } catch (x) { if (x === NO) return ''; throw x; }
+    return p === l.length ? e : left;
+  } catch (x) { if (x === NO) return left; throw x; }
 }

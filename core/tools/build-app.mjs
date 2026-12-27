@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { split } from './split-start.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = process.env.QCALC_REPO || join(here, '..', '..');
@@ -53,13 +54,21 @@ if (sf.parseDiagnostics && sf.parseDiagnostics.length) {
   for (let i = 0; i < parts.length; i++) { const c = lines(texts[i]); if (ln <= n + c) { part = parts[i] + ' line ' + (ln - n); break; } n += c; }
   fail('the join is not a script: ' + ts.flattenDiagnosticMessageText(d.messageText, '\n') + ' (' + part + ')');
 }
+// (item 46) the same page in two scripts, app-1.js and app-2.js: these are in the app, app.js is not
+const ends = []; { let n = 0; for (const t of texts) ends.push(n += lines(t)); }
+const partOf = (ln) => parts[ends.findIndex((e) => ln <= e)] || '';
+let two = null;
+if (out.includes('const LATER = null;')) { try { two = split(out, partOf); } catch (e) { fail(e.message); } }
+const more = two ? [['app-1.js', two.one], ['app-2.js', two.two]].map(([n, t]) => [join(repo, 'app', 'assets', n), t]) : [];
 const info = { parts: parts.length, lines: lines(out), longest: Math.max(...texts.map(lines)) };
 if (process.argv.includes('--check')) {
   let now = '';
   try { now = readFileSync(OUT, 'utf8'); } catch (e) { now = ''; }
   if (now !== out) fail('app/assets/app.js is not the join of page/app/*.js: change the parts and run node core/tools/build-app.mjs (or, for app.js changed by an older branch, --resplit)');
+  for (const [f, t] of more) { let is = ''; try { is = readFileSync(f, 'utf8'); } catch (e) { is = ''; } if (is !== t) fail(f.split('/').pop() + ' is not what core/tools/split-start.mjs makes of app.js: run node core/tools/build-app.mjs'); }
   console.log(JSON.stringify(Object.assign({ check: 'same' }, info)));
 } else {
   writeFileSync(OUT, out);
+  for (const [f, t] of more) writeFileSync(f, t);
   console.log(JSON.stringify(Object.assign({ written: 'app/assets/app.js' }, info)));
 }

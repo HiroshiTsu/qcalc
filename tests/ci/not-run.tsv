@@ -13,9 +13,13 @@ tests/it-review/shots.cjs	Pictures before and after, no test
 tests/java/after-r8.py	Needs the release build with R8 (Gradle and the Android SDK): by hand before a release
 tests/mathlive/latency.js	A measurement of time, no test
 tests/mathlive/roundtrip.js	Drives the textbook input in a page opened by hand; tests/ui/test-textbook222.js and still-read.cjs are the tests of it
+tests/perf/ab-engine.cjs	A measurement beside another version, no test
+tests/perf/ab.cjs	A measurement beside another version, no test
 tests/perf/page-speed.js	A measurement of time beside another version, no test
 tests/perf/rows-big.js	A measurement of time, no test
+tests/perf/start-all.cjs	A measurement of the start, no test
 tests/perf/start-keys.js	A measurement of time, no test
+tests/perf/start-parts.cjs	A measurement of the start, no test
 tests/phase2/apk.py	Looks into a built APK: by hand, and by tests/release/aab-make.sh
 tests/phase3/candidate.sh	Made the candidate of phase 3 (12-12) again; that phase is over
 tests/phase4/precision-page.cjs	200,000 digits on the page, for precision-page.py: about 20 minutes, by hand before a release (P4-precision does it on the engine)
@@ -41,6 +45,7 @@ tests/refactor/qc-num.cjs	Compares the functions moved into qc-num.js with the c
 tests/release/aab-check.py	With aab-make.sh
 tests/release/aab-make.sh	Makes the AAB twice (Gradle and the Android SDK): by hand for a release
 tests/release/jdk27.sh	With aab-make.sh
+tests/release/without-asset.py	By hand for a release: a file of the app taken out of an AAB, to try it
 tests/sanitize/giac-requests.py	With run-giac.sh
 tests/sanitize/run-giac.sh	The sanitizers on Giac need its sources built, hours: by hand when Giac or its bridge changes
 tests/shapes-random/compare.py	Goes with run.cjs of its folder
