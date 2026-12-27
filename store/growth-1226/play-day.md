@@ -21,7 +21,7 @@ python3 store/growth-1226/pack.py ~/QCalc-play-day 2.3.1
 
 | YouTube の欄 | 入れる物 |
 |---|---|
-| 動画 | video.mp4（約 2 分、声なし） |
+| 動画 | video.mp4（約 4 分、声なし） |
 | タイトル | 1-title.txt |
 | 説明 | 2-description.txt（目次の時刻入り。リンクは Google Play だけ） |
 | サムネイル | cover.jpg |
@@ -44,8 +44,8 @@ python3 store/growth-1226/pack.py ~/QCalc-play-day 2.3.1
 | フィーチャー グラフィック | feature-1024x500.jpg | alt-texts.txt の同じ名前の行 |
 | 動画 | video.txt に書いた YouTube のアドレス | |
 | 電話版のスクリーンショット | 古い絵を外して phone-1〜8.jpg を**番号の順**に | 同上（1 枚ずつ） |
-| 7 インチ タブレット版 | 古い絵を外して t7-1〜6.jpg を番号の順に | 同上 |
-| 10 インチ タブレット版 | 古い絵を外して t10-1〜6.jpg を番号の順に | 同上 |
+| 7 インチ タブレット版 | 古い絵を外して t7-1〜8.jpg を番号の順に | 同上 |
+| 10 インチ タブレット版 | 古い絵を外して t10-1〜8.jpg を番号の順に | 同上 |
 
 Chromebook などの欄は触らない。1 つの言語が終わるたびに保存する（まだ審査には送らない）。
 
