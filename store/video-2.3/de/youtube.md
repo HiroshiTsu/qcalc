@@ -4,23 +4,29 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-Wissenschaftlicher Taschenrechner QCalc: Gleichungen mit Rechenweg, Ableitungen, Integrale, Graphen
+Taschenrechner QCalc: Gleichungen mit Rechenweg, Graphen, bis zu 200.000 Stellen, IT-Werkzeuge
 
 ## Description
 
 ```
-QCalc ist ein wissenschaftlicher Taschenrechner für Android: für Beruf, Schule und das tägliche Rechnen. Er löst Gleichungen mit Rechenweg, berechnet Ableitungen und Integrale, zeichnet Funktionsgraphen und zeigt Brüche und Wurzeln exakt, zusammen mit dem Dezimalwert.
+Genau auf bis zu 200.000 Stellen (QCalc Pro). QCalc ist ein wissenschaftlicher Taschenrechner für Android: für Beruf, Schule und das tägliche Rechnen. Er löst Gleichungen mit Rechenweg, berechnet Ableitungen und Integrale, zeichnet Funktionsgraphen und zeigt Brüche und Wurzeln exakt, zusammen mit dem Dezimalwert. Dazu kommen Werkzeuge für IT-Fachleute: Subnetze, Binär- und Gleitkommazahlen, Algorithmen, reguläre Ausdrücke und Embedded-Systeme.
 
 Inhalt:
 0:00 QCalc in 30 Sekunden: Beruf, Schule und Alltag
 0:30 Brüche und Wurzeln exakt
-0:40 Quadratische Gleichungen mit Rechenweg
-0:52 Ableitungen und Integrale
-1:05 Funktionsgraphen: Tangente und Fläche unter der Kurve
-1:19 3D-Graphen (mit QCalc Pro)
-1:29 Einheiten und Währungen umrechnen
-1:40 Rabatt, Steuer und geteilte Rechnung
-1:52 Logikschaltungen und Wahrheitstabellen
+0:40 Genau auf bis zu 200.000 Stellen (QCalc Pro)
+1:06 Quadratische Gleichungen mit Rechenweg
+1:18 Ableitungen und Integrale
+1:31 Funktionsgraphen: Tangente und Fläche unter der Kurve
+1:45 3D-Graphen (mit QCalc Pro)
+1:55 Einheiten und Währungen umrechnen
+2:06 Rabatt, Steuer und geteilte Rechnung
+2:18 Für die IT: Subnetze (VLSM) und SLA
+2:38 Binär- und Gleitkommazahlen (IEEE 754)
+2:53 Sortieralgorithmen Schritt für Schritt
+3:10 Reguläre Ausdrücke als Diagramm
+3:26 Embedded-Systeme: Baudratenfehler
+3:37 Logikschaltungen und Wahrheitstabellen
 
 Dazu der nummerierte Verlauf: #4 + 19% eintippen und jedes Ergebnis weiterverwenden, wie in einer Tabellenkalkulation.
 

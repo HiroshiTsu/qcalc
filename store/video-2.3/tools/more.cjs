@@ -298,7 +298,7 @@ module.exports = {
 };
 // ---- The scenes of 12-27 (up to 200,000 digits, the tools for IT) for the other nine listings: d, say as above; nets: what is typed in d10; i, c: for youtube.cjs (the first and
 // the last sentence of the description, the names of d9 … d14). They are filmed only for the listings named in LONG: the owner sees Japanese and Spanish (es-419) first.
-const LONG = [];
+const LONG = ['es-ES', 'en-US', 'pt-BR', 'de', 'fr', 'it', 'id', 'ko', 'zh-TW'];
 const NEW = {
   'es-ES': { t: 'Calculadora científica QCalc: ecuaciones paso a paso, gráficas, 200 mil cifras y cálculos de TI',
     nets: ['Ventas 400', 'Soporte 200', 'Lab 50'],
