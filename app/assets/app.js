@@ -31639,6 +31639,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // larger, longer or not text is not read, with a sheet that says why. Into the first memo it is free (an empty memo,
   // or at the end of a memo); as a second memo or more it is QCalc Pro, as more memos are.
   const IMPORT_MAX_BYTES = 1048576;
+  // (CS-1) a history file is as large as QCalc writes one: three answers of 200,000 digits, written with their values, are over 1 MB, and the file that QCalc had written was refused
+  const HIST_MAX_BYTES = 16 * 1048576;
   // ((2.1.0, fix/notes-csv-table, B-10 R3-01) and the words of Italian, Indonesian and Portuguese, as the notes write them (riga, baris, linha;
   // calcolo, perhitungan): a memo saved in those was read as a CSV of one's own, its first column the numbers of the lines)
   const CSV_LINE_NAMES = ['line', '行', 'zeile', 'línea', 'ligne', '행', 'riga', 'baris', 'linha'];
@@ -31724,7 +31726,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { lines, csv: kind, rows };
   }
   function importFailText(e, n) {
-    return e === 'big' || e === 'too-big' ? tr('t.this-file-is-too-large-to.92ead1', 'This file is too large to read (up to 1 MB)', 'ファイルが大きすぎるので読み込みませんでした（1 MB まで）')
+    return e === 'histbig' ? tr('t.the-file-is-too-large-16-mb.534176', 'The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）')
+      : e === 'big' || e === 'too-big' ? tr('t.this-file-is-too-large-to.92ead1', 'This file is too large to read (up to 1 MB)', 'ファイルが大きすぎるので読み込みませんでした（1 MB まで）')
       : e === 'lines' ? trf('t.a-memo-holds-up-to-lines.6e22f8', 'A memo holds up to {0} lines: this has {1}', '1 つのメモは {0} 行までです。読み込もうとしたものは {1} 行あります', NOTE_MAX, n)
       : e === 'long' ? tr('t.a-line-is-too-long-to-read.726b45', 'A line is too long to read', '長すぎる行があるので読み込みませんでした')
       : e === 'empty' ? tr('t.there-is-nothing-to-read-in.b6ec75', 'There is nothing to read in it', '読み込む行がありません')
@@ -31771,18 +31774,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const forHist = !share && !forStats && (histImport || clock.now() - Number(store.get('qalc.histimport', 0)) < 600000);
     clearHistImport();
     if (forHist) {
-      if (ev.error) { fail(ev.error); return; }
+      if (ev.error) { fail(/^(?:too-)?big$/.test(ev.error) ? 'histbig' : ev.error); return; }
       let t = typeof ev.text === 'string' ? ev.text : null;
       if (t === null) {
         let bytes = ev.bytes;
         if (!bytes && typeof ev.b64 === 'string') { try { const s0 = atob(ev.b64); bytes = new Uint8Array(s0.length); for (let i = 0; i < s0.length; i++) bytes[i] = s0.charCodeAt(i); } catch (e) { fail('read'); return; } }
         if (!bytes) return;
-        if (bytes.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+        if (bytes.length > HIST_MAX_BYTES) { fail('histbig'); return; }
         const d = importDecode(bytes);
         if (d.error) { fail(d.error); return; }
         t = d.text;
       }
-      if (t.length > IMPORT_MAX_BYTES) { fail('big'); return; }
+      if (t.length > HIST_MAX_BYTES) { fail('histbig'); return; }
       await readHistoryFile(t);
       return;
     }
@@ -31835,7 +31838,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const f = importPicker.files && importPicker.files[0];
         importPicker.value = '';
         if (!f) return;
-        if (f.size > IMPORT_MAX_BYTES) { importArrived({ event: 'import', from: 'file', error: 'too-big', name: f.name }); return; }
+        if (f.size > HIST_MAX_BYTES) { importArrived({ event: 'import', from: 'file', error: 'too-big', name: f.name }); return; }
         let bytes;
         try { bytes = new Uint8Array(await f.arrayBuffer()); } catch (e) { importArrived({ event: 'import', from: 'file', error: 'read' }); return; }
         importArrived({ event: 'import', from: 'file', name: f.name, mime: f.type, bytes });
@@ -37816,6 +37819,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
       res = histFromFile(res, comma);
+      // (CS-2) a date is shown and written without the marks of the engine's text and with a space before its time: the text again. "2026-12-19 19:04:00" lost the space
+      // between two digits when it was read, and #n × 3 was then worked out from 2026 − 12 − 1919:04:00
+      const day = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}(?::\d{2})?))?$/.exec(unguard(r[col.result]).trim()); // reply-ok: a cell of a file
+      if (day) res = '"' + day[1] + (day[2] ? 'T' + day[2] : '') + '"';
       // ((QRF-22, QRF-28) the expression of a line as long as a tool writes one (HIST_EXPR_MAX), apart from the limit of an answer: a price
       // with four boxes of 200,000 digits writes about 800,000 characters, and such a line was left out when read back (20,000 characters
       // at most until QRF-22, then the 450,100 of an answer)
