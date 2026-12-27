@@ -689,7 +689,7 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        if (r.approx && typeof r.result === 'string') r.result = QalcCore.value.moneyShown(r.result);
+        if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && (r.approx || QalcCore.value.moneyLong(String(o.expr)))) { r.result = t; r.approx = true; } }
         if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx);
         // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
         { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
@@ -5502,8 +5502,11 @@
     const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit);
     // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in a unit that is of one quantity alone, KINDS: in Hz 1 is a turn, and 60 rpm is no 6.28 Bq; nor from one, 50 Hz is not 50 rad/s, but 2π × 50 Hz is 314)
     const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !kTo && (!kFrom || (kFrom === 1 && /π|pi(?![a-z])|rad/.test(had)));
+    // (a price or a pay into a money by its name alone, PU-1: 3 $/h to € comes as 2.64 €/h, the same quantity with that money in it, as until 2.3.0. The engine tells no dimension of money: by the units
+    // named, that money once, beside others that are none)
+    const MONEY = /^(?:[A-Z]{3}|\p{Sc})-?\d+$/u, price = !want.dim && !got && /^(?:[A-Z]{3}|\p{Sc})1$/u.test(want.named) && came !== want.named && came.split(' ').filter((u) => MONEY.test(u)).join() === want.named;
     const kind = (k, dim, units) => KIND_NAME()[k] || whatIs(dim, units);
-    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
+    const passed = QalcCore.gate.gate('quantity', r, () => ((equal || over || by || flat || price) && !want.free && !(same && otherKind(kFrom, kTo, law)) ? null : { what: unit, first: kind(kTo, want.dim, want.named), second: kind(kFrom, from || (of0 ? of0.dim : ''), named) }));
     if (QalcCore.gate.isStop(passed)) {
       if (store) ansAgain(r);
       const T = passed, fall = from && want.dim && dimSum(from + ' m1 s-2') === dimSum(want.dim); // (kg to N, kg/cm² to MPa)
@@ -5515,6 +5518,7 @@
     if (k && !expr.includes(')*(rad^(')) return Object.assign(passed, { again: Bridge.asSent('(' + expr.slice(0, cut) + ')*(rad^(' + -k + '))' + expr.slice(cut)) });
     const near = equal ? nearKind(want.dim, had, unit, named, want.named) : '';
     if (near) passed.messages = [{ type: 'warning', text: near }].concat(passed.messages || []);
+    if (price && !equal) passed.notThat = true; // (€/h, and no € for a place that needs a number)
     if (!how) return passed;
     passed.notThat = true; // (for a place that needs a number)
     passed.messages = [{ type: 'warning', text: trf('t.was-turned-into-a-unit-of.8fe573', '{0} was turned into {1}, a unit of another quantity ({2})', '{0} を、別の量の単位 {1} に変えました（{2}）', had, unit, how) }].concat(passed.messages || []);
@@ -8371,7 +8375,7 @@
       const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
       return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '正しいと言える桁が残りませんでした（{0} は近似値なので、この計算で桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で求められることがあります）', label) }] };
     }
-    const right = typeof r.result === 'string' ? settlePM(r.result) : r.result; // (with every digit that is right, a 0 too)
+    const right = typeof r.result === 'string' ? settlePM(QalcCore.value.moneySpread(r.result)) : r.result; // (with every digit that is right, a 0 too)
     if (right !== r.result) r.result = QalcCore.value.moneyShown(QalcCore.width.bareIn(right)); // ((2.2.1, NG-97) shown without the zeros at the end, as every answer (20.11, not 20.110000000000)
     if (r.result && !r.comparison) r.approx = true; // (made from an approximate value: ≈, also when the engine's digits hide the uncertainty)
     if (typeof r.input === 'string' && r.input.indexOf('±') >= 0) r.input = settlePM(r.input);

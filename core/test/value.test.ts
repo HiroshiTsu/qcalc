@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { moneyShown, moneyBare, shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
+import { moneyShown, moneyBare, moneySpread, moneyLong, shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -178,6 +178,9 @@ test('inputKept: an amount of money by a rate with every digit, moneyShown: as i
   for (const t of ['$113.780000000000', '€1318333626296361/5000000000000']) assert.equal(inputKept(t, t, false), t);
   for (const [i, w] of [['−€87.8889084197574', '−€87.8889'], ['PEN 339.813006830086', 'PEN 339.813'], ['¥15688.1701529267', '¥15688.17'], ['€6727.29917384426', '€6727.2992'], ['¥193680.971611883', '¥193680.97'], ['¥1936810.97117244', '¥1936811'], ['€878889084.197574', '€878889084'],
     ['$0.0318711484593838', '$0.0319'], ['$0.0000637422969187676', '$0.0000637'], ['€0.878889084197574', '€0.8789'], ['€99999.9999999999', '€100000'], ['$113.78', '$113.78'], ['¥5000', '¥5000'], ['1.5 m', '1.5 m'], ['', '']] as const) assert.equal(moneyShown(i), w);
+  assert.equal(moneySpread('(−¥3633.0263)±(¥2.321E−12)'), '−¥3633.0263±2.321E−12'); assert.equal(moneySpread('(¥5)±($1)'), '(¥5)±($1)'); assert.equal(moneySpread('4.5±2.3 m'), '4.5±2.3 m');
+  for (const t of ['¥220368.96', '−$40.392', '$0.00000006375']) assert.deepEqual(answered(t, '', { result: t, approx: true, prec: 15 } as never), { input: t }, t);
+  for (const [t, w] of [['(¥5923.22552293901) × 3', true], ['(¥*5923.22552293901)*3', true], ['(PEN*67.9286200653342)*3', true], ['($0.0318711484593838) + 1', true], ['$0.0000123456 × 3', false], ['3.14159265358979 × ¥5', false], ['¥5923.2255 × 3', false]] as const) assert.equal(moneyLong(t), w, t);
   assert.equal(moneyBare('€(87.8889084197574±5E-14)'), '€87.8889084197574'); assert.equal(moneyBare('1.63±5E-15'), '1.63±5E-15');
   assert.deepEqual(answered('€87.8889084197574', '', { result: '€87.8889', approx: true, prec: 15 } as never), { input: '€87.8889084197574', near: ['87.8889084197574'] });
   assert.equal(inputKept('[(2 − √(2))  (2 + √(2))  −1]', '[−1  0.585786437626905  3.4142135623731]', true), '[−1  (2 − √(2))  (2 + √(2))]');

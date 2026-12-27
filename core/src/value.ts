@@ -204,6 +204,10 @@ export function inputKept(input: string, result: unknown, approx: boolean): stri
   const m = approx ? AMOUNT_OF.exec(input) : null; if (m) { const n = BigInt(m[2]!), d = BigInt(m[3]!), q = (n / d).toString(), k = 16 - (q === '0' ? 0 : q.length); if (d && k > 0) { const t = (n * 10n ** BigInt(k) / d).toString().padStart(k + 1, '0'); return m[1]! + decNoEndZeros(roundSig(t.slice(0, -k) + '.' + t.slice(-k), 15).text); } }
   return approx && AMOUNT.test(input) ? decNoEndZeros(input) : asShown(input, result);
 }
+/** An amount by a rate tapped or recalled, (€87.8889084197574), in an expression: 13 digits or more with decimals. What is worked out of it is ≈ and shown as money. */
+export const moneyLong = (expr: string): boolean => [...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *]))[ *]?(\d+\.\d{3,})(?![\d.E])/gu)].some((m) => m[1]!.replace(/^0?\.0*|\./g, '').length > 12);
+/** A sum of money in two currencies, as the engine writes its width: (¥3633.0263)±(¥0.000000000002321) is ¥3633.0263±0.000000000002321. */
+export const moneySpread = (t: string): string => t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u, '$1$2$3±$4');
 /** One amount of money without the width the page gives its decimal: €(87.8889084197574±5E-14) is €87.8889084197574. */
 export const moneyBare = (t: string): string => t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u, '$1$2');
 /** An amount of money worked out with a rate as it is shown: 4 decimals, 2 from 10 000 on, none from a million on (as the engine writes one); 3 digits at least. */
@@ -263,7 +267,7 @@ export function solutions(result: unknown, input: string, base: unknown, prec: u
  */
 export function answered(input: string, value: string, h: Row, used: readonly Row[] = []): Fields {
   if (!h.approx) return { input };
-  const sum = AMOUNT.exec(input); if (sum) return { input, near: [sum[2]!] }; // (money by a rate: what is worked out of it is ≈, and shown as money is)
+  const sum = AMOUNT.exec(input); if (sum) return sum[2]!.replace(/^0?\.0*|\./g, '').length < 12 ? { input } : { input, near: [sum[2]!] }; // (money by a rate: what is worked out of it is ≈, and shown as money is. One that ends, ¥220368.96, has all its digits: no width)
   const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
   if (d) {
     const at = ends(value), dec = at ? padSure(d, at, prec) : '', span = at ? spanOf(dec, at, prec) : '';
