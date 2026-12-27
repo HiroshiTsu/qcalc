@@ -11,6 +11,7 @@
 | WA-6 | 起きた。似た物が 4 つ | PlayBilling：照会と購入の知らせに番号を付ける | ProTest PR09〜18 |
 | WA-8 | 起きた（本物の 2 つのエンジンで） | engine-bridge.js の line()。C++ は触っていない | requests-wellformed-231 5 |
 | WA-9 | そのとおりだった | 一覧に足し、third_party/check.sh で両側から確かめる | build-lists-231 BL01・02 |
+| WA-10 | 起きた | check-engine-libs.py の state_of | build-lists-231 BL03 |
 
 ## WA-5
 
@@ -107,3 +108,17 @@
 7. 再発防止試験：直す前に落ちた物 BL01・BL02（check.sh が無い）。
 8. 効果確認：写した作業場所で、libqalculate のファイルを消して fetch-sources.sh を流すと、作り直して一致し、展開まで進む。flint に 1 バイト足すと、展開の前に止まる（src は空）。
 9. 残存リスク：別の版の xz だと、作り直した物のバイトが変わり、止まることがある（その時はリポジトリの物を使う、と出る）。
+
+## WA-10
+
+### WA-10（P3、原因の種類：主 E）手元の版が分からないライブラリを「up to date」と書く
+
+1. 発生原因：check-engine-libs.py で、手元の版が分からない（固めたファイルが無い・名前の形が変わった）と `?` になり、比べる条件を通らず、そのまま「up to date」になる。
+2. 根本原因：「比べて同じ」と「比べられない」を、同じ else に入れていた。
+3. 既存の試験で見つからなかった理由：この道具の試験が無かった。
+4. 暫定対策：なし。
+5. 恒久対策：(a) state_of：両方の版が分かる時だけ比べる。(b) 分からない時は「NOT KNOWN here」「not read」と書く。同じ物の版が 2 つある時も「分からない」。(c) BL03。
+6. 横展開：handoff/plan/libs-newest.sh（integration/2.0.1-codex）は、手元の版が空なら「UPDATE」と出るので、「最新」とは言わない。直していない。
+7. 再発防止試験：直す前に落ちた物 BL03。正常な対照：両方分かる時の「up to date」と、3.6.0 → 3.10.0 の「NEWER」。
+8. 効果確認：今日流すと、libqalculate 5.13.2・FLINT 3.6.0・libxml2 2.15.4 は最新。GMP と MPFR のサイトには、この作業場所からは届かず、「not read」と出る（手で見る）。
+9. 残存リスク：なし。
