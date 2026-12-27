@@ -23,7 +23,7 @@
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
   // a list of numbers on a line (spaces, or commas when the decimal sign is a point), each exact
-  const rList = (t, what, max) => { const p = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
+  const rList = (t, what, max, one) => { const p = (one ? H.oneOrMore : H.numParts)(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
 
   // ------------------------------------------------------------ the normal distribution (three-point estimates, safety stock)
   function erfc(x) {
@@ -955,7 +955,7 @@
       input: (v) => 'BAC ' + v.bac + ', PV ' + H.oneLine(v.pv) + ', EV ' + H.oneLine(v.ev) + ', AC ' + H.oneLine(v.ac),
       compute: async (v) => {
         if (![v.bac, v.pv, v.ev, v.ac].every(opt)) return null;
-        const bac = rIn(v.bac, 'BAC', { pos: true }), pvL = rList(v.pv, 'PV', 120), evL = rList(v.ev, 'EV', 120), acL = rList(v.ac, 'AC', 120);
+        const bac = rIn(v.bac, 'BAC', { pos: true }), pvL = rList(v.pv, 'PV', 120, true), evL = rList(v.ev, 'EV', 120, true), acL = rList(v.ac, 'AC', 120, true);
         if (evL.length !== acL.length) throw SetErr('t.ev-and-ac-need-as-many.4d7932', 'EV and AC need as many values (one for each period up to today)', 'EV と AC の値の数をそろえてください（今日までの期間ごとに 1 つ）');
         if (pvL.length < evL.length) throw SetErr('t.pv-needs-at-least-as-many.9c6245', 'PV needs at least as many values as EV (up to today, then the plan)', 'PV の値は EV と同じ数以上にしてください（今日まで、その先は計画）');
         if (pvL.concat(evL, acL).some((x) => x.n < 0n)) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', 'PV, EV, AC', '0');

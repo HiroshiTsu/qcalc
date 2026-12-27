@@ -5775,6 +5775,9 @@
     if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
     return raw.split(sep).filter(Boolean);
   }
+  // a field for one number that takes several too (the MTBF, the values of EVM). ((2.3.1, VL-2) 1,200 alone there was 1 and 200, with no word: it is asked for as in a list, 1200 or 1 200 with a
+  // space between. A list as a list, 100,200 of keys or a point, stays two numbers)
+  function oneOrMore(raw, sep) { return numParts(!A.commaMode() && /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+$/.test(raw) ? raw + ' ' + raw : raw, sep); }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
   function numList(t, what, max, read) {
     const raw = String(t || '').trim();
@@ -6023,7 +6026,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, unitKey, FR, NUMS, numFormat, toEng, numParts, oneOrMore, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
