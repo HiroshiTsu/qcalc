@@ -611,6 +611,8 @@
     told = told.filter((w) => !aCent(w) || (cents.includes(w.word) && !elsewhere));
     for (const w of cents) if (!told.some((x) => x.word === w)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, argSep() === '; ' ? '0,01 USD' : '0.01 USD'));
     for (const w of QalcCore.words.dollarsOf(n, e, mine, typed || e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, 'USD')); // (5 dollars in Canada)
+    // (元 in the Chinese of Taiwan: the TWD, one of several countries' 元; not 美元, 日元)
+    if (LANG === 'zh-TW' && /(?<![美日歐])元/.test(typed || '') && /TWD/.test(e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', '元', 'TWD'));
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)

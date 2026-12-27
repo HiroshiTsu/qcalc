@@ -64,6 +64,9 @@ const RULES: readonly Rule[] = [
   rule('(\\d+)個半(?:小時|鐘頭)', (m) => clock(m[1]!, 'h')),
   // 時給1200円で8時間, 시급 10000원 곱하기 8시간, 시간당 10000원으로 8시간
   rule('(?:時給|시급|시간당) ?' + N + ' ?(円|¥|원)(?:で|×|の| ?곱하기| ?×|으로)? ?' + N + ' ?(?:時間|시간)(?:働く)?', (m) => m[1] + ' ' + (m[2] === '원' ? 'KRW' : 'JPY') + '/h × ' + m[3] + ' h'),
+  // 時薪200元乘8小時, 每公斤50元買3公斤, 每小時200元
+  rule('(?:時薪|每 ?(\\p{L}+?)) ?' + N + ' ?(\\p{L}*元) ?(?:乘以?|×|買)? ?' + N + ' ?(\\p{L}+)', (m, read) => each(m[4]! + m[5], m[2]! + m[3] + '/' + (m[1] || '小時'), read)),
+  rule('(?:時薪|每 ?(\\p{L}+?)) ?' + N + ' ?(\\p{L}*元)', (m, read) => read(m[2]! + m[3] + '/' + (m[1] || '小時'))),
   rule('時速' + N + ' ?km ?で' + N + '時間', (m) => m[1] + ' km/h × ' + m[2] + ' h'),
   rule(N + ' ?km ?を時速' + N + ' ?km(?:で)?', (m) => m[1] + ' km ÷ (' + m[2] + ' km/h)'),
   // 500円を3個, 1個500円を3個, 5000円札3枚, 1kg500円で3kg
@@ -111,7 +114,7 @@ export function pairOf(e: string, t: string): string {
   if (/^\s*no \d/i.test(t) && !own('no')) return 'no' + UNREAD; // (no 5 dollars was $0)
   // (3 dollars + my dollars, 5 are meters, 5 no 3 meters: mega-years, ares. In English, where no words of a language are)
   const w = /(?:^|\s)(are|my|no|all)(?=\s)/i.exec(t);
-  if (w && !own(w[1]!) && (t.match(/[a-z]{4,}/gi) || []).some((u) => kindOf(u))) return w[1] + UNREAD;
+  if (w && !own(w[1]!) && !/\d\s*are\s+(?:(?:to|in|and|per)(?!\p{L})|[^\s\p{L}\d])/iu.test(t) && (t.match(/[a-z]{4,}/gi) || []).some((u) => kindOf(u))) return w[1] + UNREAD;
   const m = /^([\d.]+) ?([\p{L}$€£¥₩]+) ?([\d.]+)(?: ?([\p{L}$€£¥₩]+))?$/u.exec(e.trim().replace(/ to \S+$/, ''));
   if (!m || /[×÷*/+−^-]/.test(t) || own(m[2]!) || (m[4] && own(m[4]))) return '';
   const a = kindOf(m[2]!), b = m[4] ? kindOf(m[4]) : '';

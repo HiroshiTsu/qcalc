@@ -82,7 +82,7 @@ function tokens(t: string): Tok[] | null {
     const n = !w && glued && big.exec(t), v = n ? gluedNumber(n[0].replace(/ /g, '')) : '';
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     // (10 euros l'heure, 60 km a la hora, 5 Euro das Kilo, 8 horas al día: for each of them, VO-5)
-    if (f && !alone && /^(?:one|rate)$/.test(f.is[0]) && (p!.local || p!.k === 'num' || (out[out.length - 2] || p!).k === 'num') && forEach(p!.k === 'num' && money(out[out.length - 2]) ? out[out.length - 2]! : p!, f.is[1], f.is[0] === 'rate')) { out.push({ k: 'op', v: 'rate', sp, local: true }, { k: 'unit', v: f.is[1], sp: false, local: true }); i += f.n; sp = false; continue; }
+    if (f && !alone && /^(?:one|rate)$/.test(f.is[0]) && (p!.local || p!.k === 'num' || (out[out.length - 2] || p!).k === 'num') && (forEach(p!.k === 'num' && money(out[out.length - 2]) ? out[out.length - 2]! : p!, f.is[1], f.is[0] === 'rate') || (p!.k === 'unit' && /^par /.test(t.slice(i, i + f.n))) /* (5 grammes par kilo) */)) { out.push({ k: 'op', v: 'rate', sp, local: true }, { k: 'unit', v: f.is[1], sp: false, local: true }); i += f.n; sp = false; continue; }
     // (15 l'heure was 15 L·h, 15 all'ora in Albanian money)
     if (f && p && p.k === 'num' && /^(?:l|all) /.test(t.slice(i, i + f.n))) { const v = t.slice(i, i + f.n).split(' ')[0]!; out.push({ k: 'name', v, sp, typed: v, bad: true }); i += f.n; sp = false; continue; }
     // (deux cents, 5 ratus: the hundreds of the digit before; 5 cent and 3 cents are money)
@@ -90,10 +90,10 @@ function tokens(t: string): Tok[] | null {
     // (un millón, cien, mil with no number before: a number of its own, so that la mitad de un millón and 15% de cien are read too)
     if (w && !glued && w.is[1] === 'hundred') { out.push({ k: 'num', v: '100', sp, local: true }); i += w.n; }
     else if (w && w.is[0] === 'num') { out.push({ k: 'num', v: w.is[1], sp, local: true }); i += w.n; }
-    else if (w && !glued && alone && w.is[0] !== 'half' && BIG.test(w.is[1])) { out.push({ k: 'num', v: '1', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; }
+    else if (w && !glued && alone && !(p && /^(?:to|[/÷])$/.test(p.v)) /* (36 en docenas, 5 °/dozzina) */ && w.is[0] !== 'half' && BIG.test(w.is[1])) { out.push({ k: 'num', v: '1', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; }
     else if (w && w.is[0] === 'cents') { out.push({ k: 'unit', v: 'cents', sp, local: true, raw: t.slice(i, i + w.n) }); i += w.n; }
     else if (w && w.is[0] === 'more') { const n = out[out.length - 2]; if (!p || p.k !== 'unit' || !n || n.k !== 'num' || !/^\d+$/.test(n.v)) return null; n.v += '.5'; p.local = true; i += w.n; }
-    else if (w && /^(?:one|half)$/.test(w.is[0])) { out.push({ k: 'num', v: w.is[0] === 'one' ? '1' : '0.5', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; } else if (w) { out.push({ k: w.is[0] as Tok['k'], v: w.is[1], sp, local: true, typed: t.slice(i, i + w.n) }); i += w.n; } else {
+    else if (w && /^(?:one|half)$/.test(w.is[0])) { out.push({ k: 'num', v: w.is[0] === 'one' ? '1' : '0.5', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; } else if (w && w.is[1] === 'to' && p && p.v === 'to' && t.slice(i) === 'in') { out.push({ k: 'unit', v: 'in', sp, local: true }); i += 2; } /* (5 Meter in in) */ else if (w) { out.push({ k: w.is[0] as Tok['k'], v: w.is[1], sp, local: true, typed: t.slice(i, i + w.n) }); i += w.n; } else {
       re.lastIndex = i;
       const m = re.exec(t)!;
       if (glued && !m[1] && !m[2] && /\p{L}/u.test(m[0])) return null; // (a word that is not in the table)
@@ -108,13 +108,16 @@ function tokens(t: string): Tok[] | null {
 const SIGNS = /^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i; // (the English words of the tree: 3 Tausend minus 5)
 const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && !/^(?:ans|[xz])$/i.test(x.v) && !SIGNS.test(x.v) && !mine(x.v) && (!meaningOf(x.v, '(').is.startsWith('function') || /^(?:Si|Ci|Chi)$/.test(x.v) || (long && /^im$/i.test(x.v))); // (50 Euro im Monat was 0: the imaginary part of a month; Si 5 dólares en euros €1.36: the sine integral)
 const coin = (x: Tok | undefined): boolean => !!x && x.k === 'unit' && !!x.local && /^(?:[A-Z]{3}|\p{Sc})$/u.test(x.v);
+// (5 metros a cm, 5 metros a pulgadas: the tree reads the a between two units of one kind as to)
+const toward = (x: Tok, a: Tok | undefined, b: Tok | undefined): boolean => x.v === 'a' && !!a && !!b && a.k === 'unit' && b.k === 'unit' && !!kindOf(a.v) && kindOf(a.v) === kindOf(b.v);
+// (5 l en litres, 5 am in Meter, 5 metros en mi: a unit after its number or as what is asked for)
 // (5 no metros, 3 metros + das Meter, 5 cm dem 30 Stunden: a small word of the language beside a word of it; 5 l, 5 ha and 5 mi are litres, hectares and miles, 5 mA is typed so, WD-3)
-const little = (x: Tok, a: Tok | undefined, b: Tok | undefined): boolean => !x.local && !!x.v && tiny.has(x.v.toLowerCase()) && (x.v.length === 1 ? true : /^(?:\p{L}\p{Ll}*|\p{Lu}+)$/u.test(x.v)) && !(a && a.k === 'num' && !coin(b) && /^(?:a|l|d|c|ha|mi|\p{Lu})$/u.test(x.v)) && !mine(x.v);
+const little = (x: Tok, a: Tok | undefined, b: Tok | undefined): boolean => !x.local && !!x.v && tiny.has(x.v.toLowerCase()) && (x.v.length === 1 ? true : /^(?:\p{L}\p{Ll}*|\p{Lu}+)$/u.test(x.v)) && !(a && a.k === 'num' && ((!coin(b) && /^(?:a|l|d|c|ha|mi|\p{Lu})$/u.test(x.v)) || !b || b.k === 'op' || b.k === 'sign')) && !(a && a.k === 'op' && a.v === 'to' && !b) && !((!a || /^(?:op|sign|lead)$/.test(a.k)) && (!b || /^(?:op|sign|post)$/.test(b.k))) /* (c × 5 secondes, 5 metros × e: a factor of its own) */ && !toward(x, a, b) && !mine(x.v);
 function stray(l: readonly Tok[], i: number): boolean {
   const x = l[i], a = l[i - 1], b = l[i + 1], c = l[i + 2];
   if (x.bad || (little(x, a, b) && (x.sp || !a) && (!b || b.sp || (b.k === 'sign' && b.v !== '(')) && l.some((y) => y.local && y.k !== 'op'))) return true;
   if (!b) return false;
-  if (x.k === 'op' && x.v === 'to' && !glued && ((b.k === 'op' && b.v === 'to' && !(a && a.k === 'num')) || (b.k === 'num' && b.local && !!a && a.k === 'unit') || (a && a.k === 'num' && !money(l[i - 2]) && b.k === 'unit' && (x.typed || '').toLowerCase() !== 'in'))) return b.sp; // (5 Dollar in zu Euro, 5 zu Dollar)
+  if (x.k === 'op' && x.v === 'to' && !glued && ((b.k === 'op' && b.v === 'to' && !(a && a.k === 'num')) || (b.k === 'num' && b.v === '1' && b.local && !!a && a.k === 'unit' && !(c && BIG.test(c.v))) || (a && a.k === 'num' && !money(l[i - 2]) && b.k === 'unit' && (x.typed || '').toLowerCase() !== 'in'))) return b.sp; // (5 Dollar in zu Euro, 5 zu Dollar)
   if (!a && !glued && x.k === 'op' && x.v === 'to' && (x.typed || '').length > 1) return b.k === 'num' || b.k === 'unit'; // (zu 5 Dollar in Euro)
   // (일달러, 分美元, 5일달러: a day or a minute times money; 5百萬美元 is a number)
   if (x.k === 'unit' && x.local && glued) return !BIG.test(x.v) && (coin(b) || (b.k === 'num' && coin(c) && !coin(x))); // (一小時5美元 is a price)
@@ -123,7 +126,7 @@ function stray(l: readonly Tok[], i: number): boolean {
   if (a && a.local && a.k === 'op' && b.local && b.k === 'op' && chance(x)) return x.sp && b.sp && a.v === '+' && b.v === '−';
   // (5 euro e 50 was 680 €, 1 kg e 200 544 kg, by the e of 2.718; 3 kg a 5 €/kg 15 a·€: the and, the at of the language; 3 km e 2 m is read)
   if (x.typed && !glued && (x.typed.length === 1 ? /^(?:and|to)$/ : x.typed.toLowerCase() === 'in' ? /(?!)/ : /^to$/).test(x.v)) return x.sp && b.sp && b.k === 'num' && !!a && (a.k === 'unit' || money(a) || (a.k === 'num' && !!l[i - 2] && /\p{Sc}/u.test(l[i - 2]!.v))) && !(x.v === 'and' && c && c.k === 'unit');
-  if (!chance(x) || !b.sp) return false;
+  if (!chance(x) || !b.sp || toward(x, a, b)) return false;
   const next = b.k === 'num' || (b.k === 'unit' && !!b.local);
   if (!a || a.v === 'what') return next || ((chance(b) || (x.v.length > 1 && b.k === 'name' && !b.local && chance(x))) && !!c && c.sp && c.k === 'num'); // (quanto é o dólar em reais)
   if (!x.sp || !next) return false;

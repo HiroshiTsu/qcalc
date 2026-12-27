@@ -39,7 +39,7 @@ const LEFT: Record<string, readonly string[]> = {
   it: ['5 + 3', '5 m in cm', '15 di 200', '5 più', 'più', '2 e', '3 + e', 'radice di', 'radice di 9 m', '5 di aprile'],
   id: ['5 + 3', '5 m ke cm', '15 dari 200', '5 tambah', '2 ons', 'akar 9 m', '3 dan 4'],
   ko: ['5 + 3', '사과 3 더하기 4', '200의 15', '5 더하기', '의', '3의 배'],
-  'zh-TW': ['5 + 3', '蘋果3加4', '200的15', '5加', '的', '10除4', '100元換成美元', '攝氏25度', '5乘8是多少?'],
+  'zh-TW': ['5 + 3', '蘋果3加4', '200的15', '5加', '的', '10除4', '100港元換成美元', '5人民幣元', '攝氏25度', '5乘8是多少?'],
   ja: ['5 + 3', '家賃 + 3', 'りんご3', '5インチを', 'インチ足す', '大さじ2']
 };
 for (const lang of Object.keys(READ)) {
@@ -237,7 +237,7 @@ test('WD2: 1 kg e 200, 3 kg a 5 €/kg, 50 Euro im Monat are not worked out by a
 });
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
 const STRAY: Record<string, readonly string[]> = {
-  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '5 metros a quilômetros', '2 horas um minuto', '5 dólares o euro', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
+  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '2 horas um minuto', '5 dólares o euro', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
   es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
   fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
   ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']
@@ -247,6 +247,15 @@ const KEPT: Record<string, readonly (readonly [string, string])[]> = {
   'pt-BR': [['um dólar em reais', '1 USD to BRL'], ['quanto é o dólar em reais', '1 USD to BRL'], ['o euro em reais', '1 EUR to BRL'], ['5 × a hora em minutos', '5 × 1 h to min'], ['sin 5 graus', 'sin 5 deg'], ['quanto é 5 dólares em reais', '5 USD to BRL'], ['10 reais por hora', '10 BRL/h'], ['10 dólares a hora', '10 USD/h'], ['60 km a hora', '60 km/h'], ['5 dólares o quilo', '5 USD/kg'], ['3 dólares a dúzia', '3 USD/dozen']], es: [['5 dólares en euros', '5 USD to EUR'], ['total 5 metros en cm', 'total 5 m to cm'], ['3 km y 2 m', '3 km + 2 m']],
   de: [['3 Tausend minus 5', '3 thousand minus 5'], ['das Dollar in Euro', '1 USD to EUR']], ko: [['3만5천', '35000'], ['5달러를 원으로', '5 USD to KRW']], 'zh-TW': [['3千5', '3500'], ['二萬五', '25000'], ['三千五百二', '3520'], ['一百五十', '150'], ['三千五', '3500'], ['2萬5千美元', '25000 USD'], ['一美元換成日圓', '1 USD to JPY']], ja: [['3千5百', '3500'], ['三千五', '3005'], ['二万五千', '25000'], ['三メートルをcm', '3 m to cm']]
 };
+// (BR-1, 2.3.2) what 2.3.1 read, and the small words of WD-3 had taken away: a unit after its number or as what is asked for, a rate of one kind, the a between two units
+test('BR1: small words that are units stay units where a unit stands', () => {
+  const T: Record<string, readonly (readonly [string, string])[]> = {
+    es: [['5 kilómetros a mi', '5 km to mi'], ['5 metros en mi', '5 m to mi'], ['5 mi + 3 kilómetros', '5 mi + 3 km'], ['5 cm por metro', '5 cm/m']], fr: [['5 cm par mètre', '5 cm/m'], ['5 grammes par kilo', '5 g/kg'], ['5 hectares en a', '5 ha to a'], ['5 litres en l', '5 L to l'], ['5 ans en d', '5 year to d']],
+    de: [['5 am in Meter', '5 am to m'], ['10 am + 5 Meter', '10 am + 5 m'], ['5 Liter in da', '5 L to da'], ['5 Meter in in', '5 m to in']], it: [['5 ettari in ha', '5 ha to ha'], ['5 metri in in', '5 m to in']],
+    'pt-BR': [['5 metros a cm', '5 m a cm'], ['5 metros a quilômetros', '5 m a km'], ['2 horas a min', '2 h a min'], ['5 hectares em a', '5 ha to a']]
+  };
+  try { for (const [lang, l] of Object.entries(T)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal((localExpr(t) || t).replace(/ +/g, ' ').replace(/ ?\/ ?/g, '/'), e, lang + ' ' + t); } } finally { useWords(null); }
+});
 test('WD1: a word that is a unit by chance is left to the tree, which names what it does not know', () => {
   try {
     for (const [lang, l] of Object.entries(STRAY)) { useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(/^(?:ja|ko|zh-TW)$/.test(lang) ? r === '' : r === '' ? lang !== 'de' : r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); } }
