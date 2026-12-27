@@ -328,7 +328,7 @@
     setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
   }
   boot();
-  }
+  });
   // 1.12.0: only the file of the texts of the language in use is loaded (each is about 90 KB of
   // script that the phone had to read at every start). Without it (it could not be loaded) the
   // page is in English, as tr() gives the English text for a text it does not find.

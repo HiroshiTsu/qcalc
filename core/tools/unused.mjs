@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
+// (start() of app.js: const start = (function start() {…}), compiled while it is read, item 46; before 2.3.2 a declaration)
+const startFn = (s) => { if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start') return s; if (!ts.isVariableStatement(s)) return null; let i = s.declarationList.declarations[0].initializer; while (i && ts.isParenthesizedExpression(i)) i = i.expression; return i && ts.isFunctionExpression(i) && i.name && i.name.text === 'start' ? i : null; };
 const text = readFileSync(join(repo, 'app', 'assets', 'app.js'), 'utf8');
 const sf = ts.createSourceFile('app.js', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
 const lineOf = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
@@ -27,7 +29,7 @@ for (const st of sf.statements) {
   while (ts.isParenthesizedExpression(f)) f = f.expression;
   if (!ts.isFunctionExpression(f)) continue;
   levels.push(f.body);
-  for (const s of f.body.statements) if (ts.isFunctionDeclaration(s) && s.name && s.name.text === 'start' && s.body) levels.push(s.body);
+  for (const s of f.body.statements) if (startFn(s) && startFn(s).body) levels.push(startFn(s).body);
 }
 const fns = [];
 for (const body of levels) for (const st of body.statements) {

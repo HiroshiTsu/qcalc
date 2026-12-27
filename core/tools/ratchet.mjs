@@ -330,7 +330,7 @@ function caches() {
   const isFn = (n) => ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n) || ts.isGetAccessor(n) || ts.isSetAccessor(n);
   const fnOf = (n) => { for (let p = n.parent; p; p = p.parent) if (isFn(p)) return p; return null; };
   let start = null;
-  (function find(n) { if (start) return; if (ts.isFunctionDeclaration(n) && n.name && n.name.text === 'start') { start = n; return; } ts.forEachChild(n, find); })(sf);
+  (function find(n) { if (start) return; if ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)) && n.name && n.name.text === 'start') { start = n; return; } ts.forEachChild(n, find); })(sf);
   // (a tool's script: its one function of the top, run once when it is read, holds what lives as long as the page, as start() of app.js)
   const longScope = (f) => !f || f === start || (FILE !== 'app.js' && !fnOf(f));
   // whether a function made in a call runs only while that call runs: a callback of an array method, a function run at once, or a helper
