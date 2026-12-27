@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { constantIn, lettersAt, spread } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { SPELT } from '../src/functions.ts';
+import { readTeX } from '../src/texread.ts';
 import { forEngine } from '../src/write.ts';
 import { decidedNames, definitionRead, engineName, isPair, namesIn, ownTyped, unitsKept } from '../src/vars.ts';
 import { givenNames, ownAs, ownBody, ownFunction, ownValue, useDefined } from '../src/symbols.ts';
@@ -112,4 +113,9 @@ test('OF-2 (after 2.3.1) and one called as a word, a unit or a constant that the
   const list = ['pct', 'kilo', 'half', 'million', 'lim', 'loge', 'sind', 'ln2', 'log3', 'by', 'of', 'per', 'percent', 'square', 'raíz'];
   useDefined(() => [], (n) => list.includes(n));
   try { for (const w of list) assert.deepEqual([w + '(3)', '2 + ' + w + '(5)', w + '²(3)', w + '^2(3)'].map((t) => String(sent(t)).replace(/[ ]/g, '')), [w + '(3)', '2+' + w + '(5)', w + '(3)^2', w + '(3)^2'], w); } finally { useDefined(null); }
+});
+test('OF-3 (after 2.3.1) one called sen or tg in the textbook input: read back as it is, so that the field stays the textbook\'s', () => {
+  const read = (l: string): string => String(forEngine(readTeX(l, ownFunction, false))), rows = [['\\operatorname{sen}\\left(3\\right)+1', 'sen(3)+1', 'sin(3)+1'], ['\\operatorname{tg}\\left(3\\right)^{2}', 'tg(3)^2', 'tan(3)^2'], ['\\mathrm{sen}(3)', 'sen(3)', 'sin(3)']] as const, flat = (s: string): string => s.replace(/ /g, '');
+  for (const [l, , built] of rows) assert.equal(flat(read(l)), built, l);
+  useDefined(() => [], (n) => n === 'sen' || n === 'tg'); try { for (const [l, own] of rows) assert.equal(flat(read(l)), own, l); } finally { useDefined(null); }
 });
