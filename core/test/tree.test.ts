@@ -583,3 +583,9 @@ test('a word that is a unit or a money, converted from or to money', () => {
   for (const [t, w] of [['100 sek to jpy', '100 SEK to JPY'], ['100 mnt to €', '100 MNT to €'], ['100 Sek to usd', '100 SEK to USD']] as const) assert.equal(sent(t).toUpperCase(), sent(w).toUpperCase(), t);
   for (const t of ['100 sek', '30 sek to min', '5 mnt to s', '60 sek to mnt']) assert.equal(parse(t).k, 'refused', t);
 });
+test('money by money for each hour is as metres by metres a second (VO-6): $100 ÷ $20/h is 5 h, as 100 $ ÷ 20 $/h', () => {
+  for (const [t, want] of [['$100 ÷ $20/h', '$100 ÷ ($20/h)'], ['$100/$20/h', '$100 ÷ ($20/h)'], ['100 dollars ÷ 20 dollars/hour', '100 dollars ÷ (20 dollars/hour)'], ['100 dollars ÷ 20 dollars per hour', '100 dollars ÷ (20 dollars/hour)'], ['3 ÷ 4 yen/kg', '3 ÷ (4 yen/kg)'], ['$5/2 kg', '$5 ÷ (2 kg)'],
+    ['100 USD ÷ 20 USD/h', '100 USD ÷ (20 USD/h)']] as const) assert.equal(sent(t), sent(want), t);
+  all({ '$100 ÷ $20 × 3': '($*100)/($*20)*3', '$100/4': '($*100)/4', '1/2 dollars': '(1/2)*dollars', '10/2 dollars': '(10/2)*dollars', '$5/2': '($*5)/2' });
+});
+

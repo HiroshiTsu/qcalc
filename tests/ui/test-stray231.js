@@ -7,10 +7,10 @@ const { chromium, open, counter } = require('./lib-review210.js');
 // (an address may stand as the first argument, as ui-walk.sh gives it: it was taken for a language, and nothing was tested, ST-1)
 const ARGS = process.argv.slice(2), BASE = ARGS.find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), ONLY = ARGS.find((x) => !/^http/.test(x));
 const T = {
-  'pt-BR': [['no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
-  de: [['das Dollar in Euro', 'das 5 Meter in cm', 'um 5 Dollar in Euro'], [['5 Meter in cm', '500 cm']]],
+  'pt-BR': [['5 a hora em minutos', 'no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
+  de: [['das 5 Meter in cm', 'um 5 Dollar in Euro'], [['5 Meter in cm', '500 cm']]],
   es: [['e 5 dólares en euros', 'no 5 dólares en euros'], [['5 metros en cm', '500 cm']]], ko: [['일달러를 원'], [['3만5천', '35,000']]],
-  'zh-TW': [['分美元換成日圓', '一5公尺換成cm'], [['2萬5千', '25,000'], ['一公尺換成cm', '100 cm']]], ja: [['3千5', '1百5'], [['3千5百', '3500'], ['三メートルをcm', '300 cm']]]
+  'zh-TW': [['分美元換成日圓', '一5公尺換成cm'], [['二萬五', '25,000'], ['3千5', '3500'], ['2萬5千', '25,000'], ['一公尺換成cm', '100 cm']]], ja: [['3千5', '1百5'], [['3千5百', '3500'], ['三メートルをcm', '300 cm']]]
 };
 (async () => {
   const b = await chromium.launch(), came = [], not = []; let tried = 0;

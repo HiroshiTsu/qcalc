@@ -20,3 +20,10 @@
 - fix/scales-231 = 6cb437421（QCalc実装6、SC-1・SC-2・PT-2。中に names-231 = 02f2b612）を合わせた。`o dólar em reais`・`a hora em minutos` は 1 つの物として読み、`三千五`（中国語）は 3500 と読む（どちらも実装6 の決め方。上の WD-1 の説明のうち、この 2 つは「断る」から「読む」に変わった）。
 - 合わせて見つけた物：PT-2 で `a hora` が語になったため、`10 dólares a hora` が 10 $·h（正しくは 1 時間あたり）になる。単位のすぐ後の `um・uma・o・a` は語の頭と見ず、断る（localwords.ts の tokens の 2 行）。
 - 合流の後に流した試験：localwords.test、npm test 681、words-lang.cjs（212,144 で違い 0）、test-stray231 3/3、test-scales231 34/34、test-wordslang231 7/7、ratchet、typecheck（6.0.3）、check:core・app・map。core は 540,858 バイト。流していない：全体試験、実機、check.yml のほかの段。
+
+## 合流の時に決めた事（レビュー担当、2026-12-28 0:2x）
+
+- fix/scales-231（SC-2・PT-2）と同じ所を直していたので、次のようにそろえた。
+  - 中国語の `二萬五`・`三千五`・`一百五`・`3千5` は、断らずに 25,000・3,500・150・3,500 と読む（SC-2。話す時のふつうの読み方で、20,005 は `二萬零五` と言う）。日本語の `3千5` は断る。
+  - ポルトガル語の `o dólar em reais`・`a hora em minutos` は 1 つとして読む（PT-2）。ただし、数・単位・名前のすぐ後の `a hora`・`o quilo`（`10 dólares a hora`、`5 dólares o quilo`。「1 時間につき」の意味）は読まずに木へ渡し、断る。PT-2 だけだと 10 USD·h という違う値になっていた。
+- コアの大きさ：540,648 バイト（決まりは 550,000）。

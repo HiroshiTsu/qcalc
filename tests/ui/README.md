@@ -74,6 +74,12 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-unitlist231.js` | (after 2.3.1, UL-1, UL-2) "Convert" of the list of units (chain, grain, the atomic units); the converter: grains, chains, min/km and km/h both ways |
 | `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
 | `test-stray231.js` | (2.3.1, WD-1) A word outside the table that is a unit or a constant by chance gives no other value (o dólar em reais, e 5 dólares en euros, 3千5) |
+| `test-article231.js` | (2.3.2, VO-1 to VO-6) Numbers in words and what is said with them: a hundred, half an hour, un metro, 5 dollars 50 cents, 10 dollars an hour, 60 km à l'heure; $100 ÷ $20/h is 5 h |
+| `test-scales231.js` | (2.3.1, SC-1, SC-2, PT-1, PT-2) 1 juta 200 ribu, 2 mil 500 are one number; 一百二 is 120; um dólar, o dólar em reais |
+| `test-speak231.js` | (2.3.2, SP-1, SP-2) Formulas that are not the same are not read aloud in the same words |
+| `test-pastetex231.js` | (2.3.2, TX-1 to TX-4) LaTeX pasted from other programs: \ln{(2+3)}^{2}, a derivative at a point, \text{m/s} |
+| `test-echo231.js` | (2.3.2, EQ-1) A function outside its range is no answer that repeats the question: root(−16, 4), erfinv(2) |
+| `test-wordsfile232.js` | (2.3.2) The readers of words (15% de 200, 60 km an hour) in a script read after the first screen: "=" waits for them, and without them the rest works |
 | `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
 | `test-graphwritten234.js` | （次の版、next-34b）グラフの札の数と点の書き方：マイナスは −、小数点が「,」の言語の点は (x; y)、とても小さい数は E |
 | `test-listorder231.js` | （2.3.1、GZ-1・GZ-2）solve() の正確な値と近似値が同じ並び（方程式 120）、ans と #1 も同じ並び、グラフの零点と面積、別の式を描いたら前の零点の一覧が消える |
@@ -249,6 +255,12 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-unitlist231.js` | （2.3.1 の後、UL-1・UL-2）単位の一覧の「Convert」（chain、grain、原子単位）と、換算の画面の grain・chain・min/km ⇄ km/h |
 | `test-next1-231.js` | （2.3.1、D-195）sin や √ のキーだけ・gcd(12,) で、入力中は赤い誤りを出さない（＝ では出す）、閉じかっこが二重にならない、#1π は 5π ≈、5 choose 2、now to JST など意味が 1 つの時間帯 |
 | `test-stray231.js` | （2.3.1、WD-1）ことばの表に無い字が、たまたま単位や定数の名前でも、黙って違う値にしない（o dólar em reais、e 5 dólares en euros、3千5） |
+| `test-article231.js` | （2.3.2、VO-1〜VO-6）言葉の数とその言い方：a hundred、half an hour、un metro、5 dollars 50 cents、10 dollars an hour、60 km à l'heure。$100 ÷ $20/h は 5 h |
+| `test-scales231.js` | （2.3.1、SC-1・SC-2・PT-1・PT-2）1 juta 200 ribu、2 mil 500 は 1 つの数、一百二 は 120、um dólar・o dólar em reais |
+| `test-speak231.js` | （2.3.2、SP-1・SP-2）違う式が、読み上げで同じ言葉にならない |
+| `test-pastetex231.js` | （2.3.2、TX-1〜TX-4）ほかのソフトの LaTeX の貼り付け：\ln{(2+3)}^{2}、点での微分、\text{m/s} |
+| `test-echo231.js` | （2.3.2、EQ-1）範囲の外の関数が、問いのままの「答え」にならない：root(−16, 4)、erfinv(2) |
+| `test-wordsfile232.js` | （2.3.2）言葉の読み手（15% de 200、60 km an hour）は、最初の画面の後に読む別のファイル：「=」は待ち、読めなくてもほかは動く |
 | `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
 | `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |
 | `test-everyscreen230.js` | （2.3.0、NG-850〜852・855）全部の画面で：戻るボタンは 1 つずつ閉じる、読み上げの名前と順番、とても速い 2 度押しは 1 回と同じ（`--do back,read,taps`、`--part 1/4`、`--only`、`--lang de`。全部で 80 分。分けて並べて流す） |

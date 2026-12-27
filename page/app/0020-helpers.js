@@ -305,7 +305,9 @@
   // The rest of the page starts in start(), at the end of this file: at once in English and
   // Japanese, and after the file of the texts of the language has been loaded in the others (1.12.0;
   // until 1.11.0 index.html loaded all five files at every start).
-  function start() {
+  // ((2.3.2, item 46) in brackets, as a function called at once: the browser compiles it while app.js is being read (beside the page). As a declaration all of it, 3.5 MB, was
+  // looked through, thrown away and read a second time when it was called: 190 ms of the start, on a page 4 times slowed)
+  const start = (function start() {
   // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
   // under the names they had here; first in the function, so that they are there wherever they are used
   const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;

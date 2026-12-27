@@ -75,6 +75,8 @@ with zipfile.ZipFile(proto) as src, zipfile.ZipFile(out, 'w') as z:
             add(z, 'base/manifest/AndroidManifest.xml', src.read(n))
     add(z, 'base/dex/classes.dex', open(dex, 'rb').read())
     for n in names:
+        if n == 'assets/app.js':
+            continue  # ((2.3.2, item 46) the page in one script, for the tests: the app reads app-1.js and app-2.js)
         if n == 'resources.pb' or n.startswith('res/') or n.startswith('assets/'):
             add(z, 'base/' + n, src.read(n))
     add(z, 'base/lib/arm64-v8a/libqalcengine.so', open(engine, 'rb').read())

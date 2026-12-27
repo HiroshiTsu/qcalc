@@ -158,3 +158,11 @@ test('AS-1 an answer in two forms pasted back is its exact form; a comparison, a
   for (const t of ['x = 5', '1/2 = 0.6', '1/2 = 0.5 m', '5/2 m = 2.5 cm', '3 + 4 = 7', '6/3 = 2 = 2', '2x ≈ 3', 'x ≈ 0.785', '1/0 = 0', '27/32', '0.84375', '', '1/2 = x', 'a := 1/2', '1/2 = 0.5\n1/4 = 0.25', '−1 + 1/2 = 0.5']) assert.equal(pastedAnswer(t, '.'), null, t);
   assert.equal(pastedAnswer('1/8 = 0.125', ','), null); // (0.125 is 125 with a decimal comma)
 });
+test('AN12 a function outside its range that came back as it was typed is no answer (2.3.2, EQ-1)', () => {
+  for (const [t, w] of [['root(−16, 4)', 'evenroot'], ['root(−5, 6) + 1', 'evenroot'], ['5^(1/4) × e^(1/4) × root(−1, 4) ≈ 1.92006584190108 × root(−1, 4)', 'evenroot'], ['erfinv(2)', 'pole'], ['arg(0)', 'pole'], ['bessely(3, 0)', 'pole'], ['binomial(−2, −3)', 'none'], ['even(2.5)', 'none'],
+    ['1.77245385090552 − igamma(0.5, −2)', 'none'], ['root(−8, 3)', 'none']] as const) assert.equal(why(t), w, t);
+  // "Always exact" keeps what has a value; beside an unknown it stays, as before
+  for (const t of ['erfinv(0.5)', 'root(2, 3)', 'bessely(1, 2)', 'arg(3)', 'Li(2, 0.5)']) assert.equal(why(t, { exact: true }), '', t);
+  for (const t of ['root(−16, 4)', 'erfinv(2)', 'arg(0)']) assert.notEqual(why(t, { exact: true }), '', t);
+  for (const t of ['x + root(−16, 4)', 'root(x, 4)', '2 × ∛(5)', '√(2) ≈ 1.4142135623731']) assert.equal(why(t), '', t);
+});

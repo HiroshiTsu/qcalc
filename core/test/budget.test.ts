@@ -94,6 +94,13 @@ test('the core script app/assets/qalc-core.js stays under 550,000 bytes', () => 
   assert.ok(n < 550000, n + ' bytes');
 });
 
+// (2.3.2, item 46 and the reviewer of 12-28) the readers of the words of an expression (spoken.ts, localwords.ts, voice.ts) are in qalc-words.js, which is read when the first screen is there: 39,510 bytes; the
+// core without them 506,941. The budget of the core stays; theirs is for what a page reads a moment later
+test('the script of the words app/assets/qalc-words.js stays under 45,000 bytes', () => {
+  const n = statSync(new URL('../../app/assets/qalc-words.js', import.meta.url)).size;
+  assert.ok(n < 45000, n + ' bytes');
+});
+
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
   for (const l of LANGS) {
     const t0 = process.cpuUsage(), a = nameIndex(l), used = process.cpuUsage(t0), ms = (used.user + used.system) / 1000; // (the processor's time: the clock goes on while others have it)

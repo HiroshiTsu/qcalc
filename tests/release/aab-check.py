@@ -37,14 +37,14 @@ if a.old: print(f'- 比べた相手 {Path(a.old).name}：{num(Path(a.old).stat()
 # ---- against the tree
 print('\n### 中に入っている物とリポジトリ\n\n| 確かめたこと | 結果 | 値 |\n|---|---|---|')
 have = {n[len('base/assets/'):] for n in F if n.startswith('base/assets/')}
-want = {str(f.relative_to(tree / 'app/assets')) for f in (tree / 'app/assets').rglob('*') if f.is_file()}
+want = {str(f.relative_to(tree / 'app/assets')) for f in (tree / 'app/assets').rglob('*') if f.is_file()} - {'app.js'}  # (app.js: the page in one script, for the tests; the app has app-1.js and app-2.js)
 # (aapt leaves these out by itself: names that start with a dot, and so on)
 ok('assets に足りない物がない', not want - have, ', '.join(sorted(want - have)[:8]) or f'{len(want)} ファイル')
 extra = have - want
 ok('assets に、リポジトリにない物がない', all(re.match(r'(dexopt/|materials/|.*\.filamat$)', n) for n in extra), ', '.join(sorted(extra)[:8]) or 'なし')
 diff = [n for n in sorted(have & want) if z.read('base/assets/' + n) != (tree / 'app/assets' / n).read_bytes()]
 ok('assets の中身がすべて同じ', not diff, ', '.join(diff[:8]) or f'{len(have & want)} ファイルの中身を比べた')
-key = [('base/assets/app.js', 'app/assets/app.js'), ('base/assets/qalc-core.js', 'app/assets/qalc-core.js')] + [('base/lib/arm64-v8a/' + f.name, str(f.relative_to(tree))) for f in sorted((tree / 'app/jniLibs/arm64-v8a').glob('*.so'))]
+key = [('base/assets/app-1.js', 'app/assets/app-1.js'), ('base/assets/app-2.js', 'app/assets/app-2.js'), ('base/assets/qalc-core.js', 'app/assets/qalc-core.js')] + [('base/lib/arm64-v8a/' + f.name, str(f.relative_to(tree))) for f in sorted((tree / 'app/jniLibs/arm64-v8a').glob('*.so'))]
 for n, t in key:
     h = sha(z.read(n)) if n in F else 'ない'; ok(f'`{Path(n).name}` の SHA-256', h == sha((tree / t).read_bytes()), h)
 signed = [n for n in F if re.match(r'META-INF/.*\.(RSA|DSA|EC|SF)$', n)]; ok('署名がない', not signed, ', '.join(signed) or '本人が自分の PC で署名する')
