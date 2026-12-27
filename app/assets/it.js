@@ -3991,8 +3991,9 @@
       const hint = el('div', { class: 'form-hint', text: T('t.a-frequency-in-hz-or-with.457db3', 'A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
         '周波数は Hz、または単位つき（44.1 kHz）。時間は秒、または単位つき（3 min 20 s）。データ量 = fs × ビット数 × チャンネル数 × 時間（ビット）、÷ 8 でバイト。ここでの MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。数はすべてエンジンで計算します。') });
       let seq = 0;
+      const gen = { next: () => ++seq };
       const run = A.answersOf([out], async () => {
-        const my = ++seq;
+        const my = gen.next();
         keep('pcm', { f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value });
         msg.textContent = '';
         try {
@@ -4047,7 +4048,7 @@
             el('div', { class: 'it-note', text: T('t.mb-1-000-000-bytes-as-in-the.0a3016', 'MB: 1,000,000 bytes (as in the exams); MiB: 1,048,576 bytes.', 'MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。') }));
           out._last = { bytes: bytes.v, total: total.v, rate: rate.v, lev: lev.v, per1: per1.v, half: half.v, ok };
         } catch (e) { if (my !== seq) return; out.textContent = ''; msg.textContent = errText(e); out._last = null; }
-      }, 300);
+      }, 300, gen);
       for (const i of [inF, inN, inC, inT, inM]) i.addEventListener('input', run);
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
         [T('t.cd-1-min.531b47', 'CD (1 min)', 'CD（1 分）'), PCM_EX.cd], [T('t.telephone-1-s.047d10', 'Telephone (1 s)', '電話（1 秒）'), PCM_EX.tel], [T('t.voice-10-min.fbe941', 'Voice (10 min)', '音声（10 分）'), PCM_EX.voice]
@@ -5853,8 +5854,9 @@
     const get = () => { const v = {}; for (const k of Object.keys(ins)) v[k] = ins[k].get(); return v; };
     const set = (v) => { for (const k of Object.keys(v || {})) if (ins[k]) ins[k].set(v[k]); };
     let seq = 0;
+    const gen = { next: () => ++seq };
     run = A.answersOf([out], async () => {
-      const my = ++seq, v = get();
+      const my = gen.next(), v = get();
       onSave(v);
       let r;
       try { r = await m.compute(v, { stale: () => my !== seq, out, set: (k, x) => { if (ins[k]) { ins[k].set(x); run(); } } }); } catch (e) {
@@ -5877,7 +5879,7 @@
       if (r.steps && r.steps.length) out.append(stepsFold(r.steps, r.stepsTitle));
       for (const b of r.blocks || []) if (b) out.append(b);
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
-    }, 250);
+    }, 250, gen);
     node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(exampleOf(m, vals)); run(); }) : '', ...rows,
       // ((2.2.1, FX-G) f(x) of the numerical tools: its log is log10, the calculator's log(x) the natural one: said under the fields)
       m.fx ? el('div', { class: 'form-hint', 'data-fxlog': '1', text: 'log = ' + T('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）') }) : '', msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');

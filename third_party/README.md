@@ -12,7 +12,7 @@ These are the exact sources used to build the libraries inside the QCalc calcula
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu archive (https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/) | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0 (with Arb, used for special functions at a high precision) | The release tarball of https://github.com/flintlib/flint (https://github.com/flintlib/flint/releases/tag/v3.6.0) | GNU LGPL v3 or later |
 
-`SHA256SUMS` holds the checksums of the three files from Ubuntu, of the FLINT release, of the occt-import-js package and of the Giac archive (check them with `sha256sum -c SHA256SUMS`).
+`SHA256SUMS` holds the checksum of every archive here. `check.sh` checks them and that none is missing from the list; `fetch-sources.sh` runs it before it unpacks anything (2.3.1: until then the archive of libqalculate was not on the list).
 
 ### Giac (2.1.0: the symbolic calculations)
 
@@ -55,7 +55,7 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 | `libxml2_2.15.4+dfsg.orig.tar.xz` | libxml2 2.15.4 | Ubuntu の配布物（https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/） | MIT |
 | `flint-3.6.0.tar.gz` | FLINT 3.6.0（Arb を含む。高い精度の特殊関数に使用） | https://github.com/flintlib/flint のリリース版（https://github.com/flintlib/flint/releases/tag/v3.6.0） | GNU LGPL v3 以降 |
 
-`SHA256SUMS` は Ubuntu から入手した 3 つのファイル、FLINT のリリース版、occt-import-js のパッケージ、Giac の固めたファイルのチェックサムです（`sha256sum -c SHA256SUMS` で確認できます）。
+`SHA256SUMS` は、ここにある固めたファイル全部のチェックサムです。`check.sh` が、中身と、一覧に抜けがないことを確かめます。`fetch-sources.sh` は、展開する前に必ずこれを流します（2.3.1 から。それまで libqalculate のファイルが一覧にありませんでした）。
 
 ### Giac（2.1.0：記号計算）
 

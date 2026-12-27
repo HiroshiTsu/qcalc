@@ -37,7 +37,7 @@ QCalc 2.3.1 ha più valute, trova valute e unità con una ricerca e corregge alc
 - **“in” converte**: `5 ft in cm` è 152,4 cm, come con “to”; una riga sotto la risposta lo dice. Altrove “in” resta il pollice.
 - **Grafie e parole sconosciute**: `100 kmh`, `5 gm` e `3 HP` sono letti come 100 km/h, 5 g e 3 hp; una riga sotto la risposta lo dice. Se QCalc non conosce una parola, non calcola più e il messaggio dice quale. Le versioni precedenti moltiplicavano le sue lettere.
 - **QCalc chiede che cosa intendi**: per `6:2` (6:02 o 6 ÷ 2) e `9 to cm` (9 m to cm o 9 cm) mostra i due modi di scriverlo ([Come vengono lette le espressioni](#reading)).
-- **Risposte corrette**: `0,5 °C/W + 1,2 K/W` è 1,7 K/W (le versioni precedenti davano 274,85 K/W). Le risposte in dB restano di nuovo nella cronologia. Le risposte delle versioni precedenti nella cronologia restano come sono: rifai i calcoli importanti.
+- **Risposte corrette**: `0,5 °C/W + 1,2 K/W` è 1,7 K/W (le versioni precedenti davano 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` è 2/3 (prima dava 0): alcuni limiti erano sbagliati. Le risposte in dB restano di nuovo nella cronologia. Le risposte delle versioni precedenti nella cronologia restano come sono: rifai i calcoli importanti.
 - **Ritorno alle cifre**: dopo un tasto come sin nella pagina [[Functions]], le cifre (123) tornano da sole ([Le pagine dei tasti](#key-pages)).
 - **La prima schermata**: dopo l’installazione, nell’ultima riga scegli [[Simple]], [[Scientific (keys)]] o [[Conversion]].
 

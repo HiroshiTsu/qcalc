@@ -484,7 +484,6 @@
     // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
     box.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
-  let savingWhat = '';
   // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
   // cells parted by sep, each row ended by CR LF; the one writer of the tables of the tools, the statistics and the calculation notes
   const csvCell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
@@ -543,12 +542,7 @@
     if (csv === null) return;
     const d = clock.date(), z = (n) => String(n).padStart(2, '0');
     const name = 'QCalc-' + t.name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv';
-    savingWhat = 'table';
-    if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(name, 'text/csv', csv); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    fileSaved({ ok: true });
+    saveText('table', name, 'text/csv', csv);
   }
   // (1.16.0, the review of 11-24, T2) 1,234.50 × 1.19 / 0.01 was 146905.49999999997 and was rounded down to 1,469.05 (1,212 prices up to
   // 2,000.00 with the usual tax rates were one cent off): from 1.16.0 the quotient was read as a decimal of 12 significant digits first

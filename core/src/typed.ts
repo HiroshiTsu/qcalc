@@ -1,7 +1,7 @@
 // QCalc core: a tree (tree.ts) written as a person types it, for the field: what the textbook input shows there, goes to the history and is read again (2.2.1, S3 of
 // handoff/plan/one-parser-221.md). As few brackets as the rules of tree.ts leave; and it is read back once: a text that would not mean the same is
 // written with every bracket instead (write.ts), so that a rule missed here costs a bracket, never a value.
-import { isUnitName, parse, other, type Factor, type Tree } from './tree.ts';
+import { isUnitName, parse, other, properFraction, type Factor, type Tree } from './tree.ts';
 import { forEngine, ordered } from './write.ts';
 import { INFIX_NAMES, isBare, isPowered } from './functions.ts';
 import { KEY_FIELDS, keysOf, own, ownFunction } from './symbols.ts';
@@ -68,7 +68,7 @@ function write(n: Tree): string {
       for (const [i, q] of n.x.entries()) {
         if (!i) continue;
         if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; const near = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && !pc && n.x[i - 1].v.b === q.v.a && n.x[i - 1].v.k === 'pow' && beside(s, t) !== s + t;
-          s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (near: 3 − erf^x(2)60%, right after it: 60% of the 3, not of erf(2)^x as with a space, NG-840) // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
+          s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) || besideOne(n.x[i - 1].v, q.v) ? s + ' ' + t : beside(s, t); continue; } // (near: 3 − erf^x(2)60%, right after it: 60% of the 3, not of erf(2)^x as with a space, NG-840) // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
         const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? (ofUnit(q.v) ? '·' : '×') : ' ' + q.op + ' ';
         s += op + f(q, i);
       }
@@ -100,6 +100,8 @@ function write(n: Tree): string {
 }
 // (3 m of a value of where, or drawn upright: with its space, or it could be the m that has a value, NG-549)
 const ofUnit = (n: Tree): boolean => (n.k === 'pow' ? ofUnit(n.base) : n.k === 'name' && !!n.unit);
+// (1\frac12 of the notation, no brackets typed: 1 (1/2) with a space, which says how it was read (asks.ts, notices); in a book it is 1½, D-197)
+const besideOne = (l: Tree, n: Tree): boolean => (n.k === 'pow' ? besideOne(l, n.base) : l.k === 'num' && /^\d+$/.test(l.text) && properFraction(n) !== '');
 // what a tree means, as a text to compare: brackets around one thing, the kind of a product (3x, 3 × x) and the way a call is written are left out; a × b / c from
 // the left. The same means the same value; not all that have the same value are the same here (x + y, y + x)
 function meaning(n: Tree): string {

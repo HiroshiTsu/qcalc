@@ -1390,6 +1390,12 @@ export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree
 }
 /** m, s², a name of a unit alone. */
 export const isUnitName = (n: Tree): boolean => hasUnit(n);
+/** '1/2' for a fraction of two whole numbers below 1, what stands beside the whole number in 1½ (D-197); '' for anything else. */
+export function properFraction(n: Tree): string {
+  if (n.k !== 'prod' || n.side || n.x.length !== 2 || n.x[1].op !== '/') return '';
+  const [a, b] = n.x.map((f) => (f.v.k === 'num' && /^\d+$/.test(f.v.text) ? f.v.text : ''));
+  return a && b && BigInt(a) > 0n && BigInt(a) < BigInt(b) ? a + '/' + b : '';
+}
 function hasUnit(n: Tree): boolean {
   if (n.k === 'pow') return hasUnit(n.base);
   return n.k === 'name' && n.as === 'word' && isMeasure(n.name);

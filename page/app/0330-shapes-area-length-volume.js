@@ -764,7 +764,7 @@
         G.done = { k: sh.k, key: JSON.stringify(v) };
         if (G.link3d) modelValuesChanged(G.link3d);
       };
-      const run = QC.fn.answersOf([outs, amtVal], runNow, 220);
+      const run = QC.fn.answersOf([outs, amtVal], runNow, 220, G.gen);
       const choose = (k) => {
         G.k = k;
         const sh = cur();

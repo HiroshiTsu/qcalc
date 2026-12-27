@@ -64,14 +64,14 @@
   - button "∧ Logic and truth tables Truth tables with the columns between, tautologies, arguments, converse and contrapositive"
   - 'button "▦ Simplifying logic: Karnaugh map The smallest sum of products (Quine–McCluskey), steps with the laws, canonical forms"'
   - button "◎ Finite automata (DFA, NFA) A = ⟨K, Σ, δ, q₀, F⟩, the state diagram, run a string one symbol at a time"
-  - 'button "⇆ Regular expressions: test, read and convert Test strings with the parts in colours, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA"'
+  - 'button "⇆ Regular expressions: test, read and convert Test strings with the parts in colors, the railroad diagram and the meanings, every match, replace; NFA, DFA, the smallest DFA"'
   - button "↻ Sequential machines (Mealy, Moore) The state table (B/1), the diagram (1/0), the outputs of an input string step by step"
   - 'button "∿ PCM: the amount of data of sound Sampling frequency, bits and channels: the amount of data, the bit rate, 2ⁿ, the sampling theorem"'
   - button "⬡ Graph theory Kinds with reasons, four representations, walks by Mᵏ, Dijkstra step by step, Euler and Hamilton played"
   - 'button "⧗ PERT: the critical path on working days Earliest and latest times, floats, the critical path, dates on working days, a Gantt chart"'
-  - button "⊻ Pushdown automata (PDA) The stack drawn, one step at a time forwards and backwards; deterministic or not, the strings accepted"
-  - button "▭ Turing machines The tape and the head drawn, one step at a time forwards and backwards, a limit of steps"
-  - button "⒉ Number representation and errors Bases 2–36 with fractions, complements, IEEE 754 in colours, zoned and packed decimals, the errors of floating point"
+  - button "⊻ Pushdown automata (PDA) The stack drawn, one step at a time forward and backward; deterministic or not, the strings accepted"
+  - button "▭ Turing machines The tape and the head drawn, one step at a time forward and backward, a limit of steps"
+  - button "⒉ Number representation and errors Bases 2–36 with fractions, complements, IEEE 754 in colors, zoned and packed decimals, the errors of floating point"
   - button "⊐ Predicate logic and logic circuits ∀ and ∃ with counterexamples, gates, a circuit from an expression with switches, adders, flip-flops with a timing chart"
   - button "⊛ Information theory and codes Entropy, Huffman codes with the tree, run-length, parity, Hamming (7,4), CRC by long division, checksums, check digits"
   - button "⊢ Formal languages and syntax Infix, reverse Polish and Polish with the stack, the syntax tree and its orders, BNF derivations and trees, regular expression tests"
@@ -79,7 +79,7 @@
   - button "⏱ Queues, reliability, performance and networks M/M/1, Erlang B and C, availability of series, parallel and k-of-n systems with the diagram, MTBF and MTTR, CPI and MIPS, cache and disk access times, RAID, transfer time, line utilization, IPv4 subnets in binary, image and video sizes"
   - button "♟ OR, projects and accounting Linear programming drawn and by the simplex table, games, decisions under uncertainty, decision trees, EOQ, ABC analysis, three-point estimates, EVM, function points, COCOMO, break-even, depreciation, NPV and IRR, financial ratios"
   - button "≡ Number theory and cryptography Mod with a clock, congruences and the Chinese remainder theorem, Euclid’s algorithm and inverses, primes and factors, the sieve, powers mod n by squaring, small RSA, Diffie–Hellman, hashing (SHA-256, birthday bound)"
-  - button "🛠 Practical IT calculations IPv4 subnets split (VLSM), aggregated and looked up, IPv6, KB and KiB, backup windows, SLA and downtime, servers needed (M/M/c), text as UTF-8, UTF-16 and Shift_JIS, bytes to text, CRC-32 and SHA, UNIX time and ISO 8601, chmod and umask, bit masks, colours and contrast ratio"
+  - button "🛠 Practical IT calculations IPv4 subnets split (VLSM), aggregated and looked up, IPv6, KB and KiB, backup windows, SLA and downtime, servers needed (M/M/c), text as UTF-8, UTF-16 and Shift_JIS, bytes to text, CRC-32 and SHA, UNIX time and ISO 8601, chmod and umask, bit masks, colors and contrast ratio"
   - button "🧪 Test design Equivalence classes and boundary values on a number line, decision tables checked for contradictions and missing rules, pairwise tests with constraints, the coverage of a decision (C1, C2, MC/DC) with the smallest sets"
   - button "📟 Embedded, control and signals Q-format fixed point, integer overflow, A/D and D/A LSB, dB and dBm, baud rate error, timer prescalers, DFT and FFT, moving average and IIR, sampling and aliasing, PID response"
   - button "🎮 Graphics and games 2D and 3D transforms in homogeneous coordinates, vectors (dot and cross products, angle), distance from a point to a line, lerp and easing, Bézier curves, quaternions"

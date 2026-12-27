@@ -56,6 +56,7 @@
     "t.is-the-logarithm-to-base-2.0cc13b": "{0}은(는) 밑이 2인 로그입니다(수 뒤의 lb는 파운드: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰은 정해진 값이 없습니다. 교과서의 a⁰ = 1은 a ≠ 0일 때입니다. 이항정리 등에서는 1로 정하는 약속도 있습니다",
     "t.worked-out-as.f40234": "{0}은(는) {1}(으)로 계산했습니다",
+    "t.worked-out-as-a-whole-number.9f572c": "{0}(으)로 계산했습니다(대분수는 {1})",
     "t.is-a-letter-times-the.a53597": "{0}은(는) {1} × {2}(문자 × 괄호)입니다. 함수는 {3}",
     "t.is-a-letter-times-the.41667f": "{0}은(는) {1} × {2}(문자 × 괄호)입니다",
     "t.signs-of-mathematics-as.7aef04": "교과서처럼 쓴 기호를 계산합니다: ≦ ≧, ₅C₂, log₂ 8, ∜16",

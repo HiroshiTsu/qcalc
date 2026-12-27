@@ -1,7 +1,7 @@
 // QCalc 2.2.1 (D-140, NG-83 to NG-85): what cannot be read is said, and does not go to the engine as it is typed.
 //   UR01 while more may be typed (5 +, max(5, , 2 × ( , 3 ÷ ): the answer up to there, pale, and no word (D-144); = keeps it, and says what was left out.
 //        Nothing but signs (−, 2.2.0's too): no answer, no word
-//   UR02 7 ×× 3, max(5,), 8+%, (=70)!, 1.2.3, ⌊2.5): said in the preview and after =, no answer, no line in the history
+//   UR02 7 ×× 3, max(5,), 8+%, (=70)!, 1.2.3, ⌊2.5): said in the preview and after =, no answer, no line in the history (2.3.1, D-195 (1): max(5,), a place still empty, is said only after =)
 //   UR03 ½, 2½, 5‱, 5_000, 1…5, .* have their answers
 //   UR04 a ")" too many: worked out, and the reading line has the bracket that was put in (5+3)×2 as (5 + 3) × 2
 //   UR05 the answer −γ of digamma(1), and one with ℑ, used by ans and #n: the constant and the function, not letters (NG-113, NG-117)
@@ -24,7 +24,7 @@ const C = counter('UR');
     for (const [t, v] of [['5 +', 5], ['max(5,', 5], ['2 × (', 2], ['3 ÷', 3], ['1.5 + sin(', 1.5], ['7 mod', 7]]) { const p = await type(t), pale = await page.evaluate(() => document.getElementById('preview').classList.contains('pending')), e = await enter(); if (p.pv !== '= ' + v || !pale || p.msg || !e.kept || !/was left out/.test(e.msg)) a.push([t, p, pale, e]); }
     { const p = await type('−'); if (p.pv || p.msg) a.push(['−', p]); }
     C.check('UR01', 'more may come: the answer up to there, pale, without a word; = says what was left out', !a.length, a);
-    for (const [t, w] of [['7××3', /missing at “××”/], ['max(5,)', /missing at “,\)”/], ['8+%', /missing at “\+%”/], ['(=70)!', /missing at “\(=”/], ['1.2.3', /“1\.2\.3” cannot be read/], ['⌊2.5)', /cannot be read/]]) { const p = await type(t), e = await enter(); if (p.pv || !w.test(p.msg) || e.kept || !w.test(e.msg)) b.push([t, p, e]); }
+    for (const [t, w] of [['7××3', /missing at “××”/], ['max(5,)', /missing at “,\)”/], ['8+%', /missing at “\+%”/], ['(=70)!', /missing at “\(=”/], ['1.2.3', /“1\.2\.3” cannot be read/], ['⌊2.5)', /cannot be read/]]) { const p = await type(t), e = await enter(), still = t === 'max(5,)'; if (p.pv || (still ? p.msg : !w.test(p.msg)) || e.kept || !w.test(e.msg)) b.push([t, p, e]); }
     C.check('UR02', 'no value: said, not worked out', !b.length, b);
     for (const [t, w] of [['4 × ½', /= 2$/], ['2½', /2\.5$/], ['5‱', /0\.0005$/], ['5_000 + 1', /5[,  ]?001$/], ['total(1…5)', /= 15$/], ['total([1 2] .* [3 4])', /= 11$/], ['5 km to', /5 km$/], ['2+3=', /= 5$/]]) { const p = await type(t); if (!w.test(p.pv)) c.push([t, p]); }
     C.check('UR03', 'the rare forms have their answers', !c.length, c);

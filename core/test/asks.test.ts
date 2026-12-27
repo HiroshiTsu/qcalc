@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
 import { useDefined } from '../src/symbols.ts';
+import { typedText, sameText } from '../src/typed.ts';
+import { readTeX } from '../src/texread.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -151,4 +153,17 @@ test('AK-N a name before a bracket after × is no call; in a list and of a set n
   const of = (t: string): unknown => { const n = notices(t)!; return [n.list, n.apart, [...n.calls]]; };
   assert.deepEqual(['km × (3)', 'km(3)', '2 km (3)'].map(of), [[false, null, []], [false, null, [['km', true]]], [false, null, [['km', false]]]]);
   assert.deepEqual(['sin(1,5), 3', '(1,5), sin(2,5)', 'abs({1,5})', 'total sin(1,5)'].map(of), [[true, null, [['sin', true]]], [true, null, [['sin', true]]], [false, null, [['abs', true]]], [false, { name: 'total', n: 2 }, [['sin', true]]]]);
+});
+test('AS-D197 a whole number beside a fraction below 1, 1\\frac12 of the textbook input and of a copied formula, is times it, and said; what is meant so is not', () => {
+  const field = (latex: string): string => typedText(readTeX(latex)), said = (t: string) => notices(t)?.mixed;
+  for (const [latex, typed, times, sum] of [['1\\frac12', '1 (1/2)', '1 × 1/2', '1 + 1/2'], ['2\\frac{3}{4}+1', '2 (3/4)+1', '2 × 3/4', '(2 + 3/4)'], ['2\\dfrac{1}{2}\\,\\mathrm{km}', '2 (1/2)km', '2 × 1/2', '(2 + 1/2)'],
+    ['6\\div1\\frac12', '6/(1 (1/2))', '1 × 1/2', '(1 + 1/2)'], ['1\\frac{1}{2}^2', '1 (1/2)^2', '1 × 1/2', '(1 + 1/2)'], ['1\\frac12+2\\frac34', '1 (1/2)+2 (3/4)', '1 × 1/2', '(1 + 1/2)'], ['12\\frac{9}{10}', '12 (9/10)', '12 × 9/10', '12 + 9/10']]) {
+    assert.equal(field(latex), typed); assert.deepEqual(said(typed), [times, sum], typed);
+  }
+  for (const [latex, typed] of [['1\\left(\\frac12\\right)', '1(1/2)'], ['1\\cdot\\frac12', '1×(1/2)'], ['3\\frac54', '3(5/4)'], ['3\\frac55', '3(5/5)'], ['3\\frac05', '3(0/5)'], ['1.5\\frac12', '1.5(1/2)'], ['1\\frac{x}{2}', '1(x/2)'], ['x\\frac12', 'x (1/2)'], ['2^3\\frac12', '2^3 (1/2)']]) {
+    assert.equal(field(latex), typed); assert.equal(said(typed), null, typed);
+  }
+  for (const t of ['2 (3 + 4)', '2 (1/2/3)', '2 (1×2)', '2 (3)', '2 (1.5/2)', '2 (1/2.5)', '2 × (1/2)', '2 / (1/2)', '(1/2) 3 (4/5 + 1)']) assert.equal(said(t), null, t);
+  assert.deepEqual(said('v := 1 (1/2)'), ['1 × 1/2', '1 + 1/2']); assert.deepEqual(said('1 (1/2) to %'), ['1 × 1/2', '1 + 1/2']); assert.deepEqual(said('x where x = 1 (1/2)'), ['1 × 1/2', '(1 + 1/2)']);
+  assert.ok(sameText('1(1/2)', '1 (1/2)'));
 });

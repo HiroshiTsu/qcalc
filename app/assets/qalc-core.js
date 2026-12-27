@@ -3659,6 +3659,11 @@ const v=n.x[k].v;
 return{before:n.x.slice(0,k),l:k===n.x.length - 1 ? v:{k:'prod',side:false,x:[{op:'',v},...n.x.slice(k + 1)],a:v.a,b:n.b}}
 }
 const isUnitName=(n)=>hasUnit(n);
+function properFraction(n){if(n.k!=='prod'||n.side||n.x.length!==2||n.x[1].op!=='/')
+return '';
+const[a,b]=n.x.map((f)=>(f.v.k==='num'&&/^\d+$/.test(f.v.text)? f.v.text:''));
+return a&&b&&BigInt(a)> 0n&&BigInt(a)< BigInt(b)? a + '/' + b:''
+}
 function hasUnit(n){if(n.k==='pow')
 return hasUnit(n.base);
 return n.k==='name'&&n.as==='word'&&isMeasure(n.name)
@@ -4057,7 +4062,7 @@ if(n.k!=='other')
 look(n);
 return empty
 }
-return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
+return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
 })();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
@@ -5281,8 +5286,9 @@ name='ar' + name.slice(3);
 if(name==='solve'&&n.args.length===2&&bare(n.args[0]).k==='matrix'&&bare(n.args[1]).k==='matrix')
 name='multisolve';
 let args=apart(n.name,variables(n.name,n.args,w.said,n.sure,w.keep),w.keep);
-if(name==='cis'&&args.length===1&&bare(args[0]).k!=='matrix')
-return '(1∠' + as(bare(args[0]),w)+ ')';
+if(name==='cis'&&args.length===1){const x=bare(args[0]);
+return x.k==='matrix'&&!x.rows.flat().some((v)=>/^(?:time|range)$/.test(v.k))? as({...x,rows:x.rows.map((r)=>r.map((v)=>({...n,args:[v]})))},w):'(1∠' + as(x,w)+ ')'
+}
 const arg=(x)=>write1(bare(x),asWritten(name)&&!w.hundred ?{...w,hundred:true}:w);
 if(/^(?:sum|product)$/.test(name)&&args.length >= 3&&infinite(args[2]))
 w.said.infinite=true;
@@ -5451,7 +5457,7 @@ return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substit
 })();
 // ---- core/src/asks.ts
 core.asks=(function(){var own=core.symbols.own;
-var parse=core.tree.parse,parts=core.tree.parts,withTo=core.tree.withTo,whereGives=core.tree.whereGives,wordForName=core.tree.wordForName;
+var parse=core.tree.parse,parts=core.tree.parts,properFraction=core.tree.properFraction,withTo=core.tree.withTo,whereGives=core.tree.whereGives,wordForName=core.tree.wordForName;
 var variables=core.write.variables,bare=core.write.bare,withOwn=core.write.withOwn,hasZero=core.write.hasZero;
 var CIRCULAR=core.functions.CIRCULAR,isBare=core.functions.isBare,takingOf=core.functions.takingOf;
 var decIs=core.numbers.decIs,parseDec=core.numbers.parseDec;
@@ -5549,15 +5555,12 @@ if(c.some(ruled))
 return 'rule';
 return c.some((x)=>/^(?:integrate|limit|sum|product|solve|dsolve)$/.test(x.name))? 'fallback':null
 }
-function endless(t){if(t.length > 200||!/[/÷∕:]/.test(t)||/[.,]\d/.test(t))
+function endless(t){if(t.length > 200||!/[/÷∕:]/.test(t))
 return false;
 const a=asked(t),ratio=(n)=>{if(n.k==='num')
 return /^\d+$/.test(n.text)?[BigInt(n.text),1n]:null;
-if(n.k==='group')
+if(n.k==='group'||n.k==='neg')
 return ratio(n.x);
-if(n.k==='neg'){const r=ratio(n.x);
-return r&&[-r[0],r[1]]
-}
 if(n.k!=='prod')
 return null;
 let p=1n,q=1n;
@@ -5573,17 +5576,17 @@ q *= r[1]
 }
 return[p,q]
 },r=a ? ratio(a.tree):null;
-if(!r||!r[0]||!r[1])
+if(!r)
 return false;
-const abs=(x)=>(x < 0n ? -x:x),gcd=(x,y)=>(y ? gcd(y,x % y):x),p=abs(r[0]);
-let q=abs(r[1]);
+const gcd=(x,y)=>(y ? gcd(y,x % y):x),p=r[0];
+let q=r[1];
 if(p >= q)
 return false;
 q /= gcd(p,q);
 for(const d of[2n,5n])
 while(q % d===0n)
 q /= d;
-return q > 1n
+return q!==1n
 }
 const uses=(t,v)=>{const a=asked(t);return !!a&&a.names.has(v)};
 const bitwise=(t)=>{const a=asked(t);return !!a&&within(a.tree,(x)=>x.k==='bits'||(x.k==='logic'&&/^(?:[&|]|xor)$/.test(x.op))||(x.k==='not'&&x.op==='~')||(x.k==='call'&&/^(?:shift|xor|bit)/.test(x.name)))};
@@ -5614,7 +5617,7 @@ if(!a)
 return null;
 const within=(n)=>(n.k==='to'||n.k==='where'||n.k==='define' ? within(n.x):n);
 const top=a.tree,of=within(top),m=t.includes(',')&&/(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t),list=t.includes(',')&&((of.k==='list'&&!!of.open)||(!!m&&of.k==='call'&&of.bare)),called=new Map();
-let angle=null,pi=null,root=null,many=null;
+let angle=null,pi=null,root=null,many=null,mixed=null;
 const sign=(n)=>{const x=bare(n),y=x.k==='neg' ? bare(x.x):x;return y.k==='num' ?[x.k==='neg' ? '−':'',y.text]:null};
 const name=(n,now)=>{if(Array.from(n).length > 1)
 called.set(n,now||!!called.get(n));};
@@ -5636,6 +5639,11 @@ if(o.k==='num'&&o.text==='1'&&d.k==='num'&&/^\d*[13579]$/.test(d.text))
 root=[s[1],d.text];
 }
 }
+if(n.k==='prod')
+n.x.forEach(({v},i)=>{const l=i ? n.x[i - 1].v:v,f=l.k==='num'&&/^\d+$/.test(l.text)&&/^\s+\(/.test(t.slice(l.b))? properFraction(bare(v.k==='pow' ? v.base:v)):'';
+if(f&&l.k==='num'&&!mixed)
+mixed=[l.text + ' × ' + f,n===of&&n.x.length===2&&v.k!=='pow' ? l.text + ' + ' + f:'(' + l.text + ' + ' + f + ')'];
+});
 if(n.k==='post'&&!many&&/^!!/.test(n.op))
 many={n:n.x.k==='num' ? n.x.text:'',op:n.op};
 parts(n).forEach(look)
@@ -5648,7 +5656,7 @@ if(!c.bare&&c.trees.length > 1&&/\d,\d/.test(own)&&(own.includes(';')||(isBare(c
 break
 }
 }
-return{list,apart,thousands:list&&m ? m[1]:'',calls:called,angle,pi,root,many,cold:tooCold(of)}
+return{list,apart,thousands:list&&m ? m[1]:'',calls:called,angle,pi,root,many,mixed,cold:tooCold(of)}
 }
 const LOOKS={'θ':'heaviside','δ':'dirac','φ':'totient','σ':'','τ':'','μ':'','λ':'','ζ':'','ψ':'','β':''};
 function readings(t){const word=wordForName(t);
@@ -5914,7 +5922,7 @@ kinds(){return Array.from(all.keys()).sort()}
 return Object.freeze({saveChecked,restoreSafely,registry})
 })();
 // ---- core/src/typed.ts
-core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other;
+core.typed=(function(){var isUnitName=core.tree.isUnitName,parse=core.tree.parse,other=core.tree.other,properFraction=core.tree.properFraction;
 var forEngine=core.write.forEngine,ordered=core.write.ordered;
 var INFIX_NAMES=core.functions.INFIX_NAMES,isBare=core.functions.isBare,isPowered=core.functions.isPowered;
 var KEY_FIELDS=core.symbols.KEY_FIELDS,keysOf=core.symbols.keysOf,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
@@ -5983,7 +5991,7 @@ for(const[i,q]of n.x.entries()){if(!i)
 continue;
 if(n.side){const t=f(q,i),pc=q.v.k==='post'&&/^[%‰‱]$/.test(q.v.op)&&q.v.x.k==='num'&&n.x[i - 1].v.b!==q.v.a;
 const near=q.v.k==='post'&&/^[%‰‱]$/.test(q.v.op)&&!pc&&n.x[i - 1].v.b===q.v.a&&n.x[i - 1].v.k==='pow'&&beside(s,t)!==s + t;
-s=near ? '(' + s + ')' + t:(pc&&!/[\d.]$/.test(s))||ofUnit(q.v)? s + ' ' + t:beside(s,t);
+s=near ? '(' + s + ')' + t:(pc&&!/[\d.]$/.test(s))||ofUnit(q.v)||besideOne(n.x[i - 1].v,q.v)? s + ' ' + t:beside(s,t);
 continue
 }
 const op=q.typed==='%' ? ' % ':q.op==='/' ? '/':q.op==='×' ?(ofUnit(q.v)? '·':'×'):' ' + q.op + ' ';
@@ -6022,6 +6030,7 @@ return(n.inverse&&isPowered(n.name)? 'arc':'')+ n.name + '(' + row(args)+ ')'
 }
 }
 const ofUnit=(n)=>(n.k==='pow' ? ofUnit(n.base):n.k==='name'&&!!n.unit);
+const besideOne=(l,n)=>(n.k==='pow' ? besideOne(l,n.base):l.k==='num'&&/^\d+$/.test(l.text)&&properFraction(n)!=='');
 function meaning(n){const M=meaning,all=(l)=>l.map(M).join(', ');
 const bare=(x)=>(x.k==='group' ? bare(x.x):x);
 const plain=(x)=>{const y=bare(x);return y.k!=='prod'||y.x.every((q)=>(!q.op||q.op==='×')&&plain(q.v))};

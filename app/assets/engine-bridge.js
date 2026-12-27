@@ -6,6 +6,14 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   const FIRST = 1 + 1000 * Math.floor(Math.random() * 2000000); // num-ok: a number of a request
   let seq = FIRST;
   const pending = new Map();
+  // ((2.3.1, WA-8) a request as the engines get it: one line of JSON, with the half of a character that stands alone (a surrogate without its
+  // other half, from a text cut in the middle of 😀) written as U+FFFD, the sign for "not a character". JSON.stringify gives such a half as
+  // \ud800, and the two engines read that differently: libqalculate's as U+FFFD, Giac's as three bytes that are no text. Each escape is
+  // taken whole, so that a typed \ud800 (six characters, "\\ud800" in JSON) stays what was typed)
+  function line(o) {
+    const t = JSON.stringify(o);
+    return t.includes('\\ud') ? t.replace(/\\(?:ud[89a-f][0-9a-f]{2}|[^])/g, (m) => (m.length > 2 ? '\\ufffd' : m)) : t;
+  }
   function post(id, msg) {
     if (window.QalcNative) window.QalcNative.send(msg);
     else if (window.QalcDev) window.QalcDev.send(msg);
@@ -37,7 +45,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
     const t = Number((params && params.timeout) || 30000);
     const n = params && Array.isArray(params.exprs) ? Math.max(1, params.exprs.length) : 1;
     return request(Math.max(120000, 2 * t * n + 60000), id => {
-      post(id, JSON.stringify(Object.assign({ id, cmd }, params || {})));
+      post(id, line(Object.assign({ id, cmd }, params || {})));
     });
   }
   function updateRates() {
@@ -92,7 +100,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
       const t = Number((params && params.timeout) || 10000);
       const timer = setTimeout(() => receiveGiac(JSON.stringify({ id, ok: false, code: 'timeout', error: 'giac' })), t + 20000);
       gpending.set(id, { resolve, timer });
-      try { n.giacSend(JSON.stringify(Object.assign({ id, cmd }, params || {}))); } catch (e) { clearTimeout(timer); gpending.delete(id); resolve({ id, ok: false, code: 'absent', error: 'giac' }); }
+      try { n.giacSend(line(Object.assign({ id, cmd }, params || {}))); } catch (e) { clearTimeout(timer); gpending.delete(id); resolve({ id, ok: false, code: 'absent', error: 'giac' }); }
     });
   }
   function receiveGiac(t) {

@@ -510,12 +510,7 @@
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
     if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.persist('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
-    const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    backupSaved();
+    saveText('backup', name, 'application/json', text);
   }
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {

@@ -1,7 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { own } from './symbols.ts';
-import { parse, parts, withTo, whereGives, wordForName, type Tree } from './tree.ts';
+import { parse, parts, properFraction, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
@@ -124,23 +124,22 @@ export function giacKind(t: string, only: readonly string[]): 'only' | 'first' |
  * alone was not told: 2/6 is 1/3 ≈ 0.333…, 1/3 was 0.333…. Not 1/4 (it ends), 1.0 ÷ 3 (typed as a decimal), 10/3 (told as 3 + 1/3).
  */
 export function endless(t: string): boolean {
-  if (t.length > 200 || !/[/÷∕:]/.test(t) || /[.,]\d/.test(t)) return false; // regex-ok: is there a division at all
+  if (t.length > 200 || !/[/÷∕:]/.test(t)) return false; // regex-ok: is there a division at all
   const a = asked(t), ratio = (n: Tree): readonly [bigint, bigint] | null => {
     if (n.k === 'num') return /^\d+$/.test(n.text) ? [BigInt(n.text), 1n] : null;
-    if (n.k === 'group') return ratio(n.x);
-    if (n.k === 'neg') { const r = ratio(n.x); return r && [-r[0], r[1]]; }
+    if (n.k === 'group' || n.k === 'neg') return ratio(n.x); // (without its sign: it has nothing to say about the end, nor about below one)
     if (n.k !== 'prod') return null;
     let p = 1n, q = 1n;
     for (const f of n.x) { const r = ratio(f.v); if (!r) return null; if (f.op === '/') { p *= r[1]; q *= r[0]; } else { p *= r[0]; q *= r[1]; } }
     return [p, q];
   }, r = a ? ratio(a.tree) : null;
-  if (!r || !r[0] || !r[1]) return false;
-  const abs = (x: bigint): bigint => (x < 0n ? -x : x), gcd = (x: bigint, y: bigint): bigint => (y ? gcd(y, x % y) : x), p = abs(r[0]);
-  let q = abs(r[1]);
-  if (p >= q) return false;
-  q /= gcd(p, q);
+  if (!r) return false;
+  const gcd = (x: bigint, y: bigint): bigint => (y ? gcd(y, x % y) : x), p = r[0];
+  let q = r[1];
+  if (p >= q) return false; // (n/0 too)
+  q /= gcd(p, q); // (0/n: 1)
   for (const d of [2n, 5n]) while (q % d === 0n) q /= d;
-  return q > 1n;
+  return q !== 1n;
 }
 /** Is the name v in it (i, a letter)? */
 export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };
@@ -172,15 +171,15 @@ function tooCold(n0: Tree): boolean {
   return (n.k === 'neg') !== (v.k === 'neg') && w.k === 'num' && u.k === 'name' && u.as !== 'own' && hasZero(u.name) && decIs(parseDec(w.text), '>', parseDec(/[Ff℉]/.test(u.name) ? '459.67' : '273.15')!);
 }
 /** What is worth a line under the answer. cold: a temperature below absolute zero; list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
- * right after it, not xy²(3)); angle: sin(30); pi: sin(π/6); root: (−8)^(1/3); many: 5!!, (n)!!! */
-export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly pi: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly cold: boolean };
+ * right after it, not xy²(3)); angle: sin(30); pi: sin(π/6); root: (−8)^(1/3); many: 5!!, (n)!!!; mixed: 1 (1/2) is 1 × 1/2, and 1½ is typed 1 + 1/2 (D-197) */
+export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly pi: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly mixed: readonly [string, string] | null; readonly cold: boolean };
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
   // (1,234.5 USD to JPY, x := 20,000, 2,5 x where x = 3: the values are inside of these; total 1,000 is of 1 and 000. 2.2.0 said it, NG-723)
   const within = (n: Tree): Tree => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
   const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map<string, boolean>();
-  let angle: readonly [string, string] | null = null, pi: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
+  let angle: readonly [string, string] | null = null, pi: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null, mixed: readonly [string, string] | null = null;
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };
   for (const c of a.calls) {
@@ -194,6 +193,11 @@ export function notices(t: string): Notice | null {
   (function look(n: Tree): void {
     if (n.k === 'prod' && n.side) n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list')) name(b.name, b === p && b.b === q.v.a); });
     if (n.k === 'pow' && !root) { const s = n.base.k === 'group' && sign(n.base), e = bare(n.exp); if (s && s[0] && e.k === 'prod' && e.x.length === 2 && e.x[1].op === '/') { const o = bare(e.x[0].v), d = bare(e.x[1].v); if (o.k === 'num' && o.text === '1' && d.k === 'num' && /^\d*[13579]$/.test(d.text)) root = [s[1], d.text]; } }
+    // (1 (1/2), with a space, as 1\\frac12 of the textbook input and of a copied formula is written: times, where a book means 1½ by it. 1(1/2) with nothing between is meant so)
+    if (n.k === 'prod') n.x.forEach(({ v }, i) => {
+      const l = i ? n.x[i - 1].v : v, f = l.k === 'num' && /^\d+$/.test(l.text) && /^\s+\(/.test(t.slice(l.b)) ? properFraction(bare(v.k === 'pow' ? v.base : v)) : '';
+      if (f && l.k === 'num' && !mixed) mixed = [l.text + ' × ' + f, n === of && n.x.length === 2 && v.k !== 'pow' ? l.text + ' + ' + f : '(' + l.text + ' + ' + f + ')'];
+    });
     if (n.k === 'post' && !many && /^!!/.test(n.op)) many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
     parts(n).forEach(look);
   })(top);
@@ -205,7 +209,7 @@ export function notices(t: string): Notice | null {
     const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0');
     if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !takingOf(c.name)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
   }
-  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, cold: tooCold(of) };
+  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, mixed, cold: tooCold(of) };
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was

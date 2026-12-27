@@ -54,11 +54,16 @@ final class SafeFile {
             } finally {
                 out.close();
             }
-            if (!tmp.renameTo(target)) throw new IOException("rename failed");
+            finish(target);
             ok = true;
         } finally {
             if (!ok) tmp.delete();
         }
+    }
+
+    /** The file written beside target, whole now, takes its place at once: who has the old one open goes on reading the old one. */
+    static void finish(File target) throws IOException {
+        if (!temporary(target).renameTo(target)) throw new IOException("rename failed");
     }
 
     /** The file written before target is replaced. */

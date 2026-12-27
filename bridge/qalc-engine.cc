@@ -1315,6 +1315,65 @@ static string without_texts(const string &str) {
 	return s;
 }
 
+// (2.3.1, D-197) The gray where nobody wrote of a dose: m²/s² and J/kg are its dimension, and libqalculate writes a speed squared, g·h and a heat of a mass in it, (5 m/s)² = 25 Gy. It stays where a
+// dose is typed, or is in a value that is typed (ans, a variable, a function), or is asked for (to Gy: had_to). Elsewhere it is J/kg when an energy or a power is typed, 4186 J/(kg °C) × 5 K, and
+// m²/s² when none is
+struct Typed { bool dose = false, energy = false; int seen = 0; };
+static bool is_unit_of(const Unit *u, const char *name) {
+	Unit *v = CALCULATOR->getActiveUnit(name);
+	return v && (u == v || u->isChildOf(v));
+}
+static void look_at_unit(const Unit *u, Typed &t) {
+	if(is_unit_of(u, "Gy") || is_unit_of(u, "Sv")) t.dose = true;
+	else if(is_unit_of(u, "J") || is_unit_of(u, "W")) t.energy = true;
+	else if(u->subtype() == SUBTYPE_COMPOSITE_UNIT) for(size_t i = 1; i <= ((const CompositeUnit*) u)->countUnits(); i++) look_at_unit(((const CompositeUnit*) u)->get(i), t);
+}
+static void look_at_typed(const MathStructure &m, Typed &t, int deep = 0) {
+	if(t.dose) return;
+	if(deep > 50 || ++t.seen > 20000) { t.dose = true; return; } // (too deep or too long to be sure: as libqalculate writes it)
+	if(m.isUnit()) look_at_unit(m.unit(), t);
+	else if(m.isVariable() && m.variable()->subtype() == SUBTYPE_KNOWN_VARIABLE) look_at_typed(((KnownVariable*) m.variable())->get(), t, deep + 1);
+	else if(m.isFunction() && m.function()->subtype() == SUBTYPE_USER_FUNCTION) {
+		MathStructure mf;
+		CALCULATOR->beginTemporaryStopMessages();
+		CALCULATOR->parse(&mf, ((UserFunction*) m.function())->formula());
+		CALCULATOR->endTemporaryStopMessages();
+		look_at_typed(mf, t, deep + 1);
+	}
+	for(size_t i = 0; i < m.size() && !t.dose; i++) look_at_typed(m[i], t, deep);
+}
+static bool has_unit(const MathStructure &m, const Unit *u) {
+	if(m.isUnit() && m.unit() == u) return true;
+	for(size_t i = 0; i < m.size(); i++) if(has_unit(m[i], u)) return true;
+	return false;
+}
+// to: what it was written in, for the exact form of the same answer (4/3 kJ/kg ≈ 1.33… kJ/kg)
+static void no_dose_unasked(MathStructure &m, const MathStructure &parsed, const EvaluationOptions &eo, string *to = NULL) {
+	if(eo.auto_post_conversion != POST_CONVERSION_OPTIMAL && eo.auto_post_conversion != POST_CONVERSION_OPTIMAL_SI) return;
+	const Unit *gy = CALCULATOR->getActiveUnit("Gy");
+	if(!gy || !has_unit(m, gy)) return;
+	Typed t;
+	look_at_typed(parsed, t);
+	if(t.dose) return;
+	string unit = to ? *to : "";
+	if(unit.empty()) {
+		unit = "m^2/s^2";
+		if(t.energy) {
+			// (kJ/kg and MJ/kg from a thousand and a million on, as they are written of a heat: 334 kJ/kg)
+			Number nr;
+			if(m.isMultiplication() && m.size() == 2 && m[0].isNumber() && m[1].isUnit()) nr = m[0].number();
+			nr.abs();
+			unit = nr.isGreaterThanOrEqualTo(1000000) ? "MJ/kg" : nr.isGreaterThanOrEqualTo(1000) ? "kJ/kg" : "J/kg";
+		}
+		if(to) *to = unit;
+	}
+	CALCULATOR->beginTemporaryStopMessages();
+	MathStructure mc = CALCULATOR->convert(m, unit, eo);
+	if(has_unit(mc, gy)) mc = CALCULATOR->convertToBaseUnits(m, eo); // ((5 m/s)⁴, a gray times W·s/g: 625 m⁴/s⁴)
+	CALCULATOR->endTemporaryStopMessages();
+	if(!mc.isAborted() && !CALCULATOR->aborted() && !has_unit(mc, gy)) m = mc;
+}
+
 // The same steps as Calculator::calculateAndPrint(), but the expression is evaluated only once,
 // in libqalculate's calculation thread (so that the time limit and abort() work), and the
 // evaluated value is returned so that "ans" is exactly the value that was shown.
@@ -1376,6 +1435,8 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 		CALCULATOR->startControl(left > 200 ? left : 200);
 		if(finished) {
 			if(!had_to && ((evalops.approximation == APPROXIMATION_EXACT && evalops.auto_post_conversion != POST_CONVERSION_NONE) || evalops.auto_post_conversion == POST_CONVERSION_OPTIMAL)) convert_unchanged_quantity_with_unit(parsed_struct, mstruct, evalops);
+			string no_dose;
+			if(!had_to) no_dose_unasked(mstruct, parsed_struct, evalops, &no_dose);
 			MathStructure mexact;
 			mexact.setUndefined();
 			if((!do_calendars || !mstruct.isDateTime()) && !do_bases && auto_approx != AUTOMATIC_APPROXIMATION_OFF && (auto_approx == AUTOMATIC_APPROXIMATION_DUAL || printops.base == BASE_DECIMAL) && now_ms() - t0 < msecs / 3) {
@@ -1385,6 +1446,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 				// (NG-131: of a sum with i the integral stayed in it where the computer was fast enough, 6i + 3 × ∫(…) ≈ 1.17… + 6i)
 				if(CALCULATOR->aborted() || (!mexact.isUndefined() && mstruct.isApproximate() && left_undone(mexact))) mexact.setUndefined();
 			}
+			if(!had_to && !mexact.isUndefined()) no_dose_unasked(mexact, parsed_struct, evalops, &no_dose);
 			if(do_factors) {
 				if((mstruct.isNumber() || mstruct.isVector()) && !fraction_changed) {
 					auto_fraction = AUTOMATIC_FRACTION_OFF;
@@ -1584,14 +1646,17 @@ static void exact_again(CalcResult &r, EvaluationOptions eo) {
 		eo.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
 		MathStructure mr;
 		CALCULATOR->beginTemporaryStopMessages();
-		const bool done = CALCULATOR->calculate(&mr, r.evaluated, 2000, eo);
+		MathStructure mr_typed;
+		const bool done = CALCULATOR->calculate(&mr, r.evaluated, 2000, eo, &mr_typed);
+		if(done && !mr.isAborted()) no_dose_unasked(mr, mr_typed, eo);
 		CALCULATOR->endTemporaryStopMessages();
 		if(done && !mr.isAborted() && !mr.isUndefined()) { r.exact = mr; r.have_exact = true; }
 	}
 	eo.approximation = APPROXIMATION_EXACT;
-	MathStructure mx;
+	MathStructure mx, mx_typed;
 	CALCULATOR->beginTemporaryStopMessages();
-	bool ok = CALCULATOR->calculate(&mx, r.evaluated, 400, eo);
+	bool ok = CALCULATOR->calculate(&mx, r.evaluated, 400, eo, &mx_typed);
+	if(ok && !mx.isAborted()) no_dose_unasked(mx, mx_typed, eo);
 	CALCULATOR->endTemporaryStopMessages();
 	if(!ok || mx.isAborted() || mx.isApproximate() || mx.isUndefined() || mx.countTotalChildren(false) > 60) return;
 	if(left_undone(mx)) return;
@@ -2037,9 +2102,10 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	} else if(need > save_prec) CALCULATOR->setPrecision(need);
 	vector<KnownVariable*> vars;
 	string fast = read_long_numbers(expr, vars);
-	MathStructure m;
+	MathStructure m, m_typed;
 	// ((2.3.1, D-189) a value with a word that is no name now, or that is not read to its end, is not taken: ans stays as it was. It was worked out without the word until then, with nothing said)
-	bool ok = !misread(fast, eo) && !stopped_by_force(CALCULATOR->calculate(&m, fast, 15000, eo), m) && !m.isAborted();
+	bool ok = !misread(fast, eo) && !stopped_by_force(CALCULATOR->calculate(&m, fast, 15000, eo, &m_typed), m) && !m.isAborted();
+	if(ok) no_dose_unasked(m, m_typed, eo);
 	for(size_t i = 0; ok && i < vars.size(); i++) {
 		// the value must not keep a reference to the temporary variables
 		if(m.contains(MathStructure(vars[i]), true)) ok = false;

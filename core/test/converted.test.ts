@@ -70,5 +70,7 @@ test('CV02 the name of the user\'s that is this one for the engine, and a text w
 });
 test('CV-R1 the radians that an answer has over its target: taken out, or put in', () => {
   assert.equal(radiansOver('W1 rad1', 'W1', true, 'W', '1571 W·rad'), 1); assert.equal(radiansOver('N1 m1 rad-1', 'N1 m1', true, 'N m', '0.3 N·m/rad'), -1);
+  // (the target has radians of its own: only what is over it, not both together)
+  assert.equal(radiansOver('W1 rad1', 'W1 rad1', true, 'W·rad', '5 W·rad'), 0); assert.equal(radiansOver('m1 rad2', 'm1 rad1', true, 'm·rad', '5 m·rad^2'), 1); assert.equal(radiansOver('m1', 'm1 rad1', true, 'm·rad', '5 m'), -1);
   assert.equal(radiansOver('s-1', 's-1', false, 'deg/s', '314 s^−1'), -1); assert.equal(radiansOver('s-1', 's-1', false, '°/s', '18000°/s'), 0); assert.equal(radiansOver('K1', 'K1', false, '°C', '5 °C'), 0); assert.equal(radiansOver('m1', 'm1', false, 'm', '5 m'), 0);
 });
