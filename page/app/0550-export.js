@@ -344,6 +344,10 @@
       let res = unguard(r[col.result]), approx = false;
       if (/^≈\s*/.test(res)) { approx = true; res = res.replace(/^≈\s*/, ''); } else res = res.replace(/^=\s+/, '');
       res = histFromFile(res, comma);
+      // (CS-2) a date is shown and written without the marks of the engine's text and with a space before its time: the text again. "2026-12-19 19:04:00" lost the space
+      // between two digits when it was read, and #n × 3 was then worked out from 2026 − 12 − 1919:04:00
+      const day = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}(?::\d{2})?))?$/.exec(unguard(r[col.result]).trim()); // reply-ok: a cell of a file
+      if (day) res = '"' + day[1] + (day[2] ? 'T' + day[2] : '') + '"';
       // ((QRF-22, QRF-28) the expression of a line as long as a tool writes one (HIST_EXPR_MAX), apart from the limit of an answer: a price
       // with four boxes of 200,000 digits writes about 800,000 characters, and such a line was left out when read back (20,000 characters
       // at most until QRF-22, then the 450,100 of an answer)

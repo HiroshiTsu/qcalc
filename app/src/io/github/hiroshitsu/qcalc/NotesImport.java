@@ -23,7 +23,7 @@ import org.json.JSONObject;
  */
 final class NotesImport {
     private static final String TAG = "QCalc";
-    /** The most that is read: 1 MB (the page refuses more, and a memo holds at most 300 lines). */
+    /** The most that is read of what is shared: 1 MB (a memo holds at most 300 lines). A file picked: {@link #BACKUP_MAX_BYTES}, and the page refuses more than 1 MB for the notes. */
     static final int MAX_BYTES = 1024 * 1024;
     /** The kinds of file the picker offers: text and CSV (a CSV is often "text/comma-separated-values" on Android). */
     private static final String[] MIME_TYPES = {
@@ -108,7 +108,8 @@ final class NotesImport {
 
     /** Reads one file (call it on a background thread): its name, its kind and its bytes, or why it was not read. */
     static String read(Context c, Uri uri, String from, String mimeHint) {
-        PickedFile f = PickedFile.read(c, uri, MAX_BYTES);
+        // (a file picked may be a history file, as large as QCalc writes one: the page says how much it takes for what it was picked for)
+        PickedFile f = PickedFile.read(c, uri, "share".equals(from) ? MAX_BYTES : BACKUP_MAX_BYTES);
         String name = f.nameOr(uri), mime = f.mime != null ? f.mime : mimeHint;
         if ("too-big".equals(f.error)) return tooBig(from, name, f.size);
         if (f.error != null) return error(from, "read");
