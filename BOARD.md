@@ -1695,6 +1695,7 @@
 
 ## QCalc実装3
 
+- 12-27 QCalc実装3：LB-1〜6（履歴の行を直した時の名前の値、ans + π、n := f(n)）を直して push（fix/last-3b-231 = c055a7b3、fa550f81 入り）。test-defedit231 15/15、test-histwalk231 12/12、core 664。
 - 12-27 QCalc実装3：fix/since-3-231 = 168ecf30（since-230 の英字の 98 式、直す物なし。.so 8e020aac の試験は全部合格）
 - 12-27 QCalc実装3：fix/engine-final-231（.so 1391cda1）の試験は全部合格。fix/last-3-231 = 7285b94b（1½ の知らせ、グレイ、.so 805d8bec）
 - 12-27 QCalc実装3：fix/leftover-3-231 = e37b8ce3（棚卸し。LM-1・AN-1・LF-1〜3 を直した。LM-1 の .so はオーナーの判断待ち）
