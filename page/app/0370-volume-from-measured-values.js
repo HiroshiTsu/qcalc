@@ -38,19 +38,20 @@
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          const lines = tableIn.rowsOf(t);
           // (a first row of headings, such as "distance, area", without any number in it, is left out)
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
           const T = await tableIn.lines(lines, false);
           if (!T || !inp.isConnected) return;
           const table = T.rows;
           if (T.said) toast(T.said, 3500);
-          // (pasted into the first box: the table is the pasted one, the rows below it go)
-          if (r === 0 && c === 0 && lines.length >= 2) list.length = Math.min(list.length, lines.length);
-          lines.forEach((l, i) => {
-            const vals = table[i];
+          // ((2.3.1, WA-2) two rows or more pasted into the first box are the whole table, of its own size: a value that is missing there is an empty box, and no value of the table before
+          // stays beside or under it (2 × 2 heights in a table of 3 × 3 were 350 m³, not 200 m³). Pasted into another box, or one row: those boxes only)
+          const sec = M.mode === 'sec', whole = r === 0 && c === 0 && table.length >= 2, wide = Math.max(2, ...table.map((v) => v.length));
+          if (whole) list.splice(0, list.length, ...table.map((v) => Array.from({ length: sec ? 2 : wide }, (_x, j) => v[j] || '')));
+          else table.forEach((vals, i) => {
             while (list.length <= r + i) list.push(new Array(list[0].length).fill(''));
-            vals.forEach((v, j) => { if (M.mode === 'sec' ? c + j < 2 : true) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
+            vals.forEach((v, j) => { if (!sec || c + j < 2) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
           });
           save(); build(); run();
         });

@@ -7384,6 +7384,15 @@
     return { rows: T.ways[at], sep: T.seps[at], said: T.sign ? trf('t.was-read-as-the-decimal-sign.9fc0ee', '“{0}” was read as the decimal sign', '「{0}」を小数点として読みました', T.sign) : '' };
   }
   const splitRow = (l) => (/\t/.test(l) ? l.split('\t') : /;/.test(l) ? l.split(';') : !commaMode && /,/.test(l) ? l.split(',') : l.trim().split(/\s+/));
+  // ((2.3.1, WA-2) the rows of a text pasted into a table. An empty cell between others in a column, and a row of empty cells (tabs alone), are rows: left out, the values below them
+  // moved up beside other cells, and x 3 had the y of 5. Those at the ends go, and the blank lines between rows of several cells, which no spreadsheet writes
+  tableIn.rowsOf = (t) => {
+    const L = t.replace(/\r\n?/g, '\n').split('\n'), some = L.filter((l) => l.trim()), wide = some.some((l) => /[\t;]/.test(l)) || some.every((l) => l.trim().split(/\s+/).length > 1);
+    let a = 0, z = L.length;
+    while (a < z && !L[a].trim()) a++;
+    while (z > a && !L[z - 1].trim()) z--;
+    return L.slice(a, z).filter((l) => l.trim() || !wide || l.includes('\t'));
+  };
   // the lines of a pasted text; whole: how the place cuts a line of what is no table; seps: the signs that may stand between its cells
   tableIn.lines = (lines, units, whole = splitRow, seps = ['\t', '', ';', ',', ' ']) => tableIn((sep) => lines.map((l) => (sep === null ? whole(l) : sep === '' ? [l] : sep === ' ' ? l.trim().split(/\s+/) : l.split(sep))), seps, units);
   // a text pasted into a box of a table that is more than a value of the page's own form: several cells, or a number with the other sign (1,234 where the page has a decimal point)
@@ -7603,12 +7612,12 @@
     const t = text.replace(/\r\n?/g, '\n').replace(/[\s;]+$/, '');
     const m = parseMatrix(normalizeExpr(t));
     if (m) return { rows: m.rows };
-    let lines = t.split('\n').filter((l) => l.trim() !== '');
+    let lines = tableIn.rowsOf(t);
     if (lines.length === 1 && t.indexOf('\t') < 0 && t.indexOf(';') >= 0) lines = t.split(';');
     let cut;
     const num = (x) => NUM_RE.test(x) || (commaMode && /^[−+-]?(?:\d+(?:,\d*)?|,\d+)(?:[eE][−+-]?\d+)?$/.test(x));
     if (t.indexOf('\t') >= 0) cut = (l) => l.split('\t');
-    else if (!commaMode && lines.every((l) => l.indexOf(',') >= 0)) cut = (l) => l.split(',');
+    else if (!commaMode && lines.every((l) => !l.trim() || l.indexOf(',') >= 0)) { lines = lines.filter((l) => l.trim()); cut = (l) => l.split(','); }
     else if (lines.every((l) => l.trim().split(/\s+/).every(num))) cut = (l) => l.trim().split(/\s+/);
     else cut = (l) => [l];
     return !lines.length || (lines.length === 1 && cut(lines[0]).length === 1 && !tableIn.fits(t)) ? null : { lines, cut };
@@ -26712,7 +26721,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          const lines = tableIn.rowsOf(t);
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
           const T = await tableIn.lines(lines, false);
           if (!T || !inp.isConnected) return;
@@ -27444,19 +27453,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
+          const lines = tableIn.rowsOf(t);
           // (a first row of headings, such as "distance, area", without any number in it, is left out)
           if (lines.length > 1 && !/\d/.test(lines[0])) lines.shift();
           const T = await tableIn.lines(lines, false);
           if (!T || !inp.isConnected) return;
           const table = T.rows;
           if (T.said) toast(T.said, 3500);
-          // (pasted into the first box: the table is the pasted one, the rows below it go)
-          if (r === 0 && c === 0 && lines.length >= 2) list.length = Math.min(list.length, lines.length);
-          lines.forEach((l, i) => {
-            const vals = table[i];
+          // ((2.3.1, WA-2) two rows or more pasted into the first box are the whole table, of its own size: a value that is missing there is an empty box, and no value of the table before
+          // stays beside or under it (2 × 2 heights in a table of 3 × 3 were 350 m³, not 200 m³). Pasted into another box, or one row: those boxes only)
+          const sec = M.mode === 'sec', whole = r === 0 && c === 0 && table.length >= 2, wide = Math.max(2, ...table.map((v) => v.length));
+          if (whole) list.splice(0, list.length, ...table.map((v) => Array.from({ length: sec ? 2 : wide }, (_x, j) => v[j] || '')));
+          else table.forEach((vals, i) => {
             while (list.length <= r + i) list.push(new Array(list[0].length).fill(''));
-            vals.forEach((v, j) => { if (M.mode === 'sec' ? c + j < 2 : true) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
+            vals.forEach((v, j) => { if (!sec || c + j < 2) { while (list[r + i].length <= c + j) { for (const row of list) row.push(''); } list[r + i][c + j] = v; } });
           });
           save(); build(); run();
         });
@@ -32786,7 +32796,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').map((l, i) => ({ l, at: i + 1 })).filter((x) => x.l.trim() !== '');
+          // ((WA-2) into the first box, the whole table: an empty row says nothing. Beside values that stay, it keeps its place)
+          const whole = r === 0 && c === 0, lines = (whole ? t.replace(/\r/g, '').split('\n') : tableIn.rowsOf(t)).map((l, i) => ({ l, at: i + 1 })).filter((x) => !whole || x.l.trim() !== '');
           const T = await tableIn.lines(lines.map((x) => x.l), false);
           if (!T) return;
           const cells = T.rows;
@@ -32795,8 +32806,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0, feature/stats-input-guard, B-10 R4-09, I-02) from the first box: the table in place of yours (the table of before
           // kept); else from this row and column on. The rows that would not all go in (2,000 at most), a row left out (empty or not a
           // number) or a first row taken as headings: shown and confirmed first (readSheet); else pasted at once, with Undo
-          const whole = r === 0 && c === 0, cols = whole ? (wide >= 2 ? 2 : 1) : D.cols, n = Math.min(wide, cols - c), room = STAT_MAX - r;
-          const fixed = n === 2 ? [0, 1] : [0], isNum = (x) => isFinite(statVal(x));
+          const cols = whole ? (wide >= 2 ? 2 : 1) : D.cols, n = Math.min(wide, cols - c), room = STAT_MAX - r;
+          const fixed = n === 2 ? [0, 1] : [0], isNum = (x) => !whole && !x || isFinite(statVal(x));
           const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
           const body = headGuess ? cells.slice(1) : cells;
           const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));

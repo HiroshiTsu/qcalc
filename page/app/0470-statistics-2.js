@@ -449,7 +449,8 @@
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!tableIn.fits(t)) return;
           e.preventDefault();
-          const lines = t.replace(/\r/g, '').split('\n').map((l, i) => ({ l, at: i + 1 })).filter((x) => x.l.trim() !== '');
+          // ((WA-2) into the first box, the whole table: an empty row says nothing. Beside values that stay, it keeps its place)
+          const whole = r === 0 && c === 0, lines = (whole ? t.replace(/\r/g, '').split('\n') : tableIn.rowsOf(t)).map((l, i) => ({ l, at: i + 1 })).filter((x) => !whole || x.l.trim() !== '');
           const T = await tableIn.lines(lines.map((x) => x.l), false);
           if (!T) return;
           const cells = T.rows;
@@ -458,8 +459,8 @@
           // ((2.1.0, feature/stats-input-guard, B-10 R4-09, I-02) from the first box: the table in place of yours (the table of before
           // kept); else from this row and column on. The rows that would not all go in (2,000 at most), a row left out (empty or not a
           // number) or a first row taken as headings: shown and confirmed first (readSheet); else pasted at once, with Undo
-          const whole = r === 0 && c === 0, cols = whole ? (wide >= 2 ? 2 : 1) : D.cols, n = Math.min(wide, cols - c), room = STAT_MAX - r;
-          const fixed = n === 2 ? [0, 1] : [0], isNum = (x) => isFinite(statVal(x));
+          const cols = whole ? (wide >= 2 ? 2 : 1) : D.cols, n = Math.min(wide, cols - c), room = STAT_MAX - r;
+          const fixed = n === 2 ? [0, 1] : [0], isNum = (x) => !whole && !x || isFinite(statVal(x));
           const headGuess = cells.length > 1 && fixed.some((k) => cells[0][k] && !isNum(cells[0][k]));
           const body = headGuess ? cells.slice(1) : cells;
           const clean = !headGuess && body.length <= room && body.every((v) => fixed.every((k) => isNum(v[k] || '')));

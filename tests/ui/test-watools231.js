@@ -2,8 +2,12 @@
 // The box typed in, the value it stands for and the text shown are three things: a text shown (rounded) is never what the next sum is made of.
 //   WA10 777 typed in the second box while the answer for the first is on its way: 777 stays, and the first box follows it (the tool, and the pane above the keys)
 //   WA11 the first box emptied: the row of the answer before cannot be tapped any more, at once     WA12 the units swapped while an answer is on its way
+//   WA20 heights: 2 × 2 values pasted into the first box are the whole table, 200 m³     WA21 sections: a value that is missing in the paste is said, not filled from the row before
+//   WA22 a paste into the middle changes those boxes only     WA23 the same for one row, and for a column in the first box
+//   WA24 a row of empty cells between others is a row: the values below it are not moved up beside other cells
 //   WA30 fuel: 6000 km/L is 0.0167 L/100 km; swapped, still 6000, and swapped again     WA31 km/L to km/L keeps every digit     WA32 1 km in miles swapped is still 1 km; the kind changed takes the value typed
 //   WA33 1/3 and 2 + 3 in the fuel, and a value of 20 digits
+//   WA25 the same in the solid from a profile, the statistics and a matrix
 //   WA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [ONLY=WA1] node tests/ui/test-watools231.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -70,6 +74,52 @@ const plain = (t) => String(t).replace(/[\s,\u00a0\u202f\u2009]/g, '').replace(/
     // (km/L × 3.785411784 / 1.609344, by hand: 1/3 → 0.784, three digits below 1; 5 → 11.76; the third with BigInt below)
     const want = (n, d) => { const q = (BigInt(n) * 3785411784n * 1000n * 1000n * 2n / (BigInt(d) * 1609344000n * 1000n * 10n) + 1n) / 2n, t = q.toString().padStart(3, '0'); return (t.slice(0, -2) + '.' + t.slice(-2)).replace(/\.?0+$/, ''); };
     C.check('WA33', 'expressions, 20 digits, and what is no fuel economy', out[0][1] === '0.784' && out[1][1] === want(5, 1) && out[2][1] === want('12345678901234567890', 1) && out.slice(3).every((x) => x[1] === ''), { out, want: [want(1, 3), want(5, 1), want('12345678901234567890', 1)] }); await H.ctx.close();
+  });
+  // ---- the volume from measured values
+  const sect = async (kept) => {
+    const H = await start({ sections: kept }), p = H.page; await H.tool('sections'); await sleep(1200);
+    H.is = () => p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); return { cells: Array.from(P.querySelectorAll('.sec-table input')).map((i) => i.value), bad: Array.from(P.querySelectorAll('.sec-table input')).flatMap((i, n) => (i.getAttribute('aria-invalid') ? [n] : [])), msg: P.querySelector('.geo-msg').textContent, rows: Array.from(P.querySelectorAll('.geo-out .geo-val')).map((x) => x.textContent), how: P.querySelector('.sec-how').textContent }; });
+    H.paste = async (n, t) => { await p.evaluate(([n, t]) => { const i = Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.sec-table input')[n], d = new DataTransfer(); d.setData('text', t); d.setData('text/plain', t); i.focus(); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, [n, t]); return H.settle(); };
+    H.settle = async () => { let was = ''; for (let i = 0; i < 60; i++) { await sleep(300); const s = JSON.stringify(await H.is()); if (s === was && i > 3 && !/…/.test(s)) break; was = s; } return H.is(); };
+    return H;
+  };
+  const ones = [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']], ROWS = [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']];
+  await part('WA20', async () => {
+    const H = await sect({ mode: 'grid', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), s = await H.paste(0, '2\t2\n2\t2'), t = await H.paste(0, '1\t1\t1\n1\t\t1\n1\t1\t1\n1\t1\t1');
+    // (10 × 10 × 2 = 200; the second: the cells beside the empty corner do not count, two are left: 200)
+    C.check('WA20', '2 × 2 heights of 2 on 10 m × 10 m: 200 m³ and four boxes', s.cells.join() === '2,2,2,2' && /^= 200 m³/.test(s.rows[0] || ''), s);
+    C.check('WA20', 'an empty height stays empty', t.cells.length === 12 && t.cells[4] === '' && /^= 200 m³/.test(t.rows[0] || ''), t); await H.ctx.close();
+  });
+  await part('WA21', async () => {
+    const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), s = await H.paste(0, '0\t2\n1\n2\t2');
+    C.check('WA21', 'the area missing in the second row is asked for', s.cells.join() === '0,2,1,,2,2' && s.bad.join() === '3' && /Row 2: enter the area/.test(s.msg) && !s.rows.length, s); await H.ctx.close();
+  });
+  await part('WA22', async () => {
+    const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), s = await H.paste(3, '5\n6'), t = await H.paste(8, '10\t1\n11\t2\n12\t3');
+    C.check('WA22', 'areas pasted from the second row on', s.cells.join() === '0,0,1,5,2,6,3,9,4,16', s); C.check('WA22', 'rows pasted at the end make the table longer', t.cells.join() === '0,0,1,5,2,6,3,9,10,1,11,2,12,3', t); await H.ctx.close();
+  });
+  await part('WA23', async () => {
+    const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), s = await H.paste(0, '0.5\t7'); await H.ctx.close();
+    const G = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), t = await G.paste(0, '10\n20\n30');
+    C.check('WA23', 'one row changes that row; a column of distances alone leaves the areas empty, and says so', s.cells.join() === '0.5,7,1,1,2,4,3,9,4,16' && t.cells.join() === '10,,20,,30,' && /Row 1: enter the area/.test(t.msg), { s, t }); await G.ctx.close();
+  });
+  await part('WA24', async () => {
+    const H = await sect({ mode: 'grid', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), s = await H.paste(0, '1\t1\n1\t1\n\t\n1\t1\n1\t1\n'), G = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: ROWS }), t = await G.paste(1, '5\n\n7\n');
+    // (two squares apart, 100 m³ each; until then the rows moved together: three squares, 300 m³)
+    C.check('WA24', 'a row of empty cells in the paste stays a row', s.cells.join() === '1,1,1,1,,,1,1,1,1' && /^= 200 m³/.test(s.rows[0] || ''), s);
+    C.check('WA24', 'an empty area in a column pasted beside the distances is asked for, and 7 is not moved up to it', t.cells.join() === '0,5,1,,2,7,3,9,4,16' && t.bad.join() === '3' && /Row 2: enter the area/.test(t.msg), t); await H.ctx.close(); await G.ctx.close();
+  });
+  await part('WA25', async () => {
+    const H = await start({}), p = H.page, paste = async (sel, n, t) => { await p.evaluate(([sel, n, t]) => { const i = Array.from(document.querySelectorAll(sel)).filter((x) => x.offsetParent)[n], d = new DataTransfer(); d.setData('text/plain', t); i.focus(); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, [sel, n, t]); await sleep(1500); return p.evaluate((sel) => Array.from(document.querySelectorAll(sel)).filter((x) => x.offsetParent).map((x) => x.value), sel); };
+    const text = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().innerText.replace(/\s+/g, ' '));
+    await H.tool('profile'); await sleep(1200); const S = '.panel.open .sec-table input'; await paste(S, 0, '0\t2\n1\t3\n2\t4'); const f = await paste(S, 1, '5\n\n7');
+    C.check('WA25', 'the solid from a profile: an empty size in the column pasted', f.slice(0, 6).join() === '0,5,1,,2,7' && /Row 2/.test(await text()), f.slice(0, 8));
+    await H.back(); await H.tool('stats'); await sleep(1200); const T = '.panel.open input[data-cell]'; const w = await paste(T, 0, '1\t10\n\t\n2\t20\n3\t30'), y = await paste(T, 1, '5\n\n7'), said = await text();
+    C.check('WA25', 'the statistics: an empty y in the column pasted beside the x; the whole table pasted has no empty row', w.join() === '1,10,2,20,3,30' && y.join() === '1,5,2,,3,7' && /Row 2: enter both x and y/.test(said), { w, y });
+    await H.back(); await p.evaluate(() => { const x = document.getElementById('expr'), d = new DataTransfer(); d.setData('text/plain', '1\t2\n3\t4\n5\t6'); x.focus(); x.value = ''; x.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await sleep(900);
+    await p.evaluate(() => document.querySelector('#sheet.open button[data-key="mat"]').click()); await sleep(900); const B = '.cf-box[data-k^="c"]', m0 = await p.evaluate((B) => Array.from(document.querySelectorAll(B)).map((x) => x.value), B), m = await paste(B, 0, '7\n\n9');
+    C.check('WA25', 'a matrix: an empty cell in the column pasted', m0.join() === '1,2,3,4,5,6' && m.join() === '7,2,,4,9,6', { m0, m });
+    await H.ctx.close();
   });
   C.check('WA--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
