@@ -101,3 +101,7 @@
 絵 3 の見出し（es・fr）は、幅に入るかを絵で見てから。入らなければ今のままでよい。字幕の改行は、数と単位、前置詞と名詞を分けない（今、分かれている所：es-419「150⏎libras」「de⏎dólares」、en「from⏎euros」、it「150⏎libbre」「il⏎conto」「il⏎punto」、pt-BR「150⏎libras」、fr「faites⏎tourner」、de「die⏎Fläche」「die⏎Rechnung」）。
 
 先に、オーナーが読む日本語とスペイン語、次に「大」の 5 つから直すのがよい。
+
+## 5. 直した動画（store/video-2.3 = f554bc3f、ja・es-419）を読んだ（15:1x）
+
+全文を読んだ。直す所は 1 つ：es-419 の題の「cálculos TI」→ 前置詞が抜けている。「…, gráficas, hasta 200 mil cifras y tablas para TI」でなく、短く **「Calculadora científica QCalc: ecuaciones paso a paso, gráficas, 200 mil cifras y cálculos de TI」**（95 字。題は 100 字まで）。ほかはそのままでよい。
