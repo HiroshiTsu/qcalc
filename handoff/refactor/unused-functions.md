@@ -207,7 +207,7 @@
 | QalcCore.real.neg | core の中で 74 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
 | QalcCore.real.pow | core の中で 46 回 | ある |
-| QalcCore.real.whole | core の中で 103 回 | ある |
+| QalcCore.real.whole | core の中で 104 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

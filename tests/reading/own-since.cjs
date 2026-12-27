@@ -1,0 +1,37 @@
+// After an update: a name that the user made in the version before (a variable, a function) means the same, though the app knows that name as a word, a unit or a function by now (2.3.1, OF-1:
+// sen(x) := x + 1 of 2.3.0 was the sine in 2.3.1). Every word of words-*.js and of the reader's own lists is made a variable, then a function, and what the engine is sent is compared.
+//   node tests/reading/own-since.cjs OLD      OLD: a folder with app/assets of the version before (git archive release/2.3.0 app/assets | tar x -C OLD)
+//   --lang en,es   --only NAME   --all (the refused ones too: a name that is asked about now is no wrong value)
+// Exit code 1 when a value would be another one without a word.
+'use strict';
+const fs = require('node:fs'), path = require('node:path');
+const { pageVm } = require('../lib/page-vm.cjs');
+const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
+const OLD = argv[0], LANGS = opt('lang', 'en,ja,de,es,fr,ko,zh-TW,pt-BR,it,id').split(','), ONLY = opt('only', ''), ALL = argv.includes('--all');
+const HOOK = (words) => words + ';QalcCore.localwords && QalcCore.localwords.useWords((window.QCALC_WORDS || {})[' + 'LANG]);' +
+  'window.qa = { own: (n, f) => { definedVars.clear(); definedVars.funcs.clear(); definedVars.values.clear(); if (n) { definedVars.add(n); if (f) { definedVars.delete(n); definedVars.funcs.add(n); } else definedVars.values.set(n, "7"); } },' +
+  ' ask: (t) => { const stop = formatProblem(t); if (stop) return "REFUSED " + stop; const f = engineForm(normalizeExpr(t)); return f.error ? "REFUSED " + f.error : f.expr; } };';
+const page = (root, lang) => { const f = path.join(root, 'app/assets/words-' + lang + '.js'); return pageVm(path.join(root, 'app/assets'), 'en-US', 'dot', lang, [], HOOK(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''), {}); };
+const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 × # + x', '# − 1', '4 # + 1', '100 #', '# 2', '#(2)'], FN = ['#(3)', '2 + #(5)', '2#(3)', '#²(3)', '(#(3))/2', 'x + #(x)', '#(#(2))'];
+(async () => {
+  const { SPELT } = await import('../../core/src/functions.ts'), { ALIAS } = await import('../../core/src/meaning.ts');
+  const own = Array.from(SPELT.keys()).concat(Object.keys(ALIAS), fs.readFileSync(path.join(__dirname, 'own-since.txt'), 'utf8').split(/\s+/).filter(Boolean)), n = { asked: 0, same: 0, refused: 0, mended: 0, wrong: 0 };
+  for (const lang of LANGS) {
+    const was = page(OLD, lang), now = page(ROOT, lang), f = path.join(ROOT, 'app/assets/words-' + lang + '.js');
+    const words = fs.existsSync(f) ? Array.from(fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/[\p{L}_][\p{L}\p{Nd}_]*/gu), (m) => m[0]) : [];
+    for (const w of new Set(own.concat(words).filter((x) => !ONLY || x === ONLY))) for (const [kind, list, def] of [['variable', VAR, w + ' := 7'], ['function', FN, w + '(x) := x + 1000']]) {
+      was.own(''); if (/^REFUSED/.test(was.ask(def))) continue; // (no name that could be made)
+      was.own(w, kind === 'function'); now.own(w, kind === 'function');
+      for (const p of list) {
+        const t = p.replaceAll('#', w), plain = (s) => s.replaceAll(w + '__v', w).replaceAll('kW*h', 'kWh').replace(/[\s()\\]/g, '').replace(/−/g, '-'), a = was.ask(t), b = now.ask(t); n.asked++;
+        if (/^REFUSED/.test(a) || plain(a) === plain(b)) { n.same++; continue; }
+        if (kind === 'variable' && plain(b).split(w).length === plain(t).split(w).length && !plain(a).includes(w)) { n.mended++; continue; }
+        if (/^REFUSED/.test(b)) { n.refused++; if (ALL) console.log('REFUSED  ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b); continue; }
+        const calls = (s) => s.replace(/ /g, '').split(new RegExp('(?<![\\p{L}_])' + w + '(?:²|\\^2)?\\(', 'u')).length; // (counted with the brackets: plain() has none)
+        if (kind === 'function' && calls(b) >= calls(t) && calls(a) < calls(t)) { n.mended++; continue; } // (it is called now; the version before read something else there)
+        n.wrong++; console.log('OTHER    ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b);
+      }
+    }
+  }
+  console.log(JSON.stringify(n)); process.exit(n.wrong ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
