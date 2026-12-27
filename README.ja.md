@@ -118,6 +118,7 @@ JDK は 27（最新。Ubuntu 26.10 の `openjdk-27-jdk-headless`、それより�
 
 - テスト用 APK は `io.github.hiroshitsu.qcalc.debug`・「QCalc (debug)」という別アプリとして入るので、Google Play 版と並べて使えます。署名にはテスト用の鍵 `signing/qcalc-debug.keystore`（初回に自動で作成）を使います。
 - Google Play に新しい版を出すときは、`version.properties` の `VERSION_CODE` を必ず前より大きくしてください。
+- リリースのたびに、アプリに入れる為替レートを新しくします：`python3 make-rates.py`（`app/assets/rates` に入ります。エンジンのビルドは要りません）。
 
 エンジンの動作確認（任意。PC 上で arm64 を模擬実行）：
 

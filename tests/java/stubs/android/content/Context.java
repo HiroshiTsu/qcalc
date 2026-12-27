@@ -11,6 +11,7 @@ public class Context {
     public Context getApplicationContext() { return this; }
     public String getPackageName() { return "io.github.hiroshitsu.qcalc"; }
     public File getFilesDir() { return dir; }
+    public android.content.res.AssetManager getAssets() { return new android.content.res.AssetManager(new File(dir, "assets")); }
     public File getCacheDir() { return new File(dir, "cache"); }
     public android.content.pm.ApplicationInfo getApplicationInfo() {
         android.content.pm.ApplicationInfo i = new android.content.pm.ApplicationInfo();

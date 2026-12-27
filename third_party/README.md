@@ -37,6 +37,10 @@ Not part of the engine: the CAD tool loads it only when a STEP or IGES file is o
 
 occt-import-js 0.0.23 is built from Open CASCADE Technology 7.6.1: its submodule `occt` is the commit `d2abb6d844231cb8f29be6894440874a4700e4a5` (the tag `V7_6_1`) of https://git.dev.opencascade.org/repos/occt.git, also at https://github.com/Open-Cascade-SAS/OCCT (GNU LGPL v2.1 with the Open CASCADE exception). Its source is not kept here (it is large); it is published there.
 
+### The exchange rates that come with the app
+
+Data, not a library: `app/assets/rates/`, written by `make-rates.py` from the npm package `@fawazahmed0/currency-api` (https://github.com/fawazahmed0/exchange-api, CC0 1.0; the version and its checksum are in `app/assets/rates/source.txt`). They are made new for each release; the app puts them beside the engine when it has older ones.
+
 QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking. The other patches there (two values of units, and the corrections of 2.2.1 in twenty source files, `data/functions.xml.in` and `data/units.xml.in`) are applied the same way; see `patches/README.md`.
 
 `build-engine.sh` links the engine statically with zig 0.17.1 (`pip install ziglang==0.17.1`). The musl libc (MIT), LLVM libc++ / libc++abi / libunwind (Apache License 2.0 with LLVM Exceptions) and compiler_rt (MIT) bundled with zig are linked in as well; their sources are part of the zig distribution.
