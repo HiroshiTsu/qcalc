@@ -80,7 +80,7 @@ const dg = (t) => sp(t).replace(/(\d),(?=\d{3})/g, '$1');
   const h1 = await H.set({ a: 'QCalc', b: 'QCald', bits: '32', k: '50000' });
   const hex = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p.querySelector('.it-form:not([hidden]) .it-mono').textContent; });
   check('NT09', 'SHA-256 of QCalc (hashlib), 124 bits differ; birthday ≈ 25.25%, ≈ 77 160',
-    sp(h1.ansV) === '124 of 256 bits differ' && hex.startsWith('17679f71fddbe1b050b472af8fdf8b08e89783cb790034fb956f04e00121feb8') && /P ≈ 25\.25%; 50 % at about 77,160 items/.test(sp(h1.notes[0])), [h1.ans, hex, h1.notes]);
+    sp(h1.ansV) === '124 of 256 bits differ' && hex.startsWith('17679f71fddbe1b050b472af8fdf8b08e89783cb790034fb956f04e00121feb8') && /P ≈ 25\.25%; 50% at about 77,160 items/.test(sp(h1.notes[0])), [h1.ans, hex, h1.notes]);
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('ntheory');
   const wd = [];
