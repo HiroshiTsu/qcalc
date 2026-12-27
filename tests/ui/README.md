@@ -57,6 +57,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-typing221.js` | (2.2.1, NG-103) While an expression ends with an operator the answer so far is shown, pale and with no warning (11 fixed, 24 at random; SEED); after = the operator left out is said |
 | `test-exprkeys230.js`, `test-exprboxes230.js` | (2.3.0) The keys for the formulas typed in a box: the graphs in full (EK), and every screen gone through, no box for a formula without them, on four sizes (XB; about 20 minutes) |
 | `test-polararea230.js` | (2.3.0, NG-245, NG-246) The area inside a polar line: roses, limaçons, lemniscates, spirals of known areas, and each against points of the plane counted one by one |
+| `test-arctext231.js` | (2.3.1, M7-3) The length of e^(−x), the surface z = e^(−x) and the solid of e^(−x): √(1 / e^(2x) + 1) was read as 1 / √(e^(2x) + 1) (0.66 for 1.71). `BASE=… node tests/ui/test-arctext231.js` |
 | `test-graphvalues230.js` | (2.3.0, NG-247 to NG-274) The values of the graph's tools where a wrong one was shown without a word: areas, lengths, solids and surfaces, zeros, parametric and polar lines, volumes in 3D, each against a value worked out another way |
 | `test-deletekey230.js` | (2.3.0, NG-155 to NG-158, NG-161 to NG-163) ⌫ after every key of every page, on one line, in the natural display and in the textbook input: what the key put in goes, in one press, and nothing typed before it; n and a, then a function; the keys of the symbols in the textbook input, filled in, are the same expression as on one line |
 | `test-histgrip230.js` | (2.3.0, D-173, D-174) The upright drum at the right edge of the history, also for a thick finger (5, 20 and 40 px from the edge, 60 px with a wide touch): slow, fast, let go in motion, stopped by a touch; a finger beside it scrolls, taps and holds as before; the keys fold when it is let go; choosing lines; the number of a line as a button of 48 x 48 px to touch; the color of the history readable |
@@ -226,6 +227,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-typing221.js` | （2.2.1、NG-103）終わりが演算子の式を打っている間は、そこまでの答えを薄く、注意なしで出す（決まった 11 と、種で作る 24）。＝ の後は、省いた演算子を知らせる |
 | `test-exprkeys230.js`、`test-exprboxes230.js` | （2.3.0）式の欄のキー：グラフは全部（EK）、すべての画面を回って、キーのない式の欄がないこと、4 つの大きさ（XB、約 20 分） |
 | `test-polararea230.js` | （2.3.0、NG-245・NG-246）極座標の線が囲む面積：バラ曲線・リマソン・レムニスケート・うずまきの分かっている値と、平面の点を 1 つずつ数えた値 |
+| `test-arctext231.js` | （2.3.1、M7-3）e^(−x) の長さ、z = e^(−x) の面積、e^(−x) の回転体の側面積：√(1 / e^(2x) + 1) を 1 / √(e^(2x) + 1) と読んでいた（1.71 が 0.66）。`BASE=… node tests/ui/test-arctext231.js` |
 | `test-graphvalues230.js` | （2.3.0、NG-247〜274）グラフの道具の値：面積、長さ、回転体と表面積、零点、媒介変数・極座標の線、3D の体積。黙って違う値を出していた形を、別の計算の値と比べる |
 | `test-lowscreen221.js`、`test-entrywalk221.js` | （2.2.1、NG-150）画面を低くして戻しても（スマホのキーボードの開け閉め）、式を入力する所が元の高さで見える。入力する所をでたらめに使う（種 1〜6、60 手） |
 | `test-staleshape222.js` | （2.2.2、NG-151、NG-152、NG-846）全部の画面を、低く・横・細くして戻す：どの部分の大きさと位置も、その画面で開いた時と同じ（`--part 1/2` で半分、`--only` で一部） |

@@ -52,3 +52,20 @@ export function unclearBars(s: string): { typed: string; first: string; second: 
   // (what is left of x||y||z is "or", in a word)
   return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
 }
+
+/** √(1 / (4 − x²)) as (1 / √(4 − x²)), which the engine integrates exactly; t: a text of the engine. Only where 1 / … is all that is under the root: √(1 / e^(2x) + 1) was made 1 / √(e^(2x) + 1), and the
+ * length of e^(−x) from 0 to 1.5 and the surfaces that it makes were those of another curve (fix/more-7d-231). */
+export function reciprocalRoots(t: string): string {
+  let out = '', i = 0;
+  for (let at; (at = t.indexOf('√(1 / ', i)) >= 0;) {
+    let d = 0, j = at + 1, alone = true;
+    for (; j < t.length; j++) {
+      const c = t[j];
+      if (c === '(') d++; else if (c === ')' && --d === 0) break;
+      if (d === 1 && j > at + 5 && /[\s+\-−×*/·÷=<>|,;]/.test(c)) alone = false;
+    }
+    if (j >= t.length || !alone || !t.slice(at + 6, j)) { out += t.slice(i, at + 6); i = at + 6; continue; }
+    out += t.slice(i, at) + '(1 / √(' + reciprocalRoots(t.slice(at + 6, j)) + '))'; i = j + 1;
+  }
+  return out + t.slice(i);
+}
