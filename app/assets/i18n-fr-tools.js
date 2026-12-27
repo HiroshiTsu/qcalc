@@ -1775,7 +1775,7 @@
     "t.mtbf-of-the-series-h.f03dc5": "MTBF de la série : {0} h",
     "t.reliability-r-t.670601": "Fiabilité R(t) = {0}",
     "t.clock-frequency-2-ghz.4b9168": "Fréquence d’horloge (2 GHz)",
-    "t.mix-ratio-and-cycles-a-line.0d5ca3": "Mélange : part et cycles par ligne (40 % 4), ou le CPI seul",
+    "t.mix-ratio-and-cycles-a-line.0d5ca3": "Mélange : part et cycles par ligne (40% 4), ou le CPI seul",
     "t.instructions-in-the-program.91432a": "Instructions du programme (facultatif)",
     "t.mix-of-four.df7c2e": "Mélange de quatre",
     "t.cpi-given.671cc5": "CPI donné",

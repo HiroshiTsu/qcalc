@@ -7,6 +7,9 @@
  * WHOLE: the sentences where more than the words after the number changes ("1 row took too long, so it was stopped"), written out for the value 1 of the part named. */
 (function () {
   const QC = window.QC = window.QC || {};
+  // the sign of per cent after a number shown (an answer, a slider), as the language writes it: 5 % in German, Spanish (RAE) and French, 5% in the others.
+  // The page keeps that of its language in QC.PCT; ' %' or '%' by hand stops tests/refactor/percent-sign.cjs. What is typed has no space in any language
+  QC.percentSign = (lang) => (/^(?:de|es|fr)(?:-|$)/.test(lang) ? ' %' : '%');
   const DATA = {
     en: { w: 'lines rows items answers values cards symbols fields months years days weeks hours minutes shares digits decimals corners layers shapes faces edges holes comparisons swaps '
       + 'collisions moves coins steps rounds looks keys gates letters bits ones zeros subnets addresses:address hosts blocks servers ranges points rules tests conditions classes:class '

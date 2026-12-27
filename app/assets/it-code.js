@@ -252,10 +252,10 @@
           enc = a.map((c) => h.codes[c]).join('');
         }
         const ratio = L / fixed;
-        return { ans: TF('t.bits-a-symbol-on-average.6e48ef', '{0} bits a symbol on average', '平均 {0} ビット／記号', showN(L, 6)), sub: TF('t.fixed-length-bits.c060ab', '(fixed length {0} bits: {1} %)', '（固定長 {0} ビットの {1} %）', fixed, showN(ratio * 100, 4).replace(/^≈ /, '')),
+        return { ans: TF('t.bits-a-symbol-on-average.6e48ef', '{0} bits a symbol on average', '平均 {0} ビット／記号', showN(L, 6)), sub: TF('t.fixed-length-bits.c060ab', '(fixed length {0} bits: {1}%)', '（固定長 {0} ビットの {1}%）', fixed, showN(ratio * 100, 4).replace(/^≈ /, '')),
           note: TF('t.entropy-average-length.2295b1', 'Entropy {0} ≤ average length {1} < entropy + 1', 'エントロピー {0} ≤ 平均符号長 {1} < エントロピー + 1', showN(Hn, 6), showN(L, 6)),
           steps, blocks: [table([T('t.symbol.3f84ef', 'Symbol', '記号'), W.counts ? T('t.count.66e129', 'Count', '回数') : 'p', T('t.code.adac69', 'Code', '符号'), T('t.length.3bade3', 'Length', '長さ')], rows), block(T('t.huffman-tree.9be19f', 'Huffman tree', 'ハフマン木'), huffTree(h.root, W.total, W.counts)),
-            enc ? block(T('t.the-message-encoded.39a44a', 'The message encoded', '符号化した文'), mono(enc), el('div', { class: 'it-note', text: TF('t.bits-fixed-length-bits.c89916', '{0} bits (fixed length: {1} bits; compression {2} %)', '{0} ビット（固定長なら {1} ビット、圧縮率 {2} %）', enc.length, Array.from(String(v.msg).trim()).length * fixed, showN(enc.length / (Array.from(String(v.msg).trim()).length * fixed) * 100, 4).replace(/^≈ /, '')) })) : ''],
+            enc ? block(T('t.the-message-encoded.39a44a', 'The message encoded', '符号化した文'), mono(enc), el('div', { class: 'it-note', text: TF('t.bits-fixed-length-bits.c89916', '{0} bits (fixed length: {1} bits; compression {2}%)', '{0} ビット（固定長なら {1} ビット、圧縮率 {2}%）', enc.length, Array.from(String(v.msg).trim()).length * fixed, showN(enc.length / (Array.from(String(v.msg).trim()).length * fixed) * 100, 4).replace(/^≈ /, '')) })) : ''],
           answer: TF('t.huffman-average-bits.c7b267', 'Huffman: average {0} bits ({1})', 'ハフマン：平均 {0} ビット（{1}）', showN(L, 6), rows.map((r) => r[0] + '=' + r[2]).join(' ')),
           table: { head: [T('t.symbol.3f84ef', 'Symbol', '記号'), W.counts ? T('t.count.66e129', 'Count', '回数') : 'p', T('t.code.adac69', 'Code', '符号'), T('t.length.3bade3', 'Length', '長さ')], rows, title: T('t.huffman-code.ee3a2d', 'Huffman code', 'ハフマン符号') } };
       } },
@@ -274,7 +274,7 @@
         const runs = rle(x);
         const enc = runs.map((r) => r.c + r.n).join('');
         const n0 = Array.from(x).length, n1 = Array.from(enc).length;
-        return { ans: clipT(enc, 400), sub: TF('t.letters.7e3054', '({0} → {1} letters, {2} %)', '（{0} → {1} 文字、{2} %）', n0, n1, showN(n1 / n0 * 100, 4).replace(/^≈ /, '')),
+        return { ans: clipT(enc, 400), sub: TF('t.letters.7e3054', '({0} → {1} letters, {2}%)', '（{0} → {1} 文字、{2}%）', n0, n1, showN(n1 / n0 * 100, 4).replace(/^≈ /, '')),
           note: n1 > n0 ? T('t.longer-than-the-text-run.5c354c', 'Longer than the text: run-length only helps long runs', '元より長くなりました：ランレングスは長い並びにだけ効きます') : '',
           blocks: [table([T('t.letter.ee1405', 'Letter', '文字'), T('t.run.b1b392', 'Run', '回数')], runs.slice(0, 200).map((r) => [r.c, String(r.n)]))], answer: clipT(x, 60) + ' → ' + clipT(enc, 200), copy: enc };
       } },

@@ -647,7 +647,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 ### pnl | Ganancias y pérdidas de acciones
 :what: Con los precios de compra y venta, las acciones y las comisiones de compra y venta: la ganancia o pérdida, en %, el impuesto, después de impuestos, lo que se recibe por la venta y el precio de equilibrio.
 :step: Abre [[Stock profit and loss]] y escribe los precios y las acciones.
-:step: Una comisión puede ser un importe (500) o una parte de la operación (0,1%).
+:step: Una comisión puede ser un importe (500) o una parte de la operación (`0,1%`).
 :step: Elige [[Taxed]] o [[Tax-free account]]. La tasa de impuesto es 20,315 % (la de Japón) salvo que escribas otro.
 :example: Comprada a 1000, vendida a 1200, 100 acciones, sin comisiones → +20.000,00, impuesto 4.063,00, después de impuestos +15.937,00
 :tip: El % es sobre lo pagado, con la comisión. El precio de equilibrio es aquel al que vender no deja pérdida tras las comisiones.

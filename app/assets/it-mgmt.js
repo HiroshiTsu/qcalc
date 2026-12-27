@@ -14,13 +14,13 @@
   // shown: a decimal when it ends (in up to 10 places), a fraction a/b when short, else ≈
   const rs = (r) => { const s = rDecStr(r); if (s !== null) return show(s, false); if (r.d < 1000n && (r.n < 0n ? -r.n : r.n) < 100000n) return (r.n < 0n ? '−' : '') + (r.n < 0n ? -r.n : r.n) + '/' + r.d; return showN(num(r), 10); };
   // a share as per cent, exact when it ends
-  const pcR = (r) => { const t = rDecStr(mul(r, R(100n))); return t !== null && t.replace(/^-?\d*\.?/, '').length <= 6 ? show(t, false) + ' %' : pc(num(r), 4); };
+  const pcR = (r) => { const t = rDecStr(mul(r, R(100n))); return t !== null && t.replace(/^-?\d*\.?/, '').length <= 6 ? show(t, false) + A.PCT : pc(num(r), 4); };
   // numbers in a list: "; " between them when the decimal sign is a comma
   const LJ = () => (A.commaMode() ? '; ' : ', ');
   const pn = (r) => (r.n < 0n ? '(' + rs(r) + ')' : rs(r));
   const rsD = (r) => { const s = rDecStr(r); return s !== null ? show(s, false) : showN(num(r), 10); };
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
-  const pc = (x, d) => S(x * 100, d || 4) + ' %';
+  const pc = (x, d) => S(x * 100, d || 4) + A.PCT;
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
   // a list of numbers on a line (spaces, or commas when the decimal sign is a point), each exact
   const rList = (t, what, max, one) => { const p = (one ? H.oneOrMore : H.numParts)(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (p.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max); return p.map((x) => rIn(x, what)); };
@@ -878,9 +878,9 @@
       } },
     { k: 'eoq', label: T('t.order-quantity-order-point.40ec51', 'Order quantity, order point', '経済的発注量・発注点'),
       fields: [['D', T('t.demand-a-year.e8a98a', 'Demand a year', '年間の需要量'), '12000', {}], ['S', T('t.cost-of-an-order.1dd0fb', 'Cost of an order', '1 回の発注費'), '5000', {}], ['H', T('t.holding-cost-a-unit-a-year.73f53d', 'Holding cost a unit a year', '1 個あたりの年間保管費'), '120', {}],
-        ['days', T('t.days-a-year-working.b222af', 'Days a year (working)', '年間の日数（稼働日）'), '240', {}], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', {}], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（なくてもよい）'), '8', {}], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95 %', {}]],
-      ex: [[T('t.parts.e37428', 'Parts', '部品'), { D: '12000', S: '5000', H: '120', days: '240', L: '5', sd: '8', svc: '95 %' }], [T('t.no-safety-stock.dec687', 'No safety stock', '安全在庫なし'), { D: '3600', S: '2000', H: '40', days: '360', L: '10', sd: '', svc: '' }]],
-      hint: T('t.eoq-2ds-h-the-order-size.0cac3c', 'EOQ = √(2DS ÷ H): the order size where the yearly ordering cost DS/Q equals the holding cost HQ/2, and their total is least. Order point = demand per day × lead time + safety stock; safety stock = k × σ × √(lead time), k from the service level (95 %: 1.645).', '経済的発注量 EOQ = √(2DS ÷ H)：年間の発注費 DS/Q と保管費 HQ/2 が等しく、合計がいちばん小さくなる発注量。発注点 = 1 日の需要 × 調達期間 + 安全在庫、安全在庫 = k × σ × √調達期間（k はサービス率から、95 % なら 1.645）。'),
+        ['days', T('t.days-a-year-working.b222af', 'Days a year (working)', '年間の日数（稼働日）'), '240', {}], ['L', T('t.lead-time-days.135046', 'Lead time (days)', '調達期間（日）'), '5', {}], ['sd', T('t.standard-deviation-of-a-day.9a9b1d', 'Standard deviation of a day’s demand (optional)', '1 日の需要の標準偏差（なくてもよい）'), '8', {}], ['svc', T('t.service-level.c25b07', 'Service level', 'サービス率'), '95%', {}]],
+      ex: [[T('t.parts.e37428', 'Parts', '部品'), { D: '12000', S: '5000', H: '120', days: '240', L: '5', sd: '8', svc: '95%' }], [T('t.no-safety-stock.dec687', 'No safety stock', '安全在庫なし'), { D: '3600', S: '2000', H: '40', days: '360', L: '10', sd: '', svc: '' }]],
+      hint: T('t.eoq-2ds-h-the-order-size.0cac3c', 'EOQ = √(2DS ÷ H): the order size where the yearly ordering cost DS/Q equals the holding cost HQ/2, and their total is least. Order point = demand per day × lead time + safety stock; safety stock = k × σ × √(lead time), k from the service level (95%: 1.645).', '経済的発注量 EOQ = √(2DS ÷ H)：年間の発注費 DS/Q と保管費 HQ/2 が等しく、合計がいちばん小さくなる発注量。発注点 = 1 日の需要 × 調達期間 + 安全在庫、安全在庫 = k × σ × √調達期間（k はサービス率から、95% なら 1.645）。'),
       input: (v) => 'D ' + v.D + ', S ' + v.S + ', H ' + v.H,
       compute: async (v, ctx) => {
         if (![v.D, v.S, v.H].every(opt)) return null;
@@ -1069,7 +1069,7 @@
       fields: [['c', T('t.cost.64ae43', 'Cost', '取得価額'), '1000000', {}], ['n', T('t.useful-life-years.b18fca', 'Useful life (years)', '耐用年数（年）'), '5', { mode: 'numeric' }], ['sal', T('t.salvage-value.1fcf38', 'Salvage value', '残存価額'), '0', {}],
         ['m', T('t.method.883069', 'Method', '方法'), 'sl', { pick: [['sl', T('t.straight-line.92fc94', 'Straight-line', '定額法')], ['db', T('t.declining-balance.b51567', 'Declining balance', '定率法')]] }], ['r', T('t.rate-declining-empty-2-life.d2632d', 'Rate (declining; empty: 2 ÷ life)', '償却率（定率法、空なら 2 ÷ 耐用年数）'), '', {}]],
       ex: [[T('t.straight-line.92fc94', 'Straight-line', '定額法'), { c: '1000000', n: '5', sal: '0', m: 'sl', r: '' }], [T('t.declining-0-4.1a8e56', 'Declining 0.4', '定率法 0.4'), { c: '1000000', n: '5', sal: '0', m: 'db', r: '0.4' }], [T('t.with-salvage.2beb2d', 'With salvage', '残存価額あり'), { c: '600000', n: '4', sal: '60000', m: 'sl', r: '' }]],
-      hint: T('t.straight-line-cost-salvage.53c29c', 'Straight-line: (cost − salvage) ÷ life each year. Declining balance: the book value at the start of the year × the rate (here 2 ÷ life unless given), the last year down to the salvage value. The Japanese tax rules of the 200 % method (the guaranteed rate, the revised rate, 1 yen kept) are not followed here.', '定額法：毎年 (取得価額 − 残存価額) ÷ 耐用年数。定率法：期首の帳簿価額 × 償却率（指定がなければ 2 ÷ 耐用年数）、最後の年は残存価額まで。日本の税法の 200 % 定率法の決まり（保証率、改定償却率、1 円を残す）はここでは扱いません。'),
+      hint: T('t.straight-line-cost-salvage.53c29c', 'Straight-line: (cost − salvage) ÷ life each year. Declining balance: the book value at the start of the year × the rate (here 2 ÷ life unless given), the last year down to the salvage value. The Japanese tax rules of the 200% method (the guaranteed rate, the revised rate, 1 yen kept) are not followed here.', '定額法：毎年 (取得価額 − 残存価額) ÷ 耐用年数。定率法：期首の帳簿価額 × 償却率（指定がなければ 2 ÷ 耐用年数）、最後の年は残存価額まで。日本の税法の 200% 定率法の決まり（保証率、改定償却率、1 円を残す）はここでは扱いません。'),
       input: (v) => v.c + ', ' + v.n + ' y, ' + v.m,
       compute: async (v) => {
         if (!opt(v.c) || !opt(v.n)) return null;
@@ -1098,8 +1098,8 @@
           answer: (v.m === 'sl' ? T('t.straight-line.92fc94', 'Straight-line', '定額法') : T('t.declining-balance.b51567', 'Declining balance', '定率法')) + ': ' + rows.map((r) => r[2]).join(LJ()), table: { head: [T('t.year.879e32', 'Year', '年'), TC('year', 't.start.952f37', 'Start', '期首'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.end.a2bb9d', 'End', '期末')], rows, title: T('t.depreciation.599edd', 'Depreciation', '減価償却') } };
       } },
     { k: 'npv', label: 'NPV, IRR',
-      fields: [['cf', T('t.cash-flows-from-year-0-the.1d6152', 'Cash flows from year 0 (the investment negative)', '0 年目からのキャッシュフロー（投資は負）'), '-1000 300 400 500 200', {}], ['r', T('t.discount-rate.8880e2', 'Discount rate', '割引率'), '8 %', {}]],
-      ex: [[T('t.project.f6f4da', 'Project', '投資案'), { cf: '-1000 300 400 500 200', r: '8 %' }], [T('t.even-flows.cefe5a', 'Even flows', '毎年同じ'), { cf: '-5000 1500 1500 1500 1500', r: '5 %' }], [T('t.two-sign-changes.0d422e', 'Two sign changes', '符号が 2 回変わる'), { cf: '-100 230 -132', r: '10 %' }]],
+      fields: [['cf', T('t.cash-flows-from-year-0-the.1d6152', 'Cash flows from year 0 (the investment negative)', '0 年目からのキャッシュフロー（投資は負）'), '-1000 300 400 500 200', {}], ['r', T('t.discount-rate.8880e2', 'Discount rate', '割引率'), '8%', {}]],
+      ex: [[T('t.project.f6f4da', 'Project', '投資案'), { cf: '-1000 300 400 500 200', r: '8%' }], [T('t.even-flows.cefe5a', 'Even flows', '毎年同じ'), { cf: '-5000 1500 1500 1500 1500', r: '5%' }], [T('t.two-sign-changes.0d422e', 'Two sign changes', '符号が 2 回変わる'), { cf: '-100 230 -132', r: '10%' }]],
       hint: T('t.npv-cf-1-r-invest-when-it-is.85b558', 'NPV = Σ CFₜ ÷ (1 + r)ᵗ: invest when it is positive. IRR: the rate that makes NPV = 0 (found by bisection, checked by the engine’s newtonsolve). Payback period: the time until the cumulative cash flow reaches 0 (within the year in proportion); the discounted one uses the present values.', 'NPV（正味現在価値）= Σ CFₜ ÷ (1 + r)ᵗ：正なら投資する価値があります。IRR（内部収益率）：NPV = 0 になる割引率（二分法で求め、エンジンの newtonsolve で確かめます）。回収期間：累積キャッシュフローが 0 になるまでの期間（年の途中は比例）、割引回収期間は現在価値で。'),
       input: (v) => v.cf + ' @ ' + v.r,
       compute: async (v, ctx) => {
@@ -1155,7 +1155,7 @@
         const roe = q(net, eq);
         const steps = roe !== null && q(net, sales) !== null ? [TF('t.roe.27f32f', 'ROE = {0} × {1} × {2} = {3}', 'ROE = {0} × {1} × {2} = {3}', pc(q(net, sales), 4), S(q(sales, ta), 4), S(q(ta, eq), 4), pc(roe, 5))] : [];
         return { ans: roe !== null ? 'ROE = ' + pc(roe, 5) : rows[0][0] + ' = ' + rows[0][2], sub: q(eq, ta) !== null ? '(' + T('t.equity-ratio.30f240', 'equity ratio', '自己資本比率') + ' ' + pc(q(eq, ta), 5) + ')' : '', steps,
-          note: T('t.marks-current-ratio-200-or.9f6c1c', 'Marks: current ratio ◎ 200 % or more, ○ 100 % or more; fixed ratio ○ 100 % or less (common rules of thumb)', '目安：流動比率 ◎ 200 % 以上・○ 100 % 以上、固定比率 ○ 100 % 以下（よく使われる目安）'),
+          note: T('t.marks-current-ratio-200-or.9f6c1c', 'Marks: current ratio ◎ 200% or more, ○ 100% or more; fixed ratio ○ 100% or less (common rules of thumb)', '目安：流動比率 ◎ 200% 以上・○ 100% 以上、固定比率 ○ 100% 以下（よく使われる目安）'),
           blocks: [table([T('t.ratio.794f65', 'Ratio', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値'), ''], rows)], answer: rows.map((r) => r[0] + ' ' + r[2]).join(LJ()), table: { head: [T('t.ratio.794f65', 'Ratio', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.slice(0, 3)), title: T('t.financial-ratios.ef9907', 'Financial ratios', '財務指標') } };
       } }
   ];

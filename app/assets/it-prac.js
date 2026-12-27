@@ -88,7 +88,7 @@
     const l = ipStr(base), r = ipStr(base + size - 1);
     s.append(svg('text', { x: PL, y: 13, class: 'it-ch-t' }, title), svg('text', { x: PL, y: top + h + 14, class: 'it-ch-t' }, l), svg('text', { x: PR, y: top + h + 14, 'text-anchor': 'end', class: 'it-ch-t' }, r));
     const used = blocks.reduce((t, b) => t + b.n, 0);
-    const ut = TF('t.used-of-addresses.4eab6b', 'Used {0} of {1} addresses ({2})', '{1} 個のうち {0} 個を使用（{2}）', G(used), G(size), S0(used / size * 100, 4) + ' %');
+    const ut = TF('t.used-of-addresses.4eab6b', 'Used {0} of {1} addresses ({2})', '{1} 個のうち {0} 個を使用（{2}）', G(used), G(size), S0(used / size * 100, 4) + A.PCT);
     s.append(svg('text', { x: PL, y: top + h + 30, class: 'it-ch-t' }, ut));
     return el('div', { class: 'it-tw' }, s);
   }
@@ -213,7 +213,7 @@
     return 1 / iv;
   }
   // (1 − an availability) × a period, and a share as per cent: the fraction to the end, then its number
-  const downOf = (av, p) => FR.num(FR.mul(FR.sub(FR.ONE, av), FR.R(BigInt(p)))), pc = (r, d) => S0(FR.near(FR.mul(r, FR.R(100n)), d), d) + ' %';
+  const downOf = (av, p) => FR.num(FR.mul(FR.sub(FR.ONE, av), FR.R(BigInt(p)))), pc = (r, d) => S0(FR.near(FR.mul(r, FR.R(100n)), d), d) + A.PCT;
   // a time in seconds shown as h min s
   function hms(sec) {
     if (!Number.isFinite(sec)) return '∞';
@@ -689,28 +689,28 @@
         } else ans = G(fracNum(b) >= 1e15 ? Math.round(fracNum(b)) : fracNum(b)) + ' B';
         const bytes = b.n / b.d, exact = b.n % b.d === 0n;
         const steps = [TF('t.bytes.a2c45e', '{0} = {1} bytes', '{0} = {1} バイト', v.x.trim(), exact ? G(bytes.toString()) : fracShow(b.n, b.d))];
-        if (k > 0) steps.push(TF('t.1000-1024-more.254ef3', '1000^{0} = {1}, 1024^{0} = {2}: {3} % more', '1000^{0} = {1}、1024^{0} = {2}：{3} % 多い', k, G((1000n ** BigInt(k)).toString()), G((1024n ** BigInt(k)).toString()), S0((1.024 ** k - 1) * 100, 4)));
+        if (k > 0) steps.push(TF('t.1000-1024-more.254ef3', '1000^{0} = {1}, 1024^{0} = {2}: {3}% more', '1000^{0} = {1}、1024^{0} = {2}：{3}% 多い', k, G((1000n ** BigInt(k)).toString()), G((1024n ** BigInt(k)).toString()), S0((1.024 ** k - 1) * 100, 4)));
         const note = chk === null ? '' : chk ? T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました') : T('t.the-engine-gives-another.1cab68', 'The engine gives another value', 'エンジンの値と違います');
         return { ans, note, steps, blocks: [table(head, rows)], answer: ans, table: { head, rows, title: T('t.kb-and-kib.90bcd0', 'KB and KiB', 'KB と KiB') } };
       } },
     { k: 'backup', label: T('t.backup-time.81557a', 'Backup time', 'バックアップ時間'),
-      fields: [['size', T('t.data.e5e429', 'Data', 'データ量'), '4 TB', {}], ['chg', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'), '3 %', {}], ['rate', T('t.throughput.fc65cf', 'Throughput', 'スループット'), '400 MB/s', {}],
+      fields: [['size', T('t.data.e5e429', 'Data', 'データ量'), '4 TB', {}], ['chg', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'), '3%', {}], ['rate', T('t.throughput.fc65cf', 'Throughput', 'スループット'), '400 MB/s', {}],
         ['type', T('t.daily-backups.103af8', 'Daily backups', '毎日のバックアップ'), 'inc', { pick: [['inc', T('t.incremental.2813f6', 'Incremental', '増分')], ['diff', T('t.differential.502c5d', 'Differential', '差分')]] }], ['win', T('t.backup-window-optional.a21234', 'Backup window (optional)', 'バックアップに使える時間（なくてもよい）'), '6 h', {}],
-        ['keep', T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), '4', { mode: 'numeric' }], ['comp', T('t.compression-on-the-storage-2.116565', 'Compression on the storage (2:1 or 50 %, optional)', '保存先での圧縮（2:1 か 50 %、なくてもよい）'), '', {}]],
-      ex: [[T('t.file-server.45ba4a', 'File server', 'ファイルサーバー'), { size: '4 TB', chg: '3 %', rate: '400 MB/s', type: 'inc', win: '6 h', keep: '4', comp: '' }], [T('t.differential.502c5d', 'Differential', '差分'), { size: '4 TB', chg: '3 %', rate: '400 MB/s', type: 'diff', win: '6 h', keep: '4', comp: '2:1' }],
-        [T('t.over-1-gbit-s.aa4e8c', 'Over 1 Gbit/s', '1 Gbit/s の回線'), { size: '800 GB', chg: '10 %', rate: '1 Gbit/s', type: 'inc', win: '2 h', keep: '2', comp: '' }]],
+        ['keep', T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), '4', { mode: 'numeric' }], ['comp', T('t.compression-on-the-storage-2.116565', 'Compression on the storage (2:1 or 50%, optional)', '保存先での圧縮（2:1 か 50%、なくてもよい）'), '', {}]],
+      ex: [[T('t.file-server.45ba4a', 'File server', 'ファイルサーバー'), { size: '4 TB', chg: '3%', rate: '400 MB/s', type: 'inc', win: '6 h', keep: '4', comp: '' }], [T('t.differential.502c5d', 'Differential', '差分'), { size: '4 TB', chg: '3%', rate: '400 MB/s', type: 'diff', win: '6 h', keep: '4', comp: '2:1' }],
+        [T('t.over-1-gbit-s.aa4e8c', 'Over 1 Gbit/s', '1 Gbit/s の回線'), { size: '800 GB', chg: '10%', rate: '1 Gbit/s', type: 'inc', win: '2 h', keep: '2', comp: '' }]],
       hint: T('t.a-full-backup-once-a-week.b69c14', 'A full backup once a week, then each day: incremental (what changed since the day before) or differential (what changed since the full one; here the changes of different days taken as different data, so it grows each day). Time = data ÷ throughput. To restore the last day: the full one plus every incremental, or plus only the last differential.', '週に 1 回フルバックアップ、その後は毎日：増分（前の日からの変更）か差分（フルからの変更。ここでは日ごとの変更を別のデータとみなすので毎日増える）。時間 = データ量 ÷ スループット。最後の日に戻すには、フルとすべての増分、または、フルと最後の差分だけ。'),
       input: (v) => v.size + ', ' + v.chg + ', ' + v.rate,
       compute: async (v) => {
         if (![v.size, v.chg, v.rate].every(opt)) return null;
         const B = fracNum(sizeIn(v.size, T('t.data.e5e429', 'Data', 'データ量'), 'si')), rate = bpsIn(v.rate, T('t.throughput.fc65cf', 'Throughput', 'スループット'));
         let ch = realIn(String(v.chg).replace(/\s*%$/, ''), T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量')); if (/%\s*$/.test(v.chg) || ch > 1) ch /= 100;
-        if (!(ch >= 0 && ch <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'));
+        if (!(ch >= 0 && ch <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100%', '{0}：0〜100% です', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'));
         if (!(rate > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', T('t.throughput.fc65cf', 'Throughput', 'スループット'));
         const win = opt(v.win) ? timeIn(v.win, T('t.backup-window.05043e', 'Backup window', 'バックアップに使える時間')) : null;
         const keep = opt(v.keep) ? countIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { min: 1, max: 520 }) : 1;
         let comp = 1;
-        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c), q = m ? 0 : realIn(c.replace(/\s*%$/, ''), 'x'); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : (q <= 1 && !/%$/.test(c) ? 1 : 100) / q; /* (NG-743: 0.5 was 200:1) */ if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
+        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c), q = m ? 0 : realIn(c.replace(/\s*%$/, ''), 'x'); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : (q <= 1 && !/%$/.test(c) ? 1 : 100) / q; /* (NG-743: 0.5 was 200:1) */ if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50% (the size after it)', '圧縮：2:1 か 50%（圧縮後の大きさ）'); }
         const days = [T('t.day-1.1d3921', 'Day 1', '1 日目')].concat([2, 3, 4, 5, 6, 7].map((d) => TF('t.day.e97faa', 'Day {0}', '{0} 日目', d)));
         const data = [B].concat([1, 2, 3, 4, 5, 6].map((k) => B * ch * (v.type === 'diff' ? k : 1)));
         const rows = data.map((d, i) => { const t = d / rate; return [days[i], i ? (v.type === 'diff' ? T('t.differential.502c5d', 'Differential', '差分') : T('t.incremental.2813f6', 'Incremental', '増分')) : TC('whole', 't.full.10b28a', 'Full', 'フル'), bShort(d), hms(t), win === null ? '' : t <= win ? '✓' : '✗']; });
@@ -719,7 +719,7 @@
         const over = win === null ? [] : rows.filter((r) => r[4] === '✗').map((r) => r[0]);
         const head = [T('t.day.987b9c', 'Day', '日'), T('t.kind.e00ac2', 'Kind', '種類'), T('t.data.e5e429', 'Data', 'データ量'), T('t.time.6c82e6', 'Time', '時間'), T('t.in-the-window.46f255', 'In the window', '時間内')];
         const steps = [TF('t.full-s.1a107c', 'Full: {0} ÷ {1}/s = {2}', 'フル：{0} ÷ {1}/s = {2}', bShort(B), bShort(rate), hms(B / rate)),
-          v.type === 'diff' ? TF('t.differential-day-7-6.4cbfa2', 'Differential, day 7: {0} × {1} × 6 = {2} → {3}', '差分、7 日目：{0} × {1} × 6 = {2} → {3}', bShort(B), S0(ch * 100, 4) + ' %', bShort(data[6]), hms(data[6] / rate)) : TF('t.incremental.57d483', 'Incremental: {0} × {1} = {2} → {3}', '増分：{0} × {1} = {2} → {3}', bShort(B), S0(ch * 100, 4) + ' %', bShort(data[1]), hms(data[1] / rate)),
+          v.type === 'diff' ? TF('t.differential-day-7-6.4cbfa2', 'Differential, day 7: {0} × {1} × 6 = {2} → {3}', '差分、7 日目：{0} × {1} × 6 = {2} → {3}', bShort(B), S0(ch * 100, 4) + A.PCT, bShort(data[6]), hms(data[6] / rate)) : TF('t.incremental.57d483', 'Incremental: {0} × {1} = {2} → {3}', '増分：{0} × {1} = {2} → {3}', bShort(B), S0(ch * 100, 4) + A.PCT, bShort(data[1]), hms(data[1] / rate)),
           TF('t.a-week-kept-weeks.749ed4', 'A week: {0}; kept {1} weeks{2}: {3}', '1 週間：{0}、{1} 週保存{2}：{3}', bShort(week), keep, comp > 1 ? ' ÷ ' + S0(comp, 4) : '', bShort(store))];
         const W = DW, PL = 8, PR = W - 8, top = 22, base = 120, tmax = Math.max(...data.map((d) => d / rate), win || 0) * 1.1;
         const Y = (t) => base - t / tmax * (base - top), bw = (PR - PL) / 7;
@@ -740,15 +740,15 @@
           answer: ans + '; ' + TF('t.storage-for-weeks.a4bbd8', 'Storage for {0} weeks: {1}', '{0} 週分の保存容量：{1}', keep, bShort(store)), table: { head, rows, title: T('t.backup-time.81557a', 'Backup time', 'バックアップ時間') } };
       } },
     { k: 'sla', label: T('t.sla-and-downtime.dd28cb', 'SLA and downtime', 'SLA と停止時間'),
-      fields: [['a', T('t.availability-99-95-or.0a6c1c', 'Availability (99.95 %) or downtime (4 h a year)', '稼働率（99.95 %）か停止時間（4 h / 年）'), '99.95 %', {}], ['parts', T('t.services-in-series-each-one.9e256e', 'Services in series (each one’s SLA, optional)', '直列のサービス（それぞれの SLA、なくてもよい）'), '', {}]],
-      ex: [[T('t.three-and-a-half-nines.3a77bd', 'Three and a half nines', 'スリーナインハーフ'), { a: '99.95 %', parts: '' }], [T('t.downtime-given.856665', 'Downtime given', '停止時間から'), { a: T('t.8-h-45-min-a-year.6f178b', '8 h 45 min a year', '年 8 h 45 min'), parts: '' }], [T('t.web-app-and-db.b4c05f', 'Web, app and DB', 'Web・アプリ・DB'), { a: '', parts: '99.99 % 99.95 % 99.9 %' }]],
-      hint: T('t.allowed-downtime-1.307701', 'Allowed downtime = (1 − availability) × the period: a year of 365 days, a month of 30 days, a week, a day. Services that all must work (in series) multiply: 99.99 % × 99.95 % × 99.9 % ≈ 99.84 %. For devices side by side (in parallel) and k of n: the availability in “Queues, reliability, performance and networks”.', '許される停止時間 = (1 − 稼働率) × 期間：1 年は 365 日、1 か月は 30 日、1 週間、1 日。すべて動く必要のあるサービス（直列）は掛け算：99.99 % × 99.95 % × 99.9 % ≈ 99.84 %。並列や n 台中 k 台は「待ち行列・信頼性・性能・ネットワーク」の稼働率へ。'),
+      fields: [['a', T('t.availability-99-95-or.0a6c1c', 'Availability (99.95%) or downtime (4 h a year)', '稼働率（99.95%）か停止時間（4 h / 年）'), '99.95%', {}], ['parts', T('t.services-in-series-each-one.9e256e', 'Services in series (each one’s SLA, optional)', '直列のサービス（それぞれの SLA、なくてもよい）'), '', {}]],
+      ex: [[T('t.three-and-a-half-nines.3a77bd', 'Three and a half nines', 'スリーナインハーフ'), { a: '99.95%', parts: '' }], [T('t.downtime-given.856665', 'Downtime given', '停止時間から'), { a: T('t.8-h-45-min-a-year.6f178b', '8 h 45 min a year', '年 8 h 45 min'), parts: '' }], [T('t.web-app-and-db.b4c05f', 'Web, app and DB', 'Web・アプリ・DB'), { a: '', parts: '99.99 % 99.95 % 99.9 %' }]],
+      hint: T('t.allowed-downtime-1.307701', 'Allowed downtime = (1 − availability) × the period: a year of 365 days, a month of 30 days, a week, a day. Services that all must work (in series) multiply: 99.99% × 99.95% × 99.9% ≈ 99.84%. For devices side by side (in parallel) and k of n: the availability in “Queues, reliability, performance and networks”.', '許される停止時間 = (1 − 稼働率) × 期間：1 年は 365 日、1 か月は 30 日、1 週間、1 日。すべて動く必要のあるサービス（直列）は掛け算：99.99% × 99.95% × 99.9% ≈ 99.84%。並列や n 台中 k 台は「待ち行列・信頼性・性能・ネットワーク」の稼働率へ。'),
       input: (v) => (opt(v.a) ? v.a : '') + (opt(v.parts) ? ' ' + v.parts : ''),
       compute: async (v, ctx) => {
         if (!opt(v.a) && !opt(v.parts)) return null;
         const steps = [], notes = [];
         // ((2.2.1, NG-703) exact fractions: 1 − 0.99999999999 lost its digits after the fifth)
-        const pct = (t, what) => { let x = FR.rIn(t, what); if (!/%$/.test(String(t).trim()) && FR.cmp(x, FR.ONE) > 0) x = FR.div(x, FR.R(100n)); if (x.n < 0n || x.n > x.d) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', what); return x; };
+        const pct = (t, what) => { let x = FR.rIn(t, what); if (!/%$/.test(String(t).trim()) && FR.cmp(x, FR.ONE) > 0) x = FR.div(x, FR.R(100n)); if (x.n < 0n || x.n > x.d) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100%', '{0}：0〜100% です', what); return x; };
         let av = null;
         if (opt(v.parts)) {
           const ps = String(v.parts).trim().split(A.commaMode() ? /\s*;\s*|\s+(?![%])/ : /\s*[,;]\s*|\s+(?![%])/).filter(Boolean).map((t) => pct(t, T('t.sla.62b12a', 'SLA', 'SLA')));
@@ -786,9 +786,9 @@
     { k: 'mmc', label: T('t.servers-needed-m-m-c.737f90', 'Servers needed (M/M/c)', '必要な台数（M/M/c）'),
       fields: [['lam', T('t.arrivals-180-h-or-the-mean.7381ec', 'Arrivals (180/h) or the mean interval (20 s)', '到着（180/h）か平均の間隔（20 s）'), '180/h', {}], ['ts', T('t.mean-service-time.118ecf', 'Mean service time', '平均サービス時間'), '4 min', {}],
         ['goal', T('t.target.61ad50', 'Target', '目標'), 'sl', { pick: [['sl', T('t.share-served-within-a-time.1f8c5f', 'Share served within a time', '時間内に対応する割合')], ['wq', T('t.mean-wait.a45169', 'Mean wait', '平均待ち時間')], ['pw', T('t.chance-of-waiting.f620d8', 'Chance of waiting', '待つ確率')]] }],
-        ['t', T('t.time-for-the-share-and-the.8586a5', 'Time (for the share and the mean wait)', '時間（割合と平均待ち時間）'), '20 s', {}], ['p', T('t.share-or-chance-of-waiting.3d2fa7', 'Share (or chance of waiting)', '割合（または待つ確率）'), '80 %', {}]],
-      ex: [[T('t.call-centre-80-20.56848b', 'Call center 80/20', 'コールセンター 80/20'), { lam: '180/h', ts: '4 min', goal: 'sl', t: '20 s', p: '80 %' }], [T('t.checkouts-wait-1-min.b37028', 'Checkouts, wait ≤ 1 min', 'レジ、待ち 1 分以内'), { lam: '2/min', ts: '2.5 min', goal: 'wq', t: '1 min', p: '' }],
-        [T('t.servers-waiting-5.89da2b', 'Servers, waiting ≤ 5 %', 'サーバー、待つ確率 5 % 以下'), { lam: '50/s', ts: '120 ms', goal: 'pw', t: '', p: '5 %' }]],
+        ['t', T('t.time-for-the-share-and-the.8586a5', 'Time (for the share and the mean wait)', '時間（割合と平均待ち時間）'), '20 s', {}], ['p', T('t.share-or-chance-of-waiting.3d2fa7', 'Share (or chance of waiting)', '割合（または待つ確率）'), '80%', {}]],
+      ex: [[T('t.call-centre-80-20.56848b', 'Call center 80/20', 'コールセンター 80/20'), { lam: '180/h', ts: '4 min', goal: 'sl', t: '20 s', p: '80%' }], [T('t.checkouts-wait-1-min.b37028', 'Checkouts, wait ≤ 1 min', 'レジ、待ち 1 分以内'), { lam: '2/min', ts: '2.5 min', goal: 'wq', t: '1 min', p: '' }],
+        [T('t.servers-waiting-5.89da2b', 'Servers, waiting ≤ 5%', 'サーバー、待つ確率 5% 以下'), { lam: '50/s', ts: '120 ms', goal: 'pw', t: '', p: '5%' }]],
       hint: T('t.random-arrivals-and-service.d6c64c', 'Random arrivals and service times, c servers sharing one queue (M/M/c). Traffic A = λ × Ts (erlangs); c must be more than A. Chance of waiting: Erlang C. Mean wait Wq = C × Ts ÷ (c − A). Share served within t: 1 − C × e^(−(c − A) t ÷ Ts). The smallest c that meets the target is chosen.', '到着もサービス時間もランダムで、c 台が 1 本の列を分け合う（M/M/c）。呼量 A = λ × Ts（アーラン）、c は A より大きくします。待つ確率：アーラン C 式。平均待ち時間 Wq = C × Ts ÷ (c − A)。t 以内に対応する割合：1 − C × e^(−(c − A) t ÷ Ts)。目標を満たす最小の c を選びます。'),
       input: (v) => 'λ ' + v.lam + ', Ts ' + v.ts,
       compute: async (v, ctx) => {
@@ -796,7 +796,7 @@
         const lam = rateIn(v.lam, 'λ'), ts = timeIn(v.ts, 'Ts');
         if (!(ts > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', 'Ts');
         const Aa = lam * ts;
-        const pct = (t, what) => { let x = realIn(String(t).replace(/\s*%$/, ''), what); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100 %', '{0}：0〜100 % の間です', what); return x; };
+        const pct = (t, what) => { let x = realIn(String(t).replace(/\s*%$/, ''), what); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100%', '{0}：0〜100% の間です', what); return x; };
         const tt = v.goal !== 'pw' ? timeIn(v.t, T('t.time.6c82e6', 'Time', '時間')) : 0;
         if (v.goal !== 'pw' && tt === null) return null;
         const pp = v.goal !== 'wq' ? (opt(v.p) ? pct(v.p, TC('part', 't.share.09ca55', 'Share', '割合')) : null) : null;
@@ -810,10 +810,10 @@
         const from = Math.max(Math.floor(Aa) + 1, c - 3), list = [];
         for (let k = from; k <= c + 3; k++) list.push(at(k));
         const head = ['c', 'ρ', T('t.chance-of-waiting.f620d8', 'Chance of waiting', '待つ確率'), 'Wq', v.goal === 'sl' ? TF('t.within.080aa5', 'Within {0}', '{0} 以内', hms(tt)) : T('t.within-t.7f9069', 'Within t', 't 以内')];
-        const rows = list.map((r) => [String(r.c), S0(r.rho, 4), S0(r.C * 100, 4) + ' %', hms(r.wq), v.goal === 'sl' ? S0(r.sl * 100, 4) + ' %' : '—']);
+        const rows = list.map((r) => [String(r.c), S0(r.rho, 4), S0(r.C * 100, 4) + A.PCT, hms(r.wq), v.goal === 'sl' ? S0(r.sl * 100, 4) + A.PCT : '—']);
         const best = at(c);
         const steps = [TF('t.a-ts-s-s-erlangs.3472ba', 'A = λ × Ts = {0}/s × {1} s = {2} erlangs', 'A = λ × Ts = {0}/s × {1} s = {2} アーラン', S0(lam, 6), S0(ts, 6), S0(Aa, 6)), TF('t.c-a-at-least.811034', 'c > A: at least {0}', 'c > A：{0} 台以上', Math.floor(Aa) + 1)]
-          .concat(list.filter((r) => r.c <= c).map((r) => TF('t.c-c-wq.5d08f5', 'c = {0}: C = {1}, Wq = {2}{3}', 'c = {0}：C = {1}、Wq = {2}{3}', r.c, S0(r.C, 5), hms(r.wq), v.goal === 'sl' ? ', ' + S0(r.sl * 100, 4) + ' %' : '') + (ok(r) ? ' ✓' : '')));
+          .concat(list.filter((r) => r.c <= c).map((r) => TF('t.c-c-wq.5d08f5', 'c = {0}: C = {1}, Wq = {2}{3}', 'c = {0}：C = {1}、Wq = {2}{3}', r.c, S0(r.C, 5), hms(r.wq), v.goal === 'sl' ? ', ' + S0(r.sl * 100, 4) + A.PCT : '') + (ok(r) ? ' ✓' : '')));
         // a chart of the measure of the target for each c, the target as a line
         const val = (r) => (v.goal === 'sl' ? r.sl * 100 : v.goal === 'wq' ? r.wq : r.C * 100), tgt = v.goal === 'sl' ? pp * 100 : v.goal === 'wq' ? tt : pp * 100;
         const W = DW, PL = 8, PR = W - 8, top = 22, base = 118, vmax = Math.max(tgt, ...list.map((r) => (Number.isFinite(val(r)) ? val(r) : 0))) * 1.12 || 1, bw = (PR - PL) / list.length;
@@ -825,12 +825,12 @@
           g.append(svg('rect', { x: PL + i * bw + bw * 0.2, y: Y(val(r)), width: bw * 0.6, height: Math.max(0.5, base - Y(val(r))), class: 'it-mgd-b1' + (ok(r) ? ' sel' : '') }), svg('text', { x: PL + i * bw + bw / 2, y: base + 13, 'text-anchor': 'middle', class: 'it-ch-t' + (r.c === c ? '2' : '') }, String(r.c)));
           s.append(g);
         });
-        const tl = (v.goal === 'wq' ? T('t.target.61ad50', 'Target', '目標') + ' ' + hms(tt) : T('t.target.61ad50', 'Target', '目標') + ' ' + S0(tgt, 4) + ' %');
+        const tl = (v.goal === 'wq' ? T('t.target.61ad50', 'Target', '目標') + ' ' + hms(tt) : T('t.target.61ad50', 'Target', '目標') + ' ' + S0(tgt, 4) + A.PCT);
         s.append(svg('line', { x1: PL, x2: PR, y1: Y(tgt), y2: Y(tgt), class: 'it-ch-l c5' }), svg('line', { x1: PL, x2: PL + 14, y1: 9, y2: 9, class: 'it-ch-l c5' }), svg('text', { x: PL + 18, y: 12, class: 'it-ch-t' }, tl),
           svg('text', { x: PL, y: 145, class: 'it-ch-t' }, 'c · ' + (v.goal === 'sl' ? T('t.share-served-in-time.e19309', 'share served in time', '時間内の割合') : v.goal === 'wq' ? T('t.mean-wait.353abb', 'mean wait', '平均待ち時間') : T('t.chance-of-waiting.cf7569', 'chance of waiting', '待つ確率'))));
         const ans = TF('t.servers.bd6e92', '{0} servers', '{0} 台', c);
         return { ans: el('span', { 'data-lk': 'c' + c, tabindex: '0', text: ans }), sub: '(A = ' + S0(Aa, 5) + ', ρ = ' + S0(best.rho, 4) + ')',
-          note: TF('t.with-waiting-wq.c5e239', 'With {0}: waiting {1}, Wq {2}', '{0} 台：待つ確率 {1}、Wq {2}', c, S0(best.C * 100, 4) + ' %', hms(best.wq)) + (v.goal === 'sl' ? ', ' + TF('t.within.396dc2', '{0} within {1}', '{1} 以内 {0}', S0(best.sl * 100, 4) + ' %', hms(tt)) : ''), steps,
+          note: TF('t.with-waiting-wq.c5e239', 'With {0}: waiting {1}, Wq {2}', '{0} 台：待つ確率 {1}、Wq {2}', c, S0(best.C * 100, 4) + A.PCT, hms(best.wq)) + (v.goal === 'sl' ? ', ' + TF('t.within.396dc2', '{0} within {1}', '{1} 以内 {0}', S0(best.sl * 100, 4) + A.PCT, hms(tt)) : ''), steps,
           blocks: [el('div', { class: 'it-tw' }, s), table(head, list.map((r, i) => lkRow('c' + r.c, rows[i], r.c === c ? 'it-ok' : ''))), linkBtn(T('t.erlang-b-c.987534', 'Erlang B, C', 'アーラン B・C'), () => openTool('sysperf', { m: 'erl', v: { a: S0(Aa, 8), c: String(c), tgt: '', ts: v.ts } }))],
           answer: ans + ' (A = ' + S0(Aa, 5) + ')', table: { head, rows, title: T('t.servers-needed-m-m-c.737f90', 'Servers needed (M/M/c)', '必要な台数（M/M/c）') } };
       } },

@@ -647,7 +647,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 ### pnl | Plus-value et moins-value d’actions
 :what: À partir des prix d’achat et de vente, des actions et des frais d’achat et de vente : le gain ou la perte, en %, l’impôt, après impôt, ce que rapporte la vente et le prix du point mort.
 :step: Ouvrez [[Stock profit and loss]] et saisissez les prix et les actions.
-:step: Des frais peuvent être un montant (500) ou une part de l’opération (0,1%).
+:step: Des frais peuvent être un montant (500) ou une part de l’opération (`0,1%`).
 :step: Choisissez [[Taxed]] ou [[Tax-free account]]. Le taux d’imposition est 20,315 % (celui du Japon) si vous n’en saisissez pas d’autre.
 :example: Achetée à 1000, vendue à 1200, 100 actions, sans frais → +20 000,00, impôt 4 063,00, après impôt +15 937,00
 :tip: Le % porte sur ce qui a été payé, frais compris. Le point mort est le prix auquel vendre ne laisse aucune perte après les frais.

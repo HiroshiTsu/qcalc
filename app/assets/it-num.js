@@ -720,7 +720,7 @@
         const pc = re ? await eng('(' + re.v + ') * 100') : null;
         const steps = [TF('t.absolute-error.4c5ccd', 'Absolute error = |{0} − {1}| = {2}', '絶対誤差 = |{0} − {1}| = {2}', v.a, v.t, show(ab.v, ab.approx))];
         if (re) steps.push(TF('t.relative-error.5d31c5', 'Relative error = {0} ÷ |{1}| = {2}', '相対誤差 = {0} ÷ |{1}| = {2}', show(ab.v, ab.approx), v.t, show(re.v, re.approx)));
-        return { ans: show(ab.v, ab.approx), sub: '(' + T('t.absolute-error.76084f', 'absolute error', '絶対誤差') + ')' + (re ? '; ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) + (pc ? ' (' + show(pc.v, pc.approx).replace(/^≈ /, '') + ' %)' : '') : ''),
+        return { ans: show(ab.v, ab.approx), sub: '(' + T('t.absolute-error.76084f', 'absolute error', '絶対誤差') + ')' + (re ? '; ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) + (pc ? ' (' + show(pc.v, pc.approx).replace(/^≈ /, '') + A.PCT + ')' : '') : ''),
           steps, blocks: [table(null, [[T('t.true-value.2740ad', 'True value', '真の値'), show(tv.v, tv.approx)], [T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), show(av.v, av.approx)]])],
           answer: v.a + ' ≈ ' + v.t + ': ' + T('t.absolute.da4dbf', 'absolute', '絶対') + ' ' + show(ab.v, ab.approx) + (re ? ', ' + T('t.relative.d89972', 'relative', '相対') + ' ' + show(re.v, re.approx) : '') };
       } }

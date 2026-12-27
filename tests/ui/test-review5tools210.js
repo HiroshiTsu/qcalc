@@ -1,11 +1,11 @@
 // (2.1.0, fix/review5-tools: ChatGPT's fifth review of 12-13, D-038) The examples and the boxes of the tools, on the app's page
 // (Chromium, the test server; the tools are JavaScript, no engine in their answers).
 //   TR03 R5-03: the example "1500 円・1割引・税 8%" with a second discount of 50 % left in "More": 1,458 円 (it was 729); the first example
-//        of the margin tool with other positions of 1,000,000 left: 23.33 % (it was 17.50 %)
+//        of the margin tool with other positions of 1,000,000 left: 23.33% (it was 17.50%)
 //   TR3b R5-03: an example is shown in place of the user's values: they stay kept, and come back when the tool is closed and with "Back
 //        to your values"; "Use this example" keeps the example (it overwrote them at once)
-//   TR04 R5-04: a second discount of 120 % (in "More") is marked on its box, "More" opened (it marked the first discount); with tax →
-//        before tax, 1100 at 10 %: 1,000 (it stayed refused for the discount)
+//   TR04 R5-04: a second discount of 120% (in "More") is marked on its box, "More" opened (it marked the first discount); with tax →
+//        before tax, 1100 at 10%: 1,000 (it stayed refused for the discount)
 //   TR09 R5-09: English, dollars, a decimal point: the price box says "e.g. 19.99" and 19.99 typed is read (it said "e.g. 19,99", refused);
 //        with a decimal comma "e.g. 19,99"
 //   TR10 R5-10: the first example of the foreign stocks says the currency it puts: English with dollars "… 150 EUR" and EUR put (it said
@@ -14,7 +14,7 @@
 //        (the answer of before was kept); once the new one is shown, it is kept
 //   TR12 (found with R5-03) the loan tool opened and an amount of 5 typed, then the example "Loan" of the first screen (toolWith): the
 //        amount 30,000,000 and its payment (the tool kept showing 5 and calculated with it)
-//   TJ03 J5-03: the values of "More" that are not the defaults over the answer (a second discount of 5 %, the unrealized gains counted),
+//   TJ03 J5-03: the values of "More" that are not the defaults over the answer (a second discount of 5%, the unrealized gains counted),
 //        while "More" is closed; none when they are the defaults
 //   TR--  no page errors
 // Usage: node tests/ui/test-review5tools210.js http://127.0.0.1:8787/
@@ -117,8 +117,8 @@ const main = (r) => ((r.rows || [])[0] || {}).value || r.msg || r.err;
   await fill(P.page, { cash: '500000', entry: '1000', n: '1000', now: '1000', oAmt: '1000000' });
   const m1 = await tap(P.page, /保証金 100 万円/);
   await P.ctx.close();
-  check('TR03', 'R5-03 examples with values left in "More": the price ' + main(p1) + ' (1,458円), the margin ' + main(m1) + ' (23.33 %)',
-    main(p1) === '1,458円' && main(m1) === '23.33 %', { p1: p1.rows.slice(0, 2), m1: m1.rows.slice(0, 1), boxes: [p1.boxes, m1.boxes] });
+  check('TR03', 'R5-03 examples with values left in "More": the price ' + main(p1) + ' (1,458円), the margin ' + main(m1) + ' (23.33%)',
+    main(p1) === '1,458円' && main(m1) === '23.33%', { p1: p1.rows.slice(0, 2), m1: m1.rows.slice(0, 1), boxes: [p1.boxes, m1.boxes] });
 
   // TR3b
   P = await open(browser);
@@ -147,7 +147,7 @@ const main = (r) => ((r.rows || [])[0] || {}).value || r.msg || r.err;
   const r1 = await fill(P.page, { dir: 'add', price: '1000', tax: '10', off: '', off2: '120' });
   const r2 = await fill(P.page, { dir: 'remove', price: '1100' });
   await P.ctx.close();
-  check('TR04', 'R5-04 a second discount of 120 %: "' + r1.msg + '" on ' + r1.bad + ', More ' + (r1.moreOpen ? 'open' : 'closed') + '; with tax 1100 at 10 %: ' + main(r2),
+  check('TR04', 'R5-04 a second discount of 120%: "' + r1.msg + '" on ' + r1.bad + ', More ' + (r1.moreOpen ? 'open' : 'closed') + '; with tax 1100 at 10%: ' + main(r2),
     /割引/.test(r1.msg) && String(r1.bad) === 'off2' && r1.moreOpen && main(r2) === '1,000円', { r1, r2: r2.rows });
 
   // TR09

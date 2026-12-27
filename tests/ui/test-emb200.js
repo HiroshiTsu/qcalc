@@ -7,18 +7,18 @@
 //        −1.234 V → 24,681; the staircase drawn
 //   EM04 dB: 20 dBm + 15 − 3 − 2.5 dB → 29.5 dBm (35, 32, 29.5 by stage); 2 W = 33.0103 dBm; a voltage ratio of 10 = 20 dB; −3 dB =
 //        power × 0.501 187 23
-//   EM05 baud rate: 16 MHz, 115200, ×16 → divisor 9, −3.549 % ✗; ×8 → 17, +2.124 %; 18.432 MHz → 10, 0 % ✓; 72 MHz fractional 921600
-//        → 4.875, +0.1603 %; every row of the table worked out here; a row tapped lights its bar
+//   EM05 baud rate: 16 MHz, 115200, ×16 → divisor 9, −3.549% ✗; ×8 → 17, +2.124%; 18.432 MHz → 10, 0% ✓; 72 MHz fractional 921600
+//        → 4.875, +0.1603%; every row of the table worked out here; a row tapped lights its bar
 //   EM06 timer: 16 MHz, 1 kHz, 8 bits → prescaler 64, N 250 (register 249); 1 s, 16 bits → 256, 62,500; any prescaler at 72 MHz,
 //        50 Hz → 24, 60,000 (exact, largest N), checked by searching every prescaler here; 1 Hz on 8 bits → no prescaler
 //   EM07 DFT, FFT: every |X[k]| of three signals against a DFT worked out here; the square wave X[1] = 2 − 4.828 43i; the two tones
 //        10.6325 (100 Hz), 4.828 45, 2.728 36; Parseval; 6 samples → the DFT only
 //   EM08 moving average and IIR: every output worked out here; τ = 2.8037 samples, fc = 5.676 66 Hz at 100 Hz; a spike 50 → MA 20
 //   EM09 sampling: 7 kHz at 8 kHz → alias 1 kHz; 1 kHz kept; 23 Hz at 24 fps → 1 Hz; 20 kHz at 44.1 kHz kept; the alias drawn
-//   EM10 PID (checked before with a Python simulation): overshoot 4.285 %, settling 13.06 s; P only: offset 0.2941 = 1/(1 + 2.4);
+//   EM10 PID (checked before with a Python simulation): overshoot 4.285%, settling 13.06 s; P only: offset 0.2941 = 1/(1 + 2.4);
 //        Kp 6, Ki 2: unstable (no rise, overshoot or settling time)
 //   EM11 Keep in the history: the baud-rate line, which opens the tool again
-//   EM12 German at 360 px, dark, text 200 %: every mode with its first example, no diagram text cut, nothing wider; no page errors
+//   EM12 German at 360 px, dark, text 200%: every mode with its first example, no diagram text cut, nothing wider; no page errors
 // Usage: node test-emb200.js <url>
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -82,7 +82,7 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   await H.mode('baud');
   const bcalc = (f, os, b, frac) => { const d = f / (os * b); let dd = frac ? Math.round(d * 16) / 16 : Math.round(d); if (dd < (frac ? 1 / 16 : 1)) dd = frac ? 1 / 16 : 1; const act = f / (os * dd); return { dd, act, err: (act - b) / b * 100 }; };
   const STD = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
-  const tblOk = (st, f, os, frac) => st.rows.slice(1).every((r, i) => { const c = bcalc(f, os, STD[i], frac); return Number(r[1]) === c.dd && near(numOf(r[2]), c.act, 1e-6) && (Math.abs(c.err) < 5e-10 ? r[3] === '0 %' : near(numOf(r[3]), c.err, 5e-3)); });
+  const tblOk = (st, f, os, frac) => st.rows.slice(1).every((r, i) => { const c = bcalc(f, os, STD[i], frac); return Number(r[1]) === c.dd && near(numOf(r[2]), c.act, 1e-6) && (Math.abs(c.err) < 5e-10 ? r[3] === '0%' : near(numOf(r[3]), c.err, 5e-3)); });
   const b1 = await H.set({ f: '16 MHz', b: '115200', os: '16', fr: 'int' });
   const t1 = tblOk(b1, 16e6, 16, false);
   await clickLk('b57600', 'tr');
@@ -93,7 +93,7 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   const b3 = await H.set({ f: '18.432 MHz', os: '16' });
   const b4 = await H.set({ f: '72 MHz', b: '921600', fr: 'frac' });
   const t4 = tblOk(b4, 72e6, 16, true);
-  check('EM05', 'baud: 16 MHz ×16 → 9, −3.549 % ✗; ×8 → 17, +2.124 %; 18.432 MHz → 10, 0 % ✓; 72 MHz fractional → 4.875, +0.1603 %; all 44 rows worked out here; a row lights its bar',
+  check('EM05', 'baud: 16 MHz ×16 → 9, −3.549% ✗; ×8 → 17, +2.124%; 18.432 MHz → 10, 0% ✓; 72 MHz fractional → 4.875, +0.1603%; all 44 rows worked out here; a row lights its bar',
     sp(b1.ans) === 'Error-3.549%✗(real111,111.1baud,divisor9)' && sp(b2.ans) === 'Error+2.124%✗(real117,647.1baud,divisor17)' && sp(b3.ans) === 'Error0%✓(real115,200baud,divisor10)' &&
     sp(b4.ans) === 'Error+0.1603%✓(real923,076.9baud,divisor4.875)' && t1 && t2 && t4 && tblOk(b3, 18.432e6, 16, false) && l5.includes('tr:b57600') && l5.some((x) => /^(rect|g|path):b57600$/.test(x)), [b1.ans, b2.ans, b3.ans, b4.ans, t1, t2, t4, l5]);
   // EM06 timer
@@ -150,10 +150,10 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   const pd2 = await H.set({ ki: '0', kd: '0', lim: '' });
   const pd3 = await H.set({ kp: '6', ki: '2' });
   const prow = (st, k) => (st.rows.find((r) => r[0] === k) || [])[1];
-  check('EM10', 'PID: overshoot 4.285 %, settling 13.06 s (Python simulation); P only: steady error 0.2941 = 1/(1 + 2.4); Kp 6 Ki 2: unstable, no rise/overshoot/settling time',
-    sp(prow(pd1, 'Overshoot')) === '4.285%' && prow(pd1, 'Settling time (±2 %)') === '13.06 s' && /^Overshoot 4\.29 %, settles in 13\.06 s/.test(pd1.ans) && pd1s.length >= 1 &&
+  check('EM10', 'PID: overshoot 4.285%, settling 13.06 s (Python simulation); P only: steady error 0.2941 = 1/(1 + 2.4); Kp 6 Ki 2: unstable, no rise/overshoot/settling time',
+    sp(prow(pd1, 'Overshoot')) === '4.285%' && prow(pd1, 'Settling time (±2%)') === '13.06 s' && /^Overshoot 4\.29%, settles in 13\.06 s/.test(pd1.ans) && pd1s.length >= 1 &&
     prow(pd2, 'Steady-state error') === '0.2941' && near(1 / 3.4, 0.294118, 1e-5) && pd2.steps.some((s) => sp(s).endsWith('=0.29412ofthestep')) &&
-    pd3.ans === 'Unstable: it does not settle' && ['Overshoot', 'Rise time (10 → 90 %)', 'Settling time (±2 %)', 'Steady-state error'].every((k) => prow(pd3, k) === '—'), [pd1.ans, pd1.rows, pd2.rows, pd2.steps, pd3.ans, pd3.rows]);
+    pd3.ans === 'Unstable: it does not settle' && ['Overshoot', 'Rise time (10 → 90%)', 'Settling time (±2%)', 'Steady-state error'].every((k) => prow(pd3, k) === '—'), [pd1.ans, pd1.rows, pd2.rows, pd2.steps, pd3.ans, pd3.rows]);
   // EM11 Keep in the history, and the line opens the tool again
   await H.mode('baud');
   await H.set({ f: '16 MHz', b: '115200', os: '16', fr: 'int' });
@@ -164,9 +164,9 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   await ev(() => { const it = Array.from(document.querySelectorAll('#history .h-item.h-tool')).pop(); const r = it.querySelector('.h-res'); const b = r.getBoundingClientRect(); const e = (t) => r.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); e('pointerdown'); e('pointerup'); r.click(); });
   await sleep(1500);
   const hb = await H.state();
-  check('EM11', 'Keep in the history: the line “115,200 @ 16 MHz: Error −3.549 % ✗”, and a tap on it opens the tool again with 115200',
-    /115,200 @ 16 MHz: Error −3\.549 % ✗/.test(hl.replace(/[  ]/g, ' ')) && sp(hb.ans).startsWith('Error-3.549%'), [hl, hb.ans]);
-  // EM12 German, 360 px, dark, text 200 %
+  check('EM11', 'Keep in the history: the line “115,200 @ 16 MHz: Error −3.549% ✗”, and a tap on it opens the tool again with 115200',
+    /115,200 @ 16 MHz: Error −3\.549% ✗/.test(hl.replace(/[  ]/g, ' ')) && sp(hb.ans).startsWith('Error-3.549%'), [hl, hb.ans]);
+  // EM12 German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('emb');
   const res = [];
@@ -187,7 +187,7 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   }
   const bad = res.filter(([, r, w, msg, ans]) => r.cut.length || w.bad.length || w.sw > w.W + 1 || msg || !ans);
   const gb = res.find((x) => x[0] === 'baud');
-  check('EM12', 'German, 360 px, dark, text 200 %: all 10 examples answered (baud: “Fehler −3,549 %”), ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' diagram texts none cut, nothing wider; no page errors',
+  check('EM12', 'German, 360 px, dark, text 200%: all 10 examples answered (baud: “Fehler −3,549 %”), ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' diagram texts none cut, nothing wider; no page errors',
     bad.length === 0 && /^Fehler −3,549 %/.test(gb[4].replace(/[  ]/g, ' ')) && C.errors.length === 0, [bad, gb && gb[4], C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');

@@ -648,7 +648,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :what: Dari harga beli dan jual, jumlah saham, serta biaya beli dan jual: untung atau rugi, dalam %, pajak, setelah pajak, hasil penjualan, dan harga impas.
 :step: Buka [[Stock profit and loss]] dan ketik harga serta jumlah sahamnya.
 :step: Biaya bisa berupa jumlah (500) atau bagian dari transaksi (0,1%).
-:step: Pilih [[Taxed]] atau [[Tax-free account]]. Tarif pajaknya 20,315 % (tarif Jepang) kecuali Anda mengetik yang lain.
+:step: Pilih [[Taxed]] atau [[Tax-free account]]. Tarif pajaknya 20,315% (tarif Jepang) kecuali Anda mengetik yang lain.
 :example: Dibeli 1000, dijual 1200, 100 saham, tanpa biaya → +20.000, pajak 4.063, setelah pajak +15.937
 :tip: Persentasenya dihitung dari yang dibayar, termasuk biaya. Harga impas adalah harga ketika penjualan tidak menyisakan rugi setelah biaya.
 :note: Pajak dihitung hanya untuk transaksi ini. Pada 20,315%, pajak penghasilan (15,315%) dan pajak penduduk (5%) masing-masing dibulatkan ke bawah lalu dijumlahkan, seperti dipotong oleh pialang (untung 19 yen membayar 2). Kompensasi rugi dalam setahun tidak diperhitungkan.
@@ -1292,7 +1292,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 ## emb | Tertanam, kendali, dan sinyal
 :what: Format Q, overflow bilangan bulat, konverter A/D dan D/A, dB dan dBm, galat baud rate, prescaler timer, DFT, rata-rata bergerak dan filter IIR, sampling dan aliasing, serta respons pengendali PID.
 :step: Buka [[Embedded, control and signals]] dan pilih mode.
-:example: 16 MHz dan 115200 baud: galat −3,549 % (terlalu besar); timer 1 kHz pada 16 MHz: prescaler 64, N = 250.
+:example: 16 MHz dan 115200 baud: galat −3,549% (terlalu besar); timer 1 kHz pada 16 MHz: prescaler 64, N = 250.
 :mistake: Respons PID adalah simulasi (plant orde pertama dengan waktu mati, langkah 10 ms); plant sungguhan berbeda.
 
 ## gfx | Grafika dan gim

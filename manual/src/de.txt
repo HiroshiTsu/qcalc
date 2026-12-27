@@ -647,7 +647,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 ### pnl | Aktien: Gewinn und Verlust
 :what: Aus Kauf- und Verkaufskurs, Aktien und Gebühren beim Kauf und Verkauf: Gewinn oder Verlust, in %, die Steuer, nach Steuern, den Verkaufserlös und die Gewinnschwelle.
 :step: Öffne [[Stock profit and loss]] und gib die Kurse und die Aktien ein.
-:step: Eine Gebühr kann ein Betrag (500) oder ein Anteil des Handels (0,1%) sein.
+:step: Eine Gebühr kann ein Betrag (500) oder ein Anteil des Handels (`0,1%`) sein.
 :step: Wähle [[Taxed]] oder [[Tax-free account]]. Der Steuersatz ist 20,315 % (der japanische), wenn du keinen anderen eingibst.
 :example: Gekauft zu 1000, verkauft zu 1200, 100 Aktien, ohne Gebühren → +20.000,00, Steuer 4.063,00, nach Steuern +15.937,00
 :tip: Der %-Wert bezieht sich auf den gezahlten Betrag mit Gebühr. Die Gewinnschwelle ist der Kurs, bei dem nach den Gebühren kein Verlust bleibt.

@@ -250,6 +250,8 @@ jobs:
         run: node tests/refactor/one-next8.cjs
       - name: The signs of the formulas in the ten languages
         run: node tests/refactor/formula-signs.cjs
+      - name: The sign of per cent, as each language writes it (5 % in German, Spanish and French, 5% in the others)
+        run: node tests/refactor/percent-sign.cjs
       - name: The release notes as they are pasted into Google Play - the marks of the languages, 500 characters at most (2.3.1)
         run: node tests/refactor/release-notes.cjs .
       - name: The manual reads the texts of the app in every language (its labels [[…]] through the IDs of the sentences, 2.2.0)

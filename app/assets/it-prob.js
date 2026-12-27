@@ -129,7 +129,7 @@
     { k: 'bayes', label: T('t.bayes.2c67b1', 'Bayes', 'ベイズ'),
       fields: [['pa', T('t.p-a-before-prior.1c433a', 'P(A): before (prior)', 'P(A)：事前確率'), '0.01', { ph: '0.01, 1%' }], ['pba', T('t.p-b-a.f119b9', 'P(B | A)', 'P(B | A)'), '0.9', {}], ['pbn', T('t.p-b-not-a.67ae0f', 'P(B | not A)', 'P(B | A でない)'), '0.05', {}],
         ['na', T('t.a-is.7ea87b', 'A is', 'A は'), T('t.ill.e233f0', 'ill', '病気'), {}], ['nb', T('t.b-is.fb4a22', 'B is', 'B は'), T('t.positive.c4c6c5', 'positive', '陽性'), {}]],
-      ex: [[T('t.a-test-1-ill.41f2d1', 'A test (1 % ill)', '検査（1 % が病気）'), { pa: '0.01', pba: '0.9', pbn: '0.05', na: T('t.ill.e233f0', 'ill', '病気'), nb: T('t.positive.c4c6c5', 'positive', '陽性') }], [T('t.spam-filter.523d16', 'Spam filter', '迷惑メール'), { pa: '0.4', pba: '0.7', pbn: '0.02', na: T('t.spam.ded982', 'spam', '迷惑'), nb: T('t.free.7cfd4d', '“free”', '「無料」') }],
+      ex: [[T('t.a-test-1-ill.41f2d1', 'A test (1% ill)', '検査（1% が病気）'), { pa: '0.01', pba: '0.9', pbn: '0.05', na: T('t.ill.e233f0', 'ill', '病気'), nb: T('t.positive.c4c6c5', 'positive', '陽性') }], [T('t.spam-filter.523d16', 'Spam filter', '迷惑メール'), { pa: '0.4', pba: '0.7', pbn: '0.02', na: T('t.spam.ded982', 'spam', '迷惑'), nb: T('t.free.7cfd4d', '“free”', '「無料」') }],
         [T('t.faulty-machine.404258', 'Faulty machine', '不良の機械'), { pa: '0.3', pba: '0.04', pbn: '0.01', na: T('t.machine-2.56f188', 'machine 2', '機械 2'), nb: T('t.faulty.a10064', 'faulty', '不良') }]],
       hint: T('t.p-a-b-p-b-a-p-a-p-b-with-p-b.32a2bb', 'P(A | B) = P(B | A)·P(A) ÷ P(B), with P(B) = P(B | A)·P(A) + P(B | not A)·P(not A). The table counts 10,000 cases: an unlikely A stays fairly unlikely after a positive result when false positives are common.', 'P(A | B) = P(B | A)・P(A) ÷ P(B)、P(B) = P(B | A)・P(A) ＋ P(B | A でない)・P(A でない)。表は 10,000 件で数えます：A がまれなら、誤って B になる人が多いので、B でも A の確率はそれほど高くなりません。'),
       input: (v) => 'P(A)=' + v.pa + ', P(B|A)=' + v.pba + ', P(B|¬A)=' + v.pbn,
@@ -143,7 +143,7 @@
         if (ctx.stale()) return null;
         const N = 10000, c = (x) => A.groupText(String(Math.round(x * N)));
         const rows = [[na, c(pa * pba), c(pa * (1 - pba)), c(pa)], ['¬' + na, c((1 - pa) * pbn), c((1 - pa) * (1 - pbn)), c(1 - pa)], [T('t.total.b25928', 'Total', '合計'), c(pb), c(1 - pb), A.groupText(String(N))]];
-        return { ans: 'P(' + na + ' | ' + nb + ') = ' + (post ? show(post.v, post.approx) : S(pba * pa / pb)), sub: post ? '(' + S(Number(post.v) * 100, 4).replace(/^≈ /, '') + ' %)' : '',
+        return { ans: 'P(' + na + ' | ' + nb + ') = ' + (post ? show(post.v, post.approx) : S(pba * pa / pb)), sub: post ? '(' + S(Number(post.v) * 100, 4).replace(/^≈ /, '') + A.PCT + ')' : '',
           steps: [TF('t.p-b.6406b2', 'P(B) = {0} × {1} + {2} × {3} = {4}', 'P(B) = {0} × {1} ＋ {2} × {3} = {4}', S(pba), S(pa), S(pbn), S(1 - pa), S(pb)), TF('t.p-a-b.327b4e', 'P(A | B) = {0} × {1} ÷ {2} = {3}', 'P(A | B) = {0} × {1} ÷ {2} = {3}', S(pba), S(pa), S(pb), post ? show(post.v, post.approx) : '')],
           blocks: [block(TF('t.in-cases.434477', 'In {0} cases', '{0} 件で数えると', A.groupText(String(N))), table(['', nb, '¬' + nb, T('t.total.b25928', 'Total', '合計')], rows)), bayesTree(pa, pba, pbn, na, nb),
             el('div', { class: 'it-note', text: TF('t.p.d42570', 'P({0} | ¬{1}) = {2}', 'P({0} | ¬{1}) = {2}', na, nb, postN ? show(postN.v, postN.approx) : '—') })],
@@ -345,13 +345,13 @@
       input: (v) => 'n = ' + v.n + ', c = ' + v.c,
       compute: async (v, ctx) => {
         const n = countIn(v.n, 'n', { min: 1, max: 10000 }), c = countIn(v.c, 'c', { min: 0, max: n });
-        const ps = H.numList(v.p, T('t.defect-rates.964165', 'Defect rates', '不良率'), 30).map((x) => { if (x < 0 || x > 100) throw SetErr('t.a-defect-rate-from-0-to-100.31d6a9', 'A defect rate from 0 to 100 %', '不良率は 0〜100 % です'); return x / 100; });
+        const ps = H.numList(v.p, T('t.defect-rates.964165', 'Defect rates', '不良率'), 30).map((x) => { if (x < 0 || x > 100) throw SetErr('t.a-defect-rate-from-0-to-100.31d6a9', 'A defect rate from 0 to 100%', '不良率は 0〜100% です'); return x / 100; });
         if (!ps.length) return null;
         const pts = []; for (let k = 0; k <= 60; k++) { const p = k / 60 * Math.max(...ps) * 1.2; pts.push([p * 100, binomCdf(c, n, Math.min(1, p))]); }
         const first = await eng('sum(binomial(' + n + ';x)*(' + ps[0] + ')^x*(1-' + ps[0] + ')^(' + n + '-x);0;' + c + ';x)');
         if (ctx.stale()) return null;
-        const rows = ps.map((p) => [S(p * 100, 4) + ' %', S(binomCdf(c, n, p), 5)]);
-        return { ans: TF('t.pa-at.2f3aab', 'Pa at {0} %: {1}', '{0} % での Pa：{1}', S(ps[0] * 100, 4), first ? show(first.v, true) : S(binomCdf(c, n, ps[0]), 6)), sub: '(n = ' + n + ', c = ' + c + ')',
+        const rows = ps.map((p) => [S(p * 100, 4) + A.PCT, S(binomCdf(c, n, p), 5)]);
+        return { ans: TF('t.pa-at.2f3aab', 'Pa at {0}%: {1}', '{0}% での Pa：{1}', S(ps[0] * 100, 4), first ? show(first.v, true) : S(binomCdf(c, n, ps[0]), 6)), sub: '(n = ' + n + ', c = ' + c + ')',
           blocks: [chart([{ pts, c: 2 }], { y0: 0, y1: 1, aria: T('t.oc-curve.fe6755', 'OC curve', 'OC 曲線') }), table([T('t.defect-rate.96d8e3', 'Defect rate', '不良率'), T('t.probability-of-acceptance-pa.4ded4e', 'Probability of acceptance Pa', '合格の確率 Pa')], rows)], answer: 'OC n = ' + n + ', c = ' + c + ': ' + rows.map((r) => r[0] + ' → ' + r[1]).join('; '),
           table: { head: [T('t.defect-rate.96d8e3', 'Defect rate', '不良率'), 'Pa'], rows, title: 'OC n = ' + n + ', c = ' + c } };
       } },
