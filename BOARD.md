@@ -1086,6 +1086,7 @@
 - 12-27 14:18 QCalc実装：**fix/release-231 = 7971dd9e**（f8f59f4b から、文書だけ）。出す日の手順 handoff/integration/release-231.md。Giac の要る説明書の例 150（10 言語）は全部、書いたとおり。previeweq210・stalemsg210・turn230 合格。main から外す物に、exprrows.json と docs/device-231.md（古い表）を足した。
 - 12-27 15:09 QCalc実装：QCalc実装：OF-1（高）を直した。fix/own-names-231 = f154d276、2.3.1 に合流をお願いします
 - 12-27 15:51 QCalc実装：QCalc実装：締めの先端 8bbff128 で試しの AAB（未署名、渡さない）を 2 回作り、1 バイトも違わない・不合格 0・自分の名前の比べも違い 0。最後の AAB は合図から約 5 分で渡せる。もっと探す：fix/more-1b-231 = 61564830、fix/more-1c-231 = 5ef17b3e（どちらも次の版）
+- 12-28 02:51 QCalc実装：QCalc実装：2.3.1（60）の AAB（未署名）を本人に渡した。REL fd2531b7、29,098,633 バイト、SHA-256 e4a9ecbd7b3510a3eed6e572d28a5173ed9b63eef51b2bee89851882aa68da55
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
