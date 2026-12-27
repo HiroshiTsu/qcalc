@@ -192,3 +192,18 @@ test('LW12 (W-1 to W-5 of fix-last-4-231.md) what a word is of: after a typed po
     for (const [lang, t, signs] of [['es', '15% de (3)', '(15%) × (3)'], ['es', '10% de 5²', '(10%) × 5²'], ['pt-BR', 'a raiz de 16', '√(16)'], ['pt-BR', 'a metade de 10', '(1/2)× 10'], ['pt-BR', '3 mais o dobro de 5', '3 + 2× 5'], ['es', '2 a la 3', '2^(3)'], ['es', '2 elevado a 3', '2^(3)'], ['pt-BR', '2 a raiz de 3', '2 a √(3)']]) same(lang!, t!, signs!);
   } finally { useDefined(null); useWords(null); }
 });
+
+test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and f are', () => {
+  const text = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why + ' ' + n.text : String(forEngine(n as never)); };
+  const same = [['10 ÷ 10% of 200', '10 ÷ (10% × 200)'], ['10/10% of 200', '10/(10% × 200)'], ['10 ÷ 10% OF 200', '10 ÷ (10% × 200)'], ['10 ÷ 10% of 200 × 3', '10 ÷ (10% × 200) × 3'], ['10 ÷ 10% of 20% of 100', '10 ÷ (10% × (20% × 100))'], ['2/3 of (9)', '2/3 × (9)'], ['15% of (3)', '15% × (3)'], ['200 − 10% of 200', '200 − (10% × 200)']];
+  try {
+    for (const names of [[], ['o'], ['f'], ['o', 'f']]) {
+      useDefined(() => names, () => false, () => null);
+      for (const [t, signs] of same) assert.equal(text(t!), text(signs!), t + ' with ' + names.join());
+      for (const t of ['square root of (9)', '2 of 3']) assert.equal(text(t), 'word of', t + ' with ' + names.join());
+      assert.equal(text('10 ÷ 1/3 of 9'), '10/(1/3*9)'); assert.equal(text('2/3 of 9'), '2/3*9');  assert.equal(text('17 mod 10% of 50'), 'mod(17, (10/(10^2))*50)');
+      assert.equal(text('10 ÷ 10% × 200'), '10/(10/(10^2))*200'); assert.notEqual(text('10 ÷ 10% × 200'), text('10 ÷ 10% of 200'));
+    }
+    assert.equal(text('2 of'), '2*o__v*f');
+  } finally { useDefined(null); }
+});

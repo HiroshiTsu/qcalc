@@ -2036,8 +2036,14 @@ continue
 if((whole||R!==r)&&(ownSet.has(R)||(next==='('&&usersFunction(R)))){put(usersFunction(R)&&next==='(' ? 'fn':'name',R.length,R,markOf(R));
 continue
 }
-if(r==='of'&&i===0&&whole&&sp&&isOp(last(),'%')&&/^\s+[^\s)\]},;]/.test(s.slice(a + 2))){put('name',2);
+if(/^of$/i.test(r)&&i===0&&whole&&sp&&last()&&/^\s+[^\s)\]},;]/.test(s.slice(a + 2))){if(isOp(last(),'%')){put('name',2,'of');
 continue
+}
+if(ofPart()){put('op',2,'×',{of:true});
+continue
+}
+if(letters().has('o')||letters().has('f'))
+refuse('word',r);
 }
 const mine=names.find((n)=>(n.length > 1||dec.includes(n))&&w.startsWith(n,i)&&(!/[\d₀-₉]/.test(w.charAt(i + n.length))||(TORN.test(n)&&/\d/.test(w.charAt(i + n.length)))));
 const known=mine&&((whole&&(functionOf(r)!==''||(next==='('&&CALLS.has(r))||INFIX.has(r)||CONST.has(r)||longUnit(r)||(SHORT.has(r)&&SHORT.has(mine)&&/^[as]$/.test(r.slice(mine.length)))))||longest(r).length > mine.length);
@@ -2839,6 +2845,17 @@ const list=s.slice(t[f + 1].b,t[c].a).trim(),body=s.slice(t[c].b,t[k].a).trim(),
 refuse('bars',s.slice(t[f].a,t[k].b),'integrate(' +(body ? body + ', ' + v + ', ':'')+ list + ')',body ? '∫ [' + list + '] × ' + body + ' ' + t[k].v:'∫ [' + list + '] ' + t[k].v)
 }
 op(v,n=0){const x=this.peek(n);return !!x&&x.k==='op'&&x.v===v}
+partOf(b){const from=b.a,isOf=(n)=>{const x=this.peek(n);return !!x&&(!!x.of||(x.v==='of'&&this.word('of',n)&&this.op('%',n - 1)))};
+let part=!this.peek(-1)||this.peek(-1).k!=='num';
+if(b.k==='num'&&this.op('/')&&this.peek(1)&&this.peek(1).k==='num'&&isOf(2)){part=true;
+this.p++;
+b=over(product(b,'/',this.expr(UNDER),false,from),false,false)
+}
+if(!part||!isOf(0))
+return b;
+this.p++;
+return over(product(b,'×',this.partOf(this.expr(20)),false,from),false,false)
+}
 word(v,n=0){const x=this.peek(n);return !!x&&x.k==='name'&&!x.unk&&x.v===v}
 ofOne(n){const x=this.peek(n),w=this.peek(n - 1),o=this.peek(n + 1);
 return !!x&&x.v==='hadamard'&&!!o&&!o.sp&&!!w&&(w.k==='num'||(w.k==='name'&&!w.unk&&!w.mine))
@@ -3397,7 +3414,7 @@ b=product(b,'/',this.expr(24,true),false,at)
 }
 return b
 }
-divisor(){const q=this.quantity(),b=this.expr(20);return q ? this.perUnits(b):b}
+divisor(){const q=this.quantity(),b=this.expr(20);return this.partOf(q ? this.perUnits(b):b)}
 expr(rbp,tight=false,root=false,signed=false,radical=false){const barred=root&&!signed&&this.peek()!==undefined&&(this.op('|')||this.op('‖'));
 if(++this.deep > DEEP)
 this.wrong(DEEPER);
@@ -3552,6 +3569,8 @@ const n=this.peek(),apart=x.sp||(!!n&&n.sp),q=v!=='×'&&this.quantity()&&(apart|
 let b=this.expr(v==='×' ? 20:UNDER,!q&&v!=='×'&&!apart&&(!left.wide||this.unit(0)));
 if(q)
 b=this.perUnits(b);
+if(v!=='×')
+b=this.partOf(b);
 left=over(product(left,v==='×' ? '×':v==='÷'||v==='/' ? '/':'//',b,false,from,v==='÷' ? v:undefined),was||(v==='×'&&b.spaced),v==='×'&&b.lone);
 if(v==='×'&&beginsMeasured(b))
 left=oneNumber(left.x,from);
