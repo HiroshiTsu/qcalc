@@ -29,7 +29,7 @@
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     // ((2.2.1, PG-4) an answer that did not come is not kept: asked again the next time (until then the surface had no value until a restart)
     if (s === undefined) return null;
-    const res = s ? { L: recipSqrt(s.text), points: s.points } : { L: '', points: [] };
+    const res = s ? { L: await arcText(s.text, e), points: s.points } : { L: '', points: [] };
     revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
     return res;
