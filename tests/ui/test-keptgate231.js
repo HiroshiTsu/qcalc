@@ -100,7 +100,9 @@ const MORE = [['as it is', null], ['small', (t) => String(Number(t) * 0.0123)], 
     const kept = async (settings, tool, put) => {
       const H = await open(b, BASE, C, { lang: 'en', pro: true, store: { settings: Object.assign({ natural: false, auto_rates: false, numfmt: 'dot' }, settings), conv: { kind: 'Length', a: 'pc', b: 'km_c', va: '3' } } }); await sleep(800); await H.tool(tool); await sleep(1800);
       if (put) { await H.page.evaluate((t) => { const i = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('input')).filter((x) => x.offsetParent)[0]; i.value = t; i.dispatchEvent(new InputEvent('input', { bubbles: true })); }, put); await sleep(1500); }
-      const rows = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.geo-row').length), no = []; let n = 0;
+      // (the rows waited for: on a slow computer there was none yet, and the test said that none was kept)
+      const count = () => H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.geo-row').length); let rows = await count(), n = 0; for (let i = 0; i < 40 && !rows; i++) { await sleep(250); rows = await count(); }
+      const no = [];
       for (let k = 0; k < Math.min(rows, 3); k++) {
         const said = await H.page.evaluate(async (k) => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)), e = Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.geo-row')[k], t = e.textContent; e.click(); await wait(500);
           const K = document.querySelector('#sheet.open [data-key="keep"]'); if (!K) return null; K.click(); let m = ''; for (let i = 0; i < 60 && !/^(?:Kept|Not kept)/.test(m); i++) { await wait(100); m = Array.from(document.querySelectorAll('[class*=toast]'), (x) => x.textContent).join(' '); } await wait(700); return [t.slice(0, 60), m]; }, k);

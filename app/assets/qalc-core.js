@@ -4379,6 +4379,9 @@ return all
 return lost
 }
 const hasOwnSpread=(t)=>/(?<![\p{L}\p{N}_])uncertainty\(/u.test(t);
+const withoutGiven=(t)=>t.replace(/(?<![\p{L}\p{N}_.])(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?±(\d(?:\.\d+)?)E([−-]?\d+)(?![\d.])/gu,(all,w,f,x,u,e)=>{const n=(w +(f||'')).replace(/^0+/,'').length,to=Number((x||'0').replace('−','-'))-(f||'').length - 1,at=Number(e.replace('−','-'));
+return(n > 6&&u==='5'&&at===to)||(n > 13&&at <= to + 1)? all.slice(0,all.indexOf('±')):all
+});
 async function raiseDigits(o){let P=o.prec,found=null,zeros=0,few='',timedOut=false;
 for(let i=0;i < 3&&!found;i++){const next=Math.min(4 * P + 20,o.max);
 if(next <= P)
@@ -4456,7 +4459,7 @@ return Array.from(rest.slice(0,i).trim()).length;
 }
 return -1
 }
-return Object.freeze({settlePM,pmRight,pmLost,hasOwnSpread,raiseDigits,MAX_DEF_INPUT,definitionLength,changesSomething,isAutoSafe})
+return Object.freeze({settlePM,pmRight,pmLost,hasOwnSpread,withoutGiven,raiseDigits,MAX_DEF_INPUT,definitionLength,changesSomething,isAutoSafe})
 })();
 // ---- core/src/answer.ts
 core.answer=(function(){var sameOrder=core.pairs.sameOrder;
@@ -5630,7 +5633,7 @@ var parse=core.tree.parse,parts=core.tree.parts,properFraction=core.tree.properF
 var variables=core.write.variables,bare=core.write.bare,withOwn=core.write.withOwn,hasZero=core.write.hasZero;
 var CIRCULAR=core.functions.CIRCULAR,isBare=core.functions.isBare,takingOf=core.functions.takingOf;
 var decIs=core.numbers.decIs,parseDec=core.numbers.parseDec;
-var hasOwnSpread=core.engine.hasOwnSpread,pmRight=core.engine.pmRight;
+var hasOwnSpread=core.engine.hasOwnSpread,pmRight=core.engine.pmRight,withoutGiven=core.engine.withoutGiven;
 var inWord=core.vars.inWord;
 var has=core.names.has,defines=core.names.defines;
 const lead=(n)=>{const x=bare(n);return x.k==='prod' ? lead(x.x[0].v):x.k==='sum'&&x.x[0].sign==='+' ? lead(x.x[0].v):x.k==='pow' ? lead(x.base):x.k==='post'||x.k==='to'||x.k==='where' ? lead(x.x):x.k==='rel' ? lead(x.l):x};
@@ -5669,6 +5672,7 @@ return true;
 const own=withOwn(t).slice(t.length);
 return hasOwnSpread(own)||/(?<![\p{L}\p{N}_])interval\(/u.test(own)||(own.includes('±')&&pmRight(own)< 10)
 };
+const spreadShown=(t,sent='')=>spread(t.includes('±')? withoutGiven(t):t,sent);
 function converted(t){const n=parse(t),at=[];
 const look=(x,after)=>{if(x.k==='name'&&has(PARTS,x.name)){if(!after)
 at.push([x.a,x.b]);
@@ -5910,7 +5914,7 @@ const ORDER=['word','power-of-ten','greek-times','greek-fn','not-logic','not-bit
 out.sort((x,y)=>ORDER.indexOf(x.kind)- ORDER.indexOf(y.kind));
 return letters.length ?[{kind:'greek',part:letters.join(', ')}].concat(out):out
 }
-return Object.freeze({asked,calls,unsure,spread,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,uses,bitwise,lettersAt,unsolved,otherOrders,angled,notices,readings})
+return Object.freeze({asked,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,uses,bitwise,lettersAt,unsolved,otherOrders,angled,notices,readings})
 })();
 // ---- core/src/async.ts
 core.async=(function(){const LANES=Object.freeze({
@@ -9346,6 +9350,7 @@ const decNoEndZeros=(d)=>String(d).replace(/(\.\d*?)0+(?=E|$)/,'$1').replace(/\.
 const NUMBER='\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?',SPREAD=new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')','gu'),OWN=new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)','g');
 const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'uncertainty($1, $2, 0)'):t);
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
+const nearShown=(t)=>(t.includes('±')&&!measuredText(t)? withoutWidth(t).replace(/\(([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)\)(?!\^)/g,'$1'):'');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
 const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+(?:\.\d+)?)$/u;
 function inputKept(input,result,approx,prec=15){const m=approx ? AMOUNT.exec(input):null,sign=(t)=>t.replace(/^[−-]/,'').trim(),last=sign(lastForm(String(result)));
@@ -9429,7 +9434,7 @@ return '';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');retu
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}
 }
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,inputKept,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
 })();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
