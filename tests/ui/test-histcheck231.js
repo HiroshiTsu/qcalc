@@ -45,7 +45,7 @@ const same = (r, v) => { const x = num(r); return Math.abs(x - v) <= 1e-10 * Mat
     // (still: the lines the same for a while, and no question open)
     const still = async (ms) => { let was = '', n = 0; for (let i = 0; i < 150 && n < ms / 150; i++) { await sleep(150); const now = JSON.stringify(await lines()); n = now === was ? n + 1 : 0; was = now; } };
     const type = async (t) => { const n = (await lines()).length; await put(t); for (let i = 0; i < 100; i++) { await sleep(100); if ((await lines()).length > n) { await sleep(250); return true; } } return false; };
-    const tap = (re) => p.evaluate((re) => { const x = Array.from(document.querySelectorAll('#sheet.open button, #toast button')).find((e) => new RegExp(re).test(e.textContent.trim())); if (x) x.click(); return !!x; }, re); // text-ok: the buttons in English, the language of this test
+    const tap = (re) => p.evaluate((re) => { const x = Array.from(document.querySelectorAll('#sheet.open button, #toast button')).find((e) => new RegExp(re).test(e.textContent.trim())); if (x) x.click(); return !!x; }, re); // text-ok: the buttons as they are written in Japanese, the language of this test
     const edit = async (n, t) => {
       await p.evaluate((n) => { const it = Array.from(document.querySelectorAll('#history .h-item')).find((x) => x._h && x._h.n === n); it.scrollIntoView({ block: 'center' }); it.querySelector('.h-expr').click(); }, n);
       await p.waitForFunction(() => document.querySelector('.h-item.editing'), null, { timeout: 15000 }); await sleep(250); await put(t);
