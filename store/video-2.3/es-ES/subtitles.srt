@@ -1,103 +1,172 @@
 1
-00:00:00,133 --> 00:00:03,267
+00:00:00,133 --> 00:00:02,933
 QCalc: calculadora científica
 para el trabajo, el estudio y la casa.
 
 2
-00:00:03,467 --> 00:00:09,100
+00:00:03,133 --> 00:00:07,767
 Punto de equilibrio: cambia el precio
 y mira cuántas ventas cubren los costes.
 
 3
-00:00:09,300 --> 00:00:12,433
+00:00:07,967 --> 00:00:10,600
 Resultados exactos: sin 30° = 1/2.
 
 4
-00:00:12,633 --> 00:00:16,433
+00:00:10,800 --> 00:00:13,767
 La ecuación, resuelta línea por línea.
 
 5
-00:00:16,633 --> 00:00:21,267
+00:00:13,967 --> 00:00:16,767
+Precisión de hasta
+200 mil cifras (QCalc Pro).
+
+6
+00:00:16,967 --> 00:00:20,433
 Modo Simple, con teclas grandes:
 la cuenta con un 10 % de propina, entre 3.
 
-6
-00:00:21,467 --> 00:00:26,767
+7
+00:00:20,633 --> 00:00:24,600
 Cada resultado tiene un número:
 escribe #4 + 21% y úsalo otra vez.
 
-7
-00:00:26,967 --> 00:00:29,933
+8
+00:00:24,800 --> 00:00:27,100
 Pulgadas, millas, °F y dólares:
 elige la unidad o escríbela.
 
-8
+9
+00:00:27,300 --> 00:00:29,933
+También incluye herramientas
+para profesionales de TI.
+
+10
 00:00:30,133 --> 00:00:36,267
 Fracciones exactas: 3/8 + 5/12 = 19/24.
 
-9
+11
 00:00:36,333 --> 00:00:39,933
 Raíces simplificadas: √12 + √27 = 5√3.
 
-10
-00:00:40,133 --> 00:00:48,933
+12
+00:00:40,133 --> 00:00:49,033
+La raíz cuadrada de 2, con 200 mil cifras.
+
+13
+00:00:49,100 --> 00:01:05,933
+Desliza el dedo para leer el resultado.
+Y 2 elevado a 1000, completo.
+
+14
+00:01:06,133 --> 00:01:14,933
 Ecuaciones paso a paso:
 2x² − 3x − 2 = 0 con la fórmula general.
 
-11
-00:00:49,000 --> 00:00:51,933
+15
+00:01:15,000 --> 00:01:17,933
 Las soluciones: x = −1/2 y x = 2.
 
-12
-00:00:52,133 --> 00:01:01,600
+16
+00:01:18,133 --> 00:01:27,600
 La derivada de x · sin(x).
 
-13
-00:01:01,667 --> 00:01:05,267
+17
+00:01:27,667 --> 00:01:31,267
 La integral de sin(x), de 0 a π, es 2.
 
-14
-00:01:05,467 --> 00:01:15,600
+18
+00:01:31,467 --> 00:01:41,600
 Gráficas de funciones: mueve el punto
 y la recta tangente se mueve con él.
 
-15
-00:01:15,667 --> 00:01:19,267
+19
+00:01:41,667 --> 00:01:45,267
 El área entre la curva
 y = 4 − x² y el eje x es 32/3.
 
-16
-00:01:19,467 --> 00:01:29,267
+20
+00:01:45,467 --> 00:01:55,267
 Gráficas 3D con QCalc Pro:
 gira la superficie con el dedo.
 
-17
-00:01:29,467 --> 00:01:36,600
+21
+00:01:55,467 --> 00:02:02,600
 Conversor de unidades:
 150 libras son 68,04 kilogramos.
 
-18
-00:01:36,667 --> 00:01:40,267
+22
+00:02:02,667 --> 00:02:06,267
 Conversor de monedas: de dólares a euros.
 
-19
-00:01:40,467 --> 00:01:48,333
+23
+00:02:06,467 --> 00:02:14,333
 Descuentos e IVA: 1500 con un 20 % de descuento,
 más un 21 % de IVA, da 1452.
 
-20
-00:01:48,400 --> 00:01:52,267
+24
+00:02:14,400 --> 00:02:18,267
 Entre 4 personas, cada una paga 363.
 
-21
-00:01:52,467 --> 00:02:00,267
+25
+00:02:18,467 --> 00:02:28,200
+La red 10.20.0.0/22, dividida
+en subredes para 400, 200 y 50 equipos.
+
+26
+00:02:28,267 --> 00:02:38,267
+Con una disponibilidad del 99,95 %, el servicio
+puede parar hasta 4 h 22 min 48 s al año.
+
+27
+00:02:38,467 --> 00:02:43,517
+En binario, 0,1 es periódico:
+el grupo 0011 se repite sin fin.
+
+28
+00:02:43,583 --> 00:02:53,267
+IEEE 754: el valor que se guarda
+en realidad y su error.
+
+29
+00:02:53,467 --> 00:03:07,267
+La ordenación de burbuja,
+un movimiento a la vez.
+
+30
+00:03:07,333 --> 00:03:10,267
+30 comparaciones y 17 intercambios.
+También puedes probar otros métodos.
+
+31
+00:03:10,467 --> 00:03:18,267
+Escribe una expresión regular:
+el diagrama muestra su estructura.
+
+32
+00:03:18,333 --> 00:03:26,267
+Las cadenas que coinciden
+llevan la marca ✓.
+
+33
+00:03:26,467 --> 00:03:32,133
+115200 baudios con un reloj de 16 MHz.
+En rojo, las velocidades con mucho error.
+
+34
+00:03:32,200 --> 00:03:37,267
+Con el divisor en pasos de 1/16,
+el error es mucho menor.
+
+35
+00:03:37,467 --> 00:03:45,267
 Circuitos lógicos: toca una entrada
 y mira cómo cambia la salida.
 
-22
-00:02:00,333 --> 00:02:03,267
+36
+00:03:45,333 --> 00:03:48,267
 Debajo está la tabla de verdad completa.
 
-23
-00:02:03,467 --> 00:02:06,267
+37
+00:03:48,467 --> 00:03:51,267
 QCalc: calculadora científica.

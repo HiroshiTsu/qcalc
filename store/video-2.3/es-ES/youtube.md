@@ -4,23 +4,29 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-Calculadora científica QCalc: ecuaciones paso a paso, derivadas, integrales y gráficas
+Calculadora científica QCalc: ecuaciones paso a paso, gráficas, 200 mil cifras y cálculos de TI
 
 ## Description
 
 ```
-QCalc es una calculadora científica para Android que sirve para trabajar, estudiar y hacer las cuentas de todos los días. Resuelve ecuaciones paso a paso, calcula derivadas e integrales, dibuja gráficas de funciones y muestra fracciones y raíces exactas, junto con su valor decimal.
+Precisión de hasta 200 mil cifras (QCalc Pro). QCalc es una calculadora científica para Android que sirve para trabajar, estudiar y hacer las cuentas de todos los días. Resuelve ecuaciones paso a paso, calcula derivadas e integrales, dibuja gráficas de funciones y muestra fracciones y raíces exactas, junto con su valor decimal. También incluye herramientas para profesionales de TI: subredes, binario y coma flotante, algoritmos, expresiones regulares y sistemas embebidos.
 
 Contenido:
 0:00 QCalc en 30 segundos: trabajo, estudio y casa
 0:30 Fracciones y raíces exactas
-0:40 Ecuaciones paso a paso con la fórmula general
-0:52 Derivadas e integrales
-1:05 Gráficas de funciones: recta tangente y área bajo la curva
-1:19 Gráficas 3D (con QCalc Pro)
-1:29 Conversor de unidades y monedas
-1:40 Descuentos, IVA y dividir la cuenta
-1:52 Circuitos lógicos y tablas de verdad
+0:40 Precisión de hasta 200 mil cifras (QCalc Pro)
+1:06 Ecuaciones paso a paso con la fórmula general
+1:18 Derivadas e integrales
+1:31 Gráficas de funciones: recta tangente y área bajo la curva
+1:45 Gráficas 3D (con QCalc Pro)
+1:55 Conversor de unidades y monedas
+2:06 Descuentos, IVA y dividir la cuenta
+2:18 Cálculos de TI: subredes (VLSM) y SLA
+2:38 Binario y coma flotante (IEEE 754)
+2:53 Algoritmos de ordenación paso a paso
+3:10 Expresiones regulares en diagrama
+3:26 Sistemas embebidos: error de baudios
+3:37 Circuitos lógicos y tablas de verdad
 
 También verás el historial numerado: escribe #4 + 21% y vuelve a usar cualquier resultado, como en una hoja de cálculo.
 
