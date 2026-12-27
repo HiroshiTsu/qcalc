@@ -5117,7 +5117,7 @@
     KES: 'Shilling kényan', KMF: 'Franc comorien', KYD: 'Dollar des îles Caïmans', LRD: 'Dollar libérien', LSL: 'Loti lesothan', LYD: 'Dinar libyen', MAD: 'Dirham marocain',
     MGA: 'Ariary malgache', MRU: 'Ouguiya mauritanien', MUR: 'Roupie mauricienne', MWK: 'Kwacha malawien', MZN: 'Metical mozambicain', NAD: 'Dollar namibien', NGN: 'Naira nigérian',
     NIO: 'Córdoba nicaraguayen', PAB: 'Balboa panaméen', PGK: 'Kina de Papouasie-Nouvelle-Guinée', RWF: 'Franc rwandais', SBD: 'Dollar des îles Salomon', SCR: 'Roupie des Seychelles',
-    SDG: 'Livre soudanaise', SLE: 'Leone sierra-léonais', SOS: 'Shilling somalien', STN: 'Dobra santoméen', SZL: 'Lilangeni swazi', TND: 'Dinar tunisien', TOP: 'Paʻanga tongien',
+    SDG: 'Livre soudanaise', SLE: 'Leone sierra-léonais', SOS: 'Shilling somalien', STN: 'Dobra santoméen', SZL: 'Lilangeni d’Eswatini', TND: 'Dinar tunisien', TOP: 'Paʻanga tongien',
     TTD: 'Dollar de Trinité-et-Tobago', TZS: 'Shilling tanzanien', UGX: 'Shilling ougandais', VUV: 'Vatu vanuatais', XAF: 'Franc CFA (Afrique centrale)',
     XCD: 'Dollar des Caraïbes orientales', XOF: 'Franc CFA (Afrique de l’Ouest)', XPF: 'Franc CFP', ZMW: 'Kwacha zambien', BTC: 'Bitcoin',
     eurocent: 'Centime d’euro', US_cent: 'Cent américain',

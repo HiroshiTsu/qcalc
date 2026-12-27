@@ -12,5 +12,6 @@
  "memory .12345.678 € × 1.2345678",
  "memory .3 $/h to €",
  "memory .3 $/h to €/h",
- "memory .3 $/lb to €/lb"
+ "memory .3 $/lb to €/lb",
+ "gained .((2e3)²)!"
 ]

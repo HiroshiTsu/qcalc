@@ -572,3 +572,8 @@ test('TR-R1 (R-01, R-03 of fix-regress-4-231.md) with a letter of the user\'s: k
   own([], { '60 km/h by 2 h': 'bars: by | × | ÷', '5 m by 3 m': 'bars: 5 m by 3 m | 5 m × 3 m | 5 m ÷ 3 m', 'x by y': 'bars: by | × | ÷', '5 gm2': '5*gm2', '3 gm²': '3*(g*(m^2))', '5 gm': '5*g' }); // (R-06, R-07)
   own(['e', 'x', 'p', 'a', 'n', 'd'], { 'expand((x+1)^2)': 'expand((x+1)^2)', 'expand (x+1)^2': 'expand ((x+1)^2)' });
 });
+// (CU-1, CU-2, 2.3.1) two currencies whose code is a name of the calculator too: NPR beside nPr, AWG (the Aruban florin) beside the wire gauge
+test('NPR and AWG as money', () => {
+  for (const t of ['100 USD to NPR', '100 usd to npr', '100 AWG to JPY', '100 AWG to €', '100 AWG → USD', '(1 (AWG)) / (1 (USD))', '22.375 (AWG)']) { const k = parse(t).k; assert.ok(k !== 'refused' && k !== 'other', t); }
+  assert.equal(parse('5 to nPr').k, 'refused'); assert.equal(parse('5 to ncr').k, 'refused'); assert.match(sent('AWG(12)'), /^awg\(12\)$/i);
+});
