@@ -1,106 +1,171 @@
 1
-00:00:00,133 --> 00:00:03,267
+00:00:00,133 --> 00:00:02,933
 QCalc: kalkulator ilmiah untuk kerja,
 sekolah, dan sehari-hari.
 
 2
-00:00:03,467 --> 00:00:09,100
+00:00:03,133 --> 00:00:07,767
 Titik impas: ubah harga dan lihat
 berapa penjualan yang menutup biaya.
 
 3
-00:00:09,300 --> 00:00:12,433
+00:00:07,967 --> 00:00:10,600
 Hasil eksak: sin 30° = 1/2.
 
 4
-00:00:12,633 --> 00:00:16,433
+00:00:10,800 --> 00:00:13,767
 Persamaan, diselesaikan baris demi baris.
 
 5
-00:00:16,633 --> 00:00:21,267
+00:00:13,967 --> 00:00:16,767
+Presisi hingga 200.000 digit (QCalc Pro).
+
+6
+00:00:16,967 --> 00:00:20,433
 Mode Sederhana dengan tombol besar:
 tagihan dengan pajak 10%, dibagi 3 orang.
 
-6
-00:00:21,467 --> 00:00:26,767
+7
+00:00:20,633 --> 00:00:24,600
 Setiap hasil punya nomor:
 ketik #4 + 11% untuk memakainya lagi.
 
-7
-00:00:26,967 --> 00:00:29,933
+8
+00:00:24,800 --> 00:00:27,100
 Inci, mil, °F, dan dolar:
 pilih satuannya atau ketik.
 
-8
+9
+00:00:27,300 --> 00:00:29,933
+Ada juga alat untuk pekerja TI.
+
+10
 00:00:30,133 --> 00:00:36,267
 Pecahan eksak: 3/8 + 5/12 = 19/24.
 
-9
+11
 00:00:36,333 --> 00:00:39,933
 Akar yang disederhanakan: √12 + √27 = 5√3.
 
-10
-00:00:40,133 --> 00:00:48,933
+12
+00:00:40,133 --> 00:00:49,033
+Akar kuadrat dari 2 dengan 200.000 digit.
+
+13
+00:00:49,100 --> 00:01:05,933
+Geser untuk membaca hasilnya.
+Lalu 2 pangkat 1000, lengkap.
+
+14
+00:01:06,133 --> 00:01:14,933
 Persamaan langkah demi langkah:
 2x² − 3x − 2 = 0 dengan rumus kuadrat.
 
-11
-00:00:49,000 --> 00:00:51,933
+15
+00:01:15,000 --> 00:01:17,933
 Penyelesaiannya: x = −1/2 dan x = 2.
 
-12
-00:00:52,133 --> 00:01:01,600
+16
+00:01:18,133 --> 00:01:27,600
 Turunan: turunan dari x · sin(x).
 
-13
-00:01:01,667 --> 00:01:05,267
+17
+00:01:27,667 --> 00:01:31,267
 Integral: integral sin(x)
 dari 0 sampai π adalah 2.
 
-14
-00:01:05,467 --> 00:01:15,600
+18
+00:01:31,467 --> 00:01:41,600
 Grafik fungsi: geser titiknya
 dan garis singgung ikut bergerak.
 
-15
-00:01:15,667 --> 00:01:19,267
+19
+00:01:41,667 --> 00:01:45,267
 Luas antara 4 − x²
 dan sumbu x adalah 32/3.
 
-16
-00:01:19,467 --> 00:01:29,267
+20
+00:01:45,467 --> 00:01:55,267
 Grafik 3D dengan QCalc Pro:
 putar permukaannya dengan jari.
 
-17
-00:01:29,467 --> 00:01:36,600
+21
+00:01:55,467 --> 00:02:02,600
 Konversi satuan: 150 pon
 sama dengan 68,04 kilogram.
 
-18
-00:01:36,667 --> 00:01:40,267
+22
+00:02:02,667 --> 00:02:06,267
 Konversi mata uang: dari dolar ke rupiah.
 
-19
-00:01:40,467 --> 00:01:48,600
+23
+00:02:06,467 --> 00:02:14,600
 Diskon dan pajak: 150.000 dengan diskon 20%,
 ditambah pajak 11%, menjadi 133.200.
 
-20
-00:01:48,667 --> 00:01:52,267
+24
+00:02:14,667 --> 00:02:18,267
 Dibagi 4 orang,
 masing-masing membayar 33.300.
 
-21
-00:01:52,467 --> 00:02:00,267
+25
+00:02:18,467 --> 00:02:28,200
+Jaringan 10.20.0.0/22 dibagi menjadi
+subnet untuk 400, 200, dan 50 host.
+
+26
+00:02:28,267 --> 00:02:38,267
+Dengan ketersediaan 99,95%, layanan boleh
+berhenti hingga 4 h 22 min 48 s per tahun.
+
+27
+00:02:38,467 --> 00:02:43,517
+Dalam biner, 0,1 berulang:
+kelompok 0011 muncul terus tanpa akhir.
+
+28
+00:02:43,583 --> 00:02:53,267
+IEEE 754: nilai yang benar-benar
+disimpan dan galatnya.
+
+29
+00:02:53,467 --> 00:03:07,267
+Bubble sort, selangkah demi selangkah.
+
+30
+00:03:07,333 --> 00:03:10,267
+30 perbandingan dan 17 penukaran.
+Metode lain juga bisa dicoba.
+
+31
+00:03:10,467 --> 00:03:18,267
+Ketik ekspresi reguler:
+diagram menunjukkan strukturnya.
+
+32
+00:03:18,333 --> 00:03:26,267
+Teks yang cocok diberi tanda ✓.
+
+33
+00:03:26,467 --> 00:03:32,133
+115200 baud dengan clock 16 MHz.
+Warna merah: galatnya terlalu besar.
+
+34
+00:03:32,200 --> 00:03:37,267
+Dengan pembagi per 1/16,
+galatnya jauh lebih kecil.
+
+35
+00:03:37,467 --> 00:03:45,267
 Rangkaian logika: ketuk masukan
 dan lihat keluarannya berubah.
 
-22
-00:02:00,333 --> 00:02:03,267
+36
+00:03:45,333 --> 00:03:48,267
 Tabel kebenaran lengkap
 ada tepat di bawahnya.
 
-23
-00:02:03,467 --> 00:02:06,267
+37
+00:03:48,467 --> 00:03:51,267
 QCalc: kalkulator ilmiah.
