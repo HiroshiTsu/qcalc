@@ -144,7 +144,7 @@
     // 0050; until then (the settings read at the start) nothing of those kinds is written or read
     saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
     misfits: [],
-    /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
+    /** @type {null | ((k?: string) => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
     form: null,
     /** @type {(k: string, v: any, fmt: any) => any} */
     typedIn: (k, v) => v,
@@ -153,7 +153,7 @@
     persist(k, v, asKept) {
       const e = store.saved.entry(k);
       if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
-      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form()));
+      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form(k)));
     },
     // a key as the page uses it (what was kept before 2.2.1 as it was)
     kept(k, d) {
@@ -167,8 +167,8 @@
     formHooks: [],
     onFormat(k, get, set) { store.formHooks.push({ k, get, set }); },
     formBefore() {
-      const f = store.form ? store.form() : null;
-      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f) : undefined; } catch (e) { return undefined; } });
+      const f = store.form;
+      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f(h.k)) : undefined; } catch (e) { return undefined; } });
     },
     formAfter(them) {
       const f = store.form ? store.form() : null;
@@ -683,6 +683,7 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        if (typeof r.input === 'string') r.input = QalcCore.pairs.asShown(r.input, r.result);
         // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
         { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
         if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
@@ -994,7 +995,14 @@
   applyNumFmt();
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
   // (store.persist, store.kept), and the format kept with the tools and the statistics below
-  store.form = () => ({ nf: NF.dec + NF.group, toEngine: toInternal, toShown: toDisplay });
+  // ((2.3.1, GR-1) with the decimal comma, 1.200 typed as a size, in a note or as an end of an area is 1200, as in every other tool (QalcCore.numbers.withoutGroups): it was 1,2, with no word.
+  // normalizeExpr.typed is only for what somebody typed there, never for a text in the engine's form, in which 1.234 is a decimal. TYPED: the keys that keep such texts, so that they come back the same)
+  normalizeExpr.ungrouped = (t) => { const f = store.form().nf; return t ? QalcCore.numbers.withoutGroups(String(t), { dec: f[0], group: f.slice(1) }) : t; };
+  normalizeExpr.typed = (t, ...o) => normalizeExpr(normalizeExpr.ungrouped(t), ...o);
+  const TYPED = new Set([ // cache-ok: state (a fixed list)
+    'qalc.shapes', 'qalc.profile', 'qalc.sections', 'qalc.area', 'qalc.rev', 'qalc.vol.custom', 'qalc.notes', 'qalc.tool.vtable',
+    ...['exprs', 'min', 'max', 'param.min', 'param.max', 'polar.min', 'polar.max'].map((k) => 'qalc.plot.' + k), ...['exprs', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => 'qalc.plot3d.' + k)]);
+  store.form = (k) => ({ nf: NF.dec + NF.group, toEngine: TYPED.has(k) ? (t) => toInternal(normalizeExpr.ungrouped(t)) : toInternal, toShown: toDisplay });
   // ((2.2.1, RW-21) what 2.2.0 kept of the input field is the engine's form, whatever the number format was
   store.engineDraft = (v) => (typeof v === 'string' ? { kept: 1, nf: store.form().nf, e: v } : v);
   // ((2.2.1, NF-1) a value of a data file made by 2.2.0 or before, which has no format with it, typed in the format fmt (the setting of the file):
@@ -6293,7 +6301,7 @@
     if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
-    input = ansResolved(h, input, used);
+    input = ansResolved(h, QalcCore.pairs.asShown(input, h.result), used);
     if (input === null) return;
     const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
@@ -9580,11 +9588,11 @@
       const run = debounce(async () => {
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
-        const f = normalizeExpr(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
+        const f = normalizeExpr.typed(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !has('x')) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
         if (has('y') || has('z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
-        const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
+        const X = await vtXs(...[inA, inB, inS].map((x) => toInternal(normalizeExpr.ungrouped(x.value)).trim()));
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const letters = await Bridge.letterNotes([f]); // ((2.2.1) 2a x: a read as the are)
@@ -12010,10 +12018,16 @@
   const usedNames = (h) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(h.expr)), h.uses).names;
   const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
   const isFunction = (e) => { const d = QalcCore.names.defines(String(e)); return !!d && d.args !== null; };
+  // ((2.3.1, HC-2) the names in the definition of line k; of one that goes on from itself (total := total + 1) also those of the definition above it, total := rate × 2: the engine
+  // has it as rate × 2 + 1. Until then rate was not seen in it: total × 10 above rate := 8, edited, was worked out with 8, and a line below was not asked about when rate := 8 was edited
+  function usedInDef(k, nm) {
+    const u = usedNames(history[k]).slice(), up = u.indexOf(nm) >= 0 ? defAbove(nm, k) : -1;
+    return u.filter((x) => x !== nm).concat(up >= 0 ? usedInDef(up, nm) : []);
+  }
   // the names used at place i, also by the definitions above it (b := a + 1 is that a), as [name, the line that defines it there], what a definition needs before it
   function namesAt(i, used) {
     const seen = new Set(), out = []; // cache-ok: work (one line)
-    const add = (l) => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = defAbove(nm, i); if (k >= 0) { add(usedNames(history[k])); out.push([nm, k]); } } };
+    const add = (l) => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = defAbove(nm, i); if (k >= 0) { add(usedInDef(k, nm)); out.push([nm, k]); } } };
     add(used);
     return out;
   }
@@ -12063,7 +12077,7 @@
     // question. defs: name → the names its definition uses, as of the line looked at
     const defs = new Map(); // cache-ok: work (one edit)
     const alsoLive = () => { for (let more = true; more;) { more = false; for (const [nm, l] of defs) if (!names.has(nm) && l.some((x) => names.has(x))) { names.add(nm); more = true; } } };
-    for (let j = 0; j < i; j++) { const dn = defName(history[j].expr); if (dn) defs.set(dn, usedNames(history[j]).filter((x) => x !== dn)); }
+    for (let j = 0; j < i; j++) { const dn = defName(history[j].expr); if (dn) defs.set(dn, usedInDef(j, dn)); }
     if (names.size) alsoLive();
     for (let j = i + 1; j < history.length; j++) {
       // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
@@ -12075,7 +12089,7 @@
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
-      if (dn) defs.set(dn, used.filter((x) => x !== dn));
+      if (dn) defs.set(dn, used.filter((x) => x !== dn).concat(used.indexOf(dn) >= 0 ? defs.get(dn) || [] : []));
       if (dep) { changed.add(j); list.push(j); if (dn) { names.add(dn); alsoLive(); } } else if (dn) names.delete(dn);
     }
     return list;
@@ -13971,7 +13985,7 @@
     const line = raw.trim();
     if (!line) return [];
     const parts = topParts(line);
-    const N = normalizeExpr;
+    const N = (t) => normalizeExpr.typed(t);
     if (parts.length === 2) {
       const mx = /^x\s*=\s*([\s\S]+)$/.exec(parts[0]), my = /^y\s*=\s*([\s\S]+)$/.exec(parts[1]);
       if (mx && my) return [{ kind: 'param', text: line, x: N(mx[1]), y: N(my[1]) }];
@@ -14041,7 +14055,7 @@
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
-    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
+    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr.typed(a)), max: engineNum(normalizeExpr.typed(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
     C.xs = []; C.ys = []; C.ts = []; C.rs = C.kind === 'polar' ? [] : null; // (rs: r with its sign, for polarCover)
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
@@ -14196,7 +14210,7 @@
   // the letters of formulas (in their order), for sliders
   // the letters of the keys for a box of formulas (data-fk): those of the graph, then those of its sliders (a, r … of a card), to type them too
   const fkLetters = (letters, text, three) => {
-    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
+    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr.typed(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
     return own.concat(sliderLetters(l, three).filter((x) => x !== 'θ' && !own.includes(x))).join(' ');
   };
   function sliderLetters(texts, three) {
@@ -14322,7 +14336,7 @@
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
+      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr.typed(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
       if (typeof n0 === 'string' || typeof n1 === 'string' || typeof ns === 'string') { toast(String([n0, n1, ns].find((n) => typeof n === 'string')), 2400); return; } // (NG-303)
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
@@ -14656,7 +14670,7 @@
   }
   function curvesBoxOf(C) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < C.xs.length; i++) { if (C.xs[i] === null) continue; x0 = Math.min(x0, C.xs[i]); x1 = Math.max(x1, C.xs[i]); y0 = Math.min(y0, C.ys[i]); y1 = Math.max(y1, C.ys[i]); } return { x0, x1, y0, y1 }; }
   async function curveValue(C, what, out) {
-    const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
+    const [a, b] = tRange(C.kind).map((s) => normalizeExpr.typed(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
     const sub = (e) => QalcCore.vars.asX(e, 't');
     let expr;
@@ -14845,7 +14859,7 @@
       }
       ta.addEventListener('input', () => { if (kindUndo) kindUndo.remove(); kindUndo = null; syncKind(); });
       // the range of x for the functions and the implicit lines (from the row when it is for x)
-      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
+      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr.typed(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
       // ((2.3.0) the calculator's keys (qc-keys.js), with the letters of the line the caret is in; an empty line: of the kind before
@@ -15677,7 +15691,7 @@
           const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
-          const line = await drawTangent(s1, normalizeExpr(at.value));
+          const line = await drawTangent(s1, normalizeExpr.typed(at.value));
           if (line) addLine(line);
         })),
       out);
@@ -15767,6 +15781,10 @@
     U.f.textContent = '';
     P.series.forEach((s1, i) => U.f.append(el('option', { value: String(i), text: clip(toDisplay(shownExpr(s1.expr)), 34) })));
     U.f.value = keep !== '' && P.series[Number(keep)] ? keep : '0';
+    // ((2.3.1, GZ-2) the zeros and extrema listed are those of a function that is no longer drawn (another one typed, a slider moved), or it was said that there are none in a
+    // range that is no longer the drawn one: until then they stood under the new graph as if they were its own
+    const s1 = U.of && P.series.find((q) => q.expr === U.of.expr);
+    if (U.of && (!s1 || (U.of.none && (s1.x[0] !== U.of.from || s1.x[s1.x.length - 1] !== U.of.to)))) { U.of = null; U.out.textContent = ''; P.marks = (P.marks || []).filter((k) => k.tangent); }
   }
   // the tangent of f at x = a: its line as an expression (to draw), the point marked, the equation shown
   // ((2.2.1, WW-1) the lane graphTangent: a newer tangent, or other functions drawn (the box drawn again, a slider moved: P.items made
@@ -15836,6 +15854,7 @@
     zeros.sort((p, q) => p.x - q.x);
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
+    if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
     const nice = (v) => niceNumber(v) || short(v);
     const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }
@@ -16430,7 +16449,7 @@
   // first and the last sample in it, of which 3 digits were right
   async function curveRange(C, range) {
     if (C.xs[0] !== null && C.xs[C.xs.length - 1] !== null) return range;
-    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr(String(t)));
+    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr.typed(String(t)));
     const rp = await iOpts.inRad(() => realParts(es, a, b, C.ts[0], C.ts[C.ts.length - 1]));
     return rp && rp.parts.length === 1 ? Object.assign([rp.parts[0].a, rp.parts[0].b], { real: true }) : range;
   }
@@ -16553,7 +16572,7 @@
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     P.fits.made(1);
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) { U.len.textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey();
     // (1.12.0: the length follows the range by itself, so an older run that ends later must not
@@ -16804,7 +16823,7 @@
     build();
     const sizes = () => {
       const d = defs.find((x) => x[0] === sel.value), v = {};
-      for (const n of d[2]) v[n] = normalizeExpr(inputs[d[0] + ':' + n].value);
+      for (const n of d[2]) v[n] = normalizeExpr.typed(inputs[d[0] + ':' + n].value);
       if (d[2].some((n) => !v[n])) { toast(tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください'), 1800); return null; }
       return v;
     };
@@ -17095,7 +17114,7 @@
   async function computeAreaOnly(auto, shadeOnly) {
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) { if (!shadeOnly || U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); return; } // ((1.18.1) said, not nothing)
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
@@ -17775,20 +17794,20 @@
     const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '立体を計算できませんでした'); R.outs.textContent = ''; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください'));
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) return fail(tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
     const g = areaG(), ge = g ? g.expr : '0';
     const d = SEC_SHAPES.find((x) => x[0] === R.shape) || SEC_SHAPES[0];
     const s = `((${f.expr}) − (${ge}))`;
     let F;
     if (d[0] === 'own') {
-      const own = normalizeExpr(R.ownIn.value);
+      const own = normalizeExpr.typed(R.ownIn.value);
       // ((2.2.1, GR-16) s wherever it stands alone: 2s and 3s² as 2 s; until then "2s" was refused)
       // ((2.2.1, NG-838) sin s² and ln s² are of s², not of s: put in as a value of x is)
       F = QalcCore.write.substituted(own || '', { s: `abs${s}` });
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, Bridge.noAnswer) : NaN;
+      const kk = normalizeExpr.typed(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, Bridge.noAnswer) : NaN;
       if (stale()) return;
       if (typeof kv === 'string') return fail(kv); // (NG-303)
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
@@ -17828,12 +17847,12 @@
     if (stale()) return;
     revShow(vrow, V, vexpr.join(' + '));
     R.msg.textContent = '';
-    R.method.textContent = 'V = ∫ A(s(x)) dx,  A(s) = ' + (d[0] === 'own' ? normalizeExpr(R.ownIn.value) : d[0] === 'rect' ? toDisplay(normalizeExpr(R.skIn.value)) + ' × s²' : d[2].replace('s^2', 's²').replace(' × ', '·')) +
+    R.method.textContent = 'V = ∫ A(s(x)) dx,  A(s) = ' + (d[0] === 'own' ? normalizeExpr.typed(R.ownIn.value) : d[0] === 'rect' ? toDisplay(normalizeExpr.typed(R.skIn.value)) + ' × s²' : d[2].replace('s^2', 's²').replace(' × ', '·')) +
       ',  s = ' + revPretty(toDisplay(clip(f.expr, 24))) + (g ? ' − ' + (/^[^+\-−]+$/.test(g.expr.slice(1)) ? revPretty(toDisplay(clip(g.expr, 24))) : '(' + revPretty(toDisplay(clip(g.expr, 24))) + ')') : '') + '\n' + tr('t.the-volume-is-the-sum-of-the.3bbafa', '(the volume is the sum of the thin slices of area A and thickness dx)', '（面積 A、厚さ dx の薄い板を重ねた体積）');
     P.revVolText = shortValue('V', vrow.result); draw();
     // the STL file (D3): the sections lofted; not for a shape of one's own A(s), which has no form
     if (d[0] !== 'own' && V && isFinite(V.v)) {
-      const kk = d[0] === 'rect' ? numberOr(await askNumber(normalizeExpr(R.skIn.value)), NaN, () => NaN) : 1;
+      const kk = d[0] === 'rect' ? numberOr(await askNumber(normalizeExpr.typed(R.skIn.value)), NaN, () => NaN) : 1;
       if (stale()) return;
       R.stlSpec = { kind: 'sec', f: f.expr, g: g ? g.expr : null, parts, shape: d[0], k: kk, volume: Math.abs(V.v) }; stlShow(R.stlBtn);
     }
@@ -17841,7 +17860,7 @@
     const hiE = g ? `max(${f.expr}, ${ge})` : `max(${f.expr}, 0)`, loE = g ? `min(${f.expr}, ${ge})` : `min(${f.expr}, 0)`;
     const cut = `√(min(0, (y − ${loE}) × (${hiE} − y)))`, w = `(${hiE} − ${loE})`;
     const top = { sq: `${w} + ${cut}`, eq: `√(3) × min(y − ${loE}, ${hiE} − y) + ${cut}`, semi: `√((${w} / 2)^2 − (y − (${hiE} + ${loE}) / 2)^2)`,
-      rect: `(${normalizeExpr(R.skIn.value) || '1'}) × ${w} + ${cut}`, rl: `(${hiE} − y) + ${cut}`, rh: `min(y − ${loE}, ${hiE} − y) + ${cut}` }[d[0]];
+      rect: `(${normalizeExpr.typed(R.skIn.value) || '1'}) × ${w} + ${cut}`, rl: `(${hiE} − y) + ${cut}`, rh: `min(y − ${loE}, ${hiE} − y) + ${cut}` }[d[0]];
     if (top) {
       let y0 = Infinity, y1 = -Infinity;
       for (const ser of [f, g].filter(Boolean)) ser.x.forEach((x, i) => { const y = ser.y[i]; if (x >= rn.lo && x <= rn.hi && y !== null && isFinite(y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
@@ -18354,7 +18373,7 @@
     const C = list[R.curveIdx || 0];
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
-      k = normalizeExpr(R.k.value);
+      k = normalizeExpr.typed(R.k.value);
       { const n = k ? numberOr(await askNumber(k), NaN, Bridge.noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
@@ -18695,11 +18714,11 @@
     const fail = (text) => { if (!stale()) { R.go3d = 0; R.msg.textContent = text || tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした'); R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); } };
     const f = P.series[Number(U.f1.value)];
     if (!f) return fail(tr('t.draw-a-function-first.e8c33b', 'Draw a function first', '先に関数を描いてください'));
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) return fail(tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'));
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
-      k = normalizeExpr(R.k.value);
+      k = normalizeExpr.typed(R.k.value);
       { const n = k ? numberOr(await askNumber(k), NaN, Bridge.noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
@@ -19202,7 +19221,7 @@
     if (!D || !D.series.length) { if (!silent) U.out.textContent = tr('t.draw-a-graph-first.00e30e', 'Draw a graph first', '先にグラフを描いてください'); return null; }
     const f = D.series[Number(U.s1.value)], g = U.s2.value === 'plane' ? null : D.series[Number(U.s2.value)];
     if (!f) return null;
-    const disk = U.region === 'disk', R = normalizeExpr(U.R.value);
+    const disk = U.region === 'disk', R = normalizeExpr.typed(U.R.value);
     if (disk && !R) { if (!silent) U.out.textContent = tr('t.enter-the-radius-r.08ccf8', 'Enter the radius R', '半径 R を入れてください'); return null; }
     const [x0, x1, y0, y1] = Q3.range.map((v, i) => v || ['-5', '5', '-5', '5'][i]);
     return { U, f, g, disk, R, x0, x1, y0, y1, es: g ? [f.expr, g.expr] : [f.expr] };
@@ -19883,7 +19902,7 @@
   const cusP = (t) => (/^[\d.]+$|^[\p{L}π]+$/u.test(t) ? t : '(' + t + ')');
   // the region of the kind with the typed values: { pieces, d, text, cutBox } or { error, field }
   async function customRegion(kind, vals, unit) {
-    const need = (k, name) => { const t = normalizeExpr(vals[k] || ''); return t ? t : null; };
+    const need = (k, name) => { const t = normalizeExpr.typed(vals[k] || ''); return t ? t : null; };
     const bad = (field, text) => ({ error: text, field });
     const nums = {};
     const num = async (k) => {
@@ -19895,7 +19914,7 @@
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
     };
-    const tx = (k) => normalizeExpr(vals[k]);
+    const tx = (k) => normalizeExpr.typed(vals[k]);
     if (kind === 'rect' || kind === 'xs') {
       for (const k of ['a', 'b']) { const e = await num(k); if (e) return e; }
       if (!(nums.b > nums.a)) return bad('b', tr('t.b-must-be-larger-than-a.75eaae', 'b must be larger than a', 'b は a より大きくしてください'));
@@ -20261,7 +20280,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map((t) => normalizeExpr(t)).filter(Boolean);
+    const list = all.map((t) => normalizeExpr.typed(t)).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;
@@ -20941,7 +20960,7 @@
       const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
       if (Q3.fits) Q3.fits.made(0);
       Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
-      Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
+      Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr.typed(e.value));
       Q3.res = Number(res.value) || 41;
       // (1.12.0, BG21: the formulas of a solid made elsewhere, as read the first time; others drawn later end it)
       if (Q3.solid && Q3.solid.fresh) { Q3.solid.fresh = false; Q3.solid.exprs = Q3.exprs.join('\n'); }
@@ -26233,11 +26252,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       let inputs = {}, rows = [];
       // 1.12.0 (F, task 3): a size not typed yet is its example, shown in gray in the field (the placeholder),
       // and the results use it: nothing to delete before typing, and still a result at once
-      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr(inputs[n].value || inputs[n].placeholder); return v; };
+      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); return v; };
       // the height of the liquid for the amount typed (tanks): the sizes as numbers in one unit, the
       // amount in that unit cubed, and the height found by halving the range (the amount grows with the height)
       const tankHeight = async (sh, v, base, seq) => {
-        const a = normalizeExpr(amtIn.value);
+        const a = normalizeExpr.typed(amtIn.value);
         amtVal.textContent = '';
         if (!a) return;
         const s = {};
@@ -26272,7 +26291,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       const weight = async (rows, seq) => {
         wRow.expr = ''; wRow.shown = ''; wRow.copy = '';
-        const d = G.dens === 'own' ? normalizeExpr(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
+        const d = G.dens === 'own' ? normalizeExpr.typed(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
         const row = rows.find((r) => r.def[3] === 3 && r.vol);
         if (!G.dens) { showWeight('mat', tr('t.choose-a-material-just-below.983c3e', 'Choose a material just below', 'すぐ下で材料を選ぶと出ます')); return; }
         if (!d) { showWeight('own', tr('t.type-the-density-just-below.8db8c3', 'Type the density just below', 'すぐ下で密度を入れると出ます')); return; }
@@ -27666,7 +27685,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.3.1, WA-7) a number typed is kept as that decimal (d), and its sign, its order and its steps are of that decimal; until then of the double near it,
       // to which 9007199254740992 and …993 are the same. An expression has its double (v), and its differences are asked of the engine)
       const ask = (e) => askEngine(e, iOpts({ approx: 'approx', precision: 60, grouping: false, fraction: 'decimal' }), 3000);
-      const num = async (t) => { const s = normalizeExpr(t), d = s ? QalcCore.numbers.parseDec(s.replace(/^−/, '-')) : null; return s ? { t: s, d, v: d ? Number(decText(d)) : QalcCore.box.unread(s) ? NaN : QalcCore.answer.numberOr(QalcCore.answer.numberOf(await ask(s)), NaN, Bridge.noAnswer) } : null; }; // num-ok: approx
+      const num = async (t) => { const s = normalizeExpr.typed(t), d = s ? QalcCore.numbers.parseDec(s.replace(/^−/, '-')) : null; return s ? { t: s, d, v: d ? Number(decText(d)) : QalcCore.box.unread(s) ? NaN : QalcCore.answer.numberOr(QalcCore.answer.numberOf(await ask(s)), NaN, Bridge.noAnswer) } : null; }; // num-ok: approx
       const isNum = (q) => !!q && (!!q.d || isFinite(q.v)), above0 = (q) => !!q && (q.d ? decIs(q.d, '>', 0) : q.v > 0), below0 = (q) => (q.d ? decIs(q.d, '<', 0) : q.v < 0);
       // b − a as a decimal; of an expression 60 digits, and what is left of two equal values (√2 and 2^0.5) at the 40th digit of them is 0. A text: no answer came; null: no number
       const step = async (a, b) => {
@@ -28009,8 +28028,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
           const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '');
-          if (nv === null || !nv.trim() || normalizeExpr(nv) === old) return;
-          const e = (fn && !d.temporary && noArgument(normalizeExpr(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
+          if (nv === null || !nv.trim() || normalizeExpr.typed(nv) === old) return;
+          const e = (fn && !d.temporary && noArgument(normalizeExpr.typed(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr.typed(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
           await changed();
           toast.undo(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, { before: old, now: () => defsNow(kind, d.name), undone: trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)),
@@ -28117,8 +28136,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         await refreshDefined();
         refresh();
       };
-      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
+      addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr.typed(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
+      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.typed(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.typed(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
       p.refresh = refresh;
     });
     p.refresh();
@@ -30098,7 +30117,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             return decIs(boxDec(num, FP.count), '>', 0) ? { kind: 'pc', t: boxExpr(num, FP.count) } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
-          const t = QalcCore.vars.unitsBeside(normalizeExpr(s)); // (NG-364)
+          const t = QalcCore.vars.unitsBeside(normalizeExpr.typed(s)); // (NG-364)
           // (converted by the engine: "500 g", "1 kg to g" = "1000 g"; a volume to mL)
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
@@ -32042,7 +32061,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);
           for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
-          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body, false, Object.keys(namesNow)), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr.typed(body, false, Object.keys(namesNow)), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
           const dep = c.total ? null : DEP.exec(ex.expr);
           if (dep) {
             c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
@@ -32082,7 +32101,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           if (!und) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
-            const seen = c.total ? null : QalcCore.asks.notices(Bridge.typedOf(normalizeExpr(body))); c.notes = seen ? Bridge.plainNotes(seen) : []; // ((2.3.0, NG-756) 1,234.5 + 1 was [1 235.5] with no word)
+            const seen = c.total ? null : QalcCore.asks.notices(Bridge.typedOf(normalizeExpr.typed(body))); c.notes = seen ? Bridge.plainNotes(seen) : []; // ((2.3.0, NG-756) 1,234.5 + 1 was [1 235.5] with no word)
             if (name) { c.name = name; c.aname = name; names[name] = c.pct || ex.expr; delete errNames[name]; }
             prev = c.pct || ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
@@ -32324,7 +32343,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             }
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
-            const v = await calcOne(noteExpand(normalizeExpr(c.f, false, Object.keys(names)), names, null).expr);
+            const v = await calcOne(noteExpand(normalizeExpr.typed(c.f, false, Object.keys(names)), names, null).expr);
             if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);
@@ -33914,7 +33933,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const field = () => (C.at === 'b' ? vB : vA);
       const mark = () => { vA.parentNode.classList.toggle('on', C.at === 'a'); vB.parentNode.classList.toggle('on', C.at === 'b'); };
       const choose = () => { if (!pane) return; mark(); const f = field(); f.setSelectionRange(0, f.value.length); CF.navSel = f; };
-      const fit = () => { if (pane) for (const f of [vA, vB]) { f.style.fontSize = ''; for (let n = 24; n >= 14 && f.scrollWidth > f.clientWidth + 1; n -= 2) f.style.fontSize = n + 'px'; } };
+      const fit = () => { if (pane) for (const f of [vA, vB]) { f.style.fontSize = ''; for (let n = 24; n >= 12 && f.scrollWidth > f.clientWidth; n--) f.style.fontSize = n + 'px'; f.classList.toggle('cp-cut', f.scrollWidth > f.clientWidth); } }; // ((2.3.1) smaller until the whole of it is in the box: 1 px too long, 140468,2368 ended in "…" at 360 px)
       if (pane) onSize(vA, fit, true); // ((2.3.0, NG-846) the phone turned: as large as fits the box now)
       const keep = () => { C.gen.next(); C.keep = true; convert(); }; // (the answer still on its way is that of the value before: not kept in place of this one)
       if (pane) for (const [f, at] of [[vA, 'a'], [vB, 'b']]) {
@@ -34706,7 +34725,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function sigRound(x, n, trim) {
     const far = QC.fn.farNumber(x, n, trim);
     if (far) return decSign(far.m).replace(/^-/, '−') + ' × 10' + supNum(far.e);
-    if (typeof x === 'string') x = QC.fn.near(x);
+    // ((fix/more-7b-231) rounded on the decimal, half away from 0: 0.175 with 2 digits was 0.17, as its number in JavaScript is a hair below, and 0.125 was 0.13)
+    if (typeof x === 'string') x = QC.fn.near(QalcCore.numbers.sigText(x.replace(/−/g, '-'), n));
     if (!isFinite(x)) return '';
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);

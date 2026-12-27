@@ -35,7 +35,7 @@
           const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
-          const line = await drawTangent(s1, normalizeExpr(at.value));
+          const line = await drawTangent(s1, normalizeExpr.typed(at.value));
           if (line) addLine(line);
         })),
       out);
@@ -125,6 +125,10 @@
     U.f.textContent = '';
     P.series.forEach((s1, i) => U.f.append(el('option', { value: String(i), text: clip(toDisplay(shownExpr(s1.expr)), 34) })));
     U.f.value = keep !== '' && P.series[Number(keep)] ? keep : '0';
+    // ((2.3.1, GZ-2) the zeros and extrema listed are those of a function that is no longer drawn (another one typed, a slider moved), or it was said that there are none in a
+    // range that is no longer the drawn one: until then they stood under the new graph as if they were its own
+    const s1 = U.of && P.series.find((q) => q.expr === U.of.expr);
+    if (U.of && (!s1 || (U.of.none && (s1.x[0] !== U.of.from || s1.x[s1.x.length - 1] !== U.of.to)))) { U.of = null; U.out.textContent = ''; P.marks = (P.marks || []).filter((k) => k.tangent); }
   }
   // the tangent of f at x = a: its line as an expression (to draw), the point marked, the equation shown
   // ((2.2.1, WW-1) the lane graphTangent: a newer tangent, or other functions drawn (the box drawn again, a slider moved: P.items made
@@ -194,6 +198,7 @@
     zeros.sort((p, q) => p.x - q.x);
     P.marks = (P.marks || []).filter((k) => k.tangent);
     out.textContent = '';
+    if (P.calcUI) P.calcUI.of = { expr: f.expr, none: !zeros.length && !ext.length, from: f.x[0], to: f.x[f.x.length - 1] };
     const nice = (v) => niceNumber(v) || short(v);
     const pair = (x, y) => '(' + toDisplay(nice(x)) + ', ' + toDisplay(nice(y)) + ')';
     for (const z of zeros) { P.marks.push({ x: z.x, y: 0, label: '' }); out.append(el('span', { class: 'area-chip', text: tr('t.zero-x.8904dc', 'zero x = ', '零点 x = ') + toDisplay(z.text.length < 14 ? z.text : short(z.x)) })); }

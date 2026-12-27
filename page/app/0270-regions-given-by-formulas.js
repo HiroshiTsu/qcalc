@@ -65,7 +65,7 @@
   const cusP = (t) => (/^[\d.]+$|^[\p{L}π]+$/u.test(t) ? t : '(' + t + ')');
   // the region of the kind with the typed values: { pieces, d, text, cutBox } or { error, field }
   async function customRegion(kind, vals, unit) {
-    const need = (k, name) => { const t = normalizeExpr(vals[k] || ''); return t ? t : null; };
+    const need = (k, name) => { const t = normalizeExpr.typed(vals[k] || ''); return t ? t : null; };
     const bad = (field, text) => ({ error: text, field });
     const nums = {};
     const num = async (k) => {
@@ -77,7 +77,7 @@
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
     };
-    const tx = (k) => normalizeExpr(vals[k]);
+    const tx = (k) => normalizeExpr.typed(vals[k]);
     if (kind === 'rect' || kind === 'xs') {
       for (const k of ['a', 'b']) { const e = await num(k); if (e) return e; }
       if (!(nums.b > nums.a)) return bad('b', tr('t.b-must-be-larger-than-a.75eaae', 'b must be larger than a', 'b は a より大きくしてください'));
@@ -443,7 +443,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map((t) => normalizeExpr(t)).filter(Boolean);
+    const list = all.map((t) => normalizeExpr.typed(t)).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;

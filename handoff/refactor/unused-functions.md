@@ -8,17 +8,17 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11754 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11762 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8046 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8267 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8293 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8448 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38798 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8054 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8275 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8301 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8456 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 38818 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（213）
 
@@ -161,6 +161,8 @@
 | QalcCore.tree.whereGives | core の中で 7 回 | ある |
 | QalcCore.tree.nameAs | core の中で 3 回 | ない |
 | QalcCore.angles.oneAngle | core の中で 2 回 | ある |
+| QalcCore.pairs.about | core の中で 6 回 | ある |
+| QalcCore.pairs.sameOrder | core の中で 3 回 | ある |
 | QalcCore.engine.hasOwnSpread | core の中で 3 回 | ある |
 | QalcCore.engine.changesSomething | core の中で 1 回 | ある |
 | QalcCore.answer.withoutPolar | core の中で 1 回 | ある |
@@ -175,9 +177,7 @@
 | QalcCore.numbers.decMul | core の中で 7 回 | ある |
 | QalcCore.numbers.decIs | core の中で 2 回 | ある |
 | QalcCore.numbers.decWhole | core の中で 1 回 | ある |
-| QalcCore.numbers.withoutGroups | core の中で 1 回 | ある |
 | QalcCore.numbers.readField | — | ある |
-| QalcCore.numbers.sigText | core の中で 2 回 | ある |
 | QalcCore.write.bare | core の中で 85 回 | ある |
 | QalcCore.write.hasZero | core の中で 2 回 | ない |
 | QalcCore.async.LANES | core の中で 2 回 | ある |
