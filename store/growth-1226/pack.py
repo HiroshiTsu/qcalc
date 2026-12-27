@@ -1,14 +1,13 @@
 # All that goes into Google Play and YouTube on the day (play-day.md), in one folder: a folder for each listing, in the order of the work, with the pictures, the texts to be pasted and the video. Nothing is sent anywhere.
-#   git fetch origin store/growth-1226 store/texts-1226 store/video-2.3 store/growth-2612
+#   git fetch origin store/growth-1226 store/texts-1226 store/video-2.3
 #   python3 pack.py <new folder> [version, e.g. 2.3.1] [--no-video]
-# Everything is read from the last commits of the four branches on GitHub (their numbers go into WHICH.txt), not from the files here. Exit 0: all is there and within the limits of Google Play and YouTube; 1: the list says what is not.
+# Everything is read from the last commits of the three branches on GitHub (their numbers go into WHICH.txt), not from the files here. Exit 0: all is there and within the limits of Google Play and YouTube; 1: the list says what is not.
 import sys, os, re, io, subprocess
 from PIL import Image
 a = [x for x in sys.argv[1:] if x != '--no-video']; OUT, VER, VIDEO = a[0], a[1] if len(a) > 1 else '2.3.1', '--no-video' not in sys.argv
-PIC, TEXT, FILM, ICON = ('origin/store/' + x for x in ('growth-1226', 'texts-1226', 'video-2.3', 'growth-2612'))
-# (the listing: its pictures, None: it has none of its own and shows those of en-US; its video; its icon was still the old one on 12-26)
-L = [('es-419', 'es-419', 'es-419', 1), ('es-ES', 'es-ES', 'es-ES', 1), ('en-US', 'en-US', 'en-US', 0), ('en-GB', 'en-GB', 'en-US', 1), ('pt-BR', 'pt-BR', 'pt-BR', 0), ('de', 'de', 'de', 1), ('fr', 'fr', 'fr', 1), ('fr-CA', 'fr', 'fr', 1),
-     ('it', 'it', 'it', 0), ('id', 'id', 'id', 0), ('ko', 'ko', 'ko', 1), ('zh-TW', 'zh-TW', 'zh-TW', 1), ('ja', 'ja', 'ja', 0), ('en-IN', None, 'en-US', 0), ('hi-IN', None, 'en-US', 0)]
+PIC, TEXT, FILM = ('origin/store/' + x for x in ('growth-1226', 'texts-1226', 'video-2.3'))
+# (the listing: its pictures, None: it has none of its own and shows those of en-US; its video; its texts: new, old: those of before are copied first, None: they stay as they are)
+L = [(l, l, l, 'new') for l in ('es-419', 'es-ES', 'en-US')] + [('en-GB', 'en-GB', 'en-US', 'new')] + [(l, l, l, 'new') for l in ('pt-BR', 'de', 'fr')] + [('fr-CA', 'fr', 'fr', 'new')] + [(l, l, l, 'new') for l in ('it', 'id', 'ko', 'zh-TW', 'ja')] + [('en-IN', None, 'en-US', 'old'), ('hi-IN', None, 'en-US', None)]
 SIZE = {'feature': (1024, 500), 'video': (1280, 720), 'phone': (1080, 1920), 't7': (1200, 1920), 't10': (1600, 2560)}; LIMIT = {'name': 30, 'shortA': 80, 'full': 4000}; TAB = [1, 2, 3, 5, 6, 7]
 bad = []
 def get(ref, path):
@@ -23,12 +22,12 @@ for l in get(PIC, 'store/growth-1226/final/alt-texts.md').decode().split('\n'):
     if l.startswith('## '): k = l[3:].strip(); alts[k] = {}
     elif l.startswith('- ') and k: n, t = l[2:].split('：', 1); alts[k][n] = t
 films = []
-for i, (l, pics, film, icon) in enumerate(L):
+for i, (l, pics, film, words) in enumerate(L):
     d = os.path.join(OUT, f'{i + 1:02d}-{l}'); p = re.split(r'^@(\w+)\n', get(TEXT, f'store/texts-1226/text/{l}.txt').decode(), flags=re.M); t = {x: y.strip('\n') for x, y in zip(p[1::2], p[2::2])}
-    for n, (x, m) in enumerate(LIMIT.items()):
+    for n, (x, m) in enumerate(LIMIT.items() if words else []):
         if not 0 < len(t.get(x, '')) <= m: bad.append(f'{l}: {x} has {len(t.get(x, ""))} letters, {m} at most')
         put(f'{d}/{n + 1}-{["name", "short-description", "full-description"][n]}.txt', t.get(x, ''))
-    if icon: put(f'{d}/icon-512.png', get(ICON, 'store/growth-2612/icons/E-real-3d-512.png'))
+    if words == 'old': put(f'{d}/before.txt', 'Short description before:\n\nFull description before:\n')
     if pics:
         out = []
         for f in ['feature-1024x500'] + [f'phone-{n}' for n in range(1, 9)] + [f'{s}-{n}' for s in ('t7', 't10') for n in range(1, 7)]:
@@ -48,7 +47,7 @@ for l in films if VIDEO else []:
     put(f'{d}/1-title.txt', title[1] if title else ''); put(f'{d}/2-description.txt', text[1] if text else '')
     put(f'{d}/video.mp4', get(FILM, s + 'video-long.mp4')); put(f'{d}/subtitles.srt', get(FILM, s + 'subtitles.srt')); c = get(PIC, f'store/growth-1226/final/{l}/video-cover-1280x720.jpg'); put(f'{d}/cover.jpg', c)
     if len(c) > 2 << 20 or (c and Image.open(io.BytesIO(c)).size != SIZE['video']): bad.append(f'youtube {l}: the cover')
-put(f'{OUT}/WHICH.txt', ''.join(subprocess.run(['git', 'log', '-1', '--format=' + r + ' %h %ad %s', '--date=iso', r], capture_output=True, text=True).stdout for r in (PIC, TEXT, FILM, ICON)))
+put(f'{OUT}/WHICH.txt', ''.join(subprocess.run(['git', 'log', '-1', '--format=' + r + ' %h %ad %s', '--date=iso', r], capture_output=True, text=True).stdout for r in (PIC, TEXT, FILM)))
 print(open(f'{OUT}/WHICH.txt').read() + f'{len(L)} listings, {len(films) if VIDEO else 0} videos, {sum(len(f) for _, _, f in os.walk(OUT))} files in {OUT}')
 for b in bad: print('NOT RIGHT  ' + b)
 sys.exit(1 if bad else 0)
