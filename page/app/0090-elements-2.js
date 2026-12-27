@@ -424,10 +424,13 @@
     nodes.msg.textContent = q.note || '';
     return true;
   }
+  // ((2.3.1, EX-1) = is pressed: no preview of what was typed is still to come, neither one waiting for its 160 ms, nor one behind another, nor one behind the names. = says why it does not
+  // work an expression out and is done at once; the preview after it took that away (6:2 and = within 160 ms: nothing was said at all)
+  function stopPreview() { clearTimeout(previewTimer); previewAgain = false; previewGen.next(); }
   async function runPreview() {
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
-    if (QC.names.now()) { QC.names.done().then(() => { if (!QC.turn.busy()) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
+    if (QC.names.now()) { const pg = previewGen.now(); QC.names.done().then(() => { if (!QC.turn.busy() && previewGen.current(pg)) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
