@@ -117,7 +117,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> This version corrects 153 faults that were in 2.3.0. In 118 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
+> This version corrects 152 faults that were in 2.3.0. In 118 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
 >
 > **Corrected**
 > - `300 km / 100 kmh` is 3 h, and `5 ft in cm` is 152.4 cm.
@@ -144,7 +144,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> 2.3.0 にあった不具合を 153 件直しました。そのうち 118 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
+> 2.3.0 にあった不具合を 152 件直しました。そのうち 118 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
 >
 > **直した答え**
 > - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm。
@@ -167,7 +167,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 
 >
 > この版のソースは、このタグです。作り方は README.ja.md にあります。
 
-出す前に：数（153・118）は、8bbff128 の `count-231.md` に合わせた。この後に直しが入ったら、数え直す。例は、リリースノートと説明書にある物だけを使った。
+出す前に：数（152・118）は、8bbff128 の `count-231.md` に合わせた。この後に直しが入ったら、数え直す。例は、リリースノートと説明書にある物だけを使った。
 
 ## 10. 公開ページ（main を押した後、数分で変わる）
 
