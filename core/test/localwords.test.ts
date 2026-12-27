@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
+import { localExpr, oneAmount, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
@@ -206,4 +206,27 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
     }
     assert.equal(text('2 of'), '2*o__v*f');
   } finally { useDefined(null); }
+});
+test('LW14 (SC-1) a number in words of size is one number: 1 million 200 thousand is 1200000, not their product', () => {
+  for (const [t, want] of [['1 million 200 thousand', '1200000'], ['2 thousand 500', '2500'], ['2 million 500 thousand + 3', '2500000 + 3'], ['1 billion 200 million 300 thousand 400', '1200300400'], ['2E9 500 million', '2500000000'], ['15% of 2 thousand 500', '15% of 2500'], ['2 thousand 500 m to km', '2500 m to km'], ['(2 thousand 5)/3', '(2005)/3']]) assert.equal(oneAmount(t!), want, t);
+  for (const t of ['5 million', '2 thousand × 500', '2 thousand 500^2', '2.5 million 3', '3 thousand 2 million', '2 thousand 1000', 'x thousand 500', '2 thousand sin(3)', '2 thousand 500 thousand', '2E9 + 3', '5 3', '2 thousand 500.5', '1,2 million 500']) assert.equal(oneAmount(t), t, t);
+  try {
+    for (const [lang, t, want] of [['es', '1 millón 200 mil', '1200000'], ['es', '2 mil 500 por 3', '2500 × 3'], ['pt-BR', 'um milhão 200 mil', ''], ['id', '1 juta 200 ribu', '1200000'], ['fr', '2 mille 500', '2500'], ['de', '2 Milliarden 500 Millionen', '2500000000'], ['it', '2 milioni 500 mila', '2500000']] as const) { useWords(wordsOf(lang)); const e = localExpr(t); if (want) assert.equal(oneAmount(e), want, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
+test('LW15 (SC-2) the numbers of Chinese and Japanese: the last digit is of the place below in Chinese; digits beside each other are no longer number', () => {
+  try {
+    useWords(wordsOf('zh-TW'));
+    for (const [t, want] of [['一百二加3', '120 + 3'], ['三千五加1', '3500 + 1'], ['一萬二加3', '12000 + 3'], ['3萬5加1', '35000 + 1'], ['十二加1', '12 + 1'], ['一百二十加1', '120 + 1'], ['二十五加1', '25 + 1'], ['五百二十三加1', '523 + 1'], ['3萬5千加1', '35000 + 1'], ['三千五百加1', '3500 + 1']]) assert.equal(localExpr(t!), want, t);
+    for (const t of ['4百1十7加1', '7十萬加1', '8千6百6十8加1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ja')); for (const t of ['3千5足す1', '8百8十9足す1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ko')); assert.equal(localExpr('3만 5천 더하기 1'), '35000 + 1');
+  } finally { useWords(null); }
+});
+test('LW16 (PT-2) o dólar, a hora in Portuguese are one of it, not bytes or ares of it; an a of the user is that a', () => {
+  try {
+    useWords(wordsOf('pt-BR'));
+    for (const [t, want] of [['o dólar em reais', 'USD to BRL'], ['a hora em minutos', 'h to min'], ['um dólar em reais', 'USD to BRL']]) assert.equal(localExpr(t!), want, t);
+    useDefined(() => ['a'], () => false, () => null); assert.ok(!/^m/.test(localExpr('a metros em cm')), localExpr('a metros em cm')); assert.equal(localExpr('a raiz de 16'), '√(16)');
+  } finally { useDefined(null); useWords(null); }
 });

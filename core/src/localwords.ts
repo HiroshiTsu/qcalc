@@ -52,8 +52,8 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
   for (let m; ends.length < most && (m = re.exec(t)); ) { ends.push(m.index + m[0].trimEnd().length); if (!m[0].endsWith(' ')) break; }
   for (; ends.length; ends.pop()) {
     const w = t.slice(i, ends[ends.length - 1]), is = spelt(w) ? words!.get(w.toLowerCase()) : undefined; // (3 km y 2 m, not 3 km Y 2 m)
-    // (an article or a preposition of one or two letters in a phrase is no name: a raiz de 16 with an a was a × √16, 2 a la 3 2 × a × l × a × 3, W-1)
-    if (is) return (w.includes(' ') ? w.split(' ').some((x) => own(x) ? x.length > 1 : ownFunction(x)) : mine(w)) ? null : { n: w.length, is };
+    // (an article or a preposition of one or two letters in a phrase is no name: a raiz de 16 with an a was a × √16, 2 a la 3 2 × a × l × a × 3, W-1; but a metros with an a of the user's is a times it)
+    if (is) return (w.includes(' ') ? w.split(' ').some((x) => own(x) ? x.length > 1 || is[0] === 'unit' : ownFunction(x)) : mine(w)) ? null : { n: w.length, is };
   }
   return null;
 }
@@ -64,7 +64,7 @@ function tokens(t: string): Tok[] | null {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
     big.lastIndex = i;
     const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
-    const n = !w && glued && big.exec(t), v = n ? jaNumber(n[0].replace(/ /g, '').replace(/[^\d.]/g, (c) => glued!.get(c) || c)) : '';
+    const n = !w && glued && big.exec(t), v = n ? gluedNumber(n[0].replace(/ /g, '')) : '';
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
       re.lastIndex = i;
@@ -75,6 +75,15 @@ function tokens(t: string): Tok[] | null {
     sp = false;
   }
   return out;
+}
+/**
+ * The digits of 3萬5千 and 3만 5천. In Chinese the last digit is of the place below: 一百二 is 120, 三千五 3500, 一萬二 12000 (102 is 一百零二), where Japanese has 102 and 3005 (SC-2). 十二 is 12 in both.
+ */
+function gluedNumber(t: string): string {
+  const of = (x: string): string => jaNumber(x.replace(/[^\d.]/g, (c) => glued!.get(c) || c)), m = glued!.has('萬') ? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t) : null;
+  if (!m) return of(t);
+  const a = of(m[1]!), below = { 百: 10n, 千: 100n, 萬: 1000n, 億: 10000000n }[m[2]!]!;
+  return /^\d+$/.test(a) ? String(BigInt(a) + BigInt(of(m[3]!)) * below) : '';
 }
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
@@ -126,6 +135,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     const x = l[i], a = l[i - 1], b = l[i + 1], sp = x.sp || (!!a && ((!!a.local && a.k === 'op') || (a.k === 'unit' && x.k === 'num'))); // (3公尺50公分: 3 m 50 cm)
     at.push(out.length);
     if (x.local && x.v !== 'what' && (x.v !== 'to' || glued) && x.k !== 'unit') told = true; // (5 m a cm: the tree reads it, but not 10kmをmiに, 10 km를 mi로, 10 km 換成 mi)
+    if (x.k === 'num' && a && a.k === 'num' && (x.local || a.local)) return ''; // (3千5 in Japanese, 8百8十9: digits beside each other were one long number, 310005, SC-2)
     if (x.k === 'num' || x.k === 'name') { put('', sp); from = out.length; }
     if (x.k === 'num' && x.local) { told = true; out += x.v; }
     else if (!x.local) put(x.v, sp && x.k !== 'num' && x.k !== 'name');
@@ -173,4 +183,21 @@ export function localExpr(t: string, names: readonly string[] = []): string {
 export function toldOf(t: string, comma = true): { readonly word: string; readonly say: string }[] {
   const e = localExpr(t) || t; // (5 ans en jours is 5 years: nothing to say)
   return Object.keys(says).filter((w) => !mine(w) && new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' + (w === 'ans' ? '[ \u00a0]+' : '[ \u00a0]*') + w + '(?![\\p{L}\\d_(])', 'u').test(e)).map((word) => ({ word, say: comma ? says[word] : says[word].replace(/(\d),(?=\d)/g, '$1.') }));
+}
+const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, million: 6, billion: 9, trillion: 12 });
+/**
+ * t with its numbers in words of size as one number each: 2 million 500 thousand and 2 thousand 500 are 2500000 and 2500, as people say an amount of money (1 millón 200 mil, 1 juta 200 ribu, which are
+ * read as 1 million 200 thousand). They stood side by side, so that they were multiplied: 200,000,000,000 (SC-1). Each part has to fit into the zeros of the one before it: 3 thousand 2 million is left.
+ */
+export function oneAmount(t: string): string {
+  if (!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t) || Object.keys(PLACES).some((w) => own(w))) return t;
+  return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string) => {
+    let places = w ? PLACES[w.toLowerCase()]! : Number(e), sum = BigInt(n) * 10n ** BigInt(places); // num-ok: index (9 or 12)
+    for (const m of rest.matchAll(/ +(\d+)(?: +(thousand|million|billion|trillion)|E(9|12))?/gi)) {
+      const at = m[2] ? PLACES[m[2].toLowerCase()]! : m[3] ? Number(m[3]) : 0, v = BigInt(m[1]!) * 10n ** BigInt(at); // num-ok: index
+      if (places === 0 || v >= 10n ** BigInt(places) || v === 0n) return all;
+      sum += v; places = at;
+    }
+    return String(sum);
+  });
 }
