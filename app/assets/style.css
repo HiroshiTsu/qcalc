@@ -260,7 +260,7 @@ input, select, textarea { font: inherit; color: inherit; }
   border-radius: 7px;
 }
 .h-msg.error { color: var(--danger); }
-.h-msg.warning { color: var(--warn); }
+.h-msg.warning { color: color-mix(in srgb, var(--warn) 85%, var(--text)); } /* ((feature/next-8) 4.13:1 on the light ground of the history) */
 .h-msg.h-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) "Calculated with Giac" */
 .msg .kept-cas { color: var(--muted); } /* (2.1.0, feature/cas-giac) the same under the answer kept in the field */
 
@@ -3989,6 +3989,7 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 /* ((2.3.1) the keys stay on the screen: with text at 200 %, or lying, the notice of old rates pushed them all below its edge, and #app does not scroll. The part
    gives way instead and is scrolled itself, its two boxes first in it */
 .convpane { flex-shrink: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+html.km-conv #history.h-none > * { visibility: hidden; } /* ((feature/next-8) lying, the history has no room beside the keys of Conversion: the small buttons of a line were there, for a screen reader, under the bar) */
 html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) */
 .cp-row input.cp-cut { text-overflow: ellipsis; } /* ((2.3.1) a value too long for its box even in the smallest letters ends in "…": 76712492 was read as 7671249; = keeps the whole of it in the history) */
 .convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }

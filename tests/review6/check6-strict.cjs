@@ -95,6 +95,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  if(fs.existsSync(path.join(root,'qalc-core.js')))run('qalc-core.js');
  // ((2.2.0, refactor/parts-qc) the page's own scripts under QC, after the core (index.html), when the tree has them
  if(fs.existsSync(path.join(root,'qc-num.js')))run('qc-num.js');
+ if(fs.existsSync(path.join(root,'qc-one.js')))run('qc-one.js');
  if(!['ja','en'].includes(lang))run('i18n-'+lang+'.js');
  if(fs.existsSync(path.join(root,'words-'+lang+'.js')))run('words-'+lang+'.js'); // (2.3.1, D-195: the page waits for it otherwise)
  const js=experiment(read('app.js'));

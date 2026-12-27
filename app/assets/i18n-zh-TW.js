@@ -530,7 +530,7 @@
     "t.equivalence-classes-and.48dde1": "數線上的等價類與邊界值、檢查矛盾與遺漏的決策表、含限制的成對測試、判定的覆蓋（C1、C2、MC/DC）與最小測試組合",
     // 2.0.0 item 23 it-prac
     "t.ipv4-split-vlsm.d66df5": "IPv4：分割、VLSM",
-    "t.subnet.3678f1": "子網",
+    "t.subnet.3678f1": "子網路",
     "t.needed.27c0ee": "需要",
     "t.spare.ffff20": "剩餘",
     "t.ipv4-aggregate.877acb": "IPv4：彙總",
@@ -567,7 +567,7 @@
     "t.signed.6e3665": "有號",
     "t.fails.e0b168": "不合格",
     "t.practical-it-calculations.590897": "實務 IT 計算",
-    "t.ipv4-subnets-split-vlsm.9b74a3": "IPv4 子網的切割（VLSM）、彙總、查詢、IPv6、KB 與 KiB、備份時間、SLA 與停機時間、需要的台數（M/M/c）、文字的 UTF-8、UTF-16、Shift_JIS、位元組轉文字、CRC-32 與 SHA、UNIX 時間與 ISO 8601、chmod 與 umask、位元遮罩、顏色與對比度",
+    "t.ipv4-subnets-split-vlsm.9b74a3": "IPv4 子網路切割（VLSM）、彙總、查詢、IPv6、KB 與 KiB、備份時間、SLA 與停機時間、需要的台數（M/M/c）、文字的 UTF-8、UTF-16、Shift_JIS、位元組轉文字、CRC-32 與 SHA、UNIX 時間與 ISO 8601、chmod 與 umask、位元遮罩、顏色與對比度",
     // 2.0.0 item 20 diagrams
     "t.plan.bed971": "計畫",
     "t.forecast.018c49": "預測",

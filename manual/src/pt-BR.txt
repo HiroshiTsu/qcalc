@@ -38,7 +38,7 @@ O QCalc 2.3.1 tem mais moedas, encontra moedas e unidades por uma busca e corrig
 - **Grafias e palavras desconhecidas**: `100 kmh`, `5 gm` e `3 HP` são lidos como 100 km/h, 5 g e 3 hp; uma linha embaixo da resposta avisa. Se o QCalc não conhece uma palavra, não calcula mais, e a mensagem diz qual é. As versões anteriores multiplicavam as letras dela.
 - **O QCalc pergunta o que você quer dizer**: em `6:2` (6:02 ou 6 ÷ 2) e `9 to cm` (9 m to cm ou 9 cm), ele mostra as duas formas de escrever ([Como as expressões são lidas](#reading)).
 - **Respostas corrigidas**: `0,5 °C/W + 1,2 K/W` é 1,7 K/W (as versões anteriores davam 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` é 2/3 (antes dava 0): alguns limites estavam errados. As respostas em dB voltam a ficar no histórico. As respostas de versões anteriores no histórico ficam como estão: refaça as importantes.
-- **De volta aos algarismos**: depois de uma tecla como sin na página [[Functions]], as teclas voltam sozinhas a 123 ([As páginas de teclas](#key-pages)).
+- **De volta aos dígitos**: depois de uma tecla como sin na página [[Functions]], as teclas voltam sozinhas a 123 ([As páginas de teclas](#key-pages)).
 - **A primeira tela**: ao instalar o QCalc, na última linha você escolhe [[Simple]], [[Scientific (keys)]] ou [[Conversion]].
 
 ## new-2-3 | Novidades da 2.3
@@ -47,9 +47,9 @@ No QCalc 2.3 você troca de tela no canto superior esquerdo, e assim sobra mais 
 - **Uma roda para o histórico**: gire com o dedo, para cima ou para baixo, a roda estriada na borda direita do histórico para percorrer depressa um histórico longo. Com um impulso ela continua girando; ao tocar, ela para. Ela aparece quando nem todas as linhas cabem. Os números das linhas (#5) agora são botões: um toque põe #5 na expressão ([Histórico e memória](#history)).
 - **Gráficos para o trabalho e o dia a dia**: a fileira [[Work and daily life]], embaixo do gráfico 2D, tem [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] e [[Length of the day]]. Toque em um e mova os controles deslizantes; o resultado aparece embaixo do gráfico. O gráfico 3D (QCalc Pro) tem [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Há também novos exemplos para olhar: [[Butterfly]], [[Flower pattern]], [[Mountains]] e [[Solid heart]] ([Gráfico 2D](#graph-2d)).
 - **Teclas para as fórmulas**: toque em um campo de fórmula, nos gráficos, nas ferramentas, na estatística, nas notas de cálculo ou nas suas variáveis, e as teclas da calculadora aparecem. Com o teclado do celular também fica acima uma fileira com ^, =, √ e os sinais matemáticos ([Teclas para os campos de fórmulas](#field-keys)).
-- **[[View whole]]**: os algarismos de uma resposta longa usam toda a largura da tela, com a expressão uma só vez e uma fileira de botões ([Ler a resposta](#results)).
+- **[[View whole]]**: os dígitos de uma resposta longa usam toda a largura da tela, com a expressão uma só vez e uma fileira de botões ([Ler a resposta](#results)).
 - **Um botão para colar**: depois de copiar um número ou uma expressão em outro app, [[Paste]] aparece abaixo do campo vazio. O que foi copiado só é lido quando você toca nele ([Digitar uma expressão](#typing)).
-- **Nomes de variáveis**: uma variável com o nome de uma unidade ou constante (m, s, c) não muda mais as outras. Depois de `m := 5 kg`, `2 km to m` não podia ser calculado nas versões anteriores; agora dá 2000 m. Nomes com algarismos pequenos, como `x₁ = 5`, agora também valem nas notas de cálculo ([Suas variáveis e funções](#variables)).
+- **Nomes de variáveis**: uma variável com o nome de uma unidade ou constante (m, s, c) não muda mais as outras. Depois de `m := 5 kg`, `2 km to m` não podia ser calculado nas versões anteriores; agora dá 2000 m. Nomes com dígitos pequenos, como `x₁ = 5`, agora também valem nas notas de cálculo ([Suas variáveis e funções](#variables)).
 - **Mensagens no seu idioma**: algumas mensagens do motor de cálculo apareciam em inglês. Todas as que ele pode dar foram verificadas, e as mostradas na tela agora estão no idioma escolhido.
 - **Leitores de tela**: com o TalkBack e outros, você pode ir de título em título nas configurações e na calculadora. O botão do ângulo diz o que é (“Unidade de ângulo: RAD”), e ⋯ no histórico diz o número da linha.
 - **Os botões do topo**: em [[Scientific (keys)]], além do ângulo e dos dígitos, só aparecem os que você mudou em relação à configuração inicial.
@@ -170,7 +170,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 - **Outras correções**: enquanto “Volume e superfície” está aberto no gráfico 3D, a legenda mostra a cor do sólido que está sendo medido. Dinheiro arredonda meio centavo para cima corretamente (algumas somas ficavam um centavo abaixo). Os resultados são copiados sem separadores de milhar. `nPr(5, 2)` e `nCr(5, 2)` funcionam. Mais mensagens do motor (a nota sobre 6/2(1+2) e outras) estão no seu idioma. O conversor deixa de fora unidades raramente usadas (elas ainda podem ser digitadas).
 
 ## new-1-15 | Novidades da 1.15.0
-- **Resultados mais fáceis**: os resultados têm 15 algarismos significativos, em grupos de três. Celulares que ainda tinham os padrões anteriores (10 algarismos, sem grupos) mudam uma vez com esta versão. [[Precision (significant digits)]] e [[Digit grouping (1,000)]] nas [[Settings]] voltam ao que era ([Ler a resposta](#results)).
+- **Resultados mais fáceis**: os resultados têm 15 algarismos significativos, em grupos de três. Celulares que ainda tinham os padrões anteriores (10 dígitos, sem grupos) mudam uma vez com esta versão. [[Precision (significant digits)]] e [[Digit grouping (1,000)]] nas [[Settings]] voltam ao que era ([Ler a resposta](#results)).
 - **Ler para as notas de cálculo**: [[More ▾]] → [[Open a file]] nas notas lê um arquivo .txt ou .csv, e também aceita texto ou um arquivo enviado com “Compartilhar” → QCalc de outro app ([Notas de cálculo](#notes)).
 - **Série de Taylor**: taylor na página [[Calculus]] dá o polinômio de Taylor em torno de um centro até um grau (coeficientes exatos; também dá para digitar `taylor(sin(x); x; 0; 5)`). [[Compare in a graph]] o desenha junto com a função ([Derivadas, integrais, limites, somas](#calculus)).
 - **Três novos tipos de gráfico 2D**: curvas paramétricas (`x = cos(t), y = sin(2t)`), polares (`r = 1 + cos(θ)`) e implícitas (`x^2 + y^2 = 1`), reconhecidas pela forma ou escolhidas no topo; seu comprimento e área (polares), e novos exemplos: uma cardioide, uma rosácea, uma curva de Lissajous e mais ([Gráfico 2D](#graph-2d)).
@@ -252,7 +252,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: Uma coluna ou uma tabela copiada de uma planilha (Excel, Planilhas Google) — dois ou mais valores em linhas ou separados por tabulação — colada no campo de entrada pergunta o que fazer: somá-los com +, colocá-los como linhas nas notas de cálculo, usá-los como dados da estatística ou montar uma matriz (duas ou mais colunas). Células só de palavras (os cabeçalhos) ficam de fora. Uma linha só é colada como está.
 :tip: [[Make them lines of the history (worked out one by one)]] pega uma expressão de cada linha e as calcula de cima para baixo como se cada uma fosse digitada e [[!=]] pressionado, adicionando-as ao histórico (do [[Copy as a table]] do QCalc, a coluna das expressões). Linhas que não podem ser calculadas ficam de fora e são indicadas; [[⤶ Undo]] retira todas as linhas colocadas.
 :tip: Parênteses que não fecham são completados: `(2+3` é calculado como (2+3) = 5. Se houver vários, veja acima do campo como a expressão foi lida.
-:mistake: Um espaço entre algarismos (`2 3/4`, `1 2`) não é calculado: uma mensagem mostra como escrever (`2 + 3/4`, `1 × 2`). Grupos de três, como `1 000`, são lidos como um só número.
+:mistake: Um espaço entre dígitos (`2 3/4`, `1 2`) não é calculado: uma mensagem mostra como escrever (`2 + 3/4`, `1 × 2`). Grupos de três, como `1 000`, são lidos como um só número.
 :tip: Um `=` digitado no início, como em uma planilha, é deixado de fora: `=2+3` → `= 5`
 :tip: Se você copiar um texto em outro app e voltar ao QCalc, [[Paste]] aparece abaixo do campo quando ele está vazio (até 10 minutos depois de copiar, no Android 8 ou mais novo). Toque para colocar o número ou a expressão copiada. Antes disso, o QCalc não lê o que foi copiado.
 
@@ -285,7 +285,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (uma expressão só com decimais tem resposta decimal; [[As a fraction]] mostra a fração)
 - `10/4` → `= 5/2 = 2,5` (no máximo duas formas)
 :step: [[Exact or approximate]] nas [[Settings]] escolhe automático, exato ou aproximado. Quando não é a configuração inicial, o chip também fica no topo.
-:step: [[Precision (significant digits)]] nas [[Settings]] muda a precisão (15 algarismos por padrão). Aparece então no topo um chip com o número de algarismos, por exemplo “30 alg.”, que oferece 10, 15, 20, 30, 50, 100 e Outro… (digite um número). A resposta da expressão que está sendo digitada é recalculada na hora, e as respostas do histórico ficam como estão. Os resultados aparecem com os dígitos em grupos de três ([[Digit grouping (1,000)]] desliga isso).
+:step: [[Precision (significant digits)]] nas [[Settings]] muda a precisão (15 dígitos por padrão). Aparece então no topo um chip com o número de dígitos, por exemplo “30 díg.”, que oferece 10, 15, 20, 30, 50, 100 e Outro… (digite um número). A resposta da expressão que está sendo digitada é recalculada na hora, e as respostas do histórico ficam como estão. Os resultados aparecem com os dígitos em grupos de três ([[Digit grouping (1,000)]] desliga isso).
 :step: Para ver uma linha do histórico com mais dígitos, escolha 30, 50, 100 ou Outro… no ⋯ dela → [[Work it out with other digits]]. A resposta aparece em uma folha com [[Put the expression into the input field]], [[Keep it in the history]] e [[Copy the result]]. A precisão das configurações e a linha ficam como estão.
 :pro: Até 1000 dígitos é grátis. Mais de 1000, até 200000 dígitos, é um recurso do QCalc Pro.
 :tip: Uma resposta muito longa rola no histórico para que cada dígito possa ser lido; copiá-la copia todos os dígitos, sem separadores de milhar.
@@ -405,7 +405,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 ## key-modes | Simples, Científica, Conversão
 :what: [[Scientific (keys)]] ▾, no canto superior esquerdo, escolhe a tela de acordo com o que você faz. A escolha é mantida ao abrir o app de novo.
 | Tela | Conteúdo |
-| [[Simple]] | Vinte teclas grandes: algarismos, + − × ÷, ( ), %, ⌫, AC e =. Para as contas do dia a dia |
+| [[Simple]] | Vinte teclas grandes: dígitos, + − × ÷, ( ), %, ⌫, AC e =. Para as contas do dia a dia |
 | [[Scientific (keys)]] | A tela de antes, com cinco páginas de teclas ([As páginas de teclas](#key-pages)). É a inicial |
 | [[Conversion]] | Unidades e moedas: comprimento, peso, temperatura, dinheiro e mais, com as mesmas teclas de números |
 :step: Toque em [[Scientific (keys)]] ▾, no canto superior esquerdo (é o nome da tela em que você está), e escolha na lista.
@@ -559,7 +559,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Agora `k + 1` é 4.
 :tip: O que `:=` ou `=` define fica marcado como “temporária” e some quando o app é fechado. O que você salva com [[Save variable]] nos campos de baixo fica. Uma mudança de valor ou de nome a mantém temporária ou salva.
 :tip: Os nomes nas notas de cálculo (`aluguel = 1500 BRL`) valem só na sua nota e não são variáveis da calculadora. Eles são listados embaixo, nota por nota; um toque abre a nota naquela linha.
-:tip: Nomes com algarismos pequenos, como `x₁` e `v₀`, podem ser usados: depois de `v₀ := 20`, `v₀ × 3` → `= 60`. Eles também valem nas [Notas de cálculo](#notes).
+:tip: Nomes com dígitos pequenos, como `x₁` e `v₀`, podem ser usados: depois de `v₀ := 20`, `v₀ × 3` → `= 60`. Eles também valem nas [Notas de cálculo](#notes).
 :tip: Quando `:=` dá um valor ao nome de uma unidade ou constante (m, s, c), só essa letra vira a variável. As outras unidades (km, cm) e constantes não mudam.
 :mistake: Um nome que o QCalc já usa (m para o metro, pi …) não pode ser dado: escolha outro.
 :mistake: As palavras das expressões (to, where, and, or, not, mod …) não podem ser nomes.
@@ -848,7 +848,7 @@ As fórmulas:
 :step: Uma linha “total” soma as respostas acima dela.
 :shot: notes | [[Calculation notes]] com um exemplo
 :example: aluguel 85000, luz 6200, água 3100 (JPY) → a linha “total” mostra “Total = ¥94.300”
-:tip: Um nome pode ter algarismos pequenos, como `x₁` ou `preço₂`: `x₁ = 5` na primeira linha, `2x₁` na segunda → `= 10`
+:tip: Um nome pode ter dígitos pequenos, como `x₁` ou `preço₂`: `x₁ = 5` na primeira linha, `2x₁` na segunda → `= 10`
 :pro: A primeira nota é grátis, e também ler um arquivo ou um compartilhamento nela (numa nota vazia, ou no fim dela). Mais notas (também ler como nota nova) e salvar como texto ou CSV são recursos do QCalc Pro.
 :tip: Uma linha que começa com # (mas não # seguido de dígito) ou com // é um comentário (não é calculada). #3, com um dígito logo depois de #, é o resultado da linha 3.
 :step: Para ler um arquivo, pressione [[Open a file]] em [[More ▾]] e escolha um arquivo .txt ou .csv. Um .txt dá uma linha para cada linha; um .csv salvo pelo QCalc dá sua coluna “Cálculo”, outro .csv a primeira coluna. É possível ler UTF-8 e Shift_JIS (um CSV japonês feito no Excel).
@@ -1114,7 +1114,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :example: U = {1..10}, A = {1, 2, 3, 4, 5}, B = {2, 4, 6, 8}, C = {3, 6, 9}: `(A ∪ B) ∩ C` = {3, 6} (2 elementos).
 :tip: Um intervalo se escreve {1..10}, uma sequência {2, 4, …, 20}. Toque em um elemento ou em uma região: ele se destaca na resposta e no diagrama, com onde ele pertence.
 :tip: Exemplo de trabalho: clientes de duas campanhas, `A ∩ B` (as duas) e `A Δ B` (só uma), contados com |…|.
-:tip: Um conjunto pode ser dado por uma regra: `{x ∈ A | x mod 2 = 0}`, `{x | x ∈ U, x > 3}`. ⊂ é subconjunto próprio (⊊), ⊆ subconjunto; Ā (uma linha sobre o nome) é o complemento, como Aᶜ. Letras e algarismos de largura total são lidos como os normais.
+:tip: Um conjunto pode ser dado por uma regra: `{x ∈ A | x mod 2 = 0}`, `{x | x ∈ U, x > 3}`. ⊂ é subconjunto próprio (⊊), ⊆ subconjunto; Ā (uma linha sobre o nome) é o complemento, como Aᶜ. Letras e dígitos de largura total são lidos como os normais.
 :mistake: Sem U, o complementar é tomado na união dos conjuntos escritos. Escreva U = … quando o conjunto universo for maior.
 
 ## logic | Lógica e tabelas-verdade
@@ -1408,7 +1408,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :mistake: O peso é o de um bloco maciço do material; uma caixa com ar ou outras coisas dentro pesa menos.
 
 ## ar-accuracy | Precisão e dicas
-- Os comprimentos aparecem no centímetro (ou na polegada), áreas, volumes e pesos com 3 algarismos, sempre com ≈.
+- Os comprimentos aparecem no centímetro (ou na polegada), áreas, volumes e pesos com 3 dígitos, sempre com ≈.
 - Ajudam boa luz, superfícies com alguma textura e uma distância de cerca de 0,5 a 3 m.
 - Um toque em um valor na ferramenta coloca a expressão no campo de entrada, guarda no histórico (com a nota “AR: …”) ou copia; [[Copy all]] copia todos os valores.
 
