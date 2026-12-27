@@ -29,3 +29,12 @@
 |---|---|
 | 平均取得単価の買いの行に `1,200` だけ（英語） | 株価 1、200 株（`900,200` を株価と株数と読む決まりのため。`1,200 100` は正しい） |
 | 計算メモの `1,200 JPY`（英語） | 2 つの値になり、「,」は値を分けると知らせる（前から） |
+
+## 試験（流したものだけ）
+- npm test 666 合格・0 不合格。typecheck、ratchet、check:core・app・map 合格。
+- 画面（23 本、不合格 0）：groupsde231、comma200、vtable122、vtable200、shapesizes221、notenames210、notememos210、notepaste210、notecsv210、calcarea200、grapharea221、cadrev200、slidertyped221、owndefs221、datadefs230、polararea230、memoundo221、pastegate231、toolnumlines210、toolkeep221、walkfix221、notesd035210、exprkeys230。
+- typed-groups-tools（ドイツ語、直した 7 つの道具、72 通り）：`1.200` の違いは回転体の式 `x^1.200/10` の 1 件だけで、計算が終わる前に読んだ物。ほかの違い（`1 200` の 3 件）も同じ。
+- staleshape222 は手元では時間切れ（SS00 だけ見て、25 分で止めた）。最後の全体試験で見る。
+- 流していないもの：全体試験、実機、20 万桁の回帰。
+
+担当解除：GR-1 は 03dd7679 で feature/names-231 に入った。
