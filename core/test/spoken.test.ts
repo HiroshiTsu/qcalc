@@ -57,3 +57,10 @@ test('SV-R2 the gate of the textbook input lets through what stands in brackets 
     ['\\prod_{k=1}^{4}(k+1)', 'product(k+1, 1, 4, k)'], ['\\lim_{x\\to 0}(x+1)\\cdot 3', 'limit(x+1, 0, x)×3'], ['\\frac{1}{3}=\\frac{2}{6}=0.5', '1/3=2/6 and 2/6=0.5']]) assert.equal(ofTeX(tex, made, false), made, tex);
   for (const [tex, made] of [['\\frac{d}{dx}(x+1)+3', 'diff((x+1)+3, x)'], ['\\sum_{n=1}^{3}(n+1)+5', 'sum(n+1+5, 1, 3, n)'], ['\\frac{1}{3}=\\frac{2}{6}=0.5', '1/3=2/6 and 1/3=0.5']]) assert.equal(typeof ofTeX(tex, made, false), 'object', made);
 });
+
+// (fix/since-4-231, S4-1) what goes on with の: 2.3.0 answered it, the gate stopped it on every page but the Japanese; 10割る4の半分 was 10 ÷ 4 ÷ 2, and 100の半分の2乗 100 × (1/2)² on the Japanese page
+test('SK-R3 one の after another, and the gate that lets them through', () => {
+  for (const [t, e] of Object.entries({ '3の2乗の3乗': '(3^2)^3', '2^3の2乗': '(2^(3))^2', '2^2の階乗': '(2^(2))!', '2^2の平方根': '√(2^(2))', '10の2倍の3割': '10×2×30%', '16の平方根の2倍': '√(16)×2', '9の平方根の2乗': '(√(9))^2', '100の半分の2乗': '(100/2)^2', '3の2乗の平方根': '√(3^2)',
+    '200の10%の半分': '(200×10%)/2', '10の3倍の2乗': '(10×3)^2', '3の階乗の2倍': '3!×2', '2+3の2乗の3乗': '2+(3^2)^3', '10割る4の半分': '10÷(4/2)', '5kmの2倍の半分': '(5 km×2)/2' })) { assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t); }
+  for (const [t, e] of [['3の2乗の3乗', '3^2^3'], ['100の半分の2乗', '100/2^2'], ['16の平方根の2倍', '√(16×2)'], ['10割る4の半分', '10÷4/2'], ['2^2の平方根', '2^√(2)'], ['3の2乗の3乗', '(3^3)^2']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
+});

@@ -112,7 +112,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   const inner = (e: string): string => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e: string): string => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
   function sum(): string {
     let out = factor();
-    for (let o; (o = take('+', '−', '×', '÷') || infix());) { const f = factor(); out += o + (o === '÷' && f.includes('×') ? `(${f})` : f); } // (10割る200の10%: by 200×10%)
+    for (let o; (o = take('+', '−', '×', '÷') || infix());) { const f = factor(); out += o + (o === '÷' && /[×/]/.test(f.replace(/\([^()]*\)/g, '')) ? `(${f})` : f); } // (10割る200の10%: by 200×10%; 10割る4の半分 by 2: it was 10 ÷ 4 ÷ 2)
     return out;
   }
   // (5 add 6, 10 divide 2)
@@ -158,8 +158,8 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (/^\(\d+\/\d+\)$/.test(e) && take('of')) return `${e}×${factor()}`; // (two thirds of 9)
     if (!take('no')) return e;
     // (の: 5の2乗, 10の半分, 200の10%, 1000円の3割引, 100の5分の3)
-    if (take('half')) return one(e) + '/2';
-    if (take('root')) return `√(${inner(e)})`;
+    if (take('half')) return after(one(e) + '/2');
+    if (take('root')) return after(`√(${inner(e)})`); // (16の平方根の2倍)
     if (take('!')) return after(one(e) + '!');
     const n = num();
     if (take('power')) return after(`${one(e)}^${n}`);

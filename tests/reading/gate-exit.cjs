@@ -20,7 +20,7 @@ const TAKES = {
   define_var: { good: { name: 'rate', value: '3' }, of: ['value'] }, define_func: { good: { name: 'foo', expr: 'x + 1', args: ['x'] }, of: ['expr'] }
 };
 const NONE = ['unstore', 'set_tz', 'catalog', 'rates_info', 'rates_reload', 'delete_def', 'user_defs', 'init', 'commands', 'state'];
-const REFUSED = ['5 choose 2', '2 sixteen', '5 mbox', '5 m to apples', '5 ft 6', '5 min 30', '30 Grad', '5C2', 'Asinωt', 'abx', 'loge 2', '7 ×× 3', 'max(5,)', '8 + % 2', '10%%', '0xG', '6:2', '|[3, 4]|', 'cosd 60', '(2 + □)', 'sind(30)', 'nint(2.6)', 'foo(3)', '1 = ABC', 'x1 + x2', '2x3'];
+const REFUSED = ['5 pick 2', '2 sixteen', '5 mbox', '5 m to apples', '5 ft 6', '5 min 30', '30 Grad', '5C2', 'Asinωt', 'abx', 'loge 2', '7 ×× 3', 'max(5,)', '8 + % 2', '10%%', '0xG', '6:2', '|[3, 4]|', 'cosd 60', '(2 + □)', 'sind(30)', 'nint(2.6)', 'foo(3)', '1 = ABC', 'x1 + x2', '2x3'];
 const OPEN = ['x+', 'x^', 'x/', 'sin(x)+']; // (not typed to its end: = says so beside its answer, nothing else works it out)
 const PLACES = ['W', '5 W', '5W', 'W 5', '2 + W × 3', 'W²', '1/W', 'sqrt(W)', 'W(2)', 'x W', 'Wx', '2^W', '[W, 2]', 'W to cm', '5 km to W', 'W where x = 2', 'max(1, W)', 'integrate(W x, x, 0, 1)', 'f(x) := W x', '5 W/s', '5 kg W', 'π W', '3!W', '-W', '1 = W', 'W and 1'];
 (async () => {
@@ -53,6 +53,8 @@ const PLACES = ['W', '5 W', '5W', 'W 5', '2 + W × 3', 'W²', '1/W', 'sqrt(W)', 
       // (whole, or the letters of a formula: each x, y, z, e, i, a variable, or one letter more; the word itself says so)
       if (new RegExp('(?<![A-Za-z_])' + w + '(?![A-Za-z])').test(e)) continue;
       if (e === t || P.core.words.wordsOf(y, t).length) continue; // (told beside the answer: cost as cos(t), sind with a d of the user's never)
+      // (Basen with a B: B × asen, the arcsine of Spanish since 2.3.1, without its value, as Bsin is: the page says that asen was left out)
+      if (own === 0 && P.core.meaning.meaningOf(w.slice(1), '(').is === 'function' && !/^\(/.test(t.slice(t.indexOf(w) + w.length))) continue;
       const l = Array.from(w), odd = l.filter((k) => !'xyzei'.includes(k) && k !== c);
       if (new Set(odd).size <= 1 && l.length < 6) continue;
       cut.push((c ? c + ' := …, ' : '') + t + ' → ' + e.slice(0, 70));
