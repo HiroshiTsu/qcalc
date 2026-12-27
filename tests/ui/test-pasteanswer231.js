@@ -1,4 +1,4 @@
-// QCalc (feature/next-45, AS-1): an answer of QCalc copied in its two forms, "27/32 = 0.84375", and pasted back is its exact one. As it stands it is a comparison (= true), "7/12 ≈ …" was refused.
+// QCalc (feature/next-money-45, AS-1): an answer of QCalc copied in its two forms, "27/32 = 0.84375", and pasted back is its exact one. As it stands it is a comparison (= true), "7/12 ≈ …" was refused.
 //   PA01 "Copy result" and paste, worked out: the same value (what was typed as it stands, 27/32, is answered by its decimal alone) (ja, de)     PA02 what is no such answer goes in as it is     PA03 into the middle of an expression     PA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-pasteanswer231.js
 const { chromium, sleep, counter, open } = require('./lib-review210.js');

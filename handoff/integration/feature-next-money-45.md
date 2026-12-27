@@ -1,4 +1,6 @@
-# feature/next-45（QCalc実装5、2026-12-27、次の版）
+# feature/next-money-45（QCalc実装5、2026-12-27、次の版）
+
+枝の名前：feature/next-45 は読み上げの続き（next-39・42）が使っているので、変えた。
 
 基点 feature/next-232 = 7d1c49c1。fix/perunit-5-231 = 6629949c（PU-1）を合わせた。エンジンとパッチは変えない。文も足さない。
 

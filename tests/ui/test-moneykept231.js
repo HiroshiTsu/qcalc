@@ -7,7 +7,7 @@
 //   MK06  100 $ to €: 3 times it, it + 5 € and it + 500 ¥ have 4 decimals at most, shown and tapped (≈ ¥16,188.170 152 926 7 and €1318333626296361/5000000000000 were theirs)
 //   MK07  5 ¥ to $ is shown $0.0319 and goes on as $0.0318711 (3 times $0.0319 was ¥15.0136)
 //   MK05  other approximate values keep their width in the memory (an integral worked out by numbers)
-//   (feature/next-45, MK-2: the lines, the memory and a tap have every digit of it, and what is shown is rounded, with ≈. Until 2.3.1 they had what is shown, 6 digits at least: 2 500 000 ¥ to $ and
+//   (feature/next-money-45, MK-2: the lines, the memory and a tap have every digit of it, and what is shown is rounded, with ≈. Until 2.3.1 they had what is shown, 6 digits at least: 2 500 000 ¥ to $ and
 //   back was ¥2,499,999)
 //   MK08  there and back is the amount again, 1000 times too; M+ twice and M− once is what it was; RPN
 //   MK--  no page errors
