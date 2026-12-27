@@ -28822,14 +28822,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
      'WF:XPF WS:WST XK:EUR YE:YER YT:EUR ZA:ZAR ZM:ZMW ZW:USD').split(' ').forEach((p) => { m[p.slice(0, 2)] = p.slice(3); });
     return m;
   })();
+  // the country of the device's first locale ("es-MX": MX; "" when it names none: "es", "es-419"): the one reader of it, for the money and the tax
+  function deviceRegion() {
+    const m = String(deviceLocale() || '').match(/[-_]([A-Za-z]{2})(?=$|[-_])/g);
+    return (m && m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r])) || '';
+  }
   // the currency of the region: from the device's first locale ("de-DE" → EUR); a locale without a region
   // ("en") falls back on the language (ja JPY, ko KRW, zh-TW TWD, otherwise USD)
   function regionCurrency() {
-    const tag = String(deviceLocale() || '');
-    const m = tag.match(/[-_]([A-Za-z]{2})(?=$|[-_])/g);
-    const reg = m ? m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r]) : '';
+    const reg = deviceRegion();
     if (reg) return REGION_CURRENCY[reg];
-    const lang = tag.toLowerCase();
+    const lang = String(deviceLocale() || '').toLowerCase();
     return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
       : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }
@@ -29467,8 +29470,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // their decimals (boxExpr, statPlain, decExpr). The core has no JavaScript number since legacy.ts went; this stays in the page
   /** @param {number} v @returns {string} */
   const approxExpr = (v) => String(+(+v).toPrecision(12)).replace('-', '−'); // num-ok: approx (its body; each use is counted)
-  // the defaults of the language: the tax rates, and the unit of rounding money (1 yen, 0.01 euro)
-  const TAX_RATES = { ja: ['10', '8'], de: ['19', '7'], fr: ['20', '10', '5.5'], es: ['21', '10', '4'], ko: ['10'], 'zh-TW': ['5'], it: ['22', '10', '4'], id: ['11', '12'], 'pt-BR': [], en: [] };
+  // the usual rates of the tax on a price, the general one first, by the country of the device, as its money is ((LT, feature/next-14): they went by the
+  // language, so that a phone of Mexico or Peru in Spanish was offered the 21, 10 and 4 % of Spain, and one of Austria or Switzerland the 19 and 7 %
+  // of Germany). A country that is not here has no buttons: none is better than another country's. Seen on 2026-12-27; a new law changes a line here
+  const TAX_BY_REGION = { JP: ['10', '8'], KR: ['10'], TW: ['5'], ID: ['11', '12'], DE: ['19', '7'], AT: ['20', '10', '13'], CH: ['8.1', '2.6', '3.8'], LI: ['8.1', '2.6', '3.8'],
+    FR: ['20', '10', '5.5'], MC: ['20', '10', '5.5'], BE: ['21', '12', '6'], IT: ['22', '10', '4'], ES: ['21', '10', '4'],
+    MX: ['16'], PE: ['18'], CO: ['19', '5'], AR: ['21', '10.5'], CL: ['19'], UY: ['22', '10'], EC: ['15'], DO: ['18'], VE: ['16'], HN: ['15'], NI: ['15'],
+    BO: ['13'], CR: ['13'], SV: ['13'], GT: ['12'], PY: ['10'], PA: ['7'] };
+  // (no country in the device's language: the country of the language, where it is nearly always the one)
+  const TAX_COUNTRY = { ja: 'JP', de: 'DE', fr: 'FR', ko: 'KR', 'zh-TW': 'TW', it: 'IT', id: 'ID' };
+  const taxRates = () => TAX_BY_REGION[deviceRegion() || TAX_COUNTRY[LANG] || ''] || [];
   // (MONEY_DEC, the decimals of money by the language, was replaced by those of the region's currency: MONEY)
   // money not set by a screen (the pay of "Time"): the decimals of the currency, with the zeros at the end
   // ((2.2.0, D-060【３】 continued) q: a quotient { n, d } of exact decimals (d not 0), rounded to the smallest unit of the money from the
@@ -29851,7 +29862,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
 
   // ---- Shopping: the price with a discount and the tax
   function openPriceTool() {
-    const rates = TAX_RATES[LANG] || [];
+    const rates = taxRates();
     return simpleTool('price', tr('t.price-discount-and-tax.5d36b8', 'Price: discount and tax', '値段：割引と税'), {
       chips: [[tr('t.1500-10-off-tax-8.3dcfc7', '1500, 10% off, tax 8%', '1500 円・1割引・税 8%'), { price: '1500', off: '10', tax: '8', dir: 'add' }],
         [tr('t.tax-included-1100-before-tax.827dc1', 'Tax included 1100 → before tax', '税込 1100 円 → 税抜'), { price: '1100', off: '', tax: rates[0] || '10', dir: 'remove' }]],
