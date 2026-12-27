@@ -105,3 +105,26 @@
 ## 5. 直した動画（store/video-2.3 = f554bc3f、ja・es-419）を読んだ（15:1x）
 
 全文を読んだ。直す所は 1 つ：es-419 の題の「cálculos TI」→ 前置詞が抜けている。「…, gráficas, hasta 200 mil cifras y tablas para TI」でなく、短く **「Calculadora científica QCalc: ecuaciones paso a paso, gráficas, 200 mil cifras y cálculos de TI」**（95 字。題は 100 字まで）。ほかはそのままでよい。
+
+## 6. 残り 9 言語の新しい場面（store/video-2.3 = c4114eb4、words-new-scenes.md）を読んだ（15:2x）
+
+9 言語の見出し・小さい行・字幕・題・説明・目次を全部読んだ。母語の人の確かめではない。
+
+| 言語 | 重さ | 前 | 後 | 理由 |
+|---|---|---|---|---|
+| de | **大** | π oder √2, so genau du willst | π oder √2, so genau, wie du willst | wie が要る（文法） |
+| de | 中 | Mit der Zahl der Vergleiche und Tausche／30 Vergleiche und 17 Tausche. | Mit der Zahl der Vergleiche und Vertauschungen／30 Vergleiche und 17 Vertauschungen. | 並べ替えの用語は Vertauschung。見出しの幅に入らなければ、小さい行は「Vergleiche und Vertauschungen werden gezählt」 |
+| de | 小 | Andere Verfahren lassen sich auch testen. | Auch andere Verfahren lassen sich testen. | 語順 |
+| es-ES | 中 | 題：…hasta 200 mil cifras y cálculos TI | …200 mil cifras y cálculos de TI | 前置詞。es-419 と同じ形で、100 字に収まる |
+| it | 中 | il valore memorizzato davvero | il valore realmente memorizzato | 語順 |
+| it | 小 | 題：…e calcoli IT | …e strumenti IT | 「IT の計算」は言わない（説明文も strumenti） |
+| pt-BR | 中 | Em binário, 0,1 é uma dízima: | Em binário, 0,1 é uma dízima periódica: | 用語は dízima periódica |
+| pt-BR | 中 | Os textos que combinam recebem a marca ✓. | Os textos que correspondem recebem a marca ✓. | 正規表現の「一致」は corresponder |
+| id | 中 | π atau √2, sebanyak digit yang Anda mau | π atau √2, dengan jumlah digit pilihan Anda | 「桁と同じだけ」と読める。説明文と同じ形 |
+| id | 中 | Bubble sort, satu gerakan setiap kali. | Bubble sort, selangkah demi selangkah. | 直訳 |
+| ko | 小 | 멈출 수 있는 시간은 1년에 4시간 22분 48초까지. | 허용되는 중단 시간은 1년에 4시간 22분 48초입니다. | 説明文と同じ言い方 |
+| zh-TW | 中 | 子網、子網劃分 | 子網路、子網路切割 | 教科書と業界の言葉。説明文も「子網路切割」 |
+
+en-US・fr は、そのままでよい。
+
+気づいた所：韓国語の説明文（store/texts-1226）は「보드레이트」と書いていたが、アプリの画面は「보레이트」。**説明文の方を直す**（実装2）。
