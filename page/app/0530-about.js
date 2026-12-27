@@ -42,7 +42,7 @@
           el('div', { class: 'muted', text: tr('t.version.03283e', 'Version ', 'バージョン ') + (app.version || '') + tr('t.engine.d2842d', ' / engine ', ' ／ 計算エンジン ') + (engineName || 'libqalculate') }),
           el('div', { class: 'muted', text: (app.device || '') + (app.android ? tr('t.android.dc0c7a', ' (Android ', '（Android ') + app.android + tr('t.x.e7064f', ')', '）') : '') }),
           // ((2.3.2, item 46) how long this start took, so that it can be read on a phone)
-          (() => { const t = startTimes(); return !t.engine ? null : el('div', { class: 'muted start-times', style: 'font-size:13px;margin-top:4px', text: trf('t.this-start-in-milliseconds.d5ce98', 'This start, in milliseconds: app {0}, WebView {1}, page {2}, keys shown {3}, ready to calculate {4}', '今回の起動（ミリ秒）：アプリ {0}、WebView {1}、ページ {2}、キーの表示 {3}、計算できるまで {4}', t.app, t.web, t.page, t.ui, t.engine) }); })()),
+          (() => { const t = QC.start.times(); return !t.engine ? null : el('div', { class: 'muted start-times', style: 'font-size:13px;margin-top:4px', text: trf('t.this-start-in-milliseconds.d5ce98', 'This start, in milliseconds: app {0}, WebView {1}, page {2}, keys shown {3}, ready to calculate {4}', '今回の起動（ミリ秒）：アプリ {0}、WebView {1}、ページ {2}、キーの表示 {3}、計算できるまで {4}', t.app, t.web, t.page, t.ui, t.engine) }); })()),
         // 1.12.0 (M4, decisions 65 and 66): telling someone about QCalc, and a bug report or an idea
         // sent by mail directly (not as a one-star review). The mail has only the version, the phone
         // and the language; nothing of the history or the settings. The person sends it or not.

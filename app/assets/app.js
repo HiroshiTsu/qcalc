@@ -870,7 +870,6 @@
   // opened again. A moment after the last change, and with two fingers when they lift (refitLines))
   let fitScales = '', refitT = 0;
   // ((2.3.2, item 46) while the first screen is put together nothing is measured: each measure made the browser lay the page out once more (7 times). Once at the end: boot, 0580)
-  const BOOT = { on: false };
   function applyTextSize() {
     document.documentElement.dataset.textSize = own(TEXT_SCALE, S.text_size) ? S.text_size : 'normal';
     document.documentElement.style.setProperty('--fs', String(textScale()));
@@ -878,7 +877,7 @@
     applyWrap(); // (1.16.3, F1)
     if (typeof placeNumbers === 'function') placeNumbers();
     document.documentElement.style.setProperty('--pfs', String(Math.min(1.15, SYS_FONT)));
-    if (!BOOT.on) autosize();
+    if (!QC.start.on) autosize();
     if (typeof applyCompactKeys === 'function') applyCompactKeys();
     const sc = [histScale(), textScale(), wrapMode(), wrapChars()].join('/');
     if (sc !== fitScales) {
@@ -3510,7 +3509,7 @@
     if (now === 'conv' && !KM.pane) KM.pane = convertPane(document.querySelector('.entry'));
     if (now !== 'func' && document.body.classList.contains('kbd')) toggleKeyboard(false); // (the keyboard of the phone: its ⌨ is in Functions only)
     if (now === 'conv' && kept) releaseKept('clear'); // (the line after = goes back to the history: the field is not in sight)
-    const end = histPinned && !BOOT.on;
+    const end = histPinned && !QC.start.on;
     KM.now = now;
     root.classList.toggle('km-easy', now === 'easy');
     root.classList.toggle('km-conv', now === 'conv');
@@ -11868,7 +11867,7 @@
   }
   // ((2.3.2, item 46) the engine is told to start as soon as a request can be sent, and gets ready while the keys and the history are drawn; startEngine takes this answer
   // up. Until then it was asked after all of that was drawn, and "Starting the calculation engine…" stood there longer)
-  let engineAsked = Bridge.send('init');
+  QC.start.engine = Bridge.send('init');
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
   function ansGone(expr, i, u) {
@@ -37021,7 +37020,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const BAR_STEPS = ['modesmall', 'snug', 'modeicon', 'tight', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
-    if (!bar || BOOT.on) return;
+    if (!bar || QC.start.on) return;
     bar.classList.remove(...BAR_STEPS);
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }
@@ -37196,7 +37195,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           el('div', { class: 'muted', text: tr('t.version.03283e', 'Version ', 'バージョン ') + (app.version || '') + tr('t.engine.d2842d', ' / engine ', ' ／ 計算エンジン ') + (engineName || 'libqalculate') }),
           el('div', { class: 'muted', text: (app.device || '') + (app.android ? tr('t.android.dc0c7a', ' (Android ', '（Android ') + app.android + tr('t.x.e7064f', ')', '）') : '') }),
           // ((2.3.2, item 46) how long this start took, so that it can be read on a phone)
-          (() => { const t = startTimes(); return !t.engine ? null : el('div', { class: 'muted start-times', style: 'font-size:13px;margin-top:4px', text: trf('t.this-start-in-milliseconds.d5ce98', 'This start, in milliseconds: app {0}, WebView {1}, page {2}, keys shown {3}, ready to calculate {4}', '今回の起動（ミリ秒）：アプリ {0}、WebView {1}、ページ {2}、キーの表示 {3}、計算できるまで {4}', t.app, t.web, t.page, t.ui, t.engine) }); })()),
+          (() => { const t = QC.start.times(); return !t.engine ? null : el('div', { class: 'muted start-times', style: 'font-size:13px;margin-top:4px', text: trf('t.this-start-in-milliseconds.d5ce98', 'This start, in milliseconds: app {0}, WebView {1}, page {2}, keys shown {3}, ready to calculate {4}', '今回の起動（ミリ秒）：アプリ {0}、WebView {1}、ページ {2}、キーの表示 {3}、計算できるまで {4}', t.app, t.web, t.page, t.ui, t.engine) }); })()),
         // 1.12.0 (M4, decisions 65 and 66): telling someone about QCalc, and a bug report or an idea
         // sent by mail directly (not as a one-star review). The mail has only the version, the phone
         // and the language; nothing of the history or the settings. The person sends it or not.
@@ -39261,7 +39260,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
     if (LATER) LATER.ready(); // (read beside the page while the first screen is made here; run after it)
-    BOOT.on = true;
+    QC.start.on = true;
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);
@@ -39270,7 +39269,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
     step('clip', () => window.qalcClip());
-    BOOT.on = false; // (all is there but the history: measured from here on)
+    QC.start.on = false; // (all is there but the history: measured from here on)
     step('history', () => renderHistory(true));
     step('bar', fitBar);
     step('draft', () => {
@@ -39302,16 +39301,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
   }
   // the steps of this start for About, in ms from the start of the app (of its process when it was started for it, else of its window): { app, web, page, ui, engine, first }
-  function startTimes() {
+  QC.start.times = () => {
     let a = null;
     try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
     const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in startup ? Math.round(before + own + startup[k]) : 0);
     return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
-  }
+  };
   async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
-    const asked = engineAsked || Bridge.send('init');
-    engineAsked = null; // (tapped to try again: asked anew)
+    const asked = QC.start.engine || Bridge.send('init');
+    QC.start.engine = null; // (tapped to try again: asked anew)
     const r = await asked;
     if (LATER) await LATER.ready();
     previewEl.textContent = '';

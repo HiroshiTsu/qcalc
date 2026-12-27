@@ -284,6 +284,8 @@
     if (l.node.isConnected && l.node.contains(e.target)) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
+  // ((2.3.2, item 46) the start of the page: on: the first screen is being made (what is measured waits for the end of it); engine: what the engine answers to "init"; times: the steps in ms, for About)
+  QC.start = { on: false, engine: null, times: () => ({ app: 0, web: 0, page: 0, ui: 0, engine: 0 }) };
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:

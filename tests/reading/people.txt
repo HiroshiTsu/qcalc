@@ -5338,3 +5338,12 @@ ut + 1/2 at² where u = 1, a = 2, t = 3
 60km/h × 1/2 h
 60 km/h by 2 h
 x by y
+12 AWG to mm
+0.5 M to mol/L
+30 sek to min
+60 sek to mnt
+$100 ÷ $20/h
+$100/$20/h
+$30 ÷ $10
+$12/3 kg ÷ $1
+6 km/2 h ÷ $3 × $1
