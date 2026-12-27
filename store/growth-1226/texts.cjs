@@ -25,7 +25,7 @@ const EN = {
 };
 const simple = ['450 + 10%', '495 / 3', '12 × (3 + 4)'];
 // (picture 6 and the lines of the history before it: inch, 60 mph to km/h, 77 °F to °C as the people of the language write them. The app of 2.3.1 reads each of these; to: its word for “to”.
-// Not in Korean, Chinese and Japanese: there it reads the word after a unit in words, 5인치를 cm로, but not after a sign, 60 mph를 km/h로. So these two lines keep “to” there.)
+// In Korean, Chinese and Japanese these two lines keep “to”: the history of the app writes what was read, 60 mph to km/h, also when it was typed in words.)
 const V = {
   'es-419': { inch: '5 pulgadas a cm', to: 'a', upto: ' las ventas', lang: 'es', locale: 'es-MX', tz: 'America/Mexico_City', vat: '16%', unit: '6 ft a cm', cur: ['USD', 'MXN'], easy: simple, t: ES },
   'es-ES': { inch: '5 pulgadas a cm', to: 'a', upto: ' las ventas', lang: 'es', locale: 'es-ES', tz: 'Europe/Madrid', vat: '21%', unit: '6 ft a cm', cur: ['USD', 'EUR'], easy: simple, t: ES },
