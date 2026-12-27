@@ -3213,6 +3213,8 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
 .it-ans { font-size: calc(18px * var(--fs)); line-height: 1.5; word-break: break-word; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .it-ans-v { font-weight: 600; color: var(--accent); }
 .it-ov { text-decoration: overline; text-decoration-thickness: 1px; }
+/* ((2.3.2, TB-1) the words for a screen reader stay inside the part that they are for, also in a line that scrolls sideways) */
+.it-ov, .it-ans, .it-v-info, .it-read { position: relative; }
 .it-note { color: var(--muted); font-size: 13px; margin: 6px 2px 0; line-height: 1.5; }
 .it-fold { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .it-fold > summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-size: 14px; font-weight: 600; }

@@ -23,6 +23,37 @@
   const TF = (id, en, ja, ...p) => A.trf(id, en, ja, ...p);
   const el = (...a) => A.el(...a);
   const exam = () => A.sym() === 'exam';
+  // ((2.3.2, feature/next-39, TB-1) the line over a negation or a complement was only drawn: a screen reader read B̄·D̄ as "B·D", another
+  // answer. Its word goes before the part, for the reader alone, with brackets when the line is over more than one name)
+  const forReader = (t) => el('span', { class: 'sr-only', text: t });
+  const lineOver = (word, part, one) => el('span', { class: 'it-ov' }, forReader(word + (one ? ' ' : ' (')), part, one ? '' : forReader(')'));
+  // (the same in a text where the line is a combining sign, C̄ and Q̄; a mean x̄ is left as it is)
+  const notText = (t) => String(t).replace(/([A-Z])[\u0304\u0305]/g, 'NOT $1');
+  const barLabel = (t) => { const w = notText(t); return w === String(t) ? undefined : w; };
+  // (a line of text with such a letter: drawn for the eye, its words for the reader)
+  const putText = (e, t) => { const w = barLabel(t); if (w) e.replaceChildren(el('span', { 'aria-hidden': 'true', text: t }), forReader(w)); else e.textContent = t; return e; };
+  // ((TB-3) a button whose label is only a sign, +, << or ∞, is called by its name in the table of symbols)
+  const signLabel = (t) => barLabel(t) || (/[\p{L}\p{N}]/u.test(t) ? undefined : t === '<<' ? T('t.shift-left.114670', 'Shift left (<<)', '左シフト（<<）') : t === '>>' ? T('t.shift-right.7e5213', 'Shift right (>>)', '右シフト（>>）') : signName(t) === t ? undefined : signName(t)); // regex-ok: a label, not an expression
+  // ((TB-4) what is said when an answer changes: the answer alone. The whole output, its tables and buttons (up to 700 words), was one live
+  // region. The words are taken away after a moment, so that they are not met a second time on the way through the page)
+  function outBox() {
+    const out = el('div', { class: 'it-out' }), say = el('div', { class: 'sr-only it-say', role: 'status', 'aria-live': 'polite' });
+    let last = null, t1 = 0, t2 = 0;
+    const words = (e) => { const c = e.cloneNode(true); for (const x of c.querySelectorAll('[aria-hidden=true]')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    new MutationObserver(() => {
+      clearTimeout(t1);
+      t1 = setTimeout(() => {
+        if (!out.isConnected) return;
+        if (!say.isConnected) out.after(say);
+        const a = out.querySelector('.it-ans'), k = a && a.parentElement.querySelector(':scope > .it-kind'); // (a formula of logic: true in which rows)
+        const w = a ? words(a) + (k ? '. ' + words(k) : '') : '';
+        if (last === null || w === last || !w) { last = w || (last === null ? null : ''); return; } // (the answer that is there when the tool opens is not said)
+        last = w; say.textContent = w;
+        clearTimeout(t2); t2 = setTimeout(() => { say.textContent = ''; }, 5000);
+      }, 400);
+    }).observe(out, { childList: true, subtree: true, characterData: true });
+    return out;
+  }
 
   // ------------------------------------------------------------ shared parts of the panels
   // a field: [label row, input]; multi: a textarea
@@ -52,7 +83,7 @@
   // examples to try (chips): [label, values for the inputs]
   function exampleRow(items, put) {
     return el('div', { class: 'it-ex' }, el('span', { class: 'it-ex-l', text: T('t.try.102acb', 'Try:', '例：') }),
-      ...items.map(([label, v]) => A.tapButton({ class: 'chip it-ex-b', type: 'button', text: label }, () => put(v))));
+      ...items.map(([label, v]) => A.tapButton({ class: 'chip it-ex-b', type: 'button', text: label, 'aria-label': signLabel(label) }, () => put(v))));
   }
   // a block of the answer: a title and its content
   // ((2.3.0, NG-852) a table in it is called by its title: a screen reader said "table" alone)
@@ -72,11 +103,11 @@
     o = o || {};
     const t = el('table', { class: 'tool-tbl it-tbl' + (o.cls ? ' ' + o.cls : '') });
     t.setAttribute('aria-label', o.aria || (head || []).map((h) => (typeof h === 'object' && h ? h.text || h.textContent || '' : String(h))).filter(Boolean).slice(0, 4).join(T('t.x.d3bc9a', ', ', '、')) || T('t.table.0424f6', 'Table', '表')); t.setAttribute('data-heads', ''); // (its heads, when nothing over it has a title)
-    if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? h : String(h).length <= 10 ? { text: String(h), class: 'it-nb' } : { text: String(h) })))));
+    if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? Object.assign({ 'aria-label': barLabel(h.text) }, h) : String(h).length <= 10 ? { text: String(h), class: 'it-nb' } : { text: String(h) })))));
     const tb = el('tbody');
     // (2.0.0) a short number is not broken between its digits ("1 0" for 10 in a narrow column)
     // (and a short word or name is not broken between its letters either: "東 京" in a narrow column)
-    const nb = (t) => ((t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t)) || Array.from(t).length <= 8 ? { text: t, class: 'it-nb' } : { text: t });
+    const nb = (t) => ((t.length <= 14 && /^[−\-+≈]?\s?[\d\s.,/%×·']+$/.test(t)) || Array.from(t).length <= 8 ? { text: t, class: 'it-nb', 'aria-label': barLabel(t) } : { text: t, 'aria-label': barLabel(t) });
     for (const r of rows) tb.append(el('tr', Object.assign({}, r.attrs || {}, r.cls ? { class: r.cls } : {}), ...(r.cells || r).map((c) => (c instanceof Node ? el('td', {}, c) : el('td', typeof c === 'object' && c ? c : nb(String(c)))))));
     t.append(tb);
     return el('div', { class: 'tbl-wrap it-tw' }, t);
@@ -529,7 +560,7 @@
     switch (n.op) {
       case 'name': return el('span', { class: 'it-nm', 'data-n': n.v, text: setShow(n) });
       case 'el': case 'lit': case 'build': return document.createTextNode(setShow(n));
-      case 'c': if (exam()) return el('span', { class: 'it-ov' }, setDom(n.a)); return span(n.a.op === 'name' || n.a.op === 'lit' ? setDom(n.a) : span('(', setDom(n.a), ')'), 'ᶜ');
+      case 'c': if (exam()) return lineOver(T('t.complement.6d5c9d', 'complement', '補集合'), setDom(n.a), n.a.op === 'name'); return span(n.a.op === 'name' || n.a.op === 'lit' ? setDom(n.a) : span('(', setDom(n.a), ')'), 'ᶜ');
       case 'card': return span('|', setDom(n.a), '|');
       case 'pow': return span('P(', setDom(n.a), ')');
       case 'rel': return span(setDom(n.a), ' ' + n.r + ' ', setDom(n.b));
@@ -801,7 +832,7 @@
         [exam() ? '¯' : 'ᶜ', T('t.complement.6d5c9d', 'complement', '補集合')], ['∈', T('t.is-an-element-of.3e64de', 'is an element of', '要素である')], ['∉', T('t.is-not-an-element-of.434e0d', 'is not an element of', '要素でない')], ['⊆', T('t.subset.32ee4f', 'subset', '部分集合')], ['⊂', T('t.proper-subset.48230f', 'proper subset', '真部分集合')],
         ['×', T('t.product-pairs.d256bf', 'product (pairs)', '直積')], ['P(', T('t.power-set.b6dece', 'power set', 'べき集合')], ['|', T('t.number-of-elements-a.8ec933', 'number of elements |A|', '要素の数 |A|')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['{', '{'], ['}', '}']]);
       const msg = msgEl();
-      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.the-complement-is-taken-in-u.5ed207', 'The complement is taken in U (when there is no U, in the union of the sets above and in the expression). ᶜ (or a line over: Ā), then × and ∩, then ∪, − and Δ, from the left; ( ) changes the order. ⊂ is a proper subset (⊊), ⊆ a subset. A range: {1..10}; “…”: {1, …, 10}, {2, 4, …, 20}. By a rule: {x ∈ A | x mod 2 = 0}, {x | x ∈ U, x > 3} (= ≠ < ≤ > ≥, + − × / mod, ∧ ∨ ¬, ∈ ∉). Full-width letters and digits are the same as half-width.',
         '補集合は U の中で考えます（U がないときは上の集合と式の中の集合すべての和集合）。計算の順は ᶜ（上の線 Ā でも）、次に × と ∩、次に ∪・−・Δ（左から）。( ) で順を変えられます。⊂ は真部分集合（⊊）、⊆ は部分集合。範囲：{1..10}、「…」：{1, …, 10}、{2, 4, …, 20}。条件で：{x ∈ A | x mod 2 = 0}、{x | x ∈ U, x > 3}（= ≠ < ≤ > ≥、+ − × / mod、∧ ∨ ¬、∈ ∉）。全角の英数字は半角と同じです。') });
       const run = A.answersOf([out], () => {
@@ -839,7 +870,7 @@
           out.append(block(T('t.venn-diagram.298299', 'Venn diagram', 'ベン図'), pic, info, el('div', { class: 'it-note', text: (setPointwise(tree, vn) ? T('t.filled-the-answer-the.810b6d', 'Filled: the answer. The elements of the answer are in bold.', '塗った部分が答え。答えの要素は太字です。') : T('t.the-elements-of-the-answer.577bc7', 'The elements of the answer are in bold.', '答えの要素は太字です。')) + ' ' + T('t.tap-an-element-a-region-or-a.af220e', 'Tap an element, a region or a part of the answer: they light together.', '要素・領域・答えの部分をタップすると、対応するところが一緒に光ります。') })));
           setLink(pic, info, vn, D, tree, v, chips, exDom);
         }
-        if (steps.length > 1) out.append(fold(T('t.step-by-step.c16dfd', 'Step by step', '途中の計算'), false, table([T('t.part.88be9d', 'Part', '部分'), T('t.value.8dce17', 'Value', '値')], steps.map(([t, x]) => [t, setText(x)]))));
+        if (steps.length > 1) out.append(fold(T('t.step-by-step.c16dfd', 'Step by step', '途中の計算'), false, table([T('t.part.88be9d', 'Part', '部分'), T('t.value.8dce17', 'Value', '値')], steps.map(([t, x]) => [{ text: t, 'aria-label': barLabel(t) && t.replace(/([A-Z])\u0304/g, T('t.complement.6d5c9d', 'complement', '補集合') + ' $1') }, setText(x)]))));
         out.append(fold(T('t.as-code-python-javascript.cbeb78', 'As code (Python, JavaScript, Java, C, Verilog)', 'コードで書く（Python・JavaScript・Java・C・Verilog）'), false, codeBlock(setCode(tree, D.defs, D.order))));
       }, 200);
       inDefs.addEventListener('input', run); inEx.addEventListener('input', run);
@@ -976,7 +1007,7 @@
   // the line that says how a chain was read (under the answer)
   const readsNote = (tree) => {
     const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('t.read-as.ff6300', 'Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('t.read-as-brackets-make-it.893255', 'Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
-    return ls.length ? el('div', { class: 'it-note it-read', role: 'note', text: ls.join(' ') }) : null;
+    return ls.length ? putText(el('div', { class: 'it-note it-read', role: 'note' }), ls.join(' ')) : null;
   };
   function logVars(n, out) { out = out || []; if (!n) return out; if (n.op === 'v' && out.indexOf(n.v) < 0) out.push(n.v); logVars(n.a, out); logVars(n.b, out); return out; }
   const sortVars = (vs) => vs.slice().sort((x, y) => (x.toLowerCase() < y.toLowerCase() ? -1 : x.toLowerCase() > y.toLowerCase() ? 1 : x < y ? -1 : 1));
@@ -1048,7 +1079,7 @@
     const span = (...k) => el('span', {}, ...k);
     switch (n.op) {
       case 'v': case 'k': case 'bits': return document.createTextNode(logShow(n));
-      case 'not': return exam() ? el('span', { class: 'it-ov' }, logDom(n.a)) : span('¬', n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? logDom(n.a, 'not') : span('(', logDom(n.a), ')'));
+      case 'not': return exam() ? lineOver('NOT', logDom(n.a), n.a.op === 'v' || n.a.op === 'k') : span('¬', n.a.op === 'v' || n.a.op === 'k' || n.a.op === 'not' ? logDom(n.a, 'not') : span('(', logDom(n.a), ')'));
       default: {
         const t = span(logDom(n.a, n.op, 'l'), logSign(n.op), logDom(n.b, n.op, 'r'));
         if (!parent || parent === 'not') return t;
@@ -1130,7 +1161,7 @@
       const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['↑', 'NAND'], ['↓', 'NOR'], ['→', T('t.implies.470cec', 'implies', 'ならば')], ['↔', T('t.if-and-only-if.988c76', 'if and only if', '同値')], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['p', 'p'], ['q', 'q'], ['r', 'r']]);
       const [rArg, inArg] = field(T('t.argument-premises-conclusion.90bb35', 'Argument (premises ⊢ conclusion)', '推論（前提 ⊢ 結論）'), sv.arg !== undefined ? sv.arg : '', { ph: 'p → q, ¬q ⊢ ¬p' });
       const msg = msgEl();
-      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.signs-not-and-ab-when-the.0e1ac2', 'Signs: ¬ ~ NOT, ∧ ・ & AND (AB when the names are single letters), ∨ ＋ | OR, ⊕ ⊻ ≢ XOR, ↑ ⊼ NAND, ↓ ⊽ NOR, → ->, ← (p ← q is q → p), ↛ ↚, ↔ <->, ⊤ ⊥ (1 and 0). Order: ¬, ∧ ↑, ⊕, ∨ ↓, → ←, ↔. Up to 8 variables. Bit strings (1011 ∧ 0110) are worked out bit by bit.',
         '記号：¬ ~ NOT、∧ ・ & AND（変数が 1 文字なら AB でも）、∨ ＋ | OR、⊕ ⊻ ≢ XOR、↑ ⊼ NAND、↓ ⊽ NOR、→ ->、←（p ← q は q → p）、↛ ↚、↔ <->、⊤ ⊥（1 と 0）。計算の順は ¬、∧ ↑、⊕、∨ ↓、→ ←、↔。変数は 8 個まで。ビット列（1011 ∧ 0110）はビットごとに計算します。') });
       const v01 = (x) => String(x);
@@ -1408,14 +1439,14 @@
     };
     let lastM = -1, turn = 0;
     const pick = (w) => {
-      if (w.term !== undefined) { const ti = termInfo(w.term); light(new Set([w.term]), ti.ms); info.textContent = ti.text; lastM = -1; return; }
+      if (w.term !== undefined) { const ti = termInfo(w.term); light(new Set([w.term]), ti.ms); putText(info, ti.text); lastM = -1; return; }
       const m = w.m, by = Q.cover.map((p, k) => (covers(p, m) ? k : -1)).filter((k) => k >= 0);
       turn = m === lastM && by.length > 1 ? (turn + 1) % (by.length + 1) : 0; lastM = m;
       const ks = turn === 0 ? by : [by[turn - 1]];
       const ms = new Set([m]); for (const k of ks) for (const x of termInfo(k).ms) ms.add(x);
       light(new Set(ks), ms);
       const v = ones.indexOf(m) >= 0 ? '1' : dcs.indexOf(m) >= 0 ? '−' : '0';
-      info.textContent = 'm' + m + ' (' + vars.map((x, k) => x + '=' + (m >> (n - 1 - k) & 1)).join(', ') + '): ' + v + (ks.length ? ' · ' + TF('t.in.3e3aba', 'in {0}', '{0} に入る', ks.map((k) => logShow(terms[k])).join(T('t.x.d3bc9a', ', ', '、'))) : '');
+      putText(info, 'm' + m + ' (' + vars.map((x, k) => x + '=' + (m >> (n - 1 - k) & 1)).join(', ') + '): ' + v + (ks.length ? ' · ' + TF('t.in.3e3aba', 'in {0}', '{0} に入る', ks.map((k) => logShow(terms[k])).join(T('t.x.d3bc9a', ', ', '、'))) : ''));
     };
     km.addEventListener('click', (ev) => {
       const M = km.getScreenCTM(); if (!M) return;
@@ -1435,7 +1466,7 @@
       const [rV, inV] = field(T('t.variables-for-minterms.d0b100', 'Variables (for minterms)', '変数（最小項のとき）'), sv.vars !== undefined ? sv.vars : 'A, B, C, D', { ph: 'A, B, C, D' });
       const signs = signRow(inEx, [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['( )', T('t.parentheses.3d4beb', 'parentheses', 'かっこ')], ['Σm(', T('t.minterms.9a4845', 'minterms', '最小項')], ['d(', T('t.don-t-cares.6a97e3', "don't-cares", 'ドントケア')], ['ΠM(', T('t.maxterms.362afa', 'maxterms', '最大項')]]);
       const msg = msgEl();
-      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.the-smallest-sum-of-products.06c810', 'The smallest sum of products by Quine–McCluskey and an exact search over the prime implicants (the fewest terms, then the fewest letters); the product of sums from the 0s. Each step and the answer are checked on every row of the truth table. Up to 8 variables; the map for 2 to 4.',
         'クワイン・マクラスキー法と主項の全探索で、最小の積和形（項がいちばん少なく、次に文字が少ない形）を求めます。和積形は 0 の行から。途中の行と答えは真理値表のすべての行で確かめます。変数は 8 個まで、カルノー図は 2〜4 個。') });
       const run = A.answersOf([out], () => {
@@ -1775,7 +1806,7 @@
     s.style.width = dw + 'px'; s.style.height = (dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
     s.style.touchAction = z > 1.01 ? 'none' : 'pan-y';
     const zc = box && box.querySelector(':scope > .it-zoom');
-    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); if (lb) lb.textContent = Math.round(dw / b[2] * z * 100) + '%'; }
+    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(dw / b[2] * z * 100) + '%'; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
   }
   // the box of what is drawn (fb: the box worked out while drawing, used when the page cannot measure yet); redrawn while a node is
   // moved, the view only grows
@@ -1799,7 +1830,7 @@
     const zoom = (f, c) => { const b = s._base; if (!b) return; s._z = Math.max(1, Math.min(6, (s._z || 1) * f)); if (c) s._c = c; diaView(s); };
     const zc = el('div', { class: 'it-zoom it-signs', role: 'group', 'aria-label': T('t.zoom-of-the-diagram.215d9c', 'Zoom of the diagram', '図の拡大') },
       A.tapButton({ class: 'chip', type: 'button', text: '−', 'aria-label': T('t.smaller.302190', 'Smaller', '小さく') }, () => zoom(1 / 1.5)),
-      el('span', { class: 'it-zoom-l', 'aria-live': 'polite' }),
+      el('span', { class: 'it-zoom-l' }),
       A.tapButton({ class: 'chip', type: 'button', text: '+', 'aria-label': T('t.larger.84ed58', 'Larger', '大きく') }, () => zoom(1.5)),
       A.tapButton({ class: 'chip', type: 'button', text: '⤢', 'aria-label': T('t.the-whole-diagram.3cbbe3', 'The whole diagram', '図の全体') }, () => { s._z = 1; s._c = null; diaView(s); }));
     box.append(zc);
@@ -1999,7 +2030,7 @@
     s.append(svg('path', { d: `M${qx - h0 - 26},${qy} L${qx - h0 - 2},${qy}`, class: 'it-a-e it-a-start', 'marker-end': 'url(#it-arr)' }));
     for (const q of A0.K) {
       const [x, y] = pos.get(q), w = hw(q);
-      const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : '') + (o.sel === q ? ' sel' : ''), 'data-q': q, tabindex: '0' });
+      const gq = svg('g', { class: 'it-a-q' + (on && on.has(q) ? ' on' : '') + (o.sel === q ? ' sel' : ''), 'data-q': q, tabindex: '0', 'aria-label': signLabel(q) });
       gq.append(nodeShape(x, y, w, r, 'it-a-c'));
       if (A0.F.has(q)) gq.append(nodeShape(x, y, w, r, 'it-a-c2', 4));
       // (a Moore machine: the output of the state under its name, A/0)
@@ -3989,7 +4020,7 @@
       const [rT, inT] = field(T('t.time.6c82e6', 'Time', '時間'), sv.t, { ph: '1 min' });
       const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz' });
       const msg = msgEl();
-      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const out = outBox();
       const hint = el('div', { class: 'form-hint', text: T('t.a-frequency-in-hz-or-with.457db3', 'A frequency in Hz, or with its unit (44.1 kHz); a time in seconds, or with units (3 min 20 s). The amount of data = fs × bits × channels × time (bits), ÷ 8 for bytes. MB here is 1,000,000 bytes (as in the exams), MiB 1,048,576 bytes. Every number is worked out by the engine.',
         '周波数は Hz、または単位つき（44.1 kHz）。時間は秒、または単位つき（3 min 20 s）。データ量 = fs × ビット数 × チャンネル数 × 時間（ビット）、÷ 8 でバイト。ここでの MB は 1,000,000 バイト（試験と同じ）、MiB は 1,048,576 バイト。数はすべてエンジンで計算します。') });
       let seq = 0;
@@ -4687,7 +4718,7 @@
       const mk = (kind) => () => { try { inT.value = grMake(kind, inM.value); inS.value = ''; inG.value = ''; inW.value = ''; p.graphPos = new Map(); run(); } catch (e) { msg.textContent = errText(e); } };
       const makeRow = el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('t.complete-k.85197a', 'Complete Kₙ', '完全グラフ Kₙ') }, mk('K')), A.tapButton({ class: 'chip', type: 'button', text: T('t.cycle-c.55338a', 'Cycle Cₙ', '閉路 Cₙ') }, mk('C')), A.tapButton({ class: 'chip', type: 'button', text: T('t.grid-m-n.11970c', 'Grid m×n', '格子 m×n') }, mk('grid')));
       const msg = msgEl();
-      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const out = outBox();
       const hint = el('div', { class: 'form-hint', text: TF('t.up-to-vertices-and-edges-the.e23226', 'Up to {0} vertices and {1} edges; the picture up to {2} vertices. A name: letters and numbers, up to {3} (no “-”, the sign of an edge). Arrows make a directed graph, lines an undirected one. A vertex alone on a line has no edges.', '頂点 {0} 個・辺 {1} 本まで、図は頂点 {2} 個までです。名前は文字と数字で {3} 文字まで（「-」は辺の記号なので使えません）。矢印なら有向グラフ、線なら無向グラフ。1 行に頂点だけなら辺のない頂点です。', GR_MAXV, GR_MAXE, GR_DIA, GR_NAME) });
       let seq = 0;
       const run = A.answersOf([out], () => {
@@ -4804,8 +4835,8 @@
     // the four representations, linked: a tap on an edge or a vertex in any of them lights it in all; any can be edited
     const M = grMat(G, G.wt ? 'wi' : false);
     const reps = el('div', { class: 'it-reps' });
-    const repBox = (title, body, text, note) => el('div', { class: 'it-rep' }, el('h4', { class: 'it-h4', text: title }), body, note ? el('div', { class: 'it-note', text: note }) : null,
-      el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー') }, () => { A.copyText(text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }), A.tapButton({ class: 'chip', type: 'button', text: T('t.edit-as-this.cd601f', 'Edit as this', 'この形で直す') }, () => o.edit(text))));
+    const repBox = (title, body, text, note) => el('div', { class: 'it-rep' }, el('h4', { class: 'it-h4', text: title }), named(body, title), note ? el('div', { class: 'it-note', text: note }) : null,
+      el('div', { class: 'it-signs' }, A.tapButton({ class: 'chip', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー'), 'aria-label': title + ': ' + T('t.copy.af74f7', 'Copy', 'コピー') }, () => { A.copyText(text); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }), A.tapButton({ class: 'chip', type: 'button', text: T('t.edit-as-this.cd601f', 'Edit as this', 'この形で直す'), 'aria-label': title + ': ' + T('t.edit-as-this.cd601f', 'Edit as this', 'この形で直す') }, () => o.edit(text))));
     // (a weight or a cell of the matrix: a whole number × 10^dec, as a decimal text; (2.1.0, R3-05) not through the double: 0.0000001 was "1e-7")
     const W1 = (i) => (G.wt ? grDecText(G, i) : String(i));
     // arrays
@@ -5074,7 +5105,7 @@
         return b;
       }));
       const msg = msgEl();
-      const out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const out = outBox();
       const hint = el('div', { class: 'form-hint', text: TF('t.up-to-tasks-days-whole-or.36a242', 'Up to {0} tasks. Days: whole or decimal, or a/m/b (optimistic/most likely/pessimistic) for the three-point estimate. A task without what it waits for starts on the first day. A task of 0 days is a milestone.', '作業は {0} 個まで。日数は整数か小数、または a/m/b（楽観値/最可能値/悲観値）で三点見積り。先行作業のない作業は初日に始まります。0 日の作業はマイルストーン。', PERT_MAX) });
       const run = A.answersOf([out], () => {
         keep('pert', { text: inT.value, start: inD.value, hol: inH.value, days: Array.from(days) });
@@ -5327,7 +5358,7 @@
       const modeRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.accepted-by.3b493e', 'Accepted by', '受理の決め方') });
       const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('t.by-an-accepting-state.d42a49', 'By an accepting state', '受理状態で')], [true, T('t.by-the-empty-stack.0ba644', 'By the empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
       modes();
-      const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const msg = msgEl(), out = outBox();
       const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q2-and.91feaa', 'Lines “start: q0”, “accept: q2” and “stack: Z” (the first symbol of the stack, Z if not written). Symbols are one character; what is pushed is written top first (AZ: A on top of Z). Up to {0} states, {1} rules, {2} input symbols; a nondeterministic automaton is searched breadth first up to {3} configurations.', '「start: q0」「accept: q2」「stack: Z」（スタックの最初の記号。書かなければ Z）の行も書けます。記号は 1 文字、積む列は上から書きます（AZ は Z の上に A）。状態 {0} 個・規則 {1} 個・入力 {2} 文字まで。非決定性のものは状況 {3} 個まで幅優先で探します。', MC_MAXQ, MC_MAXT, PDA_IN, PDA_CFG) });
       const run = A.answersOf([out], () => {
         keep('pda', { text: inT.value, w: inW.value, empty: byEmpty });
@@ -5395,7 +5426,7 @@
       const [rT, inT] = field(T('t.rules-q0-1-q1-0-r-the-blank.b16721', 'Rules (q0, 1 → q1, 0, R; _ the blank)', '規則（q0, 1 → q1, 0, R。_ は空白）'), sv.text !== undefined ? sv.text : TM_EX().inc, { multi: true, rows: 6 });
       const [rW, inW] = field(T('t.tape-at-the-start.e1f6db', 'Tape at the start', '最初のテープ'), sv.w !== undefined ? sv.w : '1011', { ph: '1011' });
       const [rL, inL] = field(T('t.steps-at-most.c476f1', 'Steps at most', '最大の手数'), sv.lim || '10000', { mode: 'numeric', ph: '10000' });
-      const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const msg = msgEl(), out = outBox();
       const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q.2644d9', 'Lines “start: q0”, “accept: q”, “reject: q” and “blank: _”. A move: L, R or S (stay). The machine stops in an accepting or rejecting state, or when no rule fits. The head starts on the first symbol. Up to {0} steps ({1} kept for stepping back), a tape of {2} cells.', '「start: q0」「accept: q」「reject: q」「blank: _」の行も書けます。動きは L・R・S（とどまる）。受理・拒否の状態に入るか、合う規則がないと止まります。ヘッドは最初の記号から。{0} 手まで（戻れるのは {1} 手まで）、テープは {2} マスまで。', TM_RUN, TM_REC, TM_TAPE) });
       const run = A.answersOf([out], () => {
         keep('turing', { text: inT.value, w: inW.value, lim: inL.value });
@@ -5511,7 +5542,7 @@
         s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); }); // num-ok: index
         s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
-      const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
+      const res = outBox();
       let state = { a: null, b: null, c: null, size: null }, drawnW = 0;
       const useBar = (text, mm, deg) => {
         const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('t.protractor.c2dfdb', 'Protractor', '分度器') : T('t.ruler.c2281c', 'Ruler', '定規')), text: () => text, state: () => ({}), title: T('t.ruler.c2281c', 'Ruler', '定規') });
@@ -5833,7 +5864,7 @@
         let val = v0[k] !== undefined ? v0[k] : def;
         const box = el('div', { class: 'it-picks', role: 'radiogroup', 'aria-label': label });
         const paint = () => { for (const c of box.children) { const on = c.dataset.v === String(val); c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); } };
-        for (const [pv, pl] of oo.pick) box.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'radio', 'data-v': String(pv), text: pl }, () => { val = pv; paint(); run(); }));
+        for (const [pv, pl] of oo.pick) box.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'radio', 'data-v': String(pv), text: pl, 'aria-label': signLabel(pl) }, () => { val = pv; paint(); run(); }));
         paint();
         const row = el('div', { class: 'it-field it-pickrow' }, el('span', { class: 'it-lbl', text: label }), box);
         ins[k] = { get: () => val, set: (x) => { val = x; paint(); }, row };
@@ -5847,7 +5878,7 @@
         if (oo.signs) rows.push(signRow(inp, oo.signs));
       }
     }
-    const msg = msgEl(), out = el('div', { class: 'it-out', 'aria-live': 'polite' });
+    const msg = msgEl(), out = outBox();
     const node = el('div', { class: 'it-form', 'data-mode': m.k });
     // (the review of 12-06 18:11) the parts of the answer, the table and the diagram with the same data-lk light together when one of them
     // is tapped (again: off); kept when the answer is worked out again
@@ -5877,12 +5908,22 @@
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
       if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = noNumber(); return; }
       const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
+      const ansT = ansEl.textContent.replace(/\s+/g, ' ').trim(); // (what is copied, without the words for a screen reader)
+      if (barLabel(ansT)) ansEl.replaceChildren(el('span', { 'aria-hidden': 'true' }, ...ansEl.childNodes), forReader(notText(ansT)));
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
-      out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => tidyEq(r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim()),
+      out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansT, answer: () => tidyEq(r.answer || ansT),
         state: () => ({ m: m.k, v }), memo: r.memo ? () => r.memo : undefined, table: r.table ? () => r.table : undefined, title: m.label })));
       if (r.note) out.append(el('div', { class: 'it-note', text: tidyEq(r.note) }));
       if (r.steps && r.steps.length) out.append(stepsFold(r.steps, r.stepsTitle));
       for (const b of r.blocks || []) if (b) out.append(b);
+      // ((TB-2) a point of a drawing that can be chosen had no name (the interpolation, the easing, the moving average): the cells of its row of
+      // the table, with the heads)
+      for (const g of out.querySelectorAll('svg g[data-lk][tabindex]')) {
+        if (g.hasAttribute('aria-label') || g.textContent.trim()) continue;
+        const tr = Array.from(lkAll(g.dataset.lk)).find((x) => x.tagName === 'TR'), hs = tr ? tr.closest('table').querySelectorAll('thead th') : [];
+        if (!tr) { if (lkAll(g.dataset.lk).length < 2) g.removeAttribute('tabindex'); } // (it lights nothing: not a stop)
+        else g.setAttribute('aria-label', Array.from(tr.cells, (c, i) => ((hs[i] ? hs[i].textContent.trim() + ' ' : '') + c.textContent.trim()).trim()).filter(Boolean).join(', '));
+      }
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250, gen);
     node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(exampleOf(m, vals)); run(); }) : '', ...rows,
