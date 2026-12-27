@@ -146,7 +146,9 @@
     return { m: trim && m.includes('.') ? m.replace(/0+$/, '').replace(/\.$/, '') : m, e: Number(e) + Number(q[2]) }; // num-ok: count
   }
   const near = (x) => Number(x); // num-ok: approx (a value shown with 15 digits at most)
-  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor, farNumber, near });
+  // about how much a quotient { n, d } of decimals is (the value beside an exact input n/d of the history)
+  const quotNum = (q) => { const N = QalcCore.numbers; return Number(N.decQuotText(N.dec(q.n.m, q.n.e), N.dec(q.d.m, q.d.e), 25 + Math.max(0, -q.n.e - q.d.e) + q.d.m.toString().length)); }; // num-ok: approx
+  QC.fn = Object.freeze({ debounce, own, answersOf, answersFor, farNumber, near, quotNum });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of

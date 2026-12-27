@@ -1341,7 +1341,7 @@
         const temp = C.kind === 'Temperature';
         // ((2.3.0, NG-361) the units chosen are units, whatever names the user has given: with m := 2 the metre was the 2, and 7.5 m was 3.75 cm. One whose whole name is the user's and
         // that has no longer one (mi := 11) cannot be written: not converted)
-        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : unitTyped(A)), ub = unit(C.kind === 'Currency' ? B.name : unitTyped(B)), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
+        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : (A.typed || A.abbr)), ub = unit(C.kind === 'Currency' ? B.name : (B.typed || B.abbr)), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
         // ((2.3.1, NG-176) money by the rate that "to" gives (fxRateText): the line that = keeps in the history is worked out so
         const money = C.kind === 'Currency', notes = /** @type {any[]} */ ([]), rate = money && !taken ? await fxRateText(ua, ub, notes) : '';
         if (!C.gen.current(seq)) return;

@@ -3,7 +3,7 @@
 //   node tests/engine/listed-names.cjs      the app's engine, under qemu where the computer is not arm64. Exit code 0: all of them
 'use strict';
 const path = require('node:path'), ROOT = path.join(__dirname, '../..'), { engineOf, Engine } = require('../reading/engine.cjs'), { pageVm } = require('../lib/page-vm.cjs');
-const P = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, formatProblem, engineForm, unitTyped, HIDDEN_ITEMS };', {});
+const P = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, formatProblem, engineForm, TYPED_AS, HIDDEN_ITEMS };', {});
 const O = { angle: 'rad', approx: 'approximate', fraction: 'off', precision: 12, max_decimals: -1, base: 10, notation: 'auto', units: 'base', mixed_units: false, complex: 'rect', grouping: false };
 (async () => {
   const at = engineOf(ROOT); if (!at.there) { console.error('no engine to ask (' + at.EXE + ')'); process.exit(2); }
@@ -12,7 +12,7 @@ const O = { angle: 'rad', approx: 'approximate', fraction: 'off', precision: 12,
   const ratio = async (x, y) => { const a = await E.ask({ cmd: 'calc', expr: '(1*(' + x + '))/(1*(' + y + '))', opts: O, timeout: 5000, store: false }); return a && a.ok ? String(a.result) : 'no answer'; };
   for (const u of (await E.send({ cmd: 'catalog', kind: 'units' })).items) {
     if (u.currency || P.HIDDEN_ITEMS.units.includes(u.name)) continue;
-    const t = P.unitTyped(u); n++;
+    const t = (Object.hasOwn(P.TYPED_AS, u.name) && P.TYPED_AS[u.name]) || u.abbr || u.name; n++;
     for (const x of ['1 m to ' + t, '5 ' + t]) { // (the unit of another quantity is said by the page with the engine: not asked here)
       const stop = P.formatProblem(x), f = stop ? null : P.engineForm(P.normalizeExpr(x));
       if (stop || f.error) { bad.push([u.title, x, stop || f.error]); continue; }

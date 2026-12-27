@@ -17,8 +17,6 @@
     planck_p_bohr: 'planck_unit/bohr_unit', Ha_p_e_bohr: 'Ha/(e_unit·bohr_unit)', electron_sqc: 'electron_unit·c²', electron_c: 'electron_unit·c', planck_p_electron_sqc: 'planck_unit/(electron_unit·c²)',
     e_planck_p_electron: 'e_unit·planck_unit/electron_unit'
   };
-  /** What is typed for a unit of the list. */
-  const unitTyped = (it) => own(TYPED_AS, it.name) || it.abbr || it.name;
   async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
@@ -35,6 +33,7 @@
     for (const it of items) {
       it._cat = it.category || tr('t.other.6e6a6f', 'Other', 'その他');
       it._top = it._cat.split('/')[0];
+      it.typed = (kind === 'units' && own(TYPED_AS, it.name)) || it.abbr || it.name; // (what is typed for a unit of the list)
       it._ja = own(names, it.name) || (kind === 'units' && own(names, it.abbr)) || (JA && it.made) || '';
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
@@ -397,7 +396,7 @@
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
-      const text = unitTyped(it);
+      const text = it.typed;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
       acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
@@ -482,7 +481,7 @@
   function unitText(it) {
     if (it.currency) return it.name;
     if (it.display && it.display[0] === '°' && it.display.length === 2) return it.display;
-    return unitTyped(it);
+    return it.typed;
   }
   function loadSugData() {
     if (!sugLoading) {
