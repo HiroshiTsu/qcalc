@@ -2,19 +2,20 @@
 // raíz cuadrada de 16 más 9 → √(16) + 9. The words are in a file of each language (app/assets/words-es.js), read with the texts of that language alone; here is only how they are put
 // together. What has one reading is read; what may have two, or is a name of the user's, is left as it was typed, for the tree, which says which word it does not know (D-189).
 import { jaNumber } from './spoken.ts';
+import { longScale } from './spellings.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
 import { measureOf } from './measures.ts';
 import { isUnit, parse } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
- * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. */
-export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string };
+ * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string; readonly long?: boolean };
 type Kind = 'op' | 'lead' | 'post' | 'unit';
 type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
-let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
+let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
 export function useWords(t: LocalWords | null | undefined): void {
-  words = null; glued = null; most = 1;
+  words = null; glued = null; most = 1; longScale(!!t && t.long === true); long = !!t && t.long === true;
   if (!t) return;
   const m = new Map<string, readonly [Kind, string]>();
   for (const [k, l] of [['unit', t.units], ['post', t.post], ['lead', t.lead], ['op', t.ops]] as [Kind, string][]) for (const p of l.split('|')) {
@@ -115,7 +116,11 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (x.k === 'num' && x.local) { told = true; out += x.v; }
     else if (!x.local) put(x.v, sp && x.k !== 'num' && x.k !== 'name');
     else if (x.k === 'unit') { if (b && b.k === 'num' && !(a && a.k === 'num')) return ''; told = true; // (攝氏25度)
-      put(x.v, !(a && a.v === '/')); }
+      const power = long && /^(?:b|tr)illion$/.test(x.v) ? (x.v[0] === 'b' ? '9' : '12') : '';
+      if (!power) put(x.v, !(a && a.v === '/'));
+      else if (!ended(a)) put('1E' + power);
+      else if (a!.k !== 'num') { open(begins(i - 1)); put('× 10^' + power + ')'); }
+      else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return ''; else out += 'E' + power; }
     else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^')) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
     else if (x.k === 'post') { if (!ended(a) || (b && (b.v === '(' || b.k === 'num'))) return ''; // (2factorial(x), 2 cube 3)
       const s = begins(i - 1), one = x.v[0] === '×' ? tight(s) : x.v[0] === '^' && /^(?:\^|[²³]$)/.test(a!.v); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3)

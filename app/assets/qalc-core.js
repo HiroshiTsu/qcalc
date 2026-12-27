@@ -1300,11 +1300,14 @@ const MEANT=new Map(('kph kmh Kmh KMH kmhr|knot kts Kts KTS|nmi nmile|mbar mBar 
 const MADE=Object.freeze(new Map('m/s mps|turn/s rps|yd^2 sqyd|cm^2 sqcm|mm^2 sqmm|1/min bpm|L/min lpm LPM|L/s lps LPS|km/L kmpl kpl|kB/s kBps|MB/s MBps|GB/s GBps|V*A VAr|kV*A kVAr kvar|MV*A MVAr Mvar|GV*A GVAr Gvar|mV*A mVAr mvar|ft*lbf ftlb ftlbs lbft|inch*lbf inlb inlbs lbin'.split('|').flatMap((l)=>{const[unit,...as]=l.split(' ');return as.map((w)=>[w,unit])})));
 const EITHER=Object.freeze({kb:['kB','kbit'],Kb:['kB','kbit'],mb:['MB','mbar'],Mb:['MB','Mbit'],Gb:['GB','Gbit'],KBPS:['kB/s','kbit/s'],MBPS:['MB/s','Mbit/s'],fps:['ft/s','1/s'],mpa:['MPa','mPa'],mw:['MW','mW'],mj:['MJ','mJ'],kn:['kN','knot'],NM:['N*m','nmi'],Mio:['million','MiB'],Cm:['cm','C*m'],ct:['carat','cent'],cts:['carat','cent'],grad:['deg','gra'],Grad:['deg','gra'],Sek:['s','SEK'],pie:['ft','π*e'],
 sek:['s','SEK'],mnt:['min','MNT'],TL:['tsp','TRY'],mt:['m','t'],gr:['g','grain'],mil:['thousand','thou'],ch:['PS','chain'],Billion:['10^9','10^12'],Trillion:['10^12','10^18']});
+let long=false;
+const longScale=(on)=>{long=on};
+const eitherScale=(w)=>{const m=long&&/^(b|tr)illions?$/i.exec(w);return m ?(m[1].toLowerCase()==='b' ? EITHER.Billion:EITHER.Trillion):null};
 const meantBy=(w)=>(w in EITHER ? '':unitOf(w)||MEANT.get(w)||'');
 const unitMeant=(w,after)=>{if(w==='U'&&/^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test(after))
 return 'turn';if(/^gms?(?:[23]$|$)/.test(w)&&(/\d$/.test(w)||/^ ?(?:\^|[²³])/.test(after)))
 return '';const p=/^(.*\D)([23])$/.exec(w),of=p ? meantBy(p[1]):'',u=meantBy(w)||(of&&!/\d$/.test(of)? of + p[2]:'');return u==='kph'&&/^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after)? 'kmh':u};
-return Object.freeze({kiloOf,unitOf,MADE,EITHER,meantBy,unitMeant})
+return Object.freeze({kiloOf,unitOf,MADE,EITHER,longScale,eitherScale,meantBy,unitMeant})
 })();
 // ---- core/src/vars.ts
 core.vars=(function(){var scan=core.lex.scan;
@@ -1864,7 +1867,7 @@ var unclearInverse=core.forms.unclearInverse;
 var SPELT=core.functions.SPELT,CALL_NAMES=core.functions.CALL_NAMES,REST_NAMES=core.functions.REST_NAMES,INFIX_NAMES=core.functions.INFIX_NAMES,TEXT_NAMES=core.functions.TEXT_NAMES,TEXT_GIVING=core.functions.TEXT_GIVING,NUMBER_TEXTS=core.functions.NUMBER_TEXTS,DIGIT_NAMES=core.functions.DIGIT_NAMES,OBJECT_NAMES=core.functions.OBJECT_NAMES,isBare=core.functions.isBare,isOfExpression=core.functions.isOfExpression,isOther=core.functions.isOther,isPowered=core.functions.isPowered,takingOf=core.functions.takingOf;
 var badCut=core.gate.badCut,gate=core.gate.gate,isStop=core.gate.isStop;
 var OTHER_NAME=core.vars.OTHER_NAME,LIMITS=core.vars.LIMITS,VARIABLE_AT=core.vars.VARIABLE_AT,inWord=core.vars.inWord,isConstant=core.vars.isConstant,isEngineWord=core.vars.isEngineWord,longUnit=core.vars.isUnit,lettersBefore=core.vars.lettersBefore,valuesThen=core.vars.valuesThen,nameOf=core.vars.nameOf,typedName=core.vars.ownTyped,decidedNames=core.vars.decidedNames;
-var EITHER=core.spellings.EITHER,kiloOf=core.spellings.kiloOf,unitMeant=core.spellings.unitMeant,unitOf=core.spellings.unitOf;
+var EITHER=core.spellings.EITHER,eitherScale=core.spellings.eitherScale,kiloOf=core.spellings.kiloOf,unitMeant=core.spellings.unitMeant,unitOf=core.spellings.unitOf;
 var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.meaning.functionOf,meaningOf=core.meaning.meaningOf,saidOf=core.meaning.saidOf,isAlgebra=core.meaning.isAlgebra,isKnownName=core.meaning.isKnownName,isKnownWord=core.meaning.isKnownWord,isWhole=core.meaning.isWhole,isForeign=core.meaning.isForeign,isUnitWord=core.meaning.isUnitWord;
 var runTogether=core.mixed.runTogether;
 var has=core.names.has,argsOf=core.names.argsOf,headOf=core.names.headOf,isTypedName=core.names.isTypedName,isWord=core.names.isWord,wordNamed=core.names.wordNamed;
@@ -3979,11 +3982,15 @@ const goal=n.k==='to' ? measureOf(readOnce(n.to,true)):null,told=goal!==null&&me
 const look=(x,from)=>{if(x.k==='name'){if(x.as==='word'&&!x.quoted&&!given.has(x.name)&&!ownRow(x.name)&&isForeign(x.name)){const call=from&&from.k==='call'&&from.bare ? s.slice(from.a,from.b):'',typed=s.slice(x.a,x.b)||x.name;
 refuse('word',/^[\p{L}\p{N}_]+$/u.test(call)&&call.endsWith(typed)? call:typed,'','',x.b >= end)
 }
-const either=has(EITHER,x.name)&&!own(x.name)&&!told;
+const either=has(EITHER,x.name)&&!own(x.name)&&!told,scale=x.quoted||given.has(x.name)||own(x.name)? null:eitherScale(s.slice(x.a,x.b));
+const before=(n)=>s.slice(Math.max(0,x.a - n),x.a),numbered=()=>(/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60))||[''])[0];
+if(scale){const n=numbered(),[one,two]=scale.map((u)=>(n ? n.trim()+ ' × ':'')+ u);
+refuse('bars',n + s.slice(x.a,x.b),one,two,x.b >= end)
+}
 if(x.as!=='word'||x.quoted||given.has(x.name)||!/^[A-Za-zµμ_][\wµμ]+$/.test(x.name)||/^E\d+$/.test(x.name)||(!either&&(knownCall(x.name)||ownRow(x.name)||(/^\D+$/.test(x.name)&&isAlgebra(x.name,mine)&&foreign(x.name,mine).length < 2&&!/^d[xyz]$/.test(x.name)))))
 return;
-const typed=s.slice(x.a,x.b),open=x.b >= end,before=(n)=>s.slice(Math.max(0,x.a - n),x.a);
-if(typed===x.name&&either){const n=(/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60))||[''])[0],[one,two]=EITHER[typed].map((u)=>(/^10\^/.test(u)&&n ? n.trim()+ ' × ':n)+ u.replace('*','·'));
+const typed=s.slice(x.a,x.b),open=x.b >= end;
+if(typed===x.name&&either){const n=numbered(),[one,two]=EITHER[typed].map((u)=>(/^10\^/.test(u)&&n ? n.trim()+ ' × ':n)+ u.replace('*','·'));
 refuse('bars',n + typed,one,two,open)
 }
 const w0=typed.replace(/\d/g,''),f=/^[A-Za-z]+$/.test(w0)&&isAlgebra(typed,mine)&&!/^(?:d[xyz])+$/.test(typed)&&!isWhole(w0)&&!knownCall(w0)&&!unitMeant(w0,'')? foreign(typed,mine):'',letters=Array.from(typed).join('·');
@@ -7059,7 +7066,8 @@ return angles(e)
 return Object.freeze({LETTERS,ASKED,readTeX})
 })();
 // ---- core/src/spoken.ts
-core.spoken=(function(){var own=core.symbols.own;
+core.spoken=(function(){var eitherScale=core.spellings.eitherScale;
+var own=core.symbols.own;
 var isUnit=core.tree.isUnit;
 const table=(s)=>Object.freeze(new Map(s.split('|').map((p)=>p.split('='))));
 const words=(m)=>'(?:' + Array.from(m.keys()).join('|')+ ')';
@@ -7177,7 +7185,9 @@ return null;
 }
 return spoken||(worded&&said)? l:null
 }
-function spokenExpr(t,names=[]){if(names.some((n)=>(/^[a-z]/i.test(n)? t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))
+function spokenExpr(t,names=[]){if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))
+return '';
+if(names.some((n)=>(/^[a-z]/i.test(n)? t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))
 return '';
 const l=(t.length < 300&&/[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t)&&tokens(t))||[];
 let p=0;
@@ -8012,13 +8022,16 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 })();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
+var longScale=core.spellings.longScale;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse;
-let words=null,most=1,glued=null,big=/(?!)/uy;
+let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 function useWords(t){words=null;
 glued=null;
 most=1;
+longScale(!!t&&t.long===true);
+long=!!t&&t.long===true;
 if(!t)
 return;
 const m=new Map();
@@ -8166,7 +8179,18 @@ put(x.v,sp&&x.k!=='num'&&x.k!=='name');
 else if(x.k==='unit'){if(b&&b.k==='num'&&!(a&&a.k==='num'))
 return '';
 told=true;
-put(x.v,!(a&&a.v==='/'))
+const power=long&&/^(?:b|tr)illion$/.test(x.v)?(x.v[0]==='b' ? '9':'12'):'';
+if(!power)
+put(x.v,!(a&&a.v==='/'));
+else if(!ended(a))
+put('1E' + power);
+else if(a.k!=='num'){open(begins(i - 1));
+put('× 10^' + power + ')')
+}
+else if(/E/i.test(a.v)||(l[i - 2]&&l[i - 2].v==='^'))
+return '';
+else
+out += 'E' + power;
 }
 else if(x.k==='post'&&x.v.endsWith('(')){if(!a||a.k!=='num'||(l[i - 2]&&l[i - 2].v==='^'))
 return '';

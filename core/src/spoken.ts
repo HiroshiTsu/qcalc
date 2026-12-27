@@ -1,6 +1,7 @@
 // QCalc core: what a voice says and what is written in words (2.3.0, NG-342), as it is typed: 5足す3 → 5+3, 五分の三 → (3/5), 1000円の3割引 → (1000¥−30%), 2 to the
 // power of 3 → 2^(3), half of 10 → (1/2)×10, square root of 16 plus 9 → √(16)+9. All of the text is read, or nothing: a word that is not known here leaves the text as it is,
 // for the tree, which says so. Words that the tree reads itself (plus, times, percent) do not make a text a spoken one. A name of the user's own is never a word of it.
+import { eitherScale } from './spellings.ts';
 import { own } from './symbols.ts';
 import { isUnit } from './tree.ts';
 
@@ -99,6 +100,7 @@ function tokens(t: string): readonly Tok[] | null {
 
 /** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is), or a name of the note (names) is in it: half × 2, 半分 × 2; o = 5 is no part of "2 to the 3". */
 export function spokenExpr(t: string, names: readonly string[] = []): string {
+  if (/illion/i.test(t) && t.split(/[^a-z]+/i).some((w) => eitherScale(w))) return ''; // (two billion plus one on a German page: asked by the tree, like 2 billion)
   if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || []; let p = 0;
   if (!l.length) return '';

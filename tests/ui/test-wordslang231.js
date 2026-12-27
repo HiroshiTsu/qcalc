@@ -3,6 +3,7 @@
 //   WL02 a word that is not known is named as it was typed, and nothing comes into the history
 //   WL03 in English, and in another language, the same words are not read
 //   WL04 each language: 5 + 2, then ans × 2 is 14 and the sign + goes on with the answer (R-04: ans was a year in French)
+//   WL05 2 billion where it is 10¹² in the language: asked, not worked out
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordslang231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
@@ -43,6 +44,9 @@ const TEXTS = {
   C.check('WL02', 'a word that is not known is named', !left.length, left);
   const E = await open(b, BASE, C, { lang: 'en' }), en = []; for (const [lang, T] of Object.entries(TEXTS)) { if (lang === 'ja') continue; /* (足す and の are read in every language, spoken.ts) */ const r = await E.calc(T.ok[0][0]); if (r.added) en.push([T.ok[0][0], r]); }
   C.check('WL03', 'in English these words are not read', !en.length, en); await E.ctx.close();
+  { const asked = []; for (const [lang, own, want] of [['de', '2 Billionen', '2000000000000'], ['fr', '2 milliards', '2000000000'], ['es', '2 billones', '2000000000000'], ['it', '2 bilioni', '2000000000000']]) {
+    const H = await open(b, BASE, C, { lang }), r = await H.calc('2 billion'), w = await H.calc(own); if (r.added || !(r.msg.includes('2 × 10^9') && r.msg.includes('2 × 10^12')) || !digits(String(w.shown || '')).replace(/,/g, '').endsWith(want)) asked.push([lang, r.shown, r.msg, w.shown]); await H.ctx.close(); }
+  C.check('WL05', '2 billion where a Billion is 10¹²: both values are said, nothing worked out; Billionen, milliards, billones, bilioni are read', !asked.length, asked); }
   C.check('WL--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });
