@@ -73,7 +73,7 @@ const SCENES = [
   { id: 'graph-peaks', title: 'the 3D graph: peaks (a surface with its colours)', run: async (p) => { await graph3d(p); await clickText(p, '.sample', 'Peaks', true); } },
   // (the torus: its volume 2π²·3·1² = 59.2176… shown before "View in 3D", or the solid before it would be the one turned)
   { id: 'rev-torus', title: 'solid of revolution: torus in 3D', run: async (p) => { await tool(p, 'Solid of revolution'); await clickText(p, 'button', 'Torus', true); await waitText(p, '59.217'); await clickText(p, 'button', 'View in 3D', false); } },
-  { id: 'tank-lying', title: 'tank: lying cylinder, liquid behind glass', run: async (p) => { await tool(p, 'Tanks: liquid and level'); await clickText(p, 'button', 'Cylinder lying down', true); await clickText(p, 'button', '⟳3D', true); } },
+  { id: 'tank-lying', title: 'tank: lying cylinder, liquid behind glass', run: async (p) => { await tool(p, 'Tanks: liquid and level'); await clickText(p, 'button', 'Horizontal cylinder', true); await clickText(p, 'button', '⟳3D', true); } },
   { id: 'tank-cone', title: 'tank: cone point down (transparent faces over each other)', run: async (p) => { await tool(p, 'Tanks: liquid and level'); await clickText(p, 'button', 'Cone, point down', true); await clickText(p, 'button', '⟳3D', true); } },
   { id: 'solid-cone', title: 'solid: cone', run: async (p) => { await tool(p, 'Solids'); await clickText(p, 'button', 'Cone', true); await clickText(p, 'button', '⟳3D', true); } },
   { id: 'cad-part', title: 'CAD: the sample part', model: true, run: async (p) => { await p.evaluate(() => window.QalcCad.open({ sample: 'part' })); await sleep(2500); } }

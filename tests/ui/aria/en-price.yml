@@ -44,5 +44,5 @@
   - button "After the discount (before tax) 1,350.00"
   - button "Tax 108.00"
   - button "You save (with tax) 162.00"
-  - note: For reference only (not for trade, certification, design, construction or tax). The tax rates are the usual rates of the language as of November 2026; check the rate that applies.
+  - note: For reference only (not for trade, certification, design, construction or tax). The tax rates are the usual rates as of November 2026; check the rate that applies.
   - text: The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.

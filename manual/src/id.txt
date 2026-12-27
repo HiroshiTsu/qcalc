@@ -47,7 +47,7 @@ Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas.
 - **Roda untuk riwayat**: putar roda bergerigi di tepi kanan riwayat ke atas atau ke bawah dengan jari untuk bergerak cepat di riwayat yang panjang. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat. Nomor baris (#5) kini menjadi tombol: satu ketukan memasukkan #5 ke ekspresi ([Riwayat dan memori](#history)).
 - **Grafik untuk pekerjaan dan sehari-hari**: baris [[Work and daily life]] di bawah grafik 2D berisi [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]], dan [[Length of the day]]. Ketuk salah satu dan geser penggesernya; hasilnya ada di bawah grafik. Grafik 3D (QCalc Pro) punya [[Best price]], [[Box with least material]], dan [[Heat in a plate]]. Ada juga contoh baru untuk dilihat: [[Butterfly]], [[Flower pattern]], [[Mountains]], dan [[Solid heart]] ([Grafik 2D](#graph-2d)).
 - **Tombol untuk rumus**: ketuk kolom rumus di grafik, alat, statistik, catatan perhitungan, atau variabel Anda, dan tombol kalkulator muncul. Dengan keyboard ponsel pun, satu baris berisi ^, =, √, dan simbol matematika tetap ada di atasnya ([Tombol untuk kolom rumus](#field-keys)).
-- **[[View whole]]**: digit jawaban yang panjang memakai seluruh lebar layar, dengan ekspresi sekali saja dan satu baris tombol ([Membaca jawaban](#results)).
+- **[[View in full]]**: digit jawaban yang panjang memakai seluruh lebar layar, dengan ekspresi sekali saja dan satu baris tombol ([Membaca jawaban](#results)).
 - **Tombol Tempel**: setelah Anda menyalin angka atau ekspresi di aplikasi lain, [[Paste]] muncul di bawah kolom yang kosong. Isi salinan tidak dibaca sebelum tombol itu diketuk ([Mengetik ekspresi](#typing)).
 - **Nama variabel**: variabel dengan nama satuan atau konstanta (m, s, c) tidak lagi mengubah yang lain. Setelah `m := 5 kg`, `2 km to m` tidak bisa dihitung di versi sebelumnya; kini hasilnya 2000 m. Nama dengan angka kecil seperti `x₁ = 5` kini juga bisa dipakai di catatan perhitungan ([Variabel dan fungsi Anda](#variables)).
 - **Pesan dalam bahasa Anda**: sebagian pesan mesin hitung muncul dalam bahasa Inggris. Semua pesan yang bisa diberikannya sudah diperiksa, dan yang tampil di layar kini memakai bahasa pilihan Anda.
@@ -107,7 +107,7 @@ QCalc 2.0 menambahkan matematika komputasi, file CAD, dan pengukuran AR. Setiap 
 - **Perbaikan**: dengan koma desimal, pembaca layar membacakan ekspresi dengan titik (1.5 + 1 untuk 1,5 + 1).
 
 ## new-1-21 | Yang baru di 1.21
-- **Semua data Anda dalam satu file** (gratis): riwayat, catatan perhitungan, variabel dan fungsi Anda, setelan, serta catatan belajar disimpan dalam satu file dengan [[Export data…]] di [[More settings]], dan dikembalikan dengan [[Read data…]]: setelah memasang ulang QCalc, atau di ponsel baru ([Menyimpan data Anda](#backup)).
+- **Semua data Anda dalam satu file** (gratis): riwayat, catatan perhitungan, variabel dan fungsi Anda, setelan, serta catatan belajar disimpan dalam satu file dengan [[Export data…]] di [[More settings]], dan dikembalikan dengan [[Import data…]]: setelah memasang ulang QCalc, atau di ponsel baru ([Menyimpan data Anda](#backup)).
 - **Kartu yang menyarankannya**: saat riwayat melewati 100 baris, sebuah kartu menyarankan ekspor, sekali saja.
 - **Cadangan Google**: yang diambil cadangan ponsel dari QCalc sekarang hanya data QCalc sendiri (riwayat, catatan perhitungan, setelan, variabel dan fungsi Anda, status pembelian); bukan data bagian yang menggambar layar (WebView).
 - **Perbaikan**: riwayat atau catatan yang sangat panjang (lebih dari sekitar 4 juta karakter) bisa kembali ke versi lama saat QCalc dibuka berikutnya.
@@ -142,7 +142,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 ## new-1-17 | Yang baru di 1.17.1
 - **Setelah =, ekspresi dan jawabannya tetap di kolom**: [[!=]] membiarkan ekspresi di kolom sebagai satu baris abu-abu (dengan nomor barisnya di depan, seperti “#12”) dan jawabannya besar di bawahnya. Baris langsung masuk ke riwayat dan tampil di akhir riwayat saat Anda meninggalkan kolom. Angka atau fungsi yang diketik sesudahnya memulai perhitungan baru; + − × ÷ dan sejenisnya melanjutkan dari jawaban (ans). Jika diubah dengan ⌫ atau dengan mengetuk ekspresinya, [[!=]] membuat baris baru. Matikan [[After =, keep the expression in the field with its answer]] di setelan agar kolom dikosongkan seperti dulu ([Tiga perhitungan pertama Anda](#first-steps)).
 - **Ruang layar lebih luas**: perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris tampil dalam satu baris di riwayat (#12  12 × 7 = 84) ([Riwayat dan memori](#history)). Di alat yang punya kartu hasil, jawaban utama tampil dalam satu baris di bawah layar selama kartunya tidak terlihat (ketukan membawa ke kartu; [Menemukan alat](#find-tools)). Menggulir riwayat ke belakang satu layar atau lebih dengan jari menyembunyikan tombol ([[Hide the keys when scrolling back the history]] di setelan). Di layar besar selebar 840 dp atau lebih, “123” dan satu halaman fungsi tampil berdampingan ([Halaman tombol](#key-pages)).
-- **Membaca file riwayat (CSV)** (QCalc Pro): [[Read a history file (CSV file)]] di 🕘 membaca file yang Anda ekspor, lalu Anda memilih untuk menambahkan barisnya di akhir atau memakainya sebagai pengganti riwayat. File ekspor juga punya kolom untuk ★, catatan, dan # (nomor baris) ([Mengekspor dan membaca riwayat (CSV)](#export)).
+- **Membaca file riwayat (CSV)** (QCalc Pro): [[Import a history file (CSV file)]] di 🕘 membaca file yang Anda ekspor, lalu Anda memilih untuk menambahkan barisnya di akhir atau memakainya sebagai pengganti riwayat. File ekspor juga punya kolom untuk ★, catatan, dan # (nomor baris) ([Mengekspor dan membaca riwayat (CSV)](#export)).
 - **Berhenti mengedit baris**: [[Cancel]] dalam bentuk kata di ujung kanan pita. Tombol kembali, AC, dan Esc juga menghentikannya (riwayat tetap seperti semula; [Mengedit baris riwayat](#edit-line)).
 - **Perbaikan**: di tempat yang punya selisih waktu dan waktu musim panas, perhitungan waktu bisa meleset satu jam. Dengan TalkBack, membaca ulang riwayat bisa melompat kembali ke ujungnya. Dengan jawaban 200.000 digit di riwayat, mengubah ukuran teks dengan dua jari terasa lambat. Dengan koma desimal, jumlah baris yang dipilih tampil seperti “8;25”. Contoh di layar pertama yang diketuk di tengah perhitungan lain bisa membuat jawaban berikutnya menjadi desimal.
 - **Yang hadir di 1.17.0**:
@@ -161,7 +161,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Variabel dan fungsi Anda**: variabel dan fungsi yang Anda tetapkan dengan `k := 2` dan sejenisnya, beserta nilainya, dalam satu layar. Buka dengan tombol [[Variables]] di atas kolom input; ketukan pada nama memasukkannya ke kolom input, dan ⋯ mengubah nilai atau nama atau menghapusnya (masing-masing bisa diurungkan) ([Variabel dan fungsi Anda](#variables)).
 - **Distribusi peluang**: [[Distributions]] di [[Statistics]] memberikan peluang suatu rentang, kepadatan, dan kuantil distribusi normal, binomial, Poisson, t, dan χ², dengan rentangnya diarsir di grafik ([Distribusi peluang](#distributions)).
 - **Histogram dan box plot**: untuk satu kolom data, histogram (dengan lebar kelas yang bisa diubah) dan box plot (pencilan sebagai titik) ([Statistik](#stats)).
-- **Kurva regresi dan CSV**: untuk dua kolom, pilih kurva berderajat 2 sampai 4, kurva eksponensial, logaritmik, atau pangkat (selain garis lurus: QCalc Pro). [[Read a CSV file]] membaca satu kolom file CSV ([Statistik](#stats)).
+- **Kurva regresi dan CSV**: untuk dua kolom, pilih kurva berderajat 2 sampai 4, kurva eksponensial, logaritmik, atau pangkat (selain garis lurus: QCalc Pro). [[Import a CSV file]] membaca satu kolom file CSV ([Statistik](#stats)).
 - **Petunjuk argumen fungsi**: setelah nama fungsi dan “(”, argumennya (yang sedang diketik dicetak tebal), kegunaannya, dan contohnya tampil di bawah kolom input. Untuk sekitar 60 fungsi; ✕ menutupnya ([Petunjuk argumen](#arg-hints)).
 - **Ketuk untuk menyisipkan hasil**: ketukan pada jawaban di riwayat menaruhnya di kursor, seperti mengklik sel di spreadsheet. Ketukan lain sebelum Anda mengetik apa pun menggantinya, dan tepat setelah angka, tanda × yang terlihat masuk lebih dulu. Baris yang dipakai mendapat tanda berwarna. Jawaban dengan √ atau π masuk dalam bentuk eksaknya, bukan sebagai desimal yang dibulatkan ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 - **Nomor baris dan #12 di riwayat**: baris riwayat punya nomor, dan `#12` dalam ekspresi adalah jawaban baris 12; mengedit baris 12 bisa menghitung ulang baris yang memakai #12. [[Select: sum and average]] di ⋯ dimulai dari baris itu dan langsung menampilkan jumlahnya, dan menyentuh lama satu baris memilih rentang. [[Copy as a table]] menyalin ekspresi dan jawaban sebagai dua kolom untuk spreadsheet ([Nomor baris dan #12](#hist-refs), [Menjumlahkan baris](#select-sum)). Ketukan pada nomor baris menyisipkan #12, dan Salin sebagai tabel bisa menyalin jawabannya saja (1 kolom).
@@ -184,7 +184,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Mengedit baris riwayat**: ketuk ekspresi suatu baris untuk mengeditnya di tempat; = menaruh jawaban baru di sana, dan baris di bawahnya bisa dihitung ulang ([Mengedit baris riwayat](#edit-line)).
 - **Presisi di ujung jari**: baris di atas menampilkan presisi (mis. 15 dig); tekan untuk memilih 10, 15, 20, 30, 50, 100, atau Lainnya…, dan ekspresi yang sedang diketik langsung dihitung ulang. ⋯ → [[Work it out with other digits]] di riwayat menampilkan satu baris dengan jumlah digit lain ([Membaca jawaban](#results)).
 - **3D mendekati benda nyata**: 3D digambar oleh GPU perangkat (WebGL 2), dengan cahaya dan bayangan nyata: grafik 3D, [[!⟳ 3D]] di grafik 2D, bangun ruang dan tangki di bangun, serta benda dari profil ([Grafik 3D](#graph-3d)).
-- **Tembus pandang**: [[See-through]] membuat Anda bisa melihat menembus permukaan dan benda: sisi belakang dan bagian dalamnya, serta tempat dua permukaan bertemu. Penggeser mengatur tingkat kepekatan, dan menggesernya saat tembus pandang mati akan menyalakannya; dengan dua benda atau lebih, pilih mana yang tembus pandang (misalnya hanya [[Container]] tangki).
+- **Tembus pandang**: [[Transparent]] membuat Anda bisa melihat menembus permukaan dan benda: sisi belakang dan bagian dalamnya, serta tempat dua permukaan bertemu. Penggeser mengatur tingkat kepekatan, dan menggesernya saat tembus pandang mati akan menyalakannya; dengan dua benda atau lebih, pilih mana yang tembus pandang (misalnya hanya [[Container]] tangki).
 - **Putar ke segala arah**: satu jari memutar 3D ke segala arah, termasuk melewati bagian atas dan bawah. Tombol kubus langsung memberikan [[From the front]], [[From above]], atau [[From the side]].
 - **Material**: benda tampak seperti material yang dipilih di [[Material (density)]], dan cairan tangki seperti air, air laut, minyak tanah, atau bensin. Material baru: baja tahan karat, aluminium, tembaga, kuningan, kayu, PLA, ABS, dan akrilik.
 - **3D gratis sekali**: tanpa QCalc Pro, 3D bisa dibuka gratis sekali ([Yang gratis](#pro-free)).
@@ -293,7 +293,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: Saat ekspresi berikutnya diketik, baris tombol ini disimpan agar lebih banyak riwayat terlihat; baris itu kembali saat kolom dikosongkan, dan tepat setelah [[!=]] tetap ada.
 :step: [[Details]] (atau ⋯ → [[Details]]) menampilkan bentuk-bentuk lain jawaban sekaligus: untuk bilangan nilai eksak, desimal, pecahan, pecahan campuran, dan notasi ilmiah (bilangan bulat dalam basis 2, 8, dan 16 serta faktor primanya; dengan satuan, satuan lain); untuk ekspresi dalam x grafik kecil, titik nol, turunan, integral, deret Taylor, dan bentuk faktornya. Ketuk satu baris untuk [[Put the expression in the field]], [[Keep it in the history]], atau [[Copy result]].
 :tip: Tanpa tombol-tombol ini: [[Settings]] → matikan [[Suggest the next steps under the newest answer]].
-:tip: Ekspresi atau jawaban yang panjang terlipat di tepi kanan (notasi matematika juga, di + − × ÷ = terluar, tidak pernah di dalam pecahan, akar, atau tanda kurung). Matriks tidak dilipat: ukurannya mengecil, atau digulir ke samping dengan jari (tepi yang memudar menunjukkan masih ada bagian yang tersembunyi). Dengan [[Wrap]] di setelan, baris bisa dilipat setelah sejumlah karakter yang dihitung sebagai digit (bisa lebih panjang dari layar dan digulir ke samping; teks yang lebih besar tetap memakai jumlah itu), atau tidak pernah dilipat dan digulir ke samping. Untuk membacanya utuh dan besar, ketuk ⤢ di atas kolom input, ⤢ di kiri baris yang memakan dua baris atau lebih atau melewati tepi, atau [[View whole]] di ⋯ suatu baris: tampilannya memenuhi layar (dua jari memperbesar atau memperkecil, satu jari menggulir, Kembali menutupnya). Di sana, [[Edit expression]] mengeditnya dengan huruf besar, dengan jawabannya tepat di bawah; [[Done]] menaruhnya di baris dan menghitungnya ulang (atau kembali ke kolom input, jika dibuka dari sana); [[Cancel]] atau Kembali membiarkannya seperti semula.
+:tip: Ekspresi atau jawaban yang panjang terlipat di tepi kanan (notasi matematika juga, di + − × ÷ = terluar, tidak pernah di dalam pecahan, akar, atau tanda kurung). Matriks tidak dilipat: ukurannya mengecil, atau digulir ke samping dengan jari (tepi yang memudar menunjukkan masih ada bagian yang tersembunyi). Dengan [[Wrap]] di setelan, baris bisa dilipat setelah sejumlah karakter yang dihitung sebagai digit (bisa lebih panjang dari layar dan digulir ke samping; teks yang lebih besar tetap memakai jumlah itu), atau tidak pernah dilipat dan digulir ke samping. Untuk membacanya utuh dan besar, ketuk ⤢ di atas kolom input, ⤢ di kiri baris yang memakan dua baris atau lebih atau melewati tepi, atau [[View in full]] di ⋯ suatu baris: tampilannya memenuhi layar (dua jari memperbesar atau memperkecil, satu jari menggulir, Kembali menutupnya). Di sana, [[Edit expression]] mengeditnya dengan huruf besar, dengan jawabannya tepat di bawah; [[Done]] menaruhnya di baris dan menghitungnya ulang (atau kembali ke kolom input, jika dibuka dari sana); [[Cancel]] atau Kembali membiarkannya seperti semula.
 
 ## undo | Menghapus dan mengurungkan
 :what: ⌫ menghapus satu karakter, AC mengosongkan kolom input. Tepat setelah itu, [[Undo]] di atas kolom input mengembalikannya.
@@ -316,7 +316,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Ekspresi dan jawaban tersimpan di riwayat, sampai 300 baris. 🕘 di kanan atas untuk mencari, menjumlahkan baris yang dipilih, mengekspor, dan menghapus.
 :step: Satu baris bekerja dengan dua cara, tergantung di mana Anda mengetuknya: **ketuk jawabannya** untuk memakai nilainya ([[!=]] membuat baris baru; [Ketuk untuk menyisipkan hasil](#tap-insert)); **ketuk ekspresinya** untuk mengedit baris itu ([[!=]] menggantinya; [Mengedit baris riwayat](#edit-line)).
 :step: ⋯ di kiri baris menawarkan [[☆ Pin at the top]] dan [[Add a short note]].
-:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]], dan [[Clear the whole history]].
+:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Import a history file (CSV file)]], dan [[Clear the whole history]].
 :shot: history | Menu riwayat di 🕘
 :tip: Untuk bergerak cepat di riwayat yang panjang, putar roda di tepi kanan ke atas atau ke bawah dengan jari. Bila dijentik, roda terus berputar; sentuh untuk menghentikannya. Roda muncul bila tidak semua baris muat; mengusap baris tetap seperti biasa.
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
@@ -388,7 +388,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Menyimpan riwayat sebagai file CSV yang bisa dibuka spreadsheet.
 :step: Pilih [[Export the history (CSV file)]] di 🕘.
 :step: Pilih tempat menyimpannya di layar simpan Android.
-:step: Untuk membaca kembali file yang diekspor, pilih [[Read a history file (CSV file)]] di 🕘 lalu filenya. Pilih untuk menambahkan barisnya di akhir (baris dengan waktu dan ekspresi yang sama dengan baris di riwayat tidak ditambahkan) atau [[Use them in place of the history]]. Bahkan dalam hal itu, [[Undo]] yang langsung tampil membatalkannya. Jawaban dimasukkan apa adanya dari file (tidak dihitung ulang).
+:step: Untuk membaca kembali file yang diekspor, pilih [[Import a history file (CSV file)]] di 🕘 lalu filenya. Pilih untuk menambahkan barisnya di akhir (baris dengan waktu dan ekspresi yang sama dengan baris di riwayat tidak ditambahkan) atau [[Replace the history with them]]. Bahkan dalam hal itu, [[Undo]] yang langsung tampil membatalkannya. Jawaban dimasukkan apa adanya dari file (tidak dihitung ulang).
 :step: Selain waktu, ekspresi, dan jawaban, file punya kolom untuk ★, catatan, dan # (nomor baris); ★ dan catatan kembali saat file dibaca. Baris yang dibaca mendapat nomor baru, dan #12 dalam ekspresinya diubah ke nomor baru baris itu (#12 dari baris yang tidak ada di file, atau dari file lama tanpa kolom #, menjadi #?).
 :tip: Untuk menempelkan hanya baris yang dipilih ke spreadsheet, pakai [[Copy as a table]] ([Menjumlahkan baris](#select-sum)).
 :tip: Untuk menyimpan juga catatan dan setelan, tidak hanya riwayat, pakai [[Export data…]] (gratis; [Menyimpan data Anda](#backup)).
@@ -775,7 +775,7 @@ Rumus-rumusnya:
 :shot: shapes3d | Tangki rebah dengan kepala dalam 3D
 :example: Tabung berdiameter 30 cm dan tinggi 50 cm → volume 11.250π ≈ 35.342,9 cm³
 :tip: Tangki digambar sebagai kaca bening, cairannya sebagai benda padat yang tampak seperti aslinya (air, air laut, minyak tanah, atau bensin; pilihan lain memakai warna aplikasi). Seret ke atas atau ke bawah dari permukaan cairan (kotak berisi jumlahnya) untuk memindahkannya: [[Height of the liquid]] di alat juga berubah. Menyeret di tempat lain memutar grafik. Penggeser [[Level]] di bawahnya juga memindahkannya.
-:tip: Bangun ruang digambar dengan tampilan bahan yang dipilih untuk beratnya ([[Material (density)]]: besi, baja tahan karat, aluminium, tembaga, kuningan, kayu, PLA, ABS, akrilik, dan lainnya); tanpa pilihan, berwarna biru. [[See-through]] dan tombol di bawahnya juga berfungsi di sini ([Grafik 3D](#graph-3d)).
+:tip: Bangun ruang digambar dengan tampilan bahan yang dipilih untuk beratnya ([[Material (density)]]: besi, baja tahan karat, aluminium, tembaga, kuningan, kayu, PLA, ABS, akrilik, dan lainnya); tanpa pilihan, berwarna biru. [[Transparent]] dan tombol di bawahnya juga berfungsi di sini ([Grafik 3D](#graph-3d)).
 :tip: Tanda di dinding adalah jumlah bulat: pada tangki rebah atau bola, jaraknya tampak tidak sama.
 :tip: Angka di permukaan cairan dibulatkan agar mudah dibaca (3 angka penting, % dengan satu desimal); nilai pastinya ada di atas grafik dan di alat ([Digit yang ditampilkan setiap alat](#digits)).
 :note: Tanpa QCalc Pro, baris [[Turn it in 3D (QCalc Pro)]] tampil tepat di atas hasil.
@@ -821,7 +821,7 @@ Rumus-rumusnya:
 ## stats | Statistik
 :what: Untuk satu kolom: rata-rata, median, simpangan baku, kuartil, dan lainnya, dengan histogram dan diagram kotak; untuk dua kolom: garis regresi dan korelasi. [[Distributions]] di atas memberikan peluang berbagai distribusi ([Distribusi peluang](#distributions)).
 :step: Buka [[Statistics]] di [[Tools]].
-:step: Ketik nilainya, tempel dari spreadsheet, atau baca satu kolom file CSV dengan [[Read a CSV file]] (baris judul dan sel yang bukan angka dilewati).
+:step: Ketik nilainya, tempel dari spreadsheet, atau baca satu kolom file CSV dengan [[Import a CSV file]] (baris judul dan sel yang bukan angka dilewati).
 :step: Dengan satu kolom, [[Histogram]] dan [[Box plot]] ada di bawah hasil. − dan + mengubah [[Width of the bins]] histogram; [[Auto]] kembali ke lebar dari aturan Sturges.
 :step: Dengan dua kolom, [[📈 Show in a graph]] menggambar titik-titik dan garisnya (atau kurva yang dipilih).
 :shot: stats | [[Statistics]] dengan contoh
@@ -941,11 +941,11 @@ Rumus-rumusnya:
 :step: Ketik sampai empat fungsi serta rentang x dan y, lalu tekan [[Draw]].
 :step: Putar ke segala arah dengan satu jari (termasuk melewati bagian atas dan bawah). Dengan dua jari, cubit untuk memperbesar, gerakkan bersama untuk menggeser gambar, dan putar untuk memutarnya di layar.
 :step: Tombol kubus langsung memberikan [[From the front]], [[From above]], atau [[From the side]]. [[!⟲]] mengembalikan tampilan dan ukuran awal.
-:step: [[See-through]] membuat permukaan dan benda tembus pandang: sisi belakang, bagian dalam, dan tempat dua permukaan bertemu terlihat, dan tepinya tetap ada. Penggeser di sebelahnya mengatur tingkat kepekatan; menggesernya saat tembus pandang mati juga menyalakannya (sakelar [[See-through]] tampil menyala). Tekan [[See-through]] lagi untuk mematikannya. Dengan dua benda atau lebih, tombol di bawahnya memilih mana yang tembus pandang (misalnya hanya [[Container]] tangki, bersama benda [[Liquid]]).
+:step: [[Transparent]] membuat permukaan dan benda tembus pandang: sisi belakang, bagian dalam, dan tempat dua permukaan bertemu terlihat, dan tepinya tetap ada. Penggeser di sebelahnya mengatur tingkat kepekatan; menggesernya saat tembus pandang mati juga menyalakannya (sakelar [[Transparent]] tampil menyala). Tekan [[Transparent]] lagi untuk mematikannya. Dengan dua benda atau lebih, tombol di bawahnya memilih mana yang tembus pandang (misalnya hanya [[Container]] tangki, bersama benda [[Liquid]]).
 :step: [[Box and axes]] menyembunyikan atau menampilkan kotak beserta kisi dan sumbunya.
 :shot: graph3d | Grafik 3D (contoh bola)
 :tip: 3D digambar oleh GPU perangkat (WebGL 2), dengan cahaya dan bayangan yang mendekati aslinya; warna menurut ketinggian tetap ada. Jika lambat, gambar dibuat sedikit lebih kasar selama diputar dan tajam lagi saat jari diangkat.
-:tip: Di perangkat tanpa WebGL 2, 3D digambar seperti dulu; dalam hal itu [[See-through]] tidak bisa ditekan dan menampilkan “[[Not available on this device]]”.
+:tip: Di perangkat tanpa WebGL 2, 3D digambar seperti dulu; dalam hal itu [[Transparent]] tidak bisa ditekan dan menampilkan “[[Not available on this device]]”.
 :tip: [[Partial derivatives ▾]] menggambar ∂f/∂x dan ∂f/∂y.
 :tip: Huruf dalam rumus juga mendapat penggeser di grafik 3D (QCalc Pro).
 :tip: Baris [[Work and daily life]] di bawah grafik berisi [[Best price]], [[Box with least material]], dan [[Heat in a plate]]. Arti x, y, dan tinggi tertulis di bawah grafik.
@@ -981,7 +981,7 @@ Rumus-rumusnya:
 :what: Mengirim gambar grafik, tabel, atau jawaban ke aplikasi lain; grafik 3D juga sebagai GIF bergerak.
 :step: Tekan ↗ ([[Share a picture of the graph]]) di grafik.
 :step: Pilih aplikasinya di lembar bagikan.
-:step: [[Moving picture (GIF)]] di ⋯ suatu penggeser membuat GIF penggeser yang bergerak dari awal sampai akhir (2D dan 3D).
+:step: [[Animation (GIF)]] di ⋯ suatu penggeser membuat GIF penggeser yang bergerak dari awal sampai akhir (2D dan 3D).
 :step: Jawaban: [[Share as a picture]] di ⋯ barisnya di riwayat. Tabel (dari suatu alat, atau tabel nilai): [[Share as a picture]] di bawahnya.
 :tip: Tulisan kecil “QCalc” ditaruh di sudut gambar; [[A small "QCalc" in the corner of the pictures you share]] di [[More settings]] mematikannya (di ponsel yang sudah punya QCalc Pro sebelum 1.22, awalnya mati, seperti gambar-gambar sebelumnya). Tidak ada alamat atau tautan yang ditaruh di gambar atau di teksnya.
 :pro: Gambar resolusi penuh dan GIF bergerak adalah fitur QCalc Pro. Tanpa Pro, lebar gambar paling banyak 800 px.
@@ -1068,7 +1068,7 @@ Rumus-rumusnya:
 :tip: Di bawah jawaban, “Di QCalc, ketik seperti ini” adalah perhitungan yang dilakukan alat itu, dengan satuan dan “to”: jika diketik di kolom input, hasilnya sama. 📖 membuka kartu rumus fisika dan satuan.
 
 ## learn-moving | Belajar sambil menggeser
-:what: Tujuh grafik yang digerakkan dengan penggeser: [[Quadratic]] a(x − p)² + q dengan titik puncak dan sumbunya, [[Sine wave]] A sin(ωx + φ) di samping sin x, [[Tangent and slope]] dari x³ − 3x, [[Rectangles → integral]] di bawah x² dari 0 sampai 2, [[Taylor polynomial]] dari sin x, [[A throw]] (jarak, tinggi, waktu di udara), dan [[Oscillation]] (sederhana dan teredam).
+:what: Tujuh grafik yang digerakkan dengan penggeser: [[Quadratic]] a(x − p)² + q dengan titik puncak dan sumbunya, [[Sine wave]] A sin(ωx + φ) di samping sin x, [[Tangent and slope]] dari x³ − 3x, [[Rectangles → integral]] di bawah x² dari 0 sampai 2, [[Taylor polynomial]] dari sin x, [[Projectile motion]] (jarak, tinggi, waktu di udara), dan [[Oscillation]] (sederhana dan teredam).
 :step: Buka [[Graph]] di menu.
 :step: Di bawah contoh-contoh, ketuk grafik di baris [[Learn by moving]].
 :step: Geser penggesernya. Teks di bawah grafik menjelaskan arti setiap huruf dan menampilkan satu baris yang dihitung dari nilainya (titik puncak, kemiringan f′(a), jumlah persegi panjang …).
@@ -1095,7 +1095,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Di bawah jawaban, [[Copy]], [[Keep in the history]], dan [[To the notes]] memakainya lagi; tabel juga punya [[Copy as a table]], [[Into the notes as a table]], dan [[Save as CSV]] (dua yang terakhir adalah fitur QCalc Pro).
 :tip: Baris yang disimpan di riwayat menampilkan tanda alatnya, yang Anda ketik, dan jawabannya; ketukan padanya membuka alat itu lagi dengan masukan yang sama.
 :tip: Ketukan pada bagian jawaban menyorot hal yang sama di diagram dan tabel, dan sebaliknya. ▶ menjalankan proses satu langkah setiap setengah detik.
-:tip: [[Signs of logic and sets (IT tools)]] di setelan memilih simbol ujian (A・B, A＋B, Ā) atau simbol matematika (∧, ∨, ¬).
+:tip: [[Logic and set symbols (IT tools)]] di setelan memilih simbol ujian (A・B, A＋B, Ā) atau simbol matematika (∧, ∨, ¬).
 :mistake: Jawaban alat TI berupa teks (himpunan, tabel, kata): #12 dari baris seperti itu tidak bisa dipakai dalam ekspresi. Salin angka yang Anda perlukan.
 
 ## it-index | Matematika TI: daftar isi
@@ -1464,7 +1464,7 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :step: Dengan digit yang dipilih, [[Trailing zeros]] bisa [[Keep (2.50)]] (awalnya: tepat sebanyak digit yang dipilih, 1,000000000) atau [[Drop (2.5)]] (1).
 :step: Alat yang tidak memakai digit bawaannya diberi tanda “[[changed]]” di daftar setelan dan di [[Digits shown…]] pada ⋯-nya.
 :example: Volume tabung 11.250π cm³ → disarankan 11.250π ≈ 35.342,9 cm³; dengan 2 tempat desimal 11.250π ≈ 35.342,92 cm³; dengan 4 angka penting 11.250π ≈ 35.340 cm³
-:tip: Untuk Bangun, Tangki, Benda dari profil, dan grafik, [[More: each kind, the 3D picture, rounding, CSV ▾]] juga mengatur [[Each kind of quantity on its own]] (volume, luas, panjang, berat, dan %), angka [[In the 3D picture]] (disarankan: 3 angka penting, % dengan satu desimal), pembulatan ([[Round half up]], [[Round down]], atau [[Round up]]), dan tabel rujukan cepat yang disimpan sebagai CSV ([[All the digits]] atau [[As shown]]). Nilai eksak (11250π) tetap; hanya angka setelah “≈” yang berubah.
+:tip: Untuk Bangun, Tangki, Benda dari profil, dan grafik, [[More: each kind, the 3D picture, rounding, CSV ▾]] juga mengatur [[Set for each kind of quantity]] (volume, luas, panjang, berat, dan %), angka [[In the 3D picture]] (disarankan: 3 angka penting, % dengan satu desimal), pembulatan ([[Round half up]], [[Round down]], atau [[Round up]]), dan tabel rujukan cepat yang disimpan sebagai CSV ([[All the digits]] atau [[As shown]]). Nilai eksak (11250π) tetap; hanya angka setelah “≈” yang berubah.
 Ada tiga cara kembali. Untuk satu alat, tekan [[Back to the default (recommended)]] di ⋯ → [[Digits shown…]]. Untuk semua alat, tekan [[All back to the default (recommended)]] di bawah [[Digits shown by each tool]] di setelan ([[Precision (significant digits)]] kalkulator juga kembali ke 15 dan [[Maximum decimal places]] kembali tanpa batas). Untuk semuanya, tekan [[Reset all settings]] di setelan (setelan dan digit setiap alat kembali ke bawaan; bahasa tetap).
 Digit yang disarankan satu atau dua lebih banyak dari yang biasanya diperlukan (tidak ada digit yang ditambahkan ke nilai eksak). Uang ditampilkan sampai satuan terkecil mata uang wilayah Anda (1 yen, 1 rupiah, 0,01 dolar), dengan nolnya (19,90); Bangun, Tangki, dan Benda dari profil punya 6 angka penting setelah “≈”, luas, panjang, Membuat benda putar, dan nilai 3D grafik 8 (paling sedikit 5 desimal), dan % satu desimal. Digit yang disarankan tidak punya nol di akhir, kecuali untuk uang, harga satuan, dan statistik.
 
@@ -1484,7 +1484,7 @@ Integrasi numerik (luas, panjang, dan volume grafik) dapat dipastikan sampai sek
 :what: Riwayat, catatan perhitungan, variabel dan fungsi Anda, setelan, dan catatan belajar disimpan di ponsel ini. Sebelum mencopot QCalc atau berganti ponsel, ekspor semuanya ke sebuah file.
 :step: Buka [[Settings]] dari ☰ lalu tekan [[Export data…]] di [[More settings]].
 :step: Di layar simpan Android, pilih tempat menyimpannya. Tempat di luar ponsel, seperti Google Drive atau komputer, menjaganya tetap aman walaupun ponsel hilang. Nama filenya QCalc-backup-tanggal.json.
-:step: Untuk mengembalikannya (setelah memasang ulang, atau di ponsel baru), tekan [[Read data…]] lalu pilih filenya.
+:step: Untuk mengembalikannya (setelah memasang ulang, atau di ponsel baru), tekan [[Import data…]] lalu pilih filenya.
 :step: Isi file ditampilkan (kapan dibuat, jumlah baris riwayat, dan sebagainya). Pilih apa yang dikembalikan (riwayat, catatan perhitungan, variabel dan fungsi Anda, setelan, catatan belajar) lalu tekan [[Replace]].
 :step: Yang Anda pilih menggantikan yang ada sekarang. Selama sekitar 10 detik setelahnya, [[Undo]] mengembalikan yang ada sebelumnya.
 :tip: Untuk menambahkan baris riwayat setelah baris yang sudah ada, pakai file CSV riwayat (QCalc Pro, [Mengekspor dan membaca riwayat](#export)).
@@ -1571,7 +1571,7 @@ Harganya ditampilkan di layar pembelian Google Play.
 - **Grafik 3D tidak terbuka**: grafik 3D adalah fitur QCalc Pro; tanpa Pro bisa dicoba gratis sekali ([QCalc Pro](#pro)).
 - **Alat CAD tidak terbuka**: alat ini adalah fitur QCalc Pro; tanpa Pro bisa dicoba gratis sekali ([Uji coba gratis](#cad-trial)).
 - **Pengukuran AR tidak bisa dimulai**: ponsel harus mendukung ARCore, dan kamera harus diizinkan (Setelan Android → Aplikasi → QCalc → Izin) ([Sebelum mulai](#ar-start)).
-- **Riwayat hilang setelah memasang ulang**: cadangan ponsel tidak selalu mengembalikannya. Dengan file yang pernah Anda ekspor, [[Read data…]] mengembalikannya ([Menyimpan data Anda](#backup)).
+- **Riwayat hilang setelah memasang ulang**: cadangan ponsel tidak selalu mengembalikannya. Dengan file yang pernah Anda ekspor, [[Import data…]] mengembalikannya ([Menyimpan data Anda](#backup)).
 
 ## errors | Pesan galat dan cara memperbaikinya
 :what: Pesan galat menjelaskan apa yang salah dan cara memperbaikinya. Yang umum:

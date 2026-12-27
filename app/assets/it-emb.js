@@ -256,7 +256,7 @@
           vIn = FR.num(inV); code = codeOf(inV, loV, hiV, n, v.how);
           const q = FR.num(FR.div(FR.mul(FR.sub(inV, loV), FR.R(1n << BigInt(n))), FR.sub(hiV, loV)));
           steps.push(TF('t.code.40f81a', '({0} − {1}) ÷ {2} = {3} → code {4}', '({0} − {1}) ÷ {2} = {3} → コード {4}', SN(vIn), vmin < 0 ? '(' + SN(vmin) + ')' : SN(vmin), SN(lsb, 8), SN(q, 8), G(code)));
-          rows.push([T('t.code-of-the-input.0dba78', 'Code of the input', '入力のコード'), G(code) + ' = 0x' + code.toString(16).toUpperCase() + ' = ' + code.toString(2).padStart(n, '0')], [T('t.it-stands-for.e85382', 'It stands for', '表す電圧'), SN(vmin + code * lsb, 8) + ' V (' + T('t.error.11f957', 'error', '誤差') + ' ' + SN(FR.num(FR.sub(FR.add(loV, FR.div(FR.mul(FR.R(BigInt(code)), FR.sub(hiV, loV)), FR.R(1n << BigInt(n)))), inV)) * 1e3, 4) + ' mV)']);
+          rows.push([T('t.code-of-the-input.0dba78', 'Code of the input', '入力のコード'), G(code) + ' = 0x' + code.toString(16).toUpperCase() + ' = ' + code.toString(2).padStart(n, '0')], [T('t.it-stands-for.e85382', 'Voltage it stands for', '表す電圧'), SN(vmin + code * lsb, 8) + ' V (' + T('t.error.11f957', 'error', '誤差') + ' ' + SN(FR.num(FR.sub(FR.add(loV, FR.div(FR.mul(FR.R(BigInt(code)), FR.sub(hiV, loV)), FR.R(1n << BigInt(n)))), inV)) * 1e3, 4) + ' mV)']);
           if (q < 0 || q >= N) rows.push([T('t.note.2c924e', 'Note', '注意'), T('t.out-of-the-range-the-code-is.34cddb', 'Out of the range: the code is held at the end', '範囲外：コードは端の値になります')]);
           ans = TF('t.v-code.38cec3', '{0} V → code {1}', '{0} V → コード {1}', SN(vIn), G(code)) + ' (LSB ' + SN(lsb * 1e3, 6) + ' mV)';
         }
@@ -388,7 +388,7 @@
         const best = okc.slice().sort((a, b) => Math.abs(a.err) - Math.abs(b.err) || b.N - a.N)[0];
         const head = [T('t.prescaler.a1a1a8', 'Prescaler', 'プリスケーラー'), 'N', T('t.register-n-1.c0266b', 'Register N − 1', 'レジスタ N − 1'), T('t.real.8e16e5', 'Real', '実際'), T('t.error.7f2f6a', 'Error', '誤差')];
         const rows = cands.map((c) => lkRow('p' + c.p, [String(c.p), c.ok ? G(c.N) : T('t.out-of-range.9136fc', 'out of range', '範囲外'), c.ok ? G(c.N - 1) : '—', c.ok ? fShow(c.act) : '—', c.ok ? pcS(c.err, 3) : '—'], c === best ? 'it-ok' : c.ok ? '' : 'it-bad-r'));
-        const steps = [TF('t.clocks-a-period.b4eb50', '{0} ÷ {1} = {2} clocks a period', '{0} ÷ {1} = 1 周期あたり {2} クロック', fShow(f), fShow(want), SN(f / want, 10))].concat(okc.slice(0, 6).map((c) => TF('t.n.a07160', '÷ {0}: N = {1} → {2}', '÷ {0}：N = {1} → {2}', c.p, G(c.N), fShow(c.act))));
+        const steps = [TF('t.clocks-a-period.b4eb50', '{0} ÷ {1} = {2} clocks per period', '{0} ÷ {1} = 1 周期あたり {2} クロック', fShow(f), fShow(want), SN(f / want, 10))].concat(okc.slice(0, 6).map((c) => TF('t.n.a07160', '÷ {0}: N = {1} → {2}', '÷ {0}：N = {1} → {2}', c.p, G(c.N), fShow(c.act))));
         const ans = TF('t.prescaler-n.90d54d', 'Prescaler {0}, N = {1}', 'プリスケーラー {0}、N = {1}', best.p, G(best.N));
         return { ans: el('span', { 'data-lk': 'p' + best.p, tabindex: '0', text: ans }), sub: TF('t.error-register.db200c', '({0}, error {1}; register {2})', '（{0}、誤差 {1}、レジスタ {2}）', fShow(best.act), pcS(best.err, 4), G(best.N - 1)), steps,
           note: TF('t.pwm-steps-bits.dd9911', 'PWM steps: {0} ({1} bits)', 'PWM の刻み：{0}（{1} ビット）', G(best.N), SN(Math.log2(best.N), 3)), blocks: [table(head, rows)], answer: ans + ' → ' + fShow(best.act), table: { head, rows: rows.map((x) => x.cells), title: T('t.timer-prescaler.6a13a2', 'Timer prescaler', 'タイマーの分周') } };

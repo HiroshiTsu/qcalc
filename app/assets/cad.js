@@ -876,7 +876,7 @@
       if (E.err) return T('t.the-cut-could-not-be.72984b', 'The cut could not be measured', '断面を計測できませんでした');
       if (!E.loops) return T('t.the-plane-does-not-cut-the.cd3785', 'The plane does not cut the shape here', 'この位置では形を切りません');
       const u = doc.unit;
-      return TF('t.the-cut-area-around.6ba206', 'The cut: area ≈ {0} {1}², around ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area * CUR.k * CUR.k), u, fmtN(E.per * CUR.k)) + (E.open ? T('t.not-closed-the-mesh-has-gaps.db8406', ' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
+      return TF('t.the-cut-area-around.6ba206', 'The cut: area ≈ {0} {1}², perimeter ≈ {2} {1}', '断面：面積 ≈ {0} {1}²、周の長さ ≈ {2} {1}', fmtN(E.area * CUR.k * CUR.k), u, fmtN(E.per * CUR.k)) + (E.open ? T('t.not-closed-the-mesh-has-gaps.db8406', ' (not closed: the mesh has gaps)', '（閉じていません：メッシュにすき間があります）') : '');
     };
     // the face of the cut over the drawing: filled where the eye sees it (from the side the part was taken away), else only its outline
     C.paint = (g, P3, o) => {
@@ -1168,7 +1168,7 @@
             st.done = true;
             const P = st.poly.map((s) => s.p);
             let s2 = 0, per = 0; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; s2 += a[0] * b[1] - b[0] * a[1]; per += Math.hypot(b[0] - a[0], b[1] - a[1]); }
-            Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: Math.abs(s2) / 2, dim: 2, unit: u(), where: TF('t.corners.3f55ed', '{0} corners', '角 {0} 個', P.length) }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: per, dim: 1, unit: u() }]);
+            Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: Math.abs(s2) / 2, dim: 2, unit: u(), where: TF('t.corners.3f55ed', '{0} corners', '角 {0} 個', P.length) }, { what: T('t.length-around.239700', 'Perimeter', '周の長さ'), x: per, dim: 1, unit: u() }]);
           } else { st.poly.push(q); Mb.say(TF('t.corners-tap-the-first-one.797261', '{0} corners: tap the first one again to close the outline', '角 {0} 個。最初の点をもう一度タップすると閉じます', st.poly.length)); }
           V.draw();
           return;
@@ -1184,7 +1184,7 @@
         if (best) {
           st.sel = best.e.t === 'circle' ? { c: best.e.c, r: best.e.r, full: true } : { pts: best.e.pts };
           st.poly = null; st.done = true;
-          Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, sig: (best.m.sig || [])[0], where: best.e.layer || '' }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx, sig: (best.m.sig || [])[1] }],
+          Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, sig: (best.m.sig || [])[0], where: best.e.layer || '' }, { what: T('t.length-around.239700', 'Perimeter', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx, sig: (best.m.sig || [])[1] }],
             T('t.the-shape-that-holds-the.394652', 'The shape that holds the point tapped (its holes not taken away)', 'タップした点を囲む図形です（中の穴は引いていません）'));
         } else {
           st.sel = null; st.done = false; st.poly = [snapAt(x, y)];
@@ -1280,8 +1280,8 @@
           for (const [dd, n] of [...byD.entries()].sort((p, q) => p[0] - q[0])) row(what(n), { x: dd, dim: 1, unit: u });
           return byD.size;
         };
-        if (!rowsD(Bp.holes, (n) => TF('t.holes.afe766', 'Holes ⌀ (× {0})', '穴の直径（× {0}）', n))) row(T('t.holes.056d0c', 'Holes', '穴'), null, Bp.faces.some((f) => f.kind === 'cyl' && f.hole) ? T('t.none.3c6b18', '(none)', '（なし）') : T('t.none-no-round-face-looking.dcc645', 'None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
-        rowsD(Bp.bosses || [], (n) => TF('t.outside-round.f3b21d', 'Outside round ⌀ (× {0})', '外側の丸の直径（× {0}）', n));
+        if (!rowsD(Bp.holes, (n) => TF('t.holes.afe766', 'Hole diameter (× {0})', '穴の直径（× {0}）', n))) row(T('t.holes.056d0c', 'Holes', '穴'), null, Bp.faces.some((f) => f.kind === 'cyl' && f.hole) ? T('t.none.3c6b18', '(none)', '（なし）') : T('t.none-no-round-face-looking.dcc645', 'None (no round face looking toward its axis)', 'なし（軸のほうを向いた丸い面がありません）'));
+        rowsD(Bp.bosses || [], (n) => TF('t.outside-round.f3b21d', 'Outer diameter (× {0})', '外側の丸の直径（× {0}）', n));
       } else row(T('t.surface-area.412007', 'Surface area', '表面積'), { x: st.area, dim: 2, unit: u, approx: true });
       if (st.closed) {
         const vv = volVal(doc);
@@ -1483,7 +1483,7 @@
           const hole = B.holes.find((h) => h.faces.indexOf(F.id) >= 0);
           vals.push({ what: (F.hole && hole ? T('t.hole-diameter.293db2', 'Hole: diameter', '穴：直径') : F.hole ? T('t.round-hollow-diameter.729788', 'Round hollow: diameter', '丸いくぼみ：直径') : T('t.round-face-diameter.00cc85', 'Round face: diameter', '丸い面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(F.c)) },
             { what: F.hole && hole ? T('t.depth-of-the-hole.64d4f9', 'Depth of the hole', '穴の深さ') : T('t.length-along-its-axis.ca6422', 'Length along its axis', '軸の向きの長さ'), x: hole ? hole.len : F.len, dim: 1, unit: u(), table: !!(F.hole && hole) },
-            { what: T('t.angle-around.a6c4bc', 'Angle around', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
+            { what: T('t.angle-around.a6c4bc', 'Sweep angle', '回る角度'), x: F.sweep * 180 / Math.PI, dim: 'deg', table: false });
         } else if (F.kind === 'sph') vals.push({ what: (F.hollow ? T('t.round-hollow-diameter.729788', 'Round hollow: diameter', '丸いくぼみ：直径') : T('t.sphere-diameter.d53d26', 'Sphere: diameter', '球面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(F.c)) });
         else if (F.kind === 'plane') vals.push({ what: T('t.flat-face.5999fc', 'Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), raw: true, unit: T('t.its-normal.c0fe8f', '(its normal)', '（法線）'), table: false });
         vals.unshift({ what: T('t.area-of-the-face.ceb0d0', 'Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('t.round-face.4b9ecd', 'round face', '丸い面') : F.kind === 'sph' ? T('t.spherical-face.fc63dd', 'spherical face', '球面') : F.kind === 'plane' ? T('t.flat-face.4999ae', 'flat face', '平らな面') : T('t.curved-face.f42037', 'curved face', '曲面') });
@@ -1497,7 +1497,7 @@
         st.chain = { kind: E.closed ? 'loop' : 'line', pts: E.pts };
         const a = E.pts[0], b = E.pts[E.pts.length - 1];
         if (E.kind === 'line') Mb.show([{ what: TC('CAD', 't.edge.8440b9', 'Edge', '辺'), x: E.len, dim: 1, unit: u(), where: fmtPt(a) + ' – ' + fmtPt(b) }]);
-        else if (E.kind === 'circle') Mb.show([{ what: T('t.round-edge-diameter.b207a4', 'Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: E.len, dim: 1, unit: u(), table: false }]);
+        else if (E.kind === 'circle') Mb.show([{ what: T('t.round-edge-diameter.b207a4', 'Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.length-around.239700', 'Perimeter', '周の長さ'), x: E.len, dim: 1, unit: u(), table: false }]);
         else if (E.kind === 'arc') Mb.show([{ what: T('t.arc-length.a38527', 'Arc length', '円弧の長さ'), x: E.len, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.radius.e5aaea', 'Radius', '半径') + ' r', x: E.r, dim: 1, unit: u() }, { what: T('t.angle-of-the-arc.32e8ab', 'Angle of the arc', '円弧の角度'), x: E.sweep * 180 / Math.PI, dim: 'deg', table: false }]);
         else Mb.show([{ what: T('t.edge-a-curve.800e7a', 'Edge (a curve)', '辺（曲線）'), x: E.len, dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]);
         A.redraw3d();
@@ -1509,9 +1509,9 @@
         const E = edgeOf(i);
         st.chain = E;
         if (E.kind === 'line') { const a = E.pts[0], b = E.pts[E.pts.length - 1]; Mb.show([{ what: TC('CAD', 't.edge.8440b9', 'Edge', '辺'), x: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dim: 1, unit: u(), approx: true, where: fmtPt(a) + ' – ' + fmtPt(b) }]); }
-        else if (E.kind === 'round') Mb.show([{ what: T('t.round-edge-diameter.b207a4', 'Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), approx: true, where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: E.per, dim: 1, unit: u(), approx: true, table: false }],
+        else if (E.kind === 'round') Mb.show([{ what: T('t.round-edge-diameter.b207a4', 'Round edge: diameter', '丸い辺：直径') + ' ⌀', x: 2 * E.r, dim: 1, unit: u(), approx: true, where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(E.c)) }, { what: T('t.length-around.239700', 'Perimeter', '周の長さ'), x: E.per, dim: 1, unit: u(), approx: true, table: false }],
           T('t.the-diameter-of-the-circle.7f229e', 'The diameter of the circle through the corners of the edge (a mesh has straight pieces)', '辺の角を通る円の直径です（メッシュは直線の組み合わせです）'));
-        else Mb.show([{ what: T('t.edge-all-around.48b77d', 'Edge all around', '一周の辺'), x: E.per, dim: 1, unit: u(), approx: true, where: '' }]);
+        else Mb.show([{ what: T('t.edge-all-around.48b77d', 'Closed edge', '一周の辺'), x: E.per, dim: 1, unit: u(), approx: true, where: '' }]);
         A.redraw3d();
         return true;
       }

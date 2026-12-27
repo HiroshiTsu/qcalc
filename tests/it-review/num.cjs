@@ -2,7 +2,7 @@
 // 12-13 (review 4, R4-11, R4-12, R4-13 and the idea I-06), on the tool as shown (harness.cjs: the product's it.js and it-num.js opened
 // by window.QIT.open in Chromium, the mode chosen and the fields set as the page does; the answer, the notes, the table and the buttons
 // read from the page). No engine here: the exact value of the tool is "—" (tests/ui/test-num200.js checks it with the engine).
-//   NE01 (R4-11) (−2)^3 = −8 and ln(1) = 0 in the rows "k digits, rounded" and "k digits, cut" for every k from 1 to 30 (were "—" or
+//   NE01 (R4-11) (−2)^3 = −8 and ln(1) = 0 in the rows "k digits, rounded" and "k digits, truncated" for every k from 1 to 30 (were "—" or
 //        ≈ −1.11 × 10^−16 for some k, which ones depending on the JavaScript engine); other values exact with any number of digits:
 //        2^3, (−2)^2, (−1)^5, 2^(−1), 10^2, 4^0.5, exp(0), √4
 //   NE02 (R4-11) the same in Node's JavaScript (another V8) through the parts of the tool (exRead, exDec, dText)
@@ -41,8 +41,8 @@ function press(T_, label) {
   b.click();
   return T_.calls.slice();
 }
-// rows of the table: the value of "k digits, rounded" and "k digits, cut" (the last two rows of the four ways, before the truncation row)
-const decRows = (r, k, J) => { const a = r.rows.find((x) => x[0] === (J ? k + ' 桁・四捨五入' : k + ' digits, rounded')), b = r.rows.find((x) => x[0] === (J ? k + ' 桁・切り捨て' : k + ' digits, cut')); return [a ? a[1] : null, b ? b[1] : null]; };
+// rows of the table: the value of "k digits, rounded" and "k digits, truncated" (the last two rows of the four ways, before the truncation row)
+const decRows = (r, k, J) => { const a = r.rows.find((x) => x[0] === (J ? k + ' 桁・四捨五入' : k + ' digits, rounded')), b = r.rows.find((x) => x[0] === (J ? k + ' 桁・切り捨て' : k + ' digits, truncated')); return [a ? a[1] : null, b ? b[1] : null]; };
 
 (async () => {
   const S = await start(), C = counter(), check = C.check;

@@ -53,7 +53,7 @@ const notesOf = (page, sel) => page.evaluate((sel) => Array.from(Array.from(docu
   const a9 = await sets('A = {ａ, ｂ, １}', 'A ∩ {a, 1}'), a10 = await sets('A = {1..5}', '{x | x > 3}');
   check('IL03', 'sets: U with the sets of the expression (7 kept, said), ⊂ of equal sets said, Ā and A̅, {1, …, 10}, the set-builder, full-width; a rule without a range said',
     a1.ans === '{7}' && /and those written in the expression/.test(a1.notes) && /false/.test(a2.ans) && /Read ⊂ as a proper subset/.test(a2.notes) && a3.ans === '{4, 5, 6}' && a4.ans === '{1, 4, 5, 6}' && a5.ans === '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}'
-    && a6.ans === '{4, 5, 6, 7, 8, 9, 10}' && a7.ans === '{2, 4, 6, 8, 10, 12}' && a8.ans === '{1, 12, 15, 18}' && a9.ans === '{1, a}' && /Say where x runs/.test(a10.msg), { a1, a2: a2.notes, a3: a3.ans, a4: a4.ans, a5: a5.ans, a6: a6.ans, a7: a7.ans, a8, a9: a9.ans, a10: a10.msg });
+    && a6.ans === '{4, 5, 6, 7, 8, 9, 10}' && a7.ans === '{2, 4, 6, 8, 10, 12}' && a8.ans === '{1, 12, 15, 18}' && a9.ans === '{1, a}' && /Give the range of x/.test(a10.msg), { a1, a2: a2.notes, a3: a3.ans, a4: a4.ans, a5: a5.ans, a6: a6.ans, a7: a7.ans, a8, a9: a9.ans, a10: a10.msg });
   // IL04
   await page.evaluate(() => window.QalcLearn.it('pert')); await sleep(900);
   const pert = async (t) => page.evaluate(async (t) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), ta = p.querySelector('textarea'); ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 600)); return { ans: (p.querySelector('.it-ans') || {}).textContent || '', notes: Array.from(p.querySelectorAll('.it-note')).map((x) => x.textContent).join(' | ') }; }, t);

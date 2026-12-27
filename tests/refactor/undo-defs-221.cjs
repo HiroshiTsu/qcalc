@@ -1,4 +1,4 @@
-// fix/undo-defs-221 (2.2.1, RS-1): Undo of "Reset everything…" and "Read data…" and the user's variables and functions.
+// fix/undo-defs-221 (2.2.1, RS-1): Undo of "Reset everything…" and "Import data…" and the user's variables and functions.
 //   RD-01  one definition not answered (the engine stopped or started again in the middle): made once more; all of them are back
 //   RD-02  none answered: the copy stays, with what is left only (not the keys, which are back), and the mark is open for the next start; until
 //          then it counted as done and the copy was deleted: the variables and functions were gone

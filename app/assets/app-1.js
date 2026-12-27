@@ -2325,9 +2325,9 @@
     };
     const keys = sy.keysOf(cur, mine, lang);
     /** @type {Array<[string, Object]>} */
-    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
+    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'Previous field', '前の分野') }],
       [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', pop: true, title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
-      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
+      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'Next field', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
       // ((2.2.1, the owner's choice A) the last cell, where = is on the other pages: = works it out (blue, "Calculate"; the = of the relations types it). A field of 20 keys has no free cell
@@ -2747,7 +2747,7 @@
   function rpnUndo() {
     if (keyTurn.wait(rpnUndo, '↶')) return;
     const s = RPN.undo.pop();
-    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
+    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to undo', '取り消すものはありません'), 1400); return; }
     try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
     rpnSave(); rpnPaint();
   }
@@ -2781,7 +2781,7 @@
     rpnEl.textContent = '';
     const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
     rpnEl.append(el('div', { class: 'rpn-btns' },
-      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
+      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: remove X', 'ドロップ：X を取り除く'), rpnDrop),
       btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Undo the last change to the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
     const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
     const rows = el('div', { class: 'rpn-rows' });
@@ -2839,7 +2839,7 @@
         () => { PROG.signed = !PROG.signed; progSave(); progPaint(); })));
     const vals = el('div', { class: 'prog-vals' });
     for (const b of [16, 10, 8, 2]) {
-      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'no whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
+      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'not a whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
         el('b', { text: BASE_LABEL[String(b)] }), el('span', { class: 'pv-n', text: P ? P[b] : '—' }));
       if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('t.copied.918ed5', 'Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
       vals.append(x);
@@ -2854,7 +2854,7 @@
   // ---- "Undo" for an expression that was cleared (AC) or replaced (history, examples)
   const undoEl = $('#undo');
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
-  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View whole', '全体を見る') });
+  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View in full', '全体を見る') });
   wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
   undoEl.parentNode.append(wholeBtn);
   let undoText = null;
@@ -5516,7 +5516,7 @@
     // (energy into a frequency or a temperature, 3 thm to Bq: the answer is in Bq, and so is the dimension it tells; the engine puts its constant J_to_Hz into what it has read, r.parsed: QCalc実装3)
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
-    const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
+    const how = over ? tr('t.one-over-it.31acd1', 'reciprocal', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
     const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit);
     // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in a unit that is of one quantity alone, KINDS: in Hz 1 is a turn, and 60 rpm is no 6.28 Bq; nor from one, 50 Hz is not 50 rad/s, but 2π × 50 Hz is 314)
     const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !kTo && (!kFrom || (kFrom === 1 && /π|pi(?![a-z])|rad/.test(had)));
@@ -7560,7 +7560,7 @@
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
       ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
       ['stats', P.valCols >= 2 ? tr('t.use-them-as-data-of-the.f61291', 'Use them as data of the statistics (x and y)', '統計のデータにする（x と y）') : tr('t.use-them-as-data-of-the.a87d3d', 'Use them as data of the statistics (values)', '統計のデータにする（値）')]];
-    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix of them', '行列にする')]);
+    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix from them', '行列にする')]);
     // ((1.16.2, H) lines of the history, as if each were typed and = pressed; not while a line of the history is edited)
     if (!histEdit) acts.push(['hist', tr('t.make-them-lines-of-the.66516c', 'Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
     const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek) + (P.said ? '\n' + P.said : ''), acts);
@@ -7638,7 +7638,7 @@
     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for all the rows, and room beside the lines with ★
     if (!histStore.room(items.length, true) || !histStore.room()) return;
-    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
+    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Add them', '入れる')))) { focusExpr(); return; }
     const before = history.slice(), defs0 = await userDefs();
     const added = [], failed = [];
     let stop = false;
@@ -7653,7 +7653,7 @@
     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
     const left = items.length - added.length - failed.length;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69) the lines that are still in the history (a line taken away at once by the 300 is not counted as put in)
-    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
+    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines added to the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '計算できなかった {0} 行は除きました（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
@@ -7683,7 +7683,7 @@
     await engineAsHistory(true, new Set());
     invalidateCatalogs();
     await refreshDefined();
-    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
+    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines removed from the history', '{0} 行を履歴から取り消しました', added.length), 2200);
     exprChanged();
   }
   // { rows } (a matrix written out), { lines, cut } (a table: through tableIn), or null (no table)
@@ -8980,7 +8980,7 @@
     // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
     // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
     // its height, and "View whole" in its ⋯ as before)
-    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('t.view-whole.dd7512', '#{0}: view whole', '#{0}：全体を見る', h.n) }));
+    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('t.view-whole.dd7512', '#{0}: view in full', '#{0}：全体を見る', h.n) }));
     // (1.16.0, feature/hist-excel: while choosing lines, touching and holding one chooses all the lines from the one chosen
     // last to it, as a range of cells)
     bindLongPress(item, () => { if (!histSel) historyMenu(h); else selectRange(item); }, (target) => {
@@ -9272,7 +9272,7 @@
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result, false, true), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
-      ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
+      ['whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
       ['copy-tex', tr('t.copy-as-latex.d637cb', 'Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
       ['share-img', tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有')], // ((1.22.0, 4) with the small "QCalc" in the corner (setting))
@@ -9756,7 +9756,7 @@
     if (!String(expr || '').trim()) return;
     const seq = wholeGen.next(), live = () => wholeGen.current(seq);
     const r0 = hh0 ? null : liveRes;
-    const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
+    const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
     const zoom = el('div', { class: 'wv-zoom' });
@@ -10834,7 +10834,7 @@
           steps.push(r ? [tr('t.a-b-a-2ab-b.32102f', '(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
             : [tr('t.a-b-a-2ab-b.53f3e2', '(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
           steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
-        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
+        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the expression times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
         else steps.push([trf('t.write-the-power-as-a-square.04073e', 'Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
         const last = steps[steps.length - 1][1];
         if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), collect(t)]);
@@ -11346,7 +11346,7 @@
     const seq = stepGen.next(), live = () => stepGen.current(seq);
     const sh = $('#sheet');
     sh.textContent = '';
-    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
+    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Method', '解き方'), hidden: true });
     const list = el('ol', { class: 'st-list', 'aria-live': 'polite' });
     const msg = el('div', { class: 'st-msg', text: tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
     const bNext = tapButton({ class: 'st-next', text: tr('t.next-line.56b522', 'Next line', '次の 1 行'), disabled: true }, () => reveal(1));
@@ -12532,7 +12532,7 @@
       ['h-search', tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索')],
       ['h-select', tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
       ['export', tr('t.export-the-history-csv-file.b16525', 'Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
-      ['import', tr('t.read-a-history-file-csv-file.c77774', 'Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['import', tr('t.read-a-history-file-csv-file.c77774', 'Import a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
       ['clear', tr('t.clear-the-whole-history.88e639', 'Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
@@ -13086,7 +13086,7 @@
     tr('t.the-at-the-top-right-is-the.79924c', 'The 🕘 at the top right is the menu of the history (export, clear). The ⋯ at the left of a result is the menu of that result, the same as touching and holding it.', '右上の 🕘 は履歴のメニュー（書き出し・消去）です。結果の左の ⋯ は、その結果のメニューです（長押しと同じ）。'),
     tr('t.draw-graphs-with-graph-in.5dac2a', 'Draw graphs with "Graph" in the menu: 2D graphs of y = f(x) and 3D graphs of z = f(x, y). Expressions with derivatives or integrals such as diff(x^3 − 3x) can be drawn as they are.', 'グラフはメニューの「グラフ」から。y = f(x) の 2D と、z = f(x, y) の 3D が描けます。diff(x^3 − 3x) のように、微分や積分の式もそのまま描けます。'),
     tr('t.an-expression-cleared-with.06cb4e', 'An expression cleared with AC comes back with "Undo", which appears right after.', 'AC で消した式は、すぐ後に出る「元に戻す」で戻せます。'),
-    tr('t.the-solids-in-tools-include.2911db', 'The solids in "Tools" include a frustum of a cone, a hemisphere, a spherical cap, an ellipsoid, prisms and a pipe, and "Tanks: liquid and level" gives the amount of liquid in a tank lying down or standing, a sphere or a cone with its point down from the height of the liquid (with how full it is), and the height for an amount (1000 L). Round sizes can be typed as diameters; volumes can be shown in L, mL, m³, cm³, US gal or ft³, and a material (water, concrete, iron…) gives the weight.',
+    tr('t.the-solids-in-tools-include.2911db', 'The solids in "Tools" include a frustum of a cone, a hemisphere, a spherical cap, an ellipsoid, prisms and a pipe, and "Tanks: liquid and level" gives the amount of liquid in a horizontal or vertical tank, a sphere or a cone with its point down from the height of the liquid (with how full it is), and the height for an amount (1000 L). Round sizes can be typed as diameters; volumes can be shown in L, mL, m³, cm³, US gal or ft³, and a material (water, concrete, iron…) gives the weight.',
       '「道具」の「立体の図形」には円錐台・半球・球欠・楕円体・角柱・パイプもあります。「容器の液量」では、横置き・縦置きの円筒、球形、下向きの円錐のタンクについて、液面の高さから液量（満杯に対する割合も）、液量（1000 L など）から高さを求められます。丸い形の大きさは直径でも入力できます。体積は L・mL・m³・cm³・US gal・ft³ で表示でき、材料（水・コンクリート・鉄など）を選ぶと重さも分かります。'),
     tr('t.areas-lengths-and-volumes-of.5b0f4f', 'Areas, lengths and volumes of shapes: "Tools" in the menu. Search for what you want to do (for example "tank" or "volume") or choose a tool from its group, type the sizes, and the results appear at once. Tap a result to put its expression into the input field, keep it in the history or copy it. In a graph, "Area and length" shades the area, and its edges can be dragged.', '図形の面積・長さ・体積は、メニューの「道具」で求められます。やりたいこと（例：「タンク」「体積」）で探すか、まとまりから道具を選び、大きさを入力すると、すぐに結果が表示されます。結果をタップすると、式を入力欄に入れる・履歴に残す・コピーができます。グラフでは「面積・長さ」で面積に色が付き、両端をドラッグして範囲を変えられます。'),
     tr('t.in-area-and-length-of-a-2d.cb5277', 'In "Area and length" of a 2D graph, the switch shows the area or the length (the perimeter between two functions), calculated again whenever the range changes. "Make a solid ▾" turns the shaded region once around the x axis, the y axis, y = k or x = k: the volume, the curved surfaces and the surface with the end faces, exact when possible, with the formula used (thin disks, rings or cylinders) and a 3D view. Where the region is on both sides of the axis, the overlap counts once.', '2D グラフの「面積・長さ」では、切り替えで面積か長さ（2 つの関数の間なら周の長さ）を求め、範囲を変えると計算し直します。「立体にする ▾」では、色の付いた部分を x 軸・y 軸・y = k・x = k のまわりに 1 回転させた立体の体積、曲面の面積、端の面を含む表面積を求めます（できるときは厳密な値）。使った式（薄い円板・穴のあいた円板・薄い円筒を重ねる方法）も示し、3D でも見られます。領域が軸の両側にあるときは、重なる部分を 1 回だけ数えます。'),
@@ -14334,7 +14334,7 @@
     if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
     await refreshDefined();
-    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was undone', '{0} の定義を取り消しました', shown), 2500);
     if (CF.id) formChanged(); else exprChanged();
     return '';
   } });
@@ -15648,7 +15648,7 @@
   function digitsNow(key) {
     if (inGroup(key)) {
       const d = digits(), parts = [d.mode === 'auto' ? tr('t.recommended.9ef937', 'Recommended', 'おすすめ') : digitsDesc({ m: d.mode, n: d.n })];
-      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'each kind on its own', '量の種類ごと'));
+      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'set for each kind', '量の種類ごと'));
       if (d.pic.mode !== 'auto') parts.push(tr('t.3d-picture.34249b', '3D picture: ', '3D の絵：') + digitsDesc({ m: d.pic.mode, n: Math.min(d.pic.n, DIG_MAX) }));
       if (d.round !== 'half') parts.push(d.round === 'down' ? tr('t.rounded-down.24bbc0', 'rounded down', '切り捨て') : tr('t.rounded-up.27b58a', 'rounded up', '切り上げ'));
       if (!d.zeros) parts.push(tr('t.no-trailing-zeros.fab412', 'no trailing zeros', '末尾の 0 なし'));
@@ -16160,7 +16160,7 @@
         tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
       ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を表示'), 'bool',
         tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the frames drawn per second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
-      ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
+      ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Logic and set symbols (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
         tr('t.how-the-tools-of-it-write.652dc5', 'How the IT tools write AND, OR, NOT and the complement. Both ways are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('t.color-theme.eb1abc', 'Color theme', '配色テーマ'), THEMES, tr('t.the-color-of-the-keys-and.b81b27', 'The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
@@ -16287,8 +16287,8 @@
             const sel = el('select', { 'aria-label': label });
             const optChars = el('option', { value: 'chars' });
             sel.append(el('option', { value: 'edge', text: tr('t.at-the-right-edge.933d0e', 'At the right edge', '右端で折り返す') }), optChars, el('option', { value: 'none', text: tr('t.never-scroll-sideways.534d1f', 'Never (scroll sideways)', '折り返さない（横にスクロール）') }));
-            const num = el('input', { type: 'number', class: 'wrap-n', min: String(WRAP_MIN), max: String(WRAP_MAX), step: '1', inputmode: 'numeric', 'aria-label': tr('t.characters-in-a-line.f9b8be', 'Characters in a line', '1 行の文字数') });
-            const nrow = el('label', { class: 'wrap-row' }, el('span', { text: tr('t.characters-in-a-line.f9b8be', 'Characters in a line', '1 行の文字数') }), num, el('span', { class: 'wrap-u', text: trf('t.to.4e5835', '({0} to {1})', '（{0}〜{1}）', WRAP_MIN, WRAP_MAX) }));
+            const num = el('input', { type: 'number', class: 'wrap-n', min: String(WRAP_MIN), max: String(WRAP_MAX), step: '1', inputmode: 'numeric', 'aria-label': tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') });
+            const nrow = el('label', { class: 'wrap-row' }, el('span', { text: tr('t.characters-in-a-line.f9b8be', 'Characters per line', '1 行の文字数') }), num, el('span', { class: 'wrap-u', text: trf('t.to.4e5835', '({0} to {1})', '（{0}〜{1}）', WRAP_MIN, WRAP_MAX) }));
             const show = () => { sel.value = wrapMode(); num.value = String(wrapChars()); optChars.textContent = trf('t.after-characters.f0ff09', 'After {0} characters', '{0} 文字で折り返す', wrapChars()); nrow.hidden = sel.value !== 'chars'; };
             sel.addEventListener('change', () => { S.wrap = sel.value; settingsChanged(); show(); });
             num.addEventListener('change', () => {
@@ -16368,7 +16368,7 @@
         lastOut ? el('div', { class: 's backup-last', text: trf('t.last-exported.6f4bdb', 'Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(lastOut / 1000)) }) : null),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
-      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
+      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Import data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
@@ -16839,7 +16839,7 @@
     tank_heads: tr('t.tanks-with-heads-too-the.3ab90d', 'Tanks with heads too: the amount of liquid from its level', '鏡板の付いたタンクでも、液面の高さから液量が分かります'),
     profile: tr('t.volume-weight-and-surface.3e578f', 'Volume, weight and surface from the diameters you measured', '測った直径から、体積・重さ・表面積が分かります'),
     stl: tr('t.print-the-solids-you-made-on.ae1b7e', 'Print the solids you made with a 3D printer', '作った立体を 3D プリンターで印刷できます'),
-    share_pro: tr('t.send-the-turning-3d-graph-as.a7af2c', 'Send the turning 3D graph as a GIF', '回る 3D グラフを GIF で送れます'),
+    share_pro: tr('t.send-the-turning-3d-graph-as.a7af2c', 'Send the rotating 3D graph as a GIF', '回る 3D グラフを GIF で送れます'),
     notes: tr('t.keep-several-memos-and-save.fb010c', 'Keep several notes and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
     sliders3d: tr('t.move-the-letters-of-a-3d.6d837a', 'Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('t.fit-a-curve-of-degree-2-to-4.4a09cd', 'Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
@@ -16877,7 +16877,7 @@
     notes: ['📝', tr('t.more-calculation-notes-saved.4df2b9', 'More calculation notes, saved as files', '計算メモの 2 つ目以降と書き出し'), tr('t.several-memos-of.e533fc', 'Several calculation notes, and saving them as text or CSV (the first one is free)', '計算メモをいくつも作り、テキストや CSV で保存（1 つ目のメモは無料）')],
     share_pro: ['🎞', tr('t.gif-and-pictures-at-full.cc3895', 'GIF and pictures at full resolution', 'GIF と高解像度の画像'), tr('t.the-3d-graph-and-a-slider.5544d2', 'The 3D graph and a moving slider as an animated picture (GIF), and pictures of the graphs at full resolution', '3D グラフやスライダーの動きを動く画像（GIF）で、グラフの画像を高い解像度で共有')],
     sliders3d: ['🎛', tr('t.sliders-in-3d.0b4d8f', 'Sliders in 3D', '3D のスライダー'), tr('t.change-a-letter-such-as-a-in.57eff2', 'Change a letter such as a in a sin(x) cos(y) with a slider in the 3D graph (in 2D it is free)', '3D グラフで a sin(x) cos(y) の a などをスライダーで動かす（2D は無料）')],
-    notes_table: ['▦', tr('t.table-mode-of-the.0473ca', 'Table mode of the calculation notes', '計算メモの表'), tr('t.columns-with-names-and-a.db1ba0', 'Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files read in and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
+    notes_table: ['▦', tr('t.table-mode-of-the.0473ca', 'Table mode of the calculation notes', '計算メモの表'), tr('t.columns-with-names-and-a.db1ba0', 'Columns with names and a formula (amount = qty × price), the total and the average of each column with units, CSV files imported and saved', '名前と式のある列（金額 = 数量 × 単価）、列ごとの単位つきの合計と平均、CSV の読み込みと保存')],
     trading: ['🛡', tr('t.margin-and-position-sizing.1d40ce', 'Margin and position sizing', '信用取引と建玉の計算'), tr('t.the-maintenance-ratio-and.c77ead', 'The maintenance ratio and the margin-call price, the shares from a stop with risk:reward, the interest and lending fee by the day', '委託保証金維持率と追証の株価、損切りからの株数とリスクリワード、金利・貸株料の日割り')],
     stats_fit: ['📈', tr('t.regression-curves.e4a160', 'Regression curves', '回帰曲線'), tr('t.for-two-columns-choose-a.b1b688', 'For two columns, choose a polynomial of degree 2 to 4, an exponential, a power or a logarithmic curve: its formula, R², prediction and graph (the straight line stays free)', '2 列のデータで、2〜4 次の多項式・指数・累乗・対数の曲線を選び、式・決定係数・予測・グラフを出す（直線は無料）')],
     physics_own: ['⚛', tr('t.your-own-physics-formulas.4b4a92', 'Your own physics formulas', '自分の物理の公式'), tr('t.save-the-formulas-you-write.447df0', 'Save the formulas you write (F = m a) in the list of physics formulas; using one once is free', '自分で書いた公式（F = m a など）を物理の公式の一覧に保存できます（1 回使うだけなら無料）')],
@@ -17522,7 +17522,7 @@
         + (same ? ' ' + trf('t.of-them-are-in-the-history.78309e', '({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
         + (differ ? ' ' + (differ === 1 ? tr('t.1-line-with-a-different.ebea30', '(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
           : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
-      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
+      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Replace the history with them', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
       if (how === 'add' && !fresh.length) {
         if (!stars.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
@@ -17936,7 +17936,7 @@
     const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
     const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of your earlier data could not be restored.', '前のデータの一部を戻せませんでした。')];
     if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not restored: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
-    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
+    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not restored: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
     const said = messageSheet(text.join('\n'), true);
     if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
     return said;
@@ -17986,8 +17986,8 @@
     toastHold = clock.now() + left;
     const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
     const done = ru.kind !== 'import' ? tr('t.reset-done.0e1714', 'Reset done', 'リセットしました')
-      : failed ? trf('t.data-read-in-of-your.01875f', 'Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
-        : tr('t.data-read-in.022eb0', 'Data read in', 'データを読み込みました');
+      : failed ? trf('t.data-read-in-of-your.01875f', 'Data imported ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
+        : tr('t.data-read-in.022eb0', 'Data imported', 'データを読み込みました');
     setTimeout(() => toast.undo(done, Math.max(1500, left - 300), { before: ru, put: resetUndo }), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
@@ -18309,7 +18309,7 @@
     if (e === 'big' || e === 'too-big') return tr('t.the-file-is-too-large-16-mb.534176', 'The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
     if (e === 'newer') return tr('t.this-file-was-made-by-a.2178b2', 'This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
     if (e === 'format' || e === 'json') return tr('t.this-is-not-a-data-file-of.a3a3f6', 'This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
-    if (e === 'empty') return tr('t.there-is-nothing-in-this.0d3a9d', 'There is nothing in this file to read back', 'このファイルには、戻せるものがありません');
+    if (e === 'empty') return tr('t.there-is-nothing-in-this.0d3a9d', 'There is nothing to restore in this file', 'このファイルには、戻せるものがありません');
     return tr('t.the-file-could-not-be-read.f40929', 'The file could not be read', 'ファイルを読み込めませんでした');
   }
   // the event "backupfile" (from the phone, or from the browser's file picker in the same form)
@@ -18337,7 +18337,7 @@
     for (const b of Object.values(boxes)) b.addEventListener('change', upd);
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) backupApply(got, chosen); });
     const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
-    sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
+    sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Import data: choose what to restore', 'データを読み込む：戻すものを選びます') }),
       ...(made ? [el('div', { class: 'reset-note backup-made', text: made })] : []), ...rows, // (UL-08: "null" was written for a file without its date)
       el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo is shown for a few seconds afterward.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));

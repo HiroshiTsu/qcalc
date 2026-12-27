@@ -159,7 +159,7 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'gauss', label: T('t.gauss-jordan.e9379d', 'Gauss–Jordan', '掃き出し法'),
-      fields: [['m', T('t.augmented-matrix-a-b-one-row.e0c833', 'Augmented matrix [A | b] (one row a line)', '拡大係数行列 [A | b]（1 行に 1 つ）'), '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', { multi: true, rows: 4 }]],
+      fields: [['m', T('t.augmented-matrix-a-b-one-row.e0c833', 'Augmented matrix [A | b] (one row per line)', '拡大係数行列 [A | b]（1 行に 1 つ）'), '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', { multi: true, rows: 4 }]],
       ex: [[T('t.3-equations.2f99f8', '3 equations', '3 元'), { m: '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3' }], [TC('numbers', 't.fractions.9f62f4', 'Fractions', '分数'), { m: '1 2 | 1\n3 4 | 2' }], [T('t.no-solution.629ede', 'No solution', '解なし'), { m: '1 1 | 2\n2 2 | 5' }], [T('t.infinitely-many.86d2c8', 'Infinitely many', '解が無数'), { m: '1 2 3 | 6\n2 4 6 | 12\n1 1 1 | 3' }]],
       hint: T('t.row-operations-swap-two-rows.7b9a1f', 'Row operations: swap two rows, divide a row by its pivot, subtract a multiple of the pivot row from the others, until the left side is the identity (reduced row echelon form). Exact fractions all the way. A row 0 … 0 | c (c ≠ 0): no solution; fewer pivots than unknowns: infinitely many.', '行の基本変形：2 行の入れ替え、行をピボットで割る、ほかの行からピボット行の倍数を引く、を左側が単位行列になるまで（簡約階段形）。最後まで分数で正確に計算します。0 … 0 | c（c ≠ 0）の行があれば解なし、ピボットが未知数より少なければ解は無数。'),
       input: (v) => H.oneLine(v.m),
@@ -189,7 +189,7 @@
         return { ans, sub, note: check, steps, stepsTitle: TF('t.row-operations.7ff01f', 'Row operations ({0})', '行の基本変形（{0} 手）', g.steps.length), blocks: [block(T('t.reduced-row-echelon-form.308ff5', 'Reduced row echelon form', '簡約階段形'), el('pre', { class: 'it-mono it-mat', text: matText(M) }))], answer: H.oneLine(v.m) + ' → ' + ans };
       } },
     { k: 'mat', label: T('t.determinant-inverse.4fceb8', 'Determinant, inverse', '行列式・逆行列'),
-      fields: [['m', T('t.matrix-one-row-a-line.e70e76', 'Matrix (one row a line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3 }], ['op', T('t.find.df251b', 'Find', '求めるもの'), 'det', { pick: [['det', T('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', T('t.inverse.bbe739', 'Inverse', '逆行列')], ['tr', T('t.transpose.fa2574', 'Transpose', '転置')], ['rank', T('t.rank.dd48a1', 'Rank', '階数')]] }]],
+      fields: [['m', T('t.matrix-one-row-a-line.e70e76', 'Matrix (one row per line)', '行列（1 行に 1 つ）'), '2 1 3\n0 -1 4\n1 2 0', { multi: true, rows: 3 }], ['op', T('t.find.df251b', 'Find', '求めるもの'), 'det', { pick: [['det', T('t.determinant.41aa45', 'Determinant', '行列式')], ['inv', T('t.inverse.bbe739', 'Inverse', '逆行列')], ['tr', T('t.transpose.fa2574', 'Transpose', '転置')], ['rank', T('t.rank.dd48a1', 'Rank', '階数')]] }]],
       ex: [['3 × 3', { m: '2 1 3\n0 -1 4\n1 2 0' }], ['2 × 2', { m: '4 7\n2 6' }], [T('t.singular.bcdc15', 'Singular', '特異'), { m: '1 2 3\n4 5 6\n7 8 9' }], ['4 × 4', { m: '1 0 2 -1\n3 0 0 5\n2 1 4 -3\n1 0 5 0' }]],
       hint: T('t.2-2-ad-bc-3-3-sarrus-rule.43ad96', '2 × 2: ad − bc. 3 × 3: Sarrus’ rule (three products down minus three up). Larger: elimination to a triangle, the product of the diagonal (a swap changes the sign). The inverse: Gauss–Jordan on [A | I]; none when det = 0. The engine checks det and the inverse.', '2 × 2：ad − bc。3 × 3：サラスの方法（右下がりの 3 つの積 − 右上がりの 3 つの積）。それより大きいとき：掃き出しで三角行列にして対角の積（行を入れ替えると符号が変わる）。逆行列：[A | I] を掃き出し法で。det = 0 なら逆行列はありません。行列式と逆行列はエンジンで確かめます。'),
       input: (v) => v.op + ': ' + H.oneLine(v.m),

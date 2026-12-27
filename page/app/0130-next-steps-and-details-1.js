@@ -399,7 +399,7 @@
     if (!String(expr || '').trim()) return;
     const seq = wholeGen.next(), live = () => wholeGen.current(seq);
     const r0 = hh0 ? null : liveRes;
-    const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
+    const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
     const zoom = el('div', { class: 'wv-zoom' });

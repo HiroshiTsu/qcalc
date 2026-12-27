@@ -22,7 +22,7 @@
   - 'button "⚖ Unit price: which is cheaper Price per 100 g, 100 mL or piece"'
   - button "👥 Split the bill Each person’s share, rounded"
   - heading "Money" [level=2]
-  - button "🏠 Loan Monthly payment, interest in all, table"
+  - button "🏠 Loan Monthly payment, total interest, table"
   - button "🐷 Savings and compound interest What a monthly saving grows to"
   - heading "Stocks and investing" [level=2]
   - button "💹 Stock profit and loss Profit or loss with the fees and the tax (tax-free too)"
@@ -33,7 +33,7 @@
   - button "📆 Margin interest and lending fee The cost of holding a margin position, by the day"
   - button "💱 Foreign stocks in your money Value and profit with the exchange rate, split into price and rate"
   - heading "Dates and times" [level=2]
-  - button "📅 Dates Days between, n days after, age"
+  - button "📅 Dates Days between, n days later, age"
   - button "⏱ Times h:mm plus or minus, hours worked and pay"
   - heading "Conversion" [level=2]
   - button "⇄ Convert units and currencies Length, weight, volume, temperature, fuel economy, currencies…"

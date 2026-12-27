@@ -37,7 +37,7 @@
     ['split', 'shop', '👥', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), tr('t.each-person-s-share-rounded.e4dbca', 'Each person’s share, rounded', '1 人分（端数の扱い）'),
       'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang',
       () => openSplitTool()],
-    ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, interest in all, table', '毎月の返済額、利息の合計、返済表'),
+    ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, total interest, table', '毎月の返済額、利息の合計、返済表'),
       'loan mortgage payment monthly interest repayment ローン 住宅ローン 返済 毎月 利息 元利均等 元金均等 ろーん Kredit Darlehen Rate Zinsen préstamo hipoteca cuota intereses prêt crédit mensualité intérêts 대출 상환 이자 貸款 房貸 還款 利息 prestito mutuo rata interessi rimborso empréstimo financiamento parcela prestação juros pinjaman kredit cicilan angsuran bunga KPR',
       () => openLoanTool()],
     ['savings', 'money', '🐷', tr('t.savings-and-compound.b04ce3', 'Savings and compound interest', '積立と複利'), tr('t.what-a-monthly-saving-grows.0affde', 'What a monthly saving grows to', '毎月の積立がいくらになるか'),
@@ -65,7 +65,7 @@
     ['fxstock', 'invest', '💱', tr('t.foreign-stocks-in-your-money.633222', 'Foreign stocks in your money', '外国株を自国通貨で'), tr('t.value-and-profit-with-the.b4e79a', 'Value and profit with the exchange rate, split into price and rate', '為替レートで評価額と損益（株価と為替の分）'),
       'foreign stock us stocks exchange rate currency dollar profit fx 外国株 米国株 海外株 為替 円 ドル 為替差益 為替差損 がいこくかぶ かわせ ausländische Aktien Wechselkurs acciones extranjeras tipo de cambio actions étrangères taux de change 해외주식 미국주식 환율 外國股票 美股 匯率 azioni estere cambio valuta ações estrangeiras câmbio saham luar negeri kurs',
       () => openFxStockTool()],
-    ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days after, age', '日数の差、○日後、年齢'),
+    ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days later, age', '日数の差、○日後、年齢'),
       'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender',
       () => openDateTool()],
     ['time', 'time', '⏱', tr('t.times.4b0f91', 'Times', '時間'), tr('t.h-mm-plus-or-minus-hours.3b69de', 'h:mm plus or minus, hours worked and pay', '時:分の足し引き、勤務時間と給料'),
@@ -462,7 +462,7 @@
     if (!k || k === itBandKind) return;
     itBandKind = k;
     itBand.textContent = '';
-    itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Signs of sets', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Signs of logic', '論理の記号'));
+    itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Set symbols', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Logic symbols', '論理の記号'));
     const signs = k === 'sets' ? ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }', '|'] : ['¬', '∧', '∨', '⊕', '→', '↔', '( )'];
     for (const sg of signs) itBand.append(tapButton({ class: 'chip it-band-b', type: 'button', text: sg }, () => { const pair = { '{ }': '{}', '( )': '()' }; if (pair[sg]) insert(pair[sg], 1); else insert(sg); exprChanged(true); }));
     itBand.append(tapButton({ class: 'chip it-band-b it-band-open', type: 'button', text: k === 'sets' ? tr('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図') + ' ›' : tr('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表') + ' ›' }, async () => {
@@ -521,7 +521,7 @@
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Recently used', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -951,7 +951,7 @@
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
         }
-        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
+        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it applies: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'Common mistake: ', 'よくある間違い：') }), F[7]));
       };
       const physGen = QalcCore.async.latest('physics');
       const run = QC.fn.answersOf([outs], async () => {

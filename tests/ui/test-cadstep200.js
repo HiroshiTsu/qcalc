@@ -52,7 +52,7 @@ function iges() {
   const exactTop = 4000 - Math.PI * (4 * 4.3 * 4.3 + 121), surf = 2 * exactTop + 1600 + 1000 + 4 * 2 * Math.PI * 4.3 * 10 + 2 * Math.PI * 11 * 10, volX = 10 * exactTop;
   check('CS01', 'STEP: mm, 11 faces, 22 edges, holes ' + s1.holes.join(', ') + '; surface ' + g(v1, 'Surface area') + ' (' + surf.toFixed(3) + '), volume ' + s1.vol.toFixed(1) + ' (' + volX.toFixed(1) + ', from triangles); the reader not loaded before (' + before.occt + ')',
     s1.format === 'STEP' && s1.unit === 'mm' && s1.file === 'mm' && s1.faces === 11 && s1.edges === 22 && s1.holes.join() === '8.6,8.6,8.6,8.6,22' && s1.closed && near(s1.vol, volX, 1e-3) && near(g(v1, 'Surface area'), surf, 1e-5) &&
-    g(v1, 'Holes ⌀ (× 4)') === 8.6 && g(v1, 'Holes ⌀ (× 1)') === 22 && g(v1, 'Width (x)') === 80 && g(v1, 'Depth (y)') === 50 && g(v1, 'Height (z)') === 10 && before.occt === 'undefined' && /11 faces, 22 edges, 5 holes/.test(s1.info), [s1, v1, before]);
+    g(v1, 'Hole diameter (× 4)') === 8.6 && g(v1, 'Hole diameter (× 1)') === 22 && g(v1, 'Width (x)') === 80 && g(v1, 'Depth (y)') === 50 && g(v1, 'Height (z)') === 10 && before.occt === 'undefined' && /11 faces, 22 edges, 5 holes/.test(s1.info), [s1, v1, before]);
   // CS02 faces
   await mode('face'); await tap3([40, 36, 6]);
   const f1 = await res();

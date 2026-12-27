@@ -458,7 +458,7 @@
         + (same ? ' ' + trf('t.of-them-are-in-the-history.78309e', '({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
         + (differ ? ' ' + (differ === 1 ? tr('t.1-line-with-a-different.ebea30', '(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
           : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
-      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
+      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Replace the history with them', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
       if (how === 'add' && !fresh.length) {
         if (!stars.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }

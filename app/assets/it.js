@@ -69,7 +69,7 @@
   // ((2.2.1, UI-07) a sign with no name of its own is read aloud by its name in the table of symbols (core/src/symbols.ts), not as a sign)
   const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) + (s.chars.length === 2 && s.field === 'bracket' ? ' ' + sign : '') : sign; }; // ((2.3.0, NG-636) { and } had one name)
   function signRow(inp, signs, after) {
-    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
+    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Symbols', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
       const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd === null ? a : inp.selectionEnd;
       const pair = { '( )': '()', '[ ]': '[]', '{ }': '{}' };
       const ins = pair[sign] || (sign === '¯' ? 'ᶜ' : sign);
@@ -455,7 +455,7 @@
       const tops = [], flat = (c) => { if (c.op === 'and') { flat(c.a); flat(c.b); } else tops.push(c); };
       flat(cond);
       const d = tops.find((c) => c.op === 'in' && !c.neg && c.a.op === 'var');
-      if (!d) throw SetErr('t.say-where-runs-u.1da56e', 'Say where {0} runs: {{0} ∈ U | …}', '{0} がどこを動くかを書いてください：{{0} ∈ U | …}', v);
+      if (!d) throw SetErr('t.say-where-runs-u.1da56e', 'Give the range of {0}: {{0} ∈ U | …}', '{0} がどこを動くかを書いてください：{{0} ∈ U | …}', v);
       dom = d.set;
     }
     return { op: 'build', v, dom, cond, sets, src: s.trim() };
@@ -3219,7 +3219,7 @@
   // with a look-ahead); look-around and atomic groups need grep -P)
   function rxCodeNotes(tree, oj) {
     const w = tree.why || [];
-    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers move', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
+    return { py: w.indexOf('atomic') >= 0 ? '  # ' + T('t.and-a-python-3-11-or-later.b87517', '(?> ) and a++: Python 3.11 or later', '(?> ) と a++ は Python 3.11 から') : '', js: w.indexOf('atomic') >= 0 ? '  // ' + T('t.as-n-the-group-numbers-move.591e46', '(?> ) as (?=( ))\\N: the group numbers shift', '(?> ) を (?=( ))\\N で書いているので、かっこの番号がずれます') : '', fl: (oj.flags || '') };
   }
   function rxCode(tree, find) {
     const oj = {}, op = {};
@@ -3269,7 +3269,7 @@
     const lst = (rs) => rs.slice(0, 6).map(([a, b]) => { const s1 = String.fromCodePoint(a), s2 = String.fromCodePoint(b); const v = (x) => (x === ' ' ? '␣' : x); return a === b ? v(s1) : b === a + 1 ? v(s1) + ', ' + v(s2) : v(s1) + '–' + v(s2); }).join(', ') + (rs.length > 6 ? ', …' : '');
     switch (n.t) {
       case 'set': {
-        if (n.ch !== undefined) return TF('t.x.3aa694', '“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T('t.either-case.942274', ' (either case)', '（大文字・小文字を区別しない）') : '');
+        if (n.ch !== undefined) return TF('t.x.3aa694', '“{0}”', '「{0}」', n.ch === ' ' ? '␣' : n.ch.length > 1 && n.ch[0] === '\\' ? n.ch : String.fromCodePoint(n.s[0][0])) + (n.ci && n.s.length > 1 ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '');
         if (n.prop) return TF('t.a-character-of.9033c3', 'a character of {0}', '{0} の 1 文字', (n.prop.neg ? '\\P{' : '\\p{') + n.prop.js + '}');
         const sh = { '\\d': T('t.a-digit-0-9.38ba33', 'a digit (0–9)', '数字 1 文字（0〜9）'), '\\D': T('t.a-character-that-is-not-a.24057d', 'a character that is not a digit', '数字以外の 1 文字'), '\\w': T('t.a-letter-a-digit-or.732f52', 'a letter, a digit or _', '英字・数字・_ の 1 文字'), '\\W': T('t.a-character-that-is-not-a.2c4f51', 'a character that is not a letter, a digit or _', '英字・数字・_ 以外の 1 文字'),
           '\\s': T('t.a-space-a-tab-or-a-new-line.dd65bf', 'a space (a tab or a new line too)', '空白 1 文字（タブ・改行も）'), '\\S': T('t.a-character-that-is-not-a.70c69b', 'a character that is not a space', '空白以外の 1 文字'), '.': T('t.any-character-but-a-new-line.0ebe0a', 'any character but a new line', '改行以外の 1 文字'),
@@ -3432,7 +3432,7 @@
     [T('t.phone-number.8961d3', 'Phone number', '電話番号'), { a: '0\\d{1,4}-\\d{1,4}-\\d{4}', t: '03-1234-5678\n090-1234-5678\n0120-12-3456\n03-1234-567\n3-1234-5678', find: false }],
     [T('t.postal-code.d7432c', 'Postal code', '郵便番号'), { a: '\\d{3}-\\d{4}', t: '〒123-4567 Tokyo\nNo code here\n1234-567 and 765-4321', find: true }],
     [T('t.date.eb9a4b', 'Date', '日付'), { a: '(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])', t: '2026-12-06\n2026-13-01\n2026-02-30\n26-12-06', find: false, r: '$3/$2/$1' }],
-    [T('t.e-mail-the-shape.3b7e54', 'E-mail (the shape)', 'メール（形）'), { a: '[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+', t: 'taro.yamada@example.com\nname+tag@mail.example.co.jp\nname@localhost\n@example.com', find: false }],
+    [T('t.e-mail-the-shape.3b7e54', 'E-mail (format only)', 'メール（形）'), { a: '[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+', t: 'taro.yamada@example.com\nname+tag@mail.example.co.jp\nname@localhost\n@example.com', find: false }],
     ['(a|b)*abb', { a: '(a|b)*abb', t: 'abb\naabb\nbabb\nabab\nab', find: false }]
   ];
   tools.regex = function (arg) {
@@ -3481,7 +3481,7 @@
             const notes = [];
             if (/ /.test(tree.src)) notes.push(T('t.the-spaces-are-characters-as.a76818', 'The spaces are characters (as in programs).', '空白も文字として読んでいます（プログラムと同じ）。'));
             readOut.append(block(T('t.how-it-reads.3dff2c', 'How it reads', '読み方'), el('div', { class: 'it-dia it-rrbox' }, rrDiagram(tree, parts)),
-              table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('t.x.3aa694', '“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T('t.either-case.942274', ' (either case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
+              table([T('t.part.88be9d', 'Part', '部品'), T('t.meaning.19cd7d', 'Meaning', '意味')], parts.map((pt, j) => [el('span', { class: 'rr-chip rr-p' + (j % 8), text: partSrc(pt) }), pt.length > 1 ? TF('t.x.3aa694', '“{0}”', '「{0}」', pt.map((n) => String.fromCodePoint(n.s[0][0])).join('')) + (pt.some((n) => n.ci && n.s.length > 1) ? T('t.either-case.942274', ' (ignoring case)', '（大文字・小文字を区別しない）') : '') : rxMean(pt[0])]), { cls: 'it-mean' }),
               ...notes.map((t) => el('div', { class: 'it-note', text: t }))));
             // the strings tried
             const lines = inT.value.split('\n').map((x) => x.replace(/\r$/, '')).filter((x) => x !== '').slice(0, RX_LINES);
@@ -3573,7 +3573,7 @@
           if (mode === 'rx') {
             const R = autoToRx(A1);
             autoOut.append(block(T('t.regular-expression-of-the.b63854', 'Regular expression of the automaton', 'オートマトンの正規表現'), el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: rxShow(R.rx) })),
-              fold(T('t.taking-the-states-away-one.3dded1', 'Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('t.taken-away.45d381', 'Taken away', '消した状態'), T('t.s-to-e-now.446a9e', 'S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
+              fold(T('t.taking-the-states-away-one.3dded1', 'Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('t.taken-away.45d381', 'Removed state', '消した状態'), T('t.s-to-e-now.446a9e', 'S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
               fold(T('t.in-programs-javascript.4d7dda', 'In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(rxParse(rxShow(R.rx)), false)))));
           }
           view = autoView(p, A1, { word, onWord: (w) => { word = w; save(); }, noCheck: true, layout: 'layers' });
@@ -3912,7 +3912,7 @@
     inW.addEventListener('input', () => { tc.stop(); k = 1e9; show(); if (o.onWord) o.onWord(inW.value); });
     k = 1e9;
     show();
-    wrap.append(block(T('t.run-on-an-input-string.49cbb9', 'Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('t.the-states-one-step-a-row.3ff346', 'The states, one step a row', '状態の表（1 手 1 行）') }), trace));
+    wrap.append(block(T('t.run-on-an-input-string.49cbb9', 'Run on an input string', '入力の列で動かす'), rw, tapeI, tapeO, ctl, res, outV, el('h4', { class: 'it-h4', text: T('t.the-states-one-step-a-row.3ff346', 'The states, one step per row', '状態の表（1 手 1 行）') }), trace));
     // the check of the specification and the tests passing every transition, with the outputs they should give
     const next1 = (q, a) => M.d.get(q).get(a);
     wrap.append(specBlock(specCheck(M.K, M.S, (q, a) => (M.d.get(q).has(a) ? [M.d.get(q).get(a)] : []), M.q0, null, false), M.q0, coverTests(M.K, M.S, next1, M.q0), machSep(M), (ev) => machRun(M, ev).outs.join(machSep(M) || ' ')));
@@ -3951,7 +3951,7 @@
         const mRows = () => { const xs = machInputs(M, word), r = machRun(M, xs), rows = []; for (let t = 0; t < r.states.length; t++) rows.push(M.kind === 'mealy' ? (t < r.states.length - 1 ? [String(t), r.states[t], xs[t], r.outs[t], r.states[t + 1]] : null) : [String(t), r.states[t], r.outs[t], t < r.states.length - 1 ? xs[t] : '', t < r.states.length - 1 ? r.states[t + 1] : '']); return rows.filter(Boolean); };
         out.append(machView(p, M, { word, onWord: (w) => { word = w; keep('machines', { text: inT.value, word }); }, onOpen: (t) => { inT.value = t; p.machPos = new Map(); run(); inT.scrollIntoView({ block: 'nearest' }); } }));
         out.append(answerBar({ tool: 'machines', input: () => oneLine(inT.value.replace(/#.*$/gm, '')) + '  ⟵ ' + (word || 'ε'), text: () => (word || 'ε') + ' → ' + (mOut() || '∅'), answer: () => mOut() || '∅', state: () => ({ text: inT.value, word }), title: T('t.sequential-machine.b6c6ae', 'Sequential machine', '順序機械'),
-          table: () => ({ head: M.kind === 'mealy' ? ['t', 'q(t)', 'x(t)', 'z(t)', 'q(t+1)'] : ['t', 'q(t)', 'z(t)', 'x(t)', 'q(t+1)'], rows: mRows(), title: T('t.the-states-one-step-a-row.3ff346', 'The states, one step a row', '状態の表（1 手 1 行）'), name: 'machine' }) }));
+          table: () => ({ head: M.kind === 'mealy' ? ['t', 'q(t)', 'x(t)', 'z(t)', 'q(t+1)'] : ['t', 'q(t)', 'z(t)', 'x(t)', 'q(t+1)'], rows: mRows(), title: T('t.the-states-one-step-a-row.3ff346', 'The states, one step per row', '状態の表（1 手 1 行）'), name: 'machine' }) }));
       }, 250);
       inT.addEventListener('input', () => { p.machPos = new Map(); run(); });
       p.body.append(el('div', { class: 'it-tool' }, exampleRow([
@@ -4015,7 +4015,7 @@
     const p = toolPanel('pcm', T('t.pcm-the-amount-of-data-of.bf6519', 'PCM: the amount of data of sound', 'PCM（音のデータ量）'), (p) => {
       const sv = Object.assign({}, PCM_EX.cd, kept('pcm') || {});
       const [rF, inF] = field(T('t.sampling-frequency-fs.2bb56c', 'Sampling frequency fs', '標本化周波数 fs'), sv.f, { ph: '44.1 kHz' });
-      const [rN, inN] = field(T('t.bits-a-sample-quantization.e3929f', 'Bits a sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16' });
+      const [rN, inN] = field(T('t.bits-a-sample-quantization.e3929f', 'Bits per sample (quantization)', '量子化ビット数'), sv.n, { mode: 'numeric', ph: '16' });
       const [rC, inC] = field(T('t.channels-1-mono-2-stereo.1bcf9b', 'Channels (1 mono, 2 stereo)', 'チャンネル数（1 モノラル、2 ステレオ）'), sv.ch, { mode: 'numeric', ph: '2' });
       const [rT, inT] = field(T('t.time.6c82e6', 'Time', '時間'), sv.t, { ph: '1 min' });
       const [rM, inM] = field(T('t.highest-frequency-of-the.9d5db2', 'Highest frequency of the sound (optional)', '音の最高周波数（なくてもよい）'), sv.fm, { ph: '20 kHz' });
@@ -4032,7 +4032,7 @@
         try {
           const whole = (t, max) => { const r = NUMS.readField(t, numFormat(), { int: true, min: 1, max }); return r.kind === 'num' ? Number(r.dec) : 0; }; // num-ok: count
           const n = whole(inN.value, PCM_LIM.n), ch = whole(inC.value, PCM_LIM.ch);
-          if (!n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
+          if (!n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits per sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
           if (!ch) throw SetErr('t.channels-a-whole-number-from.1528e5', 'Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
           const f = await qty(inF.value, 'Hz'), t = await qty(inT.value, 's'), fm = inM.value.trim() ? await qty(inM.value, 'Hz') : null;
           if (my !== seq) return;
@@ -4860,7 +4860,7 @@
     const listText = G.V.map((x, v) => x + ': ' + adjOut[v].map((a) => vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].wi) + ')' : '')).join(', ')).join('\n');
     const listEl = el('div', { class: 'it-adjl' }, ...G.V.slice(0, 300).map((x, v) => el('div', { class: 'it-adjl-r' }, el('span', { class: 'it-adjl-v', 'data-v': v, text: x + ': ' }), ...adjOut[v].map((a, k) => el('span', { class: 'it-adjl-e', 'data-e': a.e, text: (k ? ', ' : '') + vName(a.to) + (G.wt ? '(' + W1(G.E[a.e].wi) + ')' : '') })))));
     reps.append(repBox(T('t.adjacency-list.97adcf', 'Adjacency list', '隣接リスト'), listEl, listText.replace(/\(([^)]*)\)/g, ''), TF('t.entries-n-m.beeae1', '{0} entries (n + {1}m = {2} + {3})', '{0} 個（n + {1}m = {2} + {3}）', n + (G.dir ? m : 2 * m - loops.length), G.dir ? '' : '2', n, G.dir ? m : 2 * m - loops.length)));
-    out.append(block(T('t.four-ways-to-keep-it.323b2b', 'Four ways to keep it', '4 つの表し方'), reps, el('div', { class: 'it-note', text: TF('t.the-memory-the-matrix-cells.750dd7', 'The memory: the matrix {0} cells, the incidence matrix {1}, the arrays {2}, the list {3}. Few edges: the list or the arrays; many: the matrix.', 'メモリ：隣接行列 {0} マス、接続行列 {1}、配列 {2}、リスト {3}。辺が少なければリストか配列、多ければ行列が向きます。', n * n, n * m, (G.wt ? 3 : 2) * m, n + (G.dir ? m : 2 * m - loops.length)) })));
+    out.append(block(T('t.four-ways-to-keep-it.323b2b', 'Four ways to store it', '4 つの表し方'), reps, el('div', { class: 'it-note', text: TF('t.the-memory-the-matrix-cells.750dd7', 'The memory: the matrix {0} cells, the incidence matrix {1}, the arrays {2}, the list {3}. Few edges: the list or the arrays; many: the matrix.', 'メモリ：隣接行列 {0} マス、接続行列 {1}、配列 {2}、リスト {3}。辺が少なければリストか配列、多ければ行列が向きます。', n * n, n * m, (G.wt ? 3 : 2) * m, n + (G.dir ? m : 2 * m - loops.length)) })));
     // the links of the representations: a tap lights; the lit parts get .on
     reps.addEventListener('click', (e) => {
       const t = e.target.closest('[data-e], [data-v], [data-ij]');
@@ -5361,7 +5361,7 @@
       const [rW, inW] = field(T('t.input-string.219441', 'Input string', '入力の文字列'), sv.w !== undefined ? sv.w : 'aaabbb', { ph: 'aabb' });
       let byEmpty = !!sv.empty;
       const modeRow = el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.accepted-by.3b493e', 'Accepted by', '受理の決め方') });
-      const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('t.by-an-accepting-state.d42a49', 'By an accepting state', '受理状態で')], [true, T('t.by-the-empty-stack.0ba644', 'By the empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
+      const modes = () => { modeRow.textContent = ''; for (const [v, label] of [[false, T('t.by-an-accepting-state.d42a49', 'Accepting state', '受理状態で')], [true, T('t.by-the-empty-stack.0ba644', 'Empty stack', 'スタックが空で')]]) modeRow.append(A.tapButton({ class: 'chip it-mode' + (byEmpty === v ? ' on' : ''), type: 'button', text: label, 'aria-pressed': String(byEmpty === v) }, () => { byEmpty = v; modes(); run(); })); };
       modes();
       const msg = msgEl(), out = outBox();
       const hint = el('div', { class: 'form-hint', text: TF('t.lines-start-q0-accept-q2-and.91feaa', 'Lines “start: q0”, “accept: q2” and “stack: Z” (the first symbol of the stack, Z if not written). Symbols are one character; what is pushed is written top first (AZ: A on top of Z). Up to {0} states, {1} rules, {2} input symbols; a nondeterministic automaton is searched breadth first up to {3} configurations.', '「start: q0」「accept: q2」「stack: Z」（スタックの最初の記号。書かなければ Z）の行も書けます。記号は 1 文字、積む列は上から書きます（AZ は Z の上に A）。状態 {0} 個・規則 {1} 個・入力 {2} 文字まで。非決定性のものは状況 {3} 個まで幅優先で探します。', MC_MAXQ, MC_MAXT, PDA_IN, PDA_CFG) });

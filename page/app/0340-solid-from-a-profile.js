@@ -264,7 +264,7 @@
         let t = `<polygon class="g" points="${poly(o, so)}"/>`;
         if (i) t += `<polygon class="g hole" points="${poly(i, si)}"/>`;
         t += `<path class="e" d="M100 6V146"/>`;
-        pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile turned about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
+        pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile rotated about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
       };
       const run = async () => {
         const seq = D.gen.next();
