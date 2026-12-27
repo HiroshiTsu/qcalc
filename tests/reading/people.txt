@@ -5336,3 +5336,5 @@ VI where V = 12 V and I = 3 A
 ut + 1/2 at² where u = 1, a = 2, t = 3
 √(2gh) where g = 9.8 m/s² and h = 5 m
 60km/h × 1/2 h
+60 km/h by 2 h
+x by y

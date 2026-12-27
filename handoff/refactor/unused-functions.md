@@ -134,7 +134,7 @@
 | QalcCore.scope.scopeOf | core の中で 2 回 | ある |
 | QalcCore.measures.isUnits | core の中で 5 回 | ない |
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
-| QalcCore.tree.other | core の中で 58 回 | ある |
+| QalcCore.tree.other | core の中で 59 回 | ある |
 | QalcCore.tree.unread | core の中で 14 回 | ある |
 | QalcCore.tree.isUnit | core の中で 24 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
@@ -203,7 +203,7 @@
 | QalcCore.real.neg | core の中で 71 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
 | QalcCore.real.pow | core の中で 42 回 | ある |
-| QalcCore.real.whole | core の中で 96 回 | ある |
+| QalcCore.real.whole | core の中で 97 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

@@ -1,10 +1,11 @@
 // What 2.3.0 answered and this version does not, or answers otherwise (2.3.1, the reviewer 12-27: ans beside variables n and s was a × n × s, and only a test of another thing saw it).
 // Every text of the tests, the manual in ten languages, the examples and the problems (corpus of against-old.cjs, people*.txt), and the forms of every day made of #1, ans and %, is read by both
 // versions, with no variable, with each letter of the text as the one variable, with all of its letters, with two of them (made at random), with the words of each language, and with the
-// decimal comma. Where the text for the engine is another one, both are asked of the engine of this version, the variables with values of their own: another value is a fault, or has a
-// reason in since-230.tsv; so has a text that is refused now and had an answer.
+// decimal comma. Where the text for the engine is another one, both are asked of the engine of this version, the variables with values of their own: another value, or none where there was one,
+// is a fault, or was gone through and is meant (since-230.tsv: V another value, R refused now, and the text; most are words of the corpus that 2.3.0 multiplied letter by letter). Only what is not
+// there is said, exit code 1; --accept writes the list, after each new line was read.
 //   git archive 730dbd4f app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
-//   node tests/reading/since-230.cjs DIR [--every N] [--from K] [--only TEXT] [--jobs 2] [--out FILE] [--show 60]
+//   node tests/reading/since-230.cjs DIR [--every N] [--from K] [--only TEXT] [--jobs 2] [--out FILE] [--show 60] [--accept]
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), ROOT = path.join(__dirname, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
@@ -62,8 +63,12 @@ for (const P of [now.dot, now.comma]) P.core.localwords.useWords(null);
   }));
   const out = [];
   for (const r of rows) { const kind = /^NONE| !$/.test(r.vo) ? 'noValue' : r.no !== undefined ? 'refused' : r.vo === r.vn ? 'same' : 'value'; n[kind]++; if (kind === 'refused' || kind === 'value') out.push(Object.assign({ kind }, r)); }
+  // (one line for a text, whatever the variables: its kind says enough)
+  const FILE = path.join(__dirname, 'since-230.tsv'), key = (r) => (r.kind === 'value' ? 'V' : 'R') + (r.comma ? ',' : '') + '\t' + r.t, meant = new Set(fs.existsSync(FILE) ? lines('since-230.tsv') : []);
+  if (argv.includes('--accept')) { if (ONLY || EVERY > 1) throw new Error('--accept is for all texts'); fs.writeFileSync(FILE, Array.from(new Set(out.map(key))).sort().join('\n') + '\n'); }
+  const fresh = out.filter((r) => !meant.has(key(r)));
   if (OUT) fs.writeFileSync(OUT, out.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  for (const r of out.slice(0, SHOW)) console.log(r.kind + ' [' + r.how + ' ' + r.names.join('').slice(0, 12) + '] ' + r.t + '   2.3.0: ' + r.old + ' = ' + r.vo + '   now: ' + (r.no || r.now + ' = ' + r.vn));
-  console.log(JSON.stringify({ texts: T.length, asked, apart: rows.length, ...n, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
-  process.exit(out.length ? 1 : 0);
+  for (const r of fresh.slice(0, SHOW)) console.log(r.kind + ' [' + r.how + ' ' + r.names.join('').slice(0, 12) + '] ' + r.t + '   2.3.0: ' + r.old + ' = ' + r.vo + '   now: ' + (r.no || r.now + ' = ' + r.vn));
+  console.log(JSON.stringify({ texts: T.length, asked, apart: rows.length, ...n, new: fresh.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(fresh.length && !argv.includes('--accept') ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

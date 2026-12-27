@@ -567,5 +567,8 @@ test('TR-R1 (R-01, R-03 of fix-regress-4-231.md) with a letter of the user\'s: k
   own(['m'], { '7850 kg/m3': '(7850*kg)/m3', '5 m2': '5*m2', '5 cm2': '5*cm2', '9.8 m/s2': '(9.8*m__v)/s2', '7850 kg/m^3': '(7850*kg)/(m__v^3)', '2m2': 'bars: 2m2 | 2m^2 | 2m × 2', 'm2 + 1': 'bars: m2 | m^2 | m × 2' });
   own(['s'], { '9.8 m/s2': '(9.8*m)/s2', '5 km/s2': '(5*km)/s2', 's2': 'bars: s2 | s^2 | s × 2' });
   own(['R'], { '1/R1 + 1/R2': 'word: R1 | R·1', 'R2': 'bars: R2 | R^2 | R × 2', '2R': '2*R__v' });
-  own(['l', 'a', 'p', 'c', 'e', 'v', 't', 's'], { 'laplace(v t, t, s)': 'word: laplace', 'pace(2, 3)': 'word: pace', 'cap(2)': 'c__v*a__v*p*(2)' });
+  own(['l', 'a', 'p', 'c', 'e', 'v', 't', 's'], { 'laplace(v t, t, s)': 'laplace(v*t__v, t__v, s__v)', 'ilaplace(1/s, s, t)': 'ilaplace(1/s__v, s__v, t__v)', 'pace(2, 3)': 'word: pace', 'cap(2)': 'c__v*a__v*p*(2)' });
+  own(['h', 'p', 'n'], { '5 to hex16': '5 to hex16', '5 to fp32': '5 to fp32', '5 to bin16': '5 to bin16' });
+  own([], { '60 km/h by 2 h': 'bars: by | × | ÷', '5 m by 3 m': 'bars: 5 m by 3 m | 5 m × 3 m | 5 m ÷ 3 m', 'x by y': 'bars: by | × | ÷', '5 gm2': '5*gm2', '3 gm²': '3*(g*(m^2))', '5 gm': '5*g' }); // (R-06, R-07)
+  own(['e', 'x', 'p', 'a', 'n', 'd'], { 'expand((x+1)^2)': 'expand((x+1)^2)', 'expand (x+1)^2': 'expand ((x+1)^2)' });
 });

@@ -1302,7 +1302,8 @@ const EITHER=Object.freeze({kb:['kB','kbit'],Kb:['kB','kbit'],mb:['MB','mbar'],M
 sek:['s','SEK'],mnt:['min','MNT'],TL:['tsp','TRY'],mt:['m','t'],gr:['g','grain'],mil:['thousand','thou'],ch:['PS','chain'],Billion:['10^9','10^12'],Trillion:['10^12','10^18']});
 const meantBy=(w)=>(w in EITHER ? '':unitOf(w)||MEANT.get(w)||'');
 const unitMeant=(w,after)=>{if(w==='U'&&/^ ?[/÷] ?(?:min|s)(?![\p{L}\d])/u.test(after))
-return 'turn';const p=/^(.*\D)([23])$/.exec(w),of=p ? meantBy(p[1]):'',u=meantBy(w)||(of&&!/\d$/.test(of)? of + p[2]:'');return u==='kph'&&/^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after)? 'kmh':u};
+return 'turn';if(/^gms?(?:[23]$|$)/.test(w)&&(/\d$/.test(w)||/^ ?(?:\^|[²³])/.test(after)))
+return '';const p=/^(.*\D)([23])$/.exec(w),of=p ? meantBy(p[1]):'',u=meantBy(w)||(of&&!/\d$/.test(of)? of + p[2]:'');return u==='kph'&&/^ ?(?:\^ ?\(? ?[-−]|⁻)/.test(after)? 'kmh':u};
 return Object.freeze({kiloOf,unitOf,MADE,EITHER,meantBy,unitMeant})
 })();
 // ---- core/src/vars.ts
@@ -2019,6 +2020,9 @@ continue
 if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&noFunction(r,longest(r),(c)=>letters().has(c))){put('name',r.length);
 continue
 }
+if(i===0&&whole&&GIACS.test(r)&&!/^(?:root4?|abs_)$/.test(r)&&!ownSet.has(r)&&(r==='expand' ? /^ ?[^ =:]/:/^ ?\(/).test(s.slice(a + r.length))){put('name',r.length);
+continue
+}
 if(i===0&&whole&&/^[ms][23]$/.test(r)&&!ownSet.has(r)&&(unitAt(a)||isOp(last(),'/')||(sp&&!!last()&&last().k==='num'))){put('name',2,undefined,{unit:true});
 continue
 }
@@ -2060,6 +2064,8 @@ continue
 if(i===0&&whole&&/^(?:by|per)$/i.test(r)&&!ownSet.has(r)){const l=/(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0,a)),n=/^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;])/u.exec(s.slice(a + r.length));
 if(l&&n&&(/b/i.test(r)||/^[\d., \u00a0]+$/.test(l[0]+ n[1])))
 refuse('bars',l[0]+ ' ' + r + ' ' + n[1],l[0]+ ' × ' + n[1],l[0]+ ' ÷ ' + n[1]);
+if(/b/i.test(r)&&sp&&last()&&!letters().has(r[0])&&/^[ \u00a0]+[\d.(\p{L}]/u.test(s.slice(a + r.length)))
+refuse('bars',r,'×','÷');
 }
 if(i===0&&whole&&/\s/.test(next)&&(sp||!last())&&(m=/^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r))&&(!/^of$/i.test(r)||ofPart())&&/[^\s)\]},;]/.test(s.slice(a + r.length,a + r.length + 40))&&(m[1]||m[2]||last())){put('op',r.length,m[1]? '+':m[2]? '−':m[3]? '×':'/');
 continue
@@ -3843,7 +3849,7 @@ return{what:c.word};
 const f=t.findIndex((x,k)=>k > 1&&x.v==='('&&(x.many||0)> 1&&t[k - 1].k==='name'&&t[k - 1].b - t[k - 1].a===1&&t[k - 1].b===x.a&&t[k - 2].k==='name'&&t[k - 2].b===t[k - 1].a),l=f < 0 ? null:/[A-Za-z]{3,}$/.exec(s.slice(0,t[f].a));
 if(l&&!own(l[0]))
 return{what:l[0]};
-const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&((/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine)||(/^\p{L}$/u.test(t[k - 1].v)&&own(t[k - 1].v)))&&t[k - 1].b===x.a),y=t[i];
+const i=t.findIndex((x,k)=>k > 0&&x.k==='num'&&!!x.run&&/^\d+$/.test(x.v)&&t[k - 1].k==='name'&&((/^[xyz]$/.test(t[k - 1].v)&&!t[k - 1].mine)||(/^\p{L}$/u.test(t[k - 1].v)&&own(t[k - 1].v)))&&t[k - 1].b===x.a&&(at < 0||k < at||(!!end&&x.a > end.a))),y=t[i];
 if(i < 0)
 return null;
 const n=i > 1&&t[i - 2].k==='num'&&t[i - 2].b===y.a - 1 ? t[i - 2]:null,from=s.slice(n ? n.a:y.a - 1,y.a);
@@ -7944,7 +7950,8 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
-var isUnit=core.tree.isUnit;
+var measureOf=core.measures.measureOf;
+var isUnit=core.tree.isUnit,parse=core.tree.parse;
 let words=null,most=1,glued=null,big=/(?!)/uy;
 function useWords(t){words=null;
 glued=null;
@@ -8046,6 +8053,7 @@ if(l[i].k!=='num'&&l[i].k!=='name')
 return -1;
 return l[i + 1]&&l[i + 1].k==='unit' ?(l[i + 1].v==='deg' ? i + 1:-1):i
 };
+const times=(i)=>{const a=l[i - 1],b=l[i + 2],unit=(x)=>{const n=parse('1 ' + x.v);return(n.k!=='refused'&&n.k!=='other'&&measureOf(n))||x.v};return a.k==='unit'&&l[i + 1].k==='num'&&b&&b.k==='unit'&&!(l[i - 2]&&l[i - 2].v==='/')&&!(i > 2&&l[i - 2].local&&/^(?:per|each|rate|by)$/.test(l[i - 2].v))&&unit(a)!==unit(b)? 'by':'×'};
 const shut=[],per=new Set();
 for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1],sp=x.sp||(!!a&&!!a.local&&a.k==='op');
 if(x.local&&x.v!=='what'&&x.v!=='to'&&x.k!=='unit')
@@ -8102,7 +8110,7 @@ put('to')
 else if(x.v==='per'||x.v==='by'){if(!ended(a)||!b||(x.v==='by'&&b.k==='name'))
 return '';
 if(value(b))
-put('×');
+put(times(i));
 else if(b.k==='unit'&&a.k!=='num')
 put('/',false);
 else
@@ -8113,7 +8121,7 @@ return '';
 if(b.k==='unit')
 put('/',false);
 else if(b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit')
-put('×');
+put(times(i));
 else
 return '';
 }

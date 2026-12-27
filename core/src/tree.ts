@@ -199,6 +199,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
+      // (laplace(t, t, s), expand (x+1)^2, partfrac(…) with values for all of their letters: the functions of Giac, as until 2.3.0; a product, R-03)
+      if (i === 0 && whole && GIACS.test(r) && !/^(?:root4?|abs_)$/.test(r) && !ownSet.has(r) && (r === 'expand' ? /^ ?[^ =:]/ : /^ ?\(/).test(s.slice(a + r.length))) { put('name', r.length); continue; }
       // (7850 kg/m3, 9.8 m/s2, 5 m2 with an m or s of the user's: the square and the cube of the unit, as until 2.3.0; it was 7850 kg/(m × 3), without a word, R-01. m2 alone and 2m2 are asked, as x2 is)
       if (i === 0 && whole && /^[ms][23]$/.test(r) && !ownSet.has(r) && (unitAt(a) || isOp(last(), '/') || (sp && !!last() && last()!.k === 'num'))) { put('name', 2, undefined, { unit: true }); continue; }
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
@@ -222,6 +224,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && /^(?:by|per)$/i.test(r) && !ownSet.has(r)) {
         const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;])/u.exec(s.slice(a + r.length));
         if (l && n && (/b/i.test(r) || /^[\d., \u00a0]+$/.test(l[0] + n[1]))) refuse('bars', l[0] + ' ' + r + ' ' + n[1], l[0] + ' × ' + n[1], l[0] + ' ÷ ' + n[1]);
+        if (/b/i.test(r) && sp && last() && !letters().has(r[0]) && /^[ \u00a0]+[\d.(\p{L}]/u.test(s.slice(a + r.length))) refuse('bars', r, '×', '÷'); // (60 km/h by 2 h: it was b · y, R-06)
       }
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3; and of after a part, 2/3 of 9, 10 percent of 200: it was 6 bytes)
       if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times|of)|per)$/i.exec(r)) && (!/^of$/i.test(r) || ofPart()) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
@@ -1569,11 +1572,11 @@ function gated(t: Tok[], s: string, holes: boolean, names: readonly string[] = [
     const note = Array.from(all.matchAll(/#/g)).find((m) => !t.some((x) => x.a <= m.index && m.index < x.b)), of = note ? all.slice(0, note.index) : all;
     const given = new Set(decidedNames(s).concat(names)), c = badCut(of, t, (n) => given.has(n) || own(n));
     if (c) return { what: c.word };
-    // (laplace(v t, t, s) with values for l, a, p, c and e: letters are not multiplied by several values, it is a function that is not known, R-03)
+    // (pace(2, 3) with values for p, a, c and e: letters are not multiplied by several values, it is a function that is not known, R-03)
     const f = t.findIndex((x, k) => k > 1 && x.v === '(' && (x.many || 0) > 1 && t[k - 1].k === 'name' && t[k - 1].b - t[k - 1].a === 1 && t[k - 1].b === x.a && t[k - 2].k === 'name' && t[k - 2].b === t[k - 1].a), l = f < 0 ? null : /[A-Za-z]{3,}$/.exec(s.slice(0, t[f].a));
     if (l && !own(l[0])) return { what: l[0] };
     // (x2: the square of x, its 2 not raised, as a text copied from a page has it, or 2x; and x1, y12 are names that nobody gave. It was 2x and x · 1, without a word)
-    const i = t.findIndex((x, k) => k > 0 && x.k === 'num' && !!x.run && /^\d+$/.test(x.v) && t[k - 1].k === 'name' && ((/^[xyz]$/.test(t[k - 1].v) && !t[k - 1].mine) || (/^\p{L}$/u.test(t[k - 1].v) && own(t[k - 1].v))) /* (R1 and R2 with an R of the user's: they were R × 1 and R × 2) */ && t[k - 1].b === x.a), y = t[i];
+    const i = t.findIndex((x, k) => k > 0 && x.k === 'num' && !!x.run && /^\d+$/.test(x.v) && t[k - 1].k === 'name' && ((/^[xyz]$/.test(t[k - 1].v) && !t[k - 1].mine) || (/^\p{L}$/u.test(t[k - 1].v) && own(t[k - 1].v))) /* (R1 and R2 with an R of the user's: they were R × 1 and R × 2) */ && t[k - 1].b === x.a && (at < 0 || k < at || (!!end && x.a > end.a))), y = t[i]; // (5 to hex16, to fp32 with an h or p of the user's: a form)
     if (i < 0) return null;
     const n = i > 1 && t[i - 2].k === 'num' && t[i - 2].b === y.a - 1 ? t[i - 2] : null, from = s.slice(n ? n.a : y.a - 1, y.a);
     // (2x3: 2x³, or 2 × 3 with the letter for the sign; 1920x1080 too)
