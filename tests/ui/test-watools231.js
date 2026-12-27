@@ -9,6 +9,8 @@
 //   WA33 1/3 and 2 + 3 in the fuel, and a value of 20 digits
 //   WA34 (RT-3) 5 JPY in USD, a small amount: = keeps the line, and #1 × 3 is 15 yen (not kept, as the engine's own line had 4 decimals; 100 JPY × 3 was 299.9892)     WA35 (RT-2) 1E100000 km/L: its power of ten, not 100,000 digits
 //   WA25 the same in the solid from a profile, the statistics and a matrix
+//   WA70 sections at 9007199254740992, …993, …994 m: 2 m³, by both rules     WA71 the same place twice, and one below, are still refused     WA72 steps that differ in the 20th digit are not quite equal: ≈
+//   WA73 steps rounded by a spreadsheet are used, and said to be about     WA74 the solid from a profile far out
 //   WA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [ONLY=WA1] node tests/ui/test-watools231.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -131,6 +133,32 @@ const plain = (t) => String(t).replace(/[\s,\u00a0\u202f\u2009]/g, '').replace(/
     await p.evaluate(() => document.querySelector('#sheet.open button[data-key="mat"]').click()); await sleep(900); const B = '.cf-box[data-k^="c"]', m0 = await p.evaluate((B) => Array.from(document.querySelectorAll(B)).map((x) => x.value), B), m = await paste(B, 0, '7\n\n9');
     C.check('WA25', 'a matrix: an empty cell in the column pasted', m0.join() === '1,2,3,4,5,6' && m.join() === '7,2,,4,9,6', { m0, m });
     await H.ctx.close();
+  });
+  await part('WA70', async () => {
+    const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: [['9007199254740992', '1'], ['9007199254740993', '1'], ['9007199254740994', '1']] }), s = await H.settle();
+    C.check('WA70', 'three sections 1 m apart, very far out: 2 m³ by both rules', s.msg === '' && s.rows.length === 2 && s.rows.every((x) => /^= 2 m³/.test(x)), s); await H.ctx.close();
+    const G = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: [['10^20', '1'], ['10^20 + 1/2', '1'], ['10^20 + 1', '1']] }), t = await G.settle();
+    C.check('WA70', 'the same as expressions', t.msg === '' && t.rows.length === 2 && t.rows.every((x) => /^= 1 m³/.test(x)), t); await G.ctx.close();
+  });
+  await part('WA71', async () => { for (const [rows, at] of [[[['9007199254740993', '1'], ['9007199254740993', '1']], '2'], [[['9007199254740993', '1'], ['9007199254740992', '1']], '2'], [[['√2', '1'], ['2^0.5', '1']], '2'], [[['0', '1'], ['1/3', '2'], ['0.3', '1']], '4']]) {
+    const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows }), s = await H.settle(); C.check('WA71', rows.map((r) => r[0]).join(', ') + ': refused', /must grow/.test(s.msg) && s.bad.join() === at && !s.rows.length, s); await H.ctx.close();
+  } });
+  await part('WA72', async () => {
+    for (const [rows, ok, why] of [[[['0', '1'], ['1', '1'], ['2.00000000000000000001', '1']], '≈', 'the last step 10⁻²⁰ longer: about, not ='], [[['0', '0'], ['1/3', '1'], ['2/3', '4']], true, 'thirds are equal steps'], [[['√2', '1'], ['√2 + 1', '1'], ['√2 + 2', '1']], true, 'steps from √2'], [[['0', '1'], ['0.0000000001', '1'], ['0.0000000006', '1']], false, 'NG-747']]) {
+      const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows }), s = await H.settle(); C.check('WA72', "Simpson's rule: " + why, s.msg === '' && (ok === '≈' ? /^≈ 2 m³/.test(s.rows[1] || '') : /not equal/.test(s.rows[1] || '') === !ok), s); await H.ctx.close();
+    }
+  });
+  await part('WA73', async () => {
+    const H = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: [['0', '1'], ['0.333333333333333', '1'], ['0.666666666666667', '1']] }), s = await H.settle();
+    C.check('WA73', "thirds rounded by a spreadsheet: Simpson's rule still, about", /^≈ /.test(s.rows[1] || ''), s); await H.ctx.close();
+    const G = await sect({ mode: 'sec', unit: 'm', a: '10', b: '10', grid: ones, rows: [['0', '0'], ['1', '1'], ['2', '4']] }), t = await G.settle(); C.check('WA73', 'equal steps: exactly, =', /^= 8\/3 m³/.test(t.rows[1] || ''), t); await G.ctx.close();
+  });
+  await part('WA74', async () => {
+    const go = async (rows, inner) => { const H = await start({ profile: { unit: 'm', dia: false, smooth: false, rows, inner: inner || [], dens: '' } }); await H.tool('profile'); await sleep(3500); const r = await H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); return { msg: P.querySelector('.geo-msg').textContent, rows: Array.from(P.querySelectorAll('.geo-out .geo-val')).map((x) => x.textContent) }; }); await H.ctx.close(); return r; };
+    const far = await go([['9007199254740992', '1'], ['9007199254740993', '1'], ['9007199254740994', '1']], [['9007199254740993', '0.5'], ['9007199254740994', '0.5']]), near = await go([['0', '1'], ['1', '1'], ['2', '1']], [['1', '0.5'], ['2', '0.5']]);
+    C.check('WA74', 'the solid from a profile: the same solid far out has the same values', far.msg === '' && /^= 2π m³/.test(far.rows[0] || '') && JSON.stringify(far) === JSON.stringify(near), { far, near });
+    const mixed = await go([['0', '1'], ['100000000000000000', '1'], ['100000000000000001', '1']]), down = await go([['9007199254740993', '1'], ['9007199254740992', '1']]);
+    C.check('WA74', 'a short part after a long one is in the exact volume; a position below is refused', /100000000000000001\s*π/.test((mixed.rows[0] || '').replace(/[,\s](?=\d{3})/g, '')) && /must not go down/.test(down.msg), { mixed, down });
   });
   C.check('WA--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

@@ -15,23 +15,33 @@
   ].concat(PRO.billing === 'debug' && (window.QalcNative || devFlag('pf200')) ? [[tr('t.200-rows-test.cddae5', '200 rows (test)', '200 行（試験用）'), { unit: 'mm', dia: true, rows: PF_ROWS200(), inner: [], dens: '' }]] : []);
   // (feature/3d-view, test builds: a long profile, 200 rows of a turned part with waves and grooves, to time the 3D)
   const PF_ROWS200 = () => Array.from({ length: 200 }, (_, i) => [i, Math.round((44 + 14 * Math.sin(i / 17) + 5 * Math.sin(i / 4.3) - (i % 40 < 3 ? 6 : 0)) * 10) / 10]);
+  // ((2.3.1, WA-7) the order of the positions, and whether two are one (a step), of the decimals typed (zd): 9007199254740992 and …993 are the same as doubles, and
+  // the part between them was left out of the volume without a word. pfFrom: where the doubles z are measured from: the first position when, of positions far
+  // out, less than 12 digits of a part would be left; else 0, as ever
+  const pfRises = (a, b) => QC.num.decCmp(b.zd, a.zd) > 0;
+  const pfDec = (t) => { const s = statPlain(String(t || '').trim()); return s ? QalcCore.numbers.parseDec(s) : null; };
+  function pfFrom(...lists) {
+    const L = lists.map((rows) => rows.map((q) => pfDec(q[0])).filter((d) => !!d)), size = (d) => Math.abs(Number(QC.num.decText(d))); // num-ok: approx
+    const lost = L.some((zs) => zs.some((d, i) => { const h = i ? QC.num.decAdd(d, QC.num.decNeg(zs[i - 1])) : null; return !!h && h.m !== 0n && size(h) < 1e-4 * size(d); }));
+    return lost && L[0][0] || QalcCore.numbers.decOf(0);
+  }
   // the points of a profile: [{ z, r, zs, rs (as typed, for the exact expression) }] or { error, row }
-  function pfPoints(rows, dia) {
+  function pfPoints(rows, dia, from = QalcCore.numbers.decOf(0)) {
     const pts = [];
     for (let i = 0; i < rows.length; i++) {
       const a = String(rows[i][0] || '').trim(), b = String(rows[i][1] || '').trim();
       if (!a && !b) continue;
       if (!a || !b) return { error: trf('t.row-enter-both-the-position.01e961', 'Row {0}: enter both the position and the size (or clear the row)', '{0} 行目：位置と大きさの両方を入れてください（使わない行は空にします）', i + 1), row: i, col: a ? 1 : 0 };
-      const z = statVal(a), d = statVal(b);
-      if (!isFinite(z)) return { error: trf('t.row-enter-the-position-as-a.d5a1a2', 'Row {0}: enter the position as a number', '{0} 行目：位置を数で入れてください', i + 1), row: i, col: 0 };
+      const zd = pfDec(a), d = statVal(b);
+      if (!zd || !isFinite(statVal(a))) return { error: trf('t.row-enter-the-position-as-a.d5a1a2', 'Row {0}: enter the position as a number', '{0} 行目：位置を数で入れてください', i + 1), row: i, col: 0 };
       if (!isFinite(d)) return { error: trf('t.row-enter-the-size-as-a.b02821', 'Row {0}: enter the size as a number', '{0} 行目：大きさを数で入れてください', i + 1), row: i, col: 1 };
       if (d < 0) return { error: trf('t.row-a-diameter-or-radius.8c03e7', 'Row {0}: a diameter or radius cannot be negative', '{0} 行目：直径・半径は負にできません', i + 1), row: i, col: 1 };
-      if (pts.length && z < pts[pts.length - 1].z) return { error: trf('t.row-the-positions-must-not.d69eb4', 'Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
+      if (pts.length && QC.num.decCmp(zd, pts[pts.length - 1].zd) < 0) return { error: trf('t.row-the-positions-must-not.d69eb4', 'Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
       // ((2.2.0, D-060【３】) zs, rs: the position and the size as typed (statPlain: every digit), not 12 significant digits (exprNum)
       const zt = statPlain(a).replace(/^-/, '−'), dt = statPlain(b).replace(/^-/, '−');
-      pts.push({ z, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt });
+      pts.push({ z: Number(QC.num.decText(QC.num.decAdd(zd, QC.num.decNeg(from)))), zd, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt }); // num-ok: approx (z: for the drawing, and the values after ≈)
     }
-    if (pts.length < 2 || pts[pts.length - 1].z === pts[0].z) return { error: tr('t.enter-at-least-two-points-at.f0c1fe', 'Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
+    if (pts.length < 2 || !pfRises(pts[0], pts[pts.length - 1])) return { error: tr('t.enter-at-least-two-points-at.f0c1fe', 'Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
     return pts;
   }
   // the radius along the profile: straight, or monotone cubic (Fritsch–Carlson) in each part between steps
@@ -93,13 +103,13 @@
     return { segs, at, volumeTo, height, volume: volumeTo(height), surface: side + steps + ends, rmax: Math.max(...pts.map((p) => p.r)) };
   }
   // the exact volume of a straight profile for the engine: π × Σ h (r₀² + r₀ r₁ + r₁²) / 3
-  const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z)
+  const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => pfRises(a, b))
     .map(([a, b]) => `(${b.zs} − ${a.zs}) × (${a.rs}^2 + ${a.rs} × ${b.rs} + ${b.rs}^2) / 3`).join(' + ') + ')';
   // ((2.2.0, D-060【３】) the exact surface of a straight profile for the engine: π × (Σ (r₀ + r₁) √(h² + (r₁ − r₀)²) + Σ |r₁² − r₀²| at
   // the steps + r² of the two ends), as pfShape works it out
   const pfSurfaceExact = (pts) => {
-    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
-    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z === a.z).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
+    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => pfRises(a, b)).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
+    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => !pfRises(a, b)).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
     return 'π × (' + side.concat(steps, [`${pts[0].rs}^2`, `${pts[pts.length - 1].rs}^2`]).join(' + ') + ')';
   };
   // ((2.2.0, D-060【３】) the density of pfDensity as an exact text in g/cm³ for the expressions ("7.85", "1.23 / 1000"), or ''
@@ -259,10 +269,10 @@
       const run = async () => {
         const seq = D.gen.next();
         msg.textContent = ''; outs.textContent = ''; quickBox.textContent = ''; view.hidden = true; D.three = null; stlBtn.hidden = true; D.stl = null; D.vals = [];
-        const o = pfPoints(D.rows, D.dia);
+        const from = pfFrom(D.rows, D.inner), o = pfPoints(D.rows, D.dia, from);
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
         const hasInner = D.inner.some((r) => String(r[0] || '').trim() || String(r[1] || '').trim());
-        const i = hasInner ? pfPoints(D.inner, D.dia) : null;
+        const i = hasInner ? pfPoints(D.inner, D.dia, from) : null;
         if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); msg.textContent = tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error; return; }
         const so = pfShape(o, D.smooth), si = i ? pfShape(i, D.smooth) : null;
         drawPic(o, i, so, si);

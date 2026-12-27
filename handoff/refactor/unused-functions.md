@@ -18,9 +18,9 @@
 | legacyInsertText | 8249 | 1 | 0120-giac-3.js | qalc-core.js |
 | halfUlp | 8275 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8430 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38653 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| openSettingAt | 38687 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（215）
+## core の関数でページが呼ばないもの（214）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -165,7 +165,6 @@
 | QalcCore.engine.changesSomething | core の中で 1 回 | ある |
 | QalcCore.answer.withoutPolar | core の中で 1 回 | ある |
 | QalcCore.answer.ofReply | core の中で 1 回 | ある |
-| QalcCore.answer.numberOr | — | ある |
 | QalcCore.answer.textOr | — | ある |
 | QalcCore.answer.cellsOf | core の中で 2 回 | ある |
 | QalcCore.answer.came | core の中で 4 回 | ある |

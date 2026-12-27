@@ -26534,23 +26534,33 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   ].concat(PRO.billing === 'debug' && (window.QalcNative || devFlag('pf200')) ? [[tr('t.200-rows-test.cddae5', '200 rows (test)', '200 行（試験用）'), { unit: 'mm', dia: true, rows: PF_ROWS200(), inner: [], dens: '' }]] : []);
   // (feature/3d-view, test builds: a long profile, 200 rows of a turned part with waves and grooves, to time the 3D)
   const PF_ROWS200 = () => Array.from({ length: 200 }, (_, i) => [i, Math.round((44 + 14 * Math.sin(i / 17) + 5 * Math.sin(i / 4.3) - (i % 40 < 3 ? 6 : 0)) * 10) / 10]);
+  // ((2.3.1, WA-7) the order of the positions, and whether two are one (a step), of the decimals typed (zd): 9007199254740992 and …993 are the same as doubles, and
+  // the part between them was left out of the volume without a word. pfFrom: where the doubles z are measured from: the first position when, of positions far
+  // out, less than 12 digits of a part would be left; else 0, as ever
+  const pfRises = (a, b) => QC.num.decCmp(b.zd, a.zd) > 0;
+  const pfDec = (t) => { const s = statPlain(String(t || '').trim()); return s ? QalcCore.numbers.parseDec(s) : null; };
+  function pfFrom(...lists) {
+    const L = lists.map((rows) => rows.map((q) => pfDec(q[0])).filter((d) => !!d)), size = (d) => Math.abs(Number(QC.num.decText(d))); // num-ok: approx
+    const lost = L.some((zs) => zs.some((d, i) => { const h = i ? QC.num.decAdd(d, QC.num.decNeg(zs[i - 1])) : null; return !!h && h.m !== 0n && size(h) < 1e-4 * size(d); }));
+    return lost && L[0][0] || QalcCore.numbers.decOf(0);
+  }
   // the points of a profile: [{ z, r, zs, rs (as typed, for the exact expression) }] or { error, row }
-  function pfPoints(rows, dia) {
+  function pfPoints(rows, dia, from = QalcCore.numbers.decOf(0)) {
     const pts = [];
     for (let i = 0; i < rows.length; i++) {
       const a = String(rows[i][0] || '').trim(), b = String(rows[i][1] || '').trim();
       if (!a && !b) continue;
       if (!a || !b) return { error: trf('t.row-enter-both-the-position.01e961', 'Row {0}: enter both the position and the size (or clear the row)', '{0} 行目：位置と大きさの両方を入れてください（使わない行は空にします）', i + 1), row: i, col: a ? 1 : 0 };
-      const z = statVal(a), d = statVal(b);
-      if (!isFinite(z)) return { error: trf('t.row-enter-the-position-as-a.d5a1a2', 'Row {0}: enter the position as a number', '{0} 行目：位置を数で入れてください', i + 1), row: i, col: 0 };
+      const zd = pfDec(a), d = statVal(b);
+      if (!zd || !isFinite(statVal(a))) return { error: trf('t.row-enter-the-position-as-a.d5a1a2', 'Row {0}: enter the position as a number', '{0} 行目：位置を数で入れてください', i + 1), row: i, col: 0 };
       if (!isFinite(d)) return { error: trf('t.row-enter-the-size-as-a.b02821', 'Row {0}: enter the size as a number', '{0} 行目：大きさを数で入れてください', i + 1), row: i, col: 1 };
       if (d < 0) return { error: trf('t.row-a-diameter-or-radius.8c03e7', 'Row {0}: a diameter or radius cannot be negative', '{0} 行目：直径・半径は負にできません', i + 1), row: i, col: 1 };
-      if (pts.length && z < pts[pts.length - 1].z) return { error: trf('t.row-the-positions-must-not.d69eb4', 'Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
+      if (pts.length && QC.num.decCmp(zd, pts[pts.length - 1].zd) < 0) return { error: trf('t.row-the-positions-must-not.d69eb4', 'Row {0}: the positions must not go down from row to row (the same position twice makes a step)', '{0} 行目：位置は行ごとに同じか大きくしてください（同じ位置を 2 回入れると段になります）', i + 1), row: i, col: 0 };
       // ((2.2.0, D-060【３】) zs, rs: the position and the size as typed (statPlain: every digit), not 12 significant digits (exprNum)
       const zt = statPlain(a).replace(/^-/, '−'), dt = statPlain(b).replace(/^-/, '−');
-      pts.push({ z, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt });
+      pts.push({ z: Number(QC.num.decText(QC.num.decAdd(zd, QC.num.decNeg(from)))), zd, r: dia ? d / 2 : d, zs: zt, rs: dia ? '(' + dt + ' / 2)' : dt }); // num-ok: approx (z: for the drawing, and the values after ≈)
     }
-    if (pts.length < 2 || pts[pts.length - 1].z === pts[0].z) return { error: tr('t.enter-at-least-two-points-at.f0c1fe', 'Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
+    if (pts.length < 2 || !pfRises(pts[0], pts[pts.length - 1])) return { error: tr('t.enter-at-least-two-points-at.f0c1fe', 'Enter at least two points at different positions', '位置の違う点を 2 つ以上入れてください') };
     return pts;
   }
   // the radius along the profile: straight, or monotone cubic (Fritsch–Carlson) in each part between steps
@@ -26612,13 +26622,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { segs, at, volumeTo, height, volume: volumeTo(height), surface: side + steps + ends, rmax: Math.max(...pts.map((p) => p.r)) };
   }
   // the exact volume of a straight profile for the engine: π × Σ h (r₀² + r₀ r₁ + r₁²) / 3
-  const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z)
+  const pfExact = (pts) => 'π × (' + pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => pfRises(a, b))
     .map(([a, b]) => `(${b.zs} − ${a.zs}) × (${a.rs}^2 + ${a.rs} × ${b.rs} + ${b.rs}^2) / 3`).join(' + ') + ')';
   // ((2.2.0, D-060【３】) the exact surface of a straight profile for the engine: π × (Σ (r₀ + r₁) √(h² + (r₁ − r₀)²) + Σ |r₁² − r₀²| at
   // the steps + r² of the two ends), as pfShape works it out
   const pfSurfaceExact = (pts) => {
-    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z > a.z).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
-    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => b.z === a.z).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
+    const side = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => pfRises(a, b)).map(([a, b]) => `(${a.rs} + ${b.rs}) × √((${b.zs} − ${a.zs})^2 + (${b.rs} − ${a.rs})^2)`);
+    const steps = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => !pfRises(a, b)).map(([a, b]) => `abs(${b.rs}^2 − ${a.rs}^2)`);
     return 'π × (' + side.concat(steps, [`${pts[0].rs}^2`, `${pts[pts.length - 1].rs}^2`]).join(' + ') + ')';
   };
   // ((2.2.0, D-060【３】) the density of pfDensity as an exact text in g/cm³ for the expressions ("7.85", "1.23 / 1000"), or ''
@@ -26778,10 +26788,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const run = async () => {
         const seq = D.gen.next();
         msg.textContent = ''; outs.textContent = ''; quickBox.textContent = ''; view.hidden = true; D.three = null; stlBtn.hidden = true; D.stl = null; D.vals = [];
-        const o = pfPoints(D.rows, D.dia);
+        const from = pfFrom(D.rows, D.inner), o = pfPoints(D.rows, D.dia, from);
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
         const hasInner = D.inner.some((r) => String(r[0] || '').trim() || String(r[1] || '').trim());
-        const i = hasInner ? pfPoints(D.inner, D.dia) : null;
+        const i = hasInner ? pfPoints(D.inner, D.dia, from) : null;
         if (i && i.error) { if (i.row !== undefined) mark(itable, i.row, i.col); msg.textContent = tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') + i.error; return; }
         const so = pfShape(o, D.smooth), si = i ? pfShape(i, D.smooth) : null;
         drawPic(o, i, so, si);
@@ -27525,7 +27535,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // the volume of the expression e (in the unit cubed): "= 64/3 m³ ≈ 21.33333333 m³ = 21333.33333 L"
       // (in m³ too when the unit is another one); the expression for the input field has the unit
-      const show = async (r, e, seq) => {
+      // near: the formula is used for steps that are not quite equal: the value is about the volume (≈)
+      const show = async (r, e, seq, near = false) => {
         const u = M.unit, withUnit = `(${e}) × 1 ${QalcCore.vars.unitsKept(u)}^3`;
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
         if (!M.gen.current(seq)) return false;
@@ -27533,7 +27544,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
         const exact = k.first, dec = numberPart(k.last).replace(/-/g, '−');
         // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
-        const about = !k.exact, twice = k.approx || k.text.includes(' ≈ ');
+        const about = !k.exact || near, twice = near || k.approx || k.text.includes(' ≈ ');
         let text = (about ? '≈ ' : '= ') + exact + ' ' + u + '³';
         if (dec !== exact) text += (twice ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
         for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
@@ -27548,14 +27559,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, Bridge.noAnswer) } : null; };
+      const { decAdd, decNeg, decMul, decCmp, decText } = QC.num, { decOf, decIs } = QalcCore.numbers;
+      // ((2.3.1, WA-7) a number typed is kept as that decimal (d), and its sign, its order and its steps are of that decimal; until then of the double near it,
+      // to which 9007199254740992 and …993 are the same. An expression has its double (v), and its differences are asked of the engine)
+      const ask = (e) => askEngine(e, iOpts({ approx: 'approx', precision: 60, grouping: false, fraction: 'decimal' }), 3000);
+      const num = async (t) => { const s = normalizeExpr(t), d = s ? QalcCore.numbers.parseDec(s.replace(/^−/, '-')) : null; return s ? { t: s, d, v: d ? Number(decText(d)) : QalcCore.box.unread(s) ? NaN : QalcCore.answer.numberOr(QalcCore.answer.numberOf(await ask(s)), NaN, Bridge.noAnswer) } : null; }; // num-ok: approx
+      const isNum = (q) => !!q && (!!q.d || isFinite(q.v)), above0 = (q) => !!q && (q.d ? decIs(q.d, '>', 0) : q.v > 0), below0 = (q) => (q.d ? decIs(q.d, '<', 0) : q.v < 0);
+      // b − a as a decimal; of an expression 60 digits, and what is left of two equal values (√2 and 2^0.5) at the 40th digit of them is 0. A text: no answer came; null: no number
+      const step = async (a, b) => {
+        if (a.d && b.d) return decAdd(b.d, decNeg(a.d));
+        const k = await ask(`(${b.t}) − (${a.t})`);
+        if (k.kind === 'absent') return Bridge.noAnswer(k.why);
+        const d = k.kind === 'value' ? QalcCore.numbers.parseDec(k.last.replace(/−/g, '-')) : null;
+        return d && k.kind === 'value' && k.approx && Math.abs(Number(decText(d))) <= 1e-40 * Math.max(Math.abs(a.v), Math.abs(b.v)) ? decOf(0) : d; // num-ok: approx
+      };
       // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
       const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
       store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
-      const run = async () => { // await-ok(9): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
+      const run = async () => { // await-ok(10): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
         const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {
@@ -27567,19 +27591,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const nx = await num(x), nA = await num(A);
             if (!M.gen.current(seq)) return;
             if (gone(nx, nA)) return;
-            if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
-            if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
-            if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
+            if (!isNum(nx)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
+            if (!isNum(nA)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
+            if (below0(nA)) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
             pts.push({ x: nx, A: nA, r });
           }
           if (pts.length < 2) return bad(null, tr('t.enter-at-least-two-sections.08d1fc', 'Enter at least two sections', '断面を 2 つ以上入れてください'));
-          for (let i = 1; i < pts.length; i++) if (!(pts[i].x.v > pts[i - 1].x.v)) return bad(inputAt(pts[i].r, 0), trf('t.row-the-distances-must-grow.3b3d08', 'Row {0}: the distances must grow from row to row', '{0} 行目：距離は行ごとに大きくしてください', pts[i].r + 1));
+          const steps = [];
+          for (let i = 1; i < pts.length; i++) {
+            const d = await step(pts[i - 1].x, pts[i].x);
+            if (!M.gen.current(seq)) return;
+            if (typeof d === 'string') return bad(null, d);
+            if (!decIs(d, '>', 0)) return bad(inputAt(pts[i].r, 0), trf('t.row-the-distances-must-grow.3b3d08', 'Row {0}: the distances must grow from row to row', '{0} 行目：距離は行ごとに大きくしてください', pts[i].r + 1));
+            steps.push(d);
+          }
           const n = pts.length - 1, P = (q) => '(' + q.t + ')';
           const trap = pts.slice(1).map((q, i) => `(${P(pts[i].A)} + ${P(q.A)}) / 2 × (${P(q.x)} − ${P(pts[i].x)})`).join(' + ');
           const r1 = row(tr('t.average-end-area-trapezoids.cb1e72', 'Average end area (trapezoids)', '平均断面法（台形）'), 'Σ (Aᵢ + Aᵢ₊₁)/2 · Δx');
           if (!(await show(r1, trap, seq))) return;
           // Simpson: equal steps and an even number of them
-          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * h0 + 1e-15 * Math.max(Math.abs(pts[0].x.v), Math.abs(pts[n].x.v))); // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal)
+          // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal. (WA-7) equal to a billionth of the step (0.333333333333333 and
+          // 0.666666666666667 from a spreadsheet) they are used, and the volume is then said to be about that. same: quite equal, but for the 40th digit of an expression)
+          const far = Math.max(...pts.map((q) => (q.x.d ? 0 : Math.abs(q.x.v)))), most = steps.map((d) => { const x = decAdd(d, decNeg(steps[0])); return x.m < 0n ? decNeg(x) : x; }).reduce((a, x) => (decCmp(x, a) > 0 ? x : a), decOf(0));
+          const even = decCmp(most, decMul(steps[0], { m: 1n, e: -9 })) <= 0, same = decIs(most, '=', 0) || far > 0 && Number(decText(most)) <= 1e-40 * far; // num-ok: approx
           const h = `((${P(pts[n].x)} − ${P(pts[0].x)}) / ${n})`;
           const simp = (from, to) => { const t = []; for (let i = from; i <= to; i++) t.push((i === from || i === to ? '' : (i - from) % 2 ? '4 × ' : '2 × ') + P(pts[i].A)); return `${h} / 3 × (${t.join(' + ')})`; };
           const r2 = row(tr('t.simpson-s-rule.5cd8cb', "Simpson's rule", 'シンプソンの公式'), 'h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)');
@@ -27591,18 +27625,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               // the last three steps by Simpson's 3/8 rule, the others by Simpson's rule
               const k = n - 3, t38 = `3 × ${h} / 8 × (${P(pts[k].A)} + 3 × ${P(pts[k + 1].A)} + 3 × ${P(pts[k + 2].A)} + ${P(pts[n].A)})`;
               const r3 = row(tr('t.simpson-s-rule-with-the-3-8.db24ba', "Simpson's rule with the 3/8 rule for the last three steps", 'シンプソン（最後の 3 区間は 3/8 公式）'), k ? '1/3 + 3/8' : '3h/8 (A₀ + 3A₁ + 3A₂ + A₃)');
-              if (!(await show(r3, k ? `${simp(0, k)} + ${t38}` : t38, seq))) return;
+              if (!(await show(r3, k ? `${simp(0, k)} + ${t38}` : t38, seq, !same))) return;
               how.textContent = tr('t.simpson-s-rule-needs-an-even.098e27', "Simpson's rule needs an even number of steps. Instead the last three steps are taken by Simpson's 3/8 rule; or add or drop one section.", 'シンプソンの公式には偶数個の区間が必要です。代わりに最後の 3 区間をシンプソンの 3/8 公式で計算しました（断面を 1 つ足すか減らしても使えます）。');
             }
-          } else if (!(await show(r2, simp(0, n), seq))) return;
+          } else if (!(await show(r2, simp(0, n), seq, !same))) return;
           return;
         }
         // the grid of heights
         const na = await num(M.a), nb = await num(M.b);
         if (!M.gen.current(seq)) return;
         if (gone(na, nb)) return;
-        if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
-        if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
+        if (!above0(na)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
+        if (!above0(nb)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
         for (let r = 0; r < R; r++) {
           H.push([]);
@@ -27612,7 +27646,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const v = await num(t);
             if (!M.gen.current(seq)) return;
             if (gone(v)) return;
-            if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
+            if (!isNum(v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
             H[r].push(v);
           }
         }
