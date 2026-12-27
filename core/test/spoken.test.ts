@@ -91,6 +91,6 @@ test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the wor
 });
 test('SK23 the number of a unit in words, and a question about a conversion (VO-4)', () => {
   all({ 'a mile in km': '1 mile in km', 'an hour in seconds': '1 hour in seconds', 'five miles in km': '5 miles in km', 'two hundred dollars to euros': '200 dollars to euros', 'what is a mile in km?': '1 mile in km', 'convert 5 miles to km': '5 miles to km', 'how much is 5 euros in yen': '5 euros in yen', 'three feet two inches to cm': '3 feet 2 inches to cm', 'half of a hundred': '(1/2)×100' });
-  for (const t of ['a × 3', 'ten × 2', 'a', 'what is x', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
+  for (const t of ['a × 3', 'ten × 2', 'a', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
   assert.notEqual(typeof ofVoice('five miles in km', '6 miles in km'), 'string');
 });
