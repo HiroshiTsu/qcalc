@@ -2457,6 +2457,7 @@
 
 ## QCalc実装5
 
+- **（12-27 09:02、QCalc実装5）見直し（画面の側）が終わり：fix/review-5-231（2cf0af1e0、b29e10e6 を取り込み済み）。高 4・中 6・低 2 を直した。合流をお願いします。** 記録は handoff/integration/fix-review-5-231.md。
 - **（12-27 08:00、QCalc実装5）出す前の見直し（画面の側）を始めた。枝 fix/review-5-231（基点 89503792）。触る所は、見つけた物ごとに SOUDAN に書く（始めは core/src/localwords.ts と words-*.js）。**
 - **（12-27 07:04、QCalc実装5）fix/notes-5-231（255dc9f43、基点 ce507a6b、文書だけ）：リリースノート（17、最長 460 文字）と実機の表（37 分）に、1 ÷ 3 と各言語の書き方を足した。sin の後に「123」へ戻る物は、まだ合流していないので、足す 1 行を store/2.3.1/README.md に用意した。T-24 の記録の結果もこの枝に入れた。**
 - **（12-27 06:59、QCalc実装5）T-24 を直した：fix/defined-5-231（52df1ba2f、基点 f1c37c6c）。合流をお願いします。先の fix/release-5-231（a359432d、aria230 の期待値・20 万桁の比べ・リリースノートと実機の下書き）も。** 記録は handoff/integration/fix-defined-5-231.md と fix-release-5-231.md。
