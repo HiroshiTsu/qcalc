@@ -1496,4 +1496,5 @@
     return out.length && out.every(isFinite) ? out : null;
   }
   const around = (xs, w) => [r6(Math.min(...xs) - w), r6(Math.max(...xs) + w)];
-  const pairText = (...v) => '(' + v.map(short).join(', ') + ')';
+  // (a point as it is written in the number format of now: (−1.5, 2), with the decimal comma (−1,5; 2))
+  const pairText = (...v) => toDisplay('(' + v.map((x) => (typeof x === 'number' ? short(x) : x)).join(', ') + ')');
