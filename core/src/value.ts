@@ -5,6 +5,7 @@
 import { isName } from './names.ts';
 import { lastForm, lastPlain } from './answer.ts';
 import { unsure } from './asks.ts';
+import { asShown } from './pairs.ts';
 import { ansIn, fromAnswer } from './lex.ts';
 import { unitsKept } from './vars.ts';
 import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
@@ -193,6 +194,18 @@ export const ownSpread = (t: string): string => (t.includes('±') && !t.includes
 export const withoutWidth = (t: string): string => t.replace(SPREAD, '$1');
 /** The same as it is shown and typed. */
 export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
+
+const AMOUNT = /^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+\.\d+)$/u;
+/**
+ * What a line keeps of the engine's text of its answer for the next calculation (input): a list in the order of the answer shown (pairs.asShown); an amount of money worked out with a rate as it is
+ * shown, €87.8889, ¥15688.17 (4 decimals, 2 from 10 000 on, none from a million on), but 6 digits at least: 5 ¥ in dollars is $0.0318712, shown $0.0319. The rates have no more digits than that. Since
+ * RT-3 (2.3.1) the engine tells 15 of them: a tap on ≈ $113.78 put ($113.780000000000) into the field, #1 + 500 ¥ was = ¥16,188.170 152 926 7, and M+ kept $(113.78±5E-13) (MK-1).
+ */
+export function inputKept(input: string, result: unknown, approx: boolean): string {
+  const m = approx ? AMOUNT.exec(input) : null; if (!m) return asShown(input, result);
+  const whole = m[2]!.replace(/^0?\..*|\..*/, '').length;
+  return m[1]! + decNoEndZeros(roundSig(m[2]!, Math.max(6, whole > 6 ? whole : whole > 4 ? whole + 2 : whole + 4)).text);
+}
 
 /** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
 export type Kept = { readonly text: string; readonly exact: boolean; readonly near: readonly string[]; readonly digits: number; readonly from: string };

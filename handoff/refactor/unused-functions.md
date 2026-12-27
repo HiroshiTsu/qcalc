@@ -20,7 +20,7 @@
 | decParts | 8463 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 38834 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（213）
+## core の関数でページが呼ばないもの（214）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -163,6 +163,7 @@
 | QalcCore.angles.oneAngle | core の中で 2 回 | ある |
 | QalcCore.pairs.about | core の中で 6 回 | ある |
 | QalcCore.pairs.sameOrder | core の中で 3 回 | ある |
+| QalcCore.pairs.asShown | core の中で 2 回 | ある |
 | QalcCore.engine.hasOwnSpread | core の中で 3 回 | ある |
 | QalcCore.engine.changesSomething | core の中で 1 回 | ある |
 | QalcCore.answer.withoutPolar | core の中で 1 回 | ある |
@@ -206,7 +207,7 @@
 | QalcCore.real.neg | core の中で 74 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
 | QalcCore.real.pow | core の中で 46 回 | ある |
-| QalcCore.real.whole | core の中で 104 回 | ある |
+| QalcCore.real.whole | core の中で 110 回 | ある |
 | QalcCore.real.gcd | core の中で 14 回 | ある |
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions } from '../src/value.ts';
+import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -170,4 +170,11 @@ test('solutions: what is shown, where the text of the engine is an equation agai
   assert.deepEqual(solutions('x ≈ −19.35', 'x⁵ = −17', undefined, 5), { input: '−19.35' }); assert.deepEqual(solutions('x = 2 or x = −3', 'x² = 4', 10, 15), { input: '[2  −3]' });
   for (const [r, i, b] of [['x ≈ 1.8', '1.8', 10], ['x ≈ −19.35', 'x⁵ = −17', 10], ['x ≈ 1.8 or y = 0', 'x = 0', 10], ['x > 2 or x < −2', 'x > 2 or x < −2', 10], ['x = 10', 'x = 0', 16], ['x = 0 or 2^x × x^2 = 1', 'x = 0 or 2^x × x^2 = 1', 10]] as const) assert.equal(solutions(r, i, b, 15), null, r);
   assert.equal(insertText({ input: 'x = 0 or 2^x × x^2 = 1', result: '', base: 10 }), null);
+});
+test('inputKept: an amount of money by a rate as it is shown, 6 digits at least; a list in the order of the answer (MK-1)', () => {
+  for (const [i, w] of [['$113.780000000000', '$113.78'], ['−€87.8889084197574', '−€87.8889'], ['CHF 94.6400000000000', 'CHF 94.64'], ['₩154505.000000000', '₩154505'], ['PEN 339.813006830086', 'PEN 339.813'], ['¥15688.1701529267', '¥15688.17'],
+    ['€6727.29917384426', '€6727.2992'], ['¥193680.971611883', '¥193680.97'], ['¥1936810.97117244', '¥1936811'], ['€878889084.197574', '€878889084'], ['$0.0318711484593838', '$0.0318711'], ['€0.878889084197574', '€0.878889'], ['$1.70670000000000', '$1.7067'],
+    ['€9.93144665143259', '€9.93145'], ['€99999.9999999999', '€100000'], ['€0.000000878889084197574', '€0.000000878889']] as const) { assert.equal(inputKept(i, i, true), w); assert.equal(inputKept(i, i, false), i); }
+  for (const t of ['1.54829219575800 $/lb', '$100 + €3', '2.50', '3.14159265358979', '$5 × sin(1)', '1.50000000000000 m', '€5/7', '¥1500', '¥1568817/700']) assert.equal(inputKept(t, t, true), t, t);
+  assert.equal(inputKept('[(2 − √(2))  (2 + √(2))  −1]', '[−1  0.585786437626905  3.4142135623731]', true), '[−1  (2 − √(2))  (2 + √(2))]');
 });

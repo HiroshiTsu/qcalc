@@ -9195,6 +9195,7 @@ return Object.freeze({ends,bare,spanOf,bareIn,padSure,nearIn,longIn})
 core.value=(function(){var isName=core.names.isName;
 var lastForm=core.answer.lastForm,lastPlain=core.answer.lastPlain;
 var unsure=core.asks.unsure;
+var asShown=core.pairs.asShown;
 var ansIn=core.lex.ansIn,fromAnswer=core.lex.fromAnswer;
 var unitsKept=core.vars.unitsKept;
 var bare=core.width.bare,ends=core.width.ends,longIn=core.width.longIn,nearIn=core.width.nearIn,padSure=core.width.padSure,spanOf=core.width.spanOf;
@@ -9346,6 +9347,13 @@ const NUMBER='\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?',SPREAD=new RegExp('(?<![\\p{L}
 const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'uncertainty($1, $2, 0)'):t);
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
+const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+\.\d+)$/u;
+function inputKept(input,result,approx){const m=approx ? AMOUNT.exec(input):null;
+if(!m)
+return asShown(input,result);
+const whole=m[2].replace(/^0?\..*|\..*/,'').length;
+return m[1]+ decNoEndZeros(roundSig(m[2],Math.max(6,whole > 6 ? whole:whole > 4 ? whole + 2:whole + 4)).text)
+}
 const digitsOf=(h)=>Number(h.prec)||0;
 function shownDecimal(h){if(h.cut||(h.base!==undefined&&String(h.base)!=='10'))
 return '';
@@ -9421,7 +9429,7 @@ return '';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');retu
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}
 }
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,inputKept,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
 })();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;

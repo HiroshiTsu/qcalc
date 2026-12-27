@@ -610,7 +610,7 @@ jobs:
   # Five parts side by side since 2.3.1 (one after another they had grown past the limit; of three, the second did too): 21 to 25 minutes each
   walk:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:

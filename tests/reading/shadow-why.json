@@ -28,5 +28,6 @@
   {"form": "^6:2$", "right": "new", "why": "D-181: a time (6:02) or a quotient (6 ÷ 2): asked"},
   {"form": "^9 to cm$", "right": "new", "why": "D-181: 9 m to cm or 9 cm: asked"},
   {"form": "^5 ⊕ 3$", "right": "new", "why": "D-181: ⊕ is the exclusive or of the bits: 6"},
-  {"form": "^5 (?:km in m|ft in cm)$", "right": "new", "why": "D-181: in between two amounts that measure the same is to: 5000 m, 152.4 cm"}
+  {"form": "^5 (?:km in m|ft in cm)$", "right": "new", "why": "D-181: in between two amounts that measure the same is to: 5000 m, 152.4 cm"},
+  {"form": "^(?:5足す3|200の15%|15% d[ei] 200|5 (?:Zoll in|pouces en|pulgadas a|pollici in|polegadas em) cm|10 (?:divided by|geteilt durch|dibagi) 4)$", "right": "new", "why": "D-195, D-184: the words of the manual of each language, read in the app of that language (manual-answers.cjs has their values); here, in English, those that are not known are said. The old way multiplied their letters, or left the words out"}
 ]
