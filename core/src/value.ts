@@ -192,6 +192,8 @@ const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\
 export const ownSpread = (t: string): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
 /** The value of a name without its ±, where that is only how far the digits of an approximate line are right (a := #1 of 0.84147): what uses it has no ± of its own (NG-578). */
 export const withoutWidth = (t: string): string => t.replace(SPREAD, '$1');
+/** An approximate value of the memory as it is shown: (5.81285627135378±5E-15) €/kg is 5.81285627135378 €/kg (MK-2: "M ≈ (5.81285627135378"); '' where it has no width, or one of its own. */
+export const nearShown = (t: string): string => (t.includes('±') && !measuredText(t) ? withoutWidth(t).replace(/\(([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)\)(?!\^)/g, '$1') : '');
 /** The same as it is shown and typed. */
 export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
 

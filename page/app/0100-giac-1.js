@@ -1464,7 +1464,7 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
-    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spreadShown(expr, sent));
     definedVars.lines.keep(name, h, expr, kind === 'function');
     return { name, kind, was };
   }

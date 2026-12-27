@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
+import { shownForm, withoutWidth, nearShown, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -134,6 +134,8 @@ test('KV-K what is kept: not a power of °F (NG-570), not the name of a decimal 
   assert.deepEqual(shownForm('2 q ≈ 1.68', '1.682941969615793'), { result: '2 q ≈ 1.68', approx: true });
   assert.deepEqual(shownForm('√(2) ≈ 1.41', '√(2)'), { result: '√(2) ≈ 1.41', approx: false });
   assert.equal(withoutWidth('0.80751±5E-6 m'), '0.80751 m');
+  // (MK-2)
+  assert.deepEqual(['(5.81285627135378±5E-15) €/kg', '1.63186960841805±5E-15', '[(1.63186960841805±5E-15)  2]', '(1.63186960841805±5E-15) + 2i', '5.00±0.10', '1/3'].map(nearShown), ['5.81285627135378 €/kg', '1.63186960841805', '[1.63186960841805  2]', '1.63186960841805 + 2i', '', '']);
 });
 test('VA-T true and false in the memory are 1 and 0', () => { assert.deepEqual(['true', 'false', 'x = 3', '1', undefined].map(truthOf), ['1', '0', '', '', '']); });
 test('VA-P 0 for −0, and = for a number with all its digits: 1E400001 (2.3.0)', () => {
