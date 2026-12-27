@@ -1696,6 +1696,7 @@
 
 ## QCalc実装3
 
+- 12-27 QCalc実装3：fix/more-3d-231 = 69335050（次の版。PERT の三点見積りで終わりの日が 1 日遅い、を直した。トレースは違い 0）。次は feature/next-trace-ipa。
 - 12-27 QCalc実装3：MK-2 は feature/next-mk2 = d1d898e6（次の版）。次は疑似言語のトレースと PERT の答え合わせ（fix/more-3d-231）。
 - 12-27 QCalc実装3：38 番 済み。feature/next-38 = 232e65e5（作業の枝は速い 4 組だけ、枠は全部を終わりまで。時間 59 % 減。SOUDAN (33)）。
 - 12-27 QCalc実装3：20 万桁は 4cb8e917 でも桁の違い 0。計算メモ・CSV・RPN の無作為の比べで「高」は無し。次の版：feature/next-28（メモの答えの形）、feature/next-34（履歴の CSV）は済。
