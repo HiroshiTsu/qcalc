@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns } from '../src/answer.ts';
+import { doubleRoot, undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut, withoutAns, pastedAnswer } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -151,4 +151,10 @@ test('LB-2 an exact form that has ans in it is not given: ans + #1 with #1 = π 
 test('EQ3 a double root found from both its sides is one solution; two that are close stay two', () => {
   assert.equal(doubleRoot('x ≈ 1.79176 or x ≈ 1.791759', 15), 'x ≈ 1.791759'); assert.equal(doubleRoot('x ≈ −0.49999 or x ≈ −0.499993', 15), 'x ≈ −0.499993');
   for (const t of ['x ≈ 1.41421356237309 or x ≈ 1.4142135623731', 'x ≈ 1.41 or x ≈ 1.41', 'x ≈ 1.79176 or x ≈ −1.791759', 'x ≈ 1.79 or x ≈ 1.85123', 'x = 2 or x = 3', 'x ≈ 1.79176', '5']) assert.equal(doubleRoot(t, 15), t);
+});
+test('AS-1 an answer in two forms pasted back is its exact form; a comparison, an equation and a definition stay what they are', () => {
+  for (const [t, m, w] of [['27/32 = 0.84375', '.', '27/32'], ['27/32 = 0,84375', ',', '27/32'], ['1 + 27/64 = 1.421875', '.', '1 + 27/64'], ['−1 − 1/2 = −1.5', '.', '−1 − 1/2'], ['−17/500 = −0.034', '.', '−17/500'], ['12 345/2 = 6 172.5', '.', '12 345/2'], ['12,345/2 = 6,172.5', '.', '12,345/2'], ['12.345/2 = 6.172,5', ',', '12.345/2'], ['5/2 m = 2.5 m', '.', '5/2 m'],
+    ['7/12 ≈ 0.583333333333333', '.', '7/12'], ['√(2) ≈ 1.4142135623731', '.', '√(2)'], ['π/2 ≈ 1,5707963267949', ',', 'π/2'], [' 5/2 = 2.5 \n', '.', '5/2']] as const) assert.equal(pastedAnswer(t, m), w, t);
+  for (const t of ['x = 5', '1/2 = 0.6', '1/2 = 0.5 m', '5/2 m = 2.5 cm', '3 + 4 = 7', '6/3 = 2 = 2', '2x ≈ 3', 'x ≈ 0.785', '1/0 = 0', '27/32', '0.84375', '', '1/2 = x', 'a := 1/2', '1/2 = 0.5\n1/4 = 0.25', '−1 + 1/2 = 0.5']) assert.equal(pastedAnswer(t, '.'), null, t);
+  assert.equal(pastedAnswer('1/8 = 0.125', ','), null); // (0.125 is 125 with a decimal comma)
 });

@@ -197,19 +197,30 @@ export const nearShown = (t: string): string => (t.includes('±') && !measuredTe
 /** The same as it is shown and typed. */
 export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
 
-const AMOUNT = /^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+(?:\.\d+)?)$/u;
+const AMOUNT = /^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+\.\d+)$/u, AMOUNT_OF = /^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d{9,})\/(\d{9,})$/u;
+/** Made with a rate: ≈, and shown in that money itself, told by its sign ($ × 0x0.0829 in base 16, $3.19E−2). €12345.678 × 1.2345678 on a phone of yen, shown in yen, is exact, and has no width. */
+const byRate = (money: string, result: unknown): boolean => { const bare = (x: string): string => x.replace(/^[−-]/, '').trim(); return bare(lastForm(String(result))).startsWith(bare(money)); };
+/** How many digits an amount is told with, zeros at its end too: a rate's has those the engine worked with; €12345.678 on a phone of euros, ≈ in base 16 or with two places, was typed. */
+const toldDigits = (d: string): number => d.replace(/^0?\.0*|\./g, '').length;
 /**
- * What a line keeps of the engine's text of its answer for the next calculation (input): a list in the order of the answer shown (pairs.asShown); an amount of money worked out with a rate as it is
- * shown, €87.8889, ¥15688.17 (4 decimals, 2 from 10 000 on, none from a million on), but 6 digits at least: 5 ¥ in dollars is $0.0318712, shown $0.0319. The rates have no more digits than that. Since
- * RT-3 (2.3.1) the engine tells 15 of them: a tap on ≈ $113.78 put ($113.780000000000) into the field, #1 + 500 ¥ was = ¥16,188.170 152 926 7, and M+ kept $(113.78±5E-13) (MK-1).
- * Made with a rate is one that is shown in that money itself, with ≈. €12345.678 × 1.2345678 on a phone of yen, shown in yen, is exact: it is kept as it is, every digit.
+ * What a line keeps of the engine's text of its answer for the next calculation (input): a list in the order of the answer shown (pairs.asShown); an amount of money worked out with a rate with every
+ * digit the engine tells, €87.8889084197574 (shown €87.8889, moneyShown), a decimal also where it is told as €1318333626296361/5000000000000 (MK-1, MK-3).
  */
 export function inputKept(input: string, result: unknown, approx: boolean, prec: unknown = 15): string {
-  const m = approx ? AMOUNT.exec(input) : null, sign = (t: string): string => t.replace(/^[−-]/, '').trim(), last = sign(lastForm(String(result)));
-  // (a rate's is known by the digits the engine worked with, zeros too: €12345.678 on a phone of euros, ≈ in base 16 or with two places, was typed. By its sign: $ × 0x0.0829 in base 16, $3.19E−2)
-  if (!m || !last.startsWith(sign(m[1]!)) || m[2]!.replace(/^0?\.0*|\./g, '').length < Math.min(15, Number(prec) || 15)) return asShown(input, result); // num-ok: count
-  const whole = m[2]!.replace(/^0?\..*|\..*/, '').length;
-  return m[1]! + decNoEndZeros(roundSig(m[2]!, Math.max(6, whole > 6 ? whole : whole > 4 ? whole + 2 : whole + 4)).text);
+  const m = approx ? AMOUNT_OF.exec(input) : null; if (m && byRate(m[1]!, result)) { const n = BigInt(m[2]!), d = BigInt(m[3]!), q = (n / d).toString(), k = 16 - (q === '0' ? 0 : q.length); if (d && k > 0) { const t = (n * 10n ** BigInt(k) / d).toString().padStart(k + 1, '0'); return m[1]! + decNoEndZeros(roundSig(t.slice(0, -k) + '.' + t.slice(-k), 15).text); } }
+  const a = approx ? AMOUNT.exec(input) : null; return a && byRate(a[1]!, result) && toldDigits(a[2]!) >= Math.min(15, Number(prec) || 15) ? decNoEndZeros(input) : asShown(input, result); // num-ok: count
+}
+/** The amounts of money in an expression with 12 digits or more, "87.8889084197574": one of a line by a rate that was tapped or recalled is found by its digits. */
+export const moneyLong = (expr: string): string[] => [...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])/gu)].map((m) => decNoEndZeros(m[1]!)).filter((d) => d.replace(/^0?\.0*|\./g, '').length > 11);
+/** A sum of money in two currencies, as the engine writes its width: (¥3633.0263)±(¥0.000000000002321) is ¥3633.0263±0.000000000002321. */
+export const moneySpread = (t: string): string => t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u, '$1$2$3±$4');
+/** One amount of money without the width the page gives its decimal: €(87.8889084197574±5E-14) is €87.8889084197574. */
+export const moneyBare = (t: string): string => t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u, '$1$2');
+/** An amount of money worked out with a rate as it is shown: 4 decimals, 2 from 10 000 on, none from a million on (as the engine writes one); 3 digits at least. */
+export function moneyShown(t: string): string {
+  const m = AMOUNT.exec(t); if (!m) return t;
+  const whole = m[2]!.replace(/^0?\..*|\..*/, '').length, d = whole > 6 ? 0 : whole > 4 ? 2 : 4, k = whole ? whole + d : Math.max(3, d - /^0?\.(0*)/.exec(m[2]!)![1]!.length);
+  return m[2]!.split('.')[1]!.length <= d ? t : m[1]! + decNoEndZeros(roundSig(m[2]!, k).text);
 }
 
 /** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
@@ -262,6 +273,7 @@ export function solutions(result: unknown, input: string, base: unknown, prec: u
  */
 export function answered(input: string, value: string, h: Row, used: readonly Row[] = []): Fields {
   if (!h.approx) return { input };
+  const sum = AMOUNT.exec(input); if (sum) return !byRate(sum[1]!, h.result) || sum[2]!.replace(/^0?\.0*|\./g, '').length < 12 ? { input } : { input, near: [sum[2]!] }; // (money by a rate: what is worked out of it is ≈, and shown as money is. One that ends, ¥220368.96, has all its digits: no width)
   const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
   if (d) {
     const at = ends(value), dec = at ? padSure(d, at, prec) : '', span = at ? spanOf(dec, at, prec) : '';
