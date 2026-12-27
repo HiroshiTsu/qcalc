@@ -1,6 +1,6 @@
 {
  "open": [
-  "1200 × (1 + (10 / 100)) ⤢ ✓ #1 recorded = 1320"
+  "⤢ ✓ #1 recorded = 1320"
  ],
  "work": [
   "From 100 pieces on the sales cover the costs (sales 500)",
@@ -14,8 +14,8 @@
   "The equation x² − 5x + 6 = 0 | Two numbers that multiply to 6 and add up to −5: −2 and −3 (x − 2)(x − 3) = 0 | A product is 0 when one of its factors is 0 x − 2 = 0 or x − 3 = 0"
  ],
  "easy": [
-  "⤢ #1 = 495",
-  "450+10% = 495 #1 ¦ ⤢ #2 = 165"
+  "⤢ ✓ #1 recorded = 495",
+  "450+10% = 495 #1 ¦ ⤢ ✓ #2 recorded = 165"
  ],
  "history": [
   "1500 × 3 = 4500 #1 ¦ 450 × 10 = 4500 #2 ¦ 1200 × 5 = 6000 #3 ¦ ⤢ #4 = 15,000",
@@ -34,18 +34,18 @@
   "card5: 5 mi to km = 8.046 72 km #5"
  ],
  "d1": [
-  "(3 / 8) + (5 / 12) ⤢ ✓ #1 recorded = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667",
-  "3÷8+5÷12 = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667 #1 ⤢ ¦ ⤢ #2 =5× 3 ​ equals 5 times the square root of 3 ≈ 8.660 254 037 844 39",
+  "⤢ ✓ #1 recorded = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667",
+  "3÷8+5÷12 = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667 #1 ⤢ ¦ ⤢ ✓ #2 recorded =5× 3 ​ equals 5 times the square root of 3 ≈ 8.660 254 037 844 39",
   "d1a: 3÷8+5÷12 = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667 #1 ⤢",
   "d1b: √(12)+√(27) =5× 3 ​ equals 5 times the square root of 3 ≈ 8.660 254 037 844 39 #2 ⤢"
  ],
  "d2": [
-  "⤢ #1 x = 2 or x = −1/2 = −0.5",
+  "⤢ ✓ #1 recorded x = 2 or x = −1/2 = −0.5",
   "The equation 2x² − 3x − 2 = 0 | The coefficients of ax² + bx + c = 0 a = 2, b = −3, c = −2 | The discriminant D = b² − 4ac D = b² − 4ac = (−3)² − 4 × 2 × (−2) = 25 | Two different real solutions D > 0 | The quadratic formula x = (−b ± √(b² − 4ac)) / (2a) x = (3 ± √25) / 4 | Work out the square root: √25 = 5 x = (3 ± 5) / 4 | Work out each solution x = −1/2 or x = 2"
  ],
  "d3": [
-  "⤢ #1 = cos(x) × x + sin(x)",
-  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ #2 = 2",
+  "⤢ ✓ #1 recorded = cos(x) × x + sin(x)",
+  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ ✓ #2 recorded = 2",
   "d3b: diff(x×sin(x)) = cos(x) × x + sin(x) #1",
   "d3d: integrate(sin(x), 0, π) = 2 #2"
  ],
@@ -72,5 +72,32 @@
   "A = 1, B = 1, C = 1 → 1",
   "A = 1, B = 1, C = 0 → 1",
   "A = 0, B = 1, C = 0 → 1"
+ ],
+ "d9": [
+  "DEG200000 dig▾",
+  "digits shown: 199999, first 2​≈1.4142135623730950488016887242096980785696718753769480731",
+  "the end: 74019531357807168987811269557…",
+  "2 1000 = 10,715,086,071,862,673,209,484,250,490,600,018,105,614,048,117,055,336,074,437,503,883,703,510,511,249,361,224,931,983,788,156,958,581,275,946,729,175,531,468,251,871,452,856,923,140,435,984,577,574,698,574,803,934,567,774,824,230,985,421,074,605,062,371,141,877,954,182,153,046,474,983,581,941,267,398,767,559,165,543,946,077,062,914,571,196,477,686,542,167,660,429,831,652,624,386,837,205,668,069,376"
+ ],
+ "d10": [
+  "IPv4: split, VLSM IPv4: aggregate IPv4: which network IPv6 KB and KiB Backup time SLA and downtime Servers needed (M/M/c) Text as bytes Bytes to text CRC-32, SHA UNIX time, ISO 8601 chmod, umask Bit masks Colors and contrast Try: VLSM by hosts 8 equal subnets By prefix Too big Network Subnets: a number (8), a prefix (/26), or each subnet’s hosts a line (name and hosts, VLSM) 3 subnets, 832 addresses used (192 left in /22) Copy Keep in the history To the notes Copy as a table Into the notes as a table Save as CSV Steps 1 2 3 10.20.0.0/22 10.20.0.0 10.20.3.255 Used 832 of 1024 addresses (81.25 %) # Name Needed Subnet First host Last host Broadcast Spare 1 Sales 400 10.20.0.0/23 10.20.0.1 10.20.1.254 10.20.1.255 110 2 Support 200 10.20.2.0/24 10.20.2.1 10.20.2.254 10.20.2.255 54 3 Lab 50 10.20.3.0/26 10.20.3.1 10.20.3.62 10.20.3.63 12 Equal subnets: borrow k host bits so that 2^k ≥ the number; the new prefix is the old one + k and each subnet has 2^(32 − prefix) addresses (2 fewer hosts: the network and broadcast addresses). VLSM: the largest first, each one the smallest block of 2^n addresses with 2^n − 2 ≥ its hosts, placed on a boundary of its size. Up to 65,536 subnets (256 shown, all in the table copy).",
+  "SLA: A year (365 days) 4 h 22 min 48 s 262.8 min"
+ ],
+ "d11": [
+  "0.0(0011) ₍₂₎",
+  "1001100110011001100110011001100110011010 = 0x3FB999999999999A (double precision, 64 bits) Copy Keep in the history To the notes Copy as a table Into the notes as a table Save as CSV Steps Kind normal Bits 0011 1111 1011 1001 1001 1001 1001 1001 1001 1001 1001 1001 1001 1001 1001 1010 Hexadecimal 0x3FB999999999999A Value kept 0.1000000000000000055511151231257827021181583404541015625 Error (kept − typed) ≈ 5.551 115 123 × 10^−18 Relative error ≈ 5.551 115 123 × 10^−17 Gap to the next value (ulp) ≈ 1.387 778 781 × 10^−17 Largest / smallest normal ≈ 1.7976931 × 10^308 / 2^−1022 sign exponent (11) fraction (52) x = (−1)^sign × 1.fraction × 2^(exponent − bias); bias 15 (half), 127 (single), 1023 (double). The value kept is the nearest one (ties to even); the error is what is lost. An exponent of all 0s: zero and the subnormal numbers (0.fraction × 2^(1 − bias)); all 1s: ∞ (fraction 0) and NaN."
+ ],
+ "d12": [
+  "54 steps filmed, the last: ⏮ ◀ ▶ ⏭ ▶ Play Step 53 of 53 1 2 3 4 5 6 7 8 9 Sorted",
+  "Sorting Searching Hashing Stack, queue, list Binary search tree Heap B-tree Recursion O( ) and time Knapsack (DP) LCS (DP) Greedy Minimum spanning tree Bellman–Ford Pseudo-language trace (FE) Try: 9 numbers Already sorted Reversed With equal values Numbers Algorithm Bubble Selection Insertion Shell Quick Merge Heap 1 2 3 4 5 6 7 8 9 (30 comparisons, 17 swaps) Copy Keep in the history To the notes Copy as a table Into the notes as a table Save as CSV ⏮ ◀ ▶ ⏭ ▶ Play Step 53 of 53 1 2 3 4 5 6 7 8 9 Sorted Method Comparisons Swaps / writes Bubble 30 17 Selection 36 7 Insertion 23 17 Shell 31 15 Quick 16 11 Merge 20 29 Heap 33 21 Step through the sort (orange: compared, red: swapped or written, green: in its place). The table compares the seven methods on the same numbers: comparisons and swaps (for merge sort: the writes). Bubble, selection, insertion: O(n²); Shell about O(n^1.3); quick O(n log n) on average (O(n²) at worst); merge and heap: O(n log n)."
+ ],
+ "d13": [
+  "(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])",
+  "✓ 2026-12-06 | ✗ 2026-13-01 | ✓ 2026-02-30 | ✗ 26-12-06"
+ ],
+ "d14": [
+  "Error −3.549 % ✗ (real 111,111.1 baud, divisor 9)",
+  "Error +2.124 % ✗ (real 117,647.1 baud, divisor 17)",
+  "Error −0.079 94 % ✓ (real 115,107.9 baud, divisor 17.375)"
  ]
 }
