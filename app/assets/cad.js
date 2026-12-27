@@ -1232,7 +1232,7 @@
   // ((2.0.0, the review of 12-07, 5) the surface and the volume of a STEP or IGES: from the exact faces when every face is known (planes,
   // cylinders, spheres), else from the triangles with the digits that their error leaves (their error said under the value)
   const sigOf = (e) => (e > 0 ? Math.max(3, Math.min(SIG, Math.floor(-Math.log10(e)) + 1)) : SIG);
-  const pctOf = (e) => fmtN(Math.max(e * 100, 0.01), 1) + ' %';
+  const pctOf = (e) => fmtN(Math.max(e * 100, 0.01), 1) + A.PCT;
   function areaVal(doc) {
     const st = doc.stats, B = doc.brep;
     if (!B) return { x: st.area, dim: 2, unit: doc.unit, approx: true };

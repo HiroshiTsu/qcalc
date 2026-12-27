@@ -340,6 +340,7 @@
   // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
   // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  QC.PCT = QC.percentSign(LANG); // (5 % or 5%: qc-one.js)
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
   const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
@@ -3596,6 +3597,7 @@
     }
     const w = toInternal(normalizeJa(t)).trim();
     if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
+    const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
@@ -9226,7 +9228,7 @@
     const set = (n, show) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
       if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
-      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
+      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + QC.PCT; range.setAttribute('aria-valuetext', Math.round(f * 100) + QC.PCT);
       back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
     };
@@ -16318,7 +16320,7 @@
               if (v <= hi) marks.append(el('span', { style: 'left:' + ((v - lo) / (hi - lo) * 100).toFixed(2) + '%', text: name }));
             }
             const reset = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-to-normal.c7aa44', 'Back to normal', '標準に戻す') });
-            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + '%'; input.setAttribute('aria-valuetext', n + '%'); reset.hidden = n === 100; };
+            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + QC.PCT; input.setAttribute('aria-valuetext', n + QC.PCT); reset.hidden = n === 100; };
             input.addEventListener('input', () => { setTextFactor(w, Number(input.value) / 100); applyTextSize(); show(); });
             input.addEventListener('change', () => { settingsChanged(); show(); });
             reset.addEventListener('click', (e) => { e.preventDefault(); setTextFactor(w, 1); settingsChanged(); show(); });

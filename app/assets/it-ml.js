@@ -22,7 +22,7 @@
     if (mm === 1) return S(n / m, 10);
     return n + '/' + m + ' ≈ ' + S0(n / m, 6);
   }
-  const pc = (x, d) => S(x * 100, d || 4) + ' %';
+  const pc = (x, d) => S(x * 100, d || 4) + A.PCT;
   // (the noise of doubles hidden: 0 − 0.1 × (−6) is 0.6)
   const REAL = window.QalcCore.real, SN = (x, d) => showN(Number(REAL.need(x).toPrecision(12)), d || 8), or0 = (v, d) => REAL.shown(v, (x) => S0(x, d));
   const SP = (x) => (x < 0 ? '(' + SN(x) + ')' : SN(x));

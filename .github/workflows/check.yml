@@ -363,6 +363,8 @@ jobs:
       - name: The signs of the formulas in the ten languages
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/refactor/formula-signs.cjs
+      - name: The sign of per cent, as each language writes it (5 % in German, Spanish and French, 5% in the others)
+        run: node tests/refactor/percent-sign.cjs
       - name: The release notes as they are pasted into Google Play - the marks of the languages, 500 characters at most (2.3.1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/refactor/release-notes.cjs .

@@ -297,7 +297,8 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
+        const plain = '%‰‱'.includes(n.op) && n.a.t === 'num' && !isBased(n.a.v) && !/[Ee−-]/.test(n.a.v); // (12.5%, not (12.5)%: a decimal needs brackets under a power only, more-2b)
+        return (plain ? T(n.a) : P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a)) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);

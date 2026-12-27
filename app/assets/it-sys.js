@@ -17,7 +17,7 @@
   const rs = (r, d) => { const s = rDecStr(r); return s !== null ? show(s, false) : showN(num(r), d || 10); };
   const prIn = (t, what) => { const r = rIn(t, what); if (r.n < 0n || r.n > r.d) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', what); return r; };
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
-  const pc = (x, d) => S(x * 100, d || 4) + ' %';
+  const pc = (x, d) => S(x * 100, d || 4) + A.PCT;
   // an efficiency: 80 %, 80 (more than 1: per cent) or 0.8; empty: 100 %
   const effIn = (t) => { const s = String(t || '').trim(); if (!s) return ONE; let r = rIn(s, T('t.efficiency.12c4ff', 'Efficiency', '伝送効率'), { pos: true }); if (!/%$/.test(s) && num(r) > 1) r = div(r, R(100n)); return r; };
   // units typed: Mbps as Mbit/s, KB as kB (1000 B), and Japanese words for time and data
@@ -321,8 +321,8 @@
       } },
     { k: 'erl', label: T('t.erlang-b-c.987534', 'Erlang B, C', 'アーラン B・C'),
       fields: [['a', T('t.traffic-a-in-erlangs.9bbab6', 'Traffic A in erlangs (= arrivals × mean holding time, e.g. 120/h × 5 min)', '呼量 A（アーラン）（= 到着数 × 平均保留時間、120/h × 5 min など）'), '10', {}], ['c', T('t.lines-servers-c.ed3722', 'Lines (servers) c', '回線数（窓口数）c'), '12', { mode: 'numeric' }],
-        ['tgt', T('t.target-loss-rate-to-find-c.ef8a7d', 'Target loss rate (to find c)', '目標の呼損率（c を求める）'), '1 %', {}], ['ts', T('t.mean-holding-time-for-the.9ef8cc', 'Mean holding time (for the wait, M/M/c)', '平均保留時間（待ち時間、M/M/c）'), '', {}]],
-      ex: [[T('t.call-centre.8f9463', 'Call center', 'コールセンター'), { a: '10', c: '12', tgt: '1 %', ts: '3 min' }], [T('t.from-and-time.82f7dd', 'From λ and time', 'λ と時間から'), { a: '120/h × 5 min', c: '14', tgt: '0.5 %', ts: '5 min' }], [T('t.small.c74fd9', 'Small', '小さい'), { a: '2', c: '3', tgt: '', ts: '' }]],
+        ['tgt', T('t.target-loss-rate-to-find-c.ef8a7d', 'Target loss rate (to find c)', '目標の呼損率（c を求める）'), '1%', {}], ['ts', T('t.mean-holding-time-for-the.9ef8cc', 'Mean holding time (for the wait, M/M/c)', '平均保留時間（待ち時間、M/M/c）'), '', {}]],
+      ex: [[T('t.call-centre.8f9463', 'Call center', 'コールセンター'), { a: '10', c: '12', tgt: '1%', ts: '3 min' }], [T('t.from-and-time.82f7dd', 'From λ and time', 'λ と時間から'), { a: '120/h × 5 min', c: '14', tgt: '0.5%', ts: '5 min' }], [T('t.small.c74fd9', 'Small', '小さい'), { a: '2', c: '3', tgt: '', ts: '' }]],
       hint: T('t.erlang-b-the-share-of-calls.74c902', 'Erlang B: the share of calls lost when all c lines are busy (no queue): B(c, A) = (Aᶜ/c!) ÷ Σₖ₌₀ᶜ Aᵏ/k!, worked by B(k) = A·B(k−1) ÷ (k + A·B(k−1)). Erlang C: the probability of waiting when calls queue (M/M/c, A < c): C = c·B ÷ (c − A(1 − B)); mean wait Wq = C × Ts ÷ (c − A).', 'アーラン B 式：c 回線がすべてふさがると呼が失われる（待たない）ときの呼損率 B(c, A) = (Aᶜ/c!) ÷ Σₖ₌₀ᶜ Aᵏ/k!（B(k) = A・B(k−1) ÷ (k + A・B(k−1)) で計算）。アーラン C 式：待つとき（M/M/c、A < c）の待たされる確率 C = c・B ÷ (c − A(1 − B))、平均待ち時間 Wq = C × Ts ÷ (c − A)。'),
       input: (v) => 'A = ' + v.a + ', c = ' + v.c,
       compute: async (v, ctx) => {
@@ -425,9 +425,9 @@
           steps, answer: T('t.availability.681b5b', 'Availability', '稼働率') + ' ' + eqv(rs(Atot)) };
       } },
     { k: 'cpu', label: T('t.cpi-mips-clock.a68aa6', 'CPI, MIPS, clock', 'CPI・MIPS・クロック'),
-      fields: [['f', T('t.clock-frequency-2-ghz.4b9168', 'Clock frequency (2 GHz)', 'クロック周波数（2 GHz）'), '2 GHz', {}], ['mix', T('t.mix-ratio-and-cycles-a-line.0d5ca3', 'Mix: ratio and cycles per line (40 % 4), or the CPI alone', '命令の割合とサイクル数（1 行に 40 % 4 など）、または CPI だけ'), '40 % 4\n30 % 6\n20 % 5\n10 % 6', { multi: true, rows: 4 }],
+      fields: [['f', T('t.clock-frequency-2-ghz.4b9168', 'Clock frequency (2 GHz)', 'クロック周波数（2 GHz）'), '2 GHz', {}], ['mix', T('t.mix-ratio-and-cycles-a-line.0d5ca3', 'Mix: ratio and cycles per line (40% 4), or the CPI alone', '命令の割合とサイクル数（1 行に 40% 4 など）、または CPI だけ'), '40% 4\n30% 6\n20% 5\n10% 6', { multi: true, rows: 4 }],
         ['n', T('t.instructions-in-the-program.91432a', 'Instructions in the program (optional)', 'プログラムの命令数（なくてもよい）'), '1e9', {}]],
-      ex: [[T('t.mix-of-four.df7c2e', 'Mix of four', '4 種類の命令'), { f: '2 GHz', mix: '40 % 4\n30 % 6\n20 % 5\n10 % 6', n: '1e9' }], [T('t.cpi-given.671cc5', 'CPI given', 'CPI だけ'), { f: '500 MHz', mix: '2.5', n: '' }], [T('t.with-names.fbf433', 'With names', '名前つき'), { f: '1.2 GHz', mix: 'load 0.2 5\nstore 0.1 4\nALU 0.5 2\nbranch 0.2 3', n: '' }]],
+      ex: [[T('t.mix-of-four.df7c2e', 'Mix of four', '4 種類の命令'), { f: '2 GHz', mix: '40% 4\n30% 6\n20% 5\n10% 6', n: '1e9' }], [T('t.cpi-given.671cc5', 'CPI given', 'CPI だけ'), { f: '500 MHz', mix: '2.5', n: '' }], [T('t.with-names.fbf433', 'With names', '名前つき'), { f: '1.2 GHz', mix: 'load 0.2 5\nstore 0.1 4\nALU 0.5 2\nbranch 0.2 3', n: '' }]],
       hint: T('t.cpi-cycles-per-instruction.f0b687', 'CPI (cycles per instruction) = Σ ratio × cycles. A clock cycle = 1 ÷ frequency; the time of an instruction = CPI × the clock cycle; MIPS (million instructions per second) = frequency ÷ (CPI × 10⁶); the time of a program = instructions × CPI ÷ frequency.', 'CPI（1 命令の平均サイクル数）= Σ 割合 × サイクル数。1 クロックの時間 = 1 ÷ 周波数、1 命令の平均時間 = CPI × 1 クロックの時間、MIPS（1 秒間に実行できる命令数（百万単位））= 周波数 ÷ (CPI × 10⁶)、プログラムの実行時間 = 命令数 × CPI ÷ 周波数。'),
       input: (v) => v.f + '; ' + H.oneLine(v.mix),
       compute: async (v, ctx) => {
@@ -450,7 +450,7 @@
           let tot = items.reduce((s, x) => add(s, x.r), ZERO);
           // ratios as % without the sign, when they add up to 100
           if (!items.some((x) => x.pct) && Math.abs(num(tot) - 100) < 1e-9) { items.forEach((x) => { x.r = div(x.r, R(100n)); }); tot = R(1n); }
-          if (Math.abs(num(tot) - 1) > 1e-9) throw SetErr('t.the-ratios-add-up-to-100.8ea81f', 'The ratios add up to {0} (100 % needed)', '割合の合計が {0} です（100 % にしてください）', pc(num(tot), 6));
+          if (Math.abs(num(tot) - 1) > 1e-9) throw SetErr('t.the-ratios-add-up-to-100.8ea81f', 'The ratios add up to {0} (100% needed)', '割合の合計が {0} です（100% にしてください）', pc(num(tot), 6));
           cpi = items.reduce((s, x) => add(s, mul(x.r, x.c)), ZERO);
           rows = items.map((x) => [x.name || '—', pc(num(x.r), 6), rs(x.c), rs(mul(x.r, x.c))]);
           steps.push(TF('t.cpi.cde41f', 'CPI = {0} = {1}', 'CPI = {0} = {1}', items.map((x) => rs(x.r) + '×' + rs(x.c)).join(' + '), rs(cpi)));
@@ -464,7 +464,7 @@
         if (String(v.n || '').trim()) { const n = rIn(v.n, T('t.instructions.ed58f2', 'Instructions', '命令数'), { min: 0 }); const tp = mul(n, tins); note = TF('t.the-program.541f79', 'The program: {0} × {1} = {2}', 'プログラムの実行時間：{0} × {1} = {2}', big(num(n)), tShow(num(tins)), tShow(num(tp))); steps.push(note); }
         if (!hasU(ft)) note = [note, TF('t.the-frequency-was-taken-in.cfd50f', 'The frequency was taken in Hz (type the unit: 2 GHz)', '周波数は Hz として読みました（単位を付けてください：2 GHz）')].filter(Boolean).join(' · ');
         return { ans: 'MIPS = ' + (chk ? show(chk.v, chk.approx) : rs(mips)), sub: '(CPI = ' + rs(cpi) + ', ' + T('t.an-instruction.2f6b1d', 'an instruction', '1 命令') + ' ' + tShow(num(tins)) + ')', note, steps,
-          blocks: rows.length ? [table([T('t.instruction.d2bbe0', 'Instruction', '命令'), T('t.ratio.794f65', 'Ratio', '割合'), T('t.cycles.97f064', 'Cycles', 'サイクル数'), T('t.ratio-cycles.8f62e4', 'Ratio × cycles', '割合 × サイクル数')], rows.concat([[T('t.total.b25928', 'Total', '合計'), '100 %', '', rs(cpi)]]))] : [],
+          blocks: rows.length ? [table([T('t.instruction.d2bbe0', 'Instruction', '命令'), T('t.ratio.794f65', 'Ratio', '割合'), T('t.cycles.97f064', 'Cycles', 'サイクル数'), T('t.ratio-cycles.8f62e4', 'Ratio × cycles', '割合 × サイクル数')], rows.concat([[T('t.total.b25928', 'Total', '合計'), '100%', '', rs(cpi)]]))] : [],
           answer: 'CPI ' + eqv(rs(cpi)) + ', MIPS ' + eqv(chk ? show(chk.v, chk.approx) : rs(mips)) };
       } },
     { k: 'cache', label: T('t.cache-access-time.ec6902', 'Cache access time', 'キャッシュの実効アクセス時間'),
@@ -568,8 +568,8 @@
           blocks: [el('div', { class: 'it-tw' }, s)], answer: 'RAID ' + lv + ' ' + n + ' × ' + v.size + ': ' + rs(cap) + ' ' + un };
       } },
     { k: 'xfer', label: T('t.transfer-time.4efc2f', 'Transfer time', '伝送時間'),
-      fields: [['size', T('t.data-500-mb-2-gib.abd054', 'Data (500 MB, 2 GiB …)', 'データ量（500 MB、2 GiB など）'), '500 MB', {}], ['speed', T('t.line-speed-100-mbps.a5bf61', 'Line speed (100 Mbps)', '回線速度（100 Mbps）'), '100 Mbps', {}], ['eff', T('t.transmission-efficiency.711657', 'Transmission efficiency (%)', '伝送効率（%）'), '80 %', {}]],
-      ex: [[T('t.file.2c3caf', 'File', 'ファイル'), { size: '500 MB', speed: '100 Mbps', eff: '80 %' }], [T('t.backup.dd9699', 'Backup', 'バックアップ'), { size: '2 TB', speed: '1 Gbps', eff: '70 %' }], [T('t.binary-units.ab90a1', 'Binary units', '2 進の単位'), { size: '4 GiB', speed: '1 Gbps', eff: '100 %' }]],
+      fields: [['size', T('t.data-500-mb-2-gib.abd054', 'Data (500 MB, 2 GiB …)', 'データ量（500 MB、2 GiB など）'), '500 MB', {}], ['speed', T('t.line-speed-100-mbps.a5bf61', 'Line speed (100 Mbps)', '回線速度（100 Mbps）'), '100 Mbps', {}], ['eff', T('t.transmission-efficiency.711657', 'Transmission efficiency (%)', '伝送効率（%）'), '80%', {}]],
+      ex: [[T('t.file.2c3caf', 'File', 'ファイル'), { size: '500 MB', speed: '100 Mbps', eff: '80%' }], [T('t.backup.dd9699', 'Backup', 'バックアップ'), { size: '2 TB', speed: '1 Gbps', eff: '70%' }], [T('t.binary-units.ab90a1', 'Binary units', '2 進の単位'), { size: '4 GiB', speed: '1 Gbps', eff: '100%' }]],
       hint: T('t.transfer-time-data-in-bits.360323', 'Transfer time = data in bits ÷ (line speed × efficiency). 1 byte = 8 bits; k, M, G = 1000, 1000², 1000³; KiB, MiB, GiB = 1024, 1024², 1024³. Without a unit: bytes and bits per second.', '伝送時間 = データ量（ビット）÷（回線速度 × 伝送効率）。1 バイト = 8 ビット、k・M・G = 1000・1000²・1000³、KiB・MiB・GiB = 1024・1024²・1024³。単位なしはバイトとビット/秒。'),
       input: (v) => v.size + ', ' + v.speed + ', ' + v.eff,
       compute: async (v, ctx) => {
@@ -577,7 +577,7 @@
         if (!st || !vt) return null;
         const sz = hasU(st) ? await qty(st, 'B') : { v: numIn(st, T('t.data.e5e429', 'Data', 'データ量'), { min: 0 }) }, sp = hasU(vt) ? await qty(vt, 'bit/s') : { v: numIn(vt, T('t.line-speed.5dbe09', 'Line speed', '回線速度'), { min: 0 }) };
         const ef = effIn(v.eff);
-        if (num(ef) > 1) throw SetErr('t.efficiency-at-most-100.dfc3c3', 'Efficiency: at most 100 %', '伝送効率は 100 % 以下です');
+        if (num(ef) > 1) throw SetErr('t.efficiency-at-most-100.dfc3c3', 'Efficiency: at most 100%', '伝送効率は 100% 以下です');
         if (!(Number(sp.v) > 0)) throw SetErr('t.the-line-speed-must-be-more.2f2664', 'The line speed must be more than 0', '回線速度は 0 より大きくしてください');
         const t = await eng('(' + sz.v + ')*8/((' + sp.v + ')*(' + ef.n + '/' + ef.d + '))');
         if (ctx.stale() || !t) return null;
@@ -589,7 +589,7 @@
     { k: 'util', label: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率'),
       fields: [['size', T('t.size-of-a-message-bytes-or.bc4dc5', 'Size of a message (bytes, or with a unit)', '1 件の電文の大きさ（バイト、または単位付き）'), '1000', {}], ['cnt', T('t.messages-per-time-100-s-3600.76cb88', 'Messages per time (100/s, 3600/h)', '件数（100/s、3600/h）'), '100/s', {}], ['speed', T('t.line-speed-1-mbps.f74b8d', 'Line speed (1 Mbps)', '回線速度（1 Mbps）'), '1 Mbps', {}]],
       ex: [[T('t.messages.f1702b', 'Messages', '電文'), { size: '1000', cnt: '100/s', speed: '1 Mbps' }], [T('t.an-hour.1e1c72', 'An hour', '1 時間あたり'), { size: '2 kB', cnt: '36000/h', speed: '256 kbps' }], [T('t.overloaded.4f0f96', 'Overloaded', '過負荷'), { size: '1500', cnt: '1000/s', speed: '10 Mbps' }]],
-      hint: T('t.line-utilization-bits-sent-a.cf2c03', 'Line utilization = bits sent per second ÷ line speed = size × 8 × messages per second ÷ speed. Near 100 % the waits grow (M/M/1); the time to send one message is the service time Ts.', '回線利用率 = 1 秒あたりに送るビット数 ÷ 回線速度 = 大きさ × 8 × 1 秒あたりの件数 ÷ 回線速度。100 % に近いほど待ちが延びます（M/M/1）。1 件を送る時間がサービス時間 Ts です。'),
+      hint: T('t.line-utilization-bits-sent-a.cf2c03', 'Line utilization = bits sent per second ÷ line speed = size × 8 × messages per second ÷ speed. Near 100% the waits grow (M/M/1); the time to send one message is the service time Ts.', '回線利用率 = 1 秒あたりに送るビット数 ÷ 回線速度 = 大きさ × 8 × 1 秒あたりの件数 ÷ 回線速度。100% に近いほど待ちが延びます（M/M/1）。1 件を送る時間がサービス時間 Ts です。'),
       input: (v) => v.size + ' × ' + v.cnt + ' / ' + v.speed,
       compute: async (v, ctx) => {
         const st = unitFix(v.size), ct = unitFix(v.cnt), vt = unitFix(v.speed);
@@ -600,7 +600,7 @@
         if (ctx.stale() || !u || !ts) return null;
         const x = Number(u.v), bps = Number(sz.v) * 8 * Number(cn.v);
         return { ans: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' = ' + pc(x, 6), sub: '(' + show(u.v, u.approx) + ')',
-          note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100 %: the line cannot carry it (messages pile up)', '100 % 以上：回線で送りきれません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
+          note: [x >= 1 ? T('t.over-100-the-line-cannot.5ea502', 'Over 100%: the line cannot carry it (messages pile up)', '100% 以上：回線で送りきれません（電文がたまり続けます）') : '', TF('t.one-message-takes-the.ca38ca', 'One message takes {0} (the service time Ts)', '1 件の送信時間 {0}（サービス時間 Ts）', tShow(Number(ts.v)))].filter(Boolean).join(' · '),
           steps: [TF('t.bits-a-second-b-8-s-bit-s.44f8f2', 'Bits per second = {0} B × 8 × {1}/s = {2} bit/s', '1 秒あたり = {0} B × 8 × {1} 件/s = {2} bit/s', big(Number(sz.v)), show(cn.v, cn.approx), big(bps)), TF('t.bit-s.92cf99', '{0} ÷ {1} bit/s = {2}', '{0} ÷ {1} bit/s = {2}', big(bps), big(Number(sp.v)), pc(x, 6))],
           blocks: x < 1 ? [linkBtn(T('t.waiting-time-with-m-m-1.558d8a', 'Waiting time with M/M/1', 'M/M/1 で待ち時間'), () => Q.open('sysperf', { state: { m: 'mm1', v: { lam: (hasU(ct) ? v.cnt : v.cnt + '/s'), ts: A.toDisplay(ts.v) + ' s' } } }, H.A()))] : [],
           answer: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' ' + pc(x, 6) };

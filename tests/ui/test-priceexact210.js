@@ -4,8 +4,8 @@
 //   PE01 1000000000001, no tax: 1,000,000,000,001 (not 1,000,000,000,000); 1000000000000: 1,000,000,000,000
 //   PE02 the expression of that row, put into the field: 1000000000001 (it was written with 12 digits, 1000000000000)
 //   PE03 1000000000000.005, no tax, nearest: …000.01 (half away from zero; it was …000.00)
-//   PE04 (as before) 1,234.50 with 19 %, nearest: 1,469.06 (T2 of 1.16.0); 19.99 with 7.7 %: 21.53
-//   PE05 (as before, Japanese, down) 1500, 10 % off, tax 8 %: 1,458円, tax 108円, saved 162円; with tax 1100 at 10 %: 1,000円 and 100円
+//   PE04 (as before) 1,234.50 with 19%, nearest: 1,469.06 (T2 of 1.16.0); 19.99 with 7.7%: 21.53
+//   PE05 (as before, Japanese, down) 1500, 10% off, tax 8%: 1,458円, tax 108円, saved 162円; with tax 1100 at 10%: 1,000円 and 100円
 //   PE--  no page errors
 // Usage: node tests/ui/test-priceexact210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
@@ -84,14 +84,14 @@ const val = (rows, re) => (rows.find((r) => re.test(r[0])) || [])[1] || '';
     check('PE03', '1000000000000.005, no tax, nearest: …000.01', /^1,000,000,000,000\.01$/.test(val(c, /^With tax/)), c);
     const d = await fill(page, { price: '1234.50', tax: '19' });
     const e = await fill(page, { price: '19.99', tax: '7.7' });
-    check('PE04', '1,234.50 with 19 %, nearest: 1,469.06; 19.99 with 7.7 %: 21.53', val(d, /^With tax/) === '1,469.06' && val(e, /^With tax/) === '21.53', { d, e });
+    check('PE04', '1,234.50 with 19%, nearest: 1,469.06; 19.99 with 7.7%: 21.53', val(d, /^With tax/) === '1,469.06' && val(e, /^With tax/) === '21.53', { d, e });
     await ctx.close();
   }
   {
     const { ctx, page } = await open(browser, 'ja');
     const a = await fill(page, { dir: 'add', price: '1500', off: '10', tax: '8', round: 'down' });
     const b = await fill(page, { dir: 'remove', price: '1100', tax: '10' });
-    check('PE05', '1500, 10 % off, 8 %: 1,458円, tax 108円, saved 162円; with tax 1100 at 10 %: 1,000円 and 100円',
+    check('PE05', '1500, 10% off, 8%: 1,458円, tax 108円, saved 162円; with tax 1100 at 10%: 1,000円 and 100円',
       val(a, /^税込/) === '1,458円' && val(a, /^税$/) === '108円' && val(a, /^安くなった額/) === '162円' && val(b, /^税抜/) === '1,000円' && val(b, /^税$/) === '100円', { a, b });
     await ctx.close();
   }

@@ -584,7 +584,7 @@ th { background: var(--box); }
 <section class="m-sub" id="pnl">
 <h4>Utile e perdita di un'azione</h4>
 <p class="m-what"><span class="m-lbl">Che cosa fa</span> Dai prezzi di acquisto e di vendita, dal numero di azioni e dalle commissioni di acquisto e vendita: l'utile o la perdita, in %, l'imposta, il netto dopo le imposte, ciò che rende la vendita e il prezzo di pareggio.</p>
-<div class="m-steps"><div class="m-lbl">Passaggi</div><ol><li>Apri <b class="ui">Utile e perdita di azioni</b> e scrivi i prezzi e il numero di azioni.</li><li>Una commissione può essere un importo (500) o una quota dell'operazione (0,1%).</li><li>Scegli <b class="ui">Tassato</b> o <b class="ui">Conto esente da tasse</b>. L'aliquota è del 20,315 % (quella del Giappone), a meno che non ne scriva un'altra.</li></ol></div>
+<div class="m-steps"><div class="m-lbl">Passaggi</div><ol><li>Apri <b class="ui">Utile e perdita di azioni</b> e scrivi i prezzi e il numero di azioni.</li><li>Una commissione può essere un importo (500) o una quota dell'operazione (0,1%).</li><li>Scegli <b class="ui">Tassato</b> o <b class="ui">Conto esente da tasse</b>. L'aliquota è del 20,315% (quella del Giappone), a meno che non ne scriva un'altra.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Esempio</div><p>Comprate a 1000, vendute a 1200, 100 azioni, senza commissioni → +20.000,00, imposta 4.063,00, dopo le imposte +15.937,00</p></div>
 <div class="m-box m-tip"><div class="m-lbl">Consiglio</div><p>La % è rispetto a quanto pagato, commissione compresa. Il prezzo di pareggio è quello a cui vendere non lascia perdite dopo le commissioni.</p></div>
 <div class="m-box m-note"><div class="m-lbl">Nota</div><p>L'imposta è calcolata solo su questa operazione. Al 20,315%, le imposte sul reddito (15,315%) e l'imposta di residenza (5%) sono arrotondate ciascuna per difetto e sommate, come le trattiene un intermediario (un utile di 19 yen ne paga 2). La compensazione delle perdite nell'anno non è considerata.</p></div>
@@ -601,7 +601,7 @@ th { background: var(--box); }
 <section class="m-sub" id="margin">
 <h4>Margine: rapporto di mantenimento</h4>
 <p class="m-what"><span class="m-lbl">Che cosa fa</span> Dal margine e dalla posizione: il rapporto di mantenimento, e il prezzo a cui scende fino al richiamo dei margini.</p>
-<div class="m-steps"><div class="m-lbl">Passaggi</div><ol><li>Apri <b class="ui">Margine: rapporto di mantenimento</b> e scrivi il contante e, se ci sono, le azioni a garanzia (dopo lo scarto).</li><li>Scegli <b class="ui">Comprate</b> o <b class="ui">Allo scoperto</b>, e scrivi il prezzo di entrata, le azioni e il prezzo attuale. Si possono scrivere anche i costi (interessi, commissioni).</li><li>La soglia del richiamo dei margini è il 20 % a meno che non ne scriva un'altra.</li></ol></div>
+<div class="m-steps"><div class="m-lbl">Passaggi</div><ol><li>Apri <b class="ui">Margine: rapporto di mantenimento</b> e scrivi il contante e, se ci sono, le azioni a garanzia (dopo lo scarto).</li><li>Scegli <b class="ui">Comprate</b> o <b class="ui">Allo scoperto</b>, e scrivi il prezzo di entrata, le azioni e il prezzo attuale. Si possono scrivere anche i costi (interessi, commissioni).</li><li>La soglia del richiamo dei margini è il 20% a meno che non ne scriva un'altra.</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">Esempio</div><p>1.000.000 in contanti, 3.000 azioni comprate a 1000, ora 900 → 23,33%, richiamo dei margini a 866,67 (−3,70% da ora)</p></div>
 <p>Le formule:</p>
 <ul><li>Rapporto = (contante + azioni a garanzia + utile o perdita − costi) / valore delle posizioni × 100</li><li>Valore delle posizioni = prezzo di entrata × azioni (sotto <b class="ui">Altro ▾</b> si possono aggiungere altre posizioni con il loro utile o perdita)</li><li>Utile o perdita: comprate (ora − entrata) × azioni, allo scoperto (entrata − ora) × azioni. Un guadagno non si conta a meno che non lo scelga sotto <b class="ui">Altro ▾</b>, <b class="ui">Plusvalenze non realizzate</b></li><li>Prezzo di richiamo dei margini: comprate, entrata − (contante + azioni a garanzia − costi − soglia × valore) / azioni; allo scoperto, entrata + (lo stesso) / azioni</li></ul>
@@ -1215,7 +1215,7 @@ th { background: var(--box); }
 <h3>Embedded, controllo e segnali</h3>
 <p class="m-what"><span class="m-lbl">Che cosa fa</span> Formato Q, overflow degli interi, convertitori A/D e D/A, dB e dBm, errore del baud rate, prescaler dei timer, DFT, medie mobili e filtri IIR, campionamento e aliasing, e la risposta di un controllore PID.</p>
 <div class="m-steps"><div class="m-lbl">Passaggi</div><ol><li>Apri <b class="ui">Embedded, controllo e segnali</b> e scegli una modalità.</li></ol></div>
-<div class="m-box m-ex"><div class="m-lbl">Esempio</div><p>16 MHz e 115200 baud: un errore del −3,549 % (troppo grande); un timer da 1 kHz a 16 MHz: prescaler 64, N = 250.</p></div>
+<div class="m-box m-ex"><div class="m-lbl">Esempio</div><p>16 MHz e 115200 baud: un errore del −3,549% (troppo grande); un timer da 1 kHz a 16 MHz: prescaler 64, N = 250.</p></div>
 <div class="m-box m-mis"><div class="m-lbl">Errori frequenti</div><ul><li>La risposta PID è simulata (un processo del primo ordine con tempo morto, passi di 10 ms); un processo reale è diverso.</li></ul></div>
 </section>
 <section class="m-sec" id="gfx">
