@@ -2726,6 +2726,8 @@
 
 ## QCalc実装8
 
+- 12-27：store/video-2.3 = 254936102。11 言語の長い動画を feature/names-231 = 2d9e0aba で全部撮り直した。見る物：store/video-2.3/overview-languages.jpg、es-419/video-long.mp4、ja/video-long.mp4。フランス語の冒頭に「計算中」が写ったので撮り直し、道具の点検で止まるようにした。最後の版が決まったら、画面が変わった言語だけを撮り直す。
+
 - 12-27：fix/wa-tools-231 = 8779a83a9（プッシュ済み）。WA-1・2・3・7 の 4 件が完了（WA-2 = 17cfc7ad）。同じ型：統計・輪郭・行列の貼り付けで空の行が詰まる、輪郭で遠い位置の部分が体積から抜ける、も直した。記録は handoff/integration/fix-wa-tools-231.md。新しいテスト 35 件と check.yml の速い 95 段は合格。全体試験と端末は未実施。枝の担当を解除。
 
 - 12-27 fix/wa-tools-231（基点 feature/names-231 d57eb4a9）を始めた：WA-1・2・3・7。触る所：page/app の換算の欄（0450 の燃費、0470 の換算の部分）、測った値の体積と貼り付け（0370）、断面の位置の比べ方（0190・core の answer.ts のうち距離の所）、試験。
