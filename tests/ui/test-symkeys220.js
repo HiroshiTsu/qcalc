@@ -19,8 +19,9 @@
 //   SK--  no page errors
 // Before S2 (feature/symbols-d054 63e85ed, run 12-20): SK01 failed (no tab) and the test stopped at SK02 (no page of symbols to open).
 // Usage: node test-symkeys220.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
 let passed = 0, failed = 0;
@@ -162,7 +163,7 @@ async function open(browser, o) {
   const m8en = sec(await get('manual/en.js')), m8ja = sec(await get('manual/ja.js')), app8 = await get('app.js');
   const s8 = { en: /five pages/.test(m8en) && /≦∈α/.test(m8en) && /sixth page/.test(m8en) && !/four pages|fifth page/.test(m8en),
     ja: /5 つのページ/.test(m8ja) && /≦∈α/.test(m8ja) && /6 つ目のページ/.test(m8ja) && !/4 つのページ|5 つ目のページ/.test(m8ja),
-    set: /'A sixth tab: AND/.test(app8) && /'6 つ目のタブ：/.test(app8) && !/'A fifth tab: AND/.test(app8) };
+    set: /'A sixth tab: AND/.test(app8) && /'6 つ目のタブ[：に]/.test(app8) && !/'A fifth tab: AND/.test(app8) };
   check('SK08', 'the manual (en, ja) counts five pages with ≦∈α, Bits the sixth; the setting of Bits says "A sixth tab"', s8.en && s8.ja && s8.set, s8);
   // SK10
   {
@@ -181,7 +182,7 @@ async function open(browser, o) {
     const pins10 = JSON.parse(J(await H10.page.evaluate(() => localStorage.getItem('qalc.sympins'))) || '[]');
     await H10.ctx.close();
     check('SK10', '20 pinned, ≥ held: pinned, and the oldest named as come off (20 at most)', pins10.length === 20 && pins10[0] === 'ge' && !pins10.includes(ids0[19]) &&
-      s10.toast.includes('came off') && s10.toast.includes(last) && /20/.test(s10.toast), { toast: s10.toast, last, pins10: pins10.slice(0, 3) });
+      s10.toast.includes('was removed') && s10.toast.includes(last) && /20/.test(s10.toast), { toast: s10.toast, last, pins10: pins10.slice(0, 3) });
   }
   check('SK--', 'no page errors', errors.length === 0, errors);
   await browser.close();

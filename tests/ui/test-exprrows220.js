@@ -9,9 +9,10 @@
 //   stats:   one column with 13- and 17-digit values; two columns with a line, a parabola, an exponential and a power, predicted at
 //            x = 2.5 and at 1234567890123.5; the five distributions with parameters of many digits, a range and a quantile
 // Usage: node tests/ui/test-exprrows220.js http://127.0.0.1:8787/ <out.json>     exit code 0 when every case gave its rows
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', OUT = process.argv[3] || 'exprrows.json';
+const BASE = ARGS.base(8787), OUT = ARGS.words()[0] || '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = [];
 
@@ -93,7 +94,8 @@ async function rowsOf(browser, key, state, tool) {
     }
   } catch (e) { errors.push('exception: ' + (e && e.stack || e)); }
   await browser.close();
-  fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
+  if (OUT) fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
+  for (const k of Object.keys(out)) console.log((out[k].rows.length ? 'PASS ' : 'FAIL ') + k + '  its rows');
   const empty = Object.keys(out).filter((k) => !out[k].rows.length);
   console.log(JSON.stringify({ cases: Object.keys(out).length, rows: Object.values(out).reduce((a, c) => a + c.rows.length, 0), empty, errors: errors.slice(0, 5) }));
   process.exitCode = errors.length || empty.length ? 1 : 0;

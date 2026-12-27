@@ -1,9 +1,10 @@
 // (2.2.2, NG-439) A definition keeps the answers it uses as they are when it is made: ans, ans2 … are other ones after the next calculation, and k := ans × 2 went with them (1/3, kk := ans*2, 5: kk was 10,
 // not 2/3). Each line in a new page: its calculations one after another, then the last answer.
 //   PORT=8802 node tests/ui/test-defineans222.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const C = counter('DA');
-const URL_ = process.env.BASE || process.argv[2] || `http://127.0.0.1:${process.env.PORT || 8802}/`;
+const URL_ = ARGS.base(8802);
 const all = [
   [['1/3', 'kk := ans*2', '5', 'kk*3'], '2'], [['e^2.5', 'kk := ans', '5', 'kk-e^2.5'], '0'], [['sqrt(2)', 'kk := ans', '5', 'kk^2'], '2'], [['3', '4', 'kk := ans*10+ans2', '9', '9', 'kk'], '43'],
   [['4', 'kk := ans²', '9', 'kk'], '16'], [['3', 'kk := ansπ', '9', 'kk/π'], '3'], [['2', '3', 'save(ans*2, "kk")', '9', 'kk'], '6'], [['9', 'gq(x) := x*ans', '5', 'gq(2)'], '18'],

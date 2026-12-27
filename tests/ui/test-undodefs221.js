@@ -8,9 +8,10 @@
 //   UD--  no page errors
 // Usage: node test-undodefs221.js <url>
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

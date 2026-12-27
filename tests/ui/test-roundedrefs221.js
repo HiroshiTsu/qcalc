@@ -17,8 +17,9 @@
 //   RR15 (NG-603) #n × 1 again and again loses no digit (34.26896792032 → 34.2689679 in four lines until then), also after a start and in RPN with the lines gone
 //   RR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-roundedrefs221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('RR');
 (async () => {
   const browser = await chromium.launch(), BASIC = { natural: false, auto_rates: false, numfmt: 'dot' };

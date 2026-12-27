@@ -8,9 +8,10 @@
 //   U303 RPN with the keys of Simple: 3 ENTER 4 +, 10 ×
 //   U399 no error of the page
 // Usage: node tests/ui/test-ui230-doors.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { open, counter, sleep, keyMode } = require('./lib-review210.js');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter('U');
 const LINES = [['x1 = 5', '5'], ['x1 × 2', '10'], ['cost = 80', '80'], ['cost + 10%', '88'], ['mv^2 where m = 3, v = 4', '48'], ['ab/2 where a = 6, b = 5', '15'], ['f(n) := sum(k^2, k, 1, n)', null], ['f(3)', '14'],
   ['p(x1, x2) := x1 + 2x2', null], ['p(3, 4)', '11'], ['4.5±2.3', '4.5±2.3'], ['ans × 3', '13.5±6.9'], ['60km/h × 1/2 h', '30 km']];

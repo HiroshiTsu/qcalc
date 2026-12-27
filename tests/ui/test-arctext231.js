@@ -5,8 +5,9 @@
 //   AT04 (fix/more-7e-231) the plane x − y/2 over 0 … 2 × −1 … 1: 3/2 × 4, and the floor, 10 ("could not calculate" until then)
 //   AT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-arctext231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('AT');
+const BASE = ARGS.base(8877), C = counter('AT');
 const F = [['e^(−x)', (x) => Math.exp(-x)], ['2^(−x)', (x) => 2 ** -x], ['−e^(−x)', (x) => -Math.exp(-x)], ['ln(x + 1)', (x) => Math.log(x + 1)], ['√(4 − x^2)', (x) => Math.sqrt(4 - x * x)]];
 const chords = (f, a, b) => { let s = 0; const n = 200000; for (let i = 0; i < n; i++) s += Math.hypot((b - a) / n, f(a + (b - a) * (i + 1) / n) - f(a + (b - a) * i / n)); return s; };
 const last = (t) => Number(((/[≈=] ?([\d.]+)$/.exec(t.replace(/[\s,]/g, '')) || [])[1]));

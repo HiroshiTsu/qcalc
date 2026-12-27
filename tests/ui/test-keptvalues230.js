@@ -5,8 +5,9 @@
 //   KV08 0.1 to hex: #1 × 3 is 0.3 (it was refused, no digit is sure), and ans × 3 after an edit; M+ takes 0.1
 //   KV07 no error of the page
 // Usage: node tests/ui/test-keptvalues230.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/', C = counter();
+const BASE = ARGS.base(8787), C = counter();
 // steps: a text and =; {key}: a key pressed; {edit: n}: the line n put into the field and = pressed ("also the lines below")
 const run = async (steps) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), X = () => document.getElementById('expr'), text = (e) => (e ? e.textContent.replace(/[\s\u00a0\u202f\u2009]+/g, ' ').trim() : '');

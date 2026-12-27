@@ -4,8 +4,9 @@
 //   NC21.. "12 and 10" on the screen: 1, and how it was read is said; "12 & 10" is 8 without a word (LT-6)
 //   NC-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-notecolumn.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = { errors: [] };
+const BASE = ARGS.base(8877), C = { errors: [] };
 (async () => {
   const b = await chromium.launch(); let bad = 0, n = 0;
   const check = (id, ok, more) => { n++; if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + id + (ok ? '' : ' | ' + JSON.stringify(more))); };

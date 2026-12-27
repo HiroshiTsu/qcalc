@@ -11,10 +11,11 @@
 //   HV-6   2050 JPY and 1 selected (the bar: the kinds do not match): "the sum as a formula" puts nothing in, and says why
 //   HV--   no page errors
 // Usage: node tests/ui/test-histreview220.js http://127.0.0.1:8787/ [HV-1a HV-2 …]   (Playwright; exit 0 only when all pass)
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const { chromium } = require('playwright');
 // Probe helpers for the history table (review of 12-20). Real engine through tests/server/dev_server.py.
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -91,7 +92,7 @@ async function open(browser, o = {}) {
   const engineValue = async (e) => { const l = await calc(e); return l.result || l.msg; };
   return { tap, ctx, page, hist, key, setExpr, msg, toastText, sheetText, clickSheet, waitSheet, calc, menu, edit, undoToast, item, engineValue };
 }
-const only = process.argv.slice(3);
+const only = ARGS.words();
 const want = (id) => !only.length || only.includes(id);
 const shown = (v) => (v && v.result !== undefined ? String(v.result).slice(0, 40) + (v.approx ? ' (≈)' : '') + ((v.msgs || []).length ? ' ' + JSON.stringify(v.msgs.map((m) => m.text)).slice(0, 160) : '') : 'msg: ' + (v && v.msg));
 const honest = (v, right) => (v && v.result !== undefined ? v.result === right : /No digit of this answer is sure|cannot be used/.test((v && v.msg) || ''));

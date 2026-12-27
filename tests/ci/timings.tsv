@@ -137,8 +137,6 @@ UI-test-keepexact220	19
 UI-test-keptapprox210	35
 UI-test-la200	25
 UI-test-lang122	105
-UI-test-langinput210-en	219
-UI-test-langinput210-ja	224
 UI-test-latex122-en	29
 UI-test-latex122-ja	29
 UI-test-latex200	16
@@ -150,8 +148,6 @@ UI-test-loan210	36
 UI-test-logic200	19
 UI-test-low221	30
 UI-test-mach200	17
-UI-test-manual200-en	110
-UI-test-manual200-ja	110
 UI-test-margin210	237
 UI-test-mathdisplay210	47
 UI-test-mathlive210	46
@@ -322,3 +318,12 @@ UI-test-listorder231	45
 UI-test-graphwritten234	25
 UI-test-textdot232	45
 UI-test-pasteanswer231	25
+UI-test-langinput210	1100
+UI-test-manual200	550
+UI-test-upgrade221-from-2.2.1	60
+UI-test-upgrade221-from-2.3.0	60
+EN-own-since	900
+UI-test-exprboxes230-1	900
+UI-test-exprboxes230-2	900
+UI-test-exprboxes230-3	900
+UI-test-exprboxes230-4	900

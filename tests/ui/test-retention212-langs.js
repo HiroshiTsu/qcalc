@@ -10,10 +10,11 @@
 //   P4 the Pro panel when bought (?pro=all): no strip; the build without Google Play Billing (no ?pro): no Pro in the menu
 //   P5 no page errors
 // Usage: node tests/ui/test-retention212-langs.js http://127.0.0.1:8787/ [out.json]      exit code 0 only when every item passed
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const OUT = process.argv[3] || '';
+const BASE = ARGS.base(8787);
+const OUT = ARGS.words()[0] || '';
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
 const SIZES = [[360, 740], [320, 640]];
 const LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };

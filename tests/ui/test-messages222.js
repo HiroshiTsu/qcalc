@@ -2,8 +2,9 @@
 // tests/reading/engine-messages.cjs (from the source); here a few of them on the screen, through the real engine, under the field and in the history, in each language.
 //   MS01  E alone, while it is typed     MS02  the lines of the history     MS03  English stays as the engine says it     MS--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-messages222.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('MS');
 const LINES = ['bin("12")', 'root(2, 0)', 'float("111", "x")', 'atom(Xx, mass)', 'cross([1 2], [1 2])', 'x+1 where sin(x)', 'besselj(1.5, -2)', 'raid(9, 4, 4)', '5E'];
 // the words of the engine's own sentences ("dimension(Vector 1)" and "sin(x rad)" are expressions)

@@ -5,8 +5,9 @@
 //   GS04 the same when = is pressed at once, before the preview of what was typed has come (EX-1: the preview, 160 ms later, took the reason away)
 //   GS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-gate231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('GS');
+const BASE = ARGS.base(8877), C = counter('GS');
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE, C, { settings: { angle: 'rad' }, h: 900 }), p = H.page;
   const type = async (t) => { await p.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); await sleep(700); };

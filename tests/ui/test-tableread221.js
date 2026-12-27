@@ -4,8 +4,9 @@
 //   TR02 (control) no x (5, sin 2, exp), another letter (x*y, cosy): refused with the reason; no row
 //   TR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-tableread221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('TR');
 (async () => {
   const browser = await chromium.launch();

@@ -5,8 +5,9 @@
 //   KN08  tax(t) := t^2 × 110% answers t² × 110% (NG-584); -10 °C = 14 °F (NG-583)
 //   KN07  x == 3, x + 1: x has no value (NG-580); 5\bmod 3 = 2 (NG-581)
 // Usage: node tests/ui/test-known230.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + '  | ' + JSON.stringify(detail).slice(0, 600)); }

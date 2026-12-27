@@ -13,8 +13,9 @@
 //   HP--  no page errors
 // Usage: node tests/ui/test-hp200k.js http://127.0.0.1:8787/      exit code 0 only when every item passed
 //   (the engine under qemu: QCALC_TIME_LIMIT=240, the engine's time limit in seconds; the page's limits do not change)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const EXPR = '585((896^2.5)/(555√(5565)))√(85)';
 const LONG = 1000, TIME_LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 120;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

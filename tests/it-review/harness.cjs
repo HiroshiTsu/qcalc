@@ -54,7 +54,7 @@ function pageSetup(lang, comma) {
   const api = {
     el, $: (s) => document.querySelector(s), tr, trf, JA, LANG: lang, S: {}, store: { onFormat: () => { }, get: (k, d) => (store.has(k) ? store.get(k) : d), set: (k, v) => store.set(k, v), kept: (k, d) => (store.has(k) ? store.get(k) : d), persist: (k, v) => store.set(k, v) },
     toast: () => { }, copyText: (t) => calls.push(['copy', t]), tapButton, panel, closePanel: () => calls.push(['close']), sheet: async () => null,
-    Bridge: { send: async () => ({ ok: false }) }, debounce: (fn) => (...a) => fn(...a), vibrate: () => { }, clip: (t) => t,
+    Bridge: { send: async () => ({ ok: false }) }, debounce: (fn) => (...a) => fn(...a), answersOf: (nodes, work) => () => { work(); }, vibrate: () => { }, clip: (t) => t,
     NF: () => ({ dec: comma ? ',' : '.', group: comma ? '.' : ',' }), commaMode: () => comma,
     decSign: (t) => (comma ? String(t).replace(/(\d)\.(?=\d)/g, '$1,') : String(t)), toInternal, toDisplay, normalizeExpr: toInternal, groupText: (t) => t,
     displayText: (t) => t, resultText: (t) => t, setExpr: (t) => calls.push(['setExpr', t]), focusExpr: () => calls.push(['focus']), commit: () => { },
@@ -69,7 +69,7 @@ function pageSetup(lang, comma) {
 async function start() {
   const browser = await chromium.launch();
   const pages = new Map();
-  const files = ['qalc-core.js', 'it.js', 'it-num.js']; // (the reader of the expressions: S4)
+  const files = ['qalc-core.js', 'qc-num.js', 'qc-one.js', 'it.js', 'it-num.js']; // (the reader of the expressions: S4)
   async function get(lang, comma) {
     const key = lang + (comma ? ',' : '.');
     if (pages.has(key)) return pages.get(key);

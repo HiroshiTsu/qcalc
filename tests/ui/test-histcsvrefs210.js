@@ -10,8 +10,9 @@
 //        11 digits: "There is no line numbered #12345678901", no line made
 //   HC--  no page errors
 // Usage: node tests/ui/test-histcsvrefs210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -50,7 +51,7 @@ async function open(browser, history) {
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });
     await sleep(1200);
     const title = await page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? s.textContent.replace(/\s+/g, ' ').slice(0, 200) : ''; });
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1200);
     const toast = await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
     return { title, toast };

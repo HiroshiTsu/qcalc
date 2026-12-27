@@ -1,8 +1,9 @@
 // (2.3.1, the gate of what is pasted and of CSV) Every place where a table comes in: numbers that can be read in two ways are asked about, those that no one decimal sign reads are refused with why, and
 // "," taken for the decimal sign is said. The places: the field, a box of a matrix, the statistics (pasted, CSV), a line and a table of the notes, a CSV for the notes, the volume from sections, the solid.
 //   node tests/ui/test-pastegate231.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const lib = require('./lib-review210.js'), { chromium, counter } = lib;
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8877), C = counter(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const browser = await chromium.launch();
   for (const [lang, fmt] of [['en', 'dot'], ['de', 'comma']]) {

@@ -7,9 +7,10 @@
 //   LK05  the screen high again: the keys as before
 //   LK--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lowkeys230.js [--shots <folder>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', at = process.argv.indexOf('--shots'), SHOTS = at > 0 ? process.argv[at + 1] : '';
+const BASE = ARGS.base(8877), SHOTS = ARGS.opt('shots', '');
 const C = lib.counter('LK'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SIZES = [[411, 430], [411, 470], [411, 520], [360, 430], [320, 500], [320, 480]];
 (async () => {

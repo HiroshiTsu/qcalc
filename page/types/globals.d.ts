@@ -54,7 +54,7 @@ declare const QC: {
   fn: { insertText(h: any, at?: any): any; shownValue(val: { text: string }): string; niceNumber(v: number): string; viridis(t: number): number[]; quotNum(q: { n: any; d: any }): number; debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; answersOf(nodes: HTMLElement[] | (() => HTMLElement[]), work: () => any, ms: number, gen?: { next(): number }): () => void; farNumber(x: any, n: number, trim?: boolean): { m: string; e: number } | null; near(x: any): number; answersFor(boxes: (() => ArrayLike<HTMLInputElement>)[], nodes: () => (HTMLElement | null)[]): { made(i: number): void; see(): void } };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
-  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };
+  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean, who?: string): void; onScreen(order: number, fn: (font: boolean) => void): void; onBack(fn: () => boolean): void; back(): boolean; twice(what: string): boolean; drawn(e: HTMLElement): number };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;

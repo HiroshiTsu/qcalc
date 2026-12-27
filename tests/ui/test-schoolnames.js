@@ -5,11 +5,12 @@
 //   SN04 mcd(x, y) := x + 2y of one's own: mcd(12, 8) is 28
 //   SN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-schoolnames.js [--langs en,ja]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv.find((a) => /^http/.test(a)) || 'http://127.0.0.1:8877/', k = process.argv.indexOf('--langs'), C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch();
-  for (const lang of k > 0 ? process.argv[k + 1].split(',') : ['en', 'es', 'fr', 'de']) {
+  for (const lang of ARGS.langs('en,es,fr,de')) {
     const H = await open(browser, BASE, C, { lang }), said = {}, bad = [];
     for (const [t, want] of [['mcd(12, 8)', '4'], ['MCM(4; 6)', '12'], ['pgcd(12, 18)', '6'], ['ppcm(4, 6)', '12'], ['ggT(12, 8)', '4'], ['kgV(4, 6)', '12'], ['mdc(12, 8)', '4'], ['mmc(4, 6)', '12'], ['FPB(12, 8)', '4'], ['KPK(4, 6)', '12'], ['raíz(9)', '3'], ['Wurzel(16)', '4'], ['máx(3, 4)', '4'], ['choose(5, 2)', '10']]) { const r = await H.calc(t); if (r.result !== want) bad.push([t, r]); }
     C.check('SN01', lang + ' the names of the school', !bad.length, bad);

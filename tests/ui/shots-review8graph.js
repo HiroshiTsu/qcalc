@@ -1,10 +1,11 @@
 // The screens of fix/review8-graph for ui-review/review8-graph (QCalc実装2, 12-21): the note of a line of a graph that defines (WW-3, 2D
 // and 3D) and the graph after the angle unit changed (WW-5), in Japanese and German at 360 × 740.
 // Run: BASE=http://127.0.0.1:8877/ WHEN=before|after node tests/ui/shots-review8graph.js   (NODE_PATH with playwright)
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', WHEN = process.env.WHEN || 'after';
+const BASE = ARGS.base(8877), WHEN = process.env.WHEN || 'after';
 const OUT = path.join(__dirname, '..', '..', 'ui-review', 'review8-graph');
 const C = counter();
 const back = (page) => page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(300); } });

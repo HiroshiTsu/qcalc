@@ -3,8 +3,9 @@
 //   LT02 a formula copied with its fraction, 1\frac{1}{2}, pasted into the field: the same line
 //   LT03 (5 m/s)² is 25 m²/s², 4186 J/(kg °C) × 5 K 20.93 kJ/kg, and "to Gy" is in Gy; the lines kept, and ans × 2 after them
 // Run: node tests/ui/test-last3-231.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter('LT'), LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW'];
 const look = (p) => p.evaluate(() => ({ v: document.getElementById('expr').value, pre: document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim(), note: document.getElementById('msg').textContent, wide: document.documentElement.scrollWidth - innerWidth }));
 const put = async (p, t) => { await p.evaluate((t) => { const e = document.getElementById('expr'); e.focus(); e.value = t; e.setSelectionRange(t.length, t.length); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); await sleep(1300); return look(p); };

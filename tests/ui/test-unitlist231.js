@@ -4,9 +4,10 @@
 //   UL03 the converter: 5 min/km is 12 km/h, and 12 km/h 5 min/km (reciprocal: it said "This cannot be converted")
 //   UL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-unitlist231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const BASE = process.env.BASE || process.argv.find((a) => /^http/.test(a)) || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch(), H = await open(browser, BASE, C, { lang: 'en', store: { 'lists.tab': 'units' } }), P = H.page;
   const top = "Array.from(document.querySelectorAll('.panel.open')).pop()", field = () => P.evaluate(() => document.getElementById('expr').value);

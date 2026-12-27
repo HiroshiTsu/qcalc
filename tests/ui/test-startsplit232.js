@@ -1,6 +1,7 @@
 // QCalc (2.3.2, item 46): the page in two scripts. app-2.js (the graphs, the 3D view, the shapes, the statistics, the tools) comes late here: what is typed, tapped and asked for before it is there.
 const { chromium } = require('playwright'), lib = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HIST = [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }, { expr: 'x^2=2', result: 'x = √(2) or x = −√(2)', n: 2, base: 10, angle: 'rad', msgs: [] }, { tool: 'venn', icon: '◎', tin: 'A∪B', expr: '', result: '5', n: 3, mini: { k: 'venn', on: [1, 2] }, msgs: [] }, { expr: '2 m + 3 m', result: '5 m', n: 4, star: true, base: 10, angle: 'rad', msgs: [] }];
 (async () => { const C = lib.counter(), browser = await chromium.launch(), ok = (n, x, d) => C.check('SP', n, !!x, d);
   const open = async (wait, st, lang) => { const ctx = await browser.newContext({ viewport: { width: 411, height: 891 }, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = []; let let2 = () => { }; const gate = new Promise((r) => { let2 = r; });

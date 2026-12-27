@@ -3,8 +3,9 @@
 //   WF03 when it cannot be read, everything else works, and a word is said to be unknown             WF04 a sentence about a word (5 ans in French) is said when it has come
 //   WF05 it is asked for once at a start     WF-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordsfile232.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('WF');
+const BASE = ARGS.base(8877), C = counter('WF');
 (async () => {
   const b = await chromium.launch();
   // how: 'late' (after let()), 'none' (404), 'as it is'

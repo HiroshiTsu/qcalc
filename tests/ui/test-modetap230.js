@@ -11,10 +11,11 @@
 //        back, Other… and Cancel): what is being typed and its caret stay, no key is pressed, and what is typed next goes to the caret
 //   MT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-modetap230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const { keyMode } = require('./lib-review210.js');
 const E = require('./lib-entry222.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('MT'), SCREENS = [[411, 926], [360, 640], [320, 640], [926, 411]];
 const middle = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return [x, y, e.contains(document.elementFromPoint(x, y))]; }, sel);
 const tap = async (p, sel, wait) => { const r = await middle(p, sel); if (!r || !r[2]) throw new Error('cannot be touched: ' + sel + ' ' + JSON.stringify(r)); await p.touchscreen.tap(r[0], r[1]); await sleep(wait || 700); };

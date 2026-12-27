@@ -2,8 +2,9 @@
 // The two answers are the same, or the one with the sign is refused with a word. "Tokyo 1,000" in the VLSM was 0 hosts, without a word.
 // Not a test of the full run by itself: a list for the eye (a comma in a list parts two numbers), DIFF lines; tests/ui/test-vlsm231.js has what was mended.
 //   BASE=http://127.0.0.1:PORT/ node tests/ui/typed-groups.js [en|de]        TOOLS=prac,sysperf: only these
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', LANG = process.argv.slice(2).find((x) => /^[a-z]{2}$/.test(x)) || 'en', G = LANG === 'de' ? '.' : ',';
+const BASE = ARGS.base(8877), LANG = ARGS.lang('en'), G = LANG === 'de' ? '.' : ',';
 const TOOLS = ['algo', 'circuit', 'coding', 'emb', 'gfx', 'linalg', 'mgmt', 'ml', 'ntheory', 'numrep', 'prac', 'prob', 'syntax', 'sysperf', 'testd'].filter((x) => !process.env.TOOLS || process.env.TOOLS.split(',').includes(x));
 (async () => {
   const browser = await chromium.launch(), C = counter(); let asked = 0, same = 0, refused = 0, diff = 0;

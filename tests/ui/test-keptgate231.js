@@ -11,9 +11,10 @@
 //   HG05 the app opened again: the lines are as they were kept
 //   HG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-keptgate231.js [--only pnl] [--jobs 2]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const { engine } = require('./lib-invariants.js'), L = require('./lib-sweep2.js');
-const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
+const arg = ARGS.opt, BASE = ARGS.base(8877);
 const C = counter('HG');
 const TOOLS = 'price percent unitprice split loan savings pnl avgcost margin possize yield carry fxstock flat solids tanks sections profile stats physics convert'.split(' ');
 const SETS = [['en', { numfmt: 'dot' }], ['de', { numfmt: 'comma' }], ['ja', { numfmt: 'dot', angle: 'deg' }], ['en', { numfmt: 'dot', precision: 30, fraction: 'fraction' }]];

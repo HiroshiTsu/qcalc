@@ -7,9 +7,10 @@
 //   K8-04 #n and ans after reading it back: a value kept from a tool (100/3 shown 33.33) gives #n its value; the line of ans + 1 its ans
 //   K8-05 every part a line of the history has after all this is a part of the table (or one the reading takes away before it keeps it)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-k8-rows.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const fs = require('fs');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('K8');
 const T0 = Date.UTC(2026, 11, 20, 3, 4, 0);
 const ROWS = [

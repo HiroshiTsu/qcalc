@@ -10,8 +10,9 @@
 //        a DWG refused with a message
 //   CD06 German at 360 px, dark, text 200 %: nothing wider; no page errors
 // Usage: node test-cad200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
 const dxfOf = (L) => L.join('\n');

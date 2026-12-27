@@ -3,8 +3,9 @@
 //   OT01 lines chosen on a phone on its side: a tap chooses one line, the lines moving under it (really tapped)   OT02 the same with the click sent to another line by hand
 //   OT03 not choosing: the answer of the line tapped alone goes into the field   OT04 a plain click with no touch before it still acts (NG-630)   OT-- no page errors
 // Usage: node tests/ui/test-onetap230.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(-900))); }
 (async () => {

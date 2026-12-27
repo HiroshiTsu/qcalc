@@ -6,6 +6,7 @@
 // go down: more than the limit stops the test with each fault and its place; fewer says which limits can go down (--write writes them:
 // it never writes a number higher than the one there). MOST: the sum of each measure, here too, so that a limit is not raised in the file
 // alone. First UA00: a fault of each kind put into the page must be counted (the measure itself works). The exit status is the verdict.
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -28,13 +29,10 @@ const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x74
   '360x740/en/theme:green', '360x740/en/skin:silver', '360x740/en/skin:navy/dark'];
 const COMMA = ['de', 'es', 'fr', 'it', 'id', 'pt-BR'];
 // (the server as an argument too, as tests/server/run_all.py gives it to every test: it was read as a size of the screen, and nothing was looked at)
-const given = process.argv.slice(2), args = given.filter((a) => !/^https?:/.test(a));
-const BASE = given.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/';
-const opt = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
-const shots = opt('--shots'), only = opt('--only'), wi = args.indexOf('--write'), write = wi >= 0 && !!args.splice(wi, 1);
+const BASE = ARGS.base(8787), shots = ARGS.opt('shots', null), only = ARGS.opt('only', null), write = ARGS.flag('write');
 // (UI_PART=1/2, 2/2: every second configuration, for two jobs of the CI side by side)
 const part = /^(\d+)\/(\d+)$/.exec(process.env.UI_PART || '');
-const li = args.indexOf('--looks'); if (li >= 0) args.splice(li, 1, ...LOOKS.map((l) => '360x740/en/' + l));
+const args = (ARGS.flag('looks') ? LOOKS.map((l) => '360x740/en/' + l) : []).concat(ARGS.words(/^\d+x\d+\//));
 const configs = args.length ? args : part ? CONFIGS.filter((c, i) => i % part[2] === part[1] - 1) : CONFIGS;
 const KINDS = Object.keys(MOST);
 const errors = [];
@@ -147,6 +145,7 @@ async function walk(browser, cfg) {
     // (a configuration whose page did not start: its limits stay as they are)
     if (result[cfg].start) { /* kept */ } else if (!only) next[cfg] = out;
     else for (const id of Object.keys(result[cfg])) { next[cfg] = next[cfg] || {}; if (out[id]) next[cfg][id] = out[id]; else delete next[cfg][id]; }
+    if (!Object.keys(result[cfg]).length) more.push('no screen was opened');
     console.log((more.length ? 'FAIL' : 'PASS') + ' UA  ' + cfg + ': ' + Object.keys(result[cfg]).length + ' screens' + (more.length ? '\n' + more.join('\n') : ''));
   }
   // (in the CI, what failed as annotations of the run too: read without the log)

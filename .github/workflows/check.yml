@@ -80,256 +80,265 @@ jobs:
         run: npm run check:app
       - name: The build of app.js refuses what it should and puts an older change of app.js back into the parts
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/build-app-guard.mjs .
+        run: node tests/ci/counted.mjs tests/refactor/build-app-guard.mjs .
       - name: Unit tests of the core
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: npm test
       - name: The net of the price and split tools (golden)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/price-split.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/price-split.cjs .
       - name: The price and split tools with numbers of 17 to 200,000 digits (expected values worked out apart)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/price-split-sizes.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/price-split-sizes.cjs .
       - name: The 13 other money tools and the statistics' readers against their golden net (FieldPolicy, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/money-tools.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/money-tools.cjs .
       - name: The CSV of the tables and the data file, and their forms (Codec, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/codec-tools.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/codec-tools.cjs .
       - name: The tools' questions to the engine through the gate (EngineGate, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/engine-tools.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/engine-tools.cjs .
       - name: engineForm with numbers of 200,000 digits (the same matches as before, in time)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/engineform-long.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/engineform-long.cjs .
       - name: A 200,000-digit answer used again with #n, saved, read and written as CSV, in time (every regular expression timed)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/perf/long-answer.cjs .
+        run: node tests/ci/counted.mjs tests/perf/long-answer.cjs .
       - name: Every message the engine can give has its translation in every language (2.2.2, NG-149; taken from the source of the library, the patches and the bridge)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/reading/engine-messages.cjs
+        run: node tests/ci/counted.mjs tests/reading/engine-messages.cjs
       - name: No regular expression of the page whose time grows with the square of a run of digits
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/perf/regex-scan.cjs .
+        run: node tests/ci/counted.mjs tests/perf/regex-scan.cjs .
       - name: 2.2.1, a long row of the same short text (74 of them, 50,000 characters) is read in a time that grows with its length (NG-7, tests/perf/long-runs.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/perf/long-runs.cjs
+        run: node tests/ci/counted.mjs tests/perf/long-runs.cjs
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/perf/regex-same.cjs .
+        run: node tests/ci/counted.mjs tests/perf/regex-same.cjs .
       - name: 2.2.1 stage 5, the paths of a long input grow with the length, not its square (tests/perf/input-paths.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/perf/input-paths.cjs
+        run: node tests/ci/counted.mjs tests/perf/input-paths.cjs
       - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/retention/review-rules.cjs .
+        run: node tests/ci/counted.mjs tests/retention/review-rules.cjs .
       - name: The history's CSV as a form of the core (R2) - files of 1.12.0 to 2.0.0 read back, 300 random lines written and read the same, a form that loses a line refused
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/history-csv.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/history-csv.cjs .
       - name: The changes of behaviour of R2 - the history file written only when it reads back the same, a sum of yen kept with every digit
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/r2-fixes.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/r2-fixes.cjs .
       - name: The answers kept with how they were rounded (QRF-30) - the history file reads the value back
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/result-fixes.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/result-fixes.cjs .
       - name: The settings of the page of symbols in the data file (2.2.0) - written, read back, a wrong kind or length left out, cleared with the settings
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/backup-symbols.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/backup-symbols.cjs .
       - name: The money tools against ChatGPT's review of 2.2.0 (QRF-34, 35, 42, 43, 44, 45) and the values they keep in the history and its CSV file (QRF-33)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/money-review220.cjs . && node tests/refactor/keep-exact.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/money-review220.cjs . && node tests/ci/counted.mjs tests/refactor/keep-exact.cjs .
       - name: The line "Worked out in JavaScript" under "Before rounding" only for a value worked out with JavaScript's numbers, not for a decimal of a tool (2.2.0, the owner's decision of 12-20)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/before-note.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/before-note.cjs .
       - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/startup-broken.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/startup-broken.cjs .
       - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: |
           git fetch --no-tags --depth=1 origin release/2.1.1
           mkdir -p "$RUNNER_TEMP/prev211" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/prev211"
-          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
-          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
-          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
-          node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
       - name: The names of the engine with a Greek letter (ε0, μ0, λC …, from the data of libqalculate in third_party) stay as typed (the reviewer's K-2, R-1, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/engine-names.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/engine-names.cjs .
       - name: One way to speak to the user in German, Spanish and French (du, tú, vous; the owner's choice F of D-111, 2.2.1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/address-forms.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/address-forms.cjs .
       - name: Every panel and sheet of the page is opened by a screen of the measures of the screens, or has a reason (2.2.1, D-130)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/ui-screens-listed.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/ui-screens-listed.cjs .
       - name: No random number without a seed in the tests (2.2.1, fix/seeded-tests-221)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/seeded-tests.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/seeded-tests.cjs .
       - name: Every name, reading and why of the ledger of symbols in the 10 languages (the reviewer's K-3, R-3, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/names-languages.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/names-languages.cjs .
       - name: Defining again after a time limit, a file not saved or a delete that failed is a failure (2.2.0, QRF-40)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/redefine.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/redefine.cjs .
       - name: ChatGPT's second review of 2.2.0, the items of QCalc実装 (paste, RPN, ⌫, Copy as a table, search, text size, readings) - each failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/input-review-220.cjs
+        run: node tests/ci/counted.mjs tests/refactor/input-review-220.cjs
       - name: ChatGPT's review of 2.2.0, the items of QCalc実装2 (symbols, sets and logic) - each failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/qrf-symbols.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/qrf-symbols.cjs .
       - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/history-review-220.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/history-review-220.cjs
       - name: What the page asks of the phone, and no failure of it silent (core/src/native.ts, MainActivity.java, the page; 2.2.1, D-130)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/native-calls.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/native-calls.cjs
       - name: ChatGPT's review of 12-21 (the field, the table and the statistics; QCalc実装's items A7-A10, A11 of the statistics, A12, A14-A16) - each failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/review7-stats-input.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/review7-stats-input.cjs
       - name: The decimal sign of a pasted table, both ways (2.3.1, S-09)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/paste-decimals-231.cjs tests/refactor/paste-gate-231.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/paste-decimals-231.cjs tests/refactor/paste-gate-231.cjs
       - name: 2.2.1 stage 4a, the one way into the statistics (tests/refactor/k4-stats-entry.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/k4-stats-entry.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/k4-stats-entry.cjs
       - name: 2.2.1 stage 4, K7 the readers of the page read with the core's one reading (tests/refactor/k7-readers.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/k7-readers.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/k7-readers.cjs
       - name: 2.2.1 stage 4, the waits of §5 (the judgement of a sum of lines, tests/refactor/k4-waits.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/k4-waits.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/k4-waits.cjs
       - name: 2.2.1 stage 4, the rest of K7 (engineForm, inputNotes, casKind and toGiac read no text in quotes, tests/refactor/k4b-readers.cjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/k4b-readers.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/k4b-readers.cjs
       - name: An answer that did not come is not kept (T6 of appendix D; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/failed-not-kept-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/failed-not-kept-221.cjs
       - name: The cut of an open mesh in the CAD tool (CD-5 of appendix D; QCalc実装4) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/cad-section-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/cad-section-221.cjs
       - name: The pseudo-language trace, division by its types (TR-1; QCalc実装4) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/trace-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/trace-221.cjs
       - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/cad-cylinder-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/cad-cylinder-221.cjs
       - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/reading/bare-args.cjs
+        run: node tests/ci/counted.mjs tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs tests/refactor/text-no-id-230.cjs tests/refactor/convert-ans-230.cjs tests/refactor/listing-230.cjs
+        run: node tests/ci/counted.mjs --test tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/dollar-tex-221.cjs tests/refactor/text-no-id-230.cjs tests/refactor/convert-ans-230.cjs
+      - name: Three of the same that are no tests of node (given to node --test, their exit status alone was looked at)
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/reading/still-read.cjs && node tests/ci/counted.mjs tests/refactor/giac-own-221.cjs && node tests/ci/counted.mjs tests/refactor/listing-230.cjs
+      - name: Every test is run by a job or says why not, and none passes with nothing checked (2.3.2, tests/lib/testrun.cjs, tests/ci/counted.mjs)
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs
+      - name: Tests that no job had run (2.3.2) - the replies of the engine by their kind, Undo, the decimals of the tools, the quantiles
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs --test tests/refactor/reply-kinds-221.cjs tests/refactor/undo-221.cjs && node tests/ci/counted.mjs tests/refactor/tools-decimal.cjs . && node tests/ci/counted.mjs tests/stats/quantile-check.cjs
       - name: Every line that sets a size says what works it out again on another screen (2.2.2, NG-150, NG-151, NG-152, NG-846)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/measured-size-222.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/measured-size-222.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs tests/refactor/tool-values-230.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs tests/refactor/tool-values-230.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/csv-hist-review7.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/csv-hist-review7.cjs
       - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/busy-let-go-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/busy-let-go-221.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/chatgpt-review-221.mjs
+        run: node tests/ci/counted.mjs tests/refactor/chatgpt-review-221.mjs
       - name: The functions Giac may be asked for are those QCalc writes, and no others (R18, D-154; bridge/giac-engine.cc GIAC_ALLOWED)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/cas-text/allowed.cjs
+        run: node tests/ci/counted.mjs tests/cas-text/allowed.cjs
       - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/giac-no-store.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/giac-no-store.cjs
       - name: The notice of a space between digits quotes the whole number and the value the engine reads (QCalc実装2's two LOW notes on fix/input-hist-220) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/input-hist-low.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/input-hist-low.cjs
       - name: The memory keys keep the value the next calculation needs, one operation after another (the reviewer's whole review of 12-21, CW-1 and CW-2; QCalc実装2) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/memory-keys-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/memory-keys-221.cjs
       - name: Half a character standing alone is the same text for both engines (2.3.1, WA-8) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/requests-wellformed-231.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/requests-wellformed-231.cjs
       - name: The lists the app is built from against the things themselves (2.3.1, WA-9 to WA-11) - the source archives, the versions of the libraries, the languages of the READMEs
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/build-lists-231.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/build-lists-231.cjs
       - name: Every wait of the page takes its generations from QalcCore.async.latest(lane), a lane of the one table LANES; no counter made by hand (refactor-prevention-221 stage 2, K3; QCalc実装)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/async-lanes.cjs tests/refactor/history-doors-231.cjs tests/refactor/or-words-231.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/async-lanes.cjs tests/refactor/history-doors-231.cjs tests/refactor/or-words-231.cjs
       - name: A line worked out again for #n never runs a definition again, and a line of a history file is not worked out (the reviewer's whole review of 12-21, CW-4; QCalc実装2) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/refine-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/refine-221.cjs
       - name: The graphs send no definition to the engine, empty every kept answer on a definition and are drawn again for other settings (QCalc実装2's whole review of 12-21, WW-3, WW-4, WW-5) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/graph-review8.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/graph-review8.cjs
       - name: The length and the area of a curve with a decimal comma (2.2.1, SW-2)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/curve-comma-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/curve-comma-221.cjs
       - name: The angle of a polar line beside a bar, a sign or a root (2.2.1, NG-237) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/polar-text-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/polar-text-221.cjs
       - name: The digit E of a hexadecimal number is not an exponent (2.2.1, HX-1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/hex-exp-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/hex-exp-221.cjs
       - name: A value typed for a slider is used as typed, and A(s) reads 2s (2.2.1, GR-5, GR-16)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/slider-typed-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/slider-typed-221.cjs
       - name: The limits between the sizes of a shape, for sizes with units and expressions too (2.2.1, GR-20)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/shape-sizes-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/shape-sizes-221.cjs
       - name: A vector of one value is read, and no real value is shown with i (2.2.1, GR-23, GR-26)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/one-value-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/one-value-221.cjs
       - name: The area beyond the drawn range, the settings of a value the page reads (2.2.1, GR-14, GR-9)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/graph-area-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/graph-area-221.cjs
       - name: The conditions of a region in the 10 languages and with a decimal comma (2.2.1, GR-19, GR-18)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/region-words-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/region-words-221.cjs
       - name: Stage 1 of the refactoring (K2) - Bridge.ask and Bridge.commit, isAutoSafe, no request that changes something outside engineCommit - failed before stage 1
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/k2-ask-commit.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/k2-ask-commit.cjs
       - name: stage 3 of the refactoring (K4, WW-2, N-2) every save through store.persist with its kind, typed values kept with their number format, the derived caches and the version of the definitions
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/k4-fresh-persist.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/k4-fresh-persist.cjs
       - name: The math view draws an expression as the engine reads it (tests/mathview; the roots without brackets, SY-2 and SY-4; QCalc実装3)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/mathview/reading.cjs
+        run: node tests/ci/counted.mjs tests/mathview/reading.cjs
       - name: A line number (#n) in any request of the page is the answer of that line, never a comment of the engine (RG-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/refs-gate-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/refs-gate-221.cjs
       - name: No angle of a physics formula follows the angle setting (PH-1, the exact period of the pendulum; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/pendulum-angle-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/pendulum-angle-221.cjs
       - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/persist-words-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/persist-words-221.cjs
       - name: Every box for a formula has the keys of the calculator, or a reason (2.3.0, feature/expr-keys-230, qc-keys.js)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/expr-keys-230.cjs
+        run: node tests/ci/counted.mjs tests/refactor/expr-keys-230.cjs
       - name: A key or a part of a line kept by the page that is new, changed or gone has a test from what an older version kept (T7; QCalc実装3)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/old-kept-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/old-kept-221.cjs
       - name: What Undo brings back after another number format (UF-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/undo-format-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/undo-format-221.cjs
       - name: The steps kept in the history, in the angle unit they are written in (ST-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/steps-angle-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/steps-angle-221.cjs
       - name: What M+ and M- add - the answer of the line kept, of #n (MM-1, MM-2; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/mem-refs-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/mem-refs-221.cjs
       - name: The details of a line are of that line - its ans, its #n, its angle unit (DT-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/details-line-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/details-line-221.cjs
       - name: The form's result under its boxes is not an answer the engine left unworked out (FM-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/form-preview-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/form-preview-221.cjs
       - name: The note on radians is for the unit of the line (NA-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/note-angle-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/note-angle-221.cjs
       - name: Undo of a reset or a data file - the variables and functions come back or stay in the copy (RS-1; QCalc実装3) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/undo-defs-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/undo-defs-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node core/tools/ratchet.mjs
@@ -338,7 +347,7 @@ jobs:
         run: node core/tools/types.mjs
       - name: The guard of the type check (a new error stops it)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/types-guard.mjs .
+        run: node tests/ci/counted.mjs tests/refactor/types-guard.mjs .
       - name: The map of the functions (handoff/refactor/function-map.md) is that of app.js
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node core/tools/function-map.mjs --check
@@ -350,40 +359,40 @@ jobs:
         run: node core/tools/i18n-ids.mjs --check
       - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/i18n-ids-guard.mjs .
+        run: node tests/ci/counted.mjs tests/refactor/i18n-ids-guard.mjs .
       - name: One ID, one meaning - an English word used with another Japanese meaning has the place after its ID (2.3.0, NG-620)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/i18n-meanings.cjs
+        run: node tests/ci/counted.mjs tests/refactor/i18n-meanings.cjs
       - name: The form of the texts in the eight languages - ’, the space before a French colon, a word twice, ¿ and ¡ (2.3.1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/i18n-forms.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/i18n-forms.cjs .
       - name: One and many (1 row, 2 rows) in the six languages with a singular
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/one-next8.cjs
+        run: node tests/ci/counted.mjs tests/refactor/one-next8.cjs
       - name: The signs of the formulas in the ten languages
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/formula-signs.cjs
+        run: node tests/ci/counted.mjs tests/refactor/formula-signs.cjs
       - name: The sign of per cent, as each language writes it (5 % in German, Spanish and French, 5% in the others)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/percent-sign.cjs
+        run: node tests/ci/counted.mjs tests/refactor/percent-sign.cjs
       - name: The release notes as they are pasted into Google Play - the marks of the languages, 500 characters at most (2.3.1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/release-notes.cjs .
+        run: node tests/ci/counted.mjs tests/refactor/release-notes.cjs .
       - name: The manual reads the texts of the app in every language (its labels [[…]] through the IDs of the sentences, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/refactor/build-core-guard.mjs .
+        run: node tests/ci/counted.mjs tests/refactor/build-core-guard.mjs .
       - name: The app's Java on a computer - the engines' processes (stop, ans given back), the purchases, the saved state and its generations, AR measuring (2.2.1, T8 of appendix D; QCalc実装3)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: bash tests/java/run.sh
       - name: The value of gcd and lcm beside a factor (GC-1; QCalc実装2 found it) - failed before its fix
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node --test tests/refactor/gcd-product-221.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/gcd-product-221.cjs
       - name: check6-strict (ChatGPT's sixth review, exit code)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/review6/check6-strict.cjs .
+        run: node tests/ci/counted.mjs tests/review6/check6-strict.cjs .
       - name: How near the job is to its 15 minutes, and the core script to its budget (T3 of appendix C)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/headroom.mjs 15 --core
@@ -415,7 +424,7 @@ jobs:
       - name: Install the development tools (package-lock.json, no install scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
-        run: node tests/refactor/mutate-core.mjs --shard "${{ matrix.shard }}"
+        run: node tests/ci/counted.mjs tests/refactor/mutate-core.mjs --shard "${{ matrix.shard }}"
       - name: How near the job is to its 15 minutes (T3 of appendix C)
         run: node tests/ci/headroom.mjs 15
 
@@ -441,7 +450,7 @@ jobs:
       - name: Install the development tools (package-lock.json, no install scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
-        run: node tests/refactor/ratchet-guard.mjs .
+        run: node tests/ci/counted.mjs tests/refactor/ratchet-guard.mjs .
       - name: How near the job is to its 15 minutes (T3 of appendix C)
         run: node tests/ci/headroom.mjs 15
 
@@ -491,7 +500,7 @@ jobs:
         run: node core/tools/parts.mjs --check && node core/tools/function-map.mjs --check && node core/tools/i18n-ids.mjs --check
       - name: Every case of the ratchet's guard once, and not fewer than its floor, in the two together
         if: env.MERGED == '1'
-        run: node tests/refactor/ratchet-guard.mjs . --ids
+        run: node tests/ci/counted.mjs tests/refactor/ratchet-guard.mjs . --ids
       - name: How near the job is to its 15 minutes, and the core script of the two together to its budget
         if: env.MERGED == '1'
         run: node tests/ci/headroom.mjs 15 --core
@@ -562,93 +571,93 @@ jobs:
       # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
       - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
         if: always()
-        run: node tests/engine/engine-fixes.cjs
+        run: node tests/ci/counted.mjs tests/engine/engine-fixes.cjs
       # (2.3.1, D-189: the gates of the engine: a word is one name or the text is refused; an error changes nothing; ans is given back whole)
       - name: The gates of the engine (tests/engine/whole-words.cjs, error-keeps-nothing.cjs, dose-unasked.cjs, ans-given-back.cjs)
         if: always()
-        run: node tests/engine/whole-words.cjs && node tests/engine/error-keeps-nothing.cjs && node tests/engine/dose-unasked.cjs && node tests/engine/ans-given-back.cjs --every 6
+        run: node tests/ci/counted.mjs tests/engine/whole-words.cjs && node tests/ci/counted.mjs tests/engine/error-keeps-nothing.cjs && node tests/ci/counted.mjs tests/engine/dose-unasked.cjs && node tests/ci/counted.mjs tests/engine/ans-given-back.cjs --every 6
       # (2.2.2, NG-504, NG-506, NG-507: powers and roots of x and of −x, simplified by the engine, against their values by mpmath; made from a seed)
       - name: The powers and roots of the engine, on both sides of 0 (tests/engine/powers.py)
         if: always()
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/powers.py --n 1500 --seed 1
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/powers.py --n 1500 --seed 1
       # (2.2.1, NG-115: what the engine integrates is differentiated by numbers and compared with the expression; 300 made from a seed)
       - name: The antiderivatives of the engine, put back (tests/engine/integrals.py)
         if: always() && !matrix.variant
-        run: python3 tests/engine/integrals.py --n 300 --seed 1
+        run: node tests/ci/counted.mjs python3 tests/engine/integrals.py --n 300 --seed 1
       # (2.2.1, NG-412 to NG-415: one expression of 40; the full test asks every one, in radians and in degrees)
       - name: Every function in every way it is written into an expression (tests/reading/function-forms.cjs)
         if: always() && !matrix.variant
-        run: node tests/reading/function-forms.cjs --every 40 --seed 1
+        run: node tests/ci/counted.mjs tests/reading/function-forms.cjs --every 40 --seed 1
       # (2.2.1, NG-235: name a, b for all of them, by the engine, against the answers of 2.2.0 kept in tests/reading/bare-args.json)
       - name: The values after a comma of every function without brackets, against the answers of 2.2.0 (tests/reading/bare-args.cjs)
         if: always() && !matrix.variant
-        run: node tests/reading/bare-args.cjs --engine
+        run: node tests/ci/counted.mjs tests/reading/bare-args.cjs --engine
       # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/complex-forms.py --n 60 --seed 1
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/complex-forms.py --n 60 --seed 1
       # (2.2.2, R16, NG-410: by the engine alone, compared with mpmath)
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
       # (2.3.1, LM-1: known limits, and random ones against the values far out, by mpmath)
       - name: The limits of the engine (tests/engine/limits.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/limits.py --n 150 --seed 1
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/limits.py --n 150 --seed 1
       # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
       - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
       # (2.2.1, NG-431: with the event "ans" that follows, and the next calculation)
       - name: Answers with an exponent of many millions, kept as ans (tests/engine/great-answers.cjs)
         if: always() && !matrix.variant
-        run: node tests/engine/great-answers.cjs --slow 8000
+        run: node tests/ci/counted.mjs tests/engine/great-answers.cjs --slow 8000
       # (2.2.1, NG-434: the engine ended by a segmentation fault)
       - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
         if: always() && !matrix.variant
-        run: node tests/engine/ans-in-itself.cjs
+        run: node tests/ci/counted.mjs tests/engine/ans-in-itself.cjs
       # (2.3.0, NG-445, NG-446: the memory or the stack was used up)
       - name: What went round for ever ends, and what takes too much memory is told so (tests/engine/no-end.cjs)
         if: always() && !matrix.variant
-        run: node tests/engine/no-end.cjs
+        run: node tests/ci/counted.mjs tests/engine/no-end.cjs
       # (2.3.1, D-180: the page offers them without asking the engine)
       - name: The currencies and the units with a prefix that the page adds to the engine's lists (tests/engine/listed-units-231.cjs)
         if: always() && !matrix.variant
-        run: node tests/engine/listed-units-231.cjs
+        run: node tests/ci/counted.mjs tests/engine/listed-units-231.cjs
       - name: Every unit of the list, as the list puts it into the field (tests/engine/listed-names.cjs)
         if: always() && !matrix.variant
-        run: node tests/engine/listed-names.cjs
+        run: node tests/ci/counted.mjs tests/engine/listed-names.cjs
       # (2.3.0, NG-447 to NG-459: compared with mpmath)
       - name: The solutions of equations, inequalities and systems, put back and looked for (tests/engine/solutions.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/solutions.py --n 150 --seed 2
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/solutions.py --n 150 --seed 2
       # (2.3.0, NG-258: 1,000 of them, the values by mpmath)
       - name: Integrals, sums, limits and derivatives of functions with steps (tests/engine/steps/steps.cjs)
         if: always() && !matrix.variant
-        run: node tests/engine/steps/steps.cjs
+        run: node tests/ci/counted.mjs tests/engine/steps/steps.cjs
       # (2.3.0, NG-824: a patch to Giac)
       - name: Si and Ci of Giac on both sides of 0 (tests/engine/giac-sici.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/giac-sici.py
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/giac-sici.py
       # (2.3.0, NG-442: the names that matter most; the full test takes all 404)
       - name: What is built in, after e, pi, x … were defined by the user (tests/engine/builtin-names.py)
         if: always() && !matrix.variant
-        run: python3 -I tests/engine/builtin-names.py --names e,pi,x,i,m,s,ln,sqrt,sqrt2,undefined,Hz_to_J,c
+        run: node tests/ci/counted.mjs python3 -I tests/engine/builtin-names.py --names e,pi,x,i,m,s,ln,sqrt,sqrt2,undefined,Hz_to_J,c
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
-        run: $QCALC_CI_VENV/bin/python3 tests/engine/cancel.py --n 200 --seed 1
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/cancel.py --n 200 --seed 1
       # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
         if: always()
-        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided && node tests/reading/reading-cross.cjs --names
+        run: node tests/ci/counted.mjs tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/ci/counted.mjs tests/reading/reading-cross.cjs --divided && node tests/ci/counted.mjs tests/reading/reading-cross.cjs --names
       # (2.2.1, the reviewer 12-23: the readers above agree on an expression that all of them read wrong. Here the right value is worked out by mpmath from the
       # tree the expression was written from; 20,000 of them, a minute or two. The faults handed over are in tests/reading/tree-known.json)
       - name: Trees of expressions written in many ways, against their values by mpmath (tests/reading/tree-oracle.cjs)
         if: always()
         run: |
-          bad=0; r() { "$@" || { bad=1; echo "::error::failed: $*"; }; }
+          bad=0; r() { if [ "$1" = node ]; then shift; fi; node tests/ci/counted.mjs "$@" || { bad=1; echo "::error::failed: $*"; }; }
           r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
           for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
@@ -669,6 +678,10 @@ jobs:
           # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (D-184: a word that is not known is named, not worked out; what a word is read as is said. And no word reaches the engine that it would take apart into letters, none of its own names is stopped)
+          # (2.3.2: no job had run these three: the gate of the exit, ans at the precision of its line, 20,000 digits with whole_words and without)
+          r node tests/reading/gate-exit.cjs
+          r python3 tests/ans-precision/set-ans.py
+          r node tests/engine/whole-words-digits.cjs --digits 20000
           r node tests/reading/words-said.cjs
           # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)
           r node tests/reading/evidence.cjs
@@ -707,8 +720,8 @@ jobs:
           r node tests/reading/accepted.cjs
           # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table and what people type.
           # All that the tests, the manual and the problems hold is listed by the full test (EN-against-old)
-          r sh tests/reading/old220.sh "$RUNNER_TEMP/old220"
-          r $QCALC_CI_VENV/bin/python3 -c 'import mpmath'
+          sh tests/reading/old220.sh "$RUNNER_TEMP/old220" || bad=1
+          $QCALC_CI_VENV/bin/python3 -c 'import mpmath' || bad=1
           r node tests/reading/against-right.cjs --check
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
           # (2.3.1, D-189, gate 3) every unit of the engine to every other: an amount of it, or stopped; one pair in 97 here (all of them, 111,556: without --every)

@@ -3,8 +3,9 @@
 //   LS05 the licenses; LS06 the technologies; LS-- no other page errors
 // Each: made to fail in the middle of the making, the words and the button in sight, then "Try again" gives the whole list
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-listing230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
+const BASE = ARGS.base(8877);
 const C = counter('LS');
 (async () => {
   const b = await chromium.launch();

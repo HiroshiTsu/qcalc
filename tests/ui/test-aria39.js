@@ -2,8 +2,9 @@
 // TB-1 the line over a negation, TB-2 the points of a drawing, TB-3 buttons that are only a sign, TB-4 what is said when an answer changes, TB-5 = with an error and how a line
 // was read, TB-6 = of the converter, TB-7 the same note at every key. Read from Chromium's own tree (Accessibility.getFullAXTree) and from the changes of the live regions.
 // use: BASE=http://127.0.0.1:8898/ node tests/ui/test-aria39.js [ja,es,en]
+const ARGS = require('../lib/testrun.cjs');
 const { open, sleep, counter } = require('./lib-invariants'), { keyMode } = require('./lib-review210.js'), { chromium } = require('playwright');
-const BASE = process.env.BASE || 'http://127.0.0.1:8898/', LANGS = (process.argv[2] || 'ja,es,en').split(',');
+const BASE = ARGS.base(8898), LANGS = ARGS.langs('ja,es,en');
 let ok = 0; const bad = [];
 const is = (n, y, got) => { if (y) { ok++; } else { bad.push(n); console.log('  NG', n, got === undefined ? '' : JSON.stringify(got).slice(0, 300)); } };
 const W = { ja: { no: '補集合', plus: 'プラス（加法の記号）', left: '左シフト', inf: '無限大' }, es: { no: 'complemento', plus: 'signo más', left: 'izquierda', inf: 'nfinito' }, en: { no: 'complement', plus: 'plus sign', left: 'Shift left', inf: 'nfinity' } };
@@ -63,5 +64,5 @@ const W = { ja: { no: '補集合', plus: 'プラス（加法の記号）', left:
     await H.ctx.close();
   }
   await b.close(); is('no error of the page', !C.errors.length, C.errors.slice(0, 3));
-  console.log(`test-aria39: ${ok} OK, ${bad.length} NG`); process.exit(bad.length ? 1 : 0);
+  console.log(`test-aria39: ${ok} passed, ${bad.length} failed`); process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.log('NG', e); process.exit(1); });

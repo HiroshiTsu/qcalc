@@ -12,8 +12,9 @@
 //        1 × 10^−14 …, and ordinary ones; 320, 411 and 640 px)
 //   ST--  no page errors
 // Usage: node tests/ui/test-statstol210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 let state = 1213;
 const rnd = (n) => { state = (Math.imul(state, 1103515245) + 12345) >>> 0; return Math.floor(n * state / 4294967296); };

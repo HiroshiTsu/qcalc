@@ -11,8 +11,9 @@
 // Before the fixes: 2fffed86 fails I2-01 (CW-1: the memory kept the digits shown).
 // Not here yet (未実施): the history to a tool and back, the history to the statistics, a CSV file written and read, copy and paste.
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i2-display.js   (NODE_PATH with playwright; KNOWN=none: no case known)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('I2');
 const SETS = {
   A: { numfmt: 'dot', settings: { precision: 12, fraction: 'fraction', memkeys: true } },

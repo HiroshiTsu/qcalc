@@ -12,9 +12,10 @@
 //        ans of the history of before); its Undo: ans + 1 = 6
 //   TC--  no page errors
 // Usage: node tests/ui/test-toolcsv210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

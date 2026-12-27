@@ -6,8 +6,9 @@
 //   ND08 h := 7 deleted in the list of variables, h × 2 at once: not 14; ND09 named another way there (t := 6 is now g), g^2 at once: 36; ND10 its Undo, t^2 at once: 36
 //   ND12 the wait is said      ND11 the preview of w := 8, w^2 typed at once: 64      ND06 the list refused once by the engine: asked for again      ND07 without a definition = is not held up      ND-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-namerace231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE, C, { lang: 'en', locale: 'en-US', settings: { natural: false } }), p = H.page;
   const slow = (ms) => p.evaluate((ms) => {

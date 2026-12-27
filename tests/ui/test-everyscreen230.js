@@ -5,11 +5,12 @@
 //   ES03  two taps 70 ms apart on a button that opens something, do what one does: no second panel, nothing chosen in what has just opened, nothing deleted
 //   ES--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-everyscreen230.js [--only <regexp>] [--part 1/2] [--lang ja] [--do back,read,taps] [--show 40] [--json <file>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js'), scan = require('./lib-aria230.js');
 const { screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
-const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', ONLY = opt('only', ''), LANG = opt('lang', 'ja'), SHOW = Number(opt('show', 15)), DO = opt('do', 'back,read,taps').split(',');
+const opt = ARGS.opt, PROGRESS = ARGS.flag('progress');
+const BASE = ARGS.base(8877), ONLY = opt('only', ''), LANG = opt('lang', 'ja'), SHOW = Number(opt('show', 15)), DO = opt('do', 'back,read,taps').split(',');
 const part = /^(\d+)\/(\d+)$/.exec(opt('part', process.env.UI_PART || ''));
 const C = lib.counter('ES');
 // what is open, from the top: one name for each thing that the back button has to close
@@ -41,7 +42,7 @@ const open = () => {
     for (const s of list) {
       try {
         if (!await go(s) || s.quiet) continue; n++;
-        if (argv.includes('--progress')) process.stderr.write(s.id + ' ' + taps + '\n');
+        if (PROGRESS) process.stderr.write(s.id + ' ' + taps + '\n');
         if (DO.includes('read')) {
           const r = await P.evaluate(scan);
           for (const [k, l] of [['name', r.noname], ['long name', r.long], ['only a sign', r.signs], ['opens', r.noexp], ['sheet', r.dialog], ['picture', r.img], ['group', r.group], ['table', r.table], ['order', r.order.filter((x) => !/#\d/.test(x))]]) for (const x of l) if (!said.has(k + x)) { said.add(k + x); bad.read.push([s.id, k, x]); }

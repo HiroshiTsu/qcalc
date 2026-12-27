@@ -9,8 +9,9 @@
 // SETS=deg,hex and CASES=area,tanks run only those.
 // Found by it: HX-1 (0x1E6 shown as 0x1 × 10⁶).
 // Run: BASE=http://127.0.0.1:PORT/ [SWEEP=short] node tests/ui/test-sweep221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const SHORT = process.env.SWEEP === 'short';
 const C = counter('SW');
 const PLAIN = { angle: 'rad' };

@@ -8,9 +8,10 @@
 //        wider than the screen, no text past the edge (a table scrolls in its own box)
 //   MH--  no page errors
 // Usage: node test-manual200.js [base url] [languages, such as de,it]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANGS = (process.argv[3] || 'en,ja,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',');
+const BASE = ARGS.base(8787);
+const LANGS = ARGS.langs('en,ja,de,es,fr,ko,zh-TW,it,pt-BR,id');
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined && !ok ? '  | ' + JSON.stringify(detail).slice(0, 1500) : '')); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -133,7 +134,7 @@ async function closeAll(page) {
         if (!t.nodeValue.trim() || t.parentElement.closest('.m-tw')) continue;
         n++;
         rg.selectNodeContents(t);
-        for (const q of rg.getClientRects()) if (q.width && (q.right > W + 1 || q.left < -1)) { words.push(name(t.parentElement) + ' “' + t.nodeValue.trim().slice(0, 30) + '” ' + Math.round(q.right)); break; }
+        for (const q of rg.getClientRects()) if (q.width && (q.right > W + 1 || q.left < -1) && t.nodeValue.split('').some((c, i) => { if (/\s/.test(c)) return false; rg.setStart(t, i); rg.setEnd(t, i + 1); const z = rg.getBoundingClientRect(); return z.right > W + 1 || z.left < -1; })) /* (a wide space hangs over the edge at the end of a line, and nothing of it is seen) */ { words.push(name(t.parentElement) + ' “' + t.nodeValue.trim().slice(0, 30) + '” ' + Math.round(q.right)); break; }
       }
       const secs = new Set(Array.from(doc.querySelectorAll('section[data-sec]')).map((s) => s.dataset.sec));
       return { doc: true, lang: doc.getAttribute('lang'), W, sw: document.documentElement.scrollWidth, n, wide: wide.slice(0, 8), cut: cut.slice(0, 8), words: words.slice(0, 8),
@@ -167,7 +168,7 @@ async function closeAll(page) {
         if (!t.nodeValue.trim() || t.parentElement.closest('.m-tw, script, style')) continue;
         n++;
         rg.selectNodeContents(t);
-        for (const q of rg.getClientRects()) if (q.width && (q.right > W + 1 || q.left < -1)) { words.push(name(t.parentElement) + ' “' + t.nodeValue.trim().slice(0, 30) + '” ' + Math.round(q.right)); break; }
+        for (const q of rg.getClientRects()) if (q.width && (q.right > W + 1 || q.left < -1) && t.nodeValue.split('').some((c, i) => { if (/\s/.test(c)) return false; rg.setStart(t, i); rg.setEnd(t, i + 1); const z = rg.getBoundingClientRect(); return z.right > W + 1 || z.left < -1; })) /* (a wide space hangs over the edge at the end of a line, and nothing of it is seen) */ { words.push(name(t.parentElement) + ' “' + t.nodeValue.trim().slice(0, 30) + '” ' + Math.round(q.right)); break; }
       }
       return { W, sw: document.documentElement.scrollWidth, n, imgs: document.images.length, wide: wide.slice(0, 8), words: words.slice(0, 8), fs: parseFloat(getComputedStyle(document.querySelector('.m-doc')).fontSize) };
     });

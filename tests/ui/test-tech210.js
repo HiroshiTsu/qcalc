@@ -16,8 +16,9 @@
 //   TS09 the 10 languages: the list's title, row names and states in the language (none left in English), the row in Settings too
 //   TS--  no page errors
 // Usage: node tests/ui/test-tech210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

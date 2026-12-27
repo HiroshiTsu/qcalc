@@ -1,8 +1,9 @@
 // QCalc, the next version (feature/next-30b, item 30 of QUEUE-231.md): equations. Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-equation232.js
 //   EQ1 three and four equations the engine gave up on as they stand (x + y + z = 6, x + y − z = 0, …) are worked out with them in another order, kept as ans in the order of the letters; equations with no solution still say so
 //   EQ2 a double root is one solution     EQ3 no real solution, or not solved: said, with solve(…) as it is typed; a solved equation, 5 = 6 and an x of the user's say nothing     EQ-- no page errors
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = { errors: [] };
+const BASE = ARGS.base(8877), C = { errors: [] };
 (async () => {
   const b = await chromium.launch(); let bad = 0, n = 0;
   const check = (id, ok, info) => { n++; if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + id + (ok ? '' : ' | ' + JSON.stringify(info))); };

@@ -8,8 +8,9 @@
 //        a block not closed, an undeclared variable — each said, with the line; no page errors
 //   TR04 in the IT index (Algorithms and data structures) and kept as a line of the history
 // Usage: node test-trace200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

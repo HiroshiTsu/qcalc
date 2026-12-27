@@ -13,9 +13,10 @@
 //   WA73 steps rounded by a spreadsheet are used, and said to be about     WA74 the solid from a profile far out
 //   WA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [ONLY=WA1] node tests/ui/test-watools231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const { keyMode } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WA'), ONLY = process.env.ONLY || '';
+const BASE = ARGS.base(8877), C = counter('WA'), ONLY = process.env.ONLY || '';
 const plain = (t) => String(t).replace(/[\s,\u00a0\u202f\u2009]/g, '').replace(/−/g, '-');
 (async () => {
   const b = await chromium.launch();

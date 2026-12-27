@@ -11,9 +11,10 @@
 //        width colon in the times (９：００), the word for today of another language
 //   LI--  no page errors
 // Usage: node tests/ui/test-langinput210.js http://127.0.0.1:8787/ [ja,en,…]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const ONLY = process.argv[3] ? process.argv[3].split(',') : null;
+const BASE = ARGS.base(8787);
+const ONLY = ((l) => (l.length ? l : null))(ARGS.langs(''));
 const C = counter(), check = C.check;
 const LANGS = [['ja', 'ja-JP'], ['en', 'en-US'], ['de', 'de-DE'], ['es', 'es-ES'], ['fr', 'fr-FR'], ['it', 'it-IT'], ['id', 'id-ID'], ['pt-BR', 'pt-BR'], ['ko', 'ko-KR'], ['zh-TW', 'zh-TW']].filter((l) => !ONLY || ONLY.includes(l[0]));
 const BAD = /NaN|undefined|Infinity/;

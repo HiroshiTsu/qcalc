@@ -7,8 +7,9 @@
 //   RE06  the phone says that it could not do something: said for a link and for a text too long, not for a colour (JV-6, refactor/native-calls-221)
 //   RE--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-rest221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, inPage, sleep } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('RE');
 
 (async () => {

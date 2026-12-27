@@ -1,8 +1,9 @@
 // (2.3.0, NG-664) ⌫ in the textbook input at the end of an expression that came as a whole: Undo after AC, the history.
 //   TK01 taken away key by key: () in one press, 5×() in three   TK02 what is typed after ⌫ goes on there: 2^34 ⌫ 56 + 1 is 2^356+1, 1/3 ⌫ 56 + 1 is 1/56+1   TK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-textbookback230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
+const BASE = ARGS.base(8877);
 (async () => {
   const C = counter('TK'), b = await chromium.launch(), one = [], two = [];
   const H = await open(b, BASE, C, { lang: 'en', settings: { natural: true, textbook: true, auto_rates: false } }), p = H.page;

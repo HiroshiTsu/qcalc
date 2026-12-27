@@ -4,8 +4,9 @@
 // number, or the answer of an empty box with no word. A tool added to the list is tested without being named here.
 //   FG01 the answer of the number meant, or a word       FG02 the boxes seen (the test saw something)       FG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fieldgate231.js [--only convert] [--fmt comma] [--jobs 2]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
+const arg = ARGS.opt, BASE = ARGS.base(8877);
 const C = counter('FG');
 // the boxes where a text is not one number: [tool, mode or '', the key or label, why]
 const NOT_ONE = [['prob', 'oc', '', 'a list of rates'], ['ml', 'scale', '', 'a list'], ['ml', 'act', '', 'a list'], ['turing', '', '', 'the symbols of a tape'],
@@ -68,7 +69,7 @@ const texts = (dec, grp) => [['1' + grp + '234' + dec + '5', ['1234.5']], ['1 23
     }));
   }
   C.check('FG01', n + ' texts: the answer of the number meant, or a word', !bad.length, bad.slice(0, 12).concat(bad.length));
-  if (process.argv.includes('--all')) for (const x of bad) console.log('  ' + x);
+  if (ARGS.flag('all')) for (const x of bad) console.log('  ' + x);
   C.check('FG02', boxes + ' boxes', boxes > (arg('--only', '') ? 0 : 200), boxes);
   C.check('FG--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();

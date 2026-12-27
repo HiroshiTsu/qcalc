@@ -1,6 +1,7 @@
 // QCalc (feature/next-44, BS-1): a result in base 12 (or another one with letters for digits) is shown with all its zeros; and what must stay as it was: ending zeros of decimals, exponents, units, 0x.
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), lib = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 (async () => { const C = lib.counter(), browser = await chromium.launch();
   const at = async (st, list, lang) => { const H = await lib.open(browser, BASE, C, { lang: lang || 'en', numfmt: st.numfmt || 'dot', store: { settings: Object.assign({ natural: false, auto_rates: false, precision: 10 }, st) } });
     for (const [t, want] of list) { const r = await H.calc(t), got = r.shown.replace(/ (?:times 10.*)$/, ''); C.check('BS', JSON.stringify(st) + ' ' + t, got === want, got + (got === want ? '' : ' | wanted ' + want)); } await H.ctx.close(); };

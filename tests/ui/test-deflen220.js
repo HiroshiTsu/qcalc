@@ -14,8 +14,9 @@
 //   DN08 English: "The definition is too long (at most 20,000 characters)"
 //   DN-- no page errors
 // Usage: node tests/ui/test-deflen220.js http://127.0.0.1:8787/      exit code 0 only when every item passed
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {

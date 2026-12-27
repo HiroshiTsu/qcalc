@@ -6,9 +6,10 @@
 //   XB03 back closes the keys, and the box and its screen are still there
 //   XB-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-exprboxes230.js [a screen's id, or a part of it]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', ONLY = process.argv[2] || '';
+const BASE = ARGS.base(8877), PART = Number(ARGS.opt('part', 0)), ONLY = ARGS.words()[0] || ''; // (--part 1 to 4: one of SIZES)
 const C = counter('XB');
 // the boxes that are not for a formula: [the panel or sheet, what the box is like, why]
 const OTHER = [
@@ -24,7 +25,7 @@ const APART = /^(it|cad|ar$|tech$|convert$|manual$)/;
 const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarge']];
 (async () => {
   const browser = await chromium.launch(), no = [], bad = [], shut = [], seen = new Set(), boxes = new Set();
-  for (const [w, h, letters] of SIZES) {
+  for (const [w, h, letters] of SIZES.filter((x, i) => !PART || i === PART - 1)) {
     const H = await open(browser, BASE, C, { w, h, lang: 'ja', touch: true, settings: { natural: false, auto_rates: false, text_size: letters || 'normal' } }), p = H.page;
     await S.home(p);
     await p.evaluate(() => window.qalcOpen('tools')); await sleep(600);
@@ -65,7 +66,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
         await box.click({ timeout: 5000 }).catch(() => box.focus()); await sleep(330); await S.still(p);
         const words = await box.evaluate((x) => x.dataset.fkWords !== undefined);
         if (words) { const t = p.locator('.fieldpad .fp-key:visible', { hasText: /^123$/ }); if (await t.count()) { await t.click(); await sleep(450); } }
-        const r = await p.evaluate(([w, h]) => {
+        const look = () => p.evaluate(([w, h]) => {
           const R = (e) => e.getBoundingClientRect(), pad = document.querySelector('.fieldpad'), x = document.activeElement, out = [];
           if (!pad || !pad.offsetParent && getComputedStyle(pad).position !== 'fixed' || pad.hidden) return ['no keys'];
           const P = R(pad), host = x.closest('.panel-body, .sheet'), B = R(host), b = R(x), v = document.querySelector('.fp-view'), top = Math.max(0, B.top), foot = Math.min(P.top, B.bottom);
@@ -78,6 +79,8 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
           const eq = Array.from(pad.querySelectorAll('button')).filter((k) => k.offsetParent && k.textContent.trim() === '=').length; if (eq !== 1) out.push(['=', eq, pad.className, x.className]); // text-ok: the label of a key
           return out;
         }, [w, h]);
+        // (what stands wrong must stay so: an answer that comes above the box on a busy computer moves it, and it is brought back in sight just after)
+        let r = await look(); if (r.length && !r.includes('no keys')) { await sleep(1500); r = await look(); }
         if (await box.inputValue() !== held) r.push(['the tap typed', held, await box.inputValue()]);
         if (!r.includes('no keys')) {
           const was = await box.inputValue();

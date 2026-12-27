@@ -12,8 +12,9 @@
 //   CA07 (found with the photos of the manual) after = the line kept is let go with the field emptied (🕘 opened): the row of the next
 //        steps is there (it stayed away until something was typed)
 // Usage: node test-calcarea200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

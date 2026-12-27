@@ -16,10 +16,11 @@
 //        format is changed, the same value in the new one; WF15b what 2.2.0 kept of it (the engine's form) is read as it was
 //   WF16 the string typed for the automaton of a regular expression is there after a start, and when another automaton is chosen
 // Usage: node tests/ui/test-walkfix221.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const lib = require('./lib-review210.js');
 const { audit } = require('./lib-ui-audit.js');
 const { chromium, sleep, counter, open } = lib;
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter();
 const again = async (H) => { await H.page.evaluate(() => window.qalcPause()); await sleep(500); await H.page.reload(); await H.page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(500); };
 const put = (p, sel, i, v) => p.evaluate(([sel, i, v]) => { const x = Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll(sel)[i]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, i, v]);

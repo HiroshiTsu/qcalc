@@ -1,0 +1,71 @@
+# The tests that no job of the CI runs, each with why (tests/refactor/tests-run.cjs looks that every script of tests/ is run by a job, or used by one that is, or stands here). Tab between.
+tests/cas-rules/check.py	With run.py (the PC build of Giac)
+tests/cas-rules/run.py	Asks the PC build of Giac for the rules of cas.js: by hand when a rule is added (there is no PC build in the CI)
+tests/ci/min-checks.mjs	Puts rows into min-checks.tsv, by hand
+tests/compat/upgrade-2.2.0/make.cjs	Made the data of 2.2.0 kept beside it, with that version; not made again
+tests/compat/upgrade-2.2.1/make.cjs	Made the data of 2.2.1 kept beside it, with that version; not made again
+tests/compat/upgrade-2.3.0/make.cjs	Made the data of 2.3.0 kept beside it, with that version; not made again
+tests/compat/upgrade-readings/run.cjs	2.2.0 beside this version with both engines, over an hour: by hand before a release (the data of 2.2.0, 2.2.1 and 2.3.0 are opened by test-upgrade221.js in the full test)
+tests/engine/engine-whole-words.cjs	An engine for READ_ENGINE, by hand; the page sends whole_words itself
+tests/engine/steps/steps.py	Made steps.jsonl, which steps.cjs asks the engine; not made again
+tests/engine/whole-words-speed.cjs	A measurement of time, no test
+tests/it-review/shots.cjs	Pictures before and after, no test
+tests/java/after-r8.py	Needs the release build with R8 (Gradle and the Android SDK): by hand before a release
+tests/mathlive/latency.js	A measurement of time, no test
+tests/mathlive/roundtrip.js	Drives the textbook input in a page opened by hand; tests/ui/test-textbook222.js and still-read.cjs are the tests of it
+tests/perf/ab-engine.cjs	A measurement beside another version, no test
+tests/perf/ab.cjs	A measurement beside another version, no test
+tests/perf/page-speed.js	A measurement of time beside another version, no test
+tests/perf/rows-big.js	A measurement of time, no test
+tests/perf/start-all.cjs	A measurement of the start, no test
+tests/perf/start-keys.js	A measurement of time, no test
+tests/perf/start-parts.cjs	A measurement of the start, no test
+tests/phase2/apk.py	Looks into a built APK: by hand, and by tests/release/aab-make.sh
+tests/phase3/candidate.sh	Made the candidate of phase 3 (12-12) again; that phase is over
+tests/phase4/precision-page.cjs	200,000 digits on the page, for precision-page.py: about 20 minutes, by hand before a release (P4-precision does it on the engine)
+tests/phase4/precision-page.py	With precision-page.cjs
+tests/practice/check.py	With run.cjs (SymPy)
+tests/practice/run.cjs	The problems of Learn, for check.py, which needs SymPy; SymPy is on the PC of who checks, not in the CI
+tests/reading/bare-fuzz.cjs	Beside 2.2.0, what differs is read by eye
+tests/reading/curves-old.cjs	Beside an old version, what differs is read by eye
+tests/reading/fields-old.cjs	Beside an old version, what differs is read by eye
+tests/reading/fx-old.cjs	Beside an old version, what differs is read by eye
+tests/reading/meaning-one.cjs	Has one difference that waits for a decision (gm before a power: 5 gm is 5 g, 5 gm^2 is 5 g·m²; MN-1, 2.3.2); then a step of the job reading
+tests/reading/read-by-engine.cjs	Needs an engine with "read" in its answer to "uses", which the one of the app does not have yet
+tests/reading/rpn-old.cjs	Beside an old version, what differs is read by eye
+tests/reading/set-old.cjs	Beside an old version, what differs is read by eye
+tests/reading/since-230.cjs	Everything 2.3.0 answered beside this version, what differs is read by eye: by hand before a release
+tests/reading/whole-words-twin.cjs	With whole-words.cjs
+tests/reading/whole-words.cjs	Two engines beside each other over every text, over an hour, for the decision D-189; the gate it led to is tests/engine/whole-words.cjs, a step of the job reading
+tests/reading/written-names.cjs	Has differences that wait for a decision (choose, a prefix before kgf m, Th; MN-2, 2.3.2); then a step of the job reading
+tests/refactor/expr-values.py	Works out the rows that tests/ui/test-exprrows220.js writes to a file, with an engine given to it: by hand when these expressions change
+tests/refactor/i18n-ids.cjs	Compares two checkouts, before and after core/tools/i18n-ids.mjs: a tool for such a move
+tests/refactor/math3d.cjs	Compares with the commit before math3d.js was made (12-12), which the shallow checkouts do not have: done then
+tests/refactor/qc-num.cjs	Compares the functions moved into qc-num.js with the commit before (12-19), not in the shallow checkout of the CI: done then, 3 passed again on 12-28
+tests/release/aab-check.py	With aab-make.sh
+tests/release/aab-make.sh	Makes the AAB twice (Gradle and the Android SDK): by hand for a release
+tests/release/jdk27.sh	With aab-make.sh
+tests/release/without-asset.py	By hand for a release: a file of the app taken out of an APK, to try it
+tests/sanitize/giac-requests.py	With run-giac.sh
+tests/sanitize/run-giac.sh	The sanitizers on Giac need its sources built, hours: by hand when Giac or its bridge changes
+tests/shapes-random/compare.py	Goes with run.cjs of its folder
+tests/shapes-random/make.py	Goes with run.cjs of its folder
+tests/shapes-random/run.cjs	Shapes at random beside Python (make.py, compare.py), what differs is read by eye: done for 2.3.1
+tests/ui/prog-random.js	The bits page at random, for prog-random.py. It reads the band after a fixed time: on a busy computer the band of before. By hand, alone
+tests/ui/prog-random.py	With prog-random.js
+tests/ui/shots-ampm12210.js	Pictures for the record of a change, no test
+tests/ui/shots-dataguide210.js	Pictures for the record of a change, no test
+tests/ui/shots-histexport220.js	Pictures for the record of a change, no test
+tests/ui/shots-review210.js	Pictures for the record of a change, no test
+tests/ui/shots-review6-210.js	Pictures for the record of a change, no test
+tests/ui/shots-review7-220.js	Pictures for the record of a change, no test
+tests/ui/shots-review8graph.js	Pictures for the record of a change, no test
+tests/ui/shots-rounded210.js	Pictures for the record of a change, no test
+tests/ui/shown-random.js	The answers as shown at random, for shown-random.py, with a list made by hand
+tests/ui/shown-random.py	With shown-random.js
+tests/ui/test-news122.js	The card of what is new in 1.22 is not in the app any more (that of 2.0 took its place). By hand, for an old version: NEWS122_FORCE=1
+tests/ui/test-news200.js	The same for the card of 2.0: NEWS200_FORCE=1
+tests/ui/test-news210.js	The same for the card of 2.1: NEWS210_FORCE=1
+tests/ui/tool-net.js	Writes what every tool shows, to compare two versions: by hand
+tests/ui/typed-groups-tools.js	The same for the tools of every day, read by eye
+tests/ui/typed-groups.js	Grouped digits in every box of the tools, read by eye

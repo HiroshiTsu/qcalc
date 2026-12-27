@@ -13,11 +13,12 @@
 //         with a server that has Giac (GIAC_BASE; tests/ci/invariants.sh starts one), else 未実施 (SKIP)
 // Before the fixes: 780b83fe fails I1-01 to I1-05 (WW-3) and I1-10, I1-11 (CN-1); 2fffed86 fails those and I1-08 (MK04) and I1-09 (CW-4).
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i1-noeffects.js   (NODE_PATH with playwright; KNOWN=none: no case known)
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { chromium, sleep, counter, open, engine, engineDefined } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('I1');
 
 

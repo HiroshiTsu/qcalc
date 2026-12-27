@@ -217,17 +217,18 @@
   // on another screen: onScreen, below; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
   const onSize = (() => {
     const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) for (const k of kept.get(x.target).values()) look(x.target, k); }) : null;
     const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
-    const look = (n) => {
-      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
-      if (!k || k.wait || !other()) return;
+    const look = (n, k) => {
+      const other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
+      if (k.wait || !other()) return;
       k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
     };
     // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
-    return (n, again, wide = false) => {
-      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
-      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
+    // (who: two parts of the page that watch the same box, each its own: the pane of Conversion took the place of the ridges beside the history, which then kept the height of before; GP-1, 2.3.2)
+    return (n, again, wide = false, who = '') => {
+      const all = kept.get(n) || new Map(), k = all.get(who) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
+      k.again = again; k.wide = wide; k.size = size(n, wide); all.set(who, k); kept.set(n, all);
       if (first && watch) watch.observe(n);
     };
   })();
@@ -423,7 +424,7 @@
     });
     box.addEventListener('scroll', soon, { passive: true });
     if (typeof MutationObserver === 'function') new MutationObserver(soon).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
-    onSize(box, soon); onScreen(10, soon);
+    onSize(box, soon, false, 'grip'); onScreen(10, soon);
     soon();
   }
   QC.grip = grip;

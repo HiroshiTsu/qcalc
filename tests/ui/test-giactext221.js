@@ -10,6 +10,8 @@
 //   GT10 y := 3: sum(1/(y*z^2), 1, ∞) is no sum over y; sum(y*z^2, 1, 5) = 165
 //   GT07 (controls) laplace(t, t, s), laplace(sin(t), t, s), eigenvalues of 3 × 3 decimals, partfrac: answered as before
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-giactext221.js
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('the server with Giac, GIAC_BASE');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const C = counter('GT');
 (async () => {

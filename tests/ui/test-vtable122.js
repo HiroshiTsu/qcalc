@@ -14,9 +14,10 @@
 //   VT12 German at 360 px: 0 to 1 by 0,25: x as 0,25, values with the decimal comma; nothing sticks out of the screen
 //   VT--  no page errors
 // Usage: node test-vtable122.js <url> [ja|en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787), LANG = ARGS.lang('ja');
 const J = LANG === 'ja';
 const T = (en, ja) => (J ? ja : en);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

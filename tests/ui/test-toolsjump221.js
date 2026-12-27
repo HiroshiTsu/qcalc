@@ -3,10 +3,11 @@
 //   TJ02 a tap on each: its heading just under the row, the button marked, the row still in sight; nothing wider than the screen
 //   TJ03 a word searched: the row away with the lists; the word taken out: back
 //   TJ04 the last tool of the last group opened with 3 taps from the calculator's menu and no more than 4 screens to scroll (8 before)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { sleep } = lib;
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 (async () => {
   const C = lib.counter(), browser = await chromium.launch();
   for (const o of [{ lang: 'en', w: 360, h: 740 }, { lang: 'de', w: 320, h: 640, numfmt: 'comma' }]) {

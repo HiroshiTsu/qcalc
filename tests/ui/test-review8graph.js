@@ -13,9 +13,10 @@
 //   GR10      (CN-1, the reviewer's of 12-21 14:30) a table of the calculation notes with the cells qn7 := 5, 2 + save(9, "qn8"), 3, 4: its
 //             column seen in the statistics defines neither qn7 nor qn8 (they were 5 and 9)
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-review8graph.js   (NODE_PATH with playwright; ONLY=CN-1 or WW-3, WW-4, WW-5: those alone)
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter();
 const run = (g) => !process.env.ONLY || process.env.ONLY.split(',').indexOf(g) >= 0;
 const panelText = (page) => page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p ? p.textContent.replace(/\s+/g, ' ') : ''; });

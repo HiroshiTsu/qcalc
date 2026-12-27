@@ -12,8 +12,9 @@
 //        number is the error of its box, as the rule of the boxes in AGENTS.md says: the expected value changed with it)
 //   CA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-convertanswer221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CA');
 const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', '86', '°F'], ['3 mi + 2 mi', '5', 'mi'], ['20 min + 5 min', '25', 'min'], ['5 EUR + 1 EUR', '6', 'EUR']];
 (async () => {

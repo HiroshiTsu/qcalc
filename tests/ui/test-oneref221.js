@@ -6,8 +6,9 @@
 //   OR05 (control) no answer yet: ans × 2 is refused, and laplace(ans × t) too
 //   OR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-oneref221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('OR');
+const BASE = ARGS.base(8877), C = counter('OR');
 (async () => {
   const browser = await chromium.launch(), page = () => open(browser, BASE, C, { store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' } } });
   const run = async (H, list) => { const out = []; for (const e of list) { const a = await H.calc(e); await sleep(300); out.push(a.result || '✗ ' + a.msg); } return out; };
