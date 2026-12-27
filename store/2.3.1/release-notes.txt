@@ -1,49 +1,49 @@
 <en-US>
-• Unknown words and other kinds of quantity are named, not worked out: 70 kg to N, aple + 3
-• QCalc asks if there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
-• Converter: a typed value no longer changes, nor with ⇅
-• Measured values: a paste replaces the table
+• Unknown words and mismatched units are now pointed out: aple + 3, 70 kg to N
+• QCalc asks which one you mean: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Corrected: 300 km / 100 kmh = 3 h, 5 ft in cm = 152.4 cm, some limit()
+• Converter: the value you type stays, even after ⇅
+• Volume from measurements: pasting replaces the old table
 • 1 ÷ 3 shows 1/3 ≈ 0.333…
 • After sin, the keys go back to 123
-• 84 currencies; find them and units by country, name or symbol (Peru, PEN)
-• Redo important results
+• 84 currencies; search by country, name or symbol (Peru, PEN)
+• Recheck important results from earlier versions
 </en-US>
 <en-GB>
-• Unknown words and other kinds of quantity are named, not worked out: 70 kg to N, aple + 3
-• QCalc asks if there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
-• Converter: a typed value no longer changes, nor with ⇅
-• Measured values: a paste replaces the table
+• Unknown words and mismatched units are now pointed out: aple + 3, 70 kg to N
+• QCalc asks which one you mean: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Corrected: 300 km / 100 kmh = 3 h, 5 ft in cm = 152.4 cm, some limit()
+• Converter: the value you type stays, even after ⇅
+• Volume from measurements: pasting replaces the old table
 • 1 ÷ 3 shows 1/3 ≈ 0.333…
 • After sin, the keys go back to 123
-• 84 currencies; find them and units by country, name or symbol (Peru, PEN)
-• Redo important results
+• 84 currencies; search by country, name or symbol (Peru, PEN)
+• Recheck important results from earlier versions
 </en-GB>
 <en-AU>
-• Unknown words and other kinds of quantity are named, not worked out: 70 kg to N, aple + 3
-• QCalc asks if there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
-• Converter: a typed value no longer changes, nor with ⇅
-• Measured values: a paste replaces the table
+• Unknown words and mismatched units are now pointed out: aple + 3, 70 kg to N
+• QCalc asks which one you mean: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Corrected: 300 km / 100 kmh = 3 h, 5 ft in cm = 152.4 cm, some limit()
+• Converter: the value you type stays, even after ⇅
+• Volume from measurements: pasting replaces the old table
 • 1 ÷ 3 shows 1/3 ≈ 0.333…
 • After sin, the keys go back to 123
-• 84 currencies; find them and units by country, name or symbol (Peru, PEN)
-• Redo important results
+• 84 currencies; search by country, name or symbol (Peru, PEN)
+• Recheck important results from earlier versions
 </en-AU>
 <en-IN>
-• Unknown words and other kinds of quantity are named, not worked out: 70 kg to N, aple + 3
-• QCalc asks if there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
-• Converter: a typed value no longer changes, nor with ⇅
-• Measured values: a paste replaces the table
+• Unknown words and mismatched units are now pointed out: aple + 3, 70 kg to N
+• QCalc asks which one you mean: 6:2 (6:02 or 6 ÷ 2), 5 m 80
+• Corrected: 300 km / 100 kmh = 3 h, 5 ft in cm = 152.4 cm, some limit()
+• Converter: the value you type stays, even after ⇅
+• Volume from measurements: pasting replaces the old table
 • 1 ÷ 3 shows 1/3 ≈ 0.333…
 • After sin, the keys go back to 123
-• 84 currencies; find them and units by country, name or symbol (Peru, PEN)
-• Redo important results
+• 84 currencies; search by country, name or symbol (Peru, PEN)
+• Recheck important results from earlier versions
 </en-IN>
 <hi-IN>
-• अनजान शब्द और अलग तरह की राशि अब गिनी नहीं जाती, बताई जाती है: 70 kg to N, aple + 3
+• अनजान शब्द या बेमेल इकाई होने पर QCalc अब बताता है: aple + 3, 70 kg to N
 • दो अर्थ होने पर QCalc पूछता है: 6:2 (6:02 या 6 ÷ 2), 5 m 80
 • सुधार: 300 km / 100 kmh = 3 h, 5 ft in cm = 152.4 cm, कुछ limit()
 • रूपांतरण: लिखा मान अब नहीं बदलता, ⇅ से भी
@@ -64,134 +64,134 @@
 ・「5インチをcmに」「10マイルをキロメートルに」のように入力できます
 ・sin などを押すと、キーが 123 に戻ります（設定でオフにできます）
 ・84 の通貨に対応（53 を追加）。通貨や単位を、国・名前・記号で探せます（ペルー、PEN、馬力、psi）
-・大事な答えは、もう一度計算してお確かめください
+・前の版で出した大事な答えは、もう一度計算してください
 </ja-JP>
 <de-DE>
 • Unbekannte Wörter und andere Größenarten werden gemeldet statt berechnet: 70 kg to N
 • QCalc fragt bei zwei Lesarten nach: 6:2 (6:02 oder 6 ÷ 2), 5 m 80
-• Korrigiert: 300 km / 100 kmh ist 3 h, 5 ft in cm ist 152,4 cm, auch einige limit()
+• Korrigiert: 300 km / 100 kmh ist 3 h, 5 ft in cm ist 152,4 cm, einige limit()
 • Umrechnen: Getippte Werte bleiben, auch nach ⇅
 • Auf Deutsch tippen: 15% von 200, 5 Zoll in cm
 • 1 ÷ 3 zeigt 1/3 ≈ 0,333…
 • Nach sin zurück zu den Tasten 123
 • 84 Währungen; Suche nach Land, Name oder Zeichen (Peru, PEN, psi)
-• Wichtiges bitte neu rechnen
+• Wichtige alte Ergebnisse prüfen
 </de-DE>
 <es-ES>
 • Avisa si no conoce una palabra o las magnitudes no coinciden: 70 kg to N
 • Si hay dos lecturas, pregunta cuál: 6:2 (6:02 o 6 ÷ 2), 5 m 80
-• Corregido: 300 km / 100 kmh da 3 h, 5 ft in cm da 152,4 cm; también algunos limit()
+• Corregido: 300 km / 100 kmh da 3 h, 5 ft in cm da 152,4 cm, y algunos limit()
 • Conversor: lo que escribes no cambia, ni con ⇅
 • Puedes escribir en español: 15% de 200, 5 pulgadas a cm
 • 1 ÷ 3 muestra 1/3 ≈ 0,333…
-• Después de sin, el teclado vuelve a 123
+• Tras «sin», el teclado vuelve a 123
 • 84 monedas; búscalas por país, nombre o símbolo (Perú, PEN)
-• Repite los cálculos importantes
+• Revisa los cálculos importantes de antes
 </es-ES>
 <es-419>
 • Avisa si no conoce una palabra o las magnitudes no coinciden: 70 kg to N
 • Si hay dos lecturas, pregunta cuál: 6:2 (6:02 o 6 ÷ 2), 5 m 80
-• Corregido: 300 km / 100 kmh da 3 h, 5 ft in cm da 152.4 cm; también algunos limit()
+• Corregido: 300 km / 100 kmh da 3 h, 5 ft in cm da 152.4 cm, y algunos limit()
 • Conversor: lo que escribes no cambia, ni con ⇅
 • Puedes escribir en español: 15% de 200, 5 pulgadas a cm
 • 1 ÷ 3 muestra 1/3 ≈ 0.333…
-• Después de sin, el teclado vuelve a 123
+• Tras «sin», el teclado vuelve a 123
 • 84 monedas; búscalas por país, nombre o símbolo (Perú, PEN)
-• Repite los cálculos importantes
+• Revisa los cálculos importantes de antes
 </es-419>
 <fr-FR>
-• Mots inconnus et grandeurs différentes signalés au lieu d’être calculés : 70 kg to N
-• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2)
+• Mots inconnus et grandeurs différentes signalés, non calculés : 70 kg to N
+• S’il y a deux lectures, QCalc demande laquelle : 6:2 (6:02 ou 6 ÷ 2)
 • Corrigé : 300 km / 100 kmh donne 3 h, 5 ft in cm donne 152,4 cm, et certains limit()
 • Conversion : la valeur saisie reste, même avec ⇅
 • Écrivez en français : 15% de 200, 5 pouces en cm
 • 1 ÷ 3 affiche 1/3 ≈ 0,333…
-• Après sin, retour aux touches 123
-• 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN)
-• Refaites les calculs importants
+• Après sin, retour à 123
+• 84 devises ; cherchez par pays, nom ou symbole (Pérou, PEN)
+• Refaites les anciens calculs importants
 </fr-FR>
 <fr-CA>
-• Mots inconnus et grandeurs différentes signalés au lieu d’être calculés : 70 kg to N
-• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2)
+• Mots inconnus et grandeurs différentes signalés, non calculés : 70 kg to N
+• S’il y a deux lectures, QCalc demande laquelle : 6:2 (6:02 ou 6 ÷ 2)
 • Corrigé : 300 km / 100 kmh donne 3 h, 5 ft in cm donne 152,4 cm, et certains limit()
 • Conversion : la valeur saisie reste, même avec ⇅
 • Écrivez en français : 15% de 200, 5 pouces en cm
 • 1 ÷ 3 affiche 1/3 ≈ 0,333…
-• Après sin, retour aux touches 123
-• 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN)
-• Refaites les calculs importants
+• Après sin, retour à 123
+• 84 devises ; cherchez par pays, nom ou symbole (Pérou, PEN)
+• Refaites les anciens calculs importants
 </fr-CA>
 <ko-KR>
-• 모르는 단어나 다른 종류의 양으로의 환산은 계산하지 않고 알려 줍니다: 70 kg to N(이전에는 70 N·m/Sv)
+• 모르는 단어나 다른 종류의 양으로의 환산은 계산하지 않고 알려 줍니다: 70 kg to N(이전: 70 N·m/Sv)
 • 두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2), 5 m 80(5 m 80 cm 또는 5 m × 80)
 • 틀린 답 수정: 300 km / 100 kmh는 3 h, 5 ft in cm는 152.4 cm, 일부 limit()
 • 변환: 입력한 값이 더는 바뀌지 않습니다(⇅로 바꿔도, 연비도)
 • 측정값으로 부피: 붙여 넣은 표에 이전 값이 섞이지 않습니다
 • 한국어로 입력: 200의 15%, 5인치를 cm로
-• 1 ÷ 3은 1/3 ≈ 0.333…으로 분수도 표시합니다
-• 방정식의 답을 고른 언어로 표시합니다: x = 3 또는 x = 2
+• 1 ÷ 3의 답을 분수로도 표시합니다: 1/3 ≈ 0.333…
+• 방정식의 해를 고른 언어로 표시합니다: x = 3 또는 x = 2
 • sin 등을 누르면 키가 123으로 돌아갑니다
 • 84개 통화. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다(페루, PEN)
-• 중요한 답은 다시 계산해 확인해 주세요
+• 이전 버전의 중요한 답은 다시 계산해 주세요
 </ko-KR>
 <zh-TW>
-• 不認識的字、不同種類的量不再硬算，會指出是哪個字或哪種量：70 kg to N（前為 70 N·m/Sv）
+• 遇到不認識的字或不同種類的量，會直接告訴您，不再勉強計算：70 kg to N（以前顯示 70 N·m/Sv）
 • 有兩種讀法的式子會詢問：6:2（6:02 或 6 ÷ 2）、5 m 80（5 m 80 cm 或 5 m × 80）
 • 修正：300 km / 100 kmh 是 3 h、5 ft in cm 是 152.4 cm、部分 limit()
 • 換算：輸入的數值不會再變，按 ⇅ 對調後也一樣（油耗也是）
 • 由實測值求體積：貼上的表格不再混入舊數值
 • 可用中文輸入：200的15%、5英寸換成公分
 • 1 ÷ 3 會顯示 1/3 ≈ 0.333…
-• 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
+• 工具：單位依您的輸入判讀（如 dB 工具的 2 MW）；修改輸入後，舊答案不會再存入歷史紀錄
 • 方程式的答案用您選擇的語言顯示：x = 3 或 x = 2
 • 按 sin 等之後，按鍵會回到 123
 • 84 種貨幣；貨幣與單位可用國家、名稱或符號搜尋（秘魯、PEN、psi）
-• 重要的答案請重新計算確認
+• 以前版本算出的重要答案，請重新計算確認
 </zh-TW>
 <zh-HK>
-• 不認識的字、不同種類的量不再硬算，會指出是哪個字或哪種量：70 kg to N（前為 70 N·m/Sv）
+• 遇到不認識的字或不同種類的量，會直接告訴您，不再勉強計算：70 kg to N（以前顯示 70 N·m/Sv）
 • 有兩種讀法的式子會詢問：6:2（6:02 或 6 ÷ 2）、5 m 80（5 m 80 cm 或 5 m × 80）
 • 修正：300 km / 100 kmh 是 3 h、5 ft in cm 是 152.4 cm、部分 limit()
 • 換算：輸入的數值不會再變，按 ⇅ 對調後也一樣（油耗也是）
 • 由實測值求體積：貼上的表格不再混入舊數值
 • 可用中文輸入：200的15%、5英寸換成公分
 • 1 ÷ 3 會顯示 1/3 ≈ 0.333…
-• 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
+• 工具：單位依您的輸入判讀（如 dB 工具的 2 MW）；修改輸入後，舊答案不會再存入歷史紀錄
 • 方程式的答案用您選擇的語言顯示：x = 3 或 x = 2
 • 按 sin 等之後，按鍵會回到 123
 • 84 種貨幣；貨幣與單位可用國家、名稱或符號搜尋（秘魯、PEN、psi）
-• 重要的答案請重新計算確認
+• 以前版本算出的重要答案，請重新計算確認
 </zh-HK>
 <it-IT>
-• Parole sconosciute e grandezze diverse segnalate, non calcolate: 70 kg to N
-• QCalc chiede se ci sono 2 letture: 6:2 (6:02 o 6 ÷ 2), 5 m 80
-• Corretto: 300 km / 100 kmh è 3 h, 5 ft in cm è 152,4 cm, alcuni limit()
+• QCalc segnala parole sconosciute e grandezze diverse: 70 kg to N
+• Se ci sono due letture, chiede quale: 6:2 (6:02 o 6 ÷ 2), 5 m 80
+• Corretto: 300 km / 100 kmh dà 3 h, 5 ft in cm dà 152,4 cm, e alcuni limit()
 • Conversione: il valore scritto non cambia più, nemmeno con ⇅
 • Scrivi in italiano: 15% di 200, 5 pollici in cm
 • 1 ÷ 3 mostra 1/3 ≈ 0,333…
 • Dopo sin i tasti tornano a 123
 • 84 valute; cerca per paese, nome o simbolo (Perù, PEN, psi)
-• Rifai i calcoli importanti
+• Rifai i calcoli importanti fatti prima
 </it-IT>
 <pt-BR>
-• Palavras desconhecidas e grandezas diferentes são avisadas, não mais calculadas: 70 kg to N
-• QCalc pergunta se há duas leituras: 6:2 (6:02 ou 6 ÷ 2)
-• Corrigido: 300 km / 100 kmh são 3 h, 5 ft in cm são 152,4 cm, e alguns limit()
-• Conversão: o digitado não muda mais, nem com ⇅
+• O QCalc avisa sobre palavras desconhecidas e grandezas diferentes: 70 kg to N
+• Se houver duas leituras, ele pergunta qual: 6:2 (6:02 ou 6 ÷ 2)
+• Corrigido: 300 km / 100 kmh dá 3 h, 5 ft in cm dá 152,4 cm, e alguns limit()
+• Conversão: o valor digitado não muda mais, nem com ⇅
 • Escreva em português: 15% de 200, 5 polegadas em cm
 • 1 ÷ 3 mostra 1/3 ≈ 0,333…
 • Depois de sin, as teclas voltam a 123
 • 84 moedas; procure por país, nome ou símbolo (Peru, PEN)
-• Refaça os cálculos importantes
+• Refaça as contas importantes antigas
 </pt-BR>
 <id>
-• Kata tak dikenal dan besaran berbeda diberitahukan, tidak dihitung: 70 kg to N
-• QCalc bertanya jika ada 2 cara membaca: 6:2 (6:02 atau 6 ÷ 2)
+• QCalc memberi tahu kata tak dikenal dan besaran berbeda: 70 kg to N
+• Jika ada dua arti, QCalc bertanya: 6:2 (6:02 atau 6 ÷ 2)
 • Diperbaiki: 300 km / 100 kmh = 3 h, 5 ft in cm = 152,4 cm, beberapa limit()
 • Konversi: nilai yang diketik tetap, juga dengan ⇅
 • Ketik dalam bahasa Indonesia: 15% dari 200, 5 inci ke cm
 • 1 ÷ 3 menampilkan 1/3 ≈ 0,333…
 • Setelah sin, tombol kembali ke 123
-• 84 mata uang; cari dengan negara, nama, atau simbol (Peru, PEN)
-• Hitung ulang yang penting
+• 84 mata uang; cari menurut negara, nama, atau simbol (Peru, PEN)
+• Hitung ulang hasil lama yang penting
 </id>

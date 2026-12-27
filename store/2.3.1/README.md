@@ -63,3 +63,5 @@ sign-2.3.1.sh：オーナーの PC（Fedora、~/QCalc）で AAB に署名する�
 | es | Pregunta si hay dos lecturas | Si hay dos lecturas, pregunta cuál | 前の文は「読み方が 2 つあるかを聞く」と読める |
 | es | son 3 h / son 152.4 cm, y algunos limit() | da 3 h / da 152.4 cm; también algunos limit() | 計算の答えは dar。並べ方で意味が割れた |
 | es | Tras sin, las teclas vuelven a 123／busca por país | Después de sin, el teclado vuelve a 123／búscalas por país | 普段の言い方、目的語がなかった |
+
+**QCalc実装6 の読み合わせ（WORDS-231-6.md、coord/2.2.0）を全部入れた（14:5x）。** 書いた事と例は同じ。違えた所：英語の 2 行目の主語は It でなく QCalc（前の行とつながらないため）、スペイン語の「limit()」の前に読点、ドイツ語とフランス語の終わりの行にも「前の」を足した（alte、anciens。その分ほかを短く）。どれも 500 字以内。母語の人の確かめはまだ。
