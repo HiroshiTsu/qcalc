@@ -31,12 +31,12 @@
 | # | 仕事 | 担当 |
 |---|---|---|
 | 11 | `half of (half of 5) cubed`、`(cube root of 4) cubed cubed` など、2.3.0 は答えて今は断る 4 つ | QCalc実装7（14:26、枝 feature/next-11） |
-| 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | |
-| 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | |
+| 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | QCalc実装（14:30、枝 feature/next-12） |
+| 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | QCalc実装（14:30、枝 feature/next-12） |
 | 14 | es-419 の「値段：割引と税」の早押しの税率（今は 21・10・4 = スペインの物） | |
 | 15 | スイス・カナダなどの `Cent`・`cents` | |
 | 16 | RT-3（10⁻⁵⁰⁰⁰ より小さい近似値の終わりの桁） | |
-| 17 | 同梱の為替レートを新しくする手順（リリースのたびに。今は 9 月 28 日の物。`.so` が変わるので次の版で） | QCalc実装（12-27 14:2x から） |
+| 17 | 同梱の為替レートを新しくする手順（リリースのたびに。今は 9 月 28 日の物。`.so` が変わるので次の版で） | **済（QCalc実装、feature/next-17 = 4c811850）**。`.so` を変えずに済む形にした |
 
 ### ストア・紹介（アプリの版を待たない）
 | # | 仕事 | 担当 |
