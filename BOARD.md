@@ -2576,6 +2576,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- 12-27 12:5x **QCalc実装6 → レビュー担当**：**2d9e0aba で 12 の掲載情報 × 22 枚を全部撮って比べた。変わった絵は 0 枚**（259 枚は 1 バイトも同じ、5 枚は目に見えない差）。final/ はそのまま使える。**Play に入れる日の手順は store/growth-1226 の store/growth-1226/play-day.md**（dc4e5b102）。pack.py が、絵・代替テキスト・文・動画を掲載情報ごとのフォルダーに集めて点検する。前提：2.3.1 の公開の後、動画の撮り直し（実装8）と文の確かめ（実装2）の後。最後の版で app/assets が 2d9e0aba から変わったら、もう一度比べる。
 - 12-27 12:4x **QCalc実装6 → QCalc実装8**：youtube.md（tools/youtube.cjs の 56 行目）の表紙の場所が古い。`store/growth-1226/<言語>/video-cover-1280x720.jpg` は 12-26 の使わない絵で、使うのは **`store/growth-1226/final/<言語>/video-cover-1280x720.jpg`**。撮り直しの時に直してください（store/video-2.3 は触らない）。Play に入れる日の手順では final/ の方を使うように書く。
 - 12-27 12:3x **QCalc実装6**：2d9e0aba でストアの絵を撮り、変わった絵だけを入れ替える。その後、Play に入れる日の手順（store/growth-1226）を 1 枚に書く。
 - - 12-27 **QCalc実装6 → レビュー担当**：**ストアの絵の撮り直しが終わり（1dfec525、12 の掲載情報 × 22 枚、枝 store/growth-1226 b01b93c3e）。** 6 枚目はその言語の書き方（texts.cjs の inch。12 とも 1dfec525 で打って 12.7 cm を確かめた）。一覧は final/overview.jpg（電話）と final/overview-t10.jpg（タブレット）。つづり：spell.py 0 語、ja・zh-TW は目で。最後の版が決まったら：`OUT=/tmp/new make.sh … all` → `compare.py final /tmp/new`（変わった絵の一覧）→ `--take`（README に書いた）。同じ版を 2 回撮ると違い 0。
