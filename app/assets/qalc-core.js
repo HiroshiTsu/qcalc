@@ -2015,7 +2015,7 @@ continue
 if(whole&&/^ans[1-9]?$/.test(r)&&!ownSet.has(r)&&(i===0||(last()&&last().k==='fn')||/^(?:[πθxyz\d]|pi|ans)+$/.test(w.slice(0,i)))){put('name',r.length);
 continue
 }
-if(i===0&&whole&&SPELT.has(r)&&next!=='('&&!ownSet.has(r)&&!longUnit(r)&&!isMeasure(r)&&!(r in EITHER)&&Array.from(r).every((c)=>here(c)||letters().has(c))){const l=Array.from(r);
+if(i===0&&whole&&SPELT.has(r)&&next!=='('&&!ownSet.has(r)&&!usersFunction(r)&&!longUnit(r)&&!isMeasure(r)&&!(r in EITHER)&&Array.from(r).every((c)=>here(c)||letters().has(c))){const l=Array.from(r);
 if(!NO_OPERAND.test(s.slice(a + r.length,a + r.length + 12)))
 refuse('bars',r,SPELT.get(r),l.join(' × '));
 l.forEach((c,k)=>push('name',c,a + k,a + k + 1,markOf(c)));
@@ -2026,7 +2026,7 @@ if(f){put('fn',r.length,f);
 continue
 }
 }
-if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!(usersFunction(r)&&next==='(')&&!dec.includes(r)&&(!longUnit(r)||/^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length,a + r.length + 4)))){put('fn',r.length,SPELT.get(r));
+if(i===0&&whole&&SPELT.has(r)&&!ownSet.has(r)&&!usersFunction(r)&&!dec.includes(r)&&(!longUnit(r)||/^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length,a + r.length + 4)))){put('fn',r.length,SPELT.get(r));
 continue
 }
 if(i===0&&whole&&next==='('&&!ownSet.has(r)&&!usersFunction(r)&&noFunction(r,longest(r),(c)=>letters().has(c))){put('name',r.length);
@@ -2042,11 +2042,17 @@ const R=whole||w.length - i > longOwn ? r:w.slice(i);
 if(whole&&next==='('&&/^L[Nn]$/.test(r)&&!ownSet.has(r)){put('fn',2,'ln');
 continue
 }
-if((whole||R!==r)&&(ownSet.has(R)||(next==='('&&usersFunction(R)))){put(usersFunction(R)&&next==='(' ? 'fn':'name',R.length,R,markOf(R));
+if((whole||R!==r)&&(ownSet.has(R)||((next==='('||(whole&&functionOf(r)!==r&&functionOf(r)!==''))&&usersFunction(R)))){put(usersFunction(R)&&next==='(' ? 'fn':'name',R.length,R,markOf(R));
 continue
 }
-if(r==='of'&&i===0&&whole&&sp&&isOp(last(),'%')&&/^\s+[^\s)\]},;]/.test(s.slice(a + 2))){put('name',2);
+if(/^of$/i.test(r)&&i===0&&whole&&sp&&last()&&/^\s+[^\s)\]},;]/.test(s.slice(a + 2))){if(isOp(last(),'%')){put('name',2,'of');
 continue
+}
+if(ofPart()){put('op',2,'×',{of:true});
+continue
+}
+if(letters().has('o')||letters().has('f'))
+refuse('word',r);
 }
 const mine=names.find((n)=>(n.length > 1||dec.includes(n))&&w.startsWith(n,i)&&(!/[\d₀-₉]/.test(w.charAt(i + n.length))||(TORN.test(n)&&/\d/.test(w.charAt(i + n.length)))));
 const known=mine&&((whole&&(functionOf(r)!==''||(next==='('&&CALLS.has(r))||INFIX.has(r)||CONST.has(r)||longUnit(r)||(SHORT.has(r)&&SHORT.has(mine)&&/^[as]$/.test(r.slice(mine.length)))))||longest(r).length > mine.length);
@@ -2682,7 +2688,7 @@ st[n]=t.a;
 return out
 }
 function longest(w){for(let n=Math.min(w.length,7);n > 1;n--){const h=w.slice(0,n),f=functionOf(h);
-if(f!==''&&isBare(f)&&!(/\d$/.test(h)&&/^\d/.test(w.slice(n)))&&!(SPELT.has(h)&&(longUnit(h)||!/^[xyzπθ\d]/.test(w.slice(n)))))
+if(f!==''&&isBare(f)&&!(/\d$/.test(h)&&/^\d/.test(w.slice(n)))&&!(SPELT.has(h)&&(usersFunction(h)||longUnit(h)||!/^[xyzπθ\d]/.test(w.slice(n)))))
 return h;
 }
 return ''
@@ -2850,6 +2856,17 @@ const list=s.slice(t[f + 1].b,t[c].a).trim(),body=s.slice(t[c].b,t[k].a).trim(),
 refuse('bars',s.slice(t[f].a,t[k].b),'integrate(' +(body ? body + ', ' + v + ', ':'')+ list + ')',body ? '∫ [' + list + '] × ' + body + ' ' + t[k].v:'∫ [' + list + '] ' + t[k].v)
 }
 op(v,n=0){const x=this.peek(n);return !!x&&x.k==='op'&&x.v===v}
+partOf(b){const from=b.a,isOf=(n)=>{const x=this.peek(n);return !!x&&(!!x.of||(x.v==='of'&&this.word('of',n)&&this.op('%',n - 1)))};
+let part=!this.peek(-1)||this.peek(-1).k!=='num';
+if(b.k==='num'&&this.op('/')&&this.peek(1)&&this.peek(1).k==='num'&&isOf(2)){part=true;
+this.p++;
+b=over(product(b,'/',this.expr(UNDER),false,from),false,false)
+}
+if(!part||!isOf(0))
+return b;
+this.p++;
+return over(product(b,'×',this.partOf(this.expr(20)),false,from),false,false)
+}
 word(v,n=0){const x=this.peek(n);return !!x&&x.k==='name'&&!x.unk&&x.v===v}
 ofOne(n){const x=this.peek(n),w=this.peek(n - 1),o=this.peek(n + 1);
 return !!x&&x.v==='hadamard'&&!!o&&!o.sp&&!!w&&(w.k==='num'||(w.k==='name'&&!w.unk&&!w.mine))
@@ -3412,7 +3429,7 @@ b=product(b,'/',this.expr(24,true),false,at)
 }
 return b
 }
-divisor(){const q=this.quantity(),b=this.expr(20);return q ? this.perUnits(b):b}
+divisor(){const q=this.quantity(),b=this.expr(20);return this.partOf(q ? this.perUnits(b):b)}
 expr(rbp,tight=false,root=false,signed=false,radical=false){const barred=root&&!signed&&this.peek()!==undefined&&(this.op('|')||this.op('‖'));
 if(++this.deep > DEEP)
 this.wrong(DEEPER);
@@ -3567,6 +3584,8 @@ const n=this.peek(),apart=x.sp||(!!n&&n.sp),q=v!=='×'&&this.quantity()&&(apart|
 let b=this.expr(v==='×' ? 20:UNDER,!q&&v!=='×'&&!apart&&(!left.wide||this.unit(0)));
 if(q)
 b=this.perUnits(b);
+if(v!=='×')
+b=this.partOf(b);
 left=over(product(left,v==='×' ? '×':v==='÷'||v==='/' ? '/':'//',b,false,from,v==='÷' ? v:undefined),was||(v==='×'&&b.spaced),v==='×'&&b.lone);
 if(v==='×'&&beginsMeasured(b))
 left=oneNumber(left.x,from);
@@ -5299,7 +5318,7 @@ w.said.infinite=w.said.infinite||said.infinite;
 return s
 }
 let name=(n.inverse ? 'arc':'')+ n.name;
-if(/^arc...h$/.test(name))
+if(/^arc(?:sin|cos|tan|cot|sec|csc)h$/.test(name))
 name='ar' + name.slice(3);
 if(name==='solve'&&n.args.length===2&&bare(n.args[0]).k==='matrix'&&bare(n.args[1]).k==='matrix')
 name='multisolve';

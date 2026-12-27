@@ -2,6 +2,7 @@
 //   SN01 mcd(12, 8), MCM(4; 6), ggT, kgV, raíz(9), máx(3, 4) … are worked out in every language of the app, choose(5, 2) too (the page asked the engine for "choose")
 //   SN02 raíz(8, 3) and mcd(12) are said to be no functions; 5 mcm stays the unit
 //   SN03 now to CST: both ways to write it, and each of them works
+//   SN04 mcd(x, y) := x + 2y of one's own: mcd(12, 8) is 28
 //   SN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-schoolnames.js [--langs en,ja]
 const { chromium, counter, open } = require('./lib-review210.js');
@@ -17,6 +18,8 @@ const BASE = process.env.BASE || process.argv.find((a) => /^http/.test(a)) || 'h
     C.check('SN02', lang + ' a root of two values, a divisor of one, the unit', said['raíz(8, 3)'].added === 0 && /raíz/.test(said['raíz(8, 3)'].msg) && said['mcd(12)'].added === 0 && /mm²/.test(unit.result), [said, unit]);
     const cst = said['now to CST'], a = await H.calc('now to utc-6'), b = await H.calc('now to utc+8');
     C.check('SN03', lang + ' now to CST', cst.added === 0 && /utc-6.*utc\+8/.test(cst.msg) && /-06:00/.test(a.result) && /\+08:00/.test(b.result), [cst, a, b]);
+    await H.calc('mcd(x, y) := x + 2y'); const own = await H.calc('mcd(12, 8)');
+    C.check('SN04', lang + ' mcd of one\'s own is called', own.result === '28', own);
     await H.ctx.close();
   }
   C.check('SN--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));

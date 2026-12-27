@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { constantIn, lettersAt, spread } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
+import { SPELT } from '../src/functions.ts';
 import { forEngine } from '../src/write.ts';
 import { decidedNames, definitionRead, engineName, isPair, namesIn, ownTyped, unitsKept } from '../src/vars.ts';
 import { givenNames, ownAs, ownBody, ownFunction, ownValue, useDefined } from '../src/symbols.ts';
@@ -93,5 +94,17 @@ test('U-17 the arguments of a function that is defined are not the variables of 
     assert.equal(forEngine(parse('x2 + 1') as Tree), forEngine(parse('x_2 + 1') as Tree));
     for (const [names, t, e] of [[['t', 'g', 'price'], 'tg·t*price', 't·g·t*price'], [['t', 'g'], '5tg', '5t·g'], [['t', 'g'], 'tg + 1', 't·g + 1'], [['t', 'g'], 'tg² + 1', 't·g² + 1']] as [string[], string, string][]) { useDefined(() => names, () => false, () => null); assert.equal(String(forEngine(parse(t) as Tree)).replace(/[()]/g, ''), String(forEngine(parse(e) as Tree)).replace(/[()]/g, ''), t); }
     assert.equal(parse('tg 2').k, 'refused'); assert.equal(parse('tg(2)').k, 'call');
+  } finally { useDefined(null); }
+});
+test('OF-1 (2.3.1) a function of one\'s own called sen, tg, senh …: it is called, not the sine; in every way it is written', () => {
+  const ask = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? n.k : forEngine(n); };
+  const free = Array.from(SPELT.keys()).map((w) => ask(w + '(3)'));
+  assert.ok(free.every((x, i) => x === SPELT.get(Array.from(SPELT.keys())[i]) + '(3)'), 'without one: ' + free.join(' '));
+  useDefined(() => [], (n) => SPELT.has(n));
+  try {
+    for (const w of SPELT.keys()) for (const [t, want] of [[w + '(3)', w + '(3)'], ['2 + ' + w + '(5)', '2+' + w + '(5)'], [w + '²(3)', w + '(3)^2'], [w + '^2(3)', w + '(3)^2']] as const) {
+      const got = ask(t).replace(/ /g, ''); assert.ok(got === want || got === '(' + want + ')' || /^c?th$|^ch$/.test(w), t + ': ' + got); // (ch and th are units, too: with a power they are read as 2.3.0 did)
+    }
+    for (const w of SPELT.keys()) for (const t of [w + ' 3', '2 ' + w + ' 3', ...(/sine$/.test(w) ? [] : [w + '3']) /* (sine3 is sin(e · 3), as in 2.3.0) */]) assert.doesNotMatch(ask(t), new RegExp('\\b' + SPELT.get(w) + '\\b'), t);
   } finally { useDefined(null); }
 });
