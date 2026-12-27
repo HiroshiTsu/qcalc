@@ -37,6 +37,13 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
     for (const [t, a] of [['60 rpm to Hz', '1 Hz'], ['60 Hz to rpm', '3600 rpm'], ['3 pc to km', 'km'], ['5 oersted to A/m', 'π'], ['3 u to kg', '4.98161721 × 10⁻²⁷'], ['3 Ry to J', '6.5396170833 × 10⁻¹⁸'], ['3 q_P to C', '√(α)'], ['5 km to m', '5000 m']]) { const r = await X.calc(t); C.check('TN10', 'always exact, ' + t + ': ' + a, r.added === 1 && r.shown.replace(/[,\u202f]|(?<=\d) (?=\d)/g, '').includes(a), [r.shown, r.msg.slice(0, 120)]); }
     for (const t of ['5 pc to kg', '60 rpm to Bq']) { const r = await X.calc(t); C.check('TN10', 'always exact, ' + t + ': none, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
     await X.ctx.close(); }
+  // exact forms and polar ones, whose units the engine does not tell (F7-3): refused as another quantity too; and W for W·rad in every setting
+  for (const [more, list] of [[{ approx: 'exact' }, [['sqrt(2) m to cm', '√(2) × cm'], ['ln(2)/(5730 year) to 1/s', 's−1'], ['5 N m × 3000 rpm to W', '500π W']]], [{ complex: 'polar' }, [['(1+2i) m to cm', ') cm'], ['5 N m × 3000 rpm to W', '7949 W']]], [{ base: 2 }, [['5 N m × 3000 rpm to W', '1 W']]]]) {
+    const X = await lib.open(browser, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: Object.assign({ natural: false, auto_rates: false, numfmt: 'dot' }, more) } });
+    for (const [t, a] of list) { const r = await X.calc(t), x = r.shown.replace(/[,\u202f]|(?<=\d) (?=\d)/g, ''); C.check('TN11', JSON.stringify(more) + ' ' + t + ': ' + a, r.added === 1 && x.includes(a) && !/rad/.test(x), [r.shown, r.msg.slice(0, 120)]); }
+    { const r = await X.calc('sqrt(2) m to kg'); C.check('TN11', JSON.stringify(more) + ' sqrt(2) m to kg: none, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+    await X.ctx.close();
+  }
   C.check('TN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
 })();

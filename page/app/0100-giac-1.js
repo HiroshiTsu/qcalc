@@ -625,21 +625,23 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
-    if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ')) return r;
+    if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
     if (n.k !== 'to') return r;
     const form = QalcCore.tree.parse(n.to);
     if (form.k === 'call' && form.name !== 'sqrt') return r; // (to base 16: a form of the answer)
-    const want0 = await targetOf(n.to), got = (r.units && r.units.dim) || '', of0 = want0 && await sourceOf(n.x);
+    const want0 = await targetOf(n.to), of0 = want0 && await sourceOf(n.x);
     if (!want0) return r;
+    // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings. F7-3: exact forms and polar
+    // ones too, whose units the engine does not tell: sqrt(2) m to cm with "Always exact" and (1+2i) m to cm with cos and sin were refused)
+    const plain = opts && ((opts.base && opts.base !== 10) || opts.approx === 'exact' || (opts.complex && opts.complex !== 'rect')) ? await casAsks.calc(expr, { approx: 'auto', complex: 'rect', ungated: true }) : r, written = lastForm(String((plain && plain.ok && plain.result) || '')), text = unitsNamed(written);
+    const got = (r.units && r.units.dim) || (plain && plain.units && plain.units.dim) || '';
     // (rpm is 1/s for the engine, and rad/s and °/s have no dimension there: a speed of rotation too, but beside Hz, which counts the turns, S-14; 3000 rpm to rad/s was refused, U-20)
     const spin = (v, by) => (v && /^[kM]?rpm1$/.test(v.named) && by && by.named && (by.dim === '' || (by.dim === 's-1' && !/Hz1|rpm1/.test(by.named))) ? Object.assign({}, v, { dim: '' }) : v);
     const want = spin(want0, of0), of = spin(of0, want0), from = of ? of.dim : got;
     // (what is converted, where it can be told by itself: numbers and units; and what came. 100 Ω to S comes in S, whatever it was made of)
     const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
-    // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings)
-    const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, written = lastForm(String((plain && plain.ok && plain.result) || '')), text = unitsNamed(written);
     const named = of ? of.named : text, came = text, same = got && want.dim ? is(got) : came === want.named || !!(want.dim && of && of.dim && is(of.dim) && !/(?:^| )(?:rad|sr)-?\d/.test(came)), money = !!of && !of.dim && !of.named && /^(?:[A-Z]{3}|[¥$€£₩₹])1$/.test(want.named), /* (100 USD to EUR with USD := 3 is 300, and no money) */ equal = same && (!of || is(of.dim)) && !money, unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
     // (one over it, and the engine converts that; not a time and a frequency. The answer is in the unit then: its own dimension is the one of the unit)
     const over = same && !equal && from && want.dim && powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from);
