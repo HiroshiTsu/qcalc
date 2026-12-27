@@ -2335,6 +2335,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "15,315% dan 5% dari laba, masing-masing dibulatkan ke bawah",
     "t.this-is-the-principal-value.f7f522": "Ini nilai utama (bilangan kompleks). Akar pangkat tiga realnya cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "Ini nilai utama (bilangan kompleks). Akar realnya root(−{0}, {1})",
+    "t.asks-what-is-true-here-1-or.5f57bd": "“{0}” di sini menanyakan benar atau salah: 1 atau 0. Untuk bit, ketik {1}",
     "t.is-your-variable-here-for.1e4ebe": "{0} di sini adalah variabel Anda. Untuk satuannya, ketik {1}",
     "t.was-taken-as-the-unit-for-an.702cc2": "“{0}” dibaca sebagai satuan {1}; untuk variabel yang dicari, pakai x, y, atau z",
     "t.was-read-as.6acf5d": "“{0}” dibaca sebagai {1}",

@@ -583,6 +583,9 @@
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
     for (const w of told.slice(0, 2)) out.push(w.say);
+    // ((LT-6, feature/next-14) 12 and 10 is 1, 12 & 10 is 8, and 12 xor 10 is 6: the value stays, how it was read is said)
+    const truth = QalcCore.words.truthOfNumbers(n);
+    if (truth) out.push(trf('t.asks-what-is-true-here-1-or.5f57bd', '“{0}” asks what is true here: 1 or 0. For the bits, type {1}', '「{0}」は真か偽かを 1 か 0 で答えます。ビットごとの計算は {1} と書いてください', truth, truth === 'and' ? '&' : '|'));
     for (const w of QalcCore.words.wordsOf(n, e).filter((x) => !told.some((y) => y.word === x.word)).slice(0, 3)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, w.read));
     return out;
   };

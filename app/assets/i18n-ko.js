@@ -2342,6 +2342,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "이익의 15.315%와 5%(각각 끝수 버림)",
     "t.this-is-the-principal-value.f7f522": "이것은 주값(복소수)입니다. 실수 세제곱근은 cbrt(−{0})(∛)로 구합니다",
     "t.this-is-the-principal-value.c936c2": "이것은 주값(복소수)입니다. 실수 거듭제곱근은 root(−{0}, {1})로 구합니다",
+    "t.asks-what-is-true-here-1-or.5f57bd": "‘{0}’는 여기서 참인지 거짓인지를 1이나 0으로 답합니다. 비트 단위로 계산하려면 {1}(으)로 입력하세요",
     "t.is-your-variable-here-for.1e4ebe": "{0}은(는) 여기서 내가 만든 변수입니다. 단위로 쓰려면 {1}(으)로 입력하세요",
     "t.was-taken-as-the-unit-for-an.702cc2": "\"{0}\"은(는) 단위 {1}(으)로 계산했습니다. 미지수에는 x, y, z를 쓰세요",
     "t.was-read-as.6acf5d": "\"{0}\"을(를) {1}(으)로 읽었습니다",

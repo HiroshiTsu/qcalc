@@ -2340,6 +2340,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "15,315% e 5% dell’utile, ciascuno arrotondato per difetto",
     "t.this-is-the-principal-value.f7f522": "Questo è il valore principale (un numero complesso). La radice cubica reale è cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "Questo è il valore principale (un numero complesso). La radice reale è root(−{0}, {1})",
+    "t.asks-what-is-true-here-1-or.5f57bd": "Qui «{0}» chiede se è vero: 1 o 0. Per i bit, scrivi {1}",
     "t.is-your-variable-here-for.1e4ebe": "Qui {0} è la tua variabile. Per l’unità, scrivi {1}",
     "t.was-taken-as-the-unit-for-an.702cc2": "«{0}» è stato preso come l’unità {1}; per un’incognita usa x, y o z",
     "t.was-read-as.6acf5d": "«{0}» è stato letto come {1}",

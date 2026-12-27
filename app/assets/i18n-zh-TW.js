@@ -2343,6 +2343,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "獲利的 15.315% 與 5%（分別無條件捨去）",
     "t.this-is-the-principal-value.f7f522": "這是主值（複數）。實數立方根請用 cbrt(−{0})（∛）",
     "t.this-is-the-principal-value.c936c2": "這是主值（複數）。實數方根請用 root(−{0}, {1})",
+    "t.asks-what-is-true-here-1-or.5f57bd": "這裡的「{0}」是在問真假：答案是 1 或 0。若要逐位元計算，請輸入 {1}",
     "t.is-your-variable-here-for.1e4ebe": "這裡的 {0} 是你的變數。若要表示單位，請輸入 {1}",
     "t.was-taken-as-the-unit-for-an.702cc2": "「{0}」被當作單位「{1}」計算。未知數請用 x、y、z",
     "t.was-read-as.6acf5d": "「{0}」讀作 {1}",
