@@ -57,3 +57,11 @@ feature/next-15（bf91c7ba）、next-20b（107e5a8f）、next-30b（9b476404）�
 - 画面（next-8 の新しい先端を合わせる前に流した）：next8 65、equation232 16、arctext231 4、graphwritten234 4、histcheck231 13、histcsvdates 4、keptunit231 4、mvmarks231 3、nextvalue221 13、notecolumn 9、noteforms 4、unitlist231 4、taxregion 16、statnum210 9、cad3d200 6、render3d 9、graph200 13、wordslang231（en・es・ja）。合わせた後：grapharea221 13、graphlow221 8、listorder231 5。不合格 0。
 - 未実施：全体試験、実機。
 - **core の大きさ：542,520 バイト（上限 550,000 の 98.6 %）。** 4cb8e917 は 536,210。残りは 7,480 バイトなので、core に足す枝は、合わせた時に上限を超えるおそれがある。
+
+## 続けて入れた物（頼まれた一覧の後で済みになった物）
+
+fix/more-7e-231（f85b6b71）と feature/next-36（日本語・スペイン語の文、49e94512）。
+
+- ぶつかり：it-prac.js の「SLA と停止時間」。読み方は next-8（「年 4 h」も「4 h / 年」も読む）、文は next-36 を採った。
+- 同じ番号の文が 2 か所で違った（t.is-this-address-in-it）ので、next-36 の文にそろえた。i18n-meanings 合格。
+- prac200 16、pracgate200 2、next8 65、`check` の段（上の 1 つを直した後、関係する段を流し直した）、npm test 686：不合格 0。
