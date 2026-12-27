@@ -2,6 +2,7 @@
 //   GS01 while typing nothing is scolded that may still become something; = says what is wrong, and no line comes into the history
 //   GS02 a unit stays a unit after every value, whatever letter is a variable
 //   GS03 a graph of what is not typed to its end is not drawn, and says so
+//   GS04 the same when = is pressed at once, before the preview of what was typed has come (EX-1: the preview, 160 ms later, took the reason away)
 //   GS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-gate231.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -18,6 +19,13 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('GS');
   }
   await type('1 + 1'); { const n = (await seen()).rows; await equals(); if ((await seen()).rows !== n + 1) bad1.push('1 + 1 is no line either: the lines are not counted'); }
   C.check('GS01', 'what cannot be read is said, and is no line', bad1.length === 0, bad1.join(' | '));
+  const bad4 = [];
+  for (const [t, want] of [['6:2', /two ways.*6:02/], ['x2', /two ways/], ['5 km to', /missing at “to”/], ['2x3', /two ways/]]) for (const wait of [0, 120]) {
+    await type('');
+    await p.evaluate(async ([v, wait]) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); if (wait) await new Promise((y) => setTimeout(y, wait)); Array.from(document.querySelectorAll('#grid .key')).find((k) => k.dataset.act === 'eq' || k.textContent.trim() === '=').click(); }, [t, wait]); // text-ok: as equals
+    await sleep(900); const s = await seen(); if (!want.test(s.msg.replace(/\s+/g, ' '))) bad4.push(t + ' (' + wait + ' ms) → ' + s.msg);
+  }
+  C.check('GS04', 'the reason stays when = is pressed at once', bad4.length === 0, bad4.join(' | '));
   const bad2 = [];
   await type('t := 3'); await equals();
   for (const t of ['5 Ft to in', '(5) Ft to in', '(2 + 3) Ft to in', 'sqrt(25) Ft to in']) { await type(t); await equals(); const s = await seen(); if (!/60 in/.test(s.all)) bad2.push(t + ' → ' + s.msg); await p.evaluate(() => 0); }

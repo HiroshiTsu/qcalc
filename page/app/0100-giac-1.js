@@ -906,6 +906,7 @@
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
     if ((given !== undefined || !histEdit) && !histStore.room()) return; // ((2.2.0, QRF-69, QRF-70) no room or number for a new line: said first
+    stopPreview();
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
@@ -922,10 +923,8 @@
       return;
     }
     committing = true;
-    previewGen.next();
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
-    clearTimeout(previewTimer);
     // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
     // after typing (before the preview's own message came) kept it, and with Giac and its check a line may take seconds: after a failed
     // integral, ∫₀¹ 2/x² dx showed "Could not calculate: the integral could not be found" until its +∞ came (cas-verify.md, LOW). This

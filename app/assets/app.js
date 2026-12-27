@@ -3918,10 +3918,13 @@
     nodes.msg.textContent = q.note || '';
     return true;
   }
+  // ((2.3.1, EX-1) = is pressed: no preview of what was typed is still to come, neither one waiting for its 160 ms, nor one behind another, nor one behind the names. = says why it does not
+  // work an expression out and is done at once; the preview after it took that away (6:2 and = within 160 ms: nothing was said at all)
+  function stopPreview() { clearTimeout(previewTimer); previewAgain = false; previewGen.next(); }
   async function runPreview() {
     if (!engineReady) return;
     if (previewBusy) { previewAgain = true; return; }
-    if (QC.names.now()) { QC.names.done().then(() => { if (!QC.turn.busy()) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
+    if (QC.names.now()) { const pg = previewGen.now(); QC.names.done().then(() => { if (!QC.turn.busy() && previewGen.current(pg)) runPreview(); }); return; } // ((T-24) the names are being listed: written with those of before it was another expression
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
@@ -5717,6 +5720,7 @@
     if (!engineReady && given !== undefined) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return; }
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT, a line of theirs)
     if ((given !== undefined || !histEdit) && !histStore.room()) return; // ((2.2.0, QRF-69, QRF-70) no room or number for a new line: said first
+    stopPreview();
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
@@ -5733,10 +5737,8 @@
       return;
     }
     committing = true;
-    previewGen.next();
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
-    clearTimeout(previewTimer);
     // ((2.1.0, fix/stale-message) the message of the calculation before (an error) is not left while this one is worked out: = right
     // after typing (before the preview's own message came) kept it, and with Giac and its check a line may take seconds: after a failed
     // integral, ∫₀¹ 2/x² dx showed "Could not calculate: the integral could not be found" until its +∞ came (cas-verify.md, LOW). This
