@@ -27,7 +27,7 @@ test('FT02 the functions', () => {
   assert.equal(at('1/(1+exp(x))', 1000), 0); // (too large on the way is not "no value")
 });
 test('FT03 what is drawn is the text the engine is given', () => {
-  for (const t of ['x^2(x+1)/2x', '-x^2 + 2e3π', 'sin²x cos x', '2log(x)', '5% x', 'x!', '2k x', '0.005k! x']) near(at(engFx(t), 3), at(t, 3), t);
+  for (const t of ['x^2(x+1)/2x', '-x^2 + 2e3π', 'sin²x cos x', '2log(x)', '5%x', 'x!', '2k x', '0.005k! x']) near(at(engFx(t), 3), at(t, 3), t);
   assert.match(engFx('2log(x)'), /log10\(/);
 });
 test('FT04 what has no value here is said; nothing typed is null', () => { // (2k! was in this list until NG-91: it is (2k)! now, as = reads it, D-140)
