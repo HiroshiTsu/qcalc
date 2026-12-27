@@ -30,6 +30,8 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 
 ## new-2-3-1 | Novedades de la 2.3.1
 QCalc 2.3.1 tiene más monedas, encuentra monedas y unidades con una búsqueda y corrige algunos resultados.
+- **Cálculos con palabras**: puedes escribir `15% de 200`, `5 pulgadas a cm` y `10 entre 4` ([Cómo se leen las expresiones](#reading)).
+- **La fracción de una división**: `1 ÷ 3` muestra 1/3 ≈ 0,333…, como ya hacía `2 ÷ 6`.
 - **84 monedas**: se agregaron 53, de América del Sur, Asia, Oriente Medio y Europa ([Convertir unidades y monedas](#convert)).
 - **Buscar monedas y unidades**: en la conversión, toca el botón de la unidad de una fila y escribe un país, un nombre, un código o un símbolo (Perú, sol, PEN; caballo, psi). Las últimas que elegiste salen primero.
 - **«in» convierte**: `5 ft in cm` es 152,4 cm, igual que con «to»; una línea bajo el resultado lo dice. En los demás casos «in» sigue siendo la pulgada.
@@ -264,6 +266,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 - **±**: se aplica después de las potencias y de una potencia de diez: `x^2 ± 1` es (x²) ± 1, y `1,5×10^3 ± 5` es 1500 ± 5. Para un exponente con incertidumbre, escribe `2^(3±1)`.
 - **Cantidades seguidas**: las unidades mayores y menores del mismo tipo se suman: `1h30m` es 1 h + 30 min, `6 ft 2 in` es 6 ft + 2 in, y `3 kg 200 g` es 3,2 kg. `1:30` es 1,5 (horas y minutos). Otras unidades seguidas se multiplican: `9 m 3 in` es un área.
 - **Grafías y palabras desconocidas**: las grafías habituales se leen como la unidad: `100 kmh` como 100 km/h, `5 gm` como 5 g, `3 HP` como 3 hp, `10 mps` como 10 m/s; una línea bajo el resultado lo dice. `5 Mb` puede ser 5 MB o 5 Mbit: QCalc pregunta. Una palabra que no es una unidad, ni un valor, ni un nombre tuyo (`5 apples`, `T_room`) no se calcula, y el mensaje dice cuál es. Un producto de letras se escribe con un signo entre ellas, `m·g·h`, o se definen antes las letras (`m := 2 kg`).
+- **Palabras de todos los días**: `15% de 200`, `5 pulgadas a cm` y `10 entre 4` se calculan. Se leen las palabras del idioma en que se muestra QCalc. El historial muestra la expresión tal como se leyó. Una palabra con dos significados no se lee, y el mensaje dice cuál es; los nombres que definiste tienen prioridad.
 - **Espacios tras una función, y !**: `sin 2x` es sin(2x), y `sin 2 x` es sin(2) × x. `3²!` es (3²)! = 362880, pero `3^2!` es 3^(2!) = 9.
 - **Base de un logaritmo, cociente y resto**: `log_3(9)` es el logaritmo de 9 en base 3 (= 2). `7//2` es el cociente sin decimales (= 3; `-7//2` = −3), `-7 mod 3` es 2 y `-7 rem 3` es −1.
 - **Dos lecturas**: si las barras se pueden emparejar de dos formas, como en `2|-3|4|-5|`, QCalc no elige: un mensaje muestra las dos formas de escribirlo con abs( ).

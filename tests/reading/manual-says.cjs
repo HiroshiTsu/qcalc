@@ -6,6 +6,7 @@
 // it is given as { quiet: true } (told in words). angle: for the ones said of radians; x, θ … are given a value (at)
 const SAYS = [
   // new-2-3-1
+  ['1 ÷ 3', '1/3', { quiet: true }], ['2 ÷ 6', '1/3', { quiet: true }],
   ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }], ['100 kmh', '100 km/h', { text: true, gives: '100 km/h' }], ['5 gm', '5 g', { text: true, gives: '5 g' }], ['10 mps', '10 m/s', { text: true, gives: '10 m/s' }],
   // new-2-2-1, new-2-2
   ['√|-16|', '4'], ['50%²', '1/4'], ['2 gcd(12, 8)', '8'], ['₅C₂', '10', { quiet: true }], ['₅P₂', '20', { quiet: true }], ['₃H₂', '6', { quiet: true }], ['ℯ', 'e'], ['golden', '(1+√5)/2', { quiet: true }],
@@ -47,5 +48,13 @@ const NOT_ONE = [
 ];
 // the equations in the texts (the manual, Learn, the examples, the dictionary of signs) that the reader of this test cuts at a wrong place, or that are no equation:
 // looked at one by one (12-23). An equation that is not here has to hold
+// ((2.3.1, D-195) the words of a language, read with QCalc in that language alone: [as in the manual, the same in English signs])
+const IN_WORDS = {
+  ja: [['200の15%', '15% of 200'], ['5インチをcmに', '5 in to cm'], ['10マイルをキロメートルに', '10 mi to km'], ['5足す3', '5 + 3']],
+  de: [['15% von 200', '15% of 200'], ['5 Zoll in cm', '5 in to cm'], ['10 geteilt durch 4', '10 ÷ 4']], es: [['15% de 200', '15% of 200'], ['5 pulgadas a cm', '5 in to cm'], ['10 entre 4', '10 ÷ 4']],
+  fr: [['15% de 200', '15% of 200'], ['5 pouces en cm', '5 in to cm'], ['10 divisé par 4', '10 ÷ 4']], it: [['15% di 200', '15% of 200'], ['5 pollici in cm', '5 in to cm'], ['10 diviso 4', '10 ÷ 4']],
+  'pt-BR': [['15% de 200', '15% of 200'], ['5 polegadas em cm', '5 in to cm'], ['10 dividido por 4', '10 ÷ 4']], id: [['15% dari 200', '15% of 200'], ['5 inci ke cm', '5 in to cm'], ['10 dibagi 4', '10 ÷ 4']],
+  ko: [['200의 15%', '15% of 200'], ['5인치를 cm로', '5 in to cm'], ['10 나누기 4', '10 ÷ 4']], 'zh-TW': [['200的15%', '15% of 200'], ['5英寸換成公分', '5 in to cm'], ['10除以4', '10 ÷ 4']]
+};
 const NO_EQUATION = require('./manual-equations.json');
-module.exports = { SAYS, REFUSED, FROM, WITH_COMMA, NOT_ONE, NO_EQUATION };
+module.exports = { SAYS, REFUSED, FROM, WITH_COMMA, NOT_ONE, NO_EQUATION, IN_WORDS };

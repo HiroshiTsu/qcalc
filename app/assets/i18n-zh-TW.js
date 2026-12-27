@@ -17,6 +17,9 @@
     "t.europe.576347": "歐洲",
     "t.south-america.b1ffb4": "南美洲",
     // 2.3.1: the card of what is new
+    "t.5-inches-to-cm.2cedf8": "5英寸換成公分",
+    "t.everyday-words-can-be-typed.1770f1": "算式中也可以輸入日常的中文：{0}",
+    "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 的答案現在也會顯示分數：1/3 ≈ 0.333…",
     "t.84-currencies-south-america.34bf1a": "84 種貨幣：新增南美洲、亞洲、中東與歐洲的貨幣。貨幣與單位都可以用國家、名稱或符號搜尋",
     "t.in-between-two-amounts.1353f0": "兩個量之間的「in」是換算：5 ft in cm 是 152.4 cm。6:2 和 9 to cm 會詢問是哪個意思。也修正了 0.5 °C/W + 1.2 K/W（1.7 K/W）。歷史紀錄的答案保持不變",
     "t.what-is-new-in-2-3-1-user.dce172": "2.3.1 的新功能（使用說明書）›",

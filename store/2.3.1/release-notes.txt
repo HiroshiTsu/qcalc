@@ -4,6 +4,7 @@
 • Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
 • Tools: units are read as typed (2 MW in dB)
+• After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-US>
@@ -13,6 +14,7 @@
 • Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
 • Tools: units are read as typed (2 MW in dB)
+• After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-GB>
@@ -22,6 +24,7 @@
 • Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
 • Tools: units are read as typed (2 MW in dB)
+• After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-AU>
@@ -31,6 +34,7 @@
 • Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
 • Tools: units are read as typed (2 MW in dB)
+• After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
 </en-IN>
@@ -40,6 +44,7 @@
 • सुधार: 300 km / 100 kmh = 3 h, 0.5 °C/W + 1.2 K/W = 1.7 K/W, 5 ft in cm = 152.4 cm
 • 1 ÷ 3 अब 1/3 ≈ 0.333… दिखाता है
 • टूल: इकाइयाँ जैसी लिखी हैं वैसी पढ़ी जाती हैं (dB में 2 MW)
+• sin के बाद कुंजियाँ 123 पर लौटती हैं
 • 84 मुद्राएँ; मुद्राओं और इकाइयों को देश, नाम या चिह्न से खोजें (Peru, PEN, psi)
 • ज़रूरी उत्तर कृपया दोबारा गणना करके जाँचें
 </hi-IN>
@@ -51,6 +56,7 @@
 ・方程式の答えを、選んだ言語で表示します：x = 3 または x = 2
 ・1 ÷ 3 は 1/3 ≈ 0.333… と、分数でも出します
 ・5インチをcmに、10マイルをキロメートルに、と打てます
+・sin などを押すと、キーが 123 に戻ります（設定で切れます）
 ・84 の通貨（53 を追加）。通貨も単位も、国・名前・記号で探せます（ペルー、PEN、馬力、psi）
 ・大事な答えは、もう一度計算してお確かめください
 </ja-JP>
@@ -60,6 +66,7 @@
 • Korrigiert: 300 km / 100 kmh ist 3 h, 0,5 °C/W + 1,2 K/W ist 1,7 K/W, 5 ft in cm ist 152,4 cm
 • Auf Deutsch tippen: 15% von 200, 5 Zoll in cm
 • 1 ÷ 3 zeigt 1/3 ≈ 0,333…
+• Nach sin zurück zu den Tasten 123
 • 84 Währungen; Suche nach Land, Name oder Zeichen (Peru, PEN, psi)
 • Wichtiges bitte neu rechnen
 </de-DE>
@@ -69,6 +76,7 @@
 • Corregido: 300 km / 100 kmh son 3 h, 0,5 °C/W + 1,2 K/W es 1,7 K/W, 5 ft in cm son 152,4 cm
 • Escribe en español: 15% de 200, 5 pulgadas a cm
 • 1 ÷ 3 muestra 1/3 ≈ 0,333…
+• Tras sin, las teclas vuelven a 123
 • 84 monedas; busca por país, nombre o símbolo (Perú, PEN, psi)
 • Repite los cálculos importantes
 </es-ES>
@@ -78,6 +86,7 @@
 • Corregido: 300 km / 100 kmh son 3 h, 0.5 °C/W + 1.2 K/W es 1.7 K/W, 5 ft in cm son 152.4 cm
 • Escribe en español: 15% de 200, 5 pulgadas a cm
 • 1 ÷ 3 muestra 1/3 ≈ 0.333…
+• Tras sin, las teclas vuelven a 123
 • 84 monedas; busca por país, nombre o símbolo (Perú, PEN, psi)
 • Repite los cálculos importantes
 </es-419>
@@ -87,6 +96,7 @@
 • Corrigé : 300 km / 100 kmh donne 3 h, 0,5 °C/W + 1,2 K/W donne 1,7 K/W, 5 ft in cm donne 152,4 cm
 • Écrivez en français : 15% de 200, 5 pouces en cm
 • 1 ÷ 3 affiche 1/3 ≈ 0,333…
+• Après sin, retour aux touches 123
 • 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN, psi)
 • Refaites les calculs importants
 </fr-FR>
@@ -96,6 +106,7 @@
 • Corrigé : 300 km / 100 kmh donne 3 h, 0,5 °C/W + 1,2 K/W donne 1,7 K/W, 5 ft in cm donne 152,4 cm
 • Écrivez en français : 15% de 200, 5 pouces en cm
 • 1 ÷ 3 affiche 1/3 ≈ 0,333…
+• Après sin, retour aux touches 123
 • 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN, psi)
 • Refaites les calculs importants
 </fr-CA>
@@ -107,6 +118,7 @@
 • 1 ÷ 3은 1/3 ≈ 0.333…으로 분수도 표시합니다
 • 도구: 입력한 단위를 그대로 읽습니다(dB의 2 MW 등)
 • 방정식의 답을 고른 언어로 표시합니다: x = 3 또는 x = 2
+• sin 등을 누르면 키가 123으로 돌아갑니다
 • 84개 통화. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다(페루, PEN, psi)
 • 중요한 답은 다시 계산해 확인해 주세요
 </ko-KR>
@@ -118,6 +130,7 @@
 • 1 ÷ 3 會顯示 1/3 ≈ 0.333…
 • 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
 • 方程式的答案用您選擇的語言顯示：x = 3 或 x = 2
+• 按 sin 等之後，按鍵會回到 123
 • 84 種貨幣；貨幣與單位可用國家、名稱或符號搜尋（秘魯、PEN、psi）
 • 重要的答案請重新計算確認
 </zh-TW>
@@ -129,6 +142,7 @@
 • 1 ÷ 3 會顯示 1/3 ≈ 0.333…
 • 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
 • 方程式的答案用您選擇的語言顯示：x = 3 或 x = 2
+• 按 sin 等之後，按鍵會回到 123
 • 84 種貨幣；貨幣與單位可用國家、名稱或符號搜尋（秘魯、PEN、psi）
 • 重要的答案請重新計算確認
 </zh-HK>
@@ -139,6 +153,7 @@
 • Scrivi in italiano: 15% di 200, 5 pollici in cm
 • 1 ÷ 3 mostra 1/3 ≈ 0,333…
 • Strumenti: unità lette come scritte (2 MW in dB)
+• Dopo sin i tasti tornano a 123
 • 84 valute; cerca per paese, nome o simbolo (Perù, PEN, psi)
 • Rifai i calcoli importanti
 </it-IT>
@@ -148,6 +163,7 @@
 • Corrigido: 300 km / 100 kmh são 3 h, 0,5 °C/W + 1,2 K/W é 1,7 K/W, 5 ft in cm são 152,4 cm
 • Escreva em português: 15% de 200, 5 polegadas em cm
 • 1 ÷ 3 mostra 1/3 ≈ 0,333…
+• Depois de sin, as teclas voltam a 123
 • 84 moedas; procure por país, nome ou símbolo (Peru, PEN, psi)
 • Refaça os cálculos importantes
 </pt-BR>
@@ -157,6 +173,7 @@
 • Diperbaiki: 300 km / 100 kmh = 3 h, 0,5 °C/W + 1,2 K/W = 1,7 K/W, 5 ft in cm = 152,4 cm
 • Ketik dalam bahasa Indonesia: 15% dari 200, 5 inci ke cm
 • 1 ÷ 3 menampilkan 1/3 ≈ 0,333…
+• Setelah sin, tombol kembali ke 123
 • 84 mata uang; cari dengan negara, nama, atau simbol (Peru, PEN, psi)
 • Hitung ulang yang penting
 </id>

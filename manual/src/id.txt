@@ -30,6 +30,8 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 
 ## new-2-3-1 | Yang baru di 2.3.1
 QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan pencarian, dan memperbaiki beberapa jawaban.
+- **Menghitung dengan kata**: Anda bisa mengetik `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` ([Cara ekspresi dibaca](#reading)).
+- **Pecahan dari pembagian**: `1 ÷ 3` menampilkan 1/3 ≈ 0,333…, seperti `2 ÷ 6` sebelumnya.
 - **84 mata uang**: 53 ditambahkan, dari Amerika Selatan, Asia, Timur Tengah, dan Eropa ([Konversi satuan dan mata uang](#convert)).
 - **Mencari mata uang dan satuan**: di layar konversi, tekan tombol satuan pada sebuah baris lalu ketik negara, nama, kode, atau simbol (Peru, sol, PEN; psi). Yang terakhir dipilih muncul paling atas.
 - **“in” berarti konversi**: `5 ft in cm` adalah 152,4 cm, sama seperti “to”; satu baris di bawah jawaban mengatakannya. Di tempat lain “in” tetap inci.
@@ -264,6 +266,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **±**: berlaku setelah pangkat dan setelah pangkat sepuluh: `x^2 ± 1` adalah (x²) ± 1, dan `1,5×10^3 ± 5` adalah 1500 ± 5. Untuk eksponen yang tidak pasti, tulis `2^(3±1)`.
 - **Besaran berdampingan**: satuan besar dan kecil yang sejenis dijumlahkan: `1h30m` adalah 1 h + 30 min, `6 ft 2 in` adalah 6 ft + 2 in, dan `3 kg 200 g` adalah 3,2 kg. `1:30` adalah 1,5 (jam dan menit). Satuan lain yang berdampingan dikalikan: `9 m 3 in` adalah luas.
 - **Ejaan dan kata yang tidak dikenal**: ejaan yang umum dibaca sebagai satuannya: `100 kmh` sebagai 100 km/h, `5 gm` sebagai 5 g, `3 HP` sebagai 3 hp, `10 mps` sebagai 10 m/s; satu baris di bawah jawaban mengatakannya. `5 Mb` bisa berarti 5 MB atau 5 Mbit: QCalc bertanya. Kata yang bukan satuan, bukan nilai, dan bukan nama buatan Anda (`5 apples`, `T_room`) tidak dihitung, dan pesan menyebutkannya. Tulis perkalian huruf dengan tanda di antaranya, `m·g·h`, atau tentukan dulu hurufnya (`m := 2 kg`).
+- **Kata sehari-hari**: `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` dihitung. Kata yang dibaca adalah kata dari bahasa tampilan QCalc. Riwayat menampilkan ekspresi seperti yang dibaca. Kata yang punya dua arti tidak dibaca, dan pesan menyebutkan katanya; nama yang Anda tentukan sendiri didahulukan.
 - **Spasi setelah fungsi, dan !**: `sin 2x` adalah sin(2x), dan `sin 2 x` adalah sin(2) × x. `3²!` adalah (3²)! = 362880, tetapi `3^2!` adalah 3^(2!) = 9.
 - **Basis logaritma, hasil bagi, dan sisa**: `log_3(9)` adalah logaritma 9 dengan basis 3 (= 2). `7//2` adalah hasil bagi tanpa desimalnya (= 3; `-7//2` = −3), `-7 mod 3` adalah 2 dan `-7 rem 3` adalah −1.
 - **Dua cara baca**: jika garis tegak dapat dipasangkan dengan dua cara, seperti dalam `2|-3|4|-5|`, QCalc tidak memilih: pesan menampilkan kedua cara menulisnya dengan abs( ).

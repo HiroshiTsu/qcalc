@@ -16,6 +16,9 @@
     "t.europe.576347": "Eropa",
     "t.south-america.b1ffb4": "Amerika Selatan",
     // 2.3.1: the card of what is new
+    "t.5-inches-to-cm.2cedf8": "5 inci ke cm",
+    "t.everyday-words-can-be-typed.1770f1": "Perhitungan juga bisa diketik dengan kata bahasa Indonesia: {0}",
+    "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 kini juga menampilkan pecahannya: 1/3 ≈ 0,333…",
     "t.84-currencies-south-america.34bf1a": "84 mata uang: Amerika Selatan, Asia, Timur Tengah, dan Eropa ditambahkan. Cari mata uang dan satuan dengan nama negara, nama, atau simbol",
     "t.in-between-two-amounts.1353f0": "“in” di antara dua besaran berarti konversi: 5 ft in cm adalah 152,4 cm. Untuk 6:2 dan 9 to cm, QCalc bertanya mana yang dimaksud. Juga diperbaiki: 0,5 °C/W + 1,2 K/W adalah 1,7 K/W. Jawaban di riwayat tetap seperti semula",
     "t.what-is-new-in-2-3-1-user.dce172": "Yang baru di 2.3.1 (panduan) ›",
