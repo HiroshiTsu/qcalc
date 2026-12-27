@@ -385,7 +385,9 @@ Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== unde
 Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; };
 Bridge.asSent = (t) => { pass(t); return t; };
 const treeForm = Bridge.treeForm = (e, inFunction) => {
-const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
+const said = { read: [], variable: [], large: false, infinite: false };
+if (/^\d{1,15}(?:\.\d{1,15})?$/.test(e)) return written.set(e, { typed: e, ambiguous: false, percent: false, cut: '' }), pass(e), { expr: e, said, cut: '' };
+const n = QalcCore.tree.parse(e);
 if (n.k === 'refused') return { refused: n };
 if (n.k === 'other') return null;
 const expr = QalcCore.write.forEngine(n, said, inFunction);
