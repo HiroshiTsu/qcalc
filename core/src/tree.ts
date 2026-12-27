@@ -97,7 +97,7 @@ const CONST: ReadonlySet<string> = new Set(['pi', 'π', 'e', 'i', 'inf', 'infini
 // (the functions that the engine works out with no value in their brackets: the time now, a random number, the day of today)
 const NO_VALUE: ReadonlySet<string> = new Set(['time', 'rand', 'randnorm', 'timestamp', 'timevalue', 'weekday', 'yearday', 'daysInMonth', 'lunarphase']);
 // one sign that is a unit, as a Japanese keyboard has them (℃ ㎏ ㎡ ㎤ ㏄ ㎐, NG-404): the name of the unit and its power; null: none (㎧ is a quotient, ㌔ of what is not said)
-function unitSign(c: string): readonly [string, string] | null {
+export function unitSign(c: string): readonly [string, string] | null {
   if (c === '℧' || c === '℔') return [c === '℧' ? 'S' : 'lb', ''];
   const m = /^[℃℉㍱-㏟㏿]$/.test(c) ? /^(°?\p{L}+)([23]?)$/u.exec(c.normalize('NFKC')) : null;
   return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
