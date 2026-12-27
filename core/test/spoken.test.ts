@@ -43,6 +43,7 @@ test('SK06 a longer word stands before the word that it begins with, in every ta
 });
 test('SK07 a name of the note is no word', () => {
   for (const [t, n] of [['half of 10', 'half'], ['半分足す3', '半分'], ['5時間足す3', '時間']]) assert.equal(spokenExpr(t, ['zz', n]), '', t);
+  assert.equal(spokenExpr('two million plus one'), '2000000+1'); // (a million is one number on every page: only a billion and a trillion are asked)
   assert.equal(spokenExpr('2 to the 3', ['o', 'th']), '2^(3)'); assert.equal(spokenExpr('half of 10', []), '(1/2)×10');
 });
 test('SK08 a sentence that begins with a verb, and a verb between two values (S-25); add(5, 6) is the function', () => {
