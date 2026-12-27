@@ -1421,6 +1421,7 @@
       const mark = () => { vA.parentNode.classList.toggle('on', C.at === 'a'); vB.parentNode.classList.toggle('on', C.at === 'b'); };
       const choose = () => { if (!pane) return; mark(); const f = field(); f.setSelectionRange(0, f.value.length); CF.navSel = f; };
       const fit = () => { if (pane) for (const f of [vA, vB]) { f.style.fontSize = ''; for (let n = 24; n >= 12 && f.scrollWidth > f.clientWidth; n--) f.style.fontSize = n + 'px'; f.classList.toggle('cp-cut', f.scrollWidth > f.clientWidth); } }; // ((2.3.1) smaller until the whole of it is in the box: 1 px too long, 140468,2368 ended in "…" at 360 px)
+      if (pane) onSize(histEl, () => histEl.classList.toggle('h-none', histEl.clientHeight < 24)); // (no room for a line of the history: nothing of it to touch or read)
       if (pane) onSize(vA, fit, true); // ((2.3.0, NG-846) the phone turned: as large as fits the box now)
       const keep = () => { C.gen.next(); C.keep = true; convert(); }; // (the answer still on its way is that of the value before: not kept in place of this one)
       if (pane) for (const [f, at] of [[vA, 'a'], [vB, 'b']]) {
