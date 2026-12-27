@@ -88,7 +88,7 @@ function noArticle(t: string): string {
   if (own('a')) return t;
   // (3 times a day is how often, 3/day; it was 3 × 1 day)
   t = t.replace(OFTEN, (all, n: string, w: string) => { const v = /^\d/.test(n) ? n : enNumber(n); return v && !own('times') && !own(w) ? v + '/' + w : all; });
-  t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
+  t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) && !/^rem$/i.test(u) ? v + ' ' + u : all; }); // (a rem 123: the remainder, as its key writes it)
   // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
   return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
     if (meaningOf(w).is !== 'unit' || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;

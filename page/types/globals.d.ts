@@ -30,6 +30,7 @@ declare const QalcCore: {
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
+  phrases: typeof import('../../core/src/phrases.ts'); // (2.3.2, PH-1)
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
   evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)

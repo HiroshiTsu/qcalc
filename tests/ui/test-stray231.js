@@ -1,7 +1,7 @@
 // QCalc 2.3.1 (WD-1): a word that is not in the table of the language and is a unit or a name by chance (no 0 × o, e 2.718, a a year, 일 a day) gives no other value without a word.
 //   SY01 it is not worked out: nothing comes into the history
 //   SY02 the same with the words that are known is worked out as before
-//   (2.3.2, WD-2: 5 euro e 50, 1 kg e 200, 3 kg a 5 €/kg)
+//   (2.3.2, WD-2: 5 euro e 50, 1 kg e 200, 3 kg a 5 €/kg, read as 3 kg × 5 €/kg since PH-1)
 //   SY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-stray231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
@@ -10,7 +10,7 @@ const ARGS = process.argv.slice(2), BASE = ARGS.find((x) => /^http/.test(x)) || 
 const T = {
   'pt-BR': [['5 a hora em minutos', 'no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
   de: [['das 5 Meter in cm', 'um 5 Dollar in Euro'], [['5 Meter in cm', '500 cm']]],
-  es: [['e 5 dólares en euros', 'Si 5 dólares en euros', '5 más o menos 3', 'no 5 dólares en euros'], [['5 metros en cm', '500 cm']]], it: [['1 kg e 200', '3 kg a 5 €/kg'], [['3 km e 2 m in m', '3002 m']]], ko: [['일달러를 원'], [['3만5천', '35,000']]],
+  es: [['e 5 dólares en euros', 'Si 5 dólares en euros', '5 más o menos 3', 'no 5 dólares en euros'], [['5 metros en cm', '500 cm']]], it: [['1 kg e 200', '5 a 10 metri'], [['3 km e 2 m in m', '3002 m']]], ko: [['일달러를 원'], [['3만5천', '35,000']]],
   'zh-TW': [['分美元換成日圓', '一5公尺換成cm'], [['二萬五', '25,000'], ['3千5', '3500'], ['2萬5千', '25,000'], ['一公尺換成cm', '100 cm']]], ja: [['3千5', '1百5'], [['3千5百', '3500'], ['三メートルをcm', '300 cm']]]
 };
 (async () => {

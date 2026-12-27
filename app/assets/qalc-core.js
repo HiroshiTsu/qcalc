@@ -2582,7 +2582,7 @@ function noArticle(t){for(let m;!own('a')&&(m=ARTICLE.exec(t));){const rest=t.sl
 if(/half/i.test(t)&&!own('a')){const num=(n)=>(/^an?$/i.test(n)?'1':/^\d/.test(n)?n:enNumber(n)),sized=(u)=>meaningOf(u).is==='unit'&&!own(u);t=t.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z\d(])/gi,(all,u)=>(sized(u)?'0.5 '+u:all)).replace(HALVES,(all,n,u,v)=>{const k=num(n),w=(u||v);return k&&sized(w)?'('+k+'+1/2) '+w:all})}
 if(own('a'))return t;
 t=t.replace(OFTEN,(all,n,w)=>{const v=/^\d/.test(n)?n:enNumber(n);return v&&!own('times')&&!own(w)?v+'/'+w:all});
-t=t.replace(OF_UNIT,(all,a,n,u)=>{const v=a?'1':enNumber(n);return v&&meaningOf(u).is==='unit'&&!own(u)?v+' '+u:all});
+t=t.replace(OF_UNIT,(all,a,n,u)=>{const v=a?'1':enNumber(n);return v&&meaningOf(u).is==='unit'&&!own(u)&&!/^rem$/i.test(u)?v+' '+u:all});
 return t.replace(EACH,(all,n,k,gap,u,w)=>{if(meaningOf(w).is!=='unit'||own(w)||u===w||(MONEY.test(u)&&MONEY.test(w)))return all;
 const fits=/^(?:[$€£¥%]|percent|[mg])$/.test(u)||(u?u.length>1&&!own(u)&&meaningOf(u).is==='unit':/^[$€£¥]/.test(n));
 return!fits?all:(k?n.replace(/[\d.]+/,(d)=>onPlaces(d,3*['thousand','million','billion'].indexOf(k.trim())+3)):n)+(u==='percent'?'%':gap+u)+'/'+w})}
@@ -3209,7 +3209,7 @@ const RULES=[rule(X+' (?:at|@|a|à|zu|für|por|per|pour|dengan harga|seharga) '+
 function phraseExpr(t,read,names=[]){if(t.length>120||!/\d/.test(t)&&!/media|meia|mezza|half|halb|double|twice/i.test(t)||!/[^\d\s.,+\-×÷*/^()=]/.test(t))return'';
 if((t.match(/\p{L}+/gu)||[]).some((w)=>own(w)||names.includes(w)))return'';
 const s=t.trim().replace(/\s*[?？]$/,'').replace(/ +/g,' ');
-const signed=s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d[\d.]*)|(\d[\d.]*) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu,(all,a,_sp,n,n2,b)=>{const c=SIGNS[(a||b).replace('.','')];return c?(n||n2)+' '+c:all});
+const signed=s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu,(all,a,_sp,n,n2,b)=>{const c=SIGNS[(a||b).replace('.','')];return c?(n||n2)+' '+c:all});
 if(signed!==s)return phraseExpr(signed,read,names)||read(signed.replace(/ x (?=\d)/g,' × '));
 for(const[re,f]of RULES){const m=re.exec(s);if(m){const e=f(m,read);if(e)return e;}}
 return''}
