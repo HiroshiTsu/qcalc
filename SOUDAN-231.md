@@ -261,6 +261,13 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 11:0x、QCalc実装4、触る所）fix/full-4-231 で、`5 ans` などの知らせ：core/src/localwords.ts、app/assets/words-*.js（新しい欄 told）、page/app/0170-catalogs.js の wordNotes。
 
+（12-27、QCalc実装4）**fix/full-4-231 = 202e1147**（1dfec525 を取り込み済み）。記録 handoff/integration/fix-full-4-231.md。
+- 全体試験の不合格：RA01〜04・WD04・IA03・UP-03 は決めた変更のため（期待値を理由つきで直した）。AF06・RP12・RP13 は先端で合格。不具合は無し。
+- localwords.ts の合流：両方の直しが残っている。重なりで漏れていた `250 kcal por la mitad de 100 g` を直した。
+- R-10（変数 a・n がある時のフランス語の `an`）と R-11（スペイン語の `pie`・`2pie` は π·e かも）を足して直した。
+- `5 ans` などの知らせ：fr・de・es・pt-BR・id・zh-TW の 15 語。
+- **オーナーに聞く事：ドイツ語 `5 Cent`・フランス語 `5 cents` は米セント（2.3.0 と同じ）。ユーロのセントに変えるか。** 今は知らせだけ。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
