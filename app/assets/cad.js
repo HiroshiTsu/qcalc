@@ -449,7 +449,28 @@
       else if (e.t === 'point') P(e.p);
       else if (e.t === 'circle') { P([e.c[0] - e.r, e.c[1] - e.r]); P([e.c[0] + e.r, e.c[1] + e.r]); }
       else if (e.t === 'arc') { P([e.c[0] + e.r * Math.cos(e.a0), e.c[1] + e.r * Math.sin(e.a0)]); P([e.c[0] + e.r * Math.cos(e.a1), e.c[1] + e.r * Math.sin(e.a1)]); for (let k = Math.ceil(e.a0 / (Math.PI / 2)); k * Math.PI / 2 <= e.a1; k++) P([e.c[0] + e.r * Math.cos(k * Math.PI / 2), e.c[1] + e.r * Math.sin(k * Math.PI / 2)]); }
-      else if (e.t === 'poly') for (const p of e.pts) P(p);
+      else if (e.t === 'poly') {
+        for (const p of e.pts) P(p);
+        // ((2.3.2, CB-1) the outermost place of a curve is mostly between two of its points: a drawing 50.738 wide was said to be 50.728. An arc by its center and radius, any other smooth
+        // piece where the parabola through three points in a row turns nearest the middle one (or before the first, after the last))
+        const n = e.pts.length, whole = new Set();
+        for (const a of e.arcs || []) {
+          if (typeof a.th !== 'number' || !a.c) continue;
+          whole.add(a.from % n);
+          const q = e.pts[a.from % n], t0 = Math.atan2(q[1] - a.c[1], q[0] - a.c[0]), lo = Math.min(t0, t0 + a.th), hi = Math.max(t0, t0 + a.th);
+          for (let k = Math.ceil(lo / (Math.PI / 2)); k * Math.PI / 2 <= hi; k++) P([a.c[0] + a.r * [1, 0, -1, 0][(k % 4 + 4) % 4], a.c[1] + a.r * [0, 1, 0, -1][(k % 4 + 4) % 4]]);
+        }
+        for (const [from, to] of e.runs || []) if (!whole.has(from % n)) for (let k = from + 1; k < to; k++) for (const i of [0, 1]) {
+          const at = (q) => e.pts[q % n][i], c2 = at(k - 1) - 2 * at(k) + at(k + 1), t0 = c2 ? (at(k - 1) - at(k + 1)) / (2 * c2) : 9;
+          if (!(t0 > (k === from + 1 ? -1 : -0.6) && t0 < (k === to - 1 ? 1 : 0.6))) continue;
+          // (then the curve of the fourth degree through the five points around it, its top by Newton's method)
+          const m = Math.max(from + 2, Math.min(to - 2, k)), [a, b, c, d, f] = [-2, -1, 0, 1, 2].map((q) => at(m + q)), d1 = (a - 8 * b + 8 * d - f) / 12, d2 = (-a + 16 * b - 30 * c + 16 * d - f) / 12, d3 = (-a + 2 * b - 2 * d + f) / 2, d4 = a - 4 * b + 6 * c - 4 * d + f;
+          let t = k - m + t0; for (let q = 0; q < 4; q++) { const g = d2 + d3 * t + d4 * t * t / 2; if (g) t -= (d1 + d2 * t + d3 * t * t / 2 + d4 * t * t * t / 6) / g; }
+          if (Math.abs(t - (k - m)) > 1) continue;
+          const v = c + d1 * t + d2 * t * t / 2 + d3 * t * t * t / 6 + d4 * t * t * t * t / 24;
+          if (i) { if (v < y0) y0 = v; if (v > y1) y1 = v; } else { if (v < x0) x0 = v; if (v > x1) x1 = v; }
+        }
+      }
       else if (e.t === 'text') P(e.p);
     }
     return x0 <= x1 ? [x0, x1, y0, y1] : null;
