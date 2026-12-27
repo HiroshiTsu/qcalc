@@ -130,7 +130,7 @@ const C = counter('SN');
     const w = [await under('a.svg', '<svg xmlns="http://www.w3.org/2000/svg">' + R + '<use href="#gone"/><circle r="5vw"/></svg>'),
       await under('a.dxf', '0 SECTION 2 ENTITIES 0 LINE 10 0 20 0 11 5 21 5 0 INSERT 2 Nut 10 0 20 0 0 INSERT 2 Nut 10 1 20 0'.split(' ').join('\n')),
       await under('a.obj', 'v 0 0 0\nv 1 0 0\nv 1 1 0\nf 1 2 3\nf 1 2\nl 1 2\nl 2 3\n')];
-    C.check('SN12', 'the words under the drawing', w.join(' // ') === 'Not drawn: 1 references to parts that are not in the file (gone) / Not drawn, all or in part: 1 shapes with no size or with values that cannot be read // Not drawn: 2 references to parts that are not in the file (Nut) / The file ends early: what came after is missing // Not drawn: lines 2 / Not drawn, all or in part: 1 shapes with no size or with values that cannot be read', w);
+    C.check('SN12', 'the words under the drawing', w.join(' // ') === 'Not drawn: 1 reference to a part that is not in the file (gone) / Not drawn, in whole or in part: 1 shape with no size or with a value that cannot be read // Not drawn: 2 references to parts that are not in the file (Nut) / The file ends early: what came after is missing // Not drawn: lines 2 / Not drawn, in whole or in part: 1 shape with no size or with a value that cannot be read', w);
     const pa = await H.page.evaluate(() => {
       let seed = 1222; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
       const num = () => { const v = (rnd(400) - 200) / 10; return [String(v), String(v), v.toExponential(), (v * 1000) + 'e-3', '.5', '-.5', '1E1'][rnd(7)]; }, r = () => String(1 + rnd(20)), flag = () => rnd(2);

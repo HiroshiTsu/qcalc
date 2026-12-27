@@ -250,12 +250,12 @@ tests/ui/test-ansonce210.js	6
 tests/ui/test-ansprec201.js	1
 tests/ui/test-ansrace221.js	6
 tests/ui/test-anstool210.js	7
-tests/ui/test-answerbars221.js	1
-tests/ui/test-answerforms221.js	1
+tests/ui/test-answerbars221.js	2
+tests/ui/test-answerforms221.js	9
 tests/ui/test-antigiac210.js	6
 tests/ui/test-approxsetting210.js	5
 tests/ui/test-ar200.js	8
-tests/ui/test-arctext231.js	1
+tests/ui/test-arctext231.js	5
 tests/ui/test-arfil210.js	1
 tests/ui/test-aria230.js	1
 tests/ui/test-aria39.js	115
@@ -264,10 +264,10 @@ tests/ui/test-auto200.js	12
 tests/ui/test-avgtarget210.js	1
 tests/ui/test-backup210.js	1
 tests/ui/test-backupdigits210.js	4
-tests/ui/test-bareargs221.js	1
+tests/ui/test-bareargs221.js	8
 tests/ui/test-bars221.js	8
-tests/ui/test-basedigits-n44.js	1
-tests/ui/test-bigicons231.js	1
+tests/ui/test-basedigits-n44.js	13
+tests/ui/test-bigicons231.js	3
 tests/ui/test-bits200.js	4
 tests/ui/test-boot200.js	7
 tests/ui/test-boxtap230.js	1
@@ -276,13 +276,13 @@ tests/ui/test-cad3d200.js	6
 tests/ui/test-cadfix200.js	9
 tests/ui/test-cadload221.js	1
 tests/ui/test-cadm200.js	8
-tests/ui/test-cadmesh231.js	1
+tests/ui/test-cadmesh231.js	6
 tests/ui/test-cadpro200.js	6
 tests/ui/test-cadrev200.js	8
-tests/ui/test-cadsize231.js	1
+tests/ui/test-cadsize231.js	7
 tests/ui/test-cadstep200.js	7
 tests/ui/test-cadsvg221.js	7
-tests/ui/test-cadsvgcss221.js	1
+tests/ui/test-cadsvgcss221.js	15
 tests/ui/test-calcarea200.js	7
 tests/ui/test-calculus-sweep221.js	1
 tests/ui/test-caretsight230.js	1
@@ -302,15 +302,15 @@ tests/ui/test-convertanswer221.js	1
 tests/ui/test-convfirst230.js	6
 tests/ui/test-convwhole210.js	4
 tests/ui/test-copyexpr221.js	4
-tests/ui/test-copythird231.js	1
+tests/ui/test-copythird231.js	9
 tests/ui/test-coulombs221.js	7
 tests/ui/test-csvappend210.js	10
 tests/ui/test-csvkept210.js	7
 tests/ui/test-csvresults210.js	1
 tests/ui/test-curbig231.js	6
-tests/ui/test-datadefs230.js	1
+tests/ui/test-datadefs230.js	2
 tests/ui/test-dataguide210.js	7
-tests/ui/test-datetool210.js	1
+tests/ui/test-datetool210.js	6
 tests/ui/test-defedit231.js	1
 tests/ui/test-defineans222.js	1
 tests/ui/test-defineletters221.js	1
@@ -332,6 +332,10 @@ tests/ui/test-entrywalk230.js	1
 tests/ui/test-equation232.js	1
 tests/ui/test-everyscreen230.js	1
 tests/ui/test-exprboxes230.js	1
+tests/ui/test-exprboxes230.js --part 1	4
+tests/ui/test-exprboxes230.js --part 2	4
+tests/ui/test-exprboxes230.js --part 3	4
+tests/ui/test-exprboxes230.js --part 4	4
 tests/ui/test-exprkeys230.js	1
 tests/ui/test-exprrows220.js	23
 tests/ui/test-failed-kept221.js	5
@@ -414,7 +418,7 @@ tests/ui/test-keptvalues230.js	9
 tests/ui/test-known230.js	1
 tests/ui/test-la200.js	9
 tests/ui/test-lang122.js	1
-tests/ui/test-langinput210.js	1
+tests/ui/test-langinput210.js	4
 tests/ui/test-largetouch230.js	1
 tests/ui/test-last230.js	1
 tests/ui/test-last3-231.js	1
@@ -437,7 +441,7 @@ tests/ui/test-lowkeys230.js	1
 tests/ui/test-lowscreen221.js	1
 tests/ui/test-lowscreen230.js	1
 tests/ui/test-mach200.js	11
-tests/ui/test-manual200.js	1
+tests/ui/test-manual200.js	23
 tests/ui/test-margin210.js	1
 tests/ui/test-mathdisplay210.js	13
 tests/ui/test-mathlive210.js	18
@@ -592,15 +596,15 @@ tests/ui/test-tech210.js	1
 tests/ui/test-testd200.js	6
 tests/ui/test-textbook222.js	1
 tests/ui/test-textbookback230.js	3
-tests/ui/test-textdot232.js	1
-tests/ui/test-toolcsv210.js	1
+tests/ui/test-textdot232.js	4
+tests/ui/test-toolcsv210.js	6
 tests/ui/test-toolexamples221.js	1
 tests/ui/test-toolfields221.js	1
 tests/ui/test-toolgarbage221.js	1
 tests/ui/test-toolkeep221.js	1
 tests/ui/test-toollines231.js	1
 tests/ui/test-toolmanual221.js	1
-tests/ui/test-toolnum210.js	1
+tests/ui/test-toolnum210.js	5
 tests/ui/test-toolnumlines210.js	1
 tests/ui/test-toolopts221.js	1
 tests/ui/test-toolsjump221.js	9
@@ -617,8 +621,8 @@ tests/ui/test-uiaudit221.js	1
 tests/ui/test-uifix221.js	11
 tests/ui/test-uiimprove221.js	4
 tests/ui/test-undo221.js	1
-tests/ui/test-undodefs221.js	1
-tests/ui/test-undowords221.js	1
+tests/ui/test-undodefs221.js	4
+tests/ui/test-undowords221.js	4
 tests/ui/test-unitbuttons220.js	6
 tests/ui/test-unitcount210.js	1
 tests/ui/test-unitdiff210.js	7
@@ -628,6 +632,9 @@ tests/ui/test-unitpick231.js	1
 tests/ui/test-unknownfn210.js	7
 tests/ui/test-unread221.js	1
 tests/ui/test-upgrade221.js	14
+tests/ui/test-upgrade221.js FROM=2.2.0	14
+tests/ui/test-upgrade221.js FROM=2.2.1	14
+tests/ui/test-upgrade221.js FROM=2.3.0	14
 tests/ui/test-valueopts221.js	1
 tests/ui/test-variableexact210.js	6
 tests/ui/test-varorder210.js	10

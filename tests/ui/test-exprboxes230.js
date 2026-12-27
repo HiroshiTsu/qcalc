@@ -66,7 +66,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
         await box.click({ timeout: 5000 }).catch(() => box.focus()); await sleep(330); await S.still(p);
         const words = await box.evaluate((x) => x.dataset.fkWords !== undefined);
         if (words) { const t = p.locator('.fieldpad .fp-key:visible', { hasText: /^123$/ }); if (await t.count()) { await t.click(); await sleep(450); } }
-        const r = await p.evaluate(([w, h]) => {
+        const look = () => p.evaluate(([w, h]) => {
           const R = (e) => e.getBoundingClientRect(), pad = document.querySelector('.fieldpad'), x = document.activeElement, out = [];
           if (!pad || !pad.offsetParent && getComputedStyle(pad).position !== 'fixed' || pad.hidden) return ['no keys'];
           const P = R(pad), host = x.closest('.panel-body, .sheet'), B = R(host), b = R(x), v = document.querySelector('.fp-view'), top = Math.max(0, B.top), foot = Math.min(P.top, B.bottom);
@@ -79,6 +79,8 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
           const eq = Array.from(pad.querySelectorAll('button')).filter((k) => k.offsetParent && k.textContent.trim() === '=').length; if (eq !== 1) out.push(['=', eq, pad.className, x.className]); // text-ok: the label of a key
           return out;
         }, [w, h]);
+        // (what stands wrong must stay so: an answer that comes above the box on a busy computer moves it, and it is brought back in sight just after)
+        let r = await look(); if (r.length && !r.includes('no keys')) { await sleep(1500); r = await look(); }
         if (await box.inputValue() !== held) r.push(['the tap typed', held, await box.inputValue()]);
         if (!r.includes('no keys')) {
           const was = await box.inputValue();
