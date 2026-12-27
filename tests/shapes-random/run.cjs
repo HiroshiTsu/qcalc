@@ -1,0 +1,14 @@
+// The cases of make.py typed into the tools of the shapes, and the answers read. See make.py.
+const fs=require('fs'),{chromium}=require('playwright'),{open}=require('../ui/lib-review210.js');const [url,inp,out]=process.argv.slice(2),A=JSON.parse(fs.readFileSync(inp));
+(async()=>{const b=await chromium.launch(),C={errors:[]};let H,p,last='';const res=[];
+for(const [i,c] of A.entries()){try{if(!H||c.tool!==last||i%60===0){if(H)await H.ctx.close();const ang=['deg','rad','gra'][(i/60|0)%3];H=await open(b,url,C,{lang:'en',locale:'en-US',tz:'UTC',pro:'all',store:{settings:{angle:ang}}});p=H.page;await p.waitForTimeout(1500);await H.tool(c.tool);await p.waitForTimeout(500);last=c.tool;}
+const r=await p.evaluate(async(c)=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms)),P=()=>[...document.querySelectorAll('.panel.open')].pop(),vis=(q)=>[...P().querySelectorAll(q)].filter(x=>x.offsetParent);
+const [nm,hd]=c.name.split('|'),base=nm==='Sphere tank'?'Sphere':nm;const more=vis('.geo-more').find(x=>/^More/.test(x.textContent));if(more){more.click();await w(40)}
+const chip=vis('.geo-chip').find(x=>x.lastChild.textContent===base);if(!chip)return{err:'chip '+vis('.geo-chip').map(x=>x.textContent).join('|')};chip.click();await w(30);
+const sel=(l,v)=>{const s=[...P().querySelectorAll('select')].find(x=>x.getAttribute('aria-label')===l);if(s){const o=[...s.options].find(o=>o.value===v||(v&&o.textContent===v));s.value=o?o.value:v;s.dispatchEvent(new Event('change',{bubbles:true}))}};sel('Unit of the lengths',c.unit);await w(20);sel('Unit of the volumes',c.vu);await w(20);sel('Unit of the areas',c.au);await w(20);
+const rd=vis('.geo-rd button').find(x=>x.textContent===(c.dia?'Diameter':'Radius'));if(rd&&!rd.classList.contains('on')){rd.click();await w(20)}
+if(c.tool==='tanks'&&/^Cylinder/.test(base)){const t=hd||'Flat',q=[...P().querySelectorAll('button')].find(x=>x.textContent.replace('  ⭐','')===t);if(!q)return{err:'head '+t};if(!q.classList.contains('on')){q.click();await w(40)}}
+const F=P().querySelector('input[data-p]').closest('.panel')||P();for(const [k,v] of Object.entries(c.v)){const x=[...P().querySelectorAll('input[data-p]')].find(x=>x.dataset.p===k);if(!x)return{err:'size '+k};x.value=v;x.dispatchEvent(new InputEvent('input',{bubbles:true}))}
+const rd1=()=>vis('.geo-row:not(.geo-wrow)').map(x=>x.dataset.value||('?'+x.querySelector('.geo-val').textContent));const settle=async()=>{await w(260);let t='',s=0;for(let k=0;k<260;k++){await w(40);const O=vis('.geo-out')[0],u=JSON.stringify(rd1())+P().querySelector('.geo-msg').textContent,busy=O&&O.inert||/…/.test(O.innerText);if(!busy&&u===t){if(++s>=(t.includes("?—")?40:5))return}else s=0;t=u}};await settle();
+const o={rows:rd1(),msg:vis('.geo-msg').map(x=>x.textContent).join('|')};return o},c);res.push(r)}catch(e){res.push({err:e.message.slice(0,200)});H=null}fs.writeFileSync(out,JSON.stringify(res))}
+console.log('END',res.length,C.errors.slice(0,3).join('|'));await b.close()})()
