@@ -5,6 +5,19 @@
 
 **手で始める workflow は、既定のブランチ（main）にファイルがないと「Run workflow」のボタンが出ない**（GitHub の決まり）。main に .github/workflows/full-test.yml があれば、ボタンで流すブランチ（integration/… や release/…）を選べ、そのブランチの full-test.yml と tests/ci/ が使われる。main に入れるのはオーナーの承認が要る（D-048 の形）。流すブランチには ci/full-test の中身（tests/ci/、tests/server/ の直し）も入っている必要がある。
 
+## push ごとの試験（.github/workflows/check.yml、2.3.2 から）
+
+| 枝 | 流れる組 |
+|---|---|
+| 作業の枝：feature/・fix/・refactor/・test/・docs/・plan/・spike/・store/・build/・perf/ | 速い組：check・guard・reading（fix/・feature/・refactor/ は merged も）。約 30 分の計算機の時間 |
+| まとめる枝：feature/names-…、次の版の枠、stage/・review/・integration/・release/・main、そのほかの名前。プルリクエスト | 全部（mutate・invariants・walk・ui・shape も） |
+| 作業の枝で、コミットの文に `[all checks]` がある push | 全部 |
+
+- 速い組は、次の push が来ると止まる。遅い組（まとめる枝では reading も）は終わりまで流れ、いちばん新しい push が後ろで待つ。
+- 枠を作る時は stage/<版> と名付ける。違う名前（feature/next-233 など）なら、check.yml の一覧（7 か所）に書く。どちらでも、merged の `INTEGRATION` を新しい枠にする。`node tests/ci/scope.cjs` が、書き忘れを言う。
+- `node tests/ci/scope.cjs <枝の名前>` で、その枝で流れる組が分かる。
+- なぜこの形か、減らしても見逃さないことの確かめ：handoff/integration/feature-next-38.md。
+
 ## 流れ（.github/workflows/full-test.yml）
 
 | job | 何をするか | runner |
