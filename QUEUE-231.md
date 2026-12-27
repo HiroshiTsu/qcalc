@@ -113,3 +113,4 @@
 - QCalc実装6（22:2x、枝 fix/more-6h-231、基点 fix/more-6g-231）：声・言葉で打つ式：数を言葉で書いた物（英語は num2words、日本語は漢数字）と、ふつうの言い回しを無作為に作り、読んだ式の値が同じかを見る。 **済：fix/more-6h-231 = c06097426（次の版。6d〜6g と scales も入っている）。高 3 件（MO-1：5 dollars 50 cents が 2.5 $²、VO-1：a thousand times 3 が 3 ka、cent fois 3 が ¥4.7）と、「1 つの」「半分の」を 7 言語で。**
 - QCalc実装6（23:2x、枝 fix/more-6h-231）：レビュー担当の頼み：「1 つの」の言葉（un metro、una hora、eine Stunde、un'ora、satu meter、半分の meia hora も）をほかの言語でも読む。声・言葉の式（VO-1〜4）と一緒に。 **済：fix/more-6h-231 = c06097426（次の版。6d〜6g と scales も入っている）。高 3 件（MO-1：5 dollars 50 cents が 2.5 $²、VO-1：a thousand times 3 が 3 ka、cent fois 3 が ¥4.7）と、「1 つの」「半分の」を 7 言語で。**
 - QCalc実装5（23:5x、枝 fix/more-5b-231、基点 02f2b612）：「データを書き出す」のファイルと履歴の CSV を、言語と小数点の書き方が違う電話で読む（ja「.」⇄ de・es「,」）。式・答え・#n × 3・計算メモ・道具の欄・グラフ・メモリが同じ値かを見る。
+- QCalc実装2（0:0x、枝 fix/more-2b-231、基点 feature/next-40b）：% と単位の付いた答えの見え方。`1/8 to %` が「(12.5)%」とかっこ付きで出る。画面の数式・履歴の文字・コピー・CSV の 4 か所を、無作為の式で読み直し、同じ値で、要らないかっこが無いかを見る。
