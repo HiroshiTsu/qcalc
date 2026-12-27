@@ -40,7 +40,7 @@
 ## 流した試験
 - test-aria39（新しい試験、ja・es・en）：115 合格。直す前（4cb8e917、ja だけ）は 17 合格・22 不合格。
 - 画面の試験（全部合格）：aria230（473）、simp200、logic200、sets200、circ200、graph200、auto200、mach200、num200、emb200、gfx200、gfxmore200、prac200、input200、link200、reuse200、pdatm200、algo200、mgmt200、syn200、testd200、convertanswer221、convwhole210、fuelexpr210、last8231、orwords231、similar5-231、watools231、walkfix221、uifix221、unitpick231、toolvalues230、histtable220、refsgate221、ownunits230。
-- 最後の直しの前に流した物：mach200〜testd200（道具の枠を最後に変える前）。後で変えたのは、記号の名前の取り方と CSS の 1 行だけ。
+- 道具の枠を最後に変えた後に、mach200〜testd200 の 12 本ももう一度流した（全部合格）。
 - check.yml の段 100 のうち、落ちたのは 3（FN-03、FN03・LA01、TG02）。どれも 4cb8e917 でも同じに落ち、fix/gates-231 で直る。
 - npm test、typecheck、ratchet、parts、function-map 合格。全体試験、20 万桁の回帰、APK、実機は流していない（計算の値に触れていない）。
 

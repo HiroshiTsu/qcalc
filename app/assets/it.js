@@ -5327,6 +5327,9 @@
   // the cells of a tape around the head (a window), the head marked
   function tapeCells(t, lo, head, blank, from, to) {
     const row = el('div', { class: 'it-tape it-tm-tape', role: 'img', 'aria-label': T('t.tape.c51c55', 'Tape', 'テープ') });
+    // ((2.3.2, feature/next-42, TB-10) what is on the tape and where the head is, in its name: it was only "Tape")
+    const at = (i) => (i - lo >= 0 && i - lo < t.length ? t[i - lo] : blank); let l = from, r = to; while (l < head && at(l) === blank) l++; while (r > head && at(r) === blank) r--;
+    row.setAttribute('aria-label', T('t.tape.c51c55', 'Tape', 'テープ') + ': ' + Array.from({ length: r - l + 1 }, (x, k) => (at(l + k) === blank ? '_' : at(l + k))).join(' ') + ', ' + T('t.head.e5ffd1', 'Head', 'ヘッド') + ' ' + (head - l + 1) + ': ' + (at(head) === blank ? '_' : at(head)));
     for (let i = from; i <= to; i++) { const c = i - lo >= 0 && i - lo < t.length ? t[i - lo] : blank; row.append(el('span', { class: 'it-cell' + (i === head ? ' head' : '') + (c === blank ? ' end' : ''), text: c === blank ? '□' : c })); }
     return row;
   }

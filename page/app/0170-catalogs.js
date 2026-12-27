@@ -285,7 +285,7 @@
   function openCatalog(kind, cat) {
     const p = panel('cat-' + kind, CATALOG_TITLE[kind], (p) => {
       const search = el('input', { class: 'search', type: 'search', placeholder: tr('t.search-name-description.278c60', 'Search (name, description)', '検索（名前・説明）'), autocomplete: 'off' });
-      const cats = el('div', { class: 'cats' });
+      const cats = el('div', { class: 'cats', role: 'group', 'aria-label': tr('t.go-to-a-part-of-the-list.d7f11e', 'Go to a part of the list', '一覧の場所へ移動') });
       const count = el('div', { class: 'count' });
       const list = el('div');
       p.body.append(listTabs(kind), search, cats, count, list);
@@ -313,7 +313,7 @@
         if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('t.showing-the-first-400-items.2ce42d', 'Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
         for (const b of cats.children) {
           const on = b.dataset.cat === p.state.cat;
-          b.classList.toggle('on', on);
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); // ((2.3.2, feature/next-42, TB-11) the choice was only a colour)
           // the row of categories scrolls sideways: keep the chosen one in view
           if (on) {
             const cr = cats.getBoundingClientRect(), br = b.getBoundingClientRect();

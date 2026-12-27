@@ -2813,7 +2813,7 @@
         () => { PROG.signed = !PROG.signed; progSave(); progPaint(); })));
     const vals = el('div', { class: 'prog-vals' });
     for (const b of [16, 10, 8, 2]) {
-      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'no whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
+      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-pressed': String(b === PROG.ib), 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'no whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
         el('b', { text: BASE_LABEL[String(b)] }), el('span', { class: 'pv-n', text: P ? P[b] : '—' }));
       if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('t.copied.918ed5', 'Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
       vals.append(x);
@@ -6716,9 +6716,9 @@
     if (F.dirs) {
       const seg = CF.nodes.seg = el('div', { class: 'seg cf-seg', role: 'group', 'aria-label': tr('t.direction.fd8e45', 'Direction', '近づき方') });
       for (const [d, t] of [['', tr('t.both-sides.d7031f', 'Both sides', '両側')], ['1', tr('t.from-the-right.2e047e', 'From the right (+)', '右から（+）')], ['−1', tr('t.from-the-left.e09808', 'From the left (−)', '左から（−）')]]) {
-        const b = tapButton({ text: t }, () => { CF.dir = d; for (const x of seg.children) x.classList.toggle('on', x === b); formChanged(); });
+        const b = tapButton({ text: t }, () => { CF.dir = d; for (const x of seg.children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); } formChanged(); }); // (TB-11)
         b.dataset.d = d;
-        b.classList.toggle('on', d === CF.dir);
+        b.classList.toggle('on', d === CF.dir); b.setAttribute('aria-pressed', String(d === CF.dir));
         seg.append(b);
       }
       body.append(seg);
@@ -9941,7 +9941,9 @@
         row.shown = shown;
         val.textContent = '';
         showResult(val, resultText(r));
-        n.setAttribute('aria-label', row.label + ': ' + shown);
+        // ((2.3.2, feature/next-42, TB-9) as it is drawn, in words: 1.111 × 10⁵ was "1.111E5")
+        const said = /** @type {HTMLElement} */ (val.cloneNode(true)); for (const x of said.querySelectorAll('[aria-hidden=true]')) x.remove();
+        n.setAttribute('aria-label', row.label + ': ' + (said.textContent.replace(/\s+/g, ' ').replace(/^ ?= /, '').trim() || shown));
       } catch (e) { n.remove(); }
     }
     if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について出せるものはありません') }));
@@ -12390,7 +12392,7 @@
       if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title, 'data-name': name || null }));
       for (const [key, label, cls] of actions) {
         // ((2.2.1, K10) its key on the button too: the tests find it in any language)
-        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
+        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, 'aria-current': cls === 'on' ? 'true' : undefined, onclick: () => closeSheet(key) }));
       }
       sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
       sheetResolve = resolve;
@@ -13363,7 +13365,7 @@
   function openCatalog(kind, cat) {
     const p = panel('cat-' + kind, CATALOG_TITLE[kind], (p) => {
       const search = el('input', { class: 'search', type: 'search', placeholder: tr('t.search-name-description.278c60', 'Search (name, description)', '検索（名前・説明）'), autocomplete: 'off' });
-      const cats = el('div', { class: 'cats' });
+      const cats = el('div', { class: 'cats', role: 'group', 'aria-label': tr('t.go-to-a-part-of-the-list.d7f11e', 'Go to a part of the list', '一覧の場所へ移動') });
       const count = el('div', { class: 'count' });
       const list = el('div');
       p.body.append(listTabs(kind), search, cats, count, list);
@@ -13391,7 +13393,7 @@
         if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('t.showing-the-first-400-items.2ce42d', 'Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
         for (const b of cats.children) {
           const on = b.dataset.cat === p.state.cat;
-          b.classList.toggle('on', on);
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); // ((2.3.2, feature/next-42, TB-11) the choice was only a colour)
           // the row of categories scrolls sideways: keep the chosen one in view
           if (on) {
             const cr = cats.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -16757,7 +16759,7 @@
     if (R.asked && clock.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
     revLit(R);
   }
-  function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
+  function revLit(R) { if (P.revBtn && R) P.revBtn.setAttribute('aria-pressed', String(P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText))); }
   function revTo3d() {
     const U = P.areaUI, R = U && U.rev;
     if (!R) return;
@@ -32322,6 +32324,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         b._v = v || null;
         b.textContent = blank || !v ? '' : v.ok ? v.shown : v.err;
         b.classList.toggle('bad', !!v && !v.ok && !blank);
+        // ((2.3.2, feature/next-42, TB-8) its name had the column and the row, never the value: a screen reader could not read an answer of the table)
+        if (!b.dataset.at) b.dataset.at = b.getAttribute('aria-label') || '';
+        b.setAttribute('aria-label', b.dataset.at + (b.textContent ? tr('t.x.d3bc9a', ', ', '、') + b.textContent : ''));
       };
       const runTable = async () => {
         if (!isTable()) return;

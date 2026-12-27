@@ -961,7 +961,7 @@
       if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title, 'data-name': name || null }));
       for (const [key, label, cls] of actions) {
         // ((2.2.1, K10) its key on the button too: the tests find it in any language)
-        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
+        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, 'aria-current': cls === 'on' ? 'true' : undefined, onclick: () => closeSheet(key) }));
       }
       sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
       sheetResolve = resolve;

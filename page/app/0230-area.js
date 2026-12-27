@@ -117,7 +117,7 @@
     if (R.asked && clock.now() - R.asked < 60000) { R.asked = 0; toast(t, 4000); }
     revLit(R);
   }
-  function revLit(R) { if (P.revBtn && R) P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText); }
+  function revLit(R) { if (P.revBtn && R) P.revBtn.setAttribute('aria-pressed', String(P.revBtn.classList.toggle('on', !R.box.hidden && canTurn() && !R.failText))); }
   function revTo3d() {
     const U = P.areaUI, R = U && U.rev;
     if (!R) return;

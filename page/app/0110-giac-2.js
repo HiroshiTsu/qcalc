@@ -398,9 +398,9 @@
     if (F.dirs) {
       const seg = CF.nodes.seg = el('div', { class: 'seg cf-seg', role: 'group', 'aria-label': tr('t.direction.fd8e45', 'Direction', '近づき方') });
       for (const [d, t] of [['', tr('t.both-sides.d7031f', 'Both sides', '両側')], ['1', tr('t.from-the-right.2e047e', 'From the right (+)', '右から（+）')], ['−1', tr('t.from-the-left.e09808', 'From the left (−)', '左から（−）')]]) {
-        const b = tapButton({ text: t }, () => { CF.dir = d; for (const x of seg.children) x.classList.toggle('on', x === b); formChanged(); });
+        const b = tapButton({ text: t }, () => { CF.dir = d; for (const x of seg.children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); } formChanged(); }); // (TB-11)
         b.dataset.d = d;
-        b.classList.toggle('on', d === CF.dir);
+        b.classList.toggle('on', d === CF.dir); b.setAttribute('aria-pressed', String(d === CF.dir));
         seg.append(b);
       }
       body.append(seg);

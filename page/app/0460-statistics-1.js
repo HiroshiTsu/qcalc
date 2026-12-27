@@ -1236,6 +1236,9 @@
         b._v = v || null;
         b.textContent = blank || !v ? '' : v.ok ? v.shown : v.err;
         b.classList.toggle('bad', !!v && !v.ok && !blank);
+        // ((2.3.2, feature/next-42, TB-8) its name had the column and the row, never the value: a screen reader could not read an answer of the table)
+        if (!b.dataset.at) b.dataset.at = b.getAttribute('aria-label') || '';
+        b.setAttribute('aria-label', b.dataset.at + (b.textContent ? tr('t.x.d3bc9a', ', ', '、') + b.textContent : ''));
       };
       const runTable = async () => {
         if (!isTable()) return;

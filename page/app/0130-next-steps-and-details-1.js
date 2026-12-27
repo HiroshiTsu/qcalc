@@ -635,7 +635,9 @@
         row.shown = shown;
         val.textContent = '';
         showResult(val, resultText(r));
-        n.setAttribute('aria-label', row.label + ': ' + shown);
+        // ((2.3.2, feature/next-42, TB-9) as it is drawn, in words: 1.111 × 10⁵ was "1.111E5")
+        const said = /** @type {HTMLElement} */ (val.cloneNode(true)); for (const x of said.querySelectorAll('[aria-hidden=true]')) x.remove();
+        n.setAttribute('aria-label', row.label + ': ' + (said.textContent.replace(/\s+/g, ' ').replace(/^ ?= /, '').trim() || shown));
       } catch (e) { n.remove(); }
     }
     if (live() && !list.children.length) list.append(el('div', { class: 'dt-none', text: tr('t.nothing-more-to-show-for.8f7580', 'Nothing more to show for this result', 'この結果について出せるものはありません') }));
