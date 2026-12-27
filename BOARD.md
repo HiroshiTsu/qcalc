@@ -2553,6 +2553,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - 12-27 11:xx **QCalc実装6**：WA-5・WA-4・WA-6 は 3 件とも先端で本当に起きた。直して fix/wa-android-231 に 1 件ずつ push（db42075f・e05e7424・0ae2f8dc）。page/app の保存の入口を saveText（0560）の 1 つにした（0340・0440・0460・0550・0570 の保存の行を触った）。次は WA-8〜11。
 - - 12-27 09:4x **QCalc実装6**：WA-5・WA-4・WA-6・WA-8〜11 を fix/wa-android-231（基点 d57eb4a9）で直す。触る所：MainActivity.java の保存、Pro.java、src-billing の PlayBilling.java、送る前の JS の文字（0030 か engine-bridge.js）、third_party/SHA256SUMS・fetch-sources.sh、check-engine-libs.py、README（英・日）、tests/java、handoff/integration/device-231.md。ストアの絵の撮り直しは最後の版の後。
 - - 12-27 06:4x **QCalc実装6**：電話の絵は A のまま（オーナー、06:41。枠のない C も見せて聞いた）。store/growth-1226 の final/ はそのまま使える。残りは、2.3.1 の最後の版での撮り直しだけ。
 - - 12-27 **QCalc実装6**：ストアの絵が 12 の掲載情報ぶんできた（store/growth-1226 の store/growth-1226/final/、1 つに 22 枚：電話 8、7 インチ 6、10 インチ 6、大きな絵、YouTube の表紙）。画面は feature/names-231 f1c37c6c。最後の版では make.sh <アプリの作業コピー> all で撮り直す。対策の順番の表は handoff/growth-1226/README.md、サイトと README の案は同じ枝の docs/index.html・README.md・README.ja.md。Play・YouTube・GitHub の設定には触っていない。
