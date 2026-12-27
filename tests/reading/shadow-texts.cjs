@@ -40,6 +40,8 @@ const split = (s) => { // (";" parts them, but not one in brackets or in quotes)
 // the lines whose brackets do not close are parted at every ";"
 const hand = () => HAND.trim().split('\n').flatMap((l) => (/\(;\)|\[1;\[|sin\(;/.test(l) ? l.split(/[;；]/).map((x) => x.trim()).filter(Boolean) : split(l)));
 
+const TOOL = require('./manual-says.cjs').NOT_ONE.filter(([, why]) => /for the tool (?:of the schedule|that traces)/.test(why)).map(([r]) => r);
+if (TOOL.length !== 2) throw new Error('manual-says.cjs: the inputs of the tools are not found');
 function manual(lang) {
   const s = read('manual/src/' + lang + '.txt'), out = new Set();
   for (const m of s.matchAll(/`([^`\n]{1,200})`/g)) { const t = m[1].trim(); if (!/^[=≈]\s|→$|\\frac|\[\[|…$/.test(t)) out.add(t); }
@@ -100,7 +102,8 @@ const GROUPS = {
   hand: () => hand().map((t) => ({ t })),
   handcomma: () => hand().map((t) => ({ t: t.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2'), comma: true })),
   problems: () => json('handoff/reviews/problems/development-800.json').concat(json('handoff/reviews/problems/development-extra-220.json')).filter((p) => p.qcalc_candidate).map((p) => ({ t: p.qcalc_candidate, id: p.id })),
-  manual: () => LANGS.flatMap((l) => manual(l).map((t) => ({ t, comma: COMMA.has(l) && !/\d\.\d/.test(t), id: l }))),
+  // (not what is typed into a tool, `build 3/5/10` of the schedule: manual-says.cjs has the list)
+  manual: () => LANGS.flatMap((l) => manual(l).filter((t) => !TOOL.some((r) => r.test(t))).map((t) => ({ t, comma: COMMA.has(l) && !/\d\.\d/.test(t), id: l }))),
   dict: () => Object.entries(json('manual/symbols/dict.json').symbols).flatMap(([id, s]) => (s.examples || []).map((x) => ({ t: x.input, angle: x.angle, id }))),
   app: () => app().map((t) => ({ t, loose: true })),
   before: (n, seed) => before(n, seed, 'dot').map((t) => ({ t })),
