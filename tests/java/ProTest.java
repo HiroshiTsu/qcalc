@@ -15,8 +15,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * (2.3.1, WA-4) Who has QCalc Pro: Pro and PlayBilling of the app with a stand-in for Google Play (stubs/). A failure of Google Play
- * gives and takes nothing; and what was bought, or given to the users of the versions before Pro, stays. Run by tests/java/run.sh, once with PlayBilling in the build and once without ("none").
+ * (2.3.1, WA-4, WA-6) Who has QCalc Pro: Pro and PlayBilling of the app with a stand-in for Google Play (stubs/). A failure of Google Play
+ * gives and takes nothing; an answer older than what is known changes nothing; and what was bought, or given to the users of the versions
+ * before Pro, stays. Run by tests/java/run.sh, once with PlayBilling in the build and once without ("none").
  */
 public class ProTest {
     static int passed, failed;
@@ -81,7 +82,7 @@ public class ProTest {
         if (args.length > 0) none();
         else billing();
         System.out.println(passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == (args.length > 0 ? 2 : 8) ? 0 : 1);
+        System.exit(failed == 0 && passed == (args.length > 0 ? 2 : 18) ? 0 : 1);
     }
 
     /** A build without PlayBilling: nothing is locked, and who uses it is a user of before Pro. */
@@ -145,5 +146,71 @@ public class ProTest {
         }
         check("PR08", "the connection that throws is a failure like the others, and the next one is made", thrown, SORRY + " / " + NONE);
 
+        // WA-6: the order of the answers
+        c = phone(false);
+        BillingClient.hold = true;
+        a = new App(c);
+        update(PAID);
+        String bought = a.state();
+        BillingClient.answer(0, BillingResponseCode.OK, EMPTY);
+        check("PR09", "asked before the purchase, answered after it: Pro stays, also at the next start", bought + ", " + a.state() + ", " + start(c), "play pro, play pro, play pro");
+        a.pro.refresh();
+        BillingClient.answer(BillingClient.asked.size() - 1, BillingResponseCode.OK, EMPTY);
+        check("PR10", "asked after it, and there is none any more (a refund): Pro ends", a.state(), "play free");
+        c = phone(false);
+        BillingClient.hold = true;
+        a = new App(c);
+        a.pro.refresh();
+        BillingClient.answer(1, BillingResponseCode.OK, PAID);
+        BillingClient.answer(0, BillingResponseCode.OK, EMPTY);
+        check("PR11", "two questions answered in the other order: the later one counts", a.state(), "play pro");
+        a.pro.refresh();
+        BillingClient.answer(2, BillingResponseCode.NETWORK_ERROR, EMPTY);
+        check("PR12", "a question that failed takes nothing away", a.state(), "play pro");
+        update(one("something_else", Purchase.PurchaseState.PURCHASED));
+        check("PR13", "a purchase of another product says nothing of Pro", a.state(), "play pro");
+
+        c = phone(false);
+        c.getSharedPreferences("pro", 0).edit().putBoolean("era", true).putBoolean("owned", true).apply();
+        BillingClient.hold = true;
+        a = new App(c);
+        App b = new App(c); // (the screen made again)
+        a.pro.end();
+        int said = a.said.size();
+        BillingClient.answer(1, BillingResponseCode.OK, PAID);
+        BillingClient.answer(0, BillingResponseCode.OK, EMPTY);
+        check("PR14", "an answer to a screen that is gone changes nothing and is not told", b.state() + " " + (a.said.size() - said) + ", " + start(c), "play pro 0, play pro");
+
+        c = phone(false);
+        BillingClient.hold = true;
+        a = new App(c);
+        a.pro.restore();
+        a.pro.refresh();
+        BillingClient.answer(2, BillingResponseCode.OK, EMPTY);
+        BillingClient.answer(1, BillingResponseCode.OK, EMPTY);
+        if (BillingClient.asked.size() > 3) BillingClient.answer(3, BillingResponseCode.OK, EMPTY);
+        check("PR15", "Restore whose answer came too late is asked again, and answered once", a.messages(), NONE);
+
+        c = phone(false);
+        BillingClient.holdConnect = true;
+        a = new App(c);
+        a.pro.restore();
+        a.pro.end();
+        BillingClient.hold = true;
+        BillingClient.connections.get(0).run();
+        check("PR16", "connected after the end: what waited is not asked", BillingClient.asked.size() + a.messages(), "0");
+
+        c = phone(false);
+        BillingClient.hold = true;
+        a = new App(c);
+        update(one(Pro.PRODUCT_ID, Purchase.PurchaseState.PENDING));
+        String waits = a.state();
+        a.pro.refresh();
+        BillingClient.answer(1, BillingResponseCode.OK, PAID);
+        check("PR17", "paid later: pending, then Pro", waits + ", " + a.state(), "play free pending, play pro");
+        BillingClient.answer(0, BillingResponseCode.OK, null);
+        a.pro.refresh();
+        BillingClient.answer(2, BillingResponseCode.OK, null);
+        check("PR18", "an answer without a list is no answer", a.state(), "play pro");
     }
 }
