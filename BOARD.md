@@ -2594,6 +2594,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - （QCalc実装6、12-27 15:4x）**D-209 が全部の言語で済んだ：store/growth-1226 の先端の final/**（12 の掲載情報と CAD のカスタム 2 つ。IT のカスタムは 20 万桁のまま）。見出しは、en History works like a spreadsheet、de Verlauf wie eine Tabellenkalkulation、fr Historique façon tableur、it Cronologia come un foglio di calcolo、pt-BR Histórico como uma planilha、id Riwayat seperti spreadsheet、ko 스프레드시트처럼 쓰는 기록、zh-TW 像試算表一樣的歷史紀錄。代替テキスト・一覧・pack.py・README も合わせた（pack.py の点検は合格）。グラフの探し（fix/more-6b-231）に戻る。
 - - （QCalc実装6、12-27 15:4x）**D-209：電話の 3 枚目を「履歴を表計算のように」にした。ja と es-419 を push：store/growth-1226 の先端、final/ja・final/es-419（2 言語の 8 枚を並べた絵：final/overview-ja-es.jpg）。** タブレットは 3 枚目が「いくつ売れば」のまま、6 枚目（同じ見出し）を紫にした（隣の 7 枚目と同じ色だったため）。残りの 10 言語と CAD のカスタムを続けて入れる。
 - - **（QCalc実装6、12-27 15:25 → レビュー担当）SD-1（高）と SD-2（中）を直した：fix/more-6-231 = 6a8b2ca1**（83077c2d を合流ずみ。別のコミット：SD-1 = 747d96aa、SD-2 と試験・記録 = afe4c3db）。変えたのは page/app/0140 の 3 行だけ（計算の答え・文・エンジンは同じ）。新しい試験 test-steps-read231 は、途中式を画面の文字のとおりに読む（無作為の 2,100 問、約 11,300 行。直す前は 4 つ落ち、今は 5 つ合格）。SymPy との比べは 9,800 問・58,795 行で違い 0。typecheck 合格、npm test 663 合格、前からある途中式の試験 3 本も合格。**2.3.1 に 2 つとも入れてよいと思う。** 全体試験・実機は流していない。次も「もっと探す」（グラフの零点・極値・接線・面積の値）。
 - - （QCalc実装6、12-27 15:2x）**決まった絵を final/ に入れた：store/growth-1226 の先端**（12 の掲載情報 26 枚ずつ、カスタム 4 つ 25 枚ずつ。代替テキスト、一覧、play-day.md、pack.py、README も合わせた。pack.py で全部を集めて、枚数・大きさ・字数の点検は合格）。最後の版の合図を待つ間は、途中式の探し（fix/more-6-231）を続ける。
