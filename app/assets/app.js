@@ -683,6 +683,8 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
+        { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
         if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {

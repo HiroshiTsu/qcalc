@@ -4350,6 +4350,7 @@ return '0';
 return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu,'$1($2)').replace(APART,'$1(cos($2) + i × sin($2))')
 .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu,'').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g,'')
 }
+const withoutAns=(t)=>t.replace(/(^| = )[^=≈"]*(?<![\p{L}\p{N}_])ans[1-5]?(?![\p{L}\p{N}_])[^=≈"]* ≈ /gu,'$1');
 const refusedExact=(r)=>/(?<![\p{L}\p{N}_])nounit\(/u.test(String(r.result||''))||/±/.test(String(r.result||''))&&/\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result))||/(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result||''))
 ||(Array.isArray(r.messages)&&r.messages.some((m)=>m&&m.type==='error'&&/^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text||''))));
 const noCoulombs=(t)=>t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu,'1');
@@ -4502,7 +4503,7 @@ names.add(c);
 }
 return names.size > 1
 }
-return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,exchanged})
+return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,exchanged})
 })();
 // ---- core/src/numbers.ts
 core.numbers=(function(){function frac(n,d){if(typeof n!=='bigint'||typeof d!=='bigint')
