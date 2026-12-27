@@ -91,3 +91,35 @@ fix/more-7e-231（f85b6b71）、feature/next-36（日本語・スペイン語の
 - `check` の段は全部（npm ci と時刻の段を除く）：不合格 0。npm test 690。
 - 同梱の為替レートは 289 通貨で、148 の全部が入っている（変更なし）。
 - **core は 547,142 バイト（上限 550,000、残り 2,858）。** 次に core へ足す前に、減らす所を決める必要がある。
+
+# 4 回目（2026-12-28 朝、2.3.1 の締めの後）
+
+## 入れた枝
+
+2.3.1 の締め fd2531b7、next-words-file（869354ee）、more-7l-231（8bd84428。more-6i-231 = 0b1ec9f5 と more-7k-231 = 45daebab を含む）、more-3c-231（29caebf9）、more-3e-231（f530435c）、more-5b-231（9081aaff）、next-trace-ipa（fc4f719b）、next-38（232e65e5）、next-40c（26459006）、cur-find-232（92e29a33）、next-core-size（32e9f3bc、最後）。
+
+## 合わせて初めて出た物と、直し
+
+| 出た物 | 直し |
+|---|---|
+| **`A rem 123`（A を 123 で割った余り）が rem(1, 123)**。VO-4（a mile = 1 マイル）が、演算子でもある rem にも冠詞を付けた（黙って違う値。2.3.1 には無い） | 演算子の言葉（INFIX_NAMES）には冠詞を付けない。SK25 は一覧の全部を試す。2.1.1 との比べ 45 万式で違い 0。more-7l にも同じ直しがあり、広い方を残した |
+| 部品のつながり 2449（上限 2444） | 上限は上げず 2434：shownValue と insertText を qc-num.js へ。next-words-file の QC.start も効いた |
+| 図形の刻み（qalc.shapes の step、more-5b）が old-kept の一覧に無い | 書き足した（試験は test-textdot232 の TD03） |
+| check.yml の 1 段に、next-38 の決まり（前の段が落ちても流す）が無い | 足した。walk の時間は 50 分のまま |
+
+## 決めた事・理由・別の案
+
+1. 決めた事：声の確かめ（voice.ts）を qalc-words.js から core へ戻し、phrases.ts（言い回し）を qalc-words.js に入れた。
+   理由：phrases を足すと言葉のファイルが 49,054 バイトで、上限 45,000 を超えた。上限は上げない。声の確かめは 2.3.1 まで core にあった。
+   別の案：phrases を 3 つ目のファイルにする。
+2. 決めた事：next-40c とぶつかった文（繁体字の「線性光」、it-emb の「Voltage it stands for」）は 40c。計算（AL-3、変換器の誤差）は枠の方。
+   理由：文は 40c が後の見直し。計算は 40c が触っていない。
+   別の案：なし。
+
+## 試験（246475c7。流した物だけ）
+
+- npm test 720。`check` の段は、手元で流せる物を全部（npm ci と、GitHub だけで動く時刻の段を除く）：不合格 0。
+- refactor の組 117 本：落ちたのは、手元では前から落ちる 4 本だけ（引数が要る 2 本、古いコミットが無い math3d、オーナーが決めた 2 件を含む chatgpt-review-221.cjs。check が使う .mjs の方は合格）。
+- 画面：phrases232 3、stray231 4、rateunit232 6、wordsfile232 6、scales231 34、textdot232 4、wordslang231 9。next-words-file と more-7l の新しい先端を合わせる前に：curfind232 31、curbig231 6、memkeys221 10。
+- 大きさ：core 518,730 バイト（上限 550,000、残り 31,270）、qalc-words.js 40,810（上限 45,000）。
+- 未実施：全体試験、実機、AAB。
