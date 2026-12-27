@@ -1063,8 +1063,11 @@
   // the parts of the world, for the converter's list (the Caucasus and Turkey with Asia, as the United Nations have them)
   const CURRENCY_AREAS = {
     asia: 'AED AFN AMD AZN BDT BHD BND CNY GEL HKD IDR ILS INR IQD IRR JOD JPY KGS KHR KPW KRW KWD KZT LAK LBP LKR MMK MNT MOP MVR MYR NPR OMR PHP PKR QAR SAR SGD SYP THB TJS TMT TRY TWD UZS VND YER'.split(' '),
-    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
-    south: 'ARS BOB BRL CLP COP GYD PEN PYG SRD UYU VES'.split(' ')
+    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP GIP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
+    south: 'ARS BOB BRL CLP COP FKP GYD PEN PYG SRD UYU VES'.split(' '),
+    north: 'AWG BBD BMD BSD BZD CAD CRC CUP DOP GTQ HNL HTG JMD KYD MXN NIO PAB TTD USD XCD'.split(' '),
+    africa: 'AOA BIF BWP CDF CVE DJF DZD EGP ERN ETB GHS GMD GNF KES KMF LRD LSL LYD MAD MGA MRU MUR MWK MZN NAD NGN RWF SCR SDG SLE SOS STN SZL TND TZS UGX XAF XOF ZAR ZMW'.split(' '),
+    oceania: 'AUD FJD NZD PGK SBD TOP VUV XPF'.split(' ')
   };
   const KIND_ALIASES = { Speed: ['Speed', 'Velocity'], Mass: ['Mass', 'Weight'] };
   const JP_UNIT_KIND = { 坪: 'Area', 反: 'Area', 畝: 'Area', 町歩: 'Area', 歩: 'Area', 寸: 'Length', 尺: 'Length', 間: 'Length', 丈: 'Length', 里: 'Length', 町: 'Length',
@@ -1089,7 +1092,7 @@
     return usual.map((s) => list.find((u) => (u.currency ? u.name : unitShort(u)) === s)).find(Boolean) || list[0] || it;
   };
 
-  // ((2.3.1, D-180, the owner's requests of 12-25: currencies and units easy to find) choosing a unit, or one of the 86 currencies: a screen of its own in the place of the phone's long list. A box to
+  // ((2.3.1, D-180, the owner's requests of 12-25: currencies and units easy to find) choosing a unit, or one of the 148 currencies: a screen of its own in the place of the phone's long list. A box to
   // search in (the name or the sign, of every kind; for money also the country: Germany finds the euro, for every country goes with its currency), those chosen last, the usual ones, then all of the kind:
   // the units by what they measure, the currencies by part of the world
   const unitPick = { places: null, words: null, signs: new Map() }; // cache-ok: work (the names of the countries, and the signs, do not change while the app is open)
@@ -1125,7 +1128,8 @@
     if (kind === 'Currency') {
       const A = CURRENCY_AREAS, of = (codes) => list.filter((it) => codes.includes(it.name)).sort(byCode);
       parts.push(['asia', tr('t.asia-and-the-middle-east.ba09bc', 'Asia and the Middle East', 'アジア・中東'), of(A.asia)], ['europe', tr('t.europe.576347', 'Europe', 'ヨーロッパ'), of(A.europe)], ['south', tr('t.south-america.b1ffb4', 'South America', '南米'), of(A.south)],
-        ['other', tr('t.other-currencies.1aba38', 'Other currencies', 'その他の通貨'), list.filter((it) => !A.asia.includes(it.name) && !A.europe.includes(it.name) && !A.south.includes(it.name)).sort(byCode)]);
+        ['north', tr('t.north-and-central-america.2703cd', 'North and Central America, the Caribbean', '北米・中米・カリブ海'), of(A.north)], ['africa', tr('t.africa.1d3511', 'Africa', 'アフリカ'), of(A.africa)], ['oceania', tr('t.oceania.364295', 'Oceania', 'オセアニア'), of(A.oceania)],
+        ['other', tr('t.other-currencies.1aba38', 'Other currencies', 'その他の通貨'), list.filter((it) => !Object.values(A).some((l) => l.includes(it.name))).sort(byCode)]);
     } else for (const c of Array.from(new Set(list.map((it) => (it._cat === 'Japanese Units' ? 'Japanese Units' : it._cat))))) parts.push([c, catName(c.split('/').pop()), list.filter((it) => it._cat === c)]);
     return parts.filter((p) => p[2].length);
   };

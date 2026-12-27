@@ -6,6 +6,7 @@
 //   MK04  a tap on the answer puts the amount without zeros at its end; #n × 1000 has its digits
 //   MK06  100 $ to €: 3 times it, it + 5 € and it + 500 ¥ have 4 decimals at most, shown and tapped (≈ ¥16,188.170 152 926 7 and €1318333626296361/5000000000000 were theirs)
 //   MK07  5 ¥ to $ is shown $0.0319 and goes on as $0.0318711 (3 times $0.0319 was ¥15.0136)
+//   MK08  an amount that was typed and is only shown in another money, 12345.678 € × 1.2345678, keeps every digit: 1000 times it is €15241576.5279684 (it is no amount by a rate)
 //   MK05  other approximate values keep their width in the memory (an integral worked out by numbers)
 //   MK--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-moneykept231.js   (tests/server/dev_server.py)
@@ -45,6 +46,8 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   C.check('MK06', 'what is worked out of it has 4 decimals at most, shown and in the field', !chain.length, chain);
   const small = await H.calc('5 ¥ to $'); await set(''); await sleep(300); await p.evaluate(() => { const l = document.querySelectorAll('#history .h-res'); l[l.length - 1].click(); }); await sleep(400); const st = await field(); await set('');
   C.check('MK07', 'a small amount goes on with 6 digits', /^\(\$0\.0\d{5,7}\)$/.test(st) && !!small && /^\$0\.0\d{3}$/.test(small.result), [small && small.result, st]);
+  const typed = await H.calc('12345.678 € × 1.2345678'), tn = await p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]', a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a[a.length - 1].n; }), more = await H.calc('#' + tn + ' × 1000 to €');
+  C.check('MK08', 'an amount that was typed keeps every digit', !!typed && !!more && more.result === '€15241576.5279684', [typed && typed.result, more && more.result]);
   if (has) { await clear(); const m = await add('integrate(e^(sin(x)), 0, 1)'), kept = await recall(); C.check('MK05', 'an integral keeps its width', /^M ≈ 1\.6318\d+$/.test(m) && /±/.test(kept), [m, kept]); }
   C.check('MK--', 'no page errors', !C.errors.length, C.errors);
   await browser.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
