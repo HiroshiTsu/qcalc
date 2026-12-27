@@ -39,8 +39,10 @@ test('PD03 every paste and every CSV goes through the one door', () => {
     for (const m of s.matchAll(/^.*importCsvRows\(.*$/gm)) if (!/^\s*(\/\/|function)/.test(m[0])) found.push(f.slice(0, 4) + ' csv ' + (/tableIn/.test(m[0]) || /csv = \(sep\)/.test(m[0]) ? 'tableIn' : m[0].trim().slice(0, 40)));
     if (/decimalsAs|pastedDecimals/.test(s)) found.push(f + ' a reading of its own');
   }
+  // (0080: an answer of QCalc in two forms goes to pasteText at once, AS-1; every other text to pasteChoice)
+  assert.match(fs.readFileSync(path.join(root, files.find((f) => f.startsWith('0080'))), 'utf8'), /addEventListener\('paste'[^]*?pastedAnswer[^]*?pasteText[^]*?pasteChoice[^]*?\n *\}(?:, true)?\);/);
   assert.deepEqual(found.sort(), [
-    '0080 paste pasteChoice', '0100 paste pasteText', '0110 paste formPaste', '0150 paste pasteText', '0340 paste tableIn', '0370 paste tableIn',
+    '0080 paste pasteText', '0100 paste pasteText', '0110 paste formPaste', '0150 paste pasteText', '0340 paste tableIn', '0370 paste tableIn',
     '0440 csv return importCsvRows(String(text).replac', // (csvRead: a file that QCalc wrote itself, read back to compare it cell by cell)
     '0440 csv tableIn',
     '0460 csv rows = importCsvRows(text);', // (importParse: which kind of file; the rows of one from elsewhere are then read again by linesOfCsv)
