@@ -39,7 +39,7 @@ const Y = {
     c: ['QCalc dalam 30 detik: kerja, sekolah, dan sehari-hari', 'Pecahan dan akar eksak', 'Persamaan langkah demi langkah dengan rumus kuadrat', 'Turunan dan integral', 'Grafik fungsi: garis singgung dan luas di bawah kurva', 'Grafik 3D (dengan QCalc Pro)', 'Konversi satuan dan mata uang', 'Diskon, pajak, dan bagi tagihan', 'Rangkaian logika dan tabel kebenaran'],
     n: 'Ada juga riwayat bernomor: ketik #4 + {vat} dan pakai lagi setiap hasil, seperti di spreadsheet.', s: 'Layar dan hasilnya berasal dari aplikasi versi {v}. Kurs yang dipakai adalah kurs {d}.' },
   ko: { t: '공학용 계산기 QCalc: 방정식 풀이 과정, 미분·적분, 함수 그래프, 분수 계산, 단위 변환', h: '목차:',
-    i: 'QCalc은 업무, 학교, 일상 계산에 두루 쓸 수 있는 Android용 공학용 계산기입니다. 방정식을 풀이 과정과 함께 풀고, 미분과 적분을 계산하고, 함수 그래프를 그립니다. 분수와 루트는 정확한 형태 그대로 소수 값과 함께 보여 줍니다.',
+    i: 'QCalc는 업무, 학교, 일상 계산에 두루 쓸 수 있는 Android용 공학용 계산기입니다. 방정식을 풀이 과정과 함께 풀고, 미분과 적분을 계산하고, 함수 그래프를 그립니다. 분수와 루트는 정확한 형태 그대로 소수 값과 함께 보여 줍니다.',
     c: ['30초로 보는 QCalc: 업무, 학교, 일상', '분수와 루트의 정확한 계산', '방정식 풀이 과정(근의 공식)', '미분과 적분', '함수 그래프: 접선과 곡선 아래 넓이', '3D 그래프(QCalc Pro)', '단위와 통화 변환', '할인, 부가세, 나눠 내기', '논리 회로와 진리표'],
     n: '기록에는 번호가 붙습니다. #4 + {vat}처럼 입력하면 앞의 답을 스프레드시트처럼 다시 쓸 수 있습니다.', s: '화면과 답은 앱({v})에 실제로 표시된 것입니다. 환율은 {d} 기준입니다.' },
   'zh-TW': { t: '工程計算機 QCalc：方程式解題步驟、微分、積分、函數圖形、分數計算、單位換算', h: '影片內容：',
