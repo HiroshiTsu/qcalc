@@ -27,7 +27,7 @@
     "t.asia-and-the-middle-east.ba09bc": "Asia y Oriente Medio",
     "t.europe.576347": "Europa",
     "t.south-america.b1ffb4": "América del Sur",
-    "t.north-and-central-america.2703cd": "América del Norte, Central y el Caribe",
+    "t.north-and-central-america.2703cd": "América del Norte, América Central y el Caribe",
     "t.africa.1d3511": "África",
     "t.oceania.364295": "Oceanía",
     // 2.3.1: the card of what is new

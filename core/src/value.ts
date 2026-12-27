@@ -99,7 +99,8 @@ export function turned(text: string, from: string, to: string): string {
 export const isTurned = (h: Row): boolean => insertText(h) !== asKept(h);
 
 /** What a line of the history gives as one term, in the engine's form; null when it cannot be used. */
-export function insertText(h: Row): string | null { const t = asKept(h); return t && forUnit(t, h); }
+// (AWG 22.375, as the engine writes an amount of Aruban florins, is read as the wire gauge of 22.375: 1000 times it was 588,943 circular mils, CU-2)
+export function insertText(h: Row): string | null { const t = asKept(h); return t && forUnit(t, h).replace(/(?<![\p{L}\p{N}_])AWG (\d[\d.]*(?:E[−+-]?\d+)?)/gu, '$1 (AWG)'); }
 /** A text of line h (its exact form) for the unit of now. */
 export const forUnit = (t: string, h: Row): string => (t.includes('arc') ? turned(t, String(h.angle || ''), unitNow()) : t);
 function asKept(h: Row): string | null {
