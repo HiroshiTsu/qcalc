@@ -1584,6 +1584,7 @@
   // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
   engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
   engineOpts.withFraction = withFraction; // (for the other parts: a name less that they take from this one)
+  engineOpts.line = optsFor; engineOpts.forms = plainerForms; // (an answer in the forms of the field, for the notes)
   engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
@@ -32068,7 +32069,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.withFraction(ex.expr, engineOpts.shown()), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          // (NT-1) in the forms of the field: 10.74 typed is 10.74, not 10 + 37/50, and 3 + 11% has two forms, 333/100 = 3.33, not three
+          const r = engineOpts.forms(await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.line(ex.expr), timeout: 4000 })), ex.expr); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
