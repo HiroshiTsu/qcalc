@@ -7831,6 +7831,47 @@ return s.replace(/([%)]) of /g,'$1×')
 const ofVoice=(said,made)=>stopAt('voice',made,()=>apart(lineOfVoice(said),made.toLowerCase(),false));
 return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,ofTeX,lineOfVoice,ofVoice})
 })();
+// ---- core/src/fit.ts
+core.fit=(function(){var dec=core.numbers.dec,decText=core.numbers.decText,sigText=core.numbers.sigText;
+const ten=(n)=>10n ** BigInt(n);
+const size=(a)=>(a < 0n ? -a:a).toString().length;
+function quotient(a,b,e,n){if(a===0n)
+return '0';
+const up=Math.max(0,n + 2 - size(a)+ size(b)),q=a * ten(up)/ b;
+return sigText(decText(dec(q,e - up)),n)
+}
+function polyFit(xs,ys,d){const p=Math.min(...xs.map((x)=>x.e)),q=Math.min(...ys.map((y)=>y.e)),X=xs.map((x)=>x.m * ten(x.e - p)),Y=ys.map((y)=>y.m * ten(y.e - q)),N=d + 1;
+if(new Set(X).size < N)
+return null;
+const S=new Array(2 * d + 1).fill(0n),T=new Array(N).fill(0n);
+X.forEach((x,i)=>{let w=1n;for(let k=0;k <= 2 * d;k++){S[k]+= w;
+if(k < N)
+T[k]+= w * Y[i];
+w *= x
+}});
+const A=T.map((t,i)=>[...S.slice(i,i + N),t]);
+let was=1n;
+for(let i=0;i < N;i++){for(let j=0;j < N;j++)
+if(j!==i){const c=A[j][i];
+for(let k=0;k <= N;k++)
+A[j][k]=(A[i][i]* A[j][k]- c * A[i][k])/ was;
+}
+was=A[i][i]
+}
+const c=A.map((r)=>r[N]);
+const around=(k,m,n)=>{const z=m.e - p,M=z > 0 ? m.m * ten(z):m.m,D=ten(Math.max(0,-z));
+let sum=0n;
+for(let j=d;j >= k;j--){let b=1n;
+for(let i=1;i <= k;i++)
+b=b * BigInt(j - k + i)/ BigInt(i);
+sum=sum * M + c[j]* b * D ** BigInt(d - j)
+}
+return quotient(sum,was * D ** BigInt(d - k),q - p * k,n)
+};
+return{at:(x)=>around(0,x,25),coef:around}
+}
+return Object.freeze({polyFit})
+})();
 // ---- core/src/fresh.ts
 core.fresh=(function(){const SAMPLES=Object.freeze({defs:true,settings:Object.freeze(['angle','complex','units'])});
 const PICK={

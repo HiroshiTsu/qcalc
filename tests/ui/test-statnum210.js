@@ -10,6 +10,7 @@
 //   SN05 R4-07 y = (x − m)², m = 1.7 × 10⁹: degree 2 on 3 points, at x = m + 2: 4 and R² 1 (were 0 and −2); degree 3 (4 points) and 4
 //        (5 points) at m + 3: 9; the expression put into the field for the prediction, worked out by the engine: 4
 //   SN06 R4-08 sums in any order: 1e16, 1, −1e16 → 1; 1e16, −1e16, 1 → 1; 1e14, 0.01, −1e14 → 0.01 (were 0, 1, 0.02)
+//   SN07 (fix/more-7-231) one x far from the others: degree 4 through (1, 3) (2, 5) (3, 4) (4, 8) (1000, 9) is 8.00 at 4, R² 1 (were 7.54 and 0.8425)
 //   SN--  no page errors
 // Usage: node tests/ui/test-statnum210.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
@@ -117,6 +118,8 @@ const n = (t) => String(t || '').replace(/[\s, ]/g, '');
   // SN06
   const c1 = await stats(browser, one(['1e16', '1', '-1e16'])), c2 = await stats(browser, one(['1e16', '-1e16', '1'])), c3 = await stats(browser, one(['1e14', '0.01', '-1e14']));
   check('SN06', 'sums: ' + [c1, c2, c3].map((r) => r.val(/^Sum/)).join(', '), n(c1.val(/^Sum/)) === '1' && n(c2.val(/^Sum/)) === '1' && n(c3.val(/^Sum/)) === '0.01', [c1.rows, c2.rows, c3.rows]);
+const far = await stats(browser, two([[1, 3], [2, 5], [3, 4], [4, 8], [1000, 9]], '4', 'quartic'));
+  check('SN07', 'one x far from the others: at 4 ' + far.val(/^Predicted/) + ', R² ' + far.val(/^Coefficient of determination/), far.val(/^Predicted/) === '8.00' && far.val(/^Coefficient of determination/) === '1.0000' && /^y = −0\.0013371795/.test(far.val(/^Regression/) || ''), far.rows);
   check('SN--', 'no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);

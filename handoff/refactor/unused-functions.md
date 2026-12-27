@@ -18,7 +18,7 @@
 | legacyInsertText | 8267 | 1 | 0120-giac-3.js | qalc-core.js |
 | halfUlp | 8293 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8448 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38819 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| openSettingAt | 38795 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（213）
 
@@ -177,7 +177,7 @@
 | QalcCore.numbers.decWhole | core の中で 1 回 | ある |
 | QalcCore.numbers.withoutGroups | core の中で 1 回 | ある |
 | QalcCore.numbers.readField | — | ある |
-| QalcCore.numbers.sigText | — | ある |
+| QalcCore.numbers.sigText | core の中で 2 回 | ある |
 | QalcCore.write.bare | core の中で 85 回 | ある |
 | QalcCore.write.hasZero | core の中で 2 回 | ない |
 | QalcCore.async.LANES | core の中で 2 回 | ある |

@@ -211,45 +211,42 @@
     function centered(b, m) { return (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); }; }
     // ((2.3.1, T-15) seen: the equation shown (10 digits), asked the same: near x = 1000002 the constant 500,000,300,005 was shown 500,000,300,000, and the
     // equation gave 0.2 at a point of 5.2; then it is shown in (x − m) too
-    function polyExpr(b, m, exX, fx, seen) {
-      const f = centered(b, m), tol = (seen ? 1e-6 : 1e-9) * yr;
-      if (xs.every((x) => Math.abs(fx(x) - f(x)) <= tol)) return exX;
-      const sh = '(x − ' + (seen ? toDisplay(String(m)) : String(m)).replace('-', '−') + ')';
-      let t = '';
-      for (let j = b.length - 1; j >= 0; j--) {
-        if (b[j] === 0) continue;
-        const term = j === 0 ? '' : j === 1 ? sh : sh + (seen ? ['', '', '²', '³', '⁴'][j] : '^' + j), v = b[j], neg = v < 0, a = seen ? N(Math.abs(v)) : approxExpr(Math.abs(v));
-        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + (seen ? ' ' : ' × ') + term) : a);
+    // ((fix/more-7-231) P: a polynomial worked out exactly (QalcCore.fit). Neither form gives its values with the digits as written when one x is far from the others (x = 1, 2, 3, 4, 1000):
+    // then the one in x, with as many digits as its largest term needs)
+    function polyExpr(b, m, exX, fx, seen, P) {
+      const f = P ? P.f : centered(b, m), tol = (seen ? 1e-6 : 1e-9) * yr, ok = (g) => xs.every((x) => Math.abs(g(x) - f(x)) <= tol);
+      if (ok(fx)) return exX;
+      const sum = (term, text) => {
+        let t = '';
+        for (let j = b.length - 1; j >= 0; j--) {
+          const [neg, a] = text(j);
+          if (a) t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term(j) ? (a === '1' ? term(j) : a + (seen ? ' ' : ' × ') + term(j)) : a);
+        }
+        return t || '0';
+      };
+      const power = (sh) => (j) => (j === 0 ? '' : j === 1 ? sh : sh + (seen ? ['', '', '²', '³', '⁴'][j] : '^' + j));
+      if (P && !ok(centered(b.map(seen ? digits10 : written), m))) {
+        const most = Math.max(...P.c.map((v, j) => Math.abs(v) * Math.pow(xmax, j))), n = Math.min(40, Math.max(12, Math.ceil(Math.log10(most / tol)) + 2)); // num-ok: count (digits)
+        return sum(power('x'), (j) => {
+          const t = P.text(j, n), s = t.replace('-', ''), z = /^0\.(0{5,})([1-9])(\d*)$/.exec(s); // (0.00000785… is 7.85… × 10^−6)
+          return [t[0] === '-', s === '0' ? '' : !seen ? s : z ? toDisplay(z[2] + (z[3] ? '.' + z[3] : '')) + ' × 10^−' + (z[1].length + 1) : toDisplay(s)];
+        });
       }
-      return t || '0';
+      return sum(power('(x − ' + (seen ? toDisplay(String(m)) : String(m)).replace('-', '−') + ')'), (j) => [b[j] < 0, b[j] === 0 ? '' : seen ? N(Math.abs(b[j])) : approxExpr(Math.abs(b[j]))]);
     }
-    // quadratic, in u = x − mean (for exact sums), then written in x
-    const distinct = new Set(xs).size;
-    if (distinct >= 3) {
-      const n = xs.length, m = xs.reduce((s, x) => s + x, 0) / n, S = [0, 0, 0, 0, 0], T = [0, 0, 0];
-      for (let i = 0; i < n; i++) { const u = xs[i] - m; let p = 1; for (let k = 0; k <= 4; k++) { S[k] += p; if (k <= 2) T[k] += p * ys[i]; p *= u; } }
-      const A = [[S[0], S[1], S[2], T[0]], [S[1], S[2], S[3], T[1]], [S[2], S[3], S[4], T[2]]];
-      for (let i = 0; i < 3; i++) {
-        let piv = i;
-        for (let j = i + 1; j < 3; j++) if (Math.abs(A[j][i]) > Math.abs(A[piv][i])) piv = j;
-        [A[i], A[piv]] = [A[piv], A[i]];
-        for (let j = 0; j < 3; j++) if (j !== i) { const q = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= q * A[i][k]; }
-      }
-      const c0 = A[0][3] / A[0][0], c1 = A[1][3] / A[1][1], c2 = A[2][3] / A[2][2];
-      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), fx = (x) => (written(p2) * x + written(p1)) * x + written(p0), f = centered([c0, c1, c2], m);
-      const [sh, ex] = lead(p2, 'x²', signed(p1, 'x') + signed(p0, ''), signedE(p1, 'x') + signedE(p0, ''));
-      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), 'y = ' + polyExpr([c0, c1, c2], m, sh, (x) => (digits10(p2) * x + digits10(p1)) * x + digits10(p0), true), polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
-    } else out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), tr('t.needs-three-different-x.d2b57b', 'needs three different x', '異なる x が 3 つ必要です')]);
-    // (1.16.0) polynomials of degree 3 and 4 (choosing them above the results is QCalc Pro: PRO_GATES.stats_fit)
-    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'];
-    for (const [key, d, name] of [['cubic', 3, tr('t.cubic.7a120f', 'Cubic', '3 次式')], ['quartic', 4, tr('t.quartic.71eb48', 'Quartic', '4 次式')]]) {
-      const c0 = distinct > d ? statPoly(xs, ys, d) : null;
-      if (!c0) { out.push([key, name, distinct > d ? tr('t.cannot-be-worked-out-for.b425a0', 'cannot be worked out for these values', 'この値では求められません') : trf('t.needs-different-x.9c15dc', 'needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
-      const inU = c0.b, mid = c0.m, c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = centered(inU, mid); // (B-10 R4-07; I-08 N2-01 as written)
+    // polynomials of degree 2, and (1.16.0) 3 and 4 (choosing those above the results is QCalc Pro: PRO_GATES.stats_fit), worked out exactly (QalcCore.fit); written in x, or in x − mean
+    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'], distinct = new Set(xs).size, D = QalcCore.numbers.decOf, XD = xs.map(D), YD = ys.map(D);
+    for (const [key, d, name] of [['quad', 2, tr('t.quadratic.0691e7', 'Quadratic', '2 次式')], ['cubic', 3, tr('t.cubic.7a120f', 'Cubic', '3 次式')], ['quartic', 4, tr('t.quartic.71eb48', 'Quartic', '4 次式')]]) {
+      const F = distinct > d && XD.concat(YD).every(Boolean) ? QalcCore.fit.polyFit(XD, YD, d) : null;
+      const mid = xs.reduce((s, x) => s + x, 0) / xs.length, at = (m) => Array.from({ length: d + 1 }, (_, k) => Number(F.coef(k, D(m), 25))); // num-ok: approx (a coefficient, from its exact value)
+      const c0 = F ? at(0) : [NaN], inU = F && isFinite(mid) ? at(mid) : [NaN];
+      if (!c0.concat(inU).every(isFinite)) { out.push([key, name, distinct > d ? tr('t.cannot-be-worked-out-for.b425a0', 'cannot be worked out for these values', 'この値では求められません') : d === 2 ? tr('t.needs-three-different-x.d2b57b', 'needs three different x', '異なる x が 3 つ必要です') : trf('t.needs-different-x.9c15dc', 'needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
+      const c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = (x) => { const X = D(x); return X ? Number(F.at(X)) : NaN; }; // num-ok: approx (the value for the screen, from the exact one)
+      const P = { f, c, text: (k, n) => (c[k] === 0 ? '0' : F.coef(k, D(0), n)) };
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
+      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
