@@ -216,7 +216,7 @@ function oneColumn(q,rows){
  let seen;const fmtDigits=d=>d,digitsMark=()=>0,decimalsOf=()=>0,digitsRule=()=>({chosen:true}),tr=(id,en)=>en,trf=tr;
  const row=(box,name,label,text,expr)=>{captured.push([label,expr]);return {querySelector:()=>({classList:{add(){}}})}};
  const row2=(box,name,label,a,b)=>{captured.push([a[0],a[2]],[b[0],b[2]])};`;
- return vm.compileFunction(fake+helpers+extract+'return captured;}};return run();',['rows','statVal','statPlain','statOne','QalcCore'])(rows,q.statVal,q.statPlain,q.statOne,{numbers:require(process.cwd()+'/core/src/numbers.ts')});
+ return vm.compileFunction(fake+helpers+extract+'return captured;}};return run();',['rows','statVal','statPlain','statOne','QalcCore','quotNum'])(rows,q.statVal,q.statPlain,q.statOne,{numbers:require(process.cwd()+'/core/src/numbers.ts')},require(process.cwd()+'/tests/lib/qc-fn.cjs').qcFn({numbers:require(process.cwd()+'/core/src/numbers.ts')}).quotNum);
 }
 test('A16 stats engine list and sorted halves preserve distinct decimals with identical binary64 values',async()=>{
  const a='9007199254740993',b='9007199254740992',q=setup([row(1,a),row(2,b)]);

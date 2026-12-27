@@ -39,6 +39,7 @@ declare const QalcCore: {
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
+  mixed: typeof import('../../core/src/mixed.ts'); // (feature/next-15)
 };
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };

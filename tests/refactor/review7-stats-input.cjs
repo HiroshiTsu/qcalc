@@ -92,7 +92,7 @@ function statsRun(q, rows, cols = 1) {
   const row=(box,name,small,text,expr)=>{captured.push({name,small,text:String(text),expr});return {querySelector:()=>({classList:{add(){}}})}};
   const row2=(box,name,small,a,b)=>{captured.push({name:name+' '+a[0],small:a[0],text:String(a[1]),expr:a[2]},{name:name+' '+b[0],small:b[0],text:String(b[1]),expr:b[2]})};`;
   const out = vm.compileFunction(fake + src.slice(start, end) + 'return captured;}; run(); return {rows: captured, msg: msg.textContent};',
-    ['rows', 'cols', 'statVal', 'statPlain', 'statOne', 'QalcCore', 'statOneDec', 'fmtDigits', 'decimalsOf'])(rows, cols, q.statVal, q.statPlain, q.statOne, {numbers: core.numbers}, q.statOneDec, q.fmtDigits, q.decimalsOf);
+    ['rows', 'cols', 'statVal', 'statPlain', 'statOne', 'QalcCore', 'statOneDec', 'fmtDigits', 'decimalsOf', 'quotNum'])(rows, cols, q.statVal, q.statPlain, q.statOne, {numbers: core.numbers}, q.statOneDec, q.fmtDigits, q.decimalsOf, require(path.resolve('tests/lib/qc-fn.cjs')).qcFn({numbers: core.numbers}).quotNum);
   out.at = (name) => out.rows.find(x => x.name === name) || {};
   return out;
 }
