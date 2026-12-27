@@ -81,7 +81,9 @@ function tokens(t: string): Tok[] | null {
 // (words that are no words of the table but are units or names by chance, WD-1: o dólar em reais was in B·BRL, the o a byte; e 5 dólares en euros €11.95, by the e of 2.718; no total 5 dólares ¥0;
 // 10 dólares a hora in a·$·h, the a a year. They stop here, and the tree says which word it does not know. What is a name of the user's, a function (sin 5 grados) and the answer before are read)
 const SIGNS = /^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i; // (the English words of the tree: 3 Tausend minus 5)
-const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && x.v !== 'ans' && !SIGNS.test(x.v) && !mine(x.v) && !meaningOf(x.v, '(').is.startsWith('function');
+const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && !/^(?:ans|[xz])$/i.test(x.v) && !SIGNS.test(x.v) && !mine(x.v) && !meaningOf(x.v, '(').is.startsWith('function');
+/** What is put behind a word that is not to be read by its letters (the page leaves it out where it names the word). */
+export const UNREAD = 'ʼ';
 function stray(l: readonly Tok[], i: number): boolean {
   const x = l[i], a = l[i - 1], b = l[i + 1], c = l[i + 2];
   if (!b) return false;
@@ -104,7 +106,9 @@ export function localExpr(t: string, names: readonly string[] = []): string {
   const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
-  if (l && l.some((_, i) => stray(l, i))) return '';
+  // (in German the tree reads the rest its own way, das 5 Dollar in Euro with an inch: the word is given back as one that nobody has, and the page names it)
+  const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
+  if (odd >= 0) return !glued && l!.some((x) => x.local && x.k !== 'op') ? l![odd].v + UNREAD : '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
+import { UNREAD, localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
@@ -212,7 +212,7 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
 const STRAY: Record<string, readonly string[]> = {
   'pt-BR': ['o dólar em reais', 'quanto é o dólar em reais', 'o euro em reais', 'o milhão', 'a hora em minutos', 'no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 quilos a 10 reais', '5 a 10 metros', '5 dólares em o euros'],
   es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
-  fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
+  fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
   ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '3千5', '1百5', '二萬五', '三千五', '一百五', '三千五百二', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']
 };
 // and what is read as before
@@ -222,7 +222,7 @@ const KEPT: Record<string, readonly (readonly [string, string])[]> = {
 };
 test('WD1: a word that is a unit by chance is left to the tree, which names what it does not know', () => {
   try {
-    for (const [lang, l] of Object.entries(STRAY)) { useWords(wordsOf(lang)); for (const t of l) assert.equal(localExpr(t), '', lang + ' ' + t); }
+    for (const [lang, l] of Object.entries(STRAY)) { useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(/^(?:ja|ko|zh-TW)$/.test(lang) ? r === '' : r === '' ? lang !== 'de' : r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); } }
     for (const [lang, l] of Object.entries(KEPT)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
   } finally { useWords(null); }
 });
