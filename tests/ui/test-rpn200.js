@@ -4,13 +4,13 @@
 // number AND the time of its line (both must match); a value whose line is gone keeps its exact form (3/7) and is used as that; an
 // approximate value with no exact form is used as its decimal give or take half a unit of its last digit (the answer ≈, no more digits);
 // the answer kept with a value is at most SHORT_RESULT characters (a long one is used through its line).
-//   RA01 3 ENTER 7 ÷ → X "#1 ≈ 0.428…"; Clear the whole history → X "≈ 0.428…" without "#1"; 5+5 ENTER → Y "≈ 0.428…", X "#1 10"; × → the
+//   RA01 3 ENTER 7 ÷ → X "#1 3/7"; Clear the whole history → X "3/7" without "#1"; 5+5 ENTER → Y "3/7", X "#1 10"; × → the
 //        line "(3/7) × #1" = 30/7 ≈ 4.285 714 285 714 29, X "30/7"
-//   RA02 the same, then Undo of the clear (after 5+5 ENTER): the old line is #1 again and the new one #2: Y "#1 ≈ 0.428…", X "#2 10"; × →
+//   RA02 the same, then Undo of the clear (after 5+5 ENTER): the old line is #1 again and the new one #2: Y "#1 3/7", X "#2 10"; × →
 //        "#1 × #2" = 30/7
-//   RA03 Reset everything (the history only) after 3 ENTER 7 ÷: X "≈ 0.428…" without "#1"; 5+5 ENTER (#1) and × → "(3/7) × #1" = 30/7;
+//   RA03 Reset everything (the history only) after 3 ENTER 7 ÷: X "3/7" without "#1"; 5+5 ENTER (#1) and × → "(3/7) × #1" = 30/7;
 //        Undo of the reset: the line of 3/7 back, and the value of the stack that was it is "#1" again
-//   RA04 a data file read in whose history has its own #1 (2 + 3 = 5): X stays "≈ 0.428…" without "#1"; 10 × → "(3/7) × 10" = 30/7
+//   RA04 a data file read in whose history has its own #1 (2 + 3 = 5): X stays "3/7" without "#1"; 10 × → "(3/7) × 10" = 30/7
 //   RA05 an approximate value with no exact form: integrate(x^x, 0, 1) ENTER (≈ 0.7834305107, the digits the engine is sure of), its line
 //        deleted, 2 × → the line "0.7834305107 × 2" ≈ 1.56686102 (≈, the digits that are right, no more than it had), and worked out again
 //        (Edit expression, =) still ≈
@@ -31,7 +31,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
 const TMP = fs.mkdtempSync(path.join(process.env.RA_TMP || os.tmpdir(), 'ra200-'));
 const N = ' ';
 const TIME_LIMIT = Number(process.env.QCALC_TIME_LIMIT) || 120;
-const THREE7 = '≈ 0.428' + N + '571' + N + '428' + N + '571' + N + '429';
+const THREE7 = '3/7'; // (2.3.1, D-196: 3 ÷ 7 has its fraction, as 2 ÷ 6 had; the stack shows an exact form alone, the line above its decimals. Until then ≈ 0.428…)
 
 async function open(browser, o) {
   o = o || {};
@@ -120,7 +120,7 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     await H.keys('×');
     const l3 = await H.last();
     const X = (r) => r[r.length - 1], Y = (r) => r[r.length - 2];
-    check('RA02', 'Undo of the clear: Y "#1 ≈ 0.428…" (its line back), X "#2 10" (the new line renumbered); × → "#1 × #2" = 30/7',
+    check('RA02', 'Undo of the clear: Y "#1 3/7" (its line back), X "#2 10" (the new line renumbered); × → "#1 × #2" = 30/7',
       undone && h2.map((x) => x[0] + ':' + x[1]).join('|') === '1:3 / 7|2:5+5' && Y(r2)[1] === '#1' && Y(r2)[2] === THREE7 && X(r2)[1] === '#2' && X(r2)[2] === '10'
         && !!l3 && l3.expr === '#1 × #2' && near(l3.result, 30 / 7, 1e-12), { undone, h2, r2, l3 });
     await H.ctx.close();
@@ -149,7 +149,7 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     const ru = await G.reloads(() => G.undo());
     const r4 = await G.rows(), h4 = await G.hist();
     const X = (r) => r[r.length - 1];
-    check('RA03', 'Reset (the history): X "≈ 0.428…" without "#1"; 5+5 ENTER and × → "(3/7) × #1" = 30/7; Undo of the reset: X is "#1" again',
+    check('RA03', 'Reset (the history): X "3/7" without "#1"; 5+5 ENTER and × → "(3/7) × #1" = 30/7; Undo of the reset: X is "#1" again',
       h1.length === 0 && X(r1)[1] === '' && X(r1)[2] === THREE7 && !!l2 && l2.expr === '(3/7) × #1' && near(l2.result, 30 / 7, 1e-12)
         && ru && h4.length === 1 && h4[0][1] === '3 / 7' && X(r4)[1] === '#1' && X(r4)[2] === THREE7, { r1, h1, l2, h2, ru, r4, h4 });
     await G.ctx.close();
@@ -169,7 +169,7 @@ const near = (t, v, eps) => { const m = /([\d.]+)\s*$/.exec(String(t || '').repl
     await H.keys('1', '0', '×');
     const l2 = await H.last();
     const X = (r) => r[r.length - 1];
-    check('RA04', 'a data file with its own #1 (2 + 3 = 5) read in: X "≈ 0.428…" without "#1"; 10 × → "(3/7) × 10" = 30/7',
+    check('RA04', 'a data file with its own #1 (2 + 3 = 5) read in: X "3/7" without "#1"; 10 × → "(3/7) × 10" = 30/7',
       h1.length === 1 && h1[0][1] === '2 + 3' && X(r1)[1] === '' && X(r1)[2] === THREE7 && !!l2 && l2.expr === '(3/7) × 10' && near(l2.result, 30 / 7, 1e-12), { r1, h1, l2 });
     await H.ctx.close();
   }

@@ -8023,6 +8023,7 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
+var meaningOf=core.meaning.meaningOf;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse;
@@ -8054,7 +8055,9 @@ const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
 const mine=(w)=>own(w)||ownFunction(w);
-function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:words.get(w.replace(/ /g,'').toLowerCase());
+const read=(w)=>meaningOf(w).is!=='unknown'||meaningOf(w,'(').is!=='unknown';
+const spelt=(w)=>w.split(' ').every((x,_,l)=>{const low=x.toLowerCase();return x===low||(x.length > 2&&(x===x.toUpperCase()||x===x[0].toUpperCase()+ low.slice(1))&&(l.length > 1||read(low)||!read(x)))});
+function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:/[A-Z]/.test(w)&&!spelt(w)? undefined:words.get(w.replace(/ /g,'').toLowerCase());
 if(is&&!(/[a-z]$/i.test(w)&&/^[a-z]/i.test(t.slice(j))))
 return mine(w)? null:{n:j - i,is};
 }
@@ -8066,7 +8069,7 @@ for(let m;ends.length < most&&(m=re.exec(t));){ends.push(m.index + m[0].trimEnd(
 if(!m[0].endsWith(' '))
 break;
 }
-for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=words.get(w.length > 1 ? w.toLowerCase():w);
+for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=spelt(w)? words.get(w.toLowerCase()):undefined;
 if(is)
 return w.split(' ').some(mine)? null:{n:w.length,is};
 }
@@ -8142,7 +8145,12 @@ break;
 }
 return i
 };
-const times=(i)=>{const a=l[i - 1],b=l[i + 2],unit=(x)=>{const n=parse('1 ' + x.v);return(n.k!=='refused'&&n.k!=='other'&&measureOf(n))||x.v};return a.k==='unit'&&l[i + 1].k==='num'&&b&&b.k==='unit'&&!(l[i - 2]&&l[i - 2].v==='/')&&!(i > 2&&l[i - 2].local&&/^(?:per|each|rate|by)$/.test(l[i - 2].v))&&unit(a)!==unit(b)? 'by':'×'};
+const times=(i)=>{let k=i + 1;
+while(l[k]&&l[k].k==='lead')
+k++;
+const a=l[i - 1],b=l[k + 1],unit=(x)=>{const n=parse('1 ' + x.v);return(n.k!=='refused'&&n.k!=='other'&&measureOf(n))||x.v};
+return a.k==='unit'&&l[k]&&l[k].k==='num'&&b&&b.k==='unit'&&!(l[i - 2]&&l[i - 2].v==='/')&&!(i > 2&&l[i - 2].local&&/^(?:per|each|rate|by)$/.test(l[i - 2].v))&&unit(a)!==unit(b)? 'by':'×'
+};
 const begins=(i)=>{while(i > 0&&(/^(?:unit|post)$/.test(l[i].k)||/^[°%²³!]$/.test(l[i].v)))
 i--;
 if(l[i].v===')'){let d=0;

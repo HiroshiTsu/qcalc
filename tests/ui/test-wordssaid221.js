@@ -2,7 +2,7 @@
 //   WD01 5 gm, 3 HP, 10 mps, 100 kmh, 2 Kg + 3 Kg, 2 lb to Kg, cost: the answer, and one notice with the reading
 //   WD02 kWh, sinx, 2 hours, 5 lbs, xy, hundred, cost where cost = 3, 5 K·g, 300 K, 100 KHR: no such notice
 //   WD03 while typing nothing is said, neither of the reading nor of a word that is not finished (5 gra, 5 app)
-//   WD04 5 apples, 5 choose 2, T_room + 1, 1h75: no answer, the message names the word; nothing is put into the history; the expression stays in the field
+//   WD04 5 apples, 5 pick 2 (5 choose 2 until 2.3.1, when it became 5 nCr 2, D-195), T_room + 1, 1h75: no answer, the message names the word; nothing is put into the history; the expression stays in the field
 //   WD05 5 Mb is asked, with both ways to write it
 //   WD06 in the ten languages: the notice of 5 Kg, and the message of 2 sixteen and of 5 gn with the product
 //   WD-- no page errors
@@ -31,7 +31,7 @@ const C = counter('WD');
     for (const t of ['5 gra', '5 app', '5 choos', '3 + T_roo']) { const p = await type(page, t); if (p.msg) c.push([t, p]); }
     C.check('WD03', 'nothing is said while typing', !c.length, c);
     const lines = (p) => p.evaluate(() => document.querySelectorAll('#history .entry, #history .h-row, #history [data-id]').length), f = [], before = await lines(page);
-    for (const [t, word] of [['5 apples', 'apples'], ['5 choose 2', 'choose'], ['T_room + 1', 'T_room'], ['1h75', 'h75'], ['speed of light', 'speed']]) {
+    for (const [t, word] of [['5 apples', 'apples'], ['5 pick 2', 'pick'], ['T_room + 1', 'T_room'], ['1h75', 'h75'], ['speed of light', 'speed']]) {
       await type(page, t); const e = await enter(page), v = await page.inputValue('#expr'); if (!e.msg.includes('“' + word + '” is not a known unit or name') || /=|≈/.test(e.pv) || v !== t) f.push([t, e, v]);
     }
     if (await lines(page) !== before) f.push(['the history has ' + await lines(page) + ' lines, not ' + before]);
