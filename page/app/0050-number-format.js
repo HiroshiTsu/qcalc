@@ -54,6 +54,7 @@
     const k = as || (S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt);
     NF = NUMFMTS[k];
     commaMode = NF.dec === ',';
+    QC.inFormat.dot = NUMFMTS[k].dec === '.';
   }
   applyNumFmt();
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
