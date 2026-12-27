@@ -147,7 +147,7 @@ export function spokenExpr(t0: string, names: readonly string[] = []): string {
   if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
   if (t.length < 300 && FIRST_WORD.test(t)) t = noArticle(t);
   // (what is 5 miles in km?)
-  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/ (?:in|to|into) /i.test(q) && n.k === 'to') t = q; }
+  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/\s(?:in|to|into)\s/i.test(q) && n.k === 'to') t = q; }
   // (100 dollars to euros: the rest is the tree's; a hundred dollars times 3 was (a × hundred × dollars) × 3 as the gate saw no sign)
   const rest = t === t0 ? '' : t.replace(/(?<![\p{L}\p{N}_])(?:plus|minus|times|multiplied by|divided by|over)(?![\p{L}\p{N}_(])/giu, (w) => (own(w) ? w : EN_WORDS.get(w.toLowerCase())!));
   const left = rest && parse(rest).k === 'refused' ? '' : rest; // (a sentence that is no expression, "a word that is not known", is left as it is)
