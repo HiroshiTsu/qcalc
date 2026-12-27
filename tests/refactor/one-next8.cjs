@@ -53,9 +53,30 @@ for (const l of ['en', ...LANGS]) {
   check(`${l}: words after a number not in a list`, [...miss].map(([w, id]) => `${w} (${id})`).join(', '), '');
 }
 // 3.
-for (const [id, [i, by]] of Object.entries(one.whole)) for (const l of ['en', ...LANGS]) {
+// (feature/next-44: a second part of a text has the id with #2; a language that is not written there is right by the lists of words, and is looked at in 4.)
+for (const [key, [i, by]] of Object.entries(one.whole)) for (const l of ['en', ...LANGS]) {
+  const id = key.split('#')[0]; if (by[l] === undefined && T[l][id] !== undefined) { check(`${key} ${l}: another language is written`, Object.keys(by).length > 0, true); continue; }
   const parts = (t) => [...new Set(t.match(/\{\d\}/g) || [])].filter((x) => x !== `{${i}}`).sort().join('');
   check(`${id} ${l}: the parts`, by[l] === undefined ? 'none' : parts(by[l]), T[l][id] === undefined ? 'no text' : parts(T[l][id]));
 }
+// 4. read by another than the writer (feature/next-44): a value that is no count stays; a word before the number, and a verb after another number, go with the 1
+const SQ = 't.the-numbers-whose-square-is.6931ad', LM = 't.of-lines-match.5d13f7', BK = 't.the-first-bits-kept-the.ce4cfb', AM = 't.of-addresses-matched.223e56';
+check('en x² = 1', say('en', SQ, 1, 1), 'The numbers whose square is 1 are ±1');
+check('de x² = 1', say('de', SQ, 1, 1), 'Die Zahlen mit dem Quadrat 1 sind ±1');
+check('de t = 1', /bei t = 1 sind die Gewichte/.test(say('de', 't.b-zier-b-t-c-i-1-t-i-t-p-at.2739c8', 'a', 3, 1, 'b')), true);
+check('en 1/3', say('en', 't.recurring-digits-repeat.ef53d2', 1, '0.(3)'), 'Recurring (1 digit repeats): 0.(3)');
+check('en 1 of 4 lines', say('en', LM, 1, 4), '1 of 4 lines matches');
+check('en 2 of 4 lines', say('en', LM, 2, 4), '2 of 4 lines match');
+check('fr 1 of 4 lines', say('fr', LM, 1, 4), '1 ligne sur 4 correspond');
+check('fr 0 of 4 lines', say('fr', LM, 0, 4), '0 ligne sur 4 correspond');
+check('it 0 of 1 line', say('it', LM, 0, 1), '0 righe su 1 corrispondono');
+check('it 1 of 1 address', say('it', AM, 1, 1), '1 indirizzo su 1 trovato');
+check('es /1', say('es', BK, 1, 31, 'x'), 'Se conserva el primer bit y los otros 31 se ponen a 0 → x');
+check('es /127', say('es', BK, 127, 1, 'x'), 'Se conservan los primeros 127 bits y el último se pone a 0 → x');
+check('es /24', say('es', BK, 24, 8, 'x'), 'Se conservan los primeros 24 bits y los otros 8 se ponen a 0 → x');
+check('es 1 read', say('es', 't.read-rows-from.d7f04c', 1, 'a.csv'), 'Leída 1 fila de «a.csv»');
+check('pt-BR 1 reference', say('pt-BR', 't.not-drawn-references-to.bcaffe', 1, 'P'), 'Não desenhada: 1 referência a uma parte que não está no arquivo (P)');
+check('it 1 selected', say('it', 't.selected.e5084b', 1), '1 selezionata');
+check('de 1 of them', say('de', 't.of-them-are-in-the-history.78309e', 1), '(1 davon ist schon im Verlauf)');
 console.log(`one-next8: ${ok} passed, ${bad} failed (${words} words after a number looked at)`);
 process.exit(bad ? 1 : 0);
