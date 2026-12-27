@@ -2,8 +2,8 @@
 // everything else as it was. The bridge of the app itself (app/assets/engine-bridge.js), with a stand-in for the phone that keeps what is sent.
 // node --test tests/refactor/requests-wellformed-231.cjs
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const FILE = path.join(__dirname, '..', '..', 'app', 'assets', 'engine-bridge.js'), code = fs.readFileSync(FILE, 'utf8');
+const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm');
+const { treeOf } = require('../lib/tree.cjs'), T = treeOf(), code = T.read('app', 'assets', 'engine-bridge.js');
 function bridge() {
   const sent = { qalc: [], giac: [] }, window = { QalcNative: { send: (m) => sent.qalc.push(m), giacSend: (m) => sent.giac.push(m) } };
   vm.runInNewContext(code, { window, setTimeout: () => 0, clearTimeout: () => { }, Math, JSON, Map, Promise, Object, Number, Array });
@@ -39,7 +39,7 @@ test('WF04 a long text full of them is ready in time', () => {
   assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 2000);
 });
 test('WF05 every request to an engine is written by that one place', () => {
-  const root = path.join(__dirname, '..', '..'), page = fs.readdirSync(path.join(root, 'page', 'app')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(root, 'page', 'app', f), 'utf8')).join('\n');
+  const page = T.list('page/app', '.js').map((f) => T.read('page/app', f)).join('\n');
   assert.deepEqual(code.match(/(?:QalcNative|QalcDev|\bn)\.(?:send|giacSend)\([^;]*/g).map((x) => x.replace(/^.*?\./, '')), ['send(msg)', 'send(msg)', 'giacSend(line(Object.assign({ id, cmd }, params || {})))']);
   assert.ok(!/QalcNative\.(?:send|giacSend)\(/.test(page));
 });
