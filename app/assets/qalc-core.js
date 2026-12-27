@@ -1224,6 +1224,7 @@ const BIG=Object.freeze({B:'e9',T:'e12'});
 const OF_LENGTH=/^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;
 function asMeant(t,s){for(let j=2;j<t.length;j++){const x=t[j],p=t[j-1],q=t[j-2],u=t[j-3],after=(n)=>p.k==='num'&&q.k==='name'&&!q.mine&&!own(q.v)&&n.test(q.v)&&!!u&&u.k==='num';if(x.k!=='op')continue;if(x.v==='′'&&p.k==='name'&&p.v==='min'&&p.a===p.b)t.splice(j--,1);else if(x.v==='′'&&after(/^(?:h|hrs?|hours?)$/))t[j]={...x,k:'name',v:'min'};else if(x.v==='″'&&after(/^min$/))t[j]={...x,k:'name',v:'s'};else if(x.v==='°'&&x.a===p.b&&p.k==='name'&&/^[CF]$/.test(p.v)&&!p.mine&&!own(p.v)&&q.k==='num'&&!(t[j+1]&&t[j+1].k==='num'))t.splice(--j,2,{...p,v:'°'+p.v,b:x.b});}
 const deg=new RegExp('\\d[ \\u00a0]?([CF])[ \\u00a0]+(?:to|'+MEANS_TO+')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s),Z=t[t.length-1];
+if(t.length>3&&new RegExp('^[−\\-]?[\\d.,/ ]+m[ \\u00a0]+(?:to|'+MEANS_TO+')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim())&&!own('m')&&!own(Z.v)){const i=t.findIndex((x)=>x.k==='name'&&x.v==='m'&&!x.mine);if(i>0)t.splice(i,t.length,{...t[i],v:'min'},{...t[i+1],k:'name',v:'to'},Z);}
 const v=t.length>3&&/[ \u00a0]in[ \u00a0]+%\s*$/.test(s)?t[t.length-2]:null;
 if(v&&v.v==='in'&&!v.mine&&t[t.length-3].k==='name')t[t.length-2]={...v,v:'to'};
 if(deg&&deg[1]!==deg[2]&&!own(deg[1])&&!own(deg[2])){const i=t.findIndex((x)=>x.k==='name'&&!x.mine&&x.v===deg[1]&&x.a>deg.index);if(i===1||(i===2&&t[0].v==='−'))t.splice(i,t.length,{...t[i],v:'°'+deg[1]},{...t[i+1],k:'name',v:'to'},{...Z,v:/^[CF]$/.test(Z.v)?'°'+Z.v:Z.v});}
@@ -1271,6 +1272,7 @@ if(less&&y&&y.k==='num'&&LEFT_OUT.test(u.v+' '+y.v)&&y.sp&&y.a>u.b&&!(z&&((z.k==
 if(u.v==='m'&&y&&y.k==='num'&&/^[1-5]?\d$/.test(y.v)&&z&&z.k==='name'&&/^s(?:ec(?:ond)?s?)?$/.test(z.v)&&!z.mine&&!own(z.v)&&!(t[j+4]&&(t[j+4].k==='sup'||/^[\^/]$/.test(t[j+4].v)))&&!(t[j-1]&&t[j-1].k==='name'))refuse('bars',s.slice(x.a,z.b),`${n} min ${y.v} s`,`${n} m × ${y.v} s`);
 if(y&&y.k==='num'&&z&&z.k==='name'&&z.v==='m'&&!z.mine&&!own('m')&&!(t[j+4]&&!/^[+\-−)\]},;]$|^to$/.test(t[j+4].v))&&(/^d(?:ays?)?$/.test(u.v)? /^[1-5]?\d$/:/^(?:years?|yrs?)$/.test(u.v)? /^(?:\d|1[01])$/:/(?!)/).test(y.v)){const d=s.slice(x.a,u.b);refuse('bars',s.slice(x.a,z.b),`${d} ${y.v} ${u.v[0]==='d'?'min':'months'}`,`${d} × ${y.v} m`)}
 if(u.v==='m'&&u.a===x.b&&t[j-1]&&/^[€$£]$/.test(t[j-1].v)&&t[j-1].b===x.a)refuse('bars',s.slice(t[j-1].a,u.b),s.slice(t[j-1].a,x.b)+'M',s.slice(t[j-1].a,x.b)+' × m');
+if(u.v==='min'&&y&&y.k==='num'&&z&&z.k==='op'&&z.v==='′')refuse('bars',s.slice(x.a,z.b),`${s.slice(x.a,u.b)} ${y.v} s`,`${s.slice(x.a,u.b)} × ${y.v} ft`);
 if(/^[€$£]$/.test(u.v)&&u.a===x.b&&y&&y.k==='num'&&y.a===u.b&&/^\d\d$/.test(y.v)&&/^\d+$/.test(n))refuse('bars',s.slice(x.a,y.b),`${n}.${y.v} ${u.v}`,`${n} ${u.v} × ${y.v}`);
 if(c&&!own(c[1]))refuse('bars',n+u.v,(c[1]==='C'?'comb(':'perm(')+n+(s.includes(';')?'; ':', ')+c[2]+')',n+' '+c[1]+'^'+c[2]);});
 florins(t,s);

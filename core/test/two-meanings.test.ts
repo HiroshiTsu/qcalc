@@ -25,6 +25,7 @@ test('TM04 two \' are the sign of the inches, a sign may stand after a space, an
 });
 test('TM05 after hours \' and " are minutes and seconds; °K is K, C° and F° are °C and °F; "in" between two angles is "to"', () => {
   all({ "1 h 30'": '(1*h)+(30*min)', "2h30'": '(2*h)+(30*min)', '2 h 30\' 15"': '(2*h)+(30*min)+(15*s)', '5 °K': '5*K', '30 C°': '30*°C', '30 C° to F': '(30*°C) to °F', '68 F°': '68*°F', '90° in rad': '(90*deg) to rad', '12° in': '(12*deg)*in' });
+  all({ '90 m in h': '(90*min) to h', '90 m to h': '(90*min) to h', '1.5 m in s': '(1.5*min) to s', '90 m in ft': '(90*m) to ft', '90 m': '90*m', "5 min 30'": "5 min 30 s | 5 min × 30 ft", '5 min 30 s': '(5*min)+(30*s)', "5 min × 30'": '(5*min)*(30*ft)' });
   all({ '20 C to F': '(20*°C) to °F', '20 C in F': '(20*°C) to °F', '-40 F in C': '((-40)*°F) to °C', '20 C to K': '(20*°C) to K', '5 km in %': '(5*km) to %', '5 C to mC': '(5*C) to mC', '20 C': '20*C' });
 });
 test('TM07 after an amount of money B and T are 10⁹ and 10¹², not bytes and teslas; m, months and minutes are asked', () => {

@@ -1695,6 +1695,11 @@ function asMeant(t: Tok[], s: string): Tok[] {
   }
   // (20 C to F, 100 F in C, 20 C to K: temperatures, for a charge is no capacitance; "in" was the inch there. $5B was bytes, $2T teslas)
   const deg = new RegExp('\\d[ \\u00a0]?([CF])[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
+  // (90 m in h, 90 m to h: minutes, for a length has no hours; "in" was the inch)
+  if (t.length > 3 && new RegExp('^[−\\-]?[\\d.,/ ]+m[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim()) && !own('m') && !own(Z.v)) {
+    const i = t.findIndex((x) => x.k === 'name' && x.v === 'm' && !x.mine);
+    if (i > 0) t.splice(i, t.length, { ...t[i], v: 'min' }, { ...t[i + 1], k: 'name', v: 'to' }, Z);
+  }
   // (5 km in %: no inch times per cent, and no per cent; said)
   const v = t.length > 3 && /[ \u00a0]in[ \u00a0]+%\s*$/.test(s) ? t[t.length - 2] : null;
   if (v && v.v === 'in' && !v.mine && t[t.length - 3].k === 'name') t[t.length - 2] = { ...v, v: 'to' };
@@ -1787,6 +1792,8 @@ function parseIn(typed: string, holes: boolean): Tree {
     // (5 d 30 m, 2 years 6 m: minutes and months, or metres? €5m: a million, or metres?)
     if (y && y.k === 'num' && z && z.k === 'name' && z.v === 'm' && !z.mine && !own('m') && !(t[j + 4] && !/^[+\-−)\]},;]$|^to$/.test(t[j + 4].v)) && (/^d(?:ays?)?$/.test(u.v) ? /^[1-5]?\d$/ : /^(?:years?|yrs?)$/.test(u.v) ? /^(?:\d|1[01])$/ : /(?!)/).test(y.v)) { const d = s.slice(x.a, u.b); refuse('bars', s.slice(x.a, z.b), `${d} ${y.v} ${u.v[0] === 'd' ? 'min' : 'months'}`, `${d} × ${y.v} m`); }
     if (u.v === 'm' && u.a === x.b && t[j - 1] && /^[€$£]$/.test(t[j - 1].v) && t[j - 1].b === x.a) refuse('bars', s.slice(t[j - 1].a, u.b), s.slice(t[j - 1].a, x.b) + 'M', s.slice(t[j - 1].a, x.b) + ' × m');
+    // (5 min 30′: the sign of the minutes after minutes)
+    if (u.v === 'min' && y && y.k === 'num' && z && z.k === 'op' && z.v === '′') refuse('bars', s.slice(x.a, z.b), `${s.slice(x.a, u.b)} ${y.v} s`, `${s.slice(x.a, u.b)} × ${y.v} ft`);
     // (5€50 was 5 € × 50)
     if (/^[€$£]$/.test(u.v) && u.a === x.b && y && y.k === 'num' && y.a === u.b && /^\d\d$/.test(y.v) && /^\d+$/.test(n)) refuse('bars', s.slice(x.a, y.b), `${n}.${y.v} ${u.v}`, `${n} ${u.v} × ${y.v}`);
     if (c && !own(c[1])) refuse('bars', n + u.v, (c[1] === 'C' ? 'comb(' : 'perm(') + n + (s.includes(';') ? '; ' : ', ') + c[2] + ')', n + ' ' + c[1] + '^' + c[2]);
