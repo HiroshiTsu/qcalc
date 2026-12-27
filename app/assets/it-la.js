@@ -76,7 +76,62 @@
     }
     return sw ? F(-d.n, d.d) : d;
   }
-  Object.assign(Q._.la, { F, fparse, ftext, matParse, gaussJordan, det });
+  // ((2.3.2, M7-7) the eigenvalues from the characteristic polynomial λⁿ + c₁λⁿ⁻¹ + … (n = 2, 3) with fractions: exact when they are fractions, else to more than
+  // 60 digits. Until then with doubles: a triple root 2 was "2, 2.0000036 ± 0.0000062i", and a root over 10⁶ was not found
+  // √a: exact when it is a fraction, else cut to 80 digits
+  function froot(a) {
+    const isq = (n) => { if (n < 2n) return n; let x = 1n << BigInt((n.toString(2).length + 1) >> 1); for (;;) { const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; } };
+    const p = isq(a.n), q = isq(a.d);
+    if (p * p === a.n && q * q === a.d) return F(p, q);
+    const k = 10n ** BigInt(80 + a.d.toString().length);
+    return F(isq(a.n * a.d * k * k), a.d * k);
+  }
+  const fcmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
+  const f2 = (b, c) => { // λ² + bλ + c
+    const D = fsub(fmul(b, b), fmul(F(4n), c)), h = F(-b.n, b.d * 2n), s = froot(F(babs(D.n), D.d * 4n));
+    return D.n < 0n ? { real: [], cplx: [h, s] } : { real: [fadd(h, s), fsub(h, s)], cplx: null };
+  };
+  function eigenOf(c) {
+    if (c.length === 3) return f2(c[1], c[2]);
+    const [, p, q, r] = c, f = (x) => fadd(fmul(fadd(fmul(fadd(x, p), x), q), x), r), k = (n) => F(BigInt(n));
+    const e = fsub(fmul(p, p), fmul(k(3), q)), g = fsub(fmul(k(9), r), fmul(p, q)); // p² − 3q, 9r − pq
+    if (fzero(e) && fzero(g)) { const x = F(-p.n, p.d * 3n); return { real: [x, x, x], cplx: null }; }
+    // the discriminant: 0 for a double root, which is then (9r − pq) / 2(p² − 3q)
+    const h = fsub(fsub(fmul(k(9), fmul(p, q)), fmul(k(27), r)), fmul(k(2), fmul(p, fmul(p, p)))), D = fsub(fmul(k(4), fmul(e, fmul(e, e))), fmul(h, h));
+    if (fzero(D)) { const x = fdiv(g, fmul(k(2), e)); return { real: [fsub(F(-p.n, p.d), fadd(x, x)), x, x], cplx: null }; }
+    // one simple root by halving: the largest of three (right of the last turn of the curve), or the only one
+    const ab = [p, q, r].map((x) => F(babs(x.n), x.d)), big = fadd(k(1), ab.reduce(fadd)), den = c.reduce((m, x) => m * x.d / bgcd(m, x.d), 1n);
+    let lo = D.n > 0n ? fdiv(fsub(froot(e), p), k(3)) : F(-big.n, big.d), hi = big;
+    const bits = 1n << BigInt(320 + den.toString(2).length), cut = (x) => F(x.n * bits / x.d, bits);
+    for (let i = 0; i < 330 + 2 * big.n.toString(2).length + den.toString(2).length; i++) { const mid = cut(F(lo.n * hi.d + hi.n * lo.d, 2n * lo.d * hi.d)); if (f(mid).n > 0n) hi = mid; else lo = mid; }
+    // (a root that is a fraction is a whole number over den: exact, and so what is left)
+    let x = hi;
+    const m = x.n * den * 2n + x.d, w = m / (2n * x.d) - (m < 0n && m % (2n * x.d) ? 1n : 0n);
+    if (fzero(f(F(w, den)))) x = F(w, den);
+    const b2 = fadd(p, x), rest = f2(b2, fadd(q, fmul(x, b2)));
+    rest.real = rest.real.map((y) => { const t = y.n * den * 2n + y.d, u = F(t / (2n * y.d) - (t < 0n && t % (2n * y.d) ? 1n : 0n), den); return fzero(f(u)) ? u : y; });
+    return { real: [x].concat(rest.real), cplx: rest.cplx };
+  }
+  // the vectors v with (M − λ)v = 0, one for each free unknown, the largest entry 1 (a number beside the largest under 10⁻⁴⁰ is 0: the cut of λ)
+  function eigenVectors(M, lam) {
+    const n = M.length, B = M.map((r, i) => r.map((x, j) => (i === j ? fsub(x, lam) : x))), mag = (x) => F(babs(x.n), x.d);
+    const tiny = fmul(M.flat().map(mag).reduce((a, b) => (fcmp(a, b) > 0 ? a : b)), F(1n, 10n ** 40n)), piv = [];
+    for (let col = 0, row = 0; col < n && row < n; col++) {
+      let p = -1, best = tiny; for (let i = row; i < n; i++) if (fcmp(mag(B[i][col]), best) > 0) { best = mag(B[i][col]); p = i; }
+      if (p < 0) continue;
+      [B[p], B[row]] = [B[row], B[p]];
+      const pv = B[row][col]; B[row] = B[row].map((x) => fdiv(x, pv));
+      for (let i = 0; i < n; i++) if (i !== row) { const g = B[i][col]; B[i] = B[i].map((x, j) => fsub(x, fmul(g, B[row][j]))); }
+      piv.push(col); row++;
+    }
+    return Array.from({ length: n }, (z, j) => j).filter((j) => piv.indexOf(j) < 0).map((free) => {
+      const v = Array(n).fill(F(0n)); v[free] = F(1n);
+      piv.forEach((col, k) => { v[col] = F(-B[k][free].n, B[k][free].d); });
+      const big = v.map(mag).reduce((a, b) => (fcmp(a, b) > 0 ? a : b));
+      return v.map((x) => fdiv(x, big));
+    });
+  }
+  Object.assign(Q._.la, { F, fparse, ftext, matParse, gaussJordan, det, eigenOf, eigenVectors });
 
   // ------------------------------------------------------------ a function of x (and y) in JavaScript, for the tables (the engine checks): it.js
   const { fxParse, engFx: engF } = H, REAL = window.QalcCore.real; // (f(x) of fxParse: a number or REAL.NONE)
@@ -188,49 +243,12 @@
         const r = await A.Bridge.send('calc', { expr: 'solve(' + eP + '=0;x)', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none', complex: 'rect' }), timeout: 4000 });
         if (ctx.stale()) return null;
         const resTxt = r && r.ok && r.result ? r.result : '';
-        // the roots in JavaScript as well, for the eigenvectors (real ones)
-        const cf = c.map(fnum);
-        let roots = [], cplx = [];
-        if (n === 2) { const D = cf[1] * cf[1] - 4 * cf[2]; if (D >= 0) roots = [(-cf[1] + Math.sqrt(D)) / 2, (-cf[1] - Math.sqrt(D)) / 2]; else cplx = [[-cf[1] / 2, Math.sqrt(-D) / 2]]; }
-        else {
-          // a cubic: one real root by bisection on a wide range, then the quadratic left
-          const f = (x) => ((x + cf[1]) * x + cf[2]) * x + cf[3];
-          let lo = -1e6, hi = 1e6; for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (f(lo) * f(mid) <= 0) hi = mid; else lo = mid; }
-          const r1 = (lo + hi) / 2, b2 = cf[1] + r1, c2 = cf[2] + r1 * b2, D = b2 * b2 - 4 * c2;
-          roots = [r1].concat(D >= -1e-12 ? [(-b2 + Math.sqrt(Math.max(0, D))) / 2, (-b2 - Math.sqrt(Math.max(0, D))) / 2] : []);
-          if (D < -1e-12) cplx = [[-b2 / 2, Math.sqrt(-D) / 2]];
-        }
-        // (a root that is a whole number or a fraction is that one, by the polynomial itself: λ = 2, not ≈ 2; LF-2)
-        const den = c.reduce((m, co) => m * co.d / bgcd(m, co.d), 1n), exact = new Map();
-        roots = roots.map((x) => {
-          const q = x * fnum(F(den)), f = Math.abs(q) < 1e15 ? F(BigInt(Math.round(q)), den) : null;
-          if (!f || !fzero(c.reduce((s, co) => fadd(fmul(s, f), co), F(0n)))) return x;
-          exact.set(fnum(f), fshow(f)); return fnum(f);
-        });
-        // an eigenvector of each real root: the null space of A − λI (floats, the largest pivot)
-        const vecs = [];
-        const uniq = [];
-        for (const lam of roots) if (!uniq.some((u) => Math.abs(u - lam) < 1e-7)) uniq.push(lam);
-        for (const lam of uniq) {
-          const B = M.map((row, i) => row.map((x, j) => fnum(x) - (i === j ? lam : 0)));
-          const used = [], pivc = [];
-          for (let col = 0, row = 0; col < n && row < n; col++) {
-            let p = -1, best = 1e-9; for (let i = row; i < n; i++) if (Math.abs(B[i][col]) > best) { best = Math.abs(B[i][col]); p = i; }
-            if (p < 0) continue;
-            [B[p], B[row]] = [B[row], B[p]];
-            const pv = B[row][col]; B[row] = B[row].map((x) => x / pv);
-            for (let i = 0; i < n; i++) if (i !== row) { const f = B[i][col]; B[i] = B[i].map((x, j) => x - f * B[row][j]); }
-            pivc.push(col); used.push(row); row++;
-          }
-          const free = Array.from({ length: n }, (z, j) => j).find((j) => pivc.indexOf(j) < 0);
-          if (free === undefined) continue;
-          const vv = Array(n).fill(0); vv[free] = 1;
-          pivc.forEach((col, k) => { vv[col] = -B[k][free]; });
-          const big = Math.max(...vv.map(Math.abs));
-          vecs.push([lam, vv.map((x) => x / big)]);
-        }
-        const rows = vecs.map(([lam, vv]) => [exact.get(lam) || S(lam, 8), '(' + vv.map((x) => S(Math.abs(x) < 1e-12 ? 0 : x, 6).replace(/^≈ /, '')).join(', ') + ')']);
-        const lamT = roots.map((x) => exact.get(x) || S(Math.abs(x) < 1e-12 ? 0 : x, 10)).concat(cplx.flatMap(([re, im]) => [S(re, 8).replace(/^≈ /, '') + ' + ' + S(im, 8).replace(/^≈ /, '') + 'i', S(re, 8).replace(/^≈ /, '') + ' − ' + S(im, 8).replace(/^≈ /, '') + 'i']));
+        // the roots here as well, for the eigenvectors (real ones); a fraction as it is (λ = 2, not ≈ 2; LF-2)
+        const { real, cplx } = eigenOf(c), near = (x, d) => (fzero(x) ? '0' : S(H.FR.near(x, 17), d)), lamS = (x, d) => (x.d.toString().length < 24 ? fshow(x) : near(x, d));
+        const rows = [];
+        real.forEach((x, i) => { if (!real.slice(0, i).some((y) => !fcmp(x, y))) for (const vv of eigenVectors(M, x)) rows.push([lamS(x, 8), '(' + vv.map((y) => near(babs(y.n) * 10n ** 30n < y.d ? F(0n) : y, 6).replace(/^≈ /, '')).join(', ') + ')']); });
+        const lamT = real.map((x) => lamS(x, 10));
+        if (cplx) { const [re, im] = cplx.map((x) => near(x, 8)), ap = /≈/.test(re + im) ? '≈ ' : ''; for (const sg of [' + ', ' − ']) lamT.push(ap + (re + sg + im).replace(/≈ /g, '') + 'i'); }
         const engT = resTxt ? resTxt.replace(/^.*?(=|≈)\s*/, '').replace(/^\[|\]$/g, '').split(/\s{2,}/).join(', ') : '';
         return { ans: 'λ = ' + lamT.join(', '), sub: '', note: TF('t.characteristic-polynomial-0.15bf7c', 'Characteristic polynomial: {0} = 0', '固有多項式：{0} = 0', poly) + (engT ? ' · ' + TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', engT) : ''),
           steps: [TF('t.det-a-i.46163e', 'det(A − λI) = {0}', 'det(A − λI) = {0}', poly), TF('t.trace-det.3e1298', 'trace = {0}, det = {1}', 'トレース = {0}、det = {1}', fshow(tr(M)), fshow(det(M)))],
@@ -249,8 +267,8 @@
         if (!na || !nb) throw SetErr('t.a-zero-vector-has-no.813410', 'A zero vector has no direction', '零ベクトルには向きがありません');
         const ec = await eng('(' + a.map((x, i) => '(' + x + ')*(' + b[i] + ')').join('+') + ')/(sqrt(' + a.map((x) => '(' + x + ')^2').join('+') + ')*sqrt(' + b.map((x) => '(' + x + ')^2').join('+') + '))');
         if (ctx.stale()) return null;
-        const c = dot / (na * nb);
-        return { ans: 'cos θ = ' + (ec ? show(ec.v, ec.approx) : S(c)), sub: TF('t.x.9c65fb', '(θ ≈ {0}°)', '（θ ≈ {0}°）', S(Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI, 5).replace(/^≈ /, '')),
+        const c = dot / (na * nb); // (θ from the sides of the triangle of the two directions: from cos θ it loses its digits near 0° and 180°)
+        return { ans: 'cos θ = ' + (ec ? show(ec.v, ec.approx) : S(c)), sub: TF('t.x.9c65fb', '(θ ≈ {0}°)', '（θ ≈ {0}°）', S(2 * Math.atan2(Math.hypot(...a.map((x, i) => x / na - b[i] / nb)), Math.hypot(...a.map((x, i) => x / na + b[i] / nb))) * 180 / Math.PI, 5).replace(/^≈ /, '')),
           steps: [TF('t.a-b.128642', 'a·b = {0}', 'a・b = {0}', S(dot)), TF('t.a-b.7a5fb8', '|a| = {0}, |b| = {1}', '|a| = {0}、|b| = {1}', S(na), S(nb)), TF('t.cos.124e3a', 'cos θ = {0} ÷ ({1} × {2}) = {3}', 'cos θ = {0} ÷ ({1} × {2}) = {3}', S(dot), S(na), S(nb), S(c))], answer: 'cos = ' + S(c) };
       } },
     { k: 'root', fx: true, label: T('t.bisection-newton.d911f8', 'Bisection, Newton', '二分法・ニュートン法'),

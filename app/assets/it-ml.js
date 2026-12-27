@@ -135,11 +135,11 @@
         const y = nums(v.y, T('t.actual.7bb2ee', 'Actual', '実際'), 100000), p = nums(v.p, T('t.predicted.a49225', 'Predicted', '予測'), 100000);
         if (!y.length || !p.length) return null;
         if (y.length !== p.length) throw SetErr('t.as-many-predicted-values-as.f012ea', 'As many predicted values as actual ones ({0} and {1})', '予測値を実際の値と同じ数にしてください（{0} と {1}）', y.length, p.length);
-        const n = y.length, e = y.map((x, i) => x - p[i]), mae = e.reduce((s, x) => s + Math.abs(x), 0) / n, mse = e.reduce((s, x) => s + x * x, 0) / n, mean = y.reduce((s, x) => s + x, 0) / n;
-        const sst = y.reduce((s, x) => s + (x - mean) ** 2, 0), sse = e.reduce((s, x) => s + x * x, 0), r2 = REAL.sub(1, REAL.ratio(sse, sst)), r2S = REAL.shown(r2, (x) => S(x, 6)), mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
+        const n = y.length, e = y.map((x, i) => H.moments.gap([x], [p[i]])), mae = H.moments(e.map(Math.abs)).mean, mse = e.reduce((s, x) => s + x * x, 0) / n; // ((2.3.2, M7-8) exact sums)
+        const sst = H.moments(y).sxx, sse = e.reduce((s, x) => s + x * x, 0), r2 = REAL.sub(1, REAL.ratio(sse, sst)), r2S = REAL.shown(r2, (x) => S(x, 6)), mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
         const rm = await eng('sqrt(' + mse + ')');
         if (ctx.stale()) return null;
-        const rows = y.slice(0, 200).map((x, i) => [String(i + 1), S(x), S(p[i]), S(e[i]), S(e[i] * e[i])]);
+        const rows = y.slice(0, 200).map((x, i) => [String(i + 1), S(x), S(p[i]), S(e[i]), SN(e[i] * e[i], 6)]);
         const lo = Math.min(...y, ...p), hi = Math.max(...y, ...p);
         return { ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + r2S + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
           steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), r2S)],
@@ -154,9 +154,9 @@
       compute: async (v) => {
         const x = nums(v.x, T('t.values.b1564f', 'Values', '値'), 100000);
         if (x.length < 2) return null;
-        const n = x.length, m = x.reduce((s, a) => s + a, 0) / n, ss = x.reduce((s, a) => s + (a - m) ** 2, 0), sd = Math.sqrt(ss / (v.sd === 'smp' ? n - 1 : n)), mn = Math.min(...x), mx = Math.max(...x);
+        const n = x.length, mo = H.moments(x), m = mo.mean, sd = Math.sqrt(mo.sxx / (v.sd === 'smp' ? n - 1 : n)), mn = Math.min(...x), mx = Math.max(...x);
         if (!sd) throw SetErr('t.all-the-values-are-the-same.a86508', 'All the values are the same', '値がすべて同じです');
-        const rows = x.slice(0, 500).map((a, i) => [String(i + 1), S(a), S((a - m) / sd, 6), mx > mn ? S((a - mn) / (mx - mn), 6) : '—']);
+        const rows = x.slice(0, 500).map((a, i) => [String(i + 1), S(a), S(mo.dev(i) / sd, 6), mx > mn ? S((a - mn) / (mx - mn), 6) : '—']);
         return { ans: TF('t.mean.d62e54', 'Mean {0}, σ {1}', '平均 {0}、σ {1}', S(m), S(sd)), sub: TF('t.min-max.c89761', '(min {0}, max {1})', '（最小 {0}、最大 {1}）', S(mn), S(mx)), steps: [TF('t.z-of.a52598', 'z of {0} = ({0} − {1}) ÷ {2} = {3}', '{0} の z = ({0} − {1}) ÷ {2} = {3}', S(x[0]), S(m), S(sd), S((x[0] - m) / sd, 6)), TF('t.x-of.7dce95', 'x′ of {0} = ({0} − {1}) ÷ ({2} − {1}) = {3}', '{0} の x′ = ({0} − {1}) ÷ ({2} − {1}) = {3}', S(x[0]), S(mn), S(mx), S((x[0] - mn) / (mx - mn), 6))],
           blocks: [table(['#', 'x', 'z', T('t.min-max.a53196', 'min-max', 'min-max')], rows)], answer: TF('t.mean.d62e54', 'Mean {0}, σ {1}', '平均 {0}、σ {1}', S(m), S(sd)), table: { head: ['#', 'x', 'z', 'min-max'], rows, title: T('t.standardize-normalize.7679cb', 'Standardize, normalize', '標準化・正規化') } };
       } },
@@ -271,7 +271,7 @@
         if (opt(v.s)) {
           const sc = nums(v.s, T('t.scores.126cb9', 'Scores', 'スコア'), 50);
           if (sc.length !== k) throw SetErr('t.scores-are-needed.5eb28e', '{0} scores are needed', 'スコアは {0} 個です', k);
-          const m = sc.reduce((a, b) => a + b, 0) / k, sd = Math.sqrt(sc.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1));
+          const mo = H.moments(sc), m = mo.mean, sd = Math.sqrt(mo.sxx / (k - 1));
           ans = TF('t.mean-score.c404fa', 'Mean score {0} ± {1}', '平均スコア {0} ± {1}', S(m), S(sd, 4)); answer = ans;
           notes.push(T('t.the-sample-standard.ba6af6', '± the sample standard deviation of the k scores', '± は k 個のスコアの標本標準偏差'));
         }
