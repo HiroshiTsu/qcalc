@@ -2493,7 +2493,7 @@
 
 ## QCalc実装5
 
-- QCalc実装5：45 番 済み、feature/next-45 = （MK-2、AS-1、PU-1）
+- QCalc実装5：45 番 済み、feature/next-money-45 = 0a09ba8a（MK-2、AS-1、PU-1）
 - **（12-27 20:04、QCalc実装5）** 5b9563f2 の確かめを始める：通貨に換算した答えを次に使う所（#n・ans・メモリ・コピー・RPN・合計・CSV・計算メモ・換算の画面）を 2.3.0 と並べる（ja・es・de）。
 - **（12-27 16:35、QCalc実装5）** 4cb8e917 の確かめを始める：2.3.0 からの更新（Pro を買った状態）、歩き回り（新しい種、ja・es・de・pt-BR）。
 - **（12-27 16:15、QCalc実装5）** 列の 3・33 済。fix/histcheck-231 = fb27816c（高 HC-2、2.3.1 へ）、feature/next-33 = 478122dc（次の版）。
