@@ -11,8 +11,8 @@ import { isUnit, parse, unitSign } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
-export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly halves?: string; readonly more?: string; readonly cents?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
-type Kind = 'op' | 'lead' | 'post' | 'unit' | 'one' | 'half' | 'num' | 'more' | 'cents'; // (one, half: a unit after un, media; more: … y media)
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly halves?: string; readonly more?: string; readonly rates?: string; readonly cents?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
+type Kind = 'op' | 'lead' | 'post' | 'unit' | 'one' | 'half' | 'rate' | 'num' | 'more' | 'cents'; // (one, half, rate: a unit after un, media, a la; more: … y media)
 type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; v: string; readonly sp: boolean; local?: boolean; readonly raw?: string }; // (raw: the word of the cents as it was typed)
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 let says: Readonly<Record<string, string>> = {};
@@ -28,7 +28,7 @@ export function useWords(t: LocalWords | null | undefined): void {
   // (un metro, um dólar em reais, das Kilo: one of it, where a unit of the table comes next. um was µm: um metro 1 mm², PT-1; dos, tres, cuatro: the numbers up to ten)
   // (media hora, une demi-heure, mezz'ora: the half of it; 2 horas y media: 2.5 h)
   const units = Array.from(m).filter(([, is]) => is[0] === 'unit');
-  for (const [k, l] of [['one', t.ones], ['half', t.halves]] as [Kind, string | undefined][]) for (const a of (l || '').split(',').filter(Boolean)) for (const [w, is] of units) if (!m.has(a + ' ' + w)) { m.set(a + ' ' + w, [k, is[1]]); most = Math.max(most, a.split(' ').length + w.split(' ').length); }
+  for (const [k, l] of [['one', t.ones], ['half', t.halves], ['rate', t.rates]] as [Kind, string | undefined][]) for (const a of (l || '').split(',').filter(Boolean)) for (const [w, is] of units) if (!m.has(a + ' ' + w)) { m.set(a + ' ' + w, [k, is[1]]); most = Math.max(most, a.split(' ').length + w.split(' ').length); }
   for (const w of (t.more || '').split(',').filter(Boolean)) m.set(w, ['more', '.5']);
   for (const w of (t.cents || '').split(',').filter(Boolean)) m.set(w, ['cents', 'cents']);
   for (const p of (t.nums || '').split('|').filter(Boolean)) { const [w, v] = p.split('='); m.set(w, ['num', v]); }
@@ -62,19 +62,24 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
   for (; ends.length; ends.pop()) {
     const w = t.slice(i, ends[ends.length - 1]), is = spelt(w) ? words!.get(w.toLowerCase()) : undefined; // (3 km y 2 m, not 3 km Y 2 m)
     // (an article or a preposition of one or two letters in a phrase is no name: a raiz de 16 with an a was a × √16, 2 a la 3 2 × a × l × a × 3, W-1)
-    if (is) return (w.includes(' ') ? w.split(' ').some((x) => own(x) ? x.length > 1 || is[0] === 'one' : ownFunction(x)) : mine(w)) ? null : { n: w.length, is };
+    if (is) return (w.includes(' ') ? w.split(' ').some((x) => own(x) ? x.length > 1 || /^(?:one|rate)$/.test(is[0]) : ownFunction(x)) : mine(w)) ? null : { n: w.length, is };
   }
   return null;
 }
+// what u measures; a unit after it is one of its parts when it is of the same (2 horas un minuto), but 8 horas al día are hours of each day
+const kindOf = (u: string): string | null => { const n = parse('1 ' + u); return n.k === 'refused' || n.k === 'other' ? null : u === 'dozen' ? '12' : measureOf(n); };
+const forEach = (p: Tok, u: string, said: boolean): boolean => { const a = /^[€$£¥₩]$/.test(p.v) ? '$' : p.k === 'unit' ? kindOf(p.v) : null, b = kindOf(u); return !!a && !!b && a !== '12' && (a !== b || (said && a === 'T' && meaningOf(p.v).is === 'unit' && p.v !== u)); };
 function tokens(t: string): Tok[] | null {
   const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
   let sp = false;
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
     big.lastIndex = i;
-    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], alone = !p || p.k === 'op' || p.k === 'lead' || /^[-+−×÷*/^=(,;]$/.test(p.v), w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || ((f.is[1] === 'hundred' || /^(?:one|half|num)$/.test(f.is[0])) && !((alone || (!/^(?:one|half)$/.test(f.is[0]) && p!.k === 'unit' && BIG.test(p!.v))) && !/^(?:cents|ratus)$/i.test(t.slice(i, i + f.n)))) /* (cent fois 3 is 300; 5 cent is money, VO-1) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
+    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], alone = !p || p.k === 'op' || p.k === 'lead' || /^[-+−×÷*/^=(,;]$/.test(p.v), w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || ((f.is[1] === 'hundred' || /^(?:one|half|rate|num)$/.test(f.is[0])) && !((alone ? f.is[0] !== 'rate' : (!/^(?:one|half|rate)$/.test(f.is[0]) && p!.k === 'unit' && BIG.test(p!.v))) && !/^(?:cents|ratus)$/i.test(t.slice(i, i + f.n)))) /* (cent fois 3 is 300; 5 cent is money, VO-1) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
     const n = !w && glued && big.exec(t), v = n ? gluedNumber(n[0].replace(/ /g, '')) : '';
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
+    // (10 euros l'heure, 60 km a la hora, 5 Euro das Kilo, 8 horas al día: for each of them, VO-5)
+    if (f && !alone && /^(?:one|rate)$/.test(f.is[0]) && (p!.local || (out[out.length - 2] || p!).k === 'num') && forEach(p!, f.is[1], f.is[0] === 'rate')) { out.push({ k: 'op', v: 'rate', sp, local: true }, { k: 'unit', v: f.is[1], sp: false, local: true }); i += f.n; sp = false; continue; }
     // (deux cents, 5 ratus: the hundreds of the digit before; 5 cent and 3 cents are money)
     if (f && !glued && f.is[1] === 'hundred' && p && p.k === 'num' && /^[1-9]$/.test(p.v) && (p.local || !/^cents?$/i.test(t.slice(i, i + f.n)))) { p.v += '00'; p.local = true; i += f.n; sp = false; continue; }
     // (un millón, cien, mil with no number before: a number of its own, so that la mitad de un millón and 15% de cien are read too)
@@ -124,7 +129,7 @@ function gluedNumber(t: string): string {
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
   // (un'ora, l'heure, une demi-heure)
-  if (words && !glued) t = t.replace(/(?<!\p{L})(un|l|mezz)['’](?=\p{L}{2})/giu, '$1 ').replace(/(?<!\p{L})(demi)-(?=\p{L}{3})/giu, '$1 ');
+  if (words && !glued) t = t.replace(/(?<!\p{L})(un|l|all|mezz)['’](?=\p{L}{2})/giu, '$1 ').replace(/(?<!\p{L})(demi)-(?=\p{L}{3})/giu, '$1 ');
   if (!words || t.length > 300 || /["'\\]/.test(t) || !(glued ? /[^\x00-\x7f]/ : /\p{L}{2}|\p{L} /u).test(t)) return '';
   if (glued && (Array.from(givenNames()).some((n) => /[^\x00-\x7f]/.test(n) && t.includes(n)) || Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m) => Array.from(m[1]).some((_, i, l) => ownFunction(l.slice(i).join('')))))) return '';
   const l = tokens(t.replace(/[¿?？]/g, ' ').trim());

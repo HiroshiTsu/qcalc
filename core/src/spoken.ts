@@ -85,12 +85,24 @@ function noArticle(t: string): string {
       .replace(HALVES, (all, n: string, u: string | undefined, v: string | undefined) => { const k = num(n), w = (u || v)!; return k && sized(w) ? '(' + k + '+1/2) ' + w : all; });
   }
   // (a mile in km, an hour in seconds, five miles in km, two hundred dollars to euros: the number of a unit, VO-4)
-  return own('a') ? t : t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
+  if (own('a')) return t;
+  // (3 times a day is how often, 3/day; it was 3 × 1 day)
+  t = t.replace(OFTEN, (all, n: string, w: string) => { const v = /^\d/.test(n) ? n : enNumber(n); return v && !own('times') && !own(w) ? v + '/' + w : all; });
+  t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
+  // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
+  return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
+    if (meaningOf(w).is !== 'unit' || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
+    const fits = /^(?:[$€£¥%]|percent|[mg])$/.test(u) || (u ? u.length > 1 && !own(u) && meaningOf(u).is === 'unit' : /^[$€£¥]/.test(n));
+    return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()) + 3)) : n) + (u === 'percent' ? '%' : gap + u) + '/' + w;
+  });
 }
+const OFTEN = new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|' + NUMBER_WORD + ') times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![\\p{L}\\d_(])', 'giu');
+const MONEY = /^(?:dollars?|euros?|yen|[$€£¥]|[A-Z]{3})$/;
+const EACH = /(?<![\p{L}\p{N}_.,])((?:[$€£¥] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
 const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(?:and +(?!a ))?' + NUMBER_WORD + ')*) +(?:([a-z]{3,}) +and +a +half|and +a +half +([a-z]{3,}))(?![a-z\\d(])', 'gi');
-const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,])(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
+const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
 const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
-const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|half|' + NUMBER_WORD + ')', 'i');
+const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|each|every|half|' + NUMBER_WORD + ')', 'i');
 const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
 /** 2.5 million: the point 6 places on. */
 const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).padEnd(n, '0')) + (b.length > n ? '.' + b.slice(n) : ''); };
@@ -136,7 +148,8 @@ export function spokenExpr(t0: string, names: readonly string[] = []): string {
   if (t.length < 300 && FIRST_WORD.test(t)) t = noArticle(t);
   // (what is 5 miles in km?)
   if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/ (?:in|to|into) /i.test(q) && n.k === 'to') t = q; }
-  const left = t === t0 ? '' : t; // (100 dollars to euros: the rest is the tree's)
+  // (100 dollars to euros: the rest is the tree's; a hundred dollars times 3 was (a × hundred × dollars) × 3 as the gate saw no sign)
+  const left = t === t0 ? '' : t.replace(/(?<![\p{L}\p{N}_])(?:plus|minus|times|multiplied by|divided by|over)(?![\p{L}\p{N}_(])/giu, (w) => (own(w) ? w : EN_WORDS.get(w.toLowerCase())!));
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t, left !== '')) || []; let p = 0;
   if (!l.length) return left;
   const NO = {}, fail = (): never => { throw NO; };

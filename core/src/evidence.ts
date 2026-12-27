@@ -302,7 +302,11 @@ export function lineOfVoice(said: string): string {
   const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
   // (3 分の 5: the spaces of a Japanese line say nothing; a hundred, a dozen: the article of a number, VO-1)
   s = s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g, '');
-  each('(?<![a-z\\d])an? dozen(?![a-z])', () => '12'); s = s.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '0.5 ' + u : all)).replace(/(?<![a-z\d])an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '1 ' + u : all)); each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))', () => 'one ');
+  each('(?<![a-z\\d])an? dozen(?![a-z])', () => '12'); s = s.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '0.5 ' + u : all)).replace(/ times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![a-z])/g, '/$1').replace(/(?<![a-z\d])(an?|each|every) ([a-z]{3,})(?![a-z(])/g, (all, w: string, u: string, i: number, t: string) => {
+    if (meaningOf(u).is !== 'unit') return all;
+    const b = /(?:(?<![a-z])([a-z]+)|\d ?[\p{Sc}%]) $|\p{Sc} ?[\d.,]+(?: thousand| [mb]illion)? $/u.exec(t.slice(0, i)); // (12 dollars an hour, $12 an hour: for each of them, VO-5)
+    return b && (!b[1] || b[1] === 'percent' || meaningOf(b[1]).is === 'unit') ? '/' + u : w[0] === 'a' ? '1 ' + u : all;
+  }); each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))', () => 'one ');
   JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
   // (3割5分: 35 %; the third power, 3rd; three point one four)
   s = s.replace(TENTHS, (_, a: string, b?: string) => String(BigInt(valueOf([a])) * 10n + BigInt(b ? valueOf([b]) : '0')) + '%');

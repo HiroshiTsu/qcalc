@@ -10,6 +10,7 @@
   ones: 'un,una,el,la',
   halves: 'medio,media',
   more: 'y media,y medio',
+  rates: 'a la,al,cada,por cada', // (10 € a la hora: for each of them, VO-5)
   cents: 'centavo,centavos,céntimo,céntimos,centimo,centimos',
   nums: 'uno=1|dos=2|tres=3|cuatro=4|cinco=5|seis=6|siete=7|ocho=8|nueve=9|diez=10',
   units: 'metro,metros=m|kilómetro,kilómetros,kilometro,kilometros=km|centímetro,centímetros,centimetro,centimetros=cm|milímetro,milímetros,milimetro,milimetros=mm|micrómetro,micrómetros,micra,micras=µm|'

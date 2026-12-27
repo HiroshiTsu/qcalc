@@ -94,3 +94,11 @@ test('SK23 the number of a unit in words, and a question about a conversion (VO-
   for (const t of ['a × 3', 'ten × 2', 'a', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
   assert.notEqual(typeof ofVoice('five miles in km', '6 miles in km'), 'string');
 });
+test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day; plus and times beside a unit', () => {
+  all({ '10 dollars an hour': '10 dollars/hour', '$12 an hour': '$12/hour', '$12.50 an hour times 8 hours': '$12.50/hour × 8 hours', '2 dollars a kilo': '2 dollars/kilo', '8 hours a day × 5 days': '8 hours/day × 5 days', '5 kg every month': '5 kg/month',
+    'twelve dollars an hour': '12 dollars/hour', 'what is 60 miles an hour in km/h': '60 miles/hour in km/h', '$1.5 million a year': '$1500000/year', '5 percent a year': '5%/year', '3 times a day': '3/day', 'three times a day': '3/day', 'a dollar a day': '1 dollar/day',
+    '100 dollars divided by 20 dollars an hour': '100 dollars ÷ 20 dollars/hour', '100 dollars over 20 dollars an hour': '100 dollars ÷ 20 dollars/hour', 'two and a half dollars a kilo': '(2+1/2) dollars/kilo', 'a hundred dollars times 3': '100 dollars × 3', 'an hour plus 5 minutes': '1 hour + 5 minutes' });
+  for (const t of ['5 a meter', '3 a + 2', '5 dollars a euro', '3 m a']) assert.equal(spokenExpr(t), '', t); // (the are)
+  assert.equal(spokenExpr('2 dollars a kilo', ['a']), '');
+  assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
+});

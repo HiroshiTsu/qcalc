@@ -94,7 +94,7 @@ test('LW2 every unit of a table is a unit of the engine, and no word stands twic
   for (const lang of Object.keys(READ)) {
     const t = wordsOf(lang), seen = new Set<string>();
     for (const p of t.units.split('|')) { const u = p.slice(p.lastIndexOf('=') + 1), n = parse('5 ' + u); assert.equal(n.k, 'prod', lang + ' ' + u); }
-    for (const [k, l] of Object.entries(t)) if (typeof l === 'string') for (const p of l.split('|')) for (const w of (p.includes('=') ? p.slice(0, p.lastIndexOf('=')) : p).split(',').filter(Boolean)) { assert.ok(!seen.has(w), lang + ' ' + k + ' ' + w); seen.add(w); assert.equal(w, w.toLowerCase(), w); }
+    for (const [k, l] of Object.entries(t)) if (typeof l === 'string' && k !== 'rates' /* (they stand before a unit: a la hora) */) for (const p of l.split('|')) for (const w of (p.includes('=') ? p.slice(0, p.lastIndexOf('=')) : p).split(',').filter(Boolean)) { assert.ok(!seen.has(w), lang + ' ' + k + ' ' + w); seen.add(w); assert.equal(w, w.toLowerCase(), w); }
   }
 });
 test('LW3 a name of the user\'s, or of a note, is that name; without a table nothing is read', () => {
@@ -227,14 +227,14 @@ test('LW15 un millón, cien, cent, eine Million: a number of its own where none 
 
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
 const STRAY: Record<string, readonly string[]> = {
-  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 dólares o quilo', '10 reais a hora', '3 dólares a dúzia', '5 metros a quilômetros', '5 quilos a 10 reais', '5 a 10 metros'],
+  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '5 metros a quilômetros', '2 horas um minuto', '5 dólares o euro', '5 quilos a 10 reais', '5 a 10 metros'],
   es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
   fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
   ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']
 };
 // and what is read as before
 const KEPT: Record<string, readonly (readonly [string, string])[]> = {
-  'pt-BR': [['um dólar em reais', '1 USD to BRL'], ['quanto é o dólar em reais', '1 USD to BRL'], ['o euro em reais', '1 EUR to BRL'], ['5 × a hora em minutos', '5 × 1 h to min'], ['sin 5 graus', 'sin 5 deg'], ['quanto é 5 dólares em reais', '5 USD to BRL'], ['10 reais por hora', '10 BRL/h']], es: [['5 dólares en euros', '5 USD to EUR'], ['total 5 metros en cm', 'total 5 m to cm'], ['3 km y 2 m', '3 km + 2 m']],
+  'pt-BR': [['um dólar em reais', '1 USD to BRL'], ['quanto é o dólar em reais', '1 USD to BRL'], ['o euro em reais', '1 EUR to BRL'], ['5 × a hora em minutos', '5 × 1 h to min'], ['sin 5 graus', 'sin 5 deg'], ['quanto é 5 dólares em reais', '5 USD to BRL'], ['10 reais por hora', '10 BRL/h'], ['10 dólares a hora', '10 USD/h'], ['60 km a hora', '60 km/h'], ['5 dólares o quilo', '5 USD/kg'], ['3 dólares a dúzia', '3 USD/dozen']], es: [['5 dólares en euros', '5 USD to EUR'], ['total 5 metros en cm', 'total 5 m to cm'], ['3 km y 2 m', '3 km + 2 m']],
   de: [['3 Tausend minus 5', '3 thousand minus 5'], ['das Dollar in Euro', '1 USD to EUR']], ko: [['3만5천', '35000'], ['5달러를 원으로', '5 USD to KRW']], 'zh-TW': [['3千5', '3500'], ['二萬五', '25000'], ['三千五百二', '3520'], ['一百五十', '150'], ['三千五', '3500'], ['2萬5千美元', '25000 USD'], ['一美元換成日圓', '1 USD to JPY']], ja: [['3千5百', '3500'], ['三千五', '3005'], ['二万五千', '25000'], ['三メートルをcm', '3 m to cm']]
 };
 test('WD1: a word that is a unit by chance is left to the tree, which names what it does not know', () => {
@@ -287,5 +287,23 @@ test('LW19 (PT-2) o dólar, a hora in Portuguese are one of it, not bytes or are
     useWords(wordsOf('pt-BR'));
     for (const [t, want] of [['o dólar em reais', '1 USD to BRL'], ['a hora em minutos', '1 h to min'], ['um dólar em reais', '1 USD to BRL']]) assert.equal(localExpr(t!), want, t);
     useDefined(() => ['a'], () => false, () => null); assert.ok(!/^m/.test(localExpr('a metros em cm')), localExpr('a metros em cm')); assert.equal(localExpr('a raiz de 16'), '√(16)');
+  } finally { useDefined(null); useWords(null); }
+});
+
+test('LW20 (VO-5) for each of them: 10 dólares la hora, 60 km à l\'heure, 5 Euro das Kilo, 8 ore al giorno', () => {
+  const L: Record<string, readonly (readonly [string, string])[]> = {
+    es: [['10 dólares la hora', '10 USD/h'], ['60 km a la hora × 2', '60 km/h × 2'], ['10 € el kilo × 3 kilos', '10 €/kg × 3 kg'], ['8 horas al día', '8 h/day'], ['5 euros cada kilo', '5 EUR/kg'], ['100 dólares entre 20 dólares la hora', '100 USD ÷ (20 USD/h)']],
+    'pt-BR': [['10 reais o quilo', '10 BRL/kg'], ['8 horas ao dia × 5 dias', '8 h/day × 5 day'], ['10 dólares a hora em reais', '10 USD/h to BRL']],
+    fr: [["10 euros l'heure", '10 EUR/h'], ["60 km à l'heure", '60 km/h'], ['5 € le kilo', '5 €/kg'], ["10 € de l'heure × 8 heures", '10 €/h × 8 h']],
+    de: [['10 Euro die Stunde', '10 EUR/h'], ['60 km in der Stunde', '60 km/h'], ['5 Euro das Kilo mal 3 Kilo', '5 EUR/kg × 3 kg'], ['8 Stunden am Tag', '8 h/day']],
+    it: [["10 euro l'ora", '10 EUR/h'], ["60 km all'ora", '60 km/h'], ['5 euro al chilo', '5 EUR/kg'], ['8 ore al giorno', '8 h/day']],
+    id: [['10 dolar satu jam', '10 USD/h'], ['60 km tiap jam', '60 km/h']]
+  };
+  // (an hour and a minute beside each other, a yard after metres, an euro after dollars: not for each of them)
+  const NOT: Record<string, readonly string[]> = { es: ['2 horas un minuto', '5 metros a la yarda', '5 metros al centímetro', '5 dólares al euro'], fr: ['2 heures une minute'], it: ['2 ore un minuto'], id: ['2 jam satu menit'], de: ['5 Meter das Kilometer'] };
+  try {
+    for (const [lang, l] of Object.entries(L)) { useWords(wordsOf(lang)); for (const [t, want] of l) { const e = localExpr(t); assert.equal(String(forEngine(parse(e) as never)), String(forEngine(parse(want) as never)), lang + ' ' + t + ' → ' + e); } }
+    for (const [lang, l] of Object.entries(NOT)) { useWords(wordsOf(lang)); for (const t of l) { const e = localExpr(t); assert.ok(e === '' || parse(e).k === 'refused', lang + ' ' + t + ' → ' + e); } }
+    useWords(wordsOf('pt-BR')); useDefined(() => ['a'], () => false, () => null); assert.ok(!/\/h/.test(localExpr('10 dólares a hora')));
   } finally { useDefined(null); useWords(null); }
 });

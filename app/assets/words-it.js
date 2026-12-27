@@ -9,6 +9,7 @@
   ones: 'un,una,uno,il,lo,la,l',
   halves: 'mezzo,mezza,mezz',
   more: 'e mezza,e mezzo',
+  rates: 'all,al,alla,allo,ogni',
   cents: 'centesimo,centesimi',
   nums: 'due=2|tre=3|quattro=4|cinque=5|sei=6|sette=7|otto=8|nove=9|dieci=10',
   units: 'metro,metri=m|chilometro,chilometri=km|centimetro,centimetri=cm|millimetro,millimetri=mm|'
