@@ -3,6 +3,7 @@
 // together. What has one reading is read; what may have two, or is a name of the user's, is left as it was typed, for the tree, which says which word it does not know (D-189).
 import { jaNumber } from './spoken.ts';
 import { longScale } from './spellings.ts';
+import { meaningOf } from './meaning.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
 import { measureOf } from './measures.ts';
 import { isUnit, parse } from './tree.ts';
@@ -31,11 +32,15 @@ export function useWords(t: LocalWords | null | undefined): void {
   big = new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`, 'uy');
 }
 const mine = (w: string): boolean => own(w) || ownFunction(w); // (más(x) := x + 1 too)
+const read = (w: string): boolean => meaningOf(w).is !== 'unknown' || meaningOf(w, '(').is !== 'unknown';
+// (R-09: is w a word of the language as it is spelt? Nouns are written small, with a capital, or all in capitals: Stunde, STUNDE. aN, poR, mAs are units or letters: 5 aN was 5 years in French.
+// What has another meaning with its capitals is that; and AN, An, two letters, are left to the tree, which stops: A·N, or ans?)
+const spelt = (w: string): boolean => w.split(' ').every((x, _, l) => { const low = x.toLowerCase(); return x === low || (x.length > 2 && (x === x.toUpperCase() || x === x[0].toUpperCase() + low.slice(1)) && (l.length > 1 || read(low) || !read(x))); });
 // the longest of the words that t begins with at i: raíz cuadrada de before raíz
 function wordsAt(t: string, i: number): { readonly n: number; readonly is: readonly [Kind, string] } | null {
   if (glued) {
     for (let j = Math.min(t.length, i + most * 2); j > i; j--) {
-      const w = t.slice(i, j), is = w.endsWith(' ') ? undefined : words!.get(w.replace(/ /g, '').toLowerCase());
+      const w = t.slice(i, j), is = w.endsWith(' ') ? undefined : /[A-Z]/.test(w) && !spelt(w) ? undefined : words!.get(w.replace(/ /g, '').toLowerCase());
       if (is && !(/[a-z]$/i.test(w) && /^[a-z]/i.test(t.slice(j)))) return mine(w) ? null : { n: j - i, is };
     }
     return null;
@@ -44,7 +49,7 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
   re.lastIndex = i;
   for (let m; ends.length < most && (m = re.exec(t)); ) { ends.push(m.index + m[0].trimEnd().length); if (!m[0].endsWith(' ')) break; }
   for (; ends.length; ends.pop()) {
-    const w = t.slice(i, ends[ends.length - 1]), is = words!.get(w.length > 1 ? w.toLowerCase() : w); // (3 km y 2 m, not 3 km Y 2 m)
+    const w = t.slice(i, ends[ends.length - 1]), is = spelt(w) ? words!.get(w.toLowerCase()) : undefined; // (3 km y 2 m, not 3 km Y 2 m)
     if (is) return w.split(' ').some(mine) ? null : { n: w.length, is };
   }
   return null;
@@ -95,7 +100,8 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     return i;
   };
   // (5 m por 3 m and 60 km/h por 2 h are products; 250 kcal por 100 g, 90 km por 2 h may be a rate: asked, as 5 by 3 is, R-06)
-  const times = (i: number): string => { const a = l[i - 1], b = l[i + 2], unit = (x: Tok): string => { const n = parse('1 ' + x.v); return (n.k !== 'refused' && n.k !== 'other' && measureOf(n)) || x.v; }; return a.k === 'unit' && l[i + 1].k === 'num' && b && b.k === 'unit' && !(l[i - 2] && l[i - 2].v === '/') && !(i > 2 && l[i - 2].local && /^(?:per|each|rate|by)$/.test(l[i - 2].v)) && unit(a) !== unit(b) ? 'by' : '×'; };
+  const times = (i: number): string => { let k = i + 1; while (l[k] && l[k].k === 'lead') k++; // (por la mitad de 100 g too)
+    const a = l[i - 1], b = l[k + 1], unit = (x: Tok): string => { const n = parse('1 ' + x.v); return (n.k !== 'refused' && n.k !== 'other' && measureOf(n)) || x.v; }; return a.k === 'unit' && l[k] && l[k].k === 'num' && b && b.k === 'unit' && !(l[i - 2] && l[i - 2].v === '/') && !(i > 2 && l[i - 2].local && /^(?:per|each|rate|by)$/.test(l[i - 2].v)) && unit(a) !== unit(b) ? 'by' : '×'; };
   // where the value that ends at i begins: a number or a name with its unit and signs, or what is in brackets
   const begins = (i: number): number => {
     while (i > 0 && (/^(?:unit|post)$/.test(l[i].k) || /^[°%²³!]$/.test(l[i].v))) i--;

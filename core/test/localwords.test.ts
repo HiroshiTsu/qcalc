@@ -106,7 +106,7 @@ test('LW3 a name of the user\'s, or of a note, is that name; without a table not
     useDefined(() => ['de'], () => false, () => null); assert.equal(localExpr('15% de 200'), '');
   } finally { useDefined(null); useWords(null); }
 });
-test('LW4 (R-04, R-05 of fix-regress-4-231.md) ans is the answer before in every language, the years of French only before en and et; pro and per 3 s divide; 5 degrees celsius', () => {
+test('LW6 (R-04, R-05 of fix-regress-4-231.md) ans is the answer before in every language, the years of French only before en and et; pro and per 3 s divide; 5 degrees celsius', () => {
   for (const lang of Object.keys(READ)) {
     useWords(wordsOf(lang));
     try { for (const t of ['ans', 'ans × 2', 'ans+1', '5 ans', '√ans', '(ans)', 'ans + 10%', 'ans to cm', 'Ans']) assert.equal(localExpr(t), '', lang + ' ' + t); } finally { useWords(null); }
@@ -116,7 +116,7 @@ test('LW4 (R-04, R-05 of fix-regress-4-231.md) ans is the answer before in every
     useWords(wordsOf(lang!)); try { assert.equal(localExpr(t!), want, lang + ' ' + t); } finally { useWords(null); }
   }
 });
-test('LW5 every word of every table that is a name of the user\'s is that name: with it nothing is read in the words of the language', () => {
+test('LW7 every word of every table that is a name of the user\'s is that name: with it nothing is read in the words of the language', () => {
   let n = 0;
   for (const lang of Object.keys(READ)) {
     const t = wordsOf(lang), words = new Set([t.ops, t.lead, t.post, t.units].flatMap((l) => l.split('|').flatMap((p) => p.slice(0, p.lastIndexOf('=')).split(','))).flatMap((w) => w.split(' ')));
@@ -129,4 +129,12 @@ test('LW5 every word of every table that is a name of the user\'s is that name: 
     } finally { useDefined(null); useWords(null); }
   }
   assert.ok(n > 5000, String(n));
+});
+test('LW8 (R-09) a unit as it is spelt goes before a word of the language: 5 aN is no 5 years; AN and An are left to the tree, which stops', () => {
+  for (const [lang, t, want] of [['fr', '5 aN', ''], ['fr', '5 AN', ''], ['fr', '5 An', ''], ['fr', '5 aN fois 2', '5 aN × 2'], ['fr', '5 an en jours', '5 year to day'], ['fr', '5 ANNÉES en JOURS', '5 year to day'], ['fr', '5 Heures', '5 h'],
+    ['es', '5 mAs', ''], ['es', '3 MÁS 4', '3 + 4'], ['de', '3 Stunden', '3 h'], ['de', '3 STUNDEN', '3 h'], ['de', '3 StUnden', ''], ['de', '25 Grad Celsius in Fahrenheit', '25 °C to °F'], ['es', '5 hoRa', ''], ['es', '250 kcal por la mitad de 100 g', '250 kcal by (1/2)× 100 g']]) {
+    useWords(wordsOf(lang!)); try { assert.equal(localExpr(t!), want, lang + ' ' + t); } finally { useWords(null); }
+  }
+  for (const t of ['5 AN', '5 An']) assert.equal(parse(t).k, 'refused', t);
+  assert.equal(String(forEngine(parse('5 aN') as never)), '5*aN');
 });
