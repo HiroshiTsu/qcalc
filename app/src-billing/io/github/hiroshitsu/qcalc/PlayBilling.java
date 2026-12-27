@@ -117,7 +117,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             task.run();
             return;
         }
-        client.startConnection(new BillingClientStateListener() {
+        BillingClientStateListener told = new BillingClientStateListener() {
             @Override
             public void onBillingSetupFinished(BillingResult result) {
                 boolean ok = result.getResponseCode() == BillingClient.BillingResponseCode.OK;
@@ -130,10 +130,16 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
                 // connection until then: the purchase screen opened by itself when the app was shown again, minutes after the tap
                 ended(false, CANNOT_CONNECT);
             }
-        });
+        };
+        try {
+            client.startConnection(told);
+        } catch (RuntimeException e) {
+            // (2.3.1, WA-4) a failure as the others: the app closed at its start, and what was asked next waited for ever
+            ended(false, CANNOT_CONNECT);
+        }
     }
 
-    private static final String CANNOT_CONNECT = "Could not connect to Google Play. Try again later.";
+    private static final String CANNOT_CONNECT = Pro.CANNOT_CONNECT;
 
     /** The connection is ready (what waited for it is done), or it failed: what waited is dropped, and said when the user asked for it. */
     private void ended(boolean ok, String problem) {
