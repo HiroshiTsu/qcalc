@@ -472,6 +472,18 @@
   const hexC = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
   Object.assign(Q._.prac, { downOf, timeLine, secText, zoneOf, offAt, isoAt, intIn, colIn, ratio, lum, rgb2hsl });
 
+  // a line of the VLSM: "Tokyo 400", "Tokyo: 1,000", "Tokyo400", or the hosts alone. ((2.3.1, VL-1) of "Tokyo 1,000" the last digits were taken, 0 hosts, and of "Lab 1 000" and "Lab 40.5" too,
+  // with no word: the number is read as in every tool, with its groups, and what is no whole number is said)
+  function hostLine(l, i) {
+    const bad = () => SetErr('t.line-a-name-and-the-number.f4e5af', 'Line {0}: a name and the number of hosts', '{0} 行目：名前とホスト数', i + 1);
+    // (the last word: a number alone, or the end of a name, LAN1,200)
+    const w = /^(?:(.*?)[\s:：,;]*(?<=^|[\s:：;]))?([\d.,]+)$/.exec(l), m = w || /^(.*[^\d.,\s:：]\d*[,;]|.*[^\d.,])(\d+)$/.exec(l), g = A.commaMode() ? '.' : ',';
+    if (!m || !(/^(?:0|[1-9]\d*)$/.test(m[2]) || (/^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(m[2]) && m[2].replace(/\d/g, '').split('').every((c) => c === g)))) throw bad();
+    const name = (m[1] || '').replace(/[\s:：,;]+$/, '') || '#' + (i + 1);
+    return { name, h: H.countIn(m[2], name, { min: 0 }), i };
+  }
+  Object.assign(Q._.prac, { hostLine });
+
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'v4s', label: T('t.ipv4-split-vlsm.d66df5', 'IPv4: split, VLSM', 'IPv4：分割・VLSM'),
@@ -487,7 +499,7 @@
         if (N.set) notes.push(TF('t.has-host-bits-the-network-is.076dd8', '{0} has host bits; the network is {1}', '{0} にはホスト部があります。ネットワークは {1}', v.net.trim(), cidr(N.net, N.p)));
         const L = H.lines(v.need, 512);
         const head = ['#', T('t.subnet.3678f1', 'Subnet', 'サブネット'), T('t.first-host.c9f3b9', 'First host', '先頭ホスト'), T('t.last-host.b15ba3', 'Last host', '最終ホスト'), T('t.broadcast.77ca3f', 'Broadcast', 'ブロードキャスト'), T('t.hosts.53103a', 'Hosts', 'ホスト数')];
-        const one = L.length === 1 && /^\/?\s*\d+$/.test(L[0]) ? L[0].replace(/\s/g, '') : null;
+        const one = L.length === 1 && /^\/?\s*\d+$/.test(L[0]) ? L[0].replace(/\s/g, '') : L.length === 1 && /^[\d.,]+$/.test(L[0]) ? String(hostLine(L[0], 0).h) : null;
         if (one !== null) {
           let q;
           if (one[0] === '/') { q = Number(one.slice(1)); if (q < N.p || q > 32) throw SetErr('t.the-new-prefix-must-be-from.ca61ad', 'The new prefix must be from /{0} to /32', '新しいプレフィックスは /{0}〜/32 です', N.p); steps.push(TF('t.bits-borrowed-2-subnets.828a3f', '/{0} → /{1}: {2} bits borrowed, 2^{2} = {3} subnets', '/{0} → /{1}：{2} ビット借りる、2^{2} = {3} 個のサブネット', N.p, q, q - N.p, G(2 ** (q - N.p)))); }
@@ -513,7 +525,7 @@
             blocks: [rangeBar(N.net, size, blocks, cidr(N.net, N.p)), table(head, lrows)], answer: TF('t.subnets-of.50f6a5', '{0} subnets of /{1}', '/{1} のサブネット {0} 個', G(cnt), q) + ': ' + rows.slice(0, 4).map((r) => r[1]).join(LJ()) + (cnt > 4 ? ' …' : ''), table: { head, rows, title: cidr(N.net, N.p) } };
         }
         // VLSM: "name hosts" a line (a number alone: hosts with a number for the name)
-        const want = L.map((l, i) => { const m = /^(.*?)[\s:]*(\d+)$/.exec(l); if (!m) throw SetErr('t.line-a-name-and-the-number.f4e5af', 'Line {0}: a name and the number of hosts', '{0} 行目：名前とホスト数', i + 1); return { name: m[1].trim() || '#' + (i + 1), h: Number(m[2]), i }; });
+        const want = L.map(hostLine);
         const need = want.map((w) => { let n = 0; while (2 ** n - 2 < w.h || n < 2) n++; return Object.assign(w, { bits: n, sz: 2 ** n, q: 32 - n }); });
         const order = need.slice().sort((a, b) => b.sz - a.sz || a.i - b.i);
         const total = order.reduce((t, w) => t + w.sz, 0);

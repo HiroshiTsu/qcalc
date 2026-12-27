@@ -36,7 +36,7 @@
     let aug = -1;
     const M = rows.map((l, i) => {
       const parts = l.split('|');
-      const toks = parts.join(' ').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean);
+      const toks = H.numParts(parts.join(' ').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); // ((2.3.1, VL-3) 1,200 3,400 was four numbers of a row, with no word)
       if (parts.length === 2) { const k = parts[0].trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean).length; if (aug >= 0 && aug !== k) throw SetErr('t.the-must-be-at-the-same.2ab2e5', 'The “|” must be at the same place in every row', '「|」はどの行も同じ位置にしてください'); aug = k; }
       if (toks.length > 9) throw SetErr('t.up-to-columns.182408', 'Up to {0} columns', '列は {0} までです', 9);
       return toks.map(fparse);
@@ -285,7 +285,7 @@
       hint: T('t.linear-interpolation-the.5df5ae', 'Linear interpolation: the straight line through two points. Lagrange: the polynomial of degree n − 1 through the n points, P(x) = Σ yᵢ·Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ). Exact fractions; many points of a smooth function can swing between them (Runge).', '線形補間：2 点を通る直線。ラグランジュ補間：n 点を通る n − 1 次の多項式、P(x) = Σ yᵢ・Πⱼ≠ᵢ (x − xⱼ)/(xᵢ − xⱼ)。分数で正確に計算します。点を増やすと点の間で大きく揺れることがあります（ルンゲ現象）。'),
       input: (v) => H.oneLine(v.p) + '; x = ' + v.x,
       compute: async (v) => {
-        const pts = H.lines(v.p, 12).map((l, i) => { const t = l.split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean); if (t.length < 2) throw SetErr('t.line-x-and-y.026c8d', 'Line {0}: x and y', '{0} 行目：x と y を書いてください', i + 1); return [fparse(t[0]), fparse(t[1])]; });
+        const pts = H.lines(v.p, 12).map((l, i) => { const t = H.numParts(l, A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (t.length !== 2) /* ((2.3.1, VL-3) 1,200 1 was the point (1, 200), and 4 1,200 (4, 1), with no word) */ throw SetErr('t.line-x-and-y.026c8d', 'Line {0}: x and y', '{0} 行目：x と y を書いてください', i + 1); return [fparse(t[0]), fparse(t[1])]; });
         if (pts.length < 2 || !String(v.x).trim()) return null;
         for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (fzero(fsub(pts[i][0], pts[j][0]))) throw SetErr('t.two-points-with-the-same-x.5d7dea', 'Two points with the same x', '同じ x の点が 2 つあります');
         const X = fparse(v.x);
