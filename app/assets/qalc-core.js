@@ -1756,6 +1756,7 @@ const DOLLAR=/^(?:USD|US\$|\$|dollars?)$/i,EUROCENT=/^eurocents?$/i;
 const EURO=Object.freeze(/^(?:EUR|€|euros?)$/i);
 const CENT=Object.freeze(/^(?:cents?|¢)$/i);
 const CENTS=Object.freeze(new Set('AUD BBD BMD BND BSD BZD CAD CHF EUR FJD GYD HKD JMD KES KYD LKR LRD MUR NAD NZD SBD SCR SGD SRD TTD TWD XCD ZAR'.split(' ')));
+const DOLLARS=Object.freeze(new Set('AUD BBD BMD BND BSD BZD CAD FJD GYD HKD JMD KYD LRD NAD NZD SBD SGD SRD TTD TWD XCD'.split(' ')));
 const unitAfter=(unit,next)=>(next==='m'&&/^(?:h|hrs?|hours?)$/.test(unit)? 'min':EURO.test(unit)&&CENT.test(next)? 'eurocent':next);
 function runTogether(w,n){const m=/^(?:h[0-5]\d|m\d\d)$/.test(w)&&/^\d+$/.test(n),x=m||(w.length < 40&&/^\p{L}+(?:\d+\p{L}+)+$/u.test(w))? w.split(/(\d+)/).filter(Boolean):[],out=[];
 for(const[i,v]of(m ? x.concat(w[0]==='h' ? 'min':'cm'):x).entries()){const unit=i > 1 ? out[i - 2].v:'',name=i % 2 ? v:unitAfter(unit,v),a=i ? out[i - 1].b:0;
@@ -1793,7 +1794,7 @@ i=j
 }
 return out
 }
-return Object.freeze({EURO,CENT,CENTS,unitAfter,runTogether,follows,mixed})
+return Object.freeze({EURO,CENT,CENTS,DOLLARS,unitAfter,runTogether,follows,mixed})
 })();
 // ---- core/src/scope.ts
 core.scope=(function(){var givenNames=core.symbols.givenNames;
@@ -9374,7 +9375,7 @@ core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.va
 var isBare=core.functions.isBare;
 var givenNames=core.symbols.givenNames;
 var parts=core.tree.parts,whereGives=core.tree.whereGives;
-var CENT=core.mixed.CENT,CENTS=core.mixed.CENTS,EURO=core.mixed.EURO,follows=core.mixed.follows;
+var CENT=core.mixed.CENT,CENTS=core.mixed.CENTS,DOLLARS=core.mixed.DOLLARS,EURO=core.mixed.EURO,follows=core.mixed.follows;
 const RUN=/^[A-Za-z]{4,}$/,FREE=/^(?:[xyzei]|pi)+$/;
 const same=(a,f)=>{f(a);parts(a).forEach((x)=>same(x,f))};
 function wordsOf(n,s){if(n.k==='define')
@@ -9453,7 +9454,25 @@ parts(x).forEach((y)=>look(y,''));
 look(n,'');
 return other ? out:[]
 }
+const DOLLAR_NAME=/^(?:\$|dollars?)$/i,DOLLAR_SAID=/(?<!\p{L})(?:dollars?|dollar[oi]|d[oó]lar(?:es)?)(?!\p{L})|(?<!米)ドル|(?<!미국 ?)달러/iu;
+function dollarsOf(n,s,region,typed=s){const out=[];
+let other=DOLLARS.has(region),us=false;
+if(n.k==='to'&&(n.to.match(/[A-Z]{3}/g)||[]).some((w)=>DOLLARS.has(w)))
+return out;
+same(n,(x)=>{if(x.k!=='name'||x.as!=='word')
+return;
+const w=s.slice(x.a,x.b);
+other=other||DOLLARS.has(x.name);
+us=us||x.name==='USD';
+if(DOLLAR_NAME.test(x.name)&&!out.includes(w))
+out.push(w);
+});
+const m=us&&!out.length&&!/USD|US\$/.test(typed)&&DOLLAR_SAID.exec(typed);
+if(m)
+out.push(m[0]);
+return other ? out:[]
+}
 const isUnitLetter=(c)=>/^[gmstLJWVNACKFHTSBdhl]$/.test(c);
-return Object.freeze({wordsOf,truthOfNumbers,ownAsUnits,ownAsFunctions,centsOf})
+return Object.freeze({wordsOf,truthOfNumbers,ownAsUnits,ownAsFunctions,centsOf,dollarsOf})
 })()
 })();

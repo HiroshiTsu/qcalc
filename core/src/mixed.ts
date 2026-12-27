@@ -27,6 +27,8 @@ export const EURO = Object.freeze(/^(?:EUR|€|euros?)$/i);
 export const CENT = Object.freeze(/^(?:cents?|¢)$/i);
 /** The currencies, but the US dollar, whose hundredth is called a cent. */
 export const CENTS: ReadonlySet<string> = Object.freeze(new Set('AUD BBD BMD BND BSD BZD CAD CHF EUR FJD GYD HKD JMD KES KYD LKR LRD MUR NAD NZD SBD SCR SGD SRD TTD TWD XCD ZAR'.split(' ')));
+/** The currencies, but the US one, that are called dollars. */
+export const DOLLARS: ReadonlySet<string> = Object.freeze(new Set('AUD BBD BMD BND BSD BZD CAD FJD GYD HKD JMD KYD LRD NAD NZD SBD SGD SRD TTD TWD XCD'.split(' ')));
 /** The unit of a number after one in unit: 1 h 30 m is 30 min (NG-537), 5 € 50 cent is 50 eurocent. */
 export const unitAfter = (unit: string, next: string): string => (next === 'm' && /^(?:h|hrs?|hours?)$/.test(unit) ? 'min' : EURO.test(unit) && CENT.test(next) ? 'eurocent' : next);
 /** 1h30m, 6ft2in, 1m80 written together after a number (w: h30m, after n): the units and the numbers with their places in w; null: another word (ft2, h30min5) (NG-537). */
