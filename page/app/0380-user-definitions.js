@@ -122,6 +122,9 @@
     keep(nm, h, expr, fn) { if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null }); else lineDefs.of.delete(nm); },
     read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
     has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
+    // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
+    // that of the edit, in new lines and in lines worked out again, under a history that looked as before)
+    forget(names) { for (const nm of names) lineDefs.of.delete(nm); },
     // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
     // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3; LB-1)
     async by(r, expr, sent, h) {
