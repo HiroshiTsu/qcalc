@@ -318,7 +318,7 @@
   const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
   const { clip, numberPart, engineNum } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
   const { onSize, onScreen } = QC.ui; // ((2.3.0, NG-846) drawn again for another size of its box, and worked out again on another screen)
-  const { debounce, own, quotNum } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
+  const { debounce, own, quotNum, niceNumber, viridis } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.
@@ -17069,22 +17069,6 @@
     const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
     return pts && !pts.steep ? pts : null;
   }
-  // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
-  // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
-  function niceNumber(v) {
-    const tol = 1e-10 * Math.max(1, Math.abs(v));
-    if (Math.abs(v) < 1e-13) return '0';
-    const sign = v < 0 ? '−' : '';
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q);
-      if (p && p <= 1000 && Math.abs(Math.abs(v) - p / q) < tol) return sign + (q === 1 ? String(p) : p + '/' + q);
-    }
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q / Math.PI);
-      if (p && p <= 100 && Math.abs(Math.abs(v) - p * Math.PI / q) < tol) return sign + (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q);
-    }
-    return '';
-  }
   // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
   const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
@@ -20858,12 +20842,6 @@
     out.refused = list.filter((e) => !QalcCore.engine.isAutoSafe(e));
     out.more = list.more;
     return out;
-  }
-  const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
-  function viridis(t) {
-    t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
-    const i = Math.min(VIRIDIS.length - 2, Math.floor(t)), f = t - i, a = VIRIDIS[i], b = VIRIDIS[i + 1];
-    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   }
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   function build3d() {

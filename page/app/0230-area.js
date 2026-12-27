@@ -392,22 +392,6 @@
     const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
     return pts && !pts.steep ? pts : null;
   }
-  // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
-  // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
-  function niceNumber(v) {
-    const tol = 1e-10 * Math.max(1, Math.abs(v));
-    if (Math.abs(v) < 1e-13) return '0';
-    const sign = v < 0 ? '−' : '';
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q);
-      if (p && p <= 1000 && Math.abs(Math.abs(v) - p / q) < tol) return sign + (q === 1 ? String(p) : p + '/' + q);
-    }
-    for (let q = 1; q <= 12; q++) {
-      const p = Math.round(Math.abs(v) * q / Math.PI);
-      if (p && p <= 100 && Math.abs(Math.abs(v) - p * Math.PI / q) < tol) return sign + (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q);
-    }
-    return '';
-  }
   // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
   const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
