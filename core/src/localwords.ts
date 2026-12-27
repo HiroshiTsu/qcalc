@@ -5,14 +5,15 @@ import { jaNumber } from './spoken.ts';
 import { longScale } from './spellings.ts';
 import { meaningOf } from './meaning.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
+import { isCode } from './unitcase.ts';
 import { measureOf } from './measures.ts';
 import { isUnit, parse, unitSign } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
-export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly halves?: string; readonly more?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
-type Kind = 'op' | 'lead' | 'post' | 'unit' | 'one' | 'half' | 'num' | 'more'; // (one, half: a unit after un, media; more: … y media)
-type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; v: string; readonly sp: boolean; local?: boolean };
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly halves?: string; readonly more?: string; readonly cents?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
+type Kind = 'op' | 'lead' | 'post' | 'unit' | 'one' | 'half' | 'num' | 'more' | 'cents'; // (one, half: a unit after un, media; more: … y media)
+type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; v: string; readonly sp: boolean; local?: boolean; readonly raw?: string }; // (raw: the word of the cents as it was typed)
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 let says: Readonly<Record<string, string>> = {};
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
@@ -29,6 +30,7 @@ export function useWords(t: LocalWords | null | undefined): void {
   const units = Array.from(m).filter(([, is]) => is[0] === 'unit');
   for (const [k, l] of [['one', t.ones], ['half', t.halves]] as [Kind, string | undefined][]) for (const a of (l || '').split(',').filter(Boolean)) for (const [w, is] of units) if (!m.has(a + ' ' + w)) { m.set(a + ' ' + w, [k, is[1]]); most = Math.max(most, a.split(' ').length + w.split(' ').length); }
   for (const w of (t.more || '').split(',').filter(Boolean)) m.set(w, ['more', '.5']);
+  for (const w of (t.cents || '').split(',').filter(Boolean)) m.set(w, ['cents', 'cents']);
   for (const p of (t.nums || '').split('|').filter(Boolean)) { const [w, v] = p.split('='); m.set(w, ['num', v]); }
   // (the English of the tree where celsius is a word of the table too: 5 degrees celsius, R-05)
   if (t.digits === undefined) for (const w of ['celsius', 'fahrenheit']) for (const d of ['degree ', 'degrees ']) if (m.has(w)) m.set(d + w, m.get(w)!);
@@ -78,6 +80,7 @@ function tokens(t: string): Tok[] | null {
     if (w && !glued && w.is[1] === 'hundred') { out.push({ k: 'num', v: '100', sp, local: true }); i += w.n; }
     else if (w && w.is[0] === 'num') { out.push({ k: 'num', v: w.is[1], sp, local: true }); i += w.n; }
     else if (w && !glued && alone && w.is[0] !== 'half' && BIG.test(w.is[1])) { out.push({ k: 'num', v: '1', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; }
+    else if (w && w.is[0] === 'cents') { out.push({ k: 'unit', v: 'cents', sp, local: true, raw: t.slice(i, i + w.n) }); i += w.n; }
     else if (w && w.is[0] === 'more') { const n = out[out.length - 2]; if (!p || p.k !== 'unit' || !n || n.k !== 'num' || !/^\d+$/.test(n.v)) return null; n.v += '.5'; p.local = true; i += w.n; }
     else if (w && /^(?:one|half)$/.test(w.is[0])) { out.push({ k: 'num', v: w.is[0] === 'one' ? '1' : '0.5', sp, local: true }, { k: 'unit', v: w.is[1], sp: true, local: true }); i += w.n; } else if (w) { out.push({ k: w.is[0] as Tok['k'], v: w.is[1], sp, local: true }); i += w.n; } else {
       re.lastIndex = i;
@@ -98,6 +101,12 @@ export function localExpr(t: string, names: readonly string[] = []): string {
   const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
+  // (5 euros con 50, 5 reais e 50 centavos, 5 euros 50 centimes: the cents of that money, put together in coins(); centavos of no money are not read, MO-1)
+  if (l && !glued) for (let i = l.length - 1; i > 0; i--) {
+    const cents = l[i].raw !== undefined, n = cents ? l[i - 1] : l[i], j = cents ? i - 1 : i, and = !!l[j - 1] && l[j - 1].local === true && l[j - 1].v === 'and' ? 1 : 0, u = l[j - 1 - and];
+    const fits = !!u && u.k === 'unit' && isCode(u.v) && !!l[j - 2 - and] && l[j - 2 - and].k === 'num' && n.k === 'num' && (cents ? /^\d{1,2}$/ : /^\d\d$/).test(n.v) && (cents || !l[i + 1] || /^(?:op|sign)$/.test(l[i + 1].k));
+    if (fits && and) l.splice(j - 1, 1); else if (cents && !fits) { if (meaningOf(l[i].raw!.toLowerCase()).is !== 'unit') return ''; l[i] = { k: 'unit', v: l[i].raw!, sp: l[i].sp }; } // (50 Cent in German)
+  }
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
@@ -187,7 +196,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */
 export function toldOf(t: string, comma = true): { readonly word: string; readonly say: string }[] {
-  const e = localExpr(t) || t; // (5 ans en jours is 5 years: nothing to say)
+  const e = oneAmount(localExpr(t) || t); // (5 ans en jours is 5 years: nothing to say)
   return Object.keys(says).filter((w) => !mine(w) && new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' + (w === 'ans' ? '[ \u00a0]+' : '[ \u00a0]*') + w + '(?![\\p{L}\\d_(])', 'u').test(e)).map((word) => ({ word, say: comma ? says[word] : says[word].replace(/(\d),(?=\d)/g, '$1.') }));
 }
 const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, million: 6, billion: 9, trillion: 12 });
@@ -195,7 +204,8 @@ const PLACES: Readonly<Record<string, number>> = Object.freeze({ thousand: 3, mi
  * t with its numbers in words of size as one number each: 2 million 500 thousand and 2 thousand 500 are 2500000 and 2500, as people say an amount of money (1 millón 200 mil, 1 juta 200 ribu, which are
  * read as 1 million 200 thousand). They stood side by side, so that they were multiplied: 200,000,000,000 (SC-1). Each part has to fit into the zeros of the one before it: 3 thousand 2 million is left.
  */
-export function oneAmount(t: string): string {
+export function oneAmount(t: string): string { return coins(scales(t)); }
+function scales(t: string): string {
   if (!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t) || Object.keys(PLACES).some((w) => own(w))) return t;
   return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu, (all, n: string, w: string | undefined, e: string | undefined, rest: string) => {
     let places = w ? PLACES[w.toLowerCase()]! : Number(e), sum = BigInt(n) * 10n ** BigInt(places); // num-ok: index (9 or 12)
@@ -205,5 +215,17 @@ export function oneAmount(t: string): string {
       sum += v; places = at;
     }
     return String(sum);
+  });
+}
+// 5 dollars 50 cents, 3 EUR 50, 5 dollars and 50 cents, $5 and 50 cents: 5.50 of that money (they were multiplied: 5 dollars 50 cents was 2.5 $², 3 Euro 50 mal 2 was 300 €; MO-1). Two digits, unless cents
+// is said; what has no cents (yen, rupiah) is left, and pounds, which are a weight too
+const SMALL = '(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])', COINS = new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?' + SMALL + '|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))', 'gu');
+const WHOLE = /^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+function coins(t: string): string {
+  if (!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t)) return t;
+  return t.replace(COINS, (all, n: string | undefined, money: string | undefined, sign: string | undefined, m: string | undefined, cents: string | undefined, two: string | undefined) => {
+    if (money && (own(money) || WHOLE.test(money) || (/^[A-Z]/.test(money) && !isCode(money)))) return all;
+    const v = (n || m) + '.' + (cents || two)!.padStart(2, '0');
+    return sign ? sign + v : v + ' ' + money;
   });
 }

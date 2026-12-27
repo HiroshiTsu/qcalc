@@ -1,7 +1,7 @@
 // The words of Spanish for the calculations and units of every day (2.3.1, D-195), read by core/src/localwords.ts when the language of the page is Spanish: 15% de 200, 5 pulgadas a cm,
 // 60 km por hora, raíz cuadrada de 16. "a,b,c=what it is|…"; also without the accents, as they are typed on a phone. Not here: what may be two (pesos of eight countries, "coma").
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).es = {
-  ops: 'más,mas=+|menos=−|por,multiplicado por,multiplicada por=per|veces=×|entre,sobre,dividido por,dividido entre,dividida por,dividida entre=÷|de,del=of|a,en=to|y=and|elevado a,elevado a la,elevada a,elevada a la,a la=^|'
+  ops: 'más,mas=+|menos=−|por,multiplicado por,multiplicada por=per|veces=×|entre,sobre,dividido por,dividido entre,dividida por,dividida entre=÷|de,del=of|a,en=to|y,con=and|elevado a,elevado a la,elevada a,elevada a la,a la=^|'
     + 'cuánto es,cuanto es,cuánto son,cuanto son,cuál es,cual es,calcula,calcular=what',
   lead: 'raíz cuadrada de,raiz cuadrada de,la raíz cuadrada de,la raiz cuadrada de,raíz de,raiz de,la raíz de,la raiz de=√(|raíz cúbica de,raiz cubica de,raíz cubica de,raiz cúbica de,la raíz cúbica de,la raiz cubica de=cbrt(|'
     + 'seno de,el seno de=sin(|coseno de,el coseno de=cos(|tangente de,la tangente de=tan(|logaritmo natural de,el logaritmo natural de=ln(|factorial de,el factorial de=factorial(|'
@@ -10,6 +10,7 @@
   ones: 'un,una,el,la',
   halves: 'medio,media',
   more: 'y media,y medio',
+  cents: 'centavo,centavos,céntimo,céntimos,centimo,centimos',
   nums: 'uno=1|dos=2|tres=3|cuatro=4|cinco=5|seis=6|siete=7|ocho=8|nueve=9|diez=10',
   units: 'metro,metros=m|kilómetro,kilómetros,kilometro,kilometros=km|centímetro,centímetros,centimetro,centimetros=cm|milímetro,milímetros,milimetro,milimetros=mm|micrómetro,micrómetros,micra,micras=µm|'
     + 'pulgada,pulgadas=in|pie,pies=ft|yarda,yardas=yd|milla,millas=mi|milla náutica,millas náuticas,milla nautica,millas nauticas=nautical_mile|'

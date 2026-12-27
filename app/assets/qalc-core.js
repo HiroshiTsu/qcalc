@@ -8324,6 +8324,7 @@ core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
 var meaningOf=core.meaning.meaningOf;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
+var isCode=core.unitcase.isCode;
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse,unitSign=core.tree.unitSign;
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
@@ -8352,6 +8353,8 @@ most=Math.max(most,a.split(' ').length + w.split(' ').length)
 }
 for(const w of(t.more||'').split(',').filter(Boolean))
 m.set(w,['more','.5']);
+for(const w of(t.cents||'').split(',').filter(Boolean))
+m.set(w,['cents','cents']);
 for(const p of(t.nums||'').split('|').filter(Boolean)){const[w,v]=p.split('=');
 m.set(w,['num',v])
 }
@@ -8418,6 +8421,9 @@ i += w.n
 else if(w&&!glued&&alone&&w.is[0]!=='half'&&BIG.test(w.is[1])){out.push({k:'num',v:'1',sp,local:true},{k:'unit',v:w.is[1],sp:true,local:true});
 i += w.n
 }
+else if(w&&w.is[0]==='cents'){out.push({k:'unit',v:'cents',sp,local:true,raw:t.slice(i,i + w.n)});
+i += w.n
+}
 else if(w&&w.is[0]==='more'){const n=out[out.length - 2];
 if(!p||p.k!=='unit'||!n||n.k!=='num'||!/^\d+$/.test(n.v))
 return null;
@@ -8452,6 +8458,16 @@ const l=tokens(t.replace(/[¿?？]/g,' ').trim());
 if(l)
 l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
+if(l&&!glued)
+for(let i=l.length - 1;i > 0;i--){const cents=l[i].raw!==undefined,n=cents ? l[i - 1]:l[i],j=cents ? i - 1:i,and=!!l[j - 1]&&l[j - 1].local===true&&l[j - 1].v==='and' ? 1:0,u=l[j - 1 - and];
+const fits=!!u&&u.k==='unit'&&isCode(u.v)&&!!l[j - 2 - and]&&l[j - 2 - and].k==='num'&&n.k==='num'&&(cents ? /^\d{1,2}$/:/^\d\d$/).test(n.v)&&(cents||!l[i + 1]||/^(?:op|sign)$/.test(l[i + 1].k));
+if(fits&&and)
+l.splice(j - 1,1);
+else if(cents&&!fits){if(meaningOf(l[i].raw.toLowerCase()).is!=='unit')
+return '';
+l[i]={k:'unit',v:l[i].raw,sp:l[i].sp}
+}
+}
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
@@ -8677,11 +8693,12 @@ shut.pop()
 }
 return told&&!shut.length ? out:''
 }
-function toldOf(t,comma=true){const e=localExpr(t)||t;
+function toldOf(t,comma=true){const e=oneAmount(localExpr(t)||t);
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
 }
 const PLACES=Object.freeze({thousand:3,million:6,billion:9,trillion:12});
-function oneAmount(t){if(!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))
+function oneAmount(t){return coins(scales(t))}
+function scales(t){if(!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))
 return t;
 return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu,(all,n,w,e,rest)=>{let places=w ? PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)* 10n ** BigInt(places);
 for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|million|billion|trillion)|E(9|12))?/gi)){const at=m[2]? PLACES[m[2].toLowerCase()]:m[3]? Number(m[3]):0,v=BigInt(m[1])* 10n ** BigInt(at);
@@ -8691,6 +8708,16 @@ sum += v;
 places=at
 }
 return String(sum)
+})
+}
+const SMALL='(?:[Cc]ents?|¢)(?![\\p{L}\\p{N}_(])',COINS=new RegExp('(?<![\\p{L}\\p{N}_.,^])(?:(\\d{1,12}) ?(dollars?|euros?|[A-Z]{3}(?![\\p{L}\\p{N}_])|[€$£])|([€$£]) ?(\\d{1,12}))(?: and)? +(?:(\\d{1,2}) ?' + SMALL + '|(\\d{2})(?= *(?:$|[-+−×÷*/)=,]|(?:plus|minus|times|to|in)(?![\\p{L}\\p{N}_]))))','gu');
+const WHOLE=/^(?:JPY|KRW|VND|IDR|CLP|ISK|PYG|UGX|RWF|XAF|XOF|XPF|KMF|DJF|GNF|BIF|VUV|HUF)$/;
+function coins(t){if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))
+return t;
+return t.replace(COINS,(all,n,money,sign,m,cents,two)=>{if(money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money))))
+return all;
+const v=(n||m)+ '.' +(cents||two).padStart(2,'0');
+return sign ? sign + v:v + ' ' + money
 })
 }
 return Object.freeze({useWords,localExpr,toldOf,oneAmount})

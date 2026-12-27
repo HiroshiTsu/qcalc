@@ -94,7 +94,7 @@ test('LW2 every unit of a table is a unit of the engine, and no word stands twic
   for (const lang of Object.keys(READ)) {
     const t = wordsOf(lang), seen = new Set<string>();
     for (const p of t.units.split('|')) { const u = p.slice(p.lastIndexOf('=') + 1), n = parse('5 ' + u); assert.equal(n.k, 'prod', lang + ' ' + u); }
-    for (const [k, l] of Object.entries(t)) if (typeof l === 'string') for (const p of l.split('|')) for (const w of p.slice(0, p.lastIndexOf('=')).split(',')) { assert.ok(!seen.has(w), lang + ' ' + k + ' ' + w); seen.add(w); assert.equal(w, w.toLowerCase(), w); }
+    for (const [k, l] of Object.entries(t)) if (typeof l === 'string') for (const p of l.split('|')) for (const w of (p.includes('=') ? p.slice(0, p.lastIndexOf('=')) : p).split(',').filter(Boolean)) { assert.ok(!seen.has(w), lang + ' ' + k + ' ' + w); seen.add(w); assert.equal(w, w.toLowerCase(), w); }
   }
 });
 test('LW3 a name of the user\'s, or of a note, is that name; without a table nothing is read', () => {
@@ -245,4 +245,12 @@ test('LW16 one of a unit and the half of it, in each language (2.3.2, VO-4)', ()
     // (a name of the user's is that name: un, ein)
     for (const [lang, n, t] of [['es', 'un', 'un metro a cm'], ['de', 'ein', 'ein Meter in cm'], ['pt-BR', 'um', 'um metro em cm']] as const) { useDefined(() => [n], () => false, () => null); useWords(wordsOf(lang)); assert.ok(!/^1 /.test(localExpr(t)), lang + ' ' + localExpr(t)); }
   } finally { useWords(null); useDefined(null); }
+});
+test('LW17 (MO-1) money and its cents: 5 dollars 50 cents is 5.50 dollars, not their product', () => {
+  for (const [t, want] of [['5 dollars 50 cents', '5.50 dollars'], ['5 dollars and 5 cents', '5.05 dollars'], ['5 dollars 50 × 2', '5.50 dollars × 2'], ['$5 and 50 cents', '$5.50'], ['5 € 50', '5.50 €'], ['3 EUR 50 + 1', '3.50 EUR + 1'], ['5 euros 50 to dollars', '5.50 euros to dollars'], ['2 thousand 500 dollars 50 cents', '2500.50 dollars']]) assert.equal(oneAmount(t!), want, t);
+  for (const t of ['5 pounds 50', '100 yen 50', '100 JPY 50', '5 EUR 5', '3 euros 500', '5 dollars 50 kg', '5 dollars × 50', '5 dollars 50%', '50 cents', '3 PSI 50', '5 dollars 50.5', '5 dollars 50 x']) assert.equal(oneAmount(t), t, t);
+  try {
+    for (const [lang, t, want] of [['es', '5 euros con 50', '5.50 EUR'], ['es', '5 dólares y 5 centavos por 3', '5.05 USD × 3'], ['pt-BR', '5 reais e 50 centavos', '5.50 BRL'], ['fr', '5 euros et 50 centimes', '5.50 EUR'], ['fr', '3 euros 50 fois 2', '3.50 EUR × 2'], ['it', '5 euro e 50', '5.50 EUR'], ['de', '3 Euro und 50 Cent', '3.50 EUR'], ['de', '3 Euro 50 mal 2', '3.50 EUR × 2'], ['de', '50 Cent mal 3', '50 Cent × 3']] as const) { useWords(wordsOf(lang)); assert.equal(oneAmount(localExpr(t)), want, lang + ' ' + t); }
+    useWords(wordsOf('es')); for (const t of ['50 centavos', '5 kg con 50', '5 kg y 50 centavos']) assert.equal(localExpr(t), '', t);
+  } finally { useWords(null); }
 });
