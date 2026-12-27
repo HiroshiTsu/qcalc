@@ -244,4 +244,10 @@
 - ドイツ・フランス・イタリア・ポルトガル・インドネシア語：上の「chip・puce」を「ボタン」に。
 - フランス語：「monnaie」を「devise」に（35〜36 行を除く）。ドイツ語：残っていた「Telefone」を「Handys」に。
 
-@@TESTS@@
+## 期待値を変えた試験
+money-tools 6 件（理由 W40b：「100 株の倍数に」の文だけ。式と値は同じ）。
+
+## 試験（流したものだけ）
+- 短い検査：check.yml の node と python の段のうち 44 段が合格（型、単体 686 件、price-split、i18n-ids・meanings・forms、one-next8、formula-signs、説明書、ratchet）。money-tools は直した後に流し直して 10,613 件が合格。
+- 画面：gfx200 10・algo200 10・previeweq210 7・caswrong210 5・link200 9・tablemonths210 6・last8231（ドイツ・フランス語）35・next8（ドイツ・中国語）13、すべて合格。Giac と エンジンは PC の qemu の上。
+- **流していない・終わっていない物**：ratchet-guard（途中で止めた。`--ids` の分は合格）、mutate-core（分け方の指定が要るので、手元では流していない）、avgtarget210（300 秒で時間切れ。結果なし）、全体試験、20 万桁、実機。直した中国語の式を画面で目で見ることもしていない（文と試験だけ）。
