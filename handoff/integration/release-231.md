@@ -1,0 +1,178 @@
+# 2.3.1（60）を出す日の手順（1 枚）
+
+- 作った人：QCalc実装、2026-12-27。もと：2.3.0 の日の記録（BOARD.md 12-25、main 9e393acc）と、f8f59f4b での試し。
+- **「押す」と書いた所は、全部オーナーの「はい」の後。** 1 つずつ聞く。前の段の □ が全部埋まるまで、次へ進まない。
+- 途中で × が出たら、そこで止める。製品版に出す前なら、使う人には何も届いていない。
+
+## 決まったら書く所
+
+| 物 | 値 |
+|---|---|
+| 最後の版のコミット（REL） | |
+| 全体試験の番号と結果 | |
+| AAB の SHA-256（署名の前、64 文字） | |
+| AAB の大きさ | |
+| 内部テストに出た時刻／製品版の審査へ送った時刻／公開された時刻 | |
+| release/2.3.1 ／ main のコミット | |
+
+## 1. 最後の版（レビュー担当）
+
+- [ ] feature/names-231 の先端を REL に決める。`version.properties` が 2.3.1 と 60。
+- [ ] その REL で全体試験が全部合格。落ちた物は、1 つずつ理由がある。**この後にアプリのファイルを変えたら、AAB も全体試験もやり直し。**
+
+## 2. AAB（QCalc実装、レビュー担当の合図の後。約 10 分）
+
+```
+bash tests/release/jdk27.sh /dev/shm/jd
+OLD_AAB=/home/claude/out230-prod/QCalc-2.3.0-59-billing-unsigned.aab WORK=/dev/shm/aab \
+  bash tests/release/aab-make.sh <REL> /home/claude/out231-prod
+```
+
+- [ ] 2 回作って 1 バイトも違わない。`aab-check.py` と `apk.py` が不合格 0。
+- [ ] 版 2.3.1（60）、権限 6 個と外から呼べる部品 4 個が 2.3.0 と同じ、課金あり、KaTeX 0.19.3。
+- [ ] `python3 tests/java/after-r8.py`（R8 の後の保存と課金）が合格。
+- [ ] 名前を `QCalc-2.3.1-60-billing-unsigned.aab` にして渡す。SHA-256 を上の表・板・返事の 3 か所に書き、同じかを見る。mapping と試験用 APK も残す（リポジトリには入れない）。
+
+## 3. 署名（オーナーの PC。5 分）
+
+- [ ] 先に：`bash ~/QCalc/sign-2.3.1.sh check`
+- [ ] AAB をダウンロードし、`bash ~/QCalc/sign-2.3.1.sh <64 文字の番号>`。「✓ 署名しました」が出る。
+- [ ] ✗ が出たら止めて、画面をチャットに送る。鍵とパスワードは PC の外に出さない。
+
+## 4. Play の内部テスト（オーナーと一緒）
+
+- [ ] 押す：内部テストに新しいリリースを作り、`QCalc-2.3.1-60-billing.aab`（unsigned が**付かない**方）を上げる。
+- [ ] Play の表示が 60（2.3.1）。誤りがない。警告があれば読んで書き留める。
+- [ ] リリースノート：`store/2.3.1/release-notes.txt` を全部貼る（17 言語。en-IN・hi-IN も貼ってよい）。
+- [ ] 押す：内部テストに公開する。
+
+## 5. 実機の確かめ（オーナー、39 分）
+
+- [ ] 表は **`handoff/integration/device-231.md`**（21 項目）。`docs/device-231.md` は書きかけの古い表（例：`5 choose 2` が「答えは出ない」になっている。今は 10）なので使わない。
+- [ ] 2.3.0 の上に更新する。**アンインストールしない、データを消さない。**
+- [ ] 時間がない時も、No. 9 までと No. 21 はする。× が 1 つでもあれば、製品版へ進めない。
+
+## 6. 製品版（オーナーと一緒）
+
+- [ ] 押す：内部テストのリリースを製品版へ進める（同じ AAB。作り直さない）。
+- [ ] リリースノートの 17 言語が付いているかを、もう一度見る。
+- [ ] 公開の割合をオーナーが決める（一度に 100 %か、少しずつか）。少しずつなら、問題の時に途中で止められる。
+- [ ] 変わった物の一覧が、このリリースだけかを見る（ストアの絵と文は別の日。下の 10）。
+- [ ] 押す：審査へ送る。2.3.0 の時は、送ってから 1 時間ほどで公開された（12-25）。今度も同じとは限らない。
+- [ ] 公開されたら、Play のページと実機で 2.3.1 を見る。
+
+**出した後に重い不具合が見つかったら**：前の版には戻せない。少しずつ出している時は止める。直した版は 61 で出す。
+
+## 7. release/2.3.1（公開の後、レビュー担当）
+
+- [ ] 押す：`git push origin <REL>:refs/heads/release/2.3.1`。中身は REL のまま（何も外さない）。2.3.0 と同じ。
+
+## 8. main（公開の後、レビュー担当）
+
+2.3.0 と同じで、マージではなく、REL の中身から下の物を外した 1 つのコミットを main の上に作る。
+
+| 外す物 | 理由 |
+|---|---|
+| `ui-review/`（f8f59f4b で 927 個） | 画面の見本。2.3.0 でも外した |
+| `WORK-IN-PROGRESS.md` | 作業のメモ。2.3.0 でも外した |
+| `exprrows.json` | **今度だけの物。** 試験の出力が、いちばん上のフォルダーに入った（ed3db583）。読むコードはない |
+| `docs/device-231.md` | **今度だけの物。** 書きかけの古い表（75637ff5）。docs/ は公開ページに出る |
+
+残す物：main にだけある 2.1.0 の記録 3 つ（`handoff/integration/release-2.1.0.md`、`release-2.1.0-runs.tsv`、`store/release-notes-2.1.0.txt`）。
+
+```
+REL=<最後の版>; git fetch origin main; MAIN=$(git rev-parse FETCH_HEAD)
+export GIT_INDEX_FILE=$(mktemp -u)
+git read-tree $REL
+git rm -r -q --cached ui-review WORK-IN-PROGRESS.md exprrows.json docs/device-231.md
+git ls-tree -r $MAIN -- handoff/integration/release-2.1.0.md handoff/integration/release-2.1.0-runs.tsv store/release-notes-2.1.0.txt | git update-index --index-info
+TREE=$(git write-tree); unset GIT_INDEX_FILE
+git diff --name-status $REL $TREE | grep -v ui-review/      # D が 3 行、A が 3 行だけ
+git diff --name-status --diff-filter=D $MAIN $TREE          # 何も出ない（main から消える物はない）
+NEW=$(git -c user.name=HiroshiTsu -c user.email=HiroshiTsu@users.noreply.github.com -c commit.gpgsign=false \
+  commit-tree $TREE -p $MAIN -F message.txt)
+git log -1 --format='%an <%ae> %G?%n%B' $NEW                # HiroshiTsu、N（署名なし）
+```
+
+- [ ] 押す：`git push origin $NEW:refs/heads/main`（強制しない。断られたら止める）。
+
+f8f59f4b で `TREE` までを試した：D 3 行、A 3 行、ui-review 927 個、main から消える物 0。コミットとプッシュはしていない。
+
+message.txt：
+
+```
+Site for 2.3.1: the app, the manual and the privacy policy as published
+
+The tree of release/2.3.1 at <REL> (the app of AAB 60, 2.3.1: unsigned <SHA-256 の始めの 8 文字>..., signed by the owner with the upload key 70:CD:...:74:44, published on <日と時刻>), without WORK-IN-PROGRESS.md, ui-review/, exprrows.json and docs/device-231.md. The records of 2.1.0 that only main had are kept.
+```
+
+## 9. GitHub のタグとリリース（main の後）
+
+このリポジトリには、まだタグもリリースも 1 つもない。**作るかどうかを、先にオーナーが決める。**
+
+- [ ] 押す：タグ `v2.3.1` を release/2.3.1 のコミットに付ける。
+- [ ] 押す：リリース「QCalc 2.3.1」を、下の文で作る。AAB と APK は付けない。
+
+### 英語
+
+> **QCalc 2.3.1**
+>
+> This version corrects 133 faults that were in 2.3.0. In 103 of them QCalc gave or kept a wrong value without a word about it. If a result matters, work it out again.
+>
+> **Corrected**
+> - `300 km / 100 kmh` is 3 h, and `5 ft in cm` is 152.4 cm.
+> - `limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)` is 2/3 (it was 0).
+> - Converter: a value you typed no longer changes, nor with ⇅.
+> - Measured values: a pasted table replaces the one before.
+>
+> **It asks or says so instead of guessing**
+> - Unknown words and conversions to another kind of quantity (`aple + 3`, `70 kg to N`) stop with the reason.
+> - Where there are two readings (`6:2`, `5 m 80`), QCalc asks which you mean.
+>
+> **New**
+> - 84 currencies, 53 of them added. Find currencies and units by country, name or symbol.
+> - `1 ÷ 3` shows 1/3 ≈ 0.333…
+> - After a key such as sin, the keys go back to 123. This can be turned off in the settings.
+>
+> Get it on [Google Play](https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc). Manual in ten languages: https://hiroshitsu.github.io/qcalc/manual/
+>
+> The source of this version is this tag. How to build it is in README.md.
+
+### 日本語
+
+> **QCalc 2.3.1**
+>
+> 2.3.0 にあった不具合を 133 件直しました。そのうち 103 件は、知らせなしで違う値になる物でした。大事な答えは、もう一度計算してお確かめください。
+>
+> **直した答え**
+> - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm。
+> - `limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)` は 2/3（前は 0）。
+> - 換算：打った値が、後から変わらなくなりました（⇅ で入れ替えても）。
+> - 測った値から体積：貼った表に、前の値が混ざらなくなりました。
+>
+> **推測で計算せずに、聞くか、知らせます**
+> - 知らない言葉や、別の種類の量への換算（`aple + 3`、`70 kg to N`）は、理由を言って止まります。
+> - 読み方が 2 つある式（`6:2`、`5 m 80`）は、どちらの意味かを聞きます。
+>
+> **新しい機能**
+> - 84 の通貨（53 を追加）。通貨も単位も、国・名前・記号で探せます。
+> - `1 ÷ 3` は 1/3 ≈ 0.333… と、分数でも出します。
+> - sin などのキーを押すと、キーが 123 に戻ります（設定で切れます）。
+>
+> [Google Play](https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc) から入れられます。説明書（10 言語）：https://hiroshitsu.github.io/qcalc/manual/
+>
+> この版のソースは、このタグです。作り方は README.ja.md にあります。
+
+出す前に：数（133・103）を、その時の `count-231.md` に合わせる。14 時の後に入った直し（LB など）で増える。例は、リリースノートと説明書にある物だけを使った。
+
+## 10. 公開ページ（main を押した後、数分で変わる）
+
+- [ ] https://hiroshitsu.github.io/qcalc/ と /manual/ が開く。日本語・英語・スペイン語の説明書に「2.3.1 の新しい機能」がある。PDF も 1 つ開く。
+- [ ] https://hiroshitsu.github.io/qcalc/privacy.html が開く（2.3.0 から変えていない）。
+- [ ] `docs/device-231.md` が公開されていない。
+- ストアの絵・文・動画と、サイトの新しい形は、**2.3.1 が公開された後**に別に行う：store/growth-1226 の `store/growth-1226/play-day.md`。AI の申告は、オーナーが「付けない」と決めた（D-201）。その欄はオーナーが自分で選ぶ。
+
+## 終わったら
+
+- [ ] 上の表を埋め、BOARD.md に 1 行（版・時刻・コミット・SHA-256）。
+- [ ] 14 日の間、Play Console の「Android の主な指標」とレビューを見る。

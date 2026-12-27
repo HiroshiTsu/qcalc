@@ -114,6 +114,35 @@
     const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
     if (e) toast(e, 4000);
   }
+  // ((2.3.1, LB-3) which line of the history gave the engine the definition that it has of a name: { h, expr, fn, now }. now: the definition as the engine has it, read with the next
+  // list of the names: another one since (typed, changed in Lists, gone with the engine), and it is no more the one of that line
+  const lineDefs = definedVars.lines = {
+    of: new Map(), // cache-ok: state (the definitions the engine has)
+    now: (nm, fn) => { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm); return d && (fn && tempFuncs.has(nm) ? d : fn ? d.expr : d.value); },
+    keep(nm, h, expr, fn) { if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null }); else lineDefs.of.delete(nm); },
+    read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
+    // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
+    // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3; LB-1)
+    async by(r, expr, sent, h) {
+      if (!QalcCore.answer.came(r) || !definitionKept(r, expr, sent, h)) return;
+      Bridge.fresh.defsChanged(); await refreshDefined();
+    },
+    saved: (nm) => keepSaved(nm), again: () => refreshDefined(),
+    // what the engine has of a name, and given back: false when it had none, or when it cannot be given so (a text or a date, in quotes)
+    had(nm, fn) { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm) || null; return { fn, d, now: lineDefs.now(nm, fn), near: nearNames.of[nm], temp: fn ? tempFuncs.has(nm) : !!d && !!d.temporary, line: lineDefs.of.get(nm) }; },
+    async back(nm, w) {
+      if (!w.d) return false;
+      if (lineDefs.now(nm, w.fn) === w.now) return true;
+      const failed = await defineAgain(w.fn ? 'function' : 'variable', nm, w.d.sig || (w.fn ? nm + '(x)' : nm), w.fn ? w.d.expr : w.d.value, w.temp, true);
+      if (w.fn) { if (w.temp) tempFuncs.set(nm, w.d); else tempFuncs.delete(nm); } // await-ok: after the engine's answer to this definition, in the order sent
+      else if (w.near !== undefined) { nearNames.of[nm] = w.near; store.persist('qalc.near', nearNames.of); } // await-ok: after the engine's answer to this definition, in the order sent
+      Bridge.fresh.defsChanged(); await refreshDefined();
+      if (failed || (!w.fn && lineDefs.now(nm, false) !== w.now)) return false;
+      if (w.line) lineDefs.of.set(nm, w.line); // await-ok: after the engine's answer to this definition, in the order sent
+      return true;
+    }
+  };
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
     const r = await userDefs();

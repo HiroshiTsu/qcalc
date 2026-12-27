@@ -7,6 +7,7 @@
 //   HG03 a line whose expression is another number is not kept, and said so; the history stays as it was
 //   HG04 what #n gives in the next calculation is the answer shown, not rounded otherwise
 //   HG06 (T-23) with the settings in base 2 the notes show 0001.1 for √2, 1111 1011 for −5: kept, with the value; another number in base 2 is not kept
+//   HG07 (F7-4, F7-5) settings that change only how an answer is shown refuse nothing: 5 digits (3 pc to km was compared with 9.2570E13), base 2 and 16 (π r² ≈ 1.00111)
 //   HG05 the app opened again: the lines are as they were kept
 //   HG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-keptgate231.js [--only pnl] [--jobs 2]
@@ -95,6 +96,20 @@ const MORE = [['as it is', null], ['small', (t) => String(Number(t) * 0.0123)], 
   C.check('HG02', 'no row is refused', !refused.length, refused.slice(0, 15).concat(refused.length));
   C.check('HG04', '#n gives the answer', !next.length, next.slice(0, 15).concat(next.length));
   C.check('HG05', read + ' lines read again as they were kept', !lost.length && read > 0, lost.slice(0, 5));
+  { // (what is kept: each row of the tools whose numbers are shown in the base that is set, and the converter with few digits)
+    const kept = async (settings, tool, put) => {
+      const H = await open(b, BASE, C, { lang: 'en', pro: true, store: { settings: Object.assign({ natural: false, auto_rates: false, numfmt: 'dot' }, settings), conv: { kind: 'Length', a: 'pc', b: 'km_c', va: '3' } } }); await sleep(800); await H.tool(tool); await sleep(1800);
+      if (put) { await H.page.evaluate((t) => { const i = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('input')).filter((x) => x.offsetParent)[0]; i.value = t; i.dispatchEvent(new InputEvent('input', { bubbles: true })); }, put); await sleep(1500); }
+      const rows = await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.geo-row').length), no = []; let n = 0;
+      for (let k = 0; k < Math.min(rows, 3); k++) {
+        const said = await H.page.evaluate(async (k) => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)), e = Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.geo-row')[k], t = e.textContent; e.click(); await wait(500);
+          const K = document.querySelector('#sheet.open [data-key="keep"]'); if (!K) return null; K.click(); let m = ''; for (let i = 0; i < 60 && !/^(?:Kept|Not kept)/.test(m); i++) { await wait(100); m = Array.from(document.querySelectorAll('[class*=toast]'), (x) => x.textContent).join(' '); } await wait(700); return [t.slice(0, 60), m]; }, k);
+        if (said) { n++; if (/Not kept/.test(said[1]) || !/Kept/.test(said[1])) no.push(said); } await sleep(1500);
+      }
+      await H.ctx.close(); return { n, no };
+    };
+    for (const [set, tool, put] of [[{ precision: 5 }, 'convert', ''], [{ base: 2 }, 'flat', '0.0246'], [{ base: 16 }, 'flat', '3.7'], [{ base: 2 }, 'solids', '0.0246'], [{ approx: 'exact' }, 'convert', '√(2)'], [{ complex: 'polar' }, 'convert', '√(2)']]) { const r = await kept(set, tool, put); C.check('HG07', JSON.stringify(set) + ' ' + tool + ': every row is kept', r.n > 0 && !r.no.length, r); }
+  }
   C.check('HG--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.log('FAIL the test ran', String(e && e.stack || e).slice(0, 900)); process.exit(1); });
