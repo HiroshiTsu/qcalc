@@ -65,6 +65,8 @@ function tokens(t: string): Tok[] | null {
     big.lastIndex = i;
     const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], w = f && ((f.is[0] === 'lead' && t[i + 1] === ' ' && own(t[i]) && !!p && p.k !== 'op' && p.k !== 'lead' && !/^[-+−×÷*/^=(,;]$/.test(p.v)) /* (2 a raiz de 3: 2a√3) */ || (/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
     const n = !w && glued && big.exec(t), v = n ? jaNumber(n[0].replace(/ /g, '').replace(/[^\d.]/g, (c) => glued!.get(c) || c)) : '';
+    // (二萬五 is 25,000 as it is said in Chinese, 20,005 as it is written: left, as 3千5 is; 二萬零五 is the other)
+    if (n && glued!.has('萬') && /[百千萬万億亿兆][一二三四五六七八九]$/.test(n[0])) return null;
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
       re.lastIndex = i;
@@ -76,6 +78,25 @@ function tokens(t: string): Tok[] | null {
   }
   return out;
 }
+// (words that are no words of the table but are units or names by chance, WD-1: o dólar em reais was in B·BRL, the o a byte; e 5 dólares en euros €11.95, by the e of 2.718; no total 5 dólares ¥0;
+// 10 dólares a hora in a·$·h, the a a year. They stop here, and the tree says which word it does not know. What is a name of the user's, a function (sin 5 grados) and the answer before are read)
+const SIGNS = /^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i; // (the English words of the tree: 3 Tausend minus 5)
+const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && x.v !== 'ans' && !SIGNS.test(x.v) && !mine(x.v) && !meaningOf(x.v, '(').is.startsWith('function');
+function stray(l: readonly Tok[], i: number): boolean {
+  const x = l[i], a = l[i - 1], b = l[i + 1], c = l[i + 2];
+  if (!b) return false;
+  // (two numbers side by side of which one is in signs of the language: 3千5 was 310,005, 1百5 11,005, 5一美元 51)
+  if (x.k === 'num' && b.k === 'num' && (x.local || b.local)) return true;
+  // (일달러, 分美元, 5일달러: a day or a minute times money; 5百萬美元 is a number)
+  if (x.k === 'unit' && x.local && b.k === 'unit' && b.local && glued) return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v) && !BIG.test(x.v);
+  if (!chance(x) || !b.sp) return false;
+  const next = b.k === 'num' || (b.k === 'unit' && !!b.local);
+  if (!a || a.v === 'what') return next || ((chance(b) || (x.v.length > 1 && b.k === 'name' && !b.local && chance(x))) && !!c && c.sp && c.k === 'num'); // (quanto é o dólar em reais)
+  if (!x.sp || !next) return false;
+  // (5 a 10 metros was 5000 m³, the a an are; 5 no dólares en euros €0. 5 k dólares and 5 million dólares are amounts)
+  if (a.k === 'num') return /^[aeouy]$/i.test(x.v) || (x.v.length > 1 && !BIG.test(x.v) && b.k === 'unit' && /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v));
+  return a.v === 'to' ? b.k === 'unit' : a.k === 'unit' && (!!a.local || /^[aeouy]$/i.test(x.v)); // (5 N m segundos is typed so)
+}
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
   if (!words || t.length > 300 || /["'\\]/.test(t) || !(glued ? /[^\x00-\x7f]/ : /\p{L}{2}|\p{L} /u).test(t)) return '';
@@ -83,6 +104,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
   const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
+  if (l && l.some((_, i) => stray(l, i))) return '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));

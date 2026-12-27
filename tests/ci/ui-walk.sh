@@ -72,6 +72,7 @@ ui bigicons231
 ui hiddenwide231
 ui copythird231
 ui priceper231
+ui stray231
 ui histundo231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231

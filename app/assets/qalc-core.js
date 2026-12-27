@@ -8293,6 +8293,8 @@ continue
 big.lastIndex=i;
 const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
 const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
+if(n&&glued.has('萬')&&/[百千萬万億亿兆][一二三四五六七八九]$/.test(n[0]))
+return null;
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
 sp=false;
@@ -8312,6 +8314,26 @@ sp=false
 }
 return out
 }
+const SIGNS=/^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i;
+const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&x.v!=='ans'&&!SIGNS.test(x.v)&&!mine(x.v)&&!meaningOf(x.v,'(').is.startsWith('function');
+function stray(l,i){const x=l[i],a=l[i - 1],b=l[i + 1],c=l[i + 2];
+if(!b)
+return false;
+if(x.k==='num'&&b.k==='num'&&(x.local||b.local))
+return true;
+if(x.k==='unit'&&x.local&&b.k==='unit'&&b.local&&glued)
+return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v)&&!BIG.test(x.v);
+if(!chance(x)||!b.sp)
+return false;
+const next=b.k==='num'||(b.k==='unit'&&!!b.local);
+if(!a||a.v==='what')
+return next||((chance(b)||(x.v.length > 1&&b.k==='name'&&!b.local&&chance(x)))&&!!c&&c.sp&&c.k==='num');
+if(!x.sp||!next)
+return false;
+if(a.k==='num')
+return /^[aeouy]$/i.test(x.v)||(x.v.length > 1&&!BIG.test(x.v)&&b.k==='unit'&&/^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v));
+return a.v==='to' ? b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))
+}
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
 if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
@@ -8320,6 +8342,8 @@ const l=tokens(t.replace(/[¿?？]/g,' ').trim());
 if(l)
 l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
+if(l&&l.some((_,i)=>stray(l,i)))
+return '';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
