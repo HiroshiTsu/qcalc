@@ -30,7 +30,8 @@ function numberEnd(s: string, i: number): number {
   return j;
 }
 
-/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x'), as the engine. */
+const SIZES = /^["'] ?x ?\d[\d.,/ ]*["']/;
+/** A quote starts a text (to the same quote or the end), but after a value a unit (5'3", x', 3 "), as the engine. */
 export function scan(s: string): Token[] {
   const t = String(s == null ? '' : s), out: Token[] = [];
   let i = 0;
@@ -40,7 +41,9 @@ export function scan(s: string): Token[] {
     if (SPACE.test(c)) { let j = i + 1; while (j < t.length && SPACE.test(t.charAt(j))) j++; push('space', j); continue; }
     if (c === '"' || c === "'") {
       const close = t.indexOf(c, i + 1), adj = i > 0 && VALUE_END.test(t[i - 1]);
-      if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1)))) { push('text', close < 0 ? t.length : close + 1); continue; }
+      // (6"x4": two sizes, no text "x4"; 3 " + 4 ": the unit after a space too, where no text starts)
+      const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i - 9), i)) && (/^(?:.$|''|.[+\-−×*·⋅/÷)\],;=<>²³^])/.test(t.slice(i, i + 2)) || (SPACE.test(t.charAt(i + 1)) && (close < 0 || !NAME_START.test(t.slice(i + 1).trimStart().charAt(0)) || SIZES.test(t.slice(i, i + 40)))));
+      if (!size && (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))) { push('text', close < 0 ? t.length : close + 1); continue; }
       push('op', i + 1); continue;
     }
     if (c === '#') { let j = i + 1; if (t[j] === '?') j++; else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++; if (j > i + 1) { push('ref', j); continue; } }

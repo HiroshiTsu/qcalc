@@ -429,7 +429,7 @@
     { k: 'hash', label: T('t.hashing-the-ideas.06021d', 'Hashing: the ideas', 'ハッシュの考え方'),
       fields: [['a', T('t.text-1.e7d3fc', 'Text 1', '文字列 1'), 'QCalc', {}], ['b', T('t.text-2-one-letter-changed.4520b5', 'Text 2 (one letter changed)', '文字列 2（1 文字違い）'), 'QCald', {}], ['bits', T('t.bits-of-a-hash-birthday.df9888', 'Bits of a hash (birthday bound)', 'ハッシュのビット数（誕生日の上限）'), '32', { mode: 'numeric' }], ['k', T('t.items-hashed.178547', 'Items hashed', 'ハッシュする件数'), '50000', {}]],
       ex: [[T('t.one-letter.301adb', 'One letter', '1 文字違い'), { a: 'QCalc', b: 'QCald', bits: '32', k: '50000' }], [T('t.same-text.cc6a3c', 'Same text', '同じ文字列'), { a: 'abc', b: 'abc', bits: '64', k: '1000000000' }], [T('t.128-bits.dbd4c5', '128 bits', '128 ビット'), { a: 'password1', b: 'password2', bits: '128', k: '1e18' }]],
-      hint: T('t.a-hash-maps-any-data-to-a.103b8b', 'A hash maps any data to a fixed number of bits. A good one (SHA-256) changes about half the bits when one letter changes (the avalanche), and cannot be turned back. A simple one such as the sum of the codes mod m collides easily. Birthday bound: with k items and N = 2^bits values, P(some two collide) ≈ 1 − e^(−k(k − 1)/2N); about 50 % at k ≈ 1.18 √N.', 'ハッシュは任意のデータを決まったビット数に写します。よいハッシュ（SHA-256）は 1 文字変わるとビットの約半分が変わり（雪崩効果）、元に戻せません。文字コードの合計 mod m のような単純なものはすぐ衝突します。誕生日の上限：k 件と N = 2^ビット数 通りの値で、どれか 2 つが衝突する確率 ≈ 1 − e^(−k(k − 1)/2N)、k ≈ 1.18 √N で約 50 %。'),
+      hint: T('t.a-hash-maps-any-data-to-a.103b8b', 'A hash maps any data to a fixed number of bits. A good one (SHA-256) changes about half the bits when one letter changes (the avalanche), and cannot be turned back. A simple one such as the sum of the codes mod m collides easily. Birthday bound: with k items and N = 2^bits values, P(some two collide) ≈ 1 − e^(−k(k − 1)/2N); about 50% at k ≈ 1.18 √N.', 'ハッシュは任意のデータを決まったビット数に写します。よいハッシュ（SHA-256）は 1 文字変わるとビットの約半分が変わり（雪崩効果）、元に戻せません。文字コードの合計 mod m のような単純なものはすぐ衝突します。誕生日の上限：k 件と N = 2^ビット数 通りの値で、どれか 2 つが衝突する確率 ≈ 1 − e^(−k(k − 1)/2N)、k ≈ 1.18 √N で約 50%。'),
       input: (v) => v.a + ' / ' + v.b,
       compute: async (v, ctx) => {
         const enc = (t) => new TextEncoder().encode(String(t));
@@ -456,10 +456,10 @@
         if (opt(v.bits) && opt(v.k)) {
           const nb = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 512 }), k = realIn(v.k, T('t.items.44d25b', 'Items', '件数'), { min: 1 });
           const x = k * (k - 1) / 2 / 2 ** nb, P = x < 1e-12 ? x : -Math.expm1(-x), half = 1.1774 * Math.sqrt(2 ** nb);
-          bd = TF('t.birthday-bound-items-in-2-p.793e95', 'Birthday bound: {0} items in 2^{1}: P ≈ {2}; 50 % at about {3} items', '誕生日の上限：2^{1} 通りに {0} 件：P ≈ {2}、約 {3} 件で 50 %', S(k), nb, (P < 1e-4 ? S(P, 3) : S(P * 100, 4) + ' %').replace(/^≈ /, ''), S(half, 4).replace(/^≈ /, ''));
+          bd = TF('t.birthday-bound-items-in-2-p.793e95', 'Birthday bound: {0} items in 2^{1}: P ≈ {2}; 50% at about {3} items', '誕生日の上限：2^{1} 通りに {0} 件：P ≈ {2}、約 {3} 件で 50%', S(k), nb, (P < 1e-4 ? S(P, 3) : S(P * 100, 4) + A.PCT).replace(/^≈ /, ''), S(half, 4).replace(/^≈ /, ''));
           notes.push(bd);
         }
-        return { ans: diff === null ? T('t.sha-256-not-available.3679f1', 'SHA-256 not available', 'SHA-256 は使えません') : TF('t.of-256-bits-differ.d57ea4', '{0} of 256 bits differ', '256 ビットのうち {0} ビットが違う', diff), sub: diff === null ? '' : '(' + S(diff / 256 * 100, 3) + ' %)', note: notes.join(' · '), blocks, answer: h1 ? 'SHA-256(' + v.a + ') = ' + hex(h1) : '', copy: h1 ? hex(h1) : '' };
+        return { ans: diff === null ? T('t.sha-256-not-available.3679f1', 'SHA-256 not available', 'SHA-256 は使えません') : TF('t.of-256-bits-differ.d57ea4', '{0} of 256 bits differ', '256 ビットのうち {0} ビットが違う', diff), sub: diff === null ? '' : '(' + S(diff / 256 * 100, 3) + A.PCT + ')', note: notes.join(' · '), blocks, answer: h1 ? 'SHA-256(' + v.a + ') = ' + hex(h1) : '', copy: h1 ? hex(h1) : '' };
       } }
   ];
   Q.add('ntheory', (arg) => H.modeTool('ntheory', T('t.number-theory-and.34d9a1', 'Number theory and cryptography', '整数論と暗号'), MODES(), arg));

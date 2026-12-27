@@ -1,6 +1,7 @@
 // The words of French for the calculations and units of every day (2.3.1, D-195), read by core/src/localwords.ts when it is the language of the page: 15% de 200, 5 pouces en cm, 60 km par heure, racine carrée de 16.
 // How it is written: words-es.js. Not here: livre (500 g, a pound), milles (of the land, of the sea).
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).fr = {
+  pct: '\\s+(?:en|à|comme)\\s+(?:%|pour ?cent|pourcentage)', // (1/8 … %: asked for as a per cent, more-2b)
   ops: 'moins=−|fois,multiplié par,multiplie par,multipliée par=×|par=each|sur,divisé par,divise par,divisée par=÷|de,du,des=of|en,à,vers=to|et=and|puissance,exposant,élevé à la puissance,à la puissance=^|'
     + 'combien font,combien fait,calculer,calcule,calculez=what',
   lead: 'racine carrée de,racine carree de,la racine carrée de,la racine carree de,racine de,la racine de=√(|racine cubique de,la racine cubique de=cbrt(|sinus de,le sinus de=sin(|cosinus de,le cosinus de=cos(|tangente de,la tangente de=tan(|'

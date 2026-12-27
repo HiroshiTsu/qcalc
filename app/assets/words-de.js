@@ -1,6 +1,7 @@
 // The words of German for the calculations and units of every day (2.3.1, D-195), read by core/src/localwords.ts when it is the language of the page: 15% von 200, 5 Zoll in cm, 60 km pro Stunde, Wurzel aus 16.
 // How it is written: words-es.js. Not here: Pfund (500 g, a pound).
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).de = {
+  pct: '\\s+(?:in|als|zu)\\s+(?:%|prozent|prozentsatz|prozentwert)', // (1/8 … %: asked for as a per cent, more-2b)
   ops: 'mal,multipliziert mit=×|pro,je=rate|durch,geteilt durch,dividiert durch=÷|von,vom=of|in,zu,nach=to|und=and|hoch=^|'
     + 'wie viel ist,wieviel ist,was ist,berechne=what',
   lead: 'quadratwurzel aus,quadratwurzel von,die quadratwurzel aus,wurzel aus,wurzel von,die wurzel aus=√(|kubikwurzel aus,kubikwurzel von,dritte wurzel aus=cbrt(|sinus von,der sinus von=sin(|kosinus von,cosinus von=cos(|tangens von=tan(|'

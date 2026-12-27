@@ -1806,7 +1806,7 @@
     s.style.width = dw + 'px'; s.style.height = (dw * b[3] / b[2]) + 'px'; s.style.maxWidth = 'none';
     s.style.touchAction = z > 1.01 ? 'none' : 'pan-y';
     const zc = box && box.querySelector(':scope > .it-zoom');
-    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(dw / b[2] * z * 100) + '%'; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
+    if (zc) { zc.hidden = !(b[2] > cw + 1 || z > 1.01); const lb = zc.querySelector('.it-zoom-l'); const t = Math.round(dw / b[2] * z * 100) + A.PCT; if (lb && lb.textContent !== t) { if (lb.textContent) lb.setAttribute('aria-live', 'polite'); lb.textContent = t; } } // ((TB-4) said when it is changed, not each time the picture is drawn)
   }
   // the box of what is drawn (fb: the box worked out while drawing, used when the page cannot measure yet); redrawn while a node is
   // moved, the view only grows

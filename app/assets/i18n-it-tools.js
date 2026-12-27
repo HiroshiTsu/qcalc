@@ -1779,7 +1779,7 @@
     "t.mtbf-of-the-series-h.f03dc5": "MTBF della serie: {0} h",
     "t.reliability-r-t.670601": "Affidabilità R(t) = {0}",
     "t.clock-frequency-2-ghz.4b9168": "Frequenza di clock (2 GHz)",
-    "t.mix-ratio-and-cycles-a-line.0d5ca3": "Mix: quota e cicli per riga (40 % 4), o solo il CPI",
+    "t.mix-ratio-and-cycles-a-line.0d5ca3": "Mix: quota e cicli per riga (40% 4), o solo il CPI",
     "t.instructions-in-the-program.91432a": "Istruzioni del programma (facoltativo)",
     "t.mix-of-four.df7c2e": "Mix di quattro",
     "t.cpi-given.671cc5": "CPI dato",

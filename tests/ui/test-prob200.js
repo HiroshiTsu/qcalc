@@ -1,14 +1,14 @@
 // QCalc 2.0.0 (group 3, item 17): more probability and statistics (it-prob.js, free); the expected values from SciPy and NumPy (computed when written)
-//   PB01 Bayes: P(A) 0.01, P(B|A) 0.9, P(B|¬A) 0.05 → P(A|B) = 2/13 ≈ 0.1538461538 (the engine), 15.38 %; 10,000 cases 90 / 10 / 495 / 9405; the tree drawn;
+//   PB01 Bayes: P(A) 0.01, P(B|A) 0.9, P(B|¬A) 0.05 → P(A|B) = 2/13 ≈ 0.1538461538 (the engine), 15.38%; 10,000 cases 90 / 10 / 495 / 9405; the tree drawn;
 //        P(A|¬B) ≈ 0.001062134
 //   PB02 expected value: the lottery → E = 680, V = 4,690,600; a die: 3.5 and V ≈ 2.916666667; counts divided by their total
 //   PB03 Markov chain: the weather after 5 steps from sunny → 0.47367 0.31307 0.21326; stationary 0.463415 0.317073 0.219512 (NumPy)
 //   PB04 z-test: x̄ 52.1, μ₀ 50, σ 6, n 36 → z = 2.1, p ≈ 0.03572884113 (SciPy 0.035728841…), reject; critical ±1.95996; power at 53 ≈ 0.8508
 //   PB05 t-test: one sample t ≈ 2.236068, p ≈ 0.06042742; Welch t ≈ 3.820593, p ≈ 0.002966969 (SciPy)
 //   PB06 χ²: fit 48 35 17 against 50:30:20 → 1.363333, p ≈ 0.5057733; independence 30 20 / 15 35 → 9.090909, p ≈ 0.002568832; a die (equal) 4.2, p ≈ 0.520995
-//   PB07 correlation r ≈ 0.9994195 (NumPy); smoothing forecast; x̄-R: 2 points out of control (subgroup 7), UCL with A₂ = 0.577; OC n = 50, c = 2: Pa(1 %)
-//        ≈ 0.9861827 (the engine), Pa(4 %) ≈ 0.6767; Monte Carlo π with seed 1 near π (within 0.05) and the same again with the same seed
-//   PB08 messages (a probability over 1, rows not adding up to 1, a subgroup of 11); German at 360 px, dark, text 200 %: nothing wider; no page errors
+//   PB07 correlation r ≈ 0.9994195 (NumPy); smoothing forecast; x̄-R: 2 points out of control (subgroup 7), UCL with A₂ = 0.577; OC n = 50, c = 2: Pa(1%)
+//        ≈ 0.9861827 (the engine), Pa(4%) ≈ 0.6767; Monte Carlo π with seed 1 near π (within 0.05) and the same again with the same seed
+//   PB08 messages (a probability over 1, rows not adding up to 1, a subgroup of 11); German at 360 px, dark, text 200%: nothing wider; no page errors
 // Usage: node test-prob200.js <url>
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -23,8 +23,8 @@ const near = (s, want, tol) => { const m = /-?\d+(?:\.\d+)?(?:e-?\d+)?/i.exec(sp
   await H.mode('bayes');
   const b1 = await H.set({ pa: '0.01', pba: '0.9', pbn: '0.05', na: 'ill', nb: 'positive' });
   const tree = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p.querySelectorAll('.it-form:not([hidden]) .it-btree2 .it-bt2-n').length; });
-  check('PB01', 'Bayes: P(ill | positive) ≈ 0.1538461538 (15.38 %), 10,000 cases 90/10/495/9405, the tree, P(ill | ¬positive) ≈ 0.001062134',
-    /≈ 0\.1538461538/.test(sp(b1.ansV).replace('≈', '≈ ')) && /15\.38 %/.test(b1.ans) && JSON.stringify(b1.rows.slice(1, 3).map((r) => r.slice(1).map(sp))) === JSON.stringify([['90', '10', '100'], ['495', '9405', '9900']]) && tree === 7 && b1.notes.some((n) => /≈ 0\.001 ?062 ?134/.test(n.replace(/[  ]/g, ' '))), [b1, tree]);
+  check('PB01', 'Bayes: P(ill | positive) ≈ 0.1538461538 (15.38%), 10,000 cases 90/10/495/9405, the tree, P(ill | ¬positive) ≈ 0.001062134',
+    /≈ 0\.1538461538/.test(sp(b1.ansV).replace('≈', '≈ ')) && /15\.38%/.test(b1.ans) && JSON.stringify(b1.rows.slice(1, 3).map((r) => r.slice(1).map(sp))) === JSON.stringify([['90', '10', '100'], ['495', '9405', '9900']]) && tree === 7 && b1.notes.some((n) => /≈ 0\.001 ?062 ?134/.test(n.replace(/[  ]/g, ' '))), [b1, tree]);
   await H.mode('exp');
   const e1 = await H.set({ x: '0 0.5\n100 0.3\n1000 0.15\n10000 0.05' });
   const e2 = await H.set({ x: '1 1/6\n2 1/6\n3 1/6\n4 1/6\n5 1/6\n6 1/6' });
@@ -65,9 +65,9 @@ const near = (s, want, tol) => { const m = /-?\d+(?:\.\d+)?(?:e-?\d+)?/i.exec(sp
   const mcA = await H.set({ what: 'pi', n: '10000', seed: '1' });
   const mcB = await H.set({ what: 'dice', n: '60000', seed: '7' });
   const mcC = await H.set({ what: 'pi', n: '10000', seed: '1' });
-  check('PB07', 'r ≈ 0.999419; smoothing forecast; x̄-R: subgroups 5 and 7 out, A₂ = 0.577; OC Pa(1 %) ≈ 0.9861827 (engine), Pa(4 %) ≈ 0.67671; Monte Carlo π near π, dice near 1/6, same seed same result',
+  check('PB07', 'r ≈ 0.999419; smoothing forecast; x̄-R: subgroups 5 and 7 out, A₂ = 0.577; OC Pa(1%) ≈ 0.9861827 (engine), Pa(4%) ≈ 0.67671; Monte Carlo π near π, dice near 1/6, same seed same result',
     close(after(r1.ansV, /r/), 0.9994195, 1e-6) && close(num(s1.ansV.replace(/^\D+/, '')), F, 0.01) && /2 points out of control/.test(x1.ansV) && x1.rows.filter((r) => r[3] === '✗').map((r) => r[0]).join() === '5,7' && x1.steps.some((t) => /A₂ = 0\.577/.test(t)) &&
-    close(after(o1.ansV, /%:/), 0.9861827292, 1e-9) && o1.rows.some((r) => /^4 %$/.test(r[0]) && close(num(r[1].replace('≈', '')), 0.6767140041, 1e-5)) && close(num(mcA.ansV), Math.PI, 0.05) && close(num(mcB.ansV), 1 / 6, 0.01) && mcA.ansV === mcC.ansV, [r1.ansV, s1.ansV, F, x1.ansV, x1.rows, o1.ansV, o1.rows, mcA.ansV, mcB.ansV]);
+    close(after(o1.ansV, /%:/), 0.9861827292, 1e-9) && o1.rows.some((r) => /^4%$/.test(r[0]) && close(num(r[1].replace('≈', '')), 0.6767140041, 1e-5)) && close(num(mcA.ansV), Math.PI, 0.05) && close(num(mcB.ansV), 1 / 6, 0.01) && mcA.ansV === mcC.ansV, [r1.ansV, s1.ansV, F, x1.ansV, x1.rows, o1.ansV, o1.rows, mcA.ansV, mcB.ansV]);
   // PB08
   await H.mode('bayes');
   const w1 = await H.set({ pa: '1.5' });
@@ -79,7 +79,7 @@ const near = (s, want, tol) => { const m = /-?\d+(?:\.\d+)?(?:e-?\d+)?/i.exec(sp
   await G.openTool('prob');
   const wd = [];
   for (const [m, v] of [['bayes', {}], ['markov', {}], ['z', {}], ['chi', { o: '30 20\n15 35' }], ['xr', {}], ['oc', {}], ['mc', { n: '5000' }]]) { await G.mode(m); if (Object.keys(v).length) await G.set(v); await sleep(300); wd.push([m, await G.wide()]); }
-  check('PB08', 'messages: probability over 1, a row adding up to 1.1, a subgroup of 11; German 360 px dark 200 %: nothing wider; no page errors',
+  check('PB08', 'messages: probability over 1, a row adding up to 1.1, a subgroup of 11; German 360 px dark 200%: nothing wider; no page errors',
     /probability from 0 to 1/.test(w1.msg) && /Row 1 must add up to 1/.test(w2.msg) && /2 to 10|up to 10 numbers/.test(w3.msg) && wd.every(([m, w]) => !w.bad.length && w.sw <= w.W + 1) && C.errors.length === 0, [w1.msg, w2.msg, w3.msg, wd, C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');

@@ -42,7 +42,7 @@ const num = (t) => Number(String(t || '').replace(/[^\d.−-]/g, '').replace('�
     if (why) bad1.push([rate, years, why]);
     if (bad1.length > 8) break;
   }
-  check('MT01', '(R5-05) equal payments, 90 loans of 1,000,000 (10 … 90 %, 10 … 100 years): last balance 0, never up, rows that add up', !bad1.length, { bad: bad1.slice(0, 6), nbad: bad1.length });
+  check('MT01', '(R5-05) equal payments, 90 loans of 1,000,000 (10 … 90%, 10 … 100 years): last balance 0, never up, rows that add up', !bad1.length, { bad: bad1.slice(0, 6), nbad: bad1.length });
   // MT02
   const p2 = [];
   for (const [a, r, y] of [['1000000', '50', '100'], ['2000000', '3', '5'], ['123456', '7.5', '33']]) { const t = await loan(a, r, y, 'principal'); p2.push([a, r, y, (t.rows[t.rows.length - 1] || [])[4], t.rows.length]); }

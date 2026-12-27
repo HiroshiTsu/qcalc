@@ -1,6 +1,7 @@
 // The words of Italian for the calculations and units of every day (2.3.1, D-195), read by core/src/localwords.ts when it is the language of the page: 15% di 200, 5 pollici in cm, 60 km per ora, radice quadrata di 16.
 // How it is written: words-es.js.
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).it = {
+  pct: '\\s+(?:in|a|come)\\s+(?:%|per ?cento|percentuale)', // (1/8 … %: asked for as a per cent, more-2b)
   ops: 'più,piu=+|meno=−|volte,moltiplicato per,moltiplicata per=×|per=by|diviso,divisa,diviso per,divisa per,fratto,su=÷|di,del=of|in,a=to|e=and|elevato a,elevato alla,elevata a,elevata alla,alla=^|'
     + 'quanto fa,quanto è,quanto e,calcola,calcolare=what',
   lead: 'radice quadrata di,la radice quadrata di,radice di,la radice di=√(|radice cubica di,la radice cubica di=cbrt(|seno di,il seno di=sin(|coseno di,il coseno di=cos(|tangente di,la tangente di=tan(|'

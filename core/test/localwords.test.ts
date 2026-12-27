@@ -94,7 +94,7 @@ test('LW2 every unit of a table is a unit of the engine, and no word stands twic
   for (const lang of Object.keys(READ)) {
     const t = wordsOf(lang), seen = new Set<string>();
     for (const p of t.units.split('|')) { const u = p.slice(p.lastIndexOf('=') + 1), n = parse('5 ' + u); assert.equal(n.k, 'prod', lang + ' ' + u); }
-    for (const [k, l] of Object.entries(t)) if (typeof l === 'string' && k !== 'rates' /* (they stand before a unit: a la hora) */) for (const p of l.split('|')) for (const w of (p.includes('=') ? p.slice(0, p.lastIndexOf('=')) : p).split(',').filter(Boolean)) { assert.ok(!seen.has(w), lang + ' ' + k + ' ' + w); seen.add(w); assert.equal(w, w.toLowerCase(), w); }
+    for (const [k, l] of Object.entries(t)) if (typeof l === 'string' && k !== 'pct' /* (a pattern, not a list: percent-asked.test.ts) */ && k !== 'rates' /* (they stand before a unit: a la hora) */) for (const p of l.split('|')) for (const w of (p.includes('=') ? p.slice(0, p.lastIndexOf('=')) : p).split(',').filter(Boolean)) { assert.ok(!seen.has(w), lang + ' ' + k + ' ' + w); seen.add(w); assert.equal(w, w.toLowerCase(), w); }
   }
 });
 test('LW3 a name of the user\'s, or of a note, is that name; without a table nothing is read', () => {

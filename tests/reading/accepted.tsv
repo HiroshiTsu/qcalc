@@ -1955,25 +1955,25 @@
 9% to 10 °C	0.009 × 10 °C
 9% to 2 min	0.00075 × 2 min
 9% to 2i	−0.045i(2i)
-9% 2	1
-9% 2.5	1.5
-9% (2)	1
-9% 2 cm	rem(9, 20 mm)
-9% 2 g	rem(9, 2 g)
-9% 2%	0
-9% 2‰	0
-9% 2°	rem(9, 2°)
-9% x	rem(9, x)
+9% 2	REFUSED 9% 2 can be read in two ways: type 9% × 2 or 9 mod 2
+9% 2.5	REFUSED 9% 2.5 can be read in two ways: type 9% × 2.5 or 9 mod 2.5
+9% (2)	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
+9% 2 cm	1.8 mm
+9% 2 g	180 mg
+9% 2%	REFUSED 9% 2% can be read in two ways: type 9% × 2% or 9 mod 2%
+9% 2‰	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
+9% 2°	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
+9% x	REFUSED 9% x can be read in two ways: type 9% × x or 9 mod x
 9% -2	−191/100 = −1.91
-9% 2!	1
-9% √2	0.51471862576142970719
-9% π	2.7168146928204135231
-9% 2²	1
-9% 2e-3	0
-9% 3 in	rem(9, 3 in)
-9% 10 °C	rem(9, 10 °C)
-9% 2 min	rem(9, 2 min)
-9% 2i	rem(9, 2i)
+9% 2!	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
+9% √2	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
+9% π	REFUSED 9% π can be read in two ways: type 9% × π or 9 mod π
+9% 2²	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
+9% 2e-3	REFUSED 9% 2e-3 can be read in two ways: type 9% × 2e-3 or 9 mod 2e-3
+9% 3 in	0.27 in
+9% 10 °C	0.9 °C
+9% 2 min	10.8 s
+9% 2i	REFUSED 9% … can be read in two ways: type 9% × … or 9 mod …
 9%=2	false
 9%=2.5	false
 9%=(2)	false
@@ -2297,7 +2297,7 @@
 9° to 10 °C	0.9 × (10°·°C) / °C
 9° to 2 min	2 × 4.5 min·°/min
 9° to 2i	−4.5i(2i) °
-9° 2	18°
+9° 2	REFUSED 9° 2 can be read in two ways: type 9°2′ or 9° × 2
 9° 2.5	22.5°
 9° (2)	18°
 9° 2 cm	180 mm·°
