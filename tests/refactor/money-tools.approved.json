@@ -246269,6 +246269,25 @@
    "table": null
   }
  },
+ "lang/fr/percent.chip0": {
+  "reasons": [
+   "W40"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "A représente … % de B",
+     "small": "",
+     "value": "25 %",
+     "expr": "30 / 120 to %",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/fr/unitprice.chip0": {
   "reasons": [
    "NG-708"

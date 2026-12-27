@@ -810,7 +810,7 @@ th { background: var(--box); }
 <section class="m-sec" id="graph-2d">
 <h3>2D 圖形</h3>
 <p class="m-what"><span class="m-lbl">可以做什麼</span> 畫出 y = f(x) 的圖形。拖曳可移動，兩指可縮放。</p>
-<div class="m-steps"><div class="m-lbl">步驟</div><ol><li>從 ☰ 打開 <b class="ui">圖形</b>（或按輸入欄上方的 📈）。</li><li>每行輸入一個函數，並輸入 x 的範圍。</li><li>按 <b class="ui">繪製</b>。</li><li>點一下圖形可看到該點的座標。</li><li>線的種類會依運算式的形式自動判斷，也可用上方的 <b class="ui">y = f(x)</b>、<b class="ui">參數式</b>、<b class="ui">極座標</b>、<b class="ui">隱函數</b> 選擇（選了與目前運算式不同的種類，會放入該種類的例子）。</li></ol></div>
+<div class="m-steps"><div class="m-lbl">步驟</div><ol><li>從 ☰ 打開 <b class="ui">圖形</b>（或按輸入欄上方的 📈）。</li><li>每行輸入一個函數，並輸入 x 的範圍。</li><li>按 <b class="ui">繪製</b>。</li><li>點一下圖形可看到該點的座標。</li><li>曲線的種類會依運算式的形式自動判斷，也可用上方的 <b class="ui">y = f(x)</b>、<b class="ui">參數式</b>、<b class="ui">極座標</b>、<b class="ui">隱函數</b> 選擇（選了與目前運算式不同的種類，會放入該種類的例子）。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>參數式 <code>x = cos(t), y = sin(2t)</code>（輸入 t 的範圍）、極座標 <code>r = 1 + cos(θ)</code>（θ 的範圍，預設 0～2π；也可用 t 代替 θ）、隱函數 <code>x^2 + y^2 = 1</code>、<code>x^3 + y^3 = 3x y</code>（同時含 x 與 y 的等式）</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>參數式與極座標以弧度計算角度。隱函數是在格點上把「左邊 − 右邊」變號的地方連成線，線複雜的地方會用更細的格點重新計算；移動或放大時會依新的範圍重畫。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>參數式與極座標的線會出現 <b class="ui">長度</b> 與 <b class="ui">面積</b>（極座標，以及封閉的參數式線）按鈕。極座標的面積是在 θ 範圍內的 ½∫r² dθ（繞兩次的部分算兩次）；與自身相交的參數式線不計算面積。<b class="ui">導數、切線、極值 ▾</b> 與 <b class="ui">面積與長度 ▾</b> 用於 y = f(x) 的線（沒有這種線時，按下會說明原因）。參數式與極座標的線可用 <b class="ui">⟳ 3D</b> 或 <b class="ui">做成立體 ▾</b> 繞軸旋轉成立體（<a href="#solid">製作立體</a>）。參數式與極座標的線一開始以 x 與 y 相同的刻度間隔繪製（可用 <b class="ui">1:1</b> 切換，並為這些線保留選擇）；只有隱函數的線時一律如此繪製，不會出現 <b class="ui">1:1</b>。</p></div>
@@ -851,7 +851,7 @@ th { background: var(--box); }
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>y = x 和 y = x² 之間，繞 x 軸 → 體積 2π/15 ≈ 0.418 879</p></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>極座標的線 <code>r = 1 + cos(θ)</code>（心臟線）繞 x 軸 → 體積 8π/3 ≈ 8.377 580 4</p></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>8 字形 <code>(cos(t), sin(2t))</code>（t 為 0～2π）繞 x 軸 → 體積 16π/15 ≈ 3.351 032，表面積 ≈ 16.057 028</p></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>參數式與極座標的線也能用 <b class="ui">⟳ 3D</b> 或 <b class="ui">做成立體 ▾</b> 旋轉（1.18.1）。開放的線旋轉線與軸之間的區域，封閉的線旋轉其內側。封閉的線位於軸的兩側時，和 y = f(x) 一樣旋轉一側的一半（對折後能包含另一側的那一側）；對折後兩側相交時，由畫出的線求兩側合起來的體積（≈ 的值，沒有 3D）。體積沿著線以 V = π|∫u² dw| 求出（u：線與軸的距離，w：沿軸的位置），2D 的截面、3D 與體積的顯示方式和 y = f(x) 相同。有兩條以上的線時，在 <b class="ui">要旋轉的曲線</b> 選擇。表面積顯示在 <b class="ui">詳細：表面積 ▾</b>（1.18.2）。只旋轉露在立體外側的線，以 S = 2π∫|u| ds 計算（心臟線繞 y 軸旋轉時，內側的小環不計算）；開放的線也會顯示包含兩端平面的值。體積為兩側合起來的值時，會顯示「這個形狀無法求出表面積」。 在軸上與自身相交的線（8 字形等）會在交點分成環，各自旋轉，再把體積與表面積相加；這些環形成同一個立體時只算一次（1.18.3）。表面積在能把 √(a + a·cos t) 之類的形式用半角公式改寫、以含 π 的式子精確表示時，以「=」顯示（心臟線繞 x 軸 32π/5、擺線 64π/3。1.18.3）。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>參數式與極座標的線也能用 <b class="ui">⟳ 3D</b> 或 <b class="ui">做成立體 ▾</b> 旋轉（1.18.1）。開放的曲線旋轉曲線與軸之間的區域，封閉的曲線旋轉其內側。封閉的曲線位於軸的兩側時，和 y = f(x) 一樣旋轉一側的一半（對折後能包含另一側的那一側）；對折後兩側相交時，由畫出的線求兩側合起來的體積（≈ 的值，沒有 3D）。體積沿著線以 V = π|∫u² dw| 求出（u：曲線與軸的距離，w：沿軸的位置），2D 的截面、3D 與體積的顯示方式和 y = f(x) 相同。有兩條以上的線時，在 <b class="ui">要旋轉的曲線</b> 選擇。表面積顯示在 <b class="ui">詳細：表面積 ▾</b>（1.18.2）。只旋轉露在立體外側的線，以 S = 2π∫|u| ds 計算（心臟線繞 y 軸旋轉時，內側的小環不計算）；開放的線也會顯示包含兩端平面的值。體積為兩側合起來的值時，會顯示「這個形狀無法求出表面積」。 在軸上與自身相交的線（8 字形等）會在交點分成環，各自旋轉，再把體積與表面積相加；這些環形成同一個立體時只算一次（1.18.3）。表面積在能把 √(a + a·cos t) 之類的形式用半角公式改寫、以含 π 的式子精確表示時，以「=」顯示（心臟線繞 x 軸 32π/5、擺線 64π/3。1.18.3）。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>無法旋轉時會用一行說明原因：只有隱函數的線時（<b class="ui">⟳ 3D</b> 與 <b class="ui">做成立體 ▾</b> 不會亮起）、線與自身相交時（玫瑰線 <code>r = cos(2θ)</code> 等）、線與自身重疊時（<code>(abs(cos(t)), sin(t))</code> 等，1.18.2）、線沿著軸來回時（例如把螺線 <code>r = θ</code> 繞 x 軸旋轉）。<b class="ui">截面立體（在底面上立起形狀）</b> 用於 y = f(x) 的線。 在軸以外的地方相交的線不會旋轉（1.18.3）。對無法旋轉的線按 <b class="ui">⟳ 3D</b>，每按一次都會顯示同樣的原因（1.18.3）。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p><b class="ui">以線條顯示方法</b> 會畫出圓盤（墊圈）或圓柱殼。<b class="ui">帕普斯－古爾丁定理：</b> 這一行比較由重心求得的體積和積分。</p></div>
 <p class="m-pro"><span class="m-badge">Pro</span> 這是 QCalc Pro 的功能。 在 3D 中用手指旋轉立體，和 3D 圖形一樣是 QCalc Pro 的功能。免費版會改為顯示 <b class="ui">在 3D 中旋轉查看（QCalc Pro）</b> 這一列。</p>
@@ -1205,7 +1205,7 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="testd">
 <h3>測試設計</h3>
-<p class="m-what"><span class="m-lbl">可以做什麼</span> 等價類別與邊界值、決策表（缺漏與矛盾的規則）、成對測試，以及判定的涵蓋（MC/DC）。</p>
+<p class="m-what"><span class="m-lbl">可以做什麼</span> 等價類與邊界值、決策表（缺漏與矛盾的規則）、成對測試，以及判定的涵蓋（MC/DC）。</p>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>開啟 <b class="ui">測試設計</b>，選擇模式。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>年齡分成四類（兒童 0–12、青少年 13–17、成人 18–64、長者 65–120）：6 個類別和 5 個邊界共 16 個測試值；72 種組合的 4 個參數，成對測試只要 13 個。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>決策表會指出哪些條件組合沒有規則，以及哪些規則互相矛盾。</p></div>
