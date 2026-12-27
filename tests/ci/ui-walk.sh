@@ -54,6 +54,7 @@ for t in onetap230 ownunits230 keepdef230 goeson230 targetnote231 pastegate231 f
 run datadefs230 node tests/ui/test-datadefs230.js
 # ((2.3.1) currencies and units found in one screen, D-180)
 run unitpick231 node tests/ui/test-unitpick231.js
+run curbig231 node tests/ui/test-curbig231.js
 # ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
 ui similar5-231
 ui physgate231
@@ -72,9 +73,9 @@ ui bigicons231
 ui hiddenwide231
 ui copythird231
 ui priceper231
-ui stray231
 # ((2.3.1, SC-1, PT-1) 1 juta 200 ribu, 2 mil 500: one number; um dólar em reais)
 ui scales231
+ui stray231
 ui histundo231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231

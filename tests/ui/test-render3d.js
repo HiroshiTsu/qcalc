@@ -222,7 +222,8 @@ async function renderer(browser) {
         fs.writeFileSync(path.join(process.env.SHOTS, s.id + '-ref.png'), other);
       }
       const within = (d) => !!d && d.size.length === 2 && d.share <= TOL_SHARE && d.max <= TOL_MAX;
-      const ok = jitter.pixels === 0 && one.errors.length === 0 && (!REF && !AGAINST || within(diff));
+      // (twice the same: one pixel of 178,000 may be one step of 255 lighter, by the rounding of the renderer without a graphics card on a busy machine: the full test of e97ab228)
+      const ok = jitter.max <= 1 && jitter.pixels <= 3 && one.errors.length === 0 && (!REF && !AGAINST || within(diff));
       const what = diff ? (diff.size.length > 2 ? 'sizes differ ' + diff.size.join('/') : (100 * diff.share).toFixed(4) + ' % of the pixels differ, largest ' + diff.max) : REF || AGAINST ? 'no reference' : 'drawn';
       check(id, s.title + ': twice the same (' + jitter.pixels + ' pixels); ' + what, ok, { scene: s.id, size: jitter.size, jitter, diff, errors: one.errors, panel: one.title });
     } catch (e) {

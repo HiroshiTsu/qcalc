@@ -6,10 +6,10 @@
 const { chromium, open, counter } = require('./lib-review210.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), ONLY = process.argv[2];
 const T = {
-  'pt-BR': [['no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
+  'pt-BR': [['10 dólares a hora', '5 dólares o quilo', 'no total 5 dólares', '5 a 10 metros'], [['um metro em cm', '100 cm'], ['5 metros em cm', '500 cm']]],
   de: [['das Dollar in Euro', 'das 5 Meter in cm', 'um 5 Dollar in Euro'], [['5 Meter in cm', '500 cm']]],
   es: [['e 5 dólares en euros', 'no 5 dólares en euros'], [['5 metros en cm', '500 cm']]], ko: [['일달러를 원'], [['3만5천', '35,000']]],
-  'zh-TW': [['分美元換成日圓', '一5公尺換成cm'], [['2萬5千', '25,000'], ['一公尺換成cm', '100 cm']]], ja: [['3千5', '1百5'], [['3千5百', '3500'], ['三メートルをcm', '300 cm']]]
+  'zh-TW': [['分美元換成日圓', '一5公尺換成cm'], [['二萬五', '25,000'], ['3千5', '3500'], ['2萬5千', '25,000'], ['一公尺換成cm', '100 cm']]], ja: [['3千5', '1百5'], [['3千5百', '3500'], ['三メートルをcm', '300 cm']]]
 };
 (async () => {
   const b = await chromium.launch(), came = [], not = [];
