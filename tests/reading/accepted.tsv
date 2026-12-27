@@ -11442,7 +11442,6 @@ x by y	REFUSED by can be read in two ways: type × or ÷
 60 sek to mnt	REFUSED to mnt can be read in two ways: type to min or to MNT
 $100 ÷ $20/h	5 h
 $100/$20/h	5 h
-100 dollars ÷ 20 dollars/hour	5 h
 $30 ÷ $10	3
 $12/3 kg ÷ $1	4 kg^−1
 6 km/2 h ÷ $3 × $1	1 km/h

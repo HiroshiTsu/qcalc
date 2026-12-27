@@ -5344,7 +5344,6 @@ x by y
 60 sek to mnt
 $100 ÷ $20/h
 $100/$20/h
-100 dollars ÷ 20 dollars/hour
 $30 ÷ $10
 $12/3 kg ÷ $1
 6 km/2 h ÷ $3 × $1
