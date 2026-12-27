@@ -4441,7 +4441,7 @@
       one(l, base);
     }
     // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
-    for (const l of fit.filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    for (const l of fit.filter((x) => !(x.clientWidth > 0) || x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
     function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
@@ -4452,7 +4452,8 @@
         l.style.fontSize = (base * k).toFixed(3) + 'em';
       }
       // ((1.16.3, F1) a line in math notation breaks too, at its outermost operators; with "never" nothing breaks: it scrolls)
-      if (wrapMode() !== 'none' && l.scrollWidth > l.clientWidth + slack) l.classList.remove('nw');
+      // ((2.3.1, HW-1) and a line that is not shown now (its row edited in its place) has no width to measure: it may break, so that nothing is past the edge when it is shown)
+      if (wrapMode() !== 'none' && (!(l.clientWidth > 0) || l.scrollWidth > l.clientWidth + slack)) l.classList.remove('nw');
       // ((2.1.0, feature/math-display) and when it still does not fit (brackets KaTeX cannot break), MathJax draws it in lines
       if (wrapMode() === 'edge' && l._mathSrc && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack) mjRedraw(l);
     }
@@ -11531,6 +11532,7 @@
       if (H && it._h === H) continue;
       it.classList.remove('live');
       const l = it.querySelector(':scope > .h-live'); if (l) l.remove();
+      fitMatrices(it); // ((2.3.1, HW-1) its answer, hidden until now, made to fit the width of now)
     }
     if (!H) { liveCellOff(true); return; }
     const it = Array.from(histEl.querySelectorAll('.h-item')).find((x) => x._h === H);
