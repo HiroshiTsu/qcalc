@@ -1451,12 +1451,15 @@ th { background: var(--box); }
 (function () {
   var q = document.getElementById('m-q'), none = document.getElementById('m-none');
   var secs = Array.prototype.slice.call(document.querySelectorAll('.m-doc section.m-ch'));
+  // without accents, katakana as hiragana: as the search boxes of the app (toolNorm)
+  function plain(t) { return t.normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   q.addEventListener('input', function () {
-    var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), any = false;
+    var words = plain(q.value).split(/\s+/).filter(Boolean), any = false;
     secs.forEach(function (ch) {
       var subs = ch.querySelectorAll('section'), hitCh = false;
       Array.prototype.forEach.call(subs.length ? subs : [ch], function (s) {
-        var hit = !words.length || words.every(function (w) { return s.textContent.toLowerCase().indexOf(w) >= 0; });
+        if (!s.plain) s.plain = plain(s.textContent);
+        var hit = !words.length || words.every(function (w) { return s.plain.indexOf(w) >= 0; });
         s.hidden = !hit; hitCh = hitCh || hit;
       });
       ch.hidden = !hitCh; any = any || hitCh;

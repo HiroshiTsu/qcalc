@@ -447,6 +447,9 @@
     manualGo(p, id);
     return p;
   }
+  /** What is typed in a search box and what it is looked for in, made comparable (every search box but that of the currencies and units, plainText in 0470): width, case, accents (prestamo finds Préstamo),
+   * katakana as hiragana (タンク and たんく; their ゛ and ゜ stay, and the stroke of ≠), one space between words @param {any} t */
+  const toolNorm = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function renderManual(p, m) {
     p.body.textContent = '';
     const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
@@ -457,11 +460,13 @@
       tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
     // a search shows the sections whose text has every word
+    const texts = new Map(); // cache-ok: work (the text of a section does not change while the manual is open)
     search.addEventListener('input', () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const words = toolNorm(search.value).split(' ').filter(Boolean);
       let any = false;
       for (const s of doc.querySelectorAll('section[data-sec]')) {
-        const hit = !words.length || words.every((w) => s.textContent.toLowerCase().indexOf(w) >= 0);
+        if (words.length && !texts.has(s)) texts.set(s, toolNorm(s.textContent));
+        const hit = !words.length || words.every((w) => texts.get(s).indexOf(w) >= 0);
         s.hidden = !hit;
         any = any || hit;
       }
@@ -13185,7 +13190,7 @@
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
       if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
       it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
-      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
+      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     return items;
@@ -13459,14 +13464,13 @@
       p.state = { cat: kind === 'units' ? 'Currency' : '', q: '' };
       const rows = () => {
         const items = catalogs[kind] || [];
-        const q = p.state.q.trim().toLowerCase();
-        const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || it._q.indexOf(q) >= 0));
+        const q = toolNorm(p.state.q);
+        const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || (it._q || (it._q = toolNorm(it._words))).indexOf(q) >= 0));
         // best matches first: the name itself, then names and titles that start with or contain
         // the words, then what was only found in a description or a category (the sort is stable)
         if (q) {
           const rank = (it) => {
-            const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
-            const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
+            const name = toolNorm(it.name), abbr = toolNorm(it.abbr), title = toolNorm(it.title), ja = toolNorm(it._ja || it._own);
             if (name === q || abbr === q || ja === q || (it._ja && ja.split(' ').indexOf(q) >= 0)) return 0; // (Japanese: other names after a space; elsewhere a word of the name: Monat is month, not the days in it)
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
@@ -15889,9 +15893,6 @@
     合: 'Volume', 升: 'Volume', 斗: 'Volume', 石: 'Volume', 勺: 'Volume', 匁: 'Mass', 貫: 'Mass', 斤: 'Mass', 両: 'Mass' };
   /** The kind of a unit in the converter: 坪 is an area, though the engine has it with the Japanese units @param {any} it @returns {string} */
   const unitKind = (it) => it._kind || JP_UNIT_KIND[it.name] || JP_UNIT_KIND[it.abbr] || Object.keys(KIND_ALIASES).find((k) => KIND_ALIASES[k].indexOf(it._top) >= 0) || it._top;
-  // what is typed in the search box and the words of the tools, made comparable: width, case,
-  // katakana as hiragana (タンク and たんく), no spaces
-  const toolNorm = (t) => String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   // ((2.0.0, the review of 12-06, 4) the input field: an expression of sets or of logic is worked out by the tools of IT, not by the engine
   // (which read {1,2,3} ∪ {3,4} as vectors and spoke of cross()). Sets: ∪ ∩ ∈ ∉ ⊆ ⊂ ⊇ ⊃ ᶜ, Δ between two sets, − between two { }, |{…}|,
   // P({…}), and Name = {…} (a set kept for the next expressions). Logic: ∧ ∨ ¬ ⊕ ↔ ⇔ ⇒ ↑ ↓ with names or only 0 and 1, and p → q of single
@@ -17651,9 +17652,9 @@
     'kachel', 'startbildschirm', 'schnelleinstellungen', 'icono', 'pantalla de inicio', 'ajustes rápidos', 'tuile', 'écran d’accueil', 'réglages rapides',
     '위젯', '타일', '홈 화면', '빠른 설정', '小工具', '圖塊', '主畫面', '快速設定'];
   function quickMatches(q) {
-    const w = String(q || '').trim().toLowerCase().replace(/'/g, '’');
+    const w = toolNorm(q).replace(/'/g, '’');
     if (!quickApi() || w.length < 2) return false;
-    return QUICK_WORDS.some((x) => x.indexOf(w) === 0 || w.indexOf(x) >= 0) || tr('t.open-qcalc-quickly.306bf0', 'Open QCalc quickly', 'QCalc をすぐ開く').toLowerCase().indexOf(w) >= 0;
+    return QUICK_WORDS.map(toolNorm).some((x) => x.indexOf(w) === 0 || w.indexOf(x) >= 0) || toolNorm(tr('t.open-qcalc-quickly.306bf0', 'Open QCalc quickly', 'QCalc をすぐ開く')).replace(/'/g, '’').indexOf(w) >= 0;
   }
   // the app opens a place: whatever is open is closed first (a sheet, the menu, panels, a form)
   window.qalcOpen = function (what) {

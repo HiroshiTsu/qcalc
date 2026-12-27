@@ -18785,7 +18785,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         found.textContent = '';
         lists.hidden = jump.hidden = !!q.trim();
         if (!q.trim()) return;
-        const hits = TOOLS.filter((t) => toolMatches(t, q)).map(toolRow);
+        const hit = TOOLS.filter((t) => toolMatches(t, q)), own1 = hit.find((t) => toolNorm(t[3]) === toolNorm(q)); // (the tool called so first)
+        const hits = (own1 ? [own1].concat(hit.filter((t) => t !== own1)) : hit).map(toolRow);
         if (quickMatches(q)) hits.push(quickRow());
         if (hits.length) found.append(el('div', { class: 'card tool-list' }, ...hits));
         else found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
@@ -20099,6 +20100,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!q && lv === 'sym') { symDictInto(list, count); return; } // ((2.2.0, D-054 S3) the dictionary of symbols
         if (!q && lv === 'it') { list.textContent = ''; count.textContent = trf('t.fields.7d2ecf', '{0} fields', '{0} 分野', itIndexInto(list, '')); return; }
         const cards = LEARN_CARDS().concat(APP_CARDS()).filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life || '', c.f || '', c.where || ''].join(' ')).indexOf(q) >= 0 : c.lv === lv));
+        if (q) { const at = (c) => { const t = toolNorm(c.t); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3; }; cards.sort((x, y) => at(x) - at(y)); } // (the card called so first)
         count.textContent = trf('t.cards.4b2e60', '{0} cards', '{0} 枚', cards.length);
         list.textContent = '';
         for (const c of cards) {
