@@ -8054,7 +8054,7 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
-const mine=(w)=>own(w)||ownFunction(w);
+const mine=(w)=>own(w)||ownFunction(w)||(w.length < 4&&w.length > 1&&Array.from(w).every((c)=>own(c)));
 const read=(w)=>meaningOf(w).is!=='unknown'||meaningOf(w,'(').is!=='unknown';
 const spelt=(w)=>w.split(' ').every((x,_,l)=>{const low=x.toLowerCase();return x===low||(x.length > 2&&(x===x.toUpperCase()||x===x[0].toUpperCase()+ low.slice(1))&&(l.length > 1||read(low)||!read(x)))});
 function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:/[A-Z]/.test(w)&&!spelt(w)? undefined:words.get(w.replace(/ /g,'').toLowerCase());
@@ -8082,7 +8082,7 @@ i++;
 continue
 }
 big.lastIndex=i;
-const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,w=f&&t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])? null:f;
+const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],w=f&&((/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
 const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
