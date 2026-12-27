@@ -64,3 +64,11 @@ test('SK-R3 one の after another, and the gate that lets them through', () => {
     '200の10%の半分': '(200×10%)/2', '10の3倍の2乗': '(10×3)^2', '3の階乗の2倍': '3!×2', '2+3の2乗の3乗': '2+(3^2)^3', '10割る4の半分': '10÷(4/2)', '5kmの2倍の半分': '(5 km×2)/2' })) { assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t); }
   for (const [t, e] of [['3の2乗の3乗', '3^2^3'], ['100の半分の2乗', '100/2^2'], ['16の平方根の2倍', '√(16×2)'], ['10割る4の半分', '10÷4/2'], ['2^2の平方根', '2^√(2)'], ['3の2乗の3乗', '(3^3)^2']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });
+
+// (fix/last-4-231, W-5, W-6) by an amount with its unit; what goes on in English, and in brackets
+test('SK-R4 divided by 2 hours, 3 cubed squared, (5 plus 2) cubed', () => {
+  for (const [t, e] of Object.entries({ '100割る2時間': '100÷(2 h)', '10kmわる2時間たす3': '10 km÷(2 h)+3', '3 cubed squared': '(3^3)^2', '2^3 squared': '(2^(3))^2', '4 divided by half of 4': '4÷((1/2)×4)', '(5 plus 2) cubed': '(5+2)^3', '(7の半分)の平方根': '√(7/2)', '4!の平方根': '√(4!)', '2時間の3倍の2乗': '(2 h×3)^2' })) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t);
+  }
+  for (const [t, e] of [['3 cubed squared', '3^3^2'], ['4 divided by half of 4', '4÷(1/2)×4'], ['(5 plus 2) cubed', '5+2^3'], ['half of 3 cubed', '((1/2)×3)^3']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
+});

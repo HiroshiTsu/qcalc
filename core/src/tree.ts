@@ -206,6 +206,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if (whole && next === '(' && /^L[Nn]$/.test(r) && !ownSet.has(r)) { put('fn', 2, 'ln'); continue; } // (LN(5), as a spreadsheet writes it; not LN01)
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
+      if (r === 'of' && i === 0 && whole && sp && isOp(last(), '%') && /^\s+[^\s)\]},;]/.test(s.slice(a + 2))) { put('name', 2); continue; } // (15% of (3), 10% of 5² with an o or an f of the user's: the word, as without them; it was the rest by o × f, W-8 of fix-last-4-231.md)
       const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74; hrs with hr, pts with pt, oRa with oR; NG-443)
       const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);

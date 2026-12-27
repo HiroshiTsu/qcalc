@@ -524,6 +524,7 @@ jobs:
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs
+          r node tests/reading/words-signs.cjs --n 8000
           r node tests/reading/words-known.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
