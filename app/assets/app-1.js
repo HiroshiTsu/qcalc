@@ -18707,8 +18707,9 @@
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
       await words;
+      L.done = there;
       if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
-      L.done = true; startupMark('all'); tell();
+      startupMark('all'); tell();
     };
     return L;
   }
