@@ -24,7 +24,7 @@ QCalc은 업무, 학교, 일상 계산에 두루 쓸 수 있는 Android용 공�
 
 기록에는 번호가 붙습니다. #4 + 10%처럼 입력하면 앞의 답을 스프레드시트처럼 다시 쓸 수 있습니다.
 
-화면과 답은 앱 2.3.1이 실제로 낸 것입니다. 환율은 2026년 9월 28일 기준입니다.
+화면과 답은 앱(2.3.1)에 실제로 표시된 것입니다. 환율은 2026년 9월 28일 기준입니다.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

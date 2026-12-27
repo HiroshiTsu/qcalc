@@ -1,12 +1,12 @@
 1
 00:00:00,133 --> 00:00:03,267
-QCalc: calcolatrice scientifica per
-il lavoro, lo studio e la casa.
+QCalc: calcolatrice scientifica
+per il lavoro, lo studio e la casa.
 
 2
 00:00:03,467 --> 00:00:09,100
-Punto di pareggio: cambia il prezzo e
-guarda quante vendite coprono i costi.
+Punto di pareggio: cambia il prezzo
+e guarda quante vendite coprono i costi.
 
 3
 00:00:09,300 --> 00:00:12,433
@@ -18,8 +18,8 @@ L’equazione, risolta riga per riga.
 
 5
 00:00:16,633 --> 00:00:21,267
-Modalità Semplice, con tasti grandi: il
-conto con il 10% di mancia, diviso per 3.
+Modalità Semplice, con tasti grandi:
+il conto con il 10% di mancia, diviso per 3.
 
 6
 00:00:21,467 --> 00:00:26,767
@@ -41,8 +41,8 @@ Radici semplificate: √12 + √27 = 5√3.
 
 10
 00:00:40,133 --> 00:00:48,933
-Equazioni passo passo: 2x² − 3x − 2 = 0
-con la formula risolutiva.
+Equazioni passo passo:
+2x² − 3x − 2 = 0 con la formula risolutiva.
 
 11
 00:00:49,000 --> 00:00:51,933
@@ -54,13 +54,13 @@ Derivate: la derivata di x · sin(x).
 
 13
 00:01:01,667 --> 00:01:05,267
-Integrali: l’integrale di
-sin(x), da 0 a π, è 2.
+Integrali: l’integrale
+di sin(x), da 0 a π, è 2.
 
 14
 00:01:05,467 --> 00:01:15,600
-Grafici di funzioni: sposta il
-punto e la retta tangente lo segue.
+Grafici di funzioni: sposta il punto
+e la retta tangente lo segue.
 
 15
 00:01:15,667 --> 00:01:19,267
@@ -68,13 +68,13 @@ L’area tra 4 − x² e l’asse x è 32/3.
 
 16
 00:01:19,467 --> 00:01:29,267
-Grafici 3D con QCalc Pro: ruota
-la superficie con il dito.
+Grafici 3D con QCalc Pro:
+ruota la superficie con il dito.
 
 17
 00:01:29,467 --> 00:01:36,600
-Convertitore di unità: 150
-libbre sono 68,04 chilogrammi.
+Convertitore di unità:
+150 libbre sono 68,04 chilogrammi.
 
 18
 00:01:36,667 --> 00:01:40,267
@@ -82,8 +82,8 @@ Convertitore di valute: da dollari a euro.
 
 19
 00:01:40,467 --> 00:01:48,333
-Sconti e IVA: 1500 con il 20% di
-sconto, più il 22% di IVA, fa 1.464.
+Sconti e IVA: 1.500 con il 20% di sconto,
+più il 22% di IVA, fa 1.464.
 
 20
 00:01:48,400 --> 00:01:52,267

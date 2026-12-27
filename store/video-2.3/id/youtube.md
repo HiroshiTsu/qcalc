@@ -9,11 +9,11 @@ Kalkulator ilmiah QCalc: persamaan langkah demi langkah, turunan, integral, dan 
 ## Description
 
 ```
-QCalc adalah kalkulator ilmiah untuk Android, untuk kerja, sekolah, dan hitungan sehari-hari. QCalc menyelesaikan persamaan langkah demi langkah, menghitung turunan dan integral, menggambar grafik fungsi, serta memberi pecahan dan akar yang persis bersama nilai desimalnya.
+QCalc adalah kalkulator ilmiah untuk Android, untuk kerja, sekolah, dan hitungan sehari-hari. QCalc menyelesaikan persamaan langkah demi langkah, menghitung turunan dan integral, menggambar grafik fungsi, serta menampilkan pecahan dan akar yang eksak bersama nilai desimalnya.
 
 Isi video:
 0:00 QCalc dalam 30 detik: kerja, sekolah, dan sehari-hari
-0:30 Pecahan dan akar yang persis
+0:30 Pecahan dan akar eksak
 0:40 Persamaan langkah demi langkah dengan rumus kuadrat
 0:52 Turunan dan integral
 1:05 Grafik fungsi: garis singgung dan luas di bawah kurva

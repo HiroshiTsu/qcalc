@@ -9,7 +9,7 @@ Calculadora científica QCalc: equações passo a passo, derivadas, integrais e 
 ## Description
 
 ```
-QCalc é uma calculadora científica para Android que serve para o trabalho, para a escola e para as contas do dia a dia. Resolve equações passo a passo, calcula derivadas e integrais, desenha gráficos de funções e dá frações e raízes exatas, junto com o valor decimal.
+QCalc é uma calculadora científica para Android que serve para o trabalho, para a escola e para as contas do dia a dia. Resolve equações passo a passo, calcula derivadas e integrais, desenha gráficos de funções e mostra frações e raízes exatas, junto com o valor decimal.
 
 Conteúdo:
 0:00 QCalc em 30 segundos: trabalho, escola e casa

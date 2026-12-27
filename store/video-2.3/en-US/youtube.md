@@ -9,7 +9,7 @@ QCalc scientific calculator: equations step by step, derivatives, integrals and 
 ## Description
 
 ```
-QCalc is a scientific calculator for Android, made for work, for school and for everyday sums. It solves equations step by step, finds derivatives and integrals, draws graphs of functions, and gives exact fractions and roots next to their decimal value.
+QCalc is a scientific calculator for Android, made for work, for school and for everyday math. It solves equations step by step, finds derivatives and integrals, draws graphs of functions, and gives exact fractions and roots next to their decimal value.
 
 In this video:
 0:00 QCalc in 30 seconds: work, school and everyday use
@@ -24,7 +24,7 @@ In this video:
 
 You will also see the numbered history: type #4 + 10% and use any earlier answer again, as in a spreadsheet.
 
-The screens and the answers are from the app itself, version 2.3.1. The exchange rate is that of September 27, 2026.
+The screens and the answers are from the app itself, version 2.3.1. The exchange rate is from September 27, 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

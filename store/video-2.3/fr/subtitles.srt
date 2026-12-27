@@ -5,8 +5,8 @@ le travail, les études et la maison.
 
 2
 00:00:03,467 --> 00:00:09,100
-Seuil de rentabilité : changez le prix et
-voyez combien de ventes couvrent les coûts.
+Seuil de rentabilité : changez le prix
+et voyez combien de ventes couvrent les coûts.
 
 3
 00:00:09,300 --> 00:00:12,433
@@ -54,8 +54,8 @@ Dérivées : la dérivée de x · sin(x).
 
 13
 00:01:01,667 --> 00:01:05,267
-Intégrales : l’intégrale de
-sin(x), de 0 à π, vaut 2.
+Intégrales : l’intégrale
+de sin(x), de 0 à π, vaut 2.
 
 14
 00:01:05,467 --> 00:01:15,600
@@ -64,18 +64,18 @@ le point et la tangente le suit.
 
 15
 00:01:15,667 --> 00:01:19,267
-L’aire entre 4 − x² et
-l’axe des x vaut 32/3.
+L’aire entre 4 − x²
+et l’axe des x vaut 32/3.
 
 16
 00:01:19,467 --> 00:01:29,267
-Graphiques 3D avec QCalc Pro : faites
-tourner la surface avec le doigt.
+Graphiques 3D avec QCalc Pro :
+faites tourner la surface du doigt.
 
 17
 00:01:29,467 --> 00:01:36,600
-Convertisseur d’unités : 150 livres
-(lb) font 68,04 kilogrammes.
+Convertisseur d’unités :
+150 livres (lb) font 68,04 kilogrammes.
 
 18
 00:01:36,667 --> 00:01:40,267
@@ -84,8 +84,8 @@ des dollars aux euros.
 
 19
 00:01:40,467 --> 00:01:48,333
-Remises et TVA : 1500 avec 20 % de
-remise, plus 20 % de TVA, font 1440.
+Remises et TVA : 1500 avec 20 % de remise,
+plus 20 % de TVA, font 1440.
 
 20
 00:01:48,400 --> 00:01:52,267
@@ -94,8 +94,8 @@ cela fait 360 chacune.
 
 21
 00:01:52,467 --> 00:02:00,267
-Circuits logiques : touchez une
-entrée et voyez la sortie changer.
+Circuits logiques : touchez une entrée
+et voyez la sortie changer.
 
 22
 00:02:00,333 --> 00:02:03,267

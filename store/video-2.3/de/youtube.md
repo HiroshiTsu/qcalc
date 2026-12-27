@@ -9,7 +9,7 @@ Wissenschaftlicher Taschenrechner QCalc: Gleichungen mit Rechenweg, Ableitungen,
 ## Description
 
 ```
-QCalc ist ein wissenschaftlicher Taschenrechner für Android: für den Beruf, die Schule und die täglichen Rechnungen. Er löst Gleichungen mit Rechenweg, berechnet Ableitungen und Integrale, zeichnet Funktionsgraphen und zeigt Brüche und Wurzeln exakt, zusammen mit dem Dezimalwert.
+QCalc ist ein wissenschaftlicher Taschenrechner für Android: für Beruf, Schule und das tägliche Rechnen. Er löst Gleichungen mit Rechenweg, berechnet Ableitungen und Integrale, zeichnet Funktionsgraphen und zeigt Brüche und Wurzeln exakt, zusammen mit dem Dezimalwert.
 
 Inhalt:
 0:00 QCalc in 30 Sekunden: Beruf, Schule und Alltag
@@ -24,7 +24,7 @@ Inhalt:
 
 Dazu der nummerierte Verlauf: #4 + 19% eintippen und jedes Ergebnis weiterverwenden, wie in einer Tabellenkalkulation.
 
-Bildschirme und Ergebnisse stammen aus der App selbst, Version 2.3.1. Der Wechselkurs ist der vom 27. September 2026.
+Bildschirmansichten und Ergebnisse stammen aus der App selbst, Version 2.3.1. Der Wechselkurs ist der vom 27. September 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

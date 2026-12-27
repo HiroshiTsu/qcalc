@@ -24,7 +24,7 @@ Au sommaire :
 
 Vous verrez aussi l’historique numéroté : tapez #4 + 20% et réutilisez chaque résultat, comme dans un tableur.
 
-Les écrans et les résultats viennent de l’application, version 2.3.1. Le taux de change est celui du 27 septembre 2026.
+Les captures d’écran et les résultats viennent de l’application, version 2.3.1. Le taux de change est celui du 27 septembre 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

@@ -5,8 +5,8 @@ work, school and everyday use.
 
 2
 00:00:03,467 --> 00:00:09,100
-Break-even: change the price and
-see how many sales cover the costs.
+Break-even: change the price and see
+how many sales cover the costs.
 
 3
 00:00:09,300 --> 00:00:12,433
@@ -18,8 +18,8 @@ The equation, solved line by line.
 
 5
 00:00:16,633 --> 00:00:21,267
-Simple mode, with big keys: the
-bill with a 10% tip, split 3 ways.
+Simple mode, with big keys:
+the bill with a 10% tip, split 3 ways.
 
 6
 00:00:21,467 --> 00:00:26,767
@@ -28,8 +28,8 @@ type #4 + 10% to use it again.
 
 7
 00:00:26,967 --> 00:00:29,933
-Miles, °F and euros: pick
-the unit or type it.
+Miles, °F and euros:
+pick the unit or type it.
 
 8
 00:00:30,133 --> 00:00:36,267
@@ -41,8 +41,8 @@ Simplified roots: √12 + √27 = 5√3.
 
 10
 00:00:40,133 --> 00:00:48,933
-Equations step by step: 2x² − 3x − 2 = 0
-with the quadratic formula.
+Equations step by step:
+2x² − 3x − 2 = 0 with the quadratic formula.
 
 11
 00:00:49,000 --> 00:00:51,933
@@ -54,8 +54,8 @@ Derivatives: the derivative of x · sin(x).
 
 13
 00:01:01,667 --> 00:01:05,267
-Integrals: the integral of
-sin(x) from 0 to π is 2.
+Integrals: the integral
+of sin(x) from 0 to π is 2.
 
 14
 00:01:05,467 --> 00:01:15,600
@@ -69,27 +69,27 @@ and the x-axis is 32/3.
 
 16
 00:01:19,467 --> 00:01:29,267
-3D graphs with QCalc Pro: turn
-the surface with your finger.
+3D graphs with QCalc Pro:
+turn the surface with your finger.
 
 17
 00:01:29,467 --> 00:01:36,600
-Unit converter: 150 pounds
-are 68.04 kilograms.
+Unit converter:
+150 pounds is 68.04 kilograms.
 
 18
 00:01:36,667 --> 00:01:40,267
-Currency converter: from
-euros to US dollars.
+Currency converter:
+from euros to US dollars.
 
 19
 00:01:40,467 --> 00:01:48,333
-Discounts and tax: 1500 with 20%
-off, plus 10% tax, is 1,320.
+Discounts and tax: 1,500 with 20% off,
+plus 10% tax, is 1,320.
 
 20
 00:01:48,400 --> 00:01:52,267
-Split between 4 people, each one pays 330.
+Split 4 ways, each person pays 330.
 
 21
 00:01:52,467 --> 00:02:00,267

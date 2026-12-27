@@ -18,8 +18,8 @@ Die Gleichung, Zeile für Zeile gelöst.
 
 5
 00:00:16,633 --> 00:00:21,267
-Modus „Einfach“ mit großen Tasten: die
-Rechnung mit 10 % Trinkgeld, durch 3 geteilt.
+Modus „Einfach“ mit großen Tasten: die Rechnung
+mit 10 % Trinkgeld, durch 3 geteilt.
 
 6
 00:00:21,467 --> 00:00:26,767
@@ -54,8 +54,8 @@ Ableitungen: die Ableitung von x · sin(x).
 
 13
 00:01:01,667 --> 00:01:05,267
-Integrale: Das Integral von
-sin(x) von 0 bis π ist 2.
+Integrale: Das Integral
+von sin(x) von 0 bis π ist 2.
 
 14
 00:01:05,467 --> 00:01:15,600
@@ -65,12 +65,12 @@ und die Tangente wandert mit.
 15
 00:01:15,667 --> 00:01:19,267
 Die Fläche zwischen 4 − x²
-und der x-Achse ist 32/3.
+und der x-Achse beträgt 32/3.
 
 16
 00:01:19,467 --> 00:01:29,267
-3D-Graphen mit QCalc Pro: die
-Fläche mit dem Finger drehen.
+3D-Graphen mit QCalc Pro:
+die Fläche mit dem Finger drehen.
 
 17
 00:01:29,467 --> 00:01:36,600
@@ -83,22 +83,22 @@ Währungen umrechnen: von Dollar in Euro.
 
 19
 00:01:40,467 --> 00:01:48,333
-Rabatt und Steuer: 1500 mit 20 %
-Rabatt, plus 19 % Steuer, sind 1.428.
+Rabatt und Steuer: 1.500 mit 20 %
+Rabatt plus 19 % Steuer ergeben 1.428.
 
 20
 00:01:48,400 --> 00:01:52,267
-Durch 4 Personen geteilt zahlt jede 357.
+Bei 4 Personen zahlt jede 357.
 
 21
 00:01:52,467 --> 00:02:00,267
-Logikschaltungen: Eingang antippen und
-sehen, wie sich der Ausgang ändert.
+Logikschaltungen: Eingang antippen und sehen,
+wie sich der Ausgang ändert.
 
 22
 00:02:00,333 --> 00:02:03,267
-Darunter steht die
-vollständige Wahrheitstabelle.
+Darunter steht die vollständige
+Wahrheitstabelle.
 
 23
 00:02:03,467 --> 00:02:06,267
