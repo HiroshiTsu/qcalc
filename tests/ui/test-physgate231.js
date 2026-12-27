@@ -78,7 +78,7 @@ const SCALE = { '1 mm^2': 1e-6, '10 μF': 1e-5, '100 μF': 1e-4, '500 nm': 5e-7 
       }
       return out;
     });
-    C.check('PG05', 'halfway between two: rounded up', got.join() === 'F = 0.18 N,F = 0.13 N,F = 2.68 N', got); await H.ctx.close();
+    C.check('PG05', 'halfway between two: rounded up', got.length === 3 && ['F = 0.18 N', 'F = 0.13 N', 'F = 2.68 N'].every((t, i) => got[i] === t), got); await H.ctx.close();
   }
   C.check('PG01', 'an answer shown is one of the formula (' + n + ' combinations, ' + shown + ' answers)', !bad.length && n > (ONLY ? 5 : 900), bad.slice(0, 12).concat(bad.length));
   C.check('PG02', 'the examples have an answer', !stopped.length, stopped.slice(0, 12).concat(stopped.length));
