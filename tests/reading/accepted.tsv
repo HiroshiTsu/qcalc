@@ -6565,7 +6565,7 @@ derivative of x²	REFUSED “of” is not a known unit or name. Check the spelli
 diff x²	2x
 integral x²	x³ / 3 + C
 integrate x²	x³ / 3 + C
-convert 5 m to ft	REFUSED “convert” is not a known unit or name. Check the spelling
+convert 5 m to ft	16 ft + 4.8503937007874015748 in
 5 m → ft	16 ft + 4.8503937007874015748 in
 360 to factors	2³ × 3² × 5
 x²-1 to factors	(x − 1)(x + 1)

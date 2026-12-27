@@ -92,6 +92,8 @@ test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the wor
 test('SK23 the number of a unit in words, and a question about a conversion (VO-4)', () => {
   all({ 'a mile in km': '1 mile in km', 'an hour in seconds': '1 hour in seconds', 'five miles in km': '5 miles in km', 'two hundred dollars to euros': '200 dollars to euros', 'what is a mile in km?': '1 mile in km', 'convert 5 miles to km': '5 miles to km', 'how much is 5 euros in yen': '5 euros in yen', 'three feet two inches to cm': '3 feet 2 inches to cm', 'half of a hundred': '(1/2)×100', 'half an hour in minutes': '0.5 hour in minutes', 'half a mile to km': '0.5 mile to km', 'two and a half hours in minutes': '(2+1/2) hours in minutes', 'an hour and a half in minutes': '(1+1/2) hour in minutes', '5 miles and a half': '(5+1/2) miles' });
   for (const t of ['a × 3', 'ten × 2', 'a', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
+  // (a decimal point is no unit pt, and a sentence that is no expression stays as it is)
+  for (const t of ['1.5 million plus three point two', 'three point two over 1.5 million', 'a word that is not known', 'none where two are meant']) assert.equal(spokenExpr(t), '', t);
   assert.notEqual(typeof ofVoice('five miles in km', '6 miles in km'), 'string');
 });
 test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day; plus and times beside a unit', () => {
