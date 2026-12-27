@@ -8300,7 +8300,7 @@ continue
 }
 big.lastIndex=i;
 const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
-const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
+const n=!w&&glued&&big.exec(t),v=n ? gluedNumber(n[0].replace(/ /g,'')):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
 sp=false;
@@ -8319,6 +8319,12 @@ i += m[0].length
 sp=false
 }
 return out
+}
+function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
+if(!m)
+return of(t);
+const a=of(m[1]),below={百:10n,千:100n,萬:1000n,億:10000000n}[m[2]];
+return /^\d+$/.test(a)? String(BigInt(a)+ BigInt(of(m[3]))* below):''
 }
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
@@ -8401,6 +8407,8 @@ for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1],sp=x.sp||(!!a&&
 at.push(out.length);
 if(x.local&&x.v!=='what'&&(x.v!=='to'||glued)&&x.k!=='unit')
 told=true;
+if(x.k==='num'&&a&&a.k==='num'&&(x.local||a.local))
+return '';
 if(x.k==='num'||x.k==='name'){put('',sp);
 from=out.length
 }
