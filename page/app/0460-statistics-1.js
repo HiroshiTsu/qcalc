@@ -314,6 +314,10 @@
   const noteAmount = (v) => { const [first, one, to] = QalcCore.asks.converted(v); return first || to ? one : v; };
   const notePut = (v, before, after) => { const a = noteAmount(v); return a !== v && !before.trim() && !after.trim() ? v : QalcCore.lex.putValue(a, before, after); };
   const noteSum = (list) => list.map((v, i) => notePut(v, i ? '+' : '', list.length > 1 ? '+' : ''));
+  // ((LT-1, feature/next-14) the cells of a column are values beside each other, as in a spreadsheet: 100, 5% and 20 are 120.05, and 40.01… on the average. Until then the 5% was
+  // taken of the 100 above it (125, and 41.67 as the average), and not in a column with a formula. The lines of a note go on from each other: 1200, 10%, total is 1320 (NG-833))
+  const cellPut = (v, i, n) => (notePercent(v) ? '(' + v + ')' : notePut(v, i ? '+' : '', n > 1 ? '+' : ''));
+  const cellSum = (list) => list.map((v, i) => cellPut(v, i, list.length));
   function noteExpand(text, names, prev) {
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
@@ -1276,7 +1280,7 @@
           const f = TB.foot[j] || {}, parts = [];
           for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push(ex[i][j]);
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
-          let tot = await calcOne(noteSum(parts).join(' + '));
+          let tot = await calcOne(cellSum(parts).join(' + '));
           if (!TB.gen.current(seq)) return;
           // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
           // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
@@ -1289,7 +1293,7 @@
               if (v.ok) parts.push(ex[i][j]);
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
-            tot = await calcOne(noteSum(parts).join(' + '));
+            tot = await calcOne(cellSum(parts).join(' + '));
             if (!TB.gen.current(seq)) return;
           }
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
@@ -1302,7 +1306,7 @@
           paint(f.tot, tot);
           // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
           const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
-          const avg = await calcOne('(' + parts.map((v) => notePut(v, '+', '+')).join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
+          const avg = await calcOne('(' + cellSum(parts).join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
           if (!TB.gen.current(seq)) return;
           paint(f.avg, avg);
         }

@@ -9311,6 +9311,14 @@ put(t,t.slice(0,t.length - rest.length)+ '(' + rest + ')');
 });
 return out
 }
+function truthOfNumbers(n){let out='';
+const bare=(x)=>(x.k==='group' ? bare(x.x):x),big=(x)=>{const y=bare(x);return y.k==='num'&&!/^[01]$/.test(y.text)};
+(function look(x){if(!out&&x.k==='logic'&&/^(?:and|or)$/.test(x.op)&&x.x.every((q)=>bare(q).k==='num')&&x.x.some(big))
+out=x.op;
+else
+parts(x).forEach(look);})(n);
+return out
+}
 function ownAsUnits(n,s){const out=[];
 const factors=(x)=>(x.k==='prod' ? x.x.flatMap((f)=>factors(f.v)):[x]),base=(x)=>(x.k==='pow' ? base(x.base):x);
 const look=(x)=>{if(x.k!=='prod'){parts(x).forEach(look);
@@ -9336,6 +9344,6 @@ look(n);
 return out
 }
 const isUnitLetter=(c)=>/^[gmstLJWVNACKFHTSBdhl]$/.test(c);
-return Object.freeze({wordsOf,ownAsUnits,ownAsFunctions})
+return Object.freeze({wordsOf,truthOfNumbers,ownAsUnits,ownAsFunctions})
 })()
 })();

@@ -80,14 +80,17 @@
      'WF:XPF WS:WST XK:EUR YE:YER YT:EUR ZA:ZAR ZM:ZMW ZW:USD').split(' ').forEach((p) => { m[p.slice(0, 2)] = p.slice(3); });
     return m;
   })();
+  // the country of the device's first locale ("es-MX": MX; "" when it names none: "es", "es-419"): the one reader of it, for the money and the tax
+  function deviceRegion() {
+    const m = String(deviceLocale() || '').match(/[-_]([A-Za-z]{2})(?=$|[-_])/g);
+    return (m && m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r])) || '';
+  }
   // the currency of the region: from the device's first locale ("de-DE" → EUR); a locale without a region
   // ("en") falls back on the language (ja JPY, ko KRW, zh-TW TWD, otherwise USD)
   function regionCurrency() {
-    const tag = String(deviceLocale() || '');
-    const m = tag.match(/[-_]([A-Za-z]{2})(?=$|[-_])/g);
-    const reg = m ? m.map((x) => x.slice(1).toUpperCase()).find((r) => REGION_CURRENCY[r]) : '';
+    const reg = deviceRegion();
     if (reg) return REGION_CURRENCY[reg];
-    const lang = tag.toLowerCase();
+    const lang = String(deviceLocale() || '').toLowerCase();
     return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
       : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }

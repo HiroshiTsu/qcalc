@@ -2342,6 +2342,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "15,315 % und 5 % des Gewinns, je abgerundet",
     "t.this-is-the-principal-value.f7f522": "Das ist der Hauptwert (eine komplexe Zahl). Die reelle Kubikwurzel ist cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "Das ist der Hauptwert (eine komplexe Zahl). Die reelle Wurzel ist root(−{0}, {1})",
+    "t.asks-what-is-true-here-1-or.5f57bd": "„{0}“ fragt hier nach wahr oder falsch: 1 oder 0. Für die Bits {1} eingeben",
     "t.is-your-variable-here-for.1e4ebe": "{0} ist hier deine Variable. Für die Einheit {1} eingeben",
     "t.was-taken-as-the-unit-for-an.702cc2": "„{0}“ wurde als Einheit {1} gelesen; für eine Unbekannte x, y oder z verwenden",
     "t.was-read-as.6acf5d": "„{0}“ wurde als {1} gelesen",

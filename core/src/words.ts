@@ -34,6 +34,15 @@ export function wordsOf(n: Tree, s: string): Word[] {
   return out;
 }
 
+/** The word (and, or) that stands between numbers and is read as a question of truth, 1 or 0 (12 and 10 is 1; 12 & 10 is 8, and 12 xor 10 works on the bits too); '' when there is none.
+ * Not beside what is true or false itself (x > 2 and x < 5), and not beside 0 and 1 alone. */
+export function truthOfNumbers(n: Tree): string {
+  let out = '';
+  const bare = (x: Tree): Tree => (x.k === 'group' ? bare(x.x) : x), big = (x: Tree): boolean => { const y = bare(x); return y.k === 'num' && !/^[01]$/.test(y.text); };
+  (function look(x: Tree): void { if (!out && x.k === 'logic' && /^(?:and|or)$/.test(x.op) && x.x.every((q) => bare(q).k === 'num') && x.x.some(big)) out = x.op; else parts(x).forEach(look); })(n);
+  return out;
+}
+
 /** The user's variables written as the unit of a number: 2 m/s after m = 5 kg is 2 × m a second (as it was always read), and it is said, with the name that the unit has beside a variable (meter), NG-369.
  * Only beside a unit of the engine in the same product (the s), so that 2 m, and 2 d/t with both given, are used without a word. s: the text that n was read from. */
 export function ownAsUnits(n: Tree, s: string): { readonly name: string; readonly unit: string }[] {

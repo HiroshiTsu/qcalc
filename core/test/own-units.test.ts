@@ -5,7 +5,7 @@ import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 import { FIXED, MONEY, SHORT, LONG } from '../src/units.ts';
-import { ownAsFunctions, ownAsUnits } from '../src/words.ts';
+import { ownAsFunctions, ownAsUnits, truthOfNumbers } from '../src/words.ts';
 import { engineName, isEngineUnit, notMine, standsApart, unitsKept, unitsBeside, unitTaken, unitsOfValues, constantsKept } from '../src/vars.ts';
 
 const LETTERS = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW'.split('');
@@ -96,4 +96,9 @@ test('OU11 the units after "to" with names of the user’s in them: with the pre
 test('OU12 a name that is a unit or a constant of the engine has its own there, of whichever list it is', () => {
   const kept = ['c', 'G', 'α', 'ℓ', 'm', 'golden', 'catalan', 'bitcoin', 'meter', 'sqft', 'Bq', 'UK_gal', 'PSI', 'usd'], mine = ['q', 'x1', 'rate', 'price'];
   assert.deepEqual(kept.map(engineName), kept.map((n) => n + '__v')); assert.deepEqual(mine.map(engineName), mine);
+});
+test('OU8 "and" and "or" between numbers are read as a question of truth, and it is told; the signs of bits, comparisons and 0 and 1 are not (LT-6)', () => {
+  const of = (t: string): string => truthOfNumbers(parse(t) as Tree);
+  assert.deepEqual(['12 and 10', '0xF0 and 0x3C', '0xF0 or 0x3C', '(12) and 10', '5 + (12 and 10)'].map(of), ['and', 'and', 'or', 'and', 'and']);
+  assert.deepEqual(['12 & 10', '12 | 10', '12 xor 10', '3 > 2 and 5 > 4', '1 and 0', 'x and y', '12 + 10'].map(of), ['', '', '', '', '', '', '']);
 });
