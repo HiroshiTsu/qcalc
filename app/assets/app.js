@@ -3715,6 +3715,8 @@
     mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
   }
   mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
+  // ((LW-2) and when its place gets narrower or wider: 📈 comes in beside it a moment after the notation, and "…" stood over the button)
+  if (window.ResizeObserver) new ResizeObserver(() => { edgeFade(mathEl); mathMarks(); }).observe(mathEl);
   onScreen(1, () => { if (!kept && !mathEl.hidden) updateMathView(); });
   // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
   // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
