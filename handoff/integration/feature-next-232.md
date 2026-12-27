@@ -63,5 +63,5 @@ feature/next-15（bf91c7ba）、next-20b（107e5a8f）、next-30b（9b476404）�
 fix/more-7e-231（f85b6b71）と feature/next-36（日本語・スペイン語の文、49e94512）。
 
 - ぶつかり：it-prac.js の「SLA と停止時間」。読み方は next-8（「年 4 h」も「4 h / 年」も読む）、文は next-36 を採った。
-- 同じ番号の文が 2 か所で違った（t.is-this-address-in-it）ので、next-36 の文にそろえた。i18n-meanings 合格。
-- prac200 16、pracgate200 2、next8 65、`check` の段（上の 1 つを直した後、関係する段を流し直した）、npm test 686：不合格 0。
+- 同じ番号の文が 2 か所で違った（t.is-this-address-in-it）ので、next-36 の文にそろえた（it-sys.js）。
+- prac200 16、pracgate200 2、next8 65、npm test 686、`check` の段は全部（npm ci と時刻の段を除く）：不合格 0。d5f8cc03 の記録に「i18n-meanings 合格」と書いたのは誤りで、その時はまだ落ちていた。次のコミットで直した。

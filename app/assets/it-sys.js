@@ -606,7 +606,7 @@
           answer: T('t.line-utilization.838b2a', 'Line utilization', '回線利用率') + ' ' + pc(x, 6) };
       } },
     { k: 'ipv4', label: T('t.ipv4-subnet.dc8dfe', 'IPv4 subnet', 'IPv4 サブネット'),
-      fields: [['ip', T('t.address-with-prefix-or-mask.b4f12b', 'Address with /prefix or mask', 'アドレスと /プレフィックスかマスク'), '192.168.10.77/26', {}], ['test', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', 'このアドレスは含まれる？（なくてもよい）'), '192.168.10.130', {}]],
+      fields: [['ip', T('t.address-with-prefix-or-mask.b4f12b', 'Address with /prefix or mask', 'アドレスと /プレフィックスかマスク'), '192.168.10.77/26', {}], ['test', T('t.is-this-address-in-it.d3ef86', 'Is this address in it? (optional)', '含まれるかを調べるアドレス（なくてもよい）'), '192.168.10.130', {}]],
       ex: [['/26', { ip: '192.168.10.77/26', test: '192.168.10.130' }], [T('t.mask.8aadf1', 'Mask', 'マスク'), { ip: '172.16.45.200 255.255.240.0', test: '172.16.47.1' }], ['/30', { ip: '10.0.0.6/30', test: '' }], ['/31', { ip: '10.1.2.3/31', test: '' }]],
       hint: T('t.the-mask-has-as-many-1s-as.e64f9a', 'The mask has as many 1s as the prefix length. Network address = address AND mask; broadcast = network OR (NOT mask); hosts = 2^(32 − prefix) − 2 (the network and the broadcast address are not given to hosts; /31: 2 for a point-to-point link, /32: one address). An address is in the subnet when (address AND mask) is the network address.', 'マスクはプレフィックス長だけ 1 が並びます。ネットワークアドレス = アドレス AND マスク、ブロードキャストアドレス = ネットワーク OR（NOT マスク）、ホスト数 = 2^(32 − プレフィックス長) − 2（ネットワークとブロードキャストのアドレスはホストに使わない。/31 は 1 対 1 の回線で 2、/32 は 1 つ）。（アドレス AND マスク）がネットワークアドレスと同じなら、そのサブネットに含まれます。'),
       input: (v) => v.ip + (String(v.test || '').trim() ? ' ∋ ' + v.test : ''),
