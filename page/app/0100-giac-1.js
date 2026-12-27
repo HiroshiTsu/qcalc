@@ -572,6 +572,7 @@
     })(QalcCore.tree.parse(t), 1);
     return Array.from(out).sort().join(' ');
   }
+  const OF_UNITS = { approx: 'auto' }; // (what a unit measures is asked with decimals allowed, whatever is set: with "Always exact" the engine tells no dimension of one with π in it, and 3 pc to km, 60 rpm to Hz were refused)
   async function targetOf(to) {
     if (targets.has(to)) return targets.get(to);
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
@@ -581,13 +582,13 @@
     const u0 = QalcCore.vars.standsApart(to) ? null : ((u) => (u !== null && u !== to && engineForm(normalizeExpr('1 ' + u)).error ? null : u))(QalcCore.vars.notMine(to)), inEngine = u0 === null, self = inEngine ? Bridge.asSent('1*(' + to + ') to ' + to) : (/^\d/.test(u0) ? '' : '1 ') + u0 + (fixed ? '' : ' to ' + u0), f = inEngine ? { expr: self } : engineForm(normalizeExpr(self));
     if (f.error) return null;
     byItself.add(f.expr);
-    const u = await casAsks.calc(f.expr, {});
+    const u = await casAsks.calc(f.expr, OF_UNITS);
     if (!u || !u.ok) return null; // (no answer: asked again the next time)
     // (an unknown is no unit: dry is dr · y)
     const letter = (x) => (x.k === 'name' ? x.as === 'word' && 'xyz'.includes(x.name) : x.k !== 'refused' && x.k !== 'other' && QalcCore.tree.parts(x).some(letter));
     const v = { free: letter(it), dim: (u.units && u.units.dim) || '', named: fixed ? to + '1' : u0 === to || inEngine ? unitsNamed(lastForm(u.result)) : unitsNamed('1 ' + to) };
     // (lm/sr is the candela, and as it stands has no dimension that the engine tells: without "to" it is worked out. 100 lm/sr to cd and 5 cd to lm/sr were refused)
-    if (!v.dim && /(?:^| )[kmµμ]?l[mx]-?\d .*sr|sr-?\d .*l[mx]/.test(v.named)) { const w = engineForm(inEngine ? Bridge.asSent('1*(' + to + ')') : normalizeExpr((/^\d/.test(u0) ? '' : '1 ') + u0)), c = w.error ? null : await casAsks.calc(w.expr, {}); v.dim = (c && c.ok && c.units && c.units.dim) || ''; }
+    if (!v.dim && /(?:^| )[kmµμ]?l[mx]-?\d .*sr|sr-?\d .*l[mx]/.test(v.named)) { const w = engineForm(inEngine ? Bridge.asSent('1*(' + to + ')') : normalizeExpr((/^\d/.test(u0) ? '' : '1 ') + u0)), c = w.error ? null : await casAsks.calc(w.expr, OF_UNITS); v.dim = (c && c.ok && c.units && c.units.dim) || ''; }
     if (!definedVars.size) targets.set(to, v); // await-ok: the same for every asking
     return v;
   }
@@ -609,7 +610,7 @@
     if (!by.size) return { dim: '', named: '' };
     const all = Array.from(by.keys(), (u) => u + (by.get(u) === 1 ? '' : '^(' + by.get(u) + ')')).map((t) => t.replace(/^(.*[23])\^/, '($1)^')).join('*');
     if (!mine) return targetOf(all);
-    const f = engineForm(normalizeExpr(all)), u = f.error ? null : await casAsks.calc(f.expr, {});
+    const f = engineForm(normalizeExpr(all)), u = f.error ? null : await casAsks.calc(f.expr, OF_UNITS);
     return u && u.ok ? { dim: (u.units && u.units.dim) || '', named: unitsNamed(lastForm(u.result)) } : null;
   }
   // One dimension, but another quantity (ChatGPT's review of 12-26): Hz and Bq are both 1/s, Gy and Sv both J/kg, and none is the other; nor is the reactive power (var) W or VA. Told by the unit that
@@ -639,7 +640,7 @@
     const is = (d) => powersOf(d, 1) === powersOf(want.dim, 1);
     // (the units as they are named in the answer: with another base, 0b101 MB/s, or another way to write numbers, asked once more as it is written without the settings)
     const plain = (opts && opts.base && opts.base !== 10) ? await casAsks.calc(expr, {}) : r, written = lastForm(String((plain && plain.ok && plain.result) || '')), text = unitsNamed(written);
-    const named = of ? of.named : text, came = text, same = got && want.dim ? is(got) : came === want.named, money = !!of && !of.dim && !of.named && /^(?:[A-Z]{3}|[¥$€£₩₹])1$/.test(want.named), /* (100 USD to EUR with USD := 3 is 300, and no money) */ equal = same && (!of || is(of.dim)) && !money, unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
+    const named = of ? of.named : text, came = text, same = got && want.dim ? is(got) : came === want.named || !!(want.dim && of && of.dim && is(of.dim) && !/(?:^| )(?:rad|sr)-?\d/.test(came)), money = !!of && !of.dim && !of.named && /^(?:[A-Z]{3}|[¥$€£₩₹])1$/.test(want.named), /* (100 USD to EUR with USD := 3 is 300, and no money) */ equal = same && (!of || is(of.dim)) && !money, unit = toDisplay(n.to), had = toDisplay(typed.slice(n.x.a, n.x.b).trim());
     // (one over it, and the engine converts that; not a time and a frequency. The answer is in the unit then: its own dimension is the one of the unit)
     const over = same && !equal && from && want.dim && powersOf(want.dim, -1) === powersOf(from, 1) && !/^s-?1$/.test(from);
     const whatIs = (dim, units) => (dim && (quantityName(dim) || dimText(dim))) || units.replace(/(?<![-\d])1(?= |$)/g, '').replace(/ /g, '·') || dimText('');
