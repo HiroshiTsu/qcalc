@@ -50,4 +50,4 @@ npm test（654、不合格 0）、画面は next1-231（28）・wordslang231（6
 | build.gradle のほかの部品（AndroidX、Play services、DataTransport、Firebase encoders、Kotlin、coroutines、serialization、JSpecify、annotations） | — | 全部、最新と同じ | |
 | Gradle、Android Gradle Plugin、Zig（作る道具） | 9.9.4、9.5.3、0.17.1 | 同じ | |
 
-KaTeX 0.19.1 → 0.19.3 の違い（配布物の katex.js を比べた）：とても長い引数を渡したマクロで止まらないようにした、足りない引数を誤りと言う、画像のタグの直し。minified で +168 バイト。書体と CSS の違いは、まだ細かく見ていない。**上げていない（返事を待つ）。**
+KaTeX 0.19.1 → 0.19.3 の違い（配布物の katex.js を比べた）：とても長い引数を渡したマクロで止まらないようにした、足りない引数を誤りと言う、画像のタグの直し。minified で +168 バイト。書体は全部同じ、CSS は版の数字だけの違い。**上げていない（返事を待つ）。**
