@@ -32,8 +32,8 @@
 | # | 仕事 | 担当 |
 |---|---|---|
 | 11 | `half of (half of 5) cubed`、`(cube root of 4) cubed cubed` など、2.3.0 は答えて今は断る 4 つ | QCalc実装7（14:26、枝 feature/next-11） |
-| 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | QCalc実装（14:30、枝 feature/next-12） |
-| 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | QCalc実装（14:30、枝 feature/next-12） |
+| 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | **済（QCalc実装、feature/next-12 = 4486db1a）** |
+| 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | **済（QCalc実装、feature/next-12 = 4486db1a）** |
 | 14 | es-419 の「値段：割引と税」の早押しの税率（今は 21・10・4 = スペインの物） | **済**（QCalc実装2、feature/next-14 = 6eee534fc） |
 | 15 | スイス・カナダなどの `Cent`・`cents` | QCalc実装7（14:39、枝 feature/next-15） |
 | 16 | RT-3（10⁻⁵⁰⁰⁰ より小さい近似値の終わりの桁） | **オーナーへ**（14:49、QCalc実装4）：bridge/qalc-engine.cc の上限を変え、`.so` を作り直す（エンジンの変更）。承認が出たら始める |
