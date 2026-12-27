@@ -463,8 +463,11 @@
     itBandKind = k;
     itBand.textContent = '';
     itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Signs of sets', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Signs of logic', '論理の記号'));
-    const signs = k === 'sets' ? ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }', '|'] : ['¬', '∧', '∨', '⊕', '→', '↔', '( )'];
-    for (const sg of signs) itBand.append(tapButton({ class: 'chip it-band-b', type: 'button', text: sg }, () => { const pair = { '{ }': '{}', '( )': '()' }; if (pair[sg]) insert(pair[sg], 1); else insert(sg); exprChanged(true); }));
+    // ((2.3.2, feature/next-45, TB-13) with their names, those of the tools: a screen reader was given the signs alone)
+    const signs = k === 'sets' ? [['∪', tr('t.union.67ad5a', 'union', '和集合')], ['∩', tr('t.intersection.4b6914', 'intersection', '積集合（共通部分）')], ['−', tr('t.difference.48d53c', 'difference', '差集合')], ['Δ', tr('t.symmetric-difference.fda22a', 'symmetric difference', '対称差')],
+      ['ᶜ', tr('t.complement.6d5c9d', 'complement', '補集合')], ['∈', tr('t.is-an-element-of.3e64de', 'is an element of', '要素である')], ['⊆', tr('t.subset.32ee4f', 'subset', '部分集合')], ['{ }', QalcCore.symbols.textIn(QalcCore.symbols.SYMBOLS.find((x) => x.chars.includes('{')).name, document.documentElement.lang)], ['|', tr('t.number-of-elements-a.8ec933', 'number of elements |A|', '要素の数 |A|')]]
+      : [['¬', 'NOT'], ['∧', 'AND'], ['∨', 'OR'], ['⊕', 'XOR'], ['→', tr('t.implies.470cec', 'implies', 'ならば')], ['↔', tr('t.if-and-only-if.988c76', 'if and only if', '同値')], ['( )', tr('t.parentheses.3d4beb', 'parentheses', 'かっこ')]];
+    for (const [sg, name] of signs) itBand.append(tapButton({ class: 'chip it-band-b', type: 'button', text: sg, 'aria-label': name }, () => { const pair = { '{ }': '{}', '( )': '()' }; if (pair[sg]) insert(pair[sg], 1); else insert(sg); exprChanged(true); }));
     itBand.append(tapButton({ class: 'chip it-band-b it-band-open', type: 'button', text: k === 'sets' ? tr('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図') + ' ›' : tr('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表') + ' ›' }, async () => {
       // the tool opened with the expression (the sets written in it named as in the line of the history)
       const raw = exprEl.value.trim(), kk = itKindOf(raw) || k, w = await itWork(kk, raw, true);

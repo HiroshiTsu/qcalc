@@ -1174,7 +1174,9 @@
     if (top === sh) sheetName(sh);
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
-    const was = layer.on, back = was && layer.from.get(was);
+    const was = layer.on;
+    // ((2.3.2, feature/next-45, TB-12) the list of Tools is drawn again while a tool is open (the last one used comes first): back to the row of that tool, not to the top of the list)
+    let back = was && layer.from.get(was); if (back && !back.isConnected && top && back.dataset.tool) back = top.querySelector('.tool-row[data-tool="' + back.dataset.tool + '"]') || back;
     if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
     layer.on = top;
     $('#app').inert = !!top;

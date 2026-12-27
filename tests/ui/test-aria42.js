@@ -1,5 +1,6 @@
 // ((2.3.2, feature/next-42) values that are seen and were not read aloud: TB-8 the answers in the table of the calculation notes, TB-9 the power of ten in the
-// details of an answer, TB-10 the tape of the Turing machine, TB-11 what is chosen. In ja, es and en.
+// details of an answer, TB-10 the tape of the Turing machine, TB-11 what is chosen, TB-12 the place in the list of Tools,
+// TB-13 the signs over the field. In ja, es and en.
 // use: BASE=http://127.0.0.1:8898/ node tests/ui/test-aria42.js [ja,es,en]
 const { open, sleep, counter } = require('./lib-invariants'), { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8898/', LANGS = (/^http/.test(process.argv[2] || '') ? '' : process.argv[2] || '').split(',').filter(Boolean);
@@ -39,6 +40,13 @@ const is = (n, y, got) => { if (y) ok++; else { bad.push(n); console.log('  NG',
     await p.evaluate(() => localStorage.setItem('qalc.lists.tab', JSON.stringify('functions'))); await H.menu('lists'); await sleep(2500); let k = await on('.panel.open .cats button'); is(lang + ' the categories of the list', same(k), k.slice(0, 5));
     await p.evaluate(() => document.querySelectorAll('.panel.open .cats button')[2].click()); await sleep(800); k = await on('.panel.open .cats button'); is(lang + ' another category', same(k) && k[2][0], k.slice(0, 5)); await H.back(); await sleep(300);
     await p.evaluate(() => document.getElementById('mode-btn').click()); await sleep(900); k = await on('#sheet.open button'); is(lang + ' the kind of keys', same(k), k); await p.evaluate(() => document.querySelector('#sheet [data-key=cancel]').click()); await sleep(400);
+    // ---- TB-12 (feature/next-45): a tool closed: back to its row in the list, which was drawn again meanwhile; TB-13: the band of signs over the field
+    await H.menu('tools'); await sleep(900);
+    for (const id of ['percent', 'sets']) { await p.evaluate((id) => { const l = document.querySelectorAll('.panel.open .tool-row[data-tool="' + id + '"]'), r = l[l.length - 1]; r.focus(); r.click(); }, id); await sleep(1700); await p.evaluate(() => window.qalcBack()); await sleep(700);
+      const f = await p.evaluate(() => (document.activeElement.dataset || {}).tool || document.activeElement.className); is(lang + ' back at the row of ' + id, f === id, f); }
+    await H.back(); await sleep(600);
+    for (const [e, n] of [['{1,2} ∪ {2,3}', 9], ['p ∧ ¬q', 7]]) { await p.evaluate((e) => { const x = document.getElementById('expr'); x.value = e; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, e); await sleep(900);
+      const l = await p.evaluate(() => [...document.querySelectorAll('.it-band .it-band-b:not(.it-band-open)')].map((x) => x.getAttribute('aria-label') || x.textContent)); is(lang + ' the signs of the band for ' + e, l.length === n && l.every((t) => /\p{L}/u.test(t)), l); }
     await H.ctx.close();
   }
   await b.close(); is('no error of the page', !C.errors.length, C.errors.slice(0, 3));
