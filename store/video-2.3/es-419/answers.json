@@ -1,6 +1,6 @@
 {
  "open": [
-  "1200 × (1 + (16 / 100)) ⤢ ✓ #1 guardado = 1392"
+  "⤢ ✓ #1 guardado = 1392"
  ],
  "work": [
   "Desde 100 unidades las ventas cubren los costos (ventas 500)",
@@ -15,7 +15,7 @@
  ],
  "easy": [
   "⤢ #1 = 495",
-  "450+10% = 495 #1 ¦ ⤢ ✓ #2 guardado = 165"
+  "450+10% = 495 #1 ¦ ⤢ #2 = 165"
  ],
  "history": [
   "1500 × 3 = 4500 #1 ¦ 450 × 10 = 4500 #2 ¦ 1200 × 5 = 6000 #3 ¦ ⤢ #4 = 15,000",
@@ -34,7 +34,7 @@
   "card5: 27 in to cm = 68.58 cm #5"
  ],
  "d1": [
-  "⤢ #1 = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667",
+  "⤢ ✓ #1 guardado = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667",
   "3÷8+5÷12 = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667 #1 ⤢ ¦ ⤢ #2 =5× 3 ​ igual a 5 por raíz cuadrada de 3 ≈ 8.660 254 037 844 39",
   "d1a: 3÷8+5÷12 = 24 19 ​ igual a 19 entre 24 ≈ 0.791 666 666 666 667 #1 ⤢",
   "d1b: √(12)+√(27) =5× 3 ​ igual a 5 por raíz cuadrada de 3 ≈ 8.660 254 037 844 39 #2 ⤢"
@@ -45,7 +45,7 @@
  ],
  "d3": [
   "⤢ ✓ #1 guardado = cos(x) × x + sin(x)",
-  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ #2 = 2",
+  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ ✓ #2 guardado = 2",
   "d3b: diff(x×sin(x)) = cos(x) × x + sin(x) #1",
   "d3d: integrate(sin(x), 0, π) = 2 #2"
  ],
