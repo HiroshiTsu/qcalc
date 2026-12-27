@@ -524,6 +524,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
+    await definedByLine(r, expr, ex); // ((2.3.1, LB-1)
     if (came(r)) await withNotes(r, expr, opts, true);
     const k = kindOf(r);
     if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
@@ -605,7 +606,9 @@
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
       // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
       const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
-      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
+      if (!rx || rx.error) continue;
+      const r = await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 }), d = await definedByLine(r, history[k].expr, rx.expr); // ((2.3.1, LB-1)
+      if (d && d.kind === 'variable' && d.was && !d.was.temporary) await keepSaved(d.name); // (a saved one stays saved, with the value of the line, as after =)
     }
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }

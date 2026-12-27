@@ -6251,7 +6251,9 @@
     out.push(cur.trim());
     return depth || q ? null : out;
   }
-  function definitionMade(r, expr, sent) {
+  // ((2.3.1, LB-1) what the engine has just been given as a definition, kept by the page: the expression of a function (f(3) is written out with it when the
+  // user's own a, or a sum, is in it) and how near a variable is. The one place, after = and for a line of the history: { name, kind, was }, or null
+  function definitionKept(r, expr, sent) {
     // (the engine writes save(2, 'k', "Temporary", 'k') for k := 2, save(5 centimeters, 'r', "Temporary", 'r', 1) or
     // save(5, 'x', "Temporary", "", 1) for r = 5 cm and x = 5, and save(x² + 1, "f(x)") for f(x) := x² + 1: the name is
     // always the second argument, in single or double quotes. 1.15.0: until then a third argument was looked for,
@@ -6260,7 +6262,7 @@
     // ((2.3.1, D-184) a long one comes back cut, save(1111…: the name as it was typed. It was not in the list of the names, and k19 + 1 after 3,000 digits was said to be unknown)
     const typed = QalcCore.names.defines(expr), args = saveArgs(r.parsed) || (typed && /^\s*save\(/.test(r.parsed) ? [typed.body, "'" + typed.name + (typed.args === null ? '' : '(' + typed.args + ')') + "'"] : null);
     const nm = args && args.length >= 2 ? /^(['"])(.+)\1$/.exec(args[1]) : null;
-    if (!nm) return;
+    if (!nm) return null;
     const fm = /^\s*([^\s(]+)\s*\(/.exec(nm[2]);
     const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
@@ -6271,6 +6273,19 @@
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    return { name, kind, was };
+  }
+  // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
+  // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3)
+  async function definedByLine(r, expr, sent) {
+    const d = came(r) ? definitionKept(r, expr, sent) : null;
+    if (d) { Bridge.fresh.defsChanged(); await refreshDefined(); }
+    return d;
+  }
+  function definitionMade(r, expr, sent) {
+    const d = definitionKept(r, expr, sent);
+    if (!d) return;
+    const { name, kind, was } = d;
     if (kind === 'variable' && was && !was.temporary) keepSaved(name);
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
@@ -11922,6 +11937,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
+    await definedByLine(r, expr, ex); // ((2.3.1, LB-1)
     if (came(r)) await withNotes(r, expr, opts, true);
     const k = kindOf(r);
     if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
@@ -12003,7 +12019,9 @@
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
       // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
       const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
-      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
+      if (!rx || rx.error) continue;
+      const r = await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 }), d = await definedByLine(r, history[k].expr, rx.expr); // ((2.3.1, LB-1)
+      if (d && d.kind === 'variable' && d.was && !d.was.temporary) await keepSaved(d.name); // (a saved one stays saved, with the value of the line, as after =)
     }
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
