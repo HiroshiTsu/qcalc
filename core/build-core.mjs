@@ -110,12 +110,19 @@ const ENDS = new Set([ts.SyntaxKind.ReturnStatement, ts.SyntaxKind.ExpressionSta
   if (ts.isBlock(n) && n.statements.length) { const z = n.statements[n.statements.length - 1]; if (ENDS.has(z.kind) && quoted[z.getEnd() - 1] === ';') cuts.push(z.getEnd() - 1); }
   ts.forEachChild(n, walk);
 })(ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS));
-// ((2.3.1, D-189) and the one space beside a sign that ends a word by itself, (a, b) => a === b as (a,b)=>a===b: 10 % of the script. Not beside + - / < > ! . and ?, which may join into another sign; the
-// tokens are compared below)
-const TIGHT = /^(?:,|=>|=|===|!==|&&|\|\||:|\(|\)|\{|\}|\[|\]|;)$/, leaves = (file) => { const l = []; (function leaf(n) { const k = n.getChildren(file); if (k.length) k.forEach(leaf); else if (n.getEnd() > n.getStart(file)) l.push([n.getStart(file), n.getEnd()]); })(file); return l; };
+// ((2.3.1, D-189) and the one space beside a sign that ends a word by itself, (a, b) => a === b as (a,b)=>a===b: 10 % of the script. (2.3.2: beside every sign, n > 1 as n>1, but between two
+// signs, which may join into another one (? .5, a - -b), and after a regular expression, whose flags a word would be; and the end of a line that begins no statement of a function or of a module:
+// if(x)⏎return y; 3 % more. A line for each of those statements stays, for git, which merges by lines, and for the place of an error.) The tokens are compared below
+const TIGHT = /^(?:,|=>|=|===|!==|&&|\|\||:|\(|\)|\{|\}|\[|\]|;)$/, WORD = /[\p{L}\p{N}_$]/u, MARK = /["'`]/;
+const leaves = (file) => { const l = []; (function leaf(n) { const k = n.getChildren(file); if (k.length) k.forEach(leaf); else if (n.getEnd() > n.getStart(file)) l.push([n.getStart(file), n.getEnd(), n.kind]); })(file); return l; };
 {
-  const file = ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS), l = leaves(file), text = ([a, b]) => quoted.slice(a, b), gone = new Set(cuts);
-  for (let i = 1; i < l.length; i++) { const at = l[i - 1][1]; if (l[i][0] === at + 1 && quoted[at] === ' ' && (TIGHT.test(text(l[i - 1])) || TIGHT.test(text(l[i]))) && !gone.has(at)) cuts.push(at); }
+  const file = ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS), l = leaves(file), text = ([a, b]) => quoted.slice(a, b), gone = new Set(cuts), begins = new Set();
+  (function walk(n) { if (ts.isSourceFile(n) || (ts.isBlock(n) && ts.isFunctionLike(n.parent))) n.statements.forEach((x) => begins.add(x.getStart(file))); ts.forEachChild(n, walk); })(file);
+  for (let i = 1; i < l.length; i++) {
+    const at = l[i - 1][1], a = quoted[at - 1], b = quoted[at + 1], line = quoted[at] === '\n';
+    if (l[i][0] !== at + 1 || gone.has(at) || (line ? begins.has(at + 1) : quoted[at] !== ' ')) continue;
+    if (TIGHT.test(text(l[i - 1])) || TIGHT.test(text(l[i])) || (WORD.test(a) !== WORD.test(b) && !(l[i - 1][2] === ts.SyntaxKind.RegularExpressionLiteral && WORD.test(b))) || MARK.test(a) || MARK.test(b)) cuts.push(at);
+  }
 }
 let out = '', done = 0;
 for (const a of cuts.sort((x, y) => x - y)) { out += quoted.slice(done, a); done = a + 1; }
