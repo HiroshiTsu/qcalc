@@ -76,7 +76,7 @@ alt.cjs が作った。Play Console の画像の「代替テキスト」に入�
 - 4：QCalc: Contas do dia a dia. Divida a conta, calcule descontos e impostos.
 - 5：QCalc: Gráficos em 2D e 3D. Zeros, tangentes e áreas. 3D com QCalc Pro. y = √x; z = sin x · cos y
 - 6：QCalc: Conversor de unidades. Comprimento, temperatura, moedas e mais. 5 polegadas em cm = 12,7 cm
-- 7：QCalc: Até 200 mil algarismos. π ou √2, com quantos algarismos você quiser. π: 200.000 algarismos (QCalc Pro)
+- 7：QCalc: Até 200 mil dígitos. π ou √2, com quantos dígitos você quiser. π: 200.000 dígitos (QCalc Pro)
 - 8：QCalc: Ferramentas para TI. Sub-redes, binário, tabelas-verdade, regex. 10.20.0.0/22: 4 sub-redes
 - タブレットの 6：QCalc: Reutilize cada resultado. Digite #4 + 10% e continue a conta.
 
@@ -154,7 +154,7 @@ alt.cjs が作った。Play Console の画像の「代替テキスト」に入�
 - 4：QCalc: 日常計算。分攤帳單、折扣、稅金。
 - 5：QCalc: 2D 與 3D 函數圖形。零點、切線、面積。3D 需要 QCalc Pro。y = √x; z = sin x · cos y
 - 6：QCalc: 單位換算・匯率換算。長度、溫度、重量、貨幣。5吋換成公分 = 12.7 cm
-- 7：QCalc: 最高 20 萬位精確計算。圓周率與 √2，位數可自選。π：200,000 位（QCalc Pro）
+- 7：QCalc: 最多 20 萬位精確計算。圓周率與 √2，位數可自選。π：200,000 位（QCalc Pro）
 - 8：QCalc: IT 工程師的計算工具。子網路、二進位、真值表、正規表示式。10.20.0.0/22：4 個子網路
 - タブレットの 6：QCalc: 每個答案都能再用。輸入 #4 + 5% 就能接著算。
 

@@ -5,7 +5,7 @@ const host = (a, b, c, d) => ({ hosts: `${a} 400\n${b} 200\n${c} 50\n${d} 2` }),
 const W = { 'en-US': EN, 'en-GB': EN, ja: host('本社', '営業所', '開発室', 'WAN'), 'es-419': ES, 'es-ES': ES, 'pt-BR': host('Escritório', 'Vendas', 'Laboratório', 'Link WAN'), de: host('Büro', 'Vertrieb', 'Labor', 'WAN'), fr: host('Bureau', 'Ventes', 'Labo', 'Liaison WAN'),
   it: host('Ufficio', 'Vendite', 'Laboratorio', 'Link WAN'), id: host('Kantor', 'Penjualan', 'Lab', 'Tautan WAN'), ko: host('본사', '영업소', '개발실', 'WAN'), 'zh-TW': host('總公司', '分公司', '研發室', 'WAN') };
 // N: how many digits, as it is written in the language (the application says it short on its bar: 200000 dig)
-const UNIT = { en: ' digits', ja: ' 桁', es: ' cifras', 'pt-BR': ' algarismos', de: ' Stellen', fr: ' chiffres', it: ' cifre', id: ' digit', ko: '자리', 'zh-TW': ' 位' }, { V } = require('./texts.cjs'), N = (id, n) => n.toLocaleString(V[id].locale).replace(/\u202f/g, '\u00a0') + UNIT[D[id].lang];
+const UNIT = { en: ' digits', ja: ' 桁', es: ' cifras', 'pt-BR': ' dígitos', de: ' Stellen', fr: ' chiffres', it: ' cifre', id: ' digit', ko: '자리', 'zh-TW': ' 位' }, { V } = require('./texts.cjs'), N = (id, n) => n.toLocaleString(V[id].locale).replace(/\u202f/g, '\u00a0') + UNIT[D[id].lang];
 // K: the pictures of each listing in their order: the scene of shoot-custom.cjs, or main:<n>, the picture n of the telephone in the main listing. t: its words, where they are not those named as the scene. c: the colour (as in compose-design.cjs).
 // pro: the badge. add: the two of D-202 (12-27) in the main listings, 7 and 8 of the telephone and of the tablets.
 const DIGITS = { k: 'digits', c: 7, pro: 1 }, TOOLS = { k: 'subnet', t: 'tools', c: 8 };
@@ -30,13 +30,13 @@ const D = {
     'es-419': ['es', [['Hasta 200 mil', 'cifras'], 'π o √2, con las cifras que elijas'], [['Herramientas', 'para TI'], 'Subredes, binario, tablas de verdad, regex']],
     'es-ES': ['es', [['Hasta 200 mil', 'cifras'], 'π o √2, con las cifras que elijas'], [['Herramientas', 'para TI'], 'Subredes, binario, tablas de verdad, regex']],
     'en-GB': ['en', [['Up to 200,000', 'digits'], 'π or √2 to as many digits as you choose'], [['Tools for', 'IT engineers'], 'Subnets, binary, truth tables, regex']],
-    'pt-BR': ['pt-BR', [['Até 200 mil', 'algarismos'], 'π ou √2, com quantos algarismos você quiser'], [['Ferramentas', 'para TI'], 'Sub-redes, binário, tabelas-verdade, regex']],
+    'pt-BR': ['pt-BR', [['Até 200 mil', 'dígitos'], 'π ou √2, com quantos dígitos você quiser'], [['Ferramentas', 'para TI'], 'Sub-redes, binário, tabelas-verdade, regex']],
     de: ['de', [['Bis zu 200.000', 'Stellen'], 'π oder √2 mit frei wählbarer Stellenzahl'], [['Werkzeuge', 'für die IT'], 'Subnetze, Binärzahlen, Wahrheitstabellen, Regex']],
     fr: ['fr', [['Jusqu’à 200 000', 'chiffres'], 'π ou √2, avec autant de chiffres que vous voulez'], [['Outils pour', 'l’informatique'], 'Sous-réseaux, binaire, tables de vérité, regex']],
     it: ['it', [['Fino a 200.000', 'cifre'], 'π o √2, con quante cifre vuoi'], [['Strumenti per', 'l’informatica'], 'Sottoreti, binario, tabelle di verità, regex']],
     id: ['id', [['Hingga 200.000', 'digit'], 'π atau √2 dengan jumlah digit pilihan Anda'], [['Alat hitung', 'untuk TI'], 'Subnet, biner, tabel kebenaran, regex']],
     ko: ['ko', [['최대 20만 자리까지', '정확하게'], 'π도 √2도 원하는 자릿수로'], [['IT 엔지니어를', '위한 계산'], '서브넷 · 2진수 · 진리표 · 정규 표현식']],
-    'zh-TW': ['zh-TW', [['最高 20 萬位', '精確計算'], '圓周率與 √2，位數可自選'], [['IT 工程師的', '計算工具'], '子網路、二進位、真值表、正規表示式']],
+    'zh-TW': ['zh-TW', [['最多 20 萬位', '精確計算'], '圓周率與 √2，位數可自選'], [['IT 工程師的', '計算工具'], '子網路、二進位、真值表、正規表示式']],
   }).map(([k, [lang, digits, tools]]) => [k, { lang, p: { digits, tools } }])),
 };
 module.exports = { W, K, D, N };
