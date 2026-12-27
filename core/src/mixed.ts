@@ -21,8 +21,14 @@ const PLACE: ReadonlyMap<string, readonly [number, number]> = new Map(KINDS.flat
 const PREFIX = 'k h da - d c m'.split(' ');
 const metric = (n: string): readonly [string, number] | null => { const m = /^(k|h|da|d|c|m)?([mLl])$/.exec(n); return m && [m[2].toLowerCase(), PREFIX.indexOf(m[1] || '-')]; };
 
-/** The unit of a number after one in unit: 1 h 30 m is 30 min (NG-537). */
-export const unitAfter = (unit: string, next: string): string => (next === 'm' && /^(?:h|hrs?|hours?)$/.test(unit) ? 'min' : next);
+// (feature/next-15) an amount of money and its cents, in any case: 5 Euro 50 Cent was 250 € × US cent, in square yen. The engine's cent is the one of the dollar of the USA
+const DOLLAR = /^(?:USD|US\$|\$|dollars?)$/i, EUROCENT = /^eurocents?$/i;
+export const EURO = Object.freeze(/^(?:EUR|€|euros?)$/i);
+export const CENT = Object.freeze(/^(?:cents?|¢)$/i);
+/** The currencies, but the US dollar, whose hundredth is called a cent. */
+export const CENTS: ReadonlySet<string> = Object.freeze(new Set('AUD BBD BMD BND BSD BZD CAD CHF EUR FJD GYD HKD JMD KES KYD LKR LRD MUR NAD NZD SBD SCR SGD SRD TTD TWD XCD ZAR'.split(' ')));
+/** The unit of a number after one in unit: 1 h 30 m is 30 min (NG-537), 5 € 50 cent is 50 eurocent. */
+export const unitAfter = (unit: string, next: string): string => (next === 'm' && /^(?:h|hrs?|hours?)$/.test(unit) ? 'min' : EURO.test(unit) && CENT.test(next) ? 'eurocent' : next);
 /** 1h30m, 6ft2in, 1m80 written together after a number (w: h30m, after n): the units and the numbers with their places in w; null: another word (ft2, h30min5) (NG-537). */
 export function runTogether(w: string, n: string): readonly { readonly v: string; readonly a: number; readonly b: number }[] | null {
   const m = /^(?:h[0-5]\d|m\d\d)$/.test(w) && /^\d+$/.test(n), x = m || (w.length < 40 && /^\p{L}+(?:\d+\p{L}+)+$/u.test(w)) ? w.split(/(\d+)/).filter(Boolean) : [], out: { v: string; a: number; b: number }[] = [];
@@ -35,6 +41,8 @@ export function runTogether(w: string, n: string): readonly { readonly v: string
 }
 /** Is a quantity in next, after one in unit, added to it? (5 ft 3 in; not 3 in 5 ft, nor 9 m 3 in) */
 export function follows(unit: string, next: string): boolean {
+  if (EUROCENT.test(next)) return EURO.test(unit);
+  if (CENT.test(next)) return DOLLAR.test(unit) || EURO.test(unit) || CENTS.has(unit);
   const a = PLACE.get(unit), b = PLACE.get(next);
   if (a && b) return a[0] === b[0] && a[1] < b[1];
   const p = metric(unit), q = metric(next);
@@ -50,7 +58,9 @@ export function mixed(x: readonly Factor[]): readonly Factor[] {
     for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2) units.push(unitAfter(units[units.length - 1], name(j + 1)));
     if (j - i < 4) { out.push(x[i++]); continue; }
     const terms: Term[] = [];
-    for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } as Tree }], a: x[q].v.a, b: x[q + 1].v.b } });
+    // (1 CAD 25 cents: 25 × 0.01 CAD)
+    const factors = (q: number, u: string, before: string): Factor[] => { const v = x[q + 1].v, hundredth = CENT.test(u) && CENTS.has(before) && !EURO.test(before); return [{ op: '', v: x[q].v }, ...(hundredth ? [{ op: '×', v: { k: 'num', text: '0.01', a: v.a, b: v.b } }] as Factor[] : []), { op: '×', v: { ...v, name: hundredth ? before : u } as Tree }]; };
+    for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: factors(q, units[(q - i) / 2], units[(q - i) / 2 - 1] || ''), a: x[q].v.a, b: x[q + 1].v.b } });
     out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
     i = j;
   }

@@ -1752,7 +1752,11 @@ core.mixed=(function(){const KINDS=[
 const PLACE=new Map(KINDS.flatMap((k,i)=>k.split('|').flatMap((u,j)=>u.split(' ').map((n)=>[n,[i,j]]))));
 const PREFIX='k h da - d c m'.split(' ');
 const metric=(n)=>{const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n);return m&&[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]};
-const unitAfter=(unit,next)=>(next==='m'&&/^(?:h|hrs?|hours?)$/.test(unit)? 'min':next);
+const DOLLAR=/^(?:USD|US\$|\$|dollars?)$/i,EUROCENT=/^eurocents?$/i;
+const EURO=Object.freeze(/^(?:EUR|€|euros?)$/i);
+const CENT=Object.freeze(/^(?:cents?|¢)$/i);
+const CENTS=Object.freeze(new Set('AUD BBD BMD BND BSD BZD CAD CHF EUR FJD GYD HKD JMD KES KYD LKR LRD MUR NAD NZD SBD SCR SGD SRD TTD TWD XCD ZAR'.split(' ')));
+const unitAfter=(unit,next)=>(next==='m'&&/^(?:h|hrs?|hours?)$/.test(unit)? 'min':EURO.test(unit)&&CENT.test(next)? 'eurocent':next);
 function runTogether(w,n){const m=/^(?:h[0-5]\d|m\d\d)$/.test(w)&&/^\d+$/.test(n),x=m||(w.length < 40&&/^\p{L}+(?:\d+\p{L}+)+$/u.test(w))? w.split(/(\d+)/).filter(Boolean):[],out=[];
 for(const[i,v]of(m ? x.concat(w[0]==='h' ? 'min':'cm'):x).entries()){const unit=i > 1 ? out[i - 2].v:'',name=i % 2 ? v:unitAfter(unit,v),a=i ? out[i - 1].b:0;
 if(i > 1&&i % 2===0&&!follows(unit,name))
@@ -1761,7 +1765,11 @@ out.push({v:name,a,b:m&&i > 1 ? a:a + v.length})
 }
 return out.length ? out:null
 }
-function follows(unit,next){const a=PLACE.get(unit),b=PLACE.get(next);
+function follows(unit,next){if(EUROCENT.test(next))
+return EURO.test(unit);
+if(CENT.test(next))
+return DOLLAR.test(unit)||EURO.test(unit)||CENTS.has(unit);
+const a=PLACE.get(unit),b=PLACE.get(next);
 if(a&&b)
 return a[0]===b[0]&&a[1]< b[1];
 const p=metric(unit),q=metric(next);
@@ -1777,14 +1785,15 @@ if(j - i < 4){out.push(x[i++]);
 continue
 }
 const terms=[];
+const factors=(q,u,before)=>{const v=x[q + 1].v,hundredth=CENT.test(u)&&CENTS.has(before)&&!EURO.test(before);return[{op:'',v:x[q].v},...(hundredth ?[{op:'×',v:{k:'num',text:'0.01',a:v.a,b:v.b}}]:[]),{op:'×',v:{...v,name:hundredth ? before:u}}]};
 for(let q=i;q < j;q += 2)
-terms.push({sign:'+',v:{k:'prod',side:false,x:[{op:'',v:x[q].v},{op:'×',v:{...x[q + 1].v,name:units[(q - i)/ 2]}}],a:x[q].v.a,b:x[q + 1].v.b}});
+terms.push({sign:'+',v:{k:'prod',side:false,x:factors(q,units[(q - i)/ 2],units[(q - i)/ 2 - 1]||''),a:x[q].v.a,b:x[q + 1].v.b}});
 out.push({op:x[i].op,v:{k:'sum',x:terms,a:x[i].v.a,b:x[j - 1].v.b}});
 i=j
 }
 return out
 }
-return Object.freeze({unitAfter,runTogether,follows,mixed})
+return Object.freeze({EURO,CENT,CENTS,unitAfter,runTogether,follows,mixed})
 })();
 // ---- core/src/scope.ts
 core.scope=(function(){var givenNames=core.symbols.givenNames;
@@ -9283,6 +9292,7 @@ core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.va
 var isBare=core.functions.isBare;
 var givenNames=core.symbols.givenNames;
 var parts=core.tree.parts,whereGives=core.tree.whereGives;
+var CENT=core.mixed.CENT,CENTS=core.mixed.CENTS,EURO=core.mixed.EURO,follows=core.mixed.follows;
 const RUN=/^[A-Za-z]{4,}$/,FREE=/^(?:[xyzei]|pi)+$/;
 const same=(a,f)=>{f(a);parts(a).forEach((x)=>same(x,f))};
 function wordsOf(n,s){if(n.k==='define')
@@ -9343,7 +9353,25 @@ parts(x).forEach(look)
 look(n);
 return out
 }
+function centsOf(n,s,region){const out=[];
+let other=CENTS.has(region);
+const look=(x,after)=>{if(x.k==='name'&&x.as==='word'){other=other||CENTS.has(x.name)||EURO.test(x.name);
+const w=s.slice(x.a,x.b);
+if(CENT.test(x.name)&&!follows(after,x.name)&&!out.includes(w))
+out.push(w);
+}
+if(x.k==='to')
+for(const w of x.to.match(/[A-Z]{3}|€/g)||[])
+other=other||CENTS.has(w)||w==='€';
+if(x.k==='prod')
+x.x.forEach((f,i)=>{const u=x.x[i - 2];look(f.v,u&&u.v.k==='name'&&x.x[i - 1].v.k==='num' ? u.v.name:'')});
+else
+parts(x).forEach((y)=>look(y,''));
+};
+look(n,'');
+return other ? out:[]
+}
 const isUnitLetter=(c)=>/^[gmstLJWVNACKFHTSBdhl]$/.test(c);
-return Object.freeze({wordsOf,truthOfNumbers,ownAsUnits,ownAsFunctions})
+return Object.freeze({wordsOf,truthOfNumbers,ownAsUnits,ownAsFunctions,centsOf})
 })()
 })();

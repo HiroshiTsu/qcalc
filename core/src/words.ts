@@ -4,6 +4,7 @@ import { isEngineUnit, unitsKept, VARIABLE_AT } from './vars.ts';
 import { isBare } from './functions.ts';
 import { givenNames } from './symbols.ts';
 import { parts, whereGives } from './tree.ts';
+import { CENT, CENTS, EURO, follows } from './mixed.ts';
 import type { Tree } from './tree.ts';
 
 /** read: how the tree read it, "cos(t)". */
@@ -68,5 +69,16 @@ export function ownAsFunctions(n: Tree): string[] {
   };
   look(n);
   return out;
+}
+/** The words for a cent in n that may be meant as one of another currency than the US dollar (Cent in Germany, cents in Canada; 2 EUR + 5 cent), each once as it is typed. s: the text that n was read from; region: the currency of the device. */
+export function centsOf(n: Tree, s: string, region: string): string[] {
+  const out: string[] = []; let other = CENTS.has(region);
+  const look = (x: Tree, after: string): void => {
+    if (x.k === 'name' && x.as === 'word') { other = other || CENTS.has(x.name) || EURO.test(x.name); const w = s.slice(x.a, x.b); if (CENT.test(x.name) && !follows(after, x.name) && !out.includes(w)) out.push(w); }
+    if (x.k === 'to') for (const w of x.to.match(/[A-Z]{3}|€/g) || []) other = other || CENTS.has(w) || w === '€';
+    if (x.k === 'prod') x.x.forEach((f, i) => { const u = x.x[i - 2]; look(f.v, u && u.v.k === 'name' && x.x[i - 1].v.k === 'num' ? u.v.name : ''); }); else parts(x).forEach((y) => look(y, ''));
+  };
+  look(n, '');
+  return other ? out : [];
 }
 const isUnitLetter = (c: string): boolean => /^[gmstLJWVNACKFHTSBdhl]$/.test(c);

@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
 import { useDefined } from '../src/symbols.ts';
-import { wordsOf } from '../src/words.ts';
+import { centsOf, wordsOf } from '../src/words.ts';
+import { forEngine } from '../src/write.ts';
 
 const of = (s: string): string => { const n = parse(s); return n.k === 'other' || n.k === 'refused' ? n.k : wordsOf(n, s).map((w) => w.word + ':' + w.read).join(' '); };
 
@@ -15,4 +16,12 @@ test('WS1b a name of the user\'s is known, its misspelling is not', () => {
   useDefined(() => ['sixteen', 'gm'], () => false, () => null);
   assert.equal(of('2 sixteen + gm'), ''); assert.equal(of('2 sixten'), 'refused');
   useDefined(() => [], () => false, () => null);
+});
+
+// (feature/next-15) money and its cents were multiplied, in square yen; the cent of the engine is the US one
+const sent = (t: string): unknown => { const n = parse(t); return n.k === 'other' || n.k === 'refused' ? n.k : forEngine(n); };
+test('WS9 5 dollars 50 cents, 5 Euro 50 Cent, 1 CAD 25 cents; a cent that may be one of another currency', () => {
+  for (const [t, e] of Object.entries({ '5 dollars 50 cents': '(5*dollars)+(50*cents)', '5 USD 50 ¢': '(5*USD)+(50*¢)', '5 Euro 50 Cent': '(5*Euro)+(50*eurocent)', '2 € 50 eurocent': '(2*€)+(50*eurocent)', '1 CAD 25 cents': '(1*CAD)+(25*0.01*CAD)', '5 JPY 50 cents': '5*JPY*50*cents', '50 cents 5 dollars': '50*cents*5*dollars', '5 dollars × 50 cents': '(5*dollars)*(50*cents)' })) assert.equal(sent(t), e, t);
+  const say = (t: string, region: string): string => { const n = parse(t); return n.k === 'other' || n.k === 'refused' ? n.k : centsOf(n, t, region).join(); };
+  for (const [t, r, w] of [['5 cents', 'CAD', 'cents'], ['5 Cent', 'EUR', 'Cent'], ['5 cents', 'USD', ''], ['5 cents', 'JPY', ''], ['2 EUR + 5 cent', 'USD', 'cent'], ['5 cents to CAD', 'USD', 'cents'], ['5 Euro 50 Cent', 'EUR', ''], ['1 CAD 25 cents + 5 ¢', 'CAD', '¢'], ['5 m', 'CAD', '']]) assert.equal(say(t, r), w, t + ' ' + r);
 });

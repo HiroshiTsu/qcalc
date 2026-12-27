@@ -5,6 +5,7 @@
 //   WL04 each language: 5 + 2, then ans × 2 is 14 and the sign + goes on with the answer (R-04: ans was a year in French)
 //   WL05 2 billion where it is 10¹² in the language: asked, not worked out
 //   WL06 a word of every day that is another thing after a number is told in one line, 5 ans in French; not after the keys 5 and ans; the answer is as it was
+//   WL07 5 cents where the money of the device has cents of its own (Canada, Switzerland, Ireland), and 2 EUR + 5 cent: how the cent was read is told; 5 Euro 50 Cent is 5.50 €, and nothing is told
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-wordslang231.js [lang]
 const { chromium, open, counter } = require('./lib-review210.js');
@@ -62,6 +63,13 @@ const TEXTS = {
   { const asked = []; for (const [lang, own, want] of [['de', '2 Billionen', '2000000000000'], ['fr', '2 milliards', '2000000000'], ['es', '2 billones', '2000000000000'], ['it', '2 bilioni', '2000000000000']]) {
     const H = await open(b, BASE, C, { lang }), r = await H.calc('2 billion'), w = await H.calc(own); if (r.added || !(r.msg.includes('2 × 10^9') && r.msg.includes('2 × 10^12')) || !digits(String(w.shown || '')).replace(/,/g, '').endsWith(want)) asked.push([lang, r.shown, r.msg, w.shown]); await H.ctx.close(); }
   C.check('WL05', '2 billion where a Billion is 10¹²: both values are said, nothing worked out; Billionen, milliards, billones, bilioni are read', !asked.length, asked); }
+  { const l = []; for (const [locale, lang, t, end, say] of [['en-CA', 'en', '5 cents to USD', '0.05', 'was read as 0.01 USD'], ['en-US', 'en', '5 cents to USD', '0.05', ''], ['fr-CA', 'fr', '5 cents to USD', '0.05', '0.01 USD'], ['fr-FR', 'fr', '5 cents to USD', '0.05', 'centimes d’euro'], ['de-CH', 'de', '5 Cent to USD', '0.05', '0.01 USD'], ['de-DE', 'de', '5 Cent to USD', '0.05', 'Euro-Cent'],
+    ['en-US', 'en', '2 EUR + 5 cent', '', 'was read as 0.01 USD'], ['de-DE', 'de', '5 Euro 50 Cent to EUR', '5.5', ''], ['fr-FR', 'fr', '2 € 50 cents to EUR', '2.5', ''], ['en-CA', 'en', '1 CAD 25 cents to CAD', '1.25', ''], ['en-US', 'en', '5 dollars 50 cents to USD', '5.5', '']]) {
+    if (ONLY && ONLY !== lang) continue;
+    const H = await open(b, BASE, C, { lang, locale, numfmt: 'dot' }), r = await H.calc(t), m = (await H.page.evaluate(() => document.getElementById('msg').textContent)).trim(), all = m + (r.shown || '');
+    if (r.added !== 1 || !String(r.shown || '').replace(/0+$/, '').trim().endsWith(end.replace(/0+$/, '')) || (say ? !m.includes(say) : /[Cc]ents?[ "”“»]/.test(m)) || (/-C[AH]$/.test(locale) && /[Ee]uro/.test(all))) l.push([locale, t, r.shown, m]);
+    await H.ctx.close(); }
+  C.check('WL07', 'a cent that may be one of another currency', !l.length, l); }
   C.check('WL--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });
