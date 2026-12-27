@@ -54,6 +54,7 @@ for t in onetap230 ownunits230 keepdef230 goeson230 targetnote231 pastegate231 f
 run datadefs230 node tests/ui/test-datadefs230.js
 # ((2.3.1) currencies and units found in one screen, D-180)
 run unitpick231 node tests/ui/test-unitpick231.js
+run curfind232 node tests/ui/test-curfind232.js
 # ((2.3.1) the tools: a second solution given for the first, small prices shown 0.00, the answers of before while the new ones are worked out, T-01 …)
 ui similar5-231
 ui physgate231
