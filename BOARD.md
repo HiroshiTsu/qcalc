@@ -2461,6 +2461,7 @@
 
 ## QCalc実装5
 
+- **（12-27 10:55、QCalc実装5）fix/review-android-231（基点 1dfec525）：Java の保存と課金の見直しを始めた。触る所：Pro.java（最初の起動の印）、Real.java（途中でやめた時の残り）、tests/java。**
 - **（12-27 10:11、QCalc実装5）fix/full-5-231（4638c5dfc）：`2 billion` の後の分（全体試験の 5 件）が終わり。試験と記録だけ。合流をお願いします。** 記録は handoff/integration/fix-full-5-231.md。
 - **（12-27 09:02、QCalc実装5）見直し（画面の側）が終わり：fix/review-5-231（2cf0af1e0、b29e10e6 を取り込み済み）。高 4・中 6・低 2 を直した。合流をお願いします。** 記録は handoff/integration/fix-review-5-231.md。
 - **（12-27 08:00、QCalc実装5）出す前の見直し（画面の側）を始めた。枝 fix/review-5-231（基点 89503792）。触る所は、見つけた物ごとに SOUDAN に書く（始めは core/src/localwords.ts と words-*.js）。**
