@@ -3986,6 +3986,11 @@ html.km-conv .entry { display: none; }
 body:is(.cform-open, .hselect) .convpane { display: none; }
 .convpane { flex: 0 0 auto; min-width: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 0 14px 4px; }
 .convpane[hidden] { display: none; }
+/* ((2.3.1) the keys stay on the screen: with text at 200 %, or lying, the notice of old rates pushed them all below its edge, and #app does not scroll. The part
+   gives way instead and is scrolled itself, its two boxes first in it */
+.convpane { flex-shrink: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) */
+.cp-row input { text-overflow: ellipsis; } /* ((2.3.1) a value too long for its box even in the smallest letters ends in "…": 76712492 was read as 7671249; = keeps the whole of it in the history) */
 .convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }
 .convpane .conv-kinds::-webkit-scrollbar { display: none; }
 .convpane .geo-chip::before { top: -7px; bottom: -7px; }
