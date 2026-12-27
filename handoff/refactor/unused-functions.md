@@ -60,7 +60,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 152 回 | ある |
+| QalcCore.symbols.own | core の中で 153 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |

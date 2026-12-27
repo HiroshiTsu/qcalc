@@ -87,7 +87,6 @@ R	1.65V→code2048(LSB0.805664mV)
 R	1/(1/R1 + 1/R2)
 R	1/R1 + 1/R2
 R	1/π0,5
-R	10 J/Nm
 R	10 meno 3
 R	10 to USD
 R	100 ch
@@ -100,6 +99,8 @@ R	100 sek
 R	100 to km
 R	100 to m
 R	10:1
+R	10timesthevoltage=20dB
+R	10÷(1+3)の半分
 R	12abc
 R	13 dbm
 R	15 de 200
@@ -123,12 +124,15 @@ R	2 a la 3
 R	2 abxy
 R	2 al cubo
 R	2 alla 3
+R	2 an
 R	2 h 30
 R	2 hoch 10
 R	2 hoch −3
 R	2 length1
+R	2 mais real(3+4i)
 R	2 ons
 R	2 pin
+R	2 por 3
 R	2 t + \t + at + t1
 R	2 to km
 R	2 × budget²
@@ -150,6 +154,7 @@ R	2026-12-06T1811
 R	2026-W49
 R	2027-04-01 (Do)
 R	25 Grad Celsius in Fahrenheit
+R	250 kcal by (1/2)× 100 g
 R	250 kcal by 100 g
 R	250 kcal por 100 g
 R	255 to int8
@@ -158,6 +163,7 @@ R	2A1x + 1
 R	2M to km
 R	2R1
 R	2R1²
+R	2^2の平方根
 R	2^gm
 R	2^nto
 R	2^x2
@@ -209,6 +215,7 @@ R	30 sek
 R	30degreepm1degree
 R	30fractionbits
 R	30pm1degree
+R	30° = al
 R	320-de-dark
 R	320x640/de
 R	320x640/es/fs
@@ -227,11 +234,14 @@ R	3:4
 R	3C2
 R	3x1 + x2
 R	3x4
+R	3の2乗の3乗
 R	4 + x40%
 R	4261abfc9132
 R	4:3 + 1
 R	5 + E3
 R	5 + xab
+R	5 AN
+R	5 An
 R	5 C2
 R	5 E3m
 R	5 E3m²
@@ -244,12 +254,12 @@ R	5 V by 2 A
 R	5 V per 2 A
 R	5 Zoll in cm
 R	5 Ztr
+R	5 aN fois 2
 R	5 at 3 €
 R	5 by 3
 R	5 ch
 R	5 ch to m
 R	5 ch2
-R	5 choose 2
 R	5 em
 R	5 fois ans
 R	5 foo((
@@ -264,6 +274,7 @@ R	5 h 3
 R	5 km as m
 R	5 kvar
 R	5 lb 3
+R	5 m a pie
 R	5 m by 3 m
 R	5 m en cm
 R	5 m para cm
@@ -279,8 +290,10 @@ R	5 min 30
 R	5 mnt
 R	5 mt
 R	5 pie
+R	5 pie a m
 R	5 sqft3
 R	5 sqm2
+R	5 to nCr
 R	5 to unit
 R	5 x2
 R	5*AU
@@ -309,6 +322,7 @@ R	6 buah
 R	6 minus 2 per 4
 R	6 pcs
 R	6 por 2
+R	60 km per jam
 R	60 km per ora in m/s
 R	60 km/h by 2 h
 R	60 km/h por 2 h
@@ -377,6 +391,10 @@ R	AB??
 R	ABCD
 R	AC
 R	AC1032
+R	ACDT
+R	ACST
+R	AEDT
+R	AEST
 R	AF
 R	AF..
 R	AF01
@@ -392,6 +410,8 @@ R	AG02
 R	AG03
 R	AG04
 R	AG05
+R	AKDT
+R	AKST
 R	AL01a
 R	AL01b
 R	AL02
@@ -402,6 +422,9 @@ R	AL06
 R	AL07
 R	AL08
 R	AL09
+R	AMT
+R	AN-1
+R	AN01
 R	AP01
 R	AP02
 R	AP03
@@ -426,10 +449,12 @@ R	AR06
 R	AR07
 R	AR08
 R	ARC
+R	ART
 R	AS01
 R	AS02
 R	AS03
 R	AS04
+R	AST
 R	AT01
 R	AT02
 R	AT03
@@ -447,6 +472,7 @@ R	AU08
 R	AU09
 R	AU10
 R	AU11
+R	AWST
 R	Age
 R	Ans
 R	At most 201 rows
@@ -493,11 +519,13 @@ R	BR04
 R	BR05
 R	BR06
 R	BR07
+R	BRT
 R	BS01
 R	BS02
 R	BS03
 R	BS04
 R	BS05
+R	BST
 R	BT
 R	BT..
 R	BT01
@@ -512,12 +540,15 @@ R	C1
 R	C10
 R	C11
 R	C2
+R	C3
 R	C3D01
 R	C3D02
 R	C3D03
 R	C3D04
 R	C3D05
 R	C3D06
+R	C4
+R	C5
 R	C6
 R	C8
 R	C9
@@ -530,6 +561,7 @@ R	CA04
 R	CA05
 R	CA06
 R	CA07
+R	CAT
 R	CBF43926
 R	CC01
 R	CC02
@@ -551,6 +583,7 @@ R	CDT
 R	CE01
 R	CE02
 R	CE03
+R	CEST
 R	CET
 R	CF
 R	CF..
@@ -574,6 +607,8 @@ R	CL..
 R	CL01
 R	CL02
 R	CL03
+R	CLST
+R	CLT
 R	CN-1
 R	CP01
 R	CP02
@@ -810,6 +845,8 @@ R	E96
 R	E97
 R	E98
 R	E99
+R	EAT
+R	EDT
 R	EK01
 R	EK02
 R	EK03
@@ -916,6 +953,7 @@ R	FU04
 R	FU05
 R	Fa
 R	Fein (61×61)
+R	FirstMinute231
 R	Ft
 R	F₁ = 2m*a_x
 R	G01
@@ -1015,6 +1053,7 @@ R	GS05
 R	GS06
 R	GS07
 R	GS08
+R	GST
 R	GT-ERR
 R	GT01
 R	GT02
@@ -1076,12 +1115,14 @@ R	HG06
 R	HG07
 R	HG08
 R	HG09
+R	HKT
 R	HP
 R	HP01
 R	HP02
 R	HP03
 R	HP04
 R	HP05
+R	HST
 R	HT01
 R	HT01a
 R	HT01b
@@ -1110,6 +1151,7 @@ R	JR03
 R	JR04
 R	JR05
 R	JR06
+R	JST
 R	JST-9
 R	K(x1)
 R	K1
@@ -1181,6 +1223,9 @@ R	LA07
 R	LA08
 R	LA09
 R	LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),
+R	LF-1
+R	LF01
+R	LF02
 R	LK
 R	LK-
 R	LK-ERR
@@ -1227,6 +1272,7 @@ R	LW05
 R	LW06
 R	LW07
 R	LW1
+R	LW4
 R	Last
 R	Le
 R	Loan
@@ -1257,6 +1303,7 @@ R	MD09
 R	MD10
 R	MD11
 R	MD12
+R	MDT
 R	MF01
 R	MF02
 R	MH01
@@ -1296,6 +1343,8 @@ R	MS01
 R	MS02
 R	MS03
 R	MS04
+R	MSK
+R	MST
 R	MT01
 R	MT02
 R	MT03
@@ -1387,6 +1436,7 @@ R	ND08
 R	ND09
 R	ND10
 R	ND11
+R	ND12
 R	NE01
 R	NE02
 R	NE03
@@ -1399,7 +1449,6 @@ R	NF02
 R	NF03
 R	NFKC
 R	NG
-R	NG low
 R	NG-1
 R	NG-10
 R	NG-100
@@ -1425,9 +1474,11 @@ R	NG-159
 R	NG-164
 R	NG-165
 R	NG-17
+R	NG-174
 R	NG-18
 R	NG-19
 R	NG-201
+R	NG-203
 R	NG-205
 R	NG-207
 R	NG-209
@@ -1440,9 +1491,10 @@ R	NG-221
 R	NG-222
 R	NG-223
 R	NG-224
-R	NG-23
+R	NG-234
 R	NG-235
 R	NG-3
+R	NG-30
 R	NG-31
 R	NG-313
 R	NG-314
@@ -1455,6 +1507,7 @@ R	NG-320
 R	NG-326
 R	NG-329
 R	NG-33
+R	NG-331
 R	NG-333
 R	NG-335
 R	NG-336
@@ -1479,6 +1532,8 @@ R	NG-413
 R	NG-415
 R	NG-424
 R	NG-429
+R	NG-430
+R	NG-431
 R	NG-45
 R	NG-46
 R	NG-48
@@ -1488,6 +1543,9 @@ R	NG-510
 R	NG-511
 R	NG-512
 R	NG-52
+R	NG-536
+R	NG-545
+R	NG-554
 R	NG-557
 R	NG-559
 R	NG-560
@@ -1495,6 +1553,7 @@ R	NG-561
 R	NG-562
 R	NG-563
 R	NG-564
+R	NG-565
 R	NG-567
 R	NG-572
 R	NG-573
@@ -1504,9 +1563,13 @@ R	NG-68
 R	NG-69
 R	NG-70
 R	NG-71
+R	NG-712
 R	NG-72
 R	NG-73
+R	NG-734
+R	NG-735
 R	NG-75
+R	NG-755
 R	NG-77
 R	NG-78
 R	NG-79
@@ -1514,6 +1577,8 @@ R	NG-800
 R	NG-813
 R	NG-815
 R	NG-82
+R	NG-820
+R	NG-821
 R	NG-823
 R	NG-83
 R	NG-84
@@ -1525,6 +1590,7 @@ R	NG-89
 R	NG-9
 R	NG-90
 R	NG-903
+R	NG-905
 R	NG-91
 R	NG-92
 R	NG-93
@@ -1548,6 +1614,7 @@ R	NP02
 R	NP03
 R	NP04
 R	NP05
+R	NPT
 R	NR01a
 R	NR01b
 R	NR02
@@ -1569,6 +1636,12 @@ R	NT07
 R	NT08
 R	NT09
 R	NT10
+R	NU01
+R	NU02
+R	NU03
+R	NU04
+R	NU05
+R	NU06
 R	NULL
 R	NV
 R	NV..
@@ -1599,6 +1672,8 @@ R	NW10
 R	NW11
 R	NW12
 R	NW13
+R	NZDT
+R	NZST
 R	NaN
 R	Nm
 R	NmN
@@ -1631,6 +1706,7 @@ R	PC03
 R	PC04
 R	PC05
 R	PD01
+R	PDT
 R	PE01
 R	PE02
 R	PE03
@@ -1638,6 +1714,7 @@ R	PE04
 R	PE05
 R	PE06
 R	PERF
+R	PET
 R	PF01
 R	PF02
 R	PF03
@@ -1654,7 +1731,9 @@ R	PG08
 R	PG09
 R	PG10
 R	PG11
+R	PHT
 R	PICK
+R	PKT
 R	PP-1
 R	PR01
 R	PR02
@@ -1680,6 +1759,7 @@ R	PS05
 R	PS06
 R	PS07
 R	PS08
+R	PST
 R	PT01
 R	PT02
 R	PT03
@@ -1695,6 +1775,7 @@ R	PU05
 R	PU06
 R	PU07
 R	PU08
+R	Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil
 R	Pins
 R	Plan 1
 R	Plan 2
@@ -2000,6 +2081,7 @@ R	SA00
 R	SA01
 R	SA02
 R	SA03
+R	SAST
 R	SB38a
 R	SB38b
 R	SB39a
@@ -2055,6 +2137,7 @@ R	SG07
 R	SG08
 R	SG09
 R	SG10
+R	SGT
 R	SH01
 R	SH02
 R	SH03
@@ -2234,6 +2317,7 @@ R	TR10
 R	TR11
 R	TR12
 R	TR3b
+R	TRT
 R	TS01
 R	TS02
 R	TS03
@@ -2390,6 +2474,7 @@ R	UU..
 R	UW01
 R	UW02
 R	UW03
+R	UYT
 R	V1
 R	VAL
 R	VE01
@@ -2398,6 +2483,7 @@ R	VE03
 R	VE04
 R	VE05
 R	VERTEX_POINT('',
+R	VET
 R	VT01
 R	VT02
 R	VT03
@@ -2417,6 +2503,7 @@ R	VTB02
 R	Vmax
 R	W1
 R	W1 rad1
+R	WAT
 R	WBR
 R	WD
 R	WD..
@@ -2433,6 +2520,8 @@ R	WE04
 R	WE05
 R	WE06
 R	WE07
+R	WEST
+R	WET
 R	WF01
 R	WF02
 R	WF03
@@ -2582,8 +2671,11 @@ R	add A to B
 R	add up to
 R	adds up to 0.10
 R	adds up to 1,234,567,890,123.00
-R	adds up to 12,345,678,901,234,567.00
 R	agamma²(3)
+R	al + 1
+R	al + θ
+R	al+1
+R	al+radtodef((θ)/rad)
 R	albedo(1)
 R	algo
 R	ali
@@ -2595,6 +2687,7 @@ R	ami
 R	amin
 R	amt.*
 R	an
+R	an + 1
 R	an error
 R	angle221
 R	ans12
@@ -2608,6 +2701,9 @@ R	ao
 R	area2(3, 4)
 R	arm64
 R	as + s2 + sin(1)
+R	asen + 1
+R	asen+1
+R	asen²(0.5)
 R	asia
 R	at
 R	at 2025
@@ -2617,6 +2713,7 @@ R	at once
 R	at1 where a = 3
 R	at12 where a = 3
 R	atau
+R	atg 1
 R	atto
 R	au
 R	auto
@@ -2802,6 +2899,7 @@ R	emb
 R	en
 R	en(3)
 R	en-CA
+R	en-GB
 R	en-US
 R	en.
 R	en1000.005
@@ -2865,7 +2963,6 @@ R	foo^2 (3)
 R	foo^n(3)
 R	foo²(3)
 R	fox
-R	fq=x^2 + 1,kv=7
 R	fraction
 R	ftlb(2)
 R	fuel
@@ -2948,6 +3045,7 @@ R	h1, h2, h3, h4
 R	h2
 R	h2(3)
 R	h2(x)
+R	h23
 R	h3
 R	h3(2)
 R	h3(x)
@@ -3083,6 +3181,7 @@ R	kin
 R	kind
 R	kinds (
 R	kk := ans*aq
+R	km-easy
 R	km10
 R	kmL
 R	kmx
@@ -3107,11 +3206,13 @@ R	late
 R	latin1
 R	lcs
 R	le
+R	lead
 R	left
 R	left integral
 R	left limit
 R	left sum
 R	less
+R	less + arcsin(0.5)
 R	lib
 R	lic
 R	limit(foo, 1, bar)
@@ -3147,7 +3248,9 @@ R	logs
 R	logx2
 R	lone
 R	long
+R	long + arcsin(0.5)
 R	long in
+R	long+arcsin(0.5)
 R	lor
 R	lost
 R	lot
@@ -3272,7 +3375,6 @@ R	no Copy
 R	no box
 R	no card
 R	no edit
-R	no end of
 R	no kind
 R	no line
 R	no line for
@@ -3286,6 +3388,7 @@ R	no-such
 R	no-tex
 R	none
 R	none2
+R	normcdf(1.5)
 R	not a decimal
 R	not a line
 R	not a text
@@ -3325,6 +3428,7 @@ R	oo)+e
 R	oo)+ℯ
 R	open
 R	open 300
+R	ops
 R	org
 R	os
 R	ou
@@ -3405,6 +3509,8 @@ R	rac{
 R	rac{1.5E3}{2E-2}
 R	rac{dy}{dx}
 R	rac{x}{2}
+R	radtodef((30*deg)/rad) = al
+R	radtodef((less)/rad)+arcsin(0.5)
 R	raiz
 R	raiz de
 R	raiz de 2
@@ -3417,6 +3523,7 @@ R	read as
 R	read-
 R	read16
 R	read32
+R	real(3+4i)
 R	rec
 R	refs
 R	reg
@@ -3485,6 +3592,9 @@ R	sen 30
 R	sen x
 R	send
 R	senh sh
+R	seno de 2^2
+R	seno de 2π
+R	seno de 3!
 R	sent
 R	sent,
 R	sen² 30°
@@ -3509,6 +3619,8 @@ R	sign
 R	sign(x)
 R	sign(x)*floor(abs(x)+1/2)
 R	sin foo
+R	sin(((al)*rad/radtodef(1))+(30*deg))
+R	sin(al + 30°)
 R	sind
 R	sind(30)
 R	sind(x)
@@ -3544,6 +3656,7 @@ R	st-ans
 R	st-box
 R	st-hist
 R	st-line
+R	stat-bw
 R	steps200
 R	stl
 R	sto(5,a)
@@ -3665,7 +3778,6 @@ R	utc+9
 R	utc-3
 R	utc-5
 R	util
-R	v f lam
 R	v1 := (a*2) where a = kk
 R	v1 := kk*3
 R	v1 = kk+1
@@ -3837,7 +3949,7 @@ V	--id
 V	--none
 V	--seed
 V	--test
-V	--url
+V	--tree
 V	-5 kWh
 V	-xOf
 V	0.5 M to mmol/L
@@ -3860,6 +3972,7 @@ V	1.2 K/W − 0.5 °C/W
 V	1.944,25 × 4 personas (suma 7.777,00)
 V	1/2 of 5 kg
 V	1/ax
+V	1/kWh
 V	10 K/W + 1 m°C/W
 V	10 cms
 V	10 ft³ in L
@@ -3890,6 +4003,8 @@ V	10000 m°C/W
 V	100\mathrm{kmh}
 V	100kmh to m/s
 V	1011 ⊕ 0110
+V	10°5′ + arctan(1)
+V	10÷(1+3)の半分
 V	12 pt in mm
 V	12000 BTU/h to kW
 V	12:05 am
@@ -3901,10 +4016,12 @@ V	15% di 200
 V	150 lbs to kgs
 V	16 mhz
 V	16² × percent
+V	180° − 60° − arcsin(0.5)
 V	1:30 in min
 V	1h30m+5 lbs
 V	1 944,25 × 4 personnes (total 7 777,00)
 V	2 (1/1000) + 3 percent
+V	2 + aπ[b]
 V	2 + xya
 V	2 + ya (3)
 V	2 EL
@@ -3920,6 +4037,9 @@ V	2 a la 3
 V	2 abxy
 V	2 al cubo
 V	2 alla 3
+V	2 an
+V	2 arctan(1) ≥ 90°
+V	2 atg(1)
 V	2 axy
 V	2 cups in mL
 V	2 ft in in
@@ -3931,7 +4051,9 @@ V	2 kWh
 V	2 kWh^-1
 V	2 kWhs
 V	2 lbs 8 ozs
+V	2 mais real(3+4i)
 V	2 m°C to 1/m°C
+V	2 ons
 V	2 percent + 5 to km
 V	2 percent × 3 percent
 V	2 pin
@@ -3968,20 +4090,19 @@ V	25 °C + 10 °C/W × 5 W + 2 K
 V	2:30 pm
 V	2Lb c
 V	2^(3 × percent)
+V	2^2の平方根
 V	2^gm
 V	2^sqrt(4 × percent)
 V	2ans2π + 1
-V	2bqub
-V	2pie
 V	2senx
 V	2x*sine(y)
 V	2xa (3)
-V	2πLx
 V	2∫(x dx)
 V	2∫(x² dx)+1
 V	3 Aum
 V	3 HP
 V	3 HP + 1 HP
+V	3 KHZ
 V	3 Kcal
 V	3 Kgs
 V	3 Khz
@@ -3992,10 +4113,12 @@ V	3 Km²/(1 m²)
 V	3 Kph
 V	3 Kph/(1 km/h)
 V	3 Mds
+V	3 MÁS 4
 V	3 Pi
 V	3 SQFT
 V	3 ans et 6 mois
 V	3 cbm
+V	3 dan 4
 V	3 h 20 min in s
 V	3 kBTU
 V	3 kWh / 2 kWh
@@ -4022,6 +4145,7 @@ V	3 thm^2
 V	3 xa(2)
 V	3 xbt
 V	3 yds
+V	3(arctan(1) + 45°)
 V	3*(thm^2)
 V	3*Kib
 V	3*Kph
@@ -4032,7 +4156,6 @@ V	30 mins
 V	30 mins to h
 V	30 mph in kmh
 V	30 tsubo to m^2
-V	30*PSI
 V	300 K to C
 V	300 K to c
 V	300 K+5 °C/min*10 min
@@ -4041,6 +4164,7 @@ V	300 km / 100 kmh / (1 h)
 V	3000 U/min
 V	3000 rpm to Hz
 V	30fractionbits
+V	30° < −atan2(1, 2)/2
 V	3升
 V	4 KΩ
 V	4 KΩ/(1 Ω)
@@ -4076,9 +4200,11 @@ V	5 VA^max(1, 2)
 V	5 VAr
 V	5 Zoll in cm
 V	5 a in m²
+V	5 aN fois 2
 V	5 add 6
 V	5 año
 V	5 cbm
+V	5 choose 2
 V	5 em
 V	5 fois ans
 V	5 ft 6 in in cm
@@ -4105,7 +4231,6 @@ V	5 kWh^max(1,2)
 V	5 kWh^√4
 V	5 kWh²
 V	5 kg to W/m°C
-V	5 kgm
 V	5 km in m
 V	5 km in miles
 V	5 km to kgm
@@ -4115,6 +4240,7 @@ V	5 lbs
 V	5 lbs to kg
 V	5 lbs/3 mins
 V	5 m a cm
+V	5 m a pie
 V	5 m em cm
 V	5 m en cm
 V	5 m in cm
@@ -4123,6 +4249,7 @@ V	5 m per 3 cm
 V	5 m per 3 m
 V	5 m zu cm
 V	5 mAh
+V	5 mAs
 V	5 meters in cm
 V	5 mil
 V	5 mil to mm
@@ -4136,6 +4263,8 @@ V	5 msec x
 V	5 más
 V	5 percent
 V	5 pie
+V	5 pie a m
+V	5 pies
 V	5 pouces
 V	5 pouces en cm
 V	5 qm
@@ -4180,7 +4309,6 @@ V	640-en
 V	68 °F to C
 V	6″ in cm
 V	7 Md
-V	7 oRa
 V	70°F in °C
 V	8 fl  oz
 V	8 fl oz
@@ -4195,10 +4323,10 @@ V	=0.29412ofthestep
 V	A factorial
 V	A percent of B
 V	A ⊕ B ⊕ C
+V	AL01a
+V	AR02b
 V	AUC = 0.84
 V	Add 5 and 6 and 7
-V	Age
-V	Ans
 V	Area =
 V	Area = 12
 V	Area = 4
@@ -4214,40 +4342,39 @@ V	A割るB
 V	A引くB
 V	A足すB
 V	B分のA
-V	CV03b
 V	DL
 V	DL-01 ans and #n
 V	DL..
 V	DL??
 V	Del
+V	EAT
+V	EST
 V	EU
-V	EU-ERR
+V	F y axis
+V	FELL
 V	FP = 41.82
 V	FP = 91
 V	Ft
-V	GT10b
-V	GT10c
 V	Giac（1.2）
 V	Good
 V	HP
-V	HT01a
-V	HT01b
+V	HT04b
 V	Infinity
 V	KBa
 V	KHZ
 V	KMH
+V	KST
+V	KV01b
 V	KW2
 V	KW3
 V	Kbar
 V	Khz
 V	KiN
-V	Kid
 V	Km2
 V	Kmh
 V	Kph
 V	KΩ
 V	KK
-V	L (r² acos((r − h)/r) − (r − h) √(2rh − h²))
 V	MIPS = 200
 V	MR
 V	MR × 3
@@ -4256,28 +4383,26 @@ V	MU
 V	MU..
 V	Mass
 V	ND02a
-V	NR01a
-V	NR03a
-V	NR03b
+V	NR01b
 V	NULL
 V	P t to kWh
-V	PSI
 V	Pi
 V	RAD
 V	Rad
-V	SB38b
-V	SB39b
-V	SB39c
-V	SD01b
+V	SAST
 V	Sen 30
 V	Sine
 V	T0a where a = 2
+V	Tax
+V	Tool
+V	UP06b
 V	Usd
 V	VA
 V	VA-1
+V	VT04b
 V	VT10b
 V	WF04b
-V	WF15b
+V	WF04c
 V	Wq = 0.032 s (W = 0.04 s, ρ = 0.8)
 V	Wq = 32 min
 V	Wq = 6,4
@@ -4288,7 +4413,6 @@ V	[3 percent, 2]
 V	\exponentialE
 V	a0x1,A
 V	a2x
-V	aCx
 V	aax
 V	abba
 V	abx
@@ -4297,53 +4421,73 @@ V	abθ
 V	abπθ
 V	ac(x)
 V	acosec(2)
+V	acosech(2)
+V	acotg(2)
+V	actg(2)
+V	actgh(2)
 V	add 5 and 6
 V	add 5 to 6
 V	albedo(1)
 V	all
 V	aln x
-V	amax(x, 1)
 V	an
+V	an + 1
 V	an error
 V	ang
 V	ans million
 V	ans² million
+V	ant
 V	any
 V	arccosec(2)
 V	arcctg(1)
+V	arcsin(0.5) + 30°
+V	arcsin(0.5) = 30°
+V	arcsin(0.5) mod 20°
+V	arcsin(0.5)/45°
 V	arcsine(1)
+V	arctan(1) + (45 degrees)
+V	arctan(1) + 2(arctan(1) + 45°) + 30°
+V	arctan(1) + 45°
+V	arctan(1) + π/4 rad
+V	arctan(1) > 60°
 V	argcosh(2)
 V	argsenh(1)
 V	argtgh(0.5)
+V	asen
+V	asen(0.5)
+V	asenh(1)
+V	asen²(0.5)
+V	asia
+V	atg
+V	atg 1
+V	atgh
+V	atgh(0.5)
 V	ax + 1
 V	ax + b
 V	ax(y+1)
-V	axb
+V	ax/bx
 V	axy
-V	ax² + bx
-V	aπ×(x)
 V	bars Ft
 V	bb = 6200 JPY
 V	bez
-V	big
 V	bis
 V	bkl = 2^100000
 V	bps
-V	bqub + 1
 V	btu
+V	by eye
 V	cad
 V	cad-
 V	cad-2d
 V	cad-3d
 V	cad-part
 V	calc
-V	calc-error
 V	cbm
-V	cell
 V	ch(1)
-V	chi
+V	choose(5, 2)
 V	ch²(1) − sh²(1)
 V	cms3
+V	coll
+V	cos((arctan(3/4) + 60°)/2)
 V	cotg(1)
 V	cotg(45°)
 V	ctan(1)
@@ -4355,14 +4499,13 @@ V	cuin
 V	cyl
 V	dal
 V	data
-V	data-xb
 V	db
 V	dc(2)
+V	del
 V	det = 30
 V	det = −9
 V	ea
 V	ean
-V	edge
 V	eig
 V	eig(2)
 V	em
@@ -4370,10 +4513,10 @@ V	en
 V	en(3)
 V	en-CA
 V	en-EG
+V	en-GB
 V	en-US
 V	en.
 V	en1000.005
-V	end
 V	erl
 V	es
 V	es-ES
@@ -4387,6 +4530,7 @@ V	expand((
 V	ext{1:30:15}
 V	fact(3)
 V	factor = 3
+V	factorial(kmx)
 V	factorize
 V	fh
 V	fh(1)
@@ -4400,6 +4544,7 @@ V	fox
 V	fq=x,kv=7
 V	fq=x^2 + 1,kv=7
 V	fraction
+V	full
 V	function backupValue(
 V	function histFileSame(
 V	function kindText(
@@ -4414,25 +4559,23 @@ V	function statModels(
 V	gcd = 1
 V	gcd = 18 (s = 4, t = −5)
 V	gcm
-V	geo
+V	get
 V	gg(q)
-V	gibi
 V	giga
 V	gm
 V	gΓg)2 e
 V	gΓg)2ℯ
 V	high
 V	high)
-V	hoy
+V	hrx
 V	ia(2)
 V	ia(a)
 V	ia(x)
 V	ib(2)
 V	id
+V	if(arctan(1) > 30°, 1, 2)
 V	ign
-V	ime
 V	inc
-V	init
 V	input(x)
 V	integral t² dt
 V	invlaplace(
@@ -4443,16 +4586,20 @@ V	it-ex-l
 V	iu
 V	ja,en,de,ko
 V	jpy
+V	kWh
 V	kWh^sqrt(4)
+V	kgm
 V	kgs
 V	khz
 V	kibi
 V	kilo
+V	kin
 V	km/L → L/100 km:
 V	kmh
 V	kmhr
 V	kmx
 V	kyd Gyd Grd GRd khr myr GiP TRy php Php Ppt
+V	l-size
 V	la metà di 10
 V	la(2)
 V	lbs
@@ -4463,12 +4610,15 @@ V	lg=0 xor 1
 V	lib
 V	lic
 V	line(s) read
+V	lis
+V	mAh
 V	mNs
 V	ma
 V	ma θ + maθ
 V	ma θ maθ
+V	mass
 V	max = 5
-V	mele
+V	max(2 rad, atan(2))
 V	memo
 V	memo 1,5; 2.5
 V	mh
@@ -4483,6 +4633,7 @@ V	mln 2
 V	mln m
 V	mln x
 V	mps
+V	msgs
 V	mtr
 V	mtr2
 V	multiply 3 and 4
@@ -4499,26 +4650,32 @@ V	nc
 V	net
 V	neu
 V	neu(x)
-V	nfa
+V	nint(2.5)
 V	nint(2.6)
+V	niu
 V	nn
 V	nnCr(5, 2) / n
+V	no Copy
+V	no-tex
 V	none
+V	normcdf(1.5)
 V	not yet
+V	now()
 V	nsin
 V	nsin (2)
 V	nsin x
 V	nu
+V	null
 V	nx
 V	nπ/2
-V	oggi
+V	oax
+V	ode
 V	on(5)
 V	onScreen(
 V	once
 V	once (
 V	one
 V	pa
-V	pad
 V	partial fraction 1/(x²-1)
 V	pct
 V	pen
@@ -4527,46 +4684,47 @@ V	percent + 5
 V	percent-args
 V	pi million
 V	pid
-V	pie
 V	placeVarPop(
 V	primepi
 V	purge(x)
 V	qh
 V	qm
 V	qty
+V	que
 V	raiz de 2
 V	rand() with 25,000 digits (
+V	rat
 V	rate = 3
 V	rate = 5
 V	rate = 5%
 V	raíz
 V	raíz de
+V	raíz de 4%
 V	raíz de 9 m
 V	rb
+V	real(3+4i)
 V	rec
-V	reg
-V	rel
 V	ren
 V	rent = 1234,5
 V	rent = 1234.5
 V	res
-V	rle
 V	roc
 V	ru
 V	sa(2)
-V	sans|
 V	san|
-V	say
 V	se08-
 V	seed-
 V	seen
-V	sell
 V	sen 30
 V	sen x
+V	sen(0.5)
 V	sen(30)
 V	sen(30°)
 V	senh sh
 V	senh(1)
+V	seno de 2^2
+V	seno de 2π
+V	seno de 3!
 V	sen² 30°
 V	sen² x
 V	sen⁻¹(1)
@@ -4574,22 +4732,29 @@ V	set
 V	sets
 V	sh
 V	sh(1)
+V	shi
 V	sig
 V	sign(x)
 V	sign(x)*floor(abs(x)+1/2)
 V	simplify
 V	simplify (x²-1)/(x-1)
 V	sin 2Lx
+V	sin Lx
 V	sin día
+V	sin(((arctan(1) + (45 degrees))) + (30 degrees))
+V	sin((arcsin(0.5)) + (30 degrees))
+V	sin((arctan(1) + 45°) + 30°)
+V	sin(arcsin(0.5) + 30°)
 V	sine
 V	sine 30
 V	sine(1)
+V	sin⁻¹(0.5) = 30°
+V	sin⁻¹(arctan(1) + 45°)
 V	six
 V	sn(3)
 V	sni
 V	sni(2)
 V	sni(30)
-V	sqm
 V	sqrt(16² × percent)
 V	sqrt(25) Ft to in
 V	sum(Lx n, n, 1, 3)
@@ -4617,26 +4782,24 @@ V	tgh(0) + senh(0)
 V	th(1)
 V	thou Thou/mil (1/1000 in)
 V	tln t where t = 1.2
-V	tool
 V	tool|10
-V	top
-V	topo
 V	toy = 4
 V	trans(x)
-V	tri3
+V	tree
 V	tsin t where t = 1
 V	type="composite"
+V	unc
+V	unc||
 V	und
+V	url
 V	usd
 V	usd*5
-V	use
 V	uses
 V	x + 3 percent
 V	x + 3 percent to percent
 V	x e^x − ∫ e^x dx
 V	x million
 V	x sen(x)
-V	x ≥ 0,5 und y ≤ 1,5
 V	x2e3
 V	xA.2
 V	xL
@@ -4649,6 +4812,7 @@ V	xs
 V	xsin Lx
 V	xt
 V	xyt
+V	x² + ay = 4
 V	x³ / 6 + Cx + C
 V	ym
 V	ys
@@ -4664,13 +4828,14 @@ V	Δt
 V	Σm(
 V	λC
 V	λCμ
-V	π\t + xt
+V	πsi
 V	σt
 V	ₙCᵣ
 V	ₙHᵣ
 V	ₙPᵣ
 V	− that =
 V	√(4 kWh)
+V	√(4) × 30° + arctan(1)
 V	∫ (2 C) dx
 V	∫ 1/x dx
 V	∫ 2t dt

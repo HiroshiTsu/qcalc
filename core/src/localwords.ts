@@ -31,7 +31,7 @@ export function useWords(t: LocalWords | null | undefined): void {
   const c = Array.from(glued.keys()).join('') + '百千万億兆', small = '〇一二三四五六七八九十';
   big = new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`, 'uy');
 }
-const mine = (w: string): boolean => own(w) || ownFunction(w); // (más(x) := x + 1 too)
+const mine = (w: string): boolean => own(w) || ownFunction(w) || (w.length < 4 && w.length > 1 && Array.from(w).every((c) => own(c))); // (más(x) := x + 1 too; an with an a and an n of the user's is a · n in French too, as on the English page, R-10)
 const read = (w: string): boolean => meaningOf(w).is !== 'unknown' || meaningOf(w, '(').is !== 'unknown';
 // (R-09: is w a word of the language as it is spelt? Nouns are written small, with a capital, or all in capitals: Stunde, STUNDE. aN, poR, mAs are units or letters: 5 aN was 5 years in French.
 // What has another meaning with its capitals is that; and AN, An, two letters, are left to the tree, which stops: A·N, or ans?)
@@ -60,7 +60,7 @@ function tokens(t: string): Tok[] | null {
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
     big.lastIndex = i;
-    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, w = f && t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen)
+    const f = /\p{L}/u.test(t[i]) ? wordsAt(t, i) : null, p = out[out.length - 1], w = f && ((/^pie$/i.test(t.slice(i, i + f.n)) && !(p && ((p.k === 'num' && sp) || (p.local && p.k === 'op') || p.v === '/'))) || (t[i + f.n] === '(' && /^(?:unit|post)$/.test(f.is[0]))) ? null : f; // (real(3+4i) is a function: it was 3+4i reais, 90 yen; pie and 2pie are π and e of the keys too: only 5 pie and a pie are feet, R-11)
     const n = !w && glued && big.exec(t), v = n ? jaNumber(n[0].replace(/ /g, '').replace(/[^\d.]/g, (c) => glued!.get(c) || c)) : '';
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {

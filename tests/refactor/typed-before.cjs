@@ -55,8 +55,8 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   ['the factorial of a decimal after the number of a line', /#\d+[.,]\d+!/, 'NG-129 (2.2.1)'],
   // ((2.2.1, RD-4) 0x1F2.5! is the factorial of one number of base 16: its last digits were taken for 2.5!, 0x1F · gamma(3.5))
   ['a factorial after the point of a number of base 16', /0[xX][\dA-Fa-f]*\.[\dA-Fa-f]+!/, 'RD-4, D-130 (2.2.1)'],
-  // ((2.3.1, D-195) the words of the language of the screen: 3 an is 3 years in French. aN stays the attonewton, tests/refactor/words-lang.cjs)
-  ...(lang === 'fr' ? [['an is a year in French', /(?<!\p{L})(?:an|An|AN)(?!\p{L})/u, 'D-195 (2.3.1)']] : []),
+  // ((2.3.1, D-195) an is a year on the French page; the English page stops at it and asks for a·n. aN, An and AN are not in this: 5 aN is an attonewton, R-09)
+  ...(lang === 'fr' ? [['an, a year in French', /(?<![\p{L}\p{N}_\\])\d*[.,]?\d*an(?![\p{L}\p{N}_])|\p{L}\(an[,;)]/u, 'D-195 (2.3.1)']] : []),
   ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8'],
     ['the , ; and . after a second or inch sign', /[^\s([{+\-−×÷*/^=<>≤≥≠,;&|√∛\\→"']["'].*[,;.]/, 'NG-86, D-139 (2.2.1): 37" begins no text, the comma after it is the decimal sign']] : [])];
 // (above the generator: tests/reading/shadow-texts.cjs takes the text from atoms to read, and runs it alone)

@@ -70,7 +70,9 @@ function differ(was, now, parts) {
       const two = differ(was, await L.look(H, false, quick), parts.filter((k) => k !== 'area2d' && k !== 'revolution'));
       check('UP-02', fm + ': every tool typed in again and the app started again: the same', !two.length, two);
       const after = await L.goOn(H, fm);
-      check('UP-03', fm + ': a line edited with the lines that use it, #n, ans, the definitions, 200,000 digits: the answers of 2.2.0', JSON.stringify(after) === JSON.stringify(was.after), { after, was: was.after });
+      // (2.3.1, D-196: 2 ÷ 3 has its fraction, as 2 ÷ 6 had: 2/3 ≈ 0.666666667. The numbers and the lines that use it are as they were)
+      const then = was.after.map((x) => (x[1] === '2/3' && x[2] === '0.666666667' ? [x[0], x[1], '2/3 ≈ ' + x[2]] : x));
+      check('UP-03', fm + ': a line edited with the lines that use it, #n, ans, the definitions, 200,000 digits: the answers of 2.2.0', JSON.stringify(after) === JSON.stringify(then), { after, then });
       await end(H);
 
       const D = await L.start(browser, S.base, Object.assign({ raw: { 'qalc.lang': JSON.stringify(F.lang) } }, F));

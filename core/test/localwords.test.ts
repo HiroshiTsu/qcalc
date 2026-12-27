@@ -132,9 +132,16 @@ test('LW7 every word of every table that is a name of the user\'s is that name: 
 });
 test('LW8 (R-09) a unit as it is spelt goes before a word of the language: 5 aN is no 5 years; AN and An are left to the tree, which stops', () => {
   for (const [lang, t, want] of [['fr', '5 aN', ''], ['fr', '5 AN', ''], ['fr', '5 An', ''], ['fr', '5 aN fois 2', '5 aN × 2'], ['fr', '5 an en jours', '5 year to day'], ['fr', '5 ANNÉES en JOURS', '5 year to day'], ['fr', '5 Heures', '5 h'],
-    ['es', '5 mAs', ''], ['es', '3 MÁS 4', '3 + 4'], ['de', '3 Stunden', '3 h'], ['de', '3 STUNDEN', '3 h'], ['de', '3 StUnden', ''], ['de', '25 Grad Celsius in Fahrenheit', '25 °C to °F'], ['es', '5 hoRa', ''], ['es', '250 kcal por la mitad de 100 g', '250 kcal by (1/2)× 100 g']]) {
+    ['es', '5 mAs', ''], ['es', '3 MÁS 4', '3 + 4'], ['de', '3 Stunden', '3 h'], ['de', '3 STUNDEN', '3 h'], ['de', '3 StUnden', ''], ['de', '25 Grad Celsius in Fahrenheit', '25 °C to °F'], ['es', '5 hoRa', ''], ['es', 'pie', ''], ['es', '2pie', ''], ['es', '5 pie a m', '5 ft to m'], ['es', '5 m a pie', '5 m to ft'], ['es', '5 pies', '5 ft'], ['es', '250 kcal por la mitad de 100 g', '250 kcal by (1/2)× 100 g']]) {
     useWords(wordsOf(lang!)); try { assert.equal(localExpr(t!), want, lang + ' ' + t); } finally { useWords(null); }
   }
   for (const t of ['5 AN', '5 An']) assert.equal(parse(t).k, 'refused', t);
   assert.equal(String(forEngine(parse('5 aN') as never)), '5*aN');
+});
+test('LW9 (R-10) a word of two or three letters that all are the user\'s is their product, as on the English page', () => {
+  try {
+    useDefined(() => ['a', 'n'], () => false, () => null); useWords(wordsOf('fr')); for (const t of ['an', '2 an', 'an + 1']) assert.equal(localExpr(t), '', t); assert.equal(String(forEngine(parse('an') as never)), 'a__v*n'); assert.equal(localExpr('5 heures'), '5 h');
+    useDefined(() => ['a'], () => false, () => null); assert.equal(localExpr('2 an en jours'), '2 year to day');
+    useDefined(() => ['p', 'o', 'r'], () => false, () => null); useWords(wordsOf('es')); assert.equal(localExpr('2 por 3'), '');
+  } finally { useDefined(null); useWords(null); }
 });
