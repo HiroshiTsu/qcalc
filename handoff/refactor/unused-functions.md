@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11815 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39218 | 21 | 0580-boot.js | — |
+| escRe | 11822 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39225 | 21 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8103 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8324 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8350 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8507 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38987 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8110 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8331 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8357 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8514 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 38994 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（216）
 
@@ -82,14 +82,14 @@
 | QalcCore.units.COMPOSITE | core の中で 2 回 | ない |
 | QalcCore.units.SHORT | core の中で 15 回 | ある |
 | QalcCore.units.FIXED | core の中で 15 回 | ある |
-| QalcCore.units.MONEY | core の中で 10 回 | ある |
+| QalcCore.units.MONEY | core の中で 11 回 | ある |
 | QalcCore.units.K_WHOLE | core の中で 2 回 | ない |
 | QalcCore.units.LINED | core の中で 2 回 | ない |
 | QalcCore.units.LONG_PREFIXES | core の中で 4 回 | ない |
 | QalcCore.units.SHORT_PREFIXES | core の中で 4 回 | ない |
 | QalcCore.unitcase.isLined | core の中で 6 回 | ない |
 | QalcCore.unitcase.anyCase | core の中で 6 回 | ない |
-| QalcCore.unitcase.isCode | core の中で 11 回 | ない |
+| QalcCore.unitcase.isCode | core の中で 12 回 | ない |
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 7 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |

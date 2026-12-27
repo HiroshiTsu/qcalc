@@ -1189,7 +1189,7 @@ let k=before.find((q)=>q.t===t&&q.h===h&&q.names===names&&q.asked.every(([n,r])=
 if(!k)k={t,h,names,asked:asking=[],n:readOnce(t,h)};
 before=[k,...before.filter((q)=>q!==k)].slice(0,6);
 return k.n}
-function readOnce(typed,holes=false){try{return parseIn(typed,holes)}catch(e){const n=unread(e),w=holes||n.k!=='refused'?'':wordForName(String(typed));if(w)return{k:'refused',why:'name',text:w,first:'',second:''};return holes||n.k!=='other'||n.why===DEEPER?n:{k:'refused',why:'unread',text:String(typed).trim(),first:'',second:''}}}
+function readOnce(typed,holes=false){try{const m=typed.endsWith('ʼʼ')? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed):null;if(m)refuse('bars',typed.slice(0,-2),m[1]+' × '+m[4]+(m[5]?' '+m[5]:''),!m[5]?m[2]+'.0'+m[4]+' '+m[3]:MONEY.has(m[3].toLowerCase())||isCode(m[3])||/^\p{Sc}$/u.test(m[3])?m[1]+'/('+m[4]+' '+m[5]+')':m[4]+' '+m[5]+'/('+m[1]+')');return parseIn(typed,holes)}catch(e){const n=unread(e),w=holes||n.k!=='refused'?'':wordForName(String(typed));if(w)return{k:'refused',why:'name',text:w,first:'',second:''};return holes||n.k!=='other'||n.why===DEEPER?n:{k:'refused',why:'unread',text:String(typed).trim(),first:'',second:''}}}
 function gated(t,s,holes,names=[]){const r=gate('word',t,()=>{if(holes)return null;
 const at=t.findIndex((x)=>x.k==='name'&&x.v==='to'&&!x.mine&&!/\p{L}/u.test(s[x.a-1]||'')),end=at<0?undefined:t.slice(at).find((x)=>x.k==='name'&&x.v==='where'),all=at<0?s:s.slice(0,t[at].a)+(end?' '.repeat(end.a-t[at].a)+s.slice(end.a):'');
 const note=Array.from(all.matchAll(/#/g)).find((m)=>!t.some((x)=>x.a<=m.index&&m.index<x.b)),of=note?all.slice(0,note.index):all;

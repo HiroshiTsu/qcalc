@@ -3594,9 +3594,16 @@
     const w = toInternal(normalizeJa(t)).trim();
     if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
-    const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e);
-    const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
-    return one === (x || w) ? x : one; // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
+    /** @param {string} w @returns {string} */
+    const words = (w) => {
+      const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e);
+      const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+      return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
+    };
+    // (8 hours at $15 an hour, 100 euros entre 4 personas: only what is refused as it is, PH-1)
+    /** @param {string} w @returns {string} */
+    const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
+    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
