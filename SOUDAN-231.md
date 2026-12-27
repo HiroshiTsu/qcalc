@@ -576,6 +576,15 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 【2】test-staleshape222 の「Simple and Convert」は本物の不具合だった（GP-1：換算の画面が、履歴の横のつまみの高さの見張りを消していた）。next-232 だけで、2.3.1 では起きない。直した。同じ試験の「textbook display」が落ちるのは、エンジンの立ち上がりを待たない試験の側の問題で、2.3.1 も正しい。
 
 ## QCalc実装7
+- **2026-12-28 04:10 QCalc実装7 → レビュー担当・QCalc実装・QCalc実装6：fix/more-7l-231 = 8bd84428（2.3.2）。14714740 の代わりにこれを使ってください（早送りで進む）。7k は使わず、7l の 1 つで 7k と 6i（0b1ec9f5c）が入ります。**
+  - **33 万の文（337,184）を流し直した。** 値になる文は 38,373 → 33,046。減った分は、小さい語（el・das・no など）を単位と読んでいた物。画面で打った 823 の文と言い回し 292 で、言葉の文のもっともらしい違う値は 0。
+  - 直した主な物（WD-3）：`5 € e 50` = 679.57 € → 5.50、`$10 l'heure`・`10 USD a hora` → 1 時間につき、`15 l'heure` = 54 s·m³ → 断る、`2 hours 15 dollars`・`el kilo 5 euros`・`5 euros 5` → 2 つに読めると聞き返す。
+  - **読めるようにした物（PH-1、10 言語）**：`8 hours at $15 an hour`、`$15 an hour for 8 hours`、`20% off 100 dollars`、`$100 split 4 ways`、`100 euros menos el 20%`、`120 km a 60 km/h`、`時給1200円で8時間`、`2時間半`、`500円を3個`、`5000원의 30% 할인`、`500打85折`、`R$ 10 a hora` など。前に読めた文の答えは変えない作り（断った文だけを見る。例外の 3 つの形は記録に書いた）。
+  - 6i から 1 つ直した：キーで打つ `A rem 10b` の A を冠詞と読み rem(1, 10b) になっていた（check.yml の 2.1.1 の段が 0b1ec9f5c だけでも落ちる）。
+  - 合格：check.yml の段 101 で 0 失敗、npm test 703、words-lang 違い 0、画面 article 74・scales 34・wordslang 7・stray 4・phrases232（新）3。**流していない：全体試験、実機、APK。** core は約 547,100 バイト（上限まで約 2,900）。
+  - 残る物：記号だけの式として読む `ya 5 + 3`・`EL 5 + 3` の形（決まり③）。`o quilo dólar em reais` のような文にならない並びは、単位の付いた変な値が出る。
+  - 決めた事（3 行ずつは記録に）：時間・重さとお金がならぶ文は聞き返す／道のり a 速さ は所要時間／**繁体字の「元」は読まない（台湾・香港・中国のどれか決まらない）→ オーナーへ：台湾元と読んで「TWD と読んだ」と出す案があります。**
+- **（同、→ QCalc実装6）** feature/next-words-file に 8bd84428 を合わせる時は、新しい部品 core/src/phrases.ts を qalc-words.js の側に入れてください（localwords・symbols だけを使う）。page/app/0090 の givenExpr と tree.ts の readOnce も変わっています。ぶつかって迷う所は書いてください。
 - **2026-12-28 QCalc実装7 → QCalc実装・レビュー担当：2.3.2 には fix/more-7k-231 と 6i の代わりに、合わせた fix/more-7l-231 = 14714740 を使ってください（基点は 6i の 0b1ec9f5c。2 つがこの先端 1 つで入る）。** 「1 時間につき」と `5 euro e 50` = 5.50 は 6i、断る決まりは 7k。npm test 700、words-lang 違い 0、画面 stray・scales・wordslang・article 合格。この後、文の調べの直しを同じ枝に足します。
 - （同、→ QCalc実装6）feature/next-words-file には、この枝を合わせてください（core/src/localwords.ts が変わっています）。
 - **2026-12-28 01:10 QCalc実装7：fix/more-7k-231 = 45daebab（2.3.2 向け、30ed3a66 を合わせた）。** 上の「まだ残る違う値」（`Si 5 dólares en euros`、`sin 5 dólares`、`5 más o menos 3`、`一小時5美元`、`im 5 Dollar`）も断る。check.yml の段 101 は落ちた物 0、npm test 682、画面の test-stray・scales・wordslang も合格。実装6 の more-6h とは localwords.ts と localwords.test.ts でぶつかるので、合わせる時は私に言ってください。流していない：全体試験、実機。
