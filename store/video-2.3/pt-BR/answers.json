@@ -1,13 +1,13 @@
 {
  "open": [
-  "⤢ ✓ #1 registrada = 1320"
+  "1200 × (1 + (10 / 100)) ⤢ ✓ #1 registrada = 1320"
  ],
  "work": [
   "A partir de 100 unidades, as vendas cobrem os custos (vendas 500)",
   "A partir de 50 unidades, as vendas cobrem os custos (vendas 400)"
  ],
  "school": [
-  "√8 + √18 =5× 2 ​ igual a 5 vezes raiz quadrada de 2 ≈ 7,071 067 811 865 48 #1 ⤢ ¦ 1/3 + 1/4 = 12 7 ​ igual a 7 sobre 12 ≈ 0,583 333 333 333 333 #2 ⤢ ¦ ⤢ ✓ #3 registrada = 2 1 ​ =0,5 igual a 1 sobre 2 igual a 0,5"
+  "√8 + √18 =5× 2 ​ igual a 5 vezes raiz quadrada de 2 ≈ 7,071 067 811 865 48 #1 ⤢ ¦ 1/3 + 1/4 = 12 7 ​ igual a 7 sobre 12 ≈ 0,583 333 333 333 333 #2 ⤢ ¦ ⤢ #3 = 2 1 ​ =0,5 igual a 1 sobre 2 igual a 0,5"
  ],
  "steps": [
   "⤢ #1 x = 3 ou x = 2",
@@ -15,7 +15,7 @@
  ],
  "easy": [
   "⤢ ✓ #1 registrada = 495",
-  "450+10% = 495 #1 ¦ ⤢ ✓ #2 registrada = 165"
+  "450+10% = 495 #1 ¦ ⤢ #2 = 165"
  ],
  "history": [
   "1500 × 3 = 4500 #1 ¦ 450 × 10 = 4500 #2 ¦ 1200 × 5 = 6000 #3 ¦ ⤢ #4 = 15.000",
@@ -40,7 +40,7 @@
   "d1b: √(12)+√(27) =5× 3 ​ igual a 5 vezes raiz quadrada de 3 ≈ 8,660 254 037 844 39 #2 ⤢"
  ],
  "d2": [
-  "⤢ ✓ #1 registrada x = 2 ou x = −1/2 = −0,5",
+  "⤢ #1 x = 2 ou x = −1/2 = −0,5",
   "A equação 2x² − 3x − 2 = 0 | Os coeficientes de ax² + bx + c = 0 a = 2; b = −3; c = −2 | O discriminante D = b² − 4ac D = b² − 4ac = (−3)² − 4 × 2 × (−2) = 25 | Duas soluções reais diferentes D > 0 | A fórmula de Bhaskara x = (−b ± √(b² − 4ac)) / (2a) x = (3 ± √25) / 4 | Calcule a raiz quadrada: √25 = 5 x = (3 ± 5) / 4 | Calcule cada solução x = −1/2 ou x = 2"
  ],
  "d3": [

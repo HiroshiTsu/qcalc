@@ -7,15 +7,15 @@
   "From 50 pieces on the sales cover the costs (sales 400)"
  ],
  "school": [
-  "√8 + √18 =5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48 #1 ⤢ ¦ 1/3 + 1/4 = 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333 #2 ⤢ ¦ ⤢ ✓ #3 recorded = 2 1 ​ =0.5 equals 1 over 2 equals 0.5"
+  "√8 + √18 =5× 2 ​ equals 5 times the square root of 2 ≈ 7.071 067 811 865 48 #1 ⤢ ¦ 1/3 + 1/4 = 12 7 ​ equals 7 over 12 ≈ 0.583 333 333 333 333 #2 ⤢ ¦ ⤢ #3 = 2 1 ​ =0.5 equals 1 over 2 equals 0.5"
  ],
  "steps": [
   "⤢ #1 x = 3 or x = 2",
   "The equation x² − 5x + 6 = 0 | Two numbers that multiply to 6 and add up to −5: −2 and −3 (x − 2)(x − 3) = 0 | A product is 0 when one of its factors is 0 x − 2 = 0 or x − 3 = 0"
  ],
  "easy": [
-  "⤢ ✓ #1 recorded = 495",
-  "450+10% = 495 #1 ¦ ⤢ ✓ #2 recorded = 165"
+  "⤢ #1 = 495",
+  "450+10% = 495 #1 ¦ ⤢ #2 = 165"
  ],
  "history": [
   "1500 × 3 = 4500 #1 ¦ 450 × 10 = 4500 #2 ¦ 1200 × 5 = 6000 #3 ¦ ⤢ #4 = 15,000",
@@ -34,18 +34,18 @@
   "card5: 5 mi to km = 8.046 72 km #5"
  ],
  "d1": [
-  "⤢ ✓ #1 recorded = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667",
-  "3÷8+5÷12 = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667 #1 ⤢ ¦ ⤢ ✓ #2 recorded =5× 3 ​ equals 5 times the square root of 3 ≈ 8.660 254 037 844 39",
+  "(3 / 8) + (5 / 12) ⤢ ✓ #1 recorded = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667",
+  "3÷8+5÷12 = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667 #1 ⤢ ¦ ⤢ #2 =5× 3 ​ equals 5 times the square root of 3 ≈ 8.660 254 037 844 39",
   "d1a: 3÷8+5÷12 = 24 19 ​ equals 19 over 24 ≈ 0.791 666 666 666 667 #1 ⤢",
   "d1b: √(12)+√(27) =5× 3 ​ equals 5 times the square root of 3 ≈ 8.660 254 037 844 39 #2 ⤢"
  ],
  "d2": [
-  "⤢ ✓ #1 recorded x = 2 or x = −1/2 = −0.5",
+  "⤢ #1 x = 2 or x = −1/2 = −0.5",
   "The equation 2x² − 3x − 2 = 0 | The coefficients of ax² + bx + c = 0 a = 2, b = −3, c = −2 | The discriminant D = b² − 4ac D = b² − 4ac = (−3)² − 4 × 2 × (−2) = 25 | Two different real solutions D > 0 | The quadratic formula x = (−b ± √(b² − 4ac)) / (2a) x = (3 ± √25) / 4 | Work out the square root: √25 = 5 x = (3 ± 5) / 4 | Work out each solution x = −1/2 or x = 2"
  ],
  "d3": [
-  "⤢ ✓ #1 recorded = cos(x) × x + sin(x)",
-  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ ✓ #2 recorded = 2",
+  "⤢ #1 = cos(x) × x + sin(x)",
+  "diff(x×sin(x)) = cos(x) × x + sin(x) #1 ¦ ⤢ #2 = 2",
   "d3b: diff(x×sin(x)) = cos(x) × x + sin(x) #1",
   "d3d: integrate(sin(x), 0, π) = 2 #2"
  ],
