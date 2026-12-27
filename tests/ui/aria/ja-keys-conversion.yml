@@ -30,17 +30,17 @@
     - combobox "ほかの種類":
       - option "選ぶ…" [selected]
       - option "エネルギー"
+      - option "角度"
+      - option "活字"
       - option "光"
-      - option "力"
+      - option "磁気"
       - option "情報量"
-      - option "放射線"
+      - option "電気"
       - option "日本の単位"
       - option "比"
-      - option "活字"
       - option "物質量"
-      - option "磁気"
-      - option "角度"
-      - option "電気"
+      - option "放射線"
+      - option "力"
   - button "1 つめの単位：キロメートル (km)": km キロメートル
   - textbox "換算する値": "1"
   - button "2 つめの単位：マイル (mi)": mi マイル

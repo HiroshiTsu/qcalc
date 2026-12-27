@@ -24,7 +24,7 @@ const steady = (s) => s.replace(/\d{4}(-\d\d-\d\d|年\d{1,2}月\d{1,2}日)( \d{1
   const C = { errors: [], unregistered: new Set() };
   if (UPDATE) fs.mkdirSync(DIR, { recursive: true });
   for (const lang of LANGS) {
-    const mk = (o) => open(b, process.env.BASE, C, Object.assign({ lang, numfmt: lang === 'de' ? 'comma' : 'dot', w: 411, h: 891 }, o));
+    const mk = (o) => open(b, process.env.BASE, C, Object.assign({ lang, numfmt: lang === 'de' ? 'comma' : 'dot', w: 411, h: 891, locale: { ja: 'ja-JP', de: 'de-DE', ko: 'ko-KR' }[lang] || 'en-US' /* (the country of the phone decides the buttons of the taxes, feature/next-14) */ }, o));
     let H, p;
     const look = async (screen) => {
       const r = await p.evaluate(scan), at = lang + ' ' + screen;
