@@ -2556,6 +2556,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - 12-27 10:5x **QCalc実装6**：ストアの絵の撮り直しを始めた（1dfec525、枝 store/growth-1226）。6 枚目はその言語の書き方にする。
 - - 12-27 10:2x **QCalc実装6**：WA-4・5・6・8・9・10・11 は全部できた（fix/wa-android-231、1 件ずつ push）。7 件とも先端で本当だった。先端 e0e80e8a に試しに合流し、ぶつかる所なし。似た物も直した：リアル表示のモデル、共有した画像、していない書き出しの日時が残る（saveText）、道具の検索の it・pt・id の言葉。C++ は触っていない。実機の確かめは device-231.md の No. 20〜24。記録は handoff/integration/fix-wa-android-231.md。担当を解除。絵の撮り直しは、最後の版の番号を待つ。
 - - 12-27 11:xx **QCalc実装6**：WA-5・WA-4・WA-6 は 3 件とも先端で本当に起きた。直して fix/wa-android-231 に 1 件ずつ push（db42075f・e05e7424・0ae2f8dc）。page/app の保存の入口を saveText（0560）の 1 つにした（0340・0440・0460・0550・0570 の保存の行を触った）。次は WA-8〜11。
 - - 12-27 09:4x **QCalc実装6**：WA-5・WA-4・WA-6・WA-8〜11 を fix/wa-android-231（基点 d57eb4a9）で直す。触る所：MainActivity.java の保存、Pro.java、src-billing の PlayBilling.java、送る前の JS の文字（0030 か engine-bridge.js）、third_party/SHA256SUMS・fetch-sources.sh、check-engine-libs.py、README（英・日）、tests/java、handoff/integration/device-231.md。ストアの絵の撮り直しは最後の版の後。
