@@ -284,7 +284,7 @@
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
     if (LATER) LATER.ready(); // (read beside the page while the first screen is made here; run after it)
-    BOOT.on = true;
+    QC.start.on = true;
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);
@@ -293,7 +293,7 @@
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
     step('clip', () => window.qalcClip());
-    BOOT.on = false; // (all is there but the history: measured from here on)
+    QC.start.on = false; // (all is there but the history: measured from here on)
     step('history', () => renderHistory(true));
     step('bar', fitBar);
     step('draft', () => {
@@ -325,16 +325,16 @@
     }
   }
   // the steps of this start for About, in ms from the start of the app (of its process when it was started for it, else of its window): { app, web, page, ui, engine, first }
-  function startTimes() {
+  QC.start.times = () => {
     let a = null;
     try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
     const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in startup ? Math.round(before + own + startup[k]) : 0);
     return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
-  }
+  };
   async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
-    const asked = engineAsked || Bridge.send('init');
-    engineAsked = null; // (tapped to try again: asked anew)
+    const asked = QC.start.engine || Bridge.send('init');
+    QC.start.engine = null; // (tapped to try again: asked anew)
     const r = await asked;
     if (LATER) await LATER.ready();
     previewEl.textContent = '';
