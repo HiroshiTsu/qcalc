@@ -67,3 +67,4 @@ fix/more-7e-231（f85b6b71）、feature/next-36（日本語・スペイン語の
 - prac200 16、pracgate200 2、next8 65、npm test 686、`check` の段は全部（npm ci と時刻の段を除く）：不合格 0。d5f8cc03 の記録に「i18n-meanings 合格」と書いたのは誤りで、その時はまだ落ちていた。次のコミットで直した。
 - 読み上げ：aria39 115 合格。aria230 は、次の 2 つの理由で日本語の 5 つの木が変わったので、全部読んで受け入れ、流し直して不合格 0：next-36 の文、税率のボタンが端末の国で決まる事（next-14。試験の端末が米国のままだったので、言語の国の端末にした）。
 - next-39 と 991ced41 を合わせた後：`check` の段は全部、next8 65、histcheck231 13、npm test 686、不合格 0。
+- 5b9563f2（MK-1、2.3.1 の最後の版）を合わせた。ぶつかりなし。npm test 687、`check` の段は全部（npm ci と時刻の段を除く）、refactor の組、accepted、decided、画面の moneykept231 9：不合格 0。core は 542,905 バイト。
