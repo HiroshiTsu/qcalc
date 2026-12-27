@@ -302,7 +302,7 @@ export function lineOfVoice(said: string): string {
   const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
   // (3 分の 5: the spaces of a Japanese line say nothing; a hundred, a dozen: the article of a number, VO-1)
   s = s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g, '');
-  each('(?<![a-z\\d])an? dozen(?![a-z])', () => '12'); s = s.replace(/(?<![a-z\d])an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '1 ' + u : all)); each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))', () => 'one ');
+  each('(?<![a-z\\d])an? dozen(?![a-z])', () => '12'); s = s.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '0.5 ' + u : all)).replace(/(?<![a-z\d])an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '1 ' + u : all)); each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))', () => 'one ');
   JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
   // (3割5分: 35 %; the third power, 3rd; three point one four)
   s = s.replace(TENTHS, (_, a: string, b?: string) => String(BigInt(valueOf([a])) * 10n + BigInt(b ? valueOf([b]) : '0')) + '%');
@@ -312,6 +312,7 @@ export function lineOfVoice(said: string): string {
   each('point((?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point ' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))).replace(/\D/g, '').replace(/\d/g, (c) => String.fromCharCode(0xE200 + Number(c)))); // num-ok: index (the digits after a point are no number of their own: "point zero eight" was 8, and 50.08 was stopped, VO-2)
   s = s.replace(NUMBER, (t) => valueOf(t.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g)!.filter((x) => x !== 'and' && x !== '-')) + (/ $/.test(t) ? ' ' : ''));
   each('([\\d.]+) ?&\\((1/\\d)\\)', (n, h) => '(' + n + '+' + h + ')');
+  each('([\\d.]+) ([a-z]{3,}) ?&\\((1/\\d)\\)', (n, u, h) => '(' + n + '+' + h + ') ' + u); // (an hour and a half)
   each('(\\d+) point ([\uE200-\uE209]+) ?', (a, b) => a + '.' + b.replace(/./g, (c) => String(c.charCodeAt(0) - 0xE200)) + ' ');
   // (2.5 1000000 of two point five million)
   each('(\\d+)\\.(\\d+) (1(?:000)+)(?!\\d)', (a, b, z) => { const n = z.length - 1; return String(BigInt(a + b.slice(0, n).padEnd(n, '0'))) + (b.length > n ? '.' + b.slice(n) : ''); });

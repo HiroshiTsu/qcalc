@@ -6,7 +6,9 @@
   lead: 'radice quadrata di,la radice quadrata di,radice di,la radice di=√(|radice cubica di,la radice cubica di=cbrt(|seno di,il seno di=sin(|coseno di,il coseno di=cos(|tangente di,la tangente di=tan(|'
     + 'logaritmo naturale di,il logaritmo naturale di=ln(|fattoriale di,il fattoriale di=factorial(|metà di,la metà di,meta di=(1/2)×|il doppio di,doppio di=2×|il triplo di,triplo di=3×|un terzo di=(1/3)×|un quarto di=(1/4)×',
   post: 'per cento,percento=%|al quadrato,quadrato,quadrati,quadrata,quadrate=^2|al cubo,cubo,cubi,cubico,cubici=^3|fattoriale=!',
-  ones: 'un,una,uno,il,lo,la',
+  ones: 'un,una,uno,il,lo,la,l',
+  halves: 'mezzo,mezza,mezz',
+  more: 'e mezza,e mezzo',
   nums: 'due=2|tre=3|quattro=4|cinque=5|sei=6|sette=7|otto=8|nove=9|dieci=10',
   units: 'metro,metri=m|chilometro,chilometri=km|centimetro,centimetri=cm|millimetro,millimetri=mm|'
     + 'pollice,pollici=in|piede,piedi=ft|iarda,iarde=yd|miglio,miglia=mi|miglio nautico,miglia nautiche=nautical_mile|'

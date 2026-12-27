@@ -231,3 +231,18 @@ test('LW14 (SC-1) a number in words of size is one number: 1 million 200 thousan
     for (const [lang, t, want] of [['es', '1 millón 200 mil', '1200000'], ['es', '2 mil 500 por 3', '2500 × 3'], ['pt-BR', 'um milhão 200 mil', ''], ['id', '1 juta 200 ribu', '1200000'], ['fr', '2 mille 500', '2500'], ['de', '2 Milliarden 500 Millionen', '2500000000'], ['it', '2 milioni 500 mila', '2500000']] as const) { useWords(wordsOf(lang)); const e = localExpr(t); if (want) assert.equal(oneAmount(e), want, lang + ' ' + t); }
   } finally { useWords(null); }
 });
+test('LW16 one of a unit and the half of it, in each language (2.3.2, VO-4)', () => {
+  const L: Record<string, readonly (readonly [string, string])[]> = {
+    es: [['un metro en centímetros', '1 m to cm'], ['una hora en minutos', '1 h to min'], ['media hora en minutos', '0.5 h to min'], ['2 horas y media en minutos', '2.5 h to min'], ['medio millón más 1', '0.5 million + 1'], ['un dólar en euros', '1 USD to EUR']],
+    'pt-BR': [['meia hora em minutos', '0.5 h to min'], ['duas horas e meia', '2.5 h'], ['meio milhão mais 1', '0.5 million + 1'], ['meia dúzia vezes 2', '0.5 dozen × 2']],
+    fr: [['une heure en minutes', '1 h to min'], ['une demi-heure en minutes', '0.5 h to min'], ["l'heure en minutes", '1 h to min'], ['une heure et demie en minutes', '1.5 h to min'], ['un million et demi', '1.5 million']],
+    de: [['ein Meter in Zentimeter', '1 m to cm'], ['eine Stunde in Minuten', '1 h to min'], ['eine halbe Stunde in Minuten', '0.5 h to min'], ['eine halbe Million plus 1', '0.5 million + 1']],
+    it: [["un'ora in minuti", '1 h to min'], ["mezz'ora in minuti", '0.5 h to min'], ["un'ora e mezza in minuti", '1.5 h to min'], ['mezzo chilo in grammi', '0.5 kg to g']],
+    id: [['satu meter ke sentimeter', '1 m to cm'], ['setengah jam ke menit', '0.5 h to min'], ['setengah juta tambah 1', '0.5 million + 1'], ['setengah dari 60', '(1/2)×60']]
+  };
+  try {
+    for (const [lang, l] of Object.entries(L)) { useWords(wordsOf(lang)); for (const [t, want] of l) { const e = localExpr(t); assert.equal(String(forEngine(parse(e) as never)), String(forEngine(parse(want) as never)), lang + ' ' + t + ' → ' + e); } }
+    // (a name of the user's is that name: un, ein)
+    for (const [lang, n, t] of [['es', 'un', 'un metro a cm'], ['de', 'ein', 'ein Meter in cm'], ['pt-BR', 'um', 'um metro em cm']] as const) { useDefined(() => [n], () => false, () => null); useWords(wordsOf(lang)); assert.ok(!/^1 /.test(localExpr(t)), lang + ' ' + localExpr(t)); }
+  } finally { useWords(null); useDefined(null); }
+});

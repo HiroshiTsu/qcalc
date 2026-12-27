@@ -7,6 +7,8 @@
     + 'logaritmo natural de,o logaritmo natural de=ln(|fatorial de,o fatorial de=factorial(|metade de,a metade de=(1/2)×|dobro de,o dobro de=2×|triplo de,o triplo de=3×|um terço de,um terco de=(1/3)×|um quarto de=(1/4)×',
   post: 'por cento,porcento=%|ao quadrado,quadrado,quadrados,quadrada,quadradas=^2|ao cubo,cúbico,cúbicos,cubico,cubicos=^3|fatorial=!',
   ones: 'um,uma,o,a',
+  halves: 'meio,meia',
+  more: 'e meia,e meio',
   nums: 'dois=2|duas=2|três=3|tres=3|quatro=4|cinco=5|seis=6|sete=7|oito=8|nove=9|dez=10',
   units: 'metro,metros=m|quilômetro,quilômetros,quilometro,quilometros,quilómetro,quilómetros=km|centímetro,centímetros,centimetro,centimetros=cm|milímetro,milímetros,milimetro,milimetros=mm|'
     + 'polegada,polegadas=in|pé,pés=ft|jarda,jardas=yd|milha,milhas=mi|milha náutica,milhas náuticas,milhas nauticas=nautical_mile|'

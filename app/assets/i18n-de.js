@@ -5112,7 +5112,7 @@
     MNT: 'Mongolischer Tögrög', MOP: 'Macao-Pataca', MVR: 'Malediven-Rufiyaa', NPR: 'Nepalesische Rupie', OMR: 'Omanischer Rial', PKR: 'Pakistanische Rupie', QAR: 'Katar-Riyal', SAR: 'Saudi-Rial', SYP: 'Syrisches Pfund', TJS: 'Tadschikistan-Somoni', TMT: 'Turkmenistan-Manat', TWD: 'Neuer Taiwan-Dollar',
     UZS: 'Usbekistan-Sum', VND: 'Vietnamesischer Dong', YER: 'Jemen-Rial', ALL: 'Albanischer Lek', BAM: 'Bosnische Konvertible Mark', BYN: 'Belarussischer Rubel', MDL: 'Moldau-Leu', MKD: 'Nordmazedonischer Denar', RSD: 'Serbischer Dinar', RUB: 'Russischer Rubel', UAH: 'Ukrainische Hrywnja',
     AOA: 'Angolanischer Kwanza', AWG: 'Aruba-Florin', BBD: 'Barbados-Dollar', BIF: 'Burundi-Franc', BMD: 'Bermuda-Dollar', BSD: 'Bahamas-Dollar', BWP: 'Botswanischer Pula',
-    BZD: 'Belize-Dollar', CDF: 'Kongo-Franc', CRC: 'Costa-Rica-Colón', CUP: 'Kubanischer Peso', CVE: 'Kap-Verde-Escudo', DJF: 'Dschibuti-Franc', DOP: 'Dominikanischer Peso',
+    BZD: 'Belize-Dollar', CDF: 'Kongo-Franc', CRC: 'Costa-Rica-Colón', CUP: 'Kubanischer Peso', CVE: 'Cabo-Verde-Escudo', DJF: 'Dschibuti-Franc', DOP: 'Dominikanischer Peso',
     DZD: 'Algerischer Dinar', EGP: 'Ägyptisches Pfund', ERN: 'Eritreischer Nakfa', ETB: 'Äthiopischer Birr', FJD: 'Fidschi-Dollar', FKP: 'Falkland-Pfund', GHS: 'Ghanaischer Cedi',
     GIP: 'Gibraltar-Pfund', GMD: 'Gambia-Dalasi', GNF: 'Guinea-Franc', GTQ: 'Guatemaltekischer Quetzal', HNL: 'Honduras-Lempira', HTG: 'Haitianische Gourde', JMD: 'Jamaika-Dollar',
     KES: 'Kenia-Schilling', KMF: 'Komoren-Franc', KYD: 'Kaiman-Dollar', LRD: 'Liberianischer Dollar', LSL: 'Lesothischer Loti', LYD: 'Libyscher Dinar', MAD: 'Marokkanischer Dirham',

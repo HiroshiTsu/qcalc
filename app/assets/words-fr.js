@@ -6,7 +6,9 @@
   lead: 'racine carrée de,racine carree de,la racine carrée de,la racine carree de,racine de,la racine de=√(|racine cubique de,la racine cubique de=cbrt(|sinus de,le sinus de=sin(|cosinus de,le cosinus de=cos(|tangente de,la tangente de=tan(|'
     + 'logarithme naturel de,le logarithme naturel de=ln(|factorielle de,la factorielle de=factorial(|moitié de,moitie de,la moitié de,la moitie de=(1/2)×|double de,le double de=2×|triple de,le triple de=3×|un tiers de,le tiers de=(1/3)×|un quart de,le quart de=(1/4)×',
   post: 'pour cent,pourcent=%|au carré,au carre,carré,carrés,carre,carres=^2|au cube,cube,cubes=^3|factorielle=!',
-  ones: 'un,une,le,la',
+  ones: 'un,une,le,la,l',
+  halves: 'demi,un demi,une demi',
+  more: 'et demie,et demi',
   nums: 'deux=2|trois=3|quatre=4|cinq=5|six=6|sept=7|huit=8|neuf=9|dix=10',
   units: 'mètre,mètres,metre,metres=m|kilomètre,kilomètres,kilometre,kilometres=km|centimètre,centimètres,centimetre,centimetres=cm|millimètre,millimètres,millimetre,millimetres=mm|'
     + 'pouce,pouces=in|pied,pieds=ft|verge,verges=yd|mille marin,milles marins,mille nautique,milles nautiques=nautical_mile|'

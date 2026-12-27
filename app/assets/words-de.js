@@ -7,6 +7,7 @@
     + 'natürlicher logarithmus von=ln(|fakultät von=factorial(|hälfte von,die hälfte von=(1/2)×|das doppelte von=2×|das dreifache von=3×|ein drittel von=(1/3)×|ein viertel von=(1/4)×',
   post: 'prozent=%|zum quadrat,im quadrat=^2|fakultät=!',
   ones: 'ein,eine,einen,einem,einer,der,die,das,den',
+  halves: 'halbe,halber,halbes,halben,ein halber,eine halbe,ein halbes,einen halben,einer halben',
   nums: 'eins=1|zwei=2|drei=3|vier=4|fünf=5|sechs=6|sieben=7|acht=8|neun=9|zehn=10',
   units: 'meter,metern=m|kilometer,kilometern=km|zentimeter,zentimetern=cm|millimeter,millimetern=mm|quadratmeter=m^2|quadratkilometer=km^2|quadratzentimeter=cm^2|kubikmeter=m^3|kubikzentimeter=cm^3|'
     + 'zoll=in|fuß,fuss=ft|yard,yards=yd|meile,meilen=mi|seemeile,seemeilen=nautical_mile|'

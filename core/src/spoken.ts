@@ -78,12 +78,19 @@ function noArticle(t: string): string {
     if (!v) break;
     t = t.slice(0, m.index) + v + rest.slice(n.length);
   }
+  // (half an hour, two and a half hours, an hour and a half)
+  if (/half/i.test(t) && !own('a')) {
+    const num = (n: string): string => (/^an?$/i.test(n) ? '1' : /^\d/.test(n) ? n : enNumber(n)), sized = (u: string): boolean => meaningOf(u).is === 'unit' && !own(u);
+    t = t.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z\d(])/gi, (all, u: string) => (sized(u) ? '0.5 ' + u : all))
+      .replace(HALVES, (all, n: string, u: string | undefined, v: string | undefined) => { const k = num(n), w = (u || v)!; return k && sized(w) ? '(' + k + '+1/2) ' + w : all; });
+  }
   // (a mile in km, an hour in seconds, five miles in km, two hundred dollars to euros: the number of a unit, VO-4)
   return own('a') ? t : t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? '1' : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
 }
+const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(?:and +(?!a ))?' + NUMBER_WORD + ')*) +(?:([a-z]{3,}) +and +a +half|and +a +half +([a-z]{3,}))(?![a-z\\d(])', 'gi');
 const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,])(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
 const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
-const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|' + NUMBER_WORD + ')', 'i');
+const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|half|' + NUMBER_WORD + ')', 'i');
 const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
 /** 2.5 million: the point 6 places on. */
 const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).padEnd(n, '0')) + (b.length > n ? '.' + b.slice(n) : ''); };

@@ -90,7 +90,7 @@ test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the wor
   for (const [t, no] of [['1000¥の2割増し', '(1000¥−20%)'], ['八百八十四点八', '88.48'], ['五十点〇五', '50.5']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
 });
 test('SK23 the number of a unit in words, and a question about a conversion (VO-4)', () => {
-  all({ 'a mile in km': '1 mile in km', 'an hour in seconds': '1 hour in seconds', 'five miles in km': '5 miles in km', 'two hundred dollars to euros': '200 dollars to euros', 'what is a mile in km?': '1 mile in km', 'convert 5 miles to km': '5 miles to km', 'how much is 5 euros in yen': '5 euros in yen', 'three feet two inches to cm': '3 feet 2 inches to cm', 'half of a hundred': '(1/2)×100' });
+  all({ 'a mile in km': '1 mile in km', 'an hour in seconds': '1 hour in seconds', 'five miles in km': '5 miles in km', 'two hundred dollars to euros': '200 dollars to euros', 'what is a mile in km?': '1 mile in km', 'convert 5 miles to km': '5 miles to km', 'how much is 5 euros in yen': '5 euros in yen', 'three feet two inches to cm': '3 feet 2 inches to cm', 'half of a hundred': '(1/2)×100', 'half an hour in minutes': '0.5 hour in minutes', 'half a mile to km': '0.5 mile to km', 'two and a half hours in minutes': '(2+1/2) hours in minutes', 'an hour and a half in minutes': '(1+1/2) hour in minutes', '5 miles and a half': '(5+1/2) miles' });
   for (const t of ['a × 3', 'ten × 2', 'a', 'six pack', 'nine out of ten']) assert.equal(spokenExpr(t), '', t);
   assert.notEqual(typeof ofVoice('five miles in km', '6 miles in km'), 'string');
 });

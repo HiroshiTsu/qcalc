@@ -6,6 +6,7 @@
     + 'setengah dari,separuh dari=(1/2)×|dua kali lipat dari=2×|sepertiga dari=(1/3)×|seperempat dari=(1/4)×',
   post: 'persen=%|kuadrat,persegi=^2|kubik=^3|faktorial=!',
   ones: 'satu',
+  halves: 'setengah,separuh',
   nums: 'dua=2|tiga=3|empat=4|lima=5|enam=6|tujuh=7|delapan=8|sembilan=9|sepuluh=10',
   units: 'meter=m|kilometer=km|sentimeter,senti=cm|milimeter,mili=mm|inci,inchi=in|kaki=ft|yard=yd|mil=mi|mil laut=nautical_mile|'
     + 'gram=g|kilogram,kilo=kg|miligram=mg|ton=t|pon=lb|liter=L|mililiter=mL|sentiliter=cL|desiliter=dL|galon=gal|cangkir=cup|sendok makan=tbsp|sendok teh=tsp|'

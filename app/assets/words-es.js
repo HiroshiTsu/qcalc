@@ -8,6 +8,8 @@
     + 'mitad de,la mitad de=(1/2)×|doble de,el doble de=2×|triple de,el triple de=3×|un tercio de,la tercera parte de=(1/3)×|un cuarto de,la cuarta parte de=(1/4)×|negativo=−',
   post: 'por ciento,porciento,por cien=%|al cuadrado,cuadrado,cuadrados,cuadrada,cuadradas=^2|al cubo,cúbico,cúbicos,cubico,cubicos,cúbica,cúbicas=^3|factorial=!',
   ones: 'un,una,el,la',
+  halves: 'medio,media',
+  more: 'y media,y medio',
   nums: 'uno=1|dos=2|tres=3|cuatro=4|cinco=5|seis=6|siete=7|ocho=8|nueve=9|diez=10',
   units: 'metro,metros=m|kilómetro,kilómetros,kilometro,kilometros=km|centímetro,centímetros,centimetro,centimetros=cm|milímetro,milímetros,milimetro,milimetros=mm|micrómetro,micrómetros,micra,micras=µm|'
     + 'pulgada,pulgadas=in|pie,pies=ft|yarda,yardas=yd|milla,millas=mi|milla náutica,millas náuticas,milla nautica,millas nauticas=nautical_mile|'
