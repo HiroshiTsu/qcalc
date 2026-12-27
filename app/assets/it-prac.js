@@ -525,7 +525,7 @@
             blocks: [rangeBar(N.net, size, blocks, cidr(N.net, N.p)), table(head, lrows)], answer: TF('t.subnets-of.50f6a5', '{0} subnets of /{1}', '/{1} のサブネット {0} 個', G(cnt), q) + ': ' + rows.slice(0, 4).map((r) => r[1]).join(LJ()) + (cnt > 4 ? ' …' : ''), table: { head, rows, title: cidr(N.net, N.p) } };
         }
         // VLSM: "name hosts" a line (a number alone: hosts with a number for the name)
-        const want = L.map(hostLine);
+        const want = L.map((l, i) => hostLine(l, i));
         const need = want.map((w) => { let n = 0; while (2 ** n - 2 < w.h || n < 2) n++; return Object.assign(w, { bits: n, sz: 2 ** n, q: 32 - n }); });
         const order = need.slice().sort((a, b) => b.sz - a.sz || a.i - b.i);
         const total = order.reduce((t, w) => t + w.sz, 0);

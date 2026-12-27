@@ -39,6 +39,7 @@ const HAND = {
   '0490-tools-2.js': 1, // the cards of trigonometry: sin(…) alone, in radians
   'cas.js': 1, // what Giac is given: its own names
   'functions.ts': 1, // the list
+  'write.ts': 1, // arcsinh is the engine's arsinh: the six with arc … h, one rule for the ending, no list of the readers (2.3.1)
   'tree.ts': 1 // Asinωt, AcosB: A times the wave, or the inverse function as a keyboard begins it with a capital: of these three only (2.3.1, U-07: asked)
 };
 test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {

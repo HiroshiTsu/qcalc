@@ -117,6 +117,8 @@ const KEPT = {
   '0290 series[jb.si].rim': 'not a cache: the rims of this drawing',
   '0290 series[b].rim': 'not a cache: the rims of this drawing',
   '0330 headCache': 'only when every size has a value (PG-4)',
+  '0380 nearNames.of': 'not a cache: the mark ± of a name as it was before (HC-1), with its value; read against the values of the engine, and of no effect when the value is another',
+  '0380 lineDefs.of': 'no answer (failed): returned before it (HC-1)',
   '0380 tempFuncs': 'not a cache: a function the user defined, after the engine took it',
   '0460 memo().lines': 'not a cache: the line typed',
   '0460 TB.calc': 'no answer: not kept; too long: kept the second time (PG-3)',
