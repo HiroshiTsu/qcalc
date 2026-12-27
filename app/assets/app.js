@@ -10485,7 +10485,7 @@
       if (u.t === 'neg') return basicOf(u.a, top);
       if (u.t === 'mul') { const v = u.a.filter((f) => !isConst(f)); return v.length === 1 && basicOf(v[0], top) && !(top && v[0].t === 'add'); }
       if (u.t === 'div' && isConst(u.b)) return basicOf(u.a, top);
-      if (!top) { const p = poly(u); if (p) return true; }
+      if (!top && u.t !== 'pow') { const p = poly(u); if (p) return true; } // ((2.3.1, SD-2) not (2x + 1)²: the chain rule)
       return false;
     }
     // the derivative of such a function
@@ -10493,7 +10493,7 @@
       if (isConst(u)) return N(0);
       if (u.t === 'x') return N(1);
       if (u.t === 'pow' && u.a.t === 'x') { const n = u.b; if (n.t === 'n') return qz(qa(n.q, [-1, 1])) ? N(n.q) : Mul([N(n.q), Pow(X(), N(qa(n.q, [-1, 1])))]); return Mul([n, Pow(X(), Add([n, N(-1)]))]); }
-      if (u.t === 'pow') return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
+      if (u.t === 'pow' && isConst(u.a)) return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
       if (u.t === 'fn') return { sin: () => Fn('cos', X()), cos: () => Neg(Fn('sin', X())), tan: () => Div(N(1), Pow(Fn('cos', X()), N(2))), ln: () => Div(N(1), X()), sqrt: () => Div(N(1), Mul([N(2), Fn('sqrt', X())])) }[u.f]();
       if (u.t === 'neg') return Neg(basic(u.a));
       if (u.t === 'mul') return Mul(u.a.map((f) => (isConst(f) ? f : basic(f))));
