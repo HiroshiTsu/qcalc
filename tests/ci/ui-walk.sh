@@ -64,9 +64,13 @@ ui itunits231
 ui orwords231
 ui leftover231
 ui last3-231
+# ((2.3.1, LB-1, LB-2) a line of the history that defines something, edited)
+ui defedit231
+run histwalk231 node tests/ui/test-histwalk231.js "$BASE" --seeds "${HW_SEEDS:-1-6}"
 ui namerace231
 ui bigicons231
 ui hiddenwide231
+ui histundo231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231
 # ((2.3.1, WA-11) the search of Tools in the 10 languages)

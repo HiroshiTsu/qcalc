@@ -683,6 +683,8 @@
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        // ((2.3.1, LB-2) ans + #1 is 9.42…, not "π + ans ≈ 9.42…"
+        { const t = typeof r.result === 'string' ? QalcCore.answer.withoutAns(r.result) : r.result; if (t !== r.result) { r.result = t; r.approx = true; } }
         if (typeof r.parsed === 'string') r.parsed = QalcCore.write.valuesRead(QalcCore.angles.anglesTyped(r.parsed), String(p.expr)); // (arcsin(0.5) + 30° goes with one unit: AN-1; #1π: 5 × pi, not (1 × 5) × pi; D-195)
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
@@ -5974,7 +5976,7 @@
     announce(entry);
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
-    definitionMade(r, expr, rx ? rx.expr : expr);
+    definitionMade(r, expr, rx ? rx.expr : expr, entry);
     startupMark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
@@ -6185,7 +6187,7 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map(), near: new Set(), spread: false }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map(), near: new Set(), spread: false, lines: /** @type {any} */ (null) }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one; lines: which line of the history defined them, 0380) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
@@ -6214,6 +6216,7 @@
     definedVars.spread = Array.from(definedVars.values.values()).concat((r.functions || []).map((f) => f.expr), tempFuncs.entries().map((x) => x[1].expr)).some((t) => /±|uncertainty|interval/.test(String(t))); // await-ok: the engine answers in order: the answer of the newest request comes last
     // (what was written with the names of before is old from here on, not from when they were asked for: c, the speed of light, written between c := 3 and this answer, stayed that)
     if (named() !== before) Bridge.fresh.defsChanged(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    definedVars.lines.read(); // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
   // ((2.3.0, NG-578) the names made of an approximate line, a := #1 of 0.84147 with 5 digits: their ± says only how far the digits are right, which the engine does not keep. Kept with the
@@ -6250,7 +6253,9 @@
     out.push(cur.trim());
     return depth || q ? null : out;
   }
-  function definitionMade(r, expr, sent) {
+  // ((2.3.1, LB-1) what the engine has just been given as a definition, kept by the page: the expression of a function (f(3) is written out with it when the
+  // user's own a, or a sum, is in it) and how near a variable is. The one place, after = and for a line of the history: { name, kind, was }, or null
+  function definitionKept(r, expr, sent, h) {
     // (the engine writes save(2, 'k', "Temporary", 'k') for k := 2, save(5 centimeters, 'r', "Temporary", 'r', 1) or
     // save(5, 'x', "Temporary", "", 1) for r = 5 cm and x = 5, and save(x² + 1, "f(x)") for f(x) := x² + 1: the name is
     // always the second argument, in single or double quotes. 1.15.0: until then a third argument was looked for,
@@ -6259,7 +6264,7 @@
     // ((2.3.1, D-184) a long one comes back cut, save(1111…: the name as it was typed. It was not in the list of the names, and k19 + 1 after 3,000 digits was said to be unknown)
     const typed = QalcCore.names.defines(expr), args = saveArgs(r.parsed) || (typed && /^\s*save\(/.test(r.parsed) ? [typed.body, "'" + typed.name + (typed.args === null ? '' : '(' + typed.args + ')') + "'"] : null);
     const nm = args && args.length >= 2 ? /^(['"])(.+)\1$/.exec(args[1]) : null;
-    if (!nm) return;
+    if (!nm) return null;
     const fm = /^\s*([^\s(]+)\s*\(/.exec(nm[2]);
     const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
@@ -6270,6 +6275,13 @@
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
+    definedVars.lines.keep(name, h, expr, kind === 'function');
+    return { name, kind, was };
+  }
+  function definitionMade(r, expr, sent, h) {
+    const d = definitionKept(r, expr, sent, h);
+    if (!d) return;
+    const { name, kind, was } = d;
     if (kind === 'variable' && was && !was.temporary) keepSaved(name);
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
@@ -8621,7 +8633,7 @@
     return (own.work = (async () => {
       for (const n of new Set(lineRefs(h.expr))) if (n !== '?' && n < h.n && (depth || 0) < 4) await knowSure(history.find((x) => x && x.n === n), prec, (depth || 0) + 1);
       const rx = editRefs(h.expr, h, prec), ex = QalcCore.asks.unbased(String(rx.expr || ''));
-      if (rx.error || rx.hidden || !history.includes(h)) return;
+      if (rx.error || rx.hidden || rx.past || !history.includes(h)) return;
       const o = engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' });
       const r = await lineAgain(ex, o, 1500), got = came(r) ? QalcCore.width.bare(approxDecimal(String(r.input || r.result), true)) : '';
       if (whole) {
@@ -9644,7 +9656,8 @@
     // line in degrees with the unit of now
     const rx = editRefs(h.expr, history.indexOf(h) >= 0 ? h : null);
     // ((DL-a) nor when an ans is hidden in a word of it: 5, ansπ, 100 showed 100π for the line ansπ)
-    if (!rx.error && !rx.hidden && !QalcCore.asks.unsure(rx.expr)) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
+    // ((2.3.1, LB-3) nor when a name in it has another definition now
+    if (!rx.error && !rx.hidden && !rx.past && !QalcCore.asks.unsure(rx.expr)) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
     R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;
@@ -10238,7 +10251,7 @@
       if (b.t === 'I' || b.t === 'Iu') return ' ';
       if ((a.t === 'div' && !hasX(a)) || (b.t === 'div' && !hasX(b) && a.t !== 'x')) return ' × '; // ((1.22.0, 8) (2 / 3) × (9 / 4))
       if (a.t === 'D' || b.t === 'D') return dot;
-      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n' && !hasX(b.b)) ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
+      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n') ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
       if (fnLike(a)) return b.t === 'add' || b.t === 'neg' || (b.t === 'pow' && b.a.t === 'add') ? dot : ' ';
       if (fnLike(b)) return ' ';
       if (b.t === 'n') return ' × ';
@@ -10485,7 +10498,7 @@
       if (u.t === 'neg') return basicOf(u.a, top);
       if (u.t === 'mul') { const v = u.a.filter((f) => !isConst(f)); return v.length === 1 && basicOf(v[0], top) && !(top && v[0].t === 'add'); }
       if (u.t === 'div' && isConst(u.b)) return basicOf(u.a, top);
-      if (!top) { const p = poly(u); if (p) return true; }
+      if (!top && u.t !== 'pow') { const p = poly(u); if (p) return true; } // ((2.3.1, SD-2) not (2x + 1)²: the chain rule)
       return false;
     }
     // the derivative of such a function
@@ -10493,7 +10506,7 @@
       if (isConst(u)) return N(0);
       if (u.t === 'x') return N(1);
       if (u.t === 'pow' && u.a.t === 'x') { const n = u.b; if (n.t === 'n') return qz(qa(n.q, [-1, 1])) ? N(n.q) : Mul([N(n.q), Pow(X(), N(qa(n.q, [-1, 1])))]); return Mul([n, Pow(X(), Add([n, N(-1)]))]); }
-      if (u.t === 'pow') return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
+      if (u.t === 'pow' && isConst(u.a)) return u.a.t === 'e' ? u : Mul([u, Fn('ln', u.a)]);
       if (u.t === 'fn') return { sin: () => Fn('cos', X()), cos: () => Neg(Fn('sin', X())), tan: () => Div(N(1), Pow(Fn('cos', X()), N(2))), ln: () => Div(N(1), X()), sqrt: () => Div(N(1), Mul([N(2), Fn('sqrt', X())])) }[u.f]();
       if (u.t === 'neg') return Neg(basic(u.a));
       if (u.t === 'mul') return Mul(u.a.map((f) => (isConst(f) ? f : basic(f))));
@@ -11813,7 +11826,14 @@
     // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
-    rx.own = () => (rx.hidden ? ownAns(expr, h, prec) : Promise.resolve(null)); // (DL-b)
+    // ((2.3.1, LB-3) past: a name in it has another definition now than at the line (price := 200 below it, or QCalc was closed since)
+    rx.past = i >= 0 && namesPast(i, namesOf(expr, i)).length > 0;
+    rx.own = async () => { // (DL-b)
+      const a = rx.hidden ? await ownAns(expr, h, prec) : null;
+      if (a === false || !rx.past) return a;
+      const named = async (f) => { const was = new Map(); try { await giveNames(history.indexOf(h), namesOf(expr, history.indexOf(h)), was); return await f(); } finally { await namesBack(was); } }; // cache-ok: work (one question)
+      return a ? (f) => a(() => named(f)) : (f) => heldFor(() => named(f));
+    };
     return rx;
   }
   // ((2.2.1, fix/undo-words-221, DL-b, the owner's decision of 12-22) the line h (its text e) worked out with the ans the engine reads inside a word
@@ -11826,11 +11846,15 @@
     const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p, h) : null;
     if (!t) return false;
     return async (f) => {
-      await Bridge.eqDone(); // ((NG-736)
-      let done = () => { };
-      Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
-      try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
+      return heldFor(async () => { try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); } });
     };
+  }
+  // f, with what uses ans waiting for it ((NG-736)
+  async function heldFor(f) {
+    await Bridge.eqDone();
+    let done = () => { };
+    Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+    try { return await f(); } finally { done(); }
   }
   // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
   // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
@@ -11903,10 +11927,21 @@
   // whether another line goes on from h (its #n, its ans)
   const usedBelow = (h) => history.some((x, k) => x !== h && !x.tool && (lineRefs(String(x.expr || '')).includes(h.n) || QalcCore.lex.lineUses(String(x.expr || ''), x.uses).ans.some((d) => history[ansIdx(k, d)] === h)));
   // soon: see withGiac
-  async function recalcLine(i, expr, soon) {
+  // ((2.3.1, LB-3) with the names as they were at the line. was: those given to the engine for it, for the one who works out several lines and gives them back after the last;
+  // without it they are given back here
+  async function recalcLine(i, expr, soon, was) {
+    const target = history[i], dn = defName(expr), past = /** @type {any} */ (was || new Map()); // cache-ok: work (this line)
+    try {
+      // (what the engine has is asked first, and again after a line without an answer: stopped, or out of time, it has started again and has none of the names)
+      if (!past.read) { past.read = true; await definedVars.lines.again(); }
+      await giveNames(i, QalcCore.lex.lineUses(QalcCore.names.rightOf(expr), await usesNow(target, expr)).names, past);
+      if (dn && !past.has(dn)) past.set(dn, definedVars.lines.had(dn, isFunction(expr))); // await-ok: of this line alone
+      return await recalcNamed(history.indexOf(target), expr, soon, target, past);
+    } finally { if (!was) await namesBack(past); }
+  }
+  async function recalcNamed(i, expr, soon, target, past) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
-    // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
-    const target = history[i];
+    // (target: ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place)
     if (lineRefs(expr).length || QalcCore.lex.ansIn(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
@@ -11923,6 +11958,9 @@
     let r;
     try {
       r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
+      await definedVars.lines.by(r, expr, ex, target); // ((2.3.1, LB-1)
+      if (!came(r)) past.read = false; // await-ok: of this work alone
+      if (came(r) && defName(expr) && defAbove(defName(expr), history.length) <= i) past.delete(defName(expr)); // (its own definition stays, when no line below has another one)
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
@@ -11964,6 +12002,53 @@
     }
     return true;
   }
+  // ((2.3.1, LB-3 to LB-5, the reviewer's rule of 12-27 14:1x) a line worked out again has the names as they were at that line: price := 100, n := 3, price × n, price := 200, and n
+  // edited to 4: the line is 400, not the 800 of the price of now. The engine has one definition of a name, so it is given those that the lines above have, and after it the ones of
+  // before. Until then the names of now were taken, or, when QCalc had been closed since, none (a × n was "4 a", four ares), with no word
+  // the newest line above place `to` that defines nm, or −1; the names a line goes on from
+  const defAbove = (nm, to) => { for (let j = to - 1; j >= 0; j--) if (defName(history[j].expr) === nm) return j; return -1; };
+  const usedNames = (h) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(h.expr)), h.uses).names;
+  const namesOf = (e, i) => QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[i] && history[i].expr === e ? history[i].uses : null).names;
+  const isFunction = (e) => { const d = QalcCore.names.defines(String(e)); return !!d && d.args !== null; };
+  // ((2.3.1, HC-2) the names in the definition of line k; of one that goes on from itself (total := total + 1) also those of the definition above it, total := rate × 2: the engine
+  // has it as rate × 2 + 1. Until then rate was not seen in it: total × 10 above rate := 8, edited, was worked out with 8, and a line below was not asked about when rate := 8 was edited
+  function usedInDef(k, nm) {
+    const u = usedNames(history[k]).slice(), up = u.indexOf(nm) >= 0 ? defAbove(nm, k) : -1;
+    return u.filter((x) => x !== nm).concat(up >= 0 ? usedInDef(up, nm) : []);
+  }
+  // the names used at place i, also by the definitions above it (b := a + 1 is that a), as [name, the line that defines it there], what a definition needs before it
+  function namesAt(i, used) {
+    const seen = new Set(), out = []; // cache-ok: work (one line)
+    const add = (l) => { for (const nm of l) if (!seen.has(nm)) { seen.add(nm); const k = defAbove(nm, i); if (k >= 0) { add(usedInDef(k, nm)); out.push([nm, k]); } } };
+    add(used);
+    return out;
+  }
+  // (the names whose definition at place i is another one than the engine has now)
+  const namesPast = (i, used) => namesAt(i, used).filter(([nm, k]) => !definedVars.lines.has(nm, history[k]));
+  // the definition of line k given to the engine; was: name → what the engine had before, kept once. a := a + 1 goes on from the a above it, or, with none, is what the line gave
+  // (until then it was worked out from the a of now, which is that line's own: 5, a := a + 1 and line 1 edited to 50 left a at 52)
+  async function giveLine(nm, k, was) {
+    const h = history[k], fn = isFunction(h.expr);
+    if (!was.has(nm)) was.set(nm, definedVars.lines.had(nm, fn));
+    let e = String(h.expr), at = /** @type {any} */ ({ h });
+    if (!fn && usedNames(h).indexOf(nm) >= 0) {
+      const up = defAbove(nm, k);
+      if (up >= 0) { if (!definedVars.lines.has(nm, history[up])) await giveLine(nm, up, was); } else if (lineUsable(h)) { e = nm + ' := #' + h.n; at = { own: h.n + 1 }; }
+    }
+    const rx = resolveRefs(e, at);
+    // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
+    if (rx.error || !history.includes(h)) return;
+    await definedVars.lines.by(await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(h), timeout: timeLimit() * 1000 }), String(h.expr), rx.expr, h);
+  }
+  const giveNames = async (i, used, was) => { for (const [nm, k] of namesPast(i, used)) if (!definedVars.lines.has(nm, history[k])) await giveLine(nm, k, was); };
+  // the names of was as they were before (one the engine did not have, or cannot be given so: as its newest line has it)
+  async function namesBack(was) {
+    for (const [nm, w] of Array.from(was)) {
+      was.delete(nm);
+      const k = (await definedVars.lines.back(nm, w)) ? -1 : defAbove(nm, history.length);
+      if (k >= 0 && !definedVars.lines.has(nm, history[k])) await giveLine(nm, k, new Map());
+    }
+  }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
   // changed line defines (until a line defines it again)
   // ((T2b-2, T2b-3) the lines below with a word in which the engine may read more and no answer of the engine yet (ask): asked first, then
@@ -11980,6 +12065,12 @@
     const changed = new Set([i]), list = [];
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
+    // ((2.3.1, LB-5) a name above that goes on from a changed one has another value with it: f(x) := a x, a := 5, f(3), and a edited to 6: f(3) is 18. It stayed 15, with no
+    // question. defs: name → the names its definition uses, as of the line looked at
+    const defs = new Map(); // cache-ok: work (one edit)
+    const alsoLive = () => { for (let more = true; more;) { more = false; for (const [nm, l] of defs) if (!names.has(nm) && l.some((x) => names.has(x))) { names.add(nm); more = true; } } };
+    for (let j = 0; j < i; j++) { const dn = defName(history[j].expr); if (dn) defs.set(dn, usedInDef(j, dn)); }
+    if (names.size) alsoLive();
     for (let j = i + 1; j < history.length; j++) {
       // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
       // worked out again when budget changes, nor the lines that go on from it. ((2.2.1 stage 4, K7) the names as the core reads them
@@ -11990,7 +12081,8 @@
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
-      if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
+      if (dn) defs.set(dn, used.filter((x) => x !== dn).concat(used.indexOf(dn) >= 0 ? defs.get(dn) || [] : []));
+      if (dep) { changed.add(j); list.push(j); if (dn) { names.add(dn); alsoLive(); } } else if (dn) names.delete(dn);
     }
     return list;
   }
@@ -11998,17 +12090,19 @@
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
   // again (until then the newest line, which may be a line of a tool)
   const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
-  async function engineAsHistory(ansChanged, names, held) {
+  // was: the names given to the engine for the lines worked out again (recalcLine): those that are not of names are given back
+  async function engineAsHistory(ansChanged, names, held, was = new Map()) {
     if (ansChanged === true && !held) { const x = history[ansNowIndex()]; await Bridge.eqDone(); ansChanged = isAnsNow(x); } // ((NG-736) held: the caller holds every = itself
     const k = ansChanged ? ansNowIndex() : -1;
     if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
+    if (names.size || was.size) await definedVars.lines.again(); // (the engine may have started again: Stop)
     for (const nm of names) {
-      let k = -1;
-      for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
-      // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-      const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
-      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
+      const k = defAbove(nm, history.length), had = was.get(nm) || (k >= 0 ? definedVars.lines.had(nm, isFunction(history[k].expr)) : null);
+      if (k >= 0 && ((had && had.fn) || !definedVars.lines.has(nm, history[k]))) await giveLine(nm, k, was); // (a function is in no list of the engine: always)
+      if (had && had.d && !had.fn && !had.temp) await definedVars.lines.saved(nm); // ((2.3.1, LB-1) a saved one stays saved, with the value of the line, as after =)
+      was.delete(nm);
     }
+    await namesBack(was);
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
   function redrawEntries(set) {
@@ -12097,10 +12191,10 @@
   // pressed meanwhile was right, and the ans of the line edited was given to the engine after it: ans × 1 was then 19 with no word
   async function heldHistEdit(h, s, raw, typed, fg) {
     let done = null;
-    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); } };
-    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { hold.off(); }
+    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); }, was: new Map() };
+    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { await namesBack(hold.was); hold.off(); }
   }
-  async function applyHistEdit(h, s, raw, typed, fg, hold = { on() { }, off() { } }) { // await-ok(11): part of = (committing): after its wait it checks the line edited and the field's lane
+  async function applyHistEdit(h, s, raw, typed, fg, hold = { on() { }, off() { }, was: new Map() }) { // await-ok(11): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -12208,7 +12302,7 @@
             failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
-          const e0 = d.expr, n = await recalcLine(j, e0);
+          const e0 = d.expr, n = await recalcLine(j, e0, undefined, hold.was);
           if (!history.includes(d)) continue;
           // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
           // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
@@ -12231,7 +12325,7 @@
         revealHistLine(h);
       }
     }
-    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true, hold.was);
     hold.off();
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
@@ -12257,6 +12351,7 @@
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
+        definedVars.lines.forget(touched); // ((2.3.1, HC-1) their values are those of the edit)
         await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
       } });
   }
@@ -25924,8 +26019,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     v = QalcCore.vars.unitsBeside(normalizeExpr(v)); // ((2.3.0, NG-364) with m := 2 a side of 3 m was 6, without a word)
     v += ')'.repeat(scanBox(v).open); // a "(" that was not closed
     unit = unit && QalcCore.vars.unitsKept(unit);
-    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit})`;
-    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${v} ${unit}^2)`; // (an area, 1.11.0)
+    // ((GE-1, 2.3.1) an expression in brackets of its own: with "m", 1 + 1/2 went as 1 + 1/2 m and 3 / 2 as 3 ÷ (2 m), so that the volume in L and the area in cm² were
+    // none ("—"), the heads of a tank typed by its diameter (3 / 2) too, and the line kept in the history had another value than the one shown)
+    const whole = /^[\d.]+$/.test(v) ? v : `(${v})`;
+    if (!kind && unit && !QalcCore.box.unitWords(v).length) return `(${whole} ${unit})`;
+    if (kind === 'a2' && unit && !QalcCore.box.unitWords(v).length) return `(${whole} ${unit}^2)`; // (an area, 1.11.0)
     return /^[\d.]+$/.test(v) ? v : `(${v})`;
   }
   // A size that is not a plain number (√2, 1/3, 2 cm, −2, abc): the engine works it out. It must
@@ -27822,6 +27920,38 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
     if (e) toast(e, 4000);
   }
+  // ((2.3.1, LB-3) which line of the history gave the engine the definition that it has of a name: { h, expr, fn, now }. now: the definition as the engine has it, read with the next
+  // list of the names: another one since (typed, changed in Lists, gone with the engine), and it is no more the one of that line
+  const lineDefs = definedVars.lines = {
+    of: new Map(), // cache-ok: state (the definitions the engine has)
+    now: (nm, fn) => { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm); return d && (fn && tempFuncs.has(nm) ? d : fn ? d.expr : d.value); },
+    keep(nm, h, expr, fn) { if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null }); else lineDefs.of.delete(nm); },
+    read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
+    has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
+    // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
+    // that of the edit, in new lines and in lines worked out again, under a history that looked as before)
+    forget(names) { for (const nm of names) lineDefs.of.delete(nm); },
+    // (a line of the history, edited, worked out again with the one above it, or its definition given to the engine again: the names are read before anything
+    // is worked out with them. Until then f(x) := a x edited to a x + 100 left f(3) at 6, in new lines too, and 5 m stayed 5 m after k := 2 was edited to m := 3; LB-1)
+    async by(r, expr, sent, h) {
+      if (!QalcCore.answer.came(r) || !definitionKept(r, expr, sent, h)) return;
+      Bridge.fresh.defsChanged(); await refreshDefined();
+    },
+    saved: (nm) => keepSaved(nm), again: () => refreshDefined(),
+    // what the engine has of a name, and given back: false when it had none, or when it cannot be given so (a text or a date, in quotes)
+    had(nm, fn) { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm) || null; return { fn, d, now: lineDefs.now(nm, fn), near: nearNames.of[nm], temp: fn ? tempFuncs.has(nm) : !!d && !!d.temporary, line: lineDefs.of.get(nm) }; },
+    async back(nm, w) {
+      if (!w.d) return false;
+      if (lineDefs.now(nm, w.fn) === w.now) return true;
+      const failed = await defineAgain(w.fn ? 'function' : 'variable', nm, w.d.sig || (w.fn ? nm + '(x)' : nm), w.fn ? w.d.expr : w.d.value, w.temp, true);
+      if (w.fn) { if (w.temp) tempFuncs.set(nm, w.d); else tempFuncs.delete(nm); } // await-ok: after the engine's answer to this definition, in the order sent
+      else if (w.near !== undefined) { nearNames.of[nm] = w.near; store.persist('qalc.near', nearNames.of); } // await-ok: after the engine's answer to this definition, in the order sent
+      Bridge.fresh.defsChanged(); await refreshDefined();
+      if (failed || (!w.fn && lineDefs.now(nm, false) !== w.now)) return false;
+      if (w.line) lineDefs.of.set(nm, w.line); // await-ok: after the engine's answer to this definition, in the order sent
+      return true;
+    }
+  };
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
     const r = await userDefs();
@@ -31147,45 +31277,42 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     function centered(b, m) { return (x) => { const u = x - m; return b.reduceRight((acc, v) => acc * u + v, 0); }; }
     // ((2.3.1, T-15) seen: the equation shown (10 digits), asked the same: near x = 1000002 the constant 500,000,300,005 was shown 500,000,300,000, and the
     // equation gave 0.2 at a point of 5.2; then it is shown in (x − m) too
-    function polyExpr(b, m, exX, fx, seen) {
-      const f = centered(b, m), tol = (seen ? 1e-6 : 1e-9) * yr;
-      if (xs.every((x) => Math.abs(fx(x) - f(x)) <= tol)) return exX;
-      const sh = '(x − ' + (seen ? toDisplay(String(m)) : String(m)).replace('-', '−') + ')';
-      let t = '';
-      for (let j = b.length - 1; j >= 0; j--) {
-        if (b[j] === 0) continue;
-        const term = j === 0 ? '' : j === 1 ? sh : sh + (seen ? ['', '', '²', '³', '⁴'][j] : '^' + j), v = b[j], neg = v < 0, a = seen ? N(Math.abs(v)) : approxExpr(Math.abs(v));
-        t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term ? (a === '1' ? term : a + (seen ? ' ' : ' × ') + term) : a);
+    // ((fix/more-7-231) P: a polynomial worked out exactly (QalcCore.fit). Neither form gives its values with the digits as written when one x is far from the others (x = 1, 2, 3, 4, 1000):
+    // then the one in x, with as many digits as its largest term needs)
+    function polyExpr(b, m, exX, fx, seen, P) {
+      const f = P ? P.f : centered(b, m), tol = (seen ? 1e-6 : 1e-9) * yr, ok = (g) => xs.every((x) => Math.abs(g(x) - f(x)) <= tol);
+      if (ok(fx)) return exX;
+      const sum = (term, text) => {
+        let t = '';
+        for (let j = b.length - 1; j >= 0; j--) {
+          const [neg, a] = text(j);
+          if (a) t += (t ? (neg ? ' − ' : ' + ') : neg ? '−' : '') + (term(j) ? (a === '1' ? term(j) : a + (seen ? ' ' : ' × ') + term(j)) : a);
+        }
+        return t || '0';
+      };
+      const power = (sh) => (j) => (j === 0 ? '' : j === 1 ? sh : sh + (seen ? ['', '', '²', '³', '⁴'][j] : '^' + j));
+      if (P && !ok(centered(b.map(seen ? digits10 : written), m))) {
+        const most = Math.max(...P.c.map((v, j) => Math.abs(v) * Math.pow(xmax, j))), n = Math.min(40, Math.max(12, Math.ceil(Math.log10(most / tol)) + 2)); // num-ok: count (digits)
+        return sum(power('x'), (j) => {
+          const t = P.text(j, n), s = t.replace('-', ''), z = /^0\.(0{5,})([1-9])(\d*)$/.exec(s); // (0.00000785… is 7.85… × 10^−6)
+          return [t[0] === '-', s === '0' ? '' : !seen ? s : z ? toDisplay(z[2] + (z[3] ? '.' + z[3] : '')) + ' × 10^−' + (z[1].length + 1) : toDisplay(s)];
+        });
       }
-      return t || '0';
+      return sum(power('(x − ' + (seen ? toDisplay(String(m)) : String(m)).replace('-', '−') + ')'), (j) => [b[j] < 0, b[j] === 0 ? '' : seen ? N(Math.abs(b[j])) : approxExpr(Math.abs(b[j]))]);
     }
-    // quadratic, in u = x − mean (for exact sums), then written in x
-    const distinct = new Set(xs).size;
-    if (distinct >= 3) {
-      const n = xs.length, m = xs.reduce((s, x) => s + x, 0) / n, S = [0, 0, 0, 0, 0], T = [0, 0, 0];
-      for (let i = 0; i < n; i++) { const u = xs[i] - m; let p = 1; for (let k = 0; k <= 4; k++) { S[k] += p; if (k <= 2) T[k] += p * ys[i]; p *= u; } }
-      const A = [[S[0], S[1], S[2], T[0]], [S[1], S[2], S[3], T[1]], [S[2], S[3], S[4], T[2]]];
-      for (let i = 0; i < 3; i++) {
-        let piv = i;
-        for (let j = i + 1; j < 3; j++) if (Math.abs(A[j][i]) > Math.abs(A[piv][i])) piv = j;
-        [A[i], A[piv]] = [A[piv], A[i]];
-        for (let j = 0; j < 3; j++) if (j !== i) { const q = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= q * A[i][k]; }
-      }
-      const c0 = A[0][3] / A[0][0], c1 = A[1][3] / A[1][1], c2 = A[2][3] / A[2][2];
-      const p2 = snap(c2, 2), p1 = snap(c1 - 2 * c2 * m, 1), p0 = snap(c0 - c1 * m + c2 * m * m, 0), fx = (x) => (written(p2) * x + written(p1)) * x + written(p0), f = centered([c0, c1, c2], m);
-      const [sh, ex] = lead(p2, 'x²', signed(p1, 'x') + signed(p0, ''), signedE(p1, 'x') + signedE(p0, ''));
-      if ([p0, p1, p2].every(isFinite)) out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), 'y = ' + polyExpr([c0, c1, c2], m, sh, (x) => (digits10(p2) * x + digits10(p1)) * x + digits10(p0), true), polyExpr([c0, c1, c2], m, ex.replace('x²', 'x^2'), fx), f, statR2(xs, ys, f)]);
-    } else out.push(['quad', tr('t.quadratic.0691e7', 'Quadratic', '2 次式'), tr('t.needs-three-different-x.d2b57b', 'needs three different x', '異なる x が 3 つ必要です')]);
-    // (1.16.0) polynomials of degree 3 and 4 (choosing them above the results is QCalc Pro: PRO_GATES.stats_fit)
-    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'];
-    for (const [key, d, name] of [['cubic', 3, tr('t.cubic.7a120f', 'Cubic', '3 次式')], ['quartic', 4, tr('t.quartic.71eb48', 'Quartic', '4 次式')]]) {
-      const c0 = distinct > d ? statPoly(xs, ys, d) : null;
-      if (!c0) { out.push([key, name, distinct > d ? tr('t.cannot-be-worked-out-for.b425a0', 'cannot be worked out for these values', 'この値では求められません') : trf('t.needs-different-x.9c15dc', 'needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
-      const inU = c0.b, mid = c0.m, c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = centered(inU, mid); // (B-10 R4-07; I-08 N2-01 as written)
+    // polynomials of degree 2, and (1.16.0) 3 and 4 (choosing those above the results is QCalc Pro: PRO_GATES.stats_fit), worked out exactly (QalcCore.fit); written in x, or in x − mean
+    const SUP = ['', 'x', 'x²', 'x³', 'x⁴'], POW = ['', 'x', 'x^2', 'x^3', 'x^4'], distinct = new Set(xs).size, D = QalcCore.numbers.decOf, XD = xs.map(D), YD = ys.map(D);
+    for (const [key, d, name] of [['quad', 2, tr('t.quadratic.0691e7', 'Quadratic', '2 次式')], ['cubic', 3, tr('t.cubic.7a120f', 'Cubic', '3 次式')], ['quartic', 4, tr('t.quartic.71eb48', 'Quartic', '4 次式')]]) {
+      const F = distinct > d && XD.concat(YD).every(Boolean) ? QalcCore.fit.polyFit(XD, YD, d) : null;
+      const mid = xs.reduce((s, x) => s + x, 0) / xs.length, at = (m) => Array.from({ length: d + 1 }, (_, k) => Number(F.coef(k, D(m), 25))); // num-ok: approx (a coefficient, from its exact value)
+      const c0 = F ? at(0) : [NaN], inU = F && isFinite(mid) ? at(mid) : [NaN];
+      if (!c0.concat(inU).every(isFinite)) { out.push([key, name, distinct > d ? tr('t.cannot-be-worked-out-for.b425a0', 'cannot be worked out for these values', 'この値では求められません') : d === 2 ? tr('t.needs-three-different-x.d2b57b', 'needs three different x', '異なる x が 3 つ必要です') : trf('t.needs-different-x.9c15dc', 'needs {0} different x', '異なる x が {0} 個必要です', d + 1)]); continue; }
+      const c = c0.map((v, k) => snap(v, k)), fx = (x) => c.reduceRight((acc, v) => acc * x + written(v), 0), f = (x) => { const X = D(x); return X ? Number(F.at(X)) : NaN; }; // num-ok: approx (the value for the screen, from the exact one)
+      const P = { f, c, text: (k, n) => (c[k] === 0 ? '0' : F.coef(k, D(0), n)) };
       let rest = '', restE = '';
       for (let k = d - 1; k >= 0; k--) { rest += signed(c[k], SUP[k]); restE += signedE(c[k], POW[k]); }
       const [sh, ex] = lead(c[d], SUP[d], rest, restE);
-      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx), f, statR2(xs, ys, f)]);
+      out.push([key, name, 'y = ' + polyExpr(inU, mid, sh, (x) => c.reduceRight((acc, v) => acc * x + digits10(v), 0), true, P), polyExpr(inU, mid, c[d] ? ex.replace(SUP[d], POW[d]) : ex, fx, false, P), f, statR2(xs, ys, f)]);
     }
     const ypos = ys.every((y) => y > 0), xpos = xs.every((x) => x > 0);
     // ((2.1.0, fix/stats-review6, B-10 R6-08) the exponential and the power found as lines on the logarithms are worked out around the
@@ -32605,27 +32732,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (i < 0) return binStep(w, 0);
     i += dir;
     return i < 0 ? 5 * p / 10 : i > 3 ? 2 * p * 10 : steps[i] * p;
-  }
-  // a polynomial of degree d by least squares in u = x − mean, written again in x: the coefficients c[0] + c[1] x + …
-  function statPoly(xs, ys, d) {
-    const n = xs.length, m = xs.reduce((s, x) => s + x, 0) / n, N = d + 1, S = new Array(2 * d + 1).fill(0), T = new Array(N).fill(0);
-    for (let i = 0; i < n; i++) { const u = xs[i] - m; let p = 1; for (let k = 0; k <= 2 * d; k++) { S[k] += p; if (k < N) T[k] += p * ys[i]; p *= u; } }
-    const A = [];
-    for (let i = 0; i < N; i++) { const r = []; for (let j = 0; j < N; j++) r.push(S[i + j]); r.push(T[i]); A.push(r); }
-    for (let i = 0; i < N; i++) {
-      let piv = i;
-      for (let j = i + 1; j < N; j++) if (Math.abs(A[j][i]) > Math.abs(A[piv][i])) piv = j;
-      [A[i], A[piv]] = [A[piv], A[i]];
-      if (!A[i][i]) return null;
-      for (let j = 0; j < N; j++) if (j !== i) { const q = A[j][i] / A[i][i]; for (let k = i; k <= N; k++) A[j][k] -= q * A[i][k]; }
-    }
-    const b = A.map((r, i) => r[N] / r[i]);
-    // (u = x − m: Σ b_j (x − m)^j = Σ_k x^k Σ_{j ≥ k} b_j C(j, k) (−m)^(j−k))
-    const c = new Array(N).fill(0), C = (j, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (j - k + i) / i; return r; };
-    for (let j = 0; j < N; j++) for (let k = 0; k <= j; k++) c[k] += b[j] * C(j, k) * Math.pow(-m, j - k);
-    if (!c.every(isFinite) || !b.every(isFinite)) return null;
-    c.b = b; c.m = m; // ((2.1.0, B-10 R4-07) the coefficients in u = x − m, for the values)
-    return c;
   }
   // the short names of the curves (the buttons above the results); the curves that are QCalc Pro (PRO_GATES.stats_fit)
   const STAT_CURVE_SHORT = () => ({ linear: tr('t.line.ea9676 (straight)', 'Line', '直線'), quad: tr('t.degree-2.884e1d', 'Degree 2', '2 次'), cubic: tr('t.degree-3.45dd80', 'Degree 3', '3 次'), quartic: tr('t.degree-4.ffb8e4', 'Degree 4', '4 次'), exp: tr('t.exponential.345334 (curve)', 'Exponential', '指数'), power: tr('t.power.7548ab', 'Power', '累乗'), log: tr('t.log.8bf95e', 'Log', '対数') });
@@ -34607,7 +34713,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function sigRound(x, n, trim) {
     const far = QC.fn.farNumber(x, n, trim);
     if (far) return decSign(far.m).replace(/^-/, '−') + ' × 10' + supNum(far.e);
-    if (typeof x === 'string') x = QC.fn.near(x);
+    // ((fix/more-7b-231) rounded on the decimal, half away from 0: 0.175 with 2 digits was 0.17, as its number in JavaScript is a hair below, and 0.125 was 0.13)
+    if (typeof x === 'string') x = QC.fn.near(QalcCore.numbers.sigText(x.replace(/−/g, '-'), n));
     if (!isFinite(x)) return '';
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);

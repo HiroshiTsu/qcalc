@@ -4375,6 +4375,7 @@ return '0';
 return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu,'$1($2)').replace(APART,'$1(cos($2) + i × sin($2))')
 .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu,'').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g,'')
 }
+const withoutAns=(t)=>t.replace(/(^| = )[^=≈"]*(?<![\p{L}\p{N}_])ans[1-5]?(?![\p{L}\p{N}_])[^=≈"]* ≈ /gu,'$1');
 const refusedExact=(r)=>/(?<![\p{L}\p{N}_])nounit\(/u.test(String(r.result||''))||/±/.test(String(r.result||''))&&/\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result))||/(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result||''))
 ||(Array.isArray(r.messages)&&r.messages.some((m)=>m&&m.type==='error'&&/^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text||''))));
 const noCoulombs=(t)=>t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu,'1');
@@ -4527,7 +4528,7 @@ names.add(c);
 }
 return names.size > 1
 }
-return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,exchanged})
+return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,exchanged})
 })();
 // ---- core/src/numbers.ts
 core.numbers=(function(){function frac(n,d){if(typeof n!=='bigint'||typeof d!=='bigint')
@@ -5196,10 +5197,15 @@ return !params.includes(n.name)&&n.as==='own'&&engineName(n.name)!==n.name;
 const b=deep < 7 ? bodyTree(n):null;
 return(b!==null&&renamed(b.t,b.params,deep + 1))||parts(n).some((x)=>renamed(x,params,deep))
 };
+const within=(n,v,params,deep=0)=>{if(n.k==='name')
+return n.name===v&&!params.includes(v);
+const b=deep < 7 ? bodyTree(n):null;
+return(b!==null&&within(b.t,v,b.params,deep + 1))||parts(n).some((x)=>within(x,v,params,deep))
+};
 function written(n,w){if(ownBody(n.name)===null||w.deep > 7||w.spent.n > WRITTEN_MAX)
 return null;
 const b=bodyTree(n),keep=n.args.flatMap(lettersIn);
-if(!b||b.params.length!==n.args.length||w.define||!(binds(b.t)||renamed(b.t,b.params)))
+if(!b||b.params.length!==n.args.length||w.define||!(binds(b.t)||renamed(b.t,b.params)||(w.gives!==undefined&&within(b.t,w.gives,b.params))))
 return null;
 w.spent.n += size(b.t);
 if(w.spent.n > WRITTEN_MAX){w.said.large=true;
@@ -5278,8 +5284,9 @@ const namesTyped=(t)=>t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu,(_all,_q,v)=>
 const named=(n,v,to)=>(n.k!=='name' ? mapped(n,(x)=>named(x,v,to)):n.name===v&&n.as!=='const' ? to:n);
 const gives=(n)=>n.k==='rel'&&n.op==='='&&!n.asks&&n.l.k==='name'&&!n.l.quoted&&n.l.as!=='ans'&&!/^[xyz]$/.test(n.l.name);
 function define(n,w){const m=/^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
+const v0=/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u.exec(n.head);
 if(!m)
-return n.head.replace(/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u,(_a,v)=>engineName(v))+ ' ' + write1(n.x,w);
+return(v0 ? engineName(v0[1])+ n.head.slice(v0[0].length):n.head)+ ' ' + write1(n.x,v0 ?{...w,gives:v0[1]}:w);
 const many=m[2].split(/[,;]/).length > 3,keep=['x','y','z'];
 let body=n.x;
 for(const v of m[2].split(/[,;]/).map((t)=>t.trim()).filter((t)=>/^\p{L}{2,}$/u.test(t)))
@@ -5382,6 +5389,8 @@ return x + '/' + p
 return x + '*' +(n.op==='°' ? 'deg':n.op==='′' ? 'ft':n.op==='″' ? 'in':n.op)
 }
 case 'rel':
+if(w.top===n&&w.gives===undefined&&gives(n)&&n.l.k==='name')
+return write1(n,{...w,gives:n.l.name});
 if(n.asks&&w.top===n&&n.l.k==='name')
 return '(' + rel(n.l,w)+ REL[n.op]+ rel(n.r,w)+ ')';
 return(n.op==='='&&w.top===n&&n.l.k==='name'&&n.l.b - n.l.a===1 ? engineName(n.l.name):n.op==='='&&w.top===n&&n.l.k==='name'&&(n.l.as==='word'||n.l.as==='own')&&engineName(n.l.name)!==n.l.name ? engineName(n.l.name):rel(n.l,w))+ REL[n.op]+ rel(n.r,w);
@@ -7821,6 +7830,47 @@ return s.replace(/([%)]) of /g,'$1×')
 }
 const ofVoice=(said,made)=>stopAt('voice',made,()=>apart(lineOfVoice(said),made.toLowerCase(),false));
 return Object.freeze({marksOf,differs,shapeOf,lineOfTeX,apart,ofTeX,lineOfVoice,ofVoice})
+})();
+// ---- core/src/fit.ts
+core.fit=(function(){var dec=core.numbers.dec,decText=core.numbers.decText,sigText=core.numbers.sigText;
+const ten=(n)=>10n ** BigInt(n);
+const size=(a)=>(a < 0n ? -a:a).toString().length;
+function quotient(a,b,e,n){if(a===0n)
+return '0';
+const up=Math.max(0,n + 2 - size(a)+ size(b)),q=a * ten(up)/ b;
+return sigText(decText(dec(q,e - up)),n)
+}
+function polyFit(xs,ys,d){const p=Math.min(...xs.map((x)=>x.e)),q=Math.min(...ys.map((y)=>y.e)),X=xs.map((x)=>x.m * ten(x.e - p)),Y=ys.map((y)=>y.m * ten(y.e - q)),N=d + 1;
+if(new Set(X).size < N)
+return null;
+const S=new Array(2 * d + 1).fill(0n),T=new Array(N).fill(0n);
+X.forEach((x,i)=>{let w=1n;for(let k=0;k <= 2 * d;k++){S[k]+= w;
+if(k < N)
+T[k]+= w * Y[i];
+w *= x
+}});
+const A=T.map((t,i)=>[...S.slice(i,i + N),t]);
+let was=1n;
+for(let i=0;i < N;i++){for(let j=0;j < N;j++)
+if(j!==i){const c=A[j][i];
+for(let k=0;k <= N;k++)
+A[j][k]=(A[i][i]* A[j][k]- c * A[i][k])/ was;
+}
+was=A[i][i]
+}
+const c=A.map((r)=>r[N]);
+const around=(k,m,n)=>{const z=m.e - p,M=z > 0 ? m.m * ten(z):m.m,D=ten(Math.max(0,-z));
+let sum=0n;
+for(let j=d;j >= k;j--){let b=1n;
+for(let i=1;i <= k;i++)
+b=b * BigInt(j - k + i)/ BigInt(i);
+sum=sum * M + c[j]* b * D ** BigInt(d - j)
+}
+return quotient(sum,was * D ** BigInt(d - k),q - p * k,n)
+};
+return{at:(x)=>around(0,x,25),coef:around}
+}
+return Object.freeze({polyFit})
 })();
 // ---- core/src/fresh.ts
 core.fresh=(function(){const SAMPLES=Object.freeze({defs:true,settings:Object.freeze(['angle','complex','units'])});

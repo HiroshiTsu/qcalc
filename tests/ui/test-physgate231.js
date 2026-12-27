@@ -6,6 +6,7 @@
 //   PG02 the examples (as they are, × 1.7 and × 10^−6) all have an answer: the gate stops nothing that is right
 //   PG03 every formula of the tool is in the table here
 //   PG04 what was shown before: a period of −2 s, a mass of −2 kg, a swing of 200°
+//   PG05 (fix/more-7b-231) an answer halfway between two is rounded up: 0.35 kg × 0.50 m/s² is 0.18 N (was 0.17, beside 0.175), 0.25 × 0.50 is 0.13 N, 2.675 × 1.00 is 2.68 N
 //   PG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-physgate231.js [--only pendulum]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -65,6 +66,19 @@ const SCALE = { '1 mm^2': 1e-6, '10 μF': 1e-5, '100 μF': 1e-4, '500 nm': 5e-7 
       C.check('PG04', 'said, not shown', /^T .*cannot be negative/.test(old[0]) && /^No answer: m .*cannot be negative/.test(old[1]) && /from 0° to 180°/.test(old[2]) && /^0\.9929/.test(old[3]), old);
     }
     await H.ctx.close();
+  }
+  if (!ONLY || ONLY === 'newton') {
+    const H = await open(b, BASE, C, { lang: 'en' }); await H.tool('physics');
+    const got = await H.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms)), P = Array.from(document.querySelectorAll('.panel.open')).pop(), sel = P.querySelector('select'), out = [], box = (r) => Array.from(P.querySelectorAll('input')).find((x) => r.test(x.getAttribute('aria-label') || ''));
+      sel.value = Array.from(sel.options).find((x) => /F = ma/.test(x.textContent)).value; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(500);
+      for (const q of [['0.35', '0.50'], ['0.25', '0.50'], ['2.675', '1.00']]) {
+        [/mass/, /acceleration/].forEach((r, i) => { const x = box(r); x.value = q[i]; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+        await wait(2500); out.push((P.querySelector('.tool-main .geo-val') || {}).textContent);
+      }
+      return out;
+    });
+    C.check('PG05', 'halfway between two: rounded up', got.join() === 'F = 0.18 N,F = 0.13 N,F = 2.68 N', got); await H.ctx.close();
   }
   C.check('PG01', 'an answer shown is one of the formula (' + n + ' combinations, ' + shown + ' answers)', !bad.length && n > (ONLY ? 5 : 900), bad.slice(0, 12).concat(bad.length));
   C.check('PG02', 'the examples have an answer', !stopped.length, stopped.slice(0, 12).concat(stopped.length));

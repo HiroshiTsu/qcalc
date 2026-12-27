@@ -17,7 +17,7 @@
   "it-ml.js": 3,
   "it-nt.js": 6,
   "it-num.js": 19,
-  "it-prac.js": 38,
+  "it-prac.js": 37,
   "it-prob.js": 8,
   "it-syn.js": 1,
   "it-sys.js": 24,
@@ -83,7 +83,7 @@
   "words-zh-TW.js": 0
  },
  "shared": {
-  "app.js": 618
+  "app.js": 606
  },
  "stores": {
   "history": 0
