@@ -97,7 +97,7 @@ test('U-17 the arguments of a function that is defined are not the variables of 
   } finally { useDefined(null); }
 });
 test('OF-1 (2.3.1) a function of one\'s own called sen, tg, senh …: it is called, not the sine; in every way it is written', () => {
-  const ask = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? n.k : forEngine(n); };
+  const ask = (t: string): string => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? n.k : String(forEngine(n)); };
   const free = Array.from(SPELT.keys()).map((w) => ask(w + '(3)'));
   assert.ok(free.every((x, i) => x === SPELT.get(Array.from(SPELT.keys())[i]) + '(3)'), 'without one: ' + free.join(' '));
   useDefined(() => [], (n) => SPELT.has(n));
