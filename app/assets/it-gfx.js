@@ -236,7 +236,7 @@
     steps.push(stepM(mats.length > 1 ? TF('t.m-the-first-on-the-right.cda4e8', 'M = {0} (the first on the right)', 'M = {0}（右から先に掛かる）', mats.map((_, i) => 'M' + (mats.length - i)).join(' · ')) : 'M = M1', Mc, Dc));
     const pT = (p, i) => 'P' + (i + 1);
     // x′ = a·x + b·y + c written out, then with the numbers of P1
-    const lin = (r, vals) => { let t = ''; r.slice(0, dim).forEach((a, j) => { const c0 = cl(a); if (!c0) return; const w = (Math.abs(c0) === 1 ? '' : SN(Math.abs(c0), 5) + (vals ? '·' : '')) + (vals ? pn(vals[j]) : 'xyz'[j]); t += t ? (c0 < 0 ? ' − ' : ' + ') + w : (c0 < 0 ? '−' : '') + w; }); const c = cl(r[dim]); if (c) t += t ? (c < 0 ? ' − ' : ' + ') + SN(Math.abs(c), 5) : SN(c, 5); return t || '0'; };
+    const lin = (r, vals) => { let t = ''; r.slice(0, dim).forEach((a, j) => { const c0 = cl(a) * (vals && !vals[j] ? Math.sign(a) : 1); if (!c0) return; const w = (Math.abs(c0) === 1 ? '' : SN(Math.abs(c0), 5) + (vals ? '·' : '')) + (vals ? pn(vals[j]) : 'xyz'[j]); t += t ? (c0 < 0 ? ' − ' : ' + ') + w : (c0 < 0 ? '−' : '') + w; }); const c = cl(r[dim]); if (c) t += t ? (c < 0 ? ' − ' : ' + ') + SN(Math.abs(c), 5) : SN(c, 5); return t || '0'; };
     steps.push(Mc.slice(0, dim).map((r, i) => 'xyz'[i] + '′ = ' + lin(r)).join(LJ()));
     steps.push(TF('t.m.8964cc', '{0}′ = M · {1} = {2} = {3}', '{0}′ = M・{1} = {2} = {3}', pT(P[0], 0), vN(P[0].concat([1])), '(' + Mc.slice(0, dim).map((r) => lin(r, P[0])).join(LJ()) + ')', exVS(P1[0], eP.slice(0, dim))));
     const det = dim === 2 ? Mc[0][0] * Mc[1][1] - Mc[0][1] * Mc[1][0] : dot(Mc[0].slice(0, 3), cross(Mc[1].slice(0, 3), Mc[2].slice(0, 3)));
