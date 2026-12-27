@@ -93,7 +93,7 @@ const plain = (t) => String(t).replace(/[\s,\u00a0\u202f\u2009]/g, '').replace(/
     const H = await start({ sections: kept }), p = H.page; await H.tool('sections'); await sleep(1200);
     H.is = () => p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); return { cells: Array.from(P.querySelectorAll('.sec-table input')).map((i) => i.value), bad: Array.from(P.querySelectorAll('.sec-table input')).flatMap((i, n) => (i.getAttribute('aria-invalid') ? [n] : [])), msg: P.querySelector('.geo-msg').textContent, rows: Array.from(P.querySelectorAll('.geo-out .geo-val')).map((x) => x.textContent), how: P.querySelector('.sec-how').textContent }; });
     H.paste = async (n, t) => { await p.evaluate(([n, t]) => { const i = Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('.sec-table input')[n], d = new DataTransfer(); d.setData('text', t); d.setData('text/plain', t); i.focus(); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, [n, t]); return H.settle(); };
-    H.settle = async () => { let was = ''; for (let i = 0; i < 60; i++) { await sleep(300); const s = JSON.stringify(await H.is()); if (s === was && i > 3 && !/…/.test(s)) break; was = s; } return H.is(); };
+    H.settle = async () => { let was = ''; for (let i = 0; i < 60; i++) { await sleep(300); const x = await H.is(), s = JSON.stringify(x); if (s === was && i > 3 && !/…/.test(s) && (x.rows.length || x.msg)) break; was = s; } return H.is(); }; // (an answer or a message: the engine's first answer can take more than the 1.5 s)
     return H;
   };
   const ones = [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']], ROWS = [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']];
