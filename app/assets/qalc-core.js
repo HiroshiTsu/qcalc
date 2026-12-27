@@ -1891,7 +1891,7 @@ var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.me
 var runTogether=core.mixed.runTogether;
 var has=core.names.has,argsOf=core.names.argsOf,headOf=core.names.headOf,isTypedName=core.names.isTypedName,isWord=core.names.isWord,wordNamed=core.names.wordNamed;
 var scopeOf=core.scope.scopeOf;
-var FIXED=core.units.FIXED,SHORT=core.units.SHORT;
+var FIXED=core.units.FIXED,SHORT=core.units.SHORT,MONEY=core.units.MONEY;
 var isCode=core.unitcase.isCode;
 var isUnits=core.measures.isUnits,measureOf=core.measures.measureOf,usualFor=core.measures.usualFor;
 function refuse(why,text,first='',second='',open){throw Object.assign(new Error('refused: ' + why),{refused:Object.assign({k:'refused',why,text,first,second},open ?{open}:{})})}
@@ -3938,16 +3938,35 @@ refuse('bars',x + ' to ' + e.to,v + ' ' + from + ' to ' + e.to,v + ' ' + e.to);
 const MOLAR=/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO='in|a|à|en|em|para|zu|nach|ke';
 const toWord=(s)=>[...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)','g'))].map((m)=>({a:m.index,b:m.index + m[0].length}));
+const LAST=/(?:°[CF]|[\p{L}µ]+[23²³]?|[°\p{Sc}])(?:\/(?:[\p{L}µ]+[23²³]?))?$/u,read1=(n)=>(n.k==='other'||n.k==='refused' ? null:n);
+const cash=(w)=>w!=='all'&&(/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!longUnit(w))||MONEY.has(w.toLowerCase().replace(/s$/,'')));
+function meantTo(left,right){const w=right.trim(),a=LAST.exec(left.trim()),b=LAST.exec(w),l=read1(readOnce(left,true)),r=read1(readOnce(right,true));
+const of=(n,u)=>measureOf(n)||(/^[kMGTP]?i?bits?$/.test(u.split('/')[0])?(u.includes('/')? 'D T-1':'D'):null);
+if(!l)
+return false;
+const m=of(l,a ? a[0]:''),known=(u)=>isUnit(u.replace(/[23²³]$/,''))||/^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
+if(m&&r&&isUnits(r)&&measureOf(r)===m)
+return true;
+if(!b||b[0]!==w||own(w)||(a&&own(a[0])))
+return false;
+if((!m||m==='$')&&((a&&cash(a[0]))||/^\s*[-−]?\p{Sc}/u.test(left)))
+return cash(w);
+if(/^°[cf]$/.test(w))
+return m==='K';
+if(w==='°')
+return !!a&&/^(?:rad|grad|gon|deg)$/.test(a[0]);
+const q=readOnce(left + ' to ' + w,true),t=q.k==='to' ? read1(readOnce(q.to,true)):null,n=t&&of(t,w);
+return !!t&&(m ? n===m||(m==='L3'&&w==='oz'):!n&&!!a&&isUnits(t)&&a[0].split('/').concat(q.k==='to' ? q.to.split('/'):[]).every(known))
+}
 function asMeant(t,s){const at=toWord(s);
 if(at.length&&!t.some((x)=>x.k==='name'&&x.v==='to'&&!x.unk&&!x.mine))
 for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i > 0 ? t.findIndex((x)=>x.b===b):-1;
 if(k < i||!t[k + 1]||t.slice(i,k + 1).some((x)=>x.k!=='name'||x.unk||x.mine))
 continue;
-const l=readOnce(s.slice(0,a),true),r=readOnce(s.slice(b),true),m=l.k==='other'||l.k==='refused' ? null:measureOf(l);
 if(MOLAR.test(s.slice(b).trim())&&/\d[ \u00a0]?M\s*$/.test(s.slice(0,a))&&!own('M')){t.splice(i,k - i + 1,{...t[i],b,v:'to'});
 break
 }
-if(m&&r.k!=='other'&&r.k!=='refused'&&isUnits(r)&&measureOf(r)===m){t.splice(i,k - i + 1,{...t[i],b,v:'to'});
+if(meantTo(s.slice(0,a),s.slice(b))){t.splice(i,k - i + 1,{...t[i],b,v:'to'});
 break
 }
 }
@@ -4122,7 +4141,7 @@ if(n.k!=='other')
 look(n);
 return empty
 }
-return Object.freeze({other,unread,unitSign,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
+return Object.freeze({other,unread,unitSign,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,meantTo,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
 })();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
@@ -8240,7 +8259,7 @@ var longScale=core.spellings.longScale;
 var meaningOf=core.meaning.meaningOf;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var measureOf=core.measures.measureOf;
-var isUnit=core.tree.isUnit,parse=core.tree.parse,unitSign=core.tree.unitSign;
+var isUnit=core.tree.isUnit,meantTo=core.tree.meantTo,parse=core.tree.parse,unitSign=core.tree.unitSign;
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 let says={};
 function useWords(t){words=null;
@@ -8513,6 +8532,9 @@ open(s);
 shut.push(e)
 }
 put('of')
+}
+else if(x.v==='to'&&a&&b&&!glued&&b.k==='name'&&meantTo(out,l.slice(i + 1).map((z)=>z.v).join(''))){told=true;
+put('to')
 }
 else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{3}$/.test(a.v)||(glued&&(a.k==='name'||(a.k==='num'&&!!l[i - 2]&&l[i - 2].v==='^'))))||!b||!(b.k==='unit'||/^[A-Z]{3}$|^[°€$£¥]/.test(b.v)))
 return '';

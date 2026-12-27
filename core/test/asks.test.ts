@@ -144,6 +144,8 @@ test('AS-I "in" read as "to" is said with both texts, the "in" that was meant (D
     ['5 ft in cm | 5 ft to cm', '5 ft 6 in in cm | 5 ft 6 in to cm', '2 ft in in | 2 ft to in', '1:30 in min | 1:30 to min', '100 m² in ft² | 100 m² to ft²']);
   assert.deepEqual(['3 L in quarts', '30 mph in kmh', '60 km/h in (m/s) '].map(said), ['3 L in quarts | 3 L to quarts', '30 mph in kmh | 30 mph to kmh', '60 km/h in (m/s) | 60 km/h to (m/s)']);
   assert.deepEqual(['5 in to cm', '5 kg in cm', '12 in', '5 ft to cm', '5 in cm'].map(said), ['', '', '', '', '']);
+  // (IN-1: 100 usd in eur was a product with inches, as was every unit after "in" that is typed in small letters or that measures.ts does not know)
+  assert.deepEqual(['100 usd in eur', '20 °C in F', '5 V in mV', '90 deg in rad', '5 L in ml', '5 dollars in all'].map(said), ['100 usd to eur', '20 °C to F', '5 V to mV', '90 deg to rad', '5 L to ml', ''].map((x, i) => (x ? ['100 usd in eur', '20 °C in F', '5 V in mV', '90 deg in rad', '5 L in ml'][i] + ' | ' + x : '')));
 });
 test('AK-L the letters run on with x, y and z, with their places inside of the word: not a function’s before a bracket, none where two others stand together', () => {
   const at = (t: string): string => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' ');
