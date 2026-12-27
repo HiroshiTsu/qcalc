@@ -37,7 +37,9 @@
   "Services": "アプリ・ライブラリ・製品の名前",
   "mph": "単位の記号",
   "sin": "数式",
-  "widget": "外来の普通の語。アプリの画面でも同じ語"
+  "widget": "外来の普通の語。アプリの画面でも同じ語",
+  "IP": "略語（インターネットの住所）",
+  "min": "分の記号"
  },
  "es-419": {
   "Conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
@@ -47,7 +49,8 @@
   "app": "外来の普通の語。アプリの画面でも同じ語",
   "App": "外来の普通の語。アプリの画面でも同じ語",
   "widget": "外来の普通の語。アプリの画面でも同じ語",
-  "IVA": "付加価値税（impuesto al valor agregado）の略"
+  "IVA": "付加価値税（impuesto al valor agregado）の略",
+  "Subredes": "IT の言葉（サブネット）"
  },
  "es-ES": {
   "Conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
@@ -57,7 +60,8 @@
   "app": "外来の普通の語。アプリの画面でも同じ語",
   "App": "外来の普通の語。アプリの画面でも同じ語",
   "widget": "外来の普通の語。アプリの画面でも同じ語",
-  "IVA": "付加価値税（impuesto al valor agregado）の略"
+  "IVA": "付加価値税（impuesto al valor agregado）の略",
+  "Subredes": "IT の言葉（サブネット）"
  },
  "es": {
   "Conversor": "辞書にないが、RAE にある語、または技術の普通の語（conversor de unidades、subred）",
@@ -67,22 +71,28 @@
   "app": "外来の普通の語。アプリの画面でも同じ語",
   "App": "外来の普通の語。アプリの画面でも同じ語",
   "widget": "外来の普通の語。アプリの画面でも同じ語",
-  "IVA": "付加価値税（impuesto al valor agregado）の略"
+  "IVA": "付加価値税（impuesto al valor agregado）の略",
+  "Subredes": "IT の言葉（サブネット）"
  },
  "en-US": {
-  "subnets": "ネットワークの普通の語。辞書にない"
+  "subnets": "ネットワークの普通の語。辞書にない",
+  "bitwise": "IT の言葉",
+  "uptime": "IT の言葉"
  },
  "en-GB": {
-  "subnets": "ネットワークの普通の語。辞書にない"
+  "subnets": "ネットワークの普通の語。辞書にない",
+  "subnet": "IT の言葉"
  },
  "en-IN": {
   "GST": "インドの税（Goods and Services Tax）の略",
-  "subnets": "ネットワークの普通の語。辞書にない"
+  "subnets": "ネットワークの普通の語。辞書にない",
+  "subnet": "IT の言葉"
  },
  "pt-BR": {
   "app": "外来の普通の語。アプリの画面でも同じ語",
   "App": "外来の普通の語。アプリの画面でも同じ語",
-  "sen": "数式（正弦）"
+  "sen": "数式（正弦）",
+  "hosts": "IT の言葉"
  },
  "de": {
   "Break-even-Punkt": "アプリの画面でも同じ語",
@@ -91,7 +101,8 @@
   "Open-Source-Lizenzen": "アプリの画面の名前",
   "Source": "外来の普通の語。アプリの画面でも同じ語",
   "UPN": "逆ポーランド記法の略",
-  "for": "「Google Play Services for AR」の一部"
+  "for": "「Google Play Services for AR」の一部",
+  "Break-even": "経理の言葉（損益分岐点。独和でも使う）"
  },
  "fr-CA": {
   "TPS": "カナダの連邦の税の略"
@@ -102,7 +113,10 @@
   "nell’app": "外来の普通の語。アプリの画面でも同じ語",
   "un’app": "外来の普通の語。アプリの画面でも同じ語",
   "sottoreti": "ネットワークの普通の語。辞書にない",
-  "source": "外来の普通の語。アプリの画面でも同じ語"
+  "source": "外来の普通の語。アプリの画面でも同じ語",
+  "Sottoreti": "IT の言葉（サブネット）",
+  "host": "IT の言葉",
+  "nell’IT": "冠詞つきの IT"
  },
  "id": {
   "Offline": "KBBI にある普通の語・略語・外来の語。小さい辞書にない",
@@ -126,7 +140,16 @@
   "sematkan": "KBBI にある普通の語・略語・外来の語。小さい辞書にない",
   "simbolik": "KBBI にある普通の語・略語・外来の語。小さい辞書にない",
   "spreadsheet": "KBBI にある普通の語・略語・外来の語。小さい辞書にない",
-  "subnet": "KBBI にある普通の語・略語・外来の語。小さい辞書にない",
-  "tabelnya": "KBBI にある普通の語・略語・外来の語。小さい辞書にない"
- }
+  "subnet": "IT の言葉",
+  "tabelnya": "KBBI にある普通の語・略語・外来の語。小さい辞書にない",
+  "Fitur": "機能（KBBI にある）",
+  "Presisinya": "presisi + -nya",
+  "Subnet": "IT の言葉",
+  "algoritma": "アルゴリズム（KBBI にある）",
+  "dll": "など（dan lain-lain）",
+  "floating": "IT の言葉（floating point）",
+  "point": "IT の言葉（floating point）",
+  "host": "IT の言葉"
+ },
+ "fr": {}
 }

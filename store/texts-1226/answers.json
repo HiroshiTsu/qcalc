@@ -146,12 +146,6 @@
    "msg": "",
    "steps": false
   },
-  "pi × (2 ft)^2 × 5 ft to gal": {
-   "answer": "≈ 470.014 900 900 707 gal",
-   "entry": "⤢ #11 ≈ 470.014 900 900 707 gal volume · SI: ≈ 1.779 199 945 m³",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",
@@ -300,18 +294,6 @@
    "msg": "",
    "steps": false
   },
-  "pi × (0.6 m)^2 × 1.5 m to L": {
-   "answer": "≈ 1696.460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696.460 032 938 49 L volume · SI: ≈ 1.696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96.560 64 km/h",
-   "entry": "⤢ #11 = 96.560 64 km/h speed · SI: 26.8224 m/s",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",
@@ -371,18 +353,6 @@
   "5 ft 10 in to cm": {
    "answer": "= 177.8 cm",
    "entry": "⤢ #9 = 177.8 cm length · SI: 1.778 m",
-   "msg": "",
-   "steps": false
-  },
-  "pi × (0.6 m)^2 × 1.5 m to L": {
-   "answer": "≈ 1696.460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696.460 032 938 49 L volume · SI: ≈ 1.696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96.560 64 km/h",
-   "entry": "⤢ #11 = 96.560 64 km/h speed · SI: 26.8224 m/s",
    "msg": "",
    "steps": false
   },
@@ -448,18 +418,6 @@
    "msg": "",
    "steps": false
   },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volumen · SI: ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h velocidad · SI: 26,8224 m/s",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",
@@ -519,18 +477,6 @@
   "27 in to cm": {
    "answer": "= 68,58 cm",
    "entry": "⤢ #9 = 68,58 cm comprimento · SI: 0,6858 m",
-   "msg": "",
-   "steps": false
-  },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h velocidade · SI: 26,8224 m/s",
    "msg": "",
    "steps": false
   },
@@ -596,18 +542,6 @@
    "msg": "",
    "steps": false
   },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L Volumen · SI: ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h Geschwindigkeit · SI: 26,8224 m/s",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",
@@ -667,18 +601,6 @@
   "27 in to cm": {
    "answer": "= 68,58 cm",
    "entry": "⤢ #9 = 68,58 cm longueur · SI : 0,6858 m",
-   "msg": "",
-   "steps": false
-  },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI : ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h vitesse · SI : 26,8224 m/s",
    "msg": "",
    "steps": false
   },
@@ -744,18 +666,6 @@
    "msg": "",
    "steps": false
   },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI : ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h vitesse · SI : 26,8224 m/s",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",
@@ -818,18 +728,6 @@
    "msg": "",
    "steps": false
   },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h velocità · SI: 26,8224 m/s",
-   "msg": "",
-   "steps": false
-  },
   "#1 × 12": {
    "answer": "= 7",
    "entry": "⤢ #12 = 7",
@@ -889,18 +787,6 @@
   "27 in to cm": {
    "answer": "= 68,58 cm",
    "entry": "⤢ #9 = 68,58 cm panjang · SI: 0,6858 m",
-   "msg": "",
-   "steps": false
-  },
-  "pi × (0,6 m)^2 × 1,5 m to L": {
-   "answer": "≈ 1696,460 032 938 49 L",
-   "entry": "⤢ #10 ≈ 1696,460 032 938 49 L volume · SI: ≈ 1,696 460 033 m³",
-   "msg": "",
-   "steps": false
-  },
-  "60 mph to km/h": {
-   "answer": "= 96,560 64 km/h",
-   "entry": "⤢ #11 = 96,560 64 km/h kecepatan · SI: 26,8224 m/s",
    "msg": "",
    "steps": false
   },

@@ -3,60 +3,67 @@
 | 欄 | 文 | 文字数 |
 |---|---|---|
 | アプリ名（今のまま） | QCalc - Scientific Calculator | 29 / 30 |
-| 短い説明 A | Scientific calculator with steps: fractions, equations, graphs, units. Offline | 78 / 80 |
-| 説明 | 下 | 3998 / 4000 |
+| 短い説明 A | Step-by-step scientific calculator with graphs and up to 200,000 digits (Pro) | 77 / 80 |
+| 短い説明 C | Scientific calculator with steps, graphs, binary, hex and IP subnet tools | 73 / 80 |
+| 説明 | 下 | 3984 / 4000 |
 
 ## 説明
 
 ```
-QCalc is a scientific calculator for school, college and engineering, and for work and everyday use too. It solves fractions, equations, derivatives and integrals with their steps, draws graphs, and converts units and currencies. Calculations work offline, and there are no ads.
+QCalc is a scientific calculator for school, college, engineering, work and everyday use. It works through fractions, equations, derivatives and integrals step by step, draws graphs, and converts units and currencies. Up to 200,000 digits of precision (more than 1,000 with QCalc Pro). Calculates offline, with no ads.
 
 ■ For school and college
-• Exact fractions: 1/3 + 1/4 = 7/12, with the steps of the working
-• Roots and trigonometry that are not rounded: √8 + √18 = 5√2, sin 30° = 1/2
+• Exact fractions: 1/3 + 1/4 = 7/12, with every step
+• Exact roots and trigonometry: √8 + √18 = 5√2, sin 30° = 1/2
 • Equation solver: x² − 5x + 6 = 0 gives x = 2 and x = 3
 • Derivatives and integrals: the derivative of x³ is 3x²; the integral of x² from 0 to 3 is 9
-• 46 physics formulas, and practice problems at three levels with hints
-Check your maths or physics homework, from class 9 to 12 and engineering, and see how each step is done.
+• 46 physics formulas, and practice problems with hints
+For maths and physics, from class 9 to 12 and engineering.
 
 ■ For work
-• Add GST: 850 + 18% = 1003. Every answer gets a number, so type #1 × 12 to go on from the first one
-• Volume of a round tank 1.2 m wide and 1.5 m high: ≈ 1696.46 L
+• Add GST: 850 + 18% = 1003. Every answer has a number: type #1 × 12 to keep going from the first one
 • Hours worked, loans with a payment table, break-even point, and statistics with regression
-• The expression stays with its answer. Correct one line, and the lines that use it are worked out again
+• Correct one line in the history, and every line that uses it is updated
+
+■ For IT engineers
+• Split 10.20.0.0/22 into subnets for 400, 200, 50 and 2 hosts, with their address ranges
+• 99.95% uptime allows 4 h 22 min 48 s of downtime a year
+• Binary, hexadecimal, bitwise operations and floating point: 0.1 is 0x3DCCCCCD in 32 bits
+• 27 tools: truth tables, Karnaugh maps, regular expressions, animated algorithms and more
+
+■ Up to 200,000 digits
+• √2 or π: up to 1,000 digits for free, and from 1,000 to 200,000 with QCalc Pro
 
 ■ For everyday use
 • Discounts: 80 − 25% = 60
 • Split a bill, compare unit prices, and work out dates, ages and savings
-• Unit converter: 5 ft 10 in is 177.8 cm; 60 mph is 96.56064 km/h
+• Unit converter: 5 ft 10 in is 177.8 cm
 • Currency converter: rupees, dollars, euros, pounds and many more
-• Simple mode, with just twenty large keys
+• Simple mode with 20 large keys
 
 ■ What it can do
-• Scientific functions: powers, roots, logarithms, trigonometry in degrees or radians, factorials and complex numbers
+• Powers, roots, logarithms, trigonometry in degrees or radians, factorials and complex numbers
 • Algebra and calculus: systems of equations, limits, sums, differential equations, matrices up to 30 × 30, determinants and vectors
 • Graphing calculator in 2D: zeros, tangents, maxima and minima, and the area under a curve
-• Geometry: area, volume and weight of shapes, with drawings and formulas
-• A history that works like a spreadsheet: search, pin, add notes, and sum lines
-• Computer science, with steps and diagrams: binary and hexadecimal, truth tables, Karnaugh maps, IPv4 and IPv6 subnets, regular expressions and more, in 27 tools
-• Measure distances and heights with the camera (AR, on phones that support ARCore)
-• Up to 1000 digits of precision, light or dark theme, and a widget
-• App and user manual in 10 languages
+• Geometry: area, volume and weight of shapes, with formulas
+• A history that works like a spreadsheet: search, pin, annotate and add up lines
+• Measure distances and heights with the camera (AR; needs ARCore)
+• Light or dark theme and a widget; app and manual in 10 languages
 
 ■ QCalc Pro
-A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), more than 1000 digits, RPN, colour themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, moving GIFs, AR measuring of floors and boxes, more than 10 lines at once in the practical IT calculations, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
+A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), up to 200,000 digits (1,000 are free), RPN, colour themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
 
 ■ Privacy
 QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy.
 
 ■ Open source
 QCalc is free software under the GNU GPL version 2 or later. Source code: https://github.com/HiroshiTsu/qcalc
-It calculates with libqalculate, the engine of Qalculate! by Hanna Knutsson and others (https://qalculate.github.io/); part of the symbolic maths uses Giac (GNU GPL 3 or later). QCalc is not an official Qalculate! app and is made by an individual who is not related to its developers. STEP and IGES files are read with occt-import-js and Open CASCADE Technology (GNU LGPL 2.1). See “Open source licenses” in the app.
+It calculates with libqalculate, the engine of Qalculate! by Hanna Knutsson and others (https://qalculate.github.io/); part of the symbolic maths uses Giac (GNU GPL 3 or later). QCalc is not an official Qalculate! app and is made by an individual who is not related to its developers. STEP and IGES files are read with occt-import-js and Open CASCADE Technology (GNU LGPL 2.1).
 
 ■ Requirements
 Android 7.0 or later on a 64-bit ARM (arm64) device.
 
-Results are for reference: do not use them for trade, certification, design, construction or taxes. Check important results by an official method.
+Results are for reference: do not use them for trade, certification, design, construction or taxes. Check important results with an official method.
 ```
 
 ## 短い説明
@@ -72,6 +79,13 @@ class 9 to 12 / engineering（学校）、GST、rupees。
 最初の段落だけインド向け（学校・大学・工学を先に。仕事と毎日も）。ほかは en-GB と同じで、GST 18 %（850 + 18% = 1003）、通貨はルピーから。B 案は書いていない。
 Pro・プライバシー・オープンソース・必要な端末・注意の文は、どの言語も同じ意味。
 
+## 12-27 の書き足し（IT・20 万桁・自然な言い方）
+
+- **短い説明 A を替えた（D-206）**：「途中の式つきの関数電卓、グラフ、最大 20 万桁（Pro）」。C（D-202）：「途中の式・グラフ・2 進・16 進・IP のサブネットの関数電卓」。
+- 足した段：「IT エンジニアに」（サブネット 10.20.0.0/22、稼働率 99.95 %、0.1 = 0x3DCCCCCD、道具 27 個）、「最大 20 万桁」（1000 桁まで無料、超えると QCalc Pro）。最初の段落と QCalc Pro の段にも 20 万桁。
+- 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
+- 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
+
 ## 例の答え（2.3.0、730dbd4f に打った）
 
 | 打った式 | 画面の答え |
@@ -85,6 +99,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 18%` | #7 = 1003 |
 | `80 - 25%` | #8 = 60 |
 | `5 ft 10 in to cm` | #9 = 177.8 cm length · SI: 1.778 m |
-| `pi × (0.6 m)^2 × 1.5 m to L` | #10 ≈ 1696.460 032 938 49 L volume · SI: ≈ 1.696 460 033 m³ |
-| `60 mph to km/h` | #11 = 96.560 64 km/h speed · SI: 26.8224 m/s |
 | `#1 × 12` | #12 = 7 |

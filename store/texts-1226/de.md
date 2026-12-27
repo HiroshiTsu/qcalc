@@ -3,56 +3,63 @@
 | 欄 | 文 | 文字数 |
 |---|---|---|
 | アプリ名（今のまま） | QCalc-Taschenrechner & Graphen | 30 / 30 |
-| 短い説明 A | Wissenschaftlicher Taschenrechner mit Rechenweg: Brüche, Gleichungen, Graphen | 77 / 80 |
+| 短い説明 A | Wissenschaftlicher Taschenrechner mit Rechenweg. Bis 200.000 Stellen (Pro) | 74 / 80 |
 | 短い説明 B | Taschenrechner für Schule, Beruf und Alltag: exakte Brüche, Graphen, Einheiten | 78 / 80 |
-| 説明 | 下 | 3949 / 4000 |
+| 短い説明 C | Taschenrechner mit Rechenweg, auch für die IT: Binär, Hexadezimal, Subnetze | 75 / 80 |
+| 説明 | 下 | 3998 / 4000 |
 
 ## 説明
 
 ```
-QCalc ist ein wissenschaftlicher Taschenrechner für Schule, Beruf und Alltag. Er löst Brüche, Gleichungen, Ableitungen und Integrale mit Rechenweg, zeichnet Graphen und rechnet Einheiten und Währungen um. Gerechnet wird offline und ohne Werbung.
+QCalc ist ein wissenschaftlicher Taschenrechner für Schule, Beruf und Alltag. Er rechnet mit Brüchen, löst Gleichungen, leitet ab und integriert, alles mit Rechenweg. Dazu: Graphen, Einheiten und Währungen. Bis zu 200.000 Stellen (mehr als 1.000 mit QCalc Pro), offline und ohne Werbung.
 
 ■ Für Schule und Studium
 • Exakte Brüche: 1/3 + 1/4 = 7/12, mit Rechenweg
 • Wurzeln und Winkelfunktionen ohne Runden: √8 + √18 = 5√2, sin 30° = 1/2
 • Gleichungen: x² − 5x + 6 = 0 ergibt x = 2 und x = 3
 • Ableiten und integrieren: Die Ableitung von x³ ist 3x², das Integral von x² von 0 bis 3 ist 9
-• 46 Physikformeln und Übungsaufgaben in drei Stufen, mit Tipps
-Damit prüfst du Hausaufgaben in Mathe und Physik und siehst jeden Schritt, von der Mittelstufe bis zum Studium.
+• 46 Physikformeln und Übungsaufgaben mit Tipps
+Von der Mittelstufe bis zum Studium.
 
 ■ Für den Beruf
 • Mehrwertsteuer dazu: 850 + 19% = 1011,5. Jedes Ergebnis hat eine Nummer: Mit #1 × 12 rechnest du mit dem ersten weiter
-• Inhalt eines Tanks mit 1,2 m Durchmesser und 1,5 m Höhe: ≈ 1696,46 L
-• Arbeitszeit, Kredite mit Tilgungsplan, Break-even-Punkt und Statistik mit Regression
+• Arbeitszeit, Kredite mit Tilgungsplan, Break-even und Statistik mit Regression
 • Korrigierst du eine Zeile im Verlauf, werden die davon abhängigen neu berechnet
+
+■ Für die IT
+• Subnetze: 10.20.0.0/22 für 400, 200, 50 und 2 Hosts aufteilen, mit Adressbereichen
+• 99,95% Verfügbarkeit erlauben 4 h 22 min 48 s Ausfall pro Jahr
+• Binär, Hexadezimal, Bitoperationen und Gleitkommazahlen: 0,1 ist 0x3DCCCCCD (32 Bit)
+• 27 Werkzeuge: Wahrheitstabellen, reguläre Ausdrücke, animierte Algorithmen und mehr
+
+■ Bis zu 200.000 Stellen
+• √2 oder π: bis 1.000 Stellen kostenlos, bis 200.000 mit QCalc Pro
 
 ■ Für den Alltag
 • Rabatt: 80 − 25% = 60
 • Rechnung teilen, Grundpreise vergleichen, Tage, Alter und Sparpläne berechnen
-• Einheiten umrechnen: 27 Zoll sind 68,58 cm; 60 mph sind 96,56064 km/h
-• Währungsrechner: Euro, Dollar, Franken, Pfund und viele mehr
-• Ansicht „Einfach“ mit nur zwanzig großen Tasten
+• Einheiten umrechnen: 27 Zoll sind 68,58 cm
+• Währungsrechner: Euro, Dollar, Franken, Pfund und mehr
+• Ansicht „Einfach“ mit nur 20 großen Tasten
 
 ■ Was QCalc kann
 • Potenzen, Wurzeln, Logarithmen, Winkelfunktionen in Grad oder Bogenmaß, Fakultäten und komplexe Zahlen
 • Algebra und Analysis: Gleichungssysteme, Grenzwerte, Summen, Differentialgleichungen, Matrizen bis 30 × 30, Determinanten und Vektoren
 • Grafikrechner in 2D: Nullstellen, Tangenten, Hoch- und Tiefpunkte, Fläche unter der Kurve
-• Geometrie: Fläche, Volumen und Gewicht von Körpern, mit Zeichnung und Formel
+• Geometrie: Fläche, Volumen und Gewicht von Körpern, mit Formeln
 • Verlauf wie eine Tabellenkalkulation: suchen, anheften, Notizen, Zeilen summieren
-• Informatik mit Rechenweg: Binär- und Hexadezimalzahlen, Wahrheitstabellen, KV-Diagramme, IPv4- und IPv6-Subnetze, reguläre Ausdrücke und mehr, in 27 Werkzeugen
-• Abstände und Höhen mit der Kamera messen (AR, auf Handys mit ARCore)
-• Bis zu 1000 Stellen, helle oder dunkle Ansicht, Widget
-• App und Anleitung in 10 Sprachen
+• Abstände und Höhen mit der Kamera messen (AR, mit ARCore)
+• Helle oder dunkle Ansicht, Widget; App und Anleitung in 10 Sprachen
 
 ■ QCalc Pro
-Ein einmaliger Kauf ergänzt: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), mehr als 1000 Stellen, UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen und ihre Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter zum Drucken, Behälterböden, Körper aus einem Profil, STL-Dateien, bewegte GIFs, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Praxisrechnungen und die Pro-Funktionen künftiger Versionen. 3D-Graphen und CAD-Werkzeug kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
+Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen (1.000 sind kostenlos), UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen und ihre Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter zum Drucken, Behälterböden, Körper aus einem Profil, STL-Dateien, animierte GIFs, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und die Pro-Funktionen künftiger Versionen. 3D-Graphen und CAD-Werkzeug kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
 
 ■ Datenschutz
-QCalc sammelt keine Daten und sendet nichts an den Entwickler. Das Internet dient nur den Wechselkursen; den Kauf von QCalc Pro wickelt Google Play ab. Nur bei der AR-Messung verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google.
+QCalc sammelt keine Daten und sendet nichts an den Entwickler. Das Internet wird nur für die Wechselkurse genutzt; den Kauf von QCalc Pro wickelt Google Play ab. Nur bei der AR-Messung verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google.
 
 ■ Open Source
 QCalc ist freie Software unter der GNU GPL Version 2 oder später. Quellcode: https://github.com/HiroshiTsu/qcalc
-Es rechnet mit libqalculate, dem Rechenkern von Qalculate! von Hanna Knutsson und anderen (https://qalculate.github.io/); ein Teil der symbolischen Rechnung nutzt Giac (GNU GPL 3 oder später). QCalc ist keine offizielle App von Qalculate!, und der Autor gehört nicht zu dessen Entwicklern. STEP- und IGES-Dateien liest QCalc mit occt-import-js und Open CASCADE Technology (GNU LGPL 2.1). Mehr unter „Open-Source-Lizenzen“ in der App.
+Es rechnet mit libqalculate, dem Rechenkern von Qalculate! von Hanna Knutsson und anderen (https://qalculate.github.io/); ein Teil der symbolischen Rechnung nutzt Giac (GNU GPL 3 oder später). QCalc ist keine offizielle App von Qalculate!, und der Autor gehört nicht zu dessen Entwicklern. STEP- und IGES-Dateien liest QCalc mit occt-import-js und Open CASCADE Technology (GNU LGPL 2.1).
 
 ■ Voraussetzungen
 Android 7.0 oder neuer, 64-Bit-ARM (arm64).
@@ -73,6 +80,13 @@ wissenschaftlicher Taschenrechner（名前に入っていない語なので、�
 構成と意味は es-419 と同じ。付加価値税 19 %（850 + 19% = 1011,5）、割引 80 − 25% = 60、27 インチ = 68,58 cm、通貨はユーロ・ドル・フラン（スイス）・ポンド。
 Pro・プライバシー・オープンソース・必要な端末・注意の文は、どの言語も同じ意味。
 
+## 12-27 の書き足し（IT・20 万桁・自然な言い方）
+
+- **短い説明 A を替えた（D-206）**：「途中の式つきの関数電卓、グラフ、最大 20 万桁（Pro）」。C（D-202）：「途中の計算つきの電卓、IT にも：2 進、16 進、サブネット」。
+- 足した段：「IT エンジニアに」（サブネット 10.20.0.0/22、稼働率 99.95 %、0.1 = 0x3DCCCCCD、道具 27 個）、「最大 20 万桁」（1000 桁まで無料、超えると QCalc Pro）。最初の段落と QCalc Pro の段にも 20 万桁。
+- 言い方の直し（D-205）：「分数を解く」→ 計算する、番号の行、履歴の行、Pro の段の始め、「動く GIF」→ GIF アニメーションなど。
+- 上限 4000 字のため外した物：タンクの容量、時速 60 マイル、学校の段の長い文、ライセンスの案内の 1 文、図形の絵など。
+
 ## 例の答え（2.3.0、730dbd4f に打った）
 
 | 打った式 | 画面の答え |
@@ -86,6 +100,4 @@ Pro・プライバシー・オープンソース・必要な端末・注意の�
 | `850 + 19%` | #7 =1011+ 2 1  =1011,5 gleich 1011 plus 1 durch 2 gleich 1011,5 |
 | `80 - 25%` | #8 = 60 |
 | `27 in to cm` | #9 = 68,58 cm Länge · SI: 0,6858 m |
-| `pi × (0,6 m)^2 × 1,5 m to L` | #10 ≈ 1696,460 032 938 49 L Volumen · SI: ≈ 1,696 460 033 m³ |
-| `60 mph to km/h` | #11 = 96,560 64 km/h Geschwindigkeit · SI: 26,8224 m/s |
 | `#1 × 12` | #12 = 7 |
