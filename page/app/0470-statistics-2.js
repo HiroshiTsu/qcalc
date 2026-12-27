@@ -1369,7 +1369,7 @@
         if (cur && !rule.chosen) { const k = currencyDecimals(B.name), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
         showRow(toDisplay(v) + ' ' + shortOf(A), fmtOut(num) + ' ' + shortOf(B), expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
-      }, 150);
+      }, 150, C.gen);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
         const value = { ask: expr, base: 10, rounded }, sign = rounded ? '≈ ' : '= '; // ((NG-746) = only for the whole value)

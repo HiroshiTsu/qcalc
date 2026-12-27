@@ -40,12 +40,14 @@
   // ((2.3.1, T-03) the answers (nodes) of a tool that works them out a moment after a change (ms) and waits for the engine: from the change until the
   // newest answers are there, those of before are dimmed and do nothing (inert), as in the everyday calculations. Returns what a change calls
   // (nodes: a function when they are made anew with each calculation, as the cells of a table)
-  function answersOf(nodes, work, ms) {
+  // ((2.3.1, WA-1) gen: the generations of the tool (QalcCore.async.latest). A change makes the answers on their way old at once, not when the next sum starts ms later: 777 typed in
+  // the second box of the converter was written over by the answer for the first. Without gen: a tool that waits for nothing)
+  function answersOf(nodes, work, ms, gen) {
     let n = 0;
     const list = () => (typeof nodes === 'function' ? nodes() : nodes), old = (on) => { for (const x of list()) x.inert = on; };
     const soon = debounce(async () => { const my = n; try { await work(); } finally { if (my === n) old(false); } }, ms);
     // (a change made in the answers themselves, a switch of a picture tapped, a slider under it: they stay alive, or the next tap would be lost)
-    return () => { const e = window.event, at = e && e.target; n++; old(!(at instanceof Node && list().some((x) => x.contains(at)))); soon(); };
+    return () => { const e = window.event, at = e && e.target; n++; old(!(at instanceof Node && list().some((x) => x.contains(at)))); if (gen) gen.next(); soon(); };
   }
   const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
   // ((2.3.0) moved as it was from page/app/0230-area.js)
