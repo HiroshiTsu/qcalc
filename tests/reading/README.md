@@ -113,3 +113,12 @@ node tests/reading/explore.cjs --expr "2x^2" "5 ± 1"    # 1 つの式の、書�
 - 説明書に新しい式を足したら：計算できればそのままでよい。文で答えを言っているなら `manual-says.cjs` に 1 行足す。計算する式でない物（道具の書き方、名前）は `NOT_ONE` に理由と一緒に書く。
 - 「学ぶ」や例の式を変えたら：出た行を**読んで**から `--accept`（manual-examples.tsv）。
 - `manual-equations.json` は、文から切り出した所が式の途中だった物。1 つずつ見た。本当の誤りをここに入れない。
+
+## 更新した人の、自分で決めた名前（own-since.cjs、2.3.1 の後）
+
+前の版で決めた変数・関数の名前を、新しい版が単位・言葉・関数として知るようになっても、答えが変わらない事を見る（OF-1：2.3.0 で決めた sen(x) が、2.3.1 で sin になった）。words-*.js の全部の言葉と、学校の名前・別名を、変数と関数にして、エンジンに送る式を 2 つの版で比べる。10 言語、84,021 の式で 20 秒。**言葉・単位・関数の名前を足したら流す。**
+
+```
+mkdir -p /tmp/old && git archive origin/release/2.3.0 app/assets | tar x -C /tmp/old
+node tests/reading/own-since.cjs /tmp/old
+```
