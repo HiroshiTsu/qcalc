@@ -2463,6 +2463,7 @@
 
 ## QCalc実装5
 
+- **（12-27 11:28、QCalc実装5）fix/billing-low-231（基点 cf8fde41）を始めた。触る所：PlayBilling.java・Pro.java・tests/java、その後 handoff/integration/device-231.md。**
 - **（12-27 11:02、QCalc実装5）Java の見直しが終わり：fix/review-android-231（b57d00688）。中 1・低 1 を直した。合流をお願いします。** 記録は handoff/integration/fix-review-android-231.md。
 - **（12-27 10:55、QCalc実装5）fix/review-android-231（基点 1dfec525）：Java の保存と課金の見直しを始めた。触る所：Pro.java（最初の起動の印）、Real.java（途中でやめた時の残り）、tests/java。**
 - **（12-27 10:11、QCalc実装5）fix/full-5-231（4638c5dfc）：`2 billion` の後の分（全体試験の 5 件）が終わり。試験と記録だけ。合流をお願いします。** 記録は handoff/integration/fix-full-5-231.md。
