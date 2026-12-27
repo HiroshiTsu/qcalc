@@ -4,7 +4,7 @@
 import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, withTwins } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
-import { SPELT, CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
+import { SPELT, schoolName, CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
 import { badCut, gate, isStop } from './gate.ts';
 import type { Passed } from './gate.ts';
@@ -196,7 +196,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         if (!NO_OPERAND.test(s.slice(a + r.length, a + r.length + 12))) refuse('bars', r, SPELT.get(r)!, l.join(' × '));
         l.forEach((c, k) => push('name', c, a + k, a + k + 1, markOf(c))); return;
       }
-      if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
+      if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && !dec.includes(r)) { const f = schoolName(r, s.slice(a + r.length)); if (f) { put('fn', r.length, f); continue; } } // (mcd(12, 8), raíz(9))
+      if (i === 0 && whole && SPELT.has(r) && !ownSet.has(r) && !(usersFunction(r) && next === '(') && !dec.includes(r) && (!longUnit(r) || /^(?:\^\d|[⁻¹²³]+)?\(/.test(s.slice(a + r.length, a + r.length + 4)))) { put('fn', r.length, SPELT.get(r)); continue; }
       // (S-01 to S-05 of handoff/reviews/similar-231.md) a word before a bracket that begins or ends as a function, with letters that are none of a formula: sind(30) was sin(30 d), loge(2) ln(2e), nint(2.6) 2n: a name that is not known. sinx(…), xsin(…) and nsin(2) stay
       if (i === 0 && whole && next === '(' && !ownSet.has(r) && !usersFunction(r) && noFunction(r, longest(r), (c) => letters().has(c))) { put('name', r.length); continue; }
       // (laplace(t, t, s), expand (x+1)^2, partfrac(…) with values for all of their letters: the functions of Giac, as until 2.3.0; a product, R-03)
@@ -681,6 +682,9 @@ type Made = Tree & { spaced?: boolean; lone?: boolean; wide?: boolean };
 const ZONE: ReadonlyMap<string, string> = new Map(Object.entries({ JST: '+9', KST: '+9', HKT: '+8', SGT: '+8', WITA: '+8', WIB: '+7', CEST: '+2', ART: '-3', BRT: '-3', EDT: '-4', EST: '-5', PET: '-5', COT: '-5',
   WET: '+0', WEST: '+1', WAT: '+1', CAT: '+2', EET: '+2', SAST: '+2', EAT: '+3', EEST: '+3', MSK: '+3', TRT: '+3', PKT: '+5', NPT: '+5:45', ICT: '+7', AWST: '+8', MYT: '+8', PHT: '+8', WIT: '+9', ACST: '+9:30', AEST: '+10', ACDT: '+10:30', AEDT: '+11', NZST: '+12', NZDT: '+13',
   UYT: '-3', CLST: '-3', BOT: '-4', CLT: '-4', VET: '-4', MDT: '-6', PDT: '-7', AKDT: '-8', AKST: '-9', HST: '-10' }));
+// … and those of two places, asked for with both (item 13): North America and China, India and Israel, London and Dhaka, the Pacific and the Philippines, the mountains and Malaysia, the Atlantic and Arabia
+const ZONES: ReadonlyMap<string, readonly [string, string]> = new Map(Object.entries({ CST: ['-6', '+8'], IST: ['+5:30', '+2'], BST: ['+1', '+6'], PST: ['-8', '+8'], MST: ['-7', '+8'], AST: ['-4', '+3'] }));
+const OF_TIME = /(?<![\p{L}_])(?:now|today|tomorrow|yesterday)(?![\p{L}_])|\d:\d|\d{4}-\d/u;
 const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
 // is it a unit, or a form of an answer: h + min, m/s, base 7, 1/8; not m + 3, m × 2 (NG-68). What is not read is left to the engine
 function target(t: readonly Tok[], to: string): boolean {
@@ -801,6 +805,7 @@ class Reader {
         const told: { word: string; read: string }[] = []; // (5 m to FT: the answer says ft; 5 J to KWH)
         e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/^[A-Z]{3,4}$/, (w) => (!own(w) && ZONE.has(w) ? 'utc' + ZONE.get(w) : w)).replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(\/ ?\d+) (?=\p{L})/gu, '$1').replace(/(?<![\p{L}\p{N}_])(?:fl oz|\p{L}+[23]?)(?![\p{L}\p{N}_(])/gu, (w, at, all) => { const u = w === 'fl oz' ? 'fl_oz' : unitMeant(w, all.slice(at + w.length)); if (kiloOf(w)) told.push({ word: w, read: saidOf(w, u) }); return u || w; }).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/(\/ ?)?(?<![\p{L}\p{N}_])([mµμ])(°[CF])(?![\p{L}\p{N}_])/gu, (w, bar, m, c, at, all) => (!perMetre(all, at + (bar || '').length) ? w : bar ? bar + '(' + m + '*' + c + ')' : m + '*' + c)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (told.length) e = { ...e, said: told };
+        { const z = own(e.to) ? undefined : ZONES.get(e.to); if (z && OF_TIME.test(this.s.slice(0, x.a))) refuse('bars', e.to, 'utc' + z[0], 'utc' + z[1]); } // (now to CST)
         if (e.to === '' && !this.holes) this.wrong('to');
         if (e.x.k === 'call' && e.x.name === 'limit' && e.x.args.length < 2) refuse('unread', '→'); // (lim x→0 sin(x)/x)
         // (5 M to mol/L: a molar solution, 5 mol/L, and told; five millions are converted to no concentration)

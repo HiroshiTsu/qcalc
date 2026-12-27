@@ -65,6 +65,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-modeslook230.js` | (2.3.0) Simple, Functions and Convert in 10 languages, 9 sizes of the screen, letters 100 % and 200 %, light and dark: the field in sight, the keys on the screen, nothing cut (about 1,080 screens, 15 minutes) |
 | `test-lowkeys230.js` | (2.3.0, NG-847, NG-848) Screens 430 to 520 px high: every key on the screen, 36 px or more, the field in sight, the names to choose over the tabs |
 | `test-firstminute231.js` | (2.3.1, D-196) A key of the page Functions that opens a bracket goes back to 123 (not in landscape, with two pages, or turned off); the choice of Simple, Scientific and Conversion on the first screen of a new user, gone after one calculation |
+| `test-schoolnames.js` | (after 2.3.1) The functions of the lower school by their names in other languages (mcd, mcm, ggT, kgV, raíz, máx …); raíz(8, 3) and mcd(12) are refused; now to CST names both ways to write it (`--langs`) |
 | `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
 | `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
 | `test-pastegate231.js` | (2.3.1, S-09) The gate of pasted tables and of CSV, in every place: two ways to read are asked about, two decimal signs in one table refused, "," taken for the decimal sign said |
@@ -229,6 +230,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-modeslook230.js` | （2.3.0）かんたん・関数・換算を、10 言語、画面 9 種類、文字 100 % と 200 %、明暗で：式の欄が見える、キーが画面にある、切れない（約 1,080 画面、15 分） |
 | `test-lowkeys230.js` | （2.3.0、NG-847・NG-848）高さ 430〜520 px の画面：キーが全部画面にあり 36 px 以上、式が見える、候補の一覧はタブの上に出る |
 | `test-firstminute231.js` | （2.3.1、D-196）「関数」のページで、かっこが開くキーの後に「123」に戻る（横向き・2 ページ・設定で切った時は戻らない）。初めて入れた人の最初の画面で「かんたん・関数電卓・換算」を選ぶ行（1 回計算したら消える） |
+| `test-schoolnames.js` | （2.3.1 の後）学校で習う関数を、ほかの言語の名前で打つ（mcd、mcm、ggT、kgV、raíz、máx…）。raíz(8, 3) と mcd(12) は断る。now to CST は 2 つの書き方を知らせる（`--langs`） |
 | `test-next1-231.js` | （2.3.1、D-195）sin や √ のキーだけ・gcd(12,) で、入力中は赤い誤りを出さない（＝ では出す）、閉じかっこが二重にならない、#1π は 5π ≈、5 choose 2、now to JST など意味が 1 つの時間帯 |
 | `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
 | `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |

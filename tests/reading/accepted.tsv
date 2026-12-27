@@ -11501,8 +11501,8 @@ COMMA max(1,2, 3)	3
 COMMA gcd(12; 8)	4
 COMMA gcd(12, 8)	4
 COMMA lcm(4; 6)	12
-COMMA ggT(12; 8)	REFUSED "ggT" is not a function: check the spelling
-COMMA kgV(4; 6)	REFUSED "kgV" is not a function: check the spelling
+COMMA ggT(12; 8)	4
+COMMA kgV(4; 6)	12
 COMMA round(2,345; 2)	2.35
 COMMA round(2,5)	3
 COMMA runden(2,5)	REFUSED "runden" is not a function: check the spelling

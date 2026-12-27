@@ -183,7 +183,7 @@ export function notices(t: string): Notice | null {
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };
   for (const c of a.calls) {
-    if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named)) name(c.named, /* (₅C₂ has no name of a function to look for) */ c.text.slice(c.named.length).trimStart()[0] === '(');
+    if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named)) name(/* (mcd(12, 8) is gcd, choose(5, 2) comb: asked for by the name the reader gave it) */ c.name && c.named.toLowerCase() !== c.name.toLowerCase() ? c.name : c.named, /* (₅C₂ has no name of a function to look for) */ c.text.slice(c.named.length).trimStart()[0] === '(');
     const s: readonly [string, string] | null = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
     // (sin(π/6) in degrees is of 0.52°: S-29)
     const of1 = CIRCULAR.includes(c.name) && !c.inverse && c.trees.length === 1 ? c.text.slice(c.named.length).replace(/^\s*\((.*)\)$/, '$1').trim() : '';

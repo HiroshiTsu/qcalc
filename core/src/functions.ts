@@ -27,6 +27,14 @@ export const oneOf = (names: readonly string[]): string => names.join('|');
 export const SPELT: ReadonlyMap<string, string> = Object.freeze(new Map(Object.entries({ sen: 'sin', ctg: 'cot', tg: 'tan', cotg: 'cot', cotan: 'cot', cosec: 'csc' })
   .flatMap(([w, f]) => [[w, f], [w + 'h', f + 'h'], ['arc' + w, 'arc' + f], ['a' + w, 'a' + f], ['a' + w + 'h', 'a' + f + 'h']].concat(['ar', 'arc', 'arg'].map((p) => [p + w + 'h', 'ar' + f + 'h'])))
   .concat(CIRCULAR.map((f) => ['arg' + f + 'h', 'ar' + f + 'h']), [['ctan', 'cot'], ['sh', 'sinh'], ['ch', 'cosh'], ['th', 'tanh'], ['cth', 'coth'], ['sine', 'sin'], ['cosine', 'cos'], ['tangent', 'tan'], ['cotangent', 'cot'], ['secant', 'sec'], ['cosecant', 'csc'], ['arcsine', 'arcsin'], ['arccosine', 'arccos'], ['arctangent', 'arctan']]) as [string, string][]));
+/** (Item 12) The functions of the lower school by the names of other languages, before their bracket only: mcd, mdc, pgcd, ggT, FPB and mcm, mmc, ppcm, kgV, KPK (Spain, Latin America, Brazil, Italy, France,
+ *  Germany, Indonesia), raíz, racine, radice, Wurzel, akar, máx, mín. mcm with one value stays the unit; 5 mcm too. */
+const SCHOOL: ReadonlyMap<string, string> = new Map(Object.entries({ gcd: 'mcd mdc pgcd ggt fpb', lcm: 'mcm mmc ppcm kgv kpk', sqrt: 'raíz raiz racine radice wurzel akar', max: 'máx', min: 'mín' }).flatMap(([f, w]) => w.split(' ').map((x) => [x, f] as [string, string])));
+/** The function that word is, when what comes after it (after) is its bracket; '' when it is none. */
+export function schoolName(word: string, after: string): string {
+  const f = word.length < 3 ? undefined : SCHOOL.get(word.normalize('NFC').toLowerCase());
+  return f && /^ ?\(/.test(after) && (f === 'sqrt') !== /^ ?\([^()]*(?:\([^()]*\)[^()]*)*[,;]/.test(after) ? f : ''; // (a root of one value, the others of two or more)
+}
 const BARE_SET: ReadonlySet<string> = new Set(BARE_NAMES), POWERED_SET: ReadonlySet<string> = new Set(POWERED_NAMES);
 /** Is it the name of a function read without brackets? */
 export const isBare = (name: string): boolean => BARE_SET.has(name);
