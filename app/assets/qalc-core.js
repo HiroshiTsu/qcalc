@@ -1218,8 +1218,21 @@ if(from)refuse('bars',x+' to '+e.to,v+' '+from+' to '+e.to,v+' '+e.to);}
 const MOLAR=/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO='in|a|à|en|em|para|zu|nach|ke';
 const toWord=(s)=>[...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:'+MEANS_TO+')(?=[\\s\\u00a0]+\\S)','g'))].map((m)=>({a:m.index,b:m.index+m[0].length}));
+const LAST=/(?:°[CF]|[\p{L}µ]+[23²³]?|[°\p{Sc}])(?:\/(?:[\p{L}µ]+[23²³]?))?$/u,read1=(n)=>(n.k==='other'||n.k==='refused'?null:n);
+const cash=(w)=>w!=='all'&&(/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!longUnit(w))||MONEY.has(w.toLowerCase().replace(/s$/,'')));
+function meantTo(left,right){const w=right.trim(),a=LAST.exec(left.trim()),b=LAST.exec(w),l=read1(readOnce(left,true)),r=read1(readOnce(right,true));
+const of=(n,u)=>measureOf(n)||(/^[kMGTP]?i?bits?$/.test(u.split('/')[0])?(u.includes('/')?'D T-1':'D'):null);
+if(!l)return false;
+const m=of(l,a?a[0]:''),known=(u)=>isUnit(u.replace(/[23²³]$/,''))||/^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
+if(m&&r&&isUnits(r)&&measureOf(r)===m)return true;
+if(!b||b[0]!==w||own(w)||(a&&own(a[0])))return false;
+if((!m||m==='$')&&((a&&cash(a[0]))||/^\s*[-−]?\p{Sc}/u.test(left)))return cash(w);
+if(/^°[cf]$/.test(w))return m==='K';
+if(w==='°')return!!a&&/^(?:rad|grad|gon|deg)$/.test(a[0]);
+const q=readOnce(left+' to '+w,true),t=q.k==='to'?read1(readOnce(q.to,true)):null,n=t&&of(t,w);
+return!!t&&(m?n===m||(m==='L3'&&w==='oz'):!n&&!!a&&isUnits(t)&&a[0].split('/').concat(q.k==='to'?q.to.split('/'):[]).every(known))}
 function asMeant(t,s){const at=toWord(s);
-if(at.length&&!t.some((x)=>x.k==='name'&&x.v==='to'&&!x.unk&&!x.mine))for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i>0?t.findIndex((x)=>x.b===b):-1;if(k<i||!t[k+1]||t.slice(i,k+1).some((x)=>x.k!=='name'||x.unk||x.mine))continue;const l=readOnce(s.slice(0,a),true),r=readOnce(s.slice(b),true),m=l.k==='other'||l.k==='refused'?null:measureOf(l);if(MOLAR.test(s.slice(b).trim())&&/\d[ \u00a0]?M\s*$/.test(s.slice(0,a))&&!own('M')){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}if(m&&r.k!=='other'&&r.k!=='refused'&&isUnits(r)&&measureOf(r)===m){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}}
+if(at.length&&!t.some((x)=>x.k==='name'&&x.v==='to'&&!x.unk&&!x.mine))for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i>0?t.findIndex((x)=>x.b===b):-1;if(k<i||!t[k+1]||t.slice(i,k+1).some((x)=>x.k!=='name'||x.unk||x.mine))continue;if(MOLAR.test(s.slice(b).trim())&&/\d[ \u00a0]?M\s*$/.test(s.slice(0,a))&&!own('M')){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}if(meantTo(s.slice(0,a),s.slice(b))){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}}
 return t}
 const SAID_TO=new RegExp('^([\\s)]*)(?<=\\s)(?:'+MEANS_TO+')\\s+');
 const withTo=(rest)=>(SAID_TO.test(rest)?rest.replace(SAID_TO,(_,q)=>q.trim()+' to ').trimEnd():'');
@@ -1297,7 +1310,7 @@ let empty=false;
 const look=(x)=>{if(x.k==='call'&&x.args.length===1&&x.args[0].k==='hole')empty=true;return mapped(x,look)};
 if(n.k!=='other')look(n);
 return empty}
-return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})})();
+return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,meantTo,withTo,logical,whereGives,nameAs,takesAnswer,awaits})})();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
 var mapped=core.tree.mapped,parts=core.tree.parts;

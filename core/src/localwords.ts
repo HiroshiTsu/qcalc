@@ -7,7 +7,7 @@ import { meaningOf } from './meaning.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
 import { isCode } from './unitcase.ts';
 import { measureOf } from './measures.ts';
-import { isUnit, parse, unitSign, UNREAD } from './tree.ts';
+import { isUnit, meantTo, parse, unitSign, UNREAD } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
@@ -223,6 +223,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     else if (x.v === 'fold') { if (!a || a.k !== 'num' || !l[i - 2] || l[i - 2].v !== 'ofr') return ''; }
     else if (x.v === 'ofr') { if (!ended(a) || !b || !((b.k === 'num' && l[i + 2] && /^(?:%|fold)$/.test(l[i + 2].v)) || (b.k === 'lead' && b.v === '%'))) return ''; const s = leads(base(i - 1)); if (tight(s)) { open(s); shut.push(b.k === 'num' ? i + 2 : operand(i + 2)); } put('×'); } // (200의 15%, 200的百分之15, 3의 2배)
     else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put('of'); } // (10 entre 10% de 200: by the 20, W-3)
+    else if (x.v === 'to' && a && b && !glued && b.k === 'name' && meantTo(out, l.slice(i + 1).map((z) => z.v).join(''))) { told = true; put('to'); } // (5 Liter in ml, 100 euros en usd: in small letters, IN-1)
     else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v) || (glued && (a.k === 'name' || (a.k === 'num' && !!l[i - 2] && l[i - 2].v === '^')))) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); } // (を…に, 를…로, 換成 are nothing else: #1をcmに, ansをmに, 25 m^2を坪に)
     else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
     else if (x.v === 'each') { if (!a || a.k !== 'unit' || !b) return ''; if (b.k === 'unit') put('/', false); else if (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit') put(times(i)); else return ''; }
