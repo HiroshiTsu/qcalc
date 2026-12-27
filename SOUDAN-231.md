@@ -294,6 +294,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 - 先端で落ちていた gate-exit GE2・GE3 も直した（試験の例だけ）。
 - 変わる答え：`10割る4の半分` は 1.25 → 5（日本語の画面の `10÷(1+3)の半分` と同じ決まり）。
 
+- （12-27 13:2x、QCalc実装4、触る所）枝 fix/last-4-231（e387429b から）：言葉と記号の式を比べる道具 tests/reading/words-signs.cjs。直す時は core/src/localwords.ts、spoken.ts、evidence.ts。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
