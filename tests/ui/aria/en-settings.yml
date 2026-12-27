@@ -92,6 +92,8 @@
   - 'checkbox "Textbook input (MathLive): fractions, powers and roots typed as in a textbook"'
   - text: "Hide the keys when scrolling back the history More than a screen above the newest answer with a finger: the keys fold away (as with ⌄). Back at the end, a tap on the field, ⌃ or an answer put into the field brings them back. Not in landscape or with two columns"
   - checkbox "Hide the keys when scrolling back the history" [checked]
+  - text: "Go back to 123 after a function key (sin, ln …) On the page Functions, after a key that opens a bracket: the digits come next. Not in landscape, nor with two pages of keys side by side"
+  - checkbox "Go back to 123 after a function key (sin, ln …)" [checked]
   - text: "Suggest the next steps under the newest answer Buttons under the newest answer for what is often done next: details, graph, factor, derivative and the like"
   - checkbox "Suggest the next steps under the newest answer" [checked]
   - text: "Show the arguments of a function while typing After a function name and \"(\", above the keys: its arguments (the one being typed in bold), what it does and an example"

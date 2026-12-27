@@ -19,7 +19,7 @@
 - text: 7 / 12
 - button "View whole": ⤢
 - textbox "Enter an expression": "#1"
-- text: ≈ 0.583 333 333 333 333
+- text: equals 7 over 12 ≈ 0.583 333 333 333 333
 - group "Digit and arithmetic keys":
   - button "Clear all": AC
   - button "Parentheses": ( )
