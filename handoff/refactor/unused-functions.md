@@ -219,7 +219,7 @@
 | QalcCore.real.isNoValue | — | ある |
 | QalcCore.real.need | core の中で 16 回 | ある |
 | QalcCore.real.ratio | core の中で 10 回 | ある |
-| QalcCore.real.shown | core の中で 27 回 | ある |
+| QalcCore.real.shown | core の中で 24 回 | ある |
 | QalcCore.real.bisect | — | ある |
 | QalcCore.real.newton | core の中で 2 回 | ある |
 | QalcCore.result.valueForNext | — | ある |

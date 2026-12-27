@@ -1480,7 +1480,7 @@
     if (value) Bridge.innerAns.set(h, value);
     if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
-    input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx), used);
+    input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;
     const f = QalcCore.value.solutions(h.result, input, h.base, h.prec) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);

@@ -9288,8 +9288,8 @@ const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'unce
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
 const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+(?:\.\d+)?)$/u;
-function inputKept(input,result,approx){const m=approx ? AMOUNT.exec(input):null,shown=m ? AMOUNT.exec(lastForm(String(result))):null;
-if(!m||!shown||shown[1]!==m[1])
+function inputKept(input,result,approx,prec=15){const m=approx ? AMOUNT.exec(input):null,sign=(t)=>t.replace(/^[−-]/,'').trim(),last=sign(lastForm(String(result)));
+if(!m||!last.startsWith(sign(m[1]))||m[2].replace(/^0?\.0*|\./g,'').length < Math.min(15,Number(prec)||15))
 return asShown(input,result);
 const whole=m[2].replace(/^0?\..*|\..*/,'').length;
 return m[1]+ decNoEndZeros(roundSig(m[2],Math.max(6,whole > 6 ? whole:whole > 4 ? whole + 2:whole + 4)).text)
