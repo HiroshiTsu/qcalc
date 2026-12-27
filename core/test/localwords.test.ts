@@ -178,3 +178,8 @@ test('LW11 words of every day that are another thing after a number are told: 5 
   } finally { useDefined(null); useWords(null); }
   assert.equal(said('5 ans'), '');
 });
+test('LW11 (S4-2) a power or a factorial after 半分, 倍 or a typed power is of all of it', () => {
+  for (const [lang, t, want] of [['ja', 'xの半分の2乗', '(x/2)^2'], ['ja', 'x^3の2乗', '(x^3)^2'], ['ja', 'xの2乗の階乗', '(x^2)!'], ['ja', '2×xの2乗', '2×(x^2)'], ['es', '2^3 al cuadrado', '(2^3)^2'], ['es', '5 al cuadrado', '5^2'], ['es', '2 elevado a 3', '2^3']]) {
+    useWords(wordsOf(lang!)); try { const e = localExpr(t!); assert.notEqual(e, '', t); assert.equal(String(forEngine(parse(e) as never)).replace(/x\*\(1\/2\)/, 'x/2').replace(/[()]/g, ''), String(forEngine(parse(want!) as never)).replace(/[()]/g, ''), t); assert.ok(lang !== 'ja' || want![0] !== '(' || e.startsWith('('), e); } finally { useWords(null); }
+  }
+});
