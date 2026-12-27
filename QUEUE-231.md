@@ -30,7 +30,7 @@
 ### 次の版（枝 feature/next-<番号>、基点は feature/names-231 の先端。2.3.1 には入れない）
 | # | 仕事 | 担当 |
 |---|---|---|
-| 11 | `half of (half of 5) cubed`、`(cube root of 4) cubed cubed` など、2.3.0 は答えて今は断る 4 つ | |
+| 11 | `half of (half of 5) cubed`、`(cube root of 4) cubed cubed` など、2.3.0 は答えて今は断る 4 つ | QCalc実装7（14:26、枝 feature/next-11） |
 | 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | |
 | 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | |
 | 14 | es-419 の「値段：割引と税」の早押しの税率（今は 21・10・4 = スペインの物） | |
