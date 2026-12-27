@@ -2,10 +2,10 @@
 // functions (f(x) := a × x + 1), #n, ans and names given again; then lines edited in their place, Undo, QCalc closed and opened, a line deleted and put back. After each step every line has to be what
 // the lines typed from the start would give. What they would give is worked out here, by the small reader below (plain numbers), not by the page; --retype 4: every 4th history also typed again from the start.
 //   HC-seed: each step of a history    HC--: no page errors
-// Run: node tests/ui/test-histcheck231.js http://127.0.0.1:PORT/ [--seeds 1-12] [--lines 8] [--retype 4] [--trace]
+// Run: node tests/ui/test-histcheck231.js http://127.0.0.1:PORT/ [--seeds 1-12] [--lines 8] [--retype 4] [--once] [--trace]   (--once: no name given twice and QCalc not closed)
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
-const BASE = args.find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8787/', [S0, S1] = opt('seeds', '1-12').split('-').map(Number), LINES = Number(opt('lines', 8)), RETYPE = Number(opt('retype', 0)), TRACE = args.includes('--trace');
+const BASE = args.find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8787/', [S0, S1] = opt('seeds', '1-12').split('-').map(Number), LINES = Number(opt('lines', 8)), RETYPE = Number(opt('retype', 0)), TRACE = args.includes('--trace'), ONCE = args.includes('--once');
 const C = counter('HC');
 const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // ---- a line: { def: name } or { fn: name } or neither, and e, its expression: a number, a name, ['#', n], ['ans'], ['f', name, e], [op, e, e]
@@ -31,6 +31,7 @@ function run(lines) {
     if (l.fn) { F[l.fn] = l.e; val(l.e, 1, 0); out.push(undefined); } else { const v = val(l.e, undefined, 0); if (l.def) V[l.def] = uses(l.e, l.def, 0) ? v : held(l.e); out.push(v); }
     if (bad || (out[out.length - 1] !== undefined && !(Math.abs(out[out.length - 1]) < 1e9))) return null;
   }
+  if (ONCE) { const D = lines.map((l) => l.def || l.fn).filter(Boolean); if (new Set(D).size < D.length) return null; }
   return { out, V, F };
 }
 const num = (r) => { const t = String(r).split(/ ?[=≈] /).pop().trim().replace(/[\s,\u2009\u202f]/g, '').replace('−', '-'); const q = /^(-?\d+)\/(\d+)$/.exec(t); return q ? q[1] / q[2] : Number(t); };
@@ -70,12 +71,12 @@ const same = (r, v) => { const x = num(r); return Math.abs(x - v) <= 1e-10 * Mat
       return int();
     };
     const make = (L, kind) => { const st = run(L) || { V: {}, F: {}, out: [] }, r = kind === undefined ? R() : kind; if (r < 0.36) return { def: pick(NAMES), e: R() < 0.55 ? int() : expr(st, L.length, 1) }; if (r < 0.5) return { fn: pick(FNS), e: expr({ V: st.V, F: {}, out: [] }, 0, 2, true) }; return { e: expr(st, L.length, 2) }; };
-    let L = [];
-    while (L.length < LINES) { const l = make(L, L.length < 2 ? 0.1 : undefined); if (run(L.concat(l)) && !(L.length && line(l) === line(L[L.length - 1]))) L.push(l); }
+    let L = [], closed = false; // (closed: what := gave is gone when QCalc is closed, as the manual says: a line typed in is refused, or a is the are; the lines of the history keep their meaning)
+    for (let t = 0; t < 400 && L.length < LINES; t++) { const l = make(L, L.length < 2 ? 0.1 : undefined); if (run(L.concat(l)) && !(L.length && line(l) === line(L[L.length - 1]))) L.push(l); }
     const q = await start();
     const look = async (what) => {
       steps++; const want = run(L).out, got = await q.lines();
-      const no = L.map((l, i) => (want[i] === undefined ? (got[i] ? null : [i + 1, 'gone']) : got[i] && same(got[i][2], want[i]) ? null : [i + 1, line(l), 'shown ' + (got[i] ? got[i][1] + ' → ' + got[i][2] : '—'), 'right ' + want[i]])).filter(Boolean);
+      const no = L.map((l, i) => (want[i] === undefined ? (got[i] ? null : [i + 1, 'gone']) : got[i] && same(got[i][2], want[i]) && got[i][1].replace(/\s/g, '') === line(l).replace(/\s/g, '') ? null : [i + 1, line(l), 'shown ' + (got[i] ? got[i][1] + ' → ' + got[i][2] : '—'), 'right ' + want[i]])).filter(Boolean);
       if (no.length) faults.push({ after: what, wrong: no.slice(0, 6), lines: L.map(line) });
       return !no.length;
     };
@@ -85,7 +86,7 @@ const same = (r, v) => { const x = num(r); return Math.abs(x - v) <= 1e-10 * Mat
       let ok = !faults.length && await look('typed');
       for (let s = 0; s < 4 && ok; s++) {
         const r = R();
-        if (r < 0.14) { await q.again(); did.push('closed and opened'); ok = await look(did.slice(-3).join('; ')); continue; }
+        if (r < 0.14 && !ONCE) { await q.again(); closed = true; did.push('closed and opened'); ok = await look(did.slice(-3).join('; ')); continue; }
         // a line edited: the same kind with another expression, or a number of it changed; the others still have what they use
         let N = null, i = 0;
         for (let t = 0; t < 60 && !N; t++) {
@@ -95,11 +96,13 @@ const same = (r, v) => { const x = num(r); return Math.abs(x - v) <= 1e-10 * Mat
         }
         if (!N) break;
         const was = L; const asked = await q.edit(i + 1, line(N[i])); L = N; did.push('#' + (i + 1) + ': ' + line(was[i]) + ' → ' + line(N[i]) + (asked ? '' : ' (not asked)'));
+        // (refused with a word, the line as it was: nothing changed)
+        if (closed) { const g = (await q.lines())[i], said = await q.p.evaluate(() => document.getElementById('msg').textContent); if (said && g && g[1] === line(was[i])) { L = was; did.push('refused: ' + said.slice(0, 40)); await q.p.evaluate(() => { for (let i = 0; i < 4 && window.qalcBack(); i++); }); await q.still(400); } }
         ok = await look(did.slice(-3).join('; '));
         if (ok && r > 0.8) { const u = await q.tap('^元に戻す'); await q.still(1200); if (u) { L = was; did.push('Undo'); ok = await look(did.slice(-3).join('; ')); } }
       }
       // what the names and functions are now: a new line for each
-      if (ok) {
+      if (ok && !closed) {
         const st = run(L);
         for (const x of Object.keys(st.V).concat(Object.keys(st.F).map((f) => ['f', f, 2]))) { const l = { e: ['+', x, 1] }; if (run(L.concat(l))) { L = L.concat(l); if (!await q.type(line(l))) faults.push({ typed: line(l) }); } }
         ok = !faults.length && await look('new lines after ' + did.slice(-4).join('; '));
