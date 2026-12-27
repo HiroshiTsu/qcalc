@@ -54,9 +54,9 @@ const last = (r) => String(r).split(/ [=≈] /).pop();
           if (names.length > 1 && name !== names[names.length - 1]) await calc(typed(t));
         }
         // copied from the menu of the line, and typed again
-        for (const re of ['^(結果をコピー|Ergebnis kopieren|Copiar el resultado|Copiar resultado|Copy the result)$', '^(式をコピー|Ausdruck kopieren|Copiar la expresión|Copiar expressão|Copy the expression)$']) {
-          const c = await p.evaluate(async ([n, re]) => { window.__copied = null; const it = Array.from(document.querySelectorAll('#history > .h-item')).find((x) => x._h && x._h.n === n); if (!it) return null; it.querySelector('.h-more').click(); await new Promise((r) => setTimeout(r, 500)); const x = Array.from(document.querySelectorAll('#sheet.open button')).find((y) => new RegExp(re).test(y.textContent.trim())); if (!x) { const l = Array.from(document.querySelectorAll('#sheet.open button')).map((y) => y.textContent.trim()).slice(0, 5); window.qalcBack(); return ['no button', l.join('|')]; } x.click(); await new Promise((r) => setTimeout(r, 400)); return window.__copied; }, [n, re]);
-          if (c === null || Array.isArray(c)) { faults.push({ copy: re.slice(2, 8), of: t, got: c }); continue; }
+        for (const key of ['copy-res', 'copy-expr']) {
+          const c = await p.evaluate(async ([n, key]) => { window.__copied = null; const it = Array.from(document.querySelectorAll('#history > .h-item')).find((x) => x._h && x._h.n === n); if (!it) return null; it.querySelector('.h-more').click(); await new Promise((r) => setTimeout(r, 500)); const x = document.querySelector('#sheet.open button[data-key="' + key + '"]'); if (!x) { window.qalcBack(); return ['no button']; } x.click(); await new Promise((r) => setTimeout(r, 400)); return window.__copied; }, [n, key]);
+          if (c === null || Array.isArray(c)) { faults.push({ copy: key, of: t, got: c }); continue; }
           // (two forms copied, 27/32 = 0.84375: each of them; pasted together they are a comparison, or refused with ≈: AS-1 of handoff/integration/fix-more-5-231.md)
           const forms = c.split(/ [=≈] /); if (forms.length > 1) { looks++; for (const x of forms) if (!near(value(comma ? x.replace(/,/g, '.') : x), want)) faults.push({ of: t, copied: c, form: x }); continue; }
           const g = await calc(c); looks++;
