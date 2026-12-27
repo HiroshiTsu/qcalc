@@ -104,7 +104,7 @@
         i++;
         let kids = e.t === 'par' ? e.kids : [e];
         if (kids.length === 1 && n > 1) kids = Array.from({ length: n }, (z, j) => (kids[0].t === 'leaf' && kids[0].name ? leaf(kids[0].name + '#' + (j + 1), kids[0].p, kids[0].label) : kids[0].t === 'leaf' ? leaf(null, kids[0].p, kids[0].label) : kids[0]));
-        if (kids.length !== n) throw SetErr('t.needs-devices-now.46f368', '{0}/{1}( … ) needs {1} devices (now {2})', '{0}/{1}( … ) には装置が {1} 個要ります（今 {2} 個）', k, n, kids.length);
+        if (kids.length !== n) throw SetErr('t.needs-devices-now.46f368', '{0}/{1}( … ) needs {1} devices (now {2})', '{0}/{1}( … ) には装置が {1} 個必要です（今 {2} 個）', k, n, kids.length);
         return { t: 'kofn', k, n, kids };
       }
       if (s[i] === '(') { i++; const e = par(); if (peek() !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return e; }
@@ -345,7 +345,7 @@
         const lo = Math.max(1, Math.min(cc, cNeed || cc) - 3), hi = Math.min(Math.max(cc, cNeed || cc) + 3, lo + 40);
         const rows = []; for (let k = lo; k <= hi; k++) { const b = erlangB(k, a); rows.push({ cells: [String(k), S(b, 5) + ' (' + pc(b, 3) + ')', a < k ? S(erlangC(k, a), 5) : '—'], cls: k === cc ? 'sel' : (k === cNeed ? 'it-ok' : '') }); }
         const notes = [];
-        if (cNeed !== null) notes.push(TF('t.lines-needed-for-a-loss-rate.07b0fc', 'Lines needed for a loss rate of at most {0}: {1}', '呼損率 {0} 以下に要る回線数：{1}', pc(tgt, 4), cNeed));
+        if (cNeed !== null) notes.push(TF('t.lines-needed-for-a-loss-rate.07b0fc', 'Lines needed for a loss rate of at most {0}: {1}', '呼損率を {0} 以下にするのに必要な回線数：{1}', pc(tgt, 4), cNeed));
         if (a < cc) notes.push(TF('t.erlang-c-waiting-m-m-c.9321fc', 'Erlang C (waiting, M/M/c): {0}', 'アーラン C（待たされる確率、M/M/c）：{0}', S(C, 5)) + (tsS !== null ? ' · ' + TF('t.mean-wait-wq.b1c496', 'mean wait Wq = {0}', '平均待ち時間 Wq = {0}', tShow(C * tsS / (cc - a))) : ''));
         else notes.push(TF('t.a-c-with-a-queue-m-m-c-the.a7008b', 'A ≥ c: with a queue (M/M/c) the wait grows without end', 'A ≥ c：待つとき（M/M/c）は待ち行列が限りなく延びます'));
         if (chk) notes.push(TF('t.the-engine-b.e351a1', 'The engine: B = {0}', 'エンジン：B = {0}', show(chk.v, chk.approx)));
@@ -530,7 +530,7 @@
         if (!String(v.n).trim() || !String(v.size).trim()) return null;
         const n = countIn(v.n, T('t.disks.2b90b6', 'Disks', '台数'), { min: 1, max: 64 }), lv = String(v.lv);
         const need = { 0: 2, 1: 2, 5: 3, 6: 4, 10: 4 }[lv];
-        if (n < need) throw SetErr('t.raid-needs-at-least-disks.cdd68b', 'RAID {0} needs at least {1} disks', 'RAID {0} にはディスクが {1} 台以上要ります', lv, need);
+        if (n < need) throw SetErr('t.raid-needs-at-least-disks.cdd68b', 'RAID {0} needs at least {1} disks', 'RAID {0} にはディスクが {1} 台以上必要です', lv, need);
         if (lv === '10' && n % 2) throw SetErr('t.raid-10-needs-an-even-number.3c50ab', 'RAID 10 needs an even number of disks', 'RAID 10 のディスクは偶数台です');
         const m = /^\s*([\d.,]+)\s*(.*)$/.exec(String(v.size));
         if (!m) throw SetErr('t.size-a-number-and-a-unit-4.c23ecf', 'Size: a number and a unit (4 TB)', '容量は数と単位です（4 TB）');

@@ -1613,10 +1613,10 @@
   function timeLimit() {
     return Math.max(MIN_TIME_LIMIT, Math.min(MAX_TIME_LIMIT, Math.round(Number(S.time_limit)) || DEFAULT_TIME_LIMIT));
   }
-  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10進'), 16: tr('t.hex.887bb1', 'HEX', '16進'), 2: tr('t.bin.688325', 'BIN', '2進'), 8: tr('t.oct.aa5816', 'OCT', '8進'), 12: tr('t.duo.bd84b1', 'DUO', '12進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
+  const BASE_LABEL = { 10: tr('t.dec.ca3a45', 'DEC', '10 進'), 16: tr('t.hex.887bb1', 'HEX', '16 進'), 2: tr('t.bin.688325', 'BIN', '2 進'), 8: tr('t.oct.aa5816', 'OCT', '8 進'), 12: tr('t.duo.bd84b1', 'DUO', '12 進'), '-1': tr('t.roman.5eedf2', 'ROMAN', 'ローマ') };
   const BASE_NAME = {
-    10: tr('t.decimal.45932d', 'decimal', '10進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数'), 2: tr('t.binary.7e57cf', 'binary', '2進数'), 8: tr('t.octal.8eb277', 'octal', '8進数'),
-    12: tr('t.duodecimal.683509', 'duodecimal', '12進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
+    10: tr('t.decimal.45932d', 'decimal', '10 進数'), 16: tr('t.hexadecimal.c3c370', 'hexadecimal', '16 進数'), 2: tr('t.binary.7e57cf', 'binary', '2 進数'), 8: tr('t.octal.8eb277', 'octal', '8 進数'),
+    12: tr('t.duodecimal.683509', 'duodecimal', '12 進数'), '-1': tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')
   };
 
   // ------------------------------------------------------------ history
@@ -4772,9 +4772,9 @@
     Factor: '因数', Numerator: '分子', Denominator: '分母', Base: '底', Exponent: '指数', Steps: 'ずらす数', Factorial: '階乗の段の数', Number: '数', Position: '位置', 'First position': '始めの位置',
     'Last position': '終わりの位置', Polynomial: '多項式', 'Complex number': '複素数', 'Lower endpoint': '下端', 'Upper endpoint': '上端', Uncertainty: '不確かさ', Degree: '次数',
     Order: '次数（階数）', Angle: '角度', Radians: 'ラジアン', 'Integral point': '値を求める点', Argument: '引数', Data: 'データ', Percentile: 'パーセンタイル', Rate: '率', Year: '年', Timestamp: 'UNIX時刻',
-    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2進数', 'Octal number': '8進数',
-    'Decimal number': '10進数', 'Hexadecimal number': '16進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Zの26進数', 'Binary-coded decimal number': '二進化十進数',
-    'Floating-point number (binary)': '浮動小数点数（2進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
+    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2 進数', 'Octal number': '8 進数',
+    'Decimal number': '10 進数', 'Hexadecimal number': '16 進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Z の 26 進数', 'Binary-coded decimal number': '二進化十進数',
+    'Floating-point number (binary)': '浮動小数点数（2 進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
     Min: '最小', Max: '最大', 'Starting value': '始めの値', 'Increment or Ending value': '増分か終わりの値', 'Initial value of counter': 'カウンターの始めの値', 'Counter variable': 'カウンターの変数',
     'For condition': '続ける条件', 'Counter update function': 'カウンターを進める式', 'Initial value': '始めの値', 'Do function': '繰り返す式', 'Value variable': '値の変数', 'Term expression': '項の式',
     'Lower limit': '下端', 'Upper limit': '上端', 'Factor expression': '因数の式', 'Element variable': '要素の変数', 'First element': '始めの要素', 'Last element': '終わりの要素', Condition: '条件',
@@ -4923,7 +4923,7 @@
     timeout: tr('t.could-not-calculate-it-took.393822', 'Could not calculate: it took longer than the time limit, also with Giac', '計算できませんでした（Giac でも制限時間を過ぎました）'),
     nolimit: tr('t.could-not-calculate-the.4172e2', 'Could not calculate: the limit does not exist', '計算できませんでした（極限はありません）'),
     empty: tr('t.no-solution-was-found.bc319f', 'No solution was found', '解は見つかりませんでした'),
-    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が要りますが、このアプリの版には入っていません）'),
+    absent: tr('t.could-not-calculate-this.49919f', 'Could not calculate: this needs Giac, which is not in this version of the app', '計算できませんでした（Giac が必要ですが、このアプリの版には入っていません）'),
     differ: tr('t.could-not-calculate-the-two.d81d0a', 'Could not calculate: the two calculation engines gave different answers', '計算できませんでした（2 つの計算エンジンの答えが違いました）'),
     check: tr('t.could-not-calculate-the.475df4', 'Could not calculate: the answer found did not pass its check', '計算できませんでした（求めた答えが検算で合いませんでした）') // ((2.1.0, B-7, D-024)
   });
@@ -9382,7 +9382,7 @@
       if (/^-?\d+$/.test(num) && !h.approx) {
         const out = [D];
         if (Math.abs(Number(num)) > 1) out.push({ id: 'factors', label: tr('t.prime-factors.733e94', 'Prime factors', '素因数分解'), expr: `${t} to factors` });
-        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16進で'), expr: `${t} to hex` });
+        out.push({ id: 'hex', label: tr('t.in-hex.270ab4', 'In hex', '16 進で'), expr: `${t} to hex` });
         return out;
       }
       const out = [D];
@@ -13001,8 +13001,8 @@
       ['[1, 2, 3] + 2 × [4, 5, 6]', tr('t.sum-and-scalar-multiple.05568d', 'Sum and scalar multiple', '和とスカラー倍')]
     ]],
     [tr('t.number-bases-and-integers.4a5c76', 'Number bases and integers', '進数・整数'), [
-      ['255 to hex', tr('t.to-hexadecimal-to-bin-and-to.a1392a', 'To hexadecimal (to bin and to oct too)', '16進数に（to bin、to oct も）')],
-      ['0xFF + 0b1010', tr('t.mix-hexadecimal-and-binary.afcf47', 'Mix hexadecimal and binary', '16進数と2進数をまぜて計算')],
+      ['255 to hex', tr('t.to-hexadecimal-to-bin-and-to.a1392a', 'To hexadecimal (to bin and to oct too)', '16 進数に（to bin、to oct も）')],
+      ['0xFF + 0b1010', tr('t.mix-hexadecimal-and-binary.afcf47', 'Mix hexadecimal and binary', '16 進数と 2 進数をまぜて計算')],
       ['2026 to roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')],
       ['factor(360)', tr('t.prime-factorization.4a9ea4', 'Prime factorization', '素因数分解')],
       ['gcd(84, 36)', tr('t.greatest-common-divisor-lcm.aa6c21', 'Greatest common divisor (lcm: least common multiple)', '最大公約数（lcm は最小公倍数）')]
@@ -13053,7 +13053,7 @@
     tr('t.with-a-decimal-comma.7ae6fe', 'With a decimal comma (Settings → Number format: 1.234,5 or 1 234,5, or automatically in such a region) type 1,5 and separate the arguments with ";": max(1,5; 2). In a matrix the elements are separated by spaces: [1,5 2; 3 4]. The history stays as it was when the setting is changed.', '小数点を「,」にした場合（設定 →「数の書き方」で 1.234,5 か 1 234,5、または自動でその地域）は、1,5 のように入れ、引数は「;」で区切ります：max(1,5; 2)。行列の要素は空白で区切ります：[1,5 2; 3 4]。設定を変えても履歴はそのままです。'),
     tr('t.type-a-matrix-as-1-2-3-4.240d66', 'Type a matrix as [1, 2; 3, 4]: "," between the elements and ";" between the rows. Matrix results are shown as tables in the history.', '行列は [1, 2; 3, 4] のように、要素を「,」、行を「;」で区切って入力します。結果の行列は履歴に表の形で表示されます。'),
     tr('t.the-key-of-the-matrix-page.4235be', 'The ▦ key of the Matrix page opens a grid of cells: set the rows and columns with + and −, type the elements and choose what to calculate (determinant, inverse, transpose, rank, eigenvalues, linear system). det, Aᵀ and A⁻¹ open it too when the input field is empty. Touch and hold a matrix result to edit it there.', '「行列」ページの ▦ キーで、行列を表の形で入力する画面が開きます。行と列の数を + と − で決めて要素を入れ、計算（行列式・逆行列・転置・階数・固有値・連立方程式）を選びます。入力欄が空のときは det・Aᵀ・A⁻¹ のキーでも開きます。結果の行列を長押しすると、その画面で編集できます。'),
-    tr('t.tap-rad-auto-and-dec-at-the.563a27', 'Tap RAD, AUTO and DEC at the top to switch the angle unit, exact or approximate results, and the number base of results.', '上の「RAD」「自動」「10進」をタップすると、角度の単位、厳密・近似、結果の進数が切り替わります。'),
+    tr('t.tap-rad-auto-and-dec-at-the.563a27', 'Tap RAD, AUTO and DEC at the top to switch the angle unit, exact or approximate results, and the number base of results.', '上の「RAD」「自動」「10 進」をタップすると、角度の単位、厳密・近似、結果の進数が切り替わります。'),
     tr('t.find-functions-units-and.75d72e', 'Find functions, units and constants in "Lists" in the menu (search by name or description, for example "integral", "mile" or "speed of light").', '関数・単位・定数は、メニューの「一覧」から日本語でも探せます（例：「積分」「マイル」「光速」）。'),
     tr('t.the-at-the-top-right-is-the.79924c', 'The 🕘 at the top right is the menu of the history (export, clear). The ⋯ at the left of a result is the menu of that result, the same as touching and holding it.', '右上の 🕘 は履歴のメニュー（書き出し・消去）です。結果の左の ⋯ は、その結果のメニューです（長押しと同じ）。'),
     tr('t.draw-graphs-with-graph-in.5dac2a', 'Draw graphs with "Graph" in the menu: 2D graphs of y = f(x) and 3D graphs of z = f(x, y). Expressions with derivatives or integrals such as diff(x^3 − 3x) can be drawn as they are.', 'グラフはメニューの「グラフ」から。y = f(x) の 2D と、z = f(x, y) の 3D が描けます。diff(x^3 − 3x) のように、微分や積分の式もそのまま描けます。'),
@@ -13306,7 +13306,7 @@
     lowerEndpoint: '区間の下端', upperEndpoint: '区間の上端', midpoint: '区間の中点', errorPart: '不確かさの大きさを取り出す', allroots: 'n乗根をすべて求める', powertower: 'テトレーション（べき乗の塔）',
     cis: 'cis関数（複素数の指数関数）', radtodef: 'ラジアンを今の角度の単位に変換', deftorad: '今の角度の単位をラジアンに変換', airy: 'エアリー関数', bessely: 'ベッセル関数（第2種）', erfi: '虚誤差関数', erfinv: '逆誤差関数',
     randpoisson: '乱数（ポアソン分布）', randuniform: '乱数（一様分布）', randexp: '乱数（指数分布）', randrayleigh: '乱数（レイリー分布）', datetime: '日付と時刻を作る', timevalue: '日時の時刻の部分（時間の数）',
-    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Zの26進数（全単射記数法）', bcd: '二進化十進数（BCD）',
+    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Z の 26 進数（全単射記数法）', bcd: '二進化十進数（BCD）',
     float: '浮動小数点数として読む（IEEE754）', floatBits: '浮動小数点数のビット列（IEEE754）', floatParts: '浮動小数点数の符号・指数・仮数（IEEE754）', floatValue: '浮動小数点数で表せる一番近い値（IEEE754）',
     floatError: '浮動小数点数にしたときの誤差（IEEE754）', qFormat: '固定小数点数の変換（Q形式）', qError: '固定小数点数にしたときの誤差（Q形式）', string: '文字列に変換', characters: '1文字ずつのベクトルに分ける', replace: '式の中の値を置き換える',
     process: 'ベクトルの各要素に式を当てはめる', processm: '行列の各要素に式を当てはめる', csum: '要素を順に集計（式を指定）', function: '式に値を入れて計算', select: '条件に合う要素を選ぶ', find: '条件に合う要素の位置', title: '関数・単位・変数の名称',
@@ -13346,8 +13346,8 @@
     powmod: 'べき剰余', parallel: '並列和（並列抵抗）', numerator: '分子', denominator: '分母', div: '整数の割り算（商）', neg: '符号反転',
     even: '偶数かどうか', odd: '奇数かどうか', isprime: '素数かどうか', primes: '素数の一覧', nextprime: '次の素数', prevprime: '前の素数',
     nthprime: 'n番目の素数', primePi: '素数の個数', round: '四捨五入 丸め', floor: '切り捨て', ceil: '切り上げ', trunc: '0の方向へ切り捨て',
-    int: '整数部分', frac: '小数部分', clip: '範囲に収める', base: '進数を指定して読む', bin: '2進数として読む', oct: '8進数として読む',
-    dec: '10進数として読む', hex: '16進数として読む', roman: 'ローマ数字として読む', coeff: '係数', degree: '多項式の次数',
+    int: '整数部分', frac: '小数部分', clip: '範囲に収める', base: '進数を指定して読む', bin: '2 進数として読む', oct: '8 進数として読む',
+    dec: '10 進数として読む', hex: '16 進数として読む', roman: 'ローマ数字として読む', coeff: '係数', degree: '多項式の次数',
     det: '行列式', inv: '逆行列', transpose: '転置行列', identity: '単位行列', rank: '順位', rk: '行列の階数（ランク）', adj: '余因子行列',
     cofactor: '余因子', rref: '行簡約階段形', dot: '内積', cross: '外積', norm: 'ノルム（長さ）', magnitude: '大きさ', vector: 'ベクトルを作る',
     matrix: '行列を作る', rows: '行数', columns: '列数', element: '要素を取り出す', dimension: '要素数', sort: '並べ替え', unique: '重複を除く',
@@ -13577,7 +13577,7 @@
   const JP_UNIT_CATEGORY = { '坪': 'Area', '反': 'Area', '寸': 'Length', '尺': 'Length', '間': 'Length', '里': 'Length', '合': 'Volume', '升': 'Volume', '匁': 'Mass', '貫': 'Mass' };
   // after "to" when the expression has no unit: other ways to write a number
   const NUMBER_FORMS = [
-    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2進数')], ['oct', tr('t.octal.8eb277', 'octal', '8進数')],
+    ['fraction', tr('t.fraction.ca3ad4', 'fraction', '分数')], ['hex', tr('t.hexadecimal.c3c370', 'hexadecimal', '16 進数')], ['bin', tr('t.binary.7e57cf', 'binary', '2 進数')], ['oct', tr('t.octal.8eb277', 'octal', '8 進数')],
     ['factors', tr('t.prime-factors.d0ffd5', 'prime factors', '素因数分解')], ['sci', tr('t.scientific-notation.54bc7d', 'scientific notation', '指数表記')], ['roman', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]
   ];
   // How a unit is written in an expression: the spelling the engine has checked (abbr), but the
@@ -36587,7 +36587,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ? tr('t.2-to-200000-digits-default.630d5a', '2 to 200000 digits (default 15; above 1000 with QCalc Pro). Higher values take longer to calculate', '計算の精度（2〜200000桁、既定 15。1000 桁を超えるには QCalc Pro）。大きくするほど計算に時間がかかります')
         : tr('t.2-to-200000-digits-default.b2c997', '2 to 200000 digits (default 15). Higher values take longer to calculate', '計算の精度（2〜200000桁、既定 15）。大きくするほど計算に時間がかかります')],
       ['max_decimals', tr('t.maximum-decimal-places.80453b', 'Maximum decimal places', '小数点以下の最大桁数'), [['-1', tr('t.no-limit.10850b', 'No limit', '制限なし')], ['0', '0'], ['2', '2'], ['4', '4'], ['6', '6'], ['8', '8'], ['10', '10']]],
-      ['base', tr('t.number-base-of-results.aa7eca', 'Number base of results', '結果の進数'), [['10', tr('t.decimal.e4c3a2 (base)', 'Decimal', '10進数')], ['16', tr('t.hexadecimal.54b1a9', 'Hexadecimal', '16進数')], ['2', tr('t.binary.66639f', 'Binary', '2進数')], ['8', tr('t.octal.10500e', 'Octal', '8進数')], ['12', tr('t.duodecimal.731769', 'Duodecimal', '12進数')], ['-1', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]]],
+      ['base', tr('t.number-base-of-results.aa7eca', 'Number base of results', '結果の進数'), [['10', tr('t.decimal.e4c3a2 (base)', 'Decimal', '10 進数')], ['16', tr('t.hexadecimal.54b1a9', 'Hexadecimal', '16 進数')], ['2', tr('t.binary.66639f', 'Binary', '2 進数')], ['8', tr('t.octal.10500e', 'Octal', '8 進数')], ['12', tr('t.duodecimal.731769', 'Duodecimal', '12 進数')], ['-1', tr('t.roman-numerals.36ae8a', 'Roman numerals', 'ローマ数字')]]],
       ['notation', tr('t.exponential-notation.bc599a', 'Exponential notation', '指数表記'), [['auto', tr('t.automatic.ac9041', 'Automatic', '自動')], ['sci', tr('t.scientific-exponent-from.75012b', 'Scientific (exponent from about 1000)', '科学表記（1000 以上などで指数）')], ['eng', tr('t.engineering-exponent-a.bcc5c0', 'Engineering (exponent a multiple of 3)', '工学表記（指数は 3 の倍数）')], ['pure', tr('t.always.a91bcc', 'Always', '常に指数表記')], ['none', tr('t.never-all-digits.6b8edd', 'Never (all digits)', '使わない（全桁を表示）')]],
         tr('t.never-shows-all-digits-of.70d839', '"Never" shows all digits of large integers too', '「使わない」にすると大きな整数も全桁を表示します')],
       ['grouping', tr('t.digit-grouping-1-000.ce93f5', 'Digit grouping (1,000)', '3桁ごとに区切る'), 'bool'],
