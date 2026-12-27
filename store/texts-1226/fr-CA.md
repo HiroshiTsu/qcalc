@@ -6,12 +6,12 @@
 | 短い説明 A | Calculatrice scientifique pas à pas, courbes, jusqu’à 200 000 chiffres (Pro) | 76 / 80 |
 | 短い説明 B | Calculatrice scientifique pas à pas pour les cours, le travail et la maison | 75 / 80 |
 | 短い説明 C | Calculatrice scientifique pas à pas : courbes, binaire et sous-réseaux IP | 73 / 80 |
-| 説明 | 下 | 3990 / 4000 |
+| 説明 | 下 | 3998 / 4000 |
 
 ## 説明
 
 ```
-QCalc est une calculatrice scientifique pour les études, le travail et le quotidien. Elle détaille pas à pas fractions, équations, dérivées et intégrales, trace des courbes et convertit unités et monnaies. Elle calcule aussi jusqu’à 200 000 chiffres (QCalc Pro). Hors ligne et sans publicité.
+QCalc est une calculatrice scientifique pour les études, le travail et le quotidien. Elle détaille pas à pas fractions, équations, dérivées et intégrales, trace des courbes et convertit unités et devises. Elle calcule aussi avec jusqu’à 200 000 chiffres (QCalc Pro). Hors ligne et sans publicité.
 
 ■ Pour les cours
 • Fractions exactes : 1/3 + 1/4 = 7/12, avec les étapes
@@ -23,11 +23,11 @@ QCalc est une calculatrice scientifique pour les études, le travail et le quoti
 ■ Pour le travail
 • Ajoutez la TPS : 850 + 5% = 892,5. Chaque résultat a un numéro : tapez #1 × 12 pour repartir du premier
 • Heures travaillées, prêts avec échéancier, seuil de rentabilité et statistiques avec régression
-• Corrigez une ligne : celles qui l’utilisent sont recalculées
+• Corrigez l’historique : les lignes liées sont recalculées
 
 ■ Pour l’informatique
 • Sous-réseaux : découpez 10.20.0.0/22 pour 400, 200, 50 et 2 machines
-• Disponibilité de 99,95% : au plus 4 h 22 min 48 s d’arrêt par an
+• Disponibilité de 99,95 % : au plus 4 h 22 min 48 s d’arrêt par an
 • Binaire, hexadécimal, opérations sur les bits, virgule flottante : 0,1 vaut 0x3DCCCCCD sur 32 bits
 • 27 outils : tables de vérité, expressions régulières, algorithmes animés…
 
@@ -38,8 +38,8 @@ QCalc est une calculatrice scientifique pour les études, le travail et le quoti
 • Remises : 80 − 25% = 60
 • Partage de l’addition, prix à l’unité, dates, âges et épargne
 • Convertisseur d’unités : 27 pouces font 68,58 cm
-• Convertisseur de monnaies : dollars canadien et américain, euro, etc.
-• Mode Simple, à vingt grandes touches
+• Convertisseur de devises : dollars canadien et américain, euro, etc.
+• Mode Simple à 20 grandes touches
 
 ■ Fonctions
 • Puissances, racines, logarithmes, trigonométrie (degrés ou radians), nombres complexes
@@ -51,10 +51,10 @@ QCalc est une calculatrice scientifique pour les études, le travail et le quoti
 • Thème clair ou sombre et widget ; appli et manuel en 10 langues
 
 ■ QCalc Pro
-Un achat unique ajoute : courbes en 3D, plans et modèles CAO (DXF, SVG, STL, OBJ, PLY, STEP et IGES), calculs jusqu’à 200 000 chiffres, RPN, thèmes de couleurs, export de l’historique, tableaux CSV, autres notes de calcul et leur mode tableau, courbes de régression, marge et taille de position (actions), vos formules de physique, exercices à imprimer, fonds de réservoir, solides à partir d’un profil, fichiers STL, GIF animés, mesure AR des sols et des boîtes, plus de 10 lignes à la fois dans les outils d’informatique et les fonctions Pro des futures versions. Les courbes en 3D et l’outil CAO s’essaient une fois. Pas d’abonnement ; tout le reste est gratuit.
+Un achat unique ajoute : courbes en 3D, plans et modèles CAO (DXF, SVG, STL, OBJ, PLY, STEP et IGES), calculs jusqu’à 200 000 chiffres, RPN, thèmes de couleurs, export de l’historique, tableaux CSV, autres notes de calcul et leur mode tableau, courbes de régression, marge et taille de position (actions), vos formules de physique, exercices à imprimer, fonds de réservoir, solides à partir d’un profil, fichiers STL, GIF animés, mesure AR des sols et des boîtes, plus de 10 lignes à la fois dans les outils d’informatique et les fonctions Pro des futures versions. Courbes en 3D et outil CAO : un essai offert. Pas d’abonnement ; tout le reste est gratuit.
 
 ■ Confidentialité
-QCalc ne collecte aucune donnée et n’envoie rien au développeur. Internet ne sert qu’à mettre à jour les taux de change ; Google Play gère l’achat de Pro. Seule la mesure AR fait appel aux Services Google Play pour la RA, qui traitent des données selon les règles de confidentialité de Google.
+QCalc ne collecte aucune donnée et n’envoie rien au développeur. Internet ne sert qu’à mettre à jour les taux de change ; Google Play gère l’achat de QCalc Pro. Seule la mesure AR fait appel aux Services Google Play pour la RA, qui traitent des données selon les règles de confidentialité de Google.
 
 ■ Open source
 QCalc est un logiciel libre sous GNU GPL version 2 ou ultérieure. Code source : https://github.com/HiroshiTsu/qcalc
@@ -63,7 +63,7 @@ Il calcule avec libqalculate, le moteur de Qalculate!, de Hanna Knutsson et d’
 ■ Configuration
 Android 7.0 ou ultérieur, ARM 64 bits (arm64).
 
-Les résultats sont donnés à titre indicatif : ne les utilisez pas pour le commerce, la certification, la conception, la construction ou les impôts. Vérifiez l’important avec une méthode officielle.
+Les résultats sont donnés à titre indicatif : ne les utilisez pas pour le commerce, la certification, la conception, la construction ou les impôts. Vérifiez les résultats importants avec une méthode officielle.
 ```
 
 ## 短い説明

@@ -6,7 +6,7 @@
 | 短い説明 A | Wissenschaftlicher Taschenrechner mit Rechenweg. Bis 200.000 Stellen (Pro) | 74 / 80 |
 | 短い説明 B | Taschenrechner für Schule, Beruf und Alltag: exakte Brüche, Graphen, Einheiten | 78 / 80 |
 | 短い説明 C | Taschenrechner mit Rechenweg, auch für die IT: Binär, Hexadezimal, Subnetze | 75 / 80 |
-| 説明 | 下 | 3998 / 4000 |
+| 説明 | 下 | 4000 / 4000 |
 
 ## 説明
 
@@ -28,7 +28,7 @@ Von der Mittelstufe bis zum Studium.
 
 ■ Für die IT
 • Subnetze: 10.20.0.0/22 für 400, 200, 50 und 2 Hosts aufteilen, mit Adressbereichen
-• 99,95% Verfügbarkeit erlauben 4 h 22 min 48 s Ausfall pro Jahr
+• 99,95 % Verfügbarkeit erlauben 4 h 22 min 48 s Ausfall pro Jahr
 • Binär, Hexadezimal, Bitoperationen und Gleitkommazahlen: 0,1 ist 0x3DCCCCCD (32 Bit)
 • 27 Werkzeuge: Wahrheitstabellen, reguläre Ausdrücke, animierte Algorithmen und mehr
 
@@ -47,7 +47,7 @@ Von der Mittelstufe bis zum Studium.
 • Algebra und Analysis: Gleichungssysteme, Grenzwerte, Summen, Differentialgleichungen, Matrizen bis 30 × 30, Determinanten und Vektoren
 • Grafikrechner in 2D: Nullstellen, Tangenten, Hoch- und Tiefpunkte, Fläche unter der Kurve
 • Geometrie: Fläche, Volumen und Gewicht von Körpern, mit Formeln
-• Verlauf wie eine Tabellenkalkulation: suchen, anheften, Notizen, Zeilen summieren
+• Verlauf wie eine Tabellenkalkulation: suchen, anheften, notieren, Zeilen summieren
 • Abstände und Höhen mit der Kamera messen (AR, mit ARCore)
 • Helle oder dunkle Ansicht, Widget; App und Anleitung in 10 Sprachen
 

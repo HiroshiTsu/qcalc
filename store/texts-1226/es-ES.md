@@ -4,9 +4,9 @@
 |---|---|---|
 | アプリ名（今のまま） | QCalc - Calculadora científica | 30 / 30 |
 | 短い説明 A | Calculadora científica paso a paso, con gráficas y hasta 200 mil cifras (Pro) | 77 / 80 |
-| 短い説明 B | Calculadora científica paso a paso para estudio, trabajo y casa. Sin conexión | 77 / 80 |
+| 短い説明 B | Calculadora científica paso a paso para la escuela y el trabajo. Sin conexión | 77 / 80 |
 | 短い説明 C | Calculadora científica paso a paso: ecuaciones, gráficas, binario y subredes IP | 79 / 80 |
-| 説明 | 下 | 3992 / 4000 |
+| 説明 | 下 | 3999 / 4000 |
 
 ## 説明
 
@@ -15,11 +15,11 @@ QCalc es una calculadora científica para estudiar, trabajar y hacer las cuentas
 
 ■ Para el instituto y la universidad
 • Fracciones exactas: 1/3 + 1/4 = 7/12, con su procedimiento
-• Raíces y trigonometría sin redondear: √8 + √18 = 5√2, sin 30° = 1/2
+• Raíces y trigonometría sin redondear: √8 + √18 = 5√2, sen 30° = 1/2
 • Ecuaciones: x² − 5x + 6 = 0 da x = 2 y x = 3
 • Derivadas e integrales: la derivada de x³ es 3x²; la integral de x² entre 0 y 3 es 9
 • 46 fórmulas de física y problemas de práctica con pistas
-Para ESO, bachillerato e ingeniería.
+Para la ESO, el bachillerato e ingeniería.
 
 ■ Para el trabajo
 • Añade el IVA: 850 + 21% = 1028,5. Cada resultado tiene un número: escribe #1 × 12 para seguir con el primero
@@ -28,7 +28,7 @@ Para ESO, bachillerato e ingeniería.
 
 ■ Para ingenieros de TI
 • Subredes: divide 10.20.0.0/22 para 400, 200, 50 y 2 equipos, con sus rangos de IP
-• Disponibilidad del 99,95%: hasta 4 h 22 min 48 s de caída al año
+• Disponibilidad del 99,95 %: hasta 4 h 22 min 48 s de caída al año
 • Binario, hexadecimal, operaciones con bits y coma flotante: 0,1 es 0x3DCCCCCD en 32 bits
 • 27 herramientas: tablas de verdad, expresiones regulares, algoritmos animados y más
 

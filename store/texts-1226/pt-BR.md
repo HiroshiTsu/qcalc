@@ -6,7 +6,7 @@
 | 短い説明 A | Calculadora científica passo a passo, com gráficos e até 200 mil dígitos (Pro) | 78 / 80 |
 | 短い説明 B | Calculadora científica passo a passo para estudo, trabalho e casa. Sem internet | 79 / 80 |
 | 短い説明 C | Calculadora científica passo a passo, com binário, hexadecimal e sub-redes IP | 77 / 80 |
-| 説明 | 下 | 3989 / 4000 |
+| 説明 | 下 | 3988 / 4000 |
 
 ## 説明
 
@@ -37,7 +37,7 @@ Para o ensino médio, o Enem e a engenharia.
 
 ■ Para o dia a dia
 • Descontos: 80 − 25% = 60
-• Divida a conta, compare preços por unidade e calcule datas, idades e economias
+• Divida a conta, compare preços por unidade e calcule datas, idades e poupança
 • Conversor de unidades: 27 polegadas são 68,58 cm
 • Conversor de moedas: real, dólar, euro, libra e outras
 • Modo Simples, com só 20 teclas grandes

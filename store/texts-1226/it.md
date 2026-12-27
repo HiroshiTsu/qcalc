@@ -6,12 +6,12 @@
 | 短い説明 A | Calcolatrice scientifica passo passo, con grafici e fino a 200.000 cifre (Pro) | 78 / 80 |
 | 短い説明 B | Calcolatrice scientifica passo passo per scuola, lavoro e casa. Senza internet | 78 / 80 |
 | 短い説明 C | Calcolatrice scientifica passo passo, con binario, esadecimale e sottoreti IP | 77 / 80 |
-| 説明 | 下 | 3987 / 4000 |
+| 説明 | 下 | 3995 / 4000 |
 
 ## 説明
 
 ```
-QCalc è una calcolatrice scientifica per lo studio, il lavoro e i conti di ogni giorno. Svolge passo passo frazioni, equazioni, derivate e integrali, disegna grafici e converte unità e valute. Arriva fino a 200.000 cifre (QCalc Pro). Funziona senza internet e senza pubblicità.
+QCalc è una calcolatrice scientifica per lo studio, il lavoro e i conti di ogni giorno. Svolge passo passo frazioni, equazioni, derivate e integrali, disegna grafici e converte unità e valute. Calcola fino a 200.000 cifre (QCalc Pro). Funziona senza internet e senza pubblicità.
 
 ■ Per la scuola e l’università
 • Frazioni esatte: 1/3 + 1/4 = 7/12, con i passaggi
@@ -19,7 +19,7 @@ QCalc è una calcolatrice scientifica per lo studio, il lavoro e i conti di ogni
 • Equazioni: x² − 5x + 6 = 0 dà x = 2 e x = 3
 • Derivate e integrali: la derivata di x³ è 3x²; l’integrale di x² da 0 a 3 è 9
 • 46 formule di fisica ed esercizi con suggerimenti
-Per le medie, le superiori e ingegneria.
+Per le medie, le superiori e l’università.
 
 ■ Per il lavoro
 • Aggiungi l’IVA: 850 + 22% = 1037. Ogni risultato ha un numero: scrivi #1 × 12 per continuare dal primo
@@ -52,7 +52,7 @@ Per le medie, le superiori e ingegneria.
 • Tema chiaro o scuro e widget; app e manuale in 10 lingue
 
 ■ QCalc Pro
-Un acquisto unico aggiunge: grafici 3D, disegni e modelli CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), calcoli fino a 200.000 cifre, RPN, temi di colore, esportazione della cronologia, tabelle CSV, altre note di calcolo e la loro modalità tabella, curve di regressione, margine e dimensione della posizione per le azioni, le tue formule di fisica, esercizi da stampare, fondi dei serbatoi, solidi da un profilo, file STL, GIF animate, misura AR di pavimenti e scatole, più di 10 righe alla volta negli strumenti di informatica e le funzioni Pro delle versioni future. I grafici 3D e lo strumento CAD si possono provare una volta. Nessun abbonamento; tutto il resto è gratis.
+Un acquisto unico aggiunge: grafici 3D, disegni e modelli CAD (DXF, SVG, STL, OBJ, PLY, STEP e IGES), calcoli fino a 200.000 cifre, RPN, temi di colore, esportazione della cronologia, tabelle CSV, altre note di calcolo e la loro modalità tabella, curve di regressione, margine e dimensione della posizione per le azioni, le tue formule di fisica, esercizi da stampare, fondi dei serbatoi, solidi da un profilo, file STL, GIF animate, misurazione AR di pavimenti e scatole, più di 10 righe alla volta negli strumenti di informatica e le funzioni Pro delle versioni future. I grafici 3D e lo strumento CAD si possono provare una volta. Nessun abbonamento; tutto il resto è gratis.
 
 ■ Privacy
 QCalc non raccoglie dati e non invia nulla allo sviluppatore. Internet serve solo ad aggiornare i tassi di cambio; l’acquisto di QCalc Pro è gestito da Google Play. Solo se usi la misura AR, Google Play Services per AR tratta dati secondo le Norme sulla privacy di Google.

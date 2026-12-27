@@ -19,7 +19,7 @@ For algebra, calculus, statistics and physics.
 
 ■ For work
 • Add a markup or tax: 850 + 10% = 935. Every answer has a number: type #1 × 12 to keep going from the first one
-• Hours worked, loans with a payment table, break-even point, and statistics with regression
+• Hours worked, loan repayment schedules, break-even point, and statistics with regression
 • Correct one line in the history, and every line that uses it is updated
 
 ■ For IT engineers
@@ -48,14 +48,14 @@ For algebra, calculus, statistics and physics.
 • Light or dark theme and a widget; app and manual in 10 languages
 
 ■ QCalc Pro
-A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, color themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
+A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, color themes, history export, CSV tables, extra calculation notes with a table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
 
 ■ Privacy
-QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy.
+QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Google Play Services for AR handles data under Google’s privacy policy, and only when you use AR measuring.
 
 ■ Open source
 QCalc is free software under the GNU GPL version 2 or later. Source code: https://github.com/HiroshiTsu/qcalc
-It calculates with libqalculate, the engine of Qalculate! by Hanna Knutsson and others (https://qalculate.github.io/); part of the symbolic math uses Giac (GNU GPL 3 or later). QCalc is not an official Qalculate! app and is made by an individual who is not related to its developers. STEP and IGES files are read with occt-import-js and Open CASCADE Technology (GNU LGPL 2.1).
+It calculates with libqalculate, the engine of Qalculate! by Hanna Knutsson and others (https://qalculate.github.io/); part of the symbolic math uses Giac (GNU GPL 3 or later). QCalc is not an official Qalculate! app and is made by an independent developer who is not affiliated with its team. STEP and IGES files are read with occt-import-js and Open CASCADE Technology (GNU LGPL 2.1).
 
 ■ Requirements
 Android 7.0 or later on a 64-bit ARM (arm64) device.
