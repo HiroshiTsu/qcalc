@@ -296,6 +296,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 13:2x、QCalc実装4、触る所）枝 fix/last-4-231（e387429b から）：言葉と記号の式を比べる道具 tests/reading/words-signs.cjs。直す時は core/src/localwords.ts、spoken.ts、evidence.ts。
 
+- （12-27 13:3x、QCalc実装4）**高**：(1) ポルトガル語の画面で変数 a がある時、`a raiz de 16` が a × 4、`a metade de 10` が a × 5。(2) 韓国語・中国語で `2^3의 2배`・`3^2的2倍` が 2^(3×2)。(3) `10 entre 10% de 200`・`raíz de 20 por ciento de 200` など、÷ と √ の後の「〜% の」の範囲。fix/last-4-231 で直している。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
