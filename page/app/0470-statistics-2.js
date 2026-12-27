@@ -1320,11 +1320,12 @@
         const temp = C.kind === 'Temperature';
         // ((2.3.0, NG-361) the units chosen are units, whatever names the user has given: with m := 2 the metre was the 2, and 7.5 m was 3.75 cm. One whose whole name is the user's and
         // that has no longer one (mi := 11) cannot be written: not converted)
-        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : A.abbr), ub = unit(C.kind === 'Currency' ? B.name : B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
+        const unit = QalcCore.vars.unitsKept, ua = unit(C.kind === 'Currency' ? A.name : unitTyped(A)), ub = unit(C.kind === 'Currency' ? B.name : unitTyped(B)), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
         // ((2.3.1, NG-176) money by the rate that "to" gives (fxRateText): the line that = keeps in the history is worked out so
         const money = C.kind === 'Currency', notes = /** @type {any[]} */ ([]), rate = money && !taken ? await fxRateText(ua, ub, notes) : '';
         if (!C.gen.current(seq)) return;
-        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : rate ? `${v} * ${rate}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
+        const pace = (u) => /^min\/(?:km|mi)$/.test(u.abbr); // (UL-2: 5 min/km is 12 km/h, one over it, as the field reads it; the list of speeds offers both, and it was "This cannot be converted")
+        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : rate ? `${v} * ${rate}` : pace(A) !== pace(B) ? `1 / ((${v} ${ua}) * (1 ${ub}))` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
         const expr = `${v} ${ua} to ${ub}`;
         // the digits (feature/screen-digits): currencies with 2 decimals more than the smallest unit of the
         // currency converted to (the zeros at the end shown up to that unit, as money: 0.60 USD, 155.2 JPY), the

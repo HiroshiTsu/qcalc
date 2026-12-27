@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { constantIn, lettersAt, spread } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { SPELT } from '../src/functions.ts';
+import { readTeX } from '../src/texread.ts';
 import { forEngine } from '../src/write.ts';
 import { decidedNames, definitionRead, engineName, isPair, namesIn, ownTyped, unitsKept } from '../src/vars.ts';
 import { givenNames, ownAs, ownBody, ownFunction, ownValue, useDefined } from '../src/symbols.ts';
@@ -119,4 +120,9 @@ test('LB-6 a variable given a value by a function that uses it: the function wri
   try {
     for (const [t, want] of Object.entries({ 'n := f(n) × 2': 'n := ((n*(n))+12)*2', 'n = f(3)': 'n = ((n*(3))+12)', 'n := g(1)': 'n := (((n*((1)))+12)+1)', 'r := f(n)': 'r := f(n)', 'n := h(n)': 'n := h(n)', 'n := k(2)': 'n := k(2)', 'n := n + 1': 'n := n+1', 'f(2)': 'f(2)', 'f(x) := f(x) + 1': 'f(x) := f(x)+1' })) assert.equal(sent(t), want, t);
   } finally { useDefined(null); }
+});
+test('OF-3 (after 2.3.1) one called sen or tg in the textbook input: read back as it is, so that the field stays the textbook\'s', () => {
+  const read = (l: string): string => String(forEngine(readTeX(l, ownFunction, false))), rows = [['\\operatorname{sen}\\left(3\\right)+1', 'sen(3)+1', 'sin(3)+1'], ['\\operatorname{tg}\\left(3\\right)^{2}', 'tg(3)^2', 'tan(3)^2'], ['\\mathrm{sen}(3)', 'sen(3)', 'sin(3)']] as const, flat = (s: string): string => s.replace(/ /g, '');
+  for (const [l, , built] of rows) assert.equal(flat(read(l)), built, l);
+  useDefined(() => [], (n) => n === 'sen' || n === 'tg'); try { for (const [l, own] of rows) assert.equal(flat(read(l)), own, l); } finally { useDefined(null); }
 });

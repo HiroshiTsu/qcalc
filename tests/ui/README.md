@@ -67,6 +67,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-firstminute231.js` | (2.3.1, D-196) A key of the page Functions that opens a bracket goes back to 123 (not in landscape, with two pages, or turned off); the choice of Simple, Scientific and Conversion on the first screen of a new user, gone after one calculation |
 | `test-schoolnames.js` | (after 2.3.1) The functions of the lower school by their names in other languages (mcd, mcm, ggT, kgV, raíz, máx …); raíz(8, 3) and mcd(12) are refused; now to CST names both ways to write it (`--langs`) |
 | `test-ownfn231.js` | (2.3.1, OF-1) sen(x) and tg(x) of one's own are called, not the sine and the tangent (`--langs`) |
+| `test-unitlist231.js` | (after 2.3.1, UL-1, UL-2) "Convert" of the list of units (chain, grain, the atomic units); the converter: grains, chains, min/km and km/h both ways |
 | `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
 | `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
 | `test-steps-read231.js` | （2.3.1、SD-1・SD-2）途中式を、画面に出る文字のとおりに読んで確かめる。3 × 2^x が 32^x と出ない、(2x + 1)² をふくむ積・商・合成にも途中式が出る、無作為の 2,100 問の全部の行が打った物と同じ（`TEST_SEED=…` で別の問題） |
@@ -234,6 +235,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-firstminute231.js` | （2.3.1、D-196）「関数」のページで、かっこが開くキーの後に「123」に戻る（横向き・2 ページ・設定で切った時は戻らない）。初めて入れた人の最初の画面で「かんたん・関数電卓・換算」を選ぶ行（1 回計算したら消える） |
 | `test-schoolnames.js` | （2.3.1 の後）学校で習う関数を、ほかの言語の名前で打つ（mcd、mcm、ggT、kgV、raíz、máx…）。raíz(8, 3) と mcd(12) は断る。now to CST は 2 つの書き方を知らせる（`--langs`） |
 | `test-ownfn231.js` | （2.3.1、OF-1）自分で決めた sen(x)・tg(x) が、sin・tan にならずに呼ばれる（`--langs`） |
+| `test-unitlist231.js` | （2.3.1 の後、UL-1・UL-2）単位の一覧の「Convert」（chain、grain、原子単位）と、換算の画面の grain・chain・min/km ⇄ km/h |
 | `test-next1-231.js` | （2.3.1、D-195）sin や √ のキーだけ・gcd(12,) で、入力中は赤い誤りを出さない（＝ では出す）、閉じかっこが二重にならない、#1π は 5π ≈、5 choose 2、now to JST など意味が 1 つの時間帯 |
 | `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
 | `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |

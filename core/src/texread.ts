@@ -6,7 +6,7 @@
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
 import { has } from './names.ts';
 import { SPELT, BARE_NAMES, isPowered, takingOf } from './functions.ts';
-import { GREEK_FN, own as owns } from './symbols.ts';
+import { GREEK_FN, own as owns, ownFunction } from './symbols.ts';
 import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
 import { meaningOf } from './meaning.ts';
@@ -442,7 +442,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
       if (TIME.test(s)) return mk({ k: 'time' as const, text: s });
       if (v === 'mathit') return name(s, true);
-      if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : SPELT.get(s) || s);
+      if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : ownFunction(s) ? s : SPELT.get(s) || s);
       if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s))) return { ...name(s), unit: true } as Tree; // (3\,\mathrm{m}: written with its space, 3 m, NG-549)
       const letters = /^[A-Za-z]{2,5}$/.test(s) && !told.has(s) && meaningOf(s).is === 'unknown' ? parse(s) : null; // (\\mathrm{ax}, which the textbook input makes of ax: the letters of a formula, as in the field)
       if (letters && letters.k === 'prod') return letters;

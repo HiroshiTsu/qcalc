@@ -10,6 +10,15 @@
     }
     return catalogs[way];
   }
+  // (UL-1) the units whose name in the engine's list is not read as that unit where it is typed: ch is the chain or the PS and gr the grain or the gram (spellings.ts, EITHER), and the inner names of
+  // the atomic units are no names at all. Until 2.3.0 "Convert" and "Insert" of the list put these into the field. All units of the list are asked in tests/engine/listed-names.cjs
+  const TYPED_AS = {
+    ch: 'chain', gr: 'grain', sqdeg: 'deg²' /* (5 °² is the square of 5°) */, Ha_p_e: 'Ha/e_unit', Ha_p_bohr: 'Ha/bohr_unit', planck_p_Ha: 'planck_unit/Ha', planck_p_e_sqbohr: 'planck_unit/(e_unit·bohr_unit²)', bohr_Ha_p_planck: 'bohr_unit·Ha/planck_unit',
+    planck_p_bohr: 'planck_unit/bohr_unit', Ha_p_e_bohr: 'Ha/(e_unit·bohr_unit)', electron_sqc: 'electron_unit·c²', electron_c: 'electron_unit·c', planck_p_electron_sqc: 'planck_unit/(electron_unit·c²)',
+    e_planck_p_electron: 'e_unit·planck_unit/electron_unit'
+  };
+  /** What is typed for a unit of the list. */
+  const unitTyped = (it) => own(TYPED_AS, it.name) || it.abbr || it.name;
   async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
@@ -388,7 +397,7 @@
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
-      const text = it.abbr || it.name;
+      const text = unitTyped(it);
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
       acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
@@ -473,7 +482,7 @@
   function unitText(it) {
     if (it.currency) return it.name;
     if (it.display && it.display[0] === '°' && it.display.length === 2) return it.display;
-    return it.abbr || it.name;
+    return unitTyped(it);
   }
   function loadSugData() {
     if (!sugLoading) {

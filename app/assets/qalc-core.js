@@ -6245,7 +6245,7 @@ return Object.freeze({sameText,erased,factorsFirst,keyBeside,closesThere,typedTe
 // ---- core/src/texread.ts
 core.texread=(function(){var has=core.names.has;
 var SPELT=core.functions.SPELT,BARE_NAMES=core.functions.BARE_NAMES,isPowered=core.functions.isPowered,takingOf=core.functions.takingOf;
-var GREEK_FN=core.symbols.GREEK_FN,owns=core.symbols.own;
+var GREEK_FN=core.symbols.GREEK_FN,owns=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var angles=core.tree.angles,isQuantity=core.tree.isQuantity,isUnitName=core.tree.isUnitName,nameAs=core.tree.nameAs,parse=core.tree.parse,uncertain=core.tree.uncertain,isMeasuredNumber=core.tree.isMeasuredNumber,setOf=core.tree.setOf,measured=core.tree.measured,isNumber=core.tree.isNumber,oneNumber=core.tree.oneNumber,beginsMeasured=core.tree.beginsMeasured,logical=core.tree.logical;
 var typedText=core.typed.typedText;
 var meaningOf=core.meaning.meaningOf;
@@ -6827,7 +6827,7 @@ return mk({k:'time',text:s});
 if(v==='mathit')
 return name(s,true);
 if(v==='operatorname'||(s.length > 1&&/^[A-Za-z]+$/.test(s)&&(ch('(')||cs('left'))&&parse(s + '(1)').k==='call'))
-return func(s==='nCr' ? 'comb':s==='nPr' ? 'perm':s==='Re'||s==='Im' ? s.toLowerCase():SPELT.get(s)||s);
+return func(s==='nCr' ? 'comb':s==='nPr' ? 'perm':s==='Re'||s==='Im' ? s.toLowerCase():ownFunction(s)? s:SPELT.get(s)||s);
 if(v==='mathrm'&&/^[A-Za-z]$/.test(s)&&isUnitName(name(s)))
 return{...name(s),unit:true};
 const letters=/^[A-Za-z]{2,5}$/.test(s)&&!told.has(s)&&meaningOf(s).is==='unknown' ? parse(s):null;
