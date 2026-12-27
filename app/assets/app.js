@@ -32604,11 +32604,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function distExpr(k, P, what, x) {
     const E = (t) => String(t).replace(/^-/, '−');
     const args = k === 'norm' ? [E(P.mu), E(P.sd)] : k === 'binom' ? [E(P.n), E(P.p)] : k === 'pois' ? [E(P.lam)] : [E(P.df)];
+    // ((feature/next-31) the engine's chisqdist takes whole degrees of freedom only; 7.5 had no answer: by the incomplete gamma function, and the quantile here, chisqQuantile)
+    if (k === 'chisq' && !Number.isInteger(Number(P.df))) { // num-ok: index (is it whole?)
+      const h = `(${E(P.df)} / 2)`, X = E(x);
+      return what === 'cdf' ? `(1 − igamma(${h}, ${X} / 2) / gamma(${h}))` : what === 'pdf' ? `(${X})^(${h} − 1) × e^(−(${X}) / 2) / (2^${h} × gamma(${h}))` : null;
+    }
     const f = { norm: 'normdist', binom: 'binomdist', pois: 'poisson', t: 'tdist', chisq: 'chisqdist' }[k];
     if (what === 'cdf') return f + '(' + [E(x)].concat(args, ['1']).join(', ') + ')';
     if (what === 'pdf') return f + '(' + [E(x)].concat(args).join(', ') + ')';
     const inv = { norm: 'normdistinv', t: 'tdistinv', chisq: 'chisqdistinv' }[k];
     return inv ? inv + '(' + [E(x)].concat(args).join(', ') + ')' : null;
+  }
+  // the x with P(X ≤ x) = q of χ² for any degrees of freedom: the incomplete gamma function by its series, or beyond the middle by its continued fraction (the part above x, compared with 1 − q); halved in ln x
+  function chisqQuantile(df, q) {
+    const a = df / 2, front = (y) => Math.exp(a * Math.log(y) - y - statLgamma(a));
+    const below = (y) => {
+      if (y < a + 1) { let t = 1 / a, sum = t; for (let n = 1; n < 1e5 && t > sum * 1e-17; n++) sum += t *= y / (a + n); return front(y) * sum < q; }
+      let b = y + 1 - a, c = 1e300, d = 1 / b, h = d;
+      for (let i = 1; i < 1e5; i++) { const an = -i * (i - a); b += 2; d = 1 / (an * d + b); c = b + an / c; h *= d * c; if (Math.abs(d * c - 1) < 1e-16) break; }
+      return front(y) * h > 1 - q;
+    };
+    let lo = (Math.log(q) + statLgamma(a + 1)) / a - 1, hi = Math.log(a + 40 * Math.sqrt(a) + 800); // (P(y) ≤ y^a / Γ(a + 1))
+    for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (below(Math.exp(m))) lo = m; else hi = m; }
+    return 2 * Math.exp((lo + hi) / 2);
   }
   // the smallest whole k with P(X ≤ k) ≥ q (binomial, Poisson), summed here
   // ((2.1.0, fix/stats-numbers, B-10 R4-02) The probabilities are worked out from the mode outwards by their ratios (relative to the
@@ -33078,6 +33096,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const nz = (v, t) => nearly(!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
         const A = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true }));
         const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
+        // ((feature/next-31) a variance has twice the decimals of its data: that of 5.7 × 10⁻⁸ … 8.7 × 10⁻⁷ was 0.0000000000001. With fewer than 3 digits of its own left, 4 significant digits)
+        const Va = (v, t) => (!chosenD && isFinite(v) && v !== 0 && t.replace(/[^1-9\d]|^[^1-9]*/g, '').length < 3 && !/^[^\d]*[1-9]/.test(t) ? nearly(statNum(v, 4)) : t);
         const R4 = (v) => nearly(fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true }));
         if (D.cols === 1) {
           // (tx: as many as xs, or none when only the numbers are given)
@@ -33089,9 +33109,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const x = near && tx.length === xs.length ? statOneDec(tx) : null;
           const Ax = (q) => (q ? fmtDigits('stats', q, { m: 'dec', n: dx + 2, zeros: true }, undefined, true) : dash), Bx = (q) => (q ? fmtDigits('stats', q, { m: 'dec', n: dx, zeros: true }, undefined, true) : dash);
           const v = x ? { n: x.n, mean: Ax(x.mean), sum: Bx(x.sum), median: Ax(x.median), modes: x.modes.map(Bx), top: x.top, sds: x.vs ? Ax(x.sds) : dash, sdp: Ax(x.sdp),
-            q1: x.n > 1 ? Ax(x.q1) : dash, q3: x.n > 1 ? Ax(x.q3) : dash, min: Bx(x.min), max: Bx(x.max), range: Bx(x.range), iqr: x.n > 1 ? Ax(x.iqr) : dash, vs: x.vs ? Ax(x.vs) : dash, vp: Ax(x.vp), inc1: Ax(x.inc1), inc3: Ax(x.inc3) }
+            q1: x.n > 1 ? Ax(x.q1) : dash, q3: x.n > 1 ? Ax(x.q3) : dash, min: Bx(x.min), max: Bx(x.max), range: Bx(x.range), iqr: x.n > 1 ? Ax(x.iqr) : dash, vs: x.vs ? Va(quotNum(x.vs), Ax(x.vs)) : dash, vp: Va(quotNum(x.vp), Ax(x.vp)), inc1: Ax(x.inc1), inc3: Ax(x.inc3) }
             : { n: s.n, mean: A(s.mean), sum: Bd(s.sum), median: A(s.median), modes: s.modes.map((m) => Bd(m)), top: s.top, sds: s.n > 1 ? A(Math.sqrt(s.vs)) : dash, sdp: A(Math.sqrt(s.vp)),
-              q1: s.n > 1 ? A(s.q1) : dash, q3: s.n > 1 ? A(s.q3) : dash, min: Bd(s.min), max: Bd(s.max), range: Bd(s.max - s.min), iqr: s.n > 1 ? A(s.q3 - s.q1) : dash, vs: s.n > 1 ? A(s.vs) : dash, vp: A(s.vp), inc1: A(s.inc1), inc3: A(s.inc3) };
+              q1: s.n > 1 ? A(s.q1) : dash, q3: s.n > 1 ? A(s.q3) : dash, min: Bd(s.min), max: Bd(s.max), range: Bd(s.max - s.min), iqr: s.n > 1 ? A(s.q3 - s.q1) : dash, vs: s.n > 1 ? Va(s.vs, A(s.vs)) : dash, vp: Va(s.vp, A(s.vp)), inc1: A(s.inc1), inc3: A(s.inc3) };
           row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', v.mean, 'mean(' + L + ')', true);
           row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(v.n), String(v.n));
           row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', v.sum, 'total(' + L + ')');
@@ -33458,6 +33478,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0, B-10 R4-02) q with its own digits: 0.999999999999 was shown "1")
           const shq = (v) => statNum(v, 15);
           if (ie) rows.push([trf('t.x-with-p-x-x.7d420d', 'x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('t.quantile.2c73ea', 'quantile', '分位点'), ie, false, 'q']);
+          else if (!disc) { qx = chisqQuantile(P.df, q); rows.push([trf('t.x-with-p-x-x.7d420d', 'x with P(X ≤ x) = {0}', 'P(X ≤ x) = {0} の x', shq(q)), tr('t.quantile.2c73ea', 'quantile', '分位点'), approxExpr(qx), false, 'x']); } // num-ok: approx (worked out here, about 14 digits)
           else { qx = distDiscreteQuantile(k, P, q); rows.push([trf('t.smallest-k-with-p-x-k.faf723', 'Smallest k with P(X ≤ k) ≥ {0}', 'P(X ≤ k) ≥ {0} となる最小の k', shq(q)), tr('t.quantile.2c73ea', 'quantile', '分位点'), String(qx), false, 'k']); }
         }
         const [mean, vr] = distMoments(k, P);
@@ -33469,7 +33490,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (badAt) { const inp = badAt === 'a' ? aIn : bIn; distMsg.append(' ', tapButton({ class: 'linkish', text: badAt === 'a' ? tr('t.go-to-a.3211e9', 'Go to a', 'a の欄へ') : tr('t.go-to-b.1a1400', 'Go to b', 'b の欄へ') }, () => { inp.focus(); try { inp.select(); } catch (e) { } })); }
         // the numbers from the engine, one after the other (a newer change wins)
         for (const [name, small, e, main, kind] of rows) {
-          const v = kind === 'k' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
+          const v = kind === 'k' || kind === 'x' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
           if (!distGen.current(seq)) return;
           const shown = v ? (kind === 'k' ? String(v[0]) : F6(Math.abs(v[0]) < 1e-300 ? 0 : v[0])) : '—';
           if (kind === 'q' && v) qx = v[0];
