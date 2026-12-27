@@ -13152,7 +13152,7 @@
     KES: 'Kenyan Shilling', KMF: 'Comorian Franc', KYD: 'Cayman Islands Dollar', LRD: 'Liberian Dollar', LSL: 'Lesotho Loti', LYD: 'Libyan Dinar', MAD: 'Moroccan Dirham',
     MGA: 'Malagasy Ariary', MRU: 'Mauritanian Ouguiya', MUR: 'Mauritian Rupee', MWK: 'Malawian Kwacha', MZN: 'Mozambican Metical', NAD: 'Namibian Dollar', NGN: 'Nigerian Naira',
     NIO: 'Nicaraguan Córdoba', PAB: 'Panamanian Balboa', PGK: 'Papua New Guinean Kina', RWF: 'Rwandan Franc', SBD: 'Solomon Islands Dollar', SCR: 'Seychellois Rupee', SDG: 'Sudanese Pound',
-    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Swazi Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
+    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Eswatini Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
     TTD: 'Trinidad and Tobago Dollar', TZS: 'Tanzanian Shilling', UGX: 'Ugandan Shilling', VUV: 'Vanuatu Vatu', XAF: 'Central African CFA Franc', XCD: 'East Caribbean Dollar',
     XOF: 'West African CFA Franc', XPF: 'CFP Franc', ZMW: 'Zambian Kwacha'
   };
@@ -33652,7 +33652,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the units by what they measure, the currencies by part of the world
   const unitPick = { places: null, words: null, signs: new Map() }; // cache-ok: work (the names of the countries, and the signs, do not change while the app is open)
   /** What is typed and what it is looked for in, made alike: m² as m2, μ as u, no accents, small letters, hiragana as katakana, nothing between words @param {string} t */
-  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’/^_°()（）-]/g, '');
+  const plainText = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[μµ]/g, 'u').replace(/Ω|ω/g, 'ohm').replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s・⋅·.'’ʻʼ‘/^_°()（）-]/g, '');
   /** The countries of each currency, in the language of the page and in English (none where the phone does not know their names) @returns {Map<string, string[]>} */
   const currencyPlaces = () => {
     if (unitPick.places) return unitPick.places;

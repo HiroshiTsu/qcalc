@@ -67,7 +67,7 @@
     KES: 'Kenyan Shilling', KMF: 'Comorian Franc', KYD: 'Cayman Islands Dollar', LRD: 'Liberian Dollar', LSL: 'Lesotho Loti', LYD: 'Libyan Dinar', MAD: 'Moroccan Dirham',
     MGA: 'Malagasy Ariary', MRU: 'Mauritanian Ouguiya', MUR: 'Mauritian Rupee', MWK: 'Malawian Kwacha', MZN: 'Mozambican Metical', NAD: 'Namibian Dollar', NGN: 'Nigerian Naira',
     NIO: 'Nicaraguan Córdoba', PAB: 'Panamanian Balboa', PGK: 'Papua New Guinean Kina', RWF: 'Rwandan Franc', SBD: 'Solomon Islands Dollar', SCR: 'Seychellois Rupee', SDG: 'Sudanese Pound',
-    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Swazi Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
+    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Eswatini Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
     TTD: 'Trinidad and Tobago Dollar', TZS: 'Tanzanian Shilling', UGX: 'Ugandan Shilling', VUV: 'Vanuatu Vatu', XAF: 'Central African CFA Franc', XCD: 'East Caribbean Dollar',
     XOF: 'West African CFA Franc', XPF: 'CFP Franc', ZMW: 'Zambian Kwacha'
   };
