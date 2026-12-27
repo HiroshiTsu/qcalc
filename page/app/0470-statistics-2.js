@@ -1112,6 +1112,12 @@
     if (!unitPick.signs.has(code)) { let s = ''; try { s = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).formatToParts(0).filter((x) => x.type === 'currency').map((x) => x.value).join(''); } catch (e) { s = ''; } unitPick.signs.set(code, s); }
     return unitPick.signs.get(code);
   };
+  /** US$, HK$, S$: the other ways the sign of a currency is written, beside its short one @param {string} code @returns {string[]} */
+  const currencyOtherSigns = (code) => {
+    const k = code + ' long';
+    if (!unitPick.signs.has(k)) { let s = ''; try { s = new Intl.NumberFormat('en', { style: 'currency', currency: code }).formatToParts(0).filter((x) => x.type === 'currency').map((x) => x.value).join(''); } catch (e) { s = ''; } unitPick.signs.set(k, s); }
+    return [unitPick.signs.get(k)].concat(own({ USD: ['US$'], CAD: ['C$', 'CAD$'], AUD: ['AU$'], SGD: ['S$'], MXN: ['Mex$'], CNY: ['RMB'], GHS: ['₵'] }, code) || []);
+  };
   /** The flag: the first two letters of a code are those of its country (PEN: PE), the euro has that of the EU @param {any} it */
   const unitFlag = (it) => (!it.currency || /^X/.test(it.name) ? '' : it.name === 'BTC' ? '₿' : String.fromCodePoint(...Array.from({ eurocent: 'EU', US_cent: 'US' }[it.name] || it.name.slice(0, 2), (c) => 0x1F1E6 + c.charCodeAt(0) - 65)));
   /** The usual ones of a kind: for money that of the region first @param {string} kind @param {any[]} list */
@@ -1148,10 +1154,10 @@
       const whole = names.map(plainText), words = whole.concat(...names.map((n) => n.split(/[\s・（）()-]+/).map(plainText))).filter(Boolean), places = it.currency ? currencyPlaces().get(it.name) || [] : [];
       const mine = unitKind(it) === kind, often = usual.includes(it.name), group = [plainText(unitMeasures(it)), plainText(unitKindName(unitKind(it)))];
       const best = alike.map((q, i) => {
-        const begins = q && places.find((p) => plainText(p).startsWith(q)), has = q && places.find((p) => plainText(p).includes(q));
-        const rank = unitShort(it) === sign ? 0 : it.currency && currencySign(it.name).toLowerCase() === sign.toLowerCase() ? 0.5 : said && (it.abbr === said || it.name === said || unitShort(it) === said) ? 1 : !q ? -1 : codes.includes(q) ? 0.5 : words.includes(q) ? 1
+        const country = q && mine && places.find((p) => plainText(p) === q), begins = q && places.find((p) => plainText(p).startsWith(q)), has = q && places.find((p) => plainText(p).includes(q));
+        const rank = unitShort(it) === sign ? 0 : it.currency && currencySign(it.name).toLowerCase() === sign.toLowerCase() ? 0.5 : it.currency && currencyOtherSigns(it.name).some((x) => x.toLowerCase() === sign.toLowerCase()) ? 0.6 : said && (it.abbr === said || it.name === said || unitShort(it) === said) ? 1 : !q ? -1 : codes.includes(q) ? 0.5 : country ? 0.9 : words.includes(q) ? 1
           : codes.some((c) => c.startsWith(q)) ? 2 : words.some((w) => w.startsWith(q)) ? 3 : begins ? 4 : whole.some((w) => w.includes(q)) ? (often ? 3 : 5) : has || q && group.includes(q) ? 6 : -1; // (圧力: the units of pressure)
-        return { rank: rank < 0 ? 99 : rank + (i ? 0.2 : 0), by: rank === 4 ? begins : rank === 6 ? has || '' : '' };
+        return { rank: rank < 0 ? 99 : rank + (i ? 0.2 : 0), by: rank === 0.9 ? country : rank === 4 ? begins : rank === 6 ? has || '' : '' };
       }).sort((x, y) => x.rank - y.rank)[0];
       if (best.rank < 99) found.push({ it, rank: best.rank + (mine ? 0 : best.rank < 1.5 ? 0.9 : 2.5), by: !mine ? unitMeasures(it) : best.by, at: often ? usual.indexOf(it.name) : 99 });
     }
