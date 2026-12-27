@@ -3782,6 +3782,7 @@
         N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
+    if (N.mixed) notes.push(trf('t.worked-out-as-a-whole-number.9f572c', 'Worked out as {0} (a whole number and a fraction: {1})', '{0} と読みました（帯分数は {1}）', N.mixed[0], N.mixed[1])); // ((2.3.1, D-197) 1\\frac12 of the textbook input, 0.5 with nothing said until then)
     if (N.cold) notes.push(Bridge.tooColdText()); // ((2.3.0, NG-755) −300 °C to K was −26.85 K with no word)
     return notes;
   };

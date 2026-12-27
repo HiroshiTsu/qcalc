@@ -68,6 +68,7 @@
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} es el logaritmo en base 2 (lb después de un número es la libra: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ no tiene un valor fijo. El a⁰ = 1 de los libros de texto vale para a ≠ 0; algunas reglas, como en el teorema del binomio, acuerdan tomarlo como 1",
     "t.worked-out-as.f40234": "{0}: calculado como {1}",
+    "t.worked-out-as-a-whole-number.9f572c": "Calculado como {0} (entero con fracción: {1})",
     "t.is-a-letter-times-the.a53597": "{0} es {1} × {2} (una letra por el paréntesis). La función: {3}",
     "t.is-a-letter-times-the.41667f": "{0} es {1} × {2} (una letra por el paréntesis)",
     "t.signs-of-mathematics-as.7aef04": "Los signos como en los libros de texto se calculan: ≦ ≧, ₅C₂, log₂ 8, ∜16",

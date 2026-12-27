@@ -56,6 +56,7 @@
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} adalah logaritma basis 2 (lb setelah bilangan adalah pon: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ tidak punya nilai yang tetap. a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0; beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1",
     "t.worked-out-as.f40234": "{0}: dihitung sebagai {1}",
+    "t.worked-out-as-a-whole-number.9f572c": "Dihitung sebagai {0} (bilangan bulat dengan pecahan: {1})",
     "t.is-a-letter-times-the.a53597": "{0} adalah {1} × {2} (huruf kali tanda kurung). Fungsinya: {3}",
     "t.is-a-letter-times-the.41667f": "{0} adalah {1} × {2} (huruf kali tanda kurung)",
     "t.signs-of-mathematics-as.7aef04": "Tanda seperti di buku pelajaran dihitung: ≦ ≧, ₅C₂, log₂ 8, ∜16",

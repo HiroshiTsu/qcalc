@@ -56,6 +56,7 @@
     "t.is-the-logarithm-to-base-2.0cc13b": "{0} ist der Logarithmus zur Basis 2 (lb nach einer Zahl ist das Pfund: 5 lb)",
     "t.0-has-no-set-value-the.af2189": "0⁰ hat keinen festen Wert. Das a⁰ = 1 der Schulbücher gilt für a ≠ 0; manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest",
     "t.worked-out-as.f40234": "{0}: gerechnet als {1}",
+    "t.worked-out-as-a-whole-number.9f572c": "Gerechnet als {0} (ganze Zahl mit Bruch: {1})",
     "t.is-a-letter-times-the.a53597": "{0} ist {1} × {2} (ein Buchstabe mal die Klammer). Die Funktion: {3}",
     "t.is-a-letter-times-the.41667f": "{0} ist {1} × {2} (ein Buchstabe mal die Klammer)",
     "t.signs-of-mathematics-as.7aef04": "Zeichen wie im Schulbuch werden berechnet: ≦ ≧, ₅C₂, log₂ 8, ∜16",
