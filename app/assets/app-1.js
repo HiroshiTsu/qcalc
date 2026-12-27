@@ -14933,7 +14933,7 @@ get NF() { return NF; }, set NF(v) { NF = v; }, get PRO() { return PRO; }, set P
 $take(o) { ({ openCard = openCard, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
 function laterScript(file, names) {
 let p = null, tell = () => { };
-const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) };
+const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null };
 const script = (f, run, left) => new Promise((ok) => {
 const s = document.createElement('script');
 s.src = f;
@@ -14941,10 +14941,10 @@ s.onload = () => { run(); ok(true); };
 s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
 document.head.append(s);
 });
-const words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+L.words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
 const read = async () => {
 const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
-await words;
+await L.words;
 if (!there) { p = null; return new Promise(() => { }); }
 L.done = true; QC.start.mark('all'); tell();
 };
@@ -14958,9 +14958,16 @@ for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.addEventListe
 window.addEventListener('click', click, true);
 LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
 }
+function readKatex() {
+if (window.katex || !window.QMath) return;
+const s = document.createElement('script');
+s.src = 'katex/katex.min.js';
+s.onload = () => { if (!QMath.missed()) return; if (history.length) renderHistory(histPinned); updateMathView(); if (engineReady && exprEl.value.trim()) exprChanged(); };
+s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
+document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
+}
 async function boot() {
 const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
-if (LATER) LATER.ready();
 QC.start.building = true;
 step('texts', localizeStatic);
 step('theme', applyTheme);
@@ -14983,6 +14990,8 @@ exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
 step('field', () => { autosize(); focusExpr(); });
 startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
 step('mark', () => QC.start.mark('ui'));
+step('formulas', readKatex);
+if (LATER) setTimeout(() => LATER.ready(), 2000);
 step('news', showNews);
 step('quick', syncQuick);
 try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
@@ -14992,7 +15001,7 @@ previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the ca
 const asked = engineAsked || Bridge.send('init');
 engineAsked = null;
 const r = await asked;
-if (LATER) await LATER.ready();
+if (LATER) { await LATER.words; setTimeout(() => LATER.ready(), 0); }
 previewEl.textContent = '';
 engineError = r.ok ? '' : String(localMessage(r.error) || r.error || '');
 if (!r.ok) {

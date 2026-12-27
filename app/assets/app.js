@@ -39209,11 +39209,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app
   // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
-  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, done: boolean }} */
+  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, words: Promise<boolean>, done: boolean }} */
   const LATER = null;
   function laterScript(file, names) {
     let p = null, tell = () => { };
-    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
+    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
       const s = document.createElement('script');
       s.src = f;
@@ -39222,10 +39222,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       document.head.append(s);
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    const words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+    L.words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
-      await words;
+      await L.words;
       if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
       L.done = true; QC.start.mark('all'); tell();
     };
@@ -39240,12 +39240,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     window.addEventListener('click', click, true);
     LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
   }
+  // ((2.3.2, item 46) KaTeX, 640 KB, is read after the first screen is there: until then a formula stands as text (QMath.render says no), and those that did are drawn then)
+  function readKatex() {
+    if (window.katex || !window.QMath) return;
+    const s = document.createElement('script');
+    s.src = 'katex/katex.min.js';
+    s.onload = () => { if (!QMath.missed()) return; if (history.length) renderHistory(histPinned); updateMathView(); if (engineReady && exprEl.value.trim()) exprChanged(); };
+    s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
+    document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
+  }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
-    if (LATER) LATER.ready(); // (read beside the page while the first screen is made here; run after it)
     QC.start.building = true;
     step('texts', localizeStatic);
     step('theme', applyTheme);
@@ -39268,6 +39276,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('field', () => { autosize(); focusExpr(); });
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
     step('mark', () => QC.start.mark('ui'));
+    step('formulas', readKatex);
+    if (LATER) setTimeout(() => LATER.ready(), 2000); // (however long the engine takes)
     step('news', showNews);
     step('quick', syncQuick);
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
@@ -39278,7 +39288,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const asked = engineAsked || Bridge.send('init');
     engineAsked = null; // (tapped to try again: asked anew)
     const r = await asked;
-    if (LATER) await LATER.ready();
+    if (LATER) { await LATER.words; setTimeout(() => LATER.ready(), 0); } // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
