@@ -58,6 +58,8 @@
   // ((2.3.0, NG-852) a table in it is called by its title: a screen reader said "table" alone)
   function named(d, title) { if (title) for (const t of d.querySelectorAll('table[data-heads]')) { t.setAttribute('aria-label', title); t.removeAttribute('data-heads'); } return d; }
   function block(title, ...kids) { return named(el('section', { class: 'it-block' }, title ? el('h3', { class: 'it-h', text: title }) : null, ...kids), title); }
+  // ((2.3.1, LW-3) kids put into a box that is there already, those that are null left out as in block: append of the browser writes "null"; core/tools/append-null.mjs)
+  function addKids(box, ...kids) { box.append(...kids.filter((x) => x !== null && x !== undefined && x !== false)); }
   // a part that can be opened (the steps, the code)
   // the rows of a table that answer a tap (and Enter): onPick(i); the function returned marks one row (null: none), scrolled into sight
   function rowPick(tw, onPick) {
@@ -4877,7 +4879,7 @@
     const neg = G.E.some((x) => x.w < 0);
     if (!G.wt) {
       const b = grBFS(G, s), pth = grPath(G, b.prev, s, t);
-      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.edges.fa4ca1', '{0} edges: {1}', '辺 {0} 本：{1}', pth.length, grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+      addKids(box, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.edges.fa4ca1', '{0} edges: {1}', '辺 {0} 本：{1}', pth.length, grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
         el('div', { class: 'it-note', text: T('t.no-weights-the-fewest-edges.8e3684', 'No weights: the fewest edges, by breadth-first search.', '重みがないので、辺の数がいちばん少ない経路（幅優先探索）。') }),
         pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
       return box;
@@ -4893,7 +4895,7 @@
         return box;
       }
       const pth = grPath(G, bf.prev, s, t);
-      box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.distance.1b70c8', 'Distance {0}: {1}', '距離 {0}：{1}', grW(G, bf.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+      addKids(box, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.distance.1b70c8', 'Distance {0}: {1}', '距離 {0}：{1}', grW(G, bf.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
         table([T('t.vertex.e5648e', 'Vertex', '頂点'), T('t.distance.423208', 'Distance', '距離')], G.V.map((x, v) => [x, grW(G, bf.dist[v])])), el('div', { class: 'it-note', text: TF('t.every-edge-relaxed-in-rounds.31ff82', 'Every edge relaxed in rounds until nothing changes ({0} rounds).', 'すべての辺を、変わらなくなるまで繰り返し緩和しました（{0} 回）。', bf.rounds) }),
         bf.neg ? el('div', { class: 'it-note', text: TF('t.a-cycle-of-negative-total.144c4f', 'A cycle of negative total weight is reached from {0}, but {1} is not reached from it: the shortest path to {1} is found. −∞: the vertices that the cycle reaches (no shortest path to them).', '{0} から合計の重みが負の閉路に行けますが、その閉路から {1} には行けないので、{1} までの最短経路は決まります。−∞ は、その閉路から行ける頂点です（最短経路がありません）。', G.V[s], G.V[t]) }) : null,
         bf.neg ? showCycle(bf.neg) : null,
@@ -4901,7 +4903,7 @@
       return box;
     }
     const dj = grDijkstra(G, s), pth = grPath(G, dj.prev, s, t);
-    box.append(el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.distance.1b70c8', 'Distance {0}: {1}', '距離 {0}：{1}', grW(G, dj.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
+    addKids(box, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: pth ? TF('t.distance.1b70c8', 'Distance {0}: {1}', '距離 {0}：{1}', grW(G, dj.dist[t]), grVs(G, s, pth).map(H.vName).join(' → ')) : TF('t.is-not-reached-from.a21956', '{0} is not reached from {1}', '{0} には {1} から行けません', G.V[t], G.V[s]) })),
       pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
     // the table of the steps: each step fixes the nearest vertex not fixed; the distances it changes, and the ways dropped (×)
     const showV = n <= 12;
@@ -4968,7 +4970,7 @@
         list.append(el('div', { class: 'it-note', text: TF('t.walks-of-length-from-to.b0f332', '{0} walks of length {1} from {2} to {3}', '{2} から {3} への長さ {1} の歩道：{0} 本', cnt.toString(), k, G.V[i], G.V[j]) + (BigInt(ws.length) < cnt ? ' ' + TF('t.the-first-listed.6e0705', '(the first {0} listed)', '（最初の {0} 本）', ws.length) : '') }));
         if (k === 2) {
           const terms = G.V.map((x, l) => [l, M[i][l] * M[l][j]]).filter((t) => t[1]);
-          list.append(el('div', { class: 'it-sx', text: 'M²(' + G.V[i] + ', ' + G.V[j] + ') = Σ m(' + G.V[i] + ', l)·m(l, ' + G.V[j] + ') = ' + (terms.length ? terms.map(([l]) => M[i][l] + '·' + M[l][j]).join(' + ') + ' = ' + cnt : '0') }),
+          addKids(list, el('div', { class: 'it-sx', text: 'M²(' + G.V[i] + ', ' + G.V[j] + ') = Σ m(' + G.V[i] + ', l)·m(l, ' + G.V[j] + ') = ' + (terms.length ? terms.map(([l]) => M[i][l] + '·' + M[l][j]).join(' + ') + ' = ' + cnt : '0') }),
             terms.length ? table(['l', 'm(i, l)·m(l, j)', T('t.through.553658', 'Through', '経由')], terms.map(([l, v]) => [G.V[l], M[i][l] + '·' + M[l][j] + ' = ' + v, G.V[i] + ' → ' + G.V[l] + ' → ' + G.V[j]])) : null);
         }
         if (ws.length) {

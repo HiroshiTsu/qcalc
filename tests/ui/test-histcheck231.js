@@ -110,7 +110,7 @@ const same = (r, v) => { const x = num(r); return Math.abs(x - v) <= 1e-10 * Mat
       }
       if (RETYPE && seed % RETYPE === 0) {
         const z = await start(); for (const l of L) await z.type(line(l)); await z.still(300);
-        const A = (await q.lines()).map((x) => x.slice(1).join(' → ')), B = (await z.lines()).map((x) => x.slice(1).join(' → ')); if (A.join() !== B.join()) faults.push({ retyped: A.map((x, i) => [x, B[i]]).filter(([x, y]) => x !== y) }); await z.H.ctx.close();
+        const A = (await q.lines()).map((x) => x.slice(1).join(' → ')), B = (await z.lines()).map((x) => x.slice(1).join(' → ')); if (A.join() !== B.join()) faults.push({ did, all: L.map(line), retyped: A.map((x, i) => [x, B[i]]).filter(([x, y]) => x !== y) }); await z.H.ctx.close();
       }
     } catch (e) { faults.push({ stopped: String(e && e.message).slice(0, 300), did }); }
     C.check('HC-' + seed, L.length + ' lines, ' + did.length + ' steps', !faults.length, faults.length ? faults : TRACE ? { did, lines: L.map(line) } : undefined);
