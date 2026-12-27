@@ -8312,7 +8312,7 @@ i += art[0].length;
 sp=true;
 continue
 }
-if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true});
+if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true,one:w.n===1 ? t[i]:''});
 i += w.n
 }
 else{re.lastIndex=i;
@@ -8327,13 +8327,15 @@ sp=false
 return out
 }
 const SIGNS=/^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i;
-const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&!/^(?:ans|[xz])$/i.test(x.v)&&!SIGNS.test(x.v)&&!mine(x.v)&&!meaningOf(x.v,'(').is.startsWith('function');
+const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&!/^(?:ans|[xz])$/i.test(x.v)&&!SIGNS.test(x.v)&&!mine(x.v)&&(!meaningOf(x.v,'(').is.startsWith('function')||(long&&/^im$/i.test(x.v)));
 const UNREAD='ʼ';
 function stray(l,i){const x=l[i],a=l[i - 1],b=l[i + 1],c=l[i + 2];
 if(!b)
 return false;
 if(x.k==='unit'&&x.local&&b.k==='unit'&&b.local&&glued)
 return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v)&&!BIG.test(x.v);
+if(x.one&&/^(?:and|to)$/.test(x.v))
+return x.sp&&b.sp&&b.k==='num'&&!!a&&(a.k==='unit'||(a.k==='num'&&!!l[i - 2]&&/\p{Sc}/u.test(l[i - 2].v)))&&!(x.v==='and'&&c&&c.k==='unit');
 if(!chance(x)||!b.sp)
 return false;
 const next=b.k==='num'||(b.k==='unit'&&!!b.local);
@@ -8361,7 +8363,7 @@ l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 const odd=l ? l.findIndex((_,i)=>stray(l,i)):-1;
 if(odd >= 0)
-return !glued&&l.some((x)=>x.local&&x.k!=='op')? l[odd].v + UNREAD:'';
+return !glued&&(l[odd].one||l.some((x)=>x.local&&x.k!=='op'))?(l[odd].one||l[odd].v)+ UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;

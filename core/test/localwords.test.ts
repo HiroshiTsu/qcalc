@@ -208,6 +208,15 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
   } finally { useDefined(null); }
 });
 
+// (WD-2, 2.3.2) the and and the at of a language beside a number are no e, y, a of the signs; im in German is no imaginary part
+test('WD2: 5 euro e 50, 1 kg e 200, 3 kg a 5 €/kg, 50 Euro im Monat are not worked out by a letter', () => {
+  try {
+    for (const [lang, l] of [['it', ['5 euro e 50', '1 kg e 200', '€ 5 e 50', '3 kg a 5 €/kg', '120 km a 60 km/h']], ['pt-BR', ['5 reais e 50', '1 kg e 200', '3 kg a 5 reais/kg']], ['es', ['5 euros y 50', '1 kg y 200', '3 kg a 5 €/kg']], ['de', ['50 Euro im Monat mal 12', 'im 5 Dollar']]] as const) {
+      useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); }
+    }
+    for (const [lang, t, e] of [['it', '3 km e 2 m', '3 km + 2 m'], ['it', '5 km e 300 m in m', '5 km + 300 m to m'], ['es', '3 horas y 30 minutos', '3 h + 30 min'], ['it', '2 e', ''], ['it', '3 + e', ''], ['es', '5 m a cm', ''], ['de', 'im(3)', '']] as const) { useWords(wordsOf(lang)); assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
 const STRAY: Record<string, readonly string[]> = {
   'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 quilos a 10 reais', '5 a 10 metros'],

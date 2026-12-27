@@ -12,7 +12,7 @@ import { isUnit, parse, unitSign } from './tree.ts';
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
 export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
 type Kind = 'op' | 'lead' | 'post' | 'unit';
-type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
+type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean; readonly one?: string };
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 let says: Readonly<Record<string, string>> = {};
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
@@ -68,7 +68,7 @@ function tokens(t: string): Tok[] | null {
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     const art = w && w.is[0] === 'unit' && p && p.k === 'unit' ? /^(?:um|uma|o|a) /i.exec(t.slice(i, i + w.n)) : null; // (10 dólares a hora, 60 km a hora are per hour, not times it: the a is a word alone, stray)
     if (art) { out.push({ k: 'name', v: art[0].trim(), sp }); i += art[0].length; sp = true; continue; }
-    if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
+    if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true, one: w.n === 1 ? t[i] : '' }); i += w.n; } else {
       re.lastIndex = i;
       const m = re.exec(t)!;
       if (glued && !m[1] && !m[2] && /\p{L}/u.test(m[0])) return null; // (a word that is not in the table)
@@ -81,7 +81,7 @@ function tokens(t: string): Tok[] | null {
 // (words that are no words of the table but are units or names by chance, WD-1: o dólar em reais was in B·BRL, the o a byte; e 5 dólares en euros €11.95, by the e of 2.718; no total 5 dólares ¥0;
 // 10 dólares a hora in a·$·h, the a a year. They stop here, and the tree says which word it does not know. What is a name of the user's, a function (sin 5 grados) and the answer before are read)
 const SIGNS = /^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i; // (the English words of the tree: 3 Tausend minus 5)
-const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && !/^(?:ans|[xz])$/i.test(x.v) && !SIGNS.test(x.v) && !mine(x.v) && !meaningOf(x.v, '(').is.startsWith('function');
+const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && !/^(?:ans|[xz])$/i.test(x.v) && !SIGNS.test(x.v) && !mine(x.v) && (!meaningOf(x.v, '(').is.startsWith('function') || (long && /^im$/i.test(x.v))); // (50 Euro im Monat was 0: the imaginary part of a month)
 /** What is put behind a word that is not to be read by its letters (the page leaves it out where it names the word). */
 export const UNREAD = 'ʼ';
 function stray(l: readonly Tok[], i: number): boolean {
@@ -89,6 +89,8 @@ function stray(l: readonly Tok[], i: number): boolean {
   if (!b) return false;
   // (일달러, 分美元, 5일달러: a day or a minute times money; 5百萬美元 is a number)
   if (x.k === 'unit' && x.local && b.k === 'unit' && b.local && glued) return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v) && !BIG.test(x.v);
+  // (5 euro e 50 was 680 €, 1 kg e 200 544 kg, by the e of 2.718; 3 kg a 5 €/kg 15 a·€: the and, the at of the language; 3 km e 2 m is read)
+  if (x.one && /^(?:and|to)$/.test(x.v)) return x.sp && b.sp && b.k === 'num' && !!a && (a.k === 'unit' || (a.k === 'num' && !!l[i - 2] && /\p{Sc}/u.test(l[i - 2]!.v))) && !(x.v === 'and' && c && c.k === 'unit');
   if (!chance(x) || !b.sp) return false;
   const next = b.k === 'num' || (b.k === 'unit' && !!b.local);
   if (!a || a.v === 'what') return next || ((chance(b) || (x.v.length > 1 && b.k === 'name' && !b.local && chance(x))) && !!c && c.sp && c.k === 'num'); // (quanto é o dólar em reais)
@@ -115,7 +117,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
   // (in German the tree reads the rest its own way, das 5 Dollar in Euro with an inch: the word is given back as one that nobody has, and the page names it)
   const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
-  if (odd >= 0) return !glued && l!.some((x) => x.local && x.k !== 'op') ? l![odd].v + UNREAD : '';
+  if (odd >= 0) return !glued && (l![odd].one || l!.some((x) => x.local && x.k !== 'op')) ? (l![odd].one || l![odd].v) + UNREAD : '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
