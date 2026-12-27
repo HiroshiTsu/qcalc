@@ -3602,10 +3602,10 @@
       const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
-    // (8 hours at $15 an hour, 100 euros entre 4 personas: only what is refused as it is, PH-1)
+    // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
     const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
-    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d|(?:thousand|illion|dozen) and |^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

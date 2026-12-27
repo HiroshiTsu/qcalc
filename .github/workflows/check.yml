@@ -673,6 +673,8 @@ jobs:
           r node tests/reading/evidence.cjs
           # (VO-6, VO-8: $5, 5 $, 5$, 5 USD and 5 dollars are one value in any expression)
           r node tests/reading/money-ways.cjs
+          # (VO-9, VO-10: half a million, 2 million and a half, the sum of 20 and 74, 20と74の和 in the ten languages, from numbers drawn at random)
+          r node tests/reading/number-ways.cjs
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs

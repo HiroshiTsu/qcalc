@@ -1611,6 +1611,9 @@ function readOnce(typed: string, holes = false): Tree | Unread | Refused {
     // (2 hours 15 dollars, 5 euros 5: what phrases.ts asks about)
     const m = typed.endsWith('ʼʼ') ? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed) : null;
     if (m) refuse('bars', typed.slice(0, -2), m[1] + ' × ' + m[4] + (m[5] ? ' ' + m[5] : ''), !m[5] ? m[2] + '.0' + m[4] + ' ' + m[3] : MONEY.has(m[3]!.toLowerCase()) || isCode(m[3]!) || /^\p{Sc}$/u.test(m[3]!) ? m[1] + '/(' + m[4] + ' ' + m[5] + ')' : m[4] + ' ' + m[5] + '/(' + m[1] + ')');
+    // (3と9の差, the difference the other way round: the text, and its two readings)
+    const q = typed.endsWith('ʼʼ') ? typed.split('ʼʼ') : [];
+    if (q.length === 4) refuse('bars', q[0]!, q[1]!, q[2]!);
     return parseIn(typed, holes);
   } catch (e) {
     const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));

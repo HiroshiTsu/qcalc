@@ -41,10 +41,11 @@ const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\
 
 // ---- English
 const ONES = 'one|two|three|four|five|six|seven|eight|nine', TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen', TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
-const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
+export const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
 const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:(?<=(?:hundred|thousand|[mbtr]+illion)[ -]+)and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
 const at = (words: string, w: string | undefined, from: number): number => (w ? words.split('|').indexOf(w) + from : 0);
 const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
+const OF_HUNDREDS = new RegExp('^((?:' + TEENS.slice(4) + ')|(?:' + TENS + ')[ -](?:' + ONES + ')) hundred(?: (and )?(.+))?$');
 function three(s: string): string {
   const m = HUNDREDS.exec(s);
   if (!m) return '';
@@ -55,6 +56,8 @@ function three(s: string): string {
 export function enNumber(t: string): string {
   const s = t.toLowerCase().replace(/ +/g, ' ').trim();
   if (s === 'zero') return '0';
+  const c = OF_HUNDREDS.exec(s), low = c && c[3] ? three(c[3]) : '000'; // (fifteen hundred and fifty: 1550)
+  if (c) return low.startsWith('0') ? cut0(three(c[1])) + low.slice(1) : '';
   const m = /^(?:(.+? |)trillion ?)?(?:(.+? |)billion ?)?(?:(.+? |)million ?)?(?:(.+? |)thousand ?)?(?:and )?(.*)$/.exec(s)!, all = m.slice(1).map((x, i) => (x === undefined ? '000' : i < 4 ? three(x.trim() || 'one') : three(x)));
   return all.some((x) => x.length !== 3) ? '' : cut0(all.join(''));
 }

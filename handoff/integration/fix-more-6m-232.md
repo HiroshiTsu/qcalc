@@ -1,0 +1,35 @@
+# fix/more-6m-232：まだ読めなかった数の言い方と、黙って違う値になる 3 つ【次の版】
+
+- 担当：QCalc実装6（2026-12-28）。基点：fix/more-6k-232 = 4725fa9e（next-232 の形）。fix/in-231（IN-1）を合わせてある。
+
+## 直した不具合
+| 番号 | 現象 | 重要度・いつから | 原因 | 直し |
+|---|---|---|---|---|
+| IN-1 | `100 usd in eur` = 71 km·¥² | 高。2.3.0、2.3.1 | fix-in-231.md に書いた | 同左 |
+| VO-9 | `2 million and a half` = 2000000.5。`a dozen and a half` = 12.5 | 中。2.3.0、2.3.1 | 「and a half」を、前の数の大きさを見ずに 1/2 としていた。ほかの言語の同じ言い方は正しかった | 大きさの語の半分として足す |
+| VO-10 | 仏 `2 millions d'euros` = 9401495040 km·s·¥、`2 kg d'or` = kg·d·ft | 中。2.3.0、2.3.1 | d' の d を「日」と読んでいた | d' を de と読む。読めない時は、その語の名前を出して断る |
+| （同） | `2 million and 5` = 1、`total 20 and 30` = 1、仏 `trois quarts` = 3 クォート（液量） | 低 | 論理の and と、英語の単位の名前 | 2000005、50、3/4 |
+
+- どこで防げたか：同じ意味の言い方を、言語と書き方をまたいで比べる試験がなかった。
+
+## 読めるようにした言い方（断られていた文だけを見る。前の答えは変えない）
+- 英：half a million、one and a half million、a quarter of a million、fifty dozen、half a dozen、two and three quarters、fifteen hundred、one million two hundred thousand、5 and a quarter miles、a quarter of an hour、the sum of 3, 4 and 5、the average of …、the remainder of 9 divided by 4
+- 日：20と74の和・合計・差・積・商・平均、20に74を足す、9から3を引いた数、9を4で割った余り、9と3の差の2倍、半ダース、1日半、半年、百五十万、1000円の半額
+- 韓：20과 74의 합、20에 74를 더하면、9에서 3을 빼면、9를 4로 나눈 나머지、백오십만、반 다스。繁中：20與74的和、9除以4的餘數、半打、半小時、兩個半月
+- 独西仏伊葡印：die Summe von … / la suma de … / la somme de … / la somma di … / a soma de … / jumlah …、dos y medio、eineinhalb Millionen、dua setengah juta、2 millones de euros、un quart d'heure、tres cuartos de 100
+- 「1時間半」と「9から3を引く」は、fix/more-7l-231 で読めていた。
+
+## 決めた事
+1. **3と9の差（小さい方が先）は聞き返す**（3 − 9 か 9 − 3）。理由：6 と −6 の 2 つに読める。別の案：|3 − 9|。英語の the difference between 3 and 9 は 2.3.0 の −6 のまま。
+2. **la suma de 20 y 74 por 2、the sum of 3 and a half million は断る。** 理由：2 つに読める。別の案：先に足す方で読む。
+3. **a hundred and a half は 100.5 のまま。** 理由：150 とも読めるが、2.3.0 の two hundred and a half = 200.5 に合わせる。
+4. **qalc-words.js の目安を 45,000 → 52,000 にした**（今 49,319）。理由：この目安は私が決めた物で、言い方の表で約 8,500 バイト増えた。最初の画面の後に読む。core の上限 550,000 は変えていない（今 519,867）。別の案：3 つ目のファイル、または言い方を減らす。
+
+## 試験
+- 新しい：tests/reading/number-ways.cjs（乱数で作った文。種 1〜3 で 5,789 件、違い 0。check.yml に段を足した）、in-ways.cjs（1,394 件、0）、core/test/phrases.test.ts の PH4・PH5、test-phrases232.js に 7 件。
+- npm test 722。画面：phrases232 3、wordsfile232 6、stray231 4、article231 74、scales231 34 合格。
+- 変えた期待値：PH1 の「5から10を引く」の式が (5) − (10) から 5 − 10 に（値は同じ。いらないかっこがなくなった）。
+- 流していない：全体試験、20 万桁の回帰、APK・AAB、実機、声の入力、読み上げ。
+
+## まだ読めない
+- 5に3を足して2をかける（続けて書く形）、Zahlen の語だけの文（zwanzig und drei）、20 and 74 added、韓国語の 몫（整数の商か割り算か決まらない）、`5 kW in w`。
