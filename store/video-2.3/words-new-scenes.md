@@ -1,10 +1,10 @@
 # 新しい場面の言葉（9 言語、2026-12-27）
 
-読み合わせのための一覧。元は tools/more.cjs の NEW（直すのは元の方）。まだ撮っていない。字幕ファイルの行は 1 場面に 1 つか 2 つ。
+元は tools/more.cjs の NEW（直すのは元の方。この一覧は tools/list.cjs で作る）。QCalc実装2 が読んだ直し（WORDS-231-2.md の 6）は入れた。まだ撮っていない。
 
 ## es-ES
 
-- 題：Calculadora científica QCalc: ecuaciones paso a paso, gráficas, hasta 200 mil cifras y cálculos TI
+- 題：Calculadora científica QCalc: ecuaciones paso a paso, gráficas, 200 mil cifras y cálculos de TI
 - 説明の始め・終わり：Precisión de hasta 200 mil cifras (QCalc Pro). … También incluye herramientas para profesionales de TI: subredes, binario y coma flotante, algoritmos, expresiones regulares y sistemas embebidos.
 - 目次：Precisión de hasta 200 mil cifras (QCalc Pro) ／ Cálculos de TI: subredes (VLSM) y SLA ／ Binario y coma flotante (IEEE 754) ／ Algoritmos de ordenación paso a paso ／ Expresiones regulares en diagrama ／ Sistemas embebidos: error de baudios
 
@@ -48,9 +48,9 @@
 | 0:27 の 1 コマ | Cálculos de TI | Sub-redes, bits e algoritmos | Também há ferramentas para profissionais de TI. |
 | 20 万桁 | Até 200 mil dígitos | π ou √2, com quantos dígitos você quiser | A raiz quadrada de 2, com 200 mil dígitos.<br>Deslize o dedo para ler o resultado. E 2 elevado a 1000, completo. |
 | サブネットと SLA | Cálculos de TI: ⏎ sub-redes | Informe quantos hosts precisa e divida a rede | A rede 10.20.0.0/22, dividida em sub-redes para 400, 200 e 50 hosts.<br>Com disponibilidade de 99,95%, o serviço pode parar até 4 h 22 min 48 s por ano. |
-| 2 進数と浮動小数点数 | Binário ⏎ e ponto flutuante | Em binário, 0,1 não é exato | Em binário, 0,1 é uma dízima: o grupo 0011 se repete sem fim.<br>IEEE 754: o valor que fica guardado de verdade e o seu erro. |
+| 2 進数と浮動小数点数 | Binário ⏎ e ponto flutuante | Em binário, 0,1 não é exato | Em binário, 0,1 é uma dízima periódica: o grupo 0011 se repete sem fim.<br>IEEE 754: o valor que fica guardado de verdade e o seu erro. |
 | ソート | Ordenação passo a passo | Com o número de comparações e trocas | A ordenação por bolha, um movimento de cada vez.<br>30 comparações e 17 trocas. Você também pode testar outros métodos. |
-| 正規表現 | Expressões regulares em diagrama | O diagrama cresce enquanto você digita | Digite uma expressão regular: o diagrama mostra a estrutura.<br>Os textos que combinam recebem a marca ✓. |
+| 正規表現 | Expressões regulares em diagrama | O diagrama cresce enquanto você digita | Digite uma expressão regular: o diagrama mostra a estrutura.<br>Os textos que correspondem recebem a marca ✓. |
 | ボーレート | Sistemas embarcados: erro de baud | Mude os ajustes e busque o menor erro | 115200 baud com um clock de 16 MHz. Em vermelho, as taxas com muito erro.<br>Com o divisor em passos de 1/16, o erro fica bem menor. |
 
 ## de
@@ -61,12 +61,12 @@
 
 | 場面 | 見出し | 小さい行 | 字幕 |
 |---|---|---|---|
-| 0:13 の 1 コマ | Bis zu 200.000 Stellen | π oder √2, so genau du willst | Genau auf bis zu 200.000 Stellen (QCalc Pro). |
+| 0:13 の 1 コマ | Bis zu 200.000 Stellen | π oder √2, so genau, wie du willst | Genau auf bis zu 200.000 Stellen (QCalc Pro). |
 | 0:27 の 1 コマ | Für die IT | Subnetze, Bits und Algorithmen | Auch Werkzeuge für IT-Fachleute sind dabei. |
-| 20 万桁 | Bis zu 200.000 Stellen | π oder √2, so genau du willst | Die Wurzel aus 2 auf 200.000 Stellen.<br>Zum Lesen einfach wischen. Und 2 hoch 1000, vollständig. |
+| 20 万桁 | Bis zu 200.000 Stellen | π oder √2, so genau, wie du willst | Die Wurzel aus 2 auf 200.000 Stellen.<br>Zum Lesen einfach wischen. Und 2 hoch 1000, vollständig. |
 | サブネットと SLA | Für die IT: ⏎ Subnetze | Hosts eintragen und das Netz aufteilen | Das Netz 10.20.0.0/22, aufgeteilt in Subnetze für 400, 200 und 50 Hosts.<br>Bei 99,95 % Verfügbarkeit sind 4 h 22 min 48 s Ausfall im Jahr erlaubt. |
 | 2 進数と浮動小数点数 | Binär- und Gleitkommazahlen | Binär ist 0,1 nie exakt | Binär ist 0,1 periodisch: Die Gruppe 0011 wiederholt sich endlos.<br>IEEE 754: der wirklich gespeicherte Wert und sein Fehler. |
-| ソート | Sortieren ⏎ Schritt für Schritt | Mit der Zahl der Vergleiche und Tausche | Bubblesort, ein Schritt nach dem anderen.<br>30 Vergleiche und 17 Tausche. Andere Verfahren lassen sich auch testen. |
+| ソート | Sortieren ⏎ Schritt für Schritt | Mit der Zahl der Vergleiche und Vertauschungen | Bubblesort, ein Schritt nach dem anderen.<br>30 Vergleiche und 17 Vertauschungen. Auch andere Verfahren lassen sich testen. |
 | 正規表現 | Reguläre Ausdrücke als Diagramm | Das Diagramm wächst beim Tippen mit | Regulären Ausdruck eintippen: Das Diagramm zeigt den Aufbau.<br>Passende Zeichenketten bekommen ein ✓. |
 | ボーレート | Embedded: Baudratenfehler | Einstellungen ändern und den kleinsten Fehler finden | 115200 Baud bei 16 MHz Takt. Rot: Raten mit zu großem Fehler.<br>Mit einem Teiler in 1/16-Schritten wird der Fehler viel kleiner. |
 
@@ -89,7 +89,7 @@
 
 ## it
 
-- 題：Calcolatrice scientifica QCalc: equazioni passo passo, grafici, fino a 200.000 cifre e calcoli IT
+- 題：Calcolatrice scientifica QCalc: equazioni passo passo, grafici, fino a 200.000 cifre e strumenti IT
 - 説明の始め・終わり：Precisione fino a 200.000 cifre (QCalc Pro). … Ci sono anche strumenti per chi lavora nell’IT: sottoreti, binario e virgola mobile, algoritmi, espressioni regolari e sistemi embedded.
 - 目次：Precisione fino a 200.000 cifre (QCalc Pro) ／ Per l’IT: sottoreti (VLSM) e SLA ／ Binario e virgola mobile (IEEE 754) ／ Algoritmi di ordinamento passo passo ／ Espressioni regolari in diagramma ／ Sistemi embedded: errore del baud rate
 
@@ -99,7 +99,7 @@
 | 0:27 の 1 コマ | Per chi lavora nell’IT | Sottoreti, bit e algoritmi | Ci sono anche strumenti per chi lavora nell’IT. |
 | 20 万桁 | Fino a 200.000 cifre | π o √2, con quante cifre vuoi | La radice quadrata di 2, con 200.000 cifre.<br>Scorri per leggere il risultato. E 2 alla 1000, per intero. |
 | サブネットと SLA | Per l’IT: ⏎ le sottoreti | Indica quanti host ti servono e dividi la rete | La rete 10.20.0.0/22, divisa in sottoreti per 400, 200 e 50 host.<br>Con una disponibilità del 99,95%, il fermo può durare fino a 4 h 22 min 48 s all’anno. |
-| 2 進数と浮動小数点数 | Binario e virgola mobile | In binario, 0,1 non è mai esatto | In binario, 0,1 è periodico: il gruppo 0011 si ripete senza fine.<br>IEEE 754: il valore memorizzato davvero e il suo errore. |
+| 2 進数と浮動小数点数 | Binario e virgola mobile | In binario, 0,1 non è mai esatto | In binario, 0,1 è periodico: il gruppo 0011 si ripete senza fine.<br>IEEE 754: il valore realmente memorizzato e il suo errore. |
 | ソート | L’ordinamento passo passo | Con il numero di confronti e di scambi | Il bubble sort, una mossa alla volta.<br>30 confronti e 17 scambi. Puoi provare anche altri metodi. |
 | 正規表現 | Espressioni regolari in diagramma | Il diagramma cresce mentre scrivi | Scrivi un’espressione regolare: il diagramma ne mostra la struttura.<br>Le stringhe che corrispondono hanno il segno ✓. |
 | ボーレート | Embedded: errore del baud rate | Cambia le impostazioni e cerca l’errore minore | 115200 baud con un clock di 16 MHz. In rosso, le velocità con troppo errore.<br>Con il divisore a passi di 1/16, l’errore è molto più piccolo. |
@@ -112,12 +112,12 @@
 
 | 場面 | 見出し | 小さい行 | 字幕 |
 |---|---|---|---|
-| 0:13 の 1 コマ | Hingga 200.000 digit | π atau √2, sebanyak digit yang Anda mau | Presisi hingga 200.000 digit (QCalc Pro). |
+| 0:13 の 1 コマ | Hingga 200.000 digit | π atau √2, dengan jumlah digit pilihan Anda | Presisi hingga 200.000 digit (QCalc Pro). |
 | 0:27 の 1 コマ | Untuk pekerjaan TI | Subnet, bit, dan algoritma | Ada juga alat untuk pekerja TI. |
-| 20 万桁 | Hingga 200.000 digit | π atau √2, sebanyak digit yang Anda mau | Akar kuadrat dari 2 dengan 200.000 digit.<br>Geser untuk membaca hasilnya. Lalu 2 pangkat 1000, lengkap. |
+| 20 万桁 | Hingga 200.000 digit | π atau √2, dengan jumlah digit pilihan Anda | Akar kuadrat dari 2 dengan 200.000 digit.<br>Geser untuk membaca hasilnya. Lalu 2 pangkat 1000, lengkap. |
 | サブネットと SLA | Untuk pekerjaan TI: ⏎ subnet | Isi jumlah host, lalu jaringan dibagi | Jaringan 10.20.0.0/22 dibagi menjadi subnet untuk 400, 200, dan 50 host.<br>Dengan ketersediaan 99,95%, layanan boleh berhenti hingga 4 h 22 min 48 s per tahun. |
 | 2 進数と浮動小数点数 | Biner dan floating point | Dalam biner, 0,1 tidak pernah tepat | Dalam biner, 0,1 berulang: kelompok 0011 muncul terus tanpa akhir.<br>IEEE 754: nilai yang benar-benar disimpan dan galatnya. |
-| ソート | Pengurutan langkah demi langkah | Dengan jumlah perbandingan dan penukaran | Bubble sort, satu gerakan setiap kali.<br>30 perbandingan dan 17 penukaran. Metode lain juga bisa dicoba. |
+| ソート | Pengurutan langkah demi langkah | Dengan jumlah perbandingan dan penukaran | Bubble sort, selangkah demi selangkah.<br>30 perbandingan dan 17 penukaran. Metode lain juga bisa dicoba. |
 | 正規表現 | Ekspresi reguler dalam diagram | Diagramnya bertambah saat Anda mengetik | Ketik ekspresi reguler: diagram menunjukkan strukturnya.<br>Teks yang cocok diberi tanda ✓. |
 | ボーレート | Sistem tertanam: galat baud rate | Ubah pengaturan untuk mencari galat terkecil | 115200 baud dengan clock 16 MHz. Warna merah: galatnya terlalu besar.<br>Dengan pembagi per 1/16, galatnya jauh lebih kecil. |
 
@@ -132,7 +132,7 @@
 | 0:13 の 1 コマ | 최대 20만 자리까지 정확하게 | π도 √2도 원하는 자릿수로 | 최대 20만 자리까지 정확하게 계산(QCalc Pro). |
 | 0:27 の 1 コマ | IT 엔지니어의 계산에 | 서브넷, 비트, 알고리즘 | IT 엔지니어를 위한 도구도 있습니다. |
 | 20 万桁 | 최대 20만 자리까지 정확하게 | π도 √2도 원하는 자릿수로 | 유효 자릿수를 200000으로 하고 √2를 계산.<br>긴 답은 손가락으로 밀어서 읽습니다. 2의 1000제곱도 생략 없이. |
-| サブネットと SLA | IT 계산: ⏎ 서브넷 분할 | 필요한 호스트 수만 입력하면 나눠 줍니다 | 10.20.0.0/22를 호스트 400대, 200대, 50대용 서브넷으로 분할.<br>가용성 99.95%라면 멈출 수 있는 시간은 1년에 4시간 22분 48초까지. |
+| サブネットと SLA | IT 계산: ⏎ 서브넷 분할 | 필요한 호스트 수만 입력하면 나눠 줍니다 | 10.20.0.0/22를 호스트 400대, 200대, 50대용 서브넷으로 분할.<br>가용성 99.95%라면 허용되는 중단 시간은 1년에 4시간 22분 48초입니다. |
 | 2 進数と浮動小数点数 | 2진수와 부동소수점 | 0.1은 2진수로 정확히 나타낼 수 없습니다 | 0.1은 2진수로 쓰면 0011이 끝없이 되풀이됩니다.<br>IEEE 754: 실제로 저장되는 값과 그 오차. |
 | ソート | 정렬 과정을 한 단계씩 | 비교와 교환 횟수도 함께 | 버블 정렬을 한 단계씩 재생.<br>비교 30번, 교환 17번. 다른 방법과도 비교할 수 있습니다. |
 | 正規表現 | 정규 표현식을 그림으로 | 입력하는 대로 그림이 늘어납니다 | 정규 표현식을 입력하면 구조가 그림으로 나타납니다.<br>일치하는 문자열에는 ✓ 표시가 붙습니다. |
@@ -141,15 +141,15 @@
 ## zh-TW
 
 - 題：工程計算機 QCalc：方程式解題步驟、微分、積分、函數圖形、最多 20 萬位、IT 工程師的工具
-- 説明の始め・終わり：精確計算，最多 20 萬位（QCalc Pro）。 … 另有給 IT 工程師的工具：子網劃分、二進位與浮點數、排序、正規表示式、嵌入式系統等。
-- 目次：精確計算，最多 20 萬位（QCalc Pro） ／ IT 計算：子網劃分（VLSM）與 SLA ／ 二進位與浮點數（IEEE 754） ／ 一步一步看排序演算法 ／ 正規表示式的圖與比對 ／ 嵌入式：鮑率誤差
+- 説明の始め・終わり：精確計算，最多 20 萬位（QCalc Pro）。 … 另有給 IT 工程師的工具：子網路切割、二進位與浮點數、排序、正規表示式、嵌入式系統等。
+- 目次：精確計算，最多 20 萬位（QCalc Pro） ／ IT 計算：子網路切割（VLSM）與 SLA ／ 二進位與浮點數（IEEE 754） ／ 一步一步看排序演算法 ／ 正規表示式的圖與比對 ／ 嵌入式：鮑率誤差
 
 | 場面 | 見出し | 小さい行 | 字幕 |
 |---|---|---|---|
 | 0:13 の 1 コマ | 最多 20 萬位 | π 或 √2，位數由你決定 | 精確計算，最多 20 萬位（QCalc Pro）。 |
-| 0:27 の 1 コマ | IT 工程師的計算 | 子網、位元、演算法 | 也有給 IT 工程師的工具。 |
+| 0:27 の 1 コマ | IT 工程師的計算 | 子網路、位元、演算法 | 也有給 IT 工程師的工具。 |
 | 20 万桁 | 最多 20 萬位 | π 或 √2，位數由你決定 | 把有效位數設為 200000，計算 √2。<br>答案很長，用手指滑動就能看完。2 的 1000 次方也完整顯示。 |
-| サブネットと SLA | IT 計算： ⏎ 子網劃分 | 輸入需要的主機數，就能劃分網路 | 把 10.20.0.0/22 劃分成 400 台、200 台、50 台主機的子網。<br>可用率 99.95 %，代表每年最多停機 4 小時 22 分 48 秒。 |
+| サブネットと SLA | IT 計算： ⏎ 子網路切割 | 輸入需要的主機數，就能劃分網路 | 把 10.20.0.0/22 劃分成 400 台、200 台、50 台主機的子網路。<br>可用率 99.95 %，代表每年最多停機 4 小時 22 分 48 秒。 |
 | 2 進数と浮動小数点数 | 二進位與浮點數 | 0.1 無法用二進位精確表示 | 0.1 寫成二進位時，0011 會無限循環。<br>IEEE 754：實際儲存的值，以及它的誤差。 |
 | ソート | 一步一步看排序 | 比較與交換的次數也一目了然 | 泡沫排序，一步一步播放。<br>比較 30 次，交換 17 次。也可以和其他方法比較。 |
 | 正規表現 | 用圖看懂正規表示式 | 邊輸入，圖就跟著長出來 | 輸入正規表示式，就會畫出它的結構。<br>符合的字串會標上 ✓。 |

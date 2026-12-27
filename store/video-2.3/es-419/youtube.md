@@ -4,7 +4,7 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-Calculadora científica QCalc: ecuaciones paso a paso, gráficas, hasta 200 mil cifras y cálculos TI
+Calculadora científica QCalc: ecuaciones paso a paso, gráficas, 200 mil cifras y cálculos de TI
 
 ## Description
 
