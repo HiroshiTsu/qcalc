@@ -28,6 +28,10 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 
+# (item 38 of QUEUE-231.md, 12-27: one push started 22 jobs, about 6 hours of runners, and the last full test of 2.3.1 waited 45 minutes behind the pushes of the next version) A branch of one
+# item of the next version (feature/next-<n>) runs the quick jobs only: check, guard, merged, reading. The slow ones (mutate, invariants, walk, ui, shape) have the "if" below: they run on every
+# other branch, on a pull request, and on the branch where the items are put together (the list in the "if": the frame of the next version, put there when it is made). tests/ci/scope.cjs says
+# which jobs run on which branch, and fails when a slow job has another "if", or a job has none and is not in its list of the quick ones.
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -52,6 +56,8 @@ jobs:
         run: for f in $(git ls-files 'tests/*.sh'); do bash -n "$f" || exit 1; done
       - name: The list of the full test for each of its runners (a fault in it stopped the engines' group after an hour's wait, 2.2.1, 12-24)
         run: python3 tests/ci/plan.py
+      - name: Which jobs run on which branch (the slow ones not on a branch of one item of the next version; item 38, 12-27)
+        run: node tests/ci/scope.cjs
       - name: Type check (strict, erasableSyntaxOnly)
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
@@ -266,6 +272,7 @@ jobs:
   # ((2.2.1, T3 of appendix C, the owner 12-22 06:1x) in two shards side by side: the one job took 12 min 45 s of its 15 (every mutant still
   # run, each in one shard: --shard i/n of tests/refactor/mutate-core.mjs)
   mutate:
+    if: ${{ !startsWith(github.ref_name, 'feature/next-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -367,6 +374,7 @@ jobs:
   # ((2.2.1, K10, the review of 12-21 18:26 【３】) and where the phone is elsewhere: the browser in German with the time of Lima, in Japanese
   # with the time of Tokyo, and a first use (tests/ui/lib-invariants.js INV_VARIANT); the cases known to fail only there are "I1@<variant>"
   invariants:
+    if: ${{ !startsWith(github.ref_name, 'feature/next-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60 # (batch ss: the plain one was cut at 45 minutes with every test passed until then)
     strategy:
@@ -607,6 +615,7 @@ jobs:
   # The app's engine as for "invariants"; the same safety
   # Five parts side by side since 2.3.1 (one after another they had grown past the limit; of three, the second did too): 21 to 25 minutes each
   walk:
+    if: ${{ !startsWith(github.ref_name, 'feature/next-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 35
     strategy:
@@ -651,6 +660,7 @@ jobs:
   # Tools, 10 languages at 360 px, also 320 px, text 200 %, on its side, wide and dark. The numbers of now are the limit
   # (tests/ui/ui-audit-limits.json) and only go down. The app's engine as for "invariants"; the same safety. Three parts side by side
   ui:
+    if: ${{ !startsWith(github.ref_name, 'feature/next-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     strategy:
@@ -690,6 +700,7 @@ jobs:
 
   # ((2.2.2, NG-150, NG-151, NG-152, NG-846) every screen made low, on its side and narrow, and back: each part as when it is opened there (tests/ui/test-staleshape222.js), in three parts side by side
   shape:
+    if: ${{ !startsWith(github.ref_name, 'feature/next-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 70
     strategy:
