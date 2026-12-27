@@ -4,6 +4,7 @@
 import { jaNumber } from './spoken.ts';
 import { longScale } from './spellings.ts';
 import { meaningOf } from './meaning.ts';
+import { isNoteChar, isTypedName } from './names.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
 import { measureOf } from './measures.ts';
 import { isUnit, parse, unitSign } from './tree.ts';
@@ -174,8 +175,10 @@ const PER_CENT = /\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as
 export function percentAsked(t: string, names: readonly string[] = []): string {
   const m = t.length > 300 ? null : PER_CENT.exec(t) || pct.exec(t), x = m ? t.slice(0, m.index).trim() : '';
   if (!m || (m[0].match(/\p{L}+/gu) || []).some((n) => own(n) || names.includes(n))) return '';
-  const w = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(x);
-  return (w ? own(w[0]) || names.includes(w[0]) || /^(?:ans|pi|π|e)$/.test(w[0]) : /[\d)\]²³!%‰]$/.test(x)) ? x : '';
+  let i = x.length;
+  while (i && isNoteChar(x[i - 1])) i--;
+  const w = x.slice(i); // (the name it ends with)
+  return (isTypedName(w) ? own(w) || names.includes(w) || /^(?:ans|pi|π|e)$/.test(w) : /[\d)\]²³!%‰]$/.test(x)) ? x : '';
 }
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */

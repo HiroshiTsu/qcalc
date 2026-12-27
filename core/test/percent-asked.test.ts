@@ -24,5 +24,6 @@ test('asked for as a per cent, in the words of each language', () => {
 test('what is before it is any value, and never a unit', () => {
   useWords(null);
   assert.equal(percentAsked('(3 + 4)/9 as a percentage'), '(3 + 4)/9'); assert.equal(percentAsked('ans in %'), 'ans'); assert.equal(percentAsked('#3 in percent'), '#3'); assert.equal(percentAsked('25% × 3 in %'), '25% × 3');
+  assert.equal(percentAsked('rate in %', ['rate']), 'rate'); assert.equal(percentAsked('1/8 in percent', ['percent']), ''); assert.equal(percentAsked('5km in %'), '');
   for (const t of ['5 km in %', '5 m in percent', '1/8 to %', '10 in', '3 in + 5%', '15% of 200', 'percent', 'in %', '5 in % 3', '20 percent', 'x in %']) assert.equal(percentAsked(t), '', t);
 });

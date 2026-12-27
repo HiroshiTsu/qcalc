@@ -8290,6 +8290,7 @@ return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIEL
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
 var meaningOf=core.meaning.meaningOf;
+var isNoteChar=core.names.isNoteChar,isTypedName=core.names.isTypedName;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse,unitSign=core.tree.unitSign;
@@ -8608,8 +8609,11 @@ const PER_CENT=/\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\
 function percentAsked(t,names=[]){const m=t.length > 300 ? null:PER_CENT.exec(t)||pct.exec(t),x=m ? t.slice(0,m.index).trim():'';
 if(!m||(m[0].match(/\p{L}+/gu)||[]).some((n)=>own(n)||names.includes(n)))
 return '';
-const w=/[\p{L}_][\p{L}\p{N}_]*$/u.exec(x);
-return(w ? own(w[0])||names.includes(w[0])||/^(?:ans|pi|π|e)$/.test(w[0]):/[\d)\]²³!%‰]$/.test(x))? x:''
+let i=x.length;
+while(i&&isNoteChar(x[i - 1]))
+i--;
+const w=x.slice(i);
+return(isTypedName(w)? own(w)||names.includes(w)||/^(?:ans|pi|π|e)$/.test(w):/[\d)\]²³!%‰]$/.test(x))? x:''
 }
 function toldOf(t,comma=true){const e=localExpr(t)||t;
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
