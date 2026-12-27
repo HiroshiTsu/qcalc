@@ -20,7 +20,7 @@
 | decParts | 8420 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 38638 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（211）
+## core の関数でページが呼ばないもの（213）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -60,7 +60,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 151 回 | ある |
+| QalcCore.symbols.own | core の中で 152 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -91,7 +91,9 @@
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 7 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |
-| QalcCore.spellings.EITHER | core の中で 12 回 | ない |
+| QalcCore.spellings.EITHER | core の中で 14 回 | ない |
+| QalcCore.spellings.longScale | core の中で 2 回 | ない |
+| QalcCore.spellings.eitherScale | core の中で 4 回 | ない |
 | QalcCore.spellings.meantBy | core の中で 6 回 | ある |
 | QalcCore.spellings.unitMeant | core の中で 8 回 | ある |
 | QalcCore.vars.isUnit | core の中で 24 回 | ある |
