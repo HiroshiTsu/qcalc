@@ -15918,7 +15918,7 @@
   async function symText(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
     const k = kindOf(r);
-    return (k.kind === 'value' || k.kind === 'form') && !k.text.includes('=') ? k.first : ''; // (none, and no answer alike: the expression goes on as it is written)
+    return (k.kind === 'value' || k.kind === 'form') && !String(k.first).includes('=') ? k.first : ''; // (none, and no answer alike: the expression goes on as it is written; fix/more-7e-231: "3/2 = 1 + 1/2 = 1.5" is one value in three forms, as in symInfo: the plane x − y/2 had no surface area)
   }
   // √(1 + fx² + fy²) of the surface z = f(x, y): as the engine writes it, or as it is asked when that is another function; '' when it has none
   async function surfaceText(f) {
