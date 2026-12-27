@@ -36,11 +36,11 @@ check('QN01', 'the seven functions have the same code as in app.js of ' + BEFORE
 });
 check('QN02', 'app.js takes all seven from QC.num at the top of start() and defines none; qc-num.js after the core, before app.js', () => {
   for (const n of NAMES) assert(!new RegExp('^\\s*(function ' + n + '\\(|const ' + n + ' = )', 'm').test(newApp), n + ' still in app.js');
-  const m = /\n  function start\(\) \{\n(?:  \/\/[^\n]*\n)*  const \{ ([^}]*) \} = QC\.num;/.exec(newApp);
+  const m = /\n  const start = \(function start\(\) \{\n(?:  \/\/[^\n]*\n)*  const \{ ([^}]*) \} = QC\.num;/.exec(newApp);
   assert(m, 'no destructuring of QC.num at the top of start()');
   assert.deepEqual(m[1].split(',').map((s) => s.trim()).sort(), NAMES.slice().sort());
   // ((2.3.1) in this order; other scripts may stand between, as qc-keys.js and pro/ do since)
-  const at = ['qalc-core.js', 'qc-num.js', 'app.js'].map((f) => html.indexOf('<script src="' + f + '"'));
+  const at = ['qalc-core.js', 'qc-num.js', 'app-1.js'].map((f) => html.indexOf('<script src="' + f + '"'));
   assert(at[0] > 0 && at[0] < at[1] && at[1] < at[2], JSON.stringify(at));
 });
 // the functions before (from the old app.js) and after (qc-num.js run as the page runs it)

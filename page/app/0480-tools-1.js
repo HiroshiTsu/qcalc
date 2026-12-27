@@ -731,7 +731,8 @@
       tr('t.the-energy-of-a-mass-at-rest.e8a26b', 'The energy of a mass at rest; c from the engine (exact)', '静止した質量のエネルギー。c はエンジンの値（正確な値）'), tr('t.c-is-about-9-10-m-s-1-g-is.d52db5', 'c² is about 9 × 10¹⁶ m²/s²: 1 g is about 9 × 10¹³ J', 'c² は約 9 × 10¹⁶ m²/s²：1 g で約 9 × 10¹³ J'), { m: '0.001', E: '9E13' }]
   ];
   // the significant digits of a value as typed ("0.050" 2, "1.20E3" 3, "1500" 4, "7.5 m/s" 2); 0 when there is no number
-  function sigDigits(t) {
+  // ((2.3.2) its own name: as sigDigits it took the place of that of 0120, of the engine's decimals, which had the same name)
+  function typedSig(t) {
     const m = /[−-]?(\d[\d\s .,]*)(?:[eE][−+-]?\d+)?/.exec(String(t || '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)));
     if (!m) return 0;
     let s = m[1].replace(/[\s ]/g, '');
@@ -861,7 +862,7 @@
       }
       known[k] = v.e;
       if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));
-      const d = sigDigits(t);
+      const d = typedSig(t);
       if (d) digits = Math.min(digits, d);
     }
     const target = vars.find((v) => v[0] === find), unit = target[3];

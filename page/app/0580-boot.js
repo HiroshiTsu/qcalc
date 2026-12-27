@@ -244,11 +244,38 @@
     window.qalcPause();
     location.reload();
   };
+  // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app
+  // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
+  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, done: boolean }} */
+  const LATER = null;
+  function laterScript(file, names) {
+    let p = null, tell = () => { };
+    const L = { done: false, ready: () => p || (p = read(3)), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
+    const read = (left) => new Promise((ok) => {
+      const s = document.createElement('script');
+      s.src = file;
+      s.onload = () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); L.done = true; startupMark('all'); tell(); ok(); };
+      s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(read(left - 1)), 300); else { p = null; try { console.error('start: ' + file + ' could not be read'); } catch (e) { } } };
+      document.head.append(s);
+    });
+    return L;
+  }
+  // (until then the keys work, and a tap on anything else is kept and done as soon as it can be)
+  function holdTaps() {
+    const held = (e) => { const t = /** @type {Element} */ (e.target); return !LATER.done && !!t.closest && !t.closest('.key, #expr'); };
+    const down = (e) => { if (held(e)) e.stopImmediatePropagation(); };
+    const click = (e) => { if (!held(e)) return; e.stopImmediatePropagation(); e.preventDefault(); const t = /** @type {HTMLElement} */ (e.target); LATER.there.then(() => { if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }); };
+    for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.addEventListener(k, down, true);
+    window.addEventListener('click', click, true);
+    LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
+  }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
+    if (LATER) LATER.ready(); // (read beside the page while the first screen is made here; run after it)
+    BOOT.on = true;
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);
@@ -257,7 +284,9 @@
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
     step('clip', () => window.qalcClip());
+    BOOT.on = false; // (all is there but the history: measured from here on)
     step('history', () => renderHistory(true));
+    step('bar', fitBar);
     step('draft', () => {
       const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
@@ -286,11 +315,19 @@
       try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
     }
   }
-  async function startEngine() { // await-ok(1): runs once, at the start of the page, before anything else writes the preview
+  // the steps of this start for About, in ms from the start of the app (of its process when it was started for it, else of its window): { app, web, page, ui, engine, first }
+  function startTimes() {
+    let a = null;
+    try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
+    const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in startup ? Math.round(before + own + startup[k]) : 0);
+    return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
+  }
+  async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const asked = engineAsked || Bridge.send('init');
     engineAsked = null; // (tapped to try again: asked anew)
     const r = await asked;
+    if (LATER) await LATER.ready();
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
@@ -329,6 +366,14 @@
     // the lists of names for the suggestions, once the first calculations are out of the way
     setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
   }
+  function bootInTwo() {
+    // (a place asked for by the widget, a shortcut or the tile waits; the screen Convert is made of the parts that are read later: they come first then)
+    const open = window.qalcOpen;
+    window.qalcOpen = (what) => { if (LATER.done) open(what); else LATER.there.then(() => open(what)); };
+    holdTaps();
+    if (store.get('qalc.keymode', '') === 'conv') LATER.ready().then(boot); else boot();
+  }
+  if (LATER) bootInTwo(); else
   boot();
   });
   // 1.12.0: only the file of the texts of the language in use is loaded (each is about 90 KB of
@@ -342,12 +387,13 @@
   if (has(WORDS_FILE) && !(window.QCALC_WORDS && window.QCALC_WORDS[LANG])) files.push(WORDS_FILE[LANG]);
   let left = files.length;
   const go = () => { if (--left > 0) return; QalcCore.localwords.useWords((window.QCALC_WORDS || {})[LANG]); start(); };
+  // ((2.3.2, item 46) index.html has begun to read those of the last start, while this script was still being read)
   for (const f of files) {
-    const s = document.createElement('script');
-    s.src = f;
+    const early = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[data-early="' + f + '"]')), s = early || document.createElement('script');
     s.onload = go;
     s.onerror = go;
-    document.head.append(s);
+    if (!early) { s.src = f; document.head.append(s); }
   }
+  { const need = [I18N_FILE, WORDS_FILE].filter(has).map((o) => o[LANG]).join(); try { if ((localStorage.getItem('qstart.files') || '') !== need) localStorage.setItem('qstart.files', need); } catch (e) { } } // storage-ok: a hint for index.html, no saved state
   if (!files.length) go();
 })();

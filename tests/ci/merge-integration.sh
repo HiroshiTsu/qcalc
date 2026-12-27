@@ -17,7 +17,7 @@ if git merge-base --is-ancestor "$base" HEAD; then
   exit 0
 fi
 if ! git merge --no-ff --no-edit "$base" > /dev/null 2>&1; then
-  made=" handoff/refactor/function-map.md handoff/refactor/parts.md app/assets/app.js app/assets/qalc-core.js "
+  made=" handoff/refactor/function-map.md handoff/refactor/parts.md app/assets/app.js app/assets/app-1.js app/assets/app-2.js app/assets/qalc-core.js "
   left=$(git diff --name-only --diff-filter=U)
   other=""
   for f in $left; do case "$made" in *" $f "*) ;; *) other="$other $f";; esac; done

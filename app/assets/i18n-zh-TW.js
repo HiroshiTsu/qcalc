@@ -2167,6 +2167,7 @@
     "t.kinematic-viscosity.f73d15": "運動黏度",
     "t.unit-of-the-gravitational.593cbc": "萬有引力常數的單位",
     "t.a-number-without-a-unit.dbcfda": "沒有單位的數",
+    "t.this-start-in-milliseconds.d5ce98": "這次啟動（毫秒）：App {0}、WebView {1}、頁面 {2}、按鍵顯示 {3}、可以計算 {4}",
     "t.units-that-do-not-match-are.b09dbb": "正在相加單位不一致的量（{0} 和 {1}）：答案不是單一的量",
     "t.not-put-in-the-decimal-sign.290f98": "未放入：{0} 的小數點是「,」，{1} 的是「.」。請先統一寫法",
     "t.these-numbers-can-be-read-in.eedcfe": "這些數字有兩種以上的讀法。哪一種正確？",

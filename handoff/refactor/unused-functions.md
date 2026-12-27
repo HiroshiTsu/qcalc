@@ -4,21 +4,22 @@
 - 「手で確かめる」の表は、名前が文字・ほかの script・試験に出てくるもの（名前で呼ばれている、または試験が名前で取っている）：消してよいとは言えない。
 - 消す時は、移すだけのコミットで 1 つずつ（部品を直して `npm run build:app`）、影響範囲の試験と全体試験。
 
-## 使われない関数（1、合わせて 1 行）
+## 使われない関数（2、合わせて 13 行）
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11797 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11799 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39162 | 12 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8087 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8308 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8334 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8489 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 38923 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8089 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8310 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8336 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8491 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 38931 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（218）
 

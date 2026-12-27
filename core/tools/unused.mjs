@@ -54,7 +54,7 @@ const strings = new Set();
 (function walk(n) { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) strings.add(n.text); ts.forEachChild(n, walk); })(sf);
 const others = [];
 const assets = join(repo, 'app', 'assets');
-for (const f of readdirSync(assets)) if (f.endsWith('.js') && f !== 'app.js' && !/^i18n-/.test(f) && f !== 'licenses.js') others.push([f, readFileSync(join(assets, f), 'utf8')]);
+for (const f of readdirSync(assets)) if (f.endsWith('.js') && f !== 'app.js' && !/^app-[12]\.js$/.test(f) && !/^i18n-/.test(f) && f !== 'licenses.js') others.push([f, readFileSync(join(assets, f), 'utf8')]);
 const tests = [];
 (function list(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (f !== 'node_modules') list(p); } else if (/\.(c?js|mjs|ts|py|sh)$/.test(f)) tests.push([relative(repo, p), readFileSync(p, 'utf8')]); } })(join(repo, 'tests'));
 // the part of page/app of a line

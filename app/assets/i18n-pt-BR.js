@@ -2159,6 +2159,7 @@
     "t.kinematic-viscosity.f73d15": "viscosidade cinemática",
     "t.unit-of-the-gravitational.593cbc": "unidade da constante gravitacional",
     "t.a-number-without-a-unit.dbcfda": "um número sem unidade",
+    "t.this-start-in-milliseconds.d5ce98": "Esta abertura, em milissegundos: app {0}, WebView {1}, página {2}, teclas na tela {3}, pronto para calcular {4}",
     "t.units-that-do-not-match-are.b09dbb": "Unidades que não combinam são somadas ({0} e {1}): o resultado não é uma só grandeza",
     "t.not-put-in-the-decimal-sign.290f98": "Não inserido: o separador decimal é “,” em {0} e “.” em {1}. Escreva antes os números de uma só forma",
     "t.these-numbers-can-be-read-in.eedcfe": "Estes números podem ser lidos de mais de uma forma. Qual é a certa?",

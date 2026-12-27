@@ -40,6 +40,8 @@ aapt2 link -o "$B/app-unsigned.apk" -I "$AAPT2_JAR" --manifest "$B/AndroidManife
   --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME-debug" \
   "$B/res.zip" ${AR_RES:+"$AR_RES"} -R "$B/res-debug.zip" --auto-add-overlay
+# ((2.3.2, item 46) app.js is the page in one script, for the tests: the app reads app-1.js and app-2.js)
+python3 "$P/tests/release/without-asset.py" "$B/app-unsigned.apk" assets/app.js
 # (the output is taken as a whole: "aapt2 … | grep -q" could end aapt2 early, which pipefail reports as a failure)
 badging=$(aapt2 dump badging "$B/app-unsigned.apk" 2>/dev/null)
 case "$badging" in

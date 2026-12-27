@@ -2166,6 +2166,7 @@
     "t.kinematic-viscosity.f73d15": "kinematische Viskosität",
     "t.unit-of-the-gravitational.593cbc": "Einheit der Gravitationskonstante",
     "t.a-number-without-a-unit.dbcfda": "eine Zahl ohne Einheit",
+    "t.this-start-in-milliseconds.d5ce98": "Dieser Start in Millisekunden: App {0}, WebView {1}, Seite {2}, Tasten sichtbar {3}, bereit zum Rechnen {4}",
     "t.units-that-do-not-match-are.b09dbb": "Nicht zusammenpassende Einheiten werden addiert ({0} und {1}): das Ergebnis ist keine einzelne Größe",
     "t.not-put-in-the-decimal-sign.290f98": "Nicht übernommen: Das Dezimalzeichen ist „,“ in {0} und „.“ in {1}. Schreib die Zahlen zuerst einheitlich",
     "t.these-numbers-can-be-read-in.eedcfe": "Diese Zahlen lassen sich auf mehr als eine Weise lesen. Welche ist richtig?",

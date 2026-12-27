@@ -2159,6 +2159,7 @@
     "t.kinematic-viscosity.f73d15": "viskositas kinematik",
     "t.unit-of-the-gravitational.593cbc": "satuan konstanta gravitasi",
     "t.a-number-without-a-unit.dbcfda": "angka tanpa satuan",
+    "t.this-start-in-milliseconds.d5ce98": "Waktu mulai kali ini, dalam milidetik: aplikasi {0}, WebView {1}, halaman {2}, tombol tampil {3}, siap menghitung {4}",
     "t.units-that-do-not-match-are.b09dbb": "Satuan yang tidak cocok dijumlahkan ({0} dan {1}): hasilnya bukan satu besaran",
     "t.not-put-in-the-decimal-sign.290f98": "Tidak dimasukkan: tanda desimal adalah “,” pada {0} dan “.” pada {1}. Samakan dulu penulisan angkanya",
     "t.these-numbers-can-be-read-in.eedcfe": "Angka ini dapat dibaca lebih dari satu cara. Mana yang benar?",

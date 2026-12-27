@@ -2166,6 +2166,7 @@
     "t.kinematic-viscosity.f73d15": "동점성 계수",
     "t.unit-of-the-gravitational.593cbc": "만유인력 상수의 단위",
     "t.a-number-without-a-unit.dbcfda": "단위 없는 수",
+    "t.this-start-in-milliseconds.d5ce98": "이번 시작 시간(밀리초): 앱 {0}, WebView {1}, 페이지 {2}, 키 표시 {3}, 계산 준비 완료 {4}",
     "t.units-that-do-not-match-are.b09dbb": "단위가 맞지 않는 양을 더하고 있습니다({0}, {1}). 답은 하나의 양이 되지 않습니다",
     "t.not-put-in-the-decimal-sign.290f98": "넣지 않았습니다: 소수점이 {0}에서는 “,”, {1}에서는 “.”입니다. 먼저 한 가지로 맞춰 주세요",
     "t.these-numbers-can-be-read-in.eedcfe": "이 숫자는 두 가지 이상으로 읽을 수 있습니다. 어느 것이 맞나요?",

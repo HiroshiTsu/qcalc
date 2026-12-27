@@ -66,6 +66,6 @@ test('FN03 no copy written by hand', () => {
   const found = {};
   const at = (dir, files) => { for (const f of files) T.read(dir, f).split('\n').forEach((l) => { if (/\(?(?:\?:)?\bsin\|cos\|tan\b/.test(l.replace(/^\s*\/\/.*/, '')) || /'sin', 'cos', 'tan'/.test(l.replace(/^\s*\/\/.*/, ''))) found[f] = (found[f] || 0) + 1; }); };
   at('page/app', T.list('page/app', '.js')); at('core/src', T.list('core/src', '.ts'));
-  at('app/assets', T.list('app/assets', '.js').filter((f) => !/^(?:app|qalc-core|i18n.*|mathlive.*)\.js$/.test(f)));
+  at('app/assets', T.list('app/assets', '.js').filter((f) => !/^(?:app|app-[12]|qalc-core|i18n.*|mathlive.*)\.js$/.test(f)));
   assert.deepEqual(found, HAND);
 });
