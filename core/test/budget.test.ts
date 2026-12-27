@@ -94,8 +94,8 @@ test('the core script app/assets/qalc-core.js stays under 550,000 bytes', () => 
   assert.ok(n < 550000, n + ' bytes');
 });
 
-// (2.3.2, item 46 and the reviewer of 12-28) the readers of the words of an expression (spoken.ts, localwords.ts, voice.ts) are in qalc-words.js, which is read when the first screen is there: 39,510 bytes; the
-// core without them 506,941. The budget of the core stays; theirs is for what a page reads a moment later
+// (2.3.2, item 46 and the reviewer of 12-28) the readers of the words of an expression (spoken.ts, localwords.ts, phrases.ts) are in qalc-words.js, which is read when the first screen is there: 40,810 bytes; the
+// core without them 518,730 (voice.ts, which is asked for a voice only, is in the core again since phrases.ts came). The budget of the core stays; theirs is for what a page reads a moment later
 test('the script of the words app/assets/qalc-words.js stays under 45,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-words.js', import.meta.url)).size;
   assert.ok(n < 45000, n + ' bytes');

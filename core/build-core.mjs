@@ -24,7 +24,7 @@ import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
-const WAITS = ['spoken', 'localwords', 'voice', 'phrases'], OUT = (name) => join(repo, 'app', 'assets', name);
+const WAITS = ['spoken', 'localwords', 'phrases'], OUT = (name) => join(repo, 'app', 'assets', name);
 const CHECK = process.argv.includes('--check');
 const fail = (msg) => { console.error('build-core: ' + msg); process.exit(1); };
 

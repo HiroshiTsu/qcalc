@@ -6,9 +6,9 @@ import { eitherScale } from './spellings.ts';
 import { meaningOf } from './meaning.ts';
 import { own } from './symbols.ts';
 import { isUnit, parse } from './tree.ts';
+import { JA_UNITS, table } from './voice.ts';
 
 type Tok = { readonly k: 'num' | 'word' | 'name' | 'unit' | 'money'; readonly v: string };
-const table = (s: string): ReadonlyMap<string, string> => Object.freeze(new Map(s.split('|').map((p) => p.split('=') as [string, string])));
 const words = (m: ReadonlyMap<string, string>): string => '(?:' + Array.from(m.keys()).join('|') + ')'; // (in the tables a longer word comes before its beginning: かっこ閉じる, かっこ)
 
 // ---- Japanese
@@ -36,7 +36,6 @@ export function jaNumber(t: string): string {
 const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
   '分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|増し=on|増=on|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
   'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
-export const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
 const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/; // (3割5分: 35%)
 

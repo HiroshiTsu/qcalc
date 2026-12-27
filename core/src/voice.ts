@@ -3,7 +3,11 @@
 import { apart, stopAt } from './evidence.ts';
 import type { Passed, Stop } from './gate.ts';
 import { meaningOf } from './meaning.ts';
-import { JA_UNITS } from './spoken.ts';
+
+/** The words of a list: "word=what it is|…". */
+export const table = (s: string): ReadonlyMap<string, string> => Object.freeze(new Map(s.split('|').map((p) => p.split('=') as [string, string])));
+/** The units as they are said in Japanese (spoken.ts reads them; this file is in the core, spoken.ts in qalc-words.js). */
+export const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 
 // ---- what a voice said (spoken.ts) as one line: the numbers are added up word by word here, not read by its patterns
 const VALUE_OF: ReadonlyMap<string, number> = new Map('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i): [string, number] => [w, i])
