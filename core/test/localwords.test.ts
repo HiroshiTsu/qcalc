@@ -227,7 +227,7 @@ test('LW15 un millón, cien, cent, eine Million: a number of its own where none 
 
 // (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
 const STRAY: Record<string, readonly string[]> = {
-  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '5 metros a quilômetros', '2 horas um minuto', '5 dólares o euro', '5 quilos a 10 reais', '5 a 10 metros'],
+  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '5 metros a quilômetros', '2 horas um minuto', '5 dólares o euro', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
   es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
   fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
   ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']
