@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { enNumber, jaNumber, spokenExpr } from '../src/spoken.ts';
-import { ofTeX, ofVoice } from '../src/evidence.ts';
+import { ofTeX } from '../src/evidence.ts';
+import { ofVoice } from '../src/voice.ts';
 
 const all = (o: Record<string, string>) => { for (const [t, want] of Object.entries(o)) { assert.equal(spokenExpr(t), want, t); gated(t, want); } };
 // (the gate, evidence.ts: what was made has every mark of what was said; and with one of its digits, signs or letters out, or twice, it has not)

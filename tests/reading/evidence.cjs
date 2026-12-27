@@ -17,7 +17,7 @@ for (const t of typed) { let l; if (P.tree.parse(t).k === 'refused') continue; t
 // (as MathLive writes the names of the keys: 5\operatorname{\mathrm{lcm}}; stopped until U-16, and the keys lcm, sgn, Re gave an empty expression)
 for (const [t, made, comma] of list.slice()) { const u = t.replace(/\\operatorname\{([A-Za-z]+)\}/g, '\\operatorname{\\mathrm{$1}}'); if (u !== t) list.push([u, made, comma, false]); }
 for (const f of [].concat(P.functions.CALL_NAMES)) list.push(['5\\operatorname{\\mathrm{' + f + '}}\\left(2\\right)', '5' + f + '(2)', false, false]);
-const E = P.evidence, says = (t, made, comma) => { const p = E.ofTeX(t, made, comma); return typeof p === 'string' ? '' : p.what; }, wrong = [], missed = [], turned = [], open = []; let changed = 0, forms = 0;
+const E = P.evidence, VOICE = P.voice, says = (t, made, comma) => { const p = E.ofTeX(t, made, comma); return typeof p === 'string' ? '' : p.what; }, wrong = [], missed = [], turned = [], open = []; let changed = 0, forms = 0;
 // every change of the form of a tree: at each place two neighbours change sides, and what is bound together is bound the other way
 const at = { a: -1, b: -1 }, bare = (n) => (n.k === 'group' ? bare(n.x) : n), box = (x) => ({ k: 'group', x, ...at });
 function* turns(n) {
@@ -75,7 +75,7 @@ for (const [t, made, comma, all] of list) {
 let voices = 0;
 for (const m of fs.readFileSync(path.join(ROOT, 'core/test/spoken.test.ts'), 'utf8').matchAll(/'((?:[^'\\\n]|\\.)+)'/g)) {
   const t = m[1].replace(/\\'/g, "'").replace(/\\u00a0/g, '\u00a0'), made = P.spoken.spokenExpr(t); if (!made) continue;
-  const on = (x) => { const p = E.ofVoice(t, x); return typeof p === 'string' ? '' : p.what; };
+  const on = (x) => { const p = VOICE.ofVoice(t, x); return typeof p === 'string' ? '' : p.what; };
   voices++; if (on(made)) wrong.push(on(made) + '\t' + t + '\t' + made); else changes(t, made, on, true);
 }
 // EV4: sentences made of every pair of values, in every form; and each with its two values the other way round is another sentence
@@ -87,10 +87,10 @@ let sentences = 0, twice = 0; const stopped = [], same = [];
 const filled = (f, a, b) => f.replace(/A/g, a).replace(/B/g, b), value = (t) => { const n = P.tree.parse(t); return n.k === 'refused' || n.k === 'other' ? '' : String(P.write.forEngine(n)); };
 for (const [forms4, V] of [[ENGLISH, EN], [JAPANESE, JA]]) for (const f of forms4) for (const a of V) for (const b of f.includes('B') ? V : ['']) {
   const t = filled(f, a, b), made = P.spoken.spokenExpr(t); if (!made) continue;
-  sentences++; if (typeof E.ofVoice(t, made) !== 'string') stopped.push(t + '\t' + made);
+  sentences++; if (typeof VOICE.ofVoice(t, made) !== 'string') stopped.push(t + '\t' + made);
   if (!b || a === b) continue;
   const other = P.spoken.spokenExpr(filled(f, b, a)); if (!other || value(other) === value(made) || !/[−÷^]/.test(made)) continue;
-  twice++; if (typeof E.ofVoice(t, other) === 'string') same.push(t + '\t' + other);
+  twice++; if (typeof VOICE.ofVoice(t, other) === 'string') same.push(t + '\t' + other);
 }
 const tell = (id, l, text) => { console.log((l.length ? 'FAIL ' : 'PASS ') + id + '  ' + text + l.length); l.slice(0, show).forEach((x) => console.log('    ' + x)); };
 tell('EV1', wrong, list.length + ' LaTeX and ' + voices + ' sentences read, stopped without a reason: '); tell('EV2', missed, changed + ' changes of one sign, not seen: '); tell('EV3', turned, forms + ' changes of sides and brackets, not seen: ');

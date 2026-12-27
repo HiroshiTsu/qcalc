@@ -21,7 +21,7 @@
 | decParts | 8504 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 38984 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（220）
+## core の関数でページが呼ばないもの（221）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -191,21 +191,21 @@
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
 | QalcCore.texread.LETTERS | core の中で 26 回 | ある |
 | QalcCore.texread.plainer | core の中で 1 回 | ない |
-| QalcCore.spoken.jaNumber | core の中で 4 回 | ある |
-| QalcCore.spoken.JA_UNITS | core の中で 4 回 | ない |
-| QalcCore.spoken.enNumber | core の中で 5 回 | ある |
 | QalcCore.evidence.marksOf | core の中で 2 回 | ない |
 | QalcCore.evidence.differs | core の中で 2 回 | ある |
 | QalcCore.evidence.shapeOf | core の中で 2 回 | ない |
 | QalcCore.evidence.lineOfTeX | core の中で 4 回 | ない |
-| QalcCore.evidence.apart | core の中で 17 回 | ある |
-| QalcCore.evidence.lineOfVoice | core の中で 2 回 | ない |
+| QalcCore.evidence.apart | core の中で 18 回 | ある |
+| QalcCore.evidence.stopAt | core の中で 3 回 | ない |
 | QalcCore.fresh.settingsKey | core の中で 2 回 | ある |
 | QalcCore.history.FILE_COLUMNS | — | ある |
 | QalcCore.history.ROW_FIELDS | core の中で 11 回 | ある |
 | QalcCore.history.ROW_KINDS | core の中で 2 回 | ある |
 | QalcCore.history.TRANSIENT | — | ある |
 | QalcCore.history.FORMAT | — | ある |
+| QalcCore.spoken.jaNumber | core の中で 4 回 | ある |
+| QalcCore.spoken.JA_UNITS | core の中で 4 回 | ない |
+| QalcCore.spoken.enNumber | core の中で 5 回 | ある |
 | QalcCore.real.isNone | core の中で 11 回 | ある |
 | QalcCore.real.lift | core の中で 8 回 | ある |
 | QalcCore.real.add | core の中で 43 回 | ある |
@@ -247,3 +247,4 @@
 | QalcCore.width.nearIn | core の中で 2 回 | ある |
 | QalcCore.width.longIn | core の中で 4 回 | ある |
 | QalcCore.value.wideDec | core の中で 2 回 | ある |
+| QalcCore.voice.lineOfVoice | core の中で 2 回 | ない |
