@@ -11436,6 +11436,16 @@ ut + 1/2 at² where u = 1, a = 2, t = 3	12
 60km/h × 1/2 h	30 km
 60 km/h by 2 h	REFUSED by can be read in two ways: type × or ÷
 x by y	REFUSED by can be read in two ways: type × or ÷
+12 AWG to mm	REFUSED A value is missing at “AWG to”
+0.5 M to mol/L	0.5 mol/L
+30 sek to min	REFUSED 30 sek can be read in two ways: type 30 s or 30 SEK
+60 sek to mnt	REFUSED to mnt can be read in two ways: type to min or to MNT
+$100 ÷ $20/h	5 h
+$100/$20/h	5 h
+100 dollars ÷ 20 dollars/hour	5 h
+$30 ÷ $10	3
+$12/3 kg ÷ $1	4 kg^−1
+6 km/2 h ÷ $3 × $1	1 km/h
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2
