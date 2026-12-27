@@ -221,7 +221,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
                         .build();
                 BillingResult r = client.launchBillingFlow(activity, params);
                 int code = r.getResponseCode();
-                if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases(false);
+                if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases(true); // (the user is at the Buy button: what came of it is said)
                 else if (code != BillingClient.BillingResponseCode.OK
                         && code != BillingClient.BillingResponseCode.USER_CANCELED) owner.message(problem(r));
             }
@@ -235,7 +235,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
             told(number(), purchases, false, false);
         } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-            queryPurchases(false);
+            queryPurchases(true);
         } else if (code != BillingClient.BillingResponseCode.USER_CANCELED) {
             owner.message(problem(result));
         }
@@ -253,7 +253,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         }
     }
 
-    /** The purchases asked for; report: the user asked (Restore), so that none, or a failure, is said. */
+    /** The purchases asked for; report: the user asked (Restore, or Buy of what is there already), so that none, or a failure, is said. */
     private void queryPurchases(final boolean report) {
         final int number = number();
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
@@ -277,10 +277,14 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
      */
     private void told(int number, List<Purchase> purchases, boolean whole, boolean report) {
         boolean owned = false, pending = false;
+        String waits = null;
         for (Purchase p : purchases) {
             if (!isPro(p)) continue;
             if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) owned = true;
-            else if (p.getPurchaseState() == Purchase.PurchaseState.PENDING) pending = true;
+            else if (p.getPurchaseState() == Purchase.PurchaseState.PENDING) {
+                pending = true;
+                waits = p.getPurchaseToken();
+            }
         }
         if (!whole && !owned && !pending) return; // quiet-ok: a purchase of something else says nothing of Pro
         boolean late;
@@ -299,8 +303,10 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         for (Purchase p : purchases) {
             if (isPro(p) && p.getPurchaseState() == Purchase.PurchaseState.PURCHASED && !p.isAcknowledged()) acknowledge(p);
         }
-        if (!owned && pending) owner.message("The payment is pending. QCalc Pro will be unlocked when it is complete.");
-        else if (!owned && report) owner.message("No purchase of QCalc Pro was found");
+        // (once for each purchase: it was said every time the app was shown again until the payment was made. The Pro panel says it as long as it waits)
+        if (!owned && pending) {
+            if (owner.newPending(waits) || report) owner.message("The payment is pending. QCalc Pro will be unlocked when it is complete.");
+        } else if (!owned && report) owner.message("No purchase of QCalc Pro was found");
     }
 
     // (2.2.1: getProducts() is deprecated since Billing 9.2.1; getProductsList() reads the same purchase, also of an older Google Play)

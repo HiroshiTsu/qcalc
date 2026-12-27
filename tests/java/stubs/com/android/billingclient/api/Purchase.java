@@ -9,10 +9,12 @@ public class Purchase {
     }
     private final java.util.List<Product> products = new java.util.ArrayList<>();
     private int state;
+    private String token = "";
     public Purchase() { }
     public Purchase(String product, int state) { products.add(new Product(product)); this.state = state; }
+    public Purchase(String product, int state, String token) { this(product, state); this.token = token; }
     public java.util.List<Product> getProductsList() { return products; }
     public int getPurchaseState() { return state; }
     public boolean isAcknowledged() { return true; }
-    public String getPurchaseToken() { return ""; }
+    public String getPurchaseToken() { return token; }
 }

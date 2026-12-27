@@ -6,7 +6,9 @@ import android.content.Context;
 import com.android.billingclient.api.BillingClient;
 import com.android.billingclient.api.BillingClient.BillingResponseCode;
 import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
+import com.android.billingclient.api.QueryProductDetailsResult;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -21,7 +23,8 @@ import java.util.List;
  */
 public class ProTest {
     static int passed, failed;
-    static final String SORRY = "Could not connect to Google Play. Try again later.", NONE = "No purchase of QCalc Pro was found";
+    static final String SORRY = "Could not connect to Google Play. Try again later.", NONE = "No purchase of QCalc Pro was found",
+            WAITS = "The payment is pending. QCalc Pro will be unlocked when it is complete.";
     static final List<Purchase> EMPTY = new ArrayList<>(), PAID = one(Pro.PRODUCT_ID, Purchase.PurchaseState.PURCHASED);
 
     static List<Purchase> one(String id, int state) {
@@ -82,7 +85,7 @@ public class ProTest {
         if (args.length > 0) none();
         else billing();
         System.out.println(passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == (args.length > 0 ? 2 : 20) ? 0 : 1);
+        System.exit(failed == 0 && passed == (args.length > 0 ? 2 : 26) ? 0 : 1);
     }
 
     /** A build without PlayBilling: nothing is locked, and who uses it is a user of before Pro. */
@@ -220,5 +223,48 @@ public class ProTest {
         a.pro.refresh();
         BillingClient.answer(2, BillingResponseCode.OK, null);
         check("PR18", "an answer without a list is no answer", a.state(), "play pro");
+
+        // (2.3.1, the review of the Java) Google Play says "you have it already": what came of asking for it is said, at the Buy button and at the end of the purchase screen
+        String[] ends = {"", "", ""};
+        for (int k = 0; k < 3; k++) for (boolean atOnce : new boolean[] {true, false}) {
+            c = phone(false);
+            BillingClient.products = new QueryProductDetailsResult() {
+                @Override public List<ProductDetails> getProductDetailsList() {
+                    return Collections.singletonList(new ProductDetails() { @Override public String getProductId() { return Pro.PRODUCT_ID; } });
+                }
+            };
+            a = new App(c);
+            BillingClient.hold = true;
+            if (atOnce) {
+                BillingClient.launch = BillingResponseCode.ITEM_ALREADY_OWNED;
+                a.pro.buy(new Activity());
+            } else {
+                BillingClient.updates.onPurchasesUpdated(new BillingResult(BillingResponseCode.ITEM_ALREADY_OWNED), null);
+            }
+            BillingClient.answer(0, k == 0 ? BillingResponseCode.NETWORK_ERROR : BillingResponseCode.OK, k == 2 ? PAID : EMPTY);
+            ends[k] += (atOnce ? "" : " | ") + a.state() + ": " + a.messages();
+        }
+        check("PR21", "had already, but it could not be asked for: said", ends[0], "play free: " + SORRY + " | play free: " + SORRY);
+        check("PR22", "had already, and it is not found: said", ends[1], "play free: " + NONE + " | play free: " + NONE);
+        check("PR23", "had already, and it is found: Pro, without a message", ends[2], "play pro:  | play pro: ");
+
+        // a payment that is made later is told once for each purchase, however often the app is shown or started again
+        c = phone(false);
+        a = new App(c);
+        BillingClient.purchases = Collections.singletonList(new Purchase(Pro.PRODUCT_ID, Purchase.PurchaseState.PENDING, "token-1"));
+        update(BillingClient.purchases);
+        a.pro.refresh();
+        a.pro.refresh();
+        String once = a.messages();
+        a.pro.end();
+        App later = new App(c);
+        later.pro.refresh();
+        check("PR24", "a pending payment is told once, also over a new start; its state stays", once + "|" + later.messages() + "|" + later.state(), WAITS + "||play free pending");
+        later.pro.restore();
+        check("PR25", "Restore says it again: it was asked", later.messages(), WAITS);
+        BillingClient.purchases = Collections.singletonList(new Purchase(Pro.PRODUCT_ID, Purchase.PurchaseState.PENDING, "token-2"));
+        later.pro.refresh();
+        later.pro.refresh();
+        check("PR26", "another purchase is told once too", later.messages(), WAITS + " / " + WAITS);
     }
 }
