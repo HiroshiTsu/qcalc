@@ -55,7 +55,7 @@
     if (!on) return;
     // (what is above the keys and as high as it is, the bar, the pane of Conversion, the stack of RPN, and the least of the field and of the history)
     let above = LOW_KEEP.line;
-    for (const e of /** @type {NodeListOf<HTMLElement>} */ (app.querySelectorAll(':scope > *'))) if (e !== hist && e !== kp && e.offsetParent) above += e.classList.contains('entry') ? LOW_KEEP.field : e.offsetHeight;
+    for (const e of /** @type {NodeListOf<HTMLElement>} */ (app.querySelectorAll(':scope > *'))) if (e !== hist && e !== kp && e.offsetParent) above += e.classList.contains('entry') ? LOW_KEEP.field : e.id === 'convpane' ? e.scrollHeight + e.offsetHeight - e.clientHeight : e.offsetHeight; // ((2.3.1, LE-4) the pane of Conversion gives way since LE-1: as high as what is in it, or the keys took its room and its answer was cut in half, 411 × 430 with a calculator of Pro)
     const rows = getComputedStyle(grid).gridTemplateRows.split(' '), tall = parseFloat(rows[0]) || 48, over = kp.offsetHeight + above - h; // num-ok: draw
     if (over > 0) { kp.style.setProperty('--low-key', Math.max(LOW_KEEP.key, Math.floor(tall - over / rows.length)) + 'px'); kp.classList.add('low-keys'); }
     root.style.setProperty('--keys-h', kp.offsetHeight + 'px');

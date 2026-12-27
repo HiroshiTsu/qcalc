@@ -32,7 +32,7 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 QCalc 2.3.1 ha più valute, trova valute e unità con una ricerca e corregge alcune risposte.
 - **Calcoli con le parole**: puoi scrivere `15% di 200`, `5 pollici in cm` e `10 diviso 4` ([Come vengono lette le espressioni](#reading)).
 - **La frazione di una divisione**: `1 ÷ 3` mostra 1/3 ≈ 0,333…, come già faceva `2 ÷ 6`.
-- **84 valute**: ne sono state aggiunte 53, di Sud America, Asia, Medio Oriente ed Europa ([Convertire unità e valute](#convert)).
+- **148 valute**: ne sono state aggiunte 117; ora ci sono valute di tutto il mondo ([Convertire unità e valute](#convert)).
 - **Cercare valute e unità**: nella conversione tocca il pulsante dell’unità di una riga e scrivi un paese, un nome, un codice o un simbolo (Perù, sol, PEN; psi). Le ultime scelte sono in alto.
 - **«in» converte**: `5 ft in cm` è 152,4 cm, come con «to»; una riga sotto la risposta lo dice. Altrove «in» resta il pollice.
 - **Grafie e parole sconosciute**: `100 kmh`, `5 gm` e `3 HP` sono letti come 100 km/h, 5 g e 3 hp; una riga sotto la risposta lo dice. Se QCalc non conosce una parola, non calcola più e il messaggio dice quale. Le versioni precedenti moltiplicavano le sue lettere.
@@ -568,7 +568,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :what: Le valute si convertono come `100 USD to EUR`. I tassi di cambio si aggiornano da soli quando apri l'app (all'avvio o quando ci torni; serve una connessione a Internet). In roaming all'estero o con Risparmio dati non si aggiornano da soli; tocca [[Update now]] quando ti servono tassi nuovi.
 :step: Per aggiornarli subito, tocca [[Update exchange rates now]] nelle [[Settings]].
 :step: L'ora dell'ultimo aggiornamento è sulla stessa riga.
-:tip: La conversione offre più di 80 valute. Si trovano anche per Paese (Perù → sol, Germania → euro).
+:tip: La conversione offre più di 140 valute. Si trovano anche per Paese (Perù → sol, Germania → euro).
 :mistake: Senza Internet i tassi non si possono aggiornare; si usano gli ultimi.
 
 Anche i prezzi del Bitcoin (BTC) e di oro (XAU), argento (XAG), platino (XPT) e palladio (XPD) si aggiornano con i tassi di cambio.

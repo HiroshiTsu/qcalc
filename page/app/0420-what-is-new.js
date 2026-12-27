@@ -49,7 +49,7 @@
       () => { if (kept) releaseKept('clear'); setExpr(tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')); focusExpr(); }]]),
     ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'),
       () => { if (kept) releaseKept('clear'); setExpr('1 ÷ 3'); focusExpr(); }],
-    ['💱', tr('t.84-currencies-south-america.34bf1a', '84 currencies: South America, Asia, the Middle East and Europe were added. Search for currencies and units by country, name or symbol', '84 の通貨：南米・アジア・中東・ヨーロッパを増やしました。通貨も単位も、国・名前・記号で探せます'),
+    ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'),
       () => QC.findCurrency()],
     ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
       () => { if (kept) releaseKept('clear'); setExpr('5 ft in cm'); focusExpr(); }]

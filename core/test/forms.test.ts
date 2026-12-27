@@ -32,5 +32,6 @@ test('RF18 a function of the user: its arguments as they were typed, or x, y and
 // (fix/more-7d-231) the root of 1 / … as the engine integrates it, only where 1 / … is all that is under it
 test('FM-RR √(1 / (4 − x²)) is 1 / √(4 − x²); √(1 / e^(2x) + 1) stays', () => {
   for (const [t, w] of [['√(1 / (4 − x²))', '(1 / √((4 − x²)))'], ['2 × √(1 / (4 − x² − y²))', '2 × (1 / √((4 − x² − y²)))'], ['√(1 / x)', '(1 / √(x))'], ['√(1 / e^(2x))', '(1 / √(e^(2x)))'], ['√(1 / √(1 / (x + 1)))', '(1 / √((1 / √((x + 1)))))'],
-    ['√(1 / e^(2x) + 1)', '√(1 / e^(2x) + 1)'], ['√(1 / x² + 1)', '√(1 / x² + 1)'], ['√(1 / (x + 1) − x)', '√(1 / (x + 1) − x)'], ['√(1 / 2 × x)', '√(1 / 2 × x)'], ['√(1 / x + √(1 / (x + 1)))', '√(1 / x + (1 / √((x + 1))))'], ['√(x² + 1) / |x|', '√(x² + 1) / |x|']]) assert.equal(reciprocalRoots(t), w, t);
+    ['√(1 / e^(2x) + 1)', '√(1 / e^(2x) + 1)'], ['√(1 / x² + 1)', '√(1 / x² + 1)'], ['√(1 / (x + 1) − x)', '√(1 / (x + 1) − x)'], ['√(1 / 2 × x)', '√(1 / 2 × x)'], ['√(1 / x + √(1 / (x + 1)))', '√(1 / x + (1 / √((x + 1))))'], ['√(x² + 1) / |x|', '√(x² + 1) / |x|'],
+    ['(√(1 / x) + 1)', '((1 / √(x)) + 1)'], ['√(1 / x', '√(1 / x'], ['√(1 / )', '√(1 / )']]) assert.equal(reciprocalRoots(t), w, t); // (after a bracket; one that is not closed; nothing under the line)
 });

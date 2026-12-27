@@ -32,7 +32,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 QCalc 2.3.1 tiene más monedas, encuentra monedas y unidades con una búsqueda y corrige algunos resultados.
 - **Cálculos con palabras**: puedes escribir `15% de 200`, `5 pulgadas a cm` y `10 entre 4` ([Cómo se leen las expresiones](#reading)).
 - **La fracción de una división**: `1 ÷ 3` muestra 1/3 ≈ 0,333…, como ya hacía `2 ÷ 6`.
-- **84 monedas**: se agregaron 53, de América del Sur, Asia, Oriente Medio y Europa ([Convertir unidades y monedas](#convert)).
+- **148 monedas**: se agregaron 117 y ahora hay monedas de todo el mundo ([Convertir unidades y monedas](#convert)).
 - **Buscar monedas y unidades**: en la conversión, toca el botón de la unidad de una fila y escribe un país, un nombre, un código o un símbolo (Perú, sol, PEN; caballo, psi). Las últimas que elegiste salen primero.
 - **«in» convierte**: `5 ft in cm` es 152,4 cm, igual que con «to»; una línea bajo el resultado lo dice. En los demás casos «in» sigue siendo la pulgada.
 - **Grafías y palabras desconocidas**: `100 kmh`, `5 gm` y `3 HP` se leen como 100 km/h, 5 g y 3 hp; una línea bajo el resultado lo dice. Si QCalc no conoce una palabra, ya no calcula y el mensaje dice cuál es. Las versiones anteriores multiplicaban sus letras.
@@ -568,7 +568,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :what: Las monedas se convierten como `100 USD to EUR`. Los tipos de cambio se actualizan solos al abrir la app (al iniciarla o al volver a ella; hace falta conexión a internet). En itinerancia (roaming) en el extranjero y con Ahorro de datos no se actualizan solos; si hace falta, presiona [[Update now]].
 :step: Para actualizarlos ya, presiona [[Update exchange rates now]] en [[Settings]].
 :step: La hora de la última actualización está en la misma fila.
-:tip: La conversión ofrece más de 80 monedas. También se encuentran por el país (Perú → sol, Alemania → euro).
+:tip: La conversión ofrece más de 140 monedas. También se encuentran por el país (Perú → sol, Alemania → euro).
 :mistake: Sin internet no se pueden actualizar; se usan los últimos descargados.
 
 Los precios del bitcoin (BTC) y del oro (XAU), la plata (XAG), el platino (XPT) y el paladio (XPD) también se actualizan junto con los tipos de cambio.

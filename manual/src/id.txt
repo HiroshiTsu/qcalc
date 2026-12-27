@@ -32,7 +32,7 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan pencarian, dan memperbaiki beberapa jawaban.
 - **Menghitung dengan kata**: Anda bisa mengetik `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` ([Cara ekspresi dibaca](#reading)).
 - **Pecahan dari pembagian**: `1 ÷ 3` menampilkan 1/3 ≈ 0,333…, seperti `2 ÷ 6` sebelumnya.
-- **84 mata uang**: 53 ditambahkan, dari Amerika Selatan, Asia, Timur Tengah, dan Eropa ([Konversi satuan dan mata uang](#convert)).
+- **148 mata uang**: 117 ditambahkan; kini tersedia mata uang dari seluruh dunia ([Konversi satuan dan mata uang](#convert)).
 - **Mencari mata uang dan satuan**: di layar konversi, tekan tombol satuan pada sebuah baris lalu ketik negara, nama, kode, atau simbol (Peru, sol, PEN; psi). Yang terakhir dipilih muncul paling atas.
 - **“in” berarti konversi**: `5 ft in cm` adalah 152,4 cm, sama seperti “to”; satu baris di bawah jawaban mengatakannya. Di tempat lain “in” tetap inci.
 - **Ejaan dan kata yang tidak dikenal**: `100 kmh`, `5 gm`, dan `3 HP` dibaca sebagai 100 km/h, 5 g, dan 3 hp; satu baris di bawah jawaban mengatakannya. Jika ada kata yang tidak dikenal QCalc, perhitungan tidak dilakukan dan pesan menyebutkan katanya. Versi sebelumnya mengalikan huruf-hurufnya.
@@ -568,7 +568,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Mata uang dikonversi seperti `100 USD to EUR`. Kurs diperbarui dengan sendirinya saat aplikasi dibuka (saat mulai atau saat Anda kembali ke aplikasi; perlu koneksi internet). Saat roaming di luar negeri atau dalam Penghemat Data, kurs tidak diperbarui dengan sendirinya; tekan [[Update now]] saat Anda butuh kurs baru.
 :step: Untuk memperbaruinya sekarang, tekan [[Update exchange rates now]] di [[Settings]].
 :step: Waktu pembaruan terakhir ada di baris yang sama.
-:tip: Layar konversi menyediakan lebih dari 80 mata uang. Mata uang juga bisa dicari lewat negaranya (Peru → sol, Jerman → euro).
+:tip: Layar konversi menyediakan lebih dari 140 mata uang. Mata uang juga bisa dicari lewat negaranya (Peru → sol, Jerman → euro).
 :mistake: Tanpa internet kurs tidak bisa diperbarui; kurs terakhir yang dipakai.
 
 Harga Bitcoin (BTC) serta emas (XAU), perak (XAG), platina (XPT), dan paladium (XPD) juga diperbarui bersama kurs.

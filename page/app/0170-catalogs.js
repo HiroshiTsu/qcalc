@@ -66,7 +66,18 @@
     MNT: 'Mongolian Tugrik', MOP: 'Macanese Pataca', MVR: 'Maldivian Rufiyaa', NPR: 'Nepalese Rupee', OMR: 'Omani Rial', PKR: 'Pakistani Rupee',
     QAR: 'Qatari Riyal', SAR: 'Saudi Riyal', SYP: 'Syrian Pound', TJS: 'Tajikistani Somoni', TMT: 'Turkmenistani Manat', TWD: 'New Taiwan Dollar',
     UZS: 'Uzbekistani Som', VND: 'Vietnamese Dong', YER: 'Yemeni Rial', ALL: 'Albanian Lek', BAM: 'Bosnian Convertible Mark', BYN: 'Belarusian Ruble',
-    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia'
+    MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia',
+    // (Africa, North and Central America, the Caribbean and Oceania: the owner's request of 12-27. Not here, for the rates have none: BTN, SHP, SSP, WST, XCG, ZWG)
+    AOA: 'Angolan Kwanza', AWG: 'Aruban Florin', BBD: 'Barbadian Dollar', BIF: 'Burundian Franc', BMD: 'Bermudian Dollar', BSD: 'Bahamian Dollar', BWP: 'Botswanan Pula',
+    BZD: 'Belize Dollar', CDF: 'Congolese Franc', CRC: 'Costa Rican Colón', CUP: 'Cuban Peso', CVE: 'Cape Verdean Escudo', DJF: 'Djiboutian Franc', DOP: 'Dominican Peso',
+    DZD: 'Algerian Dinar', EGP: 'Egyptian Pound', ERN: 'Eritrean Nakfa', ETB: 'Ethiopian Birr', FJD: 'Fijian Dollar', FKP: 'Falkland Islands Pound', GHS: 'Ghanaian Cedi',
+    GIP: 'Gibraltar Pound', GMD: 'Gambian Dalasi', GNF: 'Guinean Franc', GTQ: 'Guatemalan Quetzal', HNL: 'Honduran Lempira', HTG: 'Haitian Gourde', JMD: 'Jamaican Dollar',
+    KES: 'Kenyan Shilling', KMF: 'Comorian Franc', KYD: 'Cayman Islands Dollar', LRD: 'Liberian Dollar', LSL: 'Lesotho Loti', LYD: 'Libyan Dinar', MAD: 'Moroccan Dirham',
+    MGA: 'Malagasy Ariary', MRU: 'Mauritanian Ouguiya', MUR: 'Mauritian Rupee', MWK: 'Malawian Kwacha', MZN: 'Mozambican Metical', NAD: 'Namibian Dollar', NGN: 'Nigerian Naira',
+    NIO: 'Nicaraguan Córdoba', PAB: 'Panamanian Balboa', PGK: 'Papua New Guinean Kina', RWF: 'Rwandan Franc', SBD: 'Solomon Islands Dollar', SCR: 'Seychellois Rupee', SDG: 'Sudanese Pound',
+    SLE: 'Sierra Leonean Leone', SOS: 'Somali Shilling', STN: 'São Tomé and Príncipe Dobra', SZL: 'Eswatini Lilangeni', TND: 'Tunisian Dinar', TOP: 'Tongan Paʻanga',
+    TTD: 'Trinidad and Tobago Dollar', TZS: 'Tanzanian Shilling', UGX: 'Ugandan Shilling', VUV: 'Vanuatu Vatu', XAF: 'Central African CFA Franc', XCD: 'East Caribbean Dollar',
+    XOF: 'West African CFA Franc', XPF: 'CFP Franc', ZMW: 'Zambian Kwacha'
   };
   // ((2.3.1, D-180, the owner's request of 12-25: units easy to find) everyday units that the engine reads (hPa, mg, kW, mA) but does not list, so that nobody could choose them: each with the
   // name of its unit and of its prefix, in the language of the page. All of them converted by tests/engine/listed-units-231.cjs
@@ -146,6 +157,14 @@
     KZT: 'テンゲ カザフスタン', LAK: 'キープ ラオス', LBP: 'レバノン・ポンド ポンド', LKR: 'スリランカ・ルピー ルピー', MMK: 'チャット ミャンマー', MNT: 'トゥグルグ トグログ モンゴル',
     MOP: 'パタカ マカオ', MVR: 'ルフィヤ モルディブ', NPR: 'ネパール・ルピー ルピー', OMR: 'オマーン・リアル リアル', PKR: 'パキスタン・ルピー ルピー', QAR: 'カタール・リヤル リヤル リアル',
     SAR: 'サウジアラビア・リヤル リヤル リアル', SYP: 'シリア・ポンド ポンド', TJS: 'ソモニ タジキスタン', TMT: 'トルクメニスタン・マナト マナト', UZS: 'ウズベキスタン・スム スム', YER: 'イエメン・リアル リアル',
+    AOA: 'アンゴラ・クワンザ クワンザ', AWG: 'アルバ・フロリン フロリン', BBD: 'バルバドス・ドル', BIF: 'ブルンジ・フラン フラン', BMD: 'バミューダ・ドル', BSD: 'バハマ・ドル', BWP: 'ボツワナ・プラ プラ', BZD: 'ベリーズ・ドル', CDF: 'コンゴ・フラン フラン',
+    CRC: 'コスタリカ・コロン コロン', CUP: 'キューバ・ペソ ペソ', CVE: 'カーボベルデ・エスクード エスクード', DJF: 'ジブチ・フラン フラン', DOP: 'ドミニカ・ペソ ペソ', DZD: 'アルジェリア・ディナール ディナール', EGP: 'エジプト・ポンド ポンド', ERN: 'エリトリア・ナクファ ナクファ',
+    ETB: 'エチオピア・ブル ブル', FJD: 'フィジー・ドル', FKP: 'フォークランド諸島ポンド ポンド', GHS: 'ガーナ・セディ セディ', GIP: 'ジブラルタル・ポンド ポンド', GMD: 'ガンビア・ダラシ ダラシ', GNF: 'ギニア・フラン フラン', GTQ: 'グアテマラ・ケツァル ケツァル',
+    HNL: 'ホンジュラス・レンピラ レンピラ', HTG: 'ハイチ・グールド グールド', JMD: 'ジャマイカ・ドル', KES: 'ケニア・シリング シリング', KMF: 'コモロ・フラン フラン', KYD: 'ケイマン諸島ドル', LRD: 'リベリア・ドル', LSL: 'レソト・ロティ ロティ', LYD: 'リビア・ディナール ディナール',
+    MAD: 'モロッコ・ディルハム ディルハム', MGA: 'マダガスカル・アリアリ アリアリ', MRU: 'モーリタニア・ウギア ウギア', MUR: 'モーリシャス・ルピー ルピー', MWK: 'マラウイ・クワチャ クワチャ', MZN: 'モザンビーク・メティカル メティカル', NAD: 'ナミビア・ドル', NGN: 'ナイジェリア・ナイラ ナイラ',
+    NIO: 'ニカラグア・コルドバ コルドバ', PAB: 'パナマ・バルボア バルボア', PGK: 'パプアニューギニア・キナ キナ', RWF: 'ルワンダ・フラン フラン', SBD: 'ソロモン諸島ドル', SCR: 'セーシェル・ルピー ルピー', SDG: 'スーダン・ポンド ポンド', SLE: 'シエラレオネ・レオン レオン',
+    SOS: 'ソマリア・シリング シリング', STN: 'サントメ・プリンシペ・ドブラ ドブラ', SZL: 'エスワティニ・リランゲニ リランゲニ スワジランド', TND: 'チュニジア・ディナール ディナール', TOP: 'トンガ・パアンガ パアンガ', TTD: 'トリニダード・トバゴ・ドル', TZS: 'タンザニア・シリング シリング',
+    UGX: 'ウガンダ・シリング シリング', VUV: 'バヌアツ・バツ バツ', XAF: '中央アフリカCFAフラン CFAフラン セーファーフラン', XCD: '東カリブ・ドル', XOF: '西アフリカCFAフラン CFAフラン セーファーフラン', XPF: 'CFPフラン 太平洋フラン', ZMW: 'ザンビア・クワチャ クワチャ',
     ALL: 'レク アルバニア', BAM: '兌換マルク ボスニア・ヘルツェゴビナ ボスニア', BYN: 'ベラルーシ・ルーブル ルーブル', MDL: 'モルドバ・レウ レウ', MKD: 'デナル 北マケドニア マケドニア', RSD: 'セルビア・ディナール ディナール',
     UAH: 'フリヴニャ ウクライナ',
     m: 'メートル', km_c: 'キロメートル', cm_c: 'センチメートル', mm_c: 'ミリメートル', um_c: 'マイクロメートル', nm_c: 'ナノメートル',

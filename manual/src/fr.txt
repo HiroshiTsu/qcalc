@@ -29,11 +29,11 @@ QCalc est une calculatrice où vous saisissez un calcul comme sur papier et obte
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
 ## new-2-3-1 | Nouveautés de la 2.3.1
-QCalc 2.3.1 a plus de monnaies, trouve monnaies et unités par une recherche et corrige certains résultats.
+QCalc 2.3.1 a plus de devises, trouve devises et unités par une recherche et corrige certains résultats.
 - **Calculer avec des mots** : vous pouvez écrire `15% de 200`, `5 pouces en cm` et `10 divisé par 4` ([Comment les expressions sont lues](#reading)).
 - **La fraction d’une division** : `1 ÷ 3` affiche 1/3 ≈ 0,333…, comme le faisait déjà `2 ÷ 6`.
-- **84 monnaies** : 53 ont été ajoutées, d’Amérique du Sud, d’Asie, du Moyen-Orient et d’Europe ([Convertir des unités et des devises](#convert)).
-- **Chercher monnaies et unités** : dans la conversion, touchez le bouton de l’unité d’une ligne et écrivez un pays, un nom, un code ou un symbole (Pérou, sol, PEN ; psi). Les dernières choisies sont en tête.
+- **148 devises** : 117 ont été ajoutées ; il y en a maintenant du monde entier ([Convertir des unités et des devises](#convert)).
+- **Chercher devises et unités** : dans la conversion, touchez le bouton de l’unité d’une ligne et écrivez un pays, un nom, un code ou un symbole (Pérou, sol, PEN ; psi). Les dernières choisies sont en tête.
 - **« in » convertit** : `5 ft in cm` vaut 152,4 cm, comme avec « to » ; une ligne sous le résultat le dit. Ailleurs, « in » reste le pouce.
 - **Orthographes et mots inconnus** : `100 kmh`, `5 gm` et `3 HP` sont lus 100 km/h, 5 g et 3 hp ; une ligne sous le résultat le dit. Si QCalc ne connaît pas un mot, il ne calcule plus et le message indique lequel. Les versions précédentes multipliaient ses lettres.
 - **QCalc demande ce que vous voulez dire** : pour `6:2` (6:02 ou 6 ÷ 2) et `9 to cm` (9 m to cm ou 9 cm), il montre les deux écritures ([Comment les expressions sont lues](#reading)).
@@ -568,7 +568,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :what: Les devises se convertissent comme `100 USD to EUR`. Les taux de change se mettent à jour seuls à l'ouverture de l'app (au démarrage ou quand vous y revenez ; une connexion internet est nécessaire). En itinérance à l'étranger et avec l'Économiseur de données, ils ne se mettent pas à jour seuls ; appuyez sur [[Update now]] si besoin.
 :step: Pour les mettre à jour tout de suite, appuyez sur [[Update exchange rates now]] dans [[Settings]].
 :step: L'heure de la dernière mise à jour est sur la même ligne.
-:tip: La conversion propose plus de 80 devises. On les trouve aussi par le pays (Pérou → sol, Allemagne → euro).
+:tip: La conversion propose plus de 140 devises. On les trouve aussi par le pays (Pérou → sol, Allemagne → euro).
 :mistake: Sans internet, ils ne se mettent pas à jour ; les derniers téléchargés sont utilisés.
 
 Les prix du bitcoin (BTC) et de l'or (XAU), de l'argent (XAG), du platine (XPT) et du palladium (XPD) sont aussi mis à jour avec les taux de change.

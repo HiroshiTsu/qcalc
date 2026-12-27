@@ -1905,7 +1905,7 @@ var ALIAS=core.meaning.ALIAS,degreesIn=core.meaning.degreesIn,functionOf=core.me
 var runTogether=core.mixed.runTogether;
 var has=core.names.has,argsOf=core.names.argsOf,headOf=core.names.headOf,isTypedName=core.names.isTypedName,isWord=core.names.isWord,wordNamed=core.names.wordNamed;
 var scopeOf=core.scope.scopeOf;
-var SHORT=core.units.SHORT;
+var FIXED=core.units.FIXED,SHORT=core.units.SHORT;
 var isCode=core.unitcase.isCode;
 var isUnits=core.measures.isUnits,measureOf=core.measures.measureOf,usualFor=core.measures.usualFor;
 function refuse(why,text,first='',second='',open){throw Object.assign(new Error('refused: ' + why),{refused:Object.assign({k:'refused',why,text,first,second},open ?{open}:{})})}
@@ -2697,6 +2697,13 @@ const q=p.v==='/'&&j > 1 ? t[j - 2]:p,b=s.slice(q.a,p.b),gap=p.v==='/' ? '':' ';
 refuse('bars',s.slice(q.a,x.b),b + gap + 's',b + gap + 'sec(…)')
 })
 }
+function florins(t,s){t.forEach((x,j)=>{const p=t[j - 1],n=t[j + 1],y=t[j + 2];
+if(x.k!=='fn'||s.slice(x.a,x.b)!=='AWG'||!n)
+return;
+if((n.v===')'&&!!p&&p.v==='(')||((n.v==='to'||n.v==='→')&&!!y&&(/^\p{Sc}$/u.test(y.v)||FIXED.has(s.slice(y.a,y.b)))))
+t[j]={...x,k:'name',v:'AWG'};
+})
+}
 function digitsAt(w,end){let i=end;
 while(i > 0&&w[i - 1]>= '0'&&w[i - 1]<= '9')
 i--;
@@ -2787,7 +2794,7 @@ WET:'+0',WEST:'+1',WAT:'+1',CAT:'+2',EET:'+2',SAST:'+2',EAT:'+3',EEST:'+3',MSK:'
 UYT:'-3',CLST:'-3',BOT:'-4',CLT:'-4',VET:'-4',MDT:'-6',PDT:'-7',AKDT:'-8',AKST:'-9',HST:'-10'}));
 const ZONES=new Map(Object.entries({CST:['-6','+8'],IST:['+5:30','+2'],BST:['+1','+6'],PST:['-8','+8'],MST:['-7','+8'],AST:['-4','+3']}));
 const OF_TIME=/(?<![\p{L}_])(?:now|today|tomorrow|yesterday)(?![\p{L}_])|\d:\d|\d{4}-\d/u;
-const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|n[CP]r)$/i;
+const NO_TARGET=/^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|graph|sum|product|evaluate|choose|ncr)$/i;
 function target(t,to){if(!t.some((x)=>x.k==='op'&&/^[+−×]$/.test(x.v)))
 return true;
 const n=readOnce(to),unit=(x)=>(x.k==='name' ? x.as!=='const':x.k==='prod' ? x.x.some((q)=>unit(q.v)):x.k==='pow' ? unit(x.base):x.k==='group'||x.k==='neg' ? unit(x.x):x.k!=='num');
@@ -2958,7 +2965,7 @@ if(/^[CF]$/i.test(e.to)&&measureOf(e.x)==='K')
 e={...e,to:'°' + e.to.toUpperCase()};
 if(!this.holes)
 unitLeftOut(this.s,e);
-if(NO_TARGET.test(e.to)||(this.p > from2&&!target(this.t.slice(from2,this.p),e.to)))
+if(NO_TARGET.test(e.to)||e.to==='nPr'||(this.p > from2&&!target(this.t.slice(from2,this.p),e.to)))
 refuse('target',e.to);
 }
 else if(this.word('where')){const by=this.values(true);
@@ -4029,6 +4036,7 @@ refuse('bars',s.slice(x.a,y.b),s.slice(x.a,y.b)+ ' ' + less,s.slice(x.a,u.b)+ ' 
 if(c&&!own(c[1]))
 refuse('bars',n + u.v,(c[1]==='C' ? 'comb(':'perm(')+ n +(s.includes(';')? '; ':', ')+ c[2]+ ')',n + ' ' + c[1]+ '^' + c[2]);
 });
+florins(t,s);
 if(!holes)
 seconds(t,s);
 const cut=holes ? '':opened(t,s),r=shallow(new Reader(t,s,holes).read()),n=/[′″'"]/.test(s)? angles(r):r;
@@ -9195,6 +9203,7 @@ return Object.freeze({ends,bare,spanOf,bareIn,padSure,nearIn,longIn})
 core.value=(function(){var isName=core.names.isName;
 var lastForm=core.answer.lastForm,lastPlain=core.answer.lastPlain;
 var unsure=core.asks.unsure;
+var asShown=core.pairs.asShown;
 var ansIn=core.lex.ansIn,fromAnswer=core.lex.fromAnswer;
 var unitsKept=core.vars.unitsKept;
 var bare=core.width.bare,ends=core.width.ends,longIn=core.width.longIn,nearIn=core.width.nearIn,padSure=core.width.padSure,spanOf=core.width.spanOf;
@@ -9272,7 +9281,7 @@ out += by ? '(' + call + ' × ' + by + ')':call
 return out + text.slice(i)
 }
 const isTurned=(h)=>insertText(h)!==asKept(h);
-function insertText(h){const t=asKept(h);return t&&forUnit(t,h)}
+function insertText(h){const t=asKept(h);return t&&forUnit(t,h).replace(/(?<![\p{L}\p{N}_])AWG (\d[\d.]*(?:E[−+-]?\d+)?)/gu,'$1 (AWG)')}
 const forUnit=(t,h)=>(t.includes('arc')? turned(t,String(h.angle||''),unitNow()):t);
 function asKept(h){if(h.big||h.cut||(h.tool&&typeof h.input!=='string'))
 return null;
@@ -9346,6 +9355,13 @@ const NUMBER='\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?',SPREAD=new RegExp('(?<![\\p{L}
 const ownSpread=(t)=>(t.includes('±')&&!t.includes('"')? t.replace(SPREAD,'uncertainty($1, $2, 0)'):t);
 const withoutWidth=(t)=>t.replace(SPREAD,'$1');
 const typedSpread=(t)=>(t.includes('uncertainty(')? t.replace(OWN,'$1±$2'):t);
+const AMOUNT=/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))(\d+(?:\.\d+)?)$/u;
+function inputKept(input,result,approx,prec=15){const m=approx ? AMOUNT.exec(input):null,sign=(t)=>t.replace(/^[−-]/,'').trim(),last=sign(lastForm(String(result)));
+if(!m||!last.startsWith(sign(m[1]))||m[2].replace(/^0?\.0*|\./g,'').length < Math.min(15,Number(prec)||15))
+return asShown(input,result);
+const whole=m[2].replace(/^0?\..*|\..*/,'').length;
+return m[1]+ decNoEndZeros(roundSig(m[2],Math.max(6,whole > 6 ? whole:whole > 4 ? whole + 2:whole + 4)).text)
+}
 const digitsOf=(h)=>Number(h.prec)||0;
 function shownDecimal(h){if(h.cut||(h.base!==undefined&&String(h.base)!=='10'))
 return '';
@@ -9421,7 +9437,7 @@ return '';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');retu
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}
 }
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,typedSpread,inputKept,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})
 })();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;

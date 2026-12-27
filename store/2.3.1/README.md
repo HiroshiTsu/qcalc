@@ -13,7 +13,7 @@ release-notes.txt：17 言語（今までの 15 に、ストアの掲載情報�
 | x = 3 または x = 2 | 同じ。10 言語は tests/ui/test-orwords231.js |
 | 道具の単位（dB の 2 MW。中国語だけ） | tests/ui/test-itunits231.js |
 | 欄を変えた後の、前の答えは残せない（英・日・中だけ） | tests/ui/test-freshanswers231.js |
-| 84 の通貨（53 を追加）、国・名前・記号で探せる | handoff/integration/feature-currencies-231.md、tests/ui/test-unitpick231.js（数は記録のまま。私は数え直していない） |
+| 148 の通貨（117 を追加）、国・名前・記号で探せる | handoff/integration/feature-currencies-231.md、tests/ui/test-unitpick231.js（数は記録のまま。私は数え直していない） |
 
 外した事：hPa・mg などの単位、dB の計算が履歴に残らない、小さい金額が 0、1/ln x の零点（文字数のため）。
 
@@ -57,7 +57,7 @@ sign-2.3.1.sh：オーナーの PC（Fedora、~/QCalc）で AAB に署名する�
 | 言語 | 前 | 後 | 理由 |
 |---|---|---|---|
 | ja | 打った値が、後から変わらなくなりました | 入力した値が、後から変わらないようになりました | 「変わらなくなった」は、変えられないとも読める |
-| ja | 1/3 ≈ 0.333… と、分数でも出します／と打てます／設定で切れます／84 の通貨（53 を追加） | 答えを、分数でも表示します／のように入力できます／設定でオフにできます／84 の通貨に対応 | 話し言葉、体言で終わる文 |
+| ja | 1/3 ≈ 0.333… と、分数でも出します／と打てます／設定で切れます／148 の通貨（117 を追加） | 答えを、分数でも表示します／のように入力できます／設定でオフにできます／148 の通貨に対応 | 話し言葉、体言で終わる文 |
 | ja | 別の種類の量への／貼った表／答え（方程式） | 種類の違う量への／貼り付けた表／解 | 普通の言い方と、教科書の言葉 |
 | es | Avisa de palabras desconocidas y de magnitudes distintas en vez de calcular | Avisa si no conoce una palabra o las magnitudes no coinciden | 「違う量」だけでは何の事か分からない |
 | es | Pregunta si hay dos lecturas | Si hay dos lecturas, pregunta cuál | 前の文は「読み方が 2 つあるかを聞く」と読める |
