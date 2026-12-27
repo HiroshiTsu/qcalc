@@ -223,3 +223,10 @@ test('LW15 (SC-2) the numbers of Chinese and Japanese: the last digit is of the 
     useWords(wordsOf('ko')); assert.equal(localExpr('3만 5천 더하기 1'), '35000 + 1');
   } finally { useWords(null); }
 });
+test('LW16 (PT-2) o dólar, a hora in Portuguese are one of it, not bytes or ares of it; an a of the user is that a', () => {
+  try {
+    useWords(wordsOf('pt-BR'));
+    for (const [t, want] of [['o dólar em reais', 'USD to BRL'], ['a hora em minutos', 'h to min'], ['um dólar em reais', 'USD to BRL']]) assert.equal(localExpr(t!), want, t);
+    useDefined(() => ['a'], () => false, () => null); assert.ok(!/^m/.test(localExpr('a metros em cm')), localExpr('a metros em cm')); assert.equal(localExpr('a raiz de 16'), '√(16)');
+  } finally { useDefined(null); useWords(null); }
+});

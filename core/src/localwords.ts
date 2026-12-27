@@ -52,8 +52,8 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
   for (let m; ends.length < most && (m = re.exec(t)); ) { ends.push(m.index + m[0].trimEnd().length); if (!m[0].endsWith(' ')) break; }
   for (; ends.length; ends.pop()) {
     const w = t.slice(i, ends[ends.length - 1]), is = spelt(w) ? words!.get(w.toLowerCase()) : undefined; // (3 km y 2 m, not 3 km Y 2 m)
-    // (an article or a preposition of one or two letters in a phrase is no name: a raiz de 16 with an a was a × √16, 2 a la 3 2 × a × l × a × 3, W-1)
-    if (is) return (w.includes(' ') ? w.split(' ').some((x) => own(x) ? x.length > 1 : ownFunction(x)) : mine(w)) ? null : { n: w.length, is };
+    // (an article or a preposition of one or two letters in a phrase is no name: a raiz de 16 with an a was a × √16, 2 a la 3 2 × a × l × a × 3, W-1; but a metros with an a of the user's is a times it)
+    if (is) return (w.includes(' ') ? w.split(' ').some((x) => own(x) ? x.length > 1 || is[0] === 'unit' : ownFunction(x)) : mine(w)) ? null : { n: w.length, is };
   }
   return null;
 }

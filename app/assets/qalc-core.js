@@ -8288,7 +8288,7 @@ break;
 }
 for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=spelt(w)? words.get(w.toLowerCase()):undefined;
 if(is)
-return(w.includes(' ')? w.split(' ').some((x)=>own(x)? x.length > 1:ownFunction(x)):mine(w))? null:{n:w.length,is};
+return(w.includes(' ')? w.split(' ').some((x)=>own(x)? x.length > 1||is[0]==='unit':ownFunction(x)):mine(w))? null:{n:w.length,is};
 }
 return null
 }

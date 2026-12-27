@@ -14,8 +14,8 @@
     + 'hectare,hectares=ha|acre,acres=acre|grau,graus=deg|graus celsius,grau celsius,graus centígrados,celsius=°C|graus fahrenheit,grau fahrenheit,fahrenheit=°F|'
     + 'quilowatt,quilowatts=kW|quilowatt hora,quilowatts hora=kWh|caloria,calorias=cal|quilocaloria,quilocalorias=kcal|dólar,dólares,dolar,dolares=USD|euro,euros=EUR|real,reais=BRL|libra esterlina,libras esterlinas=GBP|iene,ienes=JPY|'
     + 'mil=thousand|milhão,milhões,milhao,milhoes=million|bilhão,bilhões,bilhao,bilhoes=billion|trilhão,trilhões,trilhao,trilhoes=trillion|dúzia,dúzias,duzia,duzias=dozen')
-    // (um metro, uma hora, um dólar em reais, um milhão: one of it. um is µm for the engine: um metro was 1 mm², um milhão 1 m, PT-1)
-    .replace(/[^,=|]+(?=[,=])/g, '$&,um $&,uma $&'),
+    // (um metro, uma hora, um dólar em reais, um milhão: one of it. um is µm for the engine: um metro was 1 mm², um milhão 1 m, PT-1; o dólar em reais 5.2 bytes of them, PT-2)
+    .replace(/[^,=|]+(?=[,=])/g, '$&,um $&,uma $&,o $&,a $&'),
   // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
   told: { pares: '“pares” foi lido como picoares (pa). Para 5 pares, digite 5 × 2.' }
 };
