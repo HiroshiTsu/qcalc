@@ -37,6 +37,28 @@ rpn200 の RA05（`integrate(x^x, 0, 1)`）は、手元（qemu）では 20 秒�
 - R-11：スペイン語で、キーの π と e を続けた `pie`・`2pie` が黙ってフィートになった。フィートにするのは `5 pie`（空白あり）・`a pie`・`/pie` だけで、ほかは英語の画面と同じく「ft か π·e か」を聞く。LW8。
 - どちらも tests/refactor/typed-before.cjs（2.1.1 のキーで打てる式）を fr・es で流して見つけた。fr では `an`（英語の画面では止まる）を、決めた違い（D-195）として ALLOWED に足した。de・it・pt-BR・id は違い 0、es も seed 5 で 0。es の seed 9 に `inf...0x1Fa` が 1 件あるが、言葉の表とは関係しない（`...` の読み方。今回は直していない）。
 
+## `5 ans` などの知らせ（レビュー担当、12-27 10:5x）
+
+計算は変えない。数の後に、別の物として読まれる日常の言葉がある時、= の後に 1 行で知らせる。文は言葉の表の新しい欄 `told`（app/assets/words-*.js）、判定は core の `toldOf`、出す所は今までの「〜と読みました」と同じ wordNotes。
+
+| 言語 | 言葉 | 今の読み | 知らせで勧める書き方 |
+|---|---|---|---|
+| fr | ans（数の後に空白がある時だけ。キーの `5ans` は出さない） | 前の答え | an、années |
+| fr | quart、quarts | 米クォート | 1/4、3/4 |
+| fr | cent、cents | 米セント | 0,05 EUR |
+| fr | cs | センチ秒 | cuillères à soupe |
+| de | Cent／Mo／Fr／Tg | 米セント／メガバイト／フランクリン／テラグラム | 0,05 EUR／Monate／CHF／Tage |
+| es、pt-BR | pares | ピコアール | 5 × 2 |
+| es | cda | 1/100 日 | cucharadas |
+| id | hr／bln | 時間／10⁹ | hari／bulan |
+| zh-TW | 里 | 日本の里（3.927 km） | 0.5 km（華里） |
+
+探し方：9 言語の数・月・曜日・時間・長さ・重さ・体積・お金・料理・計算の言葉 922（ko・zh-TW・ja は別に約 90）を、`5 言葉` で読ませて、別の物になる物を選んだ。it・ko・ja には無かった。`5 oct`・`5 sen`・`5 total` などの関数の名前は、前から「〜は無視しました」と出るので足していない。`5 ans en jours` は 5 年と読むので出さない。
+
+気づいた事：`5 Cent`・`5 cents` が米セントなのは 2.3.0 と同じ。ドイツ語・フランス語ではユーロのセントのつもりの人が多いはずなので、読み方を変えるかはオーナーの判断。
+
+試験：localwords.test.ts LW10（表の言葉が今も別の物に読まれることも確かめる）、test-wordslang231 WL06（画面。5 と ans のキーでは出ないこと）。
+
 ## 流した試験
 
-npm test 652、words-lang、words-said、accepted（変化 0）、ratchet・parts・check、since-230（合流で増えた 461 通りは読んで一覧に入れた）。画面：rpn122、wordssaid221、intervalanswer210、wordslang231、answerforms221、rpn200（RA01〜04）、upgrade221（QUICK=1、`.` と `,`）。upgrade221 の IT の 26 の道具は手元では流していない。
+npm test 656、words-lang、words-said、accepted（変化 0）、ratchet・parts・check、since-230（合流で増えた 461 通りは読んで一覧に入れた）。画面：rpn122、wordssaid221、intervalanswer210、wordslang231、answerforms221、rpn200（RA01〜04）、upgrade221（QUICK=1、`.` と `,`）。upgrade221 の IT の 26 の道具は手元では流していない。

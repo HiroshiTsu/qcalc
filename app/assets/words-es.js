@@ -16,5 +16,8 @@
     + 'vatio,vatios,watts=W|kilovatio,kilovatios=kW|kilovatios hora,kilovatio hora=kWh|voltio,voltios=V|amperio,amperios=A|ohmio,ohmios=Ω|julio,julios=J|caloría,calorías,caloria,calorias=cal|kilocaloría,kilocalorías,kilocaloria,kilocalorias=kcal|'
     + 'caballos de fuerza,caballo de fuerza=hp|dólar,dólares,dolar,dolares=USD|euro,euros=EUR|libra esterlina,libras esterlinas=GBP|yen,yenes=JPY|real brasileño,reales brasileños=BRL|peso mexicano,pesos mexicanos=MXN|'
     + 'mil=thousand|millón,millones,millon=million|billón,billones,billon=trillion|docena,docenas=dozen',
-  long: true
+  long: true,
+  // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
+  told: { pares: '«pares» se leyó como picoáreas (pa). Para 5 pares, escribe 5 × 2.',
+    cda: '«cda» se leyó como centidías. Para cucharadas, escribe cucharadas.' }
 };

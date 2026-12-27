@@ -8037,9 +8037,11 @@ var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.sym
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse;
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
+let says={};
 function useWords(t){words=null;
 glued=null;
 most=1;
+says=(t&&t.told)||{};
 longScale(!!t&&t.long===true);
 long=!!t&&t.long===true;
 if(!t)
@@ -8324,7 +8326,10 @@ shut.pop()
 }
 return told&&!shut.length ? out:''
 }
-return Object.freeze({useWords,localExpr})
+function toldOf(t,comma=true){const e=localExpr(t)||t;
+return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
+}
+return Object.freeze({useWords,localExpr,toldOf})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});

@@ -13,5 +13,7 @@
     + 'segundo,segundos=s|minuto,minutos=min|hora,horas=h|dia,dias=day|semana,semanas=week|mês,meses=month|ano,anos=year|milissegundo,milissegundos=ms|'
     + 'hectare,hectares=ha|acre,acres=acre|grau,graus=deg|graus celsius,grau celsius,graus centígrados,celsius=°C|graus fahrenheit,grau fahrenheit,fahrenheit=°F|'
     + 'quilowatt,quilowatts=kW|quilowatt hora,quilowatts hora=kWh|caloria,calorias=cal|quilocaloria,quilocalorias=kcal|dólar,dólares,dolar,dolares=USD|euro,euros=EUR|real,reais=BRL|libra esterlina,libras esterlinas=GBP|iene,ienes=JPY|'
-    + 'mil=thousand|milhão,milhões,milhao,milhoes=million|bilhão,bilhões,bilhao,bilhoes=billion|trilhão,trilhões,trilhao,trilhoes=trillion|dúzia,dúzias,duzia,duzias=dozen'
+    + 'mil=thousand|milhão,milhões,milhao,milhoes=million|bilhão,bilhões,bilhao,bilhoes=billion|trilhão,trilhões,trilhao,trilhoes=trillion|dúzia,dúzias,duzia,duzias=dozen',
+  // (told: words of every day that are another thing after a number, a unit or the answer before; said after = as they are read, 2.3.1. ans only after a space: 5ans is of the key)
+  told: { pares: '“pares” foi lido como picoares (pa). Para 5 pares, digite 5 × 2.' }
 };
