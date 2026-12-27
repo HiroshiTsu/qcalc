@@ -137,3 +137,11 @@
 7. 再発防止試験：直す前に落ちた物 BL04、TW01（17 の道具 × 10 言語、170 語）。
 8. 効果確認：英語と日本語の画面で、170 語が全部その道具を見つける。
 9. 残存リスク：足した言葉は、その言語の人には見てもらっていない。
+
+## 流した試験と、流していない試験（1ca572f0）
+
+- 合格：check.yml の check の段 101（npm ci・時間の見張り・2.1.1 との比べの 3 種だけ除く）、tests/java/run.sh 全部、画面の試験 9 本（savedwhat231、toolwords231、backup210、backupdigits210、moneytables210、review6-top210、review201、notememos210、cadpro200。本物のエンジンで）。
+- 先端 e0e80e8a（新しい .so 入り）に試しに合流：ぶつかる所なし。合流した木で app.js・core・見張り・部品・文の ID、Java、npm test 650 が合格。
+- Java は、課金あり・なしの両方で、本物の android.jar（API 37）と課金ライブラリーに対して組めた。
+- **流していない**：Gradle での APK・AAB のビルド、実機（device-231.md の No. 20〜24）、本当の Google Play での購入と返金、20 万桁の回帰（数の計算には触れていない）、GitHub の全体試験。
+- 担当を解除：fix/wa-android-231。
