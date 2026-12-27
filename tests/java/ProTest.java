@@ -82,7 +82,7 @@ public class ProTest {
         if (args.length > 0) none();
         else billing();
         System.out.println(passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == (args.length > 0 ? 2 : 18) ? 0 : 1);
+        System.exit(failed == 0 && passed == (args.length > 0 ? 2 : 20) ? 0 : 1);
     }
 
     /** A build without PlayBilling: nothing is locked, and who uses it is a user of before Pro. */
@@ -145,6 +145,14 @@ public class ProTest {
             thrown = "thrown " + e;
         }
         check("PR08", "the connection that throws is a failure like the others, and the next one is made", thrown, SORRY + " / " + NONE);
+
+        // the app ends right after its first start (the WebView cannot be made), before what was only applied reached the disk
+        for (boolean before : new boolean[] {false, true}) {
+            c = phone(before);
+            new App(c); // (not ended: no end of the screen is told)
+            c.getSharedPreferences("pro", 0).crash();
+            check(before ? "PR20" : "PR19", before ? "a user of before Pro after such an end: keeps Pro" : "a new user whose first start ended at once: the data of the WebView is no sign of a user of before", start(c), before ? "play pro legacy" : "play free");
+        }
 
         // WA-6: the order of the answers
         c = phone(false);

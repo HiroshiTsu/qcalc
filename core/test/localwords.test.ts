@@ -132,9 +132,33 @@ test('LW7 every word of every table that is a name of the user\'s is that name: 
 });
 test('LW8 (R-09) a unit as it is spelt goes before a word of the language: 5 aN is no 5 years; AN and An are left to the tree, which stops', () => {
   for (const [lang, t, want] of [['fr', '5 aN', ''], ['fr', '5 AN', ''], ['fr', '5 An', ''], ['fr', '5 aN fois 2', '5 aN × 2'], ['fr', '5 an en jours', '5 year to day'], ['fr', '5 ANNÉES en JOURS', '5 year to day'], ['fr', '5 Heures', '5 h'],
-    ['es', '5 mAs', ''], ['es', '3 MÁS 4', '3 + 4'], ['de', '3 Stunden', '3 h'], ['de', '3 STUNDEN', '3 h'], ['de', '3 StUnden', ''], ['de', '25 Grad Celsius in Fahrenheit', '25 °C to °F'], ['es', '5 hoRa', ''], ['es', '250 kcal por la mitad de 100 g', '250 kcal by (1/2)× 100 g']]) {
+    ['es', '5 mAs', ''], ['es', '3 MÁS 4', '3 + 4'], ['de', '3 Stunden', '3 h'], ['de', '3 STUNDEN', '3 h'], ['de', '3 StUnden', ''], ['de', '25 Grad Celsius in Fahrenheit', '25 °C to °F'], ['es', '5 hoRa', ''], ['es', 'pie', ''], ['es', '2pie', ''], ['es', '5 pie a m', '5 ft to m'], ['es', '5 m a pie', '5 m to ft'], ['es', '5 pies', '5 ft'], ['es', '250 kcal por la mitad de 100 g', '250 kcal by (1/2)× 100 g']]) {
     useWords(wordsOf(lang!)); try { assert.equal(localExpr(t!), want, lang + ' ' + t); } finally { useWords(null); }
   }
   for (const t of ['5 AN', '5 An']) assert.equal(parse(t).k, 'refused', t);
   assert.equal(String(forEngine(parse('5 aN') as never)), '5*aN');
+});
+test('LW9 (R-10) a word of two or three letters that all are the user\'s is their product, as on the English page', () => {
+  try {
+    useDefined(() => ['a', 'n'], () => false, () => null); useWords(wordsOf('fr')); for (const t of ['an', '2 an', 'an + 1']) assert.equal(localExpr(t), '', t); assert.equal(String(forEngine(parse('an') as never)), 'a__v*n'); assert.equal(localExpr('5 heures'), '5 h');
+    useDefined(() => ['a'], () => false, () => null); assert.equal(localExpr('2 an en jours'), '2 year to day');
+    useDefined(() => ['p', 'o', 'r'], () => false, () => null); useWords(wordsOf('es')); assert.equal(localExpr('2 por 3'), '');
+  } finally { useDefined(null); useWords(null); }
+});
+// (found while the pictures of the store were taken, 2026-12-27) only the word of the conversion is of the language, both units are signs: 10kmをmiに was refused, "kmをmiに is no unit or name"
+test('LW10 Korean, Chinese, Japanese: a conversion of units in signs, of #1, of ans and of ℃ and ㎡ as the keyboard writes them; nothing before or after it: left', () => {
+  const M: Record<string, readonly (readonly [string, string])[]> = {
+    ja: [['10kmをmiに', '10km to mi'], ['5 inをcmに', '5 in to cm'], ['60km/hをmphに', '60km/h to mph'], ['60 km/hをm/sに', '60 km/h to m/s'], ['77 °Fを°Cに', '77 °F to °C'], ['1 kWhをMJに', '1 kWh to MJ'], ['25 m^2をft^2に', '25 m^2 to ft^2'], ['25m²を坪に', '25m² to 坪'],
+      ['10kmは何mi？', '10km to mi'], ['5 inをcmに換算', '5 in to cm'], ['3h20minを秒に', '3h20min to s'], ['#1をcmに', '#1 to cm'], ['ansをmに', 'ans to m'], ['25℃を華氏に', '25 °C to °F'], ['25℃を°Fに', '25 °C to °F'], ['5㎝をmmに', '5 cm to mm'], ['5㎏をポンドに', '5 kg to lb'], ['25㎡を坪に', '25 m^2 to 坪']],
+    ko: [['10 km를 mi로', '10 km to mi'], ['5 in를 cm로', '5 in to cm'], ['60 mph를 km/h로', '60 mph to km/h'], ['77 °F를 °C로', '77 °F to °C'], ['10km는 몇 mi?', '10km to mi'], ['#1을 cm로', '#1 to cm'], ['25℃를 화씨로', '25 °C to °F'], ['25㎡를 ft^2로', '25 m^2 to ft^2']],
+    'zh-TW': [['10 km 換成 mi', '10 km to mi'], ['5 in 換成 cm', '5 in to cm'], ['60km/h換成mph', '60km/h to mph'], ['77 °F 換成 °C', '77 °F to °C'], ['10km等於多少mi', '10km to mi'], ['#1換成cm', '#1 to cm'], ['ans 換成 m', 'ans to m'], ['25℃換成華氏', '25 °C to °F']],
+    es: [['25 ℃ a Fahrenheit', '25 °C to °F'], ['5 ㎝ a milímetros', '5 cm to mm']] };
+  const NOT: Record<string, readonly string[]> = { ja: ['10kmを', 'をcmに', '5をcmに', '10kmをりんごに', '10km を'], ko: ['10 km를', '를 cm로', '5를 cm로'], 'zh-TW': ['10 km 換成', '換成 cm', '5換成cm'] };
+  for (const lang of Object.keys(M)) {
+    useWords(wordsOf(lang));
+    try {
+      for (const [t, e] of M[lang]!) { const r = localExpr(t); assert.notEqual(r, '', t); const p = parse(r), q = parse(e); assert.ok(p.k !== 'refused' && p.k !== 'other' && q.k !== 'refused' && q.k !== 'other', t + ' → ' + r); assert.equal(String(forEngine(p)), String(forEngine(q)), t + ' → ' + r); }
+      for (const t of NOT[lang] || []) assert.equal(localExpr(t), '', t);
+    } finally { useWords(null); }
+  }
 });

@@ -1,9 +1,9 @@
 <en-US>
 • Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
 • QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm, some limit()
+• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
+• Converter: a typed value no longer changes, nor with ⇅
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
-• Tools: units are read as typed (2 MW in dB)
 • After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
@@ -11,9 +11,9 @@
 <en-GB>
 • Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
 • QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm, some limit()
+• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
+• Converter: a typed value no longer changes, nor with ⇅
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
-• Tools: units are read as typed (2 MW in dB)
 • After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
@@ -21,9 +21,9 @@
 <en-AU>
 • Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
 • QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm, some limit()
+• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
+• Converter: a typed value no longer changes, nor with ⇅
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
-• Tools: units are read as typed (2 MW in dB)
 • After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
@@ -31,9 +31,9 @@
 <en-IN>
 • Unknown words and other kinds of quantity are named, no longer worked out: 70 kg to N, aple + 3
 • QCalc asks when there are two readings: 6:2 (6:02 or 6 ÷ 2), 5 m 80
-• Fixed: 300 km / 100 kmh is 3 h, 0.5 °C/W + 1.2 K/W is 1.7 K/W, 5 ft in cm is 152.4 cm, some limit()
+• Fixed: 300 km / 100 kmh is 3 h, 5 ft in cm is 152.4 cm, some limit()
+• Converter: a typed value no longer changes, nor with ⇅
 • 1 ÷ 3 now shows 1/3 ≈ 0.333…
-• Tools: units are read as typed (2 MW in dB)
 • After sin, the keys go back to 123
 • 84 currencies; find them and units by country, name or symbol (Peru, PEN, psi)
 • Please redo important results
@@ -41,9 +41,9 @@
 <hi-IN>
 • अनजान शब्द और अलग तरह की राशि अब गिनी नहीं जाती, बताई जाती है: 70 kg to N, aple + 3
 • दो अर्थ होने पर QCalc पूछता है: 6:2 (6:02 या 6 ÷ 2), 5 m 80
-• सुधार: 300 km / 100 kmh = 3 h, 0.5 °C/W + 1.2 K/W = 1.7 K/W, 5 ft in cm = 152.4 cm, कुछ limit()
+• सुधार: 300 km / 100 kmh = 3 h, 5 ft in cm = 152.4 cm, कुछ limit()
+• रूपांतरण: लिखा मान अब नहीं बदलता, ⇅ से भी
 • 1 ÷ 3 1/3 ≈ 0.333… दिखाता है
-• टूल: इकाइयाँ जैसी लिखी हैं वैसी पढ़ी जाती हैं (dB में 2 MW)
 • sin के बाद कुंजियाँ 123 पर लौटती हैं
 • 84 मुद्राएँ; मुद्राओं और इकाइयों को देश, नाम या चिह्न से खोजें (Peru, PEN, psi)
 • ज़रूरी उत्तर दोबारा गणना करके जाँचें
@@ -51,8 +51,8 @@
 <ja-JP>
 ・知らない言葉や、別の種類の量への換算は、計算せずに知らせます：70 kg to N、aple + 3
 ・読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）、5 m 80（5 m 80 cm か 5 m × 80）
-・答えの誤りを直しました：300 km / 100 kmh は 3 h、0.5 °C/W + 1.2 K/W は 1.7 K/W（前は 274.85）、5 ft in cm は 152.4 cm、一部の limit()
-・道具：打った単位をそのとおりに読みます（dB の 2 MW など）
+・答えの誤りを直しました：300 km / 100 kmh は 3 h、5 ft in cm は 152.4 cm、一部の limit()
+・換算：打った値が、後から変わらなくなりました（⇅ で入れ替えても。燃費も）
 ・方程式の答えを、選んだ言語で表示します：x = 3 または x = 2
 ・1 ÷ 3 は 1/3 ≈ 0.333… と、分数でも出します
 ・5インチをcmに、10マイルをキロメートルに、と打てます
@@ -63,7 +63,8 @@
 <de-DE>
 • Unbekannte Wörter und andere Größenarten werden gemeldet statt berechnet: 70 kg to N
 • QCalc fragt bei zwei Lesarten nach: 6:2 (6:02 oder 6 ÷ 2), 5 m 80
-• Korrigiert: 300 km / 100 kmh ist 3 h, 0,5 °C/W + 1,2 K/W ist 1,7 K/W, 5 ft in cm ist 152,4 cm, auch einige limit()
+• Korrigiert: 300 km / 100 kmh ist 3 h, 5 ft in cm ist 152,4 cm, auch einige limit()
+• Umrechnen: Getippte Werte bleiben, auch nach ⇅
 • Auf Deutsch tippen: 15% von 200, 5 Zoll in cm
 • 1 ÷ 3 zeigt 1/3 ≈ 0,333…
 • Nach sin zurück zu den Tasten 123
@@ -73,7 +74,8 @@
 <es-ES>
 • Avisa de palabras desconocidas y de magnitudes distintas en vez de calcular: 70 kg to N
 • Pregunta si hay dos lecturas: 6:2 (6:02 o 6 ÷ 2), 5 m 80
-• Corregido: 300 km / 100 kmh son 3 h, 0,5 °C/W + 1,2 K/W es 1,7 K/W, 5 ft in cm son 152,4 cm, y algunos limit()
+• Corregido: 300 km / 100 kmh son 3 h, 5 ft in cm son 152,4 cm, y algunos limit()
+• Conversión: lo escrito ya no cambia, ni con ⇅
 • Escribe en español: 15% de 200, 5 pulgadas a cm
 • 1 ÷ 3 muestra 1/3 ≈ 0,333…
 • Tras sin, las teclas vuelven a 123
@@ -83,7 +85,8 @@
 <es-419>
 • Avisa de palabras desconocidas y de magnitudes distintas en vez de calcular: 70 kg to N
 • Pregunta si hay dos lecturas: 6:2 (6:02 o 6 ÷ 2), 5 m 80
-• Corregido: 300 km / 100 kmh son 3 h, 0.5 °C/W + 1.2 K/W es 1.7 K/W, 5 ft in cm son 152.4 cm, y algunos limit()
+• Corregido: 300 km / 100 kmh son 3 h, 5 ft in cm son 152.4 cm, y algunos limit()
+• Conversión: lo escrito ya no cambia, ni con ⇅
 • Escribe en español: 15% de 200, 5 pulgadas a cm
 • 1 ÷ 3 muestra 1/3 ≈ 0.333…
 • Tras sin, las teclas vuelven a 123
@@ -92,31 +95,33 @@
 </es-419>
 <fr-FR>
 • Mots inconnus et grandeurs différentes signalés au lieu d’être calculés : 70 kg to N
-• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2), 5 m 80
-• Corrigé : 300 km / 100 kmh donne 3 h, 0,5 °C/W + 1,2 K/W donne 1,7 K/W, 5 ft in cm donne 152,4 cm, et certains limit()
+• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2)
+• Corrigé : 300 km / 100 kmh donne 3 h, 5 ft in cm donne 152,4 cm, et certains limit()
+• Conversion : la valeur saisie reste, même avec ⇅
 • Écrivez en français : 15% de 200, 5 pouces en cm
 • 1 ÷ 3 affiche 1/3 ≈ 0,333…
 • Après sin, retour aux touches 123
-• 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN, psi)
+• 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN)
 • Refaites les calculs importants
 </fr-FR>
 <fr-CA>
 • Mots inconnus et grandeurs différentes signalés au lieu d’être calculés : 70 kg to N
-• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2), 5 m 80
-• Corrigé : 300 km / 100 kmh donne 3 h, 0,5 °C/W + 1,2 K/W donne 1,7 K/W, 5 ft in cm donne 152,4 cm, et certains limit()
+• QCalc demande s’il y a deux lectures : 6:2 (6:02 ou 6 ÷ 2)
+• Corrigé : 300 km / 100 kmh donne 3 h, 5 ft in cm donne 152,4 cm, et certains limit()
+• Conversion : la valeur saisie reste, même avec ⇅
 • Écrivez en français : 15% de 200, 5 pouces en cm
 • 1 ÷ 3 affiche 1/3 ≈ 0,333…
 • Après sin, retour aux touches 123
-• 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN, psi)
+• 84 monnaies ; cherchez par pays, nom ou symbole (Pérou, PEN)
 • Refaites les calculs importants
 </fr-CA>
 <ko-KR>
 • 모르는 단어나 다른 종류의 양으로의 환산은 계산하지 않고 알려 줍니다: 70 kg to N(이전에는 70 N·m/Sv)
 • 두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2), 5 m 80(5 m 80 cm 또는 5 m × 80)
-• 틀린 답 수정: 300 km / 100 kmh는 3 h, 0.5 °C/W + 1.2 K/W는 1.7 K/W, 5 ft in cm는 152.4 cm, 일부 limit()
+• 틀린 답 수정: 300 km / 100 kmh는 3 h, 5 ft in cm는 152.4 cm, 일부 limit()
+• 변환: 입력한 값이 더는 바뀌지 않습니다(⇅로 바꿔도, 연비도)
 • 한국어로 입력: 200의 15%, 5인치를 cm로
 • 1 ÷ 3은 1/3 ≈ 0.333…으로 분수도 표시합니다
-• 도구: 입력한 단위를 그대로 읽습니다(dB의 2 MW 등)
 • 방정식의 답을 고른 언어로 표시합니다: x = 3 또는 x = 2
 • sin 등을 누르면 키가 123으로 돌아갑니다
 • 84개 통화. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다(페루, PEN, psi)
@@ -125,7 +130,8 @@
 <zh-TW>
 • 不認識的字、不同種類的量不再硬算，會指出是哪個字或哪種量：70 kg to N（前為 70 N·m/Sv）
 • 有兩種讀法的式子會詢問：6:2（6:02 或 6 ÷ 2）、5 m 80（5 m 80 cm 或 5 m × 80）
-• 修正：300 km / 100 kmh 是 3 h、0.5 °C/W + 1.2 K/W 是 1.7 K/W、5 ft in cm 是 152.4 cm、部分 limit()
+• 修正：300 km / 100 kmh 是 3 h、5 ft in cm 是 152.4 cm、部分 limit()
+• 換算：輸入的數值不會再變，按 ⇅ 對調後也一樣（油耗也是）
 • 可用中文輸入：200的15%、5英寸換成公分
 • 1 ÷ 3 會顯示 1/3 ≈ 0.333…
 • 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
@@ -137,7 +143,8 @@
 <zh-HK>
 • 不認識的字、不同種類的量不再硬算，會指出是哪個字或哪種量：70 kg to N（前為 70 N·m/Sv）
 • 有兩種讀法的式子會詢問：6:2（6:02 或 6 ÷ 2）、5 m 80（5 m 80 cm 或 5 m × 80）
-• 修正：300 km / 100 kmh 是 3 h、0.5 °C/W + 1.2 K/W 是 1.7 K/W、5 ft in cm 是 152.4 cm、部分 limit()
+• 修正：300 km / 100 kmh 是 3 h、5 ft in cm 是 152.4 cm、部分 limit()
+• 換算：輸入的數值不會再變，按 ⇅ 對調後也一樣（油耗也是）
 • 可用中文輸入：200的15%、5英寸換成公分
 • 1 ÷ 3 會顯示 1/3 ≈ 0.333…
 • 工具：單位照輸入的讀（dB 的 2 MW）；改了輸入後，舊的答案不能再留到歷史紀錄
@@ -149,31 +156,33 @@
 <it-IT>
 • Parole sconosciute e grandezze diverse segnalate, non calcolate: 70 kg to N
 • QCalc chiede se ci sono 2 letture: 6:2 (6:02 o 6 ÷ 2), 5 m 80
-• Corretto: 300 km / 100 kmh è 3 h, 0,5 °C/W + 1,2 K/W è 1,7 K/W, 5 ft in cm è 152,4 cm, alcuni limit()
+• Corretto: 300 km / 100 kmh è 3 h, 5 ft in cm è 152,4 cm, alcuni limit()
+• Conversione: il valore scritto non cambia più, nemmeno con ⇅
 • Scrivi in italiano: 15% di 200, 5 pollici in cm
 • 1 ÷ 3 mostra 1/3 ≈ 0,333…
-• Strumenti: unità lette come scritte (2 MW in dB)
 • Dopo sin i tasti tornano a 123
 • 84 valute; cerca per paese, nome o simbolo (Perù, PEN, psi)
 • Rifai i calcoli importanti
 </it-IT>
 <pt-BR>
 • Palavras desconhecidas e grandezas diferentes são avisadas, não mais calculadas: 70 kg to N
-• O QCalc pergunta quando há duas leituras: 6:2 (6:02 ou 6 ÷ 2), 5 m 80
-• Corrigido: 300 km / 100 kmh são 3 h, 0,5 °C/W + 1,2 K/W é 1,7 K/W, 5 ft in cm são 152,4 cm, e alguns limit()
+• QCalc pergunta se há duas leituras: 6:2 (6:02 ou 6 ÷ 2)
+• Corrigido: 300 km / 100 kmh são 3 h, 5 ft in cm são 152,4 cm, e alguns limit()
+• Conversão: o digitado não muda mais, nem com ⇅
 • Escreva em português: 15% de 200, 5 polegadas em cm
 • 1 ÷ 3 mostra 1/3 ≈ 0,333…
 • Depois de sin, as teclas voltam a 123
-• 84 moedas; procure por país, nome ou símbolo (Peru, PEN, psi)
+• 84 moedas; procure por país, nome ou símbolo (Peru, PEN)
 • Refaça os cálculos importantes
 </pt-BR>
 <id>
-• Kata tak dikenal dan besaran yang berbeda diberitahukan, tidak lagi dihitung: 70 kg to N
-• QCalc bertanya jika ada 2 cara membaca: 6:2 (6:02 atau 6 ÷ 2), 5 m 80
-• Diperbaiki: 300 km / 100 kmh = 3 h, 0,5 °C/W + 1,2 K/W = 1,7 K/W, 5 ft in cm = 152,4 cm, beberapa limit()
+• Kata tak dikenal dan besaran berbeda diberitahukan, tidak dihitung: 70 kg to N
+• QCalc bertanya jika ada 2 cara membaca: 6:2 (6:02 atau 6 ÷ 2)
+• Diperbaiki: 300 km / 100 kmh = 3 h, 5 ft in cm = 152,4 cm, beberapa limit()
+• Konversi: nilai yang diketik tetap, juga dengan ⇅
 • Ketik dalam bahasa Indonesia: 15% dari 200, 5 inci ke cm
 • 1 ÷ 3 menampilkan 1/3 ≈ 0,333…
 • Setelah sin, tombol kembali ke 123
-• 84 mata uang; cari dengan negara, nama, atau simbol (Peru, PEN, psi)
+• 84 mata uang; cari dengan negara, nama, atau simbol (Peru, PEN)
 • Hitung ulang yang penting
 </id>

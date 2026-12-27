@@ -103,7 +103,9 @@ final class Pro {
         } else if (!prefs.getBoolean("era", false)) {
             // the first start of a build with billing (before the WebView or the engine write anything)
             boolean before = prefs.getBoolean("pre_pro", false) || usedBefore(app);
-            prefs.edit().putBoolean("era", true).putBoolean("legacy", LEGACY_USERS_KEEP_PRO && before).apply();
+            // (on the disk before the WebView makes its folder: with apply(), a first start that ended at once (no WebView, or one being
+            // updated) left the folder without this mark, and at the next start a new user counted as one of before Pro, for good)
+            if (!prefs.edit().putBoolean("era", true).putBoolean("legacy", LEGACY_USERS_KEEP_PRO && before).commit()) Log.w("QCalc", "pro: not written");
         }
         owned = prefs.getBoolean("owned", false);
         legacy = included && prefs.getBoolean("legacy", false);

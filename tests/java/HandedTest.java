@@ -49,6 +49,11 @@ public class HandedTest {
         parts(c, "a third one", 3); // (given up in the middle)
         check("HD04", "a model not given whole is not opened, and leaves the one there", (Real.open(c, "{}") == null) + " " + text(f), "true another");
 
+        File half = SafeFile.temporary(f);
+        check("HD07", "nor does it leave its half in the cache", String.valueOf(half.exists()), "false");
+        boolean tooLong = Real.begin(c, 3) && Real.part(Base64.getEncoder().encodeToString("too long".getBytes(StandardCharsets.UTF_8)));
+        check("HD08", "nor one that is longer than it said", tooLong + " " + half.exists() + " " + text(f), "false false another");
+
         File cache = c.getCacheDir();
         long now = System.currentTimeMillis();
         File first = ShareFiles.newFile(cache, "image/png", now);
@@ -63,7 +68,7 @@ public class HandedTest {
         ShareFiles.newFile(cache, "image/gif", now + 5);
         check("HD06", "an image goes after an hour; nothing else in the folder does", text(first) + " " + text(second) + " " + text(other), "none B x");
         System.out.println(passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 6 ? 0 : 1);
+        System.exit(failed == 0 && passed == 8 ? 0 : 1);
     }
 }
 

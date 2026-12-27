@@ -4062,7 +4062,7 @@ if(n.k!=='other')
 look(n);
 return empty
 }
-return Object.freeze({other,unread,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
+return Object.freeze({other,unread,unitSign,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})
 })();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
@@ -8035,7 +8035,7 @@ var longScale=core.spellings.longScale;
 var meaningOf=core.meaning.meaningOf;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var measureOf=core.measures.measureOf;
-var isUnit=core.tree.isUnit,parse=core.tree.parse;
+var isUnit=core.tree.isUnit,parse=core.tree.parse,unitSign=core.tree.unitSign;
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 function useWords(t){words=null;
 glued=null;
@@ -8063,7 +8063,7 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
-const mine=(w)=>own(w)||ownFunction(w);
+const mine=(w)=>own(w)||ownFunction(w)||(w.length < 4&&w.length > 1&&Array.from(w).every((c)=>own(c)));
 const read=(w)=>meaningOf(w).is!=='unknown'||meaningOf(w,'(').is!=='unknown';
 const spelt=(w)=>w.split(' ').every((x,_,l)=>{const low=x.toLowerCase();return x===low||(x.length > 2&&(x===x.toUpperCase()||x===x[0].toUpperCase()+ low.slice(1))&&(l.length > 1||read(low)||!read(x)))});
 function wordsAt(t,i){if(glued){for(let j=Math.min(t.length,i + most * 2);j > i;j--){const w=t.slice(i,j),is=w.endsWith(' ')? undefined:/[A-Z]/.test(w)&&!spelt(w)? undefined:words.get(w.replace(/ /g,'').toLowerCase());
@@ -8091,7 +8091,7 @@ i++;
 continue
 }
 big.lastIndex=i;
-const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,w=f&&t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])? null:f;
+const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],w=f&&((/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
 const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
@@ -8105,7 +8105,7 @@ else{re.lastIndex=i;
 const m=re.exec(t);
 if(glued&&!m[1]&&!m[2]&&/\p{L}/u.test(m[0]))
 return null;
-out.push({k:m[1]? 'num':m[2]?((isUnit(m[2].replace(/[²³]$/,''))&&!own(m[2]))||/^°[CF]$/.test(m[2])? 'unit':'name'):'sign',v:m[0],sp});
+out.push({k:m[1]? 'num':m[2]?((isUnit(m[2].replace(/[²³]$/,''))&&!own(m[2]))||/^°[CF]$/.test(m[2])? 'unit':'name'):unitSign(m[0])? 'unit':'sign',v:m[0],sp});
 i += m[0].length
 }
 sp=false
@@ -8183,7 +8183,7 @@ let sum=-1;
 const shut=[],per=new Set();
 for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1],sp=x.sp||(!!a&&((!!a.local&&a.k==='op')||(a.k==='unit'&&x.k==='num')));
 at.push(out.length);
-if(x.local&&x.v!=='what'&&x.v!=='to'&&x.k!=='unit')
+if(x.local&&x.v!=='what'&&(x.v!=='to'||glued)&&x.k!=='unit')
 told=true;
 if(x.k==='num'||x.k==='name'){put('',sp);
 from=out.length
@@ -8254,7 +8254,7 @@ else if(x.v==='of'){if(!a||!value(b)||!(a.v==='%'||(a.k==='num'&&l[i - 2]&&l[i -
 return '';
 put('of')
 }
-else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{3}$/.test(a.v))||!b||!(b.k==='unit'||/^[A-Z]{3}$|^[°€$£¥]/.test(b.v)))
+else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{3}$/.test(a.v)||(glued&&(a.k==='name'||(a.k==='num'&&!!l[i - 2]&&l[i - 2].v==='^'))))||!b||!(b.k==='unit'||/^[A-Z]{3}$|^[°€$£¥]/.test(b.v)))
 return '';
 put('to')
 }

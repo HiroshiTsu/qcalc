@@ -20,7 +20,7 @@
 | decParts | 8430 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 38649 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（214）
+## core の関数でページが呼ばないもの（215）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -60,7 +60,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 152 回 | ある |
+| QalcCore.symbols.own | core の中で 153 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -138,6 +138,7 @@
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.tree.other | core の中で 64 回 | ある |
 | QalcCore.tree.unread | core の中で 15 回 | ある |
+| QalcCore.tree.unitSign | core の中で 4 回 | ない |
 | QalcCore.tree.isUnit | core の中で 24 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
