@@ -5806,6 +5806,37 @@ return false;
 const u=p.x[1].v,v=bare(p.x[0].v),w=v.k==='neg' ? bare(v.x):v;
 return(n.k==='neg')!==(v.k==='neg')&&w.k==='num'&&u.k==='name'&&u.as!=='own'&&hasZero(u.name)&&decIs(parseDec(w.text),'>',parseDec(/[Ff℉]/.test(u.name)? '459.67':'273.15'))
 }
+function dateOf(n){if(n.k==='name')
+return n.as==='word'&&/^(?:today|tomorrow|yesterday|now)$/.test(n.name)?[]:null;
+const d=n.k==='date'||n.k==='text' ? /^"(\d{4})-(\d{1,2})-(\d{1,2})(?:T[\d:.]+)?"$/.exec(n.text):null;
+return d&&d.slice(1)
+}
+function dateFault(top){let found=null;
+(function dates(n){const d=dateOf(n);
+if(d){const y=Number(d[0]),m=Number(d[1]),last=m===2 ?(y % 4||(!(y % 100)&&y % 400)? 28:29):[4,6,9,11].includes(m)? 30:31;
+if(d.length&&!found&&m >= 1&&m <= 12&&Number(d[2])> last)
+found={why:'none',text:d[0]+ '-' + d[1].padStart(2,'0')+ '-' + d[2].padStart(2,'0'),more:d[0]+ '-' + d[1].padStart(2,'0')+ '-' + String(last)};
+return 1
+}
+if(n.k==='group')
+return dates(n.x);
+if(n.k!=='sum'){parts(n).forEach(dates);
+return 0
+}
+let sum=0,bareNum=null;
+for(const{sign,v}of n.x){const k=dates(v),b=bare(v);
+sum += sign==='−' ? -k:k;
+if(b.k==='num'&&!bareNum)
+bareNum={sign,text:b.text};
+}
+if(!found&&sum===1&&bareNum)
+found={why:'bare',text:bareNum.text,more:bareNum.sign};
+if(!found&&sum > 1)
+found={why:'two',text:'',more:''};
+return sum
+})(top);
+return found
+}
 function notices(t){const a=asked(t);
 if(!a)
 return null;
@@ -5850,7 +5881,7 @@ if(!c.bare&&c.trees.length > 1&&/\d,\d/.test(own)&&(own.includes(';')||(isBare(c
 break
 }
 }
-return{list,apart,thousands:list&&m ? m[1]:'',calls:called,angle,pi,root,many,mixed,cold:tooCold(of)}
+return{dates:/\d{4}[-/]\d|today|now|tomorrow|yesterday/.test(t)? dateFault(of):null,list,apart,thousands:list&&m ? m[1]:'',calls:called,angle,pi,root,many,mixed,cold:tooCold(of)}
 }
 const LOOKS={'θ':'heaviside','δ':'dirac','φ':'totient','σ':'','τ':'','μ':'','λ':'','ζ':'','ψ':'','β':''};
 function readings(t){const word=wordForName(t);

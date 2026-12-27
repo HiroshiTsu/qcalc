@@ -194,9 +194,38 @@ function tooCold(n0: Tree): boolean {
   const u = p.x[1].v, v = bare(p.x[0].v), w = v.k === 'neg' ? bare(v.x) : v;
   return (n.k === 'neg') !== (v.k === 'neg') && w.k === 'num' && u.k === 'name' && u.as !== 'own' && hasZero(u.name) && decIs(parseDec(w.text), '>', parseDec(/[Ff℉]/.test(u.name) ? '459.67' : '273.15')!);
 }
-/** What is worth a line under the answer. cold: a temperature below absolute zero; list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
+// a date written as one, 2026-12-31, "2026-12-31T18:30" or today: its year, month and day, or [] for today; null: no date
+function dateOf(n: Tree): readonly string[] | null {
+  if (n.k === 'name') return n.as === 'word' && /^(?:today|tomorrow|yesterday|now)$/.test(n.name) ? [] : null;
+  const d = n.k === 'date' || n.k === 'text' ? /^"(\d{4})-(\d{1,2})-(\d{1,2})(?:T[\d:.]+)?"$/.exec(n.text) : null;
+  return d && d.slice(1);
+}
+/** What is wrong with the dates of an expression (feature/next-43): none: a day that the calendar has not (2026-02-30: the last one of that month is the 28th), which the engine leaves as a text;
+ * bare: a number without a unit added to a date (2026-12-27 + 45), left as it is too; two: two dates added, which the engine answers with a date of the year 4053 */
+export type DateFault = { readonly why: 'none' | 'bare' | 'two'; readonly text: string; readonly more: string };
+function dateFault(top: Tree): DateFault | null {
+  let found: DateFault | null = null;
+  // how many dates it is: 1 for a date and a date + 3 days, 0 for a time, a number or the days between two dates
+  (function dates(n: Tree): number {
+    const d = dateOf(n);
+    if (d) {
+      const y = Number(d[0]), m = Number(d[1]), last = m === 2 ? (y % 4 || (!(y % 100) && y % 400) ? 28 : 29) : [4, 6, 9, 11].includes(m) ? 30 : 31; // num-ok: index (the days of a month)
+      if (d.length && !found && m >= 1 && m <= 12 && Number(d[2]) > last) found = { why: 'none', text: d[0] + '-' + d[1].padStart(2, '0') + '-' + d[2].padStart(2, '0'), more: d[0] + '-' + d[1].padStart(2, '0') + '-' + String(last) }; // num-ok: index
+      return 1;
+    }
+    if (n.k === 'group') return dates(n.x);
+    if (n.k !== 'sum') { parts(n).forEach(dates); return 0; }
+    let sum = 0, bareNum: { sign: string; text: string } | null = null;
+    for (const { sign, v } of n.x) { const k = dates(v), b = bare(v); sum += sign === '−' ? -k : k; if (b.k === 'num' && !bareNum) bareNum = { sign, text: b.text }; }
+    if (!found && sum === 1 && bareNum) found = { why: 'bare', text: bareNum.text, more: bareNum.sign };
+    if (!found && sum > 1) found = { why: 'two', text: '', more: '' };
+    return sum;
+  })(top);
+  return found;
+}
+/** What is worth a line under the answer. dates: a day that is not in the calendar, 2026-12-27 + 45; cold: a temperature below absolute zero; list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
  * right after it, not xy²(3)); angle: sin(30); pi: sin(π/6); root: (−8)^(1/3); many: 5!!, (n)!!!; mixed: 1 (1/2) is 1 × 1/2, and 1½ is typed 1 + 1/2 (D-197) */
-export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly pi: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly mixed: readonly [string, string] | null; readonly cold: boolean };
+export type Notice = { readonly dates: DateFault | null; readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly pi: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly mixed: readonly [string, string] | null; readonly cold: boolean };
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
@@ -233,7 +262,7 @@ export function notices(t: string): Notice | null {
     const own = c.text.slice(c.named.length + 1, -1).replace(/\([^()]*\)|\[[^\]]*\]/g, '0');
     if (!c.bare && c.trees.length > 1 && /\d,\d/.test(own) && (own.includes(';') || (isBare(c.name) && !takingOf(c.name)))) { apart = { name: c.named || c.text.split('(')[0], n: c.trees.length }; break; }
   }
-  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, mixed, cold: tooCold(of) };
+  return { dates: /\d{4}[-/]\d|today|now|tomorrow|yesterday/.test(t) ? dateFault(of) : null, list, apart, thousands: list && m ? m[1] : '', calls: called, angle, pi, root, many, mixed, cold: tooCold(of) };
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was

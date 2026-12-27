@@ -294,7 +294,7 @@
     if (N.cold) notes.push(Bridge.tooColdText()); // ((2.3.0, NG-755) −300 °C to K was −26.85 K with no word)
     return notes;
   };
-  async function inputNotes(expr0, opts) {
+  async function inputNotes(expr0, opts, done) {
     const N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     if (!N) return [];
     const notes = Bridge.plainNotes(N);
@@ -344,6 +344,11 @@
       if (da) notes.push(engineOpts.shown().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
         : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
+    // (feature/next-43) a day that is not in the calendar; and, after = (the unit may still be typed), 2026-12-27 + 45 and two dates added
+    const dd = N.dates;
+    if (dd && (done || dd.why === 'none')) notes.push(dd.why === 'none' ? trf('t.there-is-no-in-the-calendar.53eef4', 'There is no {0} in the calendar: the last day of that month is {1}', '{0} という日はありません。その月の最後の日は {1} です', dd.text, dd.more)
+      : dd.why === 'bare' ? trf('t.add-a-unit-to-the-number.83dfb7', 'Add a unit to the number: {0} {1} days', '数に単位を付けてください：{0} {1} 日', dd.more, displayText(dd.text))
+        : tr('t.two-dates-cannot-be-added.0d5217', 'Two dates cannot be added. The days between them: put − instead of +', '日付と日付は足せません。間の日数は、+ を − に変えると出ます'));
     // ((2.3.1, S-29) the other way round, sin(π/6) with degrees set)
     if ((opts || engineOpts.shown()).angle === 'deg' && N.pi) notes.push(trf('t.angle-in-degrees-is-of.439665', 'Angle in degrees: {0} is of {1} degrees. For radians, type ({1}) rad', '角度は度です。{0} の {1} は、ラジアンではなく度として計算しました。ラジアンなら ({1}) rad と書いてください', ...N.pi));
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
@@ -371,7 +376,7 @@
   async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr, typeof done === 'string' ? done : '')); } catch (e) { notes = []; } // (NG-104)
+    try { notes = await inputNotes(expr, opts, done); if (done) notes = notes.concat(await Bridge.wordNotes(expr, typeof done === 'string' ? done : '')); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);

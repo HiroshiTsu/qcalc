@@ -183,3 +183,13 @@ test('EQ2 the equations of multisolve in another order, the letters as they are'
   assert.equal(otherOrders('multisolve([a = 1, b = 2, c = 3, d = 4, x = 5], [a, b, c, d, x])').length, 23);
   assert.deepEqual([otherOrders('solve(x = 2)'), otherOrders('2 + 3')], [[], []]);
 });
+
+// (feature/next-43) a day that is not in the calendar, a number without a unit added to a date, two dates added: until then "2026-02-30" + 1 d, "2026-12-27" + 45 and 4053-01-28 stood there without a word
+test('notices: the dates', () => {
+  const D = (t: string) => { const d = notices(t)!.dates; return d && [d.why, d.text, d.more].join(' '); };
+  assert.deepEqual(['2026-02-30 + 1 day', '2025-02-29', '2026/2/29 + 1 week', '1900-02-29', '2026-06-31 − today', 'days(2026-01-01, 2026-04-31)', '"2026-02-30T10:00" + 1 h', '2026-02-30 + 5'].map(D),
+    ['none 2026-02-30 2026-02-28', 'none 2025-02-29 2025-02-28', 'none 2026-02-29 2026-02-28', 'none 1900-02-29 1900-02-28', 'none 2026-06-31 2026-06-30', 'none 2026-04-31 2026-04-30', 'none 2026-02-30 2026-02-28', 'none 2026-02-30 2026-02-28']);
+  assert.deepEqual(['2026-12-27 + 45', '2026-12-27 − 5', '45 + 2026-12-27', 'today + 10', '(2026-12-27 + 3 days) + 5', '2026-12-27 + (5)'].map(D), ['bare 45 +', 'bare 5 −', 'bare 45 +', 'bare 10 +', 'bare 5 +', 'bare 5 +']);
+  assert.deepEqual(['2026-12-27 + 2026-01-01', 'today + 2026-01-01 + 3 days'].map(D), ['two  ', 'two  ']);
+  assert.deepEqual(['2024-02-29 + 1 year', '2000-02-29', '2026-12-31', '2026-12-27 + 45 days', '2026-12-27 − 2026-01-01', '2026-12-27 − 2026-01-01 + 1 day', '2026-12-27 + 1 month − 2026-01-01', '(2026-12-27 − 2026-01-01) / 7', '2026-12-27 + n', '2026 - 12', '2026/12/27/2 + 5', '"abc" + 5', '1:30 + 5'].map((t) => { const n = notices(t); return n && n.dates; }), Array(13).fill(null));
+});
