@@ -14,4 +14,9 @@
 7. 再発防止試験：core/test/localwords.test.ts の WD1（止める文 45 前後と、今までどおり読む文）、tests/ui/test-stray231.js（SY01・SY02）。
 8. 効果確認：この枝の画面（模擬の PC、実エンジン）で上の文がどれも値を出さない。localwords.test 32、npm test 677、words-lang.cjs（212,144 で違い 0）、words-signs.cjs（違い 0）、test-stray231 3/3、test-wordslang231 7/7、ratchet、typecheck（6.0.3）、check:core が合格。流していない：全体試験、実機。
 9. 残存リスク：利用者が自分で決めた名前と、関数の名前（スペイン語の sin ＝「〜なしで」、Si、tan、total）は今までどおり読む。`2 mil 500` 型は SC-1（fix/scales-231）が直す。大文字の 1 字など（5 A dólares）は断る。
-- 合流：fix/scales-231（SC-1）とは、試験 2 つ（core/test/localwords.test.ts の末尾、tests/ci/ui-walk.sh）で両方の追加がぶつかる。両方残す。core/src は自動で合う。
+
+## 合流（2026-12-28 00:15）
+
+- fix/scales-231 = 6cb437421（QCalc実装6、SC-1・SC-2・PT-2。中に names-231 = 02f2b612）を合わせた。`o dólar em reais`・`a hora em minutos` は 1 つの物として読み、`三千五`（中国語）は 3500 と読む（どちらも実装6 の決め方。上の WD-1 の説明のうち、この 2 つは「断る」から「読む」に変わった）。
+- 合わせて見つけた物：PT-2 で `a hora` が語になったため、`10 dólares a hora` が 10 $·h（正しくは 1 時間あたり）になる。単位のすぐ後の `um・uma・o・a` は語の頭と見ず、断る（localwords.ts の tokens の 2 行）。
+- 合流の後に流した試験：localwords.test、npm test 681、words-lang.cjs（212,144 で違い 0）、test-stray231 3/3、test-scales231 34/34、test-wordslang231 7/7、ratchet、typecheck（6.0.3）、check:core・app・map。core は 540,858 バイト。流していない：全体試験、実機、check.yml のほかの段。

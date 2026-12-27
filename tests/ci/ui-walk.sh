@@ -73,6 +73,8 @@ ui hiddenwide231
 ui copythird231
 ui priceper231
 ui stray231
+# ((2.3.1, SC-1, PT-1) 1 juta 200 ribu, 2 mil 500: one number; um dólar em reais)
+ui scales231
 ui histundo231
 # ((2.3.1, WA-5) what "saved" is said of, also when the page was loaded again while the picker was open)
 ui savedwhat231
