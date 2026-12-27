@@ -11,7 +11,7 @@ const UNIT = { en: ' digits', ja: ' 桁', es: ' cifras', 'pt-BR': ' dígitos', d
 const DIGITS = { k: 'digits', c: 7, pro: 1 }, TOOLS = { k: 'subnet', t: 'tools', c: 8 };
 const K = {
   it: { p: [Object.assign({}, TOOLS, { c: 1 }), DIGITS, { k: 'bases', c: 2 }, { k: 'circuit', c: 8 }, { k: 'karnaugh', c: 4 }, { k: 'regex', c: 5 }, { k: 'compl', c: 6 }, { main: 1 }], big: 'subnet' },
-  cad: { p: [{ k: 'dxf', c: 1, pro: 1 }, { k: 'step', c: 7, pro: 1 }, { k: 'profile', c: 3, pro: 1 }, { k: 'solid', c: 2 }, { k: 'protractor', c: 4 }, { main: 6 }, DIGITS, { main: 1 }], big: 'step' },
+  cad: { p: [{ k: 'dxf', c: 1, pro: 1 }, { k: 'step', c: 7, pro: 1 }, { k: 'profile', c: 3, pro: 1 }, { k: 'solid', c: 2 }, { k: 'protractor', c: 4 }, { main: 6 }, { main: 3 }, { main: 1 }], big: 'step' },
   add: { p: [Object.assign({ n: 7 }, DIGITS), Object.assign({ n: 8 }, TOOLS)] } };
 const D = {
   'en-US': { lang: 'en', big: { it: [['Subnet and', 'IT calculator'], 'Binary · truth tables · regex'], cad: [['Measure', 'CAD files'], 'DXF · STEP · STL with QCalc Pro'] }, p: {

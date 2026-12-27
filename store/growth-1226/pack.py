@@ -24,8 +24,8 @@ for l in get(PIC, f'{DIR}/alt-texts.md').decode().split('\n'):
     if l.startswith('## '): k = l[3:].strip(); alts[k] = {}
     elif l.startswith('- ') and k: n, t = l[2:].split('：', 1); alts[k][n] = t
 films = []
-# (the pictures of the tablets: 1, 2, 3, 5 and 6 of the telephone, the answer used by its number, and since D-202 the 7 and 8 of the telephone)
-EIGHT = subprocess.run(['git', 'cat-file', '-e', f'{PIC}:{DIR}/ja/t7-8.jpg'], capture_output=True).returncode == 0; TAB = ['1', '2', '3', '5', '6', 'タブレットの 6', '7', '8'] if EIGHT else ['1', '2', '3', '5', '6', '7']
+# (the pictures of the tablets: 1, 2, how many sales, 5, 6 and 3 of the telephone, and since D-202 its 7 and 8)
+EIGHT = subprocess.run(['git', 'cat-file', '-e', f'{PIC}:{DIR}/ja/t7-8.jpg'], capture_output=True).returncode == 0; TAB = ['1', '2', 'タブレットの 3', '5', '6', '3', '7', '8'] if EIGHT else ['1', '2', '3', '5', '6', '7']
 for i, (l, pics, film, words) in enumerate(L):
     d = os.path.join(OUT, f'{i + 1:02d}-{l}'); p = re.split(r'^@(\w+)\n', (get(TEXT, f'store/texts-1226/text/{l}.txt').decode() if words else ''), flags=re.M); t = {x: y.strip('\n') for x, y in zip(p[1::2], p[2::2])}
     for n, (x, m) in enumerate(LIMIT.items() if words else []):
