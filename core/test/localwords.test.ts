@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
+import { UNREAD, localExpr, oneAmount, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
@@ -206,4 +206,46 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
     }
     assert.equal(text('2 of'), '2*o__v*f');
   } finally { useDefined(null); }
+});
+
+// (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
+const STRAY: Record<string, readonly string[]> = {
+  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 dólares o quilo', '10 reais a hora', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
+  es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
+  fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
+  ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']
+};
+// and what is read as before
+const KEPT: Record<string, readonly (readonly [string, string])[]> = {
+  'pt-BR': [['um dólar em reais', 'USD to BRL'], ['quanto é o dólar em reais', 'USD to BRL'], ['sin 5 graus', 'sin 5 deg'], ['quanto é 5 dólares em reais', '5 USD to BRL'], ['10 reais por hora', '10 BRL/h']], es: [['5 dólares en euros', '5 USD to EUR'], ['total 5 metros en cm', 'total 5 m to cm'], ['3 km y 2 m', '3 km + 2 m']],
+  de: [['3 Tausend minus 5', '3 thousand minus 5']], ko: [['3만5천', '35000'], ['5달러를 원으로', '5 USD to KRW']], 'zh-TW': [['3千5', '3500'], ['一百五十', '150'], ['三千五', '3500'], ['2萬5千美元', '25000 USD'], ['一美元換成日圓', '1 USD to JPY']], ja: [['3千5百', '3500'], ['三千五', '3005'], ['二万五千', '25000'], ['三メートルをcm', '3 m to cm']]
+};
+test('WD1: a word that is a unit by chance is left to the tree, which names what it does not know', () => {
+  try {
+    for (const [lang, l] of Object.entries(STRAY)) { useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(/^(?:ja|ko|zh-TW)$/.test(lang) ? r === '' : r === '' ? lang !== 'de' : r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); } }
+    for (const [lang, l] of Object.entries(KEPT)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
+test('LW14 (SC-1) a number in words of size is one number: 1 million 200 thousand is 1200000, not their product', () => {
+  for (const [t, want] of [['1 million 200 thousand', '1200000'], ['2 thousand 500', '2500'], ['2 million 500 thousand + 3', '2500000 + 3'], ['1 billion 200 million 300 thousand 400', '1200300400'], ['2E9 500 million', '2500000000'], ['15% of 2 thousand 500', '15% of 2500'], ['2 thousand 500 m to km', '2500 m to km'], ['(2 thousand 5)/3', '(2005)/3']]) assert.equal(oneAmount(t!), want, t);
+  for (const t of ['5 million', '2 thousand × 500', '2 thousand 500^2', '2.5 million 3', '3 thousand 2 million', '2 thousand 1000', 'x thousand 500', '2 thousand sin(3)', '2 thousand 500 thousand', '2E9 + 3', '5 3', '2 thousand 500.5', '1,2 million 500']) assert.equal(oneAmount(t), t, t);
+  try {
+    for (const [lang, t, want] of [['es', '1 millón 200 mil', '1200000'], ['es', '2 mil 500 por 3', '2500 × 3'], ['pt-BR', 'um milhão 200 mil', ''], ['id', '1 juta 200 ribu', '1200000'], ['fr', '2 mille 500', '2500'], ['de', '2 Milliarden 500 Millionen', '2500000000'], ['it', '2 milioni 500 mila', '2500000']] as const) { useWords(wordsOf(lang)); const e = localExpr(t); if (want) assert.equal(oneAmount(e), want, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
+test('LW15 (SC-2) the numbers of Chinese and Japanese: the last digit is of the place below in Chinese; digits beside each other are no longer number', () => {
+  try {
+    useWords(wordsOf('zh-TW'));
+    for (const [t, want] of [['一百二加3', '120 + 3'], ['三千五加1', '3500 + 1'], ['一萬二加3', '12000 + 3'], ['3萬5加1', '35000 + 1'], ['十二加1', '12 + 1'], ['一百二十加1', '120 + 1'], ['二十五加1', '25 + 1'], ['五百二十三加1', '523 + 1'], ['3萬5千加1', '35000 + 1'], ['三千五百加1', '3500 + 1']]) assert.equal(localExpr(t!), want, t);
+    for (const t of ['4百1十7加1', '7十萬加1', '8千6百6十8加1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ja')); for (const t of ['3千5足す1', '8百8十9足す1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ko')); assert.equal(localExpr('3만 5천 더하기 1'), '35000 + 1');
+  } finally { useWords(null); }
+});
+test('LW16 (PT-2) o dólar, a hora in Portuguese are one of it, not bytes or ares of it; an a of the user is that a', () => {
+  try {
+    useWords(wordsOf('pt-BR'));
+    for (const [t, want] of [['o dólar em reais', 'USD to BRL'], ['a hora em minutos', 'h to min'], ['um dólar em reais', 'USD to BRL']]) assert.equal(localExpr(t!), want, t);
+    useDefined(() => ['a'], () => false, () => null); assert.ok(!/^m/.test(localExpr('a metros em cm')), localExpr('a metros em cm')); assert.equal(localExpr('a raiz de 16'), '√(16)');
+  } finally { useDefined(null); useWords(null); }
 });

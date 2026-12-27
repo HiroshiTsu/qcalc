@@ -8367,7 +8367,7 @@ break;
 }
 for(;ends.length;ends.pop()){const w=t.slice(i,ends[ends.length - 1]),is=spelt(w)? words.get(w.toLowerCase()):undefined;
 if(is)
-return(w.includes(' ')? w.split(' ').some((x)=>own(x)? x.length > 1:ownFunction(x)):mine(w))? null:{n:w.length,is};
+return(w.includes(' ')? w.split(' ').some((x)=>own(x)? x.length > 1||is[0]==='unit':ownFunction(x)):mine(w))? null:{n:w.length,is};
 }
 return null
 }
@@ -8379,10 +8379,16 @@ continue
 }
 big.lastIndex=i;
 const f=/\p{L}/u.test(t[i])? wordsAt(t,i):null,p=out[out.length - 1],w=f&&((f.is[0]==='lead'&&t[i + 1]===' '&&own(t[i])&&!!p&&p.k!=='op'&&p.k!=='lead'&&!/^[-+−×÷*/^=(,;]$/.test(p.v))||(/^pie$/i.test(t.slice(i,i + f.n))&&!(p&&((p.k==='num'&&sp)||(p.local&&p.k==='op')||p.v==='/')))||(t[i + f.n]==='('&&/^(?:unit|post)$/.test(f.is[0])))? null:f;
-const n=!w&&glued&&big.exec(t),v=n ? jaNumber(n[0].replace(/ /g,'').replace(/[^\d.]/g,(c)=>glued.get(c)||c)):'';
+const n=!w&&glued&&big.exec(t),v=n ? gluedNumber(n[0].replace(/ /g,'')):'';
 if(n&&v){out.push({k:'num',v,sp,local:!/^\d+$/.test(n[0])});
 i += n[0].length;
 sp=false;
+continue
+}
+const art=w&&w.is[0]==='unit'&&p&&(p.k==='unit'||p.k==='num')?(p.k==='unit' ? /^(?:um|uma|o|a) /i:/^[oa] /i).exec(t.slice(i,i + w.n)):null;
+if(art){out.push({k:'name',v:art[0].trim(),sp});
+i += art[0].length;
+sp=true;
 continue
 }
 if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true});
@@ -8399,6 +8405,31 @@ sp=false
 }
 return out
 }
+const SIGNS=/^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i;
+const chance=(x)=>!!x&&!x.local&&(x.k==='name'||x.k==='unit')&&/^\p{L}+$/u.test(x.v)&&!/^(?:ans|[xz])$/i.test(x.v)&&!SIGNS.test(x.v)&&!mine(x.v)&&!meaningOf(x.v,'(').is.startsWith('function');
+const UNREAD='ʼ';
+function stray(l,i){const x=l[i],a=l[i - 1],b=l[i + 1],c=l[i + 2];
+if(!b)
+return false;
+if(x.k==='unit'&&x.local&&b.k==='unit'&&b.local&&glued)
+return /^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v)&&!BIG.test(x.v);
+if(!chance(x)||!b.sp)
+return false;
+const next=b.k==='num'||(b.k==='unit'&&!!b.local);
+if(!a||a.v==='what')
+return next||((chance(b)||(x.v.length > 1&&b.k==='name'&&!b.local&&chance(x)))&&!!c&&c.sp&&c.k==='num');
+if(!x.sp||!next)
+return false;
+if(a.k==='num')
+return /^[aeouy]$/i.test(x.v)||(x.v.length > 1&&!BIG.test(x.v)&&b.k==='unit'&&/^(?:[A-Z]{3}|\p{Sc})$/u.test(b.v));
+return a.v==='to' ? b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))
+}
+function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
+if(!m)
+return of(t);
+const a=of(m[1]),below={百:10n,千:100n,萬:1000n,億:10000000n}[m[2]];
+return /^\d+$/.test(a)? String(BigInt(a)+ BigInt(of(m[3]))* below):''
+}
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
 if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
@@ -8407,6 +8438,9 @@ const l=tokens(t.replace(/[¿?？]/g,' ').trim());
 if(l)
 l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
+const odd=l ? l.findIndex((_,i)=>stray(l,i)):-1;
+if(odd >= 0)
+return !glued&&l.some((x)=>x.local&&x.k!=='op')? l[odd].v + UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
 let out='',told=false,from=0;
@@ -8480,6 +8514,8 @@ for(let i=0;i < l.length;i++){const x=l[i],a=l[i - 1],b=l[i + 1],sp=x.sp||(!!a&&
 at.push(out.length);
 if(x.local&&x.v!=='what'&&(x.v!=='to'||glued)&&x.k!=='unit')
 told=true;
+if(x.k==='num'&&a&&a.k==='num'&&(x.local||a.local))
+return '';
 if(x.k==='num'||x.k==='name'){put('',sp);
 from=out.length
 }
@@ -8633,7 +8669,20 @@ return told&&!shut.length ? out:''
 function toldOf(t,comma=true){const e=localExpr(t)||t;
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))
 }
-return Object.freeze({useWords,localExpr,toldOf})
+const PLACES=Object.freeze({thousand:3,million:6,billion:9,trillion:12});
+function oneAmount(t){if(!/\d(?: +(?:thousand|million|billion|trillion)|E(?:9|12) )/i.test(t)||Object.keys(PLACES).some((w)=>own(w)))
+return t;
+return t.replace(/(?<![\p{L}\p{N}_.,^])(\d{1,6})(?: +(thousand|million|billion|trillion)|E(9|12))((?: +\d{1,6}(?:(?: +(?:thousand|million|billion|trillion)|E(?:9|12))(?![\p{L}\p{N}_(])|(?![\p{L}\p{N}_.,^!²³⁰-⁹]| *(?:thousand|million|billion|trillion|\^|!))))+)/giu,(all,n,w,e,rest)=>{let places=w ? PLACES[w.toLowerCase()]:Number(e),sum=BigInt(n)* 10n ** BigInt(places);
+for(const m of rest.matchAll(/ +(\d+)(?: +(thousand|million|billion|trillion)|E(9|12))?/gi)){const at=m[2]? PLACES[m[2].toLowerCase()]:m[3]? Number(m[3]):0,v=BigInt(m[1])* 10n ** BigInt(at);
+if(places===0||v >= 10n ** BigInt(places)||v===0n)
+return all;
+sum += v;
+places=at
+}
+return String(sum)
+})
+}
+return Object.freeze({useWords,UNREAD,localExpr,toldOf,oneAmount})
 })();
 // ---- core/src/native.ts
 core.native=(function(){const answer=Object.freeze({how:'answer'}),say=Object.freeze({how:'say'});
