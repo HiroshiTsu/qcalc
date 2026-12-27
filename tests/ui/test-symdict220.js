@@ -17,8 +17,9 @@
 //   SD--  no page errors
 // Before S3 (feature/symbols-d054 0d06e15, the data only): there is no level Symbols in Learn: SD01 fails and the test stops.
 // Usage: node test-symdict220.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
 let passed = 0, failed = 0;

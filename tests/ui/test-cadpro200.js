@@ -9,8 +9,9 @@
 //   CP05 the limits: a file of more than 64 MB refused before it is read; the note of the tools whose values may be used for work
 //   CP06 German at 360 px, dark, text 200 %: the trial line and the Pro sheet, nothing wider; no page errors
 // Usage: node test-cadpro200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

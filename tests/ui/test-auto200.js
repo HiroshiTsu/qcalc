@@ -16,11 +16,12 @@
 //   AU11 Play: one step every 0.5 s, the state and the arrow lit, a dot along the arrow, the log growing (the review of 12-06, 10)
 //   AU--  no page errors
 // Usage: node test-auto200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { seedOf, seedPage } = require('../lib/seeded.js');
 const SEED = seedOf('auto200');
 const { execFileSync } = require('child_process');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

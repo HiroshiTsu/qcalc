@@ -10,8 +10,9 @@
 //   IL07 (32) PID: set point −1 gives the overshoot and the rise time of +1 (4.285 %, 2.69 s)
 //   IL08 (33) IPv6 [2001:db8::1]:8080 (the port), a port over 65535 said; EST, IST, CST, CDT read as fixed offsets and said
 //   IL09 German, 360 px, dark, large text: the new notes in German, nothing wider than the screen
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8860/';
+const BASE = ARGS.base(8860);
 const C = counter(), check = C.check;
 const notesOf = (page, sel) => page.evaluate((sel) => Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll(sel || '.it-note')).map((x) => x.textContent), sel);
 (async () => {

@@ -12,9 +12,10 @@
 //        ans of the history of before); its Undo: ans + 1 = 6
 //   TC--  no page errors
 // Usage: node tests/ui/test-toolcsv210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -57,7 +58,7 @@ async function open(browser, history, settings) {
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
     await sleep(1500);
     // ((2.1.0, R6-03) a file written before 2.1 read into an empty history: what it cannot give back is said first, on a sheet with "Add")
-    await page.evaluate(() => { const l = Array.from(document.querySelectorAll('#sheet.open button')); const b = l.find((x) => /in place of the history/.test(x.textContent)) || l.find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const l = Array.from(document.querySelectorAll('#sheet.open button')); const b = l.find((x) => /in place of the history/.test(x.textContent)) || l.find((x) => /Add (?:them|it) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1200);
   };
   H.enter = async (s) => {

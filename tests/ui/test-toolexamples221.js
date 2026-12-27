@@ -11,10 +11,11 @@
 // Not here: the graphs, the CAD models, the ruler and the camera (the manual's lines on them), which have no boxes to fill (their tests: graph-area, solids, cad*200, ar200).
 // Run: node tests/ui/test-toolexamples221.js http://127.0.0.1:PORT/ [--langs en,de,ja | all] [--only TE3|TE4|TE5] [--sec loan,split] [--jobs N]      PYTHON: the python3 that has mpmath
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync } = require('node:child_process');
 const { chromium, sleep, counter, open } = require('./lib-review210.js'), it3 = require('./lib-it3.js'), { TOOLS, walk } = require('./lib-toolnet.js');
-const BASE = (process.env.BASE || (/^http/.test(process.argv[2] || '') && process.argv[2]) || 'http://127.0.0.1:8787/').replace(/\/?$/, '/');
-const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : ''; };
+const BASE = (ARGS.base(8787)).replace(/\/?$/, '/');
+const arg = (k) => ARGS.opt(k, '');
 const ROOT = path.join(__dirname, '..', '..'), LOCALE = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' }, ALL = Object.keys(LOCALE);
 const COMMA = new Set(['de', 'es', 'fr', 'it', 'pt-BR', 'id']), LANGS = arg('--langs') === 'all' ? ALL : arg('--langs') ? arg('--langs').split(',') : ALL, ONLY = arg('--only'), SECS = arg('--sec') ? arg('--sec').split(',') : null, JOBS = Number(arg('--jobs')) || Math.min(4, os.cpus().length);
 const C = counter(), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'toolex-'));

@@ -10,8 +10,8 @@ repository, was lost with its work area). What it runs, each a "job" with its lo
   sanitize  the calculation engine built with the sanitizers of GCC, from its sources, and run (tests/sanitize/ci.sh): on a PC, about an
           hour; only with --only sanitize
 
-A job's count is the sum of its "N passed, M failed" line (the form of the tests of the page), or of its PASS/FAIL lines, or 1 by its
-exit status; a job that ends without either is "STOPPED?". Nothing is counted as passed that did not run.
+A job's count is the sum of its "N passed, M failed" line (the form of the tests of the page), or of its PASS/FAIL lines, or what it says it compared
+(tests/ci/checks.py). A job that checked nothing, or fewer than its row of tests/ci/min-checks.tsv, fails. Nothing is counted as passed that did not run.
 
 Usage, from the root of the repository, with the test server running:
   python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase|engine|sanitize] [--qemu PATH]
@@ -35,27 +35,33 @@ LANG_TESTS = None  # found from the files: those that take a language (or a list
 # ((2.1.0, release/2.1.0, fix/run-all-args) only a test that reads its third argument as a language: test-intervalanswer210 reads the
 # URLs of two simulation servers there (tests/server/lossy_engine.py), and was given "ja", opened as a page, and waited until the time
 # limit (3,246 s); it is given --sim and --simg when they are set, else its URL alone (its simulation parts are then left out by it)
-LANG_ARG = re.compile(r'\b(?:LANG|LANGS|ONLY)\s*=\s*\(?\s*process\.argv\[3\]')
+LANG_ARG = re.compile(r'\bARGS\.lang\(')  # (tests/lib/testrun.cjs: one language. A test with a list, ARGS.langs, runs once with its whole list: given ja and en it had never looked at the other eight)
 EXTRA = {'test-intervalanswer210': ('sim', 'simg'), 'test-names220': ('before',)}  # (names220: the page and the engine of release/2.1.1)
 # ((2.2.1, the full test of d545fd6f) the tests that read their server from BASE (those of lib-invariants.js, review8graph …) get it: until
 # then they went to their own default (8877) and stopped at once (I1, I2-display, I4, K8, review8graph). I3 wants the engine made slow
 # (tests/server/slow_engine.py, as tests/ci/invariants.sh starts it): --slow, or it is left out
-COUNT = [re.compile(r'(\d+) passed, (\d+) failed'), re.compile(r'passed (\d+), failed (\d+)'), re.compile(r'(\d+) pass(?:es)?, (\d+) fail')]
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ci'))
+import checks  # noqa: E402 (tests/ci/checks.py: the count and the least number of each)
 
 
-def count(text, code):
-    for rx in COUNT:
-        m = rx.findall(text)
-        if m:
-            p, f = sum(int(x[0]) for x in m), sum(int(x[1]) for x in m)
-            return p, f, 'OK' if code == 0 or f > 0 else 'EXIT %d' % code
-    p = len(re.findall(r'^\s*PASS\b', text, re.M))
-    f = len(re.findall(r'^\s*FAIL\b', text, re.M))
-    if p or f:
-        if code != 0 and f == 0:
-            f = 1
-        return p, f, 'OK' if code == 0 else 'EXIT %d' % code
-    return (1, 0, 'EXIT 0') if code == 0 else (0, 1, 'STOPPED? exit %d' % code)
+def count(text, code, name=''):
+    """What a job did: (passed, failed, state). ((2.3.2, fix/more-5c-231) a job that ended with 0 and checked nothing was "1 passed"; now it fails, and one that checked fewer than its row "job <name>" of
+    tests/ci/min-checks.tsv too; a row "-": judged by its exit status)"""
+    n, f, skipped = checks.count(text)
+    low = checks.rows().get('job ' + name, 1)
+    if code != 0:
+        return (n - f, f or 1, 'EXIT %d' % code) if n else (0, 1, 'STOPPED? exit %d' % code)
+    if f:
+        # (a fault known in a variant is a line FAIL with "[known: …]" in a test that ends with 0: tests/ui/lib-invariants.js)
+        known = len(re.findall(r'^\s*FAIL\b.*\[known:', text, re.M))
+        return n - f, f - min(f, known), 'OK'
+    if low == '-':
+        return n or 1, 0, 'EXIT 0'
+    if not n:
+        return 0, 1, 'NOTHING CHECKED'
+    if n + skipped < low:
+        return n, 1, 'ONLY %d OF %d' % (n + skipped, low)
+    return n, 0, 'OK'
 
 
 def run(job, out):
@@ -69,7 +75,7 @@ def run(job, out):
         text, code = (e.stdout or b'').decode('utf-8', 'replace') + '\n[stopped by the time limit %d s]\n' % limit, 124
     with open(log, 'w', encoding='utf-8') as f:
         f.write('$ ' + cmd + '\n' + text)
-    p, f, state = count(text, code)
+    p, f, state = count(text, code, name)
     fails = [l[:200] for l in text.splitlines() if re.match(r'^\s*FAIL\b', l)][:20]
     if state != 'OK' and not fails and not (p and not f):  # (no FAIL line: how it ended, 'EN-against-old-settings STOPPED? exit 1' said nothing of what differed)
         fails = [l[:300] for l in text.splitlines() if l.strip()][-60:]
@@ -150,6 +156,7 @@ def main():
             ('EN-against-old-settings', 'sh tests/reading/old220.sh /tmp/qcalc-old220s && node tests/reading/against-old.cjs /tmp/qcalc-old220s --texts table --jobs 4 --set comma,deg,gra,base2,base8,base16 && node tests/reading/against-old.cjs /tmp/qcalc-old220s --texts table --part 1/4 --jobs 4 --set decimal,exact,fraction,combined,sci,eng,digits,digits40,places,alwaysexact,approx', {}, root, 5400), # (2.2.1, NG-725: the same with other settings)
             ('EN-screen-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220w && node tests/reading/screen-old.cjs /tmp/qcalc-old220w --part 1/5 --jobs 4 --minutes 9 --show 200', {}, root, 1200), # (2.2.1, the reviewer 12-24 04:37: the field, "=", ans, #n, M+ and a line edited on the screen itself, beside 2.2.0 and beside the functions in Node)
             ('EN-against-saved', 'sh tests/reading/old220.sh /tmp/qcalc-old220k && node tests/reading/against-old.cjs /tmp/qcalc-old220k --texts table --saved --jobs 4', {}, root, 3600), # (2.2.1, NG-725: the lines, functions and values that 2.2.0 kept)
+            ('EN-own-since', 'd=$(mktemp -d) && git archive origin/release/2.3.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C "$d" && node tests/reading/own-since.cjs "$d"', npath, root, 3600), # (2.3.2: no job had run it: a name the user made in the version before means the same)
             ('EN-doors-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/doors-old.cjs /tmp/qcalc-old220', npath, root, 3600), # (2.2.1, NG-337: pasted, shared, typed by the keys, edited, spoken, in the page of both versions)
             ('EN-unit-prefixes', 'node tests/reading/unit-prefixes.cjs', {}, root, 3600), # (2.2.1, NG-403: every unit with every prefix, the engine and the page)
             ('EN-function-forms', 'node tests/reading/function-forms.cjs --every 1 && node tests/reading/function-forms.cjs --every 1 --deg', {}, root, 14400), # (2.2.1, NG-412 to NG-415: every function in every form)
@@ -166,15 +173,23 @@ def main():
     if o.only in ('', 'ui'):
         # ((2.2.1) the server with Giac, for the tests that leave a part out without it (i1-noeffects, giacrefused221, giactext221): --giac)
         giac = {'GIAC_BASE': o.giac} if o.giac else {}
+        with open('tests/ci/not-run.tsv', encoding='utf-8') as t:  # (each with why)
+            not_run = {l.split('\t')[0] for l in t if l.strip() and not l.startswith('#')}
         for f in sorted(glob.glob('tests/ui/test-*.js')):
             src = open(f, encoding='utf-8').read()
             name = os.path.basename(f)[:-3]
+            if f in not_run:
+                continue
             if name == 'test-i3-lastwins':
                 if o.slow or o.list: jobs.append(('UI-' + name, 'node %s' % f, {'BASE': o.slow}, root, o.limit))
                 continue
             if name in EXTRA:
                 more = ' '.join(getattr(o, k) for k in EXTRA[name] if getattr(o, k))
                 jobs.append(('UI-' + name, 'node %s %s %s' % (f, o.url, more), {}, root, o.limit))
+                continue
+            if name == 'test-upgrade221':  # (the data of each older version kept in tests/compat: until 2.3.2 only that of 2.2.0 was run here)
+                for v in ('2.2.0', '2.2.1', '2.3.0'):
+                    jobs.append(('UI-' + name + ('' if v == '2.2.0' else '-from-' + v), 'node %s' % f, {'FROM': v}, root, o.limit))
                 continue
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:

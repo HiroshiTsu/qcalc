@@ -8,11 +8,12 @@
 //   PC05 German (decimal comma): 44,1 kHz is read; the answers with a comma (10,584 MB); dark, 360 px, large text: nothing wider than the screen
 //   PC--  no page errors
 // Usage: node test-pcm200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { rng, seedOf } = require('../lib/seeded.js');
 const SEED = seedOf('pcm200'), rnd = rng(SEED);
 const { execFileSync } = require('child_process');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

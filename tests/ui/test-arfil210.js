@@ -13,8 +13,9 @@
 //   AF05 the 10 languages: the two rows of Settings and the row's new reasons in the language (none left in English); Japanese as written
 //   AF--  no page errors
 // Usage: node tests/ui/test-arfil210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const EN = {
   fil: 'AR measuring: draw the camera picture with Filament', fps: 'AR measuring: show the frames per second',

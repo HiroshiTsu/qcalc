@@ -9,8 +9,9 @@
 //   IX05 the practice panel: an IT topic chosen, a wrong answer gives the hint, the answer shown and typed is right, Steps opens the tool
 //   IX06 German at 360 px, dark, text 200 %: the index, Learn and the practice problems, nothing wider; no page errors
 // Usage: node test-itmath200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 let id = 0;
 // the engine of the dev server: a decimal (the part after ≈ when there is one)

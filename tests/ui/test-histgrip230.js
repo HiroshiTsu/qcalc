@@ -9,9 +9,11 @@
 //   HG07 the history has another color than the keys and the field (light, dark); its small text at 4.5:1 at least
 //   HG08 while lines are chosen the drum ends above the bar with the sum; the line chosen is seen
 //   HG09 let go in motion it runs on and comes to rest; a touch stops it and puts nothing in
+//   HG10 on the screen Convert, on a small phone, it is as high as the history
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-histgrip230.js [url]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const LINES = ['1980 × 3', '5940 + 10%', '6534 ÷ 4', '√(2) + 1', '12.5 × 8', '365 × 24', '1200 × 0.85', '3 km to mi', '48000 ÷ 12', '2^10', '150 × 6', '99 × 7', '7^2', '80 × 12', '15 × 15', '1000 ÷ 8'];
 (async () => {
   const C = counter(), b = await chromium.launch();
@@ -94,6 +96,11 @@ const LINES = ['1980 × 3', '5940 + 10%', '6534 ÷ 4', '√(2) + 1', '12.5 × 8'
     await q.H.ctx.close();
   }
   C.check('HG07', 'a color of its own, readable', tone.every((t) => String(t.h) !== String(t.keys) && String(t.h) !== String(t.entry) && t.small >= 4.5 && t.no >= 4.5), tone);
+  // (GP-1, 2.3.2: the pane of Conversion watches the size of the history too, and had taken the place of the drum, which was 24 px short on a small phone)
+  { const V = await open(b, BASE, C, { w: 320, h: 640, lang: 'ja', store: { keymode: 'conv' } }), p = V.page, two = () => p.evaluate(() => { const g = document.querySelector('.grip').getBoundingClientRect(), h = document.getElementById('history').getBoundingClientRect(); return [g.top, g.height, h.top, h.height].map(Math.round); });
+    await p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(900); const at = await two();
+    await p.setViewportSize({ width: 320, height: 680 }); await sleep(900); const then = await two();
+    C.check('HG10', 'on the screen Convert it is as high as the history, also when that changes', at[1] > 96 && [at, then].every((x) => x[0] === x[2] && x[1] === x[3]) && then[3] > at[3], [at, then]); await V.ctx.close(); }
   C.check('HG--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })();

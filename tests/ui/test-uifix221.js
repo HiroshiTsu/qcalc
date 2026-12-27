@@ -8,11 +8,12 @@
 //   UF08 every material of AR measuring, CAD, the solids and the solid from a profile whole in its box at 360 and 320 px (UL-02)
 //   UF09 "Variables 1" over the field: 48 px to touch (UL-10)
 //   UF06 the sentence that says which part two surfaces enclose stays on the screen (UI-19)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { sleep } = lib;
 const { tap, tool, home } = require('./lib-ui-screens.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 (async () => {
   const C = lib.counter(), browser = await chromium.launch();
   const H = await lib.open(browser, BASE, C, { lang: 'en', w: 360, h: 740 }), p = H.page;

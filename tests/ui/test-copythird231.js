@@ -3,8 +3,9 @@
 //   CT01 "Copy result" of the menu of a line: 1/7, 2 ÷ 3, −1/3; what was copied as two forms before is as before     CT02 the lines selected, copied     CT03 "View whole" of what is typed
 //   CT04 pasted into the field and worked out: the number     CT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-copythird231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const b = await chromium.launch();
   for (const [lang, nf, d] of [['ja', 'dot', (t) => t], ['de', 'comma', (t) => t.replace(/\./g, ',')]]) {

@@ -7,8 +7,9 @@
 //   SW04 the same page: the history, and after a cancel the history again
 //   SW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-savedwhat231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('SW');
+const BASE = ARGS.base(8877), C = counter('SW');
 (async () => {
   const b = await chromium.launch();
   const H = await open(b, BASE, C, { lang: 'en' }), p = H.page;

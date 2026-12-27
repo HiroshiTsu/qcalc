@@ -10,8 +10,9 @@
 //        ≈ 0.9861827 (the engine), Pa(4 %) ≈ 0.6767; Monte Carlo π with seed 1 near π (within 0.05) and the same again with the same seed
 //   PB08 messages (a probability over 1, rows not adding up to 1, a subgroup of 11); German at 360 px, dark, text 200 %: nothing wider; no page errors
 // Usage: node test-prob200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[    ]/g, '');
 const near = (s, want, tol) => { const m = /-?\d+(?:\.\d+)?(?:e-?\d+)?/i.exec(sp(s).replace(/−/g, '-').replace(/×10\^(−?-?\d+)/, 'e$1')); return m && Math.abs(Number(m[0]) - want) <= tol; };

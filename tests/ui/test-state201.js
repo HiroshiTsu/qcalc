@@ -9,9 +9,10 @@
 //   ST05 #2² from the saved line: 2 (the line keeps the engine's exact form √2, 1.16.0 fix/insert-exact)
 //   ST--  no page errors
 // Usage: node tests/ui/test-state201.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, info) {

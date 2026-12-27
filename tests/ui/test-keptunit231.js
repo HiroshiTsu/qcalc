@@ -1,8 +1,9 @@
 // QCalc, the next version (feature/next-20b), GE-2: an approximate value with a unit, kept from a tool, is approximate as #n: the area of a circle of 3 m kept, then #1 × 2, was
 // "= 56.548667764616278292 m²" ("=", with digits that are not known). A value that is exact stays exact (controls: 12 m², 9π without a unit).
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-keptunit231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = { errors: [] };
+const BASE = ARGS.base(8877), C = { errors: [] };
 // the shape, its sizes, the unit, the row kept; what #1 × 2 gives: ≈ or =, and its text
 const T = [['Circle', { r: '3' }, 'm', /^Area/, true, /^56\.5486677646163 m²$/], ['Circle', { r: '3' }, '', /^Area/, false, /^18π ≈ 56\.5486677646163$/], ['Rectangle', { a: '3', b: '4' }, 'm', /^Area/, false, /^24 m²$/]];
 (async () => {

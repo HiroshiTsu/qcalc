@@ -2,8 +2,9 @@
 // three forms (3 + 11%: 333/100 = 3 + 33/100 = 3.33).
 //   NF01 a decimal typed, sums and products of decimals: a decimal; NF02 at most two forms, the fraction and the decimal; NF03 what had its form keeps it (1/3, a unit, a length of time, a total)
 // Run: node tests/ui/test-noteforms.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0; const errors = [];
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 700))); };
 const CASES = [['NF01', { 'g = 10.74': '= 10.74', '2.5': '= 2.5', 'x = 28.17': '= 28.17', '(2.5)': '= 2.5', '1.5 × 2.25': '= 3.375', 'g + 1': '= 11.74' }], ['NF02', { 'a = 11%': '= 11/100 = 0.11', '3 + a': '= 333/100 = 3.33', '10/4': '= 5/2 = 2.5' }],

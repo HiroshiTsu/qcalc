@@ -9,8 +9,9 @@
 //   LO04 equal principal as before (the first and the last month)
 //   LO--  no page errors; no NaN or empty value shown
 // Usage: node tests/ui/test-loan210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 // a decimal text as a fraction [p, q] of BigInts
 const frac = (t) => { const [i, f = ''] = String(t).split('.'); return [BigInt(i + f), 10n ** BigInt(f.length)]; };

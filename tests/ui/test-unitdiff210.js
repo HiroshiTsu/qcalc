@@ -9,8 +9,9 @@
 //   UD06 (J5-02) English "1 less per 1 piece (about 0.05 %)", German "1 weniger pro 1 Stück (etwa 0,05 %)"
 //   UD--  no page errors
 // Usage: node tests/ui/test-unitdiff210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

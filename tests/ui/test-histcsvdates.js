@@ -3,8 +3,9 @@
 //        2026-12-1919:04:00, and #1 × 3 was a number)
 //   HD02 (CS-1) a file of over 1 MB (three answers of 200,000 digits, with their values) is read, with every digit; HD03 one of over 16 MB is refused, with a word
 // Run: node tests/ui/test-histcsvdates.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter } = require('./lib-invariants.js'), { startLines } = require('./lib-histline.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', C = counter('HD'), fs = require('fs');
+const BASE = ARGS.base(8787), C = counter('HD'), fs = require('fs');
 (async () => {
   const b = await chromium.launch();
   const act = (p, re) => p.evaluate(async (re) => { document.getElementById('btn-hist').click(); await new Promise((d) => setTimeout(d, 600)); const x = Array.from(document.querySelectorAll('#sheet.open button')).find((e) => new RegExp(re).test(e.textContent)); x.click(); }, re); // text-ok: the page in English

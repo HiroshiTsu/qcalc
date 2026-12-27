@@ -9,11 +9,12 @@
 //   DG05 "Reset all settings": degrees again on a phone that started in degrees (?newuser=1), radians on one that started in radians
 //   DG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-degree221.js
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const fs = require('fs');
 const path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('DG');
 const UNITS = ['rad', 'deg', 'gra'];
 const flat = (t) => String(t).replace(/[\s\u202f\u2009\u2061·×'"]/g, '').replace(/−/g, '-').replace(/\+O\([^)]*\)$/, '');

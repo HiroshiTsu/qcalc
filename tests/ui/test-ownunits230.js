@@ -3,9 +3,10 @@
 //   OW02 Convert: length, money, mass, time (7.5 m was 3.75 cm); = keeps the line, and #n of it goes on   OW03 the tools: a rectangle of 3 m and 250 cm, the price of 500 g and 1 kg, F = ma
 //   OW-- no page errors
 // Usage: node tests/ui/test-ownunits230.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { keyMode } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(-900))); }
 const NAMES = ['m := 2', 's := 3', 'g := 9.8', 'c := 2', 'k := 3', 'L := 3', 'W := 8', 'P := 4', 'N := 7', 'a := 5', 'h := 4'], errs = [];

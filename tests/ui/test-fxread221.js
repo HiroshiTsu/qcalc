@@ -5,8 +5,9 @@
 //   FX03 gradient descent of log(x)^2: its derivative is of the same log as f (log10), and the values go down
 //   FX04 what cannot be read is said: ln^-1(x), 2 3x, zeta(x) (sin^-1(x) is arcsin(x) for the calculator and, since S4, here; x! is Γ(x + 1), as there)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fxread221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('FX');
 const FORMS = ['2x^2', 'x^2(x+1)', 'sin(x)cos(x)', 'x sin(x)', 'sin(x) x', 'e^2x', '2^3x', '1/2x', 'sin 2x', '(x+1)(x-2)', '-x^2', '2x/3x', 'sqrt(x)x', 'ln(x)^2', 'sin(x)^2 x', 'x^-2x', 'exp(x)(x-1)', '√x', '√(x)+1', '√2x', 'x²', '3x²',
   'sin²(x)', 'x^2^0.5', '2(x+1)^2', 'abs(x)x', 'tanh(x)/2x', 'e^x x', 'e^(−x)sin(x)', 'pi x', 'x e^x', '1.5e1x', 'sin x cos x', 'sin 2x cos x', 'sin x^2', 'sin -x', 'sin^2(x)', '√x sin x', '√x^2', '√x+1', 'ln x/2', '2sin x', 'x sin 2x', 'sin(x)x^2',

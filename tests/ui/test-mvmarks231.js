@@ -1,8 +1,9 @@
 // QCalc (feature/next-33, LW-2): the "…" of a notation wider than its place stays at its end when a button comes in beside it (📈, a moment later): it stood over the button.
 //   MM01 the button in, after the notation: "…" within the notation, not over the button     MM02 the button out: at the new end     MM-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-mvmarks231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE, C, { lang: 'ja', locale: 'ja-JP', w: 320, h: 700, store: { settings: { natural: true, auto_rates: false, numfmt: 'dot' }, 'dev.fontscale': 1.3 } }), p = H.page;
   await p.evaluate(() => { const x = document.getElementById('expr'), t = 'integrate(sqrt(sin(x^3))+sqrt(cos(x^3))+sqrt(x+12345),0,1)'; x.focus(); x.value = t; x.setSelectionRange(0, 0); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(2500);

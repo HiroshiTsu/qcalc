@@ -13,8 +13,9 @@
 //   ML09 softmax T = 0.5: 0.8638, 0.1169, 0.01932 (SciPy), checked by the engine; entropy split: gain ≈ 0.151836 (NumPy 0.1518355), 3 classes ≈ 0.281774
 //   ML10 German at 360 px, dark, text 200 %: nothing wider; no page errors
 // Usage: node test-ml200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 const num = (t) => { const m = /-?\d+(?:\.\d+)?/.exec(sp(t).replace(/−/g, '-')); return m ? Number(m[0]) : NaN; };

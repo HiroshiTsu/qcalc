@@ -16,8 +16,9 @@
 //   SP06 the histogram: the counts add up to n, and each bin holds the values the decimals put in it (10 random sets, R4-14)
 //   SP--  no page errors
 // Usage: node tests/ui/test-statprop210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 // (ONLY=SP03,SP07 runs only those)
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) => !ONLY.length || ONLY.includes(id);

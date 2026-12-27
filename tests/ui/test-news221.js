@@ -11,9 +11,10 @@
 //        in the language (its words, not the English ones), the three examples in it; the longest card (all the rows) too
 //   NX-- no page errors
 // Usage: node tests/ui/test-news221.js [base url] [folder for the pictures]
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const L = require('../compat/upgrade-2.2.0/lib.cjs');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', SHOTS = process.argv[3] || '';
+const BASE = ARGS.base(8787), SHOTS = ARGS.opt('shots', '');
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok || detail === undefined ? '' : '  | ' + JSON.stringify(detail).slice(0, 1200))); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), errors = [];

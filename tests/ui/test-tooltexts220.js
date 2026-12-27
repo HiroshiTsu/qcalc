@@ -7,9 +7,10 @@
 //   TT03 CAD (cad.js, the table of names): a DXF with 3 hatchings and a leader: "Nicht gezeichnet: Schraffuren 3, Hinweislinien 1"
 //   TT--  no page errors
 // Usage: node test-tooltexts220.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs'), path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const ASSETS = process.env.DEV_ASSETS || path.join(__dirname, '../../app/assets');
 const C = counter(), check = C.check;
 // a language's text of an ID (the tools' file, then the page's), as the page reads it

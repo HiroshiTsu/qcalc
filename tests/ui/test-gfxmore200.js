@@ -6,8 +6,9 @@
 //        q · q₂ < 0 → the shorter way said; slerp without q₂ refused
 //   GM04 colours in linear light: #FF0000 → #00FF00 at t = 0.5 is #BCBC00 (in sRGB numbers #808000); no page errors
 // Usage: node test-gfxmore200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

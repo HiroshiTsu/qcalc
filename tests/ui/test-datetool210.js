@@ -10,8 +10,9 @@
 //   DT04 (A09) a year of three digits written with four (0500-06-15), as the box reads it again; days between the two edges (3,615,899, as Python’s datetime counts)
 //   DT--  no page errors; no NaN or undefined shown in any of the cases
 // Usage: node tests/ui/test-datetool210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const LANGS = [['ja', 'ja-JP'], ['en', 'en-US'], ['de', 'de-DE'], ['es', 'es-ES'], ['fr', 'fr-FR'], ['it', 'it-IT'], ['id', 'id-ID'], ['pt-BR', 'pt-BR'], ['ko', 'ko-KR'], ['zh-TW', 'zh-TW']];
 const shown = [];

@@ -14,8 +14,9 @@
 //   SN08 (feature/next-31) χ² with 7.5 degrees of freedom: P(X ≤ 16.717) 0.974448, the quantile of 0.95 14.7912 (mpmath; no answer until then); the variance of 5.707e-8, 8.701e-7, 5.704e-7: 1.691 × 10^−13 (was 0.0000000000002)
 //   SN--  no page errors
 // Usage: node tests/ui/test-statnum210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

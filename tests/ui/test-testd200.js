@@ -10,8 +10,9 @@
 //        condition 2; named conditions; 4 conditions → MC/DC 5
 //   TD06 German at 360 px, dark, text 200 %: nothing wider, no diagram text cut; no page errors
 // Usage: node test-testd200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 (async () => {

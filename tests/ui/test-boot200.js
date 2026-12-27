@@ -15,10 +15,11 @@
 //   BT06 RPN on, the history clear: 2 ENTER 3 ENTER and × after a line of three sums is the last one: the values on the stack, no error
 //   BT--  no page errors
 // Usage: node test-boot200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { seedOf, seedPage } = require('../lib/seeded.js');
 const SEED = seedOf('boot200');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [], warns = [];

@@ -1,7 +1,8 @@
 // (2.3.1, S-14 to S-16, S-20, S-23, S-24) What stands after "to": a unit of another quantity is said under the answer, in one place for every unit of the engine; turns and Hz, a temperature
 // to C or F, and cis in degrees. Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-targetnote231.js
+const ARGS = require('../lib/testrun.cjs');
 const lib = require('./lib-review210.js'), { chromium, counter } = lib;
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch(), H = await lib.open(browser, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', angle: 'deg' } } });
   const said = [['70 kg to N', 'mass'], ['5 lb to N', 'mass'], ['5 kg/cm2 to MPa', 'kg/m²'], ['1 cal to kg', 'energy'], ['5 m to kg', 'length'], ['5 mg/dL to mmol/L', 'density'], ['100 Hz to s', 'frequency'], ['5 MB to kg', 'MB'], ['5 rad/s to Hz', 'rad·s-1'], ['5 USD to kg', '$'], ['5 kg to USD', 'mass'], ['5 lm to lx', 'lm'], ['5 kg to MB', 'mass'], ['3 thm to Bq', 'energy'], ['3 Bq to J', 'radioactivity'], ['5 Hz to Bq', 'frequency'], ['5 kBq to Hz', 'radioactivity'], ['5 Gy to Sv', 'absorbed dose'], ['5 mSv/h to mGy/h', 'equivalent dose'], ['60 rpm to Bq', 'frequency'], ['5 kVAr to kW', 'reactive power']];

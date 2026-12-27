@@ -16,8 +16,9 @@
 //   DE14 the engine started again with the screen as it was (Stop, out of time): h := 5, h × 2 edited to h × 3 is 15, not three hours, and h is there after it
 //   DE13 (LB-6) n := 15, f(x) := n x + 12, n := f(n): 237 (the engine stopped until then, and all names were gone), also n = f(2)
 // Run: node tests/ui/test-defedit231.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter } = require('./lib-invariants.js'), { startLines } = require('./lib-histline.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter('DE');
 (async () => {
   const b = await chromium.launch();

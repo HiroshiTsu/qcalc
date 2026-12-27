@@ -7,8 +7,9 @@
 //   FA03 every tool of the list was opened, and most have boxes and answers (the test saw something)
 //   FA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-freshanswers231.js [--only flat] [--jobs 2]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/');
+const arg = ARGS.opt, BASE = ARGS.base(8877);
 const C = counter('FA');
 (async () => {
   const b = await chromium.launch(), bad = [], stuck = [], seen = {};

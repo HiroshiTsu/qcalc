@@ -15,9 +15,11 @@
 // It starts its own test server (python3, the engine under qemu when the computer is not arm64), because the engine must find the definition
 // files of 2.2.0 at its start. Run (about 15 minutes; ONLY=dot or comma, QUICK=1 without the tools of IT):
 //   node tests/ui/test-upgrade221.js [port, default 8790]
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('its own server');
 const fs = require('fs'), path = require('path');
 const FROM = process.env.FROM || '2.2.0', L = require('../compat/upgrade-' + FROM + '/lib.cjs'); // (FROM=2.2.1: the sample of 2.2.1, D-172)
-const DIR = path.join(__dirname, '..', 'compat', 'upgrade-' + FROM), PORT = Number(process.argv[2]) || 8790;
+const DIR = path.join(__dirname, '..', 'compat', 'upgrade-' + FROM), PORT = Number(ARGS.opt('port', 8790));
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 3000))); };
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), whole = (t) => L.inflate({ t }).t;

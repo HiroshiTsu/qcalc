@@ -5,8 +5,9 @@
 //   IU04 (T-20) 100 mbit/s is 100 Mbit/s, as 100 mbps was already (it was 0.1 bit/s: 10⁹ s)
 //   IU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-itunits231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter();
 (async () => {
   const browser = await chromium.launch();

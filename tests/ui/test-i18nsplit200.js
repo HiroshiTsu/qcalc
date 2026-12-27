@@ -3,9 +3,10 @@
 //   SP01 German: at the start only i18n-de.js; a tool of IT opened: i18n-de-tools.js too, the tool in German; English and Japanese read neither
 //   SP02 every language: the two files load, no key in both, and every text the files of the tools use (T, TF, SetErr …) is in one of them
 //   SP03 the tools file missing (404): the tool opens in English, nothing breaks
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs'), path = require('path');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8860/';
+const BASE = ARGS.base(8860);
 const ASSETS = process.env.DEV_ASSETS || path.join(__dirname, '../../app/assets');
 const C = counter(), check = C.check;
 const scripts = (page) => page.evaluate(() => Array.from(document.scripts).map((s) => (s.src || '').split('/').pop()).filter((x) => /^i18n-/.test(x)));

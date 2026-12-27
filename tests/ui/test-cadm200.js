@@ -11,8 +11,9 @@
 //        (its 12 pieces in one line), the hole’s edge ⌀ 20 (round: its 48 corners), the angle at a corner 90°, a point (−30, −30, 8)
 //   CM07 German at 360 px, dark, text 200 %: the 2D measuring and the 3D values, nothing wider; no page errors
 // Usage: node test-cadm200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
 const num = (s) => { const m = String(s).replace(/[  ]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(/−/g, '-').match(/-?[\d.]+(e-?\d+)?/); return m ? Number(m[0]) : NaN; };

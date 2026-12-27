@@ -5,6 +5,7 @@
 //   RF02  #1 + 0 uses the digits of line 1 with their ± (≈ 1.414213562): the line is not worked out again
 //   RF--  no page errors
 // Usage: node tests/ui/test-refine221.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
@@ -17,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       'qalc.settings': JSON.stringify({ natural: false, auto_rates: false, keep_eq: false }), 'qalc.history': JSON.stringify(hist), 'qalc.histno': '1' })) localStorage.setItem(k, v); } catch (e) {} }, now);
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto((process.argv[2] || 'http://127.0.0.1:8787/') + '?pro=all');
+  await page.goto((ARGS.base(8787)) + '?pro=all');
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 180000 });
   await sleep(2000);
   const hist = () => page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });

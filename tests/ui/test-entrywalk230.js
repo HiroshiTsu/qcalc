@@ -6,9 +6,10 @@
 //   WN04 every screen was walked: Simple, Functions, Convert, "Paste" offered
 //   WN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-entrywalk230.js [url] [--seeds 1-6] [--steps 60]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const BASE = process.env.BASE || (argv[0] && !argv[0].startsWith('--') ? argv[0] : 'http://127.0.0.1:8877/');
+const opt = ARGS.opt;
+const BASE = ARGS.base(8877);
 const [FROM, TO] = opt('seeds', '1-6').split('-').map(Number), STEPS = Number(opt('steps', 60));
 let s = 1;
 const rnd = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s >> 8) % n; }, pick = (a) => a[rnd(a.length)];

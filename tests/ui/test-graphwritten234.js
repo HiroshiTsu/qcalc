@@ -5,8 +5,9 @@
 //   GN03 a very small number: E, not e
 //   GN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-graphwritten234.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('GN');
+const BASE = ARGS.base(8877), C = counter('GN');
 (async () => {
   const browser = await chromium.launch(), out = {};
   for (const lang of ['en', 'de']) {

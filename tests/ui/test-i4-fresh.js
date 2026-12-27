@@ -18,10 +18,11 @@
 // Not here yet (未実施): a change of the precision or the number format on the kept answers of the area, 3D and shape tools; the shapes,
 // the sections and the solids from a profile kept in one format and read in the other.
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i4-fresh.js   (NODE_PATH with playwright; KNOWN=none: no case known)
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('I4');
 // (ONLY=I4-07,I4-08: those cases only)
 const only = (...ids) => !process.env.ONLY || ids.some((id) => process.env.ONLY.split(',').includes(id));

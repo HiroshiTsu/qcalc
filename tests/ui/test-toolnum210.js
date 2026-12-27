@@ -10,8 +10,9 @@
 //   TN04 a decimal point, typed: 1,5 is refused (it was 15 %), 1,500.5 → 1,523.01 (1,5 groups: 1,500); 1.5 → 1,015
 //   TN--  no page errors
 // Usage: node tests/ui/test-toolnum210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

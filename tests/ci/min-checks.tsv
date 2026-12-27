@@ -1,0 +1,136 @@
+# The least number of checks of each test: its name (with the arguments and the variables that narrow it), a tab, the number: its lines PASS, FAIL and SKIP, or the sum "N passed, M failed", or what a script says it
+# compared (tests/lib/checks.cjs). A test that checks fewer fails: tests/lib/testrun.cjs, tests/ci/counted.mjs, tests/server/run_all.py. "job …": a job of run_all.py that is no test of the page.
+# "-": judged by its exit status alone, with why. Put in by: node tests/ci/min-checks.mjs --from FILE; a number that goes down is a decision, with why in the commit.
+tests/cas-text/allowed.cjs	2
+tests/it-review/graph.cjs	10
+tests/it-review/num.cjs	6
+tests/it-review/pure.py	5756
+tests/mathview/reading.cjs	50
+tests/perf/input-paths.cjs	6
+tests/perf/long-answer.cjs .	7
+tests/perf/long-runs.cjs	450
+tests/perf/regex-same.cjs .	15
+tests/perf/regex-scan.cjs .	1786
+tests/reading/bare-args.cjs	2399
+tests/reading/engine-messages.cjs	1757
+tests/reading/proved.cjs	3
+tests/reading/still-read.cjs	5890
+tests/refactor/address-forms.cjs .	22973
+tests/refactor/answer-names-221.cjs	2
+tests/refactor/async-lanes.cjs	5
+tests/refactor/backup-symbols.cjs .	5
+tests/refactor/bars-221.cjs	4
+tests/refactor/before-note.cjs .	2
+tests/refactor/brackets-221.cjs	3
+tests/refactor/build-app-guard.mjs .	7
+tests/refactor/build-core-guard.mjs .	12
+tests/refactor/build-lists-231.cjs	4
+tests/refactor/busy-let-go-221.cjs	4
+tests/refactor/cad-cylinder-221.cjs	6
+tests/refactor/cad-section-221.cjs	3
+tests/refactor/chatgpt-review-221.mjs	37
+tests/refactor/checks-count.cjs	4
+tests/refactor/codec-tools.cjs .	27
+tests/refactor/convert-ans-230.cjs	3
+tests/refactor/csv-hist-review7.cjs	19
+tests/refactor/curve-comma-221.cjs	2
+tests/refactor/details-line-221.cjs	5
+tests/refactor/dollar-tex-221.cjs	4
+tests/refactor/draw-brackets-221.cjs	3
+tests/refactor/drawing-221.cjs	7
+tests/refactor/engine-names.cjs .	54
+tests/refactor/engine-tools.cjs .	32
+tests/refactor/engineform-long.cjs .	18000
+tests/refactor/expr-keys-230.cjs	2
+tests/refactor/failed-not-kept-221.cjs	7
+tests/refactor/form-preview-221.cjs	5
+tests/refactor/formula-signs.cjs	56804
+tests/refactor/function-names-221.cjs	6
+tests/refactor/fx-tree-221.cjs	7
+tests/refactor/gcd-product-221.cjs	2
+tests/refactor/giac-no-store.cjs	32
+tests/refactor/giac-own-221.cjs	1
+tests/refactor/given-letters-221.cjs	8
+tests/refactor/graph-area-221.cjs	7
+tests/refactor/graph-review8.cjs	10
+tests/refactor/hex-comma-221.cjs	4
+tests/refactor/hex-exp-221.cjs	3
+tests/refactor/history-csv.cjs .	7
+tests/refactor/history-doors-231.cjs	5
+tests/refactor/history-review-220.cjs	41
+tests/refactor/i18n-forms.cjs .	1
+tests/refactor/i18n-ids-guard.mjs .	7
+tests/refactor/i18n-meanings.cjs	1
+tests/refactor/input-hist-low.cjs	6
+tests/refactor/input-review-220.cjs	18
+tests/refactor/k2-ask-commit.cjs	5
+tests/refactor/k4-fresh-persist.cjs	12
+tests/refactor/k4-stats-entry.cjs	11
+tests/refactor/k4-waits.cjs	6
+tests/refactor/k4b-readers.cjs	7
+tests/refactor/k7-readers.cjs	4
+tests/refactor/list-args-221.cjs	3
+tests/refactor/listing-230.cjs	1
+tests/refactor/mathview-221.cjs	11
+tests/refactor/measured-size-222.cjs	4
+tests/refactor/mem-refs-221.cjs	7
+tests/refactor/memory-keys-221.cjs	8
+tests/refactor/money-decimals-221.cjs	3
+tests/refactor/money-tools.cjs .	9551
+tests/refactor/names-languages.cjs .	183
+tests/refactor/native-calls.cjs	8
+tests/refactor/note-angle-221.cjs	4
+tests/refactor/old-kept-221.cjs	3
+tests/refactor/one-next8.cjs	353
+tests/refactor/one-value-221.cjs	3
+tests/refactor/or-words-231.cjs	11
+tests/refactor/paste-decimals-231.cjs	4
+tests/refactor/paste-gate-231.cjs	6
+tests/refactor/pendulum-angle-221.cjs	2
+tests/refactor/persist-words-221.cjs	8
+tests/refactor/phys-digits-221.cjs	2
+tests/refactor/polar-text-221.cjs	5
+tests/refactor/price-split-sizes.cjs .	684
+tests/refactor/price-split.cjs .	1210
+tests/refactor/qrf-symbols.cjs .	5
+tests/refactor/r2-fixes.cjs .	5
+tests/refactor/readers-say-221.cjs	4
+tests/refactor/reading-calc-221.cjs	6
+tests/refactor/reading-cover-221.cjs	3
+tests/refactor/reading-forms-221.cjs	3
+tests/refactor/redefine.cjs .	8
+tests/refactor/refine-221.cjs	5
+tests/refactor/refs-gate-221.cjs	4
+tests/refactor/region-words-221.cjs	15
+tests/refactor/release-notes.cjs .	17
+tests/refactor/reply-kinds-221.cjs	6
+tests/refactor/requests-wellformed-231.cjs	5
+tests/refactor/result-fixes.cjs .	3
+tests/refactor/review-impl4-221.cjs	16
+tests/refactor/review7-stats-input.cjs	27
+tests/refactor/seeded-tests.cjs .	3
+tests/refactor/shape-sizes-221.cjs	3
+tests/refactor/slider-typed-221.cjs	4
+tests/refactor/startup-broken.cjs .	7
+tests/refactor/steps-angle-221.cjs	3
+tests/refactor/tests-run.cjs	4
+tests/refactor/text-no-id-230.cjs	3
+tests/refactor/tool-code-221.cjs	2
+tests/refactor/tool-decimals-221.cjs	9
+tests/refactor/tool-fields-221.cjs	5
+tests/refactor/tool-low-221.cjs	4
+tests/refactor/tool-numbers-221.cjs	4
+tests/refactor/tool-values-221.cjs	5
+tests/refactor/tool-values-230.cjs	7
+tests/refactor/tools-decimal.cjs .	4
+tests/refactor/trace-221.cjs	6
+tests/refactor/tree-draw-221.cjs	9
+tests/refactor/types-guard.mjs .	3
+tests/refactor/ui-screens-listed.cjs .	3
+tests/refactor/undo-221.cjs	1
+tests/refactor/undo-defs-221.cjs	9
+tests/refactor/undo-format-221.cjs	4
+tests/refactor/vars-names-221.cjs	4
+tests/retention/review-rules.cjs .	15
+tests/review6/check6-strict.cjs .	2
+tests/stats/quantile-check.cjs	4

@@ -9,8 +9,9 @@
 //   SR04 (I-05) a negative R² is shown as it is (not made 0): an exponential curve far from the data
 //   SR--  no page errors
 // Usage: node tests/ui/test-statrange210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const LANGS = [['ja', 'ja-JP'], ['de', 'de-DE'], ['es', 'es-ES'], ['fr', 'fr-FR'], ['it', 'it-IT'], ['id', 'id-ID'], ['pt-BR', 'pt-BR'], ['ko', 'ko-KR'], ['zh-TW', 'zh-TW']];
 (async () => {

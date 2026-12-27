@@ -8,8 +8,9 @@
 //   GV06 3D: a surface that bends over a disk, the floor under a disk with a decimal radius, a surface with jumps (no digit that is not right)
 //   GV-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-graphvalues230.js [2D|zeros|curves|3D]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', ONLY = process.argv[2] || '', C = counter('GV'), PI = Math.PI;
+const BASE = ARGS.base(8877), ONLY = ARGS.words()[0] || '', C = counter('GV'), PI = Math.PI;
 const sup = { '⁻': '-', '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
 // the last number of a text, and how many digits it has; 'inf'; or null
 const read = (t) => {

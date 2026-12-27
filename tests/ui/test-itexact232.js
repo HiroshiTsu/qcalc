@@ -5,8 +5,9 @@
 //   IE04 the usual ones as before: Welch, r of an exact line, x with an offset of 10⁹
 //   IE-- no page errors
 // Run: node tests/ui/test-itexact232.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8787/', C = counter(), check = C.check;
+const BASE = ARGS.base(8787), C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/(\d) (?=\d)/g, '$1');
 (async () => {
   const b = await chromium.launch(), asked = async (tool, list) => {

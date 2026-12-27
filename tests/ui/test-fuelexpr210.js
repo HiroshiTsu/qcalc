@@ -7,8 +7,9 @@
 //   FE03 the other way (a value typed in the box of L/100 km): 10 / 2 → 20 km/L; mpg (US) 30 + 6 → 15.31 km/L
 //   FE--  no page errors
 // Usage: node tests/ui/test-fuelexpr210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 let passed = 0, failed = 0;
 const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }

@@ -2,8 +2,9 @@
 //   MS01 25 M−, 1e-20 M+: M ≈ −25, not −2499999999999999999999/…; MR puts the whole value in     MS02 a short exact value stays as it is (1/3, √(2))
 //   MS03 the app opened again: the same     MS04 cleared, and another value: nothing of the one before     MS-- no page errors
 // Usage: BASE=http://127.0.0.1:PORT/ node tests/ui/test-memshown221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('MS');
 (async () => {
   const browser = await chromium.launch();

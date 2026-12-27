@@ -5,8 +5,9 @@
 //         same with A and B, the line of 1649 gives 1649, and 1/7 has more digits than either answer shown (0.142857142857, 0.1429)
 // Before stage 4 (ffe593b8) it fails: the statistics took the answer shown (0.142857142857 and 0.1429; 1600).
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i2-stats.js   (NODE_PATH with playwright)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('I2');
 const SETS = {
   A: { numfmt: 'dot', settings: { precision: 12, fraction: 'fraction' } },

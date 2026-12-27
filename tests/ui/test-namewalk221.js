@@ -6,10 +6,11 @@
 //   NW    the walk of each seed
 // Usage: node test-namewalk221.js [--seeds 1-6] [--steps 40] [--jobs 2] [--trace]     (BASE: the test server)
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { open, sleep } = require('./lib-invariants');
-const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/', TRACE = args.includes('--trace');
+const opt = ARGS.opt;
+const BASE = ARGS.base(8787), TRACE = ARGS.flag('trace');
 const [s0, s1] = String(opt('--seeds', '1-6')).split('-').map(Number), STEPS = Number(opt('--steps', 40)), JOBS = Number(opt('--jobs', process.env.UI_JOBS || 2));
 const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];

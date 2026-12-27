@@ -25,8 +25,9 @@
 //   PR15 colours: 5.01:1 AA; 2.53:1 fails with the nearest colour at 4.5:1; 15.32:1 AAA; hsl(14, 90%, 40%) = #c2350a 5.51:1
 //   PR16 German at 360 px, dark, text 200 %: SLA "8 h 45 min pro Jahr", nothing wider, no diagram text cut in any mode; no page errors
 // Usage: node test-prac200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 const col = (st, i) => st.rows.slice(1).map((r) => r[i]);

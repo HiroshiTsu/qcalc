@@ -6,9 +6,10 @@
 //   XB03 back closes the keys, and the box and its screen are still there
 //   XB-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-exprboxes230.js [a screen's id, or a part of it]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const S = require('./lib-ui-screens.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', ONLY = process.argv[2] || '';
+const BASE = ARGS.base(8877), ONLY = ARGS.words()[0] || '';
 const C = counter('XB');
 // the boxes that are not for a formula: [the panel or sheet, what the box is like, why]
 const OTHER = [

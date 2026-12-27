@@ -9,8 +9,9 @@
 //   PG05 (fix/more-7b-231) an answer halfway between two is rounded up: 0.35 kg × 0.50 m/s² is 0.18 N (was 0.17, beside 0.175), 0.25 × 0.50 is 0.13 N, 2.675 × 1.00 is 2.68 N
 //   PG-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-physgate231.js [--only pendulum]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+const BASE = ARGS.base(8877), ONLY = ARGS.opt('only', '');
 const C = counter('PG');
 const d = Math.PI / 180, G = 6.6743e-11, h = 6.62607015e-34, c = 299792458, e0 = 8.8541878188e-12, Rg = 8.31446261815324, sin = (x) => Math.sin(x * d), cos = (x) => Math.cos(x * d);
 const K = (th) => { let a = 1, b = Math.cos(th * d / 2); for (let i = 0; i < 40; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)]; return Math.PI / (2 * a); }; // (the arithmetic-geometric mean)

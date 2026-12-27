@@ -2,11 +2,12 @@
 //   OF01 sen(x) := x + 1: sen(3), sen²(3), 2sen(3) and in the body of another function; tg 3; gone again, sen(0) is the sine
 //   OF-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-ownfn231.js [--langs en,ja]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv.find((a) => /^http/.test(a)) || 'http://127.0.0.1:8877/', k = process.argv.indexOf('--langs'), C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch();
-  for (const lang of k > 0 ? process.argv[k + 1].split(',') : ['es', 'en']) {
+  for (const lang of ARGS.langs('es,en')) {
     const H = await open(browser, BASE, C, { lang }), bad = [];
     for (const [t, want] of [['sen(0)', '0'], ['sen(x) := x + 1', null], ['sen(3)', '4'], ['sen²(3)', '16'], ['2sen(3)', '8'], ['w(x) := sen(x)·2', null], ['w(3)', '8'], ['tg(x) := x + 1', null], ['tg(3)', '4'], ['tg 3', '4'], ['tg²(3)', '16'], ['arcsen(1) − π/2', '0']]) {
       const r = await H.calc(t); if (want !== null && r.result !== want) bad.push([t, want, r]);

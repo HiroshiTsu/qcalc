@@ -15,8 +15,9 @@
 //   SN14 the area and the length of a circle and an ellipse drawn as a path, of a Bézier curve, and of nine straight lines (NG-503)
 //   SN08 a control: the same drawing with none of these, as before
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadsvgcss221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('SN');
 (async () => {
   const browser = await chromium.launch();

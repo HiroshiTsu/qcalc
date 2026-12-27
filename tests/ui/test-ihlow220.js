@@ -4,9 +4,10 @@
 //         typed and to joined are the same, and typed is the whole run that was typed (the engine's answer to the input is that too)
 // Usage: node tests/ui/test-ihlow220.js http://127.0.0.1:8787/   (tests/server/dev_server.py: its /engine; exit 0 only when all pass)
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const path = require('node:path');
 const { pageVm } = require(path.resolve('tests/lib/page-vm.cjs'));
-const BASE = (process.argv[2] || 'http://127.0.0.1:8787/').replace(/\/?$/, '/');
+const BASE = (ARGS.base(8787)).replace(/\/?$/, '/');
 let passed = 0, failed = 0, id = 7000;
 function check(tid, name, ok, detail) {
   if (ok) passed++; else failed++;

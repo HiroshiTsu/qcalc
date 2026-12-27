@@ -15,9 +15,10 @@
 //   NV13  200,000 digits, 2 decimal places shown: 10^-150000 + 1.25, then (#n − 1.25) × 10^150000 is 1 (HT-3; until then ≈ 000…: #n was 1.25 ± 0.005)
 //   NV--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-nextvalue221.js
+const ARGS = require('../lib/testrun.cjs');
 const { bare, sameSent } = require('../lib/sent.cjs');
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('NV');
 
 (async () => {

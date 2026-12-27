@@ -11,9 +11,10 @@
 //   TK06 a range (0..100) and a list of whole numbers (1, 2, 4) kept with ".": read with "," as they are; a list with a decimal (1.5, 2.5) written in it
 //   TK-- no page errors, and no key without its registration (lib-invariants K8)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolkeep221.js
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('TK');
 const J = (t) => (t === null || t === undefined ? null : ((x) => (x ? JSON.parse(x) : null))(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t));
 

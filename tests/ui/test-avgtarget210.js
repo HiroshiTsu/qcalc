@@ -12,8 +12,9 @@
 //   AT05 (R5-02) German: 86,66 and the note in German
 //   AT--  no page errors
 // Usage: node tests/ui/test-avgtarget210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const D = (t) => { const s = String(t).trim().replace(/[,\s  ]/g, '').replace('−', '-'); const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(s); if (!m) return null; const f = m[3] || ''; return { m: BigInt(m[1] + (m[2] || '0') + f), e: -f.length }; };
 const al = (a, b) => { const e = Math.min(a.e, b.e); return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e)]; };

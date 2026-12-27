@@ -9,8 +9,9 @@
 //   WL08 (NG-617) the answers of a circle kept in the history: the file of the history is written with no word, and read back in its place #n is the same
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-walklast221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WL');
+const BASE = ARGS.base(8877), C = counter('WL');
 (async () => {
   const browser = await chromium.launch(), BASIC = { natural: false, auto_rates: false, numfmt: 'dot' };
   const tool = async (p, id) => { await p.evaluate(() => window.qalcOpen('tools')); await p.waitForFunction((id) => { const r = document.querySelector('.panel.open .tool-row[data-tool="' + id + '"]'); if (r) r.click(); return !!r; }, id, { timeout: 20000 }); await sleep(4000); };

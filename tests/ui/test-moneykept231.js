@@ -13,9 +13,10 @@
 //   MK08  there and back is the amount again, 1000 times too; M+ twice and M− once is what it was; RPN
 //   MK--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-moneykept231.js   (tests/server/dev_server.py)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 (async () => {
-  const browser = await chromium.launch(), C = counter('MK'), H = await open(browser, process.env.BASE || 'http://127.0.0.1:8787/', C, { store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', memkeys: true } } }), p = H.page;
+  const browser = await chromium.launch(), C = counter('MK'), H = await open(browser, ARGS.base(8787), C, { store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', memkeys: true } } }), p = H.page;
   const set = (v) => p.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v);
   const field = () => p.evaluate(() => document.getElementById('expr').value), mem = () => p.evaluate(() => (document.getElementById('mem-val') || {}).textContent || '');
   const key = (s) => p.evaluate((s) => { const b = Array.from(document.querySelectorAll('#memrow .key')).find((k) => k.textContent.trim() === s); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true })); b.click(); return true; }, s); // text-ok: the four keys have only their signs

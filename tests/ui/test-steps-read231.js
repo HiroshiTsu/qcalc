@@ -8,9 +8,10 @@
 //   SR04 the sheet itself: the steps of SR01 and SR02 are shown, the last line the answer
 //   SR--  no page errors
 // Usage: node test-steps-read231.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { seedOf, rng } = require('../lib/seeded.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0; const errors = [];
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 1500) : '')); };
 

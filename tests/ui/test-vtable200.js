@@ -4,8 +4,9 @@
 //   VTB02 x*y: "x だけの式にしてください", no rows (until then each row "—" or a value with y); sin(x)·e^x and 2x + 1 still make their tables
 //   VTB--  no page errors
 // Usage: node test-vtable200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', LANG = 'ja';
+const BASE = ARGS.base(8787), LANG = 'ja';
 const J = true;
 const T = (en, ja) => (J ? ja : en);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

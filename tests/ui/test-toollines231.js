@@ -8,8 +8,9 @@
 //   TL05 the app opened again: the lines as they were kept
 //   TL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toollines231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js'), L = require('./lib-sweep2.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('TL');
+const BASE = ARGS.base(8877), C = counter('TL');
 const A = [1, 2, 3], B = [3, 4], D = [2, 4, 5], show = (s) => (s.length ? '{' + s.join(', ') + '}' : '∅'), ALL = [1, 2, 3, 4, 5];
 const SET = { '∪': (x, y) => x || y, '∩': (x, y) => x && y, '−': (x, y) => x && !y, 'Δ': (x, y) => x !== y }, sets = (f) => show(ALL.filter(f)), has = (s) => (e) => s.includes(e);
 const LOG = { '∧': (x, y) => x && y, '∨': (x, y) => x || y, '⊕': (x, y) => x !== y, '→': (x, y) => !x || y, '↔': (x, y) => x === y };

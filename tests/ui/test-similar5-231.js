@@ -10,9 +10,10 @@
 //   T21 a density of 7850 alone is asked about (it was 7850 g/cm³); 7850 kg/m3, 7.85, 7850 g/cm3 as typed
 //   T-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const L = require('./lib-sweep2.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+const BASE = ARGS.base(8877), ONLY = ARGS.opt('only', '');
 const C = counter('T'), want = (id) => !ONLY || ONLY === id;
 (async () => {
   const b = await chromium.launch();

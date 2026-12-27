@@ -6,9 +6,10 @@
 //   UP10 a phone in Egypt: its pound is offered, first     UP11 the list of units finds a currency by its name and country     UP12 the tool for foreign stocks takes one from the screen
 //   UP13 rows and buttons of 48 px, nothing past the edge (320 px, German; text 200 %)     UP14 with a variable called m (m := 2), mA is still milliampere     UP15 what 2.3.0 kept is shown as it was; something else in the place of the units chosen last does no harm     UP16 decibels are kept in the history (NG-179)     UP-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-unitpick231.js [languages]
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright'), lib = require('./lib-review210.js'), { sleep, keyMode } = lib;
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = lib.counter('UP');
+const BASE = ARGS.base(8877), C = lib.counter('UP');
 const PAGE = fs.readFileSync(path.join(__dirname, '../../page/app/0170-catalogs.js'), 'utf8');
 const TITLES = Object.fromEntries(Array.from(/const CURRENCY_TITLES = \{([^}]*)\}/.exec(PAGE)[1].matchAll(/\b([A-Z]{3}): '([^']*)'/g), (m) => [m[1], m[2]]));
 const ALL = 'EUR BTC USD JPY CZK DKK GBP HUF PLN RON SEK CHF ISK NOK TRY AUD BRL CAD CNY HKD IDR ILS INR KRW MXN MYR NZD PHP SGD THB ZAR eurocent US_cent'.split(' ').concat(Object.keys(TITLES));
@@ -18,7 +19,7 @@ const LANGS = { en: ['en-US', 'USD', 'Asia and the Middle East|Europe|South Amer
   fr: ['fr-FR', 'EUR', 'Asie et Moyen-Orient|Europe|Amérique du Sud|Amérique du Nord, Amérique centrale et Caraïbes|Afrique|Océanie|Autres devises', 'Pérou PEN,perou PEN,suisse CHF,Sénégal XOF,maroc MAD,tunisie TND'], it: ['it-IT', 'EUR', 'Asia e Medio Oriente|Europa|America del Sud|America del Nord, America centrale e Caraibi|Africa|Oceania|Altre valute', 'Perù PEN,sterlina GBP,Egitto EGP'],
   id: ['id-ID', 'IDR', 'Asia dan Timur Tengah|Eropa|Amerika Selatan|Amerika Utara, Amerika Tengah, dan Karibia|Afrika|Oseania|Mata uang lain', 'Peru PEN,Vietnam VND,Mesir EGP'], ko: ['ko-KR', 'KRW', '아시아·중동|유럽|남미|북미·중미·카리브해|아프리카|오세아니아|기타 통화', '페루 PEN,독일 EUR,케냐 KES'],
   'pt-BR': ['pt-BR', 'BRL', 'Ásia e Oriente Médio|Europa|América do Sul|América do Norte, América Central e Caribe|África|Oceania|Outras moedas', 'Peru PEN,Alemanha EUR,Angola AOA,moçambique MZN'], 'zh-TW': ['zh-TW', 'TWD', '亞洲與中東|歐洲|南美洲|北美洲、中美洲與加勒比海|非洲|大洋洲|其他貨幣', '秘魯 PEN,德國 EUR,埃及 EGP,斐濟 FJD'] };
-const only = process.argv.slice(2).filter((a) => LANGS[a]);
+const only = ARGS.langs('');
 const st = (p) => p.evaluate(() => { const c = document.getElementById('convpane'), [a, b] = c.querySelectorAll('.cp-row input'), [ua, ub] = c.querySelectorAll('.cp-row .cur-btn'); return { a: a.value, b: b.value, ua: ua.dataset.code, ub: ub.dataset.code, msg: c.querySelector('.geo-msg').textContent }; });
 const answered = async (p) => { await sleep(500); await p.waitForFunction(() => { const c = document.getElementById('convpane'); return c.querySelectorAll('.cp-row input')[1].value || c.querySelector('.geo-msg').textContent; }, null, { timeout: 20000 }).catch(() => {}); await sleep(400); return st(p); };
 const conv = async (p, kind) => { await keyMode(p, 'conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .cp-row option').length > 2, null, { timeout: 40000 }); if (kind) await setKind(p, kind); };

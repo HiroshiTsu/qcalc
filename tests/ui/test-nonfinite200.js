@@ -5,8 +5,9 @@
 //   NF03 the modes about IEEE 754 still show ∞ and NaN; an availability of 100 % says "停止なし" (was "Infinity ナイン"); the examples
 //        still give their answers; no page errors
 // Usage: node test-nonfinite200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const BAD = /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/;
 (async () => {

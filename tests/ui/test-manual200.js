@@ -8,9 +8,10 @@
 //        wider than the screen, no text past the edge (a table scrolls in its own box)
 //   MH--  no page errors
 // Usage: node test-manual200.js [base url] [languages, such as de,it]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANGS = (process.argv[3] || 'en,ja,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',');
+const BASE = ARGS.base(8787);
+const LANGS = ARGS.langs('en,ja,de,es,fr,ko,zh-TW,it,pt-BR,id');
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined && !ok ? '  | ' + JSON.stringify(detail).slice(0, 1500) : '')); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

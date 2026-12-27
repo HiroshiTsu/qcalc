@@ -17,8 +17,9 @@
 //   MD08 German at 360 px, dark, text 200 %: no text of these diagrams cut (counted), none wider than the screen, the page not wider;
 //        no page errors
 // Usage: node test-mgd200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[\u2009\u202f\u00a0]/g, '');
 const close = (x, w, tol) => Math.abs(x - w) <= tol;

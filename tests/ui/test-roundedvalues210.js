@@ -36,8 +36,9 @@
 //     decimals (33.33 % shown) keeps (100)/(3) %, so #1 × 1 is 1/3 (its exact value, shown as a fraction), not 0.3333 (RV10); the line kept
 //     stays as kept when the digits change, as before
 // Usage: node tests/ui/test-roundedvalues210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

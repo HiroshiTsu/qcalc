@@ -21,9 +21,10 @@
 //   RA--  no page errors
 // Usage: node test-rpn200.js <url>   (the time limit of the app: 120 s, or QCALC_TIME_LIMIT seconds (the engine under qemu: 240);
 // integrate(x^x, 0, 1) of RA05 takes about 20 s with the engine for the PC when the PC is busy, longer under qemu: past the 20 s of the app)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

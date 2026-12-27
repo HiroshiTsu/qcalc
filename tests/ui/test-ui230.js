@@ -8,10 +8,11 @@
 //   U202 a tap puts it into the field (1,234.5 as pasted; full-width; a value from a list asked about); not offered again
 //   U203 not while something is typed, after 10 minutes, or without a text; words with no number are not put in, and it says so
 // Usage: node tests/ui/test-ui230.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const NEXT_ANGLE = require('./next-angle.js');
 const { chromium } = require('playwright');
 const { open, counter, sleep, keyMode } = require('./lib-review210.js');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter('U');
 const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar .chip')).filter((x) => x.offsetParent).map((x) => x.id.replace('chip-', '') + ':' + x.textContent));
 

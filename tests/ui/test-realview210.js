@@ -23,8 +23,9 @@
 //        Vulkan 1.0: OpenGL ES and why; Vulkan that could not start: said; a build without the viewer: not available
 //   RV08 the 10 languages: the button, the two settings and the row in the language (none left in English)
 // Usage: node test-realview210.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 
 // the GLB read back: its JSON and the arrays of its accessors (REALVIEW_SAVE=<dir>: also written there, to check with other tools)

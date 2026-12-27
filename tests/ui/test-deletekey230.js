@@ -6,9 +6,9 @@
 //   DK04 the keys of the page of symbols in the textbook input, filled in: the same expression as on one line (NG-161, NG-162)
 //   DK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-deletekey230.js [url] [--only line,natural,book]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const argv = process.argv.slice(2), at = argv.indexOf('--only');
-const BASE = process.env.BASE || (argv[0] && !argv[0].startsWith('--') ? argv[0] : 'http://127.0.0.1:8877/'), ONLY = at < 0 ? ['line', 'natural', 'book'] : argv[at + 1].split(',');
+const BASE = ARGS.base(8877), ONLY = ARGS.opt('only', 'line,natural,book').split(',');
 const SETS = { line: { natural: false }, natural: { natural: true }, book: { natural: true, textbook: true } };
 const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // ([]: an empty field, where a sign goes on from ans)
 (async () => {

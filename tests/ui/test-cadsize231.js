@@ -6,8 +6,9 @@
 //   CB05 controls: a polygon, a circle, a rectangle with round corners and a line, exact as before; a corner is not rounded off
 //   CB06 the line under the name of the drawing says it
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadsize231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CB');
 const ent = (...l) => l.map(([c, v]) => c + '\n' + v).join('\n') + '\n';
 const dxf = (ents, blocks) => ent([0, 'SECTION'], [2, 'HEADER'], [9, '$INSUNITS'], [70, 4], [0, 'ENDSEC']) + (blocks ? ent([0, 'SECTION'], [2, 'BLOCKS']) + blocks + ent([0, 'ENDSEC']) : '') + ent([0, 'SECTION'], [2, 'ENTITIES']) + ents + ent([0, 'ENDSEC'], [0, 'EOF']);

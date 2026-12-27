@@ -3,8 +3,9 @@
 //   PP01 a price and a pay into a money: the money changed, per the same     PP02 #n to USD of a line that is a price     PP03 what is no such price is refused as before; money into money, and into a
 //   whole price, as before     PP-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-priceper231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: { natural: true, auto_rates: false, numfmt: 'dot' } } }), p = H.page;
   const calc = async (t) => { const n = await p.evaluate(() => document.querySelectorAll('#history > .h-item').length); await p.evaluate((t) => { window.qalcBack(); const e = document.getElementById('expr'); e.focus(); e.value = t; e.setSelectionRange(t.length, t.length); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); await sleep(350); await p.keyboard.press('Enter'); for (let i = 0; i < 60; i++) { await sleep(150); const r = await p.evaluate((n) => { const l = document.querySelectorAll('#history > .h-item'), m = document.getElementById('msg').textContent; return l.length > n ? { n: l[l.length - 1]._h.n, r: String(l[l.length - 1]._h.result) } : m ? { said: m } : null; }, n); if (r && (r.r !== undefined || i > 6)) return r; } return {}; };

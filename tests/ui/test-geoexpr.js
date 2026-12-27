@@ -1,8 +1,9 @@
 // QCalc, the next version (feature/next-20), GE-1: a size of a shape typed as an expression (3 / 2, 1 + 1/2, or a diameter, which is halved) with a unit chosen has the values of the same size
 // typed as one number, with a unit of the volumes and the areas and in the tanks with heads; they were "—" (and in 2.3.0 "≈ 942.478 × cbrt(L)² + …").
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-geoexpr.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = { errors: [] };
+const BASE = ARGS.base(8877), C = { errors: [] };
 const T = [['flat', 'Circle', { r: '1.5' }, 0], ['solids', 'Cylinder', { r: '1.5', h: '3' }, 0], ['solids', 'Ellipsoid', { a: '1.5', b: '3', c: '1' }, 0], ['tanks', 'Cylinder lying down', { r: '1.5', L: '3', h: '1' }, 0], ['tanks', 'Cylinder standing', { r: '1.5', H: '3', h: '1' }, 'Dished (ASME F&D)']];
 (async () => {
   const b = await chromium.launch(); let bad = 0, n = 0;

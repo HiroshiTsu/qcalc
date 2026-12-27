@@ -7,12 +7,13 @@
 //   NU06 now to JST, EET, NPT: the time of that place; now to CST stops; now() is now
 //   NU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-next1-231.js [--langs en,ja]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', k = process.argv.indexOf('--langs');
+const BASE = ARGS.base(8877);
 const C = counter(), plain = (t) => String(t).replace(/[\u202f\u2009]/g, '').replace(/\s+/g, ' ').trim();
 (async () => {
   const browser = await chromium.launch();
-  for (const lang of k > 0 ? process.argv[k + 1].split(',') : ['en', 'ja', 'es']) {
+  for (const lang of ARGS.langs('en,ja,es')) {
     const H = await open(browser, BASE, C, { lang }), p = H.page;
     const shown = () => p.evaluate(() => { const m = document.getElementById('msg'), at = document.getElementById('expr'); return { expr: at.value, at: at.selectionStart, now: document.getElementById('preview').innerText, read: document.getElementById('parsed').textContent, msg: m.textContent, red: m.classList.contains('error') }; });
     const put = async (t) => { await p.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t); };

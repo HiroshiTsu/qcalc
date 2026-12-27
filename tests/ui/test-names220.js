@@ -14,9 +14,10 @@
 // Before the change (feature/symbols-d054 c75a1ba5) NM01 and NM02 failed: ε_0 was sent as \ε_0, an unknown named "ε_0"; the name was
 // sent as \β and not saved.
 // Usage: node test-names220.js <url of 2.2.0> <url of 2.1.1>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const BASE211 = process.argv[3] || 'http://127.0.0.1:8788/';
+const BASE = ARGS.base(8787);
+const BASE211 = ARGS.base2(8788);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // a command to the engine of the dev server (tests/server/dev_server.py): to delete the variables this test saved
 const engine = (base, body) => fetch(base + 'engine', { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);

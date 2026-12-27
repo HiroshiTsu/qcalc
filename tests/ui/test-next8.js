@@ -4,8 +4,9 @@
 //   NX04 200,000 digits of √2: View whole shows no form of the answer cut by "…"
 //   NX05 the yellow notice of a line of the history: 4.5:1 or more, light and dark     NX06 Conversion lying at 640×320: no button of the history where it cannot be seen; back when it has room     NX-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-next8.js [languages]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter(), only = process.argv.slice(2).filter((a) => /^[a-z]{2}(-|$)/.test(a));
+const BASE = ARGS.base(8877), C = counter(), only = ARGS.langs('');
 const ONE = { en: /^1 subnet, 2 addr/, ja: /1/, es: /^1 subred, 2 direcciones/, 'pt-BR': /^1 sub-rede, 2 endereços/, de: /^1 Subnetz, 2 Adressen/, fr: /1 sous-réseau, 2 adresses/, it: /^1 sottorete, 2 indirizzi/, id: /1/, ko: /1/, 'zh-TW': /1/ };
 const WAYS = { en: ['4 h per year', '4 h/year'], ja: ['4 h / 年', '年間 4 h', '年 4 時間', '4 h a year'], es: ['4 h por año', '4 h/año'], 'pt-BR': ['4 h ao ano', '4 h / ano'], de: ['4 h pro Jahr', '4 h / Jahr'], fr: ['4 h / an', '4 h par année'], it: ["4 h all'anno", '4 h / anno'], id: ['4 h setiap tahun', '4 h / tahun'], ko: ['4 h / 년', '매년 4 h', '연 4 h'], 'zh-TW': ['4 h / 年', '每年 4 h'] };
 const WEEK = { es: '4 h a la semana', de: '4 h in der Woche', it: '4 h alla settimana', fr: '4 h par semaine', ja: '週 4 h', ko: '주간 4 h', 'zh-TW': '每週 4 h' };

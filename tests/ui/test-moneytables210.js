@@ -12,8 +12,9 @@
 //        worked out"; in German with euros (2 decimals): 999,96 against 1.000,00, 0,04 apart
 //   MT--  no page errors
 // Usage: node tests/ui/test-moneytables210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const num = (t) => Number(String(t || '').replace(/[^\d.−-]/g, '').replace('−', '-'));
 (async () => {

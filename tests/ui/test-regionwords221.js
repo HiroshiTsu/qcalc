@@ -4,8 +4,9 @@
 //        a whole disk typed as an inequality is measured on the grid in every language, x^2 + y^2 ≤ 4 too: GR-23 of the review)
 //   RW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-regionwords221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('RW');
 (async () => {
   const browser = await chromium.launch();
