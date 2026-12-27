@@ -609,11 +609,11 @@
       let inputs = {}, rows = [];
       // 1.12.0 (F, task 3): a size not typed yet is its example, shown in gray in the field (the placeholder),
       // and the results use it: nothing to delete before typing, and still a result at once
-      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr(inputs[n].value || inputs[n].placeholder); return v; };
+      const values = () => { const v = {}; for (const [n] of cur().p) v[n] = normalizeExpr.typed(inputs[n].value || inputs[n].placeholder); return v; };
       // the height of the liquid for the amount typed (tanks): the sizes as numbers in one unit, the
       // amount in that unit cubed, and the height found by halving the range (the amount grows with the height)
       const tankHeight = async (sh, v, base, seq) => {
-        const a = normalizeExpr(amtIn.value);
+        const a = normalizeExpr.typed(amtIn.value);
         amtVal.textContent = '';
         if (!a) return;
         const s = {};
@@ -648,7 +648,7 @@
       };
       const weight = async (rows, seq) => {
         wRow.expr = ''; wRow.shown = ''; wRow.copy = '';
-        const d = G.dens === 'own' ? normalizeExpr(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
+        const d = G.dens === 'own' ? normalizeExpr.typed(densIn.value) : (DENSITIES.find((x) => x[0] === G.dens) || [])[2];
         const row = rows.find((r) => r.def[3] === 3 && r.vol);
         if (!G.dens) { showWeight('mat', tr('t.choose-a-material-just-below.983c3e', 'Choose a material just below', 'すぐ下で材料を選ぶと出ます')); return; }
         if (!d) { showWeight('own', tr('t.type-the-density-just-below.8db8c3', 'Type the density just below', 'すぐ下で密度を入れると出ます')); return; }

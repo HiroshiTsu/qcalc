@@ -190,7 +190,7 @@
     build();
     const sizes = () => {
       const d = defs.find((x) => x[0] === sel.value), v = {};
-      for (const n of d[2]) v[n] = normalizeExpr(inputs[d[0] + ':' + n].value);
+      for (const n of d[2]) v[n] = normalizeExpr.typed(inputs[d[0] + ':' + n].value);
       if (d[2].some((n) => !v[n])) { toast(tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください'), 1800); return null; }
       return v;
     };
@@ -481,7 +481,7 @@
   async function computeAreaOnly(auto, shadeOnly) {
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) { if (!shadeOnly || U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); return; } // ((1.18.1) said, not nothing)
-    const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
+    const a = normalizeExpr.typed(U.a.value), b = normalizeExpr.typed(U.b.value);
     if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
     const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }

@@ -136,7 +136,7 @@
       // ((2.3.1, WA-7) a number typed is kept as that decimal (d), and its sign, its order and its steps are of that decimal; until then of the double near it,
       // to which 9007199254740992 and …993 are the same. An expression has its double (v), and its differences are asked of the engine)
       const ask = (e) => askEngine(e, iOpts({ approx: 'approx', precision: 60, grouping: false, fraction: 'decimal' }), 3000);
-      const num = async (t) => { const s = normalizeExpr(t), d = s ? QalcCore.numbers.parseDec(s.replace(/^−/, '-')) : null; return s ? { t: s, d, v: d ? Number(decText(d)) : QalcCore.box.unread(s) ? NaN : QalcCore.answer.numberOr(QalcCore.answer.numberOf(await ask(s)), NaN, Bridge.noAnswer) } : null; }; // num-ok: approx
+      const num = async (t) => { const s = normalizeExpr.typed(t), d = s ? QalcCore.numbers.parseDec(s.replace(/^−/, '-')) : null; return s ? { t: s, d, v: d ? Number(decText(d)) : QalcCore.box.unread(s) ? NaN : QalcCore.answer.numberOr(QalcCore.answer.numberOf(await ask(s)), NaN, Bridge.noAnswer) } : null; }; // num-ok: approx
       const isNum = (q) => !!q && (!!q.d || isFinite(q.v)), above0 = (q) => !!q && (q.d ? decIs(q.d, '>', 0) : q.v > 0), below0 = (q) => (q.d ? decIs(q.d, '<', 0) : q.v < 0);
       // b − a as a decimal; of an expression 60 digits, and what is left of two equal values (√2 and 2^0.5) at the 40th digit of them is 0. A text: no answer came; null: no number
       const step = async (a, b) => {
