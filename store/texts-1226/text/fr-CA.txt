@@ -7,7 +7,7 @@ Calculatrice scientifique pas à pas pour les cours, le travail et la maison
 @shortC
 Calculatrice scientifique pas à pas : courbes, binaire et sous-réseaux IP
 @full
-QCalc est une calculatrice scientifique pour les études, le travail et le quotidien. Elle détaille pas à pas fractions, équations, dérivées et intégrales, trace des courbes et convertit unités et monnaies. Jusqu’à 200 000 chiffres (plus de 1 000 avec QCalc Pro), hors ligne et sans publicité.
+QCalc est une calculatrice scientifique pour les études, le travail et le quotidien. Elle détaille pas à pas fractions, équations, dérivées et intégrales, trace des courbes et convertit unités et monnaies. Elle calcule aussi jusqu’à 200 000 chiffres (QCalc Pro). Hors ligne et sans publicité.
 
 ■ Pour les cours
 • Fractions exactes : 1/3 + 1/4 = 7/12, avec les étapes
@@ -28,7 +28,7 @@ QCalc est une calculatrice scientifique pour les études, le travail et le quoti
 • 27 outils : tables de vérité, expressions régulières, algorithmes animés…
 
 ■ Jusqu’à 200 000 chiffres
-• √2 ou π : gratuit jusqu’à 1 000 chiffres ; de 1 000 à 200 000 avec QCalc Pro
+• √2 ou π : jusqu’à 1 000 chiffres gratuits, jusqu’à 200 000 avec QCalc Pro
 
 ■ Pour tous les jours
 • Remises : 80 − 25% = 60
@@ -47,7 +47,7 @@ QCalc est une calculatrice scientifique pour les études, le travail et le quoti
 • Thème clair ou sombre et widget ; appli et manuel en 10 langues
 
 ■ QCalc Pro
-Un achat unique ajoute : courbes en 3D, plans et modèles CAO (DXF, SVG, STL, OBJ, PLY, STEP et IGES), jusqu’à 200 000 chiffres (1 000 gratuits), RPN, thèmes de couleurs, export de l’historique, tableaux CSV, autres notes de calcul et leur mode tableau, courbes de régression, marge et taille de position (actions), vos formules de physique, exercices à imprimer, fonds de réservoir, solides à partir d’un profil, fichiers STL, GIF animés, mesure AR des sols et des boîtes, plus de 10 lignes à la fois dans les outils d’informatique et les fonctions Pro des futures versions. Les courbes en 3D et l’outil CAO s’essaient une fois. Pas d’abonnement ; tout le reste est gratuit.
+Un achat unique ajoute : courbes en 3D, plans et modèles CAO (DXF, SVG, STL, OBJ, PLY, STEP et IGES), calculs jusqu’à 200 000 chiffres, RPN, thèmes de couleurs, export de l’historique, tableaux CSV, autres notes de calcul et leur mode tableau, courbes de régression, marge et taille de position (actions), vos formules de physique, exercices à imprimer, fonds de réservoir, solides à partir d’un profil, fichiers STL, GIF animés, mesure AR des sols et des boîtes, plus de 10 lignes à la fois dans les outils d’informatique et les fonctions Pro des futures versions. Les courbes en 3D et l’outil CAO s’essaient une fois. Pas d’abonnement ; tout le reste est gratuit.
 
 ■ Confidentialité
 QCalc ne collecte aucune donnée et n’envoie rien au développeur. Internet ne sert qu’à mettre à jour les taux de change ; Google Play gère l’achat de Pro. Seule la mesure AR fait appel aux Services Google Play pour la RA, qui traitent des données selon les règles de confidentialité de Google.

@@ -5,12 +5,12 @@
 | アプリ名（今のまま） | QCalc - Scientific Calculator | 29 / 30 |
 | 短い説明 A | Step-by-step scientific calculator with graphs and up to 200,000 digits (Pro) | 77 / 80 |
 | 短い説明 C | Scientific calculator with steps, graphs, binary, hex and IP subnet tools | 73 / 80 |
-| 説明 | 下 | 3984 / 4000 |
+| 説明 | 下 | 3989 / 4000 |
 
 ## 説明
 
 ```
-QCalc is a scientific calculator for school, college, engineering, work and everyday use. It works through fractions, equations, derivatives and integrals step by step, draws graphs, and converts units and currencies. Up to 200,000 digits of precision (more than 1,000 with QCalc Pro). Calculates offline, with no ads.
+QCalc is a scientific calculator for school, college, engineering, work and everyday use. It works through fractions, equations, derivatives and integrals step by step, draws graphs, and converts units and currencies. It can also calculate with up to 200,000 digits (QCalc Pro). It works offline, with no ads.
 
 ■ For school and college
 • Exact fractions: 1/3 + 1/4 = 7/12, with every step
@@ -32,7 +32,7 @@ For maths and physics, from class 9 to 12 and engineering.
 • 27 tools: truth tables, Karnaugh maps, regular expressions, animated algorithms and more
 
 ■ Up to 200,000 digits
-• √2 or π: up to 1,000 digits for free, and from 1,000 to 200,000 with QCalc Pro
+• √2 or π with as many digits as you like: up to 1,000 for free, up to 200,000 with QCalc Pro
 
 ■ For everyday use
 • Discounts: 80 − 25% = 60
@@ -51,7 +51,7 @@ For maths and physics, from class 9 to 12 and engineering.
 • Light or dark theme and a widget; app and manual in 10 languages
 
 ■ QCalc Pro
-A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), up to 200,000 digits (1,000 are free), RPN, colour themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
+A one-time purchase adds 3D graphs, CAD drawings and models (DXF, SVG, STL, OBJ, PLY, STEP and IGES), calculations with up to 200,000 digits, RPN, colour themes, history export, CSV tables, more calculation notes and their table mode, regression curves, margin and position sizing for stocks, your own physics formulas, practice sheets to print, tank heads, solids from a measured profile, STL files, animated GIFs, AR measuring of floors and boxes, more than 10 lines at once in the IT tools, and the Pro features of later versions. You can try the 3D graphs and the CAD tool once. There is no subscription, and everything else is free.
 
 ■ Privacy
 QCalc collects no data and sends nothing to the developer. The internet is used only to update exchange rates; Google Play handles the purchase of QCalc Pro. Only when you use AR measuring, Google Play Services for AR handles data under Google’s privacy policy.

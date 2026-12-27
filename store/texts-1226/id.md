@@ -6,12 +6,12 @@
 | 短い説明 A | Kalkulator ilmiah dengan langkah, grafik, dan hingga 200.000 digit (Pro) | 72 / 80 |
 | 短い説明 B | Kalkulator ilmiah untuk sekolah, kerja, dan rumah: pecahan eksak, grafik, satuan | 80 / 80 |
 | 短い説明 C | Kalkulator ilmiah dengan langkah, grafik, biner, heksadesimal, dan subnet IP | 76 / 80 |
-| 説明 | 下 | 3996 / 4000 |
+| 説明 | 下 | 3997 / 4000 |
 
 ## 説明
 
 ```
-QCalc adalah kalkulator ilmiah untuk belajar, bekerja, dan hitungan sehari-hari. QCalc menghitung pecahan, persamaan, turunan, dan integral langkah demi langkah, menggambar grafik, serta mengonversi satuan dan mata uang. Presisinya hingga 200.000 digit (di atas 1.000 dengan QCalc Pro). Bisa menghitung tanpa internet, tanpa iklan.
+QCalc adalah kalkulator ilmiah untuk belajar, bekerja, dan hitungan sehari-hari. Aplikasi ini menghitung pecahan, persamaan, turunan, dan integral langkah demi langkah, menggambar grafik, serta mengonversi satuan dan mata uang. Bisa juga menghitung hingga 200.000 digit (QCalc Pro). Tanpa internet dan tanpa iklan.
 
 ■ Untuk sekolah dan kuliah
 • Pecahan eksak: 1/3 + 1/4 = 7/12, dengan langkahnya
@@ -33,7 +33,7 @@ Untuk siswa SMP, SMA, SMK, dan mahasiswa.
 • 27 alat: tabel kebenaran, ekspresi reguler, animasi algoritma, dan lainnya
 
 ■ Hingga 200.000 digit
-• √2 atau π: gratis hingga 1.000 digit; hingga 200.000 dengan QCalc Pro
+• √2 atau π dengan jumlah digit pilihan Anda: gratis hingga 1.000, hingga 200.000 dengan QCalc Pro
 
 ■ Untuk sehari-hari
 • Diskon: 80000 − 25% = 60000
@@ -52,7 +52,7 @@ Untuk siswa SMP, SMA, SMK, dan mahasiswa.
 • Tema terang atau gelap, widget, serta aplikasi dan panduan dalam 10 bahasa
 
 ■ QCalc Pro
-Dengan sekali beli, Anda mendapat: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), hingga 200.000 digit (1.000 digit gratis), RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan untuk dicetak, tutup tangki, benda dari profil, file STL, GIF animasi, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus di alat TI, dan fitur Pro versi berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tidak ada langganan; semua yang lain gratis.
+Dengan sekali beli, Anda mendapat: grafik 3D, gambar dan model CAD (DXF, SVG, STL, OBJ, PLY, STEP, dan IGES), perhitungan hingga 200.000 digit, RPN, tema warna, ekspor riwayat, tabel CSV, catatan perhitungan tambahan dan mode tabelnya, kurva regresi, margin dan ukuran posisi saham, rumus fisika Anda sendiri, lembar latihan untuk dicetak, tutup tangki, benda dari profil, file STL, GIF animasi, pengukuran AR lantai dan kotak, lebih dari 10 baris sekaligus di alat TI, dan fitur Pro versi berikutnya. Grafik 3D dan alat CAD bisa dicoba sekali. Tidak ada langganan; semua yang lain gratis.
 
 ■ Privasi
 QCalc tidak mengumpulkan data dan tidak mengirim apa pun ke pengembang. Internet hanya dipakai untuk memperbarui kurs; pembelian QCalc Pro ditangani Google Play. Hanya saat Anda memakai pengukuran AR, Layanan Google Play untuk AR memproses data menurut Kebijakan Privasi Google.

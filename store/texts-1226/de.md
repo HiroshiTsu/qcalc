@@ -11,7 +11,7 @@
 ## 説明
 
 ```
-QCalc ist ein wissenschaftlicher Taschenrechner für Schule, Beruf und Alltag. Er rechnet mit Brüchen, löst Gleichungen, leitet ab und integriert, alles mit Rechenweg. Dazu: Graphen, Einheiten und Währungen. Bis zu 200.000 Stellen (mehr als 1.000 mit QCalc Pro), offline und ohne Werbung.
+QCalc ist ein wissenschaftlicher Taschenrechner für Schule, Beruf und Alltag. Er rechnet mit Brüchen, löst Gleichungen, leitet ab und integriert, alles mit Rechenweg. Er zeichnet Graphen, rechnet Einheiten und Währungen um und schafft bis zu 200.000 Stellen (QCalc Pro). Offline und ohne Werbung.
 
 ■ Für Schule und Studium
 • Exakte Brüche: 1/3 + 1/4 = 7/12, mit Rechenweg
@@ -33,14 +33,14 @@ Von der Mittelstufe bis zum Studium.
 • 27 Werkzeuge: Wahrheitstabellen, reguläre Ausdrücke, animierte Algorithmen und mehr
 
 ■ Bis zu 200.000 Stellen
-• √2 oder π: bis 1.000 Stellen kostenlos, bis 200.000 mit QCalc Pro
+• √2 oder π mit wählbarer Stellenzahl: bis 1.000 kostenlos, bis 200.000 mit QCalc Pro
 
 ■ Für den Alltag
 • Rabatt: 80 − 25% = 60
 • Rechnung teilen, Grundpreise vergleichen, Tage, Alter und Sparpläne berechnen
 • Einheiten umrechnen: 27 Zoll sind 68,58 cm
 • Währungsrechner: Euro, Dollar, Franken, Pfund und mehr
-• Ansicht „Einfach“ mit nur 20 großen Tasten
+• Ansicht „Einfach“ mit 20 großen Tasten
 
 ■ Was QCalc kann
 • Potenzen, Wurzeln, Logarithmen, Winkelfunktionen in Grad oder Bogenmaß, Fakultäten und komplexe Zahlen
@@ -52,7 +52,7 @@ Von der Mittelstufe bis zum Studium.
 • Helle oder dunkle Ansicht, Widget; App und Anleitung in 10 Sprachen
 
 ■ QCalc Pro
-Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen (1.000 sind kostenlos), UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen und ihre Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter zum Drucken, Behälterböden, Körper aus einem Profil, STL-Dateien, animierte GIFs, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und die Pro-Funktionen künftiger Versionen. 3D-Graphen und CAD-Werkzeug kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
+Ein einmaliger Kauf schaltet frei: 3D-Graphen, CAD-Zeichnungen und -Modelle (DXF, SVG, STL, OBJ, PLY, STEP und IGES), bis zu 200.000 Stellen, UPN, Farbschemata, Export des Verlaufs, CSV-Tabellen, weitere Rechennotizen und ihre Tabellenansicht, Regressionskurven, Margin und Positionsgröße bei Aktien, eigene Physikformeln, Übungsblätter zum Drucken, Behälterböden, Körper aus einem Profil, STL-Dateien, animierte GIFs, AR-Messung von Böden und Kisten, mehr als 10 Zeilen auf einmal in den IT-Werkzeugen und die Pro-Funktionen künftiger Versionen. 3D-Graphen und CAD-Werkzeug kannst du einmal testen. Kein Abo; alles andere ist kostenlos.
 
 ■ Datenschutz
 QCalc sammelt keine Daten und sendet nichts an den Entwickler. Das Internet wird nur für die Wechselkurse genutzt; den Kauf von QCalc Pro wickelt Google Play ab. Nur bei der AR-Messung verarbeitet Google Play Services for AR Daten nach der Datenschutzerklärung von Google.
