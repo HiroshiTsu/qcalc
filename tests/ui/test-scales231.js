@@ -11,7 +11,7 @@ const T = {
   en: [['SC01', '2 million 500 thousand', '2500000'], ['SC01', '2 thousand 500', '2500'], ['SC01', '2 thousand 500 × 3', '7500'], ['SC03', '2 thousand × 500', '1000000'], ['SC03', '2.5 million', '2500000']],
   es: [['SC01', '1 millón 200 mil', '1200000'], ['SC01', '2 mil 500 por 3', '7500'], ['SC01', '15% de 2 mil 500', '375'], ['SC03', '2 mil por 500', '1000000'], ['SC03', '3 mil más 5', '3005']],
   id: [['SC01', '1 juta 200 ribu', '1200000'], ['SC01', '1 juta 200 ribu kali 3', '3600000'], ['SC03', '5 juta tambah 3', '5000003']],
-  'pt-BR': [['SC01', '1 milhão 200 mil', '1200000'], ['SC02', 'um milhão vezes 3', '3000000'], ['SC02', 'um metro em centímetros', '100 cm'], ['SC02', 'uma hora em minutos', '60 min'], ['SC02', 'um dólar em reais', /^BRL \d/], ['SC03', '2 um + 3 um', '5 μm'], ['SC03', '2 mil mais 3', '2003']],
+  'pt-BR': [['SC01', '1 milhão 200 mil', '1200000'], ['SC02', 'um milhão vezes 3', '3000000'], ['SC02', 'um metro em centímetros', '100 cm'], ['SC02', 'uma hora em minutos', '60 min'], ['SC02', 'um dólar em reais', /^BRL \d/], ['SC02', 'o dólar em reais', /^BRL \d/], ['SC03', '2 um + 3 um', '5 μm'], ['SC03', '2 mil mais 3', '2003']],
   fr: [['SC01', '2 millions 500 mille', '2500000']], de: [['SC01', '2 Millionen 500 tausend', '2500000'], ['SC01', '2 Milliarden 500 Millionen', '2500000000']], it: [['SC01', '2 mila 500', '2500']],
   ko: [['SC03', '3만 5천', '35000']], ja: [['SC03', '1万2千', '12000'], ['SC04', '3千5足す1', 'null'], ['SC03', '3千5百足す1', '3501']],
   'zh-TW': [['SC04', '一百二加3', '123'], ['SC04', '一萬二加3', '12003'], ['SC03', '3萬5千加1', '35001'], ['SC03', '十二加1', '13']]
