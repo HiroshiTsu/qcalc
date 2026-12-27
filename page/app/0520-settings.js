@@ -65,7 +65,7 @@
         tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
       ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を表示'), 'bool',
         tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the frames drawn per second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
-      ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
+      ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Logic and set symbols (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
         tr('t.how-the-tools-of-it-write.652dc5', 'How the IT tools write AND, OR, NOT and the complement. Both ways are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('t.color-theme.eb1abc', 'Color theme', '配色テーマ'), THEMES, tr('t.the-color-of-the-keys-and.b81b27', 'The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
@@ -273,7 +273,7 @@
         lastOut ? el('div', { class: 's backup-last', text: trf('t.last-exported.6f4bdb', 'Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(lastOut / 1000)) }) : null),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
-      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
+      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Import data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',

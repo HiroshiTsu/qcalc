@@ -40,7 +40,7 @@ async function read(browser, csv, cols, choose) {
   });
   const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), page.evaluate(() => {
     const P = Array.from(document.querySelectorAll('.panel.open')).pop();
-    Array.from(P.querySelectorAll('button')).find((x) => /^Read a CSV file$/.test(x.textContent.trim())).click();
+    Array.from(P.querySelectorAll('button')).find((x) => /^Import a CSV file$/.test(x.textContent.trim())).click();
   })]);
   await fc.setFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
   await sleep(1000);

@@ -2313,9 +2313,9 @@
     };
     const keys = sy.keysOf(cur, mine, lang);
     /** @type {Array<[string, Object]>} */
-    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
+    const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'Previous field', '前の分野') }],
       [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', pop: true, title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
-      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
+      ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'Next field', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
       // ((2.2.1, the owner's choice A) the last cell, where = is on the other pages: = works it out (blue, "Calculate"; the = of the relations types it). A field of 20 keys has no free cell
@@ -2735,7 +2735,7 @@
   function rpnUndo() {
     if (keyTurn.wait(rpnUndo, '↶')) return;
     const s = RPN.undo.pop();
-    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
+    if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to undo', '取り消すものはありません'), 1400); return; }
     try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
     rpnSave(); rpnPaint();
   }
@@ -2769,7 +2769,7 @@
     rpnEl.textContent = '';
     const btn = (text, label, f) => { const b = el('button', { class: 'chip rpn-b', type: 'button', text, 'aria-label': label }); bindPress(b, () => { vibrate(); f(); }); return b; };
     rpnEl.append(el('div', { class: 'rpn-btns' },
-      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: take X away', 'ドロップ：X を取り除く'), rpnDrop),
+      btn('x↔y', tr('t.swap-x-and-y.34dba5', 'Swap X and Y', 'X と Y を入れ替え'), rpnSwap), btn(tr('t.drop.0a088b', 'Drop', 'ドロップ'), tr('t.drop-take-x-away.70eb46', 'Drop: remove X', 'ドロップ：X を取り除く'), rpnDrop),
       btn('↶', tr('t.take-back-the-last-change-of.7ebfb5', 'Undo the last change to the stack', 'スタックの最後の変更を取り消す'), rpnUndo)));
     const st = RPN.stack, n = st.length, show = Math.max(2, Math.min(4, n));
     const rows = el('div', { class: 'rpn-rows' });
@@ -2827,7 +2827,7 @@
         () => { PROG.signed = !PROG.signed; progSave(); progPaint(); })));
     const vals = el('div', { class: 'prog-vals' });
     for (const b of [16, 10, 8, 2]) {
-      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'no whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
+      const x = el('button', { class: 'pv' + (b === 2 ? ' pv-bin' : '') + (b === PROG.ib ? ' on' : ''), type: 'button', 'aria-label': BASE_NAME[String(b)] + ' ' + (P ? P[b] : tr('t.no-whole-number.21b0cf', 'not a whole number', '整数ではありません')) + (P ? ', ' + tr('t.tap-to-copy.51822b', 'tap to copy', 'タップでコピー') : '') },
         el('b', { text: BASE_LABEL[String(b)] }), el('span', { class: 'pv-n', text: P ? P[b] : '—' }));
       if (P) x.addEventListener('click', () => { copyText(P.copy[b]); toast(trf('t.copied.918ed5', 'Copied: {0}', 'コピーしました：{0}', P.copy[b]), 1500); });
       vals.append(x);
@@ -2842,7 +2842,7 @@
   // ---- "Undo" for an expression that was cleared (AC) or replaced (history, examples)
   const undoEl = $('#undo');
   // (1.16.2, W) ⤢ "View whole" beside the small buttons above the field, while it holds something
-  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View whole', '全体を見る') });
+  const wholeBtn = el('button', { id: 'wholebtn', class: 'undo', type: 'button', text: '⤢', hidden: true, 'aria-label': tr('t.view-whole.2005f8', 'View in full', '全体を見る') });
   wholeBtn.addEventListener('click', () => openWhole(kept ? kept.h : null));
   undoEl.parentNode.append(wholeBtn);
   let undoText = null;
@@ -5497,7 +5497,7 @@
     // (energy into a frequency or a temperature, 3 thm to Bq: the answer is in Bq, and so is the dimension it tells; the engine puts its constant J_to_Hz into what it has read, r.parsed: QCalc実装3)
     const by = same && /\b\w+_to_(\w+)\b/.exec(String(r.parsed || ''));
     const law = by ? by[0].replace(/^.*?([A-Za-z]+)_to_([A-Za-z]+)$/, '$1 $2').split(' ').filter((u) => u !== 'J').sort().join(' ') : '';
-    const how = over ? tr('t.one-over-it.31acd1', 'one over it', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
+    const how = over ? tr('t.one-over-it.31acd1', 'reciprocal', '逆数') : by ? ({ K: 'E = kT', Hz: 'E = hν', 'Hz K': 'hν = kT', kg: 'E = mc²', m: 'E = hc/λ' })[law] || by[0] : '';
     const kFrom = oneOfKinds(named, had), kTo = oneOfKinds(want.named, unit);
     // (the radian is 1: 5 N m × 3000 rpm to W comes as 1571 W·rad, 300 rad/s × 0.5 m as 150 m·rad/s, 10 m/s / (0.5 m) to rad/s as 20 s⁻¹. The answer has it written, and is given as before 2.3.1; not in a unit that is of one quantity alone, KINDS: in Hz 1 is a turn, and 60 rpm is no 6.28 Bq; nor from one, 50 Hz is not 50 rad/s, but 2π × 50 Hz is 314)
     const noAngle = (t) => t.split(' ').filter((p) => p && !/^(?:rad|sr)-?\d+$/.test(p)).join(' '), flat = !by && came !== want.named && /(?:^| )(?:rad|sr)-?\d/.test(came + ' ' + want.named) && !(/(?:^| )sr-?\d/.test(came + ' ' + want.named) && !/rad|rpm/.test(named)) /* (rad² is shown as sr; a luminance is no illuminance) */ && noAngle(came) !== '' && noAngle(came) === noAngle(want.named) && !kTo && (!kFrom || (kFrom === 1 && /π|pi(?![a-z])|rad/.test(had)));
@@ -7537,7 +7537,7 @@
     const acts = [['sum', tr('t.add-them-up-with-headings.dd3555', 'Add them up with + (headings and other words left out)', '＋でつないで合計（見出しなどの文字は飛ばす）'), 'accent'],
       ['notes', tr('t.put-them-into-the.61d0c9', 'Put them into the calculation notes as lines (a new memo)', '計算メモに行として入れる（新しいメモ）')],
       ['stats', P.valCols >= 2 ? tr('t.use-them-as-data-of-the.f61291', 'Use them as data of the statistics (x and y)', '統計のデータにする（x と y）') : tr('t.use-them-as-data-of-the.a87d3d', 'Use them as data of the statistics (values)', '統計のデータにする（値）')]];
-    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix of them', '行列にする')]);
+    if (P.valCols >= 2) acts.push(['mat', tr('t.make-a-matrix-of-them.09d535', 'Make a matrix from them', '行列にする')]);
     // ((1.16.2, H) lines of the history, as if each were typed and = pressed; not while a line of the history is edited)
     if (!histEdit) acts.push(['hist', tr('t.make-them-lines-of-the.66516c', 'Make them lines of the history (worked out one by one)', '履歴の行にする（1 行ずつ計算）')]);
     const k = await sheet(trf('t.values-pasted-what-to-do.7b5956', '{0} values pasted ({1}): what to do with them?', '{0} 個の値を貼り付けました（{1}）。どうしますか？', P.n, peek) + (P.said ? '\n' + P.said : ''), acts);
@@ -7615,7 +7615,7 @@
     const MAXH = 300, stars = history.filter((x) => x && x.star).length, over = history.length + items.length - MAXH;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the numbers for all the rows, and room beside the lines with ★
     if (!histStore.room(items.length, true) || !histStore.room()) return;
-    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Put them in', '入れる')))) { focusExpr(); return; }
+    if (over > 0 && !(await confirmSheet(trf('t.the-history-keeps-lines.082522', 'The history keeps {0} lines: {1} older lines will go (lines with ★ stay). Put them in?', '履歴は {0} 行までなので、古い行が {1} 行消えます（★ の行は残ります）。入れますか？', MAXH, Math.min(over, Math.max(0, history.length - stars))), tr('t.put-them-in.b8bc8d', 'Add them', '入れる')))) { focusExpr(); return; }
     const before = history.slice(), defs0 = await userDefs();
     const added = [], failed = [];
     let stop = false;
@@ -7630,7 +7630,7 @@
     if (exprEl.value.trim()) exprChanged(); else showPreview(null);
     const left = items.length - added.length - failed.length;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69) the lines that are still in the history (a line taken away at once by the 300 is not counted as put in)
-    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
+    let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines added to the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '計算できなかった {0} 行は除きました（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
@@ -7660,7 +7660,7 @@
     await engineAsHistory(true, new Set());
     invalidateCatalogs();
     await refreshDefined();
-    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines taken out of the history', '{0} 行を履歴から取り消しました', added.length), 2200);
+    toast(trf('t.lines-taken-out-of-the.29a627', '{0} lines removed from the history', '{0} 行を履歴から取り消しました', added.length), 2200);
     exprChanged();
   }
   // { rows } (a matrix written out), { lines, cut } (a table: through tableIn), or null (no table)
@@ -8955,7 +8955,7 @@
     // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
     // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
     // its height, and "View whole" in its ⋯ as before)
-    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('t.view-whole.dd7512', '#{0}: view whole', '#{0}：全体を見る', h.n) }));
+    item.append(el('button', { class: 'h-wv', type: 'button', text: '⤢', tabindex: '-1', 'aria-label': trf('t.view-whole.dd7512', '#{0}: view in full', '#{0}：全体を見る', h.n) }));
     // (1.16.0, feature/hist-excel: while choosing lines, touching and holding one chooses all the lines from the one chosen
     // last to it, as a range of cells)
     bindLongPress(item, () => { if (!histSel) historyMenu(h); else selectRange(item); }, (target) => {
@@ -9247,7 +9247,7 @@
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result, false, true), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
-      ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
+      ['whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
       ['copy-tex', tr('t.copy-as-latex.d637cb', 'Copy as LaTeX', 'LaTeX でコピー')], // ((1.22.0, 2) the expression and its answer, from the TeX of the math notation)
       ['share-img', tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有')], // ((1.22.0, 4) with the small "QCalc" in the corner (setting))
@@ -9731,7 +9731,7 @@
     if (!String(expr || '').trim()) return;
     const seq = wholeGen.next(), live = () => wholeGen.current(seq);
     const r0 = hh0 ? null : liveRes;
-    const p = panel('whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る'), () => {});
+    const p = panel('whole', tr('t.view-whole.2005f8', 'View in full', '全体を見る'), () => {});
     p.body.textContent = '';
     p.body.classList.add('wv-body');
     const zoom = el('div', { class: 'wv-zoom' });
@@ -10809,7 +10809,7 @@
           steps.push(r ? [tr('t.a-b-a-2ab-b.32102f', '(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
             : [tr('t.a-b-a-2ab-b.53f3e2', '(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
           steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
-        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
+        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the expression times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
         else steps.push([trf('t.write-the-power-as-a-square.04073e', 'Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
         const last = steps[steps.length - 1][1];
         if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), collect(t)]);
@@ -11321,7 +11321,7 @@
     const seq = stepGen.next(), live = () => stepGen.current(seq);
     const sh = $('#sheet');
     sh.textContent = '';
-    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
+    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Method', '解き方'), hidden: true });
     const list = el('ol', { class: 'st-list', 'aria-live': 'polite' });
     const msg = el('div', { class: 'st-msg', text: tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
     const bNext = tapButton({ class: 'st-next', text: tr('t.next-line.56b522', 'Next line', '次の 1 行'), disabled: true }, () => reveal(1));
@@ -12504,7 +12504,7 @@
       ['h-search', tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索')],
       ['h-select', tr('t.select-lines-sum-average.f08ccb', 'Select lines: sum, average, copy', '行を選んで合計・平均・コピー')],
       ['export', tr('t.export-the-history-csv-file.b16525', 'Export the history (CSV file)', '履歴を書き出す（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
-      ['import', tr('t.read-a-history-file-csv-file.c77774', 'Read a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
+      ['import', tr('t.read-a-history-file-csv-file.c77774', 'Import a history file (CSV file)', '履歴を読み込む（CSV ファイル）') + (hasPro() ? '' : '  ⭐ Pro')],
       ['clear', tr('t.clear-the-whole-history.88e639', 'Clear the whole history', '履歴をすべて消去')]], true); // ((J6-04) the title read whole: not cut after 4 lines
     if (k === 'h-search') openHistSearch();
     else if (k === 'h-select') openHistSelect();
@@ -14329,7 +14329,7 @@
         const on = !!(S.anim && S.anim.l === l);
         R.play.textContent = on ? '■' : '▶';
         R.play.setAttribute('aria-pressed', String(on));
-        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} to and fro', '{0} を動かす', l));
+        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} back and forth', '{0} を動かす', l));
       }
     };
     S.stop = (noDraw) => {
@@ -14378,7 +14378,7 @@
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
       sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
         el('button', { class: 'accent', 'data-fk-do': '', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
-        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
+        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Animation (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
         el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
       const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
@@ -14457,7 +14457,7 @@
   async function sliderGif(l, cfg) {
     if (cfg.busy()) return;
     cfg.busy(true);
-    toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 3000);
+    toast(tr('t.making-the-moving-picture.07ed71', 'Making the animation…', '動く画像を作っています…'), 3000);
     const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v, typed0 = !!o0.typed;
     const N = 20, frames = [];
     try {
@@ -14485,7 +14485,7 @@
         }
       }
       if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
-      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The moving picture would be too large', '動画（GIF）が大きくなりすぎます'), 2500);
+      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The animation would be too large', '動画（GIF）が大きくなりすぎます'), 2500);
     } finally {
       const o = sliderOf(key, l); o.v = keep; o.typed = typed0; sliderSet(key, l, o, true);
       cfg.busy(false);
@@ -14865,7 +14865,7 @@
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
       const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
-      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of line', '線の種類') });
+      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of curve', '線の種類') });
       const kindBtns = {};
       const KIND_EX = { fx: 'sin(x)', param: 'x = cos(t), y = sin(2t)', polar: 'r = 1 + cos(θ)', implicit: 'x^2 + y^2 = 4' };
       const KIND_PH = () => ({ fx: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), param: tr('t.x-y-variable-t.d40fd4', 'x = …, y = … (variable t)', 'x = …, y = …（変数は t）'), polar: tr('t.r-variable-or-t.c67034', 'r = … (variable θ or t)', 'r = …（変数は θ か t）'), implicit: tr('t.an-equation-in-x-and-y-as-x.bfadd2', 'An equation in x and y, as x^2 + y^2 = 4', 'x と y の式の等式（例：x^2 + y^2 = 4）') });
@@ -20631,7 +20631,7 @@
       f: [(x) => x ** 3 - 3 * x, (x) => 3.75 * (x - 1.5) - 1.125], thumb: null,
       note: () => tr('t.f-x-x-3x-and-its-tangent-at.c8b503', 'f(x) = x³ − 3x and its tangent at x = a: move a and watch the slope, the derivative f′(a)', 'f(x) = x³ − 3x と、x = a での接線。a を動かすと、傾き（微分係数 f′(a)）が変わります'),
       info: (v) => trf('t.at-x-f-slope-f-3a-3.70fbde', 'At x = {0}: f({0}) = {1}, slope f′({0}) = 3a² − 3 = {2}{3}', 'x = {0} で f({0}) = {1}、傾き f′({0}) = 3a² − 3 = {2}{3}', lnum(v.a), lnum(v.a ** 3 - 3 * v.a), lnum(3 * v.a * v.a - 3),
-        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr('t.0-a-top-or-a-bottom.37a6ba', ' (0: a top or a bottom)', '（0：山か谷）') : ''),
+        Math.abs(3 * v.a * v.a - 3) < 0.03 ? tr('t.0-a-top-or-a-bottom.37a6ba', ' (0: a maximum or a minimum)', '（0：山か谷）') : ''),
       over: (g, sx, sy, v, css) => lessonDot(g, sx(v.a), sy(v.a ** 3 - 3 * v.a), css) },
     { id: 'riemann', t: tr('t.rectangles-integral.291af4', 'Rectangles → integral', '区分求積'), e: ['(2/n ceil(n x/2))^2', 'x^2'], r: ['0', '2'], sl: { n: [1, 40, 1, 4] },
       f: [(x) => x * x], thumb: { f: [(x) => x * x, (x) => (Math.ceil(x * 2) / 2) ** 2], r: ['0', '2'] },
@@ -20650,7 +20650,7 @@
       info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
         return trf('t.up-to-x-at-x-2-the.2a6e9b', 'Up to x^{0}: at x = 2 the polynomial is {1}, sin 2 = {2}', 'x^{0} の項まで：x = 2 で多項式は {1}、sin 2 = {2}', 2 * n + 1, lnum(P, 6), lnum(Math.sin(2), 6)); },
       over: (g, sx, sy, v, css) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1); lessonDot(g, sx(2), sy(P), css); } },
-    { id: 'throw', t: tr('t.a-throw.938090', 'A throw', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
+    { id: 'throw', t: tr('t.a-throw.938090', 'Projectile motion', '放物運動'), e: ['x = 2 v^2 sin(q°) cos(q°) t / 9.8, y = 2 v^2 sin(q°)^2 (t − t^2) / 9.8'], tr: ['0', '1'], eq: true, sl: { v: [1, 30, 0.5, 15], q: [5, 85, 1, 45] },
       f: [(x) => 0], thumb: { f: [(x) => x * (2 - x)], r: ['-0.2', '2.2'], eq: true },
       note: () => tr('t.thrown-at-v-m-s-and-q-no-air.6c37df', 'Thrown at v m/s and q° (no air, g = 9.8 m/s²): x = v cos θ · t, y = v sin θ · t − g t²/2', '速さ v m/s、角度 q° で投げる（空気の抵抗なし、g = 9.8 m/s²）：x = v cos θ · t、y = v sin θ · t − g t²/2'),
       info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
@@ -20691,7 +20691,7 @@
     { id: 'loan', life: true, t: tr('t.loan-balance.7d26de', 'Loan balance', 'ローンの残高'), e: ['max(0, a × ((1 + r/1200)^(12n) − (1 + r/1200)^(12x)) / ((1 + r/1200)^(12n) − 1))', 'max(0, a × (1 − x/n))'], r: ['0', String(CASH.years)],
       sl: { a: CASH.loan, r: [0.1, 15, 0.1, CASH.rate], n: [1, 40, 1, CASH.years] }, f: [(x) => (1.02 ** 35 - 1.02 ** x) / (1.02 ** 35 - 1), (x) => 1 - x / 35], thumb: { f: [(x) => (1.05 ** 35 - 1.05 ** x) / (1.05 ** 35 - 1), (x) => 1 - x / 35], r: ['0', '35'] },
       note: () => tr('t.what-is-left-after-x-years.e73e14', 'What is left after x years of a loan of a at r % a year, paid back in equal monthly payments over n years. Straight line: without interest', 'a を年 r % で借り、毎月同じ額を n 年で返すときの、x 年後の残り。まっすぐな線：利息がないとき'),
-      info: (v) => trf('t.a-month-of-interest-in-all.a20879', '{0} a month, {1} of interest in all', '毎月の返済 {0}、利息は全部で {1}', bigCash(monthly(v)), bigCash(monthly(v) * 12 * v.n - v.a)) },
+      info: (v) => trf('t.a-month-of-interest-in-all.a20879', '{0} a month, {1} interest in total', '毎月の返済 {0}、利息は全部で {1}', bigCash(monthly(v)), bigCash(monthly(v) * 12 * v.n - v.a)) },
     { id: 'stopping', life: true, t: tr('t.stopping-distance.3baadb', 'Stopping distance', '車が止まる距離'), e: ['a x/3.6 + (x/3.6)^2 / (2 × 9.8 b)', 'a x/3.6 + (x/3.6)^2 / (2 × 9.8 × 0.7)', 'a x/3.6'], r: ['0', '120'], sl: { a: [0.3, 3, 0.1, 1], b: [0.1, 0.7, 0.05, 0.4] },
       f: [(x) => braked({ a: 1 }, x, 0.4), (x) => braked({ a: 1 }, x, 0.7), (x) => x / 3.6],
       note: () => tr('t.metres-to-stop-from-x-km-h.4af5c3', 'Meters to stop from x km/h: wet road (grip b), dry road (0.7) and, lowest, the way until you brake (a seconds)', '時速 x km から止まるまでの距離（m）：ぬれた道（すべりにくさ b）、乾いた道（0.7）、いちばん下はブレーキを踏むまで（a 秒）に進む距離'),
@@ -20958,9 +20958,9 @@
     // also for the keyboard and a screen reader) and the area of the cut; the model cuts and measures (Md.cut, cad.js)
     const secCut = () => Q3.model && Q3.model.cut;
     const secBtn = tapButton({ class: 'btn cut-btn', 'aria-pressed': 'false', text: tr('t.section.f2c6b5', 'Section', '断面') }, () => { const C = secCut(); if (!C) return; C.set({ on: !C.on }); syncSecRow(); requestDraw3d(); });
-    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('t.cut-across.e9ac64', 'Cut across', '切る向き') });
+    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('t.cut-across.e9ac64', 'Cut direction', '切る向き') });
     ['x', 'y', 'z'].forEach((a, i) => secAxes.append(tapButton({ class: 'chip cut-ax', role: 'radio', 'aria-checked': 'false', 'data-ax': String(i), text: a }, () => { const C = secCut(); if (!C) return; C.set({ axis: i, on: true }); syncSecRow(); requestDraw3d(); })));
-    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('t.where-the-cut-is.c614cd', 'Where the cut is', '切る位置') });
+    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('t.where-the-cut-is.c614cd', 'Cut position', '切る位置') });
     const secVal = el('span', { class: 'rev-angle-v cut-v' });
     const secFlip = tapButton({ class: 'chip cut-flip', 'aria-label': tr('t.keep-the-other-side.db89e1', 'Keep the other side', '反対側を残す'), text: '⇄' }, () => { const C = secCut(); if (!C) return; C.set({ side: -C.side, on: true }); syncSecRow(); requestDraw3d(); });
     const secOut = el('div', { class: 'cut-out', 'aria-live': 'polite' });
@@ -20976,12 +20976,12 @@
     const sv = store.get('qalc.plot3d.see', null);
     Q3.see = { on: !!(sv && sv.on === true), a: sv && sv.a >= 0.1 && sv.a <= 0.9 ? sv.a : 0.35, box: !(sv && sv.box === false), off: sv && sv.off && typeof sv.off === 'object' ? sv.off : {} };
     const saveSee = () => store.persist('qalc.plot3d.see', Q3.see);
-    const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
-    const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'How opaque (%)', '濃さ（%）') });
+    const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'Transparent', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
+    const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'Opacity (%)', '濃さ（%）') });
     const seeVal = el('span', { class: 'rev-angle-v' });
     // (1.16.2, A3) the slider's words on the screen too (its value is how opaque, not how see-through: "See-through 75%"
     // read as 75 % see-through); the same words as its name, which screen readers read
-    const seeLbl = el('span', { class: 'see-lbl', text: tr('t.how-opaque.d7b23e', 'How opaque', '濃さ'), 'aria-hidden': 'true' });
+    const seeLbl = el('span', { class: 'see-lbl', text: tr('t.how-opaque.d7b23e', 'Opacity', '濃さ'), 'aria-hidden': 'true' });
     // (the slider can be moved while the see-through is off, by a finger, the keyboard or a screen reader: it turns the
     // see-through on, as a phone showed a slider that did not move until "See-through" was pressed first)
     seeRange.addEventListener('input', () => {
@@ -21003,7 +21003,7 @@
     const boxBtn = tapButton({ class: 'btn box-btn', 'aria-pressed': 'true', text: tr('t.box-and-axes.a63bbc', 'Box and axes', '箱と目盛り') }, () => { Q3.see.box = !Q3.see.box; saveSee(); syncSeeRow(); draw3d(); });
     const seeNote = el('span', { class: 'see-note', id: 'see-note', hidden: true, text: tr('t.not-available-on-this-device.001a53', 'Not available on this device', 'この端末では使えません') });
     // (what is see-through: a chip for each formula, the solid, the container and the liquid of a tank)
-    const seeChips = el('div', { class: 'see-chips', role: 'group', 'aria-label': tr('t.see-through-what.bb24f6', 'See-through: what', '透明にするもの'), hidden: true });
+    const seeChips = el('div', { class: 'see-chips', role: 'group', 'aria-label': tr('t.see-through-what.bb24f6', 'What to make transparent', '透明にするもの'), hidden: true });
     // (the words, the slider and its value kept together on one line, as the row wraps on a phone)
     const seeOp = el('span', { class: 'see-op' }, seeLbl, seeRange, seeVal);
     const seeRow = el('div', { class: 'plot-range rev-angle see-row', hidden: true }, seeBtn, seeOp, boxBtn, seeNote, seeChips);
@@ -21314,7 +21314,7 @@
     if (ch.hidden) return;
     // (1.16.2, the owner's note of 11-24 18:15, (ウ)) the chips are the choice of what is see-through: said before them, and a
     // chosen one has ✓ (a phone kept both of a torus's halves taken out, and "See-through" seemed not to work)
-    ch.append(el('span', { class: 'see-chips-lbl', text: tr('t.what-is-see-through.32d762', 'What is see-through:', '透明にするもの：'), 'aria-hidden': 'true' }));
+    ch.append(el('span', { class: 'see-chips-lbl', text: tr('t.what-is-see-through.32d762', 'Make transparent:', '透明にするもの：'), 'aria-hidden': 'true' }));
     const selOf = (it) => (it.k === 9 ? G.groups[9].see > 0 : G.groups[it.k].see > 0);
     // (1.16.2, A4) a tank whose container is taken out is drawn opaque, and nothing inside it is seen: its liquid cannot be
     // chosen then, and a line says why
@@ -21339,7 +21339,7 @@
       if (locked) { b.disabled = true; b.setAttribute('aria-describedby', 'see-shut'); }
       ch.append(b);
     }
-    if (shut) ch.append(el('span', { class: 'see-shut', id: 'see-shut', text: tr('t.seen-when-the-container-is.dc9b23', 'Seen when the container is see-through', '容器を透明にすると見えます') }));
+    if (shut) ch.append(el('span', { class: 'see-shut', id: 'see-shut', text: tr('t.seen-when-the-container-is.dc9b23', 'Seen when the container is transparent', '容器を透明にすると見えます') }));
   }
   // (1.16.2, (ア)) the see-through turned on, or found on, with nothing of what is drawn see-through (every chip taken out
   // earlier, kept for each formula): their keys out of the list of what is taken out, so that all of it is see-through (a tank:
@@ -21601,7 +21601,7 @@
     const roundSeg = choice(tr('t.rounding.905cc3', 'Rounding', '丸め方'), [['half', tr('t.round-half-up.72a961', 'Round half up', '四捨五入')], ['down', tr('t.round-down.9acd53', 'Round down', '切り捨て')], ['up', tr('t.round-up.abfee3', 'Round up', '切り上げ')]], (d) => d.round, (d, v) => { d.round = v; });
     const csvSeg = choice(tr('t.tables-saved-as-csv.2b285f', 'Tables saved as CSV', 'CSV で保存する表'), [['full', tr('t.all-the-digits.dafaf4', 'All the digits', '全部の桁')], ['shown', tr('t.as-shown.54346c', 'As shown', '表示どおり')]], (d) => d.csv, (d, v) => { d.csv = v; });
     const body = el('div', { class: 'dig-body' },
-      el('label', { class: 'dig-row dig-per' }, perBox, el('span', { text: tr('t.each-kind-of-quantity-on-its.89564e', 'Each kind of quantity on its own', '量の種類ごとに決める') })), perList,
+      el('label', { class: 'dig-row dig-per' }, perBox, el('span', { text: tr('t.each-kind-of-quantity-on-its.89564e', 'Set for each kind of quantity', '量の種類ごとに決める') })), perList,
       rowOf(tr('t.in-the-3d-picture.516bd7', 'In the 3D picture', '3D の絵の中'), picSeg, picN), picWarn, picNote,
       rowOf(tr('t.rounding.905cc3', 'Rounding', '丸め方'), roundSeg), rowOf(tr('t.csv-files.d84c12', 'CSV files', 'CSV ファイル'), csvSeg));
     const ui = {
@@ -25795,12 +25795,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the amount in a tank from the height of the liquid (1.11.0): lying cylinder, standing cylinder,
     // sphere, cone with its point down. The picture shows the liquid; the amount can also be turned
     // into the height (tankHeight)
-    { k: 'htank', d: 4, name: tr('t.cylinder-lying-down.575e9f', 'Cylinder lying down', '横置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['L', tr('t.length.3bade3', 'Length', '長さ'), '', 'L'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '2', '1/2'],
+    { k: 'htank', d: 4, name: tr('t.cylinder-lying-down.575e9f', 'Horizontal cylinder', '横置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['L', tr('t.length.3bade3', 'Length', '長さ'), '', 'L'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '2', '1/2'],
       out: [[tr('t.liquid.4ad3e2', 'Liquid', '液量'), 'L (r² acos((r − h)/r) − (r − h) √(2rh − h²))', '{L} × ({r}^2 × acos(({r} − {h}) / {r}) × 2π / {turn} − ({r} − {h}) × √(2 × {r} × {h} − {h}^2))', 3],
         [tr('t.full.10b28a', 'Full', '満杯に対して'), tr('t.liquid-capacity.027ec9', 'liquid ÷ capacity', '液量 ÷ 満杯の量'), '({L} × ({r}^2 × acos(({r} − {h}) / {r}) × 2π / {turn} − ({r} − {h}) × √(2 × {r} × {h} − {h}^2))) / (π × {r}^2 × {L}) × 100', 0, true, '%'],
         [tr('t.capacity-full.36b30f', 'Capacity (full)', '満杯の量'), 'π r² L', 'π × {r}^2 × {L}', 3]],
       pic: (v) => tankPic('h', v) },
-    { k: 'vtank', d: 4, name: tr('t.cylinder-standing.b91448', 'Cylinder standing', '縦置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['H', tr('t.height-of-the-tank.b134ff', 'Height of the tank', 'タンクの高さ'), '', 'H'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '3', '1'],
+    { k: 'vtank', d: 4, name: tr('t.cylinder-standing.b91448', 'Vertical cylinder', '縦置きの円筒'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['H', tr('t.height-of-the-tank.b134ff', 'Height of the tank', 'タンクの高さ'), '', 'H'], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '3', '1'],
       out: [[tr('t.liquid.4ad3e2', 'Liquid', '液量'), 'π r² h', 'π × {r}^2 × {h}', 3], [tr('t.full.10b28a', 'Full', '満杯に対して'), tr('t.liquid-capacity.027ec9', 'liquid ÷ capacity', '液量 ÷ 満杯の量'), '{h} / {H} × 100', 0, true, '%'], [tr('t.capacity-full.36b30f', 'Capacity (full)', '満杯の量'), 'π r² H', 'π × {r}^2 × {H}', 3]],
       pic: (v) => tankPic('v', v) },
     { k: 'stank', d: 4, name: tr('t.sphere.0446c3', 'Sphere', '球形'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['h', tr('t.height-of-the-liquid.c82f16', 'Height of the liquid', '液面の高さ'), '', 'h']], def: ['1', '1/2'],
@@ -26963,7 +26963,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let t = `<polygon class="g" points="${poly(o, so)}"/>`;
         if (i) t += `<polygon class="g hole" points="${poly(i, si)}"/>`;
         t += `<path class="e" d="M100 6V146"/>`;
-        pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile turned about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
+        pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile rotated about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
       };
       const run = async () => {
         const seq = D.gen.next();
@@ -27219,7 +27219,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     sh.textContent = '';
     sh.append(el('div', { class: 'stitle', text: tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有') }),
       el('button', { text: tr('t.picture-png.473b31', 'Picture (PNG)', '画像（PNG）'), onclick: () => closeSheet('png') }),
-      el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (locked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }),
+      el('button', { text: tr('t.moving-picture-gif.c9d165', 'Animation (GIF)', '動く画像（GIF）') + (locked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }),
       el('div', { class: 'pro-sheet-note', text: Q3.revInfo ? tr('t.the-gif-shows-the-solid.9d35fc', 'The GIF shows the solid taking shape (3 seconds).', 'GIF は、立体ができていく様子です（3 秒）。') : tr('t.the-gif-shows-the-graph.7728e7', 'The GIF shows the graph turning around once (3 seconds).', 'GIF は、グラフが 1 回転する様子です（3 秒）。') }),
       el('button', { text: tr('t.not-now.e45714', 'Not now', 'あとで'), onclick: () => closeSheet(null) }));
     const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
@@ -27233,7 +27233,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const c = Q3.canvas;
     if (!c || !Q3.data || Q3.gifBusy) return null;
     Q3.gifBusy = true;
-    toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 2500);
+    toast(tr('t.making-the-moving-picture.07ed71', 'Making the animation…', '動く画像を作っています…'), 2500);
     const keep = { rot: Q3.rot, grow: Q3.grow, gv: c.dataset.grow };
     try {
       let w = Math.min(GIF_W, c.width), out = null;
@@ -28042,7 +28042,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
     await refreshDefined();
-    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was undone', '{0} の定義を取り消しました', shown), 2500);
     if (CF.id) formChanged(); else exprChanged();
     return '';
   } });
@@ -29339,7 +29339,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function digitsNow(key) {
     if (inGroup(key)) {
       const d = digits(), parts = [d.mode === 'auto' ? tr('t.recommended.9ef937', 'Recommended', 'おすすめ') : digitsDesc({ m: d.mode, n: d.n })];
-      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'each kind on its own', '量の種類ごと'));
+      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'set for each kind', '量の種類ごと'));
       if (d.pic.mode !== 'auto') parts.push(tr('t.3d-picture.34249b', '3D picture: ', '3D の絵：') + digitsDesc({ m: d.pic.mode, n: Math.min(d.pic.n, DIG_MAX) }));
       if (d.round !== 'half') parts.push(d.round === 'down' ? tr('t.rounded-down.24bbc0', 'rounded down', '切り捨て') : tr('t.rounded-up.27b58a', 'rounded up', '切り上げ'));
       if (!d.zeros) parts.push(tr('t.no-trailing-zeros.fab412', 'no trailing zeros', '末尾の 0 なし'));
@@ -30284,7 +30284,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const kept = (x, m) => ({ input: Q.exprText(x), value: x, round: { m, step: String(v.unit), cur: MONEY().cur } });
         return { rows: [
           { name: tr('t.each-rounded-up.a30e0a', 'Each (rounded up)', '1 人（切り上げ）'), value: fmtDigitsDec('split', s.up) + unitWord(), expr: s.upExpr, exact: kept(s.up, 'up') },
-          { name: tr('t.paid-too-much.005686', 'Paid too much', '集めすぎ'), value: fmtDigitsDec('split', s.over) + unitWord(), expr: '' },
+          { name: tr('t.paid-too-much.005686', 'Extra collected', '集めすぎ'), value: fmtDigitsDec('split', s.over) + unitWord(), expr: '' },
           { name: tr('t.rounded-down-each.2170f8', 'Rounded down: each', '切り捨て：1 人'), small: trf('t.one-person-pays-more.a55896', 'one person pays {0} more', '1 人が {0} 多く払う', fmtDigitsDec('split', s.short)), value: fmtDigitsDec('split', s.down) + unitWord(), expr: s.downExpr, exact: kept(s.down, 'down') }].concat(splitExact(T.dec, P.dec)) };
       }
     });
@@ -30319,7 +30319,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('t.2-000-000-at-3-for-5-years.4692e9', '2,000,000 at 3 % for 5 years', '200 万円・年 3%・5 年'), { amount: '2000000', rate: '3', years: '5', method: 'equal' }]],
       fields: [
         { k: 'amount', read: FP.money, label: tr('t.amount-borrowed.d123ff', 'Amount borrowed', '借りる額'), def: '', ph: tr('t.e-g-30000000.8b9267', 'e.g. 30000000', '例：30000000') },
-        { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Interest a year (%)', '年利（%）'), def: '', ph: tr('t.e-g-1.5f1bad', 'e.g. 1', '例：1') },
+        { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Annual interest rate (%)', '年利（%）'), def: '', ph: tr('t.e-g-1.5f1bad', 'e.g. 1', '例：1') },
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-35.2054dc', 'e.g. 35', '例：35') },
         { k: 'method', label: tr('t.payments.44357a', 'Payments', '返し方'), opts: [['equal', tr('t.equal-payments.3d96fa', 'Equal payments', '元利均等（毎月同じ額）')], ['principal', tr('t.equal-principal.6b79c7', 'Equal principal', '元金均等（元金が同じ額）')]], def: 'equal' }
       ],
@@ -30378,14 +30378,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const rows = v.method === 'equal'
           ? [{ name: tr('t.each-month.b34569', 'Each month', '毎月の返済額'), value: show(monthly, big ? bM : null) + unitWord(), expr }]
           : [{ name: tr('t.first-month.c4e299', 'First month', '最初の月'), small: trf('t.last-month.365a4e', 'last month {0}', '最後の月 {0}', show(last, bL) + unitWord()), value: show(first, bF) + unitWord(), expr }];
-        rows.push({ name: tr('t.interest-in-all.e5c0e3', 'Interest in all', '利息の合計'), value: (big && total >= 1e8 ? grown('loan', total, P0, bT, bP) : fmtDigits('loan', interest)) + unitWord(), expr: '' }, { name: tr('t.paid-in-all.8246a8', 'Paid in all', '返済額の合計'), value: T + unitWord(), expr: '' });
+        rows.push({ name: tr('t.interest-in-all.e5c0e3', 'Total interest', '利息の合計'), value: (big && total >= 1e8 ? grown('loan', total, P0, bT, bP) : fmtDigits('loan', interest)) + unitWord(), expr: '' }, { name: tr('t.paid-in-all.8246a8', 'Total paid', '返済額の合計'), value: T + unitWord(), expr: '' });
         // ((2.1.0, fix/money-tables, J5-06) under the table: the payments as shown added up, against the total worked out (1,000 at 0 % for a
         // year: 83 a month shown, 996 in the table, 1,000 worked out; the difference is the rounding of what is shown)
         const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(T);
         const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
         const note = !diff ? '' : !diff.m ? trf('t.the-payments-shown-add-up-to.a06004', 'The payments shown add up to {0}, the same as the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
           : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; the total worked out is {1}: a difference of {2}, because each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), T + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
-        return { rows, table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Left', '残り')], rows: rowsT, raw: rawT, note } };
+        return { rows, table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Balance', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
   }
@@ -30399,9 +30399,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('t.30-000-a-month-3-20-years.f12a77', '30,000 a month, 3 %, 20 years', '月 3 万円・年 3%・20 年'), { monthly: '30000', rate: '3', years: '20', start: '' }], [tr('t.1-000-000-at-5-for-10-years.87f417', '1,000,000 at 5 % for 10 years', '100 万円を年 5%・10 年'), { monthly: '0', rate: '5', years: '10', start: '1000000' }]],
       fields: [
         { k: 'monthly', read: FP.money, label: tr('t.each-month.b34569 (saving)', 'Each month', '毎月の積立額'), def: '', ph: tr('t.e-g-30000.0755a0', 'e.g. 30000', '例：30000') },
-        { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Interest a year (%)', '年利（%）'), def: '', ph: tr('t.e-g-3.c73a0d', 'e.g. 3', '例：3') },
+        { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Annual interest rate (%)', '年利（%）'), def: '', ph: tr('t.e-g-3.c73a0d', 'e.g. 3', '例：3') },
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20') },
-        { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'At the start', '最初にある額'), def: '', ph: '0', more: true }
+        { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'Starting amount', '最初にある額'), def: '', ph: '0', more: true }
       ],
       hint: tr('t.interest-added-every-month.088a9b', 'Interest is added every month (the yearly rate divided by 12), and the saving is paid in at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('t.before-tax-on-the-interest.374ae6', 'Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
@@ -30421,9 +30421,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; bB = fxMul(bB, bI) + bM; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('savings', paidD(k)), gain(k), bigMoney('savings', bal, bB)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${boxExpr(v.rate, FP.rate)}% / 12`, s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money);
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('savings', bal, bB) + unitWord(), expr },
-          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: gain(n) + unitWord(), expr: '' }],
-          table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'Final amount', '最後の額'), value: bigMoney('savings', bal, bB) + unitWord(), expr },
+          { name: tr('t.put-in.947627', 'Total deposits', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: gain(n) + unitWord(), expr: '' }],
+          table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Total deposits', '入れた額'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -30492,8 +30492,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       chips: [[tr('t.1000-1200-100-shares.fc10a1', '1000 → 1200, 100 shares', '1000 円で買い 1200 円で売る・100 株'), { buy: '1000', sell: '1200', n: '100', feeBuy: '', feeSell: '', account: 'taxed' }],
         [tr('t.fees-0-1-tax-free.b770b5', 'Fees 0.1 %, tax-free', '手数料 0.1%・NISA'), { buy: '2500', sell: '2350', n: '200', feeBuy: '0.1%', feeSell: '0.1%', account: 'nisa' }]],
       fields: [
-        { k: 'buy', read: FP.money, label: tr('t.bought-at-a-share.ea61e9', 'Bought at (a share)', '買値（1 株）'), def: '', ph: tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000') },
-        { k: 'sell', read: FP.money, label: tr('t.sold-at-a-share.4b5432', 'Sold at (a share)', '売値（1 株）'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200') },
+        { k: 'buy', read: FP.money, label: tr('t.bought-at-a-share.ea61e9', 'Bought at (per share)', '買値（1 株）'), def: '', ph: tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000') },
+        { k: 'sell', read: FP.money, label: tr('t.sold-at-a-share.4b5432', 'Sold at (per share)', '売値（1 株）'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-100.f48d83', 'e.g. 100', '例：100') },
         { k: 'feeBuy', read: FP.fee, label: tr('t.fee-when-buying.b58440', 'Fee when buying', '買うときの手数料'), def: '', ph: tr('t.0-500-or-0-1.b8f5f7', '0, 500 or 0.1%', '0、500、0.1%') },
         { k: 'feeSell', read: FP.fee, label: tr('t.fee-when-selling.091c78', 'Fee when selling', '売るときの手数料'), def: '', ph: tr('t.0-500-or-0-1.b8f5f7', '0, 500 or 0.1%', '0、500、0.1%') },
@@ -30572,13 +30572,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('t.100-at-1200-average-1000-by.182589', '100 at 1200 → average 1000 by buying at 900', '1200 円 100 株 → 900 円で買って平均 1000 円'), { mode: 'target', n0: '100', a0: '1200', goal: '1000', find: 'n', p: '900', lot: '100' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['avg', tr('t.the-average-of-the-buys.fc0a99', 'The average of the buys', '買いの平均')], ['target', tr('t.how-to-reach-an-average.f9e78d', 'How to reach an average', '目標の平均にするには')]], def: 'avg' },
-        { k: 'buys', area: true, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one to a line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
-        { k: 'fees', read: FP.money, label: tr('t.fees-in-all.2fb959', 'Fees in all', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
+        { k: 'buys', area: true, label: tr('t.buys-price-and-shares-one-to.a43f32', 'Buys: price and shares, one per line', '買い：株価と株数（1 行に 1 回）'), def: '', ph: tr('t.1000-100-900-200.8217b4', '1000 100\n900 200', '1000 100\n900 200'), when: (v) => v.mode === 'avg' },
+        { k: 'fees', read: FP.money, label: tr('t.fees-in-all.2fb959', 'Total fees', '手数料の合計'), def: '', ph: '0', more: true, when: (v) => v.mode === 'avg' },
         { k: 'n0', read: FP.shares, label: tr('t.shares-held.d88627', 'Shares held', '持っている株数'), def: '', ph: tr('t.e-g-100.f48d83', 'e.g. 100', '例：100'), when: (v) => v.mode === 'target' },
         { k: 'a0', read: FP.money, label: tr('t.their-average-cost.abd18f', 'Their average cost', '今の平均取得単価'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'target' },
         { k: 'goal', read: FP.money, label: tr('t.target-average.4cabb4', 'Target average', '目標の平均'), def: '', ph: tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000'), when: (v) => v.mode === 'target' },
         { k: 'find', label: tr('t.given.6839d8', 'Given', '決めるもの'), opts: [['n', tr('t.price-shares.5cab01', 'Price → shares', '買値 → 株数')], ['p', tr('t.shares-price.b1b2b0', 'Shares → price', '株数 → 買値')]], def: 'n', when: (v) => v.mode === 'target' },
-        { k: 'p', read: FP.money, label: tr('t.buy-at-a-share.94cc21', 'Buy at (a share)', '買値（1 株）'), def: '', ph: tr('t.e-g-900.b63028', 'e.g. 900', '例：900'), when: (v) => v.mode === 'target' && v.find === 'n' },
+        { k: 'p', read: FP.money, label: tr('t.buy-at-a-share.94cc21', 'Buy at (per share)', '買値（1 株）'), def: '', ph: tr('t.e-g-900.b63028', 'e.g. 900', '例：900'), when: (v) => v.mode === 'target' && v.find === 'n' },
         { k: 'x', read: FP.shares, label: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), def: '', ph: tr('t.e-g-200.1db6e3', 'e.g. 200', '例：200'), when: (v) => v.mode === 'target' && v.find === 'p' },
         { k: 'lot', read: FP.shares, label: tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), def: '100', ph: '100', chips: () => ['1', '100'], when: (v) => v.mode === 'target' && v.find === 'n' }
       ],
@@ -30597,8 +30597,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0, fix/unit-history, R5-12) the average before rounding, for the history: #n × 300 is 280000, not 279999)
           const ex = { input: `(${L.buys.map((q) => q.pE + '×' + q.nE).join('+')}${feesOn ? '+' + feesE : ''})/(${L.buys.map((q) => q.nE).join('+')})`, value: quotNum({ n: paidD, d: cntD }) };
           return { rows: [{ name: tr('t.average-cost.8b719d', 'Average cost', '平均取得単価'), small: trf('t.buys.a2880a', '{0} buys', '{0} 回の買い', L.buys.length), value: fmtDigitsDec('avgcost', { n: paidD, d: cntD }, priceAuto()), expr: e, exact: ex },
-            { name: tr('t.shares-in-all.b568da', 'Shares in all', '株数の合計'), value: sharesD(cntD), expr: L.buys.map((q) => q.nE).join(' + ') },
-            { name: tr('t.paid-in-all.8246a8 (buying)', 'Paid in all', '取得額の合計'), small: feesOn ? tr('t.with-the-fees.23fafc', 'with the fees', '手数料を含む') : '', value: moneyD('avgcost', paidD), expr: `${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}` }] };
+            { name: tr('t.shares-in-all.b568da', 'Total shares', '株数の合計'), value: sharesD(cntD), expr: L.buys.map((q) => q.nE).join(' + ') },
+            { name: tr('t.paid-in-all.8246a8 (buying)', 'Total paid', '取得額の合計'), small: feesOn ? tr('t.with-the-fees.23fafc', 'with the fees', '手数料を含む') : '', value: moneyD('avgcost', paidD), expr: `${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('t.enter-the-shares-held-their.857199', 'Enter the number of shares held, their average price and the target', '持っている株数、今の平均、目標の平均を入れてください') };
         const ND = boxDec(v.n0, FP.shares), AD = boxDec(v.a0, FP.money), TD = boxDec(v.goal, FP.money);
@@ -30728,7 +30728,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const moveN = decAdd(cNum, decNeg(decMul(nowD, nD))); // ((c − now) / now, × n above and below)
             rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: nowD.m > 0n ? trf('t.from-now.b9bf0a', '{0} % from now', '現在値から {0} %', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
           }
-          rows.push({ name: tr('t.loss-it-can-still-take.4b1a04', 'Loss it can still take', '追証まで耐えられる損失'), small: tr('t.from-the-price-now.abd38b', 'from the price now', '現在値から'), value: moneyD('margin', vsLine <= 0 || decCmp(mD, lineD) <= 0 ? D0 : decAdd(mD, decNeg(lineD))), expr: '' });
+          rows.push({ name: tr('t.loss-it-can-still-take.4b1a04', 'Loss it can still absorb', '追証まで耐えられる損失'), small: tr('t.from-the-price-now.abd38b', 'from the price now', '現在値から'), value: moneyD('margin', vsLine <= 0 || decCmp(mD, lineD) <= 0 ? D0 : decAdd(mD, decNeg(lineD))), expr: '' });
         }
         rows.push({ name: tr('t.value-of-the-positions.f0ae2a', 'Value of the positions', '建玉金額'), small: tr('t.at-the-entry-price.92cc5a', 'at the entry price', '建値で'), value: moneyD('margin', cD), expr: `${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''}` });
         return { rows };
@@ -30744,7 +30744,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('t.short-at-2000-stop-2080.45d2bd', 'Short at 2000, stop 2080', '2000 円で売り・2080 円で損切り'), { capital: '1000000', risk: '2', entry: '2000', stop: '2080', tp: '1800', lot: '100' }]],
       fields: [
         { k: 'capital', read: FP.money, label: tr('t.capital.2bd8d2', 'Capital', '資金'), def: '', ph: tr('t.e-g-3000000.b746e6', 'e.g. 3000000', '例：3000000') },
-        { k: 'risk', read: FP.rate, label: tr('t.risk-of-a-trade.165277', 'Risk of a trade (%)', '1 回で許す損失（資金の %）'), def: '1', ph: '1', chips: () => ['0.5', '1', '2'] },
+        { k: 'risk', read: FP.rate, label: tr('t.risk-of-a-trade.165277', 'Risk per trade (%)', '1 回で許す損失（資金の %）'), def: '1', ph: '1', chips: () => ['0.5', '1', '2'] },
         { k: 'entry', read: FP.money, label: tr('t.entry-price.b30218', 'Entry price', 'エントリーの株価'), def: '', ph: tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000') },
         { k: 'stop', read: FP.money, label: tr('t.stop-loss-cut.73e5aa', 'Stop (loss cut)', '損切りの株価'), def: '', ph: tr('t.e-g-950.25e201', 'e.g. 950', '例：950') },
         { k: 'tp', read: FP.money, label: tr('t.take-profit-optional.d6c14f', 'Take profit (optional)', '利確の株価（なくても可）'), def: '', ph: tr('t.e-g-1150.5f20a9', 'e.g. 1150', '例：1150') },
@@ -30793,14 +30793,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         [tr('t.1-000-000-30-000-a-month-5.54729a', '1,000,000 + 30,000 a month, 5 %, 20 years', '100 万円＋月 3 万円・年 5%・20 年'), { mode: 'grow', start: '1000000', monthly: '30000', rate: '5', years: '20', comp: 'year' }],
         [tr('t.1-000-000-1-800-000-in-6.2007e8', '1,000,000 → 1,800,000 in 6 years', '100 万円が 6 年で 180 万円'), { mode: 'cagr', from: '1000000', to: '1800000', years: '6' }]],
       fields: [
-        { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['value', tr('t.yield-per-pbr.7430c4', 'Yield, PER, PBR', '利回り・PER・PBR')], ['grow', tr('t.compound-and-saving.653849', 'Compound and saving', '複利・積立')], ['cagr', tr('t.growth-a-year.4395be', 'Growth a year', '年平均の伸び率')]], def: 'value' },
-        { k: 'price', read: FP.money, label: tr('t.price-a-share.f746c7', 'Price (a share)', '株価'), def: '', ph: tr('t.e-g-2000.ab44ea', 'e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
-        { k: 'div', read: FP.money, label: tr('t.dividend-a-year-a-share.aba376', 'Dividend a year (a share)', '年間配当（1 株）'), def: '', ph: tr('t.e-g-60.d64e45', 'e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
-        { k: 'eps', read: FP.money, label: tr('t.eps-earnings-a-share.a8ce2c', 'EPS (earnings a share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
-        { k: 'bps', read: FP.money, label: tr('t.bps-book-value-a-share.a97f1e', 'BPS (book value a share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('t.e-g-1600.768600', 'e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
-        { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'At the start', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
+        { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['value', tr('t.yield-per-pbr.7430c4', 'Yield, PER, PBR', '利回り・PER・PBR')], ['grow', tr('t.compound-and-saving.653849', 'Compound and saving', '複利・積立')], ['cagr', tr('t.growth-a-year.4395be', 'Annual growth', '年平均の伸び率')]], def: 'value' },
+        { k: 'price', read: FP.money, label: tr('t.price-a-share.f746c7', 'Price (per share)', '株価'), def: '', ph: tr('t.e-g-2000.ab44ea', 'e.g. 2000', '例：2000'), when: (v) => v.mode === 'value' },
+        { k: 'div', read: FP.money, label: tr('t.dividend-a-year-a-share.aba376', 'Annual dividend (per share)', '年間配当（1 株）'), def: '', ph: tr('t.e-g-60.d64e45', 'e.g. 60', '例：60'), when: (v) => v.mode === 'value' },
+        { k: 'eps', read: FP.money, label: tr('t.eps-earnings-a-share.a8ce2c', 'EPS (earnings per share)', 'EPS（1 株あたり利益）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150'), when: (v) => v.mode === 'value' },
+        { k: 'bps', read: FP.money, label: tr('t.bps-book-value-a-share.a97f1e', 'BPS (book value per share)', 'BPS（1 株あたり純資産）'), def: '', ph: tr('t.e-g-1600.768600', 'e.g. 1600', '例：1600'), when: (v) => v.mode === 'value' },
+        { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'Starting amount', '最初の額'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
         { k: 'monthly', read: FP.money, label: tr('t.each-month.b34569 (saving)', 'Each month', '毎月の積立'), def: '', ph: '0', when: (v) => v.mode === 'grow' },
-        { k: 'rate', read: FP.rate, label: tr('t.return-a-year.86b867', 'Return a year (%)', '年利回り（%）'), def: '', ph: tr('t.e-g-5.803175', 'e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
+        { k: 'rate', read: FP.rate, label: tr('t.return-a-year.86b867', 'Annual return (%)', '年利回り（%）'), def: '', ph: tr('t.e-g-5.803175', 'e.g. 5', '例：5'), when: (v) => v.mode === 'grow' },
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20'), when: (v) => v.mode === 'grow' || v.mode === 'cagr' },
         { k: 'comp', label: tr('t.compounded.9d069c', 'Compounded', '複利の回数'), opts: [['year', tr('t.once-a-year.d7efa2', 'Once a year', '年 1 回')], ['month', tr('t.monthly.d31edb', 'Monthly', '毎月')]], def: 'year', when: (v) => v.mode === 'grow' },
         { k: 'from', read: FP.money, label: tr('t.value-at-the-start.3a1356', 'Value at the start', '最初の値'), def: '', ph: tr('t.e-g-1000000.8e8a44', 'e.g. 1000000', '例：1000000'), when: (v) => v.mode === 'cagr' },
@@ -30834,8 +30834,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-value-at-the-end-must-be.f5f1a3', 'The final value must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!decIs(yD, '>', 0)) return { msg: tr('t.the-years-must-be-above-0.5266d6', 'The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
           const g = (Math.pow(quotNum({ n: bD, d: aD }), 1 / boxAmount(v.years, FP.count)) - 1) * 100, aE = boxExpr(v.from, FP.money), bE = boxExpr(v.to, FP.money), yE = boxExpr(v.years, FP.count);
-          return { rows: [{ name: tr('t.growth-a-year.4395be', 'Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${bE} / ${aE})^(1 / ${yE}) − 1) to %` },
-            { name: tr('t.growth-in-all.93a6ba', 'Growth in all', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(bD, decNeg(aD)), HUNDRED), d: aD }, pctAuto, null, true) + ' %', decAdd(bD, decNeg(aD))), expr: `(${bE} / ${aE} − 1) to %` }] };
+          return { rows: [{ name: tr('t.growth-a-year.4395be', 'Annual growth', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${bE} / ${aE})^(1 / ${yE}) − 1) to %` },
+            { name: tr('t.growth-in-all.93a6ba', 'Total growth', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(bD, decNeg(aD)), HUNDRED), d: aD }, pctAuto, null, true) + ' %', decAdd(bD, decNeg(aD))), expr: `(${bE} / ${aE} − 1) to %` }] };
         }
         const s0D = v.start === '' ? D0 : boxDec(v.start, FP.money), mD = v.monthly === '' ? D0 : boxDec(v.monthly, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('t.enter-the-amount-at-the.1fce5a', 'Enter the starting or monthly amount, the return and the number of years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
@@ -30855,10 +30855,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const RE = boxExpr(v.rate, FP.rate), s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money); // ((2.2.0, D-060【３】) as typed
         const iE = v.comp === 'month' ? `${RE}% / 12` : `(1 + ${RE}%)^(1/12) − 1`;
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('yield', bal, bB) + unitWord(), expr },
-          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: moneyD('yield', paidD(n)), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'Final amount', '最後の額'), value: bigMoney('yield', bal, bB) + unitWord(), expr },
+          { name: tr('t.put-in.947627', 'Total deposits', '入れた額'), value: moneyD('yield', paidD(n)), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
           { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(gain(n) + unitWord(), bal - paid), expr: '' }],
-          table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.gain.96dd91', 'Gain', '増えた額'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
+          table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Total deposits', '入れた額'), tr('t.gain.96dd91', 'Gain', '増えた額'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
   }
@@ -30871,10 +30871,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       fields: [
         { k: 'kind', label: tr('t.for.f78806', 'For', '種類'), opts: [['interest', tr('t.interest-bought.871e7b', 'Interest (bought)', '買方金利')], ['lend', tr('t.lending-fee-short.e8d754', 'Lending fee (short)', '貸株料（売建）')]], def: 'interest' },
         { k: 'amount', read: FP.money, label: tr('t.value-of-the-position.d929f5', 'Value of the position', '建玉金額'), def: '', ph: tr('t.e-g-3000000.b746e6', 'e.g. 3000000', '例：3000000') },
-        { k: 'rate', read: FP.rate, label: tr('t.rate-a-year.755f63', 'Rate a year (%)', '年率（%）'), def: '', ph: tr('t.e-g-2-8.8aae63', 'e.g. 2.8', '例：2.8') },
+        { k: 'rate', read: FP.rate, label: tr('t.rate-a-year.755f63', 'Annual rate (%)', '年率（%）'), def: '', ph: tr('t.e-g-2-8.8aae63', 'e.g. 2.8', '例：2.8') },
         { k: 'days', read: FP.count, label: tr('t.days.f6bb0f', 'Days', '日数'), def: '', ph: tr('t.e-g-30.606d7c', 'e.g. 30', '例：30') },
         { k: 'basis', label: tr('t.days-in-a-year.39d3f8', 'Days in a year', '1 年の日数'), opts: [['365', '365'], ['360', '360']], def: '365' },
-        { k: 'n', read: FP.shares, label: tr('t.shares-for-a-share.d7a33c', 'Shares (for a share)', '株数（1 株あたりを出す）'), def: '', ph: tr('t.e-g-3000.a8b542', 'e.g. 3000', '例：3000'), more: true }
+        { k: 'n', read: FP.shares, label: tr('t.shares-for-a-share.d7a33c', 'Shares (for the amount per share)', '株数（1 株あたりを出す）'), def: '', ph: tr('t.e-g-3000.a8b542', 'e.g. 3000', '例：3000'), more: true }
       ],
       hint: tr('t.cost-value-rate-a-year-days.d94d3d', 'Cost = value × rate a year × days / days in a year, rounded down. The days are those your broker counts (often from the settlement day of the opening to that of the closing).', '費用 ＝ 建玉金額 × 年率 × 日数 ÷ 1 年の日数（切り捨て）。日数は証券会社の数え方によります（建てた日と返した日の受渡日の間など）。'),
       caution: tr('t.rates-and-the-way-days-are.189dd4', 'Rates and the way days are counted differ from broker to broker and can change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
@@ -30893,7 +30893,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const e = `${AE} × ${RE}% × ${dE} / ${B}`;
         const rows = [{ name: v.kind === 'lend' ? tr('t.lending-fee.3492be', 'Lending fee', '貸株料') : tr('t.interest.3a1201', 'Interest', '金利'), small: trf('t.days-rounded-down.b35c95', '{0} days, rounded down', '{0} 日分（切り捨て）', groupedNum(decText(dD))), value: moneyD('carry', costD), expr: floorMoneyE(e) },
           { name: tr('t.a-day.4286c1 (rate)', 'A day', '1 日あたり'), value: fmtDigitsDec('carry', { n: decMul(aD, decPct(rateD)), d: { m: BigInt(B), e: 0 } }, priceAuto()) + unitWord(), expr: `${AE} × ${RE}% / ${B}` }];
-        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'A share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'how much further the price must fall to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'how much further the price must rise to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
+        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'Per share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'how much further the price must fall to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'how much further the price must rise to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
         return { rows };
       }
     });
@@ -30930,10 +30930,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       fields: [
         { k: 'cur', label: tr('t.currency-of-the-stock.85c4d6', 'Currency of the stock', '株の通貨'), def, ph: 'USD', chips: () => FX_CURS.filter((c) => c !== home).slice(0, 3),
           pick: { name: tr('t.choose-a-currency.be859f', 'Choose a currency', '通貨を選ぶ'), open: (now, put) => { loadCatalog('units').then(() => pickUnit({ kind: 'Currency', now: now.trim().toUpperCase(), only: true }, (it) => put(it.name)), () => {}); } } },
-        { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in it)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
+        { k: 'price', read: FP.money, label: tr('t.price-now-in-it.85ce8e', 'Price now (in that currency)', '現在の株価（外貨）'), def: '', ph: tr('t.e-g-150.cd29eb', 'e.g. 150', '例：150') },
         { k: 'n', read: FP.shares, label: tr('t.shares.d15dcb', 'Shares', '株数'), def: '', ph: tr('t.e-g-10.a68658', 'e.g. 10', '例：10') },
         { k: 'rate', read: FP.money, label: trf('t.rate-now-1.d10ffe', 'Rate now (1 = … {0})', '今のレート（1 = … {0}）', homeName), def: '', ph: tr('t.the-app-s-rate.8b1b3b', 'the app\'s rate', 'アプリのレート') },
-        { k: 'bought', read: FP.money, label: tr('t.bought-at-in-it.9ee796', 'Bought at (in it)', '買値（外貨）'), def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), more: true },
+        { k: 'bought', read: FP.money, label: tr('t.bought-at-in-it.9ee796', 'Bought at (in that currency)', '買値（外貨）'), def: '', ph: tr('t.e-g-120.43aa0b', 'e.g. 120', '例：120'), more: true },
         { k: 'boughtRate', read: FP.money, label: tr('t.rate-when-bought.eba81f', 'Rate when bought', '買ったときのレート'), def: '', ph: tr('t.e-g-140.00e9d4', 'e.g. 140', '例：140'), more: true }
       ],
       hint: tr('t.value-price-shares-rate-with.4c7af7', 'Value = price × shares × rate. With the price and the rate when bought: profit = shares × (price × rate − bought × rate then), of which shares × (price − bought) × rate then comes from the price and the rest from the exchange rate.', '評価額 ＝ 株価 × 株数 × レート。買値と買ったときのレートを入れると、損益 ＝ 株数 ×（株価 × レート − 買値 × 当時のレート）。うち株価の分は 株数 ×（株価 − 買値）× 当時のレート、残りが為替の分です。'),
@@ -31016,7 +31016,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
     const today = () => QalcCore.clock.localDay(clock.date()); // ((2.2.1, K10) the day of the phone's own zone, as the core writes it
-    const modes = [['after', tr('t.n-days-after.f6b1b5', 'n days after', '○日後')], ['between', tr('t.days-between.866a32', 'Days between', '日数の差')], ['age', tr('t.age.ff9f1f', 'Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
+    const modes = [['after', tr('t.n-days-after.f6b1b5', 'n days later', '○日後')], ['between', tr('t.days-between.866a32', 'Days between', '日数の差')], ['age', tr('t.age.ff9f1f', 'Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('t.dates.842b7b', 'Dates', '日付'), {
       chips: [[tr('t.100-days-from-today.db4141', '100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('t.days-to-2027-01-01.2f0e79', 'Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
       fields: [
@@ -31036,7 +31036,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!decWhole(afterD)) return { msg: tr('t.the-days-must-be-a-whole.177436', 'The number of days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
           if (!dateIn(r)) return { msg: tr('t.that-date-would-be-outside.d7e9cf', 'That date would be outside the years 100 to 9999', 'その日付は 100〜9999 年の範囲の外になります'), bad: 'n' };
-          return { rows: [{ name: n >= 0 ? trf('t.days-after.13dc64', '{0} days after', '{0} 日後', fmtNum(n)) : trf('t.days-before.f88725', '{0} days before', '{0} 日前', fmtNum(-n)), value: dateText(r) + (JA && eraOf(r.y, r.m, r.d) ? '　' + eraOf(r.y, r.m, r.d).text : ''), expr: '' }] };
+          return { rows: [{ name: n >= 0 ? trf('t.days-after.13dc64', '{0} days later', '{0} 日後', fmtNum(n)) : trf('t.days-before.f88725', '{0} days earlier', '{0} 日前', fmtNum(-n)), value: dateText(r) + (JA && eraOf(r.y, r.m, r.d) ? '　' + eraOf(r.y, r.m, r.d).text : ''), expr: '' }] };
         }
         if (v.mode === 'era') {
           const e = eraOf(a.y, a.m, a.d), k = ((a.y - 4) % 12 + 12) % 12, k10 = ((a.y - 4) % 10 + 10) % 10;
@@ -31100,7 +31100,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'op', label: tr('t.operation.430d32', 'Operation', '計算'), opts: [['plus', '＋'], ['minus', '−']], def: 'plus', when: (v) => v.mode === 'add' },
         { k: 't2', label: tr('t.end-second.7f40c5', 'End / second', '終わり・2 つめ'), def: '17:30', ph: '17:30', kind: 'time' },
         { k: 'brk', label: tr('t.break.7c9d6b', 'Break', '休憩'), def: '1:00', ph: '1:00', kind: 'time', when: (v) => v.mode === 'work' },
-        { k: 'wage', read: FP.money, label: tr('t.pay-an-hour.7febb8', 'Pay an hour', '時給'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
+        { k: 'wage', read: FP.money, label: tr('t.pay-an-hour.7febb8', 'Hourly pay', '時給'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200'), when: (v) => v.mode === 'work' }
       ],
       hint: tr('t.times-as-9-00-or-1-45-also.807e01', 'Times as 9:00 or 1:45 (also 2h 30m). An end before the start is taken as the next day (a night shift).', '時刻・時間は 9:00、1:45 のように（2時間30分 も可）。終わりが始めより前なら、次の日として数えます（夜勤）。'),
       run: async (v) => {
@@ -32511,7 +32511,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
         const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;
         const lock = PRO_GATES.notes === 'pro' && !hasPro() && !empty;
-        const head = got.name ? trf('t.read-lines.bfa3f9', 'Read “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('t.text-received-lines.b8ad50', 'Text received: {0} lines', '受け取った文字（{0} 行）', n);
+        const head = got.name ? trf('t.read-lines.bfa3f9', 'Import “{0}”: {1} lines', '「{0}」を読み込みます（{1} 行）', got.name, n) : trf('t.text-received-lines.b8ad50', 'Text received: {0} lines', '受け取った文字（{0} 行）', n);
         const asTable = got.csv === 'first' && got.rows && got.rows.length >= 2 && got.rows[0].length >= 2;
         // ((2.1.0, B-10 R3-03) more lines than a memo holds: as a table only (its rows of data are counted then)
         if (got.linesOver && !asTable) { messageSheet(importFailText('lines', got.linesOver)); return; }
@@ -32565,7 +32565,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             N.memos.push({ id, title: got.title || trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: got.lines.slice() }); N.cur = id;
           }
           N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
-          toast(got.pasted ? trf('t.put-into-lines.001c54', 'Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('t.read-into-lines.6fc440', 'Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
+          toast(got.pasted ? trf('t.put-into-lines.001c54', 'Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('t.read-into-lines.6fc440', 'Imported into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
           return true;
         }
         // at the end of this memo (its empty lines at the end go; a table memo shows its lines again)
@@ -33017,7 +33017,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('t.read-a-csv-file.043341', 'Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
+      const csvRead = tapButton({ class: 'btn', text: tr('t.read-a-csv-file.043341', 'Import a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
@@ -33439,7 +33439,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
           }
           sum.textContent = lines.join('\n');
-          go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Read {0} rows', '{0} 行を読み込む', groupedInt(use.length));
+          go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Import {0} rows', '{0} 行を読み込む', groupedInt(use.length));
           go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
         };
         for (const l of pickers) l.querySelector('select').addEventListener('change', update);
@@ -33473,9 +33473,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
         if (!numeric.length) { messageSheet(tr('t.no-column-of-numbers-was.e4a001', 'No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
         if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('t.this-file-has-only-one.aca563', 'This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
-        const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
+        const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Import “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
         if (!got) return;
-        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV') + (T.said ? ' · ' + T.said : ''));
+        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Imported {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV') + (T.said ? ' · ' + T.said : ''));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation
@@ -34016,7 +34016,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => q && q.kind && q.a && q.b);
         if (!list.length) return;
         const abbr = (kind, name) => (kind === 'fuel' ? (FUEL.find((f) => f[0] === name) || [0, name])[1] : shortOf((catalogs.units || []).find((u) => u.name === name) || { abbr: name }));
-        recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
+        recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Recent: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
           ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { first(); setKind(q.kind, [q.a, q.b]); convert(); }); }));
@@ -34115,7 +34115,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['split', 'shop', '👥', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), tr('t.each-person-s-share-rounded.e4dbca', 'Each person’s share, rounded', '1 人分（端数の扱い）'),
       'split bill share people each restaurant 割り勘 わりかん 人数 1人あたり Rechnung teilen dividir la cuenta partager l’addition 더치페이 분담 平分 AA 分攤 dividere il conto a testa dividir a conta rachar por pessoa bagi tagihan patungan per orang',
       () => openSplitTool()],
-    ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, interest in all, table', '毎月の返済額、利息の合計、返済表'),
+    ['loan', 'money', '🏠', tr('t.loan.36c71e', 'Loan', 'ローン'), tr('t.monthly-payment-interest-in.285b76', 'Monthly payment, total interest, table', '毎月の返済額、利息の合計、返済表'),
       'loan mortgage payment monthly interest repayment ローン 住宅ローン 返済 毎月 利息 元利均等 元金均等 ろーん Kredit Darlehen Rate Zinsen préstamo hipoteca cuota intereses prêt crédit mensualité intérêts 대출 상환 이자 貸款 房貸 還款 利息 prestito mutuo rata interessi rimborso empréstimo financiamento parcela prestação juros pinjaman kredit cicilan angsuran bunga KPR',
       () => openLoanTool()],
     ['savings', 'money', '🐷', tr('t.savings-and-compound.b04ce3', 'Savings and compound interest', '積立と複利'), tr('t.what-a-monthly-saving-grows.0affde', 'What a monthly saving grows to', '毎月の積立がいくらになるか'),
@@ -34143,7 +34143,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['fxstock', 'invest', '💱', tr('t.foreign-stocks-in-your-money.633222', 'Foreign stocks in your money', '外国株を自国通貨で'), tr('t.value-and-profit-with-the.b4e79a', 'Value and profit with the exchange rate, split into price and rate', '為替レートで評価額と損益（株価と為替の分）'),
       'foreign stock us stocks exchange rate currency dollar profit fx 外国株 米国株 海外株 為替 円 ドル 為替差益 為替差損 がいこくかぶ かわせ ausländische Aktien Wechselkurs acciones extranjeras tipo de cambio actions étrangères taux de change 해외주식 미국주식 환율 外國股票 美股 匯率 azioni estere cambio valuta ações estrangeiras câmbio saham luar negeri kurs',
       () => openFxStockTool()],
-    ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days after, age', '日数の差、○日後、年齢'),
+    ['date', 'time', '📅', tr('t.dates.842b7b', 'Dates', '日付'), JA ? '日数の差、○日後、年齢、和暦・干支' : tr('t.days-between-n-days-after.3247c2', 'Days between, n days later, age', '日数の差、○日後、年齢'),
       'date days between after before age birthday calendar weekday 日付 日数 何日後 何日前 年齢 誕生日 曜日 和暦 西暦 元号 干支 ひづけ Datum Tage Alter fecha días edad date jours âge 날짜 일수 나이 日期 天數 年齡 data giorni età compleanno calendario dias idade aniversário calendário tanggal hari umur usia ulang tahun kalender',
       () => openDateTool()],
     ['time', 'time', '⏱', tr('t.times.4b0f91', 'Times', '時間'), tr('t.h-mm-plus-or-minus-hours.3b69de', 'h:mm plus or minus, hours worked and pay', '時:分の足し引き、勤務時間と給料'),
@@ -34540,7 +34540,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!k || k === itBandKind) return;
     itBandKind = k;
     itBand.textContent = '';
-    itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Signs of sets', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Signs of logic', '論理の記号'));
+    itBand.setAttribute('aria-label', k === 'sets' ? tr('t.signs-of-sets.3903e6', 'Set symbols', '集合の記号') : tr('t.signs-of-logic.e217c3', 'Logic symbols', '論理の記号'));
     const signs = k === 'sets' ? ['∪', '∩', '−', 'Δ', 'ᶜ', '∈', '⊆', '{ }', '|'] : ['¬', '∧', '∨', '⊕', '→', '↔', '( )'];
     for (const sg of signs) itBand.append(tapButton({ class: 'chip it-band-b', type: 'button', text: sg }, () => { const pair = { '{ }': '{}', '( )': '()' }; if (pair[sg]) insert(pair[sg], 1); else insert(sg); exprChanged(true); }));
     itBand.append(tapButton({ class: 'chip it-band-b it-band-open', type: 'button', text: k === 'sets' ? tr('t.sets-and-venn-diagrams.40815d', 'Sets and Venn diagrams', '集合とベン図') + ' ›' : tr('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表') + ' ›' }, async () => {
@@ -34599,7 +34599,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Recently used', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -35028,7 +35028,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
         }
-        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it may be used: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'A mistake often made: ', 'よくある間違い：') }), F[7]));
+        notes.append(el('div', { class: 'phys-cond' }, el('b', { text: tr('t.when-it-may-be-used.3068d2', 'When it applies: ', '使える条件：') }), F[6]), el('div', { class: 'phys-err' }, el('b', { text: tr('t.a-mistake-often-made.f03bb9', 'Common mistake: ', 'よくある間違い：') }), F[7]));
       };
       const physGen = QalcCore.async.latest('physics');
       const run = QC.fn.answersOf([outs], async () => {
@@ -36101,7 +36101,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const [sum, trap, rel, ex] = D.s[id] || ['', '', [], []];
         const kind = s.kind === 'compute' ? tr('t.qcalc-computes-with-it.1fe87d', 'QCalc computes with it', 'QCalc で計算できます') : s.kind === 'split'
           ? tr('t.read-differently-in.f1c76b', 'Read differently in different countries or fields: QCalc takes one reading and says how it read it', '国や分野によって読み方が違う記号です。QCalc は読み方を 1 つに決め、どう読んだかを表示します')
-          : tr('t.a-sign-for-writing.a21644', 'A sign for writing: ', '書くための記号：') + (s.why ? sy.textIn(s.why, lang) : '');
+          : tr('t.a-sign-for-writing.a21644', 'A symbol for writing: ', '書くための記号：') + (s.why ? sy.textIn(s.why, lang) : '');
         p.body.append(el('div', { class: 'sd-head' }, el('span', { class: 'sd-big', text: s.chars.join(' ') }),
           el('div', {}, el('div', { class: 'sd-read', text: trf('t.read.d39098', 'Read: {0}', '読み：{0}', sy.textIn(s.reading, lang)) }), el('div', { class: 'sd-kind', text: kind }))),
         el('p', { class: 'sd-sum', text: sum }));
@@ -36168,7 +36168,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         cardSection(tr('t.from-everyday-life.afc762', 'From everyday life', '身近な例'), el('div', { class: 'lc-text', text: c.life })),
         cardSection(tr('t.the-formula.ee14e6', 'The formula', '式'), el('div', { class: 'lc-f', text: c.f }), graphBox),
         cardSection(tr('t.try-it-worked-out-by-the.8cbaad', 'Try it (worked out by the engine; a tap puts it into the input field)', '試してみる（エンジンで計算。タップで入力欄へ）'), exList),
-        cardSection(tr('t.a-mistake-often-made.d67a00', 'A mistake often made', 'よくある間違い'), el('div', { class: 'lc-text', text: c.err })),
+        cardSection(tr('t.a-mistake-often-made.d67a00', 'Common mistake', 'よくある間違い'), el('div', { class: 'lc-text', text: c.err })),
         c.rel.length ? cardSection(tr('t.related-calculations.50d2d0', 'Related calculations', 'つながる計算'), rel) : null,
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once, and the key that types it)
         (() => { const hw = cardHow(c); return hw ? el('section', { class: 'lc-sec lc-how' }, hw) : null; })(), p.acts].filter(Boolean));
@@ -36617,7 +36617,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         tr('t.off-drawn-with-opengl-es-a.095b49', 'Off: drawn with OpenGL ES. A phone without Vulkan always draws with OpenGL ES', 'オフにすると OpenGL ES で描きます。Vulkan のない端末は、いつも OpenGL ES で描きます')],
       ['real_fps', tr('t.realistic-view-show-the.28a7a5', 'Realistic view: show the frames per second', 'リアル表示：1 秒あたりのコマ数（FPS）を表示'), 'bool',
         tr('t.in-the-label-in-the-corner.63ebeb', 'In the label in the corner of the realistic view, and under the 3D view after it is closed: the frames drawn per second and the time it took to open', 'リアル表示の隅のラベルと、閉じた後の 3D の表示の下に、1 秒あたりの描画回数と、開くまでの時間を表示します')],
-      ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Signs of logic and sets (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
+      ['it_sym', tr('t.signs-of-logic-and-sets-it.ea6307', 'Logic and set symbols (IT tools)', '論理・集合の記号（IT の道具）'), [['exam', tr('t.x-y-x-y-x-the-it-exams-of.9d9700', 'X・Y, X＋Y, X̄, Ā (the IT exams of Japan)', 'X・Y、X＋Y、X̄、Ā（情報処理技術者試験）')], ['math', tr('t.p-q-p-q-p-a-mathematics.b04db3', 'p ∧ q, p ∨ q, ¬p, Aᶜ (mathematics)', 'p ∧ q、p ∨ q、¬p、Aᶜ（数学）')]],
         tr('t.how-the-tools-of-it-write.652dc5', 'How the IT tools write AND, OR, NOT and the complement. Both ways are understood when typed', 'IT の道具での AND・OR・NOT・補集合の書き方です。入力はどちらでも読めます')],
       ['theme', tr('t.color-theme.eb1abc', 'Color theme', '配色テーマ'), THEMES, tr('t.the-color-of-the-keys-and.b81b27', 'The color of the keys and the highlights of the Standard theme, in the light and the dark look', 'テーマが「標準」のときの、キーや強調表示の色（ライト・ダークの両方）')]
     ]],
@@ -36825,7 +36825,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         lastOut ? el('div', { class: 's backup-last', text: trf('t.last-exported.6f4bdb', 'Last exported: {0}', '最後に書き出した日時：{0}', fmtTime(lastOut / 1000)) }) : null),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       const inRow = tapButton({ class: 'setting backup-in-row' }, () => backupImportPick());
-      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Read data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
+      inRow.append(el('div', { class: 'lbl' }, tr('t.read-data.c46933', 'Import data…', 'データを読み込む…'), el('div', { class: 's', text: tr('t.from-a-file-made-with-export.582e3f', 'From a file made with "Export data…": what you choose replaces what is here now', '「データを書き出す…」で作ったファイルを読み込みます。選んだものは今のデータと置き換わります') })),
         el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' }));
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
@@ -37294,7 +37294,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     tank_heads: tr('t.tanks-with-heads-too-the.3ab90d', 'Tanks with heads too: the amount of liquid from its level', '鏡板の付いたタンクでも、液面の高さから液量が分かります'),
     profile: tr('t.volume-weight-and-surface.3e578f', 'Volume, weight and surface from the diameters you measured', '測った直径から、体積・重さ・表面積が分かります'),
     stl: tr('t.print-the-solids-you-made-on.ae1b7e', 'Print the solids you made with a 3D printer', '作った立体を 3D プリンターで印刷できます'),
-    share_pro: tr('t.send-the-turning-3d-graph-as.a7af2c', 'Send the turning 3D graph as a GIF', '回る 3D グラフを GIF で送れます'),
+    share_pro: tr('t.send-the-turning-3d-graph-as.a7af2c', 'Send the rotating 3D graph as a GIF', '回る 3D グラフを GIF で送れます'),
     notes: tr('t.keep-several-memos-and-save.fb010c', 'Keep several notes and save them as files', 'メモをいくつも作って、ファイルに保存できます'),
     sliders3d: tr('t.move-the-letters-of-a-3d.6d837a', 'Move the letters of a 3D graph with sliders, and watch it change', '3D グラフの文字をスライダーで動かして、形の変わり方を見られます'),
     stats_fit: tr('t.fit-a-curve-of-degree-2-to-4.4a09cd', 'Fit a curve of degree 2 to 4, exponential, power or logarithmic to your data, with its graph', 'データに 2〜4 次・指数・累乗・対数の曲線を当てはめ、グラフで見られます'),
@@ -37977,7 +37977,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         + (same ? ' ' + trf('t.of-them-are-in-the-history.78309e', '({0} of them are in the history already)', '（そのうち {0} 行は履歴にあります）', same) : '')
         + (differ ? ' ' + (differ === 1 ? tr('t.1-line-with-a-different.ebea30', '(1 line with a different answer will be added as a new line)', '（答えの違う 1 行は別の行として足します）')
           : trf('t.lines-with-a-different.4b99f9', '({0} lines with a different answer will be added as new lines)', '（答えの違う {0} 行は別の行として足します）', differ)) : '') + old21 + (toolNote ? '\n' + toolNote : '');
-      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Use them in place of the history', '今の履歴と置き換える')]], !!(old21 || toolNote));
+      how = await sheet(title, [['add', trf('t.add-them-at-the-end-lines.9cbb23', 'Add them at the end ({0} lines)', '後ろに足す（{0} 行）', fresh.length)], ['replace', tr('t.use-them-in-place-of-the.96ee1e', 'Replace the history with them', '今の履歴と置き換える')]], !!(old21 || toolNote));
       if (!how) return;
       if (how === 'add' && !fresh.length) {
         if (!stars.length) { toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）'), 2600); return; }
@@ -38391,7 +38391,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
     const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of your earlier data could not be restored.', '前のデータの一部を戻せませんでした。')];
     if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not restored: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
-    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
+    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not restored: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
     const said = messageSheet(text.join('\n'), true);
     if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
     return said;
@@ -38442,7 +38442,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const failed = Math.max(0, Math.floor(Number(was ? was.failed : ru.failed) || 0));
     const done = ru.kind !== 'import' ? tr('t.reset-done.0e1714', 'Reset done', 'リセットしました')
       : failed ? trf('t.data-read-in-of-your.01875f', 'Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
-        : tr('t.data-read-in.022eb0', 'Data read in', 'データを読み込みました');
+        : tr('t.data-read-in.022eb0', 'Data imported', 'データを読み込みました');
     setTimeout(() => toast.undo(done, Math.max(1500, left - 300), { before: ru, put: resetUndo }), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
@@ -38764,7 +38764,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (e === 'big' || e === 'too-big') return tr('t.the-file-is-too-large-16-mb.534176', 'The file is too large (16 MB at most)', 'ファイルが大きすぎます（16 MB まで）');
     if (e === 'newer') return tr('t.this-file-was-made-by-a.2178b2', 'This file was made by a newer version of QCalc. Update QCalc in Google Play, then read it again', 'このファイルは新しい版の QCalc で作られています。Google Play で QCalc を更新してから、もう一度読み込んでください');
     if (e === 'format' || e === 'json') return tr('t.this-is-not-a-data-file-of.a3a3f6', 'This is not a data file of QCalc (one made with "Export data…")', 'QCalc のデータのファイル（「データを書き出す…」で作ったもの）ではありません');
-    if (e === 'empty') return tr('t.there-is-nothing-in-this.0d3a9d', 'There is nothing in this file to read back', 'このファイルには、戻せるものがありません');
+    if (e === 'empty') return tr('t.there-is-nothing-in-this.0d3a9d', 'There is nothing to restore in this file', 'このファイルには、戻せるものがありません');
     return tr('t.the-file-could-not-be-read.f40929', 'The file could not be read', 'ファイルを読み込めませんでした');
   }
   // the event "backupfile" (from the phone, or from the browser's file picker in the same form)
@@ -38792,7 +38792,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const b of Object.values(boxes)) b.addEventListener('change', upd);
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) backupApply(got, chosen); });
     const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
-    sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
+    sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Import data: choose what to restore', 'データを読み込む：戻すものを選びます') }),
       ...(made ? [el('div', { class: 'reset-note backup-made', text: made })] : []), ...rows, // (UL-08: "null" was written for a file without its date)
       el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo is shown for a few seconds afterward.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));

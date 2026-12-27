@@ -408,7 +408,7 @@
       const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
       // (1.16.0) a column read from a CSV file (free), the table saved as a CSV file (QCalc Pro, as the other tables)
-      const csvRead = tapButton({ class: 'btn', text: tr('t.read-a-csv-file.043341', 'Read a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
+      const csvRead = tapButton({ class: 'btn', text: tr('t.read-a-csv-file.043341', 'Import a CSV file', 'CSV を読み込む') }, () => { statImport = (text, name) => { leaveExample(); return takeCsv(text, name); }; clearHistImport(); openImportFile(); });
       const csvSave = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => {
         const rows = D.rows.filter((r) => String(r[0] || '').trim() || String(r[1] || '').trim()).map((r) => r.slice(0, D.cols).map((c) => String(c || '').trim()));
         // ((2.1.0, B-10 R6-02, J6-03) the cells from their values, read back before saving
@@ -830,7 +830,7 @@
             else { const ys = use.map((r) => statVal(r[1])); lines.push(trf('t.count-mean-of-x-mean-of-y.ad94bf', 'Count {0} · mean of x {1} · mean of y {2}', '個数 {0}・x の平均 {1}・y の平均 {2}', groupedInt(n), statNum(statSum(xs) / n), statNum(statSum(ys) / n))); }
           }
           sum.textContent = lines.join('\n');
-          go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Read {0} rows', '{0} 行を読み込む', groupedInt(use.length));
+          go.textContent = o.verb === 'paste' ? trf('t.paste-rows.64bee2', 'Paste {0} rows', '{0} 行を貼り付ける', groupedInt(use.length)) : trf('t.read-rows.7f84fc', 'Import {0} rows', '{0} 行を読み込む', groupedInt(use.length));
           go.disabled = !use.length || (o.cols === 2 && cs[0] === cs[1]);
         };
         for (const l of pickers) l.querySelector('select').addEventListener('change', update);
@@ -864,9 +864,9 @@
         for (let c = 0; c < ncol; c++) { const v = probe.map((r) => r[c] || '').filter((x) => x); if (v.length && v.filter(isNum).length >= v.length / 2) numeric.push(c); }
         if (!numeric.length) { messageSheet(tr('t.no-column-of-numbers-was.e4a001', 'No column of numbers was found in this file', 'このファイルには数の列がありません')); return; }
         if (D.cols === 2 && numeric.length < 2) { messageSheet(tr('t.this-file-has-only-one.aca563', 'This file has only one column of numbers: choose "1 column" to read it', 'このファイルの数の列は 1 つだけです。「1 列」にして読み込んでください')); return; }
-        const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Read “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
+        const got = await readSheet({ title: trf('t.read-into-the-table.398f50', 'Import “{0}” into the table', '「{0}」を表に読み込む', name || 'CSV'), verb: 'read', rows, place, cols: D.cols, room: STAT_MAX, numeric });
         if (!got) return;
-        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Read {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV') + (T.said ? ' · ' + T.said : ''));
+        replaceTable(D.cols, got, trf('t.read-rows-from.d7f04c', 'Imported {0} rows from “{1}”', '「{1}」から {0} 行を読み込みました', got.length, name || 'CSV') + (T.said ? ' · ' + T.said : ''));
       };
       // ---- the distributions (free): P(a ≤ X ≤ b) shaded under the curve, the density (or P(X = a)), P(X ≤ b), P(X ≥ a),
       // the quantile for a cumulative probability, the mean and the standard deviation
@@ -1407,7 +1407,7 @@
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => q && q.kind && q.a && q.b);
         if (!list.length) return;
         const abbr = (kind, name) => (kind === 'fuel' ? (FUEL.find((f) => f[0] === name) || [0, name])[1] : shortOf((catalogs.units || []).find((u) => u.name === name) || { abbr: name }));
-        recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
+        recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Recent: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
           ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { first(); setKind(q.kind, [q.a, q.b]); convert(); }); }));

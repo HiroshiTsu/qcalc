@@ -760,7 +760,7 @@
           steps.push(r ? [tr('t.a-b-a-2ab-b.32102f', '(a − b)² = a² − 2ab + b²', '(a − b)² = a² − 2ab + b²'), Add([Pow(p, N(2)), Neg(Dot([N(2), p, r])), Pow(r, N(2))])]
             : [tr('t.a-b-a-2ab-b.53f3e2', '(a + b)² = a² + 2ab + b²', '(a + b)² = a² + 2ab + b²'), Add([Pow(p, N(2)), Dot([N(2), p, q]), Pow(q, N(2))])]);
           steps.push([tr('t.work-out-each-term.0919d6', 'Work out each term', 'それぞれの項を計算する'), tidyAdd(steps[0][1])]);
-        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the sum times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
+        } else if (k === 2) steps.push([tr('t.a-square-is-the-sum-times.31349d', 'A square is the expression times itself', '2 乗は同じ式を 2 回掛けること'), Mul([S0, S0])]);
         else steps.push([trf('t.write-the-power-as-a-square.04073e', 'Write the power {0} as a square times the rest', '{0} 乗を、2 乗と残りの積にする', k), Mul([Pow(S0, N(2)), k === 3 ? S0 : Pow(S0, N(k - 2))])]);
         const last = steps[steps.length - 1][1];
         if (last.t !== 'mul' && show(collect(t)) !== show(last)) steps.push([tr('t.collect-like-terms.a98a0e', 'Collect like terms', '同類項をまとめる'), collect(t)]);
@@ -1272,7 +1272,7 @@
     const seq = stepGen.next(), live = () => stepGen.current(seq);
     const sh = $('#sheet');
     sh.textContent = '';
-    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
+    const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Method', '解き方'), hidden: true });
     const list = el('ol', { class: 'st-list', 'aria-live': 'polite' });
     const msg = el('div', { class: 'st-msg', text: tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…') });
     const bNext = tapButton({ class: 'st-next', text: tr('t.next-line.56b522', 'Next line', '次の 1 行'), disabled: true }, () => reveal(1));

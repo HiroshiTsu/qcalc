@@ -68,7 +68,7 @@ async function open(browser, stats) {
     inp.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   }, [text, at]);
   H.csv = async (csv) => {
-    const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), H.tap(/^Read a CSV file$/)]);
+    const [fc] = await Promise.all([page.waitForEvent('filechooser', { timeout: 20000 }), H.tap(/^Import a CSV file$/)]);
     await fc.setFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
     await sleep(1000);
   };

@@ -166,9 +166,9 @@
     // also for the keyboard and a screen reader) and the area of the cut; the model cuts and measures (Md.cut, cad.js)
     const secCut = () => Q3.model && Q3.model.cut;
     const secBtn = tapButton({ class: 'btn cut-btn', 'aria-pressed': 'false', text: tr('t.section.f2c6b5', 'Section', '断面') }, () => { const C = secCut(); if (!C) return; C.set({ on: !C.on }); syncSecRow(); requestDraw3d(); });
-    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('t.cut-across.e9ac64', 'Cut across', '切る向き') });
+    const secAxes = el('div', { class: 'cut-axes', role: 'radiogroup', 'aria-label': tr('t.cut-across.e9ac64', 'Cut direction', '切る向き') });
     ['x', 'y', 'z'].forEach((a, i) => secAxes.append(tapButton({ class: 'chip cut-ax', role: 'radio', 'aria-checked': 'false', 'data-ax': String(i), text: a }, () => { const C = secCut(); if (!C) return; C.set({ axis: i, on: true }); syncSecRow(); requestDraw3d(); })));
-    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('t.where-the-cut-is.c614cd', 'Where the cut is', '切る位置') });
+    const secRange = el('input', { type: 'range', min: '0', max: '1000', step: '1', value: '500', 'aria-label': tr('t.where-the-cut-is.c614cd', 'Cut position', '切る位置') });
     const secVal = el('span', { class: 'rev-angle-v cut-v' });
     const secFlip = tapButton({ class: 'chip cut-flip', 'aria-label': tr('t.keep-the-other-side.db89e1', 'Keep the other side', '反対側を残す'), text: '⇄' }, () => { const C = secCut(); if (!C) return; C.set({ side: -C.side, on: true }); syncSecRow(); requestDraw3d(); });
     const secOut = el('div', { class: 'cut-out', 'aria-live': 'polite' });
@@ -184,12 +184,12 @@
     const sv = store.get('qalc.plot3d.see', null);
     Q3.see = { on: !!(sv && sv.on === true), a: sv && sv.a >= 0.1 && sv.a <= 0.9 ? sv.a : 0.35, box: !(sv && sv.box === false), off: sv && sv.off && typeof sv.off === 'object' ? sv.off : {} };
     const saveSee = () => store.persist('qalc.plot3d.see', Q3.see);
-    const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
-    const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'How opaque (%)', '濃さ（%）') });
+    const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'Transparent', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
+    const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'Opacity (%)', '濃さ（%）') });
     const seeVal = el('span', { class: 'rev-angle-v' });
     // (1.16.2, A3) the slider's words on the screen too (its value is how opaque, not how see-through: "See-through 75%"
     // read as 75 % see-through); the same words as its name, which screen readers read
-    const seeLbl = el('span', { class: 'see-lbl', text: tr('t.how-opaque.d7b23e', 'How opaque', '濃さ'), 'aria-hidden': 'true' });
+    const seeLbl = el('span', { class: 'see-lbl', text: tr('t.how-opaque.d7b23e', 'Opacity', '濃さ'), 'aria-hidden': 'true' });
     // (the slider can be moved while the see-through is off, by a finger, the keyboard or a screen reader: it turns the
     // see-through on, as a phone showed a slider that did not move until "See-through" was pressed first)
     seeRange.addEventListener('input', () => {
@@ -211,7 +211,7 @@
     const boxBtn = tapButton({ class: 'btn box-btn', 'aria-pressed': 'true', text: tr('t.box-and-axes.a63bbc', 'Box and axes', '箱と目盛り') }, () => { Q3.see.box = !Q3.see.box; saveSee(); syncSeeRow(); draw3d(); });
     const seeNote = el('span', { class: 'see-note', id: 'see-note', hidden: true, text: tr('t.not-available-on-this-device.001a53', 'Not available on this device', 'この端末では使えません') });
     // (what is see-through: a chip for each formula, the solid, the container and the liquid of a tank)
-    const seeChips = el('div', { class: 'see-chips', role: 'group', 'aria-label': tr('t.see-through-what.bb24f6', 'See-through: what', '透明にするもの'), hidden: true });
+    const seeChips = el('div', { class: 'see-chips', role: 'group', 'aria-label': tr('t.see-through-what.bb24f6', 'What to make transparent', '透明にするもの'), hidden: true });
     // (the words, the slider and its value kept together on one line, as the row wraps on a phone)
     const seeOp = el('span', { class: 'see-op' }, seeLbl, seeRange, seeVal);
     const seeRow = el('div', { class: 'plot-range rev-angle see-row', hidden: true }, seeBtn, seeOp, boxBtn, seeNote, seeChips);
@@ -522,7 +522,7 @@
     if (ch.hidden) return;
     // (1.16.2, the owner's note of 11-24 18:15, (ウ)) the chips are the choice of what is see-through: said before them, and a
     // chosen one has ✓ (a phone kept both of a torus's halves taken out, and "See-through" seemed not to work)
-    ch.append(el('span', { class: 'see-chips-lbl', text: tr('t.what-is-see-through.32d762', 'What is see-through:', '透明にするもの：'), 'aria-hidden': 'true' }));
+    ch.append(el('span', { class: 'see-chips-lbl', text: tr('t.what-is-see-through.32d762', 'Make transparent:', '透明にするもの：'), 'aria-hidden': 'true' }));
     const selOf = (it) => (it.k === 9 ? G.groups[9].see > 0 : G.groups[it.k].see > 0);
     // (1.16.2, A4) a tank whose container is taken out is drawn opaque, and nothing inside it is seen: its liquid cannot be
     // chosen then, and a line says why
@@ -547,7 +547,7 @@
       if (locked) { b.disabled = true; b.setAttribute('aria-describedby', 'see-shut'); }
       ch.append(b);
     }
-    if (shut) ch.append(el('span', { class: 'see-shut', id: 'see-shut', text: tr('t.seen-when-the-container-is.dc9b23', 'Seen when the container is see-through', '容器を透明にすると見えます') }));
+    if (shut) ch.append(el('span', { class: 'see-shut', id: 'see-shut', text: tr('t.seen-when-the-container-is.dc9b23', 'Seen when the container is transparent', '容器を透明にすると見えます') }));
   }
   // (1.16.2, (ア)) the see-through turned on, or found on, with nothing of what is drawn see-through (every chip taken out
   // earlier, kept for each formula): their keys out of the list of what is taken out, so that all of it is see-through (a tank:
@@ -809,7 +809,7 @@
     const roundSeg = choice(tr('t.rounding.905cc3', 'Rounding', '丸め方'), [['half', tr('t.round-half-up.72a961', 'Round half up', '四捨五入')], ['down', tr('t.round-down.9acd53', 'Round down', '切り捨て')], ['up', tr('t.round-up.abfee3', 'Round up', '切り上げ')]], (d) => d.round, (d, v) => { d.round = v; });
     const csvSeg = choice(tr('t.tables-saved-as-csv.2b285f', 'Tables saved as CSV', 'CSV で保存する表'), [['full', tr('t.all-the-digits.dafaf4', 'All the digits', '全部の桁')], ['shown', tr('t.as-shown.54346c', 'As shown', '表示どおり')]], (d) => d.csv, (d, v) => { d.csv = v; });
     const body = el('div', { class: 'dig-body' },
-      el('label', { class: 'dig-row dig-per' }, perBox, el('span', { text: tr('t.each-kind-of-quantity-on-its.89564e', 'Each kind of quantity on its own', '量の種類ごとに決める') })), perList,
+      el('label', { class: 'dig-row dig-per' }, perBox, el('span', { text: tr('t.each-kind-of-quantity-on-its.89564e', 'Set for each kind of quantity', '量の種類ごとに決める') })), perList,
       rowOf(tr('t.in-the-3d-picture.516bd7', 'In the 3D picture', '3D の絵の中'), picSeg, picN), picWarn, picNote,
       rowOf(tr('t.rounding.905cc3', 'Rounding', '丸め方'), roundSeg), rowOf(tr('t.csv-files.d84c12', 'CSV files', 'CSV ファイル'), csvSeg));
     const ui = {

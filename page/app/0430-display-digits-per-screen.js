@@ -394,7 +394,7 @@
   function digitsNow(key) {
     if (inGroup(key)) {
       const d = digits(), parts = [d.mode === 'auto' ? tr('t.recommended.9ef937', 'Recommended', 'おすすめ') : digitsDesc({ m: d.mode, n: d.n })];
-      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'each kind on its own', '量の種類ごと'));
+      if (d.per) parts.push(tr('t.each-kind-on-its-own.bb39dd', 'set for each kind', '量の種類ごと'));
       if (d.pic.mode !== 'auto') parts.push(tr('t.3d-picture.34249b', '3D picture: ', '3D の絵：') + digitsDesc({ m: d.pic.mode, n: Math.min(d.pic.n, DIG_MAX) }));
       if (d.round !== 'half') parts.push(d.round === 'down' ? tr('t.rounded-down.24bbc0', 'rounded down', '切り捨て') : tr('t.rounded-up.27b58a', 'rounded up', '切り上げ'));
       if (!d.zeros) parts.push(tr('t.no-trailing-zeros.fab412', 'no trailing zeros', '末尾の 0 なし'));

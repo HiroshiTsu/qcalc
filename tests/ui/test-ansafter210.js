@@ -1,4 +1,4 @@
-// (2.1.0, fix/ans-after-restore, B-10 H04 of ChatGPT's review of 12-13) After the history is replaced (Read data…, Reset everything,
+// (2.1.0, fix/ans-after-restore, B-10 H04 of ChatGPT's review of 12-13) After the history is replaced (Import data…, Reset everything,
 // their Undo, a change put back at the start), "ans" is the answer of the history's line that is ans, or none (as a new engine), never
 // the ans of the history of before. The app keeps the engine's ans for its next start (Engine.java; the test server with
 // qalc.dev.app), so the engine starts again with the old ans unless the page gives it.

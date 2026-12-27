@@ -33,7 +33,7 @@ const C = counter('SS');
   const refused = async (id, name, a, re) => { const r = await run(...a); C.check(id, name, re.test(r.msg) && (r.v || []).every((x) => !/\d/.test(x)), r); };
   const worked = async (id, name, a, re) => { const r = await run(...a); C.check(id, name, !r.msg && re.test((r.v || []).join(' | ')), r); };
   try {
-    const T = 'Cylinder standing', TH = /higher than the tank/;
+    const T = 'Vertical cylinder', TH = /higher than the tank/;
     for (const h of ['4 m', '400 cm', '4']) await refused('SS01', 'H 3 m, h ' + h, ['tanks', T, ['1 m', '3 m', h]], TH);
     await refused('SS01', 'H 3, h 2×2', ['tanks', T, ['1', '3', '2×2']], TH);
     await worked('SS03', 'H 3 m, h 300 cm: full', ['tanks', T, ['1 m', '3 m', '300 cm']], /100 ?%/);

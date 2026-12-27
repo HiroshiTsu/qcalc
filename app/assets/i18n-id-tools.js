@@ -2946,14 +2946,14 @@
     // 2.0.0: a region inside all its sets
     "t.inside.abe8a0": "Di dalam {0}",
     // 2.0.0, the review of 12-06 (11:50): the pictures linked to the calculation
-    "t.tap-an-anggotat-a-region-or-a.af220e": "Ketuk anggota, wilayah, atau bagian hasil: semuanya menyala bersama.",
+    "t.tap-an-element-a-region-or-a.af220e": "Ketuk anggota, wilayah, atau bagian hasil: semuanya menyala bersama.",
     "t.in.3a4e51": "{0}: di {1}",
     "t.in-none-of.0dd6d7": "{0}: tidak di {1} mana pun",
     "t.not-in.ea4a5c": "tidak di {0}",
     "t.not-in-the-answer.3842ee": "tidak di hasil",
     "t.outside.dc32fc": "Di luar {0}",
     "t.in-not-in.637823": "Di {0}, tidak di {1}",
-    "t.no-anggotats.91bfd8": "tidak ada anggota",
+    "t.no-elements.91bfd8": "tidak ada anggota",
     "t.part-of-the-answer.062072": "bagian dari hasil",
     "t.not-part-of-the-answer.141bd2": "bukan bagian dari hasil",
     "t.tap-a-row-of-the-table-or-a.66948f": "Ketuk baris tabel atau wilayah: keduanya menyala bersama.",

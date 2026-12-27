@@ -1,5 +1,5 @@
 // The settings of the page of symbols in the data file (2.2.0, fix/symbol-settings-backup; D-054 S2 kept them in storage keys of their own:
-// qalc.symfield, qalc.sympins, qalc.symrecent, qalc.symreplace). "Export data…" writes them with the settings, "Read data…" takes them
+// qalc.symfield, qalc.sympins, qalc.symrecent, qalc.symreplace). "Export data…" writes them with the settings, "Import data…" takes them
 // back, each checked for its kind and length; "Reset everything › Settings" clears them as the other settings. In a Node vm of the page
 // (tests/lib/page-vm.cjs).
 //   BS01 the four keys are of the part Settings, and Reset's settings list has them

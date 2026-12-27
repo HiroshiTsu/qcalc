@@ -85,7 +85,7 @@
       const ar = im ? v.area * 10.7639104167 : v.area, s = sig3(ar), u = im ? 'ft' : 'm';
       row(T('t.floor-area.c1f07a', 'Floor area', '床の面積'), withDec(s) + ' ' + u + '²', s + ' ' + u + '^2');
       const p = len(v.per);
-      row(T('t.length-around.239700', 'Length around', '周の長さ'), p.text, p.expr);
+      row(T('t.length-around.239700', 'Perimeter', '周の長さ'), p.text, p.expr);
       out.push({ what: T('t.corners.f1fb13', 'Corners', '角の数'), text: String(v.n), expr: '', copy: String(v.n) });
     } else {
       const w = len(v.w), d = len(v.d), h = len(v.h);
@@ -166,7 +166,7 @@
       cross: T('t.the-sides-cross-set-the.c90ea1', 'The sides cross: set the corners in order around the floor (↶ undoes)', '辺が交わっています。角は床をひと回りする順に入れてください（↶ で戻します）'),
       need3: T('t.three-corners-or-more-are.28cdec', 'Three corners or more are needed', '角が 3 つ以上必要です'), notyet: T('t.not-finished-yet.55290f', 'Not finished yet', 'まだ終わっていません'),
       add: T('t.add-a-point.830e42', 'Add a point', '点を追加'), undo: T('t.undo.39fc72', 'Undo', '元に戻す'), done: T('t.use-the-values.34dd33', 'Use the values', '値を使う'), close: T('t.close.bbfa77', 'Close', '閉じる'),
-      w: T('t.w.e2415c', 'W', '幅'), d: T('t.d.50c9e8', 'D', '奥'), h: T('t.h.7cf184', 'H', '高'), around: T('t.around.ed6dfd', 'around {0}', '周 {0}'), approx: T('t.approximate-values.75367e', 'Approximate values', '目安の値'),
+      w: T('t.w.e2415c', 'W', '幅'), d: T('t.d.50c9e8', 'D', '奥'), h: T('t.h.7cf184', 'H', '高'), around: T('t.around.ed6dfd', 'perimeter {0}', '周 {0}'), approx: T('t.approximate-values.75367e', 'Approximate values', '目安の値'),
       // ((2.1.0, feature/tech-status) the small label in the corner of the AR screen, when it is tapped
       tech_more: T('t.measured-with-arcore-drawn.47a745', 'Measured with ARCore, drawn with OpenGL ES 2.0. The full list: Settings › Technologies in use', 'ARCore で測り、OpenGL ES 2.0 で描いています。一覧は「設定」›「使っている技術」にあります'),
       // ((2.1.0, feature/ar-filament, D-026) the same, when the camera's picture is drawn with Filament

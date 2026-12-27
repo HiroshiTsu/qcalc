@@ -1,4 +1,4 @@
-// (2.2.1, fix/undo-defs-221, RS-1 and UD-a, UD-b, UD-c of QCalc実装2's review 221g) Undo of "Read data…" and "Reset everything…" when it cannot
+// (2.2.1, fix/undo-defs-221, RS-1 and UD-a, UD-b, UD-c of QCalc実装2's review 221g) Undo of "Import data…" and "Reset everything…" when it cannot
 // be finished at once: the engine not ready, stopped in the middle, the storage full. The page and the real engine.
 //   UD01 (UD-a) a data file read in, Undo while the engine is not ready; the next start: the variables and functions of before, none of the file
 //   UD02 (UD-b) reset, Undo with one function that is not made; meanwhile a variable that came back is changed and one deleted; the next start: the

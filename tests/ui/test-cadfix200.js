@@ -64,7 +64,7 @@ const PI = Math.PI;
   const d1 = await doc(), v1 = await vals(), i1 = await info();
   const vol1 = 48000 - 400 * PI, surf1 = 2 * (6000 - 50 * PI) + 2560 + 160 * PI;
   check('CF01', 'IGES of faces: closed (gaps ≤ ' + (d1.sewn || 0).toFixed(4) + ' mm), holes ' + d1.holes.join(', ') + '; volume ' + g(v1, 'Volume') + ' (' + vol1.toFixed(2) + '), surface ' + g(v1, 'Surface area') + ' (' + surf1.toFixed(2) + '), centroid ' + g(v1, 'Centroid'),
-    d1.format === 'IGES' && d1.closed && d1.sewn > 0 && d1.sewn < 0.1 && d1.holes.length === 2 && d1.holes.every((x) => near(x, 10, 1e-9)) && g(v1, 'Holes ⌀ (× 2)') === '= 10 mm' &&
+    d1.format === 'IGES' && d1.closed && d1.sewn > 0 && d1.sewn < 0.1 && d1.holes.length === 2 && d1.holes.every((x) => near(x, 10, 1e-9)) && g(v1, 'Hole diameter (× 2)') === '= 10 mm' &&
     g(v1, 'Volume') === '≈ 46,743.4 mm³' && g(v1, 'Surface area') === '≈ 14,748.5 mm²' && g(v1, 'Centroid') === '(50, 30, 4) mm' && /^≈ \d/.test(g(v1, 'Weight')) && !gx(v1, 'Volume') &&
     /faces are not joined in the file, but the gaps between them \(at most [\d.]+ mm\) are within the error of its triangles/.test(i1) && /Units of the file: mm/.test(i1), [d1, v1, i1]);
   // CF02 faces the other way round
@@ -80,17 +80,17 @@ const PI = Math.PI;
   const v3m = await vals(), i3m = await info();
   await unit('in'); await sleep(300);
   const vol3 = 4 - PI / 32;
-  check('CF03', 'a STEP in inches: ' + [g(v3, 'Width (x)'), g(v3, 'Depth (y)'), g(v3, 'Height (z)'), g(v3, 'Holes ⌀ (× 1)'), g(v3, 'Volume')].join(', ') + '; in mm: ' + [g(v3m, 'Width (x)'), g(v3m, 'Holes ⌀ (× 1)'), g(v3m, 'Volume')].join(', '),
-    d3.unit === 'in' && d3.file === 'in' && /Units of the file: in/.test(i3) && g(v3, 'Width (x)') === '= 4 in' && g(v3, 'Depth (y)') === '= 2 in' && g(v3, 'Height (z)') === '= 0.5 in' && g(v3, 'Holes ⌀ (× 1)') === '= 0.5 in' &&
+  check('CF03', 'a STEP in inches: ' + [g(v3, 'Width (x)'), g(v3, 'Depth (y)'), g(v3, 'Height (z)'), g(v3, 'Hole diameter (× 1)'), g(v3, 'Volume')].join(', ') + '; in mm: ' + [g(v3m, 'Width (x)'), g(v3m, 'Hole diameter (× 1)'), g(v3m, 'Volume')].join(', '),
+    d3.unit === 'in' && d3.file === 'in' && /Units of the file: in/.test(i3) && g(v3, 'Width (x)') === '= 4 in' && g(v3, 'Depth (y)') === '= 2 in' && g(v3, 'Height (z)') === '= 0.5 in' && g(v3, 'Hole diameter (× 1)') === '= 0.5 in' &&
     near(num(g(v3, 'Volume')), vol3, 1e-5) && / in³$/.test(g(v3, 'Volume')) &&
-    g(v3m, 'Width (x)') === '= 101.6 mm' && g(v3m, 'Depth (y)') === '= 50.8 mm' && g(v3m, 'Height (z)') === '= 12.7 mm' && g(v3m, 'Holes ⌀ (× 1)') === '= 12.7 mm' && near(num(g(v3m, 'Volume')), vol3 * 25.4 ** 3, 1e-5) &&
+    g(v3m, 'Width (x)') === '= 101.6 mm' && g(v3m, 'Depth (y)') === '= 50.8 mm' && g(v3m, 'Height (z)') === '= 12.7 mm' && g(v3m, 'Hole diameter (× 1)') === '= 12.7 mm' && near(num(g(v3m, 'Volume')), vol3 * 25.4 ** 3, 1e-5) &&
     g(v3m, 'Weight') === g(v3, 'Weight') && /101\.6 × 50\.8 × 12\.7 mm/.test(i3m.replace(/[  ]/g, ' ')), [d3, v3, v3m, i3, i3m]);
   // CF04 the shaft
   await load('shaft.step', L.stepFile('stepped shaft', L.shaft([[15, 40], [10, 20]])));
   const d4 = await doc(), v4 = await vals();
   const f4 = await tapFace([[0, -15, 20], [15, 0, 20], [-15, 0, 20], [0, 15, 20], [10.6066, -10.6066, 20], [-10.6066, -10.6066, 20]]);
   check('CF04', 'the shaft: ' + [g(v4, 'Width (x)'), g(v4, 'Depth (y)'), g(v4, 'Height (z)')].join(', ') + '; outside ⌀ ' + d4.bosses.join(', ') + '; surface ' + g(v4, 'Surface area') + ', volume ' + g(v4, 'Volume') + '; the face: ' + JSON.stringify(f4[1]),
-    g(v4, 'Width (x)') === '= 30 mm' && g(v4, 'Depth (y)') === '= 30 mm' && g(v4, 'Height (z)') === '= 60 mm' && g(v4, 'Outside round ⌀ (× 1)') && v4.filter((r) => r[0] === 'Outside round ⌀ (× 1)').map((r) => r[1]).join() === '= 20 mm,= 30 mm' &&
+    g(v4, 'Width (x)') === '= 30 mm' && g(v4, 'Depth (y)') === '= 30 mm' && g(v4, 'Height (z)') === '= 60 mm' && g(v4, 'Outer diameter (× 1)') && v4.filter((r) => r[0] === 'Outer diameter (× 1)').map((r) => r[1]).join() === '= 20 mm,= 30 mm' &&
     g(v4, 'Surface area') === '≈ 6440.26 mm²' && g(v4, 'Volume') === '≈ 34,557.5 mm³' && g(v4, 'Holes') !== '' && f4[1] && f4[1][0] === 'Round face: diameter ⌀' && f4[1][1] === '= 30 mm', [d4, v4, f4]);
   // CF05 the sphere
   await load('sphere.step', L.stepFile('sphere', L.sphere(20)));
@@ -125,7 +125,7 @@ const PI = Math.PI;
   }
   const holes8 = v8.filter((r) => /^Holes ⌀/.test(r[0])).map((r) => r[0] + ' ' + r[1]);
   check('CF08', 'an IGES of faces, the walls of its holes B-spline surfaces in 32 bits, a hole at x = 261.3: closed, ' + holes8.join(', ') + '; volume ' + g(v8, 'Volume') + ' (' + vol8.toFixed(3) + '); a wall tapped: ' + JSON.stringify(f8),
-    d8.closed && JSON.stringify(d8.holes.slice().sort((a, b) => a - b)) === '[8,12.7]' && holes8.join() === 'Holes ⌀ (× 1) = 8 mm,Holes ⌀ (× 1) = 12.7 mm' &&
+    d8.closed && JSON.stringify(d8.holes.slice().sort((a, b) => a - b)) === '[8,12.7]' && holes8.join() === 'Hole diameter (× 1) = 8 mm,Hole diameter (× 1) = 12.7 mm' &&
     near(num(g(v8, 'Volume')), vol8, 2e-6) && f8[0] === 'Hole: diameter ⌀' && /^= (8|12\.7) mm$/.test(f8[1]), [d8, v8, f8]);
   // CF09 (the review of 12-07 06:51) faces with points on their two edges only (as OCCT makes them): a half cylinder whose triangles lean
   // is a cylinder (its axis put right by its points), a band of a cone is not taken for a sphere (points on two circles lie on one too)

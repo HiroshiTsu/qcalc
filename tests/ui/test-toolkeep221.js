@@ -3,7 +3,7 @@
 // left them (A ∪ {9} still knew A), "Export data…" did not write them, and a number typed with "," was not read after a change to ".".
 //   TK01 "Reset everything…", the variables and functions alone: the set goes, the tools' values stay; the settings alone: the values go, the
 //        set stays; Undo brings them back
-//   TK02 "Export data…" has them, and "Read data…" brings them back on another phone; a file without sets (2.2.0) leaves the sets here
+//   TK02 "Export data…" has them, and "Import data…" brings them back on another phone; a file without sets (2.2.0) leaves the sets here
 //   TK03 a number typed with "," is the same number after a change to "." (in the same run, and after a start again), and back as typed;
 //        a list, a text and an address (1, 2, 3; 255.255.255.0) stay as typed
 //   TK04 the values as 2.2.0 kept them (no format) are read, also when the format changes after the first start of this version

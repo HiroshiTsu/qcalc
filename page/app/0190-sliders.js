@@ -83,7 +83,7 @@
         const on = !!(S.anim && S.anim.l === l);
         R.play.textContent = on ? '■' : '▶';
         R.play.setAttribute('aria-pressed', String(on));
-        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} to and fro', '{0} を動かす', l));
+        R.play.setAttribute('aria-label', on ? trf('t.stop.e666ce', 'Stop {0}', '{0} を止める', l) : trf('t.move-to-and-fro.d1630d', 'Move {0} back and forth', '{0} を動かす', l));
       }
     };
     S.stop = (noDraw) => {
@@ -132,7 +132,7 @@
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
       sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
         el('button', { class: 'accent', 'data-fk-do': '', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
-        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
+        cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Animation (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
         el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
       const k = await new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
@@ -211,7 +211,7 @@
   async function sliderGif(l, cfg) {
     if (cfg.busy()) return;
     cfg.busy(true);
-    toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 3000);
+    toast(tr('t.making-the-moving-picture.07ed71', 'Making the animation…', '動く画像を作っています…'), 3000);
     const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v, typed0 = !!o0.typed;
     const N = 20, frames = [];
     try {
@@ -239,7 +239,7 @@
         }
       }
       if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
-      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The moving picture would be too large', '動画（GIF）が大きくなりすぎます'), 2500);
+      else toast(tr('t.the-moving-picture-would-be.169cb9', 'The animation would be too large', '動画（GIF）が大きくなりすぎます'), 2500);
     } finally {
       const o = sliderOf(key, l); o.v = keep; o.typed = typed0; sliderSet(key, l, o, true);
       cfg.busy(false);
@@ -619,7 +619,7 @@
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
       const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
-      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of line', '線の種類') });
+      const kindSeg = el('div', { class: 'seg mini plot-kinds', role: 'group', 'aria-label': tr('t.kind-of-line.5a9bee', 'Kind of curve', '線の種類') });
       const kindBtns = {};
       const KIND_EX = { fx: 'sin(x)', param: 'x = cos(t), y = sin(2t)', polar: 'r = 1 + cos(θ)', implicit: 'x^2 + y^2 = 4' };
       const KIND_PH = () => ({ fx: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), param: tr('t.x-y-variable-t.d40fd4', 'x = …, y = … (variable t)', 'x = …, y = …（変数は t）'), polar: tr('t.r-variable-or-t.c67034', 'r = … (variable θ or t)', 'r = …（変数は θ か t）'), implicit: tr('t.an-equation-in-x-and-y-as-x.bfadd2', 'An equation in x and y, as x^2 + y^2 = 4', 'x と y の式の等式（例：x^2 + y^2 = 4）') });

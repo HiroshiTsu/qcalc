@@ -1,6 +1,6 @@
 // QCalc 2.3.1 (fix/copy-5-231, CP-1): the answer of 1 ÷ 3 is copied as a number, 0.333333333333333, as until 2.3.0. With the fraction told beside it (D-196) "1/3 ≈ 0.333333333333333" was copied: no number
 // for a spreadsheet, and refused when it was pasted into QCalc.
-//   CT01 "Copy result" of the menu of a line: 1/7, 2 ÷ 3, −1/3; what was copied as two forms before is as before     CT02 the lines selected, copied     CT03 "View whole" of what is typed
+//   CT01 "Copy result" of the menu of a line: 1/7, 2 ÷ 3, −1/3; what was copied as two forms before is as before     CT02 the lines selected, copied     CT03 "View in full" of what is typed
 //   CT04 pasted into the field and worked out: the number     CT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-copythird231.js
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -22,7 +22,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
     C.check('CT02', lang + ': a line selected, copied', line === d('1/7 ≈ 0.142857142857143'), line);
     await p.evaluate(() => { for (let i = 0; i < 9 && window.qalcBack(); i++); }); await sleep(500);
     await field('5/7'); await sleep(1500); await p.evaluate(() => document.getElementById('wholebtn').click()); await sleep(900); const w = await tap('^' + res + '$');
-    C.check('CT03', lang + ': "View whole" of what is typed', w === d('0.714285714285714'), w);
+    C.check('CT03', lang + ': "View in full" of what is typed', w === d('0.714285714285714'), w);
     await p.evaluate(() => { for (let i = 0; i < 9 && window.qalcBack(); i++); }); await sleep(500);
     await calc(got[0] + ' * 7'); const seven = await p.evaluate(() => Array.from(document.querySelectorAll('#history > .h-item')).pop()._h.result);
     C.check('CT04', lang + ': pasted, times 7', Math.abs(Number(seven) - 1) < 1e-12, seven);

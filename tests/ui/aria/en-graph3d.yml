@@ -31,8 +31,8 @@
   - button "Set views (front, top, side)"
   - button "The same scale on the x, y and z axes": 1:1
   - button "Share the graph": ↗
-  - button "See-through"
-  - slider "How opaque (%)": "35"
+  - button "Transparent"
+  - slider "Opacity (%)": "35"
   - text: 35%
   - button "Box and axes" [pressed]
   - text: "sin(x) cos(y) z: −1.0 1.0"

@@ -572,7 +572,7 @@
         const [sum, trap, rel, ex] = D.s[id] || ['', '', [], []];
         const kind = s.kind === 'compute' ? tr('t.qcalc-computes-with-it.1fe87d', 'QCalc computes with it', 'QCalc で計算できます') : s.kind === 'split'
           ? tr('t.read-differently-in.f1c76b', 'Read differently in different countries or fields: QCalc takes one reading and says how it read it', '国や分野によって読み方が違う記号です。QCalc は読み方を 1 つに決め、どう読んだかを表示します')
-          : tr('t.a-sign-for-writing.a21644', 'A sign for writing: ', '書くための記号：') + (s.why ? sy.textIn(s.why, lang) : '');
+          : tr('t.a-sign-for-writing.a21644', 'A symbol for writing: ', '書くための記号：') + (s.why ? sy.textIn(s.why, lang) : '');
         p.body.append(el('div', { class: 'sd-head' }, el('span', { class: 'sd-big', text: s.chars.join(' ') }),
           el('div', {}, el('div', { class: 'sd-read', text: trf('t.read.d39098', 'Read: {0}', '読み：{0}', sy.textIn(s.reading, lang)) }), el('div', { class: 'sd-kind', text: kind }))),
         el('p', { class: 'sd-sum', text: sum }));
@@ -639,7 +639,7 @@
         cardSection(tr('t.from-everyday-life.afc762', 'From everyday life', '身近な例'), el('div', { class: 'lc-text', text: c.life })),
         cardSection(tr('t.the-formula.ee14e6', 'The formula', '式'), el('div', { class: 'lc-f', text: c.f }), graphBox),
         cardSection(tr('t.try-it-worked-out-by-the.8cbaad', 'Try it (worked out by the engine; a tap puts it into the input field)', '試してみる（エンジンで計算。タップで入力欄へ）'), exList),
-        cardSection(tr('t.a-mistake-often-made.d67a00', 'A mistake often made', 'よくある間違い'), el('div', { class: 'lc-text', text: c.err })),
+        cardSection(tr('t.a-mistake-often-made.d67a00', 'Common mistake', 'よくある間違い'), el('div', { class: 'lc-text', text: c.err })),
         c.rel.length ? cardSection(tr('t.related-calculations.50d2d0', 'Related calculations', 'つながる計算'), rel) : null,
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once, and the key that types it)
         (() => { const hw = cardHow(c); return hw ? el('section', { class: 'lc-sec lc-how' }, hw) : null; })(), p.acts].filter(Boolean));

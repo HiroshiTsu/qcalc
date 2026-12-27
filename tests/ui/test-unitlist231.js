@@ -1,7 +1,7 @@
 // QCalc, after 2.3.1 (UL-1, UL-2 of handoff/integration/fix-more-1b-231.md): the units that the lists offer can be used.
 //   UL01 "Convert" of the list of units, after 100 m: to chain (the name of the list, ch, is the PS too); after 1 N: the atomic unit of force
 //   UL02 the converter: 2 grains and 2 chains, put into the field from there, are worked out (2 gr is refused: gram or grain)
-//   UL03 the converter: 5 min/km is 12 km/h, and 12 km/h 5 min/km (one over it: it said "This cannot be converted")
+//   UL03 the converter: 5 min/km is 12 km/h, and 12 km/h 5 min/km (reciprocal: it said "This cannot be converted")
 //   UL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-unitlist231.js
 const { chromium, counter, open } = require('./lib-review210.js');
