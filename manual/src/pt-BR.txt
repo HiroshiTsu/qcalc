@@ -819,13 +819,13 @@ As fórmulas:
 :mistake: Um comprimento medido antes da calibração é só aproximado. O vidro da tela e o ângulo do seu olhar dão um erro de cerca de um milímetro.
 
 ## stats | Estatística
-:what: Para uma coluna: a média, a mediana, o desvio padrão, os quartis e mais, com um histograma e um diagrama de caixa; para duas colunas: a reta de regressão e a correlação. [[Distributions]] no topo dá as probabilidades das distribuições ([Distribuições de probabilidade](#distributions)).
+:what: Para uma coluna: a média, a mediana, o desvio-padrão, os quartis e mais, com um histograma e um diagrama de caixa; para duas colunas: a reta de regressão e a correlação. [[Distributions]] no topo dá as probabilidades das distribuições ([Distribuições de probabilidade](#distributions)).
 :step: Abra [[Statistics]] em [[Tools]].
 :step: Digite os valores, cole-os de uma planilha, ou leia uma coluna de um arquivo CSV com [[Read a CSV file]] (uma linha de cabeçalhos e células que não são números são puladas).
 :step: Com uma coluna, um [[Histogram]] e um [[Box plot]] ficam embaixo dos resultados. − e + mudam a [[Width of the bins]] do histograma; [[Auto]] volta à largura da regra de Sturges.
 :step: Com duas colunas, [[📈 Show in a graph]] desenha os pontos e a reta (ou a curva escolhida).
 :shot: stats | [[Statistics]] com um exemplo
-:example: Notas de uma prova de 10 pessoas → média 73,90, mediana 74,00, desvio padrão (amostral) 9,94; o histograma tem 5 classes de largura 10
+:example: Notas de uma prova de 10 pessoas → média 73,90, mediana 74,00, desvio-padrão (amostral) 9,94; o histograma tem 5 classes de largura 10
 :tip: Os quartis vêm primeiro pelo método dos livros didáticos do ensino médio japonês; o método das planilhas fica em “Mais”. Os bigodes do diagrama de caixa vão até os valores mais distantes entre Q1 − 1,5 × IQR e Q3 + 1,5 × IQR; valores além disso são atípicos, desenhados como pontos (× é a média).
 :tip: Com duas colunas, escolha uma curva acima dos resultados: reta, grau 2, 3 ou 4, exponencial, logarítmica ou de potência. A fórmula, o R² e a previsão aparecem, e [[📈 Show in a graph]] a desenha.
 :pro: Escolher uma curva diferente da reta e salvar a tabela como arquivo CSV são recursos do QCalc Pro (as fórmulas e o R² das outras curvas ficam em “Mais” também sem ele).
@@ -834,7 +834,7 @@ As fórmulas:
 ### distributions | Distribuições de probabilidade
 :what: Para as distribuições normal, binomial, de Poisson, t e χ²: a probabilidade de um intervalo a ≤ X ≤ b, a densidade (P(X = a) para a binomial e a Poisson) e o quantil, com o intervalo sombreado num gráfico.
 :step: Pressione [[Distributions]] no topo de [[Statistics]] e escolha uma distribuição.
-:step: Digite os parâmetros (a média μ e o desvio padrão σ para a normal, os ensaios n e a probabilidade de sucesso p para a binomial).
+:step: Digite os parâmetros (a média μ e o desvio-padrão σ para a normal, os ensaios n e a probabilidade de sucesso p para a binomial).
 :step: Digite a e b do intervalo. Deixe um vazio para não ter limite daquele lado (P(X ≤ b) ou P(a ≤ X)).
 :step: Digite uma probabilidade acumulada depois de [[Quantile: P(X ≤ x) =]] para ter o x dela (para a binomial e a Poisson, o menor k com P(X ≤ k) pelo menos igual a ela), tracejado no gráfico.
 :example: Normal, μ = 0, σ = 1, de −1,96 a 1,96 → 0,950004; x com P(X ≤ x) = 0,975 → 1,95996

@@ -1,18 +1,35 @@
 # feature/next-40：アプリの中の文を自然な言い方に（残り 8 言語、列の 40 番、QCalc実装8、2026-12-27）
 
 - 基点：feature/next-232 = ce295bb6。**次の版。** 文と説明書だけで、文の番号・動き・計算は変えていない。
-- 直した文：約 1,300（言語ごとの数は下の見出し）。説明書の中の同じ言葉も直した。
+- 直した文：約 1,690（うち 2 回目に 421。言語ごとの数は下の見出し）。説明書の中の同じ言葉も直した。
 
 ## 読んだ所と、読んでいない所
 | | 英語 | ほかの 7 言語 |
 |---|---|---|
 | 計算画面・設定・Pro・データ・毎日の道具・通貨と単位・キー | 34 字以上を全部 | 34 字以上（中国語・韓国語は短い文も）を全部 |
 | グラフ・図形・統計・メモ・公式・学ぶ・AR | 45 字以上を全部 | 60 字以上（中国語・韓国語は 22 字以上）を全部。インドネシア語の後半は 95 字以上だけ |
-| IT の道具・CAD | 45 字以上を全部 | **言葉の数だけ**（同じ物の 2 つの名前を機械で探した。文は読んでいない） |
-| 短い用語、同じ番号で場所によって文が違う物 | まだ | まだ |
+| IT の道具・CAD・AR | 45 字以上を全部 | 長さに関係なく全部（2 回目、12-27 夜） |
+| 短い用語、同じ番号で場所によって文が違う物 | まだ（45 字未満） | 全部（2 回目） |
 | 説明書 | 直した言葉の所だけ | 直した言葉の所だけ |
 
-書いた人と読んだ人が同じ。別の人の読み合わせは、まだ。
+書いた人と読んだ人が同じ。別の人の読み合わせは実装2 の担当で、結果はまだ届いていない。
+
+## 見つけた不具合（9 項目）
+### W40-1（中、原因の種類：主 T）中国語の式で、掛け算の「·」が「、」になっていた
+
+1. 発生原因：IT の道具（ベクトル、直線との距離、lerp、ベジェ、四元数、2D・3D の変換、互除法、素数、アーラン、信頼性、キャッシュ、勾配降下）の説明と途中の式 23 文。例：a·b が「a、b」、shx·y が「shx、y」と出て、並べた 2 つの物に読める。計算の値は正しい。main にもある。
+2. 根本原因：区切りの「・／·」を中国語の「、」に変えたときに、式の中の「·」も変わったと見られる（変えたコミットは未確認）。
+3. 既存の試験で見つからなかった理由：文の形の試験は、式の記号を英語と比べていなかった。
+4. 暫定対策：23 文を直した（このブランチ）。
+5. 恒久対策：(a) 言葉の一括の直しのあとに (c) を流す。(b) tests/refactor/i18n-forms.cjs の 8 が、「=」か「÷」のある英文より「·」が少ない文を止める。(c) 同じ試験。
+6. 横展開：残りの 8 言語も同じ試験で見た。0 件。日本語（画面のコードの中の文）は見ていない。
+7. 再発防止試験：i18n-forms.cjs の 8（直す前の中国語のファイルでは落ち、直した後は通る。正常な対照例は残りの 8 言語）。
+8. 効果確認：実画面（Chromium、模擬サーバー）の「圖形、遊戲」のベクトルと 2D 変換で確かめた。実機は未実施。
+9. 残存リスク：「=」も「÷」もない式と、ほかの記号（×、−）の抜けは、この試験では見えない。
+
+### W40-2（中、原因の種類：主 T）フランス語・ポルトガル語の行列の区切りの説明が壊れていた
+「;」の説明が「曲線の終わり」になっていた。前の回（2eda8da1）の一括の直し（線 → 曲線）が原因。行列の行の終わりに戻した。公開した版にはない。
+
 
 ## 直さずに残した物（決めたこと）
 - 計算の答えの「答案／結果」（中国語）、「답／결과」（韓国語）：どちらも普通の言葉で、1 つの画面の中では混ざっていない。
@@ -21,13 +38,14 @@
 - 英語の「a month」「a year」：普通の言い方なので残した。1 行に 1 つは「one per line」にした。
 
 ## 期待値を変えた試験（どれも文だけ）
-money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じことを機械で確かめた）、previeweq210・caswrong210・intervalanswer210・link200（ドイツ語）、backup210・sys200・arfil210・ar200・names230・against-why（英語）。
+2 回目：money-tools 1 件（フランス語）・price-split 4 件（ポルトガル語、理由 W40。文のほかは同じ）、auto200（ドイツ語）。1 回目：money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じことを機械で確かめた）、previeweq210・caswrong210・intervalanswer210・link200（ドイツ語）、backup210・sys200・arfil210・ar200・names230・against-why（英語）。
 
 ## 試験（流したものだけ）
-短い検査 95 段（説明書・型・ratchet・i18n-ids・money-tools 10,613 件・price-split 1,345 件・one-next8 136 件・文の形 74,336 文）：合格。画面：link200 9・previeweq210 7・caswrong210 5・backup210 14・intervalanswer210 10・avgtarget210 6・pnlfee210 5・targetnote231 130・statguard210 11・resetreplace221 3・wordslang231 9・statrange210 5・datetool210 6・vtable200 3・trace200 4・prac200 16・sys200 11・toolnum210 5・arfil210 6・ar200 8・names230 5・next8 65・last8231 49・qrf220 6・review5-top210 5、すべて合格。langinput210（10 言語 × 全道具）は 15 分で終わらず、最初の 1 項目（合格）だけ。残りは **まだ**
+2 回目の後：短い検査 95 段のうち 93 段は合格、money-tools と price-split は上の 5 件を承認してから流し直して合格。文の形（74,336 文、「·」の検査を足した）・型・説明書の作り直し・against-why：合格。画面：auto200 12・sys200 11・names230 5・ar200 8・qrf220 6・review5-top210 5・trace200 4・arfil210 6・last8231 49、すべて合格。韓国語・ポルトガル語・中国語の道具 4 画面を目で見た。
+1 回目の後（2eda8da1）：短い検査 95 段（説明書・型・ratchet・i18n-ids・money-tools 10,613 件・price-split 1,345 件・one-next8 136 件・文の形 74,336 文）：合格。画面：link200 9・previeweq210 7・caswrong210 5・backup210 14・intervalanswer210 10・avgtarget210 6・pnlfee210 5・targetnote231 130・statguard210 11・resetreplace221 3・wordslang231 9・statrange210 5・datetool210 6・vtable200 3・trace200 4・prac200 16・sys200 11・toolnum210 5・arfil210 6・ar200 8・names230 5・next8 65・last8231 49・qrf220 6・review5-top210 5、すべて合格。langinput210（10 言語 × 全道具）は 15 分で終わらず、最初の 1 項目（合格）だけ。残りは **まだ**
 流していない物：全体試験、20 万桁、実機。
 
-## ドイツ語（171 文）
+## ドイツ語（200 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
@@ -35,7 +53,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 |---|---|---|---|
 | 22 | Dieses Telefon | Dieses Handy | 「Telefon」は固定電話に聞こえる。スマホは「Handy」（画面に両方あった） |
 | 20 | Konnte nicht berechnen: nicht definiert | Nicht berechenbar: nicht definiert | 「Konnte nicht berechnen:」は主語が無い。同じ意味の「Nicht berechenbar:」もあった |
-| 50 | die Engine | der Rechenkern | 「Engine」「Rechen-Engine」「Rechenkern」の 3 つがあった。ドイツ語の「Rechenkern」に |
+| 49 | die Engine | der Rechenkern | 「Engine」「Rechen-Engine」「Rechenkern」の 3 つがあった。ドイツ語の「Rechenkern」に |
 | 22 | Zu drehende Linie | Zu drehende Kurve | 同じ文の中で「Linie」と「Kurve」。関数のグラフの線は「Kurve」 |
 | 4 | „{0}“ wurde als Dezimalzeichen gelesen | „{0}“ wurde als Dezimaltrennzeichen gelesen | 「Dezimalzeichen」と「Dezimaltrennzeichen」。Android と同じ方に |
 | 3 | Die Flüssigkeit kann nicht höher als der Tank stehen (h ≤ H) | Die Flüssigkeit kann nicht höher als der Behälter stehen (h ≤ H) | 道具の名前は「Behälter」 |
@@ -58,6 +76,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 83295a | …jedes kritischen Pfads steht in der Antwort; mit der größten, σ = {0} Tag… | …jedes kritischen Pfads steht im Ergebnis; mit der größten, σ = {0} Tag… | 計算の答えは「Ergebnis」（問題集の答えだけ「Antwort」） |
 | 92bc43 | Diese Werte ergeben keine Zahl als Antwort (sie wäre unendlich oder keine Zahl: eine Division durch 0 oder unterwegs zu groß). Prüfe die Werte. | Diese Werte ergeben keine Zahl als Ergebnis (es wäre unendlich oder keine Zahl: eine Division durch 0 oder unterwegs zu groß). Prüfe die Werte. | 計算の答えは「Ergebnis」（問題集の答えだけ「Antwort」） |
 | 46a185 | Keine Zahl als Antwort: {0} | Keine Zahl als Ergebnis: {0} | 計算の答えは「Ergebnis」（問題集の答えだけ「Antwort」） |
+| 7a5ca2 | …sgrade). Mehrere Zeilen: eine Unabhängigkeitstafel, E = Zeilensumme × Spaltensumme ÷ Gesamt, (r − 1)(c − 1) Freiheitsgrade. Der obere p-Wert mit der Engine. Eine erwartete Anzahl unter … | …sgrade). Mehrere Zeilen: eine Kontingenztafel, E = Zeilensumme × Spaltensumme ÷ Gesamt, (r − 1)(c − 1) Freiheitsgrade. Der obere p-Wert mit dem Rechenkern. Eine erwartete Anzahl unter … | 「Engine」「Rechen-Engine」「Rechenkern」の 3 つがあった。ドイツ語の「Rechenkern」に／統計の決まった言葉は「Kontingenztafel」 |
 | ea802d | Die ersten {0} Schritte lassen sich einzeln ansehen; die Antwort gilt nach allen {1}. | Die ersten {0} Schritte lassen sich einzeln ansehen; das Ergebnis gilt nach allen {1}. | 計算の答えは「Ergebnis」（問題集の答えだけ「Antwort」） |
 | af220e | Tippe auf ein Element, einen Bereich oder einen Teil der Antwort: Was zusammengehört, leuchtet gemeinsam auf. | Tippe auf ein Element, einen Bereich oder einen Teil des Ergebnisses: Was zusammengehört, leuchtet gemeinsam auf. | 計算の答えは「Ergebnis」（問題集の答えだけ「Antwort」） |
 | 3842ee | nicht in der Antwort | nicht im Ergebnis | 計算の答えは「Ergebnis」（問題集の答えだけ「Antwort」） |
@@ -94,8 +113,37 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | ee303c | …inheit, gerundet auf so viele geltende Ziffern wie die eingegebenen Werte (die wenigsten). | …inheit, gerundet auf so viele signifikante Stellen, wie der eingegebene Wert mit den wenigsten Stellen hat. | 言葉（ほかの画面と同じ名前に） |
 | e65849 | ✓ tippen, wenn alle Ecken drin sind (3 oder mehr). Die Fläche ist der Boden von oben gesehen. | ✓ tippen, wenn alle Ecken gesetzt sind (3 oder mehr). Die Fläche ist der Boden von oben gesehen. | 不自然な言い方 |
 | 7085ff | sin x und sein Taylorpolynom x − x³/3! + x⁵/5! − …: mehr Glieder folgen sin x weiter (x im Bogenmaß) | sin x und sein Taylorpolynom x − x³/3! + x⁵/5! − …: mit mehr Gliedern folgt es sin x weiter (x im Bogenmaß) | 意味が通らない |
+| b89554 | In der Regel nicht verstanden: {0} | Dieser Teil der Regel wurde nicht verstanden: {0} | 「In der Regel」は「普通は」と読める |
+| c41647 | ein Leerraum in der Zeile (kein Zeilenumbruch) | ein Leerraumzeichen in der Zeile (kein Zeilenumbruch) | 文字の説明なので「Leerraumzeichen」 |
+| 1282c4 | ein Zeichen, das kein Leerraum in der Zeile ist | ein Zeichen, das kein Leerraumzeichen in der Zeile ist | 同じ |
+| bba668 | Zeile {0}: „{1}“ ohne seinen Anfang | Zeile {0}: „{1}“ ohne den zugehörigen Anfang | 自然な言い方に |
+| ed745e | Nach {0} Schritten angehalten (eine Schleife ohne Ende?) | Nach {0} Schritten angehalten (eine Endlosschleife?) | 決まった言葉「Endlosschleife」 |
+| e41996 | Nicht gezeichnet: {0} Blöcke oder Verweise, zu tief verschachtelt oder in sich selbst | Nicht gezeichnet: {0} Blöcke oder Verweise, die zu tief verschachtelt sind oder sich selbst enthalten | 「oder in sich selbst」は文として切れていた |
+| d4679a | Funktionspunkte | Function Points | 図の名前「Function Points nach Typ」と同じ言葉に（ドイツ語でも英語のまま使う） |
+| 93df95 | Erst eine Formel mit einem "=" schreiben | Erst eine Formel mit einem „=“ schreiben | ほかの文と同じ引用符 |
+| 77d10b | Schreibe ein "=" in die Formel: F = m a | Schreibe ein „=“ in die Formel: F = m a | 同じ |
+| 632cad | Bis zu 200000 signifikante Stellen (kostenlos: bis 1000) | Bis zu 200.000 signifikante Stellen (kostenlos: bis 1000) | ほかの文と同じ桁の区切り |
+| 33255b | … Stichprobe von n höchstens c Fehler hat: Pa = Σₖ₌₀..c C(n, k)·pᵏ·(1 … | … Stichprobe von n höchstens c fehlerhafte Teile enthält: Pa = Σₖ₌₀..c C(n, k)·pᵏ·(1 … | 数えるのは不良品の数 |
+| 4ff3d1 | Jede Kante wird immer wieder entspannt (höchstens n − 1 Runden): d(… | Jede Kante wird immer wieder relaxiert (höchstens n − 1 Runden): d(… | 同じ道具の中で「relaxiert」と 2 つ。「entspannt」は「くつろぐ」 |
+| 949ef6 | …itätsbit macht die Anzahl der 1en gerade (ungerade Parität: u… | …itätsbit macht die Anzahl der Einsen gerade (ungerade Parität: u… | 同じ |
+| 686b03 | Ein Knoten lässt sich mit dem Finger verschieben. Ein Tippen auf einen Knoten oder eine Kante hebt ihn hier und in den Tabellen hervor. | Ein Knoten lässt sich mit dem Finger verschieben. Tippe auf einen Knoten oder eine Kante, um sie hier und in den Tabellen hervorzuheben. | 「ihn」が「Kante」に合っていなかった |
+| 0aa6ed | die Anzahl der 1 ist ein Vielfaches von 3 | die Anzahl der Einsen ist ein Vielfaches von 3 | 同じ |
+| 529563 | die Ausgabe ist 1, wenn die letzten zwei Eingaben 1 sind | die Ausgabe ist 1, wenn die letzten zwei Eingaben Einsen sind | 同じ |
+| 1b389c | die Ausgabe ist 1, solange die Anzahl der 1 ungerade ist | die Ausgabe ist 1, solange die Anzahl der Einsen ungerade ist | 同じ |
+| 00aa77 | Mealy: zwei 1 hintereinander | Mealy: zwei Einsen hintereinander | 数の 1 の複数は「Einsen」 |
+| a15d89 | Moore: ungerade Anzahl von 1 | Moore: ungerade Anzahl von Einsen | 同じ |
+| b7f68a | Anzahl der 1 durch 3 teilbar | Anzahl der Einsen durch 3 teilbar | 同じ |
+| c2ab1b | … ein ganz anderer Wert. SHA-1 ist für Kollisionen gebrochen: nur zum Abgleich m… | … ein ganz anderer Wert. SHA-1 gilt bei Kollisionen als gebrochen: nur zum Abgleich m… | 「für Kollisionen gebrochen」は不自然 |
+| e0c833 | Erweiterte Matrix [A \| b] (eine Zeile je Zeile) | Erweiterte Matrix [A \| b] (eine Matrixzeile je Zeile) | 「1 行に 1 行」で意味が分からなかった |
+| e70e76 | Matrix (eine Zeile je Zeile) | Matrix (eine Matrixzeile je Zeile) | 同じ |
+| 4dcb58 | Beobachtet (eine Zeile je Zeile) | Beobachtet (eine Tabellenzeile je Zeile) | 同じ |
+| bd6b0e | Zeilen von Bits (eine Zeile je Zeile) | Zeilen von Bits (eine je Zeile) | 同じ |
+| bf0a6a | Der Bereich zwischen der Linie und der Achse | Der Bereich zwischen der Kurve und der Achse | 関数のグラフの線は「Kurve」 |
+| 5a9bee | Art der Linie | Art der Kurve | 同じ |
+| c23665 | Schritt prüfen (größer als 0, höchstens 100 000 Schritte) | Schritt prüfen (größer als 0, höchstens 100.000 Schritte) | 同じ |
+| ba14a6 | Zeile {0}: jede Zelle sind zwei Auszahlungen „3,3“ (Zeilenspieler, Spaltenspieler) | Zeile {0}: jede Zelle enthält zwei Auszahlungen „3,3“ (Zeilenspieler, Spaltenspieler) | 同じ |
 
-## フランス語（174 文）
+## フランス語（225 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
@@ -103,12 +151,13 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 |---|---|---|---|
 | 19 | Tapez d’abord votre réponse | Saisissez d’abord votre réponse | 「tapez」と「saisissez」がまざっていた。多い方に |
 | 5 | Saisie manuel | Saisie mathématique | 「saisie manuel」は「手で入力」の書き誤りに見える |
-| 1 | …ransformées de Laplace et les fractions partielles | …ransformées de Laplace et les éléments simples | 教科書の言葉は「éléments simples」（英語の直訳だった） |
 | 15 | Utiliser les fonctions Pro | Utiliser les fonctionnalités Pro | Pro の機能の「fonction」と「fonctionnalité」。数学の関数（fonction）とまぎれない方に |
 | 3 | RPN | NPI | 同じ物が「RPN」と「NPI」。フランス語は NPI |
-| 25 | Ligne à faire tourner | Courbe à faire tourner | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
+| 24 | Ligne à faire tourner | Courbe à faire tourner | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
 | 8 | écart-type | écart type | 「écart-type」と「écart type」 |
 | 2 | Aucun point de la zone tracée ne vérifie les conditions | Aucun point de la plage tracée ne vérifie les conditions | 「zone」と「plage」 |
+| 3 | Écart-type (population) | Écart type (population) | 「écart-type」と「écart type」の 2 つがあった |
+| 4 | Partie enclose | Partie délimitée | ほかの文は「délimitée」 |
 
 1 つずつ直した物
 
@@ -117,7 +166,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 3a1545 | … valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée | … valeurs et vecteurs propres, éléments simples et formes exactes des intégrales, sommes et limites ; un résultat qui ne passe pas sa vérification n’est pas affiché | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった／教科書の言葉は「éléments simples」（英語の直訳だった） |
 | d81d0a | Calcul impossible : les deux moteurs de calcul ont donné des réponses différentes | Calcul impossible : les deux moteurs de calcul ont donné des résultats différents | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
 | 475df4 | Calcul impossible : la réponse trouvée n’a pas passé sa vérification | Calcul impossible : le résultat trouvé n’a pas passé sa vérification | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
-| 07f132 | Des réponses de cette session ont été calculées avec | Des résultats de cette session ont été calculés avec | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
+| 07f132 | Des réponses de cette session ont été calculées avec | Des résultats de cette session ont été calculés ainsi | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった／文が「avec」で切れていた |
 | 82681c | Sur une courbe, le point est sur la courbe : son x est arrondi pour la vue et son y calculé exactement. Les réponses sont calculées par le moteur : = exact, ≈ a… | Sur une courbe, le point reste sur la courbe : son x est arrondi pour la vue et son y calculé exactement. Les résultats sont calculés par le moteur : = exact, ≈ a… | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった／意味・言葉 |
 | 842820 | dans la réponse | dans le résultat | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
 | d84d33 | Utiliser la réponse | Utiliser le résultat | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
@@ -148,6 +197,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 141bd2 | hors de la réponse | hors du résultat | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
 | 351c25 | Touchez un terme de la réponse ou une case : le cadre, le terme et les mintermes s’allument ensemble. | Touchez un terme du résultat ou une case : le cadre, le terme et les mintermes s’allument ensemble. | 計算の答えは「résultat」（問題集の答えだけ「réponse」）。画面に両方あった |
 | 34bf1a | 84 monnaies : Amérique du Sud, Asie, Moyen-Orient et Europe ont été ajoutés. Cherchez monnaies et unités par pays, nom ou symbole | 84 devises : Amérique du Sud, Asie, Moyen-Orient et Europe ont été ajoutés. Cherchez devises et unités par pays, nom ou symbole | 通貨の「monnaie」と「devise」。両替と単位の画面の「devise」に |
+| 4ccaf8 | Utilisé quand le moteur ne trouve pas une intégrale, une limite, une somme ou une équation, et pour les valeurs propres, les transformées de Laplace et les fractions partielles | Utilisé quand le moteur ne peut pas calculer une intégrale, une limite ou une somme, ni résoudre une équation, et pour les valeurs propres, les transformées de Laplace et les éléments simples | 教科書の言葉は「éléments simples」（英語の直訳だった）／方程式は「見つける」ではなく「解く」 |
 | f03782 | Une valeur de la pile est trop longue pour être utilisée sans sa ligne de l’historique (Retirer l’enlève) | Une valeur de la pile est trop longue pour être utilisée sans sa ligne de l’historique (« Retirer » l’enlève) | 文法・言葉 |
 | 5544d2 | Le graphe 3D et un curseur qui bouge en image animée (GIF), et des images des graphes en pleine résolution | Le graphique 3D et un curseur qui bouge en image animée (GIF), et des images des graphiques en pleine résolution | 関数のグラフは「graphique」（「graphe」はグラフ理論） |
 | a389bf | Pour les graphes, tableaux et résultats partagés ou enregistrés en image. Aucune adresse ni aucun lien n’y est mis | Pour les graphiques, tableaux et résultats partagés ou enregistrés en image. Aucune adresse ni aucun lien n’y est mis | 関数のグラフは「graphique」（「graphe」はグラフ理論） |
@@ -210,8 +260,53 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 01e961 | Ligne {0} : saisissez la position et la taille (ou videz la ligne) | Ligne {0} : saisissez la position et la dimension (ou videz la ligne) | 意味・言葉 |
 | 38334e | Le profil intérieur dépasse l’extérieur par endroits : vérifiez les tailles | Le profil intérieur dépasse l’extérieur par endroits : vérifiez les dimensions | 意味・言葉 |
 | f1e6c5 | La version détaillée s’ouvre quand vous êtes connecté à internet. | La version détaillée s’ouvre quand vous êtes connecté à Internet. | 意味・言葉 |
+| 93a005 | {0} formules de cette session étaient trop larges et ont été dessinées sur plusieurs lignes avec lui | {0} formules de cette session étaient trop larges et ont été dessinées sur plusieurs lignes ainsi | 「lui」が何か分からなかった |
+| 7b3086 | La dernière vue 3D a été dessinée avec | La dernière vue 3D a été dessinée ainsi | 同じ |
+| 321757 | Utilisé pendant la mesure avec l’appareil photo | Utilisé pendant la mesure avec la caméra | ほかの文と同じ言葉 |
+| 90db13 | Plans et modèles CAO | Dessins et modèles CAO | 道具の中の言葉「dessin」と同じに |
+| 463713 | Pas de telle classe Unicode : {0} | Classe Unicode inconnue : {0} | 英語の直訳だった |
+| bba668 | Ligne {0} : « {1} » sans son début | Ligne {0} : « {1} » sans le début correspondant | 自然な言い方に |
+| e41996 | Non dessinés : {0} blocs ou références imbriqués trop profondément ou en eux-mêmes | Non dessinés : {0} blocs ou références imbriqués trop profondément ou qui se contiennent eux-mêmes | 「ou en eux-mêmes」は文として切れていた |
+| a4f9df | Le plan | Le dessin | 同じ画面の「Le plan ne coupe pas…」（平面）と同じ言葉だった |
+| 553dec | Les fichiers DWG ne peuvent pas être lus : enregistrez le plan en DXF dans votre logiciel de CAO (« Enregistrer sous » → DXF) et ouvrez-le | Les fichiers DWG ne peuvent pas être lus : enregistrez le dessin en DXF dans votre logiciel de CAO (« Enregistrer sous » → DXF) et ouvrez-le | 同じ |
+| db8b52 | Plans DXF (lignes, cercles, arcs,… | Dessins DXF (lignes, cercles, arcs,… | 同じ |
+| 984302 | Continu et un sinus | Une composante continue et un sinus | 「Continu」だけでは名詞にならない |
+| b4b607 | Continu : X[0] = Σ x = {0} (moyenne {1}) | Composante continue : X[0] = Σ x = {0} (moyenne {1}) | 同じ |
+| 5f4148 | Les {0} {1} sont toutes dans un test ✓ | Les {0} {1} figurent dans un test ✓ | 「triplets」は男性名詞。性に左右されない言い方に |
+| 67b7b2 | …urs encodages côte à côte : le mojibake montre dans lequel ils ont été écrit… | …urs encodages côte à côte : les caractères illisibles montrent dans lequel ils ont été écrit… | 「mojibake」はフランス語の言葉ではない |
+| c2ab1b | …omplètement différente. SHA-1 est cassé pour les collisions : ne l’utiliser que pour comparer avec d’anci… | …omplètement différente. SHA-1 ne résiste plus aux collisions : ne l’utilisez que pour comparer avec d’anci… | 「cassé pour」は不自然 |
+| 14f547 | Chaque point est le plus proche de son centre | Chaque point est plus proche de son centre que des autres | 意味が逆に読めた |
+| f2558e | …erger (pour (x − 3)², η > 1). Elle trouve un minimum proche, pa… | …erger (pour (x − 3)², η > 1). La méthode trouve un minimum proche, pa… | 「Elle」が何か分からなかった |
+| 85b558 | … Σ CFₜ ÷ (1 + r)ᵗ : investir s’il est positif. TRI : le taux qui rend VAN =… | … Σ CFₜ ÷ (1 + r)ᵗ : investir si elle est positive. TRI : le taux qui rend VAN =… | 「la VAN」は女性名詞 |
+| 850160 | × {0} images par seconde × {1} s = {2} B | × {0} images par seconde × {1} s = {2} o | 同じ道具のほかの行は「o」（octets） |
+| 65646a | ÷ {0} (compression) = {1} B | ÷ {0} (compression) = {1} o | 同じ |
+| e0c833 | Matrice augmentée [A \| b] (une ligne par ligne) | Matrice augmentée [A \| b] (une ligne de la matrice par ligne) | 「1 行に 1 行」で意味が分からなかった |
+| e70e76 | Matrice (une ligne par ligne) | Matrice (une ligne de la matrice par ligne) | 同じ |
+| 3b2b7a | Le total {0} vaut 1 (chacun divisé par lui) | Le total {0} est ramené à 1 (chaque valeur est divisée par ce total) | 「合計 {0} は 1」と読めた |
+| 4dcb58 | Observés (une ligne par ligne) | Observés (une ligne du tableau par ligne) | 同じ |
+| 7a5ca2 | …. Plusieurs lignes : tableau d’indépendance, E = total ligne × total colonne ÷ total, (r − 1)(c − 1) degrés de liberté. La valeur p supérieure par le moteur. Un effectif attendu sous 5 rend le test grossier. | …. Plusieurs lignes : tableau de contingence, E = total ligne × total colonne ÷ total, (r − 1)(c − 1) degrés de liberté. La valeur p supérieure par le moteur. Un effectif attendu sous 5 rend le test imprécis. | 統計の決まった言葉／「grossier」は「粗野な」にも読める |
+| 2829a2 | Un effectif attendu est sous 5 : le résultat est grossier | Un effectif attendu est sous 5 : le résultat est imprécis | 同じ |
+| 210ac5 | un circuit passant une fois par chaque arête (Lire) | un circuit passant une fois par chaque arête (Lecture) | ボタンの名前「Lecture」と同じに |
+| e64f77 | une chaîne passant une fois par chaque arête depuis {0} (Lire) | une chaîne passant une fois par chaque arête depuis {0} (Lecture) | ボタンの名前「Lecture」と同じに |
+| 0a8223 | un cycle passant une fois par chaque sommet (Lire) | un cycle passant une fois par chaque sommet (Lecture) | ボタンの名前「Lecture」と同じに |
+| 49d7d3 | aucun ; une chaîne hamiltonienne (Lire) | aucun ; une chaîne hamiltonienne (Lecture) | ボタンの名前「Lecture」と同じに |
+| 2ce5d1 | Jusqu’à {0} caractères par ligne : le reste est laissé | Jusqu’à {0} caractères par ligne : le reste est ignoré | 「laissé」だけでは切れている |
+| f8fd94 | Non valide : la conclusion ne découle pas | Non valide : la conclusion ne découle pas des prémisses | 何から導けないかが無かった |
+| eb3043 | Au plus {0} lignes : augmente le pas ou réduis l’intervalle | Au plus {0} lignes : augmentez le pas ou réduisez l’intervalle | アプリの中は「vous」 |
+| bf0a6a | La région entre la ligne et l’axe | La région entre la courbe et l’axe | 関数のグラフの線は「courbe」 |
+| 3cb0ed | Pas tout à fait : réessaie | Pas tout à fait : réessayez | 同じ |
+| e98025 | L’historique est maintenant les {0} lignes du fichier | L’historique contient maintenant les {0} lignes du fichier | 自然な言い方に |
+| 2c2739 | Actions pour la perte admise, et risque:rendement | Actions pour la perte admise, et rapport risque/rendement | 自然な言い方に |
+| ffefbd | valeur approchée | point où prendre la limite | 「valeur approchée」は「近似値」の意味 |
+| 5a9bee | Type de ligne | Type de courbe | 同じ |
+| fb686e | A est quel % de B | Quel % de B représente A | 「A est quel %」は不自然 |
+| fe792c | A est … % de B | A représente … % de B | 同じ |
+| 7b0e14 | Début / premier | Début / première | 「heure」は女性名詞 |
+| 7f40c5 | Fin / second | Fin / seconde | 同じ |
+| 8d3b8c | A est quel % de B, variation de A à B | Quel % de B représente A, variation de A à B | 同じ |
+| 7a2d8d | vérifiez la densité (par exemple 0,9 g/cm³) | vérifiez la masse volumique (par exemple 0,9 g/cm³) | 単位は g/cm³。「densité」は水との比 |
 
-## イタリア語（141 文）
+## イタリア語（188 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
@@ -219,9 +314,11 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 |---|---|---|---|
 | 5 | Premi «Disegna» per disegnare il grafico | Tocca «Disegna» per disegnare il grafico | 画面の操作は「tocca」（ほかの 95 の文と同じ） |
 | 2 | Scrivi un’espressione e premi <b>=</b>: i risultati restano qui | Scrivi un’espressione e tocca <b>=</b>: i risultati restano qui | 同じ |
-| 32 | Pa a {0} %: {1} | Pa a {0}%: {1} | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
+| 31 | Pa a {0} %: {1} | Pa a {0}%: {1} | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
 | 4 | “{0}” è stato letto come separatore decimale | «{0}» è stato letto come separatore decimale | 引用の記号が 2 種類 |
 | 27 | Linea da ruotare | Curva da ruotare | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
+| 2 | Insieme di stati dell’AFN (con ε; quelli di ^ $ \b \B con il carattere seguente) | Insieme di stati dell’NFA (con ε; quelli di ^ $ \b \B con il carattere seguente) | 「AFN」と「NFA」の 2 つがあった |
+| 1 | La tavola di verità e il circuito | La tabella di verità e il circuito | 「tavola」と「tabella」の 2 つがあった。道具の名前は「tabelle」 |
 
 1 つずつ直した物
 
@@ -282,6 +379,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | c54603 | Gli anni devono essere un numero di mesi: 35, o 2,5 | La durata deve dare un numero intero di mesi: 35 o 2,5 | 「Le azioni / i giorni devono essere un numero」は不自然。「Il numero di …」に |
 | 09bff3 | Gli anni devono essere un numero di mesi: 20, o 2,5 | La durata deve dare un numero intero di mesi: 20 o 2,5 | 「Le azioni / i giorni devono essere un numero」は不自然。「Il numero di …」に |
 | 177436 | I giorni devono essere un numero intero, come 100 o −30 | Il numero di giorni deve essere un intero, come 100 o −30 | 「Le azioni / i giorni devono essere un numero」は不自然。「Il numero di …」に |
+| 9f6c1c | Segni: liquidità ◎ da 200 %, ○ da 100 %; copertura ○ fino a 100 % (regole pratiche comuni) | Segni: liquidità ◎ da 200%, ○ da 100%; copertura ○ fino a 100% (regole pratiche comuni) | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に／同じ |
 | 882729 | Impossibile calcolare: il calcolo simbolico (Giac) lavora in radianti; impostare l’angolo in radianti | Impossibile calcolare: il calcolo simbolico (Giac) lavora in radianti; imposta l’angolo in radianti | 言葉・言い方 |
 | 804c8e | Aprire file DXF, SVG, STL, OBJ, PLY, STEP e IGES: livelli, 3D, sezioni, misure | Apri file DXF, SVG, STL, OBJ, PLY, STEP e IGES: livelli, 3D, sezioni, misure | 言葉・言い方 |
 | 47ecaf | Tocca l’espressione di una riga (Annulla, Indietro o AC smettono) | Tocca l’espressione di una riga (Annulla, Indietro o AC interrompono la modifica) | 言葉・言い方 |
@@ -300,17 +398,65 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | c19d1a | Punta una zona con più motivi (le superfici lisce, lucide o scure sono difficili da trovare) | Punta una zona con più motivi (le superfici a tinta unita, lucide o scure sono difficili da trovare) | 言葉・言い方 |
 | c33f50 | …muni, e maggiori su superfici lisce, lucide o scure, con poca luc… | …muni, e maggiori su superfici a tinta unita, lucide o scure, con poca luc… | 言葉・言い方 |
 | f896b6 | Trattare le altre lettere come 0 invece che come costanti. | Trattare le altre variabili come 0 invece che come costanti. | 数学の言葉は「変数」（「文字」だった） |
+| 7b7856 | {0}: i blocchi Unicode (In…) non sono supportati; scrivere una scrittura, come \p{Script=Greek} | {0}: i blocchi Unicode (In…) non sono supportati; indicare un sistema di scrittura, come \p{Script=Greek} | 「書き方を書く」になっていた |
+| 463713 | Nessuna classe Unicode simile: {0} | Classe Unicode sconosciuta: {0} | 「似た組がない」と読めた |
+| bba668 | Riga {0}: «{1}» senza il suo inizio | Riga {0}: «{1}» senza l’inizio corrispondente | 自然な言い方に |
+| ed745e | Fermato dopo {0} passi (un ciclo che non finisce?) | Fermato dopo {0} passi (un ciclo infinito?) | 決まった言葉 |
+| e41996 | Non disegnati: {0} blocchi o riferimenti annidati troppo o dentro se stessi | Non disegnati: {0} blocchi o riferimenti annidati troppo in profondità o che contengono se stessi | 文として切れていた |
+| 5e91d9 | Riquadro di delimitazione (3D) | Parallelepipedo di ingombro (3D) | 2D の「Rettangolo di ingombro」とそろえた |
+| ec700e | Compressione: 2:1 o 50 % (la dimensione dopo) | Compressione: 2:1 o 50% (la dimensione dopo) | イタリア語の % は数につける（ほかの文と同じ） |
+| 67b7b2 | …in più codifiche affiancate: il mojibake mostra in quale sono stati scritti. … | …in più codifiche affiancate: i caratteri illeggibili mostrano in quale sono stati scritti. … | 「mojibake」はイタリア語の言葉ではない |
+| c2ab1b | … completamente diverso. SHA-1 è violato per le collisioni: usarlo solo pe… | … completamente diverso. SHA-1 non è più sicuro contro le collisioni: usarlo solo pe… | 「violato per」は不自然 |
+| 793e95 | Limite del compleanno: {0} elementi in 2^{1}: P ≈ {2}; 50 % a circa {3} elementi | Limite del compleanno: {0} elementi in 2^{1}: P ≈ {2}; 50% a circa {3} elementi | 同じ |
+| 53c29c | …i giapponesi del metodo al 200 % (tasso garantito, aliquota r… | …i giapponesi del metodo al 200% (tasso garantito, aliquota r… | 同じ |
+| 984302 | Continua e un seno | Una componente continua e un seno | 「Continua」だけでは名詞にならない |
+| b4b607 | Continua: X[0] = Σ x = {0} (media {1}) | Componente continua: X[0] = Σ x = {0} (media {1}) | 同じ |
+| e0c833 | Matrice completa [A \| b] (una riga per riga) | Matrice completa [A \| b] (una riga della matrice per riga) | 「1 行に 1 行」で意味が分からなかった |
+| e70e76 | Matrice (una riga per riga) | Matrice (una riga della matrice per riga) | 同じ |
+| 3b2b7a | Il totale {0} vale 1 (ciascuno diviso per esso) | Il totale {0} è riportato a 1 (ogni valore è diviso per questo totale) | 「合計 {0} は 1」と読めた |
+| 4dcb58 | Osservati (una riga per riga) | Osservati (una riga della tabella per riga) | 同じ |
+| 7a5ca2 | …bertà). Più righe: tabella di indipendenza, E = totale riga × totale… | …bertà). Più righe: tabella di contingenza, E = totale riga × totale… | 統計の決まった言葉 |
+| 29f69e | Perno {0} al suo posto; i minori a sinistra | Pivot {0} al suo posto; i minori a sinistra | 行列の道具と同じ「pivot」 |
+| 12db11 | Greedy fallisce | Il greedy fallisce | 冠詞が無かった（ほかの文は「il greedy」） |
+| a0b3f5 | Greedy fallisce: 1 4 6, 8 | Il greedy fallisce: 1 4 6, 8 | 同じ |
+| f13376 | …cire gli operatori della pila forti uguale o di più (^ da destra), poi aspetta su… | …cire gli operatori della pila di forza uguale o maggiore (^ da destra), poi aspetta su… | 文法の誤り |
+| d60bff | la stringa intera: ^ e $; u: un carattere è un code point | la stringa intera: ^ e $; u: un carattere è un punto di codice | 文字の道具は「punto di codice」 |
+| 4e4d52 | ogni corrispondenza: g; u: un carattere è un code point | ogni corrispondenza: g; u: un carattere è un punto di codice | 同じ |
+| 83e54e | Da qui non si raggiunge nessuno stato accettante: {0} | Da qui non si raggiunge nessuno stato di accettazione: {0} | ほかの文は「stato di accettazione」 |
+| d4679a | Punti funzione | Function point | 図の名前「Function point per tipo」と同じ言葉に |
+| bf0a6a | La regione tra la linea e l’asse | La regione tra la curva e l’asse | 関数のグラフの線は「curva」 |
+| 6eec3a | Vasi, bottiglie e pezzi torniti al tornio. | Vasi, bottiglie e pezzi torniti. | 同じ言葉のくり返し |
+| 31d109 | Torna a da −5 a 5, passo 0,1 | Torna all’intervallo da −5 a 5, passo 0,1 | 「a da」は文法の誤り |
+| c23665 | Controlla il passo (più di 0, al massimo 100 000 passi) | Controlla il passo (più di 0, al massimo 100.000 passi) | ほかの数と同じ区切り |
+| 9272b5 | Polare (grafico) | Polare | 場所の印「(grafico)」が画面に出ていた |
+| 5a9bee | Tipo di linea | Tipo di curva | 同じ |
+| cce7f2 | Fondo | Base inferiore | 台形の下の辺。「Fondo」は「底」 |
+| cae043 | Alto | Base superiore | 台形の上の辺 |
+| 632cad | Fino a 200000 cifre significative (gratis: fino a 1000) | Fino a 200.000 cifre significative (gratis: fino a 1000) | 同じ |
+| fb686e | A è che % di B | Che % di B è A | 同じ |
+| 8d3b8c | A è che % di B, la variazione da A a B | Che % di B è A, la variazione da A a B | 「A è che %」は不自然 |
+| 0c2906 | Non definito: tutti gli y sono uguali | Non definito: tutte le y sono uguali | ほかの文は「le y」 |
+| f8fd94 | Non valido: la conclusione non segue | Non valido: la conclusione non segue dalle premesse | 何から導けないかが無かった |
+| 994c04 | Impossibile calcolare: divide per zero | Impossibile calcolare: divisione per zero | ほかの文と同じ名詞の形に |
+| e98025 | Ora la cronologia sono le {0} righe del file | Ora la cronologia contiene le {0} righe del file | 文法が合っていなかった |
+| d4bce9 | «{0}» non si può leggere qui: controllare come è scritto | «{0}» non si può leggere qui: controlla come è scritto | 同じ画面のほかの文は「controlla」 |
+| ba14a6 | Riga {0}: ogni cella sono due vincite «3,3» (giocatore di riga, giocatore di colonna) | Riga {0}: ogni cella contiene due vincite «3,3» (giocatore di riga, giocatore di colonna) | 同じ |
+| c4af12 | L’equilibrio {0} non è ottimo paretiano: un’altra cella è migliore per qualcuno e peggiore per nessuno | L’equilibrio {0} non è ottimo paretiano: un’altra cella è migliore per qualcuno e non è peggiore per nessuno | 同じ |
 
-## ポルトガル語（144 文）
+## ポルトガル語（209 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
 | 文の数 | 前（例） | 後 | 理由 |
 |---|---|---|---|
 | 1 | O navegador deste telefone não consegue comparar uma referência para trás dentro de (?i) | O navegador deste celular não consegue comparar uma referência para trás dentro de (?i) | 電話は「celular」（ほかの 29 の文と同じ） |
-| 32 | Pa a {0} %: {1} | Pa a {0}%: {1} | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
-| 4 | Usado ao abrir uma vista 3D | Usado ao abrir uma visão 3D | 「vista」と「visão」 |
-| 25 | Linha a girar | Curva a girar | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
+| 30 | Pa a {0} %: {1} | Pa a {0}%: {1} | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
+| 3 | Usado ao abrir uma vista 3D | Usado ao abrir uma visão 3D | 「vista」と「visão」 |
+| 24 | Linha a girar | Curva a girar | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
+| 3 | Os valores do arquivo. Corte com «Corte» abaixo da vista. | Os valores do arquivo. Corte com “Corte” abaixo da vista. | ほかの文と同じ引用符 |
+| 5 | Lógica e tabelas verdade | Lógica e tabelas-verdade | 同じ |
+| 6 | Desvio padrão | Desvio-padrão | 統計の道具と同じつづり |
+| 1 | Tabela verdade | Tabela-verdade | ほかの文と同じつづり |
 
 1 つずつ直した物
 
@@ -321,7 +467,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 3a1545 | …integrais, somas e limites; uma resposta que não passa na verificação não é mostrada | …integrais, somas e limites; um resultado que não passa na verificação não é mostrado | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | d81d0a | Não foi possível calcular: os dois motores de cálculo deram respostas diferentes | Não foi possível calcular: os dois motores de cálculo deram resultados diferentes | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | 475df4 | Não foi possível calcular: a resposta encontrada não passou na verificação | Não foi possível calcular: o resultado encontrado não passou na verificação | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
-| 07f132 | Respostas desta sessão foram calculadas com isto | Alguns resultados desta sessão foram calculados com isto | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
+| 07f132 | Respostas desta sessão foram calculadas com isto | Alguns resultados desta sessão foram calculados assim | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった／同じ |
 | 82681c | Numa linha, o ponto fica na linha: seu x é arredondado para a vista e seu y calculado exatamente. As respostas são calculadas pelo motor: = exato, ≈ arred… | Numa curva, o ponto fica na curva: seu x é arredondado para a vista e seu y calculado exatamente. Os resultados são calculados pelo motor: = exato, ≈ arred… | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった／同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
 | 842820 | na resposta | no resultado | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | d84d33 | Usar a resposta | Usar o resultado | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
@@ -340,7 +486,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 61c6f6 | Não foi possível calcular: nenhuma resposta foi encontrada | Não foi possível calcular: nenhum resultado foi encontrado | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | 06c810 | … a partir dos 0. Cada passo e a resposta são verificados em cada linha… | … a partir dos 0. Cada passo e o resultado são verificados em cada linha… | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | 5e02b6 | Esta expressão é comparada num worker do navegador, que este telefone não consegue criar | Esta expressão é comparada em um worker do navegador, que este celular não consegue criar | 同じ／言葉・文法・引用の記号 |
-| 83295a | …de cada caminho crítico está na resposta; com o maior, σ = {0} dias, c… | …de cada caminho crítico está no resultado; com o maior, σ = {0} dias, c… | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
+| 83295a | …dos (a + 4m + b) / 6. O desvio padrão de cada caminho crítico está na resposta; com o maior, σ = {0} dias, c… | …dos (a + 4m + b) / 6. O desvio-padrão de cada caminho crítico está no resultado; com o maior, σ = {0} dias, c… | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった／統計の道具と同じつづり |
 | 92bc43 | Estes valores não dão um número como resposta (seria infinita ou não um número: uma divisão por 0, ou grande demais no caminho). Verifique os valores. | Estes valores não dão um número como resultado (seria infinito ou não um número: uma divisão por 0, ou grande demais no caminho). Verifique os valores. | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | 46a185 | A resposta não é um número: {0} | O resultado não é um número: {0} | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
 | ec42e6 | Duas etapas | Dois passos | 計算の答えは「resultado」（問題集の答えだけ「resposta」）。画面に両方あった |
@@ -354,9 +500,9 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 75afa6 | …, como num livro didático. Desligada no início: “Experimentar” a liga (desligue em Configurações › Entrada) | …, como num livro didático. Desativada no início: “Experimentar” a ativa (desative em Configurações › Entrada) | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた） |
 | 462740 | Fixado em "Meus símbolos": {0}. {1} foi removido (no máximo 20) | Fixado em “Meus símbolos”: {0}. {1} foi removido (no máximo 20) | 言葉・文法・引用の記号 |
 | 095b49 | Desligado: desenhada com OpenGL ES. Um aparelho sem Vulkan sempre desenha com OpenGL ES | Desativado: desenhada com OpenGL ES. Um aparelho sem Vulkan sempre desenha com OpenGL ES | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた） |
-| 80955a | Vulkan desligado nas Configurações ("{0}") | Vulkan desativado nas Configurações ("{0}") | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた） |
+| 80955a | Vulkan desligado nas Configurações ("{0}") | Vulkan desativado nas Configurações (“{0}”) | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた）／ほかの文と同じ引用符 |
 | aef599 | Desligado: desenhada com OpenGL ES 2.0 como até a versão 2.0.1. A medição é a mesma nos dois casos | Desativado: desenhada com OpenGL ES 2.0 como até a versão 2.0.1. A medição é a mesma nos dois casos | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた） |
-| c20237 | Filament desligado nas Configurações ("{0}") | Filament desativado nas Configurações ("{0}") | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた） |
+| c20237 | Filament desligado nas Configurações ("{0}") | Filament desativado nas Configurações (“{0}”) | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた）／同じ |
 | bee664 | A entrada de livro didático está ligada (desligue em Configurações › Entrada) | A entrada de livro didático está ativada (desative em Configurações › Entrada) | 設定の入り切りは Android と同じ「Ativado / Desativado」（「ligado」とまざっていた） |
 | f43bba | … obter o código-fonte está em «Licenças de código aberto». | … obter o código-fonte está em “Licenças de código aberto”. | 言葉・文法・引用の記号 |
 | f03782 | Um valor da pilha é longo demais para usar sem a linha dele no histórico (Descartar o remove) | Um valor da pilha é longo demais para usar sem a linha dele no histórico (“Descartar” o remove) | 言葉・文法・引用の記号 |
@@ -380,7 +526,10 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | c54603 | Os anos devem dar um número de meses: 35, ou 2,5 | A duração deve dar um número inteiro de meses: 35 ou 2,5 | 「As ações / os dias devem ser um número」は不自然。「O número de …」に |
 | 09bff3 | Os anos devem dar um número de meses: 20, ou 2,5 | A duração deve dar um número inteiro de meses: 20 ou 2,5 | 「As ações / os dias devem ser um número」は不自然。「O número de …」に |
 | 177436 | Os dias devem ser um número inteiro, como 100 ou −30 | O número de dias deve ser um inteiro, como 100 ou −30 | 「As ações / os dias devem ser um número」は不自然。「O número de …」に |
+| dd7254 | …desviar no máximo cerca de 2–4 % (o receptor amostra o meio de cada um dos 10 bits); menos de ±2 % de cada lado costuma ser seguro, menos de ±1 % é bom. Cristais como 18,432 … | …desviar no máximo cerca de 2–4% (o receptor amostra o meio de cada um dos 10 bits); menos de ±2% de cada lado costuma ser seguro, menos de ±1% é bom. Cristais como 18,432 … | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に／ポルトガル語の % は数につける（ほかの文と同じ） |
+| 9f6c1c | Marcas: liquidez ◎ a partir de 200 %, ○ a partir de 100 %; imobilização ○ até 100 % (regras práticas comuns) | Marcas: liquidez ◎ a partir de 200%, ○ a partir de 100%; imobilização ○ até 100% (regras práticas comuns) | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に／同じ |
 | c652a0 | Usada ao tocar em "Vista realista" sob um modelo da vista 3D | Usada ao tocar em “Vista realista” sob um modelo da visão 3D | 言葉・言い方／「vista」と「visão」 |
+| 7b3086 | A última vista 3D foi desenhada com isto | A última visão 3D foi desenhada assim | 「vista」と「visão」／同じ |
 | dcae80 | Matrizes de confusão e ROC, erros de regressão, k-médias, descida do gradiente, ativações, entropia | Matrizes de confusão e ROC, erros de regressão, k-médias, gradiente descendente, ativações, entropia | 言葉・言い方 |
 | 06b55d | Para uma linha paramétrica ou polar, o comp… | Para uma curva paramétrica ou polar, o comp… | 言葉・言い方 |
 | 5df412 | Ainda calculando a conta anterior: = de novo quando terminar | O cálculo anterior ainda está em andamento: toque em = de novo quando terminar | 言葉・言い方 |
@@ -398,31 +547,91 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | c19d1a | Aponte para uma parte com mais textura (superfícies lisas, brilhantes ou escuras são difíceis de encontrar) | Aponte para uma parte com mais textura (superfícies de cor uniforme, brilhantes ou escuras são difíceis de encontrar) | 言葉・言い方 |
 | c33f50 | …uns, e maiores em superfícies lisas, brilhantes ou escuras, com p… | …uns, e maiores em superfícies de cor uniforme, brilhantes ou escuras, com p… | 言葉・言い方 |
 | f896b6 | Tratar as outras letras como 0 em vez de constantes. | Tratar as outras variáveis como 0 em vez de constantes. | 数学の言葉は「変数」（「文字」だった） |
+| cce7f2 | Fundo | Base inferior | 台形の下の辺。「Fundo」は「底」 |
+| cae043 | Topo | Base superior | 台形の上の辺 |
+| 7b7856 | {0}: os blocos do Unicode (In…) não são suportados; escreva uma escrita, como \p{Script=Greek} | {0}: os blocos do Unicode (In…) não são suportados; indique um sistema de escrita, como \p{Script=Greek} | 「書き方を書く」になっていた |
+| bba668 | Linha {0}: “{1}” sem o seu início | Linha {0}: “{1}” sem o início correspondente | 自然な言い方に |
+| ed745e | Parado após {0} passos (um laço que não termina?) | Parado após {0} passos (um laço infinito?) | 決まった言葉 |
+| e41996 | Não desenhados: {0} blocos ou referências aninhados demais ou dentro de si mesmos | Não desenhados: {0} blocos ou referências aninhados demais ou que contêm a si mesmos | 文として切れていた |
+| ba14a6 | Linha {0}: cada célula são dois ganhos “3,3” (jogador das linhas, jogador das colunas) | Linha {0}: cada célula tem dois ganhos “3,3” (jogador das linhas, jogador das colunas) | 文法の誤り |
+| c4af12 | O equilíbrio {0} não é ótimo de Pareto: outra célula é melhor para alguém e pior para ninguém | O equilíbrio {0} não é ótimo de Pareto: outra célula é melhor para alguém e não é pior para ninguém | 文法の誤り |
+| 282c70 | Toque uma face: sua área; num furo ou face redonda, o diâmetro | Toque em uma face: sua área; num furo ou face redonda, o diâmetro | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 587429 | Toque dois pontos (eles se prendem às pontas, pontos médios e centros das formas) | Toque em dois pontos (eles se prendem às pontas, pontos médios e centros das formas) | 「tocar」は「em」と使う（ほかの文と同じ） |
+| ecce3e | Toque três pontos: uma ponta, o canto, a outra ponta | Toque em três pontos: uma ponta, o canto, a outra ponta | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 31e774 | Toque um círculo ou arco: diâmetro, raio e comprimento | Toque em um círculo ou arco: diâmetro, raio e comprimento | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 8ee9a1 | Toque dentro de uma forma fechada, ou toque os cantos de um contorno e de novo o primeiro para fechá-lo | Toque dentro de uma forma fechada, ou toque nos cantos de um contorno e de novo no primeiro para fechá-lo | 「tocar」は「em」と使う（ほかの文と同じ） |
+| e940b1 | Toque um ponto: suas coordenadas | Toque em um ponto: suas coordenadas | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 797261 | {0} cantos: toque de novo o primeiro para fechar o contorno | {0} cantos: toque de novo no primeiro para fechar o contorno | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 932de4 | Não está dentro de uma forma fechada: um contorno é iniciado; toque os próximos cantos | Não está dentro de uma forma fechada: um contorno é iniciado; toque nos próximos cantos | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 27b594 | Uma malha são faces planas que representam … | Uma malha é formada por faces planas que representam … | 文法の誤り |
+| 2d6431 | Toque dois vértices do modelo | Toque em dois vértices do modelo | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 690094 | Toque uma aresta: seu comprimento (aresta reta) ou seu diâmetro (redonda, como um furo) | Toque em uma aresta: seu comprimento (aresta reta) ou seu diâmetro (redonda, como um furo) | 「tocar」は「em」と使う（ほかの文と同じ） |
+| b8612f | Toque três vértices: uma ponta, o canto, a outra ponta | Toque em três vértices: uma ponta, o canto, a outra ponta | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 026b73 | Toque um vértice: suas coordenadas | Toque em um vértice: suas coordenadas | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 39bf5f | Não há aresta aí: toque uma aresta do modelo | Não há aresta aí: toque em uma aresta do modelo | 「tocar」は「em」と使う（ほかの文と同じ） |
+| 984302 | Contínua e um seno | Componente contínua e um seno | 「Contínua」だけでは名詞にならない |
+| b4b607 | Contínua: X[0] = Σ x = {0} (média {1}) | Componente contínua: X[0] = Σ x = {0} (média {1}) | 同じ |
+| 254ef3 | 1000^{0} = {1}, 1024^{0} = {2}: {3} % a mais | 1000^{0} = {1}, 1024^{0} = {2}: {3}% a mais | 同じ |
+| ec700e | Compressão: 2:1 ou 50 % (o tamanho depois) | Compressão: 2:1 ou 50% (o tamanho depois) | 同じ |
+| 67b7b2 | …as codificações lado a lado: o mojibake mostra em qual foram escritos. Uma s… | …as codificações lado a lado: os caracteres ilegíveis mostram em qual foram escritos. Uma s… | 「mojibake」はポルトガル語の言葉ではない |
+| c2ab1b | …totalmente diferente. O SHA-1 está quebrado para colisões: use-o só para comp… | …totalmente diferente. O SHA-1 já não resiste a colisões: use-o só para comp… | 「quebrado para」は不自然 |
+| 389f08 | … ŷ)x, b ← b + η(y − ŷ). Repete-se os dados até uma rodada se… | … ŷ)x, b ← b + η(y − ŷ). Repetem-se os dados até uma rodada se… | 主語は複数 |
+| 53c29c | …ais japonesas do método de 200 % (taxa garantida, taxa revisa… | …ais japonesas do método de 200% (taxa garantida, taxa revisa… | % は数につける |
+| 0d5ca3 | Mix: proporção e ciclos por linha (40 % 4), ou só o CPI | Mix: proporção e ciclos por linha (40% 4), ou só o CPI | 同じ |
+| e0c833 | Matriz aumentada [A \| b] (uma linha por linha) | Matriz aumentada [A \| b] (cada linha da matriz em uma linha de texto) | 「1 行に 1 行」では分からない |
+| e70e76 | Matriz (uma linha por linha) | Matriz (cada linha da matriz em uma linha de texto) | 同じ |
+| 3b2b7a | O total {0} é tomado como 1 (cada um dividido por ele) | O total {0} é tomado como 1 (cada valor é dividido por ele) | 何を割るかが分かるように |
+| 4dcb58 | Observados (uma linha por linha) | Observados (cada linha da tabela em uma linha de texto) | 同じ |
+| 7a5ca2 | …de). Várias linhas: tabela de independência, E = total da linha × to… | …de). Várias linhas: tabela de contingência, E = total da linha × to… | 統計の決まった言葉 |
+| 2829a2 | Um valor esperado está abaixo de 5: o resultado é aproximado | Há um valor esperado abaixo de 5: o resultado é aproximado | 自然な言い方に |
+| e7e73d | Sequências de bits são calculadas em “Lógica e tabelas verdade” | Sequências de bits são calculadas em “Lógica e tabelas-verdade” | ほかの文と同じつづり |
+| 93a005 | {0} fórmulas desta sessão eram largas demais e foram desenhadas em várias linhas com ele | {0} fórmulas desta sessão eram largas demais e foram desenhadas em várias linhas assim | 「com ele」が何を指すか分からない |
+| 4ccaf8 | Usado quando o motor não consegue resolver uma integral, um limite, uma soma ou uma equação, e para autovalores, transformadas de Laplace e frações parciais | Usado quando o motor não consegue calcular uma integral, um limite ou uma soma, nem resolver uma equação, e para autovalores, transformadas de Laplace e frações parciais | 積分は「calcular」、方程式は「resolver」 |
+| 338053 | Tocar dois pontos | Tocar em dois pontos | 同じ |
+| f42643 | Agora toque o ponto B | Agora toque no ponto B | 「tocar」は「em」と使う |
+| 91e12b | Toque o ponto A numa superfície | Toque no ponto A numa superfície | 同じ |
+| bf0a6a | A região entre a linha e o eixo | A região entre a curva e o eixo | 関数のグラフの線は「curva」 |
+| 994c04 | Não foi possível calcular: divide por zero | Não foi possível calcular: divisão por zero | ほかの文と同じ名詞の形に |
+| e98025 | Agora o histórico são as {0} linhas do arquivo | Agora o histórico contém as {0} linhas do arquivo | 文法が合っていなかった |
+| c23665 | Confira o passo (mais que 0, no máximo 100 000 passos) | Confira o passo (mais que 0, no máximo 100.000 passos) | 同じ |
+| 9272b5 | Polar (gráfico) | Polar | 場所の印「(gráfico)」が画面に出ていた |
+| 5a9bee | Tipo de linha | Tipo de curva | 同じ |
+| 632cad | Até 200000 algarismos significativos (grátis: até 1000) | Até 200.000 algarismos significativos (grátis: até 1000) | ほかの数と同じ区切り |
+| fb686e | A é que % de B | A é quantos % de B | 「é que %」は文法の誤り |
+| 4f1654 | Cada um paga em passos de | Cada um paga em múltiplos de | お金の単位。「passos」は不自然 |
+| 081478 | Exato, em passos de {0} | Exato, em múltiplos de {0} | 同じ |
+| 8d3b8c | A é que % de B, a variação de A para B | A é quantos % de B, a variação de A para B | 同じ |
+| f012ea | Tantos previstos quanto reais ({0} e {1}) | É preciso ter tantos valores previstos quanto reais ({0} e {1}) | 求める文なのに、そう読めなかった |
 
-## インドネシア語（145 文）
+## インドネシア語（202 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
 | 文の数 | 前（例） | 後 | 理由 |
 |---|---|---|---|
-| 15 | Berkas | File | 同じ |
+| 16 | Berkas | File | 同じ |
 | 31 | Buka berkas… | Buka file… | 「berkas」と「file」がまざっていた。多い方の「file」に |
 | 3 | Nilai hampiran | Nilai perkiraan | 近似値の言葉が 3 つあった。普通の「perkiraan」に |
 | 1 | Baris {0}: untainya terlalu panjang | Baris {0}: string-nya terlalu panjang | 文字列は「string」（ほかの 25 の文と同じ） |
 | 4 | × {0} bingkai per detik × {1} s = {2} B | × {0} frame per detik × {1} s = {2} B | 動画の言葉は「frame」 |
-| 33 | Tes (1 % sakit) | Tes (1% sakit) | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
+| 32 | Tes (1 % sakit) | Tes (1% sakit) | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
 | 5 | Tidak dapat dihitung: jawaban yang ditemukan tidak lolos pemeriksaan | Tidak dapat dihitung: hasil yang ditemukan tidak lolos pemeriksaan | 計算の答えは「hasil」（問題集の答えだけ「jawaban」） |
 | 28 | Garis yang diputar | Kurva yang diputar | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
 | 2 | Ganti tombol dengan tab 123, Fungsi, Kalkulus, dan Matriks. Tombol ⌨ membuka papan ketik ponsel. | Ganti tombol dengan tab 123, Fungsi, Kalkulus, dan Matriks. Tombol ⌨ membuka keyboard ponsel. | 「papan ketik」と「keyboard」がまざっていた |
+| 3 | Lepas dari Simbolku | Lepas dari Simbol saya | 「Rumus saya」「Milik saya」と同じ言い方に |
+| 3 | Frekuensi sampling fs | Frekuensi pencuplikan fs | 2 つの道具で言葉をそろえた |
+| 1 | Slerp: dengan q₂, rotasi antara q dan q₂ untuk setiap t (putaran merata yang dipakai game di antara dua orientasi). | Slerp: dengan q₂, rotasi antara q dan q₂ untuk setiap t (putaran merata yang dipakai gim di antara dua orientasi). | ほかの文と同じ言葉に |
+| 2 | Siklus negatif: tidak ada jalur terpendek | Siklus negatif: tidak ada lintasan terpendek | グラフ理論の道具と同じ言葉に |
 
 1 つずつ直した物
 
 | 番号 | 前 | 後 | 理由 |
 |---|---|---|---|
+| 553dec | Berkas DWG tidak dapat dibaca: simpan gambar sebagai DXF di program CAD Anda („Simpan sebagai“ → DXF) lalu buka itu | File DWG tidak dapat dibaca: simpan gambar sebagai DXF di program CAD Anda (“Simpan sebagai” → DXF) lalu buka itu | 同じ／ドイツ語の引用符になっていた |
 | 1353f0 | …C/W + 1,2 K/W adalah 1,7 K/W. Jawaban di riwayat tetap seperti semu… | …C/W + 1,2 K/W adalah 1,7 K/W. Hasil di riwayat tetap seperti semu… | 計算の答えは「hasil」（問題集の答えだけ「jawaban」） |
 | 5aea24 | Beberapa jawaban diperbaiki: ∫x² dx where x = 2 adalah 8/3 + C, bukan 4x + C. Jawaban di riwayat tetap seperti semula, jadi hitung ulang yang penting | Beberapa hasil diperbaiki: ∫x² dx where x = 2 adalah 8/3 + C, bukan 4x + C. Hasil di riwayat tetap seperti semula, jadi hitung ulang yang penting | 計算の答えは「hasil」（問題集の答えだけ「jawaban」） |
 | 3a1545 | … integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaann… | … integral, jumlah, dan limit; hasil yang tidak lolos pemeriksaann… | 計算の答えは「hasil」（問題集の答えだけ「jawaban」） |
-| 462740 | Disematkan ke "Simbolku": {0}. {1} dilepas (paling banyak 20) | Disematkan ke “Simbolku”: {0}. {1} dilepas (paling banyak 20) | 言葉・引用の記号・数え方 |
+| 462740 | Disematkan ke "Simbolku": {0}. {1} dilepas (paling banyak 20) | Disematkan ke “Simbol saya”: {0}. {1} dilepas (paling banyak 20) | 言葉・引用の記号・数え方／「Rumus saya」「Milik saya」と同じ言い方に |
 | 636160 | Masukkan tunai, harga masuk, lembar, dan harga sekarang | Masukkan uang tunai, harga masuk, jumlah lembar, dan harga sekarang | 言葉・引用の記号・数え方 |
 | 4a1eab | Saham sebagai margin harus angka | Nilai saham sebagai margin harus angka | 言葉・引用の記号・数え方 |
 | 2b7c49 | Tarif pajak adalah tarif umum menurut bahasa per November 2026; periksa tarif yang berlaku. | Tarif pajak adalah tarif umum per November 2026; periksa tarif yang berlaku. | 言葉・引用の記号・数え方 |
@@ -431,6 +640,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | c57804 | Masukkan setoran, bunga, dan tahun | Masukkan setoran, bunga, dan jumlah tahun | 言葉・引用の記号・数え方 |
 | 09bff3 | Tahun harus menghasilkan jumlah bulan: 20, atau 2,5 | Jumlah tahun harus berupa bulan yang utuh: 20 atau 2,5 | 言葉・引用の記号・数え方 |
 | 177436 | Hari harus bilangan bulat, seperti 100 atau −30 | Jumlah hari harus bilangan bulat, seperti 100 atau −30 | 言葉・引用の記号・数え方 |
+| dd7254 | …eset paling banyak sekitar 2–4 % (penerima mencuplik bagian tengah tiap 10 bit); di bawah ±2 % di tiap sisi biasanya aman, di bawah ±1 % baik. Kristal seperti 18,432… | …eset paling banyak sekitar 2–4% (penerima mencuplik bagian tengah tiap 10 bit); di bawah ±2% di tiap sisi biasanya aman, di bawah ±1% baik. Kristal seperti 18,432… | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に／% は数につける（ほかの文と同じ） |
 | 82681c | Di garis, titik berada pada garis: x dibulatkan untuk tampilan dan y dihitung tepat. Jawaban dihitung mesin: = tepat, ≈ di… | Di kurva, titik tetap pada kurva: x dibulatkan untuk tampilan dan y dihitung tepat. Hasil dihitung mesin: = tepat, ≈ di… | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に／計算の答えは「hasil」（問題集の答えだけ「jawaban」）／言葉・言い方 |
 | bfd03d | Informasi dan entropi, Huffman, deteksi dan koreksi galat, digit periksa, teks sebagai byte | Informasi dan entropi, Huffman, deteksi dan koreksi galat, digit pemeriksa, teks sebagai byte | 言葉（ほかの画面と同じ名前に） |
 | 732dd0 | Pemrograman linear, permainan dan keputusan, persediaan, estimasi, EVM, titik impas, depresiasi, NPV | Pemrograman linear, permainan dan keputusan, persediaan, estimasi, EVM, titik impas, penyusutan, NPV | 言葉（ほかの画面と同じ名前に） |
@@ -446,8 +656,55 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 126596 | Roda sepeda selebar 70 cm bergerak π × 70 ≈ 220 cm dalam satu putaran. | Roda sepeda berdiameter 70 cm bergerak π × 70 ≈ 220 cm dalam satu putaran. | 言葉・言い方 |
 | 4fc04e | Untuk fungsi beberapa huruf: turunan terhadap satu huruf, huruf lain dianggap tetap. | Untuk fungsi beberapa variabel: turunan terhadap satu variabel, variabel lain dianggap tetap. | 数学の言葉は「変数」（「文字」だった） |
 | f896b6 | Menganggap huruf lain sebagai 0, bukan konstanta. | Menganggap variabel lain sebagai 0, bukan konstanta. | 数学の言葉は「変数」（「文字」だった） |
+| cce7f2 | Bawah | Sisi bawah | 台形の下の辺だと分かるように |
+| cae043 | Atas | Sisi atas | 台形の上の辺 |
+| bba668 | Baris {0}: “{1}” tanpa awalnya | Baris {0}: “{1}” tanpa awal yang sesuai | 自然な言い方に |
+| e41996 | Tidak digambar: {0} blok atau referensi yang bersarang terlalu dalam atau berada di dalam dirinya sendiri | Tidak digambar: {0} blok atau referensi yang bersarang terlalu dalam atau yang memuat dirinya sendiri | 「自分の中にある」になっていた |
+| ca6422 | Panjang sepanjang porosnya | Panjang searah porosnya | 同じ音のくり返し |
+| c0fe8f | (normalnya) | (vektor normalnya) | 「normalnya」だけでは「普通は」と読める |
+| ed46f8 | Geser {0} | Gusuran {0} | せん断。「Geser」は同じ画面で平行移動の意味に使っている |
+| cc1e36 | Geser | Gusuran | 同じ |
+| eea69c | … [cx cy] (skala), H shx shy (geser: x + shx·y, y + shy·x), F x /… | … [cx cy] (skala), H shx shy (gusuran: x + shx·y, y + shy·x), F x /… | 同じ |
+| ec700e | Kompresi: 2:1 atau 50 % (ukuran sesudahnya) | Kompresi: 2:1 atau 50% (ukuran sesudahnya) | 同じ |
+| 67b7b2 | …erapa pengodean berdampingan: mojibake menunjukkan dalam pengodean m… | …erapa pengodean berdampingan: teks yang kacau menunjukkan dalam pengodean m… | 「mojibake」はインドネシア語の言葉ではない |
+| c2ab1b | …ya sama sekali berbeda. SHA-1 sudah jebol terhadap tabrakan: gunakan ha… | …ya sama sekali berbeda. SHA-1 tidak lagi aman terhadap tabrakan: gunakan ha… | くだけた言葉だった |
+| f012ea | Jumlah prediksi sama dengan aktual ({0} dan {1}) | Jumlah prediksi harus sama dengan jumlah aktual ({0} dan {1}) | 同じ |
+| f14940 | Imbalan pemain baris (baris: langkahmu) | Imbalan pemain baris (baris: langkahnya) | くだけた「あなた」だった。列の側の話でもある |
+| 53c29c | …Aturan pajak Jepang metode 200 % (tarif jaminan, tarif revisi… | …Aturan pajak Jepang metode 200% (tarif jaminan, tarif revisi… | 同じ |
+| 93a005 | {0} rumus pada sesi ini terlalu lebar dan digambar dalam beberapa baris dengannya | {0} rumus pada sesi ini terlalu lebar dan digambar dalam beberapa baris dengan cara ini | 何を指すか分からなかった |
+| 4447b0 | Hanya dengan setelan "{0}": {1} | Hanya dengan setelan “{0}”: {1} | ほかの文と同じ引用符 |
+| 07f132 | Beberapa jawaban sesi ini dihitung dengan ini | Beberapa jawaban sesi ini dihitung dengan cara ini | 同じ |
+| 4ccaf8 | …t menghitung integral, limit, jumlah, atau persamaan, serta untuk nilai … | …t menghitung integral, limit, atau jumlah, atau menyelesaikan persamaan, serta untuk nilai … | 方程式は「menyelesaikan」 |
+| c652a0 | Digunakan saat "Tampilan realistis" diketuk di bawah model tampilan 3D | Digunakan saat “Tampilan realistis” diketuk di bawah model tampilan 3D | 同じ |
+| 80955a | Vulkan dimatikan di Setelan ("{0}") | Vulkan dimatikan di Setelan (“{0}”) | 同じ |
+| c20237 | Filament dimatikan di Setelan ("{0}") | Filament dimatikan di Setelan (“{0}”) | 同じ |
+| 7b3086 | Tampilan 3D terakhir digambar dengan ini | Tampilan 3D terakhir digambar dengan cara ini | 同じ |
+| c94658 | Peluang dan statistika | Peluang dan statistik | ほかの画面は「statistik」 |
+| bf0a6a | Daerah antara garis dan sumbu | Daerah antara kurva dan sumbu | 関数のグラフの線は「kurva」 |
+| c23665 | Periksa langkahnya (lebih dari 0, paling banyak 100 000 langkah) | Periksa langkahnya (lebih dari 0, paling banyak 100.000 langkah) | 同じ |
+| 9272b5 | Polar (grafik) | Polar | 場所の印「(grafik)」が画面に出ていた |
+| 5a9bee | Jenis garis | Jenis kurva | 同じ |
+| 632cad | Hingga 200000 angka penting (gratis: hingga 1000) | Hingga 200.000 angka penting (gratis: hingga 1000) | ほかの数と同じ区切り |
+| 8acd12 | Jumlah MTTR sama dengan MTBF (atau satu untuk semua) | Jumlah MTTR harus sama dengan jumlah MTBF (atau satu untuk semua) | 求める文なのに、そう読めなかった |
+| 0d5ca3 | Campuran: rasio dan siklus per baris (40 % 4), atau CPI saja | Campuran: rasio dan siklus per baris (40% 4), atau CPI saja | % は数につける |
+| 2f5449 | Bingkai per detik (kosong: gambar diam) | Frame per detik (kosong: gambar diam) | 同じ画面のほかの文は「frame per detik」 |
+| e0c833 | Matriks diperbesar [A \| b] (satu baris per baris) | Matriks diperbesar [A \| b] (setiap baris matriks di satu baris teks) | 「1 行に 1 行」では分からない |
+| 7b9a1f | …lon baris tereduksi). Pecahan tepat sepanjang jalan. Baris 0 … 0 \| c (c ≠ 0): tid… | …lon baris tereduksi). Pecahan dihitung tepat dari awal sampai akhir. Baris 0 … 0 \| c (c ≠ 0): tid… | 英語の直訳だった |
+| e70e76 | Matriks (satu baris per baris) | Matriks (setiap baris matriks di satu baris teks) | 同じ |
+| 4dcb58 | Teramati (satu baris per baris) | Teramati (setiap baris tabel di satu baris teks) | 同じ |
+| 7a5ca2 | … − 1). Beberapa baris: tabel kebebasan, E = total baris × total kolo… | … − 1). Beberapa baris: tabel kontingensi, E = total baris × total kolo… | 統計の決まった言葉 |
+| d4ffda | Dengan tombol RPN (Pengaturan): {0} | Dengan tombol RPN (Setelan): {0} | 画面の名前は「Setelan」 |
+| bd6b0e | Baris bit (satu baris per baris) | Baris bit (tiap baris bit di satu baris teks) | 同じ |
+| 4139d7 | Terlalu banyak kasus (lebih dari {0} atau {1} d): perkecil rentangnya | Terlalu banyak kasus (lebih dari {0} atau {1} s): perkecil rentangnya | 秒の記号はほかの文と同じ「s」に |
+| af220e | Ketuk elemen, wilayah, atau bagian jawaban: semuanya menyala bersama. | Ketuk anggota, wilayah, atau bagian jawaban: semuanya menyala bersama. | 集合の要素は、ほかの文では「anggota」 |
+| 91bfd8 | tidak ada elemen | tidak ada anggota | 同じ |
+| 2b514c | Di dalam { }, “,” memisahkan elemen | Di dalam { }, “,” memisahkan anggota | 同じ |
+| d60bff | seluruh string: ^ dan $; u: satu karakter satu code point | seluruh string: ^ dan $; u: satu karakter satu titik kode | ほかの画面は「titik kode」 |
+| 4e4d52 | setiap kecocokan: g; u: satu karakter satu code point | setiap kecocokan: g; u: satu karakter satu titik kode | 同じ |
+| 2fd0cf | Teorema sampling: sampel pada lebih dari dua kali frekuensi tertinggi suara (fs > 2 fmax). | Teorema pencuplikan: cuplik pada lebih dari dua kali frekuensi tertinggi suara (fs > 2 fmax). | 動詞は「cuplik」／同じ |
+| f8fd94 | Tidak sah: kesimpulan tidak mengikuti | Tidak sah: kesimpulan tidak mengikuti dari premis | 何から導けないかが無かった |
 
-## 韓国語（241 文）
+## 韓国語（296 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
@@ -456,6 +713,7 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 7 | 휴대전화에서 실행하지 못했습니다 | 휴대폰에서 실행하지 못했습니다 | 「휴대폰」と「휴대전화」がまざっていた |
 | 8 | 가동률 | 가용성 | 稼働率（availability）が 2 つの言葉だった。「가동률」は使用率とも読める |
 | 5 | CPI·MIPS·클럭 | CPI·MIPS·클록 | 外来語の正しい書き方は「클록」。両方あった |
+| 5 | 이미지·동영상의 데이터량 | 이미지·동영상의 데이터양 | つづり（漢字語の後の「양」） |
 | 5 | 줄을 맨 위에 고정하고, 짧은 메모를 달고, 낱말이나 수로 줄을 찾습니다. | 줄을 맨 위에 고정하고, 짧은 메모를 달고, 단어이나 수로 줄을 찾습니다. | 「낱말」と「단어」がまざっていた |
 | 42 | “{0}” 복사 | ‘{0}’ 복사 | 引用の記号が 2 種類あった。多い方（‘ ’）に |
 | 6 | 자국 통화와 다른 통화를 골라 주세요 | 자국 통화와 다른 통화를 고르세요 | 同じ |
@@ -468,6 +726,8 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 30 | {0} % 수축 후 | {0}% 수축 후 | % の前の空白がある文とない文がまざっていた |
 | 1 | 행렬, 고유값, 벡터, 방정식의 수치 해법, 보간과 수치 적분 | 행렬, 고윳값, 벡터, 방정식의 수치 해법, 보간과 수치 적분 | 正しい書き方は「고윳값」 |
 | 5 | 선형계획법 | 선형 계획법 | 書き方が 2 つあった |
+| 5 | 표준 편차 | 표준편차 | そろえ：同じ物を 1 つの言葉にした |
+| 30 | 군(1행에 1개) | 군(한 줄에 하나) | 入力欄の 1 行は「한 줄」 |
 
 1 つずつ直した物
 
@@ -485,8 +745,24 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 601a30 | 전체를 몇 등분한 것 중 몇 개인지. 위가 개수, 아래가 나눈 수입니다. | 전체를 몇 등분한 것 중 몇 개인지. 분자가 개수, 분모가 나눈 수입니다. | 分数の説明は「分子・分母」で |
 | 4fc04e | 문자가 여러 개인 함수를 한 문자로 미분(나머지는 멈춰 둠). | 변수가 여러 개인 함수를 한 변수로 미분(나머지 변수는 고정). | 数学の言葉は「変数」（「文字」だった） |
 | f896b6 | 다른 문자를 상수가 아니라 0으로 다루기. | 다른 변수를 상수가 아니라 0으로 다루기. | 数学の言葉は「変数」（「文字」だった） |
+| bf0a6a | 선과 축 사이의 영역 | 곡선과 축 사이의 영역 | 「선」は直線に見える |
+| 5a9bee | 선의 종류 | 곡선의 종류 | 「선」は直線に見える |
+| aa1705 | ^ $ \b \B는 통과할 수 있는 곳이 정해진 ε입니다. ^는 첫 문자 앞에서만, $는 수리를 확인할 때(문자열의 끝)만, \b는 앞뒤 문자의 종류(단어 문자 \w인지. 처음과 끝은 \w가 아닌 쪽)가 다른 곳에서만, \B는 같은 곳에서만 통과합니다. | ^ $ \b \B는 통과할 수 있는 곳이 정해진 ε입니다. ^는 첫 문자 앞에서만, $는 수락을 확인할 때(문자열의 끝)만, \b는 앞뒤 문자의 종류(단어 문자 \w인지. 처음과 끝은 \w가 아닌 쪽)가 다른 곳에서만, \B는 같은 곳에서만 통과합니다. | オートマトンの受理。ほかは「수락」 |
+| 00f77a | … q3’, 또는 표시 →q0(초기)와 *q2·q2*(수리). 초기 상태가 없으면 첫 상태. 표라면 첫 줄에 기… | … q3’, 또는 표시 →q0(초기)와 *q2·q2*(수락). 초기 상태가 없으면 첫 상태. 표라면 첫 줄에 기… | オートマトンの受理。ほかは「수락」 |
+| 5f4148 | {0}개의 {1}이 모두 어느 테스트에 들어 있습니다 ✓ | {0}개의 {1}이(가) 모두 어느 테스트에 들어 있습니다 ✓ | 入る言葉で助詞が変わる |
+| ec700e | 압축: 2:1 또는 50 %(압축 후 크기) | 압축: 2:1 또는 50%(압축 후 크기) | % の前の空き |
+| f14940 | 행 플레이어의 이득(행: 내 수) | 행 플레이어의 이득(행: 행 플레이어의 수) | 「내 수」は「自分の数」とも読める |
+| 0d5ca3 | 명령 비율과 사이클 수(1행에 40 % 4 등) 또는 CPI만 | 명령 비율과 사이클 수(한 줄에 40% 4 등) 또는 CPI만 | % の前の空き／入力欄の 1 行は「한 줄」 |
+| 37b0f0 | 고윳값 λ는 det(A − λI) = 0(고유 다항식)의 근. 각 λ에 대해 (A − λI)v = 0을 푼 v가 고유 벡터. 2 × 2: λ² − (a + d)λ + (ad − bc) = 0. 근은 엔진으로 구합니다. | 고윳값 λ는 det(A − λI) = 0(특성다항식)의 근. 각 λ에 대해 (A − λI)v = 0을 푼 v가 고유 벡터. 2 × 2: λ² − (a + d)λ + (ad − bc) = 0. 근은 엔진으로 구합니다. | そろえ：同じ物を 1 つの言葉にした |
+| 15bf7c | 고유 다항식: {0} = 0 | 특성다항식: {0} = 0 | そろえ：同じ物を 1 つの言葉にした |
+| 7037d5 | 크루스컬: 가벼운 변부터 차례로, 사이클이 되지 않으면 채택. 프림: 한 정점에서 새 정점으로 가는 가장 가벼운 변을 반복해 채택. 둘 다 가중치 합이 최소인 트리가 됩니다(합은 같음). 그래프는 ‘그래프 이론’에서도 볼 수 있습니다. | 크루스컬: 가벼운 변부터 차례로, 사이클이 되지 않으면 채택. 프림: 한 꼭짓점에서 새 꼭짓점으로 가는 가장 가벼운 변을 반복해 채택. 둘 다 가중치 합이 최소인 트리가 됩니다(합은 같음). 그래프는 ‘그래프 이론’에서도 볼 수 있습니다. | そろえ：同じ物を 1 つの言葉にした（グラフの頂点） |
+| e3b924 | {0}은(는) 정점이 아닙니다 | {0}은(는) 꼭짓점이 아닙니다 | そろえ：同じ物を 1 つの言葉にした（グラフの頂点） |
+| daad05 | 각 행을 식 전체와 비교합니다(✓ 일치, ✗ 불일치). 도구 ‘정규 표현식’에서는 부분 색 구분, 구문도, 오토마톤, 문장 안의 일치도 볼 수 있습니다. | 각 행을 식 전체와 비교합니다(✓ 일치, ✗ 불일치). 도구 ‘정규 표현식’에서는 부분 색 구분, 구문도, 오토마타, 문장 안의 일치도 볼 수 있습니다. | そろえ：同じ物を 1 つの言葉にした |
+| 144c4f | {0}에서 합계 가중치가 음수인 사이클에 갈 수 있지만, 그 사이클에서 {1}(으)로는 갈 수 없으므로 {1}까지의 최단 경로는 정해집니다. −∞: 그 사이클에서 갈 수 있는 정점(최단 경로가 없음). | {0}에서 합계 가중치가 음수인 사이클에 갈 수 있지만, 그 사이클에서 {1}(으)로는 갈 수 없으므로 {1}까지의 최단 경로는 정해집니다. −∞: 그 사이클에서 갈 수 있는 꼭짓점(최단 경로가 없음). | そろえ：同じ物を 1 つの言葉にした（グラフの頂点） |
+| a4da73 | →는 시작 상태, ◎는 수락 상태. 상태의 원은 손가락으로 옮길 수 있습니다. | →는 초기 상태, ◎는 수락 상태. 상태의 원은 손가락으로 옮길 수 있습니다. | そろえ：同じ物を 1 つの言葉にした |
+| f8fd94 | 타당하지 않음: 결론을 이끌 수 없습니다 | 타당하지 않음: 전제에서 결론을 이끌 수 없습니다 | 「正しい」の文と同じ形に |
 
-## 中国語（繁体字）（276 文）
+## 中国語（繁体字）（367 文）
 
 同じ直しを何か所もした物（例は 1 つ）
 
@@ -500,16 +776,19 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 48 | 算式 | 運算式 | 「算式」と「運算式」がまざっていた。CSV の見出しにもある「運算式」に |
 | 9 | 分佈 | 分布 | 「分布」と「分佈」がまざっていた（教育部の用字は「分布」） |
 | 1 | 符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過檢算的答案不會顯示 | 符號計算（免費，使用 Giac）：拉普拉斯轉換、特徵值與特徵向量、部分分式，以及積分、和與極限的精確形式；沒通過驗算的答案不會顯示 | 「檢算」と「驗算」 |
-| 48 | 樂觀值〜悲觀值 | 樂觀值～悲觀值 | 日本語の波ダッシュが入っていた |
+| 47 | 樂觀值〜悲觀值 | 樂觀值～悲觀值 | 日本語の波ダッシュが入っていた |
 | 17 | 搜尋記錄 | 搜尋歷史紀錄 | 履歴の名前がボタンでは「記錄」、文では「歷史紀錄」だった |
-| 38 | 收縮 {0} % 後 | 收縮 {0}% 後 | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
+| 37 | 收縮 {0} % 後 | 收縮 {0}% 後 | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に |
 | 3 | 按住主畫面上的空白處。 | 長按主畫面上的空白處。 | 「按住」と「長按」がまざっていた |
 | 12 | 可用率 | 可用性 | 同じ物（availability）が 2 つの名前だった。台湾の言葉「可用性」に |
+| 34 | 無符號 | 無號 | そろえ：同じ物を 1 つの言葉にした |
+| 9 | 前置長度為 0〜32 | 前綴長度為 0～32 | そろえ：同じ物を 1 つの言葉にした（IPv4 と IPv6） |
 | 15 | 量測 | 測量 | 「量測」と「測量」がまざっていた |
 | 1 | 混淆矩陣與 ROC、迴歸誤差、k-means、梯度下降、激活函數、熵 | 混淆矩陣與 ROC、迴歸誤差、k-means、梯度下降、活化函數、熵 | 「激活函數」は大陸の言葉。もう 1 か所は「活化函數」 |
 | 26 | 要旋轉的線 | 要旋轉的曲線 | 同じ画面で「線」と「曲線」がまざっていた。数学の言葉（曲線）に |
-| 7 | 除以零：倍精度會得到 ±∞，但除以 0 的值不存在 | 除以零：雙精度會得到 ±∞，但除以 0 的值不存在 | 「倍精度」は日本語。「雙精度」に |
-| 2 | 應用程式設定 | App 設定 | 「App」と「應用程式」がまざっていた |
+| 6 | 除以零：倍精度會得到 ±∞，但除以 0 的值不存在 | 除以零：雙精度會得到 ±∞，但除以 0 的值不存在 | 「倍精度」は日本語。「雙精度」に |
+| 1 | 應用程式設定 | App 設定 | 「App」と「應用程式」がまざっていた |
+| 8 | 覆蓋準則 | 涵蓋準則 | そろえ：同じ物を 1 つの言葉にした（テストの網羅） |
 
 1 つずつ直した物
 
@@ -521,6 +800,8 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | ebe6cd | 正在修改歷史紀錄的一列：按 = 會以新的算式與結果取代該列 | 正在修改歷史紀錄的一行：按 = 會以新的運算式與結果取代該行 | 「算式」と「運算式」がまざっていた。CSV の見出しにもある「運算式」に／履歴の行は「行」 |
 | 5b0f4f | 圖形的面積、長度和體積：選單中的「工具」。依想做的事搜尋（例如「水槽」或「體積」），或從分類中選擇工具，輸入尺寸，結果立即出現。點選結果可將運算式放入輸入欄、保留在記錄中或複製。在函數圖形中，「面積與長度」會為面積上色，並可拖曳兩端。 | 幾何圖形的面積、長度和體積：選單中的「工具」。依想做的事搜尋（例如「容器」或「體積」），或從分類中選擇工具，輸入尺寸，結果立即出現。點選結果可將運算式放入輸入欄、保留在歷史紀錄中或複製。在函數圖形中，「面積與長度」會為面積上色，並可拖曳兩端。 | タップは「點一下」、留めるのは「釘選」、図形は「幾何圖形」（「圖形」はグラフ）／履歴の名前がボタンでは「記錄」、文では「歷史紀錄」だった／言葉・不自然な言い方 |
 | e459bc | 輕觸 ✎（編輯）。 | 點一下 ✎（編輯）。 | タップは「點一下」、留めるのは「釘選」、図形は「幾何圖形」（「圖形」はグラフ） |
+| 5fb88d | …_A − x_B）；點 P (x₀, y₀) 的距離為 \|a、x₀ + b、y₀ + c\| ÷ √(a² + b²)。令 t = AP、AB ÷ \|AB\|²，垂足為 H = A + t、AB；若是線段 AB，t 限制在 0〜1（遊戲的碰撞判定）。3D：d = \|AP × AB\| ÷ … | …_A − x_B）；點 P (x₀, y₀) 的距離為 \|a·x₀ + b·y₀ + c\| ÷ √(a² + b²)。令 t = AP·AB ÷ \|AB\|²，垂足為 H = A + t·AB；若是線段 AB，t 限制在 0～1（遊戲的碰撞判定）。3D：d = \|AP × AB\| ÷ … | 日本語の波ダッシュが入っていた／掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 7ff1ba | 1200 … 921600 baud、±2 % | 1200 … 921600 baud · ±2% | % の前の空白がある文とない文がまざっていた。この言語の普通の書き方（空白なし）に／掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
 | 394bf7 | 不繪製：{0}。圖表不能定義名稱或變更任何內容：請在輸入欄定義，這裡只寫函數 | 不繪製：{0}。圖形不能定義名稱或變更任何內容：請在輸入欄定義，這裡只寫函數 | 言葉・不自然な言い方 |
 | 674ad9 | 用硬幣校正一次；測量長度或角度，用在圖形、容器、筆記或歷史中 | 用硬幣校正一次；測量長度或角度，用在幾何圖形、容器、筆記或歷史紀錄中 | 言葉・不自然な言い方 |
 | e533a2 | 分數與根號保持精確（1/3、√2），≈ 為小數；上方的按鈕可設定精度與表示方式。 | 分數與根號保持精確（1/3、√2），≈ 為小數；上方的按鈕可設定精確度與表示方式。 | 言葉・不自然な言い方 |
@@ -534,7 +815,53 @@ money-tools 526 件・price-split 30 件（理由 W40。数・式・値が同じ
 | 36fc9b | 此版本沒有應用程式內評論（Google Play 版有） | 此版本沒有App 內評論（Google Play 版有） | 「App」と「應用程式」がまざっていた |
 | 0328e1 | 開始時，會從 Google Play 安裝 Google Play Services for AR（Google 的免費應用程式）。 | 開始時，會從 Google Play 安裝 Google Play Services for AR（Google 的免費 App）。 | 「App」と「應用程式」がまざっていた |
 | 3c5bbb | AR 測量可在支援 ARCore 的 Android 手機上的 QCalc 應用程式中使用。 | AR 測量可在支援 ARCore 的 Android 手機上的 QCalc App 中使用。 | 「App」と「應用程式」がまざっていた |
+| bac5b7 | QCalc 未獲得相機權限。若要用 AR 測量，請在應用程式設定（權限 → 相機）中允許。 | QCalc 未獲得相機權限。若要用 AR 測量，請在 App 設定（權限 → 相機）中允許。 | 「App」と「應用程式」がまざっていた／空き |
 | 341c38 | 相機正被其他應用程式使用。請關閉該應用程式後再開始。 | 相機正被其他 App 使用。請關閉該 App 後再開始。 | 「App」と「應用程式」がまざっていた |
+| caef01 | 確認方法：倍精度最小的正數約為 4.9 × 10^−324（正規化數為 2.2 × 10^−308）。用對數計算，或改用較小的單位讓數變大。 | 確認方法：雙精度最小的正數約為 4.9 × 10^−324（正規數為 2.2 × 10^−308）。用對數計算，或改用較小的單位讓數變大。 | 「倍精度」は日本語。「雙精度」に／そろえ：同じ物を 1 つの言葉にした |
+| bf0a6a | 線與軸之間的區域 | 曲線與軸之間的區域 | 「線」は直線に見える |
+| 5a9bee | 線的種類 | 曲線的種類 | 「線」は直線に見える |
+| 00f77a | 遷移可寫「q0 0 q1」「q0 -0-> q1」「(q0, … | 轉移可寫「q0 0 q1」「q0 -0-> q1」「(q0, … | そろえ：同じ物を 1 つの言葉にした |
+| 9944ce | = T{0}、M、T{1} | = T{0} · M · T{1} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／「·」が「、」になっていた |
+| 8964cc | {0}′ = M、{1} = {2} = {3} | {0}′ = M · {1} = {2} = {3} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 0c0956 | a 在 b 上的正射影：(a、b ÷ \|b\|²) b = {0} × b = {1} | a 在 b 上的正射影：(a·b ÷ \|b\|²) b = {0} × b = {1} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 9815be | 其長度（a、b ÷ \|b\|） | 其長度（a·b ÷ \|b\|） | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 4b51e3 | 垂直：a、b = 0 | 垂直：a · b = 0 | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| bf9668 | t = AP、AB ÷ \|AB\|² = {0} ÷ {1} = {2}，垂足 H = A + t、AB = {3} | t = AP · AB ÷ \|AB\|² = {0} ÷ {1} = {2}，垂足 H = A + t·AB = {3} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 826289 | de Casteljau 第 {0} 層：(1 − t)、Pᵢ + t、Pᵢ₊₁ → {1} | de Casteljau 第 {0} 層：(1 − t)·Pᵢ + t·Pᵢ₊₁ → {1} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 90da0c | q = (cos(θ/2), sin(θ/2)、u) = (cos {0}°, sin {0}°、u) = {1} | q = (cos(θ/2), sin(θ/2)·u) = (cos {0}°, sin {0}° · u) = {1} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 17526a | q、(0, v) = {0} | q · (0, v) = {0} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 31c18f | (q、(0, v))、q* = (0, v′) → v′ = {0} | (q · (0, v)) · q* = (0, v′) → v′ = {0} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 943c54 | 用矩陣也相同：R(q)、v = {0} | 用矩陣也相同：R(q) · v = {0} | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 30aa00 | 接著 q₂ = {0}：q₂、q = {1}（q 先，在右邊） | 接著 q₂ = {0}：q₂ · q = {1}（q 先，在右邊） | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| eea69c | …x cy]（縮放）、H shx shy（剪切：x + shx、y、y + shy、x）、F x / y / o / y=x / y=−x（對 x 軸、y 軸、原點、對角線對稱）。依書寫順序套用，所以乘積為 M = Mk、…、M2、M1（先做的在右邊）；順序會影響結果（先旋轉再平移 ≠ 先平… | …x cy]（縮放）、H shx shy（剪切：x + shx·y、y + shy·x）、F x / y / o / y=x / y=−x（對 x 軸、y 軸、原點、對角線對稱）。依書寫順序套用，所以乘積為 M = Mk · … · M2 · M1（先做的在右邊）；順序會影響結果（先旋轉再平移 ≠ 先平… | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／「·」が「、」になっていた |
+| e3d7f4 | …/ yz / zx / o（對平面或原點對稱）。M = Mk、…、M1（先做的在右邊）。圖為教科書的斜投影（y 向右、z 向上… | …/ yz / zx / o（對平面或原點對稱）。M = Mk · … · M1（先做的在右邊）。圖為教科書的斜投影（y 向右、z 向上… | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／「·」が「、」になっていた |
+| b4978b | a、b = Σ aᵢbᵢ = \|a\| \|b\| cos θ：垂直時為 0，符號表示 b 在 a 的前方（+）或後方（−）。a × b（3D）與兩者垂直，長度 \|a\| \|b\| sin θ = 平行四邊形面積；2D 時 z 分量 ax、by − ay、bx 的符號表示左（+，逆時針）或右（−），遊戲用它轉向目標。a 在 b 上的正射影為 (a、b ÷ \|b\|²) b。分量 2 或 3 個，寫成 1 2 … | a · b = Σ aᵢbᵢ = \|a\| \|b\| cos θ：垂直時為 0，符號表示 b 在 a 的前方（+）或後方（−）。a × b（3D）與兩者垂直，長度 \|a\| \|b\| sin θ = 平行四邊形面積；2D 時 z 分量 ax·by − ay·bx 的符號表示左（+，逆時針）或右（−），遊戲用它轉向目標。a 在 b 上的正射影為 (a·b ÷ \|b\|²) b。分量 2 或 3 個，寫成 1 2 … | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／空き |
+| 3766a6 | lerp(a, b, t) = a + (b − a)、t = (1 − t)、a + t、b：t = 0 得 a，t = 1 得 b，t = 0.5 為中點；數、點（每個分量）與顏色（#RRGGBB 的每個 R G B）都一樣。緩動先改變 t：smoothstep s = 3t² − 2t³ 平順地開始與停止，緩入 s = t²，緩出 s = 1 − (1 − t)²。反 lerp t = (v − a) ÷ (b − a) 求出 v 的位置。顏色以書寫的 sRGB 數值混合（以線性亮度混合時中間看起來較亮）。t | lerp(a, b, t) = a + (b − a)·t = (1 − t)·a + t·b：t = 0 得 a，t = 1 得 b，t = 0.5 為中點；數、點（每個分量）與顏色（#RRGGBB 的每個 R G B）都一樣。緩動先改變 t：smoothstep s = 3t² − 2t³ 平順地開始與停止，緩入 s = t²，緩出 s = 1 − (1 − t)²。反 lerp t = (v − a) ÷ (b − a) 求出 v 的位置。顏色以書寫的 sRGB 數值混合（以線性光混合時中間看起來較亮）。t  | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／「·」が「、」になっていた／そろえ：同じ物を 1 つの言葉にした |
+| 177b3e | 單位四元數 q = (cos(θ/2), sin(θ/2)、u) 是繞單位軸 u 旋轉 θ（右手定則）。向量 v 以 v′ = q (0, v) q* 旋轉，q* = (w, −x, −y, −z)，乘積為 (w₁w₂ − v₁、v₂, w₁v₂ + w₂v₁ + v₁ × v₂)。先 q… | 單位四元數 q = (cos(θ/2), sin(θ/2)·u) 是繞單位軸 u 旋轉 θ（右手定則）。向量 v 以 v′ = q (0, v) q* 旋轉，q* = (w, −x, −y, −z)，乘積為 (w₁w₂ − v₁·v₂, w₁v₂ + w₂v₁ + v₁ × v₂)。先 q… | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| b37028 | 收銀台，等待 ≤ 1 min | 收銀台，等候 ≤ 1 min | そろえ：同じ物を 1 つの言葉にした |
+| 4b07f9 | 長條：每年的折舊額、線：期末帳面價值 | 長條：每年的折舊額；線：期末帳面價值 | 2 つの説明の区切り |
+| f2558e | xₙ₊₁ = xₙ − η、f′(xₙ)：沿斜率反方向往下走一步。η 小則慢，大則超過甚至發散（(x − 3)² 時 η > 1）。它找的是附近的極小值，不一定是最小值。導函數由引擎求出。 | xₙ₊₁ = xₙ − η·f′(xₙ)：沿斜率反方向往下走一步。η 小則慢，大則超過甚至發散（(x − 3)² 時 η > 1）。它找的是附近的極小值，不一定是最小值。導函數由引擎求出。 | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 389f08 | 輸出 ŷ：w₁x₁ + w₂x₂ + b > 0 時為 1，否則為 0。每次答錯：w ← w + η(y − ŷ)x，b ← b + η(y − ŷ)。重複資料直到某一回沒有錯誤。兩類可用直線分開時（AND、OR）一定會結束，XOR 則不會。 | 輸出 ŷ：w₁x₁ + w₂x₂ + b > 0 時為 1，否則為 0。每次答錯：w ← w + η(y − ŷ)x，b ← b + η(y − ŷ)。重複資料直到某一輪沒有錯誤。兩類可用直線分開時（AND、OR）一定會結束，XOR 則不會。 | くり返しの回は「輪」 |
+| eb82a3 | {0} 回學會：w₁ = {1}，w₂ = {2}，b = {3} | {0} 輪後學會：w₁ = {1}，w₂ = {2}，b = {3} | くり返しの回は「輪」 |
+| b8e8d4 | {0} 回內未學會 | {0} 輪內未學會 | くり返しの回は「輪」 |
+| e0e5b2 | 第 {0} 回 | 第 {0} 輪 | くり返しの回は「輪」 |
+| 3ecb37 | 每回 測試 {0}，訓練 {1} | 每輪 測試 {0}，訓練 {1} | くり返しの回は「輪」 |
+| 0c2306 | 設 a = q、b + r，重複 (a, b) → (b, r) 直到 r = 0，最後的 b 即 gcd(a, b)。擴展歐幾里得演算法同時求出使 s、a + t、b = 餘數 的 s 與 t（貝祖等式）；gcd = 1 時 s 為 a 在 mod b 下的反元素。lcm = a、b ÷ gcd。 | 設 a = q·b + r，重複 (a, b) → (b, r) 直到 r = 0，最後的 b 即 gcd(a, b)。擴展歐幾里得演算法同時求出使 s·a + t·b = 餘數 的 s 與 t（貝祖等式）；gcd = 1 時 s 為 a 在 mod b 下的反元素。lcm = a·b ÷ gcd。 | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| c52e69 | …質數去除。大的數：米勒–拉賓檢驗（寫成 n − 1 = 2ˢ、d，對底數 a，若 aᵈ ≡ 1 或持續平方的值 ≡ −1 皆不成立，則 n 為合數）；以前 13 個質數為底，3.3 × 10²⁴ 以下可確定。質因數：試除後用波拉德 rho 演算法。因數個數 τ(n) = Π(k + 1)，因數和 σ(n) = Π(pᵏ⁺¹ − 1)/(p − 1)，歐拉函數 φ(n) = n、Π(1 − 1/p)。 | …質數去除。大的數：米勒–拉賓檢驗（寫成 n − 1 = 2ˢ·d，對底數 a，若 aᵈ ≡ 1 或持續平方的值 ≡ −1 皆不成立，則 n 為合數）；以前 13 個質數為底，3.3 × 10²⁴ 以下可確定。質因數：試除後用波拉德 rho 演算法。因數個數 τ(n) = Π(k + 1)，因數和 σ(n) = Π(pᵏ⁺¹ − 1)/(p − 1)，歐拉函數 φ(n) = n·Π(1 − 1/p)。 | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／「·」が「、」になっていた |
+| 74c902 | …ᶜ/c!) ÷ Σₖ₌₀ᶜ Aᵏ/k!（以 B(k) = A、B(k−1) ÷ (k + A、B(k−1)) 計算）。爾朗 C 公式：會等候時（M/M/c，A < c）需要等候的機率 C = c、B ÷ (c − A(1 − B))，平均等候時間 Wq =… | …ᶜ/c!) ÷ Σₖ₌₀ᶜ Aᵏ/k!（以 B(k) = A·B(k−1) ÷ (k + A·B(k−1)) 計算）。爾朗 C 公式：會等候時（M/M/c，A < c）需要等候的機率 C = c·B ÷ (c − A(1 − B))，平均等候時間 Wq =… | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| fbbf4b | 串聯需要全部裝置運作：A = A₁ × A₂。並聯只要一台運作即可：A = 1 − (1 − A₁)(1 − A₂)。n 台中 k 台：k 台以上運作的機率 Σ C(n, i)、pⁱ、(1 − p)ⁿ⁻ⁱ（i ≥ k）。由內而外依序計算，答案以裝置的所有狀態（運作或停止）確認。相同名稱是同一裝置，此時只有以所有狀態算出的值才正確。 | 串聯需要全部裝置運作：A = A₁ × A₂。並聯只要一台運作即可：A = 1 − (1 − A₁)(1 − A₂)。n 台中 k 台：k 台以上運作的機率 Σ C(n, i)·pⁱ·(1 − p)ⁿ⁻ⁱ（i ≥ k）。由內而外依序計算，答案以裝置的所有狀態（運作或停止）確認。相同名稱是同一裝置，此時只有以所有狀態算出的值才正確。 | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる） |
+| 015a2a | 1 年停止 {0} | 1 年停機 {0} | そろえ：同じ物を 1 つの言葉にした |
+| 0d5ca3 | 指令比例與週期數（每行如 40 % 4），或只寫 CPI | 指令比例與週期數（每行如 40% 4），或只寫 CPI | % の前の空き |
+| c0b010 | 有效存取時間 = h × 快取的存取時間 + (1 − h) × 主記憶體的存取時間（h 為命中率）。有二級快取時：h₁、t₁ + (1 − h₁)、(h₂、t₂ + (1 − h₂)、t主記憶體)（h₂ 為一級未命中時二級的命中率）。目標時間 T 所需命中率：h = (t主記憶體 − T) ÷ (t主記憶體 − t快取)。 | 有效存取時間 = h × 快取的存取時間 + (1 − h) × 主記憶體的存取時間（h 為命中率）。有二級快取時：h₁·t₁ + (1 − h₁)·(h₂·t₂ + (1 − h₂)·t主記憶體)（h₂ 為一級未命中時二級的命中率）。目標時間 T 所需命中率：h = (t主記憶體 − T) ÷ (t主記憶體 − t快取)。 | 掛け算・内積の「·」が読点「、」になっていた（式の意味が変わる）／「·」が「、」になっていた |
+| 7037d5 | 克魯斯克爾：從最輕的邊開始，不形成迴路就採用。普林：從一個頂點出發，一再採用通往新頂點的最輕邊。兩者都得到總權重最小的樹（總和相同）。圖也可在「圖論」中查看。 | 克魯斯克爾：從最輕的邊開始，不形成環就採用。普林：從一個頂點出發，一再採用通往新頂點的最輕邊。兩者都得到總權重最小的樹（總和相同）。圖也可在「圖論」中查看。 | 閉路は「環」 |
+| 2d83c6 | 形成迴路 | 形成環 | 閉路は「環」 |
+| 1a9b4d | 負迴路 | 負環 | 閉路は「環」 |
+| 4ff3d1 | 把每條邊反覆鬆弛（最多 n − 1 回）：d(v) = min(d(v), d(u) + w)。負權重也能用（戴克斯特拉不行）。n − 1 回之後若還會變短，就有負迴路，沒有最短路徑。 | 把每條邊反覆鬆弛（最多 n − 1 輪）：d(v) = min(d(v), d(u) + w)。負權重也能用（戴克斯特拉不行）。n − 1 輪之後若還會變短，就有負環，沒有最短路徑。 | 閉路は「環」／くり返しの回は「輪」 |
+| f94a2f | 有負迴路：沒有最短路徑 | 有負環：沒有最短路徑 | 閉路は「環」 |
+| 494fe1 | （從 {0}，{1} 回） | （從 {0}，{1} 輪） | くり返しの回は「輪」 |
+| fd1ba4 | 拜訪順序 | 走訪順序 | そろえ：同じ物を 1 つの言葉にした |
+| 4ac047 | 以字串執行（磁帶） | 以字串執行（紙帶） | そろえ：同じ物を 1 つの言葉にした |
+| f8fd94 | 不正確：無法推出結論 | 不正確：無法由前提推出結論 | 「正しい」の文と同じ形に |
 
 ## 英語（203 文）
 

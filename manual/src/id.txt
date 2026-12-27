@@ -73,7 +73,7 @@ QCalc 2.2 membaca lebih banyak tanda matematika seperti yang ditulis buku pelaja
 - **Tanda buku pelajaran**: `≦` dan `≧`, `₅C₂`, `₅P₂` dan `₃H₂`, `log₂ 8`, `∜16`, `‖v‖`, dan `ℯ` dihitung. Huruf Yunani kecil kecuali π (α, β, θ, σ …) adalah huruf, seperti di buku pelajaran; konstanta punya namanya (`fine_structure`, `golden`) ([Cara ekspresi dibaca](#reading)).
 - **Cara baca ditampilkan**: log tanpa basis adalah logaritma natural (tombol log₁₀ dan `lg` memberi logaritma basis 10), `6÷2 (1+2)` dengan spasi setelah pembagian dihitung dari kiri, `¬(1 > 2)` adalah “bukan” logika, dan 0⁰ dibiarkan apa adanya, dengan alasannya.
 - **Tanda untuk menulis**: ≈, ≒, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya; di dalam catatan (dalam tanda kutip) tanda itu boleh ditulis.
-- **Tombol simbol dan kamus**: halaman tombol ≦∈α berisi tanda menurut bidang, diawali "Simbolku"; nama yang diketik (`leq`, `alpha`, `sum`) menyarankan tandanya; [[Learn: the math of each calculation]] › [[Symbols]] berisi kartu untuk setiap tanda dari 183 tanda ([Tombol simbol dan kamus](#symbol-keys)).
+- **Tombol simbol dan kamus**: halaman tombol ≦∈α berisi tanda menurut bidang, diawali "Simbol saya"; nama yang diketik (`leq`, `alpha`, `sum`) menyarankan tandanya; [[Learn: the math of each calculation]] › [[Symbols]] berisi kartu untuk setiap tanda dari 183 tanda ([Tombol simbol dan kamus](#symbol-keys)).
 
 ## new-2-1 | Yang baru di 2.1
 QCalc 2.1 menambahkan mesin kedua untuk matematika simbolik, cara mengetik rumus seperti di buku pelajaran, dan penanganan data Anda yang lebih hati-hati.
@@ -424,7 +424,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 | [[Functions]] | sin, cos, tan, log, ln, nilai mutlak, faktorial, dan lainnya |
 | [[Calculus]] | Turunan d/dx, integral ∫, limit lim, jumlah Σ, perkalian Π, persamaan |
 | [[Matrix]] | Matriks ▦, determinan det, transpos, invers |
-| ≦∈α | Tanda menurut bidang: relasi, himpunan, logika, kalkulus, huruf Yunani, dan lainnya; diawali "Simbolku" ([Tombol simbol dan kamus](#symbol-keys)) |
+| ≦∈α | Tanda menurut bidang: relasi, himpunan, logika, kalkulus, huruf Yunani, dan lainnya; diawali "Simbol saya" ([Tombol simbol dan kamus](#symbol-keys)) |
 :tip: Jika Anda tidak tahu nama suatu fungsi, cari di [[Lists: functions, units, constants]] ([Daftar](#lists)).
 :tip: Untuk melihat lebih banyak riwayat, lipat tombol dengan ⌄ di ujung kanan tab, atau geser ke bawah pada baris tab. ⌃, geser ke atas, atau ketukan pada kolom input memunculkannya kembali (tombol muncul lagi saat aplikasi dibuka kembali).
 :tip: Menggulir riwayat ke belakang satu layar atau lebih dengan jari melipat tombol dengan sendirinya (seperti ⌄). Tombol kembali di ujung riwayat (juga setelah gulir cepat, atau dengan menggeser jari ke atas di sana), dengan ketukan pada kolom input, ⌃, atau saat jawaban dari riwayat dimasukkan ke kolom. Tidak berlaku dalam posisi miring atau dengan dua kolom. [[Hide the keys when scrolling back the history]] di setelan mematikannya.
@@ -437,7 +437,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Ketuk tab ≦∈α. ◀ dan ▶ pindah ke bidang sebelum dan sesudahnya; nama bidang membuka daftar semua bidang.
 :step: Ketuk sebuah tanda untuk mengetiknya. ∫, Σ, ∏, lim, dan d/dx membuka formulirnya, seperti di halaman [[Calculus]]; |x|, ⌊x⌋, dan ‖v‖ mengetik kedua tanda dengan kursor di antaranya.
 :tip: Tombol [[!=]] biru di kanan bawah menghitung ekspresi, seperti di halaman lain. Kelompok yang ke-20 tempatnya terisi (misalnya huruf Yunani) tidak memilikinya; tanda = pada kelompok relasi hanya mengetik tandanya.
-:step: Sentuh lama sebuah tanda untuk menyematkannya ke "Simbolku", bidang pertama (sentuh lama lagi untuk melepasnya). Di sana, tanda yang terakhir dipakai menyusul tanda yang disematkan.
+:step: Sentuh lama sebuah tanda untuk menyematkannya ke "Simbol saya", bidang pertama (sentuh lama lagi untuk melepasnya). Di sana, tanda yang terakhir dipakai menyusul tanda yang disematkan.
 :example: Di bidang "Relasi", ketuk ≤ → `x ≤ 3` terketik tanpa keyboard ponsel
 :tip: Nama yang diketik menampilkan tandanya di antara saran: `leq` memberi ≤, `alpha` memberi α, `sum` memberi Σ, juga nama dalam bahasa Indonesia seperti `akar`. Ketukan menaruh tanda di tempat nama itu.
 :tip: Diketik dengan keyboard ponsel, <= >= != -> menjadi ≤ ≥ ≠ →; 5!=120 tetap faktorial dan tanda sama dengan. Agar tetap seperti yang diketik, matikan [[Replace <= >= != -> with ≤ ≥ ≠ → as you type]] di [[More settings]].
@@ -1166,8 +1166,8 @@ QCalc 2.0 punya 27 alat untuk matematika komputasi. Alat-alat ini adalah kalkula
 :mistake: Pada mesin Mealy keluaran milik transisi, pada mesin Moore milik keadaan: perilaku yang sama membutuhkan lebih banyak keadaan pada Moore.
 
 ## pcm | PCM: jumlah data suara
-:what: Jumlah data suara yang disampel: frekuensi sampling × bit × kanal × waktu, dengan bit rate, tingkat kuantisasi, dan teorema sampling.
-:step: Buka [[PCM: the amount of data of sound]] dan ketik frekuensi sampling, bit, kanal, dan waktunya (satuan seperti 44,1 kHz, 3 min 20 s bisa dipakai).
+:what: Jumlah data suara yang disampel: frekuensi pencuplikan × bit × kanal × waktu, dengan bit rate, tingkat kuantisasi, dan teorema pencuplikan.
+:step: Buka [[PCM: the amount of data of sound]] dan ketik frekuensi pencuplikan, bit, kanal, dan waktunya (satuan seperti 44,1 kHz, 3 min 20 s bisa dipakai).
 :example: CD selama 1 menit (44,1 kHz, 16 bit, stereo): 10.584.000 B = 10,584 MB (≈ 10,09 MiB), 1411,2 kbit/s.
 :mistake: MB dalam ujian adalah 1.000.000 byte; MiB adalah 1.048.576 byte. Keduanya ditampilkan.
 

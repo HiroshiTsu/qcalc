@@ -85,7 +85,7 @@ QCalc 2.1 aggiunge un secondo motore per la matematica simbolica, un modo di scr
 ## new-2-0 | Novità della 2.0
 QCalc 2.0 aggiunge la matematica dell'informatica, i file CAD e la misura AR. Ogni strumento serve sia come calcolatrice per il lavoro sia per imparare: scrivi i tuoi valori, ottieni la risposta con i passaggi e un diagramma, poi copiala, tienila nella cronologia o mandala alle note di calcolo.
 - **Informatica** (gratuita): 27 strumenti in [[Tools]] → Informatica, da insiemi, logica e automi fino a sottoreti, code, progettazione dei test, teoria dei numeri, apprendimento automatico e sistemi embedded, con [[IT math: the index]] che li raggruppa per campo con schede ed esercizi ([Informatica](#it)).
-- **Diagrammi collegati alla risposta**: un tocco su una parte della risposta illumina la stessa cosa nel diagramma di Venn, nella tavola di verità, nella mappa di Karnaugh, nel diagramma degli stati o nel grafo, e viceversa. I diagrammi si adattano allo schermo e si possono ingrandire.
+- **Diagrammi collegati alla risposta**: un tocco su una parte della risposta illumina la stessa cosa nel diagramma di Venn, nella tabella di verità, nella mappa di Karnaugh, nel diagramma degli stati o nel grafo, e viceversa. I diagrammi si adattano allo schermo e si possono ingrandire.
 - **Insiemi e logica nel campo di inserimento**: `{1, 2, 3} ∪ {3, 4}` o `p → q` scritti nella schermata principale vengono calcolati come insiemi o logica, con un piccolo diagramma nella cronologia ([Insiemi e logica nel campo di inserimento](#it-input)).
 - **Disegni e modelli CAD** (QCalc Pro, da provare una volta gratis): file DXF, SVG, STL, OBJ, PLY, STEP e IGES aperti, sezionati e misurati: distanze, diametri dei fori, aree, volume e peso ([Disegni e modelli CAD](#cad)).
 - **Misura AR**: la distanza tra 2 punti e un'altezza, misurate con la fotocamera sui telefoni che supportano ARCore; l'area di un pavimento e una scatola con il suo volume e peso sono di QCalc Pro ([Misura AR](#ar)).
@@ -1117,11 +1117,11 @@ QCalc 2.0 ha 27 strumenti per la matematica dell'informatica. Sono calcolatrici 
 :tip: Un insieme si può dare con una regola: `{x ∈ A | x mod 2 = 0}`, `{x | x ∈ U, x > 3}`. ⊂ è un sottoinsieme proprio (⊊), ⊆ un sottoinsieme; Ā (una linea sopra il nome) è il complemento, come Aᶜ. Lettere e cifre a larghezza piena si leggono come quelle normali.
 :mistake: Senza U, il complemento si prende nell'unione degli insiemi scritti. Scrivi U = … quando l'insieme universo è più grande.
 
-## logic | Logica e tavole di verità
-:what: La tavola di verità con le colonne intermedie, tautologie e contraddizioni, ragionamenti (premesse ⊢ conclusione), e l'inversa, la contraria e la contronominale.
+## logic | Logica e tabelle di verità
+:what: La tabella di verità con le colonne intermedie, tautologie e contraddizioni, ragionamenti (premesse ⊢ conclusione), e l'inversa, la contraria e la contronominale.
 :step: Apri [[Logic and truth tables]] e scrivi un'espressione con ¬ ∧ ∨ ⊕ → ↔ (o `not`, `and`, `or`).
 :tip: Si leggono anche altri segni: ⊼ (NAND), ⊽ (NOR), ⊻ e ≢ (XOR), ← e ⇐ (p ← q è q → p), ↛ e ↚ (non implica), ⊤ e ⊥ (vero e falso). a → b → c è a → (b → c), e a ↑ b ↑ c è (a ↑ b) ↑ c; come è stato letto è detto sotto la risposta. Fino a 8 variabili.
-:step: Leggi la tavola di verità: 1 vero, 0 falso; le righe in cui è vera sono segnate.
+:step: Leggi la tabella di verità: 1 vero, 0 falso; le righe in cui è vera sono segnate.
 :step: Per un ragionamento, scrivi le premesse, poi ⊢ e la conclusione: `p → q, ¬q ⊢ ¬p`.
 :example: `((p → q) ∧ (q → r)) → (p → r)` è vera in tutte le 8 righe: una tautologia.
 :tip: I nomi possono essere parole: `(disponibile ∧ pagato) ∨ prenotato` dà le righe in cui un ordine viene spedito. Un tocco su una riga illumina la sua regione nel diagramma dell'insieme di verità.
