@@ -246,45 +246,64 @@
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app
   // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
-  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, done: boolean }} */
+  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, words: Promise<boolean>, done: boolean }} */
   const LATER = null;
   function laterScript(file, names) {
     let p = null, tell = () => { };
-    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
+    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = document.createElement('script');
-      s.src = f;
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-words.js: in index.html already, on its way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
-      document.head.append(s);
+      if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    const words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+    L.words = QalcCore.localwords ? Promise.resolve(true) : script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3); // (there already: useWords was called before start())
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
-      await words;
-      L.done = there;
-      if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
-      startupMark('all'); tell();
+      await L.words;
+      if (!there) { p = null; return; } // (asked again by the next one who needs it; = and the first screen go on without it)
+      L.done = there; QC.start.mark('all'); tell();
     };
     return L;
   }
-  // (until then the keys work, and a tap on anything else is kept and done as soon as it can be)
+  // (until then what types digits and signs works; a tap on anything else is kept, with all that is tapped after it, and done in its order as soon as it can be. = waits by itself: commit)
   function holdTaps() {
-    const held = (e) => { const t = /** @type {Element} */ (e.target); return !LATER.done && !!t.closest && !t.closest('.key, #expr'); };
-    const down = (e) => { if (held(e)) e.stopImmediatePropagation(); };
-    const click = (e) => { if (!held(e)) return; e.stopImmediatePropagation(); e.preventDefault(); const t = /** @type {HTMLElement} */ (e.target); LATER.there.then(() => { if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }); };
-    for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.addEventListener(k, down, true);
+    const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], kept = [];
+    const free = (t) => { const k = t.closest && t.closest('.key'); return !kept.length && (!t.closest || (k ? /^[\d.,+\-−×÷*/^()=⌫]$/.test(k.textContent.trim()) : !!t.closest('#expr'))); };
+    const down = (e) => { if (!free(e.target)) e.stopImmediatePropagation(); };
+    const click = (e) => { if (free(e.target)) return; e.stopImmediatePropagation(); e.preventDefault(); kept.push(e.target); };
+    for (const k of EVENTS) window.addEventListener(k, down, true);
     window.addEventListener('click', click, true);
-    LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
+    LATER.there.then(() => {
+      for (const k of EVENTS) window.removeEventListener(k, down, true);
+      window.removeEventListener('click', click, true);
+      for (const t of kept) if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      if (!kept.length && engineReady && exprEl.value.trim()) exprChanged(); // (what was typed meanwhile is worked out once more, with all of the page)
+    });
   }
+  // ((2.3.2, item 46) KaTeX, 640 KB, is read after the first screen is there: until then a formula stands as text (QMath.render says no), and those that did are drawn then)
+  function readKatex() {
+    if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
+    const s = document.createElement('script');
+    s.src = 'katex/katex.min.js';
+    s.onload = () => {
+      if (!QMath.missed()) return;
+      const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
+      if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
+      if (exprEl.value.trim()) exprChanged();
+    };
+    s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
+    document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
+  }
+  // (what the first screen and an expression do without)
+  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
-    if (LATER) LATER.ready(); // (read beside the page while the first screen is made here; run after it)
-    QC.start.on = true;
+    QC.start.building = true;
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);
@@ -293,7 +312,7 @@
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
     step('clip', () => window.qalcClip());
-    QC.start.on = false; // (all is there but the history: measured from here on)
+    QC.start.building = false; // (all is there but the history: measured from here on)
     step('history', () => renderHistory(true));
     step('bar', fitBar);
     step('draft', () => {
@@ -305,38 +324,20 @@
     });
     step('field', () => { autosize(); focusExpr(); });
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
-    step('mark', () => startupMark('ui'));
+    step('mark', () => QC.start.mark('ui'));
+    setTimeout(afterStart, 2000); // (however long the engine takes)
     step('news', showNews);
     step('quick', syncQuick);
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
     try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
   }
-  // The times of the start (1.12.0), from the start of the page: the keypad and the newest history
-  // shown (ui), the engine ready (engine) and the first result. The app writes them to its log
-  // (adb logcat -s QCalc), and reports the first one to the system as "fully drawn" (pageReady), so
-  // that `am start -W` and the system's own log show the whole start.
-  const startup = {};
-  function startupMark(k) {
-    if (k in startup) return;
-    startup[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
-    if (k === 'ui') { try { if (window.QalcNative && QalcNative.pageReady) QalcNative.pageReady(); } catch (e) { } }
-    if (k === 'engine' || k === 'first') {
-      try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
-    }
-  }
-  // the steps of this start for About, in ms from the start of the app (of its process when it was started for it, else of its window): { app, web, page, ui, engine, first }
-  QC.start.times = () => {
-    let a = null;
-    try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
-    const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in startup ? Math.round(before + own + startup[k]) : 0);
-    return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
-  };
   async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const asked = QC.start.engine || Bridge.send('init');
     QC.start.engine = null; // (tapped to try again: asked anew)
     const r = await asked;
-    if (LATER) await LATER.ready();
+    if (LATER) await LATER.words; // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
+    setTimeout(afterStart, 0);
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
@@ -368,7 +369,7 @@
     step('rates', autoUpdateRates);
     const sub = $('#drawer-sub');
     if (sub) sub.textContent = tr('t.calculation-engine.0d3838', 'Calculation engine ', '計算エンジン ') + engineName;
-    step('mark', () => startupMark('engine'));
+    step('mark', () => QC.start.mark('engine'));
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
     else if (exprEl.value.trim()) step('preview', exprChanged);
     if (CF.id) step('form', formChanged);
@@ -380,6 +381,7 @@
     const open = window.qalcOpen;
     window.qalcOpen = (what) => { if (LATER.done) open(what); else LATER.there.then(() => open(what)); };
     holdTaps();
+    QC.start.rest = () => (LATER.done ? null : LATER.ready());
     if (store.get('qalc.keymode', '') === 'conv') LATER.ready().then(boot); else boot();
   }
   if (LATER) bootInTwo(); else

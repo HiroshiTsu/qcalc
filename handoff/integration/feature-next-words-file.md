@@ -41,4 +41,12 @@
 
 - どこで防げたか：40 番と 46 番の後に、式を読む段（tests/reading の複数行の段）を流していなかった。1 行の段だけを流すと、この 3 つは見えない。
 - **直していない（エンジンの判断がいる）：** given-letters.cjs は 300 件中 2 件違う（2.3.1 も同じ、2.3.0 は 0 件）。`(½VI^2) where V = 5 W and I=2 km/h` は 0.7716… W·m²/s²、値を入れた式は 0.7716… J·W/kg。**値は同じで、単位の形だけが違う。** この試験は check.yml に段がなく、どこでも合否を見ていなかった。
-- 未確認：cover.cjs の割合（測っている途中）。
+- cover.cjs（025721b35 と同じ中身で測った）：tree.ts 92.5 %（下限 92.1 %）、write.ts 81.4 %（下限 78 %）。
+
+## 2026-12-28 04:55　fix/more-7l-231（8bd84428）を合わせた（QCalc実装6）
+
+- 手で直した所：0090 の givenExpr（言い回しは phrases、声の点検は voice.ofVoice）、globals.d.ts、ui-walk.sh（両方の試験を残した）。phrases.ts の UNREAD は tree.ts から取る。phrases は qalc-words.js の側（WAITS に足した）。
+- 大きさ：core 510,451 バイト（上限 550,000 はそのまま）、qalc-words.js 48,952 バイト。
+- **決めた事：** qalc-words.js の目安を 45,000 → 52,000 にした。理由：この目安は私がこの枝で決めた物で、頼まれた言い回し（PH-1）で 8,857 バイト増えた。最初の画面の後に読む。別の案：言い回しをもう 1 つのファイルに分ける。
+- 試験：npm test 719、accepted 0 違い、money-ways 0、words-lang 217,528 で 0、manual-answers 0、own-angles 0。画面 phrases232 3、wordsfile232 6、rateunit232 6、startsplit232 32、stray231 4、scales231 34、article231 74、wordslang231 9。
+- 流していない：全体試験、20 万桁の回帰、APK・AAB、実機。

@@ -44,7 +44,7 @@ const scripts = (page) => page.evaluate(() => Array.from(document.scripts).map((
   p3.on('pageerror', (e) => err3.push(e.message));
   await p3.goto(BASE + '?pro=all');
   await p3.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 60000 });
-  await p3.evaluate(() => window.QalcLearn.it('regex')); await p3.waitForSelector('.panel.open textarea'); await sleep(700);
+  await p3.waitForFunction(() => !!window.QalcLearn); await p3.evaluate(() => window.QalcLearn.it('regex')); await p3.waitForSelector('.panel.open textarea'); await sleep(700);
   const hint3 = await p3.evaluate(() => (Array.from(document.querySelectorAll('.panel.open .form-hint')).pop() || {}).textContent || '');
   check('SP03', 'the tools file missing: the tool opens in English, no page error', /^As in programs/.test(hint3) && !err3.length, { hint3: hint3.slice(0, 60), err3 });
   check('SP--', 'no page errors', C.errors.length === 0, C.errors);

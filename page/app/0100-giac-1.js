@@ -868,13 +868,13 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok(2): one = at a time (committing, and those that wait for the names: QC.turn): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(3): one = at a time (committing, and those that wait for the names or, at the start, for the rest of the page: QC.turn): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) { QC.turn.start(); if (given === undefined) $('#status').textContent = ''; } // (the same words twice are said twice)
-    try { if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { const rest = QC.start.rest(); if (rest) await rest; if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -1174,7 +1174,7 @@
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
     definitionMade(r, expr, rx ? rx.expr : expr, entry);
-    startupMark('first');
+    QC.start.mark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its

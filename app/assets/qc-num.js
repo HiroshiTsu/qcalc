@@ -285,8 +285,28 @@
     if (l.node.isConnected && l.node.contains(e.target)) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
-  // ((2.3.2, item 46) the start of the page: on: the first screen is being made (what is measured waits for the end of it); engine: what the engine answers to "init"; times: the steps in ms, for About)
-  QC.start = { on: false, engine: null, times: () => ({ app: 0, web: 0, page: 0, ui: 0, engine: 0 }) };
+  // The start of the page (2.3.2, item 46; until then in 0580-boot.js). mark(k): the time of a step, once (ui: the first screen is there, all: app-2.js too, engine: ready, first: the
+  // first answer), and one line of them in the console, which the app writes to its log (adb logcat -s QCalc); ui is told to the system as "fully drawn" (pageReady). times(): the steps of this start for About, in ms from the start of the app (of its process when that was started for it, else of its
+  // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
+  const steps = {};
+  QC.start = {
+    building: false,
+    engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
+    lines: (all) => ('engine' in steps ? all : 12), // (the lines of the history drawn at once: at the start those that can be seen)
+    rest: () => null, // (the parts of the page that are still to be read: = waits for them, commit)
+    mark(k) {
+      if (k in steps) return;
+      steps[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
+      if (k === 'ui') { try { if (window.QalcNative && QalcNative.pageReady) QalcNative.pageReady(); } catch (e) { } }
+      if (k === 'engine' || k === 'first') { try { console.info('QCalc startup: ' + Object.keys(steps).map((x) => x + ' ' + steps[x] + ' ms').join(', ')); } catch (e) { } }
+    },
+    times() {
+      let a = null;
+      try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
+      const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in steps ? Math.round(before + own + steps[k]) : 0);
+      return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
+    }
+  };
   QC.press = { lifted: (node) => { lifted = { node }; } };
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
