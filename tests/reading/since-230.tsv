@@ -1029,6 +1029,7 @@ R	GL06
 R	GL07
 R	GL08
 R	GL09
+R	GMP
 R	GMT-5
 R	GR
 R	GR-ERR
@@ -1085,6 +1086,7 @@ R	GW05
 R	GW06
 R	Giac 1.2
 R	Giac 7
+R	Giac 7 版
 R	Giac {0}
 R	Giac {0} 版
 R	Giac（1.2）
@@ -1151,6 +1153,7 @@ R	JR03
 R	JR04
 R	JR05
 R	JR06
+R	JR08
 R	JST
 R	JST-9
 R	K(x1)
@@ -1254,6 +1257,7 @@ R	LS03
 R	LS04
 R	LS05
 R	LS06
+R	LT
 R	LT..
 R	LT00
 R	LT01
@@ -1336,6 +1340,7 @@ R	ML14
 R	ML15
 R	ML16
 R	ML30
+R	MPFR
 R	MR
 R	MR × 3
 R	MR × 3 V
@@ -1568,6 +1573,7 @@ R	NG-72
 R	NG-73
 R	NG-734
 R	NG-735
+R	NG-747
 R	NG-75
 R	NG-755
 R	NG-77
@@ -2227,6 +2233,10 @@ R	SVG
 R	SW
 R	SW-
 R	SW..
+R	SW01
+R	SW02
+R	SW03
+R	SW04
 R	SWAP
 R	Save as CSV
 R	Sign
@@ -2335,6 +2345,8 @@ R	TT02
 R	TT03
 R	TU
 R	TU01
+R	TW01
+R	TW02
 R	Tax
 R	The line
 R	The same
@@ -2503,6 +2515,27 @@ R	VTB02
 R	Vmax
 R	W1
 R	W1 rad1
+R	WA
+R	WA10
+R	WA11
+R	WA12
+R	WA20
+R	WA21
+R	WA22
+R	WA23
+R	WA24
+R	WA25
+R	WA30
+R	WA31
+R	WA32
+R	WA33
+R	WA34
+R	WA35
+R	WA70
+R	WA71
+R	WA72
+R	WA73
+R	WA74
 R	WAT
 R	WBR
 R	WD
@@ -2593,6 +2626,7 @@ R	\square+1
 R	\t1
 R	\text{¬}\,2x+1
 R	\text{“a\hat{}2 \{b\} \backslash{}c \sim{} \$ \# \_ \&”}
+R	\ud800
 R	\α2
 R	\ε1
 R	\σ4
@@ -2671,6 +2705,7 @@ R	add A to B
 R	add up to
 R	adds up to 0.10
 R	adds up to 1,234,567,890,123.00
+R	adds up to 100.00
 R	agamma²(3)
 R	al + 1
 R	al + θ
@@ -2739,6 +2774,7 @@ R	bar qux
 R	bare
 R	bars|P1'|P1 × 1′|P1_2
 R	base1 = rate2 + 1
+R	bash
 R	baud
 R	bb
 R	bb cc
@@ -2822,6 +2858,7 @@ R	d0|
 R	d1
 R	d1|
 R	d1|[["angle","rad"]]
+R	d800
 R	d997ed5e
 R	dad
 R	dan
@@ -3214,6 +3251,7 @@ R	left sum
 R	less
 R	less + arcsin(0.5)
 R	lib
+R	libxml2
 R	lic
 R	limit(foo, 1, bar)
 R	limit(foo, bar)
@@ -3260,6 +3298,8 @@ R	luhn
 R	m0 a1
 R	m0-1 x1-2 b3-4
 R	m1
+R	m1 rad1
+R	m1 rad2
 R	m1 × 5 + m2 × 2
 R	m2
 R	m2 (kθ)
@@ -3360,6 +3400,7 @@ R	neu(x)
 R	next
 R	nfa
 R	ngamma(2)
+R	nine
 R	nint
 R	nint(2.5)
 R	nint(2.6)
@@ -3433,6 +3474,7 @@ R	org
 R	os
 R	ou
 R	out
+R	out of range
 R	out-
 R	pV = nRT where p = 1 and V = 2 and pV = 3
 R	pa
@@ -3443,6 +3485,7 @@ R	page 1
 R	page 2
 R	page 3
 R	pal
+R	pane
 R	path
 R	pau
 R	pcm200
@@ -3591,6 +3634,7 @@ R	semi
 R	sen 30
 R	sen x
 R	send
+R	send(msg)
 R	senh sh
 R	seno de 2^2
 R	seno de 2π
@@ -3750,6 +3794,7 @@ R	uam3
 R	ud
 R	ud-diff
 R	ud221-
+R	ud800
 R	ui
 R	uint8
 R	unc
@@ -3823,6 +3868,7 @@ R	x1xx
 R	x2
 R	x2 + 1
 R	x2 + 2x2
+R	x2 ans
 R	x2%
 R	x2*y
 R	x2-3
@@ -4324,9 +4370,11 @@ V	A factorial
 V	A percent of B
 V	A ⊕ B ⊕ C
 V	AL01a
+V	AL01b
 V	AR02b
 V	AUC = 0.84
 V	Add 5 and 6 and 7
+V	Ans
 V	Area =
 V	Area = 12
 V	Area = 4
@@ -4342,12 +4390,14 @@ V	A割るB
 V	A引くB
 V	A足すB
 V	B分のA
+V	CV03b
 V	DL
 V	DL-01 ans and #n
 V	DL..
 V	DL??
 V	Del
 V	EAT
+V	EDT
 V	EST
 V	EU
 V	F y axis
@@ -4355,9 +4405,14 @@ V	FELL
 V	FP = 41.82
 V	FP = 91
 V	Ft
+V	GT07c
+V	GT07d
+V	GT10c
 V	Giac（1.2）
 V	Good
 V	HP
+V	HT01a
+V	HT04a
 V	HT04b
 V	Infinity
 V	KBa
@@ -4383,13 +4438,19 @@ V	MU
 V	MU..
 V	Mass
 V	ND02a
+V	ND06a
+V	NR01a
 V	NR01b
 V	NULL
 V	P t to kWh
+V	PASS
 V	Pi
 V	RAD
+V	REF
 V	Rad
 V	SAST
+V	SB38a
+V	SB39c
 V	Sen 30
 V	Sine
 V	T0a where a = 2
@@ -4403,6 +4464,8 @@ V	VT04b
 V	VT10b
 V	WF04b
 V	WF04c
+V	WF04d
+V	Whx
 V	Wq = 0.032 s (W = 0.04 s, ρ = 0.8)
 V	Wq = 32 min
 V	Wq = 6,4
@@ -4436,6 +4499,7 @@ V	an error
 V	ang
 V	ans million
 V	ans² million
+V	ansπ + ans α
 V	ant
 V	any
 V	arccosec(2)
@@ -4466,6 +4530,7 @@ V	ax + 1
 V	ax + b
 V	ax(y+1)
 V	ax/bx
+V	axb
 V	axy
 V	bars Ft
 V	bb = 6200 JPY
@@ -4473,8 +4538,11 @@ V	bez
 V	bis
 V	bkl = 2^100000
 V	bps
+V	bqub + 1
 V	btu
+V	buy
 V	by eye
+V	c-2.tgz
 V	cad
 V	cad-
 V	cad-2d
@@ -4490,6 +4558,7 @@ V	coll
 V	cos((arctan(3/4) + 60°)/2)
 V	cotg(1)
 V	cotg(45°)
+V	cpu
 V	ctan(1)
 V	ctg 45°
 V	ctg(1)
@@ -4499,11 +4568,13 @@ V	cuin
 V	cyl
 V	dal
 V	data
+V	data-xb
 V	db
 V	dc(2)
 V	del
 V	det = 30
 V	det = −9
+V	diff(ae(x), x, 1, 2)
 V	ea
 V	ean
 V	eig
@@ -4517,6 +4588,8 @@ V	en-GB
 V	en-US
 V	en.
 V	en1000.005
+V	end
+V	era
 V	erl
 V	es
 V	es-ES
@@ -4559,14 +4632,19 @@ V	function statModels(
 V	gcd = 1
 V	gcd = 18 (s = 4, t = −5)
 V	gcm
+V	geo
 V	get
+V	gfx
 V	gg(q)
+V	gibi
 V	giga
+V	git
 V	gm
 V	gΓg)2 e
 V	gΓg)2ℯ
 V	high
 V	high)
+V	hoy
 V	hrx
 V	ia(2)
 V	ia(a)
@@ -4586,6 +4664,8 @@ V	it-ex-l
 V	iu
 V	ja,en,de,ko
 V	jpy
+V	k-kbd
+V	kNm
 V	kWh
 V	kWh^sqrt(4)
 V	kgm
@@ -4619,6 +4699,7 @@ V	ma θ maθ
 V	mass
 V	max = 5
 V	max(2 rad, atan(2))
+V	mele
 V	memo
 V	memo 1,5; 2.5
 V	mh
@@ -4650,6 +4731,8 @@ V	nc
 V	net
 V	neu
 V	neu(x)
+V	nfa
+V	nine
 V	nint(2.5)
 V	nint(2.6)
 V	niu
@@ -4684,13 +4767,16 @@ V	percent + 5
 V	percent-args
 V	pi million
 V	pid
+V	pin
 V	placeVarPop(
 V	primepi
 V	purge(x)
+V	put
 V	qh
 V	qm
 V	qty
 V	que
+V	rac{
 V	raiz de 2
 V	rand() with 25,000 digits (
 V	rat
@@ -4704,22 +4790,28 @@ V	raíz de 9 m
 V	rb
 V	real(3+4i)
 V	rec
+V	reg
+V	rel
 V	ren
 V	rent = 1234,5
 V	rent = 1234.5
 V	res
+V	rle
 V	roc
 V	ru
 V	sa(2)
 V	san|
+V	say
 V	se08-
 V	seed-
 V	seen
+V	sell
 V	sen 30
 V	sen x
 V	sen(0.5)
 V	sen(30)
 V	sen(30°)
+V	send(msg)
 V	senh sh
 V	senh(1)
 V	seno de 2^2
@@ -4744,6 +4836,7 @@ V	sin día
 V	sin(((arctan(1) + (45 degrees))) + (30 degrees))
 V	sin((arcsin(0.5)) + (30 degrees))
 V	sin((arctan(1) + 45°) + 30°)
+V	sin(2Lx)
 V	sin(arcsin(0.5) + 30°)
 V	sine
 V	sine 30
@@ -4755,6 +4848,7 @@ V	sn(3)
 V	sni
 V	sni(2)
 V	sni(30)
+V	sqm
 V	sqrt(16² × percent)
 V	sqrt(25) Ft to in
 V	sum(Lx n, n, 1, 3)
@@ -4782,10 +4876,14 @@ V	tgh(0) + senh(0)
 V	th(1)
 V	thou Thou/mil (1/1000 in)
 V	tln t where t = 1.2
+V	tool
+V	tool-
 V	tool|10
+V	topo
 V	toy = 4
 V	trans(x)
 V	tree
+V	tri3
 V	tsin t where t = 1
 V	type="composite"
 V	unc
