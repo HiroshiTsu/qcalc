@@ -252,7 +252,9 @@ async function withSettings(T, sets, kept) {
   const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(), still = []; O.asSet = W.asSet = true;
   for (const r of rows) {
     for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); }
-    const x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q));
+    let x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q));
+    // (a third time where only #n × 3 or the memory × 3 differ: -e^(7*10^8) takes seconds, and on a busy runner one of the two had no time left for it, 12-27; what is wrong is wrong each time)
+    if (x.bad.join() === '2.2.0' && /^(?:next|memory)$/.test(x.d)) { for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); } x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q)); }
     if (x.bad.length) still.push(x); else { count[r.set][r.bad.join(', ')]--; count[r.set]['right, asked again'] = (count[r.set]['right, asked again'] || 0) + 1; }
   }
   O.E.p.kill(); W.E.p.kill(); rows.splice(0, rows.length, ...still);
@@ -296,7 +298,7 @@ async function withSettings(T, sets, kept) {
   }
   const say = (r) => (r.no ? 'no: ' + r.no : r.text + '  kept ' + r.input).slice(0, 110);
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0));
+  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0) + (/^(?:next|memory)$/.test(r.d) ? '   ×3: ' + [r.o, r.n].map((v) => String(v[r.d === 'next' ? 'next' : 'mem']).slice(0, 80)).join(' | ') : ''));
   console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
   process.exit(rows.length ? 1 : 0);
 }

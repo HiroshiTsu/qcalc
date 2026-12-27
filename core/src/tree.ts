@@ -1670,7 +1670,17 @@ const ofTheDay = (s: string): string => s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(
   const n = h.replace(/^0/, ''), pm = /p/i.test(half); // (12 pm is 12, 12 am 0)
   return ((n === '12' ? (pm ? '12' : '0') : pm ? NOON[n] : n) + rest).padEnd(w.length);
 });
+// (CU-3) 100 usd to sek, 100 mnt to €, 100 kzt to jpy: with money on the other side the word is the money too, not to be asked back (s or SEK, min or MNT) nor kilo-zeptotonnes; they were converted until
+// 2.3.0. The same letters as capitals, so that each stands where it was typed. Not cup and kgs, which are units that many write: refused, with the currency offered
+const PAIR = /^(\s*[-−]?[\d.,\s]*)(\p{L}+|\p{Sc})([\d.,\s]*(?:\bto\b|\bin\b|→)\s*)(\p{L}+|\p{Sc})\s*$/iu, DOUBLED = /^(?:sek|mnt|kzt)$/i;
+function moneyPair(t: string): string {
+  const m = PAIR.exec(t), sure = (w: string): boolean => /^\p{Sc}$/u.test(w) || FIXED.has(w) || (isCode(w) && !DOUBLED.test(w) && !longUnit(w));
+  if (!m || (!DOUBLED.test(m[2]) && !DOUBLED.test(m[4])) || own(m[2]) || own(m[4])) return t;
+  const [a, b] = [m[2], m[4]].map((w, i, l) => (DOUBLED.test(w) && sure(l[1 - i]) ? w.toUpperCase() : w));
+  return m[1] + a + m[3] + b + t.slice(m[0].trimEnd().length);
+}
 function parseIn(typed: string, holes: boolean): Tree {
+  typed = moneyPair(String(typed == null ? '' : typed));
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
   const t0 = String(typed == null ? '' : typed), h0 = headOf(t0), s = ofTheDay(signed(plain(withTwins(t0, h0 && h0.args ? h0.args.split(/[,;]/).map((x) => x.trim()) : [])))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);

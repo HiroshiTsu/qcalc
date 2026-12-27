@@ -3984,7 +3984,15 @@ const NOON=Object.freeze({1:'13',2:'14',3:'15',4:'16',5:'17',6:'18',7:'19',8:'20
 const ofTheDay=(s)=>s.replace(/(?<![\d:.,])(1[0-2]|0?[1-9])(:[0-5]\d(?::[0-5]\d)?)([ \u00a0]?(?:[ap]m|[AP]M|[ap]\.m\.))(?![\p{L}\p{N}_])/gu,(w,h,rest,half)=>{const n=h.replace(/^0/,''),pm=/p/i.test(half);
 return((n==='12' ?(pm ? '12':'0'):pm ? NOON[n]:n)+ rest).padEnd(w.length)
 });
-function parseIn(typed,holes){const t0=String(typed == null ? '':typed),h0=headOf(t0),s=ofTheDay(signed(plain(withTwins(t0,h0&&h0.args ? h0.args.split(/[,;]/).map((x)=>x.trim()):[])))).replace(own('E')? /(?!)/:/(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g,'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu,'\u00a0…\u00a0'),h=headOf(s),d=h&&h.body ? h:null;
+const PAIR=/^(\s*[-−]?[\d.,\s]*)(\p{L}+|\p{Sc})([\d.,\s]*(?:\bto\b|\bin\b|→)\s*)(\p{L}+|\p{Sc})\s*$/iu,DOUBLED=/^(?:sek|mnt|kzt)$/i;
+function moneyPair(t){const m=PAIR.exec(t),sure=(w)=>/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!DOUBLED.test(w)&&!longUnit(w));
+if(!m||(!DOUBLED.test(m[2])&&!DOUBLED.test(m[4]))||own(m[2])||own(m[4]))
+return t;
+const[a,b]=[m[2],m[4]].map((w,i,l)=>(DOUBLED.test(w)&&sure(l[1 - i])? w.toUpperCase():w));
+return m[1]+ a + m[3]+ b + t.slice(m[0].trimEnd().length)
+}
+function parseIn(typed,holes){typed=moneyPair(String(typed == null ? '':typed));
+const t0=String(typed == null ? '':typed),h0=headOf(t0),s=ofTheDay(signed(plain(withTwins(t0,h0&&h0.args ? h0.args.split(/[,;]/).map((x)=>x.trim()):[])))).replace(own('E')? /(?!)/:/(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g,'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu,'\u00a0…\u00a0'),h=headOf(s),d=h&&h.body ? h:null;
 const odd=/[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
 if(odd&&!holes&&!/["“”]/.test(s))
 refuse('value',odd[0]);
