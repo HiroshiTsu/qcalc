@@ -1173,7 +1173,7 @@
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
     definitionMade(r, expr, rx ? rx.expr : expr, entry);
-    startupMark('first');
+    QC.start.mark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
