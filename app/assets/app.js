@@ -10238,7 +10238,7 @@
       if (b.t === 'I' || b.t === 'Iu') return ' ';
       if ((a.t === 'div' && !hasX(a)) || (b.t === 'div' && !hasX(b) && a.t !== 'x')) return ' × '; // ((1.22.0, 8) (2 / 3) × (9 / 4))
       if (a.t === 'D' || b.t === 'D') return dot;
-      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n' && !hasX(b.b)) ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
+      if (a.t === 'n') return b.t === 'n' || (b.t === 'pow' && b.a.t === 'n') ? ' × ' : fnLike(b) && !isEpow(b) ? ' ' : '';
       if (fnLike(a)) return b.t === 'add' || b.t === 'neg' || (b.t === 'pow' && b.a.t === 'add') ? dot : ' ';
       if (fnLike(b)) return ' ';
       if (b.t === 'n') return ' × ';
