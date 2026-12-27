@@ -334,7 +334,9 @@
   // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
   // ((2.3.0, NG-620) a word of two meanings (Share: to send, or a part of the whole; Degrees: of an angle, or of a vertex) has where it is used after its ID,
   // 't.share.09ca55 (part)': that text first, then the one of the ID)
-  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
+  // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
+  const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
   const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
@@ -1004,6 +1006,7 @@
     const k = as || (S.numfmt === 'auto' || !own(NUMFMTS, S.numfmt) ? localeFormat(deviceLocale()) : S.numfmt);
     NF = NUMFMTS[k];
     commaMode = NF.dec === ',';
+    QC.inFormat.dot = NUMFMTS[k].dec === '.';
   }
   applyNumFmt();
   // ((2.2.1, stage 3, K4) the number format of now (its name: dec + group), for the expressions and the tables of typed texts the page keeps
@@ -26204,7 +26207,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         dia: !!saved.dia, vu: VOL_UNITS.some((u) => u[0] === saved.vu) ? saved.vu : '', au: AREA_UNITS.some((u) => u[0] === saved.au) ? saved.au : '',
         dens: saved.dens === 'own' || DENSITIES.some((d) => d[0] === saved.dens) ? saved.dens : '', dv: saved.dv || '', amt: saved.amt || {}, more: {} };
       const cur = () => GEO.find((s) => s.k === G.k);
-      const save = () => store.persist('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, qs: G.qs });
+      const save = () => store.persist('qalc.shapes', { k: G.k, unit: G.unit, v: G.vals, dia: G.dia, vu: G.vu, au: G.au, dens: G.dens, dv: G.dv, amt: G.amt, q: G.q, step: G.qs });
       const b2 = el('button', { text: tr('t.flat-shapes.1dc81f', 'Flat shapes', '平面の図形') }), b3 = el('button', { text: tr('t.solids.5cbc19', 'Solids', '立体の図形') }), b4 = el('button', { text: tr('t.tanks.ffdb1d', 'Tanks', '容器の液量') });
       // radius or diameter for round shapes (on site a diameter is what is measured)
       const bRad = tapButton({ text: tr('t.radius.e5aaea', 'Radius', '半径') }, () => { if (G.dia) { typed(); G.dia = false; choose(G.k); } });
@@ -26280,13 +26283,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (HEAD_MORE().some(([t]) => t === now)) headMore.open = true;
       };
       const quickBox = el('div', { class: 'quick-box' });
-      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
+      G.qs = saved.step !== undefined ? saved.step : saved.qs || ''; // (qs: until 2.3.1 kept as typed, without its number format: 1.250 was 1250 on a phone with the decimal comma)
+      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: G.qs, placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
       const qUnit = el('span', { class: 'geo-unit' });
       const qByH = tapButton({ text: tr('t.height-amount.84aa06', 'Height → amount', '高さ → 液量') }, () => setQ('h')), qByV = tapButton({ text: tr('t.amount-height.526583', 'Amount → height', '液量 → 高さ') }, () => setQ('v'));
       const quick = el('details', { class: 'sec-more quick-tank' }, el('summary', { text: tr('t.quick-reference-table.1ea613', 'Quick-reference table ▾', '早見表 ▾') + (PRO_GATES.tank_heads === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }),
         el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('t.table.0424f6', 'Table', '表') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.table.0424f6', 'Table', '表') }, qByH, qByV)),
         el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.step.dc416e', 'Step', '刻み') }), qStep, qUnit), quickBox);
-      G.q = saved.q === 'v' ? 'v' : 'h'; G.qs = saved.qs || '';
+      G.q = saved.q === 'v' ? 'v' : 'h';
       const setQ = (m, init) => { G.q = m; for (const [b, x] of [[qByH, 'h'], [qByV, 'v']]) { b.classList.toggle('on', m === x); b.setAttribute('aria-pressed', String(m === x)); } if (init) return; qStep.value = ''; G.qs = ''; save(); run(); };
       setQ(G.q, true);
       quick.addEventListener('toggle', () => { if (quick.open && !proGate('tank_heads')) { quick.open = false; return; } if (quick.open) run(); });
@@ -26679,7 +26683,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const exNote = el('div', { class: 'form-hint geo-ex-note', text: tr('t.gray-numbers-are-examples.ef6d19', 'Gray numbers are examples: the results use them until you type your own sizes.', '薄い字は例です。大きさを入れるまでは、例の値で計算しています。'), hidden: true });
       const typed = () => { G.vals[G.k] = cur().p.map(([n]) => inputs[n].value); };
       // ((2.2.1, stage 3, K4) another number format: the sizes, the amounts and the density typed, written in it (as they are kept)
-      store.onFormat('qalc.shapes', () => { typed(); return { v: G.vals, amt: G.amt, dv: G.dv }; }, (v) => { G.vals = v.v || {}; G.amt = v.amt || {}; G.dv = v.dv || ''; densIn.value = G.dv; save(); choose(G.k); });
+      store.onFormat('qalc.shapes', () => { typed(); return { v: G.vals, amt: G.amt, dv: G.dv, step: G.qs }; }, (v) => { G.vals = v.v || {}; G.amt = v.amt || {}; G.dv = v.dv || ''; G.qs = qStep.value = v.step || ''; densIn.value = G.dv; save(); choose(G.k); });
       unit.addEventListener('change', () => { G.unit = unit.value; typed(); choose(G.k); });
       b2.addEventListener('click', () => { if (cur().d !== 2) { typed(); choose(G.last[2] || 'circle'); } });
       b3.addEventListener('click', () => { if (cur().d !== 3) { typed(); choose(G.last[3] || 'sphere'); } });
