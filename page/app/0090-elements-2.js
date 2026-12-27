@@ -501,9 +501,16 @@
   }
   // (1.16.0, the review of 11-24, R8) an answer as it is copied: as shown, but without the groups of digits (24690, not 24,690,
   // which pasted back into QCalc is read as two values; a spreadsheet reads both)
+  // ((2.3.1, CP-1) 1/7 ≈ 0.142857142857143, where the fraction is what was typed (D-196): copied as 0.142857142857143, a number that can be pasted, as until 2.3.0. A fraction worked out
+  // (7/12 ≈ 0.583… of 1/3 + 1/4, 1/3 of 2/6) is copied with its decimal, as before
+  function typedAgain(h) {
+    const bare = (x) => String(x).replace(/[÷∕:]/g, '/').replace(/−/g, '-').replace(/[\s()]/g, '');
+    const e = h.expr || h.typed; // (typed: of an answer that is no line yet)
+    return !!e && !h.tool && !h.cmp && QalcCore.asks.endless(String(e)) && bare(QalcCore.answer.firstForm(String(h.result))) === bare(e);
+  }
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(resultOf(h));
+    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : resultOf(h));
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -573,7 +580,7 @@
   }
   function copyDisplayResult(h) {
     const t = copyResultText(h);
-    return h.cmp ? t : (h.approx && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
+    return h.cmp ? t : ((h.approx || typedAgain(h)) && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
   }
   function resultText(r) {
     if (!r || !r.result) return '';

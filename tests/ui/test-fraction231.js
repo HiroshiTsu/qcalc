@@ -26,7 +26,8 @@ const of = (h) => [h.result, h.approx, h.input];
     await E.calc('2÷6'); await E.calc('1÷3'); const got = [];
     const menu = async (i, key) => { await p.evaluate((i) => document.querySelectorAll('.h-item')[i].querySelector('.h-more').click(), i); await sleep(600); await p.evaluate((k) => document.querySelector('#sheet.open button[data-key="' + k + '"]').click(), key); await sleep(900); };
     for (const i of [0, 1]) { const o = []; for (const k of ['copy-res', 'copy-tex']) { await menu(i, k); o.push(await p.evaluate(() => navigator.clipboard.readText())); } await menu(i, 'digits'); await p.evaluate(() => document.querySelector('#sheet.open button[data-key="30"]').click()); await sleep(2500); o.push(await p.evaluate(() => document.querySelector('#sheet.open').innerText.replace(/[\s\u200b]/g, '').slice(0, 80))); await p.evaluate(() => window.qalcBack()); await sleep(500); got.push(o); }
-    C.check('FR06', 'copied, copied as LaTeX (its answer), as 2 ÷ 6 is', got[0][0] === got[1][0] && /1\/3|0\.333/.test(got[1][0]), got);
+    // ((CP-1) copied it is the number alone, as until 2.3.0: "1/3 ≈ 0.333…" is no number for a spreadsheet, and QCalc refused it when it was pasted back. It was to be as 2 ÷ 6 is, whose 1/3 is not what was typed)
+    C.check('FR06', 'copied: the number; 2 ÷ 6, whose fraction is worked out: both forms, as in 2.3.0', got[0][0] === '0.333333333333333' && got[1][0] === '1/3 ≈ 0.333333333333333', got);
     C.check('FR05', '30 digits: as 2 ÷ 6', got[0][2] === got[1][2] && got[1][2].includes('1/3'), [got[0][2], got[1][2]]);
     // edited in place: 2 ÷ 6 to 3 ÷ 7
     await menu(0, 'edit'); await type(E, '3÷7'); await sleep(900); await p.evaluate(() => document.querySelector('#grid .key.eq').click()); await sleep(2500);
