@@ -16,6 +16,12 @@
 
 ST-1 について：feature/names-231 = 0f75c6c0 の画面で、正しい流し方（BASE で番地を渡す）で流し、3 合格を確かめた。**2.3.1 の中身は正しい。**
 
+| VO-7 | 中（6h で私が入れた物。2.3.1 には無い） | `1.5 million plus three point two`（英語の小数） | 関所が止める（point を単位 pt と読んでいた） | 前のとおり（読まない形は文のまま木へ）。式にならない文は、書き換えずに木へ渡す |
+
+`convert 5 m to ft` は、断る式から答える式に変わった（6h の VO-4。accepted.tsv の 1 行を、`5 m to ft` と同じ答えに直した）。
+
+VO-7 は tests/reading/evidence.cjs で見つけた。この試験は **check.yml のどの段でも流れていなかった**ので、words-said.cjs の後に足した（1 分）。
+
 ## 決めた事（D-203）
 - `2 horas un minuto`・`2 heures une minute`・`5 metros a la yarda`・`5 dólares al euro` は、「1 分につき」とは読まずに断る（同じ種類の量がならぶ時は、足し算か換算のつもりかもしれない）。`8 horas al día`・`8 hours a day` は「1 日につき」と読む（ほかの読み方がない）。別の案：全部読む。
 - `5 a meter`（単位のない数のすぐ後の a）は、今までどおりアール。a を自分で決めた人の式では、a はその値。

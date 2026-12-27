@@ -100,7 +100,7 @@ const OFTEN = new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|' + NUMBER_WORD + ') 
 const MONEY = /^(?:dollars?|euros?|yen|[$€£¥]|[A-Z]{3})$/;
 const EACH = /(?<![\p{L}\p{N}_.,])((?:[$€£¥] ?)?\d+(?:\.\d+)?|\(\d+\+1\/2\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
 const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(?:and +(?!a ))?' + NUMBER_WORD + ')*) +(?:([a-z]{3,}) +and +a +half|and +a +half +([a-z]{3,}))(?![a-z\\d(])', 'gi');
-const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
+const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +(?!point(?![a-z]))([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
 const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
 const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|each|every|half|' + NUMBER_WORD + ')', 'i');
 const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
@@ -149,7 +149,8 @@ export function spokenExpr(t0: string, names: readonly string[] = []): string {
   // (what is 5 miles in km?)
   if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/ (?:in|to|into) /i.test(q) && n.k === 'to') t = q; }
   // (100 dollars to euros: the rest is the tree's; a hundred dollars times 3 was (a × hundred × dollars) × 3 as the gate saw no sign)
-  const left = t === t0 ? '' : t.replace(/(?<![\p{L}\p{N}_])(?:plus|minus|times|multiplied by|divided by|over)(?![\p{L}\p{N}_(])/giu, (w) => (own(w) ? w : EN_WORDS.get(w.toLowerCase())!));
+  const rest = t === t0 ? '' : t.replace(/(?<![\p{L}\p{N}_])(?:plus|minus|times|multiplied by|divided by|over)(?![\p{L}\p{N}_(])/giu, (w) => (own(w) ? w : EN_WORDS.get(w.toLowerCase())!));
+  const left = rest && parse(rest).k === 'refused' ? '' : rest; // (a sentence that is no expression, "a word that is not known", is left as it is)
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t, left !== '')) || []; let p = 0;
   if (!l.length) return left;
   const NO = {}, fail = (): never => { throw NO; };

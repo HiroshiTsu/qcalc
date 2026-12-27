@@ -530,6 +530,8 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (D-184: a word that is not known is named, not worked out; what a word is read as is said. And no word reaches the engine that it would take apart into letters, none of its own names is stopped)
           r node tests/reading/words-said.cjs
+          # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)
+          r node tests/reading/evidence.cjs
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs

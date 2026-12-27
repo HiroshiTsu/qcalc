@@ -602,7 +602,7 @@
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr, typed) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];
-    let told = QalcCore.localwords.toldOf(typed || e, argSep() === '; '); // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
+    let told = QalcCore.localwords ? QalcCore.localwords.toldOf(typed || e, argSep() === '; ') : []; // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
     if (!told.length && !/[A-Za-z]{2}|KΩ|[¢$]/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;

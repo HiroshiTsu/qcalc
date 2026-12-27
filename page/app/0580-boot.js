@@ -250,14 +250,22 @@
   const LATER = null;
   function laterScript(file, names) {
     let p = null, tell = () => { };
-    const L = { done: false, ready: () => p || (p = read(3)), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
-    const read = (left) => new Promise((ok) => {
+    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
+    const script = (f, run, left) => new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = file;
-      s.onload = () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); L.done = true; startupMark('all'); tell(); ok(); };
-      s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(read(left - 1)), 300); else { p = null; try { console.error('start: ' + file + ' could not be read'); } catch (e) { } } };
+      s.src = f;
+      s.onload = () => { run(); ok(true); };
+      s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       document.head.append(s);
     });
+    // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
+    const words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+    const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
+      const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
+      await words;
+      if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
+      L.done = true; startupMark('all'); tell();
+    };
     return L;
   }
   // (until then the keys work, and a tap on anything else is kept and done as soon as it can be)
@@ -385,8 +393,10 @@
   const has = (o) => Object.prototype.hasOwnProperty.call(o, LANG), files = [];
   if (has(I18N_FILE) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) files.push(I18N_FILE[LANG]);
   if (has(WORDS_FILE) && !(window.QCALC_WORDS && window.QCALC_WORDS[LANG])) files.push(WORDS_FILE[LANG]);
+  // (the readers of the words are in a script that is read after the first screen, qalc-words.js: until then only that 2 Billion of a German page is asked)
+  function useWords() { const w = (window.QCALC_WORDS || {})[LANG]; if (QalcCore.localwords) QalcCore.localwords.useWords(w); else QalcCore.spellings.longScale(!!w && w.long === true); }
   let left = files.length;
-  const go = () => { if (--left > 0) return; QalcCore.localwords.useWords((window.QCALC_WORDS || {})[LANG]); start(); };
+  const go = () => { if (--left > 0) return; useWords(); start(); };
   // ((2.3.2, item 46) index.html has begun to read those of the last start, while this script was still being read)
   for (const f of files) {
     const early = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[data-early="' + f + '"]')), s = early || document.createElement('script');

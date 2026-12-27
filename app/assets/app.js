@@ -3590,6 +3590,7 @@
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
     const w = toInternal(normalizeJa(t)).trim();
+    if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e);
     const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
@@ -3666,7 +3667,7 @@
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
     if (n.k !== 'refused') return '';
-    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.localwords.UNREAD, ''));
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.tree.UNREAD, ''));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
@@ -13726,7 +13727,7 @@
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr, typed) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];
-    let told = QalcCore.localwords.toldOf(typed || e, argSep() === '; '); // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
+    let told = QalcCore.localwords ? QalcCore.localwords.toldOf(typed || e, argSep() === '; ') : []; // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
     if (!told.length && !/[A-Za-z]{2}|KΩ|[¢$]/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
@@ -39214,14 +39215,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const LATER = null;
   function laterScript(file, names) {
     let p = null, tell = () => { };
-    const L = { done: false, ready: () => p || (p = read(3)), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
-    const read = (left) => new Promise((ok) => {
+    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
+    const script = (f, run, left) => new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = file;
-      s.onload = () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); L.done = true; startupMark('all'); tell(); ok(); };
-      s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(read(left - 1)), 300); else { p = null; try { console.error('start: ' + file + ' could not be read'); } catch (e) { } } };
+      s.src = f;
+      s.onload = () => { run(); ok(true); };
+      s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       document.head.append(s);
     });
+    // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
+    const words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+    const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
+      const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
+      await words;
+      if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
+      L.done = true; startupMark('all'); tell();
+    };
     return L;
   }
   // (until then the keys work, and a tap on anything else is kept and done as soon as it can be)
@@ -39349,8 +39358,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const has = (o) => Object.prototype.hasOwnProperty.call(o, LANG), files = [];
   if (has(I18N_FILE) && !(window.QCALC_I18N && window.QCALC_I18N[LANG])) files.push(I18N_FILE[LANG]);
   if (has(WORDS_FILE) && !(window.QCALC_WORDS && window.QCALC_WORDS[LANG])) files.push(WORDS_FILE[LANG]);
+  // (the readers of the words are in a script that is read after the first screen, qalc-words.js: until then only that 2 Billion of a German page is asked)
+  function useWords() { const w = (window.QCALC_WORDS || {})[LANG]; if (QalcCore.localwords) QalcCore.localwords.useWords(w); else QalcCore.spellings.longScale(!!w && w.long === true); }
   let left = files.length;
-  const go = () => { if (--left > 0) return; QalcCore.localwords.useWords((window.QCALC_WORDS || {})[LANG]); start(); };
+  const go = () => { if (--left > 0) return; useWords(); start(); };
   // ((2.3.2, item 46) index.html has begun to read those of the last start, while this script was still being read)
   for (const f of files) {
     const early = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[data-early="' + f + '"]')), s = early || document.createElement('script');

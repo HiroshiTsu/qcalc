@@ -7,7 +7,7 @@ import { meaningOf } from './meaning.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
 import { isCode } from './unitcase.ts';
 import { measureOf } from './measures.ts';
-import { isUnit, parse, unitSign } from './tree.ts';
+import { isUnit, parse, unitSign, UNREAD } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
@@ -102,8 +102,6 @@ function tokens(t: string): Tok[] | null {
 // 10 dólares a hora in a·$·h, the a a year. They stop here, and the tree says which word it does not know. What is a name of the user's, a function (sin 5 grados) and the answer before are read)
 const SIGNS = /^(?:plus|minus|times|over|by|of|and|to|in|mod|per|div|divided|multiplied|squared|cubed)$/i; // (the English words of the tree: 3 Tausend minus 5)
 const chance = (x: Tok | undefined): boolean => !!x && !x.local && (x.k === 'name' || x.k === 'unit') && /^\p{L}+$/u.test(x.v) && !/^(?:ans|[xz])$/i.test(x.v) && !SIGNS.test(x.v) && !mine(x.v) && !meaningOf(x.v, '(').is.startsWith('function');
-/** What is put behind a word that is not to be read by its letters (the page leaves it out where it names the word). */
-export const UNREAD = 'ʼ';
 function stray(l: readonly Tok[], i: number): boolean {
   const x = l[i], a = l[i - 1], b = l[i + 1], c = l[i + 2];
   if (!b) return false;

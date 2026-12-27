@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { UNREAD, localExpr, oneAmount, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
+import { localExpr, oneAmount, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
-import { parse } from '../src/tree.ts';
+import { parse, UNREAD } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
 function wordsOf(lang: string): LocalWords {

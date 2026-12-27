@@ -108,6 +108,8 @@ const perMetre = (s: string, at: number): boolean => {
   const h = s.slice(0, at), g = h.replace(/\([^()]*\)/g, (x) => ' '.repeat(x.length)).lastIndexOf('(');
   return /[/÷][^/÷×*·⋅+,;=−-]*$/.test(h.slice(g + 1)) || (g > 0 && /[/÷]\s*$/.test(h.slice(0, g)));
 };
+/** What is put behind a word that is not to be read by its letters (localwords.ts; the page leaves it out where it names the word). */
+export const UNREAD = 'ʼ';
 /** A unit, m and h among them (longUnit of vars.ts: without the letters alone). */
 export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 // … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
