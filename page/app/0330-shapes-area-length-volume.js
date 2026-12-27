@@ -734,7 +734,7 @@
               continue;
             }
           }
-          let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
+          let expr = sub(''), full = expr, suffix = row.def[5] === '%' ? QC.PCT : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
           const ru = pow === 3 ? G.vu : pow === 2 ? G.au : '';
           if (ru && (G.unit || own.length)) { expr = `(${sub(G.unit || target)}) to ${ru}`; full = expr; }

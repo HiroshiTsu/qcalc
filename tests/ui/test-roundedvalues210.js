@@ -210,7 +210,9 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     await page.evaluate(async () => {
       const P = Array.from(document.querySelectorAll('.panel.open')).pop();
       Array.from(P.querySelectorAll('.tool-acts button')).find((x) => /Keep/.test(x.textContent)).click();
-      await new Promise((r) => setTimeout(r, 400));
+      // (feature/next-40b: the history is written 300 ms after a change, and later on a slow machine (567 ms was seen): waited for, 8 s at most, not for a fixed time)
+      const stored = () => { const t = localStorage.getItem('qalc.history'); return JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || '[]').length; };
+      for (let i = 0; i < 80 && !stored(); i++) await new Promise((r) => setTimeout(r, 100));
     });
     const h1 = await page.evaluate(() => { const t = localStorage.getItem('qalc.history'); const h = JSON.parse(t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t || '[]'); return h.map((x) => [x.n, x.expr, x.result]); });
     await page.evaluate(() => localStorage.setItem('qalc.digits.percent', JSON.stringify({ m: 'dec', n: 4, zeros: true })));
@@ -252,7 +254,7 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     const ua = (u || []).find((r) => /^A per/.test(r.name)) || {};
     const s14 = await rowSheet(page, 'A per');
     await sheetTap(page, 'Keep it in the history');
-    await sleep(400);
+    for (let i = 0; i < 80 && !(await hist()).length; i++) await sleep(100); // (feature/next-40b: the history is written 300 ms after a change, and later on a slow machine (567 ms was seen): waited for, 8 s at most, not for a fixed time)
     const h14 = await hist();
     await closeAll(page);
     await page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '#1 × 3'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });

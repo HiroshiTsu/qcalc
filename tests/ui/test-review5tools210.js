@@ -190,9 +190,11 @@ const main = (r) => ((r.rows || [])[0] || {}).value || r.msg || r.err;
     keep().click(); // (at once: the answer of 1000 still on the screen)
     await wait(700);
     const k2 = keep(); k2.click();
-    await wait(700);
-    const t = localStorage.getItem('qalc.history') || '[]';
-    return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).map((h) => [h.expr, h.result]);
+    // (feature/next-40b: the history is written 300 ms after a change, and later on a slow machine (567 ms was seen): waited for, 8 s at most, not for a fixed time)
+    const read = () => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); };
+    for (let i = 0; i < 80 && !read().length; i++) await wait(100);
+    await wait(700); // (a second line, were there one)
+    return read().map((h) => [h.expr, h.result]);
   });
   await P.ctx.close();
   const added = race.slice(h0);
