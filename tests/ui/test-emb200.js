@@ -15,7 +15,7 @@
 //        10.6325 (100 Hz), 4.828 45, 2.728 36; Parseval; 6 samples → the DFT only
 //   EM08 moving average and IIR: every output worked out here; τ = 2.8037 samples, fc = 5.676 66 Hz at 100 Hz; a spike 50 → MA 20
 //   EM09 sampling: 7 kHz at 8 kHz → alias 1 kHz; 1 kHz kept; 23 Hz at 24 fps → 1 Hz; 20 kHz at 44.1 kHz kept; the alias drawn
-//   EM10 PID (checked before with a Python simulation): overshoot 4.285 %, settling 13.06 s; P only: offset 0.2941 = 1/(1 + 2.4);
+//   EM10 PID (checked with steps 1000 times finer, tests/it-review/shown/pid.c; until 2.3.1 the coarse steps of Euler, in the tool and in the check, gave 4.285 % and 13.06 s): overshoot 4.215 %, settling 13.05 s; P only: offset 0.2941 = 1/(1 + 2.4);
 //        Kp 6, Ki 2: unstable (no rise, overshoot or settling time)
 //   EM11 Keep in the history: the baud-rate line, which opens the tool again
 //   EM12 German at 360 px, dark, text 200 %: every mode with its first example, no diagram text cut, nothing wider; no page errors
@@ -150,8 +150,8 @@ const numOf = (t) => Number(sp(t).replace(/,/g, '').replace(/[^0-9eE+\-.]/g, '')
   const pd2 = await H.set({ ki: '0', kd: '0', lim: '' });
   const pd3 = await H.set({ kp: '6', ki: '2' });
   const prow = (st, k) => (st.rows.find((r) => r[0] === k) || [])[1];
-  check('EM10', 'PID: overshoot 4.285 %, settling 13.06 s (Python simulation); P only: steady error 0.2941 = 1/(1 + 2.4); Kp 6 Ki 2: unstable, no rise/overshoot/settling time',
-    sp(prow(pd1, 'Overshoot')) === '4.285%' && prow(pd1, 'Settling time (±2 %)') === '13.06 s' && /^Overshoot 4\.29 %, settles in 13\.06 s/.test(pd1.ans) && pd1s.length >= 1 &&
+  check('EM10', 'PID: overshoot 4.215 %, settling 13.05 s (steps 1000 times finer); P only: steady error 0.2941 = 1/(1 + 2.4); Kp 6 Ki 2: unstable, no rise/overshoot/settling time',
+    sp(prow(pd1, 'Overshoot')) === '4.215%' && prow(pd1, 'Settling time (±2 %)') === '13.05 s' && /^Overshoot 4\.22 %, settles in 13\.05 s/.test(pd1.ans) && pd1s.length >= 1 &&
     prow(pd2, 'Steady-state error') === '0.2941' && near(1 / 3.4, 0.294118, 1e-5) && pd2.steps.some((s) => sp(s).endsWith('=0.29412ofthestep')) &&
     pd3.ans === 'Unstable: it does not settle' && ['Overshoot', 'Rise time (10 → 90 %)', 'Settling time (±2 %)', 'Steady-state error'].every((k) => prow(pd3, k) === '—'), [pd1.ans, pd1.rows, pd2.rows, pd2.steps, pd3.ans, pd3.rows]);
   // EM11 Keep in the history, and the line opens the tool again

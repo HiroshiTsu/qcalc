@@ -5665,8 +5665,8 @@
     return extLoading[file];
   }
   // the steps (folded; opened or not as the last time)
-  // "= ≈ 0.15" read as "≈ 0.15" (an approximate value after an equals sign)
-  const tidyEq = (t) => String(t).replace(/= ≈ /g, '≈ ').replace(/([±×÷+−]) ≈ /g, '$1 ');
+  // "= ≈ 0.15" and "E ≈ ≈ 0.15" read as "≈ 0.15" (an approximate value after an equals sign, or after another ≈: the COCOMO in the history)
+  const tidyEq = (t) => String(t).replace(/[=≈] ≈ /g, '≈ ').replace(/([±×÷+−]) ≈ /g, '$1 ');
   function stepsFold(steps, title) {
     const ol = el('ol', { class: 'it-steps3' }, ...steps.map((x) => (x instanceof Node ? el('li', {}, x) : el('li', { text: tidyEq(x) }))));
     const d = fold(title || T('t.steps.cdde4f', 'Steps', '途中式'), !!kept('stepsopen'), ol);
