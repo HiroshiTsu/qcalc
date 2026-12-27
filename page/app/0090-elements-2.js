@@ -68,7 +68,8 @@
     const w = toInternal(normalizeJa(t)).trim();
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
-    return passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+    const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+    return one === (x || w) ? x : one; // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -141,7 +142,7 @@
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
     if (n.k !== 'refused') return '';
-    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.localwords.UNREAD, ''));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
@@ -501,9 +502,16 @@
   }
   // (1.16.0, the review of 11-24, R8) an answer as it is copied: as shown, but without the groups of digits (24690, not 24,690,
   // which pasted back into QCalc is read as two values; a spreadsheet reads both)
+  // ((2.3.1, CP-1) 1/7 ≈ 0.142857142857143, where the fraction is what was typed (D-196): copied as 0.142857142857143, a number that can be pasted, as until 2.3.0. A fraction worked out
+  // (7/12 ≈ 0.583… of 1/3 + 1/4, 1/3 of 2/6) is copied with its decimal, as before
+  function typedAgain(h) {
+    const bare = (x) => String(x).replace(/[÷∕:]/g, '/').replace(/−/g, '-').replace(/[\s()]/g, '');
+    const e = h.expr || h.typed; // (typed: of an answer that is no line yet)
+    return !!e && !h.tool && !h.cmp && QalcCore.asks.endless(String(e)) && bare(QalcCore.answer.firstForm(String(h.result))) === bare(e);
+  }
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(resultOf(h));
+    const t = plain(typedAgain(h) ? lastForm(String(h.result)) : resultOf(h));
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws
@@ -573,7 +581,7 @@
   }
   function copyDisplayResult(h) {
     const t = copyResultText(h);
-    return h.cmp ? t : (h.approx && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
+    return h.cmp ? t : ((h.approx || typedAgain(h)) && t.indexOf('≈') < 0 ? '≈ ' : '= ') + t;
   }
   function resultText(r) {
     if (!r || !r.result) return '';
@@ -675,7 +683,9 @@
   const hasUnits = (t) => /\d[   ]+[\p{L}µΩ°℃℉$€£¥₩]/u.test(t);
   // the numbers of a line of plain text: digits with their groups and decimals, and an exponent
   // ((2.2.1, HX-1) a hexadecimal number first, whole: the E of 0x1E6 is a digit; it was written 0x1 × 10⁶)
-  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
+  // ((2.3.1, BS-1) then one with letters among its digits, of base 12, 20 …, whole too: 12.429570A was written 12.42957A and 0.00…0A8A492372 0A8A492372, their zeros before the A
+  // taken for ending ones; 1.85E37J in base 20 as 1.85 × 10³⁷J)
+  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|((?=[\d.,]*[A-Z])(?![\d.,]*E[−-]?\d+(?![\dA-Z]))\d[\dA-Z]*(?:[.,][\dA-Z]+)?)|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
   // a number without its ending zeros (an approximation): 1.414 213 562 373 10 → 1.414 213 562 373 1, 2.50 → 2.5, 3.0 → 3
   // (the exponent kept as it is: 1.606 938 044 258 99E60 stays …E60, not …E6)
   function noEndZeros(num) {
@@ -737,7 +747,7 @@
       if (mm.index > at) line.append(t.slice(at, mm.index));
       // (not a part of a name or of a date such as 2026-11-23: only numbers that stand alone are changed)
       const before = t[mm.index - 1] || '';
-      if (mm[0][1] === 'x') { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
+      if (mm[0][1] === 'x' || mm[1]) { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
       const num = /[\p{L}_]/u.test(before) ? mm[0] : (approx ? noEndZeros(mm[0]) : mm[0]);
       line.append(...numberNodes(num));
       at = mm.index + mm[0].length;
@@ -757,7 +767,7 @@
     const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;
     return t.replace(re, (num, at, all) => {
       const b = all[at - 1] || '';
-      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#')) return num;
+      if (/[\p{L}_\d]/u.test(b) || (b === NF.dec || b === NF.group) || ((b === '-' || b === '−' || b === '+') && all[at - 2] === 'E') || (expr && b === '#') || /^(?!E[−-]?\d+(?![\dA-Z]))[A-Z]/.test(all.slice(at + num.length, at + num.length + 12))) return num; // (123456A in base 12)
       const k = num.indexOf(NF.dec), i = k < 0 ? num : num.slice(0, k), f = k < 0 ? '' : num.slice(k + 1);
       const gi = i.length >= minG ? i.replace(GROUP3_END, NF.group) : i;
       const gf = f.length >= 5 ? f.replace(/(\d{3})(?=\d)/g, '$1\u202f') : f;

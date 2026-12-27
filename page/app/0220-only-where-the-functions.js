@@ -379,7 +379,7 @@
   async function curveLength(f, a, b, lo, hi) {
     const s = await symInfo(`√(1 + (diff(${f}, x))^2)`);
     if (s === undefined) return null;
-    const L = s && recipSqrt(s.text), cuts = [];
+    const L = s && await arcText(s.text, f), cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       // ((2.3.0, NG-257) a curve with a pole inside has no end: until then the length of tan(x) from 0 to 2 was "≈ 4,300")
       const r = await Bridge.send('plot', { exprs: [f], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 });

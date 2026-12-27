@@ -1,4 +1,4 @@
-// (2.3.1, D-180) The currencies of South America, Asia and Europe that the app offers in its lists: the page does not ask the engine whether it can convert each of them, so this does.
+// (2.3.1, D-180, D-215) The currencies of every part of the world that the app offers in its lists: the page does not ask the engine whether it can convert each of them, so this does.
 // And the everyday units with a prefix that the page adds to them (PREFIXED: hPa, mg, kW, mA): each is its unit times the prefix.
 // And what the usual units measure (core/src/measures.ts), as the engine has them.
 // Read from the page (CURRENCY_TITLES of page/app/0170-catalogs.js, CURRENCY_AREAS of 0470-statistics-2.js): each is converted to dollars and back with the rates the engine comes with (a home of its own, no network).
@@ -46,5 +46,5 @@ const late = setTimeout(() => { console.log('no answer in 120 s'); p.kill('SIGKI
   }
   for (const b of bad) console.log('FAIL', b);
   console.log(`${bad.length ? 'FAIL' : 'PASS'}: ${prefixed.length} units with a prefix, ${usual} names of usual units, ${added.length} currencies added, ${listed.length} of the engine, ${areas.map((a) => a.length).join(' + ')} in the areas, ${bad.length} wrong`);
-  clearTimeout(late); p.kill(); fs.rmSync(home, { recursive: true, force: true }); process.exit(bad.length || added.length < 50 || prefixed.length < 40 || areas.length !== 3 || usual < 150 ? 1 : 0);
+  clearTimeout(late); p.kill(); fs.rmSync(home, { recursive: true, force: true }); process.exit(bad.length || added.length < 117 || prefixed.length < 40 || areas.length !== 6 || usual < 150 ? 1 : 0);
 })();

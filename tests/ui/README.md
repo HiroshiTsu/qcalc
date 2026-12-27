@@ -57,6 +57,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-typing221.js` | (2.2.1, NG-103) While an expression ends with an operator the answer so far is shown, pale and with no warning (11 fixed, 24 at random; SEED); after = the operator left out is said |
 | `test-exprkeys230.js`, `test-exprboxes230.js` | (2.3.0) The keys for the formulas typed in a box: the graphs in full (EK), and every screen gone through, no box for a formula without them, on four sizes (XB; about 20 minutes) |
 | `test-polararea230.js` | (2.3.0, NG-245, NG-246) The area inside a polar line: roses, limaçons, lemniscates, spirals of known areas, and each against points of the plane counted one by one |
+| `test-arctext231.js` | (2.3.1, M7-3) The length of e^(−x), the surface z = e^(−x) and the solid of e^(−x): √(1 / e^(2x) + 1) was read as 1 / √(e^(2x) + 1) (0.66 for 1.71). `BASE=… node tests/ui/test-arctext231.js` |
 | `test-graphvalues230.js` | (2.3.0, NG-247 to NG-274) The values of the graph's tools where a wrong one was shown without a word: areas, lengths, solids and surfaces, zeros, parametric and polar lines, volumes in 3D, each against a value worked out another way |
 | `test-deletekey230.js` | (2.3.0, NG-155 to NG-158, NG-161 to NG-163) ⌫ after every key of every page, on one line, in the natural display and in the textbook input: what the key put in goes, in one press, and nothing typed before it; n and a, then a function; the keys of the symbols in the textbook input, filled in, are the same expression as on one line |
 | `test-histgrip230.js` | (2.3.0, D-173, D-174) The upright drum at the right edge of the history, also for a thick finger (5, 20 and 40 px from the edge, 60 px with a wide touch): slow, fast, let go in motion, stopped by a touch; a finger beside it scrolls, taps and holds as before; the keys fold when it is let go; choosing lines; the number of a line as a button of 48 x 48 px to touch; the color of the history readable |
@@ -67,6 +68,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-firstminute231.js` | (2.3.1, D-196) A key of the page Functions that opens a bracket goes back to 123 (not in landscape, with two pages, or turned off); the choice of Simple, Scientific and Conversion on the first screen of a new user, gone after one calculation |
 | `test-ownfn231.js` | (2.3.1, OF-1) sen(x) and tg(x) of one's own are called, not the sine and the tangent (`--langs`) |
 | `test-next1-231.js` | (2.3.1, D-195) The key sin or √ alone and gcd(12,) say nothing in red while typing (= does), one closing bracket and not two, #1π is 5π ≈, 5 choose 2, now to JST and the other time zones of one meaning |
+| `test-stray231.js` | (2.3.1, WD-1) A word outside the table that is a unit or a constant by chance gives no other value (o dólar em reais, e 5 dólares en euros, 3千5) |
 | `test-targetnote231.js` | (2.3.1, S-14 to S-24) After "to": a unit of another quantity is said (70 kg to N), turns and Hz, °C to F, cis in degrees |
 | `test-listorder231.js` | （2.3.1、GZ-1・GZ-2）solve() の正確な値と近似値が同じ並び（方程式 120）、ans と #1 も同じ並び、グラフの零点と面積、別の式を描いたら前の零点の一覧が消える |
 | `test-steps-read231.js` | （2.3.1、SD-1・SD-2）途中式を、画面に出る文字のとおりに読んで確かめる。3 × 2^x が 32^x と出ない、(2x + 1)² をふくむ積・商・合成にも途中式が出る、無作為の 2,100 問の全部の行が打った物と同じ（`TEST_SEED=…` で別の問題） |
@@ -226,6 +228,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-typing221.js` | （2.2.1、NG-103）終わりが演算子の式を打っている間は、そこまでの答えを薄く、注意なしで出す（決まった 11 と、種で作る 24）。＝ の後は、省いた演算子を知らせる |
 | `test-exprkeys230.js`、`test-exprboxes230.js` | （2.3.0）式の欄のキー：グラフは全部（EK）、すべての画面を回って、キーのない式の欄がないこと、4 つの大きさ（XB、約 20 分） |
 | `test-polararea230.js` | （2.3.0、NG-245・NG-246）極座標の線が囲む面積：バラ曲線・リマソン・レムニスケート・うずまきの分かっている値と、平面の点を 1 つずつ数えた値 |
+| `test-arctext231.js` | （2.3.1、M7-3）e^(−x) の長さ、z = e^(−x) の面積、e^(−x) の回転体の側面積：√(1 / e^(2x) + 1) を 1 / √(e^(2x) + 1) と読んでいた（1.71 が 0.66）。`BASE=… node tests/ui/test-arctext231.js` |
 | `test-graphvalues230.js` | （2.3.0、NG-247〜274）グラフの道具の値：面積、長さ、回転体と表面積、零点、媒介変数・極座標の線、3D の体積。黙って違う値を出していた形を、別の計算の値と比べる |
 | `test-lowscreen221.js`、`test-entrywalk221.js` | （2.2.1、NG-150）画面を低くして戻しても（スマホのキーボードの開け閉め）、式を入力する所が元の高さで見える。入力する所をでたらめに使う（種 1〜6、60 手） |
 | `test-staleshape222.js` | （2.2.2、NG-151、NG-152、NG-846）全部の画面を、低く・横・細くして戻す：どの部分の大きさと位置も、その画面で開いた時と同じ（`--part 1/2` で半分、`--only` で一部） |
@@ -234,6 +237,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-firstminute231.js` | （2.3.1、D-196）「関数」のページで、かっこが開くキーの後に「123」に戻る（横向き・2 ページ・設定で切った時は戻らない）。初めて入れた人の最初の画面で「かんたん・関数電卓・換算」を選ぶ行（1 回計算したら消える） |
 | `test-ownfn231.js` | （2.3.1、OF-1）自分で決めた sen(x)・tg(x) が、sin・tan にならずに呼ばれる（`--langs`） |
 | `test-next1-231.js` | （2.3.1、D-195）sin や √ のキーだけ・gcd(12,) で、入力中は赤い誤りを出さない（＝ では出す）、閉じかっこが二重にならない、#1π は 5π ≈、5 choose 2、now to JST など意味が 1 つの時間帯 |
+| `test-stray231.js` | （2.3.1、WD-1）ことばの表に無い字が、たまたま単位や定数の名前でも、黙って違う値にしない（o dólar em reais、e 5 dólares en euros、3千5） |
 | `test-targetnote231.js` | （2.3.1、S-14〜S-24）「to」の後：別の量の単位なら知らせる（70 kg to N）、回転数と Hz、°C to F、度の設定の cis |
 | `test-pastegate231.js` | （2.3.1、S-09）貼り付けた表と CSV の関所。すべての場所で、2 通りに読める時は聞く、小数点が混ざる時は入れずに知らせる、「,」を小数点と読んだら知らせる |
 | `test-everyscreen230.js` | （2.3.0、NG-850〜852・855）全部の画面で：戻るボタンは 1 つずつ閉じる、読み上げの名前と順番、とても速い 2 度押しは 1 回と同じ（`--do back,read,taps`、`--part 1/4`、`--only`、`--lang de`。全部で 80 分。分けて並べて流す） |

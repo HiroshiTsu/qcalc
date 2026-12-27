@@ -13,7 +13,7 @@ const ts = require('typescript');
 const { treeOf } = require('../lib/tree.cjs');
 const { pageVm } = require('../lib/page-vm.cjs');
 const T = treeOf(), K = ts.SyntaxKind;
-const PLACE = { keyOf: 'the place is the name of a series without one' };
+const PLACE = { keyOf: 'the place is the name of a series without one', hostLine: 'the place is the number of the line, said when it cannot be read, and the name of a subnet without one' };
 const CALLS = new Set(['map', 'flatMap', 'forEach', 'filter', 'some', 'every', 'find', 'findIndex']);
 // the declarations of functions by name, each with the scope it is seen in; a call takes the innermost one round it
 function wrong(file) {

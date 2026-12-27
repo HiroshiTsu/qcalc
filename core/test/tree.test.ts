@@ -572,3 +572,14 @@ test('TR-R1 (R-01, R-03 of fix-regress-4-231.md) with a letter of the user\'s: k
   own([], { '60 km/h by 2 h': 'bars: by | × | ÷', '5 m by 3 m': 'bars: 5 m by 3 m | 5 m × 3 m | 5 m ÷ 3 m', 'x by y': 'bars: by | × | ÷', '5 gm2': '5*gm2', '3 gm²': '3*(g*(m^2))', '5 gm': '5*g' }); // (R-06, R-07)
   own(['e', 'x', 'p', 'a', 'n', 'd'], { 'expand((x+1)^2)': 'expand((x+1)^2)', 'expand (x+1)^2': 'expand ((x+1)^2)' });
 });
+// (CU-1, CU-2, 2.3.1) two currencies whose code is a name of the calculator too: NPR beside nPr, AWG (the Aruban florin) beside the wire gauge
+test('NPR and AWG as money', () => {
+  for (const t of ['100 USD to NPR', '100 usd to npr', '100 AWG to JPY', '100 AWG to €', '100 AWG → USD', '(1 (AWG)) / (1 (USD))', '22.375 (AWG)']) { const k = parse(t).k; assert.ok(k !== 'refused' && k !== 'other', t); }
+  assert.equal(parse('5 to nPr').k, 'refused'); assert.equal(parse('5 to ncr').k, 'refused'); assert.match(sent('AWG(12)'), /^awg\(12\)$/i);
+});
+// (CU-3, 2.3.2) sek, mnt and kzt beside a money are the krona, the tögrög and the tenge; alone, or beside a time or each other, they are asked back as before
+test('a word that is a unit or a money, converted from or to money', () => {
+  for (const [t, w] of [['100 usd to sek', 'SEK'], ['$5 to mnt', 'MNT'], ['100 USD → kzt', 'KZT']] as const) { const n = parse(t); assert.ok(n.k === 'to' && n.to === w, t); }
+  for (const [t, w] of [['100 sek to jpy', '100 SEK to JPY'], ['100 mnt to €', '100 MNT to €'], ['100 Sek to usd', '100 SEK to USD']] as const) assert.equal(sent(t).toUpperCase(), sent(w).toUpperCase(), t);
+  for (const t of ['100 sek', '30 sek to min', '5 mnt to s', '60 sek to mnt']) assert.equal(parse(t).k, 'refused', t);
+});

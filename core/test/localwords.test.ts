@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localExpr, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
+import { UNREAD, localExpr, oneAmount, toldOf, useWords, type LocalWords } from '../src/localwords.ts';
 import { spokenExpr } from '../src/spoken.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
@@ -21,7 +21,7 @@ const READ: Record<string, readonly (readonly [string, string])[]> = {
     ['2 elevado a 10', '2^(10)'], ['2 a la 3', '2^(3)'], ['2 elevado a −3', '2^(−3)'], ['la mitad de 10', '(1/2)×10'], ['el doble de 7', '2×7'], ['2/3 de 9', '2/3 of 9'], ['20 metros cuadrados', '20 m^2'], ['3 metros cúbicos a litros', '3 m^3 to L'], ['1 hora y 30 minutos', '1 h + 30 min'],
     ['¿cuánto es 5 por 8?', '5 × 8'], ['25 grados Celsius a Fahrenheit', '25 °C to °F'], ['25 °C a grados Fahrenheit', '25 °C to °F'], ['seno de 30 grados', 'sin(30 deg)'], ['100 dólares a euros', '100 USD to EUR'], ['100 USD a euros', '100 USD to EUR'], ['3 mil más 5', '3 thousand + 5'],
     ['5 libras a kg', '5 lb to kg'], ['8 onzas a gramos', '8 oz to g'], ['2 tazas a mL', '2 cup to mL'], ['5 pies y 3 pulgadas a cm', '5 ft + 3 in to cm'], ['200 menos 15%', '200 − 15%'], ['(3 más 4) por 2', '(3 + 4) × 2'], ['5pulgadas a cm', '5 in to cm']],
-  'pt-BR': [['15% de 200', '15% of 200'], ['15 por cento de 200', '15% of 200'], ['5 polegadas em cm', '5 in to cm'], ['5 polegadas para centímetros', '5 in to cm'], ['10 milhas em km', '10 mi to km'], ['3 mais 4 vezes 5', '3 + 4 × 5'], ['10 menos 3', '10 − 3'], ['10 dividido por 4', '10 ÷ 4'], ['60 km por hora em m/s', '60 km/h to m/s'], ['5 m por 3 m', '5 m × 3 m'], ['raiz quadrada de 16 mais 9', '√(16) + 9'], ['raiz cúbica de 27', 'cbrt(27)'], ['5 ao quadrado', '5^2'], ['2 elevado a 10', '2^(10)'], ['a metade de 10', '(1/2)×10'], ['2/3 de 9', '2/3 of 9'], ['20 metros quadrados', '20 m^2'], ['1 hora e 30 minutos', '1 h + 30 min'], ['quanto é 5 vezes 8?', '5 × 8'], ['25 graus Celsius em Fahrenheit', '25 °C to °F'], ['seno de 30 graus', 'sin(30 deg)'], ['100 dólares em reais', '100 USD to BRL'], ['3 mil mais 5', '3 thousand + 5'], ['2 colheres de sopa em mL', '2 tbsp to mL'], ['200 menos 15%', '200 − 15%'], ['6 pés em metros', '6 ft to m']],
+  'pt-BR': [['15% de 200', '15% of 200'], ['um milhão vezes 3', 'million × 3'], ['um bilhão mais 1', 'billion + 1'], ['2 um + 3 um mais 1 um', '2 um + 3 um + 1 um'], ['um metro em centímetros', 'm to cm'], ['um dólar em reais', 'USD to BRL'], ['uma hora em minutos', 'h to min'], ['15 por cento de 200', '15% of 200'], ['5 polegadas em cm', '5 in to cm'], ['5 polegadas para centímetros', '5 in to cm'], ['10 milhas em km', '10 mi to km'], ['3 mais 4 vezes 5', '3 + 4 × 5'], ['10 menos 3', '10 − 3'], ['10 dividido por 4', '10 ÷ 4'], ['60 km por hora em m/s', '60 km/h to m/s'], ['5 m por 3 m', '5 m × 3 m'], ['raiz quadrada de 16 mais 9', '√(16) + 9'], ['raiz cúbica de 27', 'cbrt(27)'], ['5 ao quadrado', '5^2'], ['2 elevado a 10', '2^(10)'], ['a metade de 10', '(1/2)×10'], ['2/3 de 9', '2/3 of 9'], ['20 metros quadrados', '20 m^2'], ['1 hora e 30 minutos', '1 h + 30 min'], ['quanto é 5 vezes 8?', '5 × 8'], ['25 graus Celsius em Fahrenheit', '25 °C to °F'], ['seno de 30 graus', 'sin(30 deg)'], ['100 dólares em reais', '100 USD to BRL'], ['3 mil mais 5', '3 thousand + 5'], ['2 colheres de sopa em mL', '2 tbsp to mL'], ['200 menos 15%', '200 − 15%'], ['6 pés em metros', '6 ft to m']],
   fr: [['15% de 200', '15% of 200'], ['15 pour cent de 200', '15% of 200'], ['5 pouces en cm', '5 in to cm'], ['5 pouces en centimètres', '5 in to cm'], ['3 plus 4 fois 5', '3 + 4 × 5'], ['10 moins 3', '10 − 3'], ['10 divisé par 4', '10 ÷ 4'], ['3 multiplié par 4', '3 × 4'], ['60 km par heure en m/s', '60 km/h to m/s'], ['60 kilomètres par heure', '60 km/h'], ['5 m par 3 m', '5 m × 3 m'], ['racine carrée de 16 plus 9', '√(16) + 9'], ['racine cubique de 27', 'cbrt(27)'], ['5 au carré', '5^2'], ['2 puissance 10', '2^(10)'], ['la moitié de 10', '(1/2)×10'], ['2/3 de 9', '2/3 of 9'], ['20 mètres carrés', '20 m^2'], ['3 mètres cubes en litres', '3 m^3 to L'], ['1 heure et 30 minutes', '1 h + 30 min'], ['combien font 5 fois 8 ?', '5 × 8'], ['25 degrés Celsius en Fahrenheit', '25 °C to °F'], ['sinus de 30 degrés', 'sin(30 deg)'], ['100 dollars en euros', '100 USD to EUR'], ['3 mille moins 5', '3 thousand − 5'], ['2 milliards moins 1', '2E9 − 1'], ['200 moins 15%', '200 − 15%'], ['6 pieds en mètres', '6 ft to m']],
   de: [['15% von 200', '15% of 200'], ['15 Prozent von 200', '15% of 200'], ['5 Zoll in cm', '5 in to cm'], ['5 Zoll in Zentimeter', '5 in to cm'], ['10 Meilen in km', '10 mi to km'], ['3 plus 4 mal 5', '3 + 4 × 5'], ['10 geteilt durch 4', '10 ÷ 4'], ['10 durch 4', '10 ÷ 4'], ['60 km pro Stunde in m/s', '60 km/h to m/s'], ['60 Kilometer pro Stunde', '60 km/h'], ['Wurzel aus 16 plus 9', '√(16) + 9'], ['Quadratwurzel aus 2', '√(2)'], ['Kubikwurzel aus 27', 'cbrt(27)'], ['5 zum Quadrat', '5^2'], ['2 hoch 10', '2^(10)'], ['2 hoch −3', '2^(−3)'], ['die Hälfte von 10', '(1/2)×10'], ['2/3 von 9', '2/3 of 9'], ['20 Quadratmeter', '20 m^2'], ['3 Kubikmeter in Liter', '3 m^3 to L'], ['1 Stunde und 30 Minuten', '1 h + 30 min'], ['was ist 5 mal 8?', '5 × 8'], ['25 Grad Celsius in Fahrenheit', '25 °C to °F'], ['Sinus von 30 Grad', 'sin(30 deg)'], ['100 Dollar in Euro', '100 USD to EUR'], ['3 Tausend minus 5', '3 thousand − 5'], ['2 Milliarden minus 1', '2E9 − 1'], ['6 Fuß in Meter', '6 ft to m'], ['2 Stunden in Minuten', '2 h to min']],
   it: [['15% di 200', '15% of 200'], ['15 per cento di 200', '15% of 200'], ['5 pollici in cm', '5 in to cm'], ['5 pollici in centimetri', '5 in to cm'], ['10 miglia in km', '10 mi to km'], ['3 più 4 per 5', '3 + 4 × 5'], ['3 piu 4', '3 + 4'], ['10 meno 3', '10 − 3'], ['10 diviso 4', '10 ÷ 4'], ['10 diviso per 4', '10 ÷ 4'], ['60 km per ora in m/s', '60 km/h to m/s'], ['5 m per 3 m', '5 m × 3 m'], ['radice quadrata di 16 più 9', '√(16) + 9'], ['radice cubica di 27', 'cbrt(27)'], ['5 al quadrato', '5^2'], ['2 elevato a 10', '2^(10)'], ['2 alla 3', '2^(3)'], ['la metà di 10', '(1/2)×10'], ['2/3 di 9', '2/3 of 9'], ['20 metri quadrati', '20 m^2'], ['3 metri cubi in litri', '3 m^3 to L'], ['1 ora e 30 minuti', '1 h + 30 min'], ['quanto fa 5 per 8?', '5 × 8'], ['25 gradi Celsius in Fahrenheit', '25 °C to °F'], ['seno di 30 gradi', 'sin(30 deg)'], ['100 dollari in euro', '100 USD to EUR'], ['3 mila più 5', '3 thousand + 5'], ['2 miliardi meno 1', '2E9 − 1'], ['6 piedi in metri', '6 ft to m']],
@@ -206,4 +206,46 @@ test('LW13 (D-204) 10 ÷ 10% of 200 is by the 20; of is the word, whatever o and
     }
     assert.equal(text('2 of'), '2*o__v*f');
   } finally { useDefined(null); }
+});
+
+// (WD-1, 2.3.1) a word that is not in the table and is a unit or a name by chance: o a byte, e 2.718, a a year, no number × o. Each of these was worked out as another value, without a word
+const STRAY: Record<string, readonly string[]> = {
+  'pt-BR': ['no 5 dólares em reais', 'no total 5 dólares', 'E 5 dólares em reais', '10 dólares a hora', '60 km a hora', '5 dólares o quilo', '10 reais a hora', '5 a hora em minutos', '5 quilos a 10 reais', '5 a 10 metros'],
+  es: ['e 5 dólares en euros', 'no 5 dólares en euros', 'o 5 dólares en euros', 'a 5 dólares en euros', 'ya 5 dólares en euros', '5 no dólares en euros', '5 e dólares en euros'],
+  fr: ['a 5 dollars en euros', 'y 5 mètres en cm', 'l 5 dollars en euros'], it: ['da 5 dollari in euro', 'a 5 dollari in euro'], de: ['das 5 Dollar in Euro', 'um 5 Dollar in Euro', 'das Dollar in Euro', 'das 5 Meter in cm'], id: ['ada 5 dolar ke rupiah', 'Kamu 5 dolar ke rupiah'],
+  ko: ['일달러를 원', '5일달러를 원', '3천5달러를 원으로'], 'zh-TW': ['分美元換成日圓', '5一美元換成日圓', '一5公尺換成cm'], ja: ['3千5', '1百5', '百5', '一5メートルをcm', '3千5メートルをcmに']
+};
+// and what is read as before
+const KEPT: Record<string, readonly (readonly [string, string])[]> = {
+  'pt-BR': [['um dólar em reais', 'USD to BRL'], ['quanto é o dólar em reais', 'USD to BRL'], ['sin 5 graus', 'sin 5 deg'], ['quanto é 5 dólares em reais', '5 USD to BRL'], ['10 reais por hora', '10 BRL/h']], es: [['5 dólares en euros', '5 USD to EUR'], ['total 5 metros en cm', 'total 5 m to cm'], ['3 km y 2 m', '3 km + 2 m']],
+  de: [['3 Tausend minus 5', '3 thousand minus 5']], ko: [['3만5천', '35000'], ['5달러를 원으로', '5 USD to KRW']], 'zh-TW': [['3千5', '3500'], ['一百五十', '150'], ['三千五', '3500'], ['2萬5千美元', '25000 USD'], ['一美元換成日圓', '1 USD to JPY']], ja: [['3千5百', '3500'], ['三千五', '3005'], ['二万五千', '25000'], ['三メートルをcm', '3 m to cm']]
+};
+test('WD1: a word that is a unit by chance is left to the tree, which names what it does not know', () => {
+  try {
+    for (const [lang, l] of Object.entries(STRAY)) { useWords(wordsOf(lang)); for (const t of l) { const r = localExpr(t); assert.ok(/^(?:ja|ko|zh-TW)$/.test(lang) ? r === '' : r === '' ? lang !== 'de' : r.endsWith(UNREAD) && parse(r).k === 'refused', lang + ' ' + t + ' → ' + r); } }
+    for (const [lang, l] of Object.entries(KEPT)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(localExpr(t).replace(/ +/g, ' '), e, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
+test('LW14 (SC-1) a number in words of size is one number: 1 million 200 thousand is 1200000, not their product', () => {
+  for (const [t, want] of [['1 million 200 thousand', '1200000'], ['2 thousand 500', '2500'], ['2 million 500 thousand + 3', '2500000 + 3'], ['1 billion 200 million 300 thousand 400', '1200300400'], ['2E9 500 million', '2500000000'], ['15% of 2 thousand 500', '15% of 2500'], ['2 thousand 500 m to km', '2500 m to km'], ['(2 thousand 5)/3', '(2005)/3']]) assert.equal(oneAmount(t!), want, t);
+  for (const t of ['5 million', '2 thousand × 500', '2 thousand 500^2', '2.5 million 3', '3 thousand 2 million', '2 thousand 1000', 'x thousand 500', '2 thousand sin(3)', '2 thousand 500 thousand', '2E9 + 3', '5 3', '2 thousand 500.5', '1,2 million 500']) assert.equal(oneAmount(t), t, t);
+  try {
+    for (const [lang, t, want] of [['es', '1 millón 200 mil', '1200000'], ['es', '2 mil 500 por 3', '2500 × 3'], ['pt-BR', 'um milhão 200 mil', ''], ['id', '1 juta 200 ribu', '1200000'], ['fr', '2 mille 500', '2500'], ['de', '2 Milliarden 500 Millionen', '2500000000'], ['it', '2 milioni 500 mila', '2500000']] as const) { useWords(wordsOf(lang)); const e = localExpr(t); if (want) assert.equal(oneAmount(e), want, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
+test('LW15 (SC-2) the numbers of Chinese and Japanese: the last digit is of the place below in Chinese; digits beside each other are no longer number', () => {
+  try {
+    useWords(wordsOf('zh-TW'));
+    for (const [t, want] of [['一百二加3', '120 + 3'], ['三千五加1', '3500 + 1'], ['一萬二加3', '12000 + 3'], ['3萬5加1', '35000 + 1'], ['十二加1', '12 + 1'], ['一百二十加1', '120 + 1'], ['二十五加1', '25 + 1'], ['五百二十三加1', '523 + 1'], ['3萬5千加1', '35000 + 1'], ['三千五百加1', '3500 + 1']]) assert.equal(localExpr(t!), want, t);
+    for (const t of ['4百1十7加1', '7十萬加1', '8千6百6十8加1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ja')); for (const t of ['3千5足す1', '8百8十9足す1']) assert.equal(localExpr(t), '', t);
+    useWords(wordsOf('ko')); assert.equal(localExpr('3만 5천 더하기 1'), '35000 + 1');
+  } finally { useWords(null); }
+});
+test('LW16 (PT-2) o dólar, a hora in Portuguese are one of it, not bytes or ares of it; an a of the user is that a', () => {
+  try {
+    useWords(wordsOf('pt-BR'));
+    for (const [t, want] of [['o dólar em reais', 'USD to BRL'], ['a hora em minutos', 'h to min'], ['um dólar em reais', 'USD to BRL']]) assert.equal(localExpr(t!), want, t);
+    useDefined(() => ['a'], () => false, () => null); assert.ok(!/^m/.test(localExpr('a metros em cm')), localExpr('a metros em cm')); assert.equal(localExpr('a raiz de 16'), '√(16)');
+  } finally { useDefined(null); useWords(null); }
 });
