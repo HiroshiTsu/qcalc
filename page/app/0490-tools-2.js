@@ -405,6 +405,7 @@
         if (!q && lv === 'sym') { symDictInto(list, count); return; } // ((2.2.0, D-054 S3) the dictionary of symbols
         if (!q && lv === 'it') { list.textContent = ''; count.textContent = trf('t.fields.7d2ecf', '{0} fields', '{0} 分野', itIndexInto(list, '')); return; }
         const cards = LEARN_CARDS().concat(APP_CARDS()).filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life || '', c.f || '', c.where || ''].join(' ')).indexOf(q) >= 0 : c.lv === lv));
+        if (q) { const at = (c) => { const t = toolNorm(c.t); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3; }; cards.sort((x, y) => at(x) - at(y)); } // (the card called so first)
         count.textContent = trf('t.cards.4b2e60', '{0} cards', '{0} 枚', cards.length);
         list.textContent = '';
         for (const c of cards) {

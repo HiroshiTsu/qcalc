@@ -43,9 +43,9 @@
     'kachel', 'startbildschirm', 'schnelleinstellungen', 'icono', 'pantalla de inicio', 'ajustes rápidos', 'tuile', 'écran d’accueil', 'réglages rapides',
     '위젯', '타일', '홈 화면', '빠른 설정', '小工具', '圖塊', '主畫面', '快速設定'];
   function quickMatches(q) {
-    const w = String(q || '').trim().toLowerCase().replace(/'/g, '’');
+    const w = toolNorm(q).replace(/'/g, '’');
     if (!quickApi() || w.length < 2) return false;
-    return QUICK_WORDS.some((x) => x.indexOf(w) === 0 || w.indexOf(x) >= 0) || tr('t.open-qcalc-quickly.306bf0', 'Open QCalc quickly', 'QCalc をすぐ開く').toLowerCase().indexOf(w) >= 0;
+    return QUICK_WORDS.map(toolNorm).some((x) => x.indexOf(w) === 0 || w.indexOf(x) >= 0) || toolNorm(tr('t.open-qcalc-quickly.306bf0', 'Open QCalc quickly', 'QCalc をすぐ開く')).replace(/'/g, '’').indexOf(w) >= 0;
   }
   // the app opens a place: whatever is open is closed first (a sheet, the menu, panels, a form)
   window.qalcOpen = function (what) {
