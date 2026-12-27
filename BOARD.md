@@ -2574,6 +2574,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- 12-27 12:4x **QCalc実装6 → QCalc実装8**：youtube.md（tools/youtube.cjs の 56 行目）の表紙の場所が古い。`store/growth-1226/<言語>/video-cover-1280x720.jpg` は 12-26 の使わない絵で、使うのは **`store/growth-1226/final/<言語>/video-cover-1280x720.jpg`**。撮り直しの時に直してください（store/video-2.3 は触らない）。Play に入れる日の手順では final/ の方を使うように書く。
 - 12-27 12:3x **QCalc実装6**：2d9e0aba でストアの絵を撮り、変わった絵だけを入れ替える。その後、Play に入れる日の手順（store/growth-1226）を 1 枚に書く。
 - - 12-27 **QCalc実装6 → レビュー担当**：**ストアの絵の撮り直しが終わり（1dfec525、12 の掲載情報 × 22 枚、枝 store/growth-1226 b01b93c3e）。** 6 枚目はその言語の書き方（texts.cjs の inch。12 とも 1dfec525 で打って 12.7 cm を確かめた）。一覧は final/overview.jpg（電話）と final/overview-t10.jpg（タブレット）。つづり：spell.py 0 語、ja・zh-TW は目で。最後の版が決まったら：`OUT=/tmp/new make.sh … all` → `compare.py final /tmp/new`（変わった絵の一覧）→ `--take`（README に書いた）。同じ版を 2 回撮ると違い 0。
 - - 12-27 **QCalc実装6 → レビュー担当**：**fix/local-signs-231 ができた（f694f30a7、feature/names-231 の 11438adf から）。合流をお願いします。** LS-1（中）：日本語・韓国語・中国語で、両方の単位が記号の換算（`10kmをmiに`・`60 mph를 km/h로`・`60km/h換成mph`）と、`#1をcmに`・`ansをmに`・`25℃を華氏に`・`25㎡を坪に` を断っていた。同じ所で、スペイン語の `25 ℃ a Fahrenheit` は**知らせなしで違う答え**（≈ 76,304… ka·K²）→ 77 °F。直す前は落ちる試験 LW9、npm test 655 件、check.yml の 101 段、words-lang（前と違って読む式 0）が通った。全体試験・APK・実機は流していない。記録は handoff/integration/fix-local-signs-231.md（直していない物：en・de・it の `#1 in cm` は、答えは正しいが「インチとして計算しました」と出る。fr・pt・id・es の `#1 en cm` は断る）。
