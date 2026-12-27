@@ -1215,7 +1215,26 @@ return out.concat(s.slice(from).trim())
 function unclearBars(s){const b=barsOf(s);
 return b.unclear ?{typed:s,first:bars(s,b.pairs),second:bars(s,b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g,' or ')}:null
 }
-return Object.freeze({unclearInverse,bodyOf,unclearBars})
+function reciprocalRoots(t){let out='',i=0;
+for(let at;(at=t.indexOf('√(1 / ',i))>= 0;){let d=0,j=at + 1,alone=true;
+for(;j < t.length;j++){const c=t[j];
+if(c==='(')
+d++;
+else if(c===')'&&--d===0)
+break;
+if(d===1&&j > at + 5&&/[\s+\-−×*/·÷=<>|,;]/.test(c))
+alone=false;
+}
+if(j >= t.length||!alone||!t.slice(at + 6,j)){out += t.slice(i,at + 6);
+i=at + 6;
+continue
+}
+out += t.slice(i,at)+ '(1 / √(' + reciprocalRoots(t.slice(at + 6,j))+ '))';
+i=j + 1
+}
+return out + t.slice(i)
+}
+return Object.freeze({unclearInverse,bodyOf,unclearBars,reciprocalRoots})
 })();
 // ---- core/src/units.ts
 core.units=(function(){const set=(s)=>Object.freeze(new Set(s.split(' ').flatMap((n)=>(n.endsWith('+')?[n.slice(0,-1),n.slice(0,-1)+ 's']:[n]))));
