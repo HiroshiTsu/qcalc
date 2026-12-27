@@ -122,4 +122,5 @@ fix/more-7e-231（f85b6b71）、feature/next-36（日本語・スペイン語の
 - refactor の組 117 本：落ちたのは、手元では前から落ちる 4 本だけ（引数が要る 2 本、古いコミットが無い math3d、オーナーが決めた 2 件を含む chatgpt-review-221.cjs。check が使う .mjs の方は合格）。
 - 画面：phrases232 3、stray231 4、rateunit232 6、wordsfile232 6、scales231 34、textdot232 4、wordslang231 9。next-words-file と more-7l の新しい先端を合わせる前に：curfind232 31、curbig231 6、memkeys221 10。
 - 大きさ：core 518,730 バイト（上限 550,000、残り 31,270）、qalc-words.js 40,810（上限 45,000）。
+- **落ちる物が 2 つある（読みの組）**：tests/reading/own-angles.cjs と、それを使う cover.cjs。next-46 で起動の行が変わり、試験の道具が page を組み立てられず、中の比べが 1 つも動かない。QCalc実装6 が feature/next-words-file で直すと書いている（SOUDAN-231.md 12-28 03:54）。直ったら枠に入れて流し直す。読みの組のほかの試験は、この回では流していない。
 - 未実施：全体試験、実機、AAB。
