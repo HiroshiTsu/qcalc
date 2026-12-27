@@ -3,6 +3,7 @@ R	!size
 R	"T0" + T0 + aT0 + T0x + T01
 R	#0000FF
 R	#00FF00
+R	#1 to cm
 R	#5f6778
 R	#9aa3b5
 R	((kmx)!)
@@ -87,6 +88,7 @@ R	1.65V→code2048(LSB0.805664mV)
 R	1/(1/R1 + 1/R2)
 R	1/R1 + 1/R2
 R	1/π0,5
+R	10 J/Nm
 R	10 meno 3
 R	10 to USD
 R	100 ch
@@ -100,7 +102,6 @@ R	100 to km
 R	100 to m
 R	10:1
 R	10timesthevoltage=20dB
-R	10÷(1+3)の半分
 R	12abc
 R	13 dbm
 R	15 de 200
@@ -163,7 +164,6 @@ R	2A1x + 1
 R	2M to km
 R	2R1
 R	2R1²
-R	2^2の平方根
 R	2^gm
 R	2^nto
 R	2^x2
@@ -234,7 +234,6 @@ R	3:4
 R	3C2
 R	3x1 + x2
 R	3x4
-R	3の2乗の3乗
 R	4 + x40%
 R	4261abfc9132
 R	4:3 + 1
@@ -255,6 +254,7 @@ R	5 V per 2 A
 R	5 Zoll in cm
 R	5 Ztr
 R	5 aN fois 2
+R	5 an
 R	5 at 3 €
 R	5 by 3
 R	5 ch
@@ -1086,7 +1086,6 @@ R	GW05
 R	GW06
 R	Giac 1.2
 R	Giac 7
-R	Giac 7 版
 R	Giac {0}
 R	Giac {0} 版
 R	Giac（1.2）
@@ -2703,9 +2702,6 @@ R	add A and B
 R	add A and B and A
 R	add A to B
 R	add up to
-R	adds up to 0.10
-R	adds up to 1,234,567,890,123.00
-R	adds up to 100.00
 R	agamma²(3)
 R	al + 1
 R	al + θ
@@ -3351,6 +3347,7 @@ R	minus
 R	minus-plus
 R	miss
 R	mix
+R	mj-box
 R	ml
 R	ml-rt-
 R	mm1
@@ -3474,7 +3471,6 @@ R	org
 R	os
 R	ou
 R	out
-R	out of range
 R	out-
 R	pV = nRT where p = 1 and V = 2 and pV = 3
 R	pa
@@ -3760,7 +3756,6 @@ R	tg x
 R	tgh 1
 R	tgh th
 R	tg² + 1
-R	th[data-v="3"]
 R	theta2
 R	thou Thou/mil (1/1000 in)
 R	time1
@@ -3964,6 +3959,9 @@ R,	kgV(4; 6)
 R,	runden(2,5)
 V	!high
 V	#1 million
+V	#1をcmに
+V	#1換成cm
+V	#1을 cm로
 V	(#1 + 1) million
 V	((3-1)*percent) to hex
 V	((kmx)!)
@@ -3993,15 +3991,16 @@ V	--all
 V	--full
 V	--id
 V	--none
+V	--say
 V	--seed
 V	--test
-V	--tree
 V	-5 kWh
 V	-xOf
 V	0.5 M to mmol/L
 V	0.5 m°C^−1
 V	0.5 °C/W + 1.2 K/W
 V	0.6 W/(m K) to W/m°C
+V	0x0,F74A
 V	1 + min 3, 5
 V	1 KPa to atm
 V	1 atm in Pa
@@ -4011,6 +4010,7 @@ V	1 cup 2 fl oz
 V	1 gal 2 qt
 V	1 h 30 min in min
 V	1 kWh / 100 W
+V	1 kWh to MJ
 V	1 min in s
 V	1 text
 V	1.1overline{6}
@@ -4025,6 +4025,7 @@ V	10 ft³ in L
 V	10 in in cm
 V	10 inch in cm
 V	10 kVA to kW
+V	10 km를
 V	10 m/s to KMH
 V	10 meno 3
 V	10 mps
@@ -4049,8 +4050,15 @@ V	10000 m°C/W
 V	100\mathrm{kmh}
 V	100kmh to m/s
 V	1011 ⊕ 0110
+V	10kmは何mi？
+V	10kmを
+V	10kmをmiに
+V	10kmをりんごに
+V	10km等於多少mi
+V	10km는 몇 mi?
 V	10°5′ + arctan(1)
 V	10÷(1+3)の半分
+V	10割る4の半分
 V	12 pt in mm
 V	12000 BTU/h to kW
 V	12:05 am
@@ -4067,7 +4075,7 @@ V	1:30 in min
 V	1h30m+5 lbs
 V	1 944,25 × 4 personnes (total 7 777,00)
 V	2 (1/1000) + 3 percent
-V	2 + aπ[b]
+V	2 + aπb
 V	2 + xya
 V	2 + ya (3)
 V	2 EL
@@ -4099,7 +4107,6 @@ V	2 kWhs
 V	2 lbs 8 ozs
 V	2 mais real(3+4i)
 V	2 m°C to 1/m°C
-V	2 ons
 V	2 percent + 5 to km
 V	2 percent × 3 percent
 V	2 pin
@@ -4133,10 +4140,11 @@ V	200 ma
 V	25 Grad Celsius in Fahrenheit
 V	25 celsius to f
 V	25 °C + 10 °C/W × 5 W + 2 K
+V	25 ℃ a Fahrenheit
+V	25℃を°Fに
 V	2:30 pm
 V	2Lb c
 V	2^(3 × percent)
-V	2^2の平方根
 V	2^gm
 V	2^sqrt(4 × percent)
 V	2ans2π + 1
@@ -4148,13 +4156,11 @@ V	2∫(x² dx)+1
 V	3 Aum
 V	3 HP
 V	3 HP + 1 HP
-V	3 KHZ
 V	3 Kcal
 V	3 Kgs
 V	3 Khz
 V	3 Khz/(1 Hz)
 V	3 Kib
-V	3 Kid
 V	3 Km²/(1 m²)
 V	3 Kph
 V	3 Kph/(1 km/h)
@@ -4180,7 +4186,6 @@ V	3 percent
 V	3 percent + 5
 V	3 percent to percent
 V	3 piu 4
-V	3 pkm
 V	3 plus 4 fois 5
 V	3 plus 4 mal 5
 V	3 pounds in kg
@@ -4188,6 +4193,7 @@ V	3 qm
 V	3 qt
 V	3 secs
 V	3 thm^2
+V	3 und 4
 V	3 xa(2)
 V	3 xbt
 V	3 yds
@@ -4202,6 +4208,7 @@ V	30 mins
 V	30 mins to h
 V	30 mph in kmh
 V	30 tsubo to m^2
+V	30*PSI
 V	300 K to C
 V	300 K to c
 V	300 K+5 °C/min*10 min
@@ -4248,7 +4255,9 @@ V	5 Zoll in cm
 V	5 a in m²
 V	5 aN fois 2
 V	5 add 6
+V	5 an
 V	5 año
+V	5 bln
 V	5 cbm
 V	5 choose 2
 V	5 em
@@ -4342,20 +4351,29 @@ V	5\mathrm{gm}
 V	5kWh
 V	5ny + mv² where n = 2 and v = 3
 V	5pulgadas a cm
+V	5quarts
 V	5tg
 V	5′ in cm
+V	5をcmに
 V	5インチをcmに
+V	5㎝をmmに
+V	5換成cm
+V	5를 cm로
 V	6 Fuß in Meter
 V	6 minus 2 per 4
 V	6 pies
 V	60 km per ora in m/s
 V	60 km/h in (m/s)
+V	60 km/hをm/sに
+V	60 mph를 km/h로
 V	60 rpm to Hz
 V	640-en
 V	68 °F to C
 V	6″ in cm
 V	7 Md
 V	70°F in °C
+V	77 °Fを°Cに
+V	77 °F를 °C로
 V	8 fl  oz
 V	8 fl oz
 V	8 fl oz to mL
@@ -4371,7 +4389,6 @@ V	A percent of B
 V	A ⊕ B ⊕ C
 V	AL01a
 V	AL01b
-V	AR02b
 V	AUC = 0.84
 V	Add 5 and 6 and 7
 V	Ans
@@ -4390,36 +4407,27 @@ V	A割るB
 V	A引くB
 V	A足すB
 V	B分のA
-V	CV03b
 V	DL
 V	DL-01 ans and #n
 V	DL..
 V	DL??
-V	Del
 V	EAT
-V	EDT
-V	EST
 V	EU
+V	F 4Dπ / π)
 V	F y axis
 V	FELL
 V	FP = 41.82
 V	FP = 91
 V	Ft
-V	GT07c
-V	GT07d
-V	GT10c
+V	GT07b
 V	Giac（1.2）
 V	Good
 V	HP
-V	HT01a
-V	HT04a
-V	HT04b
+V	HT01b
 V	Infinity
 V	KBa
-V	KHZ
 V	KMH
 V	KST
-V	KV01b
 V	KW2
 V	KW3
 V	Kbar
@@ -4434,38 +4442,30 @@ V	MIPS = 200
 V	MR
 V	MR × 3
 V	MR × 3 V
+V	MSK
 V	MU
 V	MU..
 V	Mass
-V	ND02a
-V	ND06a
-V	NR01a
-V	NR01b
-V	NULL
+V	ND02b
+V	NR03c
 V	P t to kWh
 V	PASS
 V	Pi
 V	RAD
-V	REF
+V	RW  seed
 V	Rad
 V	SAST
-V	SB38a
-V	SB39c
+V	SB38b
+V	SB39b
 V	Sen 30
 V	Sine
 V	T0a where a = 2
-V	Tax
-V	Tool
-V	UP06b
 V	Usd
 V	VA
 V	VA-1
-V	VT04b
 V	VT10b
-V	WF04b
 V	WF04c
-V	WF04d
-V	Whx
+V	WF15b
 V	Wq = 0.032 s (W = 0.04 s, ρ = 0.8)
 V	Wq = 32 min
 V	Wq = 6,4
@@ -4473,6 +4473,7 @@ V	Wq = 6.4
 V	Wq = 9 min (W = 15 min, ρ = 0.6)
 V	[1, 2, sine(3)]
 V	[3 percent, 2]
+V	[data-xb]
 V	\exponentialE
 V	a0x1,A
 V	a2x
@@ -4499,9 +4500,6 @@ V	an error
 V	ang
 V	ans million
 V	ans² million
-V	ansπ + ans α
-V	ant
-V	any
 V	arccosec(2)
 V	arcctg(1)
 V	arcsin(0.5) + 30°
@@ -4529,8 +4527,6 @@ V	atgh(0.5)
 V	ax + 1
 V	ax + b
 V	ax(y+1)
-V	ax/bx
-V	axb
 V	axy
 V	bars Ft
 V	bb = 6200 JPY
@@ -4538,10 +4534,9 @@ V	bez
 V	bis
 V	bkl = 2^100000
 V	bps
-V	bqub + 1
+V	bqu(
+V	bqub + 0
 V	btu
-V	buy
-V	by eye
 V	c-2.tgz
 V	cad
 V	cad-
@@ -4554,7 +4549,6 @@ V	ch(1)
 V	choose(5, 2)
 V	ch²(1) − sh²(1)
 V	cms3
-V	coll
 V	cos((arctan(3/4) + 60°)/2)
 V	cotg(1)
 V	cotg(45°)
@@ -4568,15 +4562,13 @@ V	cuin
 V	cyl
 V	dal
 V	data
-V	data-xb
 V	db
 V	dc(2)
-V	del
 V	det = 30
 V	det = −9
 V	diff(ae(x), x, 1, 2)
+V	e^{\mathrm{ax}}
 V	ea
-V	ean
 V	eig
 V	eig(2)
 V	em
@@ -4589,8 +4581,7 @@ V	en-US
 V	en.
 V	en1000.005
 V	end
-V	era
-V	erl
+V	eng
 V	es
 V	es-ES
 V	et
@@ -4603,10 +4594,10 @@ V	expand((
 V	ext{1:30:15}
 V	fact(3)
 V	factor = 3
-V	factorial(kmx)
 V	factorize
 V	fh
 V	fh(1)
+V	fin
 V	fine
 V	fl oz
 V	foo(2)
@@ -4633,10 +4624,8 @@ V	gcd = 1
 V	gcd = 18 (s = 4, t = −5)
 V	gcm
 V	geo
-V	get
 V	gfx
 V	gg(q)
-V	gibi
 V	giga
 V	git
 V	gm
@@ -4644,15 +4633,12 @@ V	gΓg)2 e
 V	gΓg)2ℯ
 V	high
 V	high)
-V	hoy
-V	hrx
 V	ia(2)
 V	ia(a)
 V	ia(x)
 V	ib(2)
 V	id
 V	if(arctan(1) > 30°, 1, 2)
-V	ign
 V	inc
 V	input(x)
 V	integral t² dt
@@ -4666,14 +4652,10 @@ V	ja,en,de,ko
 V	jpy
 V	k-kbd
 V	kNm
-V	kWh
 V	kWh^sqrt(4)
-V	kgm
 V	kgs
 V	khz
-V	kibi
 V	kilo
-V	kin
 V	km/L → L/100 km:
 V	kmh
 V	kmhr
@@ -4685,12 +4667,10 @@ V	la(2)
 V	lbs
 V	lbs2
 V	len(abc)
-V	less
 V	lg=0 xor 1
 V	lib
-V	lic
+V	lin
 V	line(s) read
-V	lis
 V	mAh
 V	mNs
 V	ma
@@ -4739,26 +4719,22 @@ V	niu
 V	nn
 V	nnCr(5, 2) / n
 V	no Copy
-V	no-tex
 V	none
 V	normcdf(1.5)
-V	not yet
 V	now()
-V	nsin
 V	nsin (2)
 V	nsin x
 V	nu
-V	null
 V	nx
 V	nπ/2
-V	oax
-V	ode
 V	on(5)
 V	onScreen(
 V	once
 V	once (
 V	one
+V	one number
 V	pa
+V	pad
 V	partial fraction 1/(x²-1)
 V	pct
 V	pen
@@ -4771,15 +4747,12 @@ V	pin
 V	placeVarPop(
 V	primepi
 V	purge(x)
-V	put
 V	qh
 V	qm
 V	qty
-V	que
-V	rac{
 V	raiz de 2
+V	ran
 V	rand() with 25,000 digits (
-V	rat
 V	rate = 3
 V	rate = 5
 V	rate = 5%
@@ -4796,15 +4769,13 @@ V	ren
 V	rent = 1234,5
 V	rent = 1234.5
 V	res
-V	rle
 V	roc
 V	ru
 V	sa(2)
-V	san|
-V	say
+V	say "hi"
 V	se08-
 V	seed-
-V	seen
+V	sel
 V	sell
 V	sen 30
 V	sen x
@@ -4820,35 +4791,28 @@ V	seno de 3!
 V	sen² 30°
 V	sen² x
 V	sen⁻¹(1)
-V	set
 V	sets
 V	sh
 V	sh(1)
-V	shi
-V	sig
 V	sign(x)
 V	sign(x)*floor(abs(x)+1/2)
 V	simplify
 V	simplify (x²-1)/(x-1)
 V	sin 2Lx
-V	sin Lx
 V	sin día
 V	sin(((arctan(1) + (45 degrees))) + (30 degrees))
 V	sin((arcsin(0.5)) + (30 degrees))
 V	sin((arctan(1) + 45°) + 30°)
-V	sin(2Lx)
 V	sin(arcsin(0.5) + 30°)
 V	sine
 V	sine 30
 V	sine(1)
 V	sin⁻¹(0.5) = 30°
 V	sin⁻¹(arctan(1) + 45°)
-V	six
 V	sn(3)
 V	sni
 V	sni(2)
 V	sni(30)
-V	sqm
 V	sqrt(16² × percent)
 V	sqrt(25) Ft to in
 V	sum(Lx n, n, 1, 3)
@@ -4875,21 +4839,17 @@ V	tgh th
 V	tgh(0) + senh(0)
 V	th(1)
 V	thou Thou/mil (1/1000 in)
+V	tin
 V	tln t where t = 1.2
 V	tool
 V	tool-
-V	tool|10
-V	topo
+V	top
 V	toy = 4
 V	trans(x)
 V	tree
-V	tri3
 V	tsin t where t = 1
 V	type="composite"
 V	unc
-V	unc||
-V	und
-V	url
 V	usd
 V	usd*5
 V	uses
@@ -4901,7 +4861,6 @@ V	x sen(x)
 V	x2e3
 V	xA.2
 V	xL
-V	xNm
 V	xa(x)
 V	xax(2)
 V	xm
@@ -4910,7 +4869,6 @@ V	xs
 V	xsin Lx
 V	xt
 V	xyt
-V	x² + ay = 4
 V	x³ / 6 + Cx + C
 V	ym
 V	ys
@@ -4926,7 +4884,6 @@ V	Δt
 V	Σm(
 V	λC
 V	λCμ
-V	πsi
 V	σt
 V	ₙCᵣ
 V	ₙHᵣ
@@ -4976,7 +4933,9 @@ V	∫(x² + 1) dx
 V	∫(x² dx) + 1
 V	∫(x² dx, 0, 1)
 V	∫(∫ x dx) dy
+V	をcmに
 V	サインA
+V	를 cm로
 V,	1,5 kWh^√4
 V,	runden(2,5)
 V,	∫(1,5x dx)

@@ -130,10 +130,11 @@ export function localExpr(t: string, names: readonly string[] = []): string {
       else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return ''; else out += 'E' + power; }
     else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^')) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
     else if (x.k === 'post') { if (!ended(a) || (b && (b.v === '(' || b.k === 'num'))) return ''; // (2factorial(x), 2 cube 3)
-      const s = begins(i - 1), one = x.v[0] === '×' ? tight(s) : x.v[0] === '^' && /^(?:\^|[²³]$)/.test(a!.v); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3)
+      let s = begins(i - 1); const times = x.v[0] === '×', power = s > 1 && l[s - 1].v === '^' && !l[s - 1].local; if (!times && power) s = begins(s - 2);
+      const one = times ? tight(s) : /^[\^!]/.test(x.v) && (power || /^(?:\^|[²³]$)/.test(a!.v) || (a!.k === 'post' && a!.v[0] === '×')); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3, xの半分の2乗 (x/2)^2, x^3の2乗 (x^3)^2)
       if (one) open(s);
-      if (one && x.v[0] === '^') put(')', false);
-      put(x.v, false); if (one && x.v[0] !== '^') put(')', false); }
+      if (one && !times) put(')', false);
+      put(x.v, false); if (one && times) put(')', false); }
     else if (x.k === 'lead') { const times = x.v.endsWith('×'), e = operand(i + 1, times), one = times && tight(i); if (e < 0) return ''; if (x.v === '%') per.add(e); else put((one ? '(' : '') + x.v); if (one) shut.push(e); if (x.v.endsWith('(')) shut.push(e); } // (百分之15)
     else if (x.v === 'what') { if (i && !(glued && i === l.length - 1)) return ''; }
     else if (x.v === 'fold') { if (!a || a.k !== 'num' || !l[i - 2] || l[i - 2].v !== 'ofr') return ''; }

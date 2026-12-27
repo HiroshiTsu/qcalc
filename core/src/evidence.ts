@@ -314,7 +314,16 @@ export function lineOfVoice(said: string): string {
   each(ONE + '分の([\\d.]+|[a-z])', (a, b) => '(' + b + '/' + a + ')');
   s = s.replace(/時間/g, ' h ').replace(/(\d ?)分/g, '$1 min ').replace(/秒/g, ' s ').replace(/ドル/g, '$').replace(/ユーロ/g, '€');
   // (5の2乗, 9の平方根, 10の半分, 10の3倍, 1000円の3割引, 200の10%, 100の5分の3; 15% off 80, 20% of 50, half of 10)
-  each(ONE + 'の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? a + '^' + p : w ? (w === '!' ? a + '!' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? '-' : '×') + (k || pc || f) + ')'));
+  // (and on: 3の2乗の3乗 is of the 3の2乗. What was read is kept as one sign until all are, in kept)
+  const kept: string[] = [], KEPT = '([\uE100-\uE1FF]|(?:' + ONE.slice(1, -1) + ')(?:\\^(?:[\\d.]+|\\([^()]*\\)))?)';
+  for (let was = ''; was !== s && kept.length < 200;) {
+    was = s;
+    s = s.replace(new RegExp(KEPT + 'の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))'), (_, a: string, p?: string, w?: string, k?: string, pc?: string, off?: string, f?: string) => {
+      kept.push(p ? '(' + a + ')^' + p : w ? (w === '!' ? '(' + a + ')!' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? '-' : '×') + (k || pc || f) + ')');
+      return String.fromCharCode(0xE0FF + kept.length);
+    });
+  }
+  for (let n = kept.length; n > 0; n--) s = s.split(String.fromCharCode(0xE0FF + n)).join(kept[n - 1]);
   s = s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km squared is of the 5 km)
   each('([\\d.]+%) off ' + ONE, (p, a) => '(' + a + '-' + p + ')');
   return s.replace(/([%)]) of /g, '$1×');
