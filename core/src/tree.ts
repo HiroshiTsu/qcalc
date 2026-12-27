@@ -9,7 +9,7 @@ import type { Taking } from './functions.ts';
 import { badCut, gate, isStop } from './gate.ts';
 import type { Passed } from './gate.ts';
 import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, valuesThen, nameOf, ownTyped as typedName, decidedNames } from './vars.ts';
-import { EITHER, kiloOf, unitMeant, unitOf } from './spellings.ts';
+import { EITHER, eitherScale, kiloOf, unitMeant, unitOf } from './spellings.ts';
 import { ALIAS, degreesIn, functionOf, meaningOf, saidOf, isAlgebra, isKnownName, isKnownWord, isWhole, isForeign, isUnitWord } from './meaning.ts';
 import { runTogether } from './mixed.ts';
 import { has, argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
@@ -1707,12 +1707,14 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
         const call = from && from.k === 'call' && from.bare ? s.slice(from.a, from.b) : '', typed = s.slice(x.a, x.b) || x.name;
         refuse('word', /^[\p{L}\p{N}_]+$/u.test(call) && call.endsWith(typed) ? call : typed, '', '', x.b >= end);
       }
-      const either = has(EITHER, x.name) && !own(x.name) && !told;
+      const either = has(EITHER, x.name) && !own(x.name) && !told, scale = x.quoted || given.has(x.name) || own(x.name) ? null : eitherScale(s.slice(x.a, x.b));
+      const before = (n: number): string => s.slice(Math.max(0, x.a - n), x.a), numbered = (): string => (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0];
+      if (scale) { const n = numbered(), [one, two] = scale.map((u) => (n ? n.trim() + ' × ' : '') + u); refuse('bars', n + s.slice(x.a, x.b), one, two, x.b >= end); }
       if (x.as !== 'word' || x.quoted || given.has(x.name) || !/^[A-Za-zµμ_][\wµμ]+$/.test(x.name) || /^E\d+$/.test(x.name) || (!either && (knownCall(x.name) || ownRow(x.name) || (/^\D+$/.test(x.name) && isAlgebra(x.name, mine) && foreign(x.name, mine).length < 2 && !/^d[xyz]$/.test(x.name))))) return; // (E3 is 10³, the key ×10ⁿ alone; mab where m = 2, ea with a in the notes; at12 is a name)
-      const typed = s.slice(x.a, x.b), open = x.b >= end, before = (n: number): string => s.slice(Math.max(0, x.a - n), x.a);
+      const typed = s.slice(x.a, x.b), open = x.b >= end;
       // (written for two units: with the number before it, 5 Mb)
       if (typed === x.name && either) {
-        const n = (/(?<![\d.,])\d[\d.,]*(?:[eE][-+−]?\d+)?[ \u00a0]?$/.exec(before(60)) || [''])[0], [one, two] = EITHER[typed].map((u) => (/^10\^/.test(u) && n ? n.trim() + ' × ' : n) + u.replace('*', '·'));
+        const n = numbered(), [one, two] = EITHER[typed].map((u) => (/^10\^/.test(u) && n ? n.trim() + ' × ' : n) + u.replace('*', '·'));
         refuse('bars', n + typed, one, two, open);
       }
       // (two letters beside x, y, z or a letter with a value: abx, mgx, xcm. It was attobits, milligrams and centimetres times x, whatever was meant)

@@ -34,6 +34,11 @@ export const MADE: ReadonlyMap<string, string> = Object.freeze(new Map('m/s mps|
 export const EITHER: Readonly<Record<string, readonly [string, string]>> = Object.freeze({ kb: ['kB', 'kbit'], Kb: ['kB', 'kbit'], mb: ['MB', 'mbar'], Mb: ['MB', 'Mbit'], Gb: ['GB', 'Gbit'], KBPS: ['kB/s', 'kbit/s'], MBPS: ['MB/s', 'Mbit/s'], fps: ['ft/s', '1/s'], mpa: ['MPa', 'mPa'], mw: ['MW', 'mW'], mj: ['MJ', 'mJ'], kn: ['kN', 'knot'], NM: ['N*m', 'nmi'], Mio: ['million', 'MiB'], Cm: ['cm', 'C*m'], ct: ['carat', 'cent'], cts: ['carat', 'cent'], grad: ['deg', 'gra'], Grad: ['deg', 'gra'], Sek: ['s', 'SEK'], pie: ['ft', 'π*e'],
   // (U-03) sek and mnt were money, TL teralitres, mt millitonnes, gr grains and mil a thousandth of an inch, whatever the language; a German Billion is 10¹²
   sek: ['s', 'SEK'], mnt: ['min', 'MNT'], TL: ['tsp', 'TRY'], mt: ['m', 't'], gr: ['g', 'grain'], mil: ['thousand', 'thou'], ch: ['PS', 'chain'], Billion: ['10^9', '10^12'], Trillion: ['10^12', '10^18'] });
+let long = false; // (the language that is chosen counts in Milliarden: its Billion is 10¹²)
+/** Called with the words of the language that is chosen (localwords.ts). */
+export const longScale = (on: boolean): void => { long = on; };
+/** billion and trillion, spelt as in English, where they are 10¹² and 10¹⁸ (decided 12-27: 2 billion was 2×10⁹ in 2.3.0 and then 2×10¹², both without a word): the two values, to be asked; null: one reading. */
+export const eitherScale = (w: string): readonly [string, string] | null => { const m = long && /^(b|tr)illions?$/i.exec(w); return m ? (m[1].toLowerCase() === 'b' ? EITHER.Billion : EITHER.Trillion) : null; };
 /** The unit meant by a word that is no sign of it, '' when it is none of these. */
 export const meantBy = (w: string): string => (w in EITHER ? '' : unitOf(w) || MEANT.get(w) || '');
 /** A unit written otherwise (its square and cube too, 5 mtr2), by what is after it: in kmh⁻¹ and kmh^-1, km h⁻¹ written together, the power is that of the hour. */

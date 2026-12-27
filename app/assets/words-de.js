@@ -13,5 +13,6 @@
     + 'sekunde,sekunden=s|minute,minuten=min|stunde,stunden=h|tag,tage,tagen=day|woche,wochen=week|monat,monate,monaten=month|jahr,jahre,jahren=year|millisekunde,millisekunden=ms|'
     + 'hektar=ha|grad=deg|grad celsius,celsius=°C|grad fahrenheit,fahrenheit=°F|'
     + 'kilowatt=kW|kilowattstunde,kilowattstunden=kWh|kalorie,kalorien=cal|kilokalorie,kilokalorien=kcal|dollar=USD|euro,euros=EUR|pfund sterling=GBP|yen=JPY|'
-    + 'tausend=thousand|million,millionen=million|milliarde,milliarden=billion|billion,billionen=trillion|dutzend=dozen'
+    + 'tausend=thousand|million,millionen=million|milliarde,milliarden=billion|billionen=trillion|dutzend=dozen',
+  long: true
 };
