@@ -192,7 +192,7 @@ function differ(o, n) {
 }
 
 // ---------------------------------------------------------------- the same with other settings
-const ANGLE = /sin|cos|tan|sec|csc|cot|cis|arg|atan|∠|°|deg|rad|gra|turn|integr|∫|diff|limit|lim|sum|∑|Σ|product|∏|polar|angle|hypot|fresnel|solve|plot|exp|e\^|i\b|ⅈ|√|sqrt|\^|ln|log|gon/i;
+const ANGLE = /sin|cos|tan|sec|csc|cot|cis|arg|atan|∠|°|deg|rad|gra|turn|integr|∫|diff|limit|lim|sum|∑|Σ|product|∏|polar|angle|hypot|fresnel|solve|plot|exp|e\^|i\b|ⅈ|√|sqrt|\^|ln|log|gon|sen|\ba?tg(?!h)/i; // (sen, tg: sin and tan since 2.3.1; looked at by hand, 12-27: sen 30 is 1/2 with degrees, tg 2 0.0349…, Sen 30 0.4539… with gradians)
 // a number shown in base 2, 8, 16 (1111 1011 is −5), as a number; null when it is none
 function based(t, base) {
   t = plain(String(t).replace(/ {2}\{.*$/, '').split(/ [≈=] /).pop()).replace(/^[≈=]/, '').replace(/−/g, '-');
