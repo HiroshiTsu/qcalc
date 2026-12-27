@@ -32,6 +32,11 @@ const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.en
     for (const t of ['70 kg to N', '3 lm to lx']) { const r = await B.calc(t); C.check('TN08', 'base ' + base + ', ' + t + ': none, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
     await B.ctx.close();
   }
+  // "Always exact": the engine tells no dimension of a unit with π in it (pc, Oe, rpm), and each of these was refused as another quantity
+  { const X = await lib.open(browser, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: { natural: false, auto_rates: false, numfmt: 'dot', approx: 'exact' } } });
+    for (const [t, a] of [['60 rpm to Hz', '1 Hz'], ['60 Hz to rpm', '3600 rpm'], ['3 pc to km', 'km'], ['5 oersted to A/m', 'π'], ['3 u to kg', '4.98161721 × 10⁻²⁷'], ['3 Ry to J', '6.5396170833 × 10⁻¹⁸'], ['3 q_P to C', '√(α)'], ['5 km to m', '5000 m']]) { const r = await X.calc(t); C.check('TN10', 'always exact, ' + t + ': ' + a, r.added === 1 && r.shown.replace(/[,\u202f]|(?<=\d) (?=\d)/g, '').includes(a), [r.shown, r.msg.slice(0, 120)]); }
+    for (const t of ['5 pc to kg', '60 rpm to Bq']) { const r = await X.calc(t); C.check('TN10', 'always exact, ' + t + ': none, and why', r.added === 0 && /is a unit of another quantity/.test(r.msg), [r.shown, r.msg.slice(0, 120)]); }
+    await X.ctx.close(); }
   C.check('TN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
 })();
