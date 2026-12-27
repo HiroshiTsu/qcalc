@@ -83,7 +83,7 @@
     "t.too-large.5e3304": "Trop grand : {0}",
     "t.critical-paths.9c2de5": "chemins critiques ({0}) : {1}",
     "t.three-point-estimates-the.83295a": "Estimation à trois points : les jours attendus (a + 4m + b) / 6. L’écart type de chaque chemin critique est dans le résultat ; avec le plus grand, σ = {0} jours, environ 95 % : {1} ± {2}",
-    "t.these-values-give-no-number.92bc43": "Ces valeurs ne donnent pas de nombre comme résultat (il serait infini ou non numérique : une division par 0, ou trop grande en cours de route). Vérifiez les valeurs.",
+    "t.these-values-give-no-number.92bc43": "Ces valeurs ne donnent pas de nombre comme résultat (il serait infini ou ne serait pas un nombre : une division par 0, ou une valeur trop grande en cours de calcul). Vérifiez les valeurs.",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.more-than-10-lines-at-once.601c55": "Plus de 10 lignes à la fois est une fonctionnalité de QCalc Pro (jusqu’à 10 lignes, c’est gratuit)",
     "t.a-port-is-0-to-65535.294e96": "Un port va de 0 à 65535 : {0}",
