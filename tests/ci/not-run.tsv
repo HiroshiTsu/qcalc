@@ -40,7 +40,7 @@ tests/reading/whole-words.cjs	Two engines beside each other over every text, ove
 tests/reading/written-names.cjs	Has differences that wait for a decision (choose, a prefix before kgf m, Th; MN-2, 2.3.2); then a step of the job reading
 tests/refactor/expr-values.py	Works out the rows that tests/ui/test-exprrows220.js writes to a file, with an engine given to it: by hand when these expressions change
 tests/refactor/i18n-ids.cjs	Compares two checkouts, before and after core/tools/i18n-ids.mjs: a tool for such a move
-tests/refactor/math3d.cjs	Compares with the commit before math3d.js was made (99d4fe82), which is on no branch any more: done on 12-12
+tests/refactor/math3d.cjs	Compares with the commit before math3d.js was made (12-12), which the shallow checkouts do not have: done then
 tests/refactor/qc-num.cjs	Compares the functions moved into qc-num.js with the commit before (12-19), not in the shallow checkout of the CI: done then, 3 passed again on 12-28
 tests/release/aab-check.py	With aab-make.sh
 tests/release/aab-make.sh	Makes the AAB twice (Gradle and the Android SDK): by hand for a release

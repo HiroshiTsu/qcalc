@@ -5,8 +5,8 @@ const fs = require('fs'), path = require('path');
 const FILE = path.join(__dirname, '..', 'ci', 'min-checks.tsv'), ROOT = path.join(__dirname, '..', '..');
 const SUMS = [/\b(\d+) passed, (\d+) failed\b/, /\bpassed (\d+),? failed (\d+)\b/, /\b(\d+) pass(?:es)?, (\d+) fail\b/];
 // (the scripts beside the engine end with a line of JSON, or a sentence, that says how many they compared: the first of these names it has. tests/ci/checks.py has the same list)
-const NAMES = ['checks', 'compared', 'checked', 'asked', 'cases', 'steps', 'texts', 'expressions', 'requests', 'tests', 'answers', 'looked', 'patterns', 'names', 'symbols', 'languages', 'examples', 'read', 'typed', 'rows', 'units', 'made', 'found'];
-const SAID = [/\b\d+\/(\d+) (?:ok|right|correct)\b/, /^refcheck \w+: (\d+) cases\b/, /\b(\d+) (?:looked at|lines read|translated texts)\b/, /^(?:#|ℹ) pass (\d+)$/];
+const NAMES = ['checks', 'compared', 'checked', 'asked', 'cases', 'steps', 'texts', 'expressions', 'requests', 'tests', 'answers', 'looked', 'patterns', 'names', 'symbols', 'languages', 'examples', 'read', 'typed', 'rows', 'units', 'made', 'found', 'right', 'mutants'];
+const SAID = [/\b\d+\/(\d+) (?:ok|right|correct)\b/, /^(?:refcheck \w+: )?(\d+) cases\b/, /\b(\d+) (?:looked at|lines read|translated texts)\b/, /^(?:#|ℹ) pass (\d+)$/];
 const ROW = /\| ok \|$|^[A-Z]\w* \{"pass":true\b/; // (a line of a table, or of check6-strict.cjs, that passed)
 const inJson = (l) => { if (l[0] !== '{') return 0; try { const j = JSON.parse(l), n = (v) => (typeof v === 'number' ? v : v && typeof v === 'object' && !Array.isArray(v) ? Object.values(v).reduce((s, x) => s + (typeof x === 'number' ? x : 0), 0) : 0); return n(j[NAMES.find((k) => n(j[k]))]) || n(j.passed) + n(j.failed); } catch (e) { return 0; } };
 /** Text in pieces → { checked, skipped, unknownFails }: the lines PASS, FAIL and SKIP, or the sums "N passed, M failed" where those are more; else what a script says it compared. */
