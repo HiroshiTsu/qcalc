@@ -43,6 +43,7 @@ const NOTICES = [
   ['D-189: turned into another quantity by a known relation: said', 'new', /was turned into .*a unit of another quantity/],
   ['a letter taken for a unit is said', 'both', /was taken as the unit/],
   ['a name given by where that is not in the expression', 'new', /^Original value .* was not found/],
+  ['D-197: a whole number beside a fraction, 1 (1/2), is the product: said', 'new', /^Worked out as .*\(a whole number and a fraction: /],
   ['the rates, when money is in the answer', 'both', /exchange rates|since the exchange/],
   ['how 2k and E3 were read', 'both', /was read as 1\d*|interpreted as 10\^/],
   ['3! ! is 3!!, and what !! is is said', 'new', /double factorial/],

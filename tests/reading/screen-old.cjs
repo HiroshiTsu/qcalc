@@ -119,7 +119,9 @@ if (require.main === module) (async () => {
       const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || (/ or /.test(String(b.raw)) && sameValue(bag(last(x)), bag(last(y)))) || await zero(x, y);
       // the screen and the functions in Node
       if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
-        if (!await same(b.raw, node.raw)) bad.push('Node: ' + node.text);
+        // (an antiderivative is shown in its exact form only, page/app/0100 fixIntegral, as in 2.2.0 and 2.3.0; the functions in Node give the decimals too: its exact form is what is compared)
+        const exact = (x) => bare(x).split(' ≈ ')[0].trim(), form = N.P.dot.core.answer.withConstant(String(b.raw)) && !String(b.raw).includes('≈') && exact(b.raw) === exact(node.raw);
+        if (!form && !await same(b.raw, node.raw)) bad.push('Node: ' + node.text);
         if (node.next && !/\{Division by zero/.test(node.next) && /* (an answer over 0 has no value to compare: β² / (2 × 0) + C) */ !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
         if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(WIDE, ''), node.mem.replace(WIDE, ''))) bad.push('Node: MR × 3 ' + node.mem);
         // the screen with itself: ans is #n, the line edited and not changed is the same, the memory takes the value
