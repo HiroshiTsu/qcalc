@@ -8588,8 +8588,10 @@
     // (F7-5: a tool that does not say in which base its number is shows it as it is set, or with decimals: it is another number only where it is one in both. With base 2, π r² ≈ 1.00111 was not kept)
     let agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
     if (agrees === false && !x.base && now.base && String(now.base) !== '10') agrees = await sameAsShown(input, text, now.base);
-    if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
-    return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
+    // (GE-2: an approximate value with a unit, 28.274333882308139146 m², is no more exact than one without: kept as exact, #1 × 2 was "= 56.548667764616278292 m²")
+    const val = input ? QalcCore.value.ofRow({ input, approx: !!(r && r.approx), expr: x.ask }) : null, whole = !val || val.exact;
+    if (x.near) return { agrees, input: agrees ? input : '', asked: true, base: 10, rounded: false, exact: whole, dec: false };
+    return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && whole, dec: !!approxDecimal(input, true) };
   }
   // whether (true, false; null: it cannot be told) the number shown (the last of "= 9π/100 m² ≈ 0.282743 m²"; the words in brackets after it left out) is the value, to a unit of its last digit
   // base: that of the number shown (2: the notes with the settings in base 2: √2 is 1.0110…, and was refused as another number than 1.4142; T-23)
