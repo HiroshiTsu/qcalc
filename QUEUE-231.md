@@ -34,7 +34,7 @@
 | 12 | 学校の書き方 `sen`・`tg`・`cotg`・`arcsen`・`arctg`（es・pt・it・fr）を sin・tan・cot・arcsin・arctan と読む | QCalc実装（14:30、枝 feature/next-12） |
 | 13 | `now to JST`。国で意味が分かれる CST・IST の扱いも | QCalc実装（14:30、枝 feature/next-12） |
 | 14 | es-419 の「値段：割引と税」の早押しの税率（今は 21・10・4 = スペインの物） | QCalc実装2（14:37、枝 feature/next-14） |
-| 15 | スイス・カナダなどの `Cent`・`cents` | |
+| 15 | スイス・カナダなどの `Cent`・`cents` | QCalc実装7（14:39、枝 feature/next-15） |
 | 16 | RT-3（10⁻⁵⁰⁰⁰ より小さい近似値の終わりの桁） | |
 | 17 | 同梱の為替レートを新しくする手順（リリースのたびに。今は 9 月 28 日の物。`.so` が変わるので次の版で） | **済（QCalc実装、feature/next-17 = 4c811850）**。`.so` を変えずに済む形にした |
 | 18 | 計算メモの表で、数と % がまざる列の合計・平均（LT-1、fix-last-2-231.md） | QCalc実装2（14 の後、枝 feature/next-14） |
