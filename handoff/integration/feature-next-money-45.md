@@ -31,4 +31,4 @@
 
 ## 流した試験（画面、8842、本物のエンジン）
 
-npm test 688 件、moneykept231 11、pasteanswer231 7、priceper231 4、copythird231 9、gate231 5、pastegate231 60、fraction231 31、goeson230 2。どれも不合格 0。targetnote231 130。2.3.0 との 858 項目の比べは、ja・de は合わせた後の途中の形、es は合わせる前の形で流した。GitHub の全体試験と実機は流していない。
+npm test 688 件、moneykept231 11、pasteanswer231 7、priceper231 4、copythird231 9、gate231 5、pastegate231 60、fraction231 31、goeson230 2。どれも不合格 0。targetnote231 130。feature/next-mk2 = d1d898e6（MK-2、実装3）も合わせ、その後に memwidth232 5、keptgate231 13 と、上のうち targetnote231・pastegate231 のほかを流し直した。2.3.0 との 858 項目の比べは、ja・de は合わせた後の途中の形、es は合わせる前の形で流した。GitHub の全体試験と実機は流していない。
