@@ -311,13 +311,15 @@ export function lineOfVoice(said: string): string {
   }
   // (3 cubed squared, 2^3 squared: of all before it; 4 divided by half of 4: by the 2. What was read is kept as one sign until all are; what is in brackets first)
   const kept: string[] = [], KEPT = '([\uE100-\uE1FF]|(?:' + ONE.slice(1, -1).replace('[^()]*', '(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]', '|(?<![a-z])[a-z]') + ')(?:\\^(?:[\\d.]+|\\([^()]*\\)))?!?)';
-  const on = (r: string, by: (...a: string[]) => string, first = true): void => {
-    for (let was = ''; was !== s && kept.length < 200;) { was = s; s = s.replace(new RegExp(first ? KEPT + r : r + KEPT), (_, ...a: string[]) => { kept.push(by(...a)); return String.fromCharCode(0xE0FF + kept.length); }); }
+  const on = (r: string, by: (...a: string[]) => string, first = true, then = ''): void => {
+    for (let was = ''; was !== s && kept.length < 200;) { was = s; s = s.replace(new RegExp((first ? KEPT + r : r + KEPT) + then), (_, ...a: string[]) => { kept.push(by(...a)); return String.fromCharCode(0xE0FF + kept.length); }); }
   };
   s = s.replace(/(?<![a-z])pi(?![a-z])/g, 'π').replace(/ ?degrees?(?![a-z])/g, '°').replace(/ ?per ?cent(?![a-z])/g, '%');
   for (let n = 0; n < 5; n++) { // ((half of 7) cubed: the powers, then of, and again for what was in brackets)
   on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')');
-  on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )', (p, a) => '(' + p + '×' + a + ')', false);
+  // (the last of first, 20% of half of 200 is of the 100, and not before the power of what it is of: half of (half of 5) cubed)
+  on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )', (p, a) => '(' + p + '×' + a + ')', false, '(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');
+  on('(?:the )?(cube|square) root of ', (w, a) => (w === 'cube' ? '∛(' : '√(') + a + ')', false, '(?=\\))');
   }
   for (const [r, to] of WORDS_OF) s = s.replace(r, to);
   s = s.replace(/ +/g, ' ').replace(/ (?=[の%°!])/g, '');
