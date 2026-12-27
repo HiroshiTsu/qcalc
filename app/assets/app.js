@@ -34706,7 +34706,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function sigRound(x, n, trim) {
     const far = QC.fn.farNumber(x, n, trim);
     if (far) return decSign(far.m).replace(/^-/, '−') + ' × 10' + supNum(far.e);
-    if (typeof x === 'string') x = QC.fn.near(x);
+    // ((fix/more-7b-231) rounded on the decimal, half away from 0: 0.175 with 2 digits was 0.17, as its number in JavaScript is a hair below, and 0.125 was 0.13)
+    if (typeof x === 'string') x = QC.fn.near(QalcCore.numbers.sigText(x.replace(/−/g, '-'), n));
     if (!isFinite(x)) return '';
     if (x === 0) return '0';
     const t = Number(x).toPrecision(n), m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
