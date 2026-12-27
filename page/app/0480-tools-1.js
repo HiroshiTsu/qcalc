@@ -18,7 +18,7 @@
       () => openProgKeys()],
     // 1.12.0 (C4): statistics
     // 1.12.0 (D5): calculation notes (the tool is free; more memos and saving them: the gate 'notes')
-    ['memo', 'data', '📝', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), tr('t.a-calculation-on-each-line.4752f6', 'A calculation on each line with its result; names, totals, units and currencies', '1 行ずつ計算して結果を右に。名前・合計・単位・通貨も'),
+    ['memo', 'data', '📝', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), tr('t.a-calculation-on-each-line.4752f6', 'A calculation on each line with its result; names, totals, units and currencies', '1 行ずつ計算し、結果を右に表示。名前・合計・単位・通貨も使えます'),
       'notes memo notepad calculation sheet lines budget total sum variables names list 計算メモ メモ 計算 合計 名前 変数 家計 予算 一覧 めも けいさん Notizen Rechenblatt Summe notas cálculo suma notes calcul somme 계산 메모 합계 計算筆記 備忘 總計 appunti note somma anotações soma notas catatan hitungan jumlah',
       () => openNotesTool()],
     ['stats', 'data', '📊', tr('t.statistics.2086b2', 'Statistics', '統計'), tr('t.mean-standard-deviation.462824', 'Mean, standard deviation, histogram; regression; probability distributions', '平均・標準偏差・ヒストグラム、回帰、確率分布'),
@@ -100,14 +100,14 @@
       'profile solid revolution turned part shaft vase pot cup capacity weight lathe pottery shrinkage 輪郭 回転体 旋盤 軸 段付き 花瓶 壺 コップ 器 容量 重さ 陶芸 収縮 りんかく Profil Drehteil Welle Vase Topf Volumen Gewicht Töpfern Schwindung perfil pieza torneada eje jarrón vasija capacidad peso cerámica contracción profil pièce tournée arbre vase pot capacité poids poterie retrait 윤곽 회전체 선반 축 꽃병 도자기 용량 무게 수축 輪廓 旋轉體 車床 軸 花瓶 陶藝 容量 重量 收縮 profilo pezzo tornito albero vaso perfil peça torneada eixo profil benda bubut poros vas',
       () => openProfileTool()],
     // ((2.0.0, group 2, item 10) a ruler and a protractor on the screen, set with a coin (free)
-    ['ruler', 'geo', '📏', tr('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), tr('t.set-once-with-a-coin-measure.674ad9', 'Set once with a coin; measure a length or an angle and use it in Shapes, tanks, the notes or the history', '硬貨で一度合わせて、長さや角度を測り、図形・容器・メモ・履歴で使う'),
+    ['ruler', 'geo', '📏', tr('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), tr('t.set-once-with-a-coin-measure.674ad9', 'Set once with a coin; measure a length or an angle and use it in Shapes, tanks, the notes or the history', '硬貨で一度大きさを合わせれば、長さや角度を測って、図形・容器・メモ・履歴で使えます'),
       'ruler protractor screen measure length angle mm cm inch coin calibrate on screen tape measure scale 定規 ものさし 分度器 画面 測る 長さ 角度 ミリ センチ インチ 硬貨 1円玉 合わせる じょうぎ ぶんどき Lineal Winkelmesser Bildschirm messen regla transportador pantalla règle rapporteur écran 자 각도기 화면 尺 量角器 螢幕 righello goniometro schermo régua transferidor tela penggaris busur derajat layar',
       () => openIT('ruler')],
     ['area2d', 'geo', '📈', tr('t.area-and-length-in-a-graph.7ad0f3', 'Area and length in a graph', 'グラフの面積・長さ'), tr('t.area-between-curves-and-the.e371c0', 'Area between curves and the length of a curve', '曲線の間の面積、曲線の長さ'),
       'area integral between curves length curve graph 面積 積分 曲線 長さ めんせき Fläche Integral Kurvenlänge área integral longitud de curva gráfica gráfico aire intégrale longueur 넓이 적분 곡선 길이 面積 積分 曲線 長度 area integrale tra curve lunghezza área entre curvas comprimento luas integral kurva panjang',
       () => openAreaTool()],
     // 1.18.0 (②): physics formulas (free; your own formulas saved: the key physics_own)
-    ['physics', 'learn', '⚛', tr('t.physics-formulas.bb972f', 'Physics formulas', '物理の公式'), tr('t.46-formulas-the-quantity-you.c4c075', '46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を、単位と確かめつきで'),
+    ['physics', 'learn', '⚛', tr('t.physics-formulas.bb972f', 'Physics formulas', '物理の公式'), tr('t.46-formulas-the-quantity-you.c4c075', '46 formulas: the quantity you want from the others, with units and checks', '46 の公式：分かっている値から知りたい量を求めます。単位つきで、検算もします'),
       'physics formula formulas mechanics velocity acceleration force energy work power momentum pendulum gravity gas heat wave frequency refraction doppler lens ohm voltage current resistance capacitor coulomb lorentz photon 物理 公式 力学 速度 加速度 力 運動方程式 エネルギー 仕事 仕事率 運動量 振り子 万有引力 気体 熱量 波 振動数 屈折 ドップラー レンズ オーム 電圧 電流 抵抗 コンデンサー クーロン ローレンツ 光子 ぶつり こうしき Physik Formel Kraft Energie física fórmula fuerza energía fricción rozamiento capacitor condensador voltaje tensión physique formule force énergie 물리 공식 힘 에너지 物理 公式 力 能量 fisica formula forza energia tensione resistenza física fórmula força tensão resistência fisika rumus gaya energi tegangan hambatan',
       () => openPhysicsTool()],
     // 1.18.0 (⑤): practice problems (free; printing them for a class: the key practice_print)
@@ -617,7 +617,7 @@
       tr('t.a-constant-force-is-the.d5553c', 'A constant force; θ is the angle between the force and the motion', '力が一定。θ は力と移動の向きのなす角'), tr('t.a-force-at-right-angles-to.91ff42', 'A force at right angles to the motion does no work (cos 90° = 0)', '移動に垂直な力は仕事をしません（cos 90° = 0）'), { F: '10', x: '5', th: '60', W: '25' }],
     ['kinetic', 'mech', tr('t.kinetic-energy.732827', 'Kinetic energy', '運動エネルギー'), 'K = ½mv²', [['K', 'K', 'K', 'J'], ['m', 'm', 'm', 'kg'], ['v', 'v', 'v', 'm/s']],
       { K: ['K = ½mv²', '{m}*{v}^2/2'], m: ['m = 2K / v²', '2*{K}/{v}^2'], v: ['v = √(2K / m)', 'sqrt(2*{K}/{m})'] },
-      tr('t.speeds-much-less-than-light.af94c4', 'Speeds much less than light', '光より十分遅いとき'), tr('t.twice-the-speed-is-four.4837fd', 'Twice the speed is four times the energy', '速さが 2 倍でエネルギーは 4 倍'), { m: '2', v: '3', K: '9' }],
+      tr('t.speeds-much-less-than-light.af94c4', 'Speeds much less than light', '光より十分遅いとき'), tr('t.twice-the-speed-is-four.4837fd', 'Twice the speed is four times the energy', '速さが 2 倍になると、エネルギーは 4 倍'), { m: '2', v: '3', K: '9' }],
     ['potential', 'mech', tr('t.gravitational-potential.e54755', 'Gravitational potential energy', '重力による位置エネルギー'), 'U = mgh', [['U', 'U', 'U', 'J'], ['m', 'm', 'm', 'kg'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['h', 'h', 'h', 'm']],
       { U: ['U = mgh', '{m}*{g}*{h}'], m: ['m = U / (gh)', '{U}/({g}*{h})'], g: ['g = U / (mh)', '{U}/({m}*{h})'], h: ['h = U / (mg)', '{U}/({m}*{g})'] },
       tr('t.near-the-surface-of-the.0f7355', 'Near the surface of the Earth; h from the level you choose as 0', '地表の近く。h は基準に選んだ高さから'), tr('t.the-level-of-h-0-can-be.974355', 'The level of h = 0 can be chosen; only differences of U matter', 'h = 0 の高さは選べます。意味があるのは U の差'), { m: '2', h: '5', U: '98' }],
@@ -692,7 +692,7 @@
       tr('t.direct-current-or-effective.3e4b88', 'Direct current (or effective values of alternating current with a resistor)', '直流（交流で抵抗なら実効値）'), tr('t.energy-is-power-time-1-kwh-3.e8182f', 'Energy is power × time: 1 kWh = 3.6 × 10⁶ J', 'エネルギーは電力 × 時間：1 kWh = 3.6 × 10⁶ J'), { V: '100', I: '2', P: '200' }],
     ['joule', 'em', tr('t.power-in-a-resistor.18482d', 'Power in a resistor', '抵抗での電力（ジュール熱）'), 'P = RI²', [['P', 'P', 'Pe', 'W'], ['R', 'R', 'R', 'Ω'], ['I', 'I', 'I', 'A']],
       { P: ['P = RI²', '{R}*{I}^2'], R: ['R = P / I²', '{P}/{I}^2'], I: ['I = √(P / R)', 'sqrt({P}/{R})'] },
-      tr('t.a-resistor-also-p-v-r.1654be', 'A resistor; also P = V² / R', '抵抗。P = V² / R とも書けます'), tr('t.twice-the-current-is-four.70fb64', 'Twice the current is four times the heat', '電流が 2 倍で熱は 4 倍'), { R: '10', I: '2', P: '40' }],
+      tr('t.a-resistor-also-p-v-r.1654be', 'A resistor; also P = V² / R', '抵抗。P = V² / R とも書けます'), tr('t.twice-the-current-is-four.70fb64', 'Twice the current is four times the heat', '電流が 2 倍になると、発熱は 4 倍'), { R: '10', I: '2', P: '40' }],
     ['resistivity', 'em', tr('t.resistance-of-a-wire.30bd56', 'Resistance of a wire', '導線の抵抗'), 'R = ρL / S', [['R', 'R', 'R', 'Ω'], ['rho', 'ρ', 'rho', 'Ω*m'], ['L', 'L', 'Lw', 'm'], ['S', 'S', 'S', 'm^2']],
       { R: ['R = ρL / S', '{rho}*{L}/{S}'], rho: ['ρ = RS / L', '{R}*{S}/{L}'], L: ['L = RS / ρ', '{R}*{S}/{rho}'], S: ['S = ρL / R', '{rho}*{L}/{R}'] },
       tr('t.a-uniform-wire-copper-1-7-10.8f0e23', 'A uniform wire; copper: ρ ≈ 1.7 × 10⁻⁸ Ω·m', '太さが一様な導線。銅は ρ ≈ 1.7 × 10⁻⁸ Ω·m'), tr('t.mm-to-m-1-mm-10-m.b15613', 'mm² to m²: 1 mm² = 10⁻⁶ m²', 'mm² と m² の換算：1 mm² = 10⁻⁶ m²'), { rho: '1.7E-8', L: '10', S: '1 mm^2', R: '0.17' }],
@@ -980,8 +980,8 @@
         const q = res.got ? quantityName(res.got) : '';
         const sameUnit = res.unit && res.got && dimText(res.got) === (res.pr.unit || unitShow(res.unit));
         row(tr('t.units.127482 (CAD)', 'Units', '単位の確かめ'), res.okUnit ? '✓ ' + (res.unit ? (res.pr.unit || unitShow(res.unit)) + (res.got && !sameUnit ? ' = ' + dimText(res.got) : '') + (q ? tr('t.x.d21048', ' (', '（') + q + tr('t.x.e7064f', ')', '）') : '') : tr('t.no-unit.2d85d8', 'no unit', '単位なし'))
-          : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入れた値の単位からは、この量になりません。単位を確かめてください'), res.okUnit ? 'phys-ok' : 'phys-bad');
-        if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入れた値の単位を確かめてください（この量になりません）');
+          : '✗ ' + tr('t.the-units-of-the-values-do.a2527d', 'the units of the values do not give this quantity: check them', '入力した値の単位では、この量を計算できません。単位を確認してください'), res.okUnit ? 'phys-ok' : 'phys-bad');
+        if (!res.okUnit) msg.textContent = tr('t.check-the-units-of-the.84717e', 'Check the units of the values: they do not give this quantity', '入力した値の単位を確認してください（この量を計算できません）');
         row(tr('t.not-rounded.8e61fe', 'Not rounded', '丸める前'), (res.pr.approx ? '≈ ' : '= ') + sigRound(res.pr.dec, 15, true) + unitShown);
         if (res.assumed.length) row(tr('t.taken-in-the-units-shown.cd6c9b', 'Taken in the units shown', '単位を補ったもの'), res.assumed.join(tr('t.x.d3bc9a', ', ', '、')));
         // ((1.18.0, 11-30 06:43) the same calculation in the input field at once (units after the numbers, "to" for the unit of the answer)

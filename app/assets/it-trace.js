@@ -421,7 +421,7 @@
         if (r.steps > r.rows.length) notes.push(TF('t.the-table-shows-the-first-of.13b9ac', 'The table shows the first {0} of {1} steps', '表は {1} ステップのうち最初の {0} ステップです', r.rows.length, r.steps));
         let ans, sub = '';
         if (r.error) { ans = TF('t.stopped.983be4', 'Stopped: {0}', '止まりました：{0}', TF(r.error.id, r.error.en, r.error.ja, ...r.error.p)); }
-        else if (r.stopped) ans = TF('t.stopped-after-steps-a-loop.ed745e', 'Stopped after {0} steps (a loop that does not end?)', '{0} ステップで止めました（終わらないループ？）', LIM.steps);
+        else if (r.stopped) ans = TF('t.stopped-after-steps-a-loop.ed745e', 'Stopped after {0} steps (a loop that does not end?)', '{0} ステップで中止しました（終わらないループ？）', LIM.steps);
         else if (r.proc) ans = TF('t.done-in-steps.92fcc1', '{0}: done in {1} steps', '{0}：{1} ステップで終了', callT, r.steps);
         else ans = callT + ' = ' + fmt(r.value);
         if (!r.error && !r.stopped) {

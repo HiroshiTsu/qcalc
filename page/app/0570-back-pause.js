@@ -672,8 +672,8 @@
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
     store.persist('qalc.backuptip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
-    const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') });
-    card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') })),
+    const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データをバックアップできます') });
+    card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データをバックアップできます') })),
       el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
         '履歴が 100 行を超えました。入れ直しや機種変更の前に、履歴・計算メモ・変数・設定を 1 つのファイルに保存できます（無料）。') }),
       el('div', { class: 'skin-tip-b' },

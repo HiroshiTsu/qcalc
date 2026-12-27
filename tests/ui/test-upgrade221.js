@@ -21,6 +21,13 @@ const DIR = path.join(__dirname, '..', 'compat', 'upgrade-' + FROM), PORT = Numb
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 3000))); };
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), whole = (t) => L.inflate({ t }).t;
+const WORDS_36 = [
+  ['1 人分を単位で切り上げた額と、集めすぎた額を出します（切り捨てたときに 1 人が多く払う額も）。',
+    '1 人分を選んだ単位で切り上げた額と、集めすぎになる額を計算します（切り捨てたときに 1 人が多く払う額も表示します）。'],
+  ['セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。',
+    'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）を入力でき、行の番号や列の名前から行・列の挿入・移動・削除ができます。結果や合計をタップすると、3 つの操作を選べます。文字（品目の名前など）は合計に含まれません。'],
+  ['1 行に 1 つの計算。「名前 = 式」で下の行で使える名前（このメモの中だけ）、「ans」は上の行の値、「#3」は 3 行目の結果、「合計」で上の行を足します。行の番号をタップすると行を入れる・移す・消す、結果をタップすると 3 つの操作。',
+    '1 行に 1 つの計算を書きます。「名前 = 式」と書くと、下の行でその名前を使えます（このメモの中だけ）。「ans」は上の行の値、「#3」は 3 行目の結果、「合計」は上の行の合計です。行の番号をタップすると行の挿入・移動・削除ができ、結果をタップすると 3 つの操作を選べます。']];
 // what differs, part by part: [part, taken away, added]. A line of the history: the fields 2.2.0 kept (uses, asked by 2.2.1, is new)
 function differ(was, now, parts) {
   const out = [];
@@ -38,6 +45,8 @@ function differ(was, now, parts) {
     if (k === 'memo' && b && b.lines) b = Object.assign({}, b, { lines: b.lines.filter((x) => !/rWb·bits$/.test(x)) });
     // (2.2.1 says du in German: the two lines of help over the notes)
     if (k === 'memo') a = JSON.parse(JSON.stringify(a).replace(/Tippen Sie auf/g, 'Tippe auf'));
+    // (feature/next-36, D-205: three Japanese texts with a digit in them were put in natural words, handoff/integration/feature-next-36.md)
+    for (const [was0, is] of WORDS_36) a = JSON.parse(JSON.stringify(a).split(was0).join(is));
     // (2.3.0: 7.9224827 mi is rounded: ≈, not =; and the thou has its German name, Tausendstel Zoll (mil): no number in it, so it is not among the lines read)
     // (2.3.1: the units are chosen on a screen of their own: the texts of the phone's list, one of them with a digit, are not on the panel)
     if (k === 'convert') a = JSON.parse(JSON.stringify(a).replace(/"thou [^"]*1\/1000[^"]*",?/g, '').replace(/,\]/g, ']').replace(/= (7[.,]9224827 mi)/g, '≈ $1'));

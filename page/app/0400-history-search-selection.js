@@ -18,7 +18,7 @@
   function selectFound() {
     const found = foundLines(), use = found.filter((h) => !h.tool), left = found.filter((h) => h.tool);
     if (use.length) openHistSelect(null, use);
-    if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+    if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
   }
   const hsBar = el('div', { class: 'hsearch', hidden: true }, hsInput, hsCount, hsSel,
     el('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('t.close-the-search.9c897f', 'Close the search', '検索を閉じる'), text: '×', onclick: () => closeHistSearch() }));
@@ -285,7 +285,7 @@
     if (units.size > 1) return { msg: tr('t.the-units-of-the-answers-do.cb2b26', 'The units of the answers do not match', '答えの単位がそろっていません') };
     const unit = Array.from(units)[0] || '';
     const notes = [];
-    if (skipped) notes.push(trf('t.answers-that-are-not-numbers.673317', '{0} answers that are not numbers were left out', '数でない答え {0} 個は入れていません', skipped));
+    if (skipped) notes.push(trf('t.answers-that-are-not-numbers.673317', '{0} answers that are not numbers were left out', '数ではない答え {0} 個は除きました', skipped));
     if (unit) notes.push(trf('t.without-the-unit.f99521', 'Without the unit ({0})', '単位（{0}）は外しました', unit));
     return { vals, unit, note: notes.join('. ') };
   }
@@ -323,7 +323,7 @@
       if (!sameLines() || (j && j.key !== selKey(use))) return;
       if (j && j.state === 'refused') { toast(j.text, 3200); return; }
       closeHistSelect();
-      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は入れていません（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
+      if (left.length) toast(trf('t.lines-of-tools-were-left-out.13c15f', 'Lines of tools were left out (their answers are text): {0}', '道具の行は除きました（答えが文字のため）：{0}', left.map((h) => '#' + h.n).join(', ')), 3200);
       if (!use.length) return;
       const text = use.map((h) => '#' + h.n).join(' + ');
       const f = /** @type {HTMLTextAreaElement} */ (document.getElementById('expr')), v = f.value, a = f.selectionStart === null ? v.length : f.selectionStart, b = f.selectionEnd === null ? v.length : f.selectionEnd;
@@ -346,7 +346,7 @@
       // (#n, #?, ans … ans5 outside quotes: the syntax of lineRefs and ansUses (0120, 0150), checked here)
       const usesLine = (e) => QalcCore.lex.ansIn(String(e || '')).length > 0 || QalcCore.lex.refsIn(String(e || '')).length > 0; // ((R2) also ans²)
       const lines = list.slice(0, NOTE_MAX).map((h) => (usesLine(h.expr) || !h.expr ? toDisplay(bare(insertText(h) || '')) : toDisplay(h.expr))).filter((l) => l.trim());
-      if (lines.length < list.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (lines.length < list.length) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
       if (!lines.length) return;
       closeHistSelect();
       const p = openNotesTool();
@@ -356,7 +356,7 @@
     }
     const got = await numbersOf(list, answerNumber);
     if (got.msg) { toast(got.msg, 2600); return; }
-    if (k === 'graph' && got.vals.length < 2) { toast(tr('t.select-two-lines-or-more-to.7195ae', 'Select two lines or more to draw them', '描くには 2 行以上を選んでください'), 2400); return; }
+    if (k === 'graph' && got.vals.length < 2) { toast(tr('t.select-two-lines-or-more-to.7195ae', 'Select two lines or more to draw them', 'グラフを描くには、2 行以上を選んでください'), 2400); return; }
     closeHistSelect();
     await numbersTo(k, got, (x) => x.n);
     reviewMoment('select');
@@ -419,14 +419,14 @@
       const col = [];
       for (const h of list) col.push(await tableAnswer(h));
       copyText(col.join('\n'));
-      toast(trf('t.answers-copied-as-a-column.7f51d4', '{0} answers copied as a column: paste them into a spreadsheet', '{0} 個の答えを 1 列でコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+      toast(trf('t.answers-copied-as-a-column.7f51d4', '{0} answers copied as a column: paste them into a spreadsheet', '{0} 個の答えを 1 列でコピーしました（表計算ソフトに貼り付けられます）', list.length), 2500);
       reviewMoment('select');
       return;
     }
     const rows = [];
     for (const h of list) rows.push(tableExpr(h) + '\t' + await tableAnswer(h));
     copyText(rows.join('\n'));
-    toast(trf('t.lines-copied-as-a-table.f5fda6', '{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼れます）', list.length), 2500);
+    toast(trf('t.lines-copied-as-a-table.f5fda6', '{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼り付けられます）', list.length), 2500);
     reviewMoment('select');
   }
 

@@ -627,7 +627,7 @@
       : e === 'binary' ? tr('t.this-is-not-a-text-file.583d87', 'This is not a text file: QCalc reads .txt and .csv files', 'テキストのファイルではありません。読み込めるのは .txt と .csv のファイルです')
       : e === 'histformat' ? tr('t.this-is-not-a-history-file.27e9c2', 'This is not a history file of QCalc: it has no columns Expression and Result', 'QCalc の履歴のファイルではありません（「式」と「結果」の列がありません）')
       : /^histtwice /.test(e) ? trf('t.the-number-is-on-two-lines.be2b94', 'The number #{0} is on two lines of this file. Each line of a history has a number of its own: nothing was read', '番号 #{0} が、このファイルの 2 つの行にあります。履歴の番号は 1 行に 1 つなので、読み込みませんでした', e.slice(10))
-      : /^histline /.test(e) ? trf('t.line-of-this-file-was.a12c79', 'Line {0} of this file was changed and cannot be read: nothing was read', 'このファイルの {0} 行目は、書き換わっていて読めません。何も読み込みませんでした', e.slice(9))
+      : /^histline /.test(e) ? trf('t.line-of-this-file-was.a12c79', 'Line {0} of this file was changed and cannot be read: nothing was read', 'このファイルの {0} 行目は、内容が書き換えられているため読めません。何も読み込みませんでした', e.slice(9))
       : tr('t.could-not-read-the-file.2e3fef', 'Could not read the file', 'ファイルを読み込めませんでした');
   }
   // a sheet with only its message and OK (why a file was not read)
@@ -821,7 +821,7 @@
       const relines = (L, map, from) => { memo().lines = map ? noteRenumber(L, map) : L; N.cache.length = Math.min(N.cache.length, from); save(); build(); run(from); };
       // ((2.2.1, fix/memo-undo-221, NT-1) "Undo" puts the lines back only into the memo they are from, as long as it is as it was left (as after a
       // paste); until then a line moved, then another memo chosen: Undo put the lines of the first over those of the second)
-      const linesUndo = (back, from) => { const m = memo(); return { before: back, now: () => (memo() === m ? m.lines : null), put: (L) => relines(L, null, from), changed: tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません') }; };
+      const linesUndo = (back, from) => { const m = memo(); return { before: back, now: () => (memo() === m ? m.lines : null), put: (L) => relines(L, null, from), changed: tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'その後に行が変わったため、元に戻しませんでした') }; };
       const insertLine = (at) => { const L = memo().lines.slice(); if (L.length >= NOTE_MAX) return; const L2 = noteRenumber(L, (k) => (k >= at + 1 ? k + 1 : k)); L2.splice(at, 0, ''); relines(L2, null, at); };
       const deleteLine = (d) => { const L = noteRenumber(memo().lines, (k) => (k === d + 1 ? 0 : k > d + 1 ? k - 1 : k)); L.splice(d, 1); relines(L, null, d); };
       const moveLine = (i, to) => {
@@ -859,7 +859,7 @@
       // one line: its number, the field and its result
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', 'data-fk-next': 'enter', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
-        const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
+        const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行の挿入・移動・削除、#{0} として使う', i + 1) }, () => lineSheet(i));
         const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
@@ -1084,7 +1084,7 @@
           for (let i = 0; i < t.rows.length; i++) { const e = TB.ex && TB.ex[i] && TB.ex[i][j]; if (e != null) cells.push({ i, e }); }
           const got = await numbersOf(cells, (q) => valueNumber(q.e));
           if (got.msg) { toast(got.msg, 2600); return; }
-          if (k === 'graph' && got.vals.length < 2) { toast(tr('t.two-values-or-more-are.11829b', 'Two values or more are needed to draw them', '描くには値が 2 つ以上要ります'), 2400); return; }
+          if (k === 'graph' && got.vals.length < 2) { toast(tr('t.two-values-or-more-are.11829b', 'Two values or more are needed to draw them', 'グラフを描くには、値が 2 つ以上必要です'), 2400); return; }
           await numbersTo(k, got, (q) => q.i + 1);
           return;
         }
@@ -1171,8 +1171,8 @@
         const first = tbox.querySelectorAll('tbody tr')[i0];
         const f = first && first.querySelectorAll('td')[j0] && first.querySelectorAll('td')[j0].querySelector('input');
         if (f) f.focus();
-        if (kept) toast(trf('t.is-a-formula-column-the.0ce556', '“{0}” is a formula column: the values pasted into it were left out', '「{0}」は式の列なので、そこに貼った値は入れていません', kept), 4000);
-        else if (cut) toast(trf('t.a-table-has-up-to-columns.4dd1e6', 'A table has up to {0} columns and {1} rows: the part that did not fit was left out', '表は {0} 列・{1} 行までです。入りきらない分は入れていません', NOTE_COLS, NOTE_MAX), 4000);
+        if (kept) toast(trf('t.is-a-formula-column-the.0ce556', '“{0}” is a formula column: the values pasted into it were left out', '「{0}」は式の列なので、貼り付けた値は入れませんでした', kept), 4000);
+        else if (cut) toast(trf('t.a-table-has-up-to-columns.4dd1e6', 'A table has up to {0} columns and {1} rows: the part that did not fit was left out', '表は {0} 列・{1} 行までです。入りきらない分は除きました', NOTE_COLS, NOTE_MAX), 4000);
       };
       const buildTable = () => {
         const t = memo().table, nc = t.cols.length;
@@ -1180,10 +1180,10 @@
         if (!t.rows.length) t.rows.push(t.cols.map(() => ''));
         TB.fx = t.rows.map(() => []); TB.foot = [];
         const head = el('tr', {}, el('th', { class: 'note-no-c', scope: 'col', 'aria-label': tr('t.row.9bf7a8', 'Row', '行'), text: '#' }),
-          ...t.cols.map((c, j) => el('th', { scope: 'col' }, tapButton({ class: 'note-col', 'aria-label': trf('t.column-rename-formula-insert.e7c691', 'Column “{0}”: rename, formula, insert, move, delete', '列「{0}」：名前・式・列を入れる・移す・消す', colName(j)) + (c.f ? ' = ' + c.f : '') }, () => colSheet(j))
+          ...t.cols.map((c, j) => el('th', { scope: 'col' }, tapButton({ class: 'note-col', 'aria-label': trf('t.column-rename-formula-insert.e7c691', 'Column “{0}”: rename, formula, insert, move, delete', '列「{0}」：名前・式、列の挿入・移動・削除', colName(j)) + (c.f ? ' = ' + c.f : '') }, () => colSheet(j))
             .appendChild(el('span', { class: 'note-col-n', text: colName(j) })).parentNode
             .appendChild(c.f ? el('span', { class: 'note-col-f', text: '= ' + c.f }) : document.createTextNode('')).parentNode)));
-        const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
+        const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行の挿入・移動・削除', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
               const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet({ title: colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
@@ -1229,12 +1229,12 @@
           save(); build(); runTable();
         });
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
-          el('div', { class: 'form-hint', text: tr('t.a-cell-can-have-a-unit-or-a.769711', 'A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）、行の番号や列の名前で行・列を入れる・移す・消す。結果や合計をタップすると 3 つの操作。言葉（品目の名前など）は合計に入りません。') }));
+          el('div', { class: 'form-hint', text: tr('t.a-cell-can-have-a-unit-or-a.769711', 'A cell can have a unit or a currency (3 kg, 120 JPY). Tap the name of a column for its formula ("Qty × Price"), a row number or a column name to insert, move or delete; tap a result or a total for the three actions. Words (the name of an item) are left out of the totals.', 'セルには単位や通貨も書けます（3 kg、120 JPY）。列の名前をタップすると式（「数量 × 単価」）を入力でき、行の番号や列の名前から行・列の挿入・移動・削除ができます。結果や合計をタップすると、3 つの操作を選べます。文字（品目の名前など）は合計に含まれません。') }));
       };
       const runTableSoon = QC.fn.answersOf(() => Array.from(tbox.querySelectorAll('.note-fx')), () => runTable(), 150, TB.gen);
       // ((1.18.1, found by the search for buttons that do nothing) a cell of a formula or of the totals with no value did nothing when
       // tapped: it says why (its error again, or that there is nothing to work out)
-      const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('t.this-column-has-no-numbers.0156ff', 'This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと言葉は入りません）')
+      const noteCellWhy = (v, foot) => toast(v && v.err ? v.err : foot ? tr('t.this-column-has-no-numbers.0156ff', 'This column has no numbers to work out (empty cells and words are left out)', 'この列には計算できる数がありません（空のセルと文字は除きます）')
         : tr('t.no-value-in-this-row-yet.0f38de', 'No value in this row yet: fill in the columns the formula uses', 'この行にはまだ値がありません（式が使う列を埋めてください）'), 3500);
       const paint = (b, v, blank) => {
         if (!b) return;
@@ -1268,7 +1268,7 @@
               names[t.cols[k].n] = ex[i][k];
             }
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
-            if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
+            if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」は値ではありません', word) }); continue; }
             const v = await calcOne(noteExpand(normalizeExpr.typed(c.f, false, Object.keys(names)), names, null).expr);
             if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
@@ -1301,7 +1301,7 @@
           // said in the total and the average, not shown as their values
           const top = tot.ok ? String(tot.shown).split(' ≈ ')[0].replace(/\([^()]*\)/g, '') : '';
           if (/\s[+−]\s/.test(top) && /[A-Za-z¥$€£₩₹]/.test(top.replace(/\d\s*i$/, '').replace(/\b0[xob][\dA-F.]+/gi, '0'))) { // ((2.2.1, NK-2) 0x4 + 0x215/0x2BC has no unit)
-            const mixed = { ok: false, err: tr('t.values-of-different-units.2e7c7f', 'Values of different units are mixed', '単位のちがう値が混じっています') };
+            const mixed = { ok: false, err: tr('t.values-of-different-units.2e7c7f', 'Values of different units are mixed', '単位の違う値が混じっています') };
             paint(f.tot, mixed); paint(f.avg, mixed); continue;
           }
           paint(f.tot, tot);
@@ -1447,7 +1447,7 @@
       const more = el('details', { class: 'sec-more note-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }),
         el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.name.709a23', 'Name', '名前') }), titleIn), el('div', { class: 'tool-tbl-btns' }, openBtn, txtBtn, csvBtn), delBtn);
       more.addEventListener('toggle', () => { if (more.open) titleIn.value = memo().title; });
-      const hint = el('div', { class: 'form-hint', text: tr('t.one-calculation-on-each-line.408eab', 'One calculation on each line. "name = …" gives a name for the lines below (in this memo), "ans" is the line above, "#3" is the result of line 3, and "total" adds the lines above. Tap a line number to insert, move or delete a line; tap a result for the three actions.', '1 行に 1 つの計算。「名前 = 式」で下の行で使える名前（このメモの中だけ）、「ans」は上の行の値、「#3」は 3 行目の結果、「合計」で上の行を足します。行の番号をタップすると行を入れる・移す・消す、結果をタップすると 3 つの操作。') });
+      const hint = el('div', { class: 'form-hint', text: tr('t.one-calculation-on-each-line.408eab', 'One calculation on each line. "name = …" gives a name for the lines below (in this memo), "ans" is the line above, "#3" is the result of line 3, and "total" adds the lines above. Tap a line number to insert, move or delete a line; tap a result for the three actions.', '1 行に 1 つの計算を書きます。「名前 = 式」と書くと、下の行でその名前を使えます（このメモの中だけ）。「ans」は上の行の値、「#3」は 3 行目の結果、「合計」は上の行の合計です。行の番号をタップすると行の挿入・移動・削除ができ、結果をタップすると 3 つの操作を選べます。') });
       p.body.append(chips, el('div', { class: 'geo-size note-pick' }, pick, addBtn), modeSeg, list, tbox, msg, el('div', { class: 'tool-tbl-btns' }, copyBtn, shareBtn), more, hint);
       fillPick(); build(); run(0);
       // (opened again: worked out again when the definitions or the settings changed meanwhile)

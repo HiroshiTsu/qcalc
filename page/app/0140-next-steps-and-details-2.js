@@ -1293,7 +1293,7 @@
     if (!live()) return;
     const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || stepCommand(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
-    if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
+    if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は表示できませんでした'); return; }
     // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)
     const R = job.raw;
     const how = R.kind === 'diff' ? ['diff(' + R.F + ')', 'd/dx'] : R.kind === 'eq' ? ['solve(' + R.L + ' = ' + R.R + ')', 'solve']
@@ -1324,7 +1324,7 @@
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
     // ((2.3.0, NG-656) an error on the way says that the steps cannot be shown: "Checking each line…" stayed)
-    const show = (w) => showWay(w).catch((e) => { try { console.error('steps', e); } catch (e2) { } if (live() && way === w) { vis = []; shown = 0; list.textContent = ''; msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); } });
+    const show = (w) => showWay(w).catch((e) => { try { console.error('steps', e); } catch (e2) { } if (live() && way === w) { vis = []; shown = 0; list.textContent = ''; msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', 'エンジンで確認できなかったため、途中式は表示していません'); } });
     async function showWay(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
@@ -1338,7 +1338,7 @@
       if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
       const { ok } = got, ans = lines.findIndex((L) => L.ans);
-      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
+      if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', 'エンジンで確認できなかったため、途中式は表示していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
       shown = 1;
@@ -1352,7 +1352,7 @@
         + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
           : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
             : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
-        + (left ? trf('t.lines-that-could-not-be.0cbbcb', ' ({0} lines that could not be checked are left out)', '（確かめられなかった {0} 行は出していません）', left) : '');
+        + (left ? trf('t.lines-that-could-not-be.0cbbcb', ' ({0} lines that could not be checked are left out)', '（確認できなかった {0} 行は表示していません）', left) : '');
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = false;
     }
     if (built.order.length > 1) {

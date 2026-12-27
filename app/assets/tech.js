@@ -131,7 +131,7 @@
     };
     const a = AR_WHY[ar] || AR_WHY.error;
     const arWhy = [a[1]];
-    if (TI.filament === true && !AD.filament) arWhy.push(TF('t.filament-turned-off-in.c20237', 'Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament を切ってあります', T('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの絵を Filament で描く')));
+    if (TI.filament === true && !AD.filament) arWhy.push(TF('t.filament-turned-off-in.c20237', 'Filament turned off in Settings ("{0}")', '設定（「{0}」）で Filament を切ってあります', T('t.ar-measuring-draw-the-camera.89c680', 'AR measuring: draw the camera picture with Filament', 'AR 計測：カメラの映像を Filament で描く')));
     if (AD.drawn) arWhy.push(TF('t.the-last-ar-screen-was-drawn.b671f7', 'The last AR screen was drawn with {0}', '最後の AR の画面は {0} で描きました', AD.drawn === 'filament' ? filName : 'OpenGL ES 2.0'));
     out.push({ id: 'ar', name: T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), version: arv, state: a[0], why: arWhy.join(T('t.x.94c67d', '. ', '。')) });
     // STEP and IGES files: occt-import-js (Open CASCADE), WebAssembly

@@ -17,10 +17,10 @@
     tapButton({ class: 'btn hedit-new', type: 'button', text: tr('t.as-a-new-line.80ada1', 'As a new line', '新しい行にする') }, () => endHistEdit(true))),
     // ((1.17.1, item 15 of the list for 1.17, the owner's report and choice of 11-29) "Cancel" in words: the owner did not find the
     // small ✕ at the right of the band)
-    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '直すのをやめる（何も変わりません）') }, () => endHistEdit(false)),
+    tapButton({ class: 'btn hedit-x hedit-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる'), 'aria-label': tr('t.stop-editing-nothing-changes.dabd48', 'Stop editing (nothing changes)', '編集をやめる（何も変わりません）') }, () => endHistEdit(false)),
     el('span', { class: 'hedit-n', hidden: true }),
     // (1.16.0, the review of 11-24, R9: until 1.14 touching an expression put it into the field for a new line; shown once)
-    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式のタップはその行を直します。= で置き換わります。やめる・戻る・AC・Esc でやめられます（履歴は変わりません）。') }));
+    el('span', { class: 'hedit-tip', hidden: true, text: tr('t.touching-an-expression-edits.493e14', 'Touching an expression edits its line; = replaces it. Cancel, Back, AC or Esc stops (the history stays as it is).', '式をタップすると、その行を編集できます。= を押すと置き換わります。やめる・戻る・AC・Esc で編集をやめられます（履歴は変わりません）。') }));
   $('.entry').insertBefore(editBand, $('.entry').firstChild);
   // (1.16.2, M1, the owner's report of 11-24 18:50) An answer tapped into the empty field makes a new line with its value
   // (= adds a line), but where the answer looks like its expression (a matrix of x/… with x not defined) it could not be
@@ -85,7 +85,7 @@
     refreshSteps();
     // (1.16.0: in sight once the band is up and the field has grown, fix/hist-edit-scroll)
     revealHistLine(h);
-    $('#status').textContent = tr('t.editing-a-line-of-the.ebe6cd', 'Editing a line of the history: = puts the new result in its place', '履歴の行を直しています。= で、その行を新しい式と答えに置き換えます');
+    $('#status').textContent = tr('t.editing-a-line-of-the.ebe6cd', 'Editing a line of the history: = puts the new result in its place', '履歴の行を編集しています。= を押すと、その行が新しい式と答えに置き換わります');
     focusExpr();
   }
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
@@ -139,7 +139,7 @@
     const r0 = it.getBoundingClientRect(), b0 = histEl.getBoundingClientRect(), seen = r0.bottom > b0.top && r0.top < b0.bottom;
     // (E2) the expression is a box to type in, the same one while the line is edited (histEdit.cell), joined to the field
     const cell = histEdit.cell || (histEdit.cell = liveCell());
-    cell.setAttribute('aria-label', trf('t.expression-of-editing.1cb224', 'Expression of #{0} (editing)', '#{0} の式（直しています）', H.n));
+    cell.setAttribute('aria-label', trf('t.expression-of-editing.1cb224', 'Expression of #{0} (editing)', '#{0} の式（編集中）', H.n));
     let box = it.querySelector(':scope > .h-live');
     if (!box || box._h !== H) {
       if (box) box.remove();
@@ -332,7 +332,7 @@
     markEditing();
     refreshSteps();
     if (!asNew) { exprEl.value = keep || ''; exprChanged(); }
-    $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '直すのをやめました（何も変わりません）');
+    $('#status').textContent = asNew ? tr('t.adds-a-new-line.1b7cc0', '= adds a new line', '= で新しい行になります') : tr('t.editing-stopped-nothing.a325e6', 'Editing stopped, nothing changed', '編集をやめました（何も変わりません）');
     return true;
   }
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
@@ -373,7 +373,7 @@
   // the message for an ans (ans2 …) of a new expression that no answer is before, or ''
   function noAnsYet(t) {
     const d = QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n));
-    return d ? trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans') : '';
+    return d ? trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に使う前の答えが、まだありません', d > 1 ? 'ans' + d : 'ans') : '';
   }
   // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
   // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
@@ -808,7 +808,7 @@
     const gone = left();
     if (gone || history.indexOf(h) !== i || below.some((x, k) => history[i + k] !== x)) {
       await engineAsHistory(isAnsNow(h), touched);
-      if (!gone) toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+      if (!gone) toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '変更はありません（行の編集を続けています）'), 2500);
       return;
     }
     const depLines = deps.map((j) => history[j]);
@@ -822,7 +822,7 @@
       if (!a || history.indexOf(h) !== i || depLines.some((x, k) => history[deps[k]] !== x)) {
         keyTurn.drop(); // (what was pressed for the next expression is not for this line)
         await engineAsHistory(isAnsNow(h), touched);
-        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+        toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '変更はありません（行の編集を続けています）'), 2500);
         return;
       }
       for (const d of depLines) {
@@ -924,8 +924,8 @@
     announce(h);
     refreshSteps(); // (the next steps under the newest answer again, when it was the line edited)
     revealHistLine(h); // (again with the toast up: the line not under it)
-    const said = stopped ? (stopped === 1 ? tr('t.stopped-the-line-below-was.195c84', 'Stopped: the line below was not worked out again (its answer may be out of date)', '止めました（下の 1 行は計算し直していません。答えは古いかもしれません）')
-      : trf('t.stopped-lines-below-were-not.62eda0', 'Stopped: {0} lines below were not worked out again (their answers may be out of date)', '止めました（下の {0} 行は計算し直していません。答えは古いかもしれません）', stopped))
+    const said = stopped ? (stopped === 1 ? tr('t.stopped-the-line-below-was.195c84', 'Stopped: the line below was not worked out again (its answer may be out of date)', '中止しました（下の 1 行は計算し直していないため、答えが古いかもしれません）')
+      : trf('t.stopped-lines-below-were-not.62eda0', 'Stopped: {0} lines below were not worked out again (their answers may be out of date)', '中止しました（下の {0} 行は計算し直していないため、答えが古いかもしれません）', stopped))
       : done === 1 ? tr('t.edited-and-the-line-below.cdc403', 'Edited, and the line below worked out again', '直しました（下の 1 行も計算し直しました）') : done ? trf('t.edited-and-lines-below.0a5f50', 'Edited, and {0} lines below worked out again', '直しました（下の {0} 行も計算し直しました）', done) : tr('t.edited.978e8c', 'Edited', '直しました');
     // ((HV-4) after the lines below were worked out again with Stop up, a toast with a button shown meanwhile (the Undo of a line deleted)
     // stays for its time, 10 s at most, before the toast of the edit takes its place (it took it away until then); only that toast: one
@@ -1370,7 +1370,7 @@
     const got = kindOf(r);
     if (!came(r)) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      toast(got.kind === 'absent' && got.why === 'later' ? tr('t.this-line-changes-something.143cc5', 'This line changes something: it is not worked out again here', 'この行は何かを変える式なので、ここでは計算し直せません') : got.kind === 'absent' && got.why === 'late' ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : (localMessage(err ? err.text : r.error) || tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした')), 3500);
+      toast(got.kind === 'absent' && got.why === 'later' ? tr('t.this-line-changes-something.143cc5', 'This line changes something: it is not worked out again here', 'この行は値や定義を変える式なので、ここでは計算し直せません') : got.kind === 'absent' && got.why === 'late' ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : (localMessage(err ? err.text : r.error) || tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした')), 3500);
       return;
     }
     const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });

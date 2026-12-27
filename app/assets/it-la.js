@@ -112,7 +112,7 @@
         const P = matParse(v.m);
         if (!P) return null;
         const n = P.aug >= 0 ? P.aug : P.M[0].length - 1;
-        if (n < 1) throw SetErr('t.at-least-one-unknown-and-the.939106', 'At least one unknown and the right-hand side', '未知数 1 つと右辺が要ります');
+        if (n < 1) throw SetErr('t.at-least-one-unknown-and-the.939106', 'At least one unknown and the right-hand side', '未知数 1 つと右辺が必要です');
         const g = gaussJordan(P.M, n);
         const M = g.M, m = M.length, xs = ['x', 'y', 'z', 'w', 'v', 'u', 't', 's'];
         const incons = M.some((r) => r.slice(0, n).every(fzero) && !fzero(r[n]));
@@ -314,7 +314,7 @@
         if (!(h !== 0) || (xe - x0) / h < 0) throw SetErr('t.h-must-lead-from-x-to-the.0f4ae1', 'h must lead from x₀ to the end', 'h は x₀ から終わりへ向かう値にしてください');
         const N = Math.round((xe - x0) / h);
         // ((2.3.0, NG-745) not one step fits: it answered y(x₀), 0 steps, as if it had gone to the end)
-        if (N === 0 && xe !== x0) throw SetErr('t.h-is-longer-than-the-way.fd884c', 'h is longer than the way from x₀ to the end', 'h が x₀ から終わりまでの長さより大きいです');
+        if (N === 0 && xe !== x0) throw SetErr('t.h-is-longer-than-the-way.fd884c', 'h is longer than the way from x₀ to the end', 'h が x₀ から終わりまでの長さを超えています');
         if (N > 2000) throw SetErr('t.up-to-steps.8a9479', 'Up to {0} steps', '{0} 回までです', 2000);
         const given = String(v.ex || '').trim() ? fxParse(v.ex) : null, exact = given && ((at) => REAL.need(given(at), at.x));
         let x = x0, y = y0, yh = y0;

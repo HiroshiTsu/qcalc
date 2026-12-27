@@ -113,7 +113,7 @@
         const data = H.lines(v.x, 20000).map((l, i) => { const p = l.split(/[\s;\t]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-score-and-1-or-0.2d7b2a', 'Line {0}: a score and 1 or 0', '{0} 行目：スコアと 1 か 0', i + 1); const y = /^(1|yes|pos|\+|true|y)$/i.test(p[1]) ? 1 : /^(0|no|neg|-|false|n)$/i.test(p[1]) ? 0 : null; if (y === null) throw SetErr('t.line-the-actual-class-is-1.d5fa97', 'Line {0}: the actual class is 1 or 0', '{0} 行目：実際のクラスは 1 か 0 です', i + 1); return { s: realIn(p[0], T('t.score.489f48', 'Score', 'スコア')), y }; });
         if (!data.length) return null;
         const r = rocOf(data);
-        if (!r.P || !r.N) throw SetErr('t.both-positives-and-negatives.da955d', 'Both positives and negatives are needed', '陽性と陰性の両方が要ります');
+        if (!r.P || !r.N) throw SetErr('t.both-positives-and-negatives.da955d', 'Both positives and negatives are needed', '陽性と陰性の両方が必要です');
         // every positive–negative pair (ties half)
         let pairs = 0, win = 0; const pos = data.filter((d) => d.y).map((d) => d.s), neg = data.filter((d) => !d.y).map((d) => d.s);
         if (pos.length * neg.length <= 2e7) { for (const a of pos) for (const b of neg) { pairs++; win += a > b ? 1 : a === b ? 0.5 : 0; } }
@@ -303,7 +303,7 @@
     { k: 'imp', label: T('t.entropy-gini.ab7e04', 'Entropy, Gini', 'エントロピー・ジニ'),
       fields: [['p', T('t.counts-of-each-class-in-the.2827e2', 'Counts of each class in the node', 'ノードの各クラスの件数'), '9 5', {}], ['c', T('t.after-a-split-the-counts-of.92cc45', 'After a split: the counts of each child, one a line', '分割後：各子ノードの件数（1 行に 1 つ）'), '6 1\n3 4', { multi: true, rows: 3 }]],
       ex: [[T('t.a-split.23107a', 'A split', '分割'), { p: '9 5', c: '6 1\n3 4' }], [T('t.pure-children.fba812', 'Pure children', '純粋な子'), { p: '4 4', c: '4 0\n0 4' }], [T('t.three-classes.e9c7a0', 'Three classes', '3 クラス'), { p: '10 6 4', c: '8 1 1\n2 5 3' }]],
-      hint: T('t.entropy-h-p-log-p-0-when.52bd69', 'Entropy H = −Σ pᵢ log₂ pᵢ (0 when pure, 1 for two equal classes); Gini G = 1 − Σ pᵢ². A split is worth what it lowers: information gain = H(parent) − Σ (nⱼ/n) H(childⱼ), the same for Gini. A decision tree picks the split with the largest gain.', 'エントロピー H = −Σ pᵢ log₂ pᵢ（純粋なら 0、2 クラスが半々なら 1）、ジニ不純度 G = 1 − Σ pᵢ²。分割の価値は下げた量です：情報利得 = H(親) − Σ (nⱼ/n) H(子ⱼ)、ジニも同じ。決定木は利得がいちばん大きい分割を選びます。'),
+      hint: T('t.entropy-h-p-log-p-0-when.52bd69', 'Entropy H = −Σ pᵢ log₂ pᵢ (0 when pure, 1 for two equal classes); Gini G = 1 − Σ pᵢ². A split is worth what it lowers: information gain = H(parent) − Σ (nⱼ/n) H(childⱼ), the same for Gini. A decision tree picks the split with the largest gain.', 'エントロピー H = −Σ pᵢ log₂ pᵢ（純粋なら 0、2 クラスが半々なら 1）、ジニ不純度 G = 1 − Σ pᵢ²。分割の良さは、不純度をどれだけ下げたかで測ります：情報利得 = H(親) − Σ (nⱼ/n) H(子ⱼ)、ジニも同じ。決定木は利得がいちばん大きい分割を選びます。'),
       input: (v) => v.p + ' → ' + H.oneLine(v.c),
       compute: async (v, ctx) => {
         const p = nums(v.p, T('t.counts.35ecb6', 'Counts', '件数'), 20);

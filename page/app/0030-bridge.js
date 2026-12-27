@@ -81,9 +81,9 @@
     const forms = (inFunction, whole, stop) => (t) => {
       if (typeof t !== 'string' || !t.trim() || (passed.has(t) && !(whole && (written.get(t) || {}).cut))) return t;
       const T = treeForm(t, inFunction);
-      if (whole && T && T.cut) stop(trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', T.cut));
+      if (whole && T && T.cut) stop(trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', T.cut));
       if (T && !T.refused) return T.expr;
-      if (T || !QalcCore.gate.isPlain(t)) stop(Bridge.refused(t) || trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', String(T ? T.refused.text : t).slice(0, 40)));
+      if (T || !QalcCore.gate.isPlain(t)) stop(Bridge.refused(t) || trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の部分を読み取れません。書き方を確認してください', String(T ? T.refused.text : t).slice(0, 40)));
       return t;
     };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
@@ -233,7 +233,7 @@
     const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
     // what is said of lines that are not drawn (as they are given: a box gives them as typed)
     /** @param {string[]} lines */
-    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描きません：{0}。グラフでは名前を定義したり、何かを変えたりできません。定義は計算の欄でして、ここには関数だけを書いてください')
+    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描画できません：{0}。グラフの欄では、名前の定義や値の変更はできません。定義は計算の入力欄で行い、ここには関数だけを書いてください')
       .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
     Bridge.send = (cmd, p) => {
       if ((cmd === 'plot' || cmd === 'plot3d') && p) {

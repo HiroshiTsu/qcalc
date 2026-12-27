@@ -28,10 +28,10 @@
   // then the button did nothing: a link no app opens, a text too long to share, no printing
   function nativeFailed(name, why) {
     if (!QalcCore.native.said(name)) return;
-    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎて、端末に渡せません')
+    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎるため、端末の機能に渡せません')
       : name === 'openUrl' ? tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません')
         : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
-          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
+          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', 'この端末では実行できませんでした'), 3500);
   }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
@@ -180,7 +180,7 @@
     taylor: {
       title: tr('t.taylor-series.6f2ca4', 'Taylor series', 'テイラー展開'),
       boxes: [['f', 'f(x)', true], ['v', 'x', false, 'x'], ['a', '0', false, '0'], ['n', '5', false, '5']],
-      hint: tr('t.the-polynomial-up-to-degree.5a1aab', 'The polynomial up to degree n (20 at most) about x = a, with exact coefficients where it can', '中心 x = a のまわりの n 次までの多項式を、できるだけ正確な係数で出します（次数は 20 まで）'),
+      hint: tr('t.the-polynomial-up-to-degree.5a1aab', 'The polynomial up to degree n (20 at most) about x = a, with exact coefficients where it can', '中心 x = a のまわりの n 次までの多項式を、できるだけ正確な係数で求めます（次数は 20 まで）'),
       layout: (B, N) => [cfRow(N.op = el('span', { class: 'cf-tex' }), B.f),
         el('div', { class: 'cf-opts' }, cfLbl(tr('t.variable.b46d01', 'variable', '変数'), B.v), cfLbl(N.at = el('span', { text: tr('t.center-x.d75e4e', 'center x =', '中心 x =') }), B.a), cfLbl(tr('t.degree.7955b9', 'degree', '次数'), B.n))],
       update: (g, N) => {
@@ -1086,7 +1086,7 @@
     const T = QC.text.tableWays((sep) => cut(sep).map((r) => r.map((x) => wide(x.trim()))), least > 1 ? seps.filter((x) => x) : seps, NF.dec, !!units, NF.group.trim() ? NF.group : ' '); // (a place of two columns: not one of 1,234)
     const fit = T.ways.map((w, i) => i).filter((i) => T.ways[i].some((r) => r.length >= least)); // (least: the columns the place needs)
     if (fit.length && fit.length < T.ways.length) { T.ways = fit.map((i) => T.ways[i]); T.seps = fit.map((i) => T.seps[i]); }
-    if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入れていません：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }
+    if (T.clash) { messageSheet(trf('t.not-put-in-the-decimal-sign.290f98', 'Not put in: the decimal sign is “,” in {0} and “.” in {1}. Write the numbers in one way first', '入力しませんでした：小数点が {0} では「,」、{1} では「.」です。どちらかにそろえてから入れてください', T.clash[0], T.clash[1])); return null; }
     let at = 0;
     if (T.ways.length > 1) {
       const text = T.ways.map((w) => w.map((r) => r.join(' | '))), apart = [];
@@ -1181,7 +1181,7 @@
     try { t = String((N && N.clipText()) || '').trim(); } catch (e) { t = ''; }
     CLIP.used = CLIP.stamp;
     clipShow();
-    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした中に数がありません')); focusExpr(); return; }
+    if (!/\p{Nd}/u.test(t)) { toast(tr('t.there-is-no-number-in-what.b15bde', 'There is no number in what was copied', 'コピーした内容に数がありません')); focusExpr(); return; }
     pasteText(t);
     if (/[\uff01-\uff5e]/.test(t)) exprEl.dispatchEvent(new InputEvent('input', { bubbles: true })); // (full-width signs, as when typed)
     focusExpr();
@@ -1224,8 +1224,8 @@
       const two = cols.length >= 2;
       const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
       const rows = pairs.slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
-      if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
-      else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は除きました（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
+      else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
       if (!rows.length) return;
       statsWith({ cols: two ? 2 : 1, rows, mode: 'data' });
       return;
@@ -1233,7 +1233,7 @@
     if (k === 'mat') {
       const fields = cols.slice(0, MAT_MAX), rows = data.slice(0, MAT_MAX).map((r) => fields.map((j) => (at(r, j) === null ? '0' : r[j])));
       openForm('mat', { matrix: '[' + rows.map((r) => r.join(', ')).join('; ') + ']' });
-      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+      if (data.length > MAT_MAX || cols.length > MAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
       return;
     }
     // the notes: a line for each row; a row of words (a heading) as a note ("# Item Amount"), the name of an item and its value
@@ -1290,7 +1290,7 @@
     const left = items.length - added.length - failed.length;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69) the lines that are still in the history (a line taken away at once by the 300 is not counted as put in)
     let msg = trf('t.lines-put-into-the-history.a50d67', '{0} lines put into the history', '{0} 行を履歴に入れました', added.filter((h) => history.includes(h)).length);
-    if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
+    if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '計算できなかった {0} 行は除きました（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
     toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
@@ -1355,7 +1355,7 @@
       if (j === colsN) c.b[i] = toDisplay(x); else c.rows[i][j] = toDisplay(x); // (as typed: 3,5 with a decimal comma)
     }));
     setMatrixCells(c.rows, c.b, b.dataset.k);
-    if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
+    if (cut) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は除きました'), 2600);
     else if (T.said) toast(T.said, 3500);
   }
   function formPaste(b, text) {
@@ -1381,7 +1381,7 @@
       buildEquations();
       CF.navSel = null;
       formChanged();
-      if (i0 + lines.length > EQ_MAX) toast(trf('t.up-to-equations-the-rest-was.c807bc', 'Up to {0} equations: the rest was left out', '式は {0} つまでです（残りは入れていません）', EQ_MAX), 2600);
+      if (i0 + lines.length > EQ_MAX) toast(trf('t.up-to-equations-the-rest-was.c807bc', 'Up to {0} equations: the rest was left out', '式は {0} つまでです（残りは除きました）', EQ_MAX), 2600);
       return true;
     }
     return false;

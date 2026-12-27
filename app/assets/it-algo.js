@@ -342,7 +342,7 @@
         let at = -1, looks = 0;
         if (v.m === 'lin') { for (let i = 0; i < a.length; i++) { looks++; if (rows.length < 40) rows.push([String(looks), String(i + 1), fmtN(a[i]), a[i] === x ? '=' : '≠']); if (a[i] === x) { at = i; break; } } }
         else {
-          for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) throw SetErr('t.binary-search-needs-the.5c0e6b', 'Binary search needs the numbers in order (sort them first)', '2 分探索は数が整列している必要があります（先に整列を）');
+          for (let i = 1; i < a.length; i++) if (a[i] < a[i - 1]) throw SetErr('t.binary-search-needs-the.5c0e6b', 'Binary search needs the numbers in order (sort them first)', '2 分探索は数が整列している必要があります（先に整列してください）');
           let lo = 0, hi = a.length - 1;
           while (lo <= hi) { const mid = (lo + hi) >> 1; looks++; const c = a[mid] === x ? '=' : a[mid] < x ? '<' : '>'; rows.push([String(looks), (lo + 1) + '–' + (hi + 1), String(mid + 1), fmtN(a[mid]) + ' ' + c + ' ' + fmtN(x)]); if (c === '=') { at = mid; break; } if (c === '<') lo = mid + 1; else hi = mid - 1; }
         }
@@ -382,12 +382,12 @@
           const [cmd0, ...args] = line.split(/\s+/), cmd = cmd0.toLowerCase();
           let res = '';
           if (v.kind === 'stack') {
-            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が必要です'); opWords(line, 1); a.push(args[0]); }
             else if (cmd === 'pop') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a.pop(); outs.push(res); }
             else if (cmd === 'peek' || cmd === 'top') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a[a.length - 1]; }
             else throw SetErr('t.not-an-operation-of-a-stack.3637bd', 'Not an operation of a stack: {0} (push, pop, peek)', 'スタックの操作ではありません：{0}（push・pop・peek）', cmd0);
           } else if (v.kind === 'queue') {
-            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が必要です'); opWords(line, 1); a.push(args[0]); }
             else if (cmd === 'dequeue' || cmd === 'deq' || cmd === 'pop') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a.shift(); outs.push(res); }
             else if (cmd === 'front' || cmd === 'peek') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a[0]; }
             else throw SetErr('t.not-an-operation-of-a-queue.0f6f9a', 'Not an operation of a queue: {0} (enqueue, dequeue, front)', 'キューの操作ではありません：{0}（enqueue・dequeue・front）', cmd0);
@@ -562,7 +562,7 @@
       compute: async (v) => {
         const G = Q._.graph.graphParse(v.g);
         if (!G) return null;
-        if (G.dir) throw SetErr('t.a-spanning-tree-needs.7fa955', 'A spanning tree needs undirected edges (A - B)', '全域木には向きのない辺（A - B）が要ります');
+        if (G.dir) throw SetErr('t.a-spanning-tree-needs.7fa955', 'A spanning tree needs undirected edges (A - B)', '全域木には向きのない辺（A - B）が必要です');
         const r = v.w === 'prim' ? prim(G) : kruskal(G);
         const ed = (i) => G.V[G.E[i].u] + ' – ' + G.V[G.E[i].v] + ' (' + fmtN(G.E[i].w) + ')';
         const rows = v.w === 'prim' ? r.rows.map((x, k) => [String(k + 1), ed(x.e), TF('t.add.a7cc5a', 'add {0}', '{0} を加える', G.V[x.add])]) : r.rows.map((x, k) => ({ cells: [String(k + 1), ed(x.e), x.ok ? '✓ ' + T('t.taken.13ed36', 'taken', '採用') : '✗ ' + T('t.a-cycle.2d83c6', 'a cycle', '閉路になる')], cls: x.ok ? 'it-one' : 'it-bad-r' }));

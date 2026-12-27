@@ -583,14 +583,14 @@
       'too-many': T('t.too-many-shapes-in-this-file.a88ac9', 'Too many shapes in this file (up to 300,000)', '図形が多すぎます（30 万個まで）'),
       'too-big': T('t.the-file-is-too-big-up-to-64.e61a7c', 'The file is too big (up to 64 MB)', 'ファイルが大きすぎます（64 MB まで）'),
       dwg: T('t.dwg-files-cannot-be-read.553dec', 'DWG files cannot be read: save the drawing as DXF in your CAD program (“Save as” → DXF) and open that', 'DWG ファイルは読めません。CAD ソフトで DXF として保存し（「名前を付けて保存」→ DXF）、それを開いてください'),
-      timeout: T('t.reading-the-file-took-too.dcee9c', 'Reading the file took too long and was stopped', 'ファイルの読み込みに時間がかかりすぎたため止めました'),
+      timeout: T('t.reading-the-file-took-too.dcee9c', 'Reading the file took too long and was stopped', 'ファイルの読み込みに時間がかかりすぎたため中止しました'),
       kind: T('t.this-kind-of-file-cannot-be.9295b4', 'This kind of file cannot be read (DXF, SVG, STL, OBJ and PLY can)', 'この種類のファイルは読めません（DXF・SVG・STL・OBJ・PLY が読めます）'),
       'too-many-tris': T('t.too-many-triangles-in-this.200f62', 'Too many triangles in this file (up to 1,000,000)', '三角形が多すぎます（100 万個まで）'),
       'too-many-verts': T('t.too-many-vertices-in-this.62fa98', 'Too many vertices in this file (up to 3,000,000)', '頂点が多すぎます（300 万個まで）'),
       'no-triangles': T('t.this-file-has-no-triangles.4f0639', 'This file has no triangles', 'このファイルには三角形がありません'),
       'stl-size': T('t.this-stl-could-not-be-read.4b4bcc', 'This STL could not be read: its size does not match its number of triangles (a file cut short?)', 'この STL は読めませんでした。大きさが三角形の数と合いません（途中で切れたファイル？）'),
       'stl-broken': T('t.this-stl-could-not-be-read-a.36ad33', 'This STL could not be read (a broken file?)', 'この STL は読めませんでした（壊れたファイル？）'),
-      'obj-index': T('t.this-obj-uses-vertices-that.63b574', 'This OBJ uses vertices that it does not have (a broken file?)', 'この OBJ は、ない頂点を使っています（壊れたファイル？）'),
+      'obj-index': T('t.this-obj-uses-vertices-that.63b574', 'This OBJ uses vertices that it does not have (a broken file?)', 'この OBJ は、存在しない頂点を参照しています（壊れたファイル？）'),
       'ply-broken': T('t.this-ply-could-not-be-read-a.0945aa', 'This PLY could not be read (a broken file?)', 'この PLY は読めませんでした（壊れたファイル？）'),
       'bad-number': T('t.the-file-has-numbers-that.5c60cd', 'The file has numbers that cannot be used (not a number, or infinite)', 'ファイルに使えない数（数でない値や無限大）があります'),
       'step-broken': T('t.this-step-or-iges-file-could.491afc', 'This STEP or IGES file could not be read (a broken file, or no solid in it?)', 'この STEP・IGES ファイルは読めませんでした（壊れたファイル、または立体がない？）'),
@@ -709,7 +709,7 @@
       const gapText = st.sewn !== undefined ? fmtN(st.sewn * CUR.k, 2) + ' ' + doc.unit : '';
       info.append(el('div', { class: 'cad-name', text: doc.name || doc.format }),
         el('div', { class: 'cad-sub', text: [doc.format + (doc.format === 'STL' || doc.format === 'PLY' ? (doc.binary ? ' (binary)' : ' (ASCII)') : ''), TF('t.triangles.0cf58e', '{0} triangles', '三角形 {0} 個', A.groupText(String(doc.tris))), TF('t.size.153b2f', 'size {0}', '大きさ {0}', sizeText(doc))].join(' · ') }),
-        el('div', { class: 'cad-sub cad-shape', text: st.closed && st.sewn !== undefined ? TF('t.a-closed-shape-its-faces-are.ceb2ae', 'A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape', '閉じた形：ファイルでは面がつながっていませんが、面の間のすき間（最大 {0}）は三角形の誤差の中なので、閉じた形として測ります', gapText)
+        el('div', { class: 'cad-sub cad-shape', text: st.closed && st.sewn !== undefined ? TF('t.a-closed-shape-its-faces-are.ceb2ae', 'A closed shape: its faces are not joined in the file, but the gaps between them (at most {0}) are within the error of its triangles, so it is measured as one closed shape', '閉じた形：ファイルでは面がつながっていませんが、面の間のすき間（最大 {0}）は三角形で表したときの誤差の範囲内なので、閉じた形として測ります', gapText)
           : st.closed ? T('t.a-closed-shape-no-gaps-its.946b24', 'A closed shape (no gaps): its volume can be measured', '閉じた形（すき間なし）なので、体積を測れます')
           : TF('t.not-a-closed-shape-open.3c53e7', 'Not a closed shape ({0} open edges, {1} edges of three faces or more, {2} turned the wrong way): no volume', '閉じていない形です（開いた辺 {0}、3 面以上の辺 {1}、向きが逆の辺 {2}）。体積は出せません', A.groupText(String(st.open)), A.groupText(String(st.bad)), A.groupText(String(st.flipped))) }),
         ...notesLines(doc.notes).map((t) => el('div', { class: 'cad-sub cad-note', role: 'note', text: t })),
@@ -1277,7 +1277,7 @@
     own.addEventListener('input', () => { mat.own = own.value; draw(); if (onChange) onChange(); });
     box.append(el('div', { class: 'cad-mtitle', text: T('t.values-on-all-the-triangles.36a328', 'Values (on all the triangles)', '値（すべての三角形で）') }), rows,
       el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
-      el('div', { class: 'form-hint', text: T('t.a-mesh-is-flat-faces.27b594', 'A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
+      el('div', { class: 'form-hint', text: T('t.a-mesh-is-flat-faces.27b594', 'A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近似値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
     draw();
     box.redraw = draw;
     return box;
@@ -1466,7 +1466,7 @@
         } else if (F.kind === 'sph') vals.push({ what: (F.hollow ? T('t.round-hollow-diameter.729788', 'Round hollow: diameter', '丸いくぼみ：直径') : T('t.sphere-diameter.d53d26', 'Sphere: diameter', '球面：直径')) + ' ⌀', x: 2 * F.r, dim: 1, unit: u(), where: TF('t.centre.138ed9', 'center {0}', '中心 {0}', fmtPt(F.c)) });
         else if (F.kind === 'plane') vals.push({ what: T('t.flat-face.5999fc', 'Flat face', '平らな面'), dim: 'pt', p: F.n.map((v) => Math.round(v * 1e9) / 1e9), raw: true, unit: T('t.its-normal.c0fe8f', '(its normal)', '（法線）'), table: false });
         vals.unshift({ what: T('t.area-of-the-face.ceb0d0', 'Area of the face', '面の面積'), x: F.area, dim: 2, unit: u(), approx: !F.exact, where: F.kind === 'cyl' ? T('t.round-face.4b9ecd', 'round face', '丸い面') : F.kind === 'sph' ? T('t.spherical-face.fc63dd', 'spherical face', '球面') : F.kind === 'plane' ? T('t.flat-face.4999ae', 'flat face', '平らな面') : T('t.curved-face.f42037', 'curved face', '曲面') });
-        Mb.show(vals, F.exact ? '' : T('t.a-curved-face-its-area-from.baf286', 'A curved face: its area from its triangles (close)', '曲面なので、面積は三角形から求めた近い値です'));
+        Mb.show(vals, F.exact ? '' : T('t.a-curved-face-its-area-from.baf286', 'A curved face: its area from its triangles (close)', '曲面なので、面積は三角形から求めた近似値です'));
         A.redraw3d();
         return true;
       }
