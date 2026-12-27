@@ -552,7 +552,7 @@ test('TR83 what stands after "to" is asked about and read as before it: 1 MB to 
   all({ '5 mpg to L/100 km': '(5*mpg) to (L/(100*km))', '5 mpg to L/100km': '(5*mpg) to (L/(100*km))', '5 km to m/s': '(5*km) to m/s' });
 });
 test('TR82 the angle of cis is in the unit that is set, as after ∠ (S-20)', () => {
-  all({ 'cis(60)': '(1∠60)', '5 cis(30)': '5*(1∠30)', 'cis(30°)': '(1∠(30*deg))', 'cis(x)': '(1∠x)', 'cis([30, 60])': 'cis([30, 60])' });
+  all({ 'cis(60)': '(1∠60)', '5 cis(30)': '5*(1∠30)', 'cis(30°)': '(1∠(30*deg))', 'cis(x)': '(1∠x)', 'cis([30, 60])': '[(1∠30), (1∠60)]' });
 });
 test('TR67 ⊕ is xor of the bits; min before values and a comma is the function (D-181), after a number and alone the minute', () => {
   all({ '5 ⊕ 3': '5 xor 3', 'min 3, 5': 'min(3, 5)', 'min 3, 5, 1': 'min(3, 5, 1)', '1 + min 3, 5': '1+min(3, 5)', '3 min': '3*min', 'min 3': 'min*3', '5 min 3, 5': '[5*min*3, 5]', '[min 3, 5]': '[min*3, 5]', '1 h 5 min + 3, 5': '[((1*h)+(5*min))+3, 5]' });
