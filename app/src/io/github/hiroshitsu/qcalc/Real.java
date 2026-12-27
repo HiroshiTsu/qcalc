@@ -25,6 +25,8 @@ final class Real {
     static final long MAX = 64L << 20;
 
     private static FileOutputStream out;
+    /** The file being written; no longer there once it is whole and has taken its place. */
+    private static File half;
     private static long size, written;
 
     private Real() {
@@ -46,18 +48,19 @@ final class Real {
 
     /** A new model of n bytes: the file opened (an earlier one replaced); false when it cannot be taken. */
     static synchronized boolean begin(Context c, long n) {
-        close();
+        drop();
         if (n <= 0 || n > MAX || !built()) return false;
         try {
             File f = file(c);
             File dir = f.getParentFile();
             if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) return false;
-            out = new FileOutputStream(SafeFile.temporary(f), false);
+            half = SafeFile.temporary(f);
+            out = new FileOutputStream(half, false);
             size = n;
             written = 0;
             return true;
         } catch (IOException e) {
-            close();
+            drop();
             return false;
         }
     }
@@ -68,41 +71,53 @@ final class Real {
         try {
             byte[] b = Base64.decode(b64, Base64.DEFAULT);
             if (written + b.length > size) {
-                close();
+                drop();
                 return false;
             }
             out.write(b);
             written += b.length;
             return true;
         } catch (IOException | IllegalArgumentException e) {
-            close();
+            drop();
             return false;
         }
     }
 
     /** All the parts written: the viewer to open (with the time it was asked, for "opened in … ms"), or null. */
     static synchronized Intent open(Context c, String setup) {
-        boolean whole = out != null && written == size;
-        close();
-        if (!whole || setup == null || setup.length() > 4000) return null;
+        boolean whole = out != null && written == size && close();
+        if (!whole || setup == null || setup.length() > 4000) {
+            drop();
+            return null;
+        }
         try {
             SafeFile.finish(file(c));
         } catch (IOException e) {
+            drop();
             return null;
         }
+        half = null;
         return new Intent().setClassName(c, VIEW).putExtra("file", file(c).getPath()).putExtra("setup", setup)
                 .putExtra("t0", SystemClock.elapsedRealtime());
     }
 
-    private static void close() {
-        if (out != null) {
-            try {
-                out.close();
-            } catch (IOException e) {
-                // (dropped)
-            }
-        }
+    /** Closes the file; false when its end could not be written. */
+    private static boolean close() {
+        FileOutputStream o = out;
         out = null;
+        try {
+            if (o != null) o.close();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** A model given up: what was written of it (up to 64 MB) does not stay in the cache. */
+    private static void drop() {
+        close();
+        if (half != null) half.delete();
+        half = null;
     }
 
     /** The page's event of what the viewer gave back (or of a cancel or an error). */
