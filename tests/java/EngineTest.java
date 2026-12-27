@@ -160,6 +160,7 @@ public class EngineTest {
             List<String> said = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
                 @Override public void owned(boolean o, boolean p) { }
+                @Override public boolean newPending(String t) { return true; }
                 @Override public void price(String f) { }
                 @Override public void message(String m) { said.add(m); }
             });
@@ -177,6 +178,7 @@ public class EngineTest {
             List<String> told = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
                 @Override public void owned(boolean o, boolean p) { told.add(o + "," + p); }
+                @Override public boolean newPending(String t) { return true; }
                 @Override public void price(String f) { }
                 @Override public void message(String m) { }
             });
@@ -194,6 +196,7 @@ public class EngineTest {
             List<String> said = new ArrayList<>();
             PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
                 @Override public void owned(boolean o, boolean p) { }
+                @Override public boolean newPending(String t) { return true; }
                 @Override public void price(String f) { }
                 @Override public void message(String m) { said.add(m); }
             });

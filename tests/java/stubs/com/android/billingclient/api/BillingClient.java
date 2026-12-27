@@ -18,7 +18,7 @@ public class BillingClient {
     public static final java.util.List<PurchasesResponseListener> asked = new java.util.ArrayList<>();
     public static final java.util.List<Runnable> connections = new java.util.ArrayList<>();
     public static void answer(int k, int code, java.util.List<Purchase> list) { asked.get(k).onQueryPurchasesResponse(new BillingResult(code), list); }
-    public static void fresh() { broken = 0; throwing = hold = holdConnect = lost = false; setup = BillingResponseCode.OK; asked.clear(); connections.clear(); purchases = new java.util.ArrayList<>(); }
+    public static void fresh() { broken = 0; throwing = hold = holdConnect = lost = false; setup = launch = BillingResponseCode.OK; products = new QueryProductDetailsResult(); asked.clear(); connections.clear(); purchases = new java.util.ArrayList<>(); }
     public static Builder newBuilder(android.content.Context c) { return new Builder(); }
     public static class Builder {
         public Builder setListener(PurchasesUpdatedListener l) { updates = l; return this; }
@@ -32,6 +32,8 @@ public class BillingClient {
     public void queryProductDetailsAsync(QueryProductDetailsParams p, ProductDetailsResponseListener l) { l.onProductDetailsResponse(new BillingResult(BillingResponseCode.OK), products); }
     public void queryPurchasesAsync(QueryPurchasesParams p, PurchasesResponseListener l) { if (hold) { asked.add(l); return; } l.onQueryPurchasesResponse(new BillingResult(BillingResponseCode.OK), purchases); }
     public static int bought;
-    public BillingResult launchBillingFlow(android.app.Activity a, BillingFlowParams p) { bought++; return new BillingResult(BillingResponseCode.OK); }
+    /** How the purchase screen begins. */
+    public static int launch = BillingResponseCode.OK;
+    public BillingResult launchBillingFlow(android.app.Activity a, BillingFlowParams p) { bought++; return new BillingResult(launch); }
     public void acknowledgePurchase(AcknowledgePurchaseParams p, AcknowledgePurchaseResponseListener l) { }
 }

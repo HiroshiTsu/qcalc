@@ -63,6 +63,9 @@ final class Pro {
         /** The result of a query of the purchases or of a purchase: owned, or pending (paid later). */
         void owned(boolean owned, boolean pending);
 
+        /** A purchase that is paid later, by its token: whether the user has not been told of it yet (from now on told). */
+        boolean newPending(String token);
+
         /** The price in the user's currency, as Google Play shows it ("¥600"). */
         void price(String formatted);
 
@@ -140,6 +143,11 @@ final class Pro {
                 @Override
                 public void owned(boolean isOwned, boolean isPending) {
                     setOwned(isOwned, isPending);
+                }
+
+                @Override
+                public boolean newPending(String token) {
+                    return isNewPending(token);
                 }
 
                 @Override
@@ -237,6 +245,15 @@ final class Pro {
             prefs.edit().putBoolean("owned", isOwned).apply(); // (in the order they are told, as the fields)
         }
         report(null);
+    }
+
+    /** The last pending purchase told is kept (only a number made from its token), over new screens and starts too. */
+    private synchronized boolean isNewPending(String token) {
+        if (ended) return false; // (the next screen asks, and tells it)
+        String mark = token == null ? "" : Integer.toHexString(token.hashCode());
+        if (mark.equals(prefs.getString("pending_told", null))) return false;
+        prefs.edit().putString("pending_told", mark).apply();
+        return true;
     }
 
     private void setPrice(String formatted) {
