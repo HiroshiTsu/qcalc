@@ -392,8 +392,6 @@
     const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
     return pts && !pts.steep ? pts : null;
   }
-  // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
-  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');

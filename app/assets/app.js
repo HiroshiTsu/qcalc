@@ -320,7 +320,7 @@
   const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
   const { clip, numberPart, engineNum } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
   const { onSize, onScreen } = QC.ui; // ((2.3.0, NG-846) drawn again for another size of its box, and worked out again on another screen)
-  const { debounce, own, quotNum, niceNumber, viridis } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
+  const { debounce, own, quotNum, niceNumber, viridis, short, shownValue } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.
@@ -16243,7 +16243,6 @@
     const digits = Math.min(...parts.map((p) => p.digits || 10));
     return parts.length === 1 ? parts[0] : { text: '≈ ' + fmtV(+v.toPrecision(digits)), exact: '', v, digits };
   }
-  const shownValue = (val) => (val.text.indexOf('≈ ') === 0 ? val.text : '= ' + val.text);
   // a value's text as shown (1.12.0, BG10): the values of the area and solid tools are in the engine's form
   // (decimal point; the decimals made here grouped with commas, fmtV), and showResult takes the form shown:
   // with a decimal comma their decimal point was taken for a group separator and dropped (0.4188790205 was
@@ -17150,8 +17149,6 @@
     const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
     return pts && !pts.steep ? pts : null;
   }
-  // (a number of JavaScript as the calculator writes numbers: −2.5811, 1E−7; until 2.3.1 the zeros at a graph were "-2.5811" beside "−0.4")
-  const short = (v, digits) => String(+(+v).toPrecision(digits || 5)).replace('e+', 'E').replace('e', 'E').replace(/-/g, '−');
   // the roots in a result of solve(): "[1  0]", "[((√(5) + 5) / 2)  (5/2 − √(5) / 2)] ≈ [3.61…  1.38…]", "2"
   function splitRoots(t) {
     const parts = t.split(' ≈ ');

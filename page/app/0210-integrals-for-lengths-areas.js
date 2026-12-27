@@ -278,7 +278,6 @@
     const digits = Math.min(...parts.map((p) => p.digits || 10));
     return parts.length === 1 ? parts[0] : { text: '≈ ' + fmtV(+v.toPrecision(digits)), exact: '', v, digits };
   }
-  const shownValue = (val) => (val.text.indexOf('≈ ') === 0 ? val.text : '= ' + val.text);
   // a value's text as shown (1.12.0, BG10): the values of the area and solid tools are in the engine's form
   // (decimal point; the decimals made here grouped with commas, fmtV), and showResult takes the form shown:
   // with a decimal comma their decimal point was taken for a group separator and dropped (0.4188790205 was
