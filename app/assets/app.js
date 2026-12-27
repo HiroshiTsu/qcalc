@@ -13543,10 +13543,14 @@
   // (a word read as something else, gm as g, kmh as km/h, cost as cos(t): said once for each, after =, QalcCore.words; D-145, D-184)
   Bridge.wordNotes = async (expr, typed) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];
-    const told = QalcCore.localwords.toldOf(typed || e, argSep() === '; '); // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
-    if (!told.length && !/[A-Za-z]{2}|KΩ/.test(e) && !definedVars.size) return out; // (nothing that may be told)
+    let told = QalcCore.localwords.toldOf(typed || e, argSep() === '; '); // (5 ans in French, 5 Mo in German: words of every day that are another thing, each with its sentence in words-*.js; 2.3.1)
+    if (!told.length && !/[A-Za-z]{2}|KΩ|¢/.test(e) && !definedVars.size) return out; // (nothing that may be told)
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
+    // ((feature/next-15) a cent that may be one of another currency: 5 cents in Canada, 2 EUR + 5 cent. The sentence of words-*.js speaks of euros: not where money is of another country, nor for 5 Euro 50 Cent)
+    const mine = regionCurrency(), aCent = (w) => /^cents?$/i.test(w.word), cents = QalcCore.words.centsOf(n, e, told.some(aCent) ? 'EUR' : mine), elsewhere = mine !== 'EUR' && QalcCore.mixed.CENTS.has(mine);
+    told = told.filter((w) => !aCent(w) || (cents.includes(w.word) && !elsewhere));
+    for (const w of cents) if (!told.some((x) => x.word === w)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, argSep() === '; ' ? '0,01 USD' : '0.01 USD'));
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
