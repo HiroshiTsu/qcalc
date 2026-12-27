@@ -808,7 +808,7 @@
     let w0 = Infinity, w1 = -Infinity, um = 0;
     for (let i = 0; i < n; i++) { w0 = Math.min(w0, W[i]); w1 = Math.max(w1, W[i]); um = Math.max(um, Math.abs(U[i])); }
     const size = Math.max(w1 - w0, um) || 1, eps = size * 1e-9;
-    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The curve lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
+    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The curve lies on the axis: turning it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
     // the ends of the range as written (0 and 2π), when the line has values there
     const endA = { t: T[0], text: range && (first === 0 || range.real) ? range[0] : '' }, endB = { t: T[n - 1], text: range && (last === C.xs.length - 1 || range.real) ? range[1] : '' };
     const seg = (i, j) => (U[i] * U[i] + U[j] * U[j]) / 2 * (W[j] - W[i]);

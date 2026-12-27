@@ -93,7 +93,7 @@ const notesOf = (page, sel) => page.evaluate((sel) => Array.from(Array.from(docu
   await H7.openTool('emb'); await H7.mode('pid');
   const pid = [];
   for (const sp of ['1', '-1']) { const s = await H7.set({ K: '2', tau: '5 s', L: '1 s', kp: '1.2', ki: '0.25', kd: '0.5', sp, lim: '' }); pid.push(s.rows.slice(1, 3).map((r) => r[1]).join(' ')); }
-  check('IL07', 'PID: a set point of −1 measured as +1: 4.215%, 2.722 s (until 2.3.1 4.285% and 2.69 s, by coarser steps: EM-6)', pid[0] === '4.215 % 2.722 s' && pid[1] === pid[0], pid);
+  check('IL07', 'PID: a set point of −1 measured as +1: 4.215%, 2.722 s (until 2.3.1 4.285% and 2.69 s, by coarser steps: EM-6)', pid[0] === '4.215% 2.722 s' && pid[1] === pid[0], pid);
   // IL09
   const G = await open(browser, BASE, C, { w: 360, h: 780, pro: true, lang: 'de', dark: true, big: true });
   await G.openTool('prac'); await G.mode('time');

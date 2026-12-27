@@ -11,7 +11,7 @@ const C = counter('EC');
   const browser = await chromium.launch();
   try {
     for (const [lang, numfmt, rows] of [
-      ['en', 'dot', [['root(-16, 4)', 'Could not calculate: root(−16, 4) has no real value. (−16)^(1/4) gives the complex one'], ['erfinv(2)', 'Could not calculate: erfinv(2) is a point with no value'], ['arg(0)', 'Could not calculate: arg(0) is a point with no value'], ['bessely(3, 0)', 'Could not calculate: bessely(3, 0) is a point with no value'], ['binomial(-2, -3)', 'Could not calculate: no answer was found']]],
+      ['en', 'dot', [['root(-16, 4)', 'Could not calculate: root(−16, 4) has no real value. (−16)^(1/4) gives the complex value'], ['erfinv(2)', 'Could not calculate: erfinv(2) is a point with no value'], ['arg(0)', 'Could not calculate: arg(0) is a point with no value'], ['bessely(3, 0)', 'Could not calculate: bessely(3, 0) is a point with no value'], ['binomial(-2, -3)', 'Could not calculate: no answer was found']]],
       ['ja', 'dot', [['root(-16, 4)', '計算できませんでした（root(−16, 4) に実数の値はありません。複素数の値は (−16)^(1/4) で求められます）']]],
       ['de', 'comma', [['root(-2,5; 4)', 'Nicht berechenbar: root(−2,5; 4) hat keinen reellen Wert. Den komplexen liefert (−2,5)^(1/4)']]]]) {
       const H = await open(browser, BASE, C, { lang, numfmt, angle: 'rad', w: 411, h: 891 });
