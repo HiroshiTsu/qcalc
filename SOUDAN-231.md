@@ -253,6 +253,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-27 9:30、QCalc実装4、触る所）枝 fix/full-4-231（d57eb4a9 から）：全体試験 52020778585 で落ちた rpn200・wordssaid221・intervalanswer210・answerforms221・rpn122・upgrade221 を 1 件ずつ見る（試験の期待値、不具合なら page/app/ の該当する部品）。localwords.ts の合流の確かめ。
 
+- （12-27、QCalc実装4）**急ぎの `5 aN` は fix/full-4-231 の 22625c19 で直した**（先端 a0f4a493 の上）。試験は words-lang.cjs に入れた。画面の試験の見直しは続けている。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
