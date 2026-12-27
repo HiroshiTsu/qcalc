@@ -96,6 +96,7 @@ ID の「説明書」は manual/src の文。
 ## 検査
 - `npm test` 合格。`node --test` の組 530 件：合格。
 - check.yml の node・python の段：お金の道具（156 件。どれも「月数が整数になる」の言い換えだけ。承認 WORDS-232）と、ドイツ語の「Sie」の 2 段が 1 回目に落ち、直した後は合格。
+- `reading-cross.cjs --names` は 10,315 式のうち 2 式で落ちる：`3 Li(0.4, 3) Li(0.4, 3)` と polylog の同じ形。値は正しいが、この機械では約 6 秒かかり、試験の上限 4 秒を超える。試験の上限は変えていない。
 - 画面：twomeanings232 6、echo231 15、aspercent231 21、previeweq210 7、caswrong210 5、emb200 12、memwidth232 5、fitkept210 6、retention212-langs 63。
 - 未実施：mutate-core、ratchet-guard の全部、ほかの画面の試験、全体試験、20 万桁、実機。
 
