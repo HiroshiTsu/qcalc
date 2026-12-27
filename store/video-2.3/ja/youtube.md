@@ -4,7 +4,7 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-関数電卓 QCalc：方程式の途中式、微分・積分、グラフ、分数の計算、単位換算
+関数電卓 QCalc：方程式の途中式、微分・積分、グラフ、最大 20 万桁の計算、IT エンジニアの道具
 
 ## Description
 

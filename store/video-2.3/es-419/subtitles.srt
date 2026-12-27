@@ -156,8 +156,8 @@ En rojo, las velocidades con mucho error.
 
 34
 00:03:32,200 --> 00:03:37,267
-Con el divisor en pasos
-de 1/16, el error es mucho menor.
+Con el divisor en pasos de 1/16,
+el error es mucho menor.
 
 35
 00:03:37,467 --> 00:03:45,267

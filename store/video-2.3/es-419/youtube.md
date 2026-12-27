@@ -4,12 +4,12 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 ## Title
 
-Calculadora científica QCalc: ecuaciones paso a paso, derivadas, integrales y gráficas
+Calculadora científica QCalc: ecuaciones paso a paso, gráficas, hasta 200 mil cifras y cálculos TI
 
 ## Description
 
 ```
-Precisión de hasta 200 mil cifras (QCalc Pro). QCalc es una calculadora científica para Android que sirve para trabajar, estudiar y hacer las cuentas de todos los días. Resuelve ecuaciones paso a paso, calcula derivadas e integrales, dibuja gráficas de funciones y muestra fracciones y raíces exactas, junto con su valor decimal. También incluye herramientas para profesionales de TI: subredes, binario y coma flotante, algoritmos, expresiones regulares y sistemas embebidos.
+Precisión de hasta 200 mil cifras (QCalc Pro). QCalc es una calculadora científica para Android que sirve para trabajar, estudiar y hacer las cuentas de todos los días. Resuelve ecuaciones paso a paso, calcula derivadas e integrales, dibuja gráficas de funciones y muestra fracciones y raíces exactas, junto con su valor decimal. También incluye herramientas para profesionales de TI: subredes, binario y punto flotante, algoritmos, expresiones regulares y sistemas embebidos.
 
 Contenido:
 0:00 QCalc en 30 segundos: trabajo, estudio y casa
@@ -22,7 +22,7 @@ Contenido:
 1:55 Conversor de unidades y monedas
 2:06 Descuentos, impuestos y dividir la cuenta
 2:18 Cálculos de TI: subredes (VLSM) y SLA
-2:38 Binario y coma flotante (IEEE 754)
+2:38 Binario y punto flotante (IEEE 754)
 2:53 Algoritmos de ordenamiento paso a paso
 3:10 Expresiones regulares en diagrama
 3:26 Sistemas embebidos: error de baudios
