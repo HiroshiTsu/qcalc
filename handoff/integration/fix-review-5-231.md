@@ -27,7 +27,7 @@
 4. 暫定対策：なし。
 5. 恒久対策：(a) 値の始まり（begins）と終わり（operand）を 1 か所で決め、外に ÷・/・^（and は何でも）がある時だけかっこを付ける。(b) `2^2の平方根` のように決まらない物は読まない。(c) LW4・LW5。
 6. 横展開：9 言語の lead・post・and・ofr・^ を全部同じ形で確かめた。英語と日本語の spoken.ts は前からかっこを付けている。
-7. 再発防止試験：core/test/localwords.test.ts の LW4（9 言語、46 式）と LW5。直す前は 10 本とも不合格。
+7. 再発防止試験：core/test/localwords.test.ts の LW4（9 言語、49 式）と LW5。直す前は 10 本とも不合格。
 8. 効果確認：上の表の答えは、qemu の本物のエンジンと画面で打って出た物。words-lang.cjs は違い 0（22,515 文）。since-230.cjs（2.3.0 との比べ）で新しい違いなし。
 9. 残存リスク：`raíz de 1/4` は √1 ÷ 4（英語の `square root of 1/4` と同じ決まり。どう読んだかは履歴に出る）。
 
@@ -36,7 +36,7 @@ RV-9・10 の試験は test-unitpick231 の UP04（ja・en・es・de・fr）、R
 ## 見て、不具合がなかった所
 
 - **2.3.0 からの更新**：2.3.0 の画面とエンジンで作った物（es は小数点「.」、変数 13・履歴 39 行。de は「,」、変数と関数 22・履歴 40 行）を、この版で開いた。履歴の答え、変数と関数の一覧、どの行の `#n + 0` も前と同じ。違いは意図した物だけ（or → 各言語、`in` の知らせ、短い行が 1 行になる）。変数 por・hora・mil・Zoll・mal などは、言葉より先に変数として読む。前の版で誤っていた答え（`6:2`、`300 km / 100 kmh`）は、履歴ではそのまま残る。
-- **1 ÷ 3**：33 の式（負の数、%、単位、to、変数、関数、#n、2 進・16 進）で、おかしな答えなし。
+- **1 ÷ 3**：30 余りの式（負の数、%、単位、to、変数、関数、#n、2 進・16 進）で、おかしな答えなし。
 - **最初の画面と 123 へ戻る動き**：test-firstminute231 が合格。コードを読んで、直す所なし。
 - **T-24**：返事を 8 秒遅らせて AC を押すと、その計算はやめる。待つ間のキーは順番どおり。返事が来ない時の時間切れは見ていない。
 
@@ -50,7 +50,7 @@ RV-9・10 の試験は test-unitpick231 の UP04（ja・en・es・de・fr）、R
 
 ## 試験
 
-合格：npm test 644、ratchet・parts・types（増えていない）、unitpick231、firstminute231、wordslang231、namerace231（13）、check.yml の tests/refactor 101 本。
+合格：npm test 644、ratchet・parts・types（増えていない）、unitpick231、firstminute231、wordslang231、namerace231（13）、convfirst230、conv200、convwhole210、check.yml の tests/refactor 101 本。
 
 **89503792 でも不合格の 4 本（この直しのせいではない。期待値の直しが要る）**：codec-tools（設定に key_back が増えた）、old-kept-221（qalc.first231 が表にない）、price-split（es の「Tipo de impuesto」→「Tasa de impuesto」）、still-read（de の `8,75 Stunden` を読むようになった）。
 
