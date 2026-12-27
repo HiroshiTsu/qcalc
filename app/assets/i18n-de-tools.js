@@ -281,7 +281,7 @@
     "t.raise-the-phone-a-line-goes.4934f8": "Handy anheben: Von diesem Punkt geht eine Linie nach oben. Auf die Oberkante richten und + tippen.",
     "t.tap-to-use-the-height.3dc070": "✓ tippen, um die Höhe zu verwenden.",
     "t.tap-at-each-corner-of-the.2867c7": "An jeder Ecke des Bodens der Reihe nach rundherum + tippen.",
-    "t.tap-when-all-the-corners-are.e65849": "✓ tippen, wenn alle Ecken drin sind (3 oder mehr). Die Fläche ist der Boden von oben gesehen.",
+    "t.tap-when-all-the-corners-are.e65849": "✓ tippen, wenn alle Ecken gesetzt sind (3 oder mehr). Die Fläche ist der Boden von oben gesehen.",
     "t.tap-at-a-bottom-corner-then.f3e130": "An einer unteren Ecke + tippen, dann an der nächsten unteren Ecke (die Breite).",
     "t.tap-on-the-far-side-of-the.f191dc": "An der hinteren Kante der Unterseite + tippen (die Tiefe).",
     "t.raise-the-phone-and-tap-at.c4c3cb": "Handy anheben und an der Oberkante + tippen (die Höhe). Volumen und Gewicht werden hier berechnet.",

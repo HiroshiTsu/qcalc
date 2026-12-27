@@ -922,7 +922,7 @@ As fórmulas:
 :example: Entre y = x e y = x², em torno do eixo x → volume 2π/15 ≈ 0,418 879
 :example: A curva polar `r = 1 + cos(θ)` (uma cardioide) em torno do eixo x → volume 8π/3 ≈ 8,377 580 4
 :example: O número 8 `(cos(t), sin(2t))` (t de 0 a 2π) em torno do eixo x → volume 16π/15 ≈ 3,351 032, área da superfície ≈ 16,057 028
-:tip: Curvas paramétricas e polares também podem ser giradas, com [[!⟳ 3D]] ou [[Make a solid ▾]] (1.18.1). Uma curva aberta gira a região entre ela e o eixo, uma curva fechada a região dentro dela. Uma curva fechada dos dois lados do eixo gira a metade de um lado, como para y = f(x): o lado que contém o outro quando dobrado; quando os dois lados se cruzam ao dobrar, o volume dos dois juntos vem da curva desenhada (um valor ≈, sem 3D). O volume é V = π|∫u² dw| ao longo da curva (u: a distância ao eixo, w: a posição ao longo dele); o corte em 2D, a vista 3D e o volume aparecem como para y = f(x). Com duas curvas ou mais, escolha uma em [[Curve to turn]]. A área da superfície fica em [[More: surface areas ▾]] (1.18.2): só as partes da curva do lado de fora do sólido são giradas, S = 2π∫|u| ds (o pequeno laço de dentro, quando a cardioide gira em torno do eixo y, não conta); para uma curva aberta, também o valor com as faces planas nas pontas. Quando o volume é o dos dois lados juntos, aparece “Não é possível encontrar a área da superfície desta forma”. Uma curva que se cruza sobre o eixo (o número 8 e outras) é cortada em laços onde se cruza, cada laço é girado, e os volumes e as áreas da superfície são somados; quando os laços formam o mesmo sólido, ele conta uma vez (1.18.3). Uma área da superfície aparece com “=” quando tem forma exata com π, encontrada escrevendo √(a + a·cos t) e parecidos com ângulos pela metade (a cardioide em torno do eixo x 32π/5, a cicloide 64π/3; 1.18.3).
+:tip: Curvas paramétricas e polares também podem ser giradas, com [[!⟳ 3D]] ou [[Make a solid ▾]] (1.18.1). Uma curva aberta gira a região entre ela e o eixo, uma curva fechada a região dentro dela. Uma curva fechada dos dois lados do eixo gira a metade de um lado, como para y = f(x): o lado que contém o outro quando dobrado; quando os dois lados se cruzam ao dobrar, o volume dos dois juntos vem da curva desenhada (um valor ≈, sem 3D). O volume é V = π|∫u² dw| ao longo da curva (u: a distância ao eixo, w: a posição ao longo dele); o corte em 2D, a visão 3D e o volume aparecem como para y = f(x). Com duas curvas ou mais, escolha uma em [[Curve to turn]]. A área da superfície fica em [[More: surface areas ▾]] (1.18.2): só as partes da curva do lado de fora do sólido são giradas, S = 2π∫|u| ds (o pequeno laço de dentro, quando a cardioide gira em torno do eixo y, não conta); para uma curva aberta, também o valor com as faces planas nas pontas. Quando o volume é o dos dois lados juntos, aparece “Não é possível encontrar a área da superfície desta forma”. Uma curva que se cruza sobre o eixo (o número 8 e outras) é cortada em laços onde se cruza, cada laço é girado, e os volumes e as áreas da superfície são somados; quando os laços formam o mesmo sólido, ele conta uma vez (1.18.3). Uma área da superfície aparece com “=” quando tem forma exata com π, encontrada escrevendo √(a + a·cos t) e parecidos com ângulos pela metade (a cardioide em torno do eixo x 32π/5, a cicloide 64π/3; 1.18.3).
 :tip: Quando uma curva não pode ser girada, uma linha diz por quê: só curvas implícitas ([[!⟳ 3D]] e [[Make a solid ▾]] não acendem), uma curva que se cruza (a rosácea `r = cos(2θ)`), uma curva que passa por cima de si mesma (`(abs(cos(t)), sin(t))`, 1.18.2), uma curva que vai e volta ao longo do eixo (a espiral `r = θ` em torno do eixo x). [[Cross sections (shapes standing on the region)]] é para curvas y = f(x). Uma curva que se cruza fora do eixo não é girada (1.18.3). [[!⟳ 3D]] em uma curva que não pode ser girada mostra o mesmo motivo cada vez que é pressionado (1.18.3).
 :tip: [[Show the method with lines]] desenha os discos (arruelas) ou as cascas. A linha [[Pappus–Guldinus theorem: ]] compara o volume a partir do centroide com a integral.
 :pro: Girar o sólido com o dedo em 3D é um recurso do QCalc Pro, como o gráfico 3D. Sem o Pro, aparece a linha [[Turn it in 3D (QCalc Pro)]] no lugar.
@@ -957,7 +957,7 @@ As fórmulas:
 :step: Escolha a região: um retângulo, um disco, a parte delimitada, ou uma dada por fórmulas.
 :example: A esfera de exemplo (raio 2) → volume 32π/3, superfície 16π
 :tip: Em [[Example]] na parte de baixo, dá para escolher qualquer sólido: [[Draw]] o desenha em 3D com os valores de Formas, e [[Change the numbers]] abre Formas.
-:tip: Para um sólido feito no gráfico 2D ([[!⟳ 3D]]) ou em [[Solid from a profile]], [[Volume and surface ▾]] na vista 3D dele mostra os valores encontrados ali ([[Values of the solid of revolution]]). As ferramentas para a região voltam quando outras fórmulas são desenhadas.
+:tip: Para um sólido feito no gráfico 2D ([[!⟳ 3D]]) ou em [[Solid from a profile]], [[Volume and surface ▾]] na visão 3D dele mostra os valores encontrados ali ([[Values of the solid of revolution]]). As ferramentas para a região voltam quando outras fórmulas são desenhadas.
 :tip: Onde as superfícies não têm valores reais em parte da região, [[Measure the enclosed part]] mede só onde elas são reais.
 
 ## graph-measure | Medir nos gráficos
@@ -1317,7 +1317,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 ## cad-open | Abrir um arquivo
 :step: Abra [[CAD drawings and models]] em [[Tools]].
 :step: Pressione [[Open a file…]] e escolha o arquivo no seletor de arquivos do Android (até 64 MB). Ou toque em um exemplo em “Experimente:”.
-:step: Um desenho aparece na tela; um modelo abre na vista 3D.
+:step: Um desenho aparece na tela; um modelo abre na visão 3D.
 :tip: O arquivo é lido só no celular, fica na memória enquanto a ferramenta o mostra e não é enviado a lugar nenhum.
 :tip: O que está no arquivo e não pôde ser lido ou desenhado aparece embaixo do nome do arquivo: tipos de formas não desenhadas, partes que não estão no arquivo, valores que não podem ser lidos e um arquivo que termina antes do fim.
 :mistake: Arquivos DWG não podem ser lidos: salve-os antes como DXF no seu programa de CAD.
@@ -1330,7 +1330,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :example: A placa de exemplo (DXF) está em mm, com 4 camadas, um bloco repetido 2 × 2, um canto arredondado e um texto com ⌀.
 
 ## cad-3d | Modelos em 3D: girar e cortar
-:what: Modelos STL, OBJ e PLY (e STEP, IGES) na vista 3D, girados e ampliados com os dedos, com um corte ao longo de x, y ou z.
+:what: Modelos STL, OBJ e PLY (e STEP, IGES) na visão 3D, girados e ampliados com os dedos, com um corte ao longo de x, y ou z.
 :step: Gire o modelo com um dedo e amplie com dois.
 :step: Ative [[Section]] embaixo da vista, escolha x, y ou z e mova o controle: a face do corte aparece com sua área e seu perímetro.
 :step: [[← Back to the file]] volta à ferramenta.
@@ -1453,7 +1453,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 | [[Carbon]] | Uma trama de fibra de carbono e um visor que brilha em azul; escuro |
 :tip: Enquanto um tema está em uso, as cores dele tomam o lugar de [[Light or dark]] e [[Color theme]]. Com [[Standard]] de novo, essas duas configurações são usadas como estão.
 :tip: Com um tema, letrinhas acima das teclas dizem o que faz tocar e segurar uma tecla (“a/b” acima de ÷, “y z t” acima de x, “Aprender” acima das teclas que abrem seu cartão de Aprender). Elas não aparecem em telas com menos de 720 dp de altura, num celular deitado que não seja alto o suficiente, ou quando um texto grande esconde a fileira de cima das teclas. As letrinhas não são um lugar para tocar: toque na tecla.
-:tip: As barras do topo e da base da tela ficam com as cores do tema, assim como os gráficos, a vista 3D, as ferramentas, as notas de cálculo e Aprender. Em todos os temas o texto tem contraste de 4,5:1 ou mais com o que está atrás dele.
+:tip: As barras do topo e da base da tela ficam com as cores do tema, assim como os gráficos, a visão 3D, as ferramentas, as notas de cálculo e Aprender. Em todos os temas o texto tem contraste de 4,5:1 ou mais com o que está atrás dele.
 :tip: A partir da terceira vez que o QCalc é aberto, um cartão “Você pode escolher um tema” aparece uma vez, depois de um cálculo que deu certo. [[Take a look]] abre esta configuração.
 
 ## digits | Dígitos mostrados por cada ferramenta
@@ -1519,7 +1519,7 @@ Quando o backup do celular está ligado, os dados do QCalc (o histórico, as not
 
 ## pro-free | O que é grátis
 :what: Cálculos, gráficos 2D, áreas e comprimentos, sólidos de revolução, formas, tanques (tampos planos), as ferramentas do dia a dia, a conversão, a estatística, a primeira nota de cálculo, o widget e este manual são todos grátis, sem anúncios.
-- Sem o Pro, o 3D pode ser testado uma vez de graça. A vista 3D diz então “Um teste grátis do 3D, só uma vez”, e o teste termina quando a vista 3D é fechada. GIF, STL e as outras exportações não estão incluídos.
+- Sem o Pro, o 3D pode ser testado uma vez de graça. A visão 3D diz então “Um teste grátis do 3D, só uma vez”, e o teste termina quando a visão 3D é fechada. GIF, STL e as outras exportações não estão incluídos.
 - Enquanto sobra o teste, o painel do QCalc Pro e a folha de um recurso bloqueado dizem que os gráficos 3D podem ser testados uma vez de graça.
 - As ferramentas de estudo também são grátis: Aprender, o passo a passo das contas, os exercícios, as fórmulas de física, Aprender movendo e a conferência com unidades ([Estudo: matemática e física](#study)).
 - O tema [[Standard]] é grátis, e as amostras dos outros temas podem ser vistas nas configurações ([Temas](#themes)).

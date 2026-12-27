@@ -302,8 +302,8 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :step: [[Undo]] holt den Ausdruck zurück.
 :tip: Eine aus dem Verlauf gelöschte Zeile lässt sich ebenfalls einige Sekunden lang mit [[Undo]] unten am Bildschirm zurückholen.
 
-## number-format | Zahlenformat: das Dezimalzeichen
-:what: Wähle, ob das Dezimalzeichen „.“ oder „,“ ist und wie Ziffern gruppiert werden. Anfangs schreibt QCalc Zahlen wie die Region deines Handys.
+## number-format | Zahlenformat: das Dezimaltrennzeichen
+:what: Wähle, ob das Dezimaltrennzeichen „.“ oder „,“ ist und wie Ziffern gruppiert werden. Anfangs schreibt QCalc Zahlen wie die Region deines Handys.
 :step: Öffne die [[Settings]].
 :step: Wähle unter [[Number format]] [[Automatic]], 1,234.5, 1.234,5 oder 1 234,5.
 :step: Eingabe und Anzeige folgen dem gewählten Format.
@@ -855,7 +855,7 @@ Die Formeln:
 :step: Wähle in einer anderen App (Notizen, E-Mail …) Text oder eine .txt- oder .csv-Datei und dann QCalc unter „Teilen“ dieser App: Die Rechennotizen öffnen sich.
 :step: Wähle dann [[As a new memo]] oder [[At the end of this memo]]; bei einer einzigen Zeile auch [[Put it into the input field]]. Eine neue Notiz bekommt den Namen der Datei (ohne Endung).
 :tip: Eingelesenes ist nur Text und wird nach denselben Regeln wie getippte Zeilen berechnet. Eine Datei über 1 MB oder mit mehr als 300 Zeilen (so viel fasst eine Notiz) wird nicht eingelesen, und die App sagt es.
-:tip: Eingefügter Text einer Gehaltsabrechnung oder eines Kassenbons wird zu Zeilen wie `Grundgehalt = 2500`: Der Betrag am Ende jeder Zeile ist der Wert, die Wörter davor sind der Name. 2.500,00, 2 500,00, 2.500,00 €, −1.475 und △1.475 werden gelesen (△ und ▲ sind minus); das Dezimalzeichen ist das des Zahlenformats. Zeilen mit Namen, gefolgt von Zeilen mit Beträgen (eine spaltenweise kopierte Tabelle), werden der Reihe nach gepaart. Eine Gehaltsabrechnung mit Bezügen, Abzügen und Auszahlungsbetrag erhält Zeilen mit den Summen der Bezüge und der Abzüge und die Zeile „Bezüge_gesamt − Abzüge_gesamt“ und eine Zeile „⚠ Stimmt nicht“, wenn der Auszahlungsbetrag abweicht. [[Undo]] in der Meldung stellt die Zeilen wie eingefügt wieder her (1.18.3).
+:tip: Eingefügter Text einer Gehaltsabrechnung oder eines Kassenbons wird zu Zeilen wie `Grundgehalt = 2500`: Der Betrag am Ende jeder Zeile ist der Wert, die Wörter davor sind der Name. 2.500,00, 2 500,00, 2.500,00 €, −1.475 und △1.475 werden gelesen (△ und ▲ sind minus); das Dezimaltrennzeichen ist das des Zahlenformats. Zeilen mit Namen, gefolgt von Zeilen mit Beträgen (eine spaltenweise kopierte Tabelle), werden der Reihe nach gepaart. Eine Gehaltsabrechnung mit Bezügen, Abzügen und Auszahlungsbetrag erhält Zeilen mit den Summen der Bezüge und der Abzüge und die Zeile „Bezüge_gesamt − Abzüge_gesamt“ und eine Zeile „⚠ Stimmt nicht“, wenn der Auszahlungsbetrag abweicht. [[Undo]] in der Meldung stellt die Zeilen wie eingefügt wieder her (1.18.3).
 
 ### notes-refs | Zeilennummern und #3
 :what: Die Zeilen der Notizen haben ihre Nummern. #3 verwendet das Ergebnis von Zeile 3 (einer Zeile darüber). Ändert sich eine Zeile darüber, werden die Zeilen, die sie verwenden, sofort neu berechnet.
@@ -1419,7 +1419,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 | Einstellung | Was sie ändert |
 | [[Angle unit]] | Radiant, Grad, Gon. Wo QCalc zum ersten Mal benutzt wird, zuerst Grad |
 | [[Exact or approximate]] | Automatisch, immer exakt, immer genähert |
-| [[Number format]] | Dezimalzeichen und Zifferngruppen ([Zahlenformat](#number-format)) |
+| [[Number format]] | Dezimaltrennzeichen und Zifferngruppen ([Zahlenformat](#number-format)) |
 | [[Fractions]] | Automatisch, dezimal, Bruch, gemischter Bruch |
 | [[Precision (significant digits)]] | Die Rechengenauigkeit (Standard 15) |
 | [[Digits shown by each tool]] | Die Stellen jedes Werkzeugs und die gemeinsamen Stellen von Figuren, Behältern, Körpern und Graph ([Angezeigte Stellen je Werkzeug](#digits)) |

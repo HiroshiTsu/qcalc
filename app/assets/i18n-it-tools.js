@@ -240,7 +240,7 @@
     "t.move-the-phone-slowly-to.b6f430": "Muovi lentamente il telefono per trovare il pavimento e le superfici",
     "t.too-dark-add-more-light.4baff0": "Troppo buio: aggiungi luce",
     "t.moving-too-fast-move-the.b3d305": "Troppo veloce: muovi il telefono lentamente",
-    "t.aim-at-a-part-with-more.c19d1a": "Punta una zona con più motivi (le superfici lisce, lucide o scure sono difficili da trovare)",
+    "t.aim-at-a-part-with-more.c19d1a": "Punta una zona con più motivi (le superfici a tinta unita, lucide o scure sono difficili da trovare)",
     "t.no-surface-found-here-aim-at.112aa9": "Nessuna superficie trovata qui: punta il pavimento o una zona con motivi",
     "t.that-point-is-too-close-to.fd4081": "Questo punto è troppo vicino al precedente",
     "t.aim-at-the-top-the-line-goes.8e6532": "Punta la cima: la linea sale dal punto in basso",
@@ -297,7 +297,7 @@
     "t.the-camera-is-used-only.7c6a4d": "La fotocamera è usata solo mentre misuri, dopo che l’hai consentita. QCalc non salva né invia le immagini.",
     "t.this-feature-runs-on-google.244270": "Questa funzione usa Google Play Services for AR (ARCore), fornito da Google e regolato dalle Norme sulla privacy di Google.",
     "t.measure-with-the-camera-aim.290f06": "Misura con la fotocamera: punta l’anello al centro dello schermo su un punto e tocca +.",
-    "t.ar-values-are-approximate.c33f50": "I valori AR sono approssimativi (≈): errori di qualche cm sono comuni, e maggiori su superfici lisce, lucide o scure, con poca luce e da lontano. Controlla le misure importanti con un metro a nastro.",
+    "t.ar-values-are-approximate.c33f50": "I valori AR sono approssimativi (≈): errori di qualche cm sono comuni, e maggiori su superfici a tinta unita, lucide o scure, con poca luce e da lontano. Controlla le misure importanti con un metro a nastro.",
     "t.tips-move-the-phone-slowly.329ebb": "Consigli: all’inizio muovi lentamente il telefono perché trovi il pavimento; aiutano una buona luce e superfici con qualche motivo; resta a circa 0,5–3 m.",
     // 2.0.0 item 32: STEP and IGES
     "t.this-step-or-iges-file-could.491afc": "Impossibile leggere questo file STEP o IGES (file danneggiato o senza solido?)",
