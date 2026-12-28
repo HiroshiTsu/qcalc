@@ -716,6 +716,12 @@ jobs:
           r node tests/reading/words-lang.cjs
           r node tests/reading/words-signs.cjs --n 8000
           r node tests/reading/words-known.cjs
+          # (2.3.2: these had waited for a decision, MN-1 and MN-2, or for an engine that says what it read: one meaning of a word in every place, written with names that the engine has, and read by it so)
+          r node tests/reading/meaning-one.cjs
+          r node tests/reading/written-names.cjs --every 7
+          r node tests/reading/read-by-engine.cjs --texts names
+          # (2.3.2: the tests that are run by hand only still start: a short run of each, tests/ci/not-run.tsv)
+          r node tests/refactor/by-hand.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
           # (an expression as it is shown, with the point and with the comma, typed again: NG-614; no engine)
