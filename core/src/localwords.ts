@@ -23,7 +23,7 @@ let says: Readonly<Record<string, string>> = {}, pct = /(?!)/u;
 const PM = 'plus[ -]or[ -]minus|plus ?/ ?minus|give or take', spreadWords = (p = '±', glue = false): RegExp => new RegExp('(?<=[\\p{L}\\p{N}\\p{Sc}%°′″!)\\]] *)' + '(?:' + (glue ? p + '|' : '') + '(?<!\\p{L})(?:' + PM + (glue ? '' : '|' + p) + ')(?!\\p{L}))(?= *[\\p{L}\\p{N}\\p{Sc}.(√])', 'giu');
 let pm = spreadWords();
 /** t with the words of the language for ± as that sign. */
-export const plusMinus = (t: string): string => (own('plus') ? t : t.replace(pm, '±'));
+export const plusMinus = (t: string): string => (own('plus') ? t : t.replace(pm, (w) => (own(w) || ownFunction(w) ? w : '±'))); // (2正負(3) with a function 正負 of the user is a call, as in 2.3.0; ON-1)
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
 export function useWords(t: LocalWords | null | undefined): void {
   tiny = new Set(((t && t.small) || '').split(' ')); words = null; glued = null; most = 1; pct = t && t.pct ? new RegExp(t.pct + '\\s*[?？]?$', 'iu') : /(?!)/u; pm = t ? spreadWords(t.pm, t.digits !== undefined) : spreadWords(); says = (t && t.told) || {}; longScale(!!t && t.long === true); long = !!t && t.long === true;
@@ -281,11 +281,24 @@ function inWords(t: string, names: readonly string[]): string {
   const of = words && !glued && !own('d') ? (words.has('de') ? 'de ' : words.has('di') ? 'di ' : '') : '', d = of && /(?<=[\p{L}%] ?)(?<!\p{L})d['’](\p{L}{2,})/iu.exec(t);
   return d ? exprOf(t.replace(/(?<=[\p{L}%] ?)(?<!\p{L})d['’](?=\p{L}{2})/giu, of), names) || d[1] + UNREAD : exprOf(t, names);
 }
+const callsOwn = (t: string): boolean => Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m) => { const l = Array.from(m[1]!).map((_, i, a) => a.slice(i).join('')), n = l.find((x) => ownFunction(x) || (!!words && words.has(x))); return !!n && ownFunction(n); });
+/** t with a function of the user that is called by a name of kana, characters or Hangul as a function that every reader knows, that function, and the name: 税込(1000)足す500, サイン(サイン(2)), where サイン is the user's
+    (it was サイン(sin(2)), and sin(3) alone); null when there is none. word: is it read as words (the サイン of コサイン(2) is no name)? ON-1. */
+export function standIn(t: string, word: (n: string) => boolean): readonly [string, string, string] | null {
+  if (t.length > 300 || !/[^\x00-\x7f] ?[²³]?\(/.test(t)) return null;
+  const by = ['digamma', 'erfc', 'erfi', 'zeta'].find((f) => !t.includes(f) && !ownFunction(f) && !own(f)); let name = '';
+  const out = t.replace(/(?<![A-Za-z_])([^\x00-\x7f⁻¹²³⁰-⁹π×÷−±√]+)(?=[²³]?\()/g, (run: string, _r: string, at: number) => {
+    const l = Array.from(run).map((_, i, a) => a.slice(i).join('')), i = l.findIndex((n) => ownFunction(n)), n = l[i];
+    if (!n || (name && n !== name) || l.slice(0, i).some(word) || (!at && !i && /^[^()]*\([^()]*\) ?:?=/.test(t))) return run;
+    name = n; return run.slice(0, -n.length) + by;
+  });
+  return name && by ? [out, by, name] : null;
+}
 function exprOf(t: string, names: readonly string[]): string {
   // (un'ora, l'heure, une demi-heure)
   if (words && !glued) t = t.replace(/(?<!\p{L})(un|l|all|mezz)['’](?=\p{L}{2})/giu, (_, w: string) => w.toLowerCase() + ' ').replace(/(?<!\p{L})(demi)-(?=\p{L}{3})/giu, '$1 ');
   if (!words || t.length > 300 || /["'\\]/.test(t) || !(glued ? /[^\x00-\x7f]/ : /\p{L}{2}|\p{L} /u).test(t)) return '';
-  if (glued && (Array.from(givenNames()).some((n) => /[^\x00-\x7f]/.test(n) && t.includes(n)) || Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m) => Array.from(m[1]).some((_, i, l) => ownFunction(l.slice(i).join('')))))) return '';
+  if (glued && (Array.from(givenNames()).some((n) => /[^\x00-\x7f]/.test(n) && t.includes(n) && Array.from(words!.keys()).filter((k) => k !== n && k.includes(n)).reduce((r, k) => r.split(k).join(' '), t).includes(n)) /* (the サイン of コサイン is no name) */ || callsOwn(t))) return '';
   const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });

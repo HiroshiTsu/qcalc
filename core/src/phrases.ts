@@ -204,6 +204,8 @@ const RULES: readonly Rule[] = [
   rule('diskon ' + PCT + ' dari ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
   // el 20% de 100 euros
   rule('(?:el|un|o|os|il|les|die) ' + PCT + ' ' + X, (m, read) => read(m[1] + ' ' + m[2])),
+  // (1000 meters squared: 1000 m² or a square of 1000 m, both are said, MS-1; 1000 m squared is of the 1000 m, as it was in 2.3.0)
+  rule('((?:\\d[\\d.]*|\\([^()]+\\)) ?)(\\p{L}{4,}) (squared|cubed)( (?:to|in|into) .+)?', (m) => { const n = m[1]!.trim(), u = m[2]!, p = m[3] === 'cubed' ? '^3' : '^2'; return n === '1' && kin(u) && !given(u) ? `1 ${u}${p}${m[4] || ''}` : !kin(u) || isMoney(u) || given(u) ? '' : [m[0], `${n} ${u}${p}${m[4] || ''}`, `(${n} ${u})${p}${m[4] || ''}`, ''].join(UNREAD + UNREAD); }),
   // (minus(5) squared: of the −5, or minus the square; the cube is the same either way)
   rule('minus ?\\(([^()]+)\\) (squared|cubed)', (m) => (m[2] === 'cubed' ? `(−(${m[1]}))^3` : [m[0], `(−(${m[1]}))^2`, `−(${m[1]})^2`, ''].join(UNREAD + UNREAD))),
   // $100 split 4 ways, 100 euros entre 4 personas

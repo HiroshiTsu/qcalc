@@ -1,4 +1,5 @@
 // QCalc 2.3.1 (DF-2 to DF-4): what stands on each side of a sign, what "where" gives a name and what is in brackets is read as it is alone; asked by the page before any other reader of words (givenExpr).
+import { own, ownFunction } from './symbols.ts';
 import { UNREAD, meantTo, parse, parts } from './tree.ts';
 import type { Tree } from './tree.ts';
 import { typedText } from './typed.ts';
@@ -41,7 +42,7 @@ const unknown = (n: Tree): boolean => (n.k === 'name' ? /^[xyz]$/.test(n.name) :
 const AMPERE = /^\s*A\s/;
 /** The text with each of these places read alone by read (which gives a text back as it is, when there is nothing to read in it); t itself when it has none, or none is changed. */
 export function bySides(t: string, read: Read): string {
-  const s = t.replace(EQUALS, ' = '), [side, sign] = cut(s, PLACE), said = (l: readonly string[]): string => l.find((x) => x.includes(UNREAD)) || '';
+  const s = t.replace(EQUALS, (w) => (own(w.trim()) || ownFunction(w.trim()) ? w : ' = ')) /* (a name of the user, ON-1) */, [side, sign] = cut(s, PLACE), said = (l: readonly string[]): string => l.find((x) => x.includes(UNREAD)) || '';
   // (5 EUR 5 + 1, 2 hours 15 dollars = x: what is asked about alone is, DF-4)
   for (const x of side) if (/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)) { const l = terms(x)[0]; if (l.length > 1 && said(l.map(read))) return said(l.map(read)); }
   if (!sign.some((g) => new RegExp(SIGN).test(g)) || side.some((x) => !x.trim())) return t;

@@ -760,6 +760,7 @@ jobs:
           # (2.3.2: what 2.3.1 refused though it has one reading, a fraction and words in brackets, 2 horas 30 minutos/2, ルート5., with values decided by hand)
           r node tests/reading/refs-words.cjs
           r node tests/reading/words-read.cjs
+          r node tests/reading/own-names.cjs
           # (SL-1: the same sentence in the ten languages has the same value; ルート9の2倍 was √18 in Japanese, 6 in Korean)
           r node tests/reading/same-languages.cjs
           r node tests/reading/words-known.cjs
