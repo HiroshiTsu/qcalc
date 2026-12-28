@@ -28,6 +28,9 @@ const ASK = [
   ['25 Gy', '25Gy'], ['ans * 2', '50Gy'], ['2 Gy + 1 m^2/s^2', '3Gy'], ['100 J/kg to Gy', '100Gy'], ['9.8 m/s^2 * 10 m to Gy', '98Gy'], ['2 Gy to J/kg', '2J/kg'], ['2 Sv * 3', '6Sv'], ['v2d := 5 Gy', '5Gy'], ['v2d * 2', '10Gy'], ['f2d(x) := x * 2 Gy', null], ['f2d(3)', '6Gy'],
   [{ cmd: 'set_ans', expr: '25 Gy' }, null], ['ans * 2', '50Gy'],
   ['1/(2 Gy)', '500kGy^−1'], ['1/(2 Sv)', '500kSv^−1'], ['5 m/(3 mSv)', '1.666666667km/Sv'], ['1/x where x = 2 Sv', '500kSv^−1'],
+  // (the name is that of the unit typed: a dose of 15 mSv is not 15 mGy)
+  ['3 mSv/h * 5 h', '15mSv'], ['ans * 2', '30mSv'], ['3 mGy/h * 5 h', '15mGy'], ['ans * 2', '30mGy'], ['20 uSv/h * 365 d', '175.2mSv'], ['100 mrem/h * 2 h', '2mSv'], ['\\x * 5 h where \\x = 3 mSv/h', '15mSv'], ['[3 mSv/h * 5 h, 2 m]', '[(15mSv)(2m)]'],
+  ['5 m/(3 mGy)', '1.666666667km/Gy'], ['2 mSv + 3 mGy', '5mGy'], ['3 mSv/h * 5 h to Gy', '0.015Gy'], ['2 Sv * 3 kg', '6J'],
 ];
 (async () => {
   const at = engineOf(path.join(__dirname, '../..')); if (!at.there) { console.error('no engine to ask'); process.exit(2); }
