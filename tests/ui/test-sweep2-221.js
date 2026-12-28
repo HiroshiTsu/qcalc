@@ -272,7 +272,7 @@ async function differ(group, a, b, set) {
 const partsOf = (t) => {
   const m = /^\s*\[([^]*)\]\s*$/.exec(t || ''), out = [''];
   let d = 0;
-  for (const c of m ? m[1] : '') { if (c === ',' && !d) { out.push(''); continue; } d += /[([]/.test(c) ? 1 : /[)\]]/.test(c) ? -1 : 0; out[out.length - 1] += c; }
+  for (const c of m ? m[1] : '') { if ((c === ',' || c === ';') && !d) { out.push(''); continue; } d += /[([]/.test(c) ? 1 : /[)\]]/.test(c) ? -1 : 0; out[out.length - 1] += c; }
   return out.map((x) => x.trim());
 };
 

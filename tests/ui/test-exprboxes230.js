@@ -80,7 +80,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
           return out;
         }, [w, h]);
         // (what stands wrong must stay so: an answer that comes above the box on a busy computer moves it, and it is brought back in sight just after)
-        let r = await look(); if (r.length && !r.includes('no keys')) { await sleep(1500); r = await look(); }
+        let r = await look(); for (let i = 0; i < 4 && r.length && !r.includes('no keys'); i++) { await sleep(1500); r = await look(); } // (on GitHub 1.5 s was too short for one box of 55, another one each time)
         if (await box.inputValue() !== held) r.push(['the tap typed', held, await box.inputValue()]);
         if (!r.includes('no keys')) {
           const was = await box.inputValue();

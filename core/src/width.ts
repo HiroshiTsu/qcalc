@@ -130,7 +130,7 @@ export function nearIn(input: string, value: string, prec: number): string[] {
   if (input.length > 40000 || value.length > 400000 || !value.includes('interval(') || ends(value)) return [];
   const spans: { a: string; b: string; v: Dec }[] = [], out = new Set<string>();
   // (the interval of a ± that input has itself, 8 to 10 of rem(9.0±1.0, 1 m), is of no other number: the 1 became 1±0.5 in the next line, NW-1)
-  const typed = Array.from(input.matchAll(/(\d+(?:\.\d+)?)±(\d+(?:\.\d+)?)(?![\d.E])/g)).map((m) => [Number(m[1]) - Number(m[2]), Number(m[1]) + Number(m[2])] as const); // num-ok: count (compared, not used)
+  const typed = Array.from(input.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)±(\d+(?:\.\d+)?)(?![\d.E])/g)).map((m) => [Number(m[1]) - Number(m[2]), Number(m[1]) + Number(m[2])] as const); // num-ok: count (compared, not used)
   for (const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)) {
     const a = plain(m[1] || ''), b = plain(m[2] || ''), v = parse(a);
     if (v && v.d !== 0n && parse(b) && !typed.some(([lo, hi]) => Math.abs(Number(a.replace('−', '-')) - lo) <= 1e-9 * lo && Math.abs(Number(b.replace('−', '-')) - hi) <= 1e-9 * hi)) spans.push({ a, b, v }); // num-ok: count (compared, not used)

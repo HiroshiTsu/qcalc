@@ -52,7 +52,7 @@ test('ER05 a line keeps six digits of the width of its answer, not the two shown
   assert.equal(notLost('5.000±0.010 m', '5.0 m', 10, 'interval(4.99, 5.01) m'), '5.000±0.010 m');
   // (base 16: the engine's decimal form of 0x200.0±0x1.0 is 5.1E2, and M+ of 512±1 was 510±5)
   assert.equal(notLost('0x200.0±0x1.0', '5.1E2', 16, 'interval(511, 513)'), '512±1'); assert.equal(notLost('0x1.800±0x0.014 × km', '1.5 km', 16, 'interval(1495, 1505) m'), '1.5±0.005 km'); assert.equal(notLost('0x200', '512', 16, ''), '512');
-  assert.equal(oneSpread('5.1E2', '0x200.0±0x1.0'), '1'); assert.equal(oneSpread('1.5 km', '0x1.800±0x0.014 × km'), '1 km'); assert.equal(oneSpread('1.5 km'), ''); assert.equal(spreadBack('1.5 km', 'interval(2, 3) m'), '');
+  assert.equal(oneSpread('0.09 + 0.0±2.0i'), ''); assert.equal(oneSpread('5 ft + 3.0±0.1 in'), ''); assert.equal(oneSpread('1.67±0.12 m²'), '1 m²'); assert.equal(oneSpread('1.67±0.12 kg·m²·s^−2'), '1 kg·m²·s^−2'); assert.equal(oneSpread('5.1E2', '0x200.0±0x1.0'), '1'); assert.equal(oneSpread('1.5 km', '0x1.800±0x0.014 × km'), '1 km'); assert.equal(oneSpread('1.5 km'), ''); assert.equal(spreadBack('1.5 km', 'interval(2, 3) m'), '');
 });
 test('ER06 the form of the engine that lost one error of two is not used', () => {
   assert.equal(widthLost('10.00±0.20 + 6.00±0.40i', '10 + 6.00±0.40i', 10), true); assert.equal(widthLost('5.00±0.10 + 3.00±0.20i', '5.00±0.10 + 3.00±0.20i', 10), false); assert.equal(widthLost('x² ≈ 225±30', '225±30', 10), false);

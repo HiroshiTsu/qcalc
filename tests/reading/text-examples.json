@@ -1,5 +1,7 @@
 {
   "gone": {
+    "1/2 in degrees and": "prose: sin(30) is 1/2 in degrees and ≈ −0.988 in radians (a value is missing after and, HO-1)",
+    "6 and sum": "prose: whose product is 6 and sum is −5 (a value is missing after sum, HO-1)",
     "46500 im Monat": "prose: 46500 im Monat is 46500 a month (saving 100 more each day), no expression",
     "0.01 for 1%": "prose: 0.01 stands for 1% (in 2.3.0 for( was a loop here)",
     "102400 in 10 hours": "prose: what has become of it after 10 hours (it was 102400 inches times 10 hours); it is asked about, PH-8",

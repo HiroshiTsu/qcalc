@@ -45,12 +45,12 @@ function write(n: Tree): string {
     case 'date': return n.text.replace(/"/g, '');
     case 'hole': return n.open ? OPEN : '□';
     case 'name': return ((n.as === 'unknown' && (how.mark || !/^[xyz]$/.test(n.name))) || bound.includes(n.name) ? '\\' : '') + n.name;
-    case 'group': if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3)))) return n.x.x.map((t) => (t.v.k === 'post' ? write(t.v.x) + ({ arcmin: '′', arcsec: '″' }[t.v.op] || t.v.op) : write(t.v))).join('');
+    case 'group': if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3)))) return n.x.x.map((t) => (t.v.k === 'post' ? write(t.v.x) + (t.v.bare ? '' : { arcmin: '′', arcsec: '″' }[t.v.op] || t.v.op) : write(t.v))).join('');
       return '(' + write(n.x) + ')';
     case 'list': return n.open ? row(n.x) : '(' + row(n.x) + ')';
     case 'matrix': return '[' + n.rows.map(row).join('; ') + ']';
     case 'pow': if (n.exp.k === 'name' && n.exp.as === 'word' && n.exp.name.length > 1 && !isUnitName(n.exp)) return at(9)(n.base) + '^(' + write(n.exp) + ')'; return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
-    case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
+    case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.bare ? '' : n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
     case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); {
       // (after a number ± is of that number alone, after anything else of all that stands side by side, on both sides: tree.ts, NG-510)
       const per = (x: Tree): boolean => x.k === 'prod' && !x.side && x.x.slice(1).every((q) => q.op === '/' && isUnitName(q.v)) && binds(x.x[0].v) >= (x.x[0].v.k === 'neg' ? 4 : 6);
