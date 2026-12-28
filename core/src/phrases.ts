@@ -5,6 +5,7 @@ import { kindOf } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
 import { eitherScale } from './spellings.ts';
 import { UNREAD } from './tree.ts';
+import { isCode } from './unitcase.ts';
 
 /** How a text is read: its expression, or '' when it is refused. */
 export type Read = (t: string) => string;
@@ -240,15 +241,53 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   return '';
 }
 
+// ---- English as it is said, that the tree and the engine read by the letter (EN-1): 1 acre in square feet was 1 acre × inch × square(ft), 2 and 1/2 cups the logical and, 1; 1/2 a cup half an are times a cup
+const LENGTH = '(\\p{L}{2,}|m)(?![\\p{L}\\p{N}_(])', WHOLE_PART = /(?<![\p{L}\p{N}_.,^/)] ?)(\d+) and (\d{1,3})\/(\d{1,3})(?![\d.,/^])/gu, PART_OF = /(?<![\p{L}\p{N}_.,^/)] ?)(\d+)\/(\d+) (?:of )?an? (?=(\p{L}{2,}))/gu;
+const AREA = new RegExp('(?<![\\p{L}_])(?:(square|sq\\.?)|cubic|cu\\.?) ' + LENGTH, 'gu');
+// (180 cm in feet and inches, 100 min to hours and minutes: the answer is given in both when it is asked for in the larger)
+const BOTH = new RegExp(' (?:to|in) (?:' + ['feet|foot|ft~inch(?:es)?|in', 'pounds?|lbs?~ounces?|oz', 'stones?~pounds?|lbs?', 'hours?|hrs?|h~min(?:ute)?s?', 'min(?:ute)?s?~sec(?:ond)?s?|s', 'days?~hours?', 'weeks?~days?', 'years?~months?|days?', 'months?~days?', 'yards?|yd~feet|ft', 'miles?|mi~yards?|feet|ft', 'meters?|metres?|m~cm|centimet(?:er|re)s?'].map((p) => p.replace(/^(.*)~(.*)$/, '($1),? (?:and |& ?)?(?:$2)(?:,? (?:and |& ?)?\\p{L}+)?')).join('|') + ')$', 'u');
+const MANY = /^(?:how many )?(\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu, PAIRED = /^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u, ROUNDED = /^(?:round(?:ed)? )?([\d.]+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
+const FORCE = 'L M T-2', NAMED = new Map('light year=ly|nautical mile=nmi|fluid ounce=fl_oz|metric ton=t|short ton=s_ton|long ton=l_ton|troy ounce=oz_t|watt hour=W h|kilowatt hour=kW h|megawatt hour=MW h'.split('|').map((x) => x.split('=') as [string, string])), TWO_WORDS = /(?<![\p{L}_])(light|nautical|fluid|metric|short|long|troy|(?:kilo|mega)?watt)[ -](\p{L}+)(?![\p{L}\p{N}_(])/giu;
+const HEAT = /^([−-]?[\d.]+) ?([cf]) (?:to|in|into) ([cf])$/, BY_X = /(?<=[\p{L}\p{N})²³$€£¥!%°]) x (?=[\d$€£¥(.√∛π]|pi(?!\p{L}))/gu;
+/** e with what English says in words written in signs; e itself when it says nothing of the kind. */
+function english(e: string): string {
+  if (e.length > 200 || !/ (?:and|an?|of|x|to|in|into) |^[\d.]+ ?\p{L}{3,} \p{L}{3,}$|sq|cu|light|nautical|fluid|metric|short |long |troy|watt/u.test(e)) return e;
+  const s = e;
+  // (feet in a mile was 1 ft × inch × are × mile; how many days in 3 weeks; 100 usd eur, two moneys one times the other; round 3.14159 to 2 decimals)
+  const q = MANY.exec(e), two = PAIRED.exec(e), d = ROUNDED.exec(e);
+  if (q && kindOf(q[1]!) && kindOf(q[1]!) === kindOf(q[3]!) && ![q[1]!, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + q[1];
+  if (two && two[2]!.toLowerCase() !== two[3]!.toLowerCase() && [two[2]!, two[3]!].every((x) => (isCode(x) || kindOf(x) === '$') && !own(x))) return two[1] + ' ' + two[2] + ' to ' + two[3];
+  if (d) return 'round(' + d[1] + ', ' + d[2] + ')';
+  e = e.replace(/(?<= )into(?= \p{L})/gu, 'to');
+  if (!own('and')) e = e.replace(WHOLE_PART, (all, n: string, a: string, b: string) => (BigInt(a) < BigInt(b) ? '(' + n + '+' + a + '/' + b + ')' : all));
+  if (!own('a')) e = e.replace(PART_OF, (all, a: string, b: string, u: string) => (kindOf(u) ? '(' + a + '/' + b + ') ' : all));
+  e = e.replace(AREA, (all, sq: string | undefined, u: string) => (kindOf(u) === 'L' && !own(u) ? u + (sq ? '^2' : '^3') : all));
+  const m = BOTH.exec(e); if (m) e = e.slice(0, m.index) + ' to +' + m.slice(1).find((x) => x);
+  e = e.replace(TWO_WORDS, (all, w: string, u: string) => { const v = NAMED.get(w.toLowerCase() + ' ' + u.toLowerCase().replace(/s$/, '')); return v || all; });
+  // (8 ounces in ml: fluid ones; 5 newtons in pounds: of force; 5 foot pounds in joules)
+  const c = /^(.*[^\p{L}_])(\p{L}+) (to|in|into) (\p{L}+)$/u.exec(e);
+  if (c && kindOf(c[4]!) && !/fl $/.test(c[1]!)) {
+    const k = kindOf(c[4]!), n = kindOf(c[2]!), lb = /^(?:lbs?|pounds?)$/;
+    if (k === 'L3' && /^(?:oz|ounces?)$/.test(c[2]!)) e = c[1] + 'fl_oz ' + c[3] + ' ' + c[4];
+    else if (n === FORCE && lb.test(c[4]!)) e = c[1] + c[2] + ' to lbf'; else if (lb.test(c[2]!) && (k === FORCE || (k === 'L2 M T-2' && /(?:ft|foot|feet)[ -]$/.test(c[1]!)))) e = c[1]!.replace(/-$/, ' ') + 'lbf ' + c[3] + ' ' + c[4];
+  }
+  const h = HEAT.exec(e); if (h && h[2] !== h[3] && !own('c') && !own('f')) e = h[1] + ' °' + h[2]!.toUpperCase() + ' to °' + h[3]!.toUpperCase();
+  // (3 x 4 was 12x: every x stands between two amounts, and none is a value)
+  if (/ x /.test(e) && !own('x') && !/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g, ''))) { const y = e.replace(BY_X, ' × '); if (!/ x /.test(y)) e = y; }
+  return e === s ? s : e;
+}
+
 /**
  * 2 hours 15 dollars, el kilo 5 euros, 1時間1200円, 5000원 3킬로: a price or a product (it was 30 $·h without a word), and 5 euros 5: 5.05 or 25. In words only; 2 h 15 $ is the product that it is typed as.
  * What is given back is refused by the tree, with the two ways to write it.
  */
 export function pairOf(e: string, t: string): string {
+  const plain = english(e); if (plain !== e) return pairOf(plain, plain) || plain;
   const rate = e.length < 200 && / in \d/.test(e) && !own('in') ? e.replace(IN_TIME, (all, a: string, b: string) => inTime(a, b) || all) : e; if (rate !== e) return rate;
-  if (!/\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]/u.test(t) || t.length > 60) { const p = priced(e); return p !== e ? p : ''; }
-  if (/^\s*no \d/i.test(t) && !own('no')) return 'no' + UNREAD; // (no 5 dollars was $0)
   const p = priced(e); if (p !== e) return p;
+  if (/ for (?!\()/.test(e) && !own('for')) return 'for' + UNREAD; // (3 for 2 was 3 × for(2))
+  if (!/\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]/u.test(t) || t.length > 60) return '';
+  if (/^\s*no \d/i.test(t) && !own('no')) return 'no' + UNREAD; // (no 5 dollars was $0)
   // (3 dollars + my dollars, 5 are meters, 5 no 3 meters: mega-years, ares. In English, where no words of a language are)
   const w = /(?:^|\s)(are|my|no|all)(?=\s)/i.exec(t);
   if (w && !own(w[1]!) && (t.match(/[a-z]{4,}/gi) || []).some((u) => kindOf(u))) return w[1] + UNREAD;

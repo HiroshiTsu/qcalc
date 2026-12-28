@@ -80,7 +80,7 @@
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
     const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
-    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d|(?:thousand|illion|dozen) and |^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    return ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

@@ -62,7 +62,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 173 回 | ある |
+| QalcCore.symbols.own | core の中で 174 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -220,7 +220,7 @@
 | QalcCore.real.lcm | core の中で 10 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 98 回 | ある |
-| QalcCore.real.all | core の中で 163 回 | ある |
+| QalcCore.real.all | core の中で 166 回 | ある |
 | QalcCore.real.some | core の中で 12 回 | ある |
 | QalcCore.real.alike | core の中で 3 回 | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |
@@ -229,7 +229,7 @@
 | QalcCore.real.ratio | core の中で 10 回 | ある |
 | QalcCore.real.shown | core の中で 24 回 | ある |
 | QalcCore.real.bisect | — | ある |
-| QalcCore.real.newton | core の中で 4 回 | ある |
+| QalcCore.real.newton | core の中で 5 回 | ある |
 | QalcCore.result.valueForNext | — | ある |
 | QalcCore.result.exactOperand | — | ある |
 | QalcCore.result.approxOperand | core の中で 1 回 | ある |

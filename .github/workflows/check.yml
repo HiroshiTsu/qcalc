@@ -689,6 +689,8 @@ jobs:
           r node tests/reading/unit-shown.cjs
           # (PA-1: 1 hour $20 × 8 hours, 100グラム200円 × 350グラム: a price for an amount × an amount, every unit word of the ten languages with the others of its kind)
           r node tests/reading/price-ways.cjs
+          # (EN-1: square feet, 2 and 1/2 cups, 1/2 a cup, in feet and inches, 3 x 4: English as it is said is what it is in signs)
+          r node tests/reading/english-ways.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
           # (an expression as it is shown, with the point and with the comma, typed again: NG-614; no engine)

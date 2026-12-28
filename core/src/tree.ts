@@ -1696,12 +1696,15 @@ export function meantTo(left: string, right: string): boolean {
   if (!l) return false;
   const m = of(l, a ? a[0] : ''), known = (u: string): boolean => isUnit(u.replace(/[23²³]$/, '')) || /^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
   if (m && r && isUnits(r) && measureOf(r) === m) return true;
+  if (/^l\/100 ?km$/i.test(w) || (w === 'mpg' && /l\/100 ?km$/i.test(left.trim()))) return m === 'L-2' || m === 'L2'; // (30 mpg in L/100km)
   if (!b || b[0] !== w || own(w) || (a && own(a[0]))) return false;
   if ((!m || m === '$') && ((a && cash(a[0])) || /^\s*[-−]?\p{Sc}/u.test(left))) return cash(w);
   if (/^°[cf]$/.test(w)) return m === 'K';
-  if (w === '°') return !!a && /^(?:rad|grad|gon|deg)$/.test(a[0]);
+  if (w === '°') return !!a && /^(?:rad(?:ian)?s?|grad|gon|deg(?:ree)?s?|revolutions?)$/.test(a[0]);
   const q = readOnce(left + ' to ' + w, true), t = q.k === 'to' ? read1(readOnce(q.to, true)) : null, n = t && of(t, w);
-  return !!t && (m ? n === m || (m === 'L3' && w === 'oz') : !n && !!a && isUnits(t) && a[0].split('/').concat(q.k === 'to' ? q.to.split('/') : []).every(known));
+  // (5 teaspoons in ml, 1 fathom in feet, 60 rpm in Hz: the measure of one of them is not in measures.ts, and it is a word of three letters or more. Of two that are known to be of different kinds it is an inch: 5 kg in cm, D-181)
+  const long = (u: string): boolean => /^[\p{L}_]{3,}$/u.test(u), all = (u: string): boolean => u.split('/').every(known);
+  return !!t && (m && n ? n === m || (m === 'L3' && w === 'oz') : !!a && isUnits(t) && l.k !== 'sum' && (m ? long(w) : (!n || long(/[\p{L}_]*$/u.exec(left.trim())![0])) && all(a[0])) && (!!n || all(q.k === 'to' ? q.to : '')));
 }
 const BIG: Readonly<Record<string, string>> = Object.freeze({ B: 'e9', T: 'e12' });
 const OF_LENGTH = /^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;

@@ -575,7 +575,7 @@
   }
   const OF_UNITS = { approx: 'auto' }; // (what a unit measures is asked with decimals allowed, whatever is set: with "Always exact" the engine tells no dimension of one with π in it, and 3 pc to km, 60 rpm to Hz were refused)
   async function targetOf(to) {
-    if (targets.has(to)) return targets.get(to);
+    if (to[0] === '+' || targets.has(to)) return to[0] === '+' ? targetOf(to.slice(1)) : targets.get(to); // (180 cm to +ft: in feet and inches, EN-1)
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
     // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. So it is asked in the engine's own words, where the variable has another name, L__v. One made in an older version may

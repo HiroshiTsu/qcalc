@@ -6204,7 +6204,7 @@ log100	ln(100) ≈ 4.605170185988091368 { log() with a single argument is consid
 1.2×10^−3	0.0012
 1.2·10^3	1200
 １２＋３	15
-3 x 4	12x
+3 x 4	12
 3X4	REFUSED “X4” is not a known unit or name. Check the spelling
 3x4	REFUSED 3x4 can be read in two ways: type 3x^4 or 3 × 4
 3 X 4	12 { "X" is not a valid variable/function/unit. }

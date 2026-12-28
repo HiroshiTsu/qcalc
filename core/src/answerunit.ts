@@ -41,8 +41,9 @@ function factors(n: Tree, k: number, value: Value | null): Factor[] | null {
     case 'post': return n.op === '°' ? [...(factors(n.x, k, value) || []), { u: unit('deg', k) }] : null;
     case 'name': {
       if (n.as === 'const') return [{ n: n.name }];
-      if (n.as === 'own' || n.as === 'ans') { const v = value && value(n.name), f = v && v.k !== 'other' && v.k !== 'refused' ? factors(v, k, null) : null; return f; }
-      return n.as === 'word' && (!value || isUnit(n.name)) ? [{ u: unit(n.name, k) }] : null;
+      if ((n.as === 'own' && value) || n.as === 'ans') { // (the s of an answer is the second, whatever s is to the user: 3 weeks with s := 3)
+        const v = value && value(n.name), f = v && v.k !== 'other' && v.k !== 'refused' ? factors(v, k, null) : null; return f; }
+      return (n.as === 'word' || n.as === 'own') && (!value || isUnit(n.name)) ? [{ u: unit(n.name, k) }] : null;
     }
     case 'pow': { const e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x.k === 'num' ? '-' + e.x.text : e.k === 'num' ? e.text.replace('−', '-') : ''; return /^-?\d$/.test(t) ? factors(n.base, k * Number(t), value) : null; } // num-ok: count
     case 'prod': { const all: Factor[] = []; for (const f of n.x) { const l = factors(f.v, f.op === '/' ? -k : k, value); if (!l) return null; all.push(...l); } return n.side && all.filter((f) => f.n).length > 1 ? span(all.flatMap((f) => (f.u ? [f.u] : [])), k) : all; } // (5 ft 3 in is a sum)
