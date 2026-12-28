@@ -28,29 +28,22 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
-## new-2-3-2 | Yang baru di 2.3.2
-QCalc 2.3.2 membaca hitungan seperti cara Anda mengucapkannya, mempertahankan satuan yang Anda ketik, dan lebih sering bertanya jika ekspresi bisa punya dua arti.
-- **Hitungan seperti cara Anda mengucapkannya**: diskon dan patungan (`diskon 20% dari 100000 rupiah`, `Rp 100000 dibagi 4 orang`) serta bilangan dalam kata (`setengah juta`, `dua setengah jam ke menit`) dihitung ([Cara ekspresi dibaca](#reading)).
-- **Jawaban per jam, per kilogram, per 100 km**: satuannya tetap seperti yang Anda ketik. `6 L/100 km × 1,2` adalah 7,2 L/(100 km), dan `100 MB / 8 s` adalah 12,5 MB/s.
-- **QCalc lebih sering bertanya**: `10% 200`, `5 km 300`, `2 m 30 s`, dan `5€50` bisa dibaca dengan dua cara, dan kini QCalc menampilkan keduanya. Versi sebelumnya memilih salah satu tanpa memberi tahu.
-- **Jika tidak ada nilai real**: untuk `root(-16; 4)`, pesan menjelaskan alasannya dan apa yang bisa diketik sebagai gantinya.
-- **Mencari mata uang**: jika Anda mengetik nama negara, mata uangnya tampil paling atas.
-- **Baris riwayat dengan satuan berbeda**: baris terpilih dalam km, m, dan mil masuk ke statistik dan grafik dalam satu satuan ([Menjumlahkan baris](#select-sum)).
-- **Nama fungsi dari sekolah**: `FPB(12; 8)` adalah 4, `KPK(4; 6)` adalah 12, dan `akar(9)` adalah 3.
-- **Jawaban yang diperbaiki**: `5°30` adalah 5,5° (versi sebelumnya 150°), dan `1 h 30'` adalah 1 h + 30 min (30 dulu dibaca sebagai kaki). Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
-
 ## new-2-3-1 | Yang baru di 2.3.1
-QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan pencarian, dan memperbaiki beberapa jawaban.
-- **Menghitung dengan kata**: Anda bisa mengetik `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` ([Cara ekspresi dibaca](#reading)).
-- **Pecahan dari pembagian**: `1 ÷ 3` menampilkan 1/3 ≈ 0,333…, seperti `2 ÷ 6` sebelumnya.
+QCalc 2.3.1 menghitung apa yang Anda ketik seperti cara Anda mengucapkannya, punya 148 mata uang, dan bertanya jika ekspresi bisa punya dua arti.
+- **Hitungan seperti cara Anda mengucapkannya**: diskon dan patungan (`diskon 20% dari 100000 rupiah`, `Rp 100000 dibagi 4 orang`) serta bilangan dalam kata (`setengah juta`, `dua setengah jam ke menit`) dihitung ([Cara ekspresi dibaca](#reading)).
 - **148 mata uang**: 117 ditambahkan; kini tersedia mata uang dari seluruh dunia ([Konversi satuan dan mata uang](#convert)).
 - **Mencari mata uang dan satuan**: di layar konversi, tekan tombol satuan pada sebuah baris lalu ketik negara, nama, kode, atau simbol (Peru, sol, PEN; psi). Yang terakhir dipilih muncul paling atas.
-- **“in” berarti konversi**: `5 ft in cm` adalah 152,4 cm, sama seperti “to”; satu baris di bawah jawaban mengatakannya. Di tempat lain “in” tetap inci.
+- **QCalc bertanya mana yang dimaksud**: `6:2`, `5 km 300`, `10% 200`, dan `5€50` bisa dibaca dengan dua cara, dan kini QCalc menampilkan keduanya. Versi sebelumnya memilih salah satu tanpa memberi tahu.
 - **Ejaan dan kata yang tidak dikenal**: `100 kmh`, `5 gm`, dan `3 HP` dibaca sebagai 100 km/h, 5 g, dan 3 hp; satu baris di bawah jawaban mengatakannya. Jika ada kata yang tidak dikenal QCalc, perhitungan tidak dilakukan dan pesan menyebutkan katanya. Versi sebelumnya mengalikan huruf-hurufnya.
-- **QCalc bertanya mana yang dimaksud**: untuk `6:2` (6:02 atau 6 ÷ 2) dan `9 to cm` (9 m to cm atau 9 cm), kedua cara menulisnya ditampilkan ([Cara ekspresi dibaca](#reading)).
-- **Jawaban yang diperbaiki**: `0,5 °C/W + 1,2 K/W` adalah 1,7 K/W (versi sebelumnya 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` adalah 2/3 (sebelumnya 0): beberapa limit salah. Jawaban dengan dB kembali disimpan di riwayat. Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
+- **Jawaban per jam, per kilogram, per 100 km**: satuannya tetap seperti yang Anda ketik. `6 L/100 km × 1,2` adalah 7,2 L/(100 km), dan `100 MB / 8 s` adalah 12,5 MB/s.
 - **Kembali ke angka**: setelah tombol seperti sin di halaman [[Functions]], tombol kembali sendiri ke 123 ([Halaman tombol](#key-pages)).
+- **Pecahan dari pembagian**: `1 ÷ 3` menampilkan 1/3 ≈ 0,333…, seperti `2 ÷ 6` sebelumnya.
+- **Jika tidak ada nilai real**: untuk `root(-16; 4)`, pesan menjelaskan alasannya dan apa yang bisa diketik sebagai gantinya.
+- **Baris riwayat dengan satuan berbeda**: baris terpilih dalam km, m, dan mil masuk ke statistik dan grafik dalam satu satuan ([Menjumlahkan baris](#select-sum)).
+- **Nama fungsi dari sekolah**: `FPB(12; 8)` adalah 4, `KPK(4; 6)` adalah 12, dan `akar(9)` adalah 3.
+- **“in” berarti konversi**: `5 ft in cm` adalah 152,4 cm, sama seperti “to”; satu baris di bawah jawaban mengatakannya. Di tempat lain “in” tetap inci.
 - **Layar pertama**: setelah QCalc dipasang, di baris terakhir Anda memilih [[Simple]], [[Scientific (keys)]], atau [[Conversion]].
+- **Jawaban yang diperbaiki**: `0,5 °C/W + 1,2 K/W` adalah 1,7 K/W (versi sebelumnya 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` adalah 2/3 (sebelumnya 0): beberapa limit salah. Jawaban dengan dB kembali disimpan di riwayat. `5°30` adalah 5,5° (versi sebelumnya 150°), dan `1 h 30'` adalah 1 h + 30 min (30 dulu dibaca sebagai kaki). Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
 
 ## new-2-3 | Yang baru di 2.3
 Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas. Ada grafik untuk pekerjaan dan kehidupan sehari-hari, dan rumus di grafik juga diketik dengan tombol kalkulator.

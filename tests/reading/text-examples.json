@@ -49,6 +49,7 @@
     "t.using-npr-when-the-order.a02b8c": "prose: a word of the sentence is read as a name or a unit, or the sentence says something else than A = B",
     "t.with-negative-numbers-mod-7.aacb63": "prose: a word of the sentence is read as a name or a unit, or the sentence says something else than A = B",
     "t.working-from-left-to-right.b20974": "the mistake that the text warns of, or the right side of another sentence",
-    "t.corrected-5-30-is-now-5-5-2.e475aa": "the text says what is new: ora is the word of the sentence, not the hour"
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "the text says what is new: ora is the word of the sentence, not the hour",
+    "t.corrected-answers-5-ft-in-cm.63316a": "prose: two examples joined by the \"and\" of the language"
   }
 }

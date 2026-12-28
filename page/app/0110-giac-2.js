@@ -318,7 +318,7 @@
     return out;
   }
   // init: values of the boxes ({ f: 'x^2', n: '2' }), the box to start in (focus), the direction of a limit (dir)
-  function openForm(id, init) {
+  QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
     init = init || {};

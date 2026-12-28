@@ -3699,7 +3699,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -3757,7 +3757,9 @@
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
     noteField();
-    saveDraft();
+    // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
+    QC.now.touch();
+    if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
     autosize();
     updateSuggest(typed === true);
     updateMathView();
@@ -6802,7 +6804,7 @@
     return out;
   }
   // init: values of the boxes ({ f: 'x^2', n: '2' }), the box to start in (focus), the direction of a limit (dir)
-  function openForm(id, init) {
+  QC.now.io.form = () => CF.id || null; QC.now.io.openForm = (id) => openForm(id); function openForm(id, init) {
     const F = FORMS[id];
     if (!F) return;
     init = init || {};
@@ -12681,6 +12683,7 @@
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
+    QC.now.way('menu', k);
     if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
     else if (k === 'lists') openLists();
     else if (k === 'learn') openLearn();
@@ -12844,7 +12847,7 @@
       p.body.scrollTop = y;
     }
     requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
-    panelStack.push(p);
+    panelStack.push(p); QC.now.made(p);
     layers();
     return p;
   }
@@ -12937,6 +12940,29 @@
     while (t.scrollHeight > t.clientHeight + 1 && fs > 13) { fs -= 1; t.style.fontSize = fs + 'px'; }
   }
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
+  // ((2.3.2, fix/gone-232) what comes back when the page's process was gone (qc-gone.js), and how a panel is opened again: the way it was opened, else that of its name
+  const WAYS = { plot: 'menu', settings: 'menu', about: 'menu', examples: 'menu', learn: 'menu', tools: 'menu', pro: 'menu', defs: 'menu', rates: 'menu', notes: 'tool memo', convert: 'tool convert', shapes: 'tool flat', stats: 'tool stats', physics: 'tool physics', practice: 'tool practice', profile: 'tool profile', sections: 'tool sections' };
+  Object.assign(QC.now.io, {
+    read: (k) => store.get(k, null), write: (k, v) => store.persist(k, v), stack: () => panelStack,
+    edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
+    texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
+    startEdit(e) {
+      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      startHistEdit(h); if (!histEdit) return;
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+    },
+    open(way, id) {
+      const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);
+      QC.now.way(kind, k); // (before: the panel that is made takes it, for the next time)
+      if (kind === 'menu') menuAction(k); else if (kind === 'tool' || kind === 'card') QC.now.io[kind](k); else return false;
+      return true;
+    },
+    tell(asText, again, more) {
+      if (!more && !exprEl.value) return;
+      toast(asText ? tr('t.the-screen-had-stopped-what.f82118', 'The screen had stopped. What you were typing is back; formulas are shown as text this time.', '画面が止まったので、打っていた内容を戻しました。今回は数式を文字で出します') : tr('t.the-screen-had-stopped-what.6ee567', 'The screen had stopped. What you were typing is back.', '画面が止まったので、打っていた内容を戻しました'),
+        again ? 15000 : 4000, again ? [tr('t.open-the-tool-again.4a1fda', 'Open the tool again', '道具を開き直す'), again] : undefined);
+    }
+  });
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
@@ -12944,7 +12970,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open');
+    p.node.classList.remove('open'); QC.now.touch();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
@@ -15269,7 +15295,7 @@
   // did not see the card of 2.2 its rows are under it, as they were
   // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the wheel and the number buttons of the history (D-173, D-174), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
-  const NEWS_VERSION = '2.3.2';
+  const NEWS_VERSION = '2.3.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -15278,33 +15304,22 @@
   // and loss", and the notes (as a table with QCalc Pro))
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
-  // ((2.3.1, D-180, D-181) Try it: the converter with the list of the currencies open; an expression whose reading has changed)
-  // ((2.3.2, a draft of QCalc実装8, 12-28: only what is in feature/next-232) the example is one that the language reads; Try it: the example in the field, its answer in the preview
-  const NEWS_232 = () => {
+  // ((D-225, docs/news-231-65) one card for who comes from 2.3.0: what is most of use first; the examples are those that the language reads. put: the example in the field, its answer in the preview)
+  const NEWS_231 = () => {
     const put = (e) => () => { if (kept) releaseKept('clear'); setExpr(e); focusExpr(); }, said = tr('t.8-hours-at-15-an-hour.abc075', '8 hours at $15 an hour', '時給1200円で8時間');
     return [
       ['Aa', trf('t.type-a-calculation-the-way.ddea3f', 'Type a calculation the way you would say it: {0}', '話すように書いて計算できます：{0}', said), put(said.replace(/’/g, "'"))],
-      ['/', tr('t.answers-per-unit-keep-the.327110', 'Answers per unit keep the units you typed: 6 L/100 km × 1.2 = 7.2 L / (100 km)', '「〜あたり」の答えが、入力した単位のまま出ます：6 L/100 km × 1.2 = 7.2 L / (100 km)'), put('6 L/100 km × ' + toDisplay('1.2'))],
-      ['?', tr('t.when-an-expression-has-no.6f9802', 'When an expression has no real value, QCalc says why and suggests what to type instead: root(−16, 4)', '実数の値がない式は、理由と、代わりに何と入れればよいかをお知らせします：root(−16, 4)'), put('root(-16' + argSep() + '4)')],
-      // ((fix/manual-232) an answer that is not the one of 2.3.1: $12 ÷ 3 kg, here before, was already $4/kg in 2.3.1 (61))
-      ['✓', tr('t.corrected-5-30-is-now-5-5-2.e475aa', 'Corrected: 5°30 is now 5.5° (2.3.1 gave 150°). The answers in the history stay as they are', '答えを直しました：5°30 は 5.5° です（2.3.1 では 150°）。履歴の答えはそのままです'), put('5°30')],
-      ...(JA ? [['※', 'IT の道具「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
+      ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'), () => QC.findCurrency()],
+      ['?', tr('t.when-an-expression-can-mean.70b057', 'When an expression can mean two things, QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)', '読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）'), put('6:2')],
+      ['kW', tr('t.answers-keep-the-units-you.52c6b2', 'Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h', '答えが、入力した単位のまま出ます：1500 W × 3 h = 4.5 kW·h'), put('1500 W × 3 h')],
+      // ((D-196) Try it: the page Functions, where sin is)
+      ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
+        () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
+      ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'), put('1 ÷ 3')],
+      ['✓', tr('t.corrected-answers-5-ft-in-cm.63316a', 'Corrected answers: 5 ft in cm is 152.4 cm, and 300 km / 100 kmh is 3 h', '答えの誤りを直しました：5 ft in cm は 152.4 cm、300 km / 100 kmh は 3 h'), put('5 ft in cm')],
+      ...(JA ? [['※', '「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
     ];
   };
-  const NEWS_231 = () => [
-    // ((D-196) Try it: the page Functions, where sin is)
-    ['sin', tr('t.after-a-key-such-as-sin-on.f6828e', 'After a key such as sin on the Functions page, the digits (123) come back by themselves: sin 30 takes fewer taps. Settings › Input turns it off', '「関数」のページで sin などを押すと、数字のページ（123）に自動で戻ります。sin 30 を打つ回数が減ります。設定 › 操作 で切れます'),
-      () => { if (kept) releaseKept('clear'); setExpr(''); setPage('fn'); focusExpr(); }],
-    // ((D-195) not in English, whose words were read before; Try it: the example of the language in the field, its answer in the preview)
-    ...(document.documentElement.lang === 'en' ? [] : [['Aa', tr('t.everyday-words-can-be-typed.1770f1', 'Everyday words can be typed in calculations, in the language of the app: {0}', 'ふだんの言葉でも計算できます：{0}').replace('{0}', tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')),
-      () => { if (kept) releaseKept('clear'); setExpr(tr('t.5-inches-to-cm.2cedf8', '5 inches to cm', '5インチをcmに')); focusExpr(); }]]),
-    ['⅓', tr('t.1-3-now-shows-the-fraction.edba3c', '1 ÷ 3 now shows the fraction too: 1/3 ≈ 0.333…', '1 ÷ 3 の答えに、分数も出ます：1/3 ≈ 0.333…'),
-      () => { if (kept) releaseKept('clear'); setExpr('1 ÷ 3'); focusExpr(); }],
-    ['💱', tr('t.148-currencies-from-every.0307a3', '148 currencies, from every part of the world. Search for currencies and units by country, name or symbol', '148 の通貨：世界のほとんどの国の通貨を選べます。通貨と単位は、国・名前・記号で検索できます'),
-      () => QC.findCurrency()],
-    ['✓', tr('t.in-between-two-amounts.1353f0', '“in” between two amounts converts: 5 ft in cm is 152.4 cm. 6:2 and 9 to cm ask which you mean. Also corrected: 0.5 °C/W + 1.2 K/W is 1.7 K/W. The answers in the history stay as they are', '量と量の間の in は換算です：5 ft in cm は 152.4 cm。6:2 と 9 to cm は、どちらの意味かを聞きます。0.5 °C/W + 1.2 K/W も直しました（1.7 K/W）。履歴の答えはそのままです'),
-      () => { if (kept) releaseKept('clear'); setExpr('5 ft in cm'); focusExpr(); }]
-  ];
   const NEWS_23 = () => [
     // (Try it: the list of the three screens, as a tap on the button at the top left)
     ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is visible', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
@@ -15362,8 +15377,7 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.3.2', rows: NEWS_232(), long: true, more: [tr('t.what-is-new-in-2-3-2-user.dc0619', 'What is new in 2.3.2 (user manual) ›', '2.3.2 の新しい機能（説明書）›'), 'new-2-3-2'] },
-    { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
+    { v: '2.3.1', rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
     { v: '2.2', title: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も'), rows: NEWS_22(), more: [tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›'), 'new-2-2'] },
@@ -18594,7 +18608,7 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value);
+    store.persist('qalc.draft', exprEl.value); QC.now.leave();
   };
 
   // ---------------------------------------------------------------- boot
@@ -18918,13 +18932,14 @@
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
   // (what the first screen and an expression do without)
-  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
+  function afterStart() { readKatex(); (LATER ? LATER.ready() : Promise.resolve()).then(() => QC.now.back()).catch((e) => { try { console.error('back', e); } catch (e2) { } }); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
     QC.start.building = true;
+    step('now', () => QC.now.begin());
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);

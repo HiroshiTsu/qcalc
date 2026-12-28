@@ -9,7 +9,7 @@ const MANY = Array.from({ length: 998 }, (_, i) => ({ expr: '√(' + (i + 2) + '
 const NOTES = { memos: Array.from({ length: 40 }, (_, k) => ({ id: k + 1, title: 'Notes ' + k, lines: Array.from({ length: 200 }, (_, i) => 'x' + i + ' = ' + i + ' * 1.08 + ' + k) })), cur: 1 };
 const SET = {
   plain: {}, comma: { 'qalc.settings': { auto_rates: false, numfmt: 'comma' }, 'qalc.lang': 'de' }, textbook: { 'qalc.settings': { auto_rates: false, textbook: true } }, rpn: { 'qalc.settings': { auto_rates: false, rpn: true } },
-  updated: { 'qalc.news': '2.3.1', 'qalc.seen': '2.3.1' }, // (the first start after an update: the card of what is new)
+  updated: { 'qalc.news': '2.3', 'qalc.seen': '2.3' }, // (the first start after an update: the card of what is new)
   big: { 'qalc.history': MANY, 'qalc.notes': NOTES } // (a thousand lines, and 40 sheets of notes of 200 lines)
 };
 const ROWS = {
