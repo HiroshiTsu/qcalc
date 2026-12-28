@@ -2932,7 +2932,7 @@ const mayHave=(t)=>t.length<=LONGEST&&(MARK.test(t)||Array.from(givenNames()).so
 const PART_OF=Object.freeze({'±%':'/100','±‰':'/1000','±‱':'/10000'}),ERR=/(?<![\p{L}\p{N}_])err\d+(?![\p{L}\p{N}_])/gu,ENDS=/^(?:lowerEndpoint|upperEndpoint|midpoint)$/;
 const BY_STEPS=new Set(('stdev stdevp var varp stderr meandev rms iqr quartile percentile decile trimmean winsormean weighmean cov poolvar pearson ttest pttest binomdist expondist expinv logistic normdist normdistinv pareto poisson'+' rayleigh rayleightail gammadist chisqdist chisqdistinv weibulldist wblinv betadist tdist tdistinv fdist fdistinv cauchydist igamma betainc betaincinv gammainc zeta sigmoid pv nominal ispmt pmt rate nper ppmt effect fv continuous compound ipmt'+' det permanent atan2 arg product').split(' '));
 const unknowns=(n,bound,is)=>(n.k==='name'? !bound&&n.as!=='own'&&/^[xyz]$/.test(n.name)&&!is(n):parts(n).some((x)=>unknowns(x,bound||(n.k==='call'&&/^(?:product|sum|integrate|limit)$/.test(n.name)),is)));
-const complex=(n)=>(n.k==='name'&&n.name==='i')||parts(n).some(complex);
+const complex=(n)=>(n.k==='name'&&n.name==='i')||(n.k==='call'&&/^(?:betainc|nper)$/.test(n.name))||parts(n).some(complex);
 const pieces=(x)=>(x.k==='group'?[x.x]:x.k==='rel'?[x.l,x.r]:x.k==='where'?[x.x]:x.k==='matrix'||(x.k==='call'&&ENDS.test(x.name))?parts(x):[]);
 function stepped(n,t){const by=n.k==='where'?n.by:[],given=whereGives(by);
 if(/[°º][CF]|"/.test(t)||given.length<by.length)return false;

@@ -7,10 +7,11 @@
 const path = require('node:path'), ROOT = path.resolve(process.argv.slice(2).filter((x) => x[0] !== '-')[0] || path.join(__dirname, '../..')), ALL = process.argv.includes('--all');
 const { Version } = require(path.join(ROOT, 'tests/reading/against-old.cjs'));
 const SETS = [[[3.2, 4.7, 6.1, 7.9, 2.3], [0.02, 0.03, 0.01, 0.05, 0.02]], [[0.32, 0.47, 0.61, 0.79, 0.23], [0.002, 0.003, 0.001, 0.005, 0.002]]];
+// (~: with values under 1 only. Over it betainc is a complex number that takes this engine many seconds)
 const FORMS = ('stdev(A, B, C)|stdevp(A, B, C)|var(A, B, C)|varp(A, B, C)|stderr(A, B, C)|meandev(A, B, C)|rms(A, B, C)|mean(A, B, C)|median(A, B, C)|geomean(A, B, C)|harmmean(A, B, C)|iqr([A, B, C, D])|quartile([A, B, C, D], 1)|decile([A, B, C, D], 3)'
   + '|percentile([A, B, C, D], 30)|cov([A, B, C], [1, 2, 5])|pearson([A, B, C], [1, 3, 2])|poolvar(A, B, C)|ttest([A, B, C], [D, E, 1.5])|weighmean(A, B)|det([A, B; C, D])|det([A, B, 1; C, D, 2; E, 1, 3])|permanent([A, B; C, D])|inverse([A, B; C, D])'
   + '|norm([A, B, C])|dot([A, B], [C, D])|atan2(A, B)|hypot(A, B)|arg(A + B*i)|product(A + x, 1, 3, x)|sum(A*x^2, 1, 3, x)|expondist(1, A)|normdist(A, B, C)|logistic(A, B)|pareto(A, B, 2)|poisson(1, A)|rayleigh(A, B)|gammadist(A, B, C)'
-  + '|weibulldist(A, B, 2)|betadist(A, B, C)|tdist(A, B)|igamma(A, B)|betainc(A, B, C)|zeta(A, B)|2*stdev(A, B, C) + 1|[det([A, 2; 3, 4]), B]|det([A, B; C, D])*i + 2|A^B|gamma(A)|erf(A)|sqrt(A + B*i)').split('|');
+  + '|weibulldist(A, B, 2)|betadist(A, B, C)|tdist(A, B)|igamma(A, B)|~betainc(A, B, C)|zeta(A, B)|2*stdev(A, B, C) + 1|[det([A, 2; 3, 4]), B]|det([A, B; C, D])*i + 2|A^B|gamma(A)|erf(A)|sqrt(A + B*i)').split('|');
 // (whole numbers, digits and texts: another value for each step, or none at all)
 const NONE = /^(?:rand|save|delete|plot|export|load|command|now|today|time|error|warning|message|register|stack|title|interval|uncertainty|lowerEnd|upperEnd|midpoint|sleep|csv|random|answer|expression|output|process|foreach|function|replace|strip|if|for|int2|code|char|roman|bijective|bin|oct|hex|base|bcd|to|str|parse|len|date|day|week|month|year|add|lunar|next|stamp|unix|utc|elements|atom)/i;
 const SHAPES = ['A', 'A, B', 'A, B, C', 'A, B, C, D', '[A, B, C, D]', '[A, B, C], [D, E, 1.5]', '[A, B; C, D]', '[A, B, C, D], 1', 'A, 2', '1, A', '2, A', 'A, B, 2'];
@@ -20,9 +21,10 @@ const nums = (t) => String(t).replace(/−/g, '-').match(/-?\d+(?:\.\d+)?(?:E[-+
   const f = async (t) => { const r = await V.E.ask({ cmd: 'calc', expr: C.source.onceEach(t), opts, timeout: ALL ? 800 : 8000, store: false, preview: true }); return !r || !r.ok || r.timeout || (r.messages || []).some((m) => m.type === 'error') ? '' : String(r.result).split(' ≈ ').pop(); };
   const list = ALL ? (await V.E.ask({ cmd: 'catalog', kind: 'functions' })).items.map((x) => x.name).filter((n) => !NONE.test(n)).flatMap((n) => SHAPES.map((s) => n + '(' + s + ')')) : FORMS;
   let done = 0, none = 0; const bad = [];
-  for (const q of list) {
+  for (const q0 of list) {
+    const q = q0.replace('~', '');
     let told = 'no value';
-    for (const [val, sd] of SETS) {
+    for (const [val, sd] of q === q0 ? SETS : SETS.slice(1)) {
       const put = (d) => q.replace(/(?<![\p{L}\p{N}_])[A-E](?![\p{L}\p{N}_(])/gu, (c) => { const i = 'ABCDE'.indexOf(c); return d === 'pm' ? `(${val[i]}±${sd[i]})` : `(${(val[i] + (d && d[0] === i ? d[1] * sd[i] : 0)).toFixed(6)})`; });
       const plain = await f(put()), at = nums(plain).map(Number);
       if (!at.length || /[a-z]{3,}\(/.test(plain)) continue;

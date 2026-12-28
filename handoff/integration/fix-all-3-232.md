@@ -54,7 +54,11 @@
 - `leftover-231` の `add(5)(2)` 1 つは基点でも落ちる（実装7 の一覧にある）。
 - エンジンの関数の全部（2,806 の形）を、差で出した誤差と 1 回だけ比べた。残った違いは、上の「残した物」と、値がとびとびの関数（round・mod・floatBits など）と、リストを 1 つずつ計算する関数だけ。
 - 画面（電話の大きさ、PC の Chromium）：all3-232 8/8（10 言語、320 px）、spread232 10/10（1 回目は、ほかの試験と重ねて流して ER18 が落ちた。1 本だけで流して合格）、sides232 6/6、oneworth232 7/7、histwalk231 7/7、memwidth232 5/5、keptvalues230 9/9。
-- 流していない：check の全段と reading の全部（GitHub で流す）、20 万桁、実機、全体試験。
+- GitHub（52314663117、7e03749a6。後の 2 つのコミットでは流していない）：check・guard・merged は合格。changed と reading は不合格。
+  - changed：理由の無い文 523。相手が最後の全体試験の版なので、8 回目までの変更が全部入る。表は 9 回目の後に実装5 が書く（SOUDAN 22:18）。
+  - reading：この枝のせいで落ちた物は、新しい spread-functions の 1 つだけ（`betainc(3.2±0.02, …)`、複素数の幅）。直して、手元で不合格 0。ほかに落ちた段のうち、基点 b6c3d66ed でも手元で同じに落ちるのを確かめた物は、leftover-231、listed-units-231、against-old の base16、cover（tree.ts 91.6 %、この枝は 91.5 %、下限 92.1 %）。pm-ways は、GitHub の Python に mpmath が無くて動いていない（fix/all-5-232 で直っている。手元では合格）。残りの段（function-calls、reading-cross --names、words-signs、ans-words、words-read、same-languages、price-ways、meaning-one、by-hand、same-ways --comma、against-old の表・単位・--saved）は、出ている文を見て、この枝が触っていない物（`add(5)`、お金、`Rs` など）だと判断した。基点で流して比べてはいない。
+- 20 万桁：エンジン（.so）は基点と同じファイル。画面の test-hp200k 6/6。core の big.test（20 万桁まで）合格。
+- 流していない：実機、全体試験。
 
 ## 期待値を変えた試験
 
