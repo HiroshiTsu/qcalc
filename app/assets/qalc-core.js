@@ -3035,7 +3035,7 @@ function inputKept(input,result,approx,prec=15){const m=approx?AMOUNT_OF.exec(in
 if(m&&byRate(m[1],result)){const n=BigInt(m[2]),d=BigInt(m[3]),q=(n/d).toString(),k=16-(q==='0'?0:q.length);if(d&&k>0){const t=(n*10n**BigInt(k)/d).toString().padStart(k+1,'0');return m[1]+decNoEndZeros(roundSig(t.slice(0,-k)+'.'+t.slice(-k),15).text)}}
 const a=approx?AMOUNT.exec(input):null;
 return a&&byRate(a[1],result)&&toldDigits(a[2])>=Math.min(15,Number(prec)||15)?decNoEndZeros(input):asShown(input,result)}
-const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])|(\d+\.\d{3,}) ?\*?\(\p{Lu}{3}\)/gu)].map((m)=>decNoEndZeros(m[1]||m[2])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
+const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])|(?<![\d.])(\d+\.\d{3,}) ?\*?\(\p{Lu}{3}\)/gu)].map((m)=>decNoEndZeros(m[1]||m[2])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
 const moneySpread=(t)=>t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u,'$1$2$3±$4');
 const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
 const MONEY_IN=/\p{Sc}|(?<![\p{L}\p{N}_])\p{Lu}{3}(?![\p{L}\p{N}_])/gu;

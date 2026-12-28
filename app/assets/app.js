@@ -6552,7 +6552,7 @@
     const st = $('#status');
     // ((1.22.0, found while checking the new languages) the expression as shown: with the decimal comma it was read out as the engine
     // keeps it, "1.5 + 1" for 1,5 + 1)
-    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h, true), 200) + (h.msgs || []).filter((m) => m.type === 'near').map((m) => tr('t.x.d3bc9a', ', ', '、') + displayResult({ result: String(h.result).includes('±') ? m.text : m.text.replace(/±[\d.E−+-]+/g, ''), approx: true }, true)).join('');
+    if (st) st.textContent = clip(toDisplay(h.expr), 200) + tr('t.x.d3bc9a', ', ', '、') + clip(displayResult(h, true), 200) + (h.msgs || []).filter((m) => m.type === 'near').map((m) => tr('t.x.d3bc9a', ', ', '、') + displayResult({ result: String(h.result).includes('±') ? m.text : m.text.replace(/±[\d.E−+-]+/g, ''), approx: true }, true)).join(''); // reply-ok: the width is said where the answer has one
     progRefresh({ ok: true, result: h.result, approx: h.approx, base: h.base }); // ((1.22.0, 6) the band of the programmer's page)
   }
 

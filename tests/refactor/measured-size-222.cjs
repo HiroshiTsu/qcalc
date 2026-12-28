@@ -35,6 +35,7 @@ const AGAIN = {
     'mvMarks[0].style.left': 'onScreen: mathMarks',
     'mvMarks[1].style.left': 'onScreen: mathMarks',
     'l.style.fontSize': 'fitLines, from fitMatrices: the width of the history (ResizeObserver, 0080) and onScreen',
+    'near.style.fontSize': 'nearFit, from fitLines, as the line above it',
     'box.style.right': 'mjRedraw, let go at its end; again from fitLines at another width',
     'box.style.width': 'mjRedraw, let go at its end; again from fitLines at another width',
   },
