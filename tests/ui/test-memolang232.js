@@ -22,7 +22,7 @@ async function shown(page) {
   const lang = await page.evaluate(() => document.documentElement.lang);
   await page.evaluate(() => document.getElementById('btn-menu').click()); await sleep(400);
   await page.evaluate(() => document.querySelector('#drawer [data-menu="tools"]').click()); await sleep(900);
-  await page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => b.textContent.includes(t)).click(), textOf('t.calculation-notes.3f9344', lang));
+  await page.evaluate((t) => Array.from(document.querySelectorAll('.panel.open .tool-list > *')).find((b) => b.textContent.includes(t)).click(), textOf('t.calculation-notes.3f9344', lang)); // text-ok: by textOf, the text of the page's language
   let r = [], was = '';
   for (let i = 0; i < 60; i++) {
     await sleep(500);

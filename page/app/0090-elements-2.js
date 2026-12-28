@@ -151,6 +151,27 @@
     fieldSteps.quiet = false;
     return true;
   }
+  // ((2.3.2, LG-1) the language is about to be another one: the words of this one in the lines of the notes are written as signs, as the history keeps them (mitad de 9: (1/2)×9). They are kept as
+  // typed, and in the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
+  // A line that reads the same without the words of the language (names, English, numbers) stays as it was typed)
+  QC.give.notes = () => {
+    const saved = store.kept('qalc.notes', null), W = QalcCore.localwords;
+    if (!W || !(window.QCALC_WORDS || {})[LANG] || !saved || !Array.isArray(saved.memos)) return;
+    const read = (body, names) => (formatProblem(body) ? '' : normalizeExpr.typed(body, false, names)), without = (f) => { W.useWords(null); try { return f(); } finally { W.useWords(window.QCALC_WORDS[LANG]); } };
+    const inSigns = (text, names) => {
+      const t = String(text || ''), m = QalcCore.names.noteLine(t), body = m ? m.body : t;
+      try { const e = read(body, names); return !e || e === without(() => read(body, names)) ? text : t.slice(0, t.length - body.length) + toDisplay(e); } catch (x) { return text; }
+    };
+    let changed = false;
+    const memos = saved.memos.map((o) => {
+      const lines = Array.isArray(o.lines) ? o.lines : [], names = lines.flatMap((l) => { const m = QalcCore.names.noteLine(String(l || '')); return m ? [m.name] : []; });
+      const c = Object.assign({}, o, Array.isArray(o.lines) ? { lines: lines.map((l) => inSigns(l, names)) } : {}), T = o.table;
+      if (T && Array.isArray(T.cols) && Array.isArray(T.rows)) { const N = T.cols.map((x) => String(x.n)); c.table = Object.assign({}, T, { cols: T.cols.map((x) => Object.assign({}, x, { f: x.f ? inSigns(x.f, N) : x.f })), rows: T.rows.map((r) => (Array.isArray(r) ? r.map((v) => inSigns(v, N)) : r)) }); }
+      if (JSON.stringify(c) !== JSON.stringify(o)) changed = true;
+      return c;
+    });
+    if (changed) store.persist('qalc.notes', Object.assign({}, saved, { memos }));
+  };
   // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
   // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
   function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
