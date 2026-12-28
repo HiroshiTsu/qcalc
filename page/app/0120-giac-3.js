@@ -1091,7 +1091,7 @@
       // (the small picture: a Venn diagram, the rows of a truth table; drawn by the tools of IT once they are read)
       if (h.mini) { const ph = el('span', { class: 'h-mini' }); res.append(ph); loadIT().then((IT) => { const e = IT.mini(h.mini, itApi()); if (e) ph.append(e); }).catch(() => { }); }
     }
-    else showResult(res, displayResult(h));
+    else showResult(res, QC.seen.line(h));
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
     const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
     item._h = h;

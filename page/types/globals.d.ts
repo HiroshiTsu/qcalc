@@ -73,6 +73,7 @@ declare const QC: {
   findCurrency(): void; // (2.3.1)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
   give: { failed: boolean; notes(): void; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
+  seen: { line(h: any): string; reply(expr: string, r: any): string; show(text: string, value: string): void; value(): string }; // (2.3.1, D-228: the answer of an equation as it is seen, x = 3, x = 2; the preview and the value it stands for)
   start: { building: boolean; engine: Promise<any> | null; lines(all: number): number; rest(): Promise<void> | null; mark(k: string): void; times(): { [k: string]: number } }; // ((2.3.2, item 46) the first screen and its times)
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
   grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)

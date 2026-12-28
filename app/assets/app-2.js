@@ -14534,11 +14534,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const step = (D ? decSign('0.' + '0'.repeat(D - 1) + '1') : '1') + (unitWord() ? ' ' + unitWord() : '');
     return [{ name: trf('t.exact-in-steps-of.081478', 'Exact, in steps of {0}', 'ぴったり（{0}単位）', step), small, value, expr: '', copy: value.replace(/\u00a0/g, ' ') + (JA ? '（' + small + '）' : ' (' + small + ')') }];
   }
+  // ((2.3.1, D-227) the amounts of the examples in the size of the money of the region: a loan of 30,000,000 and a bill of 10,000 are of yen, and were shown
+  // for dollars and euros too. The group of a currency: about how many of it are a dollar; the others of two decimals are near a dollar)
+  const MONEY_SIZE = { JPY: 100, HUF: 100, CLP: 1000, ISK: 100, CRC: 100, KZT: 100, NGN: 1000, PKR: 100, LKR: 100, KES: 100, RUB: 100, DZD: 100, AMD: 100, RSD: 100, KRW: 1000, IDR: 1000, COP: 1000, PYG: 1000, UZS: 10000, VND: 10000, TZS: 1000, UGX: 1000,
+    TWD: 10, MXN: 10, INR: 10, THB: 10, PHP: 10, CZK: 10, SEK: 10, NOK: 10, DKK: 10, HKD: 10, ZAR: 10, TRY: 10, UYU: 10, EGP: 10, UAH: 10, DOP: 10, NIO: 10 };
+  function moneyExamples() {
+    const f = MONEY_SIZE[MONEY().cur] || (MONEY().dec ? 1 : 100), n = (x) => String(x * f);
+    return { bill: n(100), bill2: f === 1 ? '77.77' : f === 10 ? '777' : String(7777 * (f / 100)), home: MONEY().cur === 'TWD' ? '10000000' : n(300000), car: n(20000), month: n(300), sum: n(10000) };
+  }
+  // (an amount in the words of a button: 3000 万円, 3억 원, 300 萬; digits: in digits always)
+  function amountSaid(x, digits) {
+    const won = LANG === 'ko' && MONEY().cur === 'KRW' ? ' 원' : '', yen = JA && MONEY().cur === 'JPY' ? '円' : '', ten = Number(x) / 10000; // num-ok: count
+    if (digits || ten < 1 || ten % 1 || !(JA || LANG === 'ko' || LANG === 'zh-TW')) return groupedNum(x) + (yen && ' 円') + won;
+    if (LANG === 'ko') return (ten >= 10000 && ten % 10000 === 0 ? groupedNum(String(ten / 10000)) + '억' : groupedNum(String(ten)) + '만') + won;
+    return groupedNum(String(ten)) + (JA ? ' 万' + yen : ' 萬');
+  }
   function openSplitTool() {
+    const ex = moneyExamples();
     return simpleTool('split', tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), {
-      chips: [[tr('t.10000-for-3.ca6cd1', '10000 for 3', '10000 円を 3 人'), { total: '10000', n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [tr('t.7777-for-4.beff0e', '7777 for 4', '7777 円を 4 人'), { total: '7777', n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
+      chips: [[trf('t.10000-for-3.ca6cd1', '{0} for 3', '{0}を 3 人', amountSaid(ex.bill, true)), { total: decSign(ex.bill), n: '3', unit: MONEY().dec ? moneyStepText() : '100' }], [trf('t.7777-for-4.beff0e', '{0} for 4', '{0}を 4 人', amountSaid(ex.bill2, true)), { total: decSign(ex.bill2), n: '4', unit: MONEY().dec ? moneyStepText() : '10' }]],
       fields: [
-        { k: 'total', label: tr('t.total.b25928', 'Total', '合計'), def: '', ph: tr('t.e-g-10000.5e68bc', 'e.g. 10000', '例：10000'), read: QalcCore.numbers.POLICY.money },
+        { k: 'total', label: tr('t.total.b25928', 'Total', '合計'), def: '', ph: trf('t.e-g-10000.5e68bc', 'e.g. {0}', '例：{0}', ex.bill), read: QalcCore.numbers.POLICY.money },
         { k: 'n', label: tr('t.people.b37554', 'People', '人数'), def: '', ph: tr('t.e-g-3.c73a0d', 'e.g. 3', '例：3'), read: QalcCore.numbers.POLICY.count },
         { k: 'unit', label: tr('t.each-pays-in-steps-of.4f1654', 'Each pays in steps of', '1 人分の単位'), opts: MONEY().dec ? [0, 1, 2].map((k) => { const d = MONEY().dec - k, v = d > 0 ? '0.' + '0'.repeat(d - 1) + '1' : String(Math.pow(10, -d)); return [v, d > 0 ? decSign((+v).toFixed(MONEY().dec)) : v]; }) : [['1', JA ? '1 円' : '1'], ['10', JA ? '10 円' : '10'], ['100', JA ? '100 円' : '100']], def: MONEY().dec ? moneyStepText() : '100' }
       ],
@@ -14591,11 +14607,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const grown = (key, v, paid, big, bPaid) => (big === null || Math.abs(v) < 1e8 ? fmtDigits(key, v - paid) : fmtDigitsDec(key, { m: (big - bPaid) / 10n ** BigInt(FX - 20), e: -20 }));
   // ---- Money: a loan (equal payments, or equal principal), with its table
   function openLoanTool() {
+    const ex = moneyExamples();
     return simpleTool('loan', tr('t.loan.36c71e', 'Loan', 'ローン'), {
-      chips: [[tr('t.30-000-000-at-1-for-35-years.9d6437', '30,000,000 at 1% for 35 years', '3000 万円・年 1%・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }],
-        [tr('t.2-000-000-at-3-for-5-years.4692e9', '2,000,000 at 3% for 5 years', '200 万円・年 3%・5 年'), { amount: '2000000', rate: '3', years: '5', method: 'equal' }]],
+      chips: [[trf('t.30-000-000-at-1-for-35-years.9d6437', '{0} at 1% for 35 years', '{0}・年 1%・35 年', amountSaid(ex.home)), { amount: ex.home, rate: '1', years: '35', method: 'equal' }],
+        [trf('t.2-000-000-at-3-for-5-years.4692e9', '{0} at 3% for 5 years', '{0}・年 3%・5 年', amountSaid(ex.car)), { amount: ex.car, rate: '3', years: '5', method: 'equal' }]],
       fields: [
-        { k: 'amount', read: FP.money, label: tr('t.amount-borrowed.d123ff', 'Amount borrowed', '借りる額'), def: '', ph: tr('t.e-g-30000000.8b9267', 'e.g. 30000000', '例：30000000') },
+        { k: 'amount', read: FP.money, label: tr('t.amount-borrowed.d123ff', 'Amount borrowed', '借りる額'), def: '', ph: trf('t.e-g-30000000.8b9267', 'e.g. {0}', '例：{0}', ex.home) },
         { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Annual interest rate (%)', '年利（%）'), def: '', ph: tr('t.e-g-1.5f1bad', 'e.g. 1', '例：1') },
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-35.2054dc', 'e.g. 35', '例：35') },
         { k: 'method', label: tr('t.payments.44357a', 'Payments', '返し方'), opts: [['equal', tr('t.equal-payments.3d96fa', 'Equal payments', '元利均等（毎月同じ額）')], ['principal', tr('t.equal-principal.6b79c7', 'Equal principal', '元金均等（元金が同じ額）')]], def: 'equal' }
@@ -14672,10 +14689,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const yearLabel = (k) => (k % 12 === 0 ? String(k / 12) : k < 12 ? trf('t.months.682728', '{0} months', '{0}か月', k) : trf('t.y-m-months.f5d813', '{0} y {1} m ({2} months)', '{0}年{1}か月（{2}か月）', Math.floor(k / 12), k % 12, k));
   // ---- Money: saving every month with compound interest
   function openSavingsTool() {
+    const ex = moneyExamples();
     return simpleTool('savings', tr('t.savings-and-compound.b04ce3', 'Savings and compound interest', '積立と複利'), {
-      chips: [[tr('t.30-000-a-month-3-20-years.f12a77', '30,000 a month, 3%, 20 years', '月 3 万円・年 3%・20 年'), { monthly: '30000', rate: '3', years: '20', start: '' }], [tr('t.1-000-000-at-5-for-10-years.87f417', '1,000,000 at 5% for 10 years', '100 万円を年 5%・10 年'), { monthly: '0', rate: '5', years: '10', start: '1000000' }]],
+      chips: [[trf('t.30-000-a-month-3-20-years.f12a77', '{0} a month, 3%, 20 years', '月 {0}・年 3%・20 年', amountSaid(ex.month)), { monthly: ex.month, rate: '3', years: '20', start: '' }], [trf('t.1-000-000-at-5-for-10-years.87f417', '{0} at 5% for 10 years', '{0}を年 5%・10 年', amountSaid(ex.sum)), { monthly: '0', rate: '5', years: '10', start: ex.sum }]],
       fields: [
-        { k: 'monthly', read: FP.money, label: tr('t.each-month.b34569 (saving)', 'Each month', '毎月の積立額'), def: '', ph: tr('t.e-g-30000.0755a0', 'e.g. 30000', '例：30000') },
+        { k: 'monthly', read: FP.money, label: tr('t.each-month.b34569 (saving)', 'Each month', '毎月の積立額'), def: '', ph: trf('t.e-g-30000.0755a0', 'e.g. {0}', '例：{0}', ex.month) },
         { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Annual interest rate (%)', '年利（%）'), def: '', ph: tr('t.e-g-3.c73a0d', 'e.g. 3', '例：3') },
         { k: 'years', read: FP.count, label: tr('t.years.96f997', 'Years', '年数'), def: '', ph: tr('t.e-g-20.56551a', 'e.g. 20', '例：20') },
         { k: 'start', read: FP.money, label: tr('t.at-the-start.d94fc7', 'Starting amount', '最初にある額'), def: '', ph: '0', more: true }

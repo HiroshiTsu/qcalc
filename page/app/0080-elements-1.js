@@ -296,9 +296,9 @@
   // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
   // as the usual row, 40 to 45 px wide at 320 to 393 px, an exception to the 48 dp; the review of 12-03 16:04: "," and "→" stay, for
   // conversions and functions of two arguments, and √ and xʸ are on the page 123, boxes there too): the usual row with the fraction
-  // □/□ in the place of a=b, every other key where it was (a=b is typed with ⌨, or with the natural display off). The fraction's
-  // name, card (touch and hold) and small letters are those of a/b)
-  const TOOLBAR_NAT = TOOLBAR.map((d) => (d[0] === 'a=b' ? ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>' }] : d));
+  // □/□ in the place of a=b, every other key where it was (a=b: this key touched and held). The fraction's
+  // name and small letters are those of a/b)
+  const TOOLBAR_NAT = TOOLBAR.map((d) => (d[0] === 'a=b' ? ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>', long: () => insert(' = ', 0, false), cls: 'has-more', hint: 'a=b', title: tr('t.fraction-touch-and-hold-for.19fc67', 'Fraction (touch and hold for = of an equation)', '分数（長押しで方程式の =）') }] : d)); // ((2.3.1, D-227) its a=b, touched and held)
   let naturalRow = false; // (the row built by buildKeypad is that of the natural display)
   // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
   const KEY_CARD = {'a/b': 'frac', '%': 'percent', 'xʸ': 'pow', 'x²': 'pow', 'x⁻¹': 'pow', '√': 'sqrt', '∛': 'cbrt', 'π': 'pi', '|x|': 'abs', 'solve': 'eqlin', 'a=b': 'eqlin', '→': 'units', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', '°': 'rad', 'log': 'log', 'ln': 'ln', 'e': 'ln', 'eˣ': 'exp', 'n!': 'fact', 'i': 'complex', 'Σ': 'seq', 'd/dx': 'diff', 'd²/dx²': 'diff', '∫': 'int', '∫ₐᵇ': 'int', 'E': 'sci', 'lim': 'limit', '∞': 'limit', 'taylor': 'taylor', 'Π': 'prod', 'dsolve': 'dsolve', '▦': 'matrix', 'Aᵀ': 'matrix', 'det': 'det', 'A⁻¹': 'inverse', '∂/∂y': 'partial'};
@@ -1349,7 +1349,7 @@
     if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
-      const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
+      const pv = QC.seen.value().trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;
       e.preventDefault();

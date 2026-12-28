@@ -70,6 +70,8 @@
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!w) return / for (?!\()/.test(t) && !QalcCore.symbols.own('for') ? 'for' + QalcCore.tree.UNREAD : ''; // (ms for 16,000 is no for(16, 0))
+    // ((2.3.1, D-228) solve x^2 − 5x + 6 = 0, solve 3x = 6 for x: all of it is what is solved. The engine took solve(x^2), without a word, and then − 5x + 6 = 0: x = 6/5 (2.3.0 too))
+    const eq = QalcCore.asks.solveSaid(w, (x) => givenExpr(x, names)); if (eq) return eq;
     if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
     if (partOnly(w)) return stopped(w);
     let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
@@ -477,7 +479,7 @@
     const none = whyNone(r, r.srcExpr);
     if (none) return blank ? {} : { note: none, error: !(r.messages || []).some((m) => isNote(m, 'few')) };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
-    return { result: resultText(r), note: warns.join(' ') };
+    return { result: QC.seen.reply(raw, r), note: warns.join(' ') };
   }
   // the answer of the engine for a preview (rx: the expression with its lines put in; expr: as typed; edH: the line being edited)
   async function previewAnswer(rx, expr, edH) {
@@ -570,7 +572,7 @@
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
   }
   function displayResult(h, said) {
-    if (said && !h.tool) return answerWords(displayResult(h));
+    if (said && !h.tool) return answerWords(QC.seen.line(h));
     if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
     const t = shownText(h);
     if (h.cmp) return t;
@@ -747,6 +749,17 @@
     const put = (/** @type {string} */ x, /** @type {string} */ from, /** @type {string} */ to) => x.split(from).join(to);
     return back ? put(put(t, or, ' or '), and, ' and ') : put(put(t, ' or ', or), ' and ', and);
   }
+  // ((2.3.1, D-228, the owner's choice of 12-28) the answer of an equation, = [3  2] of solve(x² − 5x + 6 = 0), as it is seen and heard: x = 3, x = 2 (core/src/asks.ts, solutions). What is
+  // kept, copied, written to a file and used by #n and ans is the engine's answer as before. expr: as it is shown; own: text as displayResult or resultText writes it)
+  const LIST_SEP = () => (JA ? '、' : commaMode ? '; ' : ', ');
+  const solved = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const l = QalcCore.asks.solutions(String(expr || ''), asRead, own); return l ? l.join(LIST_SEP()) : own; };
+  // (value: of the preview, what x = 3 stands for: = 3, which Ctrl+C copies)
+  const previewIs = { seen: '', value: '' };
+  QC.seen = {
+    line: /** @param {any} h @returns {string} */ (h) => (h.tool || h.cmp ? displayResult(h) : solved(toDisplay(h.expr), displayResult(h))), reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => (r.comparison ? resultText(r) : solved(expr, resultText(r))),
+    show: /** @param {string} text @param {string} value */ (text, value) => { showResult(previewEl, text); previewIs.seen = text === value ? '' : previewEl.textContent; previewIs.value = value; },
+    value: () => { const t = previewEl.textContent || ''; return t && t === previewIs.seen ? previewIs.value : t; }
+  };
   // "= exact ≈ approximation" (or "Volume V = exact ≈ approximation") → its two lines; anything else: one line
   function resultLines(text) {
     const at = topApprox(text);
@@ -870,7 +883,7 @@
       ln: tr('t.natural-logarithm.040c26', 'natural logarithm', '自然対数'), log: tr('t.logarithm.138526', 'logarithm', '対数'), det: tr('t.determinant.b9e2cb', 'determinant', '行列式'), gcd: tr('t.greatest-common-divisor.63e051', 'greatest common divisor', '最大公約数'),
       lcm: tr('t.least-common-multiple.d6c841', 'least common multiple', '最小公倍数'), max: tr('t.maximum.e77a31', 'maximum', '最大値'), min: tr('t.minimum.bd164f', 'minimum', '最小値') };
     FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
-    const sep = () => (JA ? '、' : commaMode ? '; ' : ', '); // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
+    const sep = LIST_SEP; // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
     const W = {
       // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
       num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
@@ -989,6 +1002,12 @@
   function resultLine(t, approx, second) {
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
+    // ((2.3.1, D-228) x = 3, x = 2: each solution in a box, so that a line breaks between two of them; in letters, as "x = 3 or x = 2": the notation writes ≈ as =)
+    const sep = LIST_SEP(), each = t.split(sep);
+    if (each.length > 1 && each.every((x) => /^\s*[^\s\d]+ [=≈] /.test(x))) {
+      each.forEach((x, i) => { const box = el('span', { class: 'sol' }), last = i === each.length - 1; plainInto(box, x + (last ? '' : sep.trim()), /^\S+ ≈/.test(x)); line.append(box, last || JA ? '' : ' '); });
+      return line;
+    }
     if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
     plainInto(line, answerWords(t), approx);
     return line;
@@ -1000,7 +1019,7 @@
       node.textContent = '';
       const lines = resultLines(text);
       node.classList.toggle('two', lines.length > 1);
-      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*≈/.test(l), i > 0)));
+      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*(?:[^\s\d=≈]\S* )?≈/.test(l), i > 0)));
       if (node.isConnected) fitLines(node);
       return;
     }

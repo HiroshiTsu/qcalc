@@ -2215,9 +2215,9 @@
   // ((1.20.0) the row above the keys with the natural display on (the screen of canvas G; the owner's answer of 12-03 11:10: eight keys
   // as the usual row, 40 to 45 px wide at 320 to 393 px, an exception to the 48 dp; the review of 12-03 16:04: "," and "→" stay, for
   // conversions and functions of two arguments, and √ and xʸ are on the page 123, boxes there too): the usual row with the fraction
-  // □/□ in the place of a=b, every other key where it was (a=b is typed with ⌨, or with the natural display off). The fraction's
-  // name, card (touch and hold) and small letters are those of a/b)
-  const TOOLBAR_NAT = TOOLBAR.map((d) => (d[0] === 'a=b' ? ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>' }] : d));
+  // □/□ in the place of a=b, every other key where it was (a=b: this key touched and held). The fraction's
+  // name and small letters are those of a/b)
+  const TOOLBAR_NAT = TOOLBAR.map((d) => (d[0] === 'a=b' ? ['a/b', { ins: FRACTION, html: '<span class="fk"><i>□</i><i>□</i></span>', long: () => insert(' = ', 0, false), cls: 'has-more', hint: 'a=b', title: tr('t.fraction-touch-and-hold-for.19fc67', 'Fraction (touch and hold for = of an equation)', '分数（長押しで方程式の =）') }] : d)); // ((2.3.1, D-227) its a=b, touched and held)
   let naturalRow = false; // (the row built by buildKeypad is that of the natural display)
   // ((1.18.0, ⑥) the keys whose touch and hold opens the card of "The math of this calculation"; ÷ and x keep theirs)
   const KEY_CARD = {'a/b': 'frac', '%': 'percent', 'xʸ': 'pow', 'x²': 'pow', 'x⁻¹': 'pow', '√': 'sqrt', '∛': 'cbrt', 'π': 'pi', '|x|': 'abs', 'solve': 'eqlin', 'a=b': 'eqlin', '→': 'units', 'sin': 'sin', 'cos': 'cos', 'tan': 'tan', 'asin': 'asin', 'acos': 'asin', 'atan': 'asin', '°': 'rad', 'log': 'log', 'ln': 'ln', 'e': 'ln', 'eˣ': 'exp', 'n!': 'fact', 'i': 'complex', 'Σ': 'seq', 'd/dx': 'diff', 'd²/dx²': 'diff', '∫': 'int', '∫ₐᵇ': 'int', 'E': 'sci', 'lim': 'limit', '∞': 'limit', 'taylor': 'taylor', 'Π': 'prod', 'dsolve': 'dsolve', '▦': 'matrix', 'Aᵀ': 'matrix', 'det': 'det', 'A⁻¹': 'inverse', '∂/∂y': 'partial'};
@@ -3268,7 +3268,7 @@
     if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
-      const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
+      const pv = QC.seen.value().trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
       if (!t) return;
       e.preventDefault();
@@ -3643,6 +3643,8 @@
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!w) return / for (?!\()/.test(t) && !QalcCore.symbols.own('for') ? 'for' + QalcCore.tree.UNREAD : ''; // (ms for 16,000 is no for(16, 0))
+    // ((2.3.1, D-228) solve x^2 − 5x + 6 = 0, solve 3x = 6 for x: all of it is what is solved. The engine took solve(x^2), without a word, and then − 5x + 6 = 0: x = 6/5 (2.3.0 too))
+    const eq = QalcCore.asks.solveSaid(w, (x) => givenExpr(x, names)); if (eq) return eq;
     if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
     if (partOnly(w)) return stopped(w);
     let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
@@ -4050,7 +4052,7 @@
     const none = whyNone(r, r.srcExpr);
     if (none) return blank ? {} : { note: none, error: !(r.messages || []).some((m) => isNote(m, 'few')) };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
-    return { result: resultText(r), note: warns.join(' ') };
+    return { result: QC.seen.reply(raw, r), note: warns.join(' ') };
   }
   // the answer of the engine for a preview (rx: the expression with its lines put in; expr: as typed; edH: the line being edited)
   async function previewAnswer(rx, expr, edH) {
@@ -4143,7 +4145,7 @@
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
   }
   function displayResult(h, said) {
-    if (said && !h.tool) return answerWords(displayResult(h));
+    if (said && !h.tool) return answerWords(QC.seen.line(h));
     if (h.tool) return h.result; // ((2.0.0) a line of a tool: its answer as the tool wrote it)
     const t = shownText(h);
     if (h.cmp) return t;
@@ -4320,6 +4322,17 @@
     const put = (/** @type {string} */ x, /** @type {string} */ from, /** @type {string} */ to) => x.split(from).join(to);
     return back ? put(put(t, or, ' or '), and, ' and ') : put(put(t, ' or ', or), ' and ', and);
   }
+  // ((2.3.1, D-228, the owner's choice of 12-28) the answer of an equation, = [3  2] of solve(x² − 5x + 6 = 0), as it is seen and heard: x = 3, x = 2 (core/src/asks.ts, solutions). What is
+  // kept, copied, written to a file and used by #n and ans is the engine's answer as before. expr: as it is shown; own: text as displayResult or resultText writes it)
+  const LIST_SEP = () => (JA ? '、' : commaMode ? '; ' : ', ');
+  const solved = /** @param {string} expr @param {string} own @returns {string} */ (expr, own) => { const l = QalcCore.asks.solutions(String(expr || ''), asRead, own); return l ? l.join(LIST_SEP()) : own; };
+  // (value: of the preview, what x = 3 stands for: = 3, which Ctrl+C copies)
+  const previewIs = { seen: '', value: '' };
+  QC.seen = {
+    line: /** @param {any} h @returns {string} */ (h) => (h.tool || h.cmp ? displayResult(h) : solved(toDisplay(h.expr), displayResult(h))), reply: /** @param {string} expr @param {any} r @returns {string} */ (expr, r) => (r.comparison ? resultText(r) : solved(expr, resultText(r))),
+    show: /** @param {string} text @param {string} value */ (text, value) => { showResult(previewEl, text); previewIs.seen = text === value ? '' : previewEl.textContent; previewIs.value = value; },
+    value: () => { const t = previewEl.textContent || ''; return t && t === previewIs.seen ? previewIs.value : t; }
+  };
   // "= exact ≈ approximation" (or "Volume V = exact ≈ approximation") → its two lines; anything else: one line
   function resultLines(text) {
     const at = topApprox(text);
@@ -4443,7 +4456,7 @@
       ln: tr('t.natural-logarithm.040c26', 'natural logarithm', '自然対数'), log: tr('t.logarithm.138526', 'logarithm', '対数'), det: tr('t.determinant.b9e2cb', 'determinant', '行列式'), gcd: tr('t.greatest-common-divisor.63e051', 'greatest common divisor', '最大公約数'),
       lcm: tr('t.least-common-multiple.d6c841', 'least common multiple', '最小公倍数'), max: tr('t.maximum.e77a31', 'maximum', '最大値'), min: tr('t.minimum.bd164f', 'minimum', '最小値') };
     FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
-    const sep = () => (JA ? '、' : commaMode ? '; ' : ', '); // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
+    const sep = LIST_SEP; // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
     const W = {
       // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
       num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
@@ -4562,6 +4575,12 @@
   function resultLine(t, approx, second) {
     t = groupText(t);
     const line = el('span', { class: 'r-line' + (second ? ' r-ap' : '') });
+    // ((2.3.1, D-228) x = 3, x = 2: each solution in a box, so that a line breaks between two of them; in letters, as "x = 3 or x = 2": the notation writes ≈ as =)
+    const sep = LIST_SEP(), each = t.split(sep);
+    if (each.length > 1 && each.every((x) => /^\s*[^\s\d]+ [=≈] /.test(x))) {
+      each.forEach((x, i) => { const box = el('span', { class: 'sol' }), last = i === each.length - 1; plainInto(box, x + (last ? '' : sep.trim()), /^\S+ ≈/.test(x)); line.append(box, last || JA ? '' : ' '); });
+      return line;
+    }
     if (S.math_view && mathResult(t) && window.QMath && mathInto(line, mathSource(t))) return line;
     plainInto(line, answerWords(t), approx);
     return line;
@@ -4573,7 +4592,7 @@
       node.textContent = '';
       const lines = resultLines(text);
       node.classList.toggle('two', lines.length > 1);
-      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*≈/.test(l), i > 0)));
+      lines.forEach((l, i) => node.append(resultLine(l, i > 0 || /^\s*(?:[^\s\d=≈]\S* )?≈/.test(l), i > 0)));
       if (node.isConnected) fitLines(node);
       return;
     }
@@ -5705,7 +5724,7 @@
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the
   // lightest text of the screen); gray only for what is not a result ("…", Calculating…, a hint): .dim
-  new MutationObserver(() => { previewEl.classList.toggle('dim', !!previewEl.textContent.trim() && !/^\s*[=≈]/.test(previewEl.textContent)); })
+  new MutationObserver(() => { previewEl.classList.toggle('dim', !!previewEl.textContent.trim() && !/^\s*(?:[^\s\d=≈]\S* )?[=≈]/.test(previewEl.textContent)); })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   const squashExpr = (x) => String(x || '').replace(/[\s\u2009\u202f]+/g, '').replace(/[×*·⋅]/g, '*').replace(/[÷∕/]/g, '/').replace(/[−‐-]/g, '-');
   function sameAsTyped(parsed, typed) { return !!parsed && squashExpr(parsed) === squashExpr(toDisplay(typed)); }
@@ -5730,7 +5749,7 @@
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
-      showResult(previewEl, resultText(r));
+      QC.seen.show(QC.seen.reply(exprEl.value, r), resultText(r));
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
       const typing = isOpen(exprEl.value);
@@ -6197,10 +6216,10 @@
   QC.give.kept = () => keptShow();
   function keptShow(first) { const h = kept.h;
     if (first || previewEl.matches('.kept-cut, .kept-text')) {
-      let t = displayResult(h);
+      let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
-      showResult(previewEl, t);
+      QC.seen.show(t, displayResult(h));
       fitMatrices(previewEl);
       showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     } else fitMatrices(previewEl);
@@ -9074,7 +9093,7 @@
       // (the small picture: a Venn diagram, the rows of a truth table; drawn by the tools of IT once they are read)
       if (h.mini) { const ph = el('span', { class: 'h-mini' }); res.append(ph); loadIT().then((IT) => { const e = IT.mini(h.mini, itApi()); if (e) ph.append(e); }).catch(() => { }); }
     }
-    else showResult(res, displayResult(h));
+    else showResult(res, QC.seen.line(h));
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
     const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
     item._h = h;
@@ -9512,13 +9531,13 @@
     const fx = functionOfX(h);
     if (fx) {
       // ((1.22.0, 3) the table of values after the graph)
-      const out = [D, { id: 'graph', label: tr('t.graph.9a7405', 'Graph', 'グラフ') }, { id: 'vtable', label: tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }];
+      // ((2.3.1, D-227) Solve = 0 beside Details, in sight on every phone: it was the last, six buttons to the right)
+      const out = [D, { id: 'solve', label: tr('t.solve-0.dd3092', 'Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` }, { id: 'graph', label: tr('t.graph.9a7405', 'Graph', 'グラフ') }, { id: 'vtable', label: tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }];
       const poly = POLY_X.test(fx);
       if (poly) out.push(/\)\s*(?:[(\^×*·²³⁴⁵⁶⁷⁸⁹]|$)/u.test(fx) ? { id: 'expand', label: tr('t.expand.9869e5', 'Expand', '展開'), expr: fx, opts: { structuring: 'expand' }, note: tr('t.expanded.6d1704', 'Expanded', '展開') } : { id: 'factor', label: tr('t.factor.451edd', 'Factor', '因数分解'), expr: `(${fx}) to factors` });
       else out.push({ id: 'taylor', label: tr('t.taylor.1e5fa7', 'Taylor', 'テイラー展開'), expr: `taylor(${fx}, x, 0, 5)` });
-      out.push({ id: 'diff', label: tr('t.derivative.95562b', 'Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('t.integral.e3b59c', 'Integral', '積分'), expr: `integrate(${fx})` },
-        { id: 'solve', label: tr('t.solve-0.dd3092', 'Solve = 0', '= 0 を解く'), expr: `solve(${fx} = 0)` });
-      if (sj) { out.splice(1, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
+      out.push({ id: 'diff', label: tr('t.derivative.95562b', 'Derivative', '微分'), expr: `diff(${fx})` }, { id: 'int', label: tr('t.integral.e3b59c', 'Integral', '積分'), expr: `integrate(${fx})` });
+      if (sj) { out.splice(2, 0, STEP); out.splice(out.findIndex((s) => s.id === 'int'), 1); }
       return out.slice(0, 7); // ((1.22.0) 7 with the table of values: the row scrolls sideways)
     }
     if (outerParens(t) && UNIT_RES.test(t.slice(1, -1))) t = t.slice(1, -1);
@@ -9902,12 +9921,12 @@
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
-    const answer = hh0 ? displayResult(hh0) : (r0 ? resultText(r0) : '');
+    const answer = hh0 ? QC.seen.line(hh0) : (r0 ? QC.seen.reply(toDisplay(expr), r0) : '');
     if (answer) { showResult(res, answer); zoom.append(res); }
     const forms = el('div', { class: 'wv-forms' });
     zoom.append(forms);
     for (const g of zoom.querySelectorAll('.mx')) g.style.fontSize = ''; // (their own size: the whole is made larger or smaller)
-    const copyAns = hh0 ? copyResultText(hh0) : r0 ? copyResultText({ result: r0.result, tail: r0.tail, typed: expr }) : String(previewEl.textContent || '').replace(/^\s*[=≈]\s*/, '').trim();
+    const copyAns = hh0 ? copyResultText(hh0) : r0 ? copyResultText({ result: r0.result, tail: r0.tail, typed: expr }) : String(QC.seen.value() || '').replace(/^\s*[=≈]\s*/, '').trim();
     // ((1.16.3, W3, the owner's wish of 11-25 05:38) "Edit expression": the expression edited here, in large letters (the size
     // of this screen, two fingers too, and the wrapping chosen), its answer under it at once (the preview's calculation);
     // "Done" puts it in the line (as = after editing a line: worked out again, with the time it was edited) or back into the
@@ -10079,7 +10098,7 @@
     sh.textContent = '';
     const list = el('div', { class: 'dt-list', 'aria-live': 'polite' });
     const head = el('div', { class: 'dt-head' }, el('div', { class: 'dt-expr', text: clip(prettyExpr(toDisplay(h.expr)), 160) }), el('div', { class: 'dt-res' }));
-    showResult(head.lastChild, displayResult(h));
+    showResult(head.lastChild, QC.seen.line(h));
     sh.append(el('div', { class: 'stitle', text: tr('t.details.dc3dec', 'Details', '詳しく見る') }), head, list, el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
     done.then(() => detailGen.end(seq));
@@ -11790,7 +11809,7 @@
       const ans = el('div', { class: 'h-res h-live-r' });
       if (livePending) ans.textContent = '…';
       else if (msgEl.classList.contains('error') && msgEl.textContent) { ans.className = 'h-msg error h-live-r'; ans.textContent = msgEl.textContent; }
-      else if (liveRes) showResult(ans, resultText(liveRes));
+      else if (liveRes) showResult(ans, QC.seen.reply(v, liveRes));
       else if (previewEl.textContent) { ans.className = 'h-msg note h-live-r'; ans.textContent = previewEl.textContent; }
       holder.append(ans);
       fitMatrices(holder);
