@@ -60,7 +60,7 @@ const PARTS: Readonly<Record<string, string>> = Object.freeze({ percent: '(1/100
  */
 export const spread = (t: string, sent = ''): boolean => {
   if (unsure(t) || hasOwnSpread(sent)) return true;
-  const own = withOwn(t).slice(t.length);
+  const x = t.replace(/^[^:"]*:=/, ''), own = withOwn(x).slice(x.length); // (w := 2h30' is no value of the w before it, 5 ± 1)
   return hasOwnSpread(own) || /(?<![\p{L}\p{N}_])interval\(/u.test(own) || (own.includes('±') && (pmRight(own) < 10 || /[^\d]±|±\D/.test(own))); // ((12 m)±(1 m) too: 3a had no answer after a := 12 m ± 1 m, ER-1)
 };
 /** The same of what is shown of an expression, for its answer: an approximate value of the memory put into the field has the width that the page gave it, and its answer none (MK-2). */

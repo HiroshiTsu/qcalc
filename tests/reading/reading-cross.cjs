@@ -29,7 +29,7 @@ const ASSETS = path.join(ROOT, 'app/assets');
 const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
 const W = { window: {} };
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
 const IT = { document: { createElement: () => ({}), head: { append() { } } } };
 IT.window = IT;
 vm.createContext(IT);

@@ -33,7 +33,7 @@ declare const QalcCore: {
   spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
   voice: typeof import('../../core/src/voice.ts'); // (2.3.2; with spoken in qalc-voice.js, localwords and answerunit in qalc-words.js, asform and phrases in qalc-phrases.js, texread and evidence in qalc-tex.js: read after the first screen)
-  phrases: typeof import('../../core/src/phrases.ts'); // (2.3.2, PH-1)
+  sides: typeof import('../../core/src/sides.ts'); phrases: typeof import('../../core/src/phrases.ts'); // (2.3.2, PH-1)
   asform: typeof import('../../core/src/asform.ts'); // (2.3.2, AF-1)
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)

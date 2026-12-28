@@ -4856,6 +4856,7 @@
     "ambiguous": () => 'L’espressione è ambigua: la moltiplicazione senza segno si calcola prima della divisione (6/2(1+2) come 6/(2(1+2))). Con le parentesi è chiara',
     "per-units": (p1, p2) => '«/' + p1 + '» divide solo per ' + p2 + '. Per dividere per tutto, scrivi /(' + p1 + ')',
     "errors-added": () => 'Gli errori scritti dopo un valore si sommano. Se sono indipendenti, scrivi 5±1 + 0±2',
+    "error-points": (b, a) => '±' + b + '% qui significa ' + b + '% di ' + a + '%. Per i punti percentuali, scrivi (' + a + '±' + b + ')%',
     "probably-prime": () => 'Probabilmente è un numero primo, ma non è certo (un test probabilistico)',
     "exp-notation": (p1, p2, p3) => p1 + ' è stato letto come 10^' + p2 + ' (1' + p3 + ')',
     "zero-power-zero": () => '0^0 è stato preso come 1 (può anche essere considerato non definito)',

@@ -16,7 +16,7 @@ import { oneAngle } from './angles.ts';
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean; points?: string }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); gives: the variable that is given its value here; spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly gives?: string; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
@@ -138,9 +138,9 @@ function perKelvin(n: Tree, to = ''): Tree {
     return o.above ? n : { ...n, x, to: n.to.replace(T, LOWER) };
   }
   if (n.k === 'sum') { const s = hasKelvin(n) ? perUnit(n, true) as typeof n : n; return { ...s, x: s.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) }; }
-  if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' ? n.r : perKelvin(n.r) };
-  if (n.k === 'group' || n.k === 'neg') return { ...n, x: perKelvin(n.x, to) };
-  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above ? n : { ...n, x: perKelvin(n.x, to) }; }
+  if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' && !hasKelvin(n.r) ? n.r : perKelvin(n.r) }; // (vol = 10 K/W + 1 °C/W was 284.15 K/W, DF-1)
+  if (n.k === 'group' || n.k === 'neg' || (n.k === 'define' && !n.head.includes('(') && hasKelvin(n.x))) return { ...n, x: perKelvin(n.x, to) } as Tree; // (w := 50 K/(90 °F/h) too; not cq := 4186 J/(kg °C), by which °C are multiplied later, nor f(x))
+  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return { ...n, x: o.above ? n.x : perKelvin(n.x, to), by: n.by.map((b) => perKelvin(b)) }; }
   if (n.k === 'call' && !VARIABLE_AT[n.name]) return { ...n, args: n.args.map((x) => perKelvin(x)) };
   if (n.k !== 'prod' && n.k !== 'pow') return n;
   const seen = (): PerDegree => ({ below: 0, above: false, kelvin: false, units: new Set() }), first = seen();
@@ -162,22 +162,22 @@ function runOn(x: readonly Factor[], v: string): readonly Factor[] {
   const letters = Array.from(w.name.slice(0, n)).map((c, i): Factor => ({ op: at + i ? '×' : '', v: { k: 'name', name: c, as: /[eiπ]/.test(c) ? 'const' : 'word', a: w.a, b: w.b } }));
   return [...x.slice(0, at), ...letters, { op: '×', v: { k: 'call', name: w.name.slice(n), args: [arg], bare: true, a: w.a + n, b: last.b } }, ...x.slice(to)];
 }
-// n with the letter v an unknown wherever it stands (2t, πt, xt)
-export function free(n: Tree, v: string): Tree {
+// n with the letter v an unknown wherever it stands (2t, πt, xt); all: after a number in what where gives too (x where x = diff(2t): it was the tonne there, and the answer 0, DF-2)
+export function free(n: Tree, v: string, all?: unknown): Tree {
   if (n.k === 'call') { // (aln(a) with the variable a: a · ln(a))
-    const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v));
+    const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v, all));
     return i && n.name.slice(0, i).includes(v) ? { k: 'prod', side: true, x: Array.from(n.name.slice(0, i)).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', a: n.a, b: n.b } })).concat({ op: '×', v: { ...n, name: f, args } }), a: n.a, b: n.b } : { ...n, args };
   }
-  if (n.k === 'prod' && n.side) { const x = runOn(n.x, v); if (x !== n.x) return free({ ...n, x }, v); }
-  if (n.k !== 'name') return mapped(n, (x) => free(x, v));
-  if (n.unit) return n;
+  if (n.k === 'prod' && n.side) { const x = runOn(n.x, v); if (x !== n.x) return free({ ...n, x }, v, all); }
+  if (n.k !== 'name') return mapped(n, (x) => free(x, v, all));
+  if (n.unit && all !== true) return n;
   if (n.name === v && n.as !== 'const') return { ...n, as: 'unknown' };
   return n;
 }
 /** The arguments of f with the variable where the engine has it (integrate(f, x, 0, 1) is integrate(f, 0, 1, x)), for the drawing. */
 export function ordered(f: string, args: readonly Tree[], sure = false): readonly Tree[] {
   if (!VARIABLE_AT[f]) return args;
-  const out = variables(f, args, { read: [], variable: [], large: false, infinite: false }, sure);
+  const out = variables(f, args, undefined, sure);
   return out.map((x) => args.find((y) => y.k === x.k && y.a === x.a && y.b === x.b && y.b > y.a) || x);
 }
 // the letter that is the variable when none is written: the only one there is (not π, e, i, a name of the user's, nor km); '': x, or more than one
@@ -198,7 +198,7 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
   if (!at || args.length < 2) return args;
   if (WHOLE.has(f)) { // (its variables one or a list of them, free in all that it has)
     const V = at.filter((k) => k < args.length).flatMap((k) => { const x = args[k]; return x.k === 'matrix' ? x.rows.flat() : [x]; }).map(letter);
-    return V.length && V.every((v) => v) ? args.map((x) => V.reduce((q, v) => free(q, v!.v), x)) : args;
+    return V.length && V.every((v) => v) ? args.map((x) => V.reduce((q, v) => free(q, v!.v, true), x)) : args;
   }
   const F = args[0], n = LIMITS[f];
   let out = args.slice();
@@ -215,7 +215,7 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
   if (f === 'limit' && args.length === 2 && !uses(F, 'x')) { const l = ['y', 'z', 'n'].find((c) => uses(F, c)); if (l) out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }]; }
   const V = letter(out[at[0]]);
   if (!V || (f === 'replace' && !uses(F, V.v))) return out;
-  return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
+  return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v, true) : x));
 }
 
 const infinite = (n: Tree): boolean => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
@@ -230,7 +230,7 @@ function large(n: Tree): boolean {
 function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep: readonly string[]): Tree {
   const f = (x: Tree): Tree => putIn(x, params, values, keep);
   if (n.k === 'call' && VARIABLE_AT[n.name]) {
-    const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep), to = args.length > 2 ? bare(args[1]) : null, open = n.name === 'integrate' && (!to || (to.k === 'name' && to.name === 'undefined'));
+    const args = variables(n.name, n.args, undefined, n.sure, params), own = apart(n.name, args, keep), to = args.length > 2 ? bare(args[1]) : null, open = n.name === 'integrate' && (!to || (to.k === 'name' && to.name === 'undefined'));
     if (own !== args && !open) return { ...n, args: own.map(f), sure: true };
     // (f(x) = ∫₀¹ x² dx, lim(x², 3), sum(x, 1, 3): their x is their own, whatever f is given; d/dx x³ is worked out, then its x is the value.
     // f(2) was ∫₀¹ 2² dx = 4, and diff(2³) = 0, without a word, NG-725; params: the n of f(n) := sum(k², k, 1, n) is the end of the sum, no variable of it, NG-555)
@@ -256,7 +256,7 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
 // has n an integral without limits over the letter v?
 const openIntegral = (n: Tree, v: string): boolean => {
   if (n.k === 'call' && n.name === 'integrate') {
-    const args = variables('integrate', n.args, { read: [], variable: [], large: false, infinite: false }, n.sure), V = args.length > 3 ? letter(args[3]) : { v: 'x' }, b = args.length > 1 ? bare(args[1]) : null;
+    const args = variables('integrate', n.args, undefined, n.sure), V = args.length > 3 ? letter(args[3]) : { v: 'x' }, b = args.length > 1 ? bare(args[1]) : null;
     if (V && V.v === v && (args.length < 3 || (b !== null && b.k === 'name' && b.name === 'undefined'))) return true;
   }
   return parts(n).some((x) => openIntegral(x, v));
@@ -434,6 +434,8 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
 }
 // 3000 rpm to Hz: 50 turns in a second, 50 Hz; and 50 Hz to rpm. To the engine a turn is an angle, 2π rad, and it answered 314 Hz·rad (S-14)
 const HERTZ = /^[kMG]?Hz$/, ROTATING = /^(?:rpm|rev\/(?:s|min))$/i, TURN = /^(?:rpm|revs?|turns?)$/i;
+/** What a where is of, with the values that it gives put in. */
+const filled = (n: Extract<Tree, { readonly k: 'where' }>, w: Where): Tree => { const by = whereGives(n.by), v = by.map((y) => y.l.name); return putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep); };
 function counted(n: Tree, to: string): Tree {
   const { a, b } = n, times = (v: Tree, op: '×' | '/', u: string): Tree => ({ k: 'prod', side: false, x: [{ op: '', v }, { op, v: { k: 'name', name: u, as: 'word', a, b } }], a, b }), one: Tree = { k: 'num', text: '1', a, b };
   const plain = (x: Tree): Tree => (x.k !== 'name' || !TURN.test(x.name) ? mapped(x, plain) : /^rp/i.test(x.name) ? times(one, '/', 'min') : one);
@@ -530,6 +532,7 @@ function write1(n: Tree, w: Where): string {
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
     case 'range': if (spreads(n).length > 2) w.said.added = true; // (5 ± 0.1 ± 0.2: said, ER-4)
+      { const l = n.l.k === 'group' ? n.l.x : n.l; if (n.op === '±%' && l.k === 'post' && l.op === '%' && l.x.k === 'num' && n.r.k === 'num') w.said.points = l.x.text + '|' + n.r.text; } // (45% ± 3%: 3 % of the 45 %, where 45% + 3% is 48 %: said, ER-14)
       return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
@@ -549,14 +552,17 @@ function write1(n: Tree, w: Where): string {
     // (expand is a word of the engine before the expression only)
     // (to L/100 km: the 100 km below, for the engine too; it read L/100 · km)
     case 'to': if (/\/\s*\d+\s*\p{L}/u.test(n.to)) { const t = parse(n.to); if (t.k !== 'refused' && t.k !== 'other') return write1({ ...n, to: as(t, w) }, w); }
-      if (HERTZ.test(n.to) || ROTATING.test(n.to)) return as(counted(n.x, n.to), w) + ' to ' + n.to;
-      if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + sentAs(parted(n.to));
+      // (v: what is converted, 50 Hz of vol = 50 Hz to rpm too; and vol = 1:30:00 to s was 90 s, DF-1; x where x = 1:30:00 to s, DF-2)
+      const v = n.x.k === 'rel' && gives(n.x) ? n.x.r : n.x, turn = HERTZ.test(n.to) || ROTATING.test(n.to), long = /^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(v);
+      if (n.x.k === 'where' && (turn || long) && whereGives(n.x.by).length === n.x.by.length) return write1({ ...n, x: bare(filled(n.x, w)) }, w);
+      if (turn) return (v === n.x ? as(counted(v, n.to), w) : write1({ ...n.x, r: counted(v, n.to) } as Tree, w)) + ' to ' + n.to;
+      if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (long && !hasUnit(v) ? '*h' : '') + ' to ' + sentAs(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
       const by = whereGives(n.by), given = by.map((y) => y.l);
       // (∫ x² dx where x = 2: the engine put the 2 in first, NG-728)
-      if (given.length === n.by.length && given.some((l) => openIntegral(n.x, l.name))) { const v = given.map((l) => l.name); return write1(putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep), w); }
+      if (given.length === n.by.length && given.some((l) => openIntegral(n.x, l.name))) return write1(filled(n, w), w);
       // (the letters given a value are unknowns in it: 2k where k = 3)
       const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x: Tree): Tree => names.reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
       if (gives(n.x) && !given.some((l) => l.name === (n.x as { l: { name?: string } }).l.name)) return write1(n.x.l, w) + ' = ' + as(f(n.x.r), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + '/.(' + n.by.map((x) => write1(f(x), w)).join(' and ') + ')'; // (NG-167)
