@@ -31,6 +31,13 @@ md = lambda f: subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-map', '0:v', 
 ok('the picture is the same', md(film) == md(w + '/out.mp4'))
 a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', w + '/out.mp4', '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], capture_output=True).stdout, '<i2').astype(float); loud = lambda x, y: np.sqrt((a[int(x * 8000):int(y * 8000)] ** 2).mean())
 off = [i for i, (x, y) in S['ja'].items() if loud(x + .1, x + .6) < 500 or loud(max(0, x - .15), max(.02, x - .05)) > 100]; ok('each line begins at its time', not off, off)
+# (a line made quiet by 5 dB is as loud as the others in the film; the same line is named when it is quieter by 8, cut off, or missing)
+import check_voice; J = w + '/2.3.1/ja/'; q = json.load(open(J + 'manifest.json'))['lines']['10']; x, sr = check_voice.read(J + q['file']); e = np.minimum(np.arange(len(x)), len(x) - np.arange(len(x))); ramp = np.clip((e - 1200) / 1200, 0, 1)
+make_voice.write(J + q['file'], x * 10 ** -.25, sr); quiet(add_voice.main, w + '/2.3.1/ja', 'ja', film, w + '/even.mp4')
+a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', w + '/even.mp4', '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], capture_output=True).stdout, '<i2').astype(float); at = lambda i: S['ja'][i][0]
+ok('a quiet line is made as loud as the others', abs(20 * np.log10(loud(at('10') + .5, at('10') + 2) / loud(at('12') + .5, at('12') + 2))) < .5)
+def named(y): make_voice.write(J + q['file'], y, sr); return [b for b in quiet(check_voice.look, J, 'ja') if b.startswith('10:')]
+ok('check_voice: a good line, a quiet one, one cut off', not named(x * ramp) and 'dB' in named(x * ramp * .4)[0] and 'ends in' in named((x * ramp)[:-6000])[0]); make_voice.write(J + q['file'], x, sr)
 Hum.length[check.said(check.load('texts.json')['ja']['24'], 'ja')] = 9; w2 = tempfile.mkdtemp(); shutil.copytree(w + '/tts', w2 + '/tts'); b = quiet(make_voice.main, w2, ['ja'], Hum); ok('a line too long is named', len(b) == 1 and b[0].startswith('ja 24'), b)
 r = quiet(add_voice.main, w2 + '/2.3.1/ja', 'ja', film, w2 + '/out.mp4'); ok('and stops the film: nothing is written', r == 1 and not os.path.exists(w2 + '/out.mp4'))
 # ---- Indonesian by Gemini: a stand-in for the server that hums each line, with 0.9 s between them
