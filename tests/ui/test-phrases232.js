@@ -8,10 +8,10 @@ const { chromium, open, counter } = require('./lib-review210.js');
 const BASE = ARGS.base(8877), C = counter();
 // each: what is typed, and the same in signs
 const YES = {
-  en: [['8 hours at $15 an hour', '120 $'], ['20% off 100 dollars', '80 $'], ['$100 split 4 ways', '25 $'], ['$15 an hour for 8 hours', '120 $'], ['100 km at 50 km/h', '100 km ÷ (50 km/h)']],
+  en: [['8 hours at $15 an hour', '120 $'], ['20% off 100 dollars', '80 $'], ['$100 split 4 ways', '25 $'], ['$15 an hour for 8 hours', '120 $'], ['100 km at 50 km/h', '100 km ÷ (50 km/h)'], ['half a million', '500000'], ['2 million and a half', '2500000'], ['fifty dozen', '600'], ['100 usd in eur', '100 usd to eur']],
   es: [['8 horas a 15 euros la hora', '120 €'], ['100 euros entre 4 personas', '25 €'], ['100 euros menos el 20%', '80 €']], 'pt-BR': [['R$ 5 e 50', '5.5 BRL'], ['3 quilos a 5 reais o quilo', '15 BRL']],
-  fr: [["8 heures à 15 euros l'heure", '120 €']], de: [['8 Stunden zu 15 Euro die Stunde', '120 €']], it: [['5 euro e 50', '5.5 €'], ["8 ore a 15 euro l'ora", '120 €']], id: [['Rp 100000 dibagi 4 orang', '25000 IDR']],
-  ja: [['時給1200円で8時間', '9600円'], ['500円を3個', '1500円'], ['2時間半を分に', '2.5 h to min']], ko: [['시급 10000원 곱하기 8시간', '80000 KRW']], 'zh-TW': [['500打85折', '425'], ['2小時半', '2.5 h']]
+  fr: [["8 heures à 15 euros l'heure", '120 €'], ["2 millions d'euros", '2000000 €']], de: [['8 Stunden zu 15 Euro die Stunde', '120 €']], it: [['5 euro e 50', '5.5 €'], ["8 ore a 15 euro l'ora", '120 €']], id: [['Rp 100000 dibagi 4 orang', '25000 IDR']],
+  ja: [['時給1200円で8時間', '9600円'], ['500円を3個', '1500円'], ['2時間半を分に', '2.5 h to min'], ['20と74の和', '94'], ['9から3を引いた数', '6']], ko: [['시급 10000원 곱하기 8시간', '80000 KRW']], 'zh-TW': [['500打85折', '425'], ['2小時半', '2.5 h']]
 };
 const NO = { en: ['2 hours 15 dollars', 'no 5 dollars'], es: ['el kilo 5 euros', '5 no metros'], fr: ["15 l'heure", '5 euros 5'], it: ["15 all'ora"], de: ['5 Dollar in das Euro', '5 dem Meter'], 'pt-BR': ['5 a 10 metros'], ko: ['5000원 3킬로'], ja: ['1時間1200円'] };
 (async () => {

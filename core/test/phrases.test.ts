@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { spokenExpr } from '../src/spoken.ts';
 import { localExpr, oneAmount, useWords } from '../src/localwords.ts';
 import type { LocalWords } from '../src/localwords.ts';
-import { pairOf, phraseExpr } from '../src/phrases.ts';
+import { amounts, pairOf, phraseExpr } from '../src/phrases.ts';
 import { parse } from '../src/tree.ts';
 
 const wordsOf = (lang: string): LocalWords | null => {
@@ -25,7 +25,7 @@ const SAID: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
   'pt-BR': [['3 quilos a 5 reais o quilo', '3 kg × 5 BRL/kg'], ['R$ 10 a hora', '10 BRL/h'], ['R$ 100 menos 20%', '(100 BRL) − 20%']],
   fr: [["8 heures à 15 euros l'heure", '8 h × 15 EUR/h'], ['20% de remise sur 100 euros', '(100 EUR) − 20%']], de: [['8 Stunden zu 15 Euro die Stunde', '8 h × 15 EUR/h'], ['zweieinhalb Stunden', '2.5 h']],
   it: [["8 ore a 15 euro l'ora", '8 h × 15 EUR/h'], ['100 euro meno il 20%', '(100 EUR) − 20%']], id: [['3 kilo dengan harga 5000 rupiah per kilo', '3 kg × 5000 IDR/kg'], ['Rp 5000', '5000 IDR']],
-  ja: [['時給1200円で8時間', '1200 JPY/h × 8 h'], ['2時間半', '2 h + 30 min'], ['500円を3個', '500 JPY × 3'], ['5から10を引く', '(5) − (10)']], ko: [['시급 10000원 곱하기 8시간', '10000 KRW/h × 8 h'], ['2시간 반', '2 h + 30 min']],
+  ja: [['時給1200円で8時間', '1200 JPY/h × 8 h'], ['2時間半', '2 h + 30 min'], ['500円を3個', '500 JPY × 3'], ['5から10を引く', '5 − 10']], ko: [['시급 10000원 곱하기 8시간', '10000 KRW/h × 8 h'], ['2시간 반', '2 h + 30 min']],
   'zh-TW': [['2小時半', '2 h + 30 min'], ['500打85折', '(500) × 0.85'], ['90的三分之一', '(90) × (1/3)']]
 };
 // what has two readings, or none, is not worked out
@@ -35,6 +35,13 @@ const ASKED: Readonly<Record<string, readonly string[]>> = {
 };
 test('PH1: a saying of one reading is worked out, in the ten languages', () => {
   try { for (const [lang, l] of Object.entries(SAID)) { useWords(wordsOf(lang)); for (const [t, e] of l) { assert.equal(asked(t), e, lang + ' ' + t); assert.notEqual(parse(e).k, 'refused', e); } } } finally { useWords(null); }
+});
+test('PH4: a number said with a part, in words or in dozens; the same amount before and after (VO-9: 2 million and a half was 2000000 + 1/2)', () => {
+  for (const [t, e] of [['half a million', '500000'], ['one and a half million', '1500000'], ['fifty dozen', '50 dozen'], ['three million two thousand and a half', '3002500'], ['a quarter of a trillion', '250000000000'], ['two and three quarters', '(2+3/4)'], ['fifteen hundred', '1500'], ['5 thousand and a half', '5500'], ['2 million and 5', '2 million 5']] as const) assert.equal(amounts(t) === t ? asked(t) : amounts(t), e, t);
+  for (const t of ['2.5 million and a half', 'half', 'a third of 9', 'the second half', 'dozens', '5 and 3']) assert.equal(amounts(t), t);
+});
+test('PH5: a difference the smaller first is asked about, with both; the user\'s own names are no words', () => {
+  const n = parse(asked('3と9の差') || phraseExpr('3と9の差', (x) => x)); assert.deepEqual(n.k === 'refused' && [n.why, n.text, n.first, n.second], ['bars', '3と9の差', '3 − 9', '9 − 3']);
 });
 test('PH2: a saying of two readings is asked about, a small word is no unit (WD-3)', () => {
   try { for (const [lang, l] of Object.entries(ASKED)) { useWords(wordsOf(lang)); for (const t of l) assert.equal(asked(t), '', lang + ' ' + t); } } finally { useWords(null); }

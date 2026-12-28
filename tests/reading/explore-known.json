@@ -22,5 +22,11 @@
  {"what": "spaces", "form": "\\b(?:code|len|char\\w*|concatenate)\\(", "why": "the spaces are part of the text whose characters are counted"},
  {"what": "drawn", "form": "diff\\([^()]*,\\s*\\(?\\d", "why": "diff(f, 2): by a number, no derivative"},
  {"what": "back", "form": "\\bper\\b\\s*[^\\p{L}\\p{N}(\\s]", "why": "per with nothing after it is a name"},
- {"what": "back", "form": "(?:to|→|->)\\s*[‘’'\"`]", "why": "dBm to‘: a quotation mark alone after to; no unit, refused when it is typed too"}
+ {"what": "back", "form": "(?:to|→|->)\\s*[‘’'\"`]", "why": "dBm to‘: a quotation mark alone after to; no unit, refused when it is typed too"},
+ {"what": "back", "form": "\\^\\s*kWh\\d|＾kWh\\d", "why": "open, 2.3.0 too: a unit with a number after it in a power, 2^kWh2, is read as (2^kWh)2 by the engine; no one types it (SOUDAN 12-28)"},
+ {"what": "drawn", "form": "sin\\d*qt", "why": "open, 2.3.0 too: 2qt in sin without brackets is q · t, drawn as quarts (SOUDAN 12-28)"},
+ {"what": "drawn", "form": "\\bmins\\s*\\(", "why": "open, 2.3.0 too: mins (m) is worked out as m · s², 5 mins and 5 mins × 2 m are right (SOUDAN 12-28)"},
+ {"what": "drawn", "form": "∫\\([^()]*,[^()]*\\)", "why": "open, 2.3.0 too: ∫(x,x²) is drawn as the integral of x by x² (SOUDAN 12-28)"},
+ {"what": "letters", "form": "log[₀-₉]+ \\p{L}{2,} where", "why": "log₃ kB, the letters run together: of both, as sin kB is; with the · it is of the first"},
+ {"what": "letters", "form": "\\)d\\p{L}\\^\\d\\p{L}{2,}\\)? where", "why": "1/(2)da²PC: what is run on to a bracket is below the line with it, with a · it is not"}
 ]

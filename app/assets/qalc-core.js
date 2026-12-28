@@ -1191,7 +1191,7 @@ let k=before.find((q)=>q.t===t&&q.h===h&&q.names===names&&q.asked.every(([n,r])=
 if(!k)k={t,h,names,asked:asking=[],n:readOnce(t,h)};
 before=[k,...before.filter((q)=>q!==k)].slice(0,6);
 return k.n}
-function readOnce(typed,holes=false){try{const m=typed.endsWith('ʼʼ')? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed):null;if(m)refuse('bars',typed.slice(0,-2),m[1]+' × '+m[4]+(m[5]?' '+m[5]:''),!m[5]?m[2]+'.0'+m[4]+' '+m[3]:MONEY.has(m[3].toLowerCase())||isCode(m[3])||/^\p{Sc}$/u.test(m[3])?m[1]+'/('+m[4]+' '+m[5]+')':m[4]+' '+m[5]+'/('+m[1]+')');return parseIn(typed,holes)}catch(e){const n=unread(e),w=holes||n.k!=='refused'?'':wordForName(String(typed));if(w)return{k:'refused',why:'name',text:w,first:'',second:''};return holes||n.k!=='other'||n.why===DEEPER?n:{k:'refused',why:'unread',text:String(typed).trim(),first:'',second:''}}}
+function readOnce(typed,holes=false){try{const m=typed.endsWith('ʼʼ')? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed):null;if(m)refuse('bars',typed.slice(0,-2),m[1]+' × '+m[4]+(m[5]?' '+m[5]:''),!m[5]?m[2]+'.0'+m[4]+' '+m[3]:MONEY.has(m[3].toLowerCase())||isCode(m[3])||/^\p{Sc}$/u.test(m[3])?m[1]+'/('+m[4]+' '+m[5]+')':m[4]+' '+m[5]+'/('+m[1]+')');const q=typed.endsWith('ʼʼ')?typed.split('ʼʼ'):[];if(q.length===4)refuse('bars',q[0],q[1],q[2]);return parseIn(typed,holes)}catch(e){const n=unread(e),w=holes||n.k!=='refused'?'':wordForName(String(typed));if(w)return{k:'refused',why:'name',text:w,first:'',second:''};return holes||n.k!=='other'||n.why===DEEPER?n:{k:'refused',why:'unread',text:String(typed).trim(),first:'',second:''}}}
 function gated(t,s,holes,names=[]){const r=gate('word',t,()=>{if(holes)return null;
 const at=t.findIndex((x)=>x.k==='name'&&x.v==='to'&&!x.mine&&!/\p{L}/u.test(s[x.a-1]||'')),end=at<0?undefined:t.slice(at).find((x)=>x.k==='name'&&x.v==='where'),all=at<0?s:s.slice(0,t[at].a)+(end?' '.repeat(end.a-t[at].a)+s.slice(end.a):'');
 const note=Array.from(all.matchAll(/#/g)).find((m)=>!t.some((x)=>x.a<=m.index&&m.index<x.b)),of=note?all.slice(0,note.index):all;
@@ -1220,18 +1220,31 @@ if(from)refuse('bars',x+' to '+e.to,v+' '+from+' to '+e.to,v+' '+e.to);}
 const MOLAR=/^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
 const MEANS_TO='in|a|à|en|em|para|zu|nach|ke';
 const toWord=(s)=>[...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:'+MEANS_TO+')(?=[\\s\\u00a0]+\\S)','g'))].map((m)=>({a:m.index,b:m.index+m[0].length}));
+const LAST=/(?:°[CF]|[\p{L}µ]+[23²³]?|[°\p{Sc}])(?:\/(?:[\p{L}µ]+[23²³]?))?$/u,read1=(n)=>(n.k==='other'||n.k==='refused'?null:n);
+const cash=(w)=>w!=='all'&&(/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!longUnit(w))||MONEY.has(w.toLowerCase().replace(/s$/,'')));
+function meantTo(left,right){const w=right.trim(),a=LAST.exec(left.trim()),b=LAST.exec(w),l=read1(readOnce(left,true)),r=read1(readOnce(right,true));
+const of=(n,u)=>measureOf(n)||(/^[kMGTP]?i?bits?$/.test(u.split('/')[0])?(u.includes('/')?'D T-1':'D'):null);
+if(!l)return false;
+const m=of(l,a?a[0]:''),known=(u)=>isUnit(u.replace(/[23²³]$/,''))||/^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
+if(m&&r&&isUnits(r)&&measureOf(r)===m)return true;
+if(!b||b[0]!==w||own(w)||(a&&own(a[0])))return false;
+if((!m||m==='$')&&((a&&cash(a[0]))||/^\s*[-−]?\p{Sc}/u.test(left)))return cash(w);
+if(/^°[cf]$/.test(w))return m==='K';
+if(w==='°')return!!a&&/^(?:rad|grad|gon|deg)$/.test(a[0]);
+const q=readOnce(left+' to '+w,true),t=q.k==='to'?read1(readOnce(q.to,true)):null,n=t&&of(t,w);
+return!!t&&(m?n===m||(m==='L3'&&w==='oz'):!n&&!!a&&isUnits(t)&&a[0].split('/').concat(q.k==='to'?q.to.split('/'):[]).every(known))}
 const BIG=Object.freeze({B:'e9',T:'e12'});
 const OF_LENGTH=/^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;
 function asMeant(t,s){for(let j=2;j<t.length;j++){const x=t[j],p=t[j-1],q=t[j-2],u=t[j-3],after=(n)=>p.k==='num'&&q.k==='name'&&!q.mine&&!own(q.v)&&n.test(q.v)&&!!u&&u.k==='num';if(x.k!=='op')continue;if(x.v==='′'&&p.k==='name'&&p.v==='min'&&p.a===p.b)t.splice(j--,1);else if(x.v==='′'&&after(/^(?:h|hrs?|hours?)$/))t[j]={...x,k:'name',v:'min'};else if(x.v==='″'&&after(/^min$/))t[j]={...x,k:'name',v:'s'};else if(x.v==='°'&&x.a===p.b&&p.k==='name'&&/^[CF]$/.test(p.v)&&!p.mine&&!own(p.v)&&q.k==='num'&&!(t[j+1]&&t[j+1].k==='num'))t.splice(--j,2,{...p,v:'°'+p.v,b:x.b});}
-const deg=new RegExp('\\d[ \\u00a0]?([CF])[ \\u00a0]+(?:to|'+MEANS_TO+')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s),Z=t[t.length-1];
-if(t.length>3&&new RegExp('^[−\\-]?[\\d.,/ ]+m[ \\u00a0]+(?:to|'+MEANS_TO+')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim())&&!own('m')&&!own(Z.v)){const i=t.findIndex((x)=>x.k==='name'&&x.v==='m'&&!x.mine);if(i>0)t.splice(i,t.length,{...t[i],v:'min'},{...t[i+1],k:'name',v:'to'},Z);}
+const deg=new RegExp('\\d[ \\u00a0]*([CF])[ \\u00a0]+(?:to|'+MEANS_TO+')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s),Z=t[t.length-1];
+if(t.length>3&&new RegExp('^[−\\-]?[\\d.,/ \\u00a0]+m[ \\u00a0]+(?:to|'+MEANS_TO+')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim())&&!own('m')&&!own(Z.v)){const i=t.findIndex((x)=>x.k==='name'&&x.v==='m'&&!x.mine);if(i>0)t.splice(i,t.length,{...t[i],v:'min'},{...t[i+1],k:'name',v:'to'},Z);}
 const v=t.length>3&&/[ \u00a0]in[ \u00a0]+%\s*$/.test(s)?t[t.length-2]:null;
 if(v&&v.v==='in'&&!v.mine&&t[t.length-3].k==='name')t[t.length-2]={...v,v:'to'};
 if(deg&&deg[1]!==deg[2]&&!own(deg[1])&&!own(deg[2])){const i=t.findIndex((x)=>x.k==='name'&&!x.mine&&x.v===deg[1]&&x.a>deg.index);if(i===1||(i===2&&t[0].v==='−'))t.splice(i,t.length,{...t[i],v:'°'+deg[1]},{...t[i+1],k:'name',v:'to'},{...Z,v:/^[CF]$/.test(Z.v)?'°'+Z.v:Z.v});}
 for(let j=2;j<t.length;j++){const x=t[j],n=t[j-1],m=t[j-2],e=x.k==='name'&&x.a===n.b&&!x.mine&&!own(x.v)?BIG[x.v]:undefined;if(e&&n.k==='num'&&/^[\d.]+$/.test(n.v)&&m.k==='name'&&/^[€$£]$/.test(m.v)&&m.b===n.a&&!(t[j+1]&&t[j+1].k!=='op'))t.splice(--j,2,{...n,v:n.v+e,b:x.b});}
 if(!own('x'))for(let j=1;j<t.length-1;j++){const x=t[j],size=(q)=>!!q&&((q.k==='op'&&/^[′″]$/.test(q.v))||(q.k==='name'&&!q.mine&&!own(q.v)&&OF_LENGTH.test(q.v)));if(x.k==='name'&&x.v==='x'&&!x.mine&&t[j+1].k==='num'&&size(t[j-1])&&size(t[j+2]))t[j]={...x,k:'op',v:'×'};}
 const at=toWord(s);
-if(at.length&&!t.some((x)=>x.k==='name'&&x.v==='to'&&!x.unk&&!x.mine))for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i>0?t.findIndex((x)=>x.b===b):-1;if(k<i||!t[k+1]||t.slice(i,k+1).some((x)=>x.k!=='name'||x.unk||x.mine))continue;const l=readOnce(s.slice(0,a),true),r=readOnce(s.slice(b),true),m=l.k==='other'||l.k==='refused'?null:measureOf(l);if(MOLAR.test(s.slice(b).trim())&&/\d[ \u00a0]?M\s*$/.test(s.slice(0,a))&&!own('M')){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}if(m&&r.k!=='other'&&r.k!=='refused'&&isUnits(r)&&measureOf(r)===m){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}}
+if(at.length&&!t.some((x)=>x.k==='name'&&x.v==='to'&&!x.unk&&!x.mine))for(const{a,b}of at.reverse()){const i=t.findIndex((x)=>x.a===a),k=i>0?t.findIndex((x)=>x.b===b):-1;if(k<i||!t[k+1]||t.slice(i,k+1).some((x)=>x.k!=='name'||x.unk||x.mine))continue;if(MOLAR.test(s.slice(b).trim())&&/\d[ \u00a0]?M\s*$/.test(s.slice(0,a))&&!own('M')){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}if(meantTo(s.slice(0,a),s.slice(b))){t.splice(i,k-i+1,{...t[i],b,v:'to'});break}}
 return t}
 const SAID_TO=new RegExp('^([\\s)]*)(?<=\\s)(?:'+MEANS_TO+')\\s+');
 const withTo=(rest)=>(SAID_TO.test(rest)?rest.replace(SAID_TO,(_,q)=>q.trim()+' to ').trimEnd():'');
@@ -1316,7 +1329,7 @@ let empty=false;
 const look=(x)=>{if(x.k==='call'&&x.args.length===1&&x.args[0].k==='hole')empty=true;return mapped(x,look)};
 if(n.k!=='other')look(n);
 return empty}
-return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,withTo,logical,whereGives,nameAs,takesAnswer,awaits})})();
+return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,meantTo,withTo,logical,whereGives,nameAs,takesAnswer,awaits})})();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
 var mapped=core.tree.mapped,parts=core.tree.parts;

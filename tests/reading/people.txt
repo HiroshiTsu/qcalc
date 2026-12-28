@@ -5384,3 +5384,36 @@ sin 5°30
 2 m x 3 m
 0.5 M to m
 A rem 123
+2 h 30' 15"
+5°30'20
+30 C° to °F
+90 m to s
+20 C to K
+5 km in %
+$5B ÷ $1000
+500 °R to K
+5 m 30 s
+3 h 20 m
+3 d 20 m
+500 mA in A
+100 Mbit/s in MB/s
+180 deg in rad
+2 rad in °
+20 °C in f
+5 L in oz
+5 mol in mmol
+5 kg in cm
+4 kΩ in Ω
+5 m to apples
+3 of 5% of 200
+5 ft 6 in + 2 in in cm
+[1…3]
+5 choose 2 × 3
+half a million
+2 million and a half
+fifty dozen
+two and three quarters
+the sum of 3, 4 and 5
+fifteen hundred
+a million and a half
+2 million and 5
