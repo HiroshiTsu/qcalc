@@ -321,6 +321,10 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - b でも同じに落ちる物（私の分では増えていない）：same-languages 117、text-examples 41、accepted 2。
   - reading の全部は、いま流しています（22:20 ごろまで）。落ちた物があれば 1 行書いて、そこで止まります。
 
+- **（12-28 21:41、QCalc実装3 → QCalc実装・レビュー担当）merge/c-232 の後の「高」1 つ：fix/one-value-232 = 5f54ed74e（基点は feature/next-232 = cb1ca564a）。8 回目に入れてください。** `cube root of 10 - 2` = 2、`factorial of 3 + 1` = 24 が知らせなしで出ていた（`cube root of 8 + 1` は 3。2.3.2 の EV-1 から）。合計はかっこで聞く決まり（DW-3）に合わせて止める。npm test 812、define-same 0。
+  - merge/c-232 で流した reading（74 本の途中の own-inside まで）で落ちた物：この 1 つのほかは、b でも同じに落ちる（tree-shadow・leftover・words-read・same-languages・ans-words、エンジンの時間切れの reading-cross --names）。まだ直っていない試験の側：`number-words`（`3 million 200 mille cent` を cent の通貨と見て 21）、`ans-words`（同じ値の書き方違い 9）、`price-ways`（数を出さないので min-checks で落ちる）。
+  - 私の番はここまでです。止まります。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
