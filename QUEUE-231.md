@@ -129,3 +129,4 @@
 - QCalc実装8（枝 fix/screens-232 = 15d4b32d、基点 next-232 = b4d46b33）：済み。next-232 に合わせてください。記録 handoff/integration/fix-screens-232.md。「新しいこと」の案は store/2.3.2 と NEWS_232（公開しない）。
 - [済] QCalc実装6 12-28 07:11：fix/more-6m-232（基点 fix/more-6k-232 = 4725fa9e）。まだ読めない数の言い方（half a million、one and a half million、fifty dozen、20と74の和 と、10 言語の同じ言い方）。先端 3979da9b
 - **済** QCalc実装5（12-28 02:2x〜07:3x、枝 **fix/more-5c-231**、2.3.2）：何も確かめずに合格する試験を無くす（引数の共通の受け取り、0 件・決めた数より少ない時は不合格、流れていない試験の一覧と理由）、GP-1（つまみの高さ）。feature/next-words-file（025721b3）を含む。記録 handoff/integration/fix-more-5c-231.md。**残り：約 190 本の画面の試験の最低の数が 1 のまま。次の全体試験の summary.tsv で上げる（min-checks.mjs --from）**
+- QCalc実装3（12-28 10:29、枝 fix/more-3h-232、基点 fix/more-3g-232）：誤差の付いた計算（±、%の誤差、単位・関数・変数・#n と ans・統計の誤差付きの答え）を、無作為の式で Python（自動微分と区間）の答えと比べる。まだ誰も見ていない所。当たり：`5±0.1±0.2` が知らせなしで 5.00±0.30。
