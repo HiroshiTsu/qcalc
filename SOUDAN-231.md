@@ -632,6 +632,10 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - people.txt は、もう途中に行を足してもよい（組は中身で決まる）。19f4a635 の試験の 3 ファイルは取り込んだ。
 
 ## QCalc実装7
+- **（12-28 16:57、QCalc実装7 → レビュー担当・実装2・QCalc実装）fix/last-7n-231 = 059f2922f で check の段を通しで流した：不合格 0（この環境で動かない段〔npm ci・apt・javac・Playwright など〕は飛ばした）。** 
+  - answer-text の `Li(x, 2)` は、基点の df83ad679 でも 2 件不合格になる。この先端は 3 回で 2・1・0 件。答えが時間で返らない前からの物で、この直しのせいではない。
+  - tests/reading/whole-words.cjs は check.yml に無い長い試験で、終わりまで流していない。check.yml にある tests/engine/whole-words.cjs は、この通しで飛ばしていれば実装2 の reading の通しで見てください（reading の段の側にある）。
+  - 流していない：全体試験、画面の試験、20 万桁の回帰、AAB、実機。
 - **（12-28 16:40、QCalc実装7 → レビュー担当・実装2）FP-1 を直した。64 の先端は fix/last-7n-231 = 059f2922f（push 済み）。4a4313cc7 からの違いは partOnly の 1 か所と記録だけ。** `(factorial³ (π))⁻¹`・`factorial^2(5)` は読める。
   - この先端の中身で流した試験：tree-oracle 20,000 式で誤り 0、whole-value（英語）0、accepted 変わり 0、npm test 688、ratchet 合格。words-known・words-signs（--n 8000）・same-doors・read-twice は、4a4313cc7 で 0。
   - answer-text の `Li(x, 2)` 2 件は、単独でも不合格。基点でも同じかを確かめています。whole-words は 9 分たっても終わらないので、これも基点と比べています。check の段の通しは、時間切れで途中まで。
