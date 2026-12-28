@@ -8,8 +8,8 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11997 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39462 | 23 | 0580-boot.js | — |
+| escRe | 11998 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39463 | 23 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
@@ -17,9 +17,9 @@
 |---|---|---|---|---|
 | firstPart | 8273 | 1 | 0120-giac-3.js | qalc-core.js |
 | legacyInsertText | 8494 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8526 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8683 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39228 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| halfUlp | 8527 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8684 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39229 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（218）
 
@@ -142,7 +142,7 @@
 | QalcCore.measures.isUnits | core の中で 8 回 | ない |
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.measures.rateUnit | — | ある |
-| QalcCore.tree.other | core の中で 81 回 | ある |
+| QalcCore.tree.other | core の中で 82 回 | ある |
 | QalcCore.tree.unread | core の中で 15 回 | ある |
 | QalcCore.tree.unitSign | core の中で 2 回 | ない |
 | QalcCore.tree.isUnit | core の中で 21 回 | ある |
@@ -184,7 +184,7 @@
 | QalcCore.engine.withoutGiven | core の中で 5 回 | ない |
 | QalcCore.engine.changesSomething | core の中で 1 回 | ある |
 | QalcCore.answer.withoutPolar | core の中で 1 回 | ある |
-| QalcCore.answer.perForm | core の中で 3 回 | ない |
+| QalcCore.answer.perForm | core の中で 3 回 | ある |
 | QalcCore.answer.ofReply | core の中で 1 回 | ある |
 | QalcCore.answer.textOr | — | ある |
 | QalcCore.answer.cellsOf | core の中で 2 回 | ある |

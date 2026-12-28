@@ -3,6 +3,8 @@
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
 import { isName } from './names.ts';
+import { parse } from './tree.ts';
+import { forEngine as forEngineText } from './write.ts';
 import { lastForm, lastPlain, perForm } from './answer.ts';
 import { unsure } from './asks.ts';
 import { asShown } from './pairs.ts';
@@ -302,6 +304,24 @@ function spreadsKept(answer: string, value: string): { readonly text: string; re
     lost = true; return own;
   });
   return lost ? null : { text, rest };
+}
+const COMPLEX = /^[−\-+\d.()\/ ×E±√π]*i$/;
+/** What the engine is asked for the two ends of each error in the answer of ex, where it has several parts, [1.234±0.012  2] or 3.142±0.013 + 4i, and came without its value (M+, whose list had the two digits
+ * shown of each, ER-18); '' for any other. */
+export function endsAsked(answer: string, ex: string): string {
+  if (!answer.includes('±') || answer.length > 2000 || ex.length > 4000) return '';
+  const ends2 = (e: string): string => 'lowerEndpoint(' + e + '), upperEndpoint(' + e + ')', n = answer[0] === '[' ? parse(answer) : null;
+  if (COMPLEX.test(answer)) return '[' + ends2('re(' + ex + ')') + ', ' + ends2('im(' + ex + ')') + ']';
+  const ask = n && n.k === 'matrix' ? n.rows.flatMap((r, i) => r.map((x, k): string | null => {
+    const t = answer.slice(x.a, x.b).replace(/^\((.*)\)$/, '$1'), one = t.includes('±') ? oneSpread(t) : '', u = one ? parse(one) : null;
+    return !t.includes('±') ? '' : u && u.k !== 'other' && u.k !== 'refused' ? ends2('element(' + ex + ', ' + (i + 1) + ', ' + (k + 1) + ')/(' + String(forEngineText(u)) + ')') : null;
+  })) : [];
+  return ask.length && ask.length < 200 && !ask.includes(null) ? '[' + ask.filter(Boolean).join(', ') + ']' : '';
+}
+/** What is kept of that answer, with the ends told: [1.2217  1.2463]. */
+export function endsGiven(answer: string, told: string, h: Row): Fields | null {
+  const l = /^\[(.*)\]$/.exec(told.trim()), v = l ? l[1]!.trim().split(/\s+/) : [], value = v.map((x, i) => (i % 2 ? '' : 'interval(' + x + ', ' + (v[i + 1] || x) + ')')).filter(Boolean).join(' ');
+  return v.length && v.length % 2 === 0 && spreadsKept(answer, value) ? answered(answer, value, h) : null;
 }
 /** 5.1E2 or 1.5 km, the engine's decimal form of 0x200.0±0x1.0, with the error that value has: 512±1 (base 16: M+ of 512±1 was 510±5, ER-3). With a ± of its own: spreadKept. */
 export function spreadBack(input: string, value: string): string {

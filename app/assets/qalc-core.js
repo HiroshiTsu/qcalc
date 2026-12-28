@@ -3025,6 +3025,8 @@ return Object.freeze({until:()=>until,take})}
 return Object.freeze({offer})})();
 // ---- core/src/value.ts
 core.value=(function(){var isName=core.names.isName;
+var parse=core.tree.parse;
+var forEngineText=core.write.forEngine;
 var lastForm=core.answer.lastForm,lastPlain=core.answer.lastPlain,perForm=core.answer.perForm;
 var unsure=core.asks.unsure;
 var asShown=core.pairs.asShown;
@@ -3156,6 +3158,15 @@ const text=lost?'':answer.replace(SPREADS,(own,mid,far)=>{for(let i=next;!lost&&
 lost=true;
 return own});
 return lost?null:{text,rest}}
+const COMPLEX=/^[−\-+\d.()\/ ×E±√π]*i$/;
+function endsAsked(answer,ex){if(!answer.includes('±')||answer.length>2000||ex.length>4000)return'';
+const ends2=(e)=>'lowerEndpoint('+e+'), upperEndpoint('+e+')',n=answer[0]==='['?parse(answer):null;
+if(COMPLEX.test(answer))return'['+ends2('re('+ex+')')+', '+ends2('im('+ex+')')+']';
+const ask=n&&n.k==='matrix'?n.rows.flatMap((r,i)=>r.map((x,k)=>{const t=answer.slice(x.a,x.b).replace(/^\((.*)\)$/,'$1'),one=t.includes('±')?oneSpread(t):'',u=one?parse(one):null;
+return!t.includes('±')?'':u&&u.k!=='other'&&u.k!=='refused'?ends2('element('+ex+', '+(i+1)+', '+(k+1)+')/('+String(forEngineText(u))+')'):null})):[];
+return ask.length&&ask.length<200&&!ask.includes(null)?'['+ask.filter(Boolean).join(', ')+']':''}
+function endsGiven(answer,told,h){const l=/^\[(.*)\]$/.exec(told.trim()),v=l?l[1].trim().split(/\s+/):[],value=v.map((x,i)=>(i%2?'':'interval('+x+', '+(v[i+1]||x)+')')).filter(Boolean).join(' ');
+return v.length&&v.length%2===0&&spreadsKept(answer,value)?answered(answer,value,h):null}
 function spreadBack(input,value){if(input.includes('±'))return spreadKept(input,value);
 const m=ONE.exec(input),known=m&&/^[^()]*(interval\([^()]*\))[^()]*$/.exec(value),at=known&&ends(known[1]),full=at?spreadOf(m[0],'',at):'';
 return full&&input.replace(m[0],full)}
@@ -3194,7 +3205,7 @@ const truthOf=(answer)=>(answer==='true'?'1':answer==='false'?'0':'');
 function plainAnswer(e,answer,approx){const parts=(t)=>{const m=/^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t);if(!m)return'';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');return z&&z+'E'+(BigInt(m[3])-BigInt((m[2]||'').length)+BigInt(d.length-z.length))};
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}}
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,otherMoney,moneyPlain,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,otherMoney,moneyPlain,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,endsAsked,endsGiven,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
 var isBare=core.functions.isBare;

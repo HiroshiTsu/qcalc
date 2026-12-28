@@ -322,13 +322,14 @@ const unknown=(n)=>(n.k==='name'? /^[xyz]$/.test(n.name):parts(n).some(unknown))
 const namesIn=(n)=>(n.k==='name'?[n]:parts(n).flatMap(namesIn));
 function given(out,sign,w){const to=[],value=new Map();
 let last=false;
-for(let i=w+2;i<out.length;i++){if(sign[i-1].trim()!=='=')continue;const n=tree(out[i]);last=false;if(!n)continue;if(n.k==='to'){to.push([n.to,measureOf(n.x)]);out[i]=typedText(n.x);last=i===out.length-1}else if(cut(out[i],/[,;]/y)[0].length>1)out[i]='('+out[i]+')';value.set(out[i-1].trim(),out[i])}
+const typed=out[out.length-1];
+for(let i=w+2;i<out.length;i++){if(sign[i-1].trim()!=='=')continue;const n=tree(out[i]);last=false;if(!n)continue;if(n.k==='to'){to.push([n.to,measureOf(n.x)]);try{out[i]=typedText(n.x)}catch{out[i]=out[i].slice(n.x.a,n.x.b)}last=i===out.length-1}else{const l=cut(out[i],/[,;]/y)[0];if(l.length>1&&l.every((q)=>q.trim()))out[i]='('+out[i]+')';}value.set(out[i-1].trim(),out[i])}
 const h=w?null:tree(out[0]);
 if(!to.length||(h&&h.k==='to'))return;
 let x=out[0];
 if(h)for(const n of namesIn(h).slice().sort((p,q)=>q.a-p.a)){const v=value.get(x.slice(n.a,n.b));if(v)x=x.slice(0,n.a)+'('+v+')'+x.slice(n.b);}
 const m=h&&measure(x),is=to.slice().reverse().find(([u,of])=>{const k=measure(u);return k===null||m===null?to.length===1&&last:k===m||(of!==null&&of!==k)});
-if(is)out[out.length-1]+=' to '+is[0];}
+if(is)out[out.length-1]=to.length===1&&last?typed:out[out.length-1]+' to '+is[0];}
 const AMPERE=/^\s*A\s/;
 function bySides(t,read){const s=t.replace(EQUALS,' = '),[side,sign]=cut(s,PLACE),said=(l)=>l.find((x)=>x.includes(UNREAD))||'';
 for(const x of side)if(/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)){const l=terms(x)[0];if(l.length>1&&said(l.map(read)))return said(l.map(read));}
