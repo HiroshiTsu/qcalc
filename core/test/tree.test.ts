@@ -526,6 +526,7 @@ test('TR68 what an expression measures: every part must be known, and the terms 
   assert.deepEqual(['5 ft + 3 in', '100 km/h', '5', '2 m^2', '3 m^-1', '1 h 30 min', '1:30', '(5 kg m)/s²', '4 m³ / 2 m'].map(of), ['L', 'L T-1', '', 'L2', 'L-1', 'T', 'T', 'L M T-2', 'L2']);
   assert.deepEqual(['5 ft + 3 kg', 'x + 3 ft', '3 ft + x', 'x^2', '2 x^2 m', '5 m^x', '5 furlong', '100 km/1:30', 'sin(3 m)'].map(of), Array(9).fill(null));
   assert.deepEqual(['5 s2', '5 kg3', '5 x2'].map(of), [null, null, null]); // (a power is written so of a length only: cm2, ft3)
+  assert.deepEqual(['5 cm2', '2 ft3', '3 mm2', '4 m3'].map(of), ['L2', 'L3', 'L2', 'L3']);
   all({ '5 ft + 3 kg in cm': '(5*ft)+(3*kg*in*cm)' });
   // (plural names, ′ and ″, the names that the reading itself gives: a pint is liq_pt, and pt the point)
   all({ '5 meters in cm': '(5*meters) to cm', '3 pounds in kg': '(3*pounds) to kg', '5′ in cm': '(5*ft) to cm', '6″ in cm': '(6*in) to cm', '2 pints in L': '(2*liq_pt) to L', '2 qt in L': '(2*liq_qt) to L', '12 pt in mm': '(12*pt) to mm', '2 cups in mL': '(2*cups) to mL' });
