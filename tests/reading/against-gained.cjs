@@ -65,7 +65,11 @@ module.exports = async function gained(rows, old, sameValue, at17, calcOf = () =
   // (the same value, shown another way: each part of what is shown is it, = √(33)/2 ≈ 2.87)
   const F = rows.filter((r) => r.d === 'sign' || r.d === 'form'), parts = F.map((r) => String(r.now.text).replace(/^[=≈]\s*/, '').split(/ [=≈] /)), pairs = parts.flatMap((l) => l.slice(1).map((q) => ({ now: q, old: l[0] })));
   const same = pairs.length ? python('worked.py', pairs) : []; let at = 0;
-  F.forEach((r, i) => { const ok = parts[i].slice(1).every(() => { const g = same[at++]; return g === 'same' || /^unread/.test(g); }); r.right = ok ? 'the same value, shown another way' : undefined; r.why = ok ? r.right : ''; if (!ok) r.not = 'the parts of the answer differ'; add(ok ? r.right : r.not); });
+  // (x ≈ 1.79176 or x ≈ 1.791759: one root, rounded in two ways, and now once: each is a root of the other list to the digits that it has)
+  const roots = (t) => { const l = String(t || '').split(' or ').map((p) => /^([a-z]) [≈=] (−?\d+(?:\.\d+)?)$/.exec(p.trim())); return l.every(Boolean) ? l.map((m) => m[2].replace('−', '-')) : null; };
+  const rounds = (p, q) => { const d = Math.min(...[p, q].map((x) => (x.split('.')[1] || '').length)); return Number(p).toFixed(d) === Number(q).toFixed(d); }; // num-ok: a value of the test
+  const once = (r) => { const o = roots(r.old.text), n = roots(r.now.text); return !!o && !!n && n.length < o.length && o.every((p) => n.some((q) => rounds(p, q))) && n.every((q) => o.some((p) => rounds(p, q))); };
+  F.forEach((r, i) => { const own = parts[i].slice(1).map(() => same[at++]), ok = once(r) || own.every((g) => g === 'same' || /^unread/.test(g)); r.right = ok ? 'the same value, shown another way' : undefined; r.why = ok ? r.right : ''; if (!ok) r.not = 'the parts of the answer differ'; add(ok ? r.right : r.not); });
   const plain = async (r) => {
     for (const [t, n, v] of plainer(r.t)) {
       const o = await old({ t, comma: r.comma }); if (o.no) continue;

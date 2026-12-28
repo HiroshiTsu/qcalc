@@ -61,5 +61,6 @@ with tempfile.TemporaryDirectory() as home:
     r = ask(home, [{'cmd': 'init'}, lambda: os.utime(os.path.join(home, 'rates.json'), (DAY, DAY)), {'cmd': 'rates_reload'}])
     t = os.stat(os.path.join(home, 'eurofxref-daily.xml')).st_mtime
     # (when this fails libqalculate has been mended, and RatesFiles.afterReload has nothing to do any more)
-    check('RE03 libqalculate gives a file that did not change the time of now (what RatesFiles.afterReload puts right)', t - old > 86400, t) # (it writes the beginning of today, in UTC: "less than an hour ago" was so from 9 to 10 in Japan alone)
+    # ((2.3.2, fix/manual-232) it gives the start of today, UTC, seen at 03:37 UTC: with "less than an hour ago" this passed in the first hour of the day alone)
+    check('RE03 libqalculate gives a file that did not change the time of now (what RatesFiles.afterReload puts right)', old < DAY < time.time() and -60 < time.time() - t < 86460 and t != old, [t, old])
 print(len(bad), 'failed'); sys.exit(1 if bad else 0)

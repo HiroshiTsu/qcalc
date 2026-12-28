@@ -70,10 +70,11 @@
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!w) return '';
-    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-sayings.js are read after the first screen: 0580-boot.js)
+    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
     if (partOnly(w)) return stopped(w);
     let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
     const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
+    const form = QalcCore.asform.formAsked(w, names); if (form) return (givenExpr(form[0], names) || form[0]) + ' to ' + form[1]; // (255 in hex, 0.75 als Bruch, 255を2進数に: AF-1)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {

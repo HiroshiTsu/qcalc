@@ -18,3 +18,7 @@ test('RU2 an answer that is well as it is stays, and one of another quantity', (
     ['3 L/min + x', 'x + 3 L/min'], ['sin(3 L/min)', '0.5'], ['5 ft 3 in / 2 h', '0.2 mm/s'], ['30 cm/day', '300 mm/d'], ['10 L/s', '0.01 m³/s'], ['3 h', '10800 s'], ['2 + 3', '5'], ['5 m^3 + 50 L', '5.05 m³'], ['50 L × 30', '1.5 m³'], ['100 km/50 km/h', '2 h']] as const) assert.equal(u(t, came), '', t);
   assert.equal(u('ans × 30 L', '900 km', { ans: '30 km/L' }), ''); assert.equal(u('ans × 2', '5 m', { ans: '30 km/L' }), '');
 });
+test('RU-BR3 the calorie as the engine writes it, 5 kcal_th/d, is read again and stays (2.3.2, BR-3)', () => {
+  assert.deepEqual([u('5 kcal_th/d × 3', '726.4 mW'), u('3 kcal_IT/h', '3.49 W')], ['kcal_th/d', 'kcal_IT/h']);
+  assert.deepEqual(['5 kcal_th', '5 kcal_th/d × 3', '2 kcal_IT', '5 xcal_th'].map((t) => parse(t).k === 'refused'), [false, false, false, true]);
+});

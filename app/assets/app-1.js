@@ -563,6 +563,7 @@
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
   Bridge.readTeX = (latex, boxes) => { // (boxes: an empty one as □, NG-641)
+    if (!QalcCore.evidence) throw new Error('not read: qalc-tex.js is on its way');
     const comma = commaMode, t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), comma));
     if (!boxes && t.includes('□')) throw new Error('a box is still empty');
     // (the gate of core/src/evidence.ts, D-189: every digit, letter and sign of the LaTeX is in t, or it is said which is not)
@@ -726,6 +727,12 @@
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
+          // (5 $/h shown as ≈ ¥784.41/h: only shown so. The line, ans and the memory have the first one, 5 $/h, exactly: from the second they had 784.408507646335 ¥/h, and three times it was "=", BR-4)
+          if (g.read !== undefined && r.approx && QalcCore.value.otherMoney(r.result, Bridge.typedOf(o.expr))) {
+            const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
+            if (uses) ansAgain(r);
+            return asked(Object.assign({}, o, { expr: g.again, store: false, preview: true, opts: own })).then((x) => (x && x.ok && !x.approx ? (o.store && !uses ? ansAgain(r) : 0, asked(Object.assign({}, o, { expr: g.again, opts: own }))) : uses ? asked(Object.assign({}, o, { opts: own })) : Promise.resolve(r)).then((y) => { delete y.again; delete y.read; return x && x.ok && x.approx && y && y.ok ? Object.assign(y, { result: x.result }) : y; }));
+          }
           if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
           if (g.read === undefined) return asked(Object.assign({}, o, { expr: g.again }));
           // (the same quantity in the unit that was typed, RU-1: it needs no gate, and what was read is said as it was typed, without the " to ¥/h")
@@ -3013,7 +3020,7 @@
       ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
       return (window.MathfieldElement ? Promise.resolve() : one('mathlive/mathlive.min.js'))
-        .then(() => window.customElements.whenDefined('math-field'))
+        .then(() => window.customElements.whenDefined('math-field')).then(() => QC.give.words()).then((ok) => { if (!ok) throw new Error('qalc-tex.js could not be read'); }) // (what is typed in it is read by texread.ts)
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
   }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
@@ -3634,10 +3641,11 @@
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!w) return '';
-    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-sayings.js are read after the first screen: 0580-boot.js)
+    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
     if (partOnly(w)) return stopped(w);
     let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
     const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
+    const form = QalcCore.asform.formAsked(w, names); if (form) return (givenExpr(form[0], names) || form[0]) + ' to ' + form[1]; // (255 in hex, 0.75 als Bruch, 255を2進数に: AF-1)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
@@ -5578,7 +5586,7 @@
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
     if (r && r.ok && QalcCore.answerunit && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
-      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.region()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
+      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
@@ -13848,6 +13856,8 @@
     told = told.filter((w) => !aCent(w) || (cents.includes(w.word) && !elsewhere));
     for (const w of cents) if (!told.some((x) => x.word === w)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, argSep() === '; ' ? '0,01 USD' : '0.01 USD'));
     for (const w of QalcCore.words.dollarsOf(n, e, mine, typed || e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w, 'USD')); // (5 dollars in Canada)
+    // (元 in the Chinese of Taiwan: the TWD, one of several countries' 元; not 美元, 日元)
+    if (LANG === 'zh-TW' && /(?<![美日歐])元/.test(typed || '') && /TWD/.test(e)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', '元', 'TWD'));
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
     for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
@@ -15128,6 +15138,7 @@
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
     const pm = own === memory ? QalcCore.value.nearShown(memory) : ''; // ((NG-734) 5.00±0.10 is shown whole; (MK-2) with its unit
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
+    if (pm) QalcCore.engine.widthsGiven(memory); // (PM-1: this width is the page's, and no ± that a person typed)
     const long = !pm && !!memory && QalcCore.value.moneyShown(memory) === memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
     const money = QalcCore.value.moneyShown(memory); // (an amount by a rate has more digits than are shown: M ≈ €87.8889)
@@ -15190,7 +15201,7 @@
     };
     // (always by itself first, as = works it out, with more digits where = needs them: ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…, and 5 °F², 66641 K², was 5 °F², whose 3 times is
     // another value, NG-570. In an empty memory it is that value; beside another a conversion stays what is done to the sum, 3 km to m)
-    const ex = QalcCore.asks.unbased(m.ex), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
+    const ex = QalcCore.value.moneyPlain(QalcCore.asks.unbased(m.ex)), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile)
     if (alone.lost) { toast(alone.no, 3500); return; }
     const [first, one, to] = QalcCore.asks.converted(typed), sum = !memory && op === 'M+' && alone.v ? alone
@@ -15250,7 +15261,8 @@
       ['Aa', trf('t.type-a-calculation-the-way.ddea3f', 'Type a calculation the way you would say it: {0}', '話すように書いて計算できます：{0}', said), put(said.replace(/’/g, "'"))],
       ['/', tr('t.answers-per-unit-keep-the.327110', 'Answers per unit keep the units you typed: 6 L/100 km × 1.2 = 7.2 L / (100 km)', '「〜あたり」の答えが、入力した単位のまま出ます：6 L/100 km × 1.2 = 7.2 L / (100 km)'), put('6 L/100 km × ' + toDisplay('1.2'))],
       ['?', tr('t.when-an-expression-has-no.6f9802', 'When an expression has no real value, QCalc says why and suggests what to type instead: root(−16, 4)', '実数の値がない式は、理由と、代わりに何と入れればよいかをお知らせします：root(−16, 4)'), put('root(-16' + argSep() + '4)')],
-      ['✓', tr('t.corrected-12-3-kg-is-now-4.c4fb60', 'Corrected: $12 ÷ 3 kg is now $4 per kg; until now it was multiplied by the kg. The answers in the history stay as they are', '答えを直しました：12 $ ÷ 3 kg は 4 $/kg です（前の版では kg を掛けていました）。履歴の答えはそのままです'), put('12 $ ÷ 3 kg')],
+      // ((fix/manual-232) an answer that is not the one of 2.3.1: $12 ÷ 3 kg, here before, was already $4/kg in 2.3.1 (61))
+      ['✓', tr('t.corrected-5-30-is-now-5-5-2.e475aa', 'Corrected: 5°30 is now 5.5° (2.3.1 gave 150°). The answers in the history stay as they are', '答えを直しました：5°30 は 5.5° です（2.3.1 では 150°）。履歴の答えはそのままです'), put('5°30')],
       ...(JA ? [['※', 'IT の道具「擬似言語のトレース」が、基本情報技術者試験の公開問題の書き方（の商、の余り、を出力する、など）を読めるようになりました', () => openIT('algo', { state: { m: 'trace' } })]] : [])
     ];
   };
@@ -15325,7 +15337,7 @@
   // ((2.3.1) the cards, the newest first: that of the version, and under it, each under its title, those that were not seen (qalc.news older than v): 2.2.1 for who comes from 2.2, 2.2 and
   // 2.1 with them for who comes from 2.0 (D-061 ②). more: the link under the rows, the section of the manual with everything new. A new version is one line here)
   const CARDS = () => [
-    { v: '2.3.2', rows: NEWS_232(), long: true },
+    { v: '2.3.2', rows: NEWS_232(), long: true, more: [tr('t.what-is-new-in-2-3-2-user.dc0619', 'What is new in 2.3.2 (user manual) ›', '2.3.2 の新しい機能（説明書）›'), 'new-2-3-2'] },
     { v: '2.3.1', title: tr('t.also-new-in-2-3-1.2946db', 'Also new in 2.3.1', '2.3.1 の新しい機能も'), rows: NEWS_231(), long: true, more: [tr('t.what-is-new-in-2-3-1-user.dce172', 'What is new in 2.3.1 (user manual) ›', '2.3.1 の新しい機能（説明書）›'), 'new-2-3-1'] },
     { v: '2.3', title: tr('t.also-new-in-2-3.1d6be1', 'Also new in 2.3', '2.3 の新しい機能も'), rows: NEWS_23(), long: true, more: [tr('t.what-is-new-in-2-3-user.7b682e', 'What is new in 2.3 (user manual) ›', '2.3 の新しい機能（説明書）›'), 'new-2-3'] },
     { v: '2.2.1', title: tr('t.also-new-in-2-2-1.6ef636', 'Also new in 2.2.1', '2.2.1 の新しい機能も'), rows: NEWS_221(), long: true },
@@ -15466,13 +15478,12 @@
     return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
       : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }
-  QC.give.region = regionCurrency; // (the unit of an answer in money: 0100, US-1)
   // the decimals of a currency (its smallest unit): Intl's, the Taiwan dollar 0
   function currencyDecimals(c) {
     if (c === 'TWD') return 0;
     try { const d = new Intl.NumberFormat('en', { style: 'currency', currency: c }).resolvedOptions().maximumFractionDigits; return d >= 0 && d <= 4 ? d : 2; } catch (e) { return 2; }
   }
-  let moneyCur = null;
+  let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or
@@ -18819,16 +18830,17 @@
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-voice.js, qalc-words.js, qalc-sayings.js: in index.html already, on their way)
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-phrases.js: in index.html already, on their way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
     const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); };
-    L.words = QalcCore.phrases ? Promise.resolve(true) : (QalcCore.spoken ? Promise.resolve(true) : script('qalc-voice.js', () => { }, 3)) // (there already: useWords was called before start())
-      .then((ok) => (!ok ? false : QalcCore.localwords ? true : script('qalc-words.js', () => { }, 3)))
-      .then((ok) => (!ok ? false : QalcCore.phrases ? (wordsRead(), true) : script('qalc-sayings.js', wordsRead, 3))); // (one after the other: each needs those before it; it may have come meanwhile)
+    // (one after the other: each needs those before it; one may have come meanwhile. All there already: useWords was called before start())
+    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases]]);
+    L.words = QalcCore.phrases ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
+    QC.give.words = () => L.words;
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
       await L.words;

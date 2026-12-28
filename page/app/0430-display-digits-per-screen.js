@@ -94,13 +94,12 @@
     return /^ja/.test(lang) ? 'JPY' : /^ko/.test(lang) ? 'KRW' : /^zh.*(tw|hant)/.test(lang) ? 'TWD' : /^pt/.test(lang) ? 'BRL' : /^(id|in)\b/.test(lang) ? 'IDR' : /^it/.test(lang) ? 'EUR'
       : { ja: 'JPY', ko: 'KRW', 'zh-TW': 'TWD', 'pt-BR': 'BRL', id: 'IDR', it: 'EUR' }[LANG] || 'USD';
   }
-  QC.give.region = regionCurrency; // (the unit of an answer in money: 0100, US-1)
   // the decimals of a currency (its smallest unit): Intl's, the Taiwan dollar 0
   function currencyDecimals(c) {
     if (c === 'TWD') return 0;
     try { const d = new Intl.NumberFormat('en', { style: 'currency', currency: c }).resolvedOptions().maximumFractionDigits; return d >= 0 && d <= 4 ? d : 2; } catch (e) { return 2; }
   }
-  let moneyCur = null;
+  let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or

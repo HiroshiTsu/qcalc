@@ -10,7 +10,8 @@
     "t.8-hours-at-15-an-hour.abc075": "500打85折",
     "t.answers-per-unit-keep-the.327110": "「每單位」的答案會保留您輸入的單位：6 L/100 km × 1.2 = 7.2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "算式沒有實數值時，QCalc 會說明原因，並建議可以輸入什麼：root(−16, 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "已修正：12 $ ÷ 3 kg 現在是 4 $/kg（先前誤乘了 kg）。歷史紀錄中的答案維持不變",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "已修正：5°30 現在是 5.5°（2.3.1 是 150°）。歷史紀錄中的答案維持不變",
+    "t.what-is-new-in-2-3-2-user.dc0619": "2.3.2 的新功能（使用說明書）›",
     "t.also-new-in-2-3-1.2946db": "2.3.1 的新功能",
     "t.1-column.47eb8c": "1 欄：{0}",
     // 2.3.1 fix/roots-231 (D-181)

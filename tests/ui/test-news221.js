@@ -37,7 +37,7 @@ async function open(browser, o) {
   await page.goto(BASE + '?pro=play'); await P.ready();
   P.again = async () => { await page.evaluate(() => window.qalcPause && window.qalcPause()); await page.reload(); await P.ready(); };
   P.get = async (k) => { const t = J(await page.evaluate((k) => localStorage.getItem(k), k)); return t ? JSON.parse(t) : null; };
-  P.card = () => page.evaluate(() => { const c = document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)'); if (!c) return null; const t = (s) => Array.from(c.querySelectorAll(s)).map((x) => x.textContent); const own = document.documentElement.lang === 'ja' ? 5 : 4; /* ((2.3.2) its own rows are those of tests/ui/test-screens232.js: here what is under "Also new in 2.3.1") */ return { icons: t('.news-row .ico').slice(own).join(' '), rows: t('.news-x-t').slice(own), subs: t('.news-sub').slice(1), links: t('.news-more') }; });
+  P.card = () => page.evaluate(() => { const c = document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)'); if (!c) return null; const t = (s) => Array.from(c.querySelectorAll(s)).map((x) => x.textContent); const own = document.documentElement.lang === 'ja' ? 5 : 4; /* ((2.3.2) its own rows are those of tests/ui/test-screens232.js, its link that of test-manual232.js: here what is under "Also new in 2.3.1") */ return { icons: t('.news-row .ico').slice(own).join(' '), rows: t('.news-x-t').slice(own), subs: t('.news-sub').slice(1), links: t('.news-more').slice(1) }; });
   // what of the card is outside the screen, cut, or too low for a finger
   P.fits = () => page.evaluate(() => {
     const c = document.querySelector('#history .news-card'), W = document.documentElement.clientWidth, bad = [];
@@ -75,7 +75,7 @@ async function open(browser, o) {
       for (let i = 0; i < 60 && !ok; i++) { await sleep(200); ok = await P.page.evaluate(until); }
       got.push([n, ok, await P.card()]); await P.ctx.close();
     }
-    const P = await open(browser, { seen: '2.3' }); await P.page.evaluate(() => document.querySelector('.news-card .news-more .linkish').click()); await sleep(1500);
+    const P = await open(browser, { seen: '2.3' }); await P.page.evaluate(() => document.querySelectorAll('.news-card .news-more .linkish')[1].click()); await sleep(1500);
     const sec = await P.page.evaluate(() => { const x = document.querySelector('.panel.open [data-sec="new-2-3-1"]'); if (!x) return null; const r = x.getBoundingClientRect(); return { seen: r.top < innerHeight && r.bottom > 0, items: x.querySelectorAll('li').length }; }); await P.ctx.close();
     check('NX02', 'Try it of each row, and the link', got.every((g) => g[1] && !g[2]) && !!sec && sec.seen && sec.items === 10, { got, sec }); }
   // NX02 the row of everyday words, in the nine languages that have it: its example in the field, 12.7 cm in the preview

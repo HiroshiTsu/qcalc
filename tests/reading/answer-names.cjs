@@ -3,6 +3,7 @@
 // Every function of the engine with values that are kept exact, alone and in two small expressions, in three forms of a complex number: the line, and then #1 × 1.
 //   node tests/reading/answer-names.cjs [--show N] [--every K: one function in K]      Exit code 1: #1 × 1 is another value than the line, not in KNOWN; or too few lines compared
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const path = require('node:path');
 const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
@@ -56,8 +57,8 @@ function same(a, b) {
     bad.push([typed, complex, h.input, a.result, x.error || x.expr, b && (b.result || b.error)].map((s) => String(s).slice(0, 130)));
     return true;
   };
-  for (const [k, name] of [...fns.keys()].entries()) {
-    if (NOT.test(name) || k % EVERY) continue;
+  for (const name of fns.keys()) {
+    if (NOT.test(name) || !eachOf(name, EVERY)) continue;
     for (const v of VALUES) for (const call of [name + '(' + v + ')', name + '(' + v + ', 3)']) {
       if (!await line(call, 'rect')) continue; // (only what is answered with a name in it)
       for (const w of ROUND.slice(1)) await line(w.replace('@', call), 'rect');

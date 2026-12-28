@@ -116,7 +116,7 @@ test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
   assert.equal(q.engineForm(q.normalizeExpr('２≦３')).expr,'2 <= 3');/* ((2.2.1, S5) the field keeps ≦ as typed; the engine is sent <=) */assert.equal(q.normalizeExpr('ε_0'),'ε_0');
   assert.equal(q.engineForm(q.normalizeExpr('θ(x)')).expr,'\\θ*(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);const C=ctx.window.QalcCore;
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);vm.runInContext(read('app/assets/qalc-tex.js'),ctx);const C=ctx.window.QalcCore;
   assert.equal(C.typed.typedText(C.texread.readTeX('\\frac{1}{2}')),'1/2');
 });
 test('control: 200,000 decimal digits and fitHistory',()=>{

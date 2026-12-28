@@ -20,7 +20,9 @@ test('ER01 an error that would be put in twice as text has a name of its own; wh
     ['("rate"*"rate") where "rate" = ((12*m)±(1*m))', '(err1*err1) where err1 = (((12*m)+err2*(1*m))) and err2 = (0±1)'], ['(inverse(["k1", 2; 3, 4])) where "k1" = (1±0.1)', '(inverse([err1, 2; 3, 4])) where err1 = (1±0.1)'],
     ['inverse([1±0.1, 2; 3, 4])', '(inverse([err1, 2; 3, 4])) where err1 = (1±0.1)'],
     ['abs((18±1)*(9±0.1))', '(sqrt(re((err1)*(err2))^2+im((err1)*(err2))^2)) where err1 = (18±1) and err2 = (9±0.1)'],
-    ...['(5±0.1)*(3±0.2)', '(x*sqrt(x)) where x = (12±1)', 'abs(5±0.1)', '(12*m)±(1*m)', 'x := (12*m)±(1*m)', 'x*2 where x = ((0.7834305107±5E-11)+1)', '("rate"*"rate") where "rate" = (12±1)', '1+1', 'a*a'].map((t) => [t, t]),
+    // (typed by the user, of ten digits: measured, PM-1; the width that the page gave has 14 digits or more)
+    ['x*2 where x = ((0.7834305107±5E-11)+1)', 'x*2 where x = ((err1)+1) and err1 = (0.7834305107±5E-11)'], ['x*2 where x = ((0.783430510734567±5E-16)+1)', 'x*2 where x = ((0.783430510734567±5E-16)+1)'],
+    ...['(5±0.1)*(3±0.2)', '(x*sqrt(x)) where x = (12±1)', 'abs(5±0.1)', '(12*m)±(1*m)', 'x := (12*m)±(1*m)', '("rate"*"rate") where "rate" = (12±1)', '1+1', 'a*a'].map((t) => [t, t]),
   ] as const) assert.equal(onceEach(t), want, t);
 });
 test('ER02 the same line of the history twice is one source, two lines with the same answer are two', () => {

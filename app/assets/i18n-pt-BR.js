@@ -9,7 +9,8 @@
     "t.8-hours-at-15-an-hour.abc075": "3 quilos a 5 reais o quilo",
     "t.answers-per-unit-keep-the.327110": "Os resultados por unidade mantêm as unidades que você digitou: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "Quando uma expressão não tem valor real, o QCalc explica o motivo e sugere o que digitar: root(−16; 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "Corrigido: 12 $ ÷ 3 kg agora dá 4 $/kg; antes, o cálculo multiplicava pelos kg. Os resultados do histórico não mudam",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Corrigido: 5°30 agora dá 5,5° (na 2.3.1 dava 150°). Os resultados do histórico não mudam",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Novidades da 2.3.2 (manual) ›",
     "t.also-new-in-2-3-1.2946db": "Também novo na 2.3.1",
     "t.1-column.47eb8c": "1 coluna: {0}",
     // 2.3.1 fix/roots-231 (D-181)

@@ -27,7 +27,9 @@ const SAID = {
   'zh-TW': { third: ['①又1/3', '①又3分之1'], dec: ['①/8化為小數', '①/8化為分數'], fah: ['華氏①度是攝氏幾度'], cel: ['攝氏①度換成華氏'], series: ['①加到②', '①到②的和', '從①到②的總和'], prod: ['①到②的積'], root: ['①的②次方根'], root4: ['①的四次方根'], clock: ['9:①5到17:②5'], pct: ['①是②的百分之幾', '①占②的百分之幾', '①佔②的百分之多少'], of: ['②中的①'], rise: ['從①到②的成長率', '從①到②的變化率'], gcd: ['①和②的最大公因數'], lcm: ['①和②的最小公倍數'], abs: ['-①的絕對值'], fact: ['①的階乘'], inv: ['①的倒數'], ln: ['①的對數', '①的自然對數'], lg: ['①的常用對數'], log: ['以②為底①的對數'], more: ['①台幣加②%稅'], less: ['①台幣打八折'], by: ['①台幣②人平分'], sq: ['①的2次方'], km: ['①公里是多少公尺', '①公里等於幾公尺'] }
 };
 // (two readings: both are shown)
-const ASKED = { en: ['$100 for 4 people'], de: ['100 Euro für 4 Personen'], es: ['100 euros para 4 personas'], fr: ['100 euros pour 4 personnes'], it: ['100 euro per 4 persone'], 'pt-BR': ['100 reais para 4 pessoas'], id: ['100000 rupiah untuk 4 orang'], ja: ['1000円の消費税10%'], ko: ['10000원의 부가세 10%'], 'zh-TW': ['1000元打8折', '1000元加5%稅', '1000元4個人分'] };
+const ASKED = { en: ['$100 for 4 people'], de: ['100 Euro für 4 Personen'], es: ['100 euros para 4 personas'], fr: ['100 euros pour 4 personnes'], it: ['100 euro per 4 persone'], 'pt-BR': ['100 reais para 4 pessoas'], id: ['100000 rupiah untuk 4 orang'], ja: ['1000円の消費税10%'], ko: ['10000원의 부가세 10%'], 'zh-TW': ['1000元的營業稅5%'] };
+// (元 in the Chinese of Taiwan is its own dollar, and the page says so, BR-1)
+const YUAN = [['1000元打8折', 800], ['1000元加5%稅', 1050], ['1000元4個人分', 250]];
 const PAIRS = [[50, 200], [12, 18], [36, 60], [120, 15], [7, 4], [90, 25]], ONE = new Set(['abs', 'fact', 'inv', 'ln', 'lg', 'sq', 'half', 'p23', 'p34', 'p13', 'p14', 'p25', 'km', 'root4', 'cbrt', 'third', 'dec', 'fah', 'cel', 'ms']);
 let compared = 0, wrong = 0; const ALL = process.argv.includes('--all');
 const bad = (what, ...more) => { wrong++; if (ALL || wrong < 60) console.log('DIFFERS ' + what + '\n    ' + more.join('\n    ')); };
@@ -48,6 +50,7 @@ const bad = (what, ...more) => { wrong++; if (ALL || wrong < 60) console.log('DI
       const span = /\) ?\*h$|to h$/.test(x.expr) || fn === 'clock' ? '(' + x.expr + ')/(1 h)' : '', money = /[$€£]|USD|EUR|BRL|IDR|JPY|KRW|TWD|¥/.exec(x.expr), v = await value(span || (money ? '(' + x.expr + ')/(1 ' + money[0].replace('$', 'USD').replace('¥', 'JPY') + ')' : fn === 'rate' ? '(' + x.expr + ')/(1 L)' : fn === 'fah' || fn === 'cel' || fn === 'ms' ? x.expr : fn === 'day' ? '(' + x.expr + ')/(1 ' + (/km/.test(x.expr) ? 'km' : 'h') + ')' : fn === 'each' ? '(' + x.expr + ')/(1 ' + (/week/.test(x.expr) ? 'h' : 'km') + ')' : x.expr)), want = fn === 'km' ? F.km(a) : F[fn](a, c);
       if (!(Math.abs(v.n * (fn === 'km' && /km$/.test(v.s) ? 1000 : 1) - want) <= 1e-9 * Math.max(1, Math.abs(want)))) bad(lang + '  ' + t, 'read: ' + x.expr + ' = ' + v.s, 'right: ' + want);
     }
+    if (lang === 'zh-TW') for (const [t, want] of YUAN) { compared++; const x = read(t), v = x.expr ? await value('(' + x.expr + ')/(1 TWD)') : { n: NaN, s: x.no }; if (!(Math.abs(v.n - want) < 1e-6)) bad(lang + '  ' + t, 'read: ' + x.expr + ' = ' + v.s, 'right: ' + want); }
     for (const t of ASKED[lang] || []) { compared++; const x = read(t); if (!x.no || !/[÷×+−]/.test(x.no)) bad(lang + '  ' + t, 'not asked: ' + JSON.stringify(x)); }
   }
   E.p.kill();

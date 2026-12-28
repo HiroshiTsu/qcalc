@@ -3,6 +3,7 @@
 // NG-415: len(2x) was 3, hex(20%) 0.125, atom Fe a product; found beside 2.2.0, 114,055 expressions in radians and in degrees.) A function of texts has the text as it was typed.
 //   node tests/reading/function-forms.cjs [--every 20 (one expression of 20)] [--seed 1 (from which)] [--deg] [--only len,hex] [--show 40]     Exit code 0: no answer differs.
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const path = require('node:path');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const { engineOf, Engine, OPTS } = require('./engine.cjs'), { pages } = require('./tree-doors.cjs');
@@ -50,8 +51,8 @@ const inDegrees = (v) => (v.startsWith('[') ? v.replace(/\d+/g, 'cis($&*pi/180)'
   const FORMULA = /^(?:n|3m)(?!a(?:rc)?tan2\()(?:a(?:rc?)?)?(?:sin|cos|tan|sec|csc|cot|ln|log|exp|sqrt|cbrt)(?:h|2|10)?\(/, oneWord = (t) => /^(?:n|3m)[A-Za-z_]\w*\(/.test(t) && !FORMULA.test(t);
   const known = (t) => oneWord(t) || /^(?:n|3m)(?:len|lb|li|date|char|atom|planet|Ci|days?|weeks?|months?|years?|degree|code|if|im|re|norm|var|mean|median|mode|stdev|total|text|time|dist|rand)\(|(?:atom|planet).*1\+2i|(?:gcd|gcf|hcf|lcm)\((?:0|.* 0)[,)]|^3 m sinc\(3 m\)$|^date\(5, 1, 1, 1\+2i|^2sec -3$|^\d?(?:factor|factorize|expand)(?:²|\^2)? |^\(?log_\d+\(.*\)\)? to cm$/i.test(t); // (log_2(5) to cm: a number without a unit; the engine takes it for metres when it is a decimal, log(5, 2), and leaves the exact log2(5) as it is; 2.2.0 too)
   const same = (t) => String(t).replace(/[\s  ·]/g, ''), opts = { ...OPTS, angle: argv.includes('--deg') ? 'deg' : 'rad' }, count = { functions: names.length, expressions: 0, same: 0, asked: 0, late: 0, wrong: 0 }, bad = [];
-  for (let i = SEED % EVERY; i < L.length; i += EVERY) {
-    const [typed, want0] = L[i], want = /replace\(/.test(want0) ? want0.replace(/\(20\/\(10\^2\)\)/g, '(20/100)') : want0; if (known(typed) || (argv.includes('--deg') && /^cis\(.* to cm$/.test(typed))) continue; // (the 2 of 10^2 is not the user's, NG-573; cis(5) to cm: the engine writes a number to cm in two ways, and the page lets none through, D-189)
+  for (const [typed, want0] of L.filter((q) => eachOf(q[0], EVERY, SEED))) {
+    const want = /replace\(/.test(want0) ? want0.replace(/\(20\/\(10\^2\)\)/g, '(20/100)') : want0; if (known(typed) || (argv.includes('--deg') && /^cis\(.* to cm$/.test(typed))) continue; // (the 2 of 10^2 is not the user's, NG-573; cis(5) to cm: the engine writes a number to cm in two ways, and the page lets none through, D-189)
     const ask = async (e) => { const r = await E.ask({ cmd: 'calc', expr: e, opts, store: false, timeout: 4000, max_chars: 4000 }); return r && !r.timeout ? r : null; };
     count.expressions++;
     let sent = ''; try { const why = page.formatProblem(typed); sent = why ? '(' + why + ')' : page.engineForm(page.normalizeExpr(typed)).expr; } catch (e) { sent = '(' + e.message + ')'; }

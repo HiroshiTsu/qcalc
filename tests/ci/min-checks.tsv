@@ -50,6 +50,7 @@ tests/reading/bare-args.cjs	2399
 tests/reading/bare-args.cjs --engine	2925
 tests/reading/bare-tex.cjs	2923
 tests/reading/cell-texts.cjs --every 2	1872
+tests/reading/changed.cjs --jobs 4	32400
 tests/reading/cover.cjs	2
 tests/reading/engine-messages.cjs	1757
 tests/reading/engine-read.cjs --n 300 --seed 1	11386
@@ -86,6 +87,7 @@ tests/reading/shown-again.cjs	10463
 tests/reading/sliders-drawn.cjs	2579
 tests/reading/spelled-units.cjs --part 1/6	450
 tests/reading/still-read.cjs	5890
+tests/reading/text-examples.cjs	35000
 tests/reading/tree-broken.cjs --n 20000 --seed 1	18000
 tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1	1350
 tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1	200
@@ -190,6 +192,7 @@ tests/refactor/old-kept-221.cjs	3
 tests/refactor/one-next8.cjs	353
 tests/refactor/one-value-221.cjs	3
 tests/refactor/or-words-231.cjs	11
+tests/refactor/parts-by-text.cjs	3
 tests/refactor/paste-decimals-231.cjs	4
 tests/refactor/paste-gate-231.cjs	6
 tests/refactor/pendulum-angle-221.cjs	2
@@ -292,7 +295,7 @@ tests/ui/test-cadstep200.js	7
 tests/ui/test-cadsvg221.js	7
 tests/ui/test-cadsvgcss221.js	15
 tests/ui/test-calcarea200.js	7
-tests/ui/test-calculus-sweep221.js	1
+tests/ui/test-calculus-sweep221.js	13
 tests/ui/test-caretsight230.js	1
 tests/ui/test-cascheck210.js	1
 tests/ui/test-casfirst210.js	7
@@ -320,16 +323,16 @@ tests/ui/test-curfind232.js	31
 tests/ui/test-datadefs230.js	2
 tests/ui/test-dataguide210.js	7
 tests/ui/test-datetool210.js	6
-tests/ui/test-defedit231.js	1
-tests/ui/test-defineans222.js	1
-tests/ui/test-defineletters221.js	1
+tests/ui/test-defedit231.js	15
+tests/ui/test-defineans222.js	22
+tests/ui/test-defineletters221.js	8
 tests/ui/test-defint210.js	7
 tests/ui/test-defintexact210.js	5
 tests/ui/test-deflen220.js	10
 tests/ui/test-deflimit220.js	7
 tests/ui/test-degree221.js	6
 tests/ui/test-deletekey230.js	1
-tests/ui/test-detailunits232.js	1
+tests/ui/test-detailunits232.js	4
 tests/ui/test-diafit200.js	5
 tests/ui/test-dsolve221.js	1
 tests/ui/test-early232.js	70
@@ -337,10 +340,10 @@ tests/ui/test-echo231.js	15
 tests/ui/test-emb200.js	12
 tests/ui/test-engineuses221.js	1
 tests/ui/test-entry200.js	5
-tests/ui/test-entrywalk221.js	1
+tests/ui/test-entrywalk221.js	8
 tests/ui/test-entrywalk230.js	1
-tests/ui/test-equation232.js	1
-tests/ui/test-everyscreen230.js	1
+tests/ui/test-equation232.js	16
+tests/ui/test-everyscreen230.js	5
 tests/ui/test-exprboxes230.js	1
 tests/ui/test-exprboxes230.js --part 1	4
 tests/ui/test-exprboxes230.js --part 2	4
@@ -350,31 +353,31 @@ tests/ui/test-exprkeys230.js	1
 tests/ui/test-exprrows220.js	23
 tests/ui/test-failed-kept221.js	5
 tests/ui/test-fastkeys230.js	1
-tests/ui/test-fieldgate231.js	1
+tests/ui/test-fieldgate231.js	3
 tests/ui/test-findall232.js	33
-tests/ui/test-firstminute231.js	1
+tests/ui/test-firstminute231.js	42
 tests/ui/test-fitkept210.js	6
 tests/ui/test-fnnames230.js	1
-tests/ui/test-fraction231.js	1
-tests/ui/test-freshanswers231.js	1
-tests/ui/test-freshloop221.js	1
+tests/ui/test-fraction231.js	31
+tests/ui/test-freshanswers231.js	4
+tests/ui/test-freshloop221.js	6
 tests/ui/test-fuelexpr210.js	4
-tests/ui/test-fullvalue221.js	1
+tests/ui/test-fullvalue221.js	11
 tests/ui/test-fxread221.js	1
-tests/ui/test-gate231.js	1
-tests/ui/test-geoexpr.js	1
+tests/ui/test-gate231.js	5
+tests/ui/test-geoexpr.js	29
 tests/ui/test-gfx200.js	10
 tests/ui/test-gfxmore200.js	4
 tests/ui/test-giac210.js	1
 tests/ui/test-giaceverywhere210.js	9
-tests/ui/test-giaclate221.js	1
+tests/ui/test-giaclate221.js	9
 tests/ui/test-giacown221.js	6
 tests/ui/test-giacrefused221.js	4
 tests/ui/test-giacstop210.js	4
 tests/ui/test-giacstore221.js	4
 tests/ui/test-giactext221.js	20
 tests/ui/test-gllost221.js	4
-tests/ui/test-goeson230.js	1
+tests/ui/test-goeson230.js	2
 tests/ui/test-graph200.js	13
 tests/ui/test-grapharea221.js	1
 tests/ui/test-graphlow221.js	1
@@ -384,18 +387,19 @@ tests/ui/test-groupsde231.js	1
 tests/ui/test-growth221.js en	9
 tests/ui/test-growth221.js ja	9
 tests/ui/test-hexexp221.js	10
-tests/ui/test-hiddenwide231.js	1
+tests/ui/test-hiddenwide231.js	4
 tests/ui/test-histcheck231.js	1
-tests/ui/test-histcsvdates.js	1
+tests/ui/test-histcsvdates.js	4
 tests/ui/test-histcsvrefs210.js	5
 tests/ui/test-histexport220.js	6
 tests/ui/test-histgrip230.js	11
 tests/ui/test-histreview220.js	1
 tests/ui/test-histshade.js	1
+tests/ui/test-histshade.js ja	6
 tests/ui/test-histtable220.js	1
 tests/ui/test-histtablek220.js	1
 tests/ui/test-histtop.js	1
-tests/ui/test-histundo231.js	1
+tests/ui/test-histundo231.js	7
 tests/ui/test-histwalk231.js	1
 tests/ui/test-hp200k.js	1
 tests/ui/test-i1-noeffects.js	1
@@ -409,37 +413,38 @@ tests/ui/test-inch200.js	5
 tests/ui/test-input200.js	10
 tests/ui/test-inputhist220.js	1
 tests/ui/test-interiorpole210.js	5
-tests/ui/test-intervalanswer210.js	1
+tests/ui/test-intervalanswer210.js	10
 tests/ui/test-intfields210.js	1
 tests/ui/test-intwords221.js	5
-tests/ui/test-itexact232.js	1
+tests/ui/test-itexact232.js	5
 tests/ui/test-itfix200.js	7
 tests/ui/test-itlast200.js	10
 tests/ui/test-itmath200.js	6
 tests/ui/test-itshown232.js	8
-tests/ui/test-itunits231.js	1
+tests/ui/test-itunits231.js	9
 tests/ui/test-itwait221.js	4
 tests/ui/test-k8-rows.js	6
 tests/ui/test-kbinput230.js	1
-tests/ui/test-keepdef230.js	1
+tests/ui/test-keepdef230.js	6
 tests/ui/test-keepexact220.js	4
 tests/ui/test-keptapprox210.js	8
 tests/ui/test-keptgate231.js	1
-tests/ui/test-keptunit231.js	1
+tests/ui/test-keptunit231.js	4
 tests/ui/test-keptvalues230.js	9
-tests/ui/test-known230.js	1
+tests/ui/test-known230.js	9
 tests/ui/test-la200.js	9
 tests/ui/test-lang122.js	1
 tests/ui/test-langinput210.js	4
-tests/ui/test-largetouch230.js	1
-tests/ui/test-last230.js	1
-tests/ui/test-last3-231.js	1
-tests/ui/test-last8231.js	1
+tests/ui/test-largetouch230.js	19
+tests/ui/test-last230.js	8
+tests/ui/test-last3-231.js	13
+tests/ui/test-last8231.js	49
+tests/ui/test-lastmem232.js	7
 tests/ui/test-latex122.js en	10
 tests/ui/test-latex122.js ja	10
 tests/ui/test-latex200.js	4
-tests/ui/test-leftover231.js	1
-tests/ui/test-letternotice221.js	1
+tests/ui/test-leftover231.js	4
+tests/ui/test-letternotice221.js	8
 tests/ui/test-lexkinds221.js	1
 tests/ui/test-lexsup221.js	2
 tests/ui/test-limitsides210.js	5
@@ -461,21 +466,21 @@ tests/ui/test-measure200.js	7
 tests/ui/test-mem-refs221.js	3
 tests/ui/test-memkeys221.js	10
 tests/ui/test-memoundo221.js	4
-tests/ui/test-memshown221.js	1
-tests/ui/test-memwidth232.js	1
+tests/ui/test-memshown221.js	5
+tests/ui/test-memwidth232.js	5
 tests/ui/test-messages222.js	1
 tests/ui/test-mgd200.js	8
 tests/ui/test-mgmt200.js	12
 tests/ui/test-ml200.js	10
 tests/ui/test-modeslook230.js	1
 tests/ui/test-modetap230.js	1
-tests/ui/test-money148-231.js	1
+tests/ui/test-money148-231.js	5
 tests/ui/test-moneykept231.js	1
 tests/ui/test-moneytables210.js	1
-tests/ui/test-mvmarks231.js	1
+tests/ui/test-mvmarks231.js	3
 tests/ui/test-namerace231.js	1
 tests/ui/test-names220.js	1
-tests/ui/test-names230.js	1
+tests/ui/test-names230.js	5
 tests/ui/test-namewalk221.js	1
 tests/ui/test-natdef122.js en	14
 tests/ui/test-natdef122.js ja	14
@@ -522,7 +527,7 @@ tests/ui/test-prec200.js	7
 tests/ui/test-previeweq210.js	7
 tests/ui/test-priceexact210.js	6
 tests/ui/test-priceper231.js	1
-tests/ui/test-priceshown210.js	1
+tests/ui/test-priceshown210.js	9
 tests/ui/test-prob200.js	8
 tests/ui/test-prog122.js	12
 tests/ui/test-qrf220.js	6

@@ -4,11 +4,12 @@
 // Another engine: READ_ENGINE=…/libqalcengine.so. Every line: right, WRONG (another value, and no word), wrong, said (another value and a message that is more than "approximated"),
 // not worked out (the integral itself, no answer, out of time). Exit code 1: a WRONG that is not in --known (id, a tab …), or fewer asked than there are
 'use strict';
+const { inPart } = require('../../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path');
 const { Version } = require('../../reading/against-old.cjs'), { valueOf } = require('../../reading/engine.cjs');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const ROOT = argv[0] && !argv[0].startsWith('--') ? path.resolve(argv[0]) : path.join(__dirname, '../../..'), JOBS = Number(opt('jobs', 2)), [PART, OF] = opt('part', '1/1').split('/').map(Number);
-const L = fs.readFileSync(opt('file', path.join(__dirname, 'steps.jsonl')), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((q, i) => i % OF === PART - 1);
+const L = fs.readFileSync(opt('file', path.join(__dirname, 'steps.jsonl')), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((q) => inPart(JSON.stringify(q), PART, OF));
 const KNOWN = new Set(opt('known', '') ? fs.readFileSync(opt('known', ''), 'utf8').split('\n').map((l) => l.split('\t')[0]).filter((x) => /^\d+$/.test(x)) : []);
 const PLAIN = /Definite integral was approximated|limit\(\) is incomplete|Read in the order|No unknown variable|taken as the unit|read as|was read/; // (a message that says nothing against the value)
 (async () => {

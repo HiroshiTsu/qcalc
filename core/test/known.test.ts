@@ -184,3 +184,7 @@ test('KN32 now to CST: two places have it, and both ways to write it are said; b
   for (const [z, a, am, b, bm] of [['CST', 'America/Chicago', 0, 'Asia/Shanghai', 0], ['IST', 'Asia/Kolkata', 0, 'Asia/Jerusalem', 0], ['BST', 'Europe/London', 6, 'Asia/Dhaka', 0], ['PST', 'America/Los_Angeles', 0, 'Asia/Manila', 0], ['MST', 'America/Denver', 0, 'Asia/Kuala_Lumpur', 0], ['AST', 'America/Halifax', 0, 'Asia/Riyadh', 0]] as const)
     assert.equal(why('now to ' + z), 'bars ' + z + ' utc' + at(a, am) + ' utc' + at(b, bm), z);
 });
+test('KN33 the calorie of an answer with its prefix, 1 kcal_th/d, is read by the next line (2.3.2)', () => {
+  assert.equal(sent('1 kcal_th/d × 3'), '(1*kcal_th)/d*3'); assert.equal(sent('5 Mcal_IT'), '5*Mcal_IT');
+  assert.match(sent('5 xcal_th'), /^word: /); assert.match(sent('5 kcal_thx'), /^word: /);
+});

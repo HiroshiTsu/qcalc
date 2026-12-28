@@ -9,7 +9,8 @@
     "t.8-hours-at-15-an-hour.abc075": "8 ore a 15 euro l’ora",
     "t.answers-per-unit-keep-the.327110": "I risultati per unità mantengono le unità che hai scritto: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "Se un’espressione non ha un valore reale, QCalc spiega perché e suggerisce che cosa scrivere: root(−16; 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "Corretto: 12 $ ÷ 3 kg ora dà 4 $/kg; prima si moltiplicava per i kg. I risultati nella cronologia restano come sono",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Corretto: 5°30 ora dà 5,5° (nella 2.3.1 dava 150°). I risultati nella cronologia restano come sono",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Novità della 2.3.2 (manuale) ›",
     "t.also-new-in-2-3-1.2946db": "Novità anche nella 2.3.1",
     "t.1-column.47eb8c": "1 colonna: {0}",
     // 2.3.1 fix/roots-231 (D-181)

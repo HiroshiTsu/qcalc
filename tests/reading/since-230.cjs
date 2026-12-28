@@ -7,6 +7,7 @@
 //   git archive 730dbd4f app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/since-230.cjs DIR [--every N] [--from K] [--only TEXT] [--jobs 2] [--out FILE] [--show 60] [--accept]
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path'), ROOT = path.join(__dirname, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 if (!argv[0] || argv[0].startsWith('--')) { console.error('the tree of files of 2.3.0: see the head of this file'); process.exit(2); }
@@ -16,12 +17,15 @@ const lines = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n'
 const old = pages(path.resolve(argv[0])), now = pages(ROOT);
 // ---- the texts
 const all = new Map(), add = (t, comma) => { if (t && t.length < 200 && !/\n/.test(t) && (!ONLY || t.includes(ONLY))) all.set((comma ? ',' : '.') + t, { t, comma: !!comma }); };
+const FILE_ = opt('file', ''); // (these texts alone, one a line, ",", a tab: with the decimal comma; changed.cjs)
+if (FILE_) for (const t of fs.readFileSync(FILE_, 'utf8').split('\n').filter(Boolean)) add(t.replace(/^,\t/, ''), t.startsWith(',\t')); else {
 for (const q of corpus()) add(q.t, q.comma);
 for (const t of lines('people.txt')) add(t);
 for (const t of lines('people-comma.txt')) add(t, true);
 for (const a of ['ans', '#1', '5', '2.5', 'pi', 'ans²', '(#1 + 1)', 'x']) for (const b of ['%s × 2', '%s + 10%', '%s - 5%', '%s/3', '2%s', '%s%', 'sqrt(%s)', '√%s', '%s^2', '-%s', '%s + ans', '%s × #1', '%s km to m', '%s m²', 'sin(%s)', 'sin %s', 'ln %s', '%s!', '%s kg + 2 g', '(%s)(2)', '%s mod 3', '%s to hex',
   '%s where x = 2', 'max(%s, 2)', '%s min + 30 s', '1/%s', '%s°', 'abs(%s)', '%s million', '%s e', 'e^%s', '%s i', '%s inf', '%s to 1/8', '%s % of 200', '%s or 2', 'round(%s, 2)', '%s = 5', '%s cm × 2 cm', '%s h 30 min', '%s USD to EUR']) add(b.replace('%s', a));
-const T = Array.from(all.values()).filter((q, i) => i % EVERY === FROM % EVERY);
+}
+const T = Array.from(all.values()).filter((q) => eachOf((q.comma ? ',' : '.') + q.t, EVERY, FROM));
 // ---- the text for the engine, or why there is none
 let names = [];
 const read = (V, q) => {
@@ -65,7 +69,7 @@ for (const P of [now.dot, now.comma]) P.core.localwords.useWords(null);
   for (const r of rows) { const kind = /^NONE| !$/.test(r.vo) ? 'noValue' : r.no !== undefined ? 'refused' : r.vo === r.vn ? 'same' : 'value'; n[kind]++; if (kind === 'refused' || kind === 'value') out.push(Object.assign({ kind }, r)); }
   // (one line for a text, whatever the variables: its kind says enough)
   const FILE = path.join(__dirname, 'since-230.tsv'), key = (r) => (r.kind === 'value' ? 'V' : 'R') + (r.comma ? ',' : '') + '\t' + r.t, meant = new Set(fs.existsSync(FILE) ? lines('since-230.tsv') : []);
-  if (argv.includes('--accept')) { if (ONLY || EVERY > 1) throw new Error('--accept is for all texts'); fs.writeFileSync(FILE, Array.from(new Set(out.map(key))).sort().join('\n') + '\n'); }
+  if (argv.includes('--accept')) { if (ONLY || FILE_ || EVERY > 1) throw new Error('--accept is for all texts'); fs.writeFileSync(FILE, Array.from(new Set(out.map(key))).sort().join('\n') + '\n'); }
   const fresh = out.filter((r) => !meant.has(key(r)));
   if (OUT) fs.writeFileSync(OUT, out.map((r) => JSON.stringify(r)).join('\n') + '\n');
   for (const r of fresh.slice(0, SHOW)) console.log(r.kind + ' [' + r.how + ' ' + r.names.join('').slice(0, 12) + '] ' + r.t + '   2.3.0: ' + r.old + ' = ' + r.vo + '   now: ' + (r.no || r.now + ' = ' + r.vn));

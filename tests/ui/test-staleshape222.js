@@ -147,7 +147,7 @@ if (require.main !== module) return;
     const tools = await H.page.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 600)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool).filter(Boolean))); });
     await home(H.page);
     const list = screens(tools).filter((s) => !ONLY || new RegExp(ONLY).test(s.id)).filter((s) => !/^sym-practice$/.test(s.id)) // (its sign is drawn by lot)
-      .filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1); // num-ok: a part of the list
+      .filter((s, i) => !part || i % Number(part[2]) === Number(part[1]) - 1); // num-ok: a part of the list; part-ok: every part is run each time
     for (const s of list) {
       const go = async (h) => { await home(h.page); if (await s.run(h) === false) return false; await h.page.evaluate(() => document.getElementById('toast').classList.remove('show'));
         // (each from the same place: the list at its end, the panel at its top. Where a low screen was scrolled to by the screens before, a box brought into sight by its focus, is no shape: the answer of

@@ -95,10 +95,10 @@ function noArticle(t: string): string {
   t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? (sign(u) ? '' : '1') : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
   // (4 L a minute, EUR 12.5 a liter, ½ mile each hour, (2+3) kg a day too: 4 L × are × minute, without a word, WR-5)
   // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
-  return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
-    if (!u && /^\d+\/\d+$/.test(n.trim()) && / an? \S+$/i.test(all)) return all; // (1/2 an hour is half an hour, not 1/2 for each, EN-1)
-    if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
-    const fits = /^(?:[$€£¥₩₹%]|percent)$/.test(u) || (u ? !own(u) && (/^[mg]$/.test(u) || meaningOf(u).is === 'unit') : /^(?:[$€£¥₩₹]|[A-Z]{3})/.test(n) || TIMES_OF.test(w)); // (5 a day: 5/day, it was 5 ares × day; 5 a meter is the are)
+  return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string, at: number) => {
+    if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(w)) || (!u && /^(?:\d+\/\d+|[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]) +an? /.test(all)) || (!u && /^\) +an? /.test(all) && /\((?:\d+\/\d+|[¼-¾⅐-⅞])$/.test(t.slice(0, at)))) return all; // (1/2 an hour is half of one: phrases.ts)
+
+    const fits = /^(?:[$€£¥₩₹%]|percent)$/.test(u) || (u ? !own(u) && (/^[mg]$/.test(u) || (meaningOf(u).is === 'unit' && (u.length > 1 || PERIOD.test(w)))) : /^(?:[$€£¥₩₹]|[A-Z]{3})/.test(n) || TIMES_OF.test(w)); // (5 a day: 5/day, it was 5 ares × day; 5 a meter is the are)
     return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()) + 3)) : n) + (u === 'percent' ? '%' : gap + u) + '/' + w;
   });
 }
@@ -106,6 +106,7 @@ const TIMES_OF = /^(?:second|minute|hour|day|week|month|year)$/;
 // (a rem 123 is the rest of A ÷ 123, not 1 rem of radiation: it was rem(1, 123); a word that is a sign between two values takes no article)
 const sign = (w: string): boolean => INFIX_NAMES.includes(w.toLowerCase());
 const OFTEN = new RegExp('(?<![\\p{L}\\p{N}_.,]|\\d )(\\d+|' + NUMBER_WORD + ') times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![\\p{L}\\d_(])', 'giu');
+const PERIOD = /^(?:second|minute|hour|day|week|month|year)$/; // (8 h a day; 4 h a min is "to" in Spanish)
 const MONEY = /^(?:dollars?|euros?|yen|[$€£¥₩₹]|[A-Z]{3})$/;
 const EACH = /((?<![\p{L}\p{N}_.,])(?:(?:[$€£¥₩₹]|[A-Z]{3}) ?)?(?:\d+(?:[./]\d+)?|\d*[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚])|\))( (?:thousand|million|billion))?( ?)([\p{L}€$£¥₩₹%]*) +(?:an?|each|every) +([a-z]{3,})(?![\p{L}\d_(])/gu;
 const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(?:and +(?!a ))?' + NUMBER_WORD + ')*) +(?:([a-z]{3,}) +and +a +half|and +a +half +([a-z]{3,}))(?![a-z\\d(])', 'gi');
@@ -191,13 +192,16 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
     for (; w === 'and' && /^[+×]$/.test(VERBS[v][0]) && take(w); ) more += VERBS[v][0] + one(sum()); // (add 5 and 6 and 7)
     return w === 'from' || w === 'into' ? one(b) + VERBS[v][0] + one(a) : one(a) + VERBS[v][0] + one(b) + more;
   }
+  // (サイン 30 の 2 乗, ルート 16 の 半分: of the sine and the root, as サイン30の2乗 is read; with spaces it was sin(30²), BR-2)
+  let held = false;
+  function bare(): string { const was = held; held = true; const e = factor(); held = was; return e; }
   function factor(): string {
     if (take('−')) return '−' + factor();
-    if (p < l.length && /.\($/.test(l[p].v)) return l[p++].v + inner(factor()) + ')'; // (√(, sin(: in the tables)
+    if (p < l.length && /.\($/.test(l[p].v)) return after(l[p++].v + inner(bare()) + ')'); // (√(, sin(: in the tables)
     if (take('½of')) return '(1/2)×' + factor();
     const part = ({ '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' } as Record<string, string>)[take('½', '⅓', '¼')];
     if (part) return after(part);
-    if (take('(')) { const e = sum(); if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
+    if (take('(')) { const was = held; held = false; const e = sum(); held = was; if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
     const letter = kind('name') || take('π');
     if (letter) return after(letter);
     const money = kind('money');
@@ -222,7 +226,7 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
     // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %. two and a half percent, three quarters percent are read: LP-1)
     if (take('%')) { if ((/分の/.test(t) ? / |\)$/ : / /).test(e)) fail(); if (take('enoff')) return `(${factor()}−${e}%)`; return take('of') ? `${e}%×${factor()}` : after(e + '%'); }
     if (/^\(\d+\/\d+\)$/.test(e) && take('of')) return `${e}×${factor()}`; // (two thirds of 9)
-    if (!take('no')) return e;
+    if (held || !take('no')) return e;
     // (の: 5の2乗, 10の半分, 200の10%, 1000円の3割引, 100の5分の3)
     if (take('half')) return after(one(e) + '/2');
     if (take('root')) return after(`√(${inner(e)})`); // (16の平方根の2倍)
