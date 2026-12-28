@@ -31,6 +31,6 @@
 SOUDAN-231.md（12-28 17:55）に書いた。測り方は tests/perf/key-langs.cjs。
 
 ## 流した試験
-npm test、check:core・app・map・types、ratchet、typecheck、tests-run、deep232（15）、early232 の big（17）、mathdisplay210、mathlive210、latex200、latex122、textbook222、reload200：全部合格。histcheck231：@@H@@
+npm test、check:core・app・map・types、ratchet、typecheck、tests-run、deep232（15）、early232 の big（17）、mathdisplay210、mathlive210、latex200、latex122、textbook222、reload200：histcheck231：全部合格
 
 **していない**：全体試験、20 万桁の回帰（計算の部品とエンジンは変えていない）、APK、実機。
