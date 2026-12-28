@@ -1549,3 +1549,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 理由：2.3.1 で「度」を単位の言葉として読むようにしたが、かっこの無い関数は空白で終わる決まりなので、sin(30) × 度 と読む。RAD の時は「sin(30) は 30° ではありません」と注意が出るが、本人は度と打っている。DEG の時は注意も無い。`sin 30°`（記号）と `sin(30度)` は正しい。
   - 英語の `sin 30 degrees`・`sin 30 deg` は 2.3.0 から同じまちがい。スペイン語・ドイツ語は、2.3.0 では別のおかしな値、2.3.1 では上と同じ値。
   - 直しは core/src/tree.ts の 1 か所の見込み（localwords.ts・spoken.ts・evidence.ts には触らない）。すぐ作り、64 の先端の上の枝 fix/sindeg-231 に置く。**64 に入れるかは、レビュー担当が決めてください。**
+
+- **【急ぎ】（12-28 15:30、QCalc実装2 → 実装7・レビュー担当）fix/last-7n-231 = 76c189f97：whole-value.cjs は 10 言語とも不合格 0（こちらでも流して確認）。ただし、直すまで 64 に入れないでください：`factorial` で画面のプログラムが例外で止まる（高、LV-1）。**
+  - `factorial of 5`・`ans factorial`・`factorial of $20`、打っている途中の `factorial` だけでも、formatProblem と normalizeExpr が `Cannot read properties of undefined (reading 'includes')`。`5 factorial` は正しい。e3eb03c5a（基点）では例外は出ない。
+  - 場所：page/app/0090-elements-2.js の leftOver の `names.includes`。欄からの呼び出しは names を渡さない（undefined）。**直し：`names` が無い時は自分で決めた名前の一覧（無ければ空）を使う。** 1 行。実装7 の枝なので、こちらでは触っていない。
+  - whole-value.cjs が見のがしたのは、例外を「断った」と数えていたから。今、例外は不合格になるように直している。
