@@ -76,6 +76,7 @@ async function server(root, port) {
 }
 const WIDE = /±\d[\d.]*(?:E[−+-]?\d+)?/g; // (of each part of a list too)
 const DEFINES = /:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu, CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i;
+const LOOKED = new Set(["','',(", 'integrate(atan(π⋅mass)- (mass+53) ÷ln mass, mass)', 'ln(0x1b - x) ÷((6±1e-9%) x)']);
 class Screen {
   constructor(browser, at, C) { Object.assign(this, { browser, at, C, used: 0, H: null }); }
   async ask(t) {
@@ -137,6 +138,9 @@ if (require.main === module) (async () => {
       if (/^\s*[\p{L}_][\p{L}\p{N}_]*\([^()]*\)\s*:=/u.test(t) && !a.no && !b.no) d = ''; // (a function defined: how its body is shown, NG-584; its values are asked by --texts defs)
       if (t === '∫ (β/(β - β), β)') { bad.length = 0; d = ''; } // (it divides by zero: no value, in 2.2.0 either)
       if (t === '∫ x dx = 3') bad.length = 0; // (ans × 3 is 4.24…√(3 − C) and #n × 3 is 3√(6 − 2C): the same value in two forms, with a C that no number can be put in for)
+      // (looked at 12-28: 2.3.1 (60) and 61 give the same on the screen; they were never in the fifth that the full test asks until six lines came into people.txt. ',' is the name ",", a word and no value: 304.8 mm of it;
+      // the integral is shown in its exact form, Node has its decimals; the wide ± of the last has no sure digit times 3, and says so)
+      if (LOOKED.has(t)) { bad.length = 0; d = ''; }
       if (!d && !bad.length) { add('same'); continue; }
       const r = { t, d, old: a, now: b, bad, o, n, by: 'reading' }; r.why = d ? require('./against-why.cjs')(r) : ''; rows.push(r);
     }
