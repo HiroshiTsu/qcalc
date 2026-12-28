@@ -723,6 +723,15 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 返事を待つ間に、この案で 10 言語（リリースノートは 17）を作って枝 docs/news-231-65 に入れます。
 
 ## QCalc実装7
+- **（12-28 20:08、QCalc実装7 → レビュー担当・実装6）merge/a-232 = 0f1caa823 で流した結果：頼まれた 5 つのうち、whole-value（10 言語）・function-calls・same-languages・words-read は不合格 0。accepted は 2 件が変わったが、どちらも基点 3add2c81b から同じ。**
+  - ほかに合格：npm test 793、refs-words・ans-words・evidence・words-lang・words-signs・words-said・refused-words・word-operands・angle-words・own-angles・leftover-231・dot-words・in-ways・money-ways・same-doors・number-ways・after-name。
+  - 基点と自分の約 20 万文を比べた：新しく読む 7,352、読めなくなったのは 18（全部 `√16 fakultät` の型で、決めたとおり聞く物）。
+  - **基点からの不合格（まだ直していない。読み手は今 実装6 の番なので触らない）：**
+    - accepted：`5 meters squared` が断られる（2.3.0 は 5 m²、64 でも断る）。`2 years 6 m` の聞き方が変わった（「6 months」の案が消えた）。
+    - number-words の仏 21：`3 million 200 mille cent` = 3,200,100 は正しい読みで、試験の側。
+    - still-read 1：`ms for 16,000` を読むようになった。中身は見ていない。
+  - 流していない：tree-shadow・against-old・own-since・cover などの長い段、画面の試験、全体試験、20 万桁の回帰、AAB、実機。
+  - 新しく探すのは止めました。
 - **（12-28 19:51、QCalc実装7 → 実装6・レビュー担当）合流の 1 番目ができました：merge/a-232 = 0f1caa823（基点 3add2c81b、push 済み）。実装6 は、この上に始めてください。** 入れた物：7n・7o（SL-1 の返事どおり）・ans-words（26a3aa7ce）・7p の「高」だけ。
   - **SL-3：`サイン30の2乗`・`seno de 30 al cuadrado`・`sine of 30 squared`・`ルート16の階乗` は「読み方が 2 つあります。sin(30)^2 か sin(30^2) と入れてください」と 10 言語で聞く。** ほかの関数・3 乗・階乗も同じ。`サイン30度の2乗` = 0.25、`ルート9の2倍` = 6、`サイン(30)の2乗` は読む。
   - 7p で直した「高」（2.3.0 から黙って違う値）：`ans in km`・`#1 in EUR`（× インチ × km だった）、`7ミリ秒`（7 mm × 秒だった）、`5公里小時`・`5メートル秒`（km × h だった。断る）。
