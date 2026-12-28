@@ -155,7 +155,7 @@ fix/more-3g-231 は、まだ枝が無い。IN-1（`100 usd in eur`）の直し�
 
 - `check` の 113 段（npm ci と、GitHub だけの時刻の段を除く）と npm test 730：f07a88ac で不合格 0。refactor の組 120 本：前から落ちる 4 本だけ。
 - tests/reading の 77 段：f07a88ac で 76 が合格。落ちた table の組は、期待値を直した後（試験の表だけの変更）に流し直して合格。
-- 画面：algo232 7、aspercent231 21、curfind232 31、findall232（10 言語。初めの 6 言語は時間切れの前に全部合格、残りは別に流して合格）、itshown232 8、pert232 6、phrases232 3、traceipa232 6、twomeanings232 6、startsplit232 38、wordsfile232 6、emb200 12、itlast200 10、stray231 4、staleshape222（--only more）12。
+- 画面：algo232 7、aspercent231 21、curfind232 31、findall232（10 言語。3 回に分けて流し、全部合格）、itshown232 8、pert232 6、phrases232 3、traceipa232 6、twomeanings232 6、startsplit232 38、wordsfile232 6、emb200 12、itlast200 10、stray231 4、staleshape222（--only more）12。
 - staleshape222 の全部は、この機械では 260 秒で終わらず、時間切れ。合否は分からない。
 - 大きさ：core 524,245 バイト（上限 550,000）、qalc-words.js 41,489（上限 45,000）。つながり 2,436（上限 2,444）。
 - 未実施：全体試験、20 万桁、AAB、実機。
