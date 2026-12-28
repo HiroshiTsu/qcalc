@@ -69,6 +69,8 @@ tests/reading/names-target.cjs --part 1/6	265
 tests/reading/own-angles.cjs	66
 tests/reading/own-inside.cjs	234
 tests/reading/own-units.cjs	1595
+tests/reading/pm-ways.cjs --seed 1 --n 150	150
+tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1	80
 tests/reading/proved.cjs	3
 tests/reading/read-twice.cjs --n 1500	22954
 tests/reading/reading-cross.cjs --divided	1263
@@ -570,6 +572,7 @@ tests/ui/test-slidertyped221.js	1
 tests/ui/test-speak231.js	1
 tests/ui/test-splitexact210.js	7
 tests/ui/test-splitunits210.js	5
+tests/ui/test-spread232.js	10
 tests/ui/test-stalemsg210.js	1
 tests/ui/test-staleshape222.js	1
 tests/ui/test-startsplit232.js	32

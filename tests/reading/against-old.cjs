@@ -179,7 +179,9 @@ function sameValue(a, b) {
   const inside = (v) => { const h = Math.hypot(...v); return h > 1e-300 && h < 1e300; };
   if (x && y && inside(x) && inside(y)) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
   // (the number before an E is one of them too: 1E400001 and 1.00000000000000E400001 are the same)
-  const cut = (t) => plain(t).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
+  // (512±1 is 512.0±1.0, ER-3)
+  const ends = (t) => (t.includes('±') ? t.replace(/(\.\d*?)0+(?!\d)/g, '$1').replace(/\.(?!\d)/g, '') : t);
+  const cut = (t) => ends(plain(t)).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}|(?<![\d.E−-])\d+(?=E)/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
   return cut(a) === cut(b);
 }
 const sign = (t) => (/≈/.test(t) ? (/=/.test(t) ? '=≈' : '≈') : '=');

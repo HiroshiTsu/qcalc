@@ -726,6 +726,9 @@ jobs:
           r node tests/reading/same-ways.cjs --seed 1 --n 80
           r node tests/reading/same-ways.cjs --seed 2 --n 30 --comma
           r node tests/reading/same-ways.cjs --seed 3 --n 40 --tex
+          # (2.3.2, ER) a ± b at random: the value and its error by the propagation of errors, worked out by Python
+          r node tests/reading/pm-ways.cjs --seed 1 --n 150
+          r node tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1
           # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table and what people type.
           # All that the tests, the manual and the problems hold is listed by the full test (EN-against-old)
           sh tests/reading/old220.sh "$RUNNER_TEMP/old220" || bad=1

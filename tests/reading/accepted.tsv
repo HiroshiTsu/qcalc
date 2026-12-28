@@ -1024,8 +1024,8 @@
 (9) xor 10 °C	(10 °C) xor 9
 (9) xor 2 min	(2 min) xor 9
 (9) xor 2i	9 xor (2i)
-9 m ± 2	(9 m)±2
-9 m ± 2.5	(9 m)±2.5
+9 m ± 2	REFUSED 9 m ± 2 can be read in two ways: type 9 m ± 2 m or 9 m ± 2%
+9 m ± 2.5	REFUSED 9 m ± 2.5 can be read in two ways: type 9 m ± 2.5 m or 9 m ± 2.5%
 9 m ± (2)	(9 m)±2
 9 m ± 2 cm	9.000±0.020 m
 9 m ± 2 g	(9 m)±(2 g)
@@ -1038,13 +1038,13 @@
 9 m ± √2	(9 m)±1.4142135623730950488
 9 m ± π	(9 m)±3.1415926535897932385
 9 m ± 2²	(9 m)±4
-9 m ± 2e-3	(9 m)±0.002
+9 m ± 2e-3	REFUSED 9 m ± 2e-3 can be read in two ways: type 9 m ± 2e-3 m or 9 m ± 2e-3%
 9 m ± 3 in	9.000±0.076 m
 9 m ± 10 °C	(9 m + 0 °C)±(10 °C)
 9 m ± 2 min	(9 m)±(2 min)
 9 m ± 2i	(9 m)±(2i)
-9 m±2	(9 m)±2
-9 m±2.5	(9 m)±2.5
+9 m±2	REFUSED 9 m±2 can be read in two ways: type 9 m ± 2 m or 9 m ± 2%
+9 m±2.5	REFUSED 9 m±2.5 can be read in two ways: type 9 m ± 2.5 m or 9 m ± 2.5%
 9 m±(2)	(9 m)±2
 9 m±2 cm	9.000±0.020 m
 9 m±2 g	(9 m)±(2 g)
@@ -1057,7 +1057,7 @@
 9 m±√2	(9 m)±1.4142135623730950488
 9 m±π	(9 m)±3.1415926535897932385
 9 m±2²	(9 m)±4
-9 m±2e-3	(9 m)±0.002
+9 m±2e-3	REFUSED 9 m±2e-3 can be read in two ways: type 9 m ± 2e-3 m or 9 m ± 2e-3%
 9 m±3 in	9.000±0.076 m
 9 m±10 °C	(9 m + 0 °C)±(10 °C)
 9 m±2 min	(9 m)±(2 min)
@@ -1366,8 +1366,8 @@
 9 m xor 10 °C	(10 °C) xor (9 m)
 9 m xor 2 min	(9 m) xor (2 min)
 9 m xor 2i	(9 m) xor (2i)
-9 kg ± 2	(9 kg)±2
-9 kg ± 2.5	(9 kg)±2.5
+9 kg ± 2	REFUSED 9 kg ± 2 can be read in two ways: type 9 kg ± 2 kg or 9 kg ± 2%
+9 kg ± 2.5	REFUSED 9 kg ± 2.5 can be read in two ways: type 9 kg ± 2.5 kg or 9 kg ± 2.5%
 9 kg ± (2)	(9 kg)±2
 9 kg ± 2 cm	(9 kg)±(20 mm)
 9 kg ± 2 g	9.0000±0.0020 kg
@@ -1380,13 +1380,13 @@
 9 kg ± √2	(9 kg)±1.4142135623730950488
 9 kg ± π	(9 kg)±3.1415926535897932385
 9 kg ± 2²	(9 kg)±4
-9 kg ± 2e-3	(9 kg)±0.002
+9 kg ± 2e-3	REFUSED 9 kg ± 2e-3 can be read in two ways: type 9 kg ± 2e-3 kg or 9 kg ± 2e-3%
 9 kg ± 3 in	(9 kg)±(3 in)
 9 kg ± 10 °C	(9 kg + 0 °C)±(10 °C)
 9 kg ± 2 min	(9 kg)±(2 min)
 9 kg ± 2i	(9 kg)±(2i)
-9 kg±2	(9 kg)±2
-9 kg±2.5	(9 kg)±2.5
+9 kg±2	REFUSED 9 kg±2 can be read in two ways: type 9 kg ± 2 kg or 9 kg ± 2%
+9 kg±2.5	REFUSED 9 kg±2.5 can be read in two ways: type 9 kg ± 2.5 kg or 9 kg ± 2.5%
 9 kg±(2)	(9 kg)±2
 9 kg±2 cm	(9 kg)±(20 mm)
 9 kg±2 g	9.0000±0.0020 kg
@@ -1399,7 +1399,7 @@
 9 kg±√2	(9 kg)±1.4142135623730950488
 9 kg±π	(9 kg)±3.1415926535897932385
 9 kg±2²	(9 kg)±4
-9 kg±2e-3	(9 kg)±0.002
+9 kg±2e-3	REFUSED 9 kg±2e-3 can be read in two ways: type 9 kg ± 2e-3 kg or 9 kg ± 2e-3%
 9 kg±3 in	(9 kg)±(3 in)
 9 kg±10 °C	(9 kg + 0 °C)±(10 °C)
 9 kg±2 min	(9 kg)±(2 min)
@@ -4786,8 +4786,8 @@ x xor 2i	x xor (2i)
 2e3 xor 10 °C	(10 °C) xor 2000
 2e3 xor 2 min	(2 min) xor 2000
 2e3 xor 2i	2000 xor (2i)
-5 ft ± 2	(5 ft)±2
-5 ft ± 2.5	(5 ft)±2.5
+5 ft ± 2	REFUSED 5 ft ± 2 can be read in two ways: type 5 ft ± 2 ft or 5 ft ± 2%
+5 ft ± 2.5	REFUSED 5 ft ± 2.5 can be read in two ways: type 5 ft ± 2.5 ft or 5 ft ± 2.5%
 5 ft ± (2)	(5 ft)±2
 5 ft ± 2 cm	1.524±0.020 m
 5 ft ± 2 g	(5 ft)±(2 g)
@@ -4800,13 +4800,13 @@ x xor 2i	x xor (2i)
 5 ft ± √2	(5 ft)±1.4142135623730950488
 5 ft ± π	(5 ft)±3.1415926535897932385
 5 ft ± 2²	(5 ft)±4
-5 ft ± 2e-3	(5 ft)±0.002
+5 ft ± 2e-3	REFUSED 5 ft ± 2e-3 can be read in two ways: type 5 ft ± 2e-3 ft or 5 ft ± 2e-3%
 5 ft ± 3 in	5 ft + 0.0±3.0 in
 5 ft ± 10 °C	(5 ft + 0 °C)±(10 °C)
 5 ft ± 2 min	(5 ft)±(2 min)
 5 ft ± 2i	(5 ft)±(2i)
-5 ft±2	(5 ft)±2
-5 ft±2.5	(5 ft)±2.5
+5 ft±2	REFUSED 5 ft±2 can be read in two ways: type 5 ft ± 2 ft or 5 ft ± 2%
+5 ft±2.5	REFUSED 5 ft±2.5 can be read in two ways: type 5 ft ± 2.5 ft or 5 ft ± 2.5%
 5 ft±(2)	(5 ft)±2
 5 ft±2 cm	1.524±0.020 m
 5 ft±2 g	(5 ft)±(2 g)
@@ -4819,7 +4819,7 @@ x xor 2i	x xor (2i)
 5 ft±√2	(5 ft)±1.4142135623730950488
 5 ft±π	(5 ft)±3.1415926535897932385
 5 ft±2²	(5 ft)±4
-5 ft±2e-3	(5 ft)±0.002
+5 ft±2e-3	REFUSED 5 ft±2e-3 can be read in two ways: type 5 ft ± 2e-3 ft or 5 ft ± 2e-3%
 5 ft±3 in	5 ft + 0.0±3.0 in
 5 ft±10 °C	(5 ft + 0 °C)±(10 °C)
 5 ft±2 min	(5 ft)±(2 min)
@@ -5128,8 +5128,8 @@ x xor 2i	x xor (2i)
 5 ft xor 10 °C	(10 °C) xor (5 ft)
 5 ft xor 2 min	(5 ft) xor (2 min)
 5 ft xor 2i	(5 ft) xor (2i)
-20 °C ± 2	(20 °C)±2
-20 °C ± 2.5	(20 °C)±2.5
+20 °C ± 2	REFUSED 20 °C ± 2 can be read in two ways: type 20 °C ± 2 °C or 20 °C ± 2%
+20 °C ± 2.5	REFUSED 20 °C ± 2.5 can be read in two ways: type 20 °C ± 2.5 °C or 20 °C ± 2.5%
 20 °C ± (2)	(20 °C)±2
 20 °C ± 2 cm	(20 °C)±(20 mm)
 20 °C ± 2 g	(20 °C)±(2 g)
@@ -5142,13 +5142,13 @@ x xor 2i	x xor (2i)
 20 °C ± √2	(20 °C)±1.4142135623730950488
 20 °C ± π	(20 °C)±3.1415926535897932385
 20 °C ± 2²	(20 °C)±4
-20 °C ± 2e-3	(20 °C)±0.002
+20 °C ± 2e-3	REFUSED 20 °C ± 2e-3 can be read in two ways: type 20 °C ± 2e-3 °C or 20 °C ± 2e-3%
 20 °C ± 3 in	(20 °C)±(3 in)
 20 °C ± 10 °C	20±10 °C
 20 °C ± 2 min	(20 °C)±(2 min)
 20 °C ± 2i	(20 °C)±(2i)
-20 °C±2	(20 °C)±2
-20 °C±2.5	(20 °C)±2.5
+20 °C±2	REFUSED 20 °C±2 can be read in two ways: type 20 °C ± 2 °C or 20 °C ± 2%
+20 °C±2.5	REFUSED 20 °C±2.5 can be read in two ways: type 20 °C ± 2.5 °C or 20 °C ± 2.5%
 20 °C±(2)	(20 °C)±2
 20 °C±2 cm	(20 °C)±(20 mm)
 20 °C±2 g	(20 °C)±(2 g)
@@ -5161,7 +5161,7 @@ x xor 2i	x xor (2i)
 20 °C±√2	(20 °C)±1.4142135623730950488
 20 °C±π	(20 °C)±3.1415926535897932385
 20 °C±2²	(20 °C)±4
-20 °C±2e-3	(20 °C)±0.002
+20 °C±2e-3	REFUSED 20 °C±2e-3 can be read in two ways: type 20 °C ± 2e-3 °C or 20 °C ± 2e-3%
 20 °C±3 in	(20 °C)±(3 in)
 20 °C±10 °C	20±10 °C
 20 °C±2 min	(20 °C)±(2 min)
@@ -5470,8 +5470,8 @@ x xor 2i	x xor (2i)
 20 °C xor 10 °C	(20 °C) xor (10 °C)
 20 °C xor 2 min	(20 °C) xor (2 min)
 20 °C xor 2i	(20 °C) xor (2i)
-9 h ± 2	(9 h)±2
-9 h ± 2.5	(9 h)±2.5
+9 h ± 2	REFUSED 9 h ± 2 can be read in two ways: type 9 h ± 2 h or 9 h ± 2%
+9 h ± 2.5	REFUSED 9 h ± 2.5 can be read in two ways: type 9 h ± 2.5 h or 9 h ± 2.5%
 9 h ± (2)	(9 h)±2
 9 h ± 2 cm	(9 h)±(20 mm)
 9 h ± 2 g	(9 h)±(2 g)
@@ -5484,13 +5484,13 @@ x xor 2i	x xor (2i)
 9 h ± √2	(9 h)±1.4142135623730950488
 9 h ± π	(9 h)±3.1415926535897932385
 9 h ± 2²	(9 h)±4
-9 h ± 2e-3	(9 h)±0.002
+9 h ± 2e-3	REFUSED 9 h ± 2e-3 can be read in two ways: type 9 h ± 2e-3 h or 9 h ± 2e-3%
 9 h ± 3 in	(9 h)±(3 in)
 9 h ± 10 °C	(9 h + 0 °C)±(10 °C)
 9 h ± 2 min	9 h + 0.0±2.0 min
 9 h ± 2i	(9 h)±(2i)
-9 h±2	(9 h)±2
-9 h±2.5	(9 h)±2.5
+9 h±2	REFUSED 9 h±2 can be read in two ways: type 9 h ± 2 h or 9 h ± 2%
+9 h±2.5	REFUSED 9 h±2.5 can be read in two ways: type 9 h ± 2.5 h or 9 h ± 2.5%
 9 h±(2)	(9 h)±2
 9 h±2 cm	(9 h)±(20 mm)
 9 h±2 g	(9 h)±(2 g)
@@ -5503,7 +5503,7 @@ x xor 2i	x xor (2i)
 9 h±√2	(9 h)±1.4142135623730950488
 9 h±π	(9 h)±3.1415926535897932385
 9 h±2²	(9 h)±4
-9 h±2e-3	(9 h)±0.002
+9 h±2e-3	REFUSED 9 h±2e-3 can be read in two ways: type 9 h ± 2e-3 h or 9 h ± 2e-3%
 9 h±3 in	(9 h)±(3 in)
 9 h±10 °C	(9 h + 0 °C)±(10 °C)
 9 h±2 min	9 h + 0.0±2.0 min
