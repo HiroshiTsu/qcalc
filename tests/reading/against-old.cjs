@@ -317,6 +317,7 @@ const SAVED_OK = [
   [/^\(x\+1\)[²^2]+ to expand$/, 'D-184: 2.2.0 kept 1^(a·d) of the letters of expand'],
   [/^(?:2?sen(?:² ?|\s)?x|[sS]en(?:²)? 30°?|Rad|5 m en cm|multiply 3 and 4|a\.sh)$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units'],
   [/^20 °C in F$/, 'kept as 20 °C × 1 in × 1 F: 20 K × 0.0254 m × F is 0.508; 2.2.0 added 273.15 to a part of it (typed today it is 68 °F)'],
+  [/^sin 30 degrees$/, 'SD-1: the sine of 30°, 0.5; 2.2.0 took 30 radians (−0.988) times one degree'], // (2.3.1: degrees after a function without brackets is of what the function is of)
   [/^25 celsius to f$/, 'D-184: 2.2.0 kept 2.5 × 10¹⁶ f°C, a femto-degree; f°C is refused when it is typed'],
   [/^2 kasin\(x\)$/, 'D-184: 2.2.0 kept kilo-ares × sin(x); it is 2000 asin(x)'],
   [/^(?:3517 W to BTU\/h|1 L to pints)$/, 'D-184: 2.2.0 did not know the unit, and kept the letters that it had taken it apart into'],
