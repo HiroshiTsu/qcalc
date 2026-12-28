@@ -70,13 +70,19 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   return out.join('');
 }
 
+// (a letter that may be of a name with the digits after it, x1 500; not one of Japanese, Chinese or Korean, whose words stand right before a number: ルート1 500 was √(1) × 500, DW-2)
+const BEFORE = '(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
+const GROUPS = new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0]\\d{3})+(?!\\d)', 'gu'), MIXED = new RegExp(BEFORE + '\\d+[ \\u00a0]+\\d+ *[/÷] *\\d', 'u');
 /**
  * A text in the engine's form, before its words are read (racine carrée de 1 500): a number whose groups stand apart is one number, 1 500 is 1500, as the tree reads it in √1 500 (tree.ts,
- * "groups"; in a matrix a space parts two elements). '' where a number has two decimal signs, 1.500.000: no number, with a word beside it either (DW-2: √(1) × 500 and √1.5 × .000).
+ * "groups"; in a matrix a space parts two elements). '' where a number has two decimal signs, 1.500.000: no number, with a word beside it either (DW-2: √(1) × 500 and √1.5 × .000), and
+ * for 2 1/4, which is said to be typed 2 + 1/4 as it is without a word (raíz cuadrada de 2 1/4 was √(2) × 1/4, DW-4).
  */
 export function wholeNumbers(s: string): string {
   if (/\d\.\d*\.\d/.test(outsideTexts(s, ''))) return '';
-  return s.includes('[') ? s : mapOutsideTexts(s, (p) => p.replace(/(?<![\p{L}\d_#.,^])\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)/gu, (n) => n.replace(/\D/g, '')));
+  if (s.includes('[')) return s;
+  const w = mapOutsideTexts(s, (p) => p.replace(GROUPS, (n) => n.replace(/\D/g, '')));
+  return MIXED.test(outsideTexts(w, '')) ? '' : w;
 }
 
 // The names that the engine writes in an answer and that mean something else, or nothing, when they are typed: γ is typed for a letter, θ(x) for θ · x,

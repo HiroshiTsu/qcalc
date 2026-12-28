@@ -65,7 +65,7 @@ const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷
 // (add 5 and 6 was add(5) and 6, true, multiply 3 by 4 the units b · y, S-25: the verbs, and what stands between their two values; add(5, 6) is the function)
 const VERBS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({ add: ['+', 'and to'], take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] });
 const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d(])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
-const FRACTION = /^(\d+\/\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|[eE][+−-]?\d)/;
+const FRACTION = /^(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|[eE][+−-]?\d)/;
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
 
 // ---- the tokens of all of the text, null when a part of it is none; spoken: is there a word that only a voice writes (a number in words alone may be a name: ten × 2)
@@ -80,7 +80,7 @@ function tokens(t: string): readonly Tok[] | null {
     else if (next(JA_TENTHS)) { put('num', cut0((m![1] === '十' ? '10' : arabic(m![1])) + (m![2] ? arabic(m![2]) : '0'))); put('word', '%'); spoken = true; }
     else if (!/^one half/i.test(s) && next(EN_NUMBER)) { const v = enNumber(m![0]); if (!v) return null; put('num', v); worded = worded || !/^\d/.test(m![0]); spoken = spoken || /\d$/.test(m![0]); }
     // (3/4の半分, half of 3/4, 3/4の平方根: one value, as in the words of the other languages; 10/2万 is by the 20000. DW-3)
-    else if (/^\d+\/\d/.test(s) && after() !== 'num' && !/^[÷^]$/.test(typed) && next(FRACTION)) put('num', `(${m![1]})`);
+    else if (/^[\d.]+\/\d/.test(s) && after() !== 'num' && !/^[÷^]$/.test(typed) && next(FRACTION)) put('num', `(${m![1]})`);
     else if (next(JA_NUMBER)) { const v = jaNumber(m![0]); if (!v) return null; put('num', v); }
     else if (after() === 'num' && next(PARTS)) { put('word', 'part'); put('num', m![1] ? String(at(ORDINALS, m![1].toLowerCase(), 2)) : '4'); spoken = true; }
     else if (next(EN_WORD)) {

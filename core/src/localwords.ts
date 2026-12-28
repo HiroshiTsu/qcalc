@@ -59,13 +59,13 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
 }
 /** 3/4, typed without spaces, is one value for the words beside it: raíz cuadrada de 3/4, 3/4 al cuadrado, 10 entre 3/4, 3/4 Milliarden, 1/4의 절반. It was √(3)/4, 3/4², 10 ÷ 3/4, 3 ÷ 4000000000 (DW-3). Not in 1/2/3, 3/4², 1 3/4, nor 10/2만, by the 20000. */
 export function fractionAt(t: string, i: number, large: RegExp): string {
-  const m = /^\d+\/(\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±]|[eE][+−-]?\d)/.exec(t.slice(i));
+  const m = /^\d+(?:\.\d+)?\/(\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±]|[eE][+−-]?\d)/.exec(t.slice(i));
   large.lastIndex = m ? i + m[0].length - m[1]!.length : 0;
   return !m || (large.exec(t) || [''])[0].length > m[1]!.length ? '' : m[0];
 }
-// (2½ and 5±1 are one number: Quadratwurzel aus 2½ was √(2)½, sinus de 5±1 sin(5)±1; DW-3)
+// (2½ and 5±1 are one number: Quadratwurzel aus 2½ was √(2)½, sinus de 5±1 sin(5)±1; DW-3; ½ alone is one too: ½ per 3 was a third of it in Italian)
 function tokens(t: string): Tok[] | null {
-  const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
+  const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+|[¼-¾⅐-⅞])|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+|[¼-¾⅐-⅞])|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
   let sp = false;
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
@@ -213,7 +213,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (per.has(i)) out += '%';
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }
-  return told && !shut.length ? out.replace(/\(\((\d+\/\d+)\)\)/g, '($1)') : '';
+  return told && !shut.length ? out.replace(/\(\((\d[\d.]*\/\d[\d.]*)\)\)/g, '($1)') : '';
 }
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */

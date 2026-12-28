@@ -121,9 +121,14 @@ part += t.slice(k.a,k.b);
 out.push(f(part));
 return out.join('')
 }
+const BEFORE='(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
+const GROUPS=new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0]\\d{3})+(?!\\d)','gu'),MIXED=new RegExp(BEFORE + '\\d+[ \\u00a0]+\\d+ *[/÷] *\\d','u');
 function wholeNumbers(s){if(/\d\.\d*\.\d/.test(outsideTexts(s,'')))
 return '';
-return s.includes('[')? s:mapOutsideTexts(s,(p)=>p.replace(/(?<![\p{L}\d_#.,^])\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)/gu,(n)=>n.replace(/\D/g,'')))
+if(s.includes('['))
+return s;
+const w=mapOutsideTexts(s,(p)=>p.replace(GROUPS,(n)=>n.replace(/\D/g,'')));
+return MIXED.test(outsideTexts(w,''))? '':w
 }
 const ANSWER_FN={'ℑ':'im','ℜ':'re','θ':'heaviside','δ':'dirac','φ':'totient','x\u0304':'mean'};
 const ANSWER_NAME={'γ':'euler','α':'fine_structure','R_☉':'solar_radius','M_☉':'solar_mass','L_☉':'solar_luminosity'};
@@ -7313,7 +7318,7 @@ const EN_WORDS=table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|o
 'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
 const VERBS=Object.freeze({add:['+','and to'],take:['−','and'],subtract:['−','from'],multiply:['×','by and'],divide:['÷','by into']});
 const EN_WORD=new RegExp('^' + words(EN_WORDS)+ '(?![\\p{L}\\d(])','iu'),POINT_DIGIT=new RegExp('^(zero|' + ONES + ')(?![a-z])','i');
-const FRACTION=/^(\d+\/\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|[eE][+−-]?\d)/;
+const FRACTION=/^(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|[eE][+−-]?\d)/;
 const TREES=/^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
 function tokens(t){const l=[];
 let s=t.trim().replace(/\s+/g,' '),typed='',spoken=false,worded=false,said=false,m=null;
@@ -7335,7 +7340,7 @@ put('num',v);
 worded=worded||!/^\d/.test(m[0]);
 spoken=spoken||/\d$/.test(m[0])
 }
-else if(/^\d+\/\d/.test(s)&&after()!=='num'&&!/^[÷^]$/.test(typed)&&next(FRACTION))
+else if(/^[\d.]+\/\d/.test(s)&&after()!=='num'&&!/^[÷^]$/.test(typed)&&next(FRACTION))
 put('num',`(${m[1]})`);
 else if(next(JA_NUMBER)){const v=jaNumber(m[0]);
 if(!v)
@@ -7938,7 +7943,7 @@ const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛�
 const WORDS_OF=SPOKEN.map(([w,to])=>[new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])','g'),to]);
 const TENTHS=/([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g,ORDER='second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
 const ONE='((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
-function lineOfVoice(said){let s=said.toLowerCase().replace(/(?<![\w.,÷/^]|\d )(\d+\/\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|e[+−-]?\d)/g,'($1)').replace(/[\u00a0\s]+/g,' ').replace(/(\d) ?x ?(?=\d)/g,'$1×').replace(/²/g,'^2').replace(/³/g,'^3').trim();
+function lineOfVoice(said){let s=said.toLowerCase().replace(/(?<![\w.,÷/^]|\d )(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|e[+−-]?\d)/g,'($1)').replace(/[\u00a0\s]+/g,' ').replace(/(\d) ?x ?(?=\d)/g,'$1×').replace(/²/g,'^2').replace(/³/g,'^3').trim();
 const each=(r,by)=>{s=s.replace(new RegExp(r,'g'),(_,...a)=>by(...a))};
 JA_UNITS.forEach((u,w)=>{if(/[ァ-ヶ]/.test(w))
 s=s.split(w).join(' ' + u.toLowerCase()+ ' ');});
@@ -8329,11 +8334,11 @@ return(w.includes(' ')? w.split(' ').some((x)=>own(x)? x.length > 1||is[0]==='un
 }
 return null
 }
-function fractionAt(t,i,large){const m=/^\d+\/(\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±]|[eE][+−-]?\d)/.exec(t.slice(i));
+function fractionAt(t,i,large){const m=/^\d+(?:\.\d+)?\/(\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±]|[eE][+−-]?\d)/.exec(t.slice(i));
 large.lastIndex=m ? i + m[0].length - m[1].length:0;
 return !m||(large.exec(t)||[''])[0].length > m[1].length ? '':m[0]
 }
-function tokens(t){const out=[],re=glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy:/(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
+function tokens(t){const out=[],re=glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+|[¼-¾⅐-⅞])|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy:/(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+|[¼-¾⅐-⅞])|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
 let sp=false;
 for(let i=0;i < t.length;){if(/[ \u00a0]/.test(t[i])){sp=true;
 i++;
@@ -8640,7 +8645,7 @@ while(shut.length&&shut[shut.length - 1]===i){out += ')';
 shut.pop()
 }
 }
-return told&&!shut.length ? out.replace(/\(\((\d+\/\d+)\)\)/g,'($1)'):''
+return told&&!shut.length ? out.replace(/\(\((\d[\d.]*\/\d[\d.]*)\)\)/g,'($1)'):''
 }
 function toldOf(t,comma=true){const e=localExpr(t)||t;
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d' +(w==='ans' ? '[ \u00a0]+':'[ \u00a0]*')+ w + '(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma ? says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))

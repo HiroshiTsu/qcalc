@@ -2,6 +2,7 @@
 //   DW01 in de, es, it, pt-BR, id, fr with their number format: no answer while it is typed, none after =, the words say 1500 and the text stays in the field
 //   DW02 the same with 1500, and with 1.500.000 or 1.234,5 where the point is the sign of the groups: worked out
 //   DW03 1 500 with a word (racine carrée de 1 500, 1 500の平方根) is one number: 38.73, it was 500 (DW-2); 1,500,000 with one, where the sign is the comma, is refused
+//   DW04 2 1/4 with a word (raíz cuadrada de 2 1/4, ルート2 1/4) is refused with how to write it, 2 + 1/4 (it was √(2) × 1/4), and ルート1 500 is 38.73
 //   DW-- no page errors
 // Usage: node tests/ui/test-dotwords231.js <url>
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -28,6 +29,11 @@ const G = { fr: ['racine carrée de 1 500', 'racine carrée de 1,500,000'], de: 
   for (const [lang, [one, two]] of Object.entries(G)) {
     const H = await open(browser, BASE, C, { lang, numfmt: lang === 'fr' ? 'space' : lang === 'ja' ? 'dot' : 'comma', w: 411, h: 926 }), a = await H.calc(one), b = await H.calc(two);
     check('DW03', lang + ': ' + one + ' is ≈ 38.7298, ' + two + ' is refused', /38[.,]7298/.test(flat(a.result)) && !b.result && !!(b.msg || b.error), [a.result, a.msg, b.result, b.msg || b.error]);
+    await H.page.close();
+  }
+  for (const [lang, t] of [['es', 'raíz cuadrada de 2 1/4'], ['fr', 'racine carrée de 2 1/4'], ['ja', 'ルート2 1/4'], ['zh-TW', '根號2 1/4']]) {
+    const H = await open(browser, BASE, C, { lang, w: 411, h: 926 }), a = await H.calc(t), b = lang === 'ja' ? await H.calc('ルート1 500') : null;
+    check('DW04', lang + ': ' + t + ' is refused with 2 + 1/4' + (b ? ', ルート1 500 is ≈ 38.7298' : ''), !a.result && /2 \+ 1\/4/.test(a.msg || a.error || '') && (!b || /38[.,]7298/.test(flat(b.result))), [a.result, a.msg || a.error, b && b.result]);
     await H.page.close();
   }
   check('DW--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 3));

@@ -206,5 +206,6 @@ test('NG-625 a percentage that a name, #n or ans stands for: a term of a sum as 
 test('LX-H ½ is no part of a name (NG-352)', () => { assert.deepEqual(namesIn('a½ + b²'), ['a', 'b']); });
 test('LX-I a number in groups is one number before the words are read, one with two decimal signs none (DW-2)', () => {
   for (const [t, want] of [['racine carrée de 1 500', 'racine carrée de 1500'], ['1 500の平方根', '1500の平方根'], ['12\u00a0000 000.5 の半分', '12000000.5 の半分'], ['2 mil 500', '2 mil 500'], ['1 5000', '1 5000'], ['[1 500; 2 300]', '[1 500; 2 300]'], ['#3 500', '#3 500'], ['x1 500', 'x1 500'],
-    ['2^2 500', '2^2 500'], ['a "1 500" b', 'a "1 500" b'], ['√1.500.000', ''], ['1.5.3 の半分', ''], ['1.5, 2.5', '1.5, 2.5'], ['', '']]) assert.equal(wholeNumbers(t!), want, t);
+    ['2^2 500', '2^2 500'], ['a "1 500" b', 'a "1 500" b'], ['√1.500.000', ''], ['1.5.3 の半分', ''], ['1.5, 2.5', '1.5, 2.5'], ['ルート1 500', 'ルート1500'], ['7割る1 500の平方根', '7割る1500の平方根'], ['루트1 500', '루트1500'], ['é1 500', 'é1 500'],
+    ['raíz de 2 1/4', ''], ['ルート2 1/4', ''], ['3 500/2 の半分', '3500/2 の半分'], ['#2 1/4', '#2 1/4'], ['', '']]) assert.equal(wholeNumbers(t!), want, t);
 });
