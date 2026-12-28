@@ -15,9 +15,11 @@ const CASES = {
 };
 const until = async (H, f, ms) => { const t = Date.now(); for (;;) { if (await H.page.evaluate(f)) return Date.now() - t; if (Date.now() - t > ms) return NaN; await sleep(20); } };
 async function once(b, name) {
-  const out = {}, t0 = Date.now(), H = await open(b, BASE, C, { w: 411, h: 891, store: CASES[name], settings: { precision: 12 } });
+  const out = {}, H = await open(b, BASE, C, { w: 411, h: 891, store: CASES[name], settings: { precision: 12 } });
   try {
-    out.start = Date.now() - t0; await sleep(1500);
+    // the page once more, as an app started again: until something can be worked out (the engine's version is there), and until every line of the history is drawn
+    await sleep(500); const t0 = Date.now(), n = (CASES[name].history || []).length; await H.page.reload({ waitUntil: 'commit' }); await H.page.waitForFunction(() => /\d\.\d/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { polling: 15, timeout: 40000 });
+    out.start = Date.now() - t0; if (n) { await H.page.waitForFunction((k) => document.querySelectorAll('#history .h-item').length >= k, n, { polling: 15, timeout: 60000 }); out.drawn = Date.now() - t0; } await sleep(1500);
     const cdp = await H.ctx.newCDPSession(H.page); await cdp.send('HeapProfiler.collectGarbage'); out.heapKB = Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1024);
     out.key = await H.page.evaluate(async () => { const x = document.getElementById('expr'), l = []; for (const v of ['1', '12', '12+', '12+3', '12+34', '12+34×', '12+34×5']) { const t = performance.now(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); l.push(performance.now() - t); await new Promise((r) => setTimeout(r, 350)); } x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); return l.sort((a, c) => a - c)[3]; });
     if (/notes/.test(name)) {
@@ -46,7 +48,7 @@ async function once(b, name) {
   const b = await chromium.launch({ args: ['--enable-precise-memory-info'] });
   for (const name of ONLY.length ? ONLY : Object.keys(CASES)) {
     const all = []; for (let i = 0; i < RUNS; i++) try { all.push(await once(b, name)); } catch (e) { console.log(name + ': ' + String(e.message).split('\n')[0]); }
-    const mid = {}; for (const k of Object.keys(all[0] || {})) mid[k] = Math.round(all.map((x) => x[k]).sort((a, c) => a - c)[LEAST ? 0 : (all.length - 1) >> 1] * 10) / 10;
+    if (process.argv.includes('--all')) console.log(all.map((x) => [x.start, x.drawn, x.search, x.typed, x.key].map((v) => Math.round(v)).join('/')).join(' ')); const mid = {}; for (const k of Object.keys(all[0] || {})) mid[k] = Math.round(all.map((x) => x[k]).sort((a, c) => a - c)[LEAST ? 0 : (all.length - 1) >> 1] * 10) / 10;
     console.log(name.padEnd(12) + JSON.stringify(mid));
   }
   if (C.errors && C.errors.length) console.log('page errors:', C.errors.slice(0, 4)); await b.close();
