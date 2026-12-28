@@ -8327,7 +8327,7 @@ glued=new Map(t.digits.split('|').filter(Boolean).map((p)=>p.split('=')));
 const c=Array.from(glued.keys()).join('')+ '百千万億兆',small='〇一二三四五六七八九十';
 big=new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`,'uy')
 }
-const BIG=/^(?:thousand|million|billion|trillion|dozen)$/;
+const BIG=/^(?:thousand|dozen|(?:m|b|tr)illion)$/;
 const mine=(w)=>own(w)||ownFunction(w)||(w.length < 4&&w.length > 1&&Array.from(w).every((c)=>own(c)));
 const read=(w)=>meaningOf(w).is!=='unknown'||meaningOf(w,'(').is!=='unknown';
 const spelt=(w)=>w.split(' ').every((x,_,l)=>{const low=x.toLowerCase();return x===low||(x.length > 2&&(x===x.toUpperCase()||x===x[0].toUpperCase()+ low.slice(1))&&(l.length > 1||read(low)||!read(x)))});
@@ -8544,7 +8544,7 @@ return '';
 s +=(s&&(x.sp||(x.local&&x.k==='unit'&&!(p&&p.v==='/'))||(x.k==='num'&&p&&p.k==='unit'))? ' ':'')+ x.v
 }
 s=oneAmount(s);
-if(/\b(?:thousand|million|billion|trillion|dozen)\b.*\d/.test(s))
+if(/(?:thousand|illion|dozen)\b.*\d/.test(s))
 return '';
 return parse(s).k==='refused' ? '':s
 }
