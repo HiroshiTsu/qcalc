@@ -2,7 +2,7 @@
 //   node tests/perf/early-keys.cjs K N address…      K: the processor slowed K times; N: starts of each, by turns; BIG=1: 1,000 lines of history and 40 sheets of notes
 const { chromium } = require('playwright'), [K, N, ...U] = process.argv.slice(2), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LINES = Array.from({ length: process.env.BIG ? 1000 : 20 }, (_, i) => ({ expr: '√(' + (i + 2) + ')', result: String(Math.sqrt(i + 2)).slice(0, 14), n: i + 1, approx: true, base: 10, angle: 'rad', msgs: [] }));
-const NOTES = { v: 1, list: Array.from({ length: process.env.BIG ? 40 : 1 }, (_, k) => ({ id: 'm' + k, title: 'Notes ' + k, text: Array.from({ length: 200 }, (_, i) => 'x' + i + ' = ' + i + ' * 1.08 + ' + k).join('\n'), t: 1 })) };
+const NOTES = { memos: Array.from({ length: process.env.BIG ? 40 : 1 }, (_, k) => ({ id: k + 1, title: 'Notes ' + k, lines: Array.from({ length: 200 }, (_, i) => 'x' + i + ' = ' + i + ' * 1.08 + ' + k) })), cur: 1 };
 const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 (async () => {
   const b = await chromium.launch(), out = U.map(() => ({ first: [], worst: [], ready: [], answer: [], lost: 0 }));

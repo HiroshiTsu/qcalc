@@ -632,7 +632,16 @@
     return power === s ? null : readNow(power);
   }
 
-  function toTeX(text, opts) {
+  // ((2.3.2, fix/deep-232) a formula with some 40 fractions, roots or powers in one another is shown as text: each is 7 boxes in one another in KaTeX's drawing, and from about 800 the browser's layout ran out of
+  // its stack and the page was gone (3/4足す 150 times, √( 150 times; since 2.0). It is far too small to be read by then)
+  const DEEP = 300;
+  function tooDeep(tex) {
+    let d = 0;
+    for (const m of tex.matchAll(/\\(?:left|right|begin|end)(?![a-zA-Z])|\\[^]|[{}]/g)) { d += m[0] === '{' ? 7 : m[0] === '}' ? -7 : m[0] === '\\left' ? 1 : m[0] === '\\right' ? -1 : m[0] === '\\begin' ? 9 : m[0] === '\\end' ? -9 : 0; if (d > DEEP) return true; }
+    return false;
+  }
+  function toTeX(text, opts) { const r = madeTeX(text, opts); return r && tooDeep(r.tex) ? null : r; }
+  function madeTeX(text, opts) {
     if (!text || !text.trim() || text.length > 2000) return null;
     setSep(opts && opts.nf);
     UNK = !!(opts && opts.unk);

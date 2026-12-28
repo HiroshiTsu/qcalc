@@ -323,6 +323,7 @@ tests/ui/test-curfind232.js	31
 tests/ui/test-datadefs230.js	2
 tests/ui/test-dataguide210.js	7
 tests/ui/test-datetool210.js	6
+tests/ui/test-deep232.js	15
 tests/ui/test-defedit231.js	15
 tests/ui/test-defineans222.js	22
 tests/ui/test-defineletters221.js	8
@@ -334,6 +335,7 @@ tests/ui/test-degree221.js	6
 tests/ui/test-deletekey230.js	1
 tests/ui/test-detailunits232.js	4
 tests/ui/test-diafit200.js	5
+tests/ui/test-dotwords231.js	21
 tests/ui/test-dsolve221.js	1
 tests/ui/test-early232.js	70
 tests/ui/test-echo231.js	15
@@ -672,4 +674,3 @@ tests/ui/test-ways232.js	7
 tests/ui/test-wordsfile232.js	1
 tests/ui/test-wordslang231.js	1
 tests/ui/test-wordssaid221.js	1
-tests/ui/test-dotwords231.js	21

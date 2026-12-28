@@ -44,6 +44,7 @@ tests/perf/start-all.cjs	A measurement of the start, no test
 tests/perf/start-keys.js	A measurement of time, no test
 tests/perf/start-parts.cjs	A measurement of the start, no test
 tests/perf/early-keys.cjs	a measure, run by hand: how long a key pressed at once at the start takes to stand in the field
+tests/perf/key-langs.cjs	a measure, run by hand: what one key takes in the ten languages, versions by turns
 tests/perf/start-phases.cjs	Measures the phases of the start (item 46) on one computer; by hand, no pass or fail
 tests/phase2/apk.py	Looks into a built APK: by hand, and by tests/release/aab-make.sh
 tests/phase3/candidate.sh	Made the candidate of phase 3 (12-12) again; that phase is over
