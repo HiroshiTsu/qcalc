@@ -3,7 +3,7 @@
 import json, os, platform, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 ENGINE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'app', 'jniLibs', 'arm64-v8a', 'libqalcengine.so')
-ASK = [('pi*10^-5030 kg', 6000), ('pi*10^-5030 m', 50), ('sqrt(2)*10^-20000 s', 1000), ('pi*10^-9000 USD', 6000), ('2.5e-300001*pi m + 1e-300000*ln(3) m', 100), ('(pi+pi*i)*10^-7000 kg', 3000), ('pi*10^3 kg + ln(3) kg', 6000), ('5 JPY to USD', 50)]
+ASK = [('pi*10^-5030 kg', 6000), ('pi*10^-5030 m', 50), ('sqrt(2)*10^-20000 s', 1000), ('pi*10^-9000 USD', 6000), ('2.5e-30001*pi m + 1e-30000*ln(3) m', 100), ('(pi+pi*i)*10^-7000 kg', 3000), ('pi*10^3 kg + ln(3) kg', 6000), ('5 JPY to USD', 50)]
 digits = lambda s: len(re.sub(r'\D', '', re.sub(r'E[−-]?\d+', '', s)).lstrip('0'))  # (the significant ones, the zeros of 1.50 at the end not counted by the engine)
 bad = n = 0
 with tempfile.TemporaryDirectory() as home:

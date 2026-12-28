@@ -1340,19 +1340,21 @@ static string without_texts(const string &str) {
 // (2.3.1, D-197) The gray where nobody wrote of a dose: m²/s² and J/kg are its dimension, and libqalculate writes a speed squared, g·h and a heat of a mass in it, (5 m/s)² = 25 Gy. It stays where a
 // dose is typed, or is in a value that is typed (ans, a variable, a function), or is asked for (to Gy: had_to). Elsewhere it is J/kg when an energy or a power is typed, 4186 J/(kg °C) × 5 K, and
 // m²/s² when none is
-struct Typed { bool dose = false, energy = false; int seen = 0; };
+// (gy, sv: which of the two is typed. unsure: too much to look at)
+struct Typed { bool gy = false, sv = false, unsure = false, energy = false; int seen = 0; bool all() const { return unsure || (gy && sv); } bool dose() const { return unsure || gy || sv; } };
 static bool is_unit_of(const Unit *u, const char *name) {
 	Unit *v = CALCULATOR->getActiveUnit(name);
 	return v && (u == v || u->isChildOf(v));
 }
 static void look_at_unit(const Unit *u, Typed &t) {
-	if(is_unit_of(u, "Gy") || is_unit_of(u, "Sv")) t.dose = true;
+	if(is_unit_of(u, "Sv")) t.sv = true;
+	else if(is_unit_of(u, "Gy")) t.gy = true;
 	else if(is_unit_of(u, "J") || is_unit_of(u, "W")) t.energy = true;
 	else if(u->subtype() == SUBTYPE_COMPOSITE_UNIT) for(size_t i = 1; i <= ((const CompositeUnit*) u)->countUnits(); i++) look_at_unit(((const CompositeUnit*) u)->get(i), t);
 }
 static void look_at_typed(const MathStructure &m, Typed &t, int deep = 0) {
-	if(t.dose) return;
-	if(deep > 50 || ++t.seen > 20000) { t.dose = true; return; } // (too deep or too long to be sure: as libqalculate writes it)
+	if(t.all()) return;
+	if(deep > 50 || ++t.seen > 20000) { t.unsure = true; return; } // (too deep or too long to be sure: as libqalculate writes it)
 	if(m.isUnit()) look_at_unit(m.unit(), t);
 	else if(m.isVariable() && m.variable()->subtype() == SUBTYPE_KNOWN_VARIABLE) look_at_typed(((KnownVariable*) m.variable())->get(), t, deep + 1);
 	else if(m.isFunction() && m.function()->subtype() == SUBTYPE_USER_FUNCTION) {
@@ -1362,7 +1364,7 @@ static void look_at_typed(const MathStructure &m, Typed &t, int deep = 0) {
 		CALCULATOR->endTemporaryStopMessages();
 		look_at_typed(mf, t, deep + 1);
 	}
-	for(size_t i = 0; i < m.size() && !t.dose; i++) look_at_typed(m[i], t, deep);
+	for(size_t i = 0; i < m.size() && !t.all(); i++) look_at_typed(m[i], t, deep);
 }
 // (the values after where are not in what was parsed: 2x where x = 5 Gy was 10 m²/s², and ½ab² where a = 3 W 73.5 W·m²/s², typed with its values 73.5 J·W/kg. 2.3.1, D-228)
 static void look_at_where(string str, const EvaluationOptions &eo, Typed &t) {
@@ -1414,6 +1416,11 @@ static void instead_of_dose(MathStructure &m, const MathStructure &unit) {
 	}
 	for(size_t i = 0; i < m.size(); i++) { instead_of_dose(m[i], unit); m.childUpdated(i + 1); }
 }
+// (3 mSv/h × 5 h was 15 mGy: libqalculate takes the one for the other, the name is that of the typed one. 2.3.1)
+static void name_dose(MathStructure &m, const Unit *from, const Unit *to) {
+	if(m.isUnit() && m.unit() == from) m.setUnit((Unit*) to);
+	for(size_t i = 0; i < m.size(); i++) name_dose(m[i], from, to);
+}
 // to: what each value was written in, one after the other, for the exact form of the same answer (4/3 kJ/kg ≈ 1.33… kJ/kg)
 struct NoDose { vector<string> to; size_t at = 0; bool again = false; };
 static void write_no_dose(MathStructure &m, bool energy, const Unit *gy, const EvaluationOptions &eo, NoDose &d) {
@@ -1460,11 +1467,16 @@ static void write_no_dose(MathStructure &m, bool energy, const Unit *gy, const E
 static void no_dose_unasked(MathStructure &m, const MathStructure &parsed, const string &typed, const EvaluationOptions &eo, NoDose *before = NULL) {
 	if(eo.auto_post_conversion != POST_CONVERSION_OPTIMAL && eo.auto_post_conversion != POST_CONVERSION_OPTIMAL_SI) return;
 	const Unit *gy = CALCULATOR->getActiveUnit("Gy");
-	if(!gy || (!has_unit(m, gy) && !under_line(m))) return;
+	const Unit *sv = CALCULATOR->getActiveUnit("Sv");
+	if(!gy || !sv || (!has_unit(m, gy) && !has_unit(m, sv) && !under_line(m))) return;
 	Typed t;
 	look_at_typed(parsed, t);
 	look_at_where(typed, eo, t);
-	if(t.dose) return;
+	if(t.dose()) {
+		if(t.sv && !t.gy) name_dose(m, gy, sv);
+		else if(t.gy && !t.sv) name_dose(m, sv, gy);
+		return;
+	}
 	NoDose own, &d = before ? *before : own;
 	d.again = !d.to.empty();
 	d.at = 0;

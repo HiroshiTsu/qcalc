@@ -8,7 +8,7 @@ tests/engine/ans-in-itself.cjs	14
 tests/engine/builtin-names.py --names e,pi,x,i,m,s,ln,sqrt,sqrt2,undefined,Hz_to_J,c	25981
 tests/engine/cancel.py --n 200 --seed 1	181
 tests/engine/complex-forms.py --n 60 --seed 1	60
-tests/engine/dose-unasked.cjs	71
+tests/engine/dose-unasked.cjs	83
 tests/engine/engine-fixes.cjs	677
 tests/engine/error-keeps-nothing.cjs	177
 tests/engine/factorial-gcd.py --n 60 --seed 1	468
