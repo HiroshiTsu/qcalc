@@ -2,6 +2,7 @@
 # The narration of the film of 2.3.1 with one command, on the owner's computer (Fedora, RTX 4060, ~/qcalc-voice and ~/tts-qwen3 of 2.0):
 #   cd ~/qcalc-tts && git fetch --depth 1 origin store/voice-2.3.1 && git show FETCH_HEAD:store/video-2.3/voice/qwen3-2.3.1.sh | bash
 # Some languages only: … | bash -s ja,en-US        Stopped (Ctrl + C, the computer turned off): the same command goes on where it was.
+# Without a language it makes the 10 languages of Qwen3-TTS; Indonesian is made by gemini-2.3.1.sh.
 # No sudo, nothing is installed and nothing is deleted; the branch of ~/qcalc-tts stays as it is.
 set -euo pipefail
 WORK=$HOME/qcalc-voice; PY=$HOME/tts-qwen3/bin/python; TOOLS=$WORK/2.3.1/tools
