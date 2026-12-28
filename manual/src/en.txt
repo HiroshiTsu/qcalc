@@ -28,28 +28,21 @@ QCalc is a calculator where you type an expression as you would write it on pape
 :tip: Tap an answer in the history: it goes into the input field at the cursor ([Tap to insert a result](#tap-insert)).
 :mistake: The letter x is a variable, not "times". Multiply with the × key (or *).
 
-## new-2-3-2 | New in 2.3.2
-QCalc 2.3.2 reads calculations written the way you say them, keeps the units you type, and asks you in more places when an expression can mean two things.
-- **Calculations the way you say them**: hourly pay, discounts and shares (`8 hours at $15 an hour`, `20% off 100 dollars`, `$100 split 4 ways`) and numbers in words (`half a million`, `2 and a half hours to min`) are worked out ([How expressions are read](#reading)).
-- **Answers per hour, per kilogram, per 100 km**: they keep the units you typed. `6 L/100 km × 1.2` is 7.2 L/(100 km), and `100 MB / 8 s` is 12.5 MB/s.
-- **QCalc asks in more places**: `10% 200`, `5 km 300`, `2 m 30 s` and `5€50` can be read in two ways, and QCalc now shows both ways to type them. Earlier versions chose one of them without saying so.
-- **When there is no real value**: for `root(-16, 4)` a message gives the reason and what to type instead.
-- **Finding a currency**: when you type the name of a country, its currency comes first.
-- **Lines of the history in different units**: chosen lines in km, m and miles go to the statistics and the graph in one unit ([Adding up lines](#select-sum)).
-- **Answers corrected**: `5°30` is 5.5° (earlier versions gave 150°), `1 h 30'` is 1 h + 30 min (30 was read as feet), and `5 dollars 50 cents` is 5.50 dollars (the two were multiplied). Answers of earlier versions in the history stay as they are, so work out the important ones again.
-
 ## new-2-3-1 | New in 2.3.1
-QCalc 2.3.1 has more currencies, finds currencies and units by searching, and corrects some answers.
-- **Everyday words**: with QCalc in another language, the words of that language are read in calculations, as `15% of 200` and `5 inches to cm` are in English ([How expressions are read](#reading)).
-- **The fraction of a division**: `1 ÷ 3` shows 1/3 ≈ 0.333…, as `2 ÷ 6` did.
+QCalc 2.3.1 works out calculations written the way you say them, has 148 currencies, and asks which you mean when an expression can be read in two ways.
+- **Calculations the way you say them**: hourly pay, discounts and shares (`8 hours at $15 an hour`, `20% off 100 dollars`, `$100 split 4 ways`) and numbers in words (`half a million`, `2 and a half hours to min`) are worked out ([How expressions are read](#reading)).
 - **148 currencies**: 117 were added, and there are now currencies from every part of the world ([Convert units and currencies](#convert)).
 - **Currencies and units found by searching**: press the unit button of a row in the conversion and type a country, a name, a code or a sign (Peru, sol, PEN; horsepower, psi). Those you chose last come first.
-- **“in” converts**: `5 ft in cm` is 152.4 cm, as with “to”; a line under the answer says so. In other places “in” is still the inch.
+- **QCalc asks which you mean**: `6:2`, `5 km 300`, `10% 200` and `5€50` can be read in two ways, and QCalc now shows both ways to type them. Earlier versions chose one of them without saying so.
 - **Spellings and unknown words**: `100 kmh`, `5 gm` and `3 HP` are read as 100 km/h, 5 g and 3 hp; a line under the answer says so. A word that QCalc does not know now stops the calculation, and the message names it. Earlier versions multiplied its letters.
-- **QCalc asks which you mean**: for `6:2` (6:02 or 6 ÷ 2) and `9 to cm` (9 m to cm or 9 cm) it shows both ways to type it ([How expressions are read](#reading)).
-- **Answers corrected**: `0.5 °C/W + 1.2 K/W` is 1.7 K/W (earlier versions gave 274.85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)` is 2/3 (it was 0): some limits were wrong. Answers with dB are kept in the history again. Answers of earlier versions in the history stay as they are, so work out the important ones again.
+- **Answers per hour, per kilogram, per 100 km**: they keep the units you typed. `6 L/100 km × 1.2` is 7.2 L/(100 km), and `100 MB / 8 s` is 12.5 MB/s.
 - **Back to the digits**: after a key such as sin on the page [[Functions]], the keys go back to 123 by themselves, for the digits come next ([The pages of keys](#key-pages)).
+- **The fraction of a division**: `1 ÷ 3` shows 1/3 ≈ 0.333…, as `2 ÷ 6` did.
+- **When there is no real value**: for `root(-16, 4)` a message gives the reason and what to type instead.
+- **Lines of the history in different units**: chosen lines in km, m and miles go to the statistics and the graph in one unit ([Adding up lines](#select-sum)).
+- **“in” converts**: `5 ft in cm` is 152.4 cm, as with “to”; a line under the answer says so. In other places “in” is still the inch.
 - **The first screen**: after QCalc is installed, the last line of the first screen lets you choose [[Simple]], [[Scientific]] or [[Conversion]].
+- **Answers corrected**: `0.5 °C/W + 1.2 K/W` is 1.7 K/W (earlier versions gave 274.85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)` is 2/3 (it was 0): some limits were wrong. Answers with dB are kept in the history again. `5°30` is 5.5° (earlier versions gave 150°), `1 h 30'` is 1 h + 30 min (30 was read as feet), and `5 dollars 50 cents` is 5.50 dollars (the two were multiplied). Answers of earlier versions in the history stay as they are, so work out the important ones again.
 
 ## new-2-3 | New in 2.3
 In QCalc 2.3 the top left changes the screen, which leaves more room for the history. There are graphs for work and daily life, and formulas are typed with the calculator’s own keys in the graphs too.

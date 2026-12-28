@@ -2,6 +2,7 @@
 // How it is written: words-es.js. Not here: livre (500 g, a pound), milles (of the land, of the sea).
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).fr = {
   pct: '\\s+(?:en|à|comme)\\s+(?:%|pour ?cent|pourcentage)', // (1/8 … %: asked for as a per cent, more-2b)
+  pm: 'plus ou moins|plus/moins', // (±, ER-13)
   ops: 'moins=−|fois,multiplié par,multiplie par,multipliée par,multipliés par,multipliées par=×|par=each|sur,divisé par,divise par,divisée par,divisés par,divisées par=÷|de,du,des=of|en,à,vers=to|et=and|puissance,exposant,élevé à la puissance,à la puissance=^|'
     + 'combien font,combien fait,calculer,calcule,calculez=what',
   lead: 'racine carrée de,racine carree de,la racine carrée de,la racine carree de,racine de,la racine de=√(|racine cubique de,la racine cubique de=cbrt(|sinus de,le sinus de=sin(|cosinus de,le cosinus de=cos(|tangente de,la tangente de=tan(|'
