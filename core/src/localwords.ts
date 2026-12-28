@@ -140,7 +140,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (l[i + 1] && l[i + 1].v === '%' && l[i + 2] && l[i + 2].local && l[i + 2].v === 'of') return operand(i + 3, whole); // (raíz de 20% de 200 is of the 40, W-3)
     const root = l[i - 1].v[0] === '√'; // (√4! is (√4)! in signs, sin 3! the sine of 6)
     for (let n = l[i + 1]; n && !n.local; n = l[i + 1]) {
-      if (/^[°%²³]$/.test(n.v) || (n.v === '!' && !root && !n.sp) || (n.k === 'name' && !n.sp)) i++;
+      if (/^[°%²³¹⁰-⁹⁺⁻]$/.test(n.v) || /* (ln de 10⁻³ was ln(10)⁻³, 0.08; DW-7) */ (n.v === '!' && !root && !n.sp) || (n.k === 'name' && !n.sp)) i++;
       else if (n.v === '^') { const e = operand(i + 2 + (l[i + 2] && /[−-]/.test(l[i + 2].v) ? 1 : 0)); if (e < 0) return -1; i = e; } else break;
     }
     return i;

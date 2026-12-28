@@ -122,12 +122,12 @@ out.push(f(part));
 return out.join('')
 }
 const BEFORE='(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
-const GROUPS=new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0]\\d{3})+(?!\\d)','gu'),MIXED=new RegExp(BEFORE + '\\d+[ \\u00a0]+\\d+ *[/÷] *\\d','u');
+const GROUPS=new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0\\u2009\\u202f]\\d{3})+(?!\\d)','gu'),MIXED=new RegExp(BEFORE + '\\d+[ \\u00a0\\u2009\\u202f]+\\d+ *[/÷] *\\d','u'),HALF=new RegExp(BEFORE + '(\\d+)[ \\u00a0\\u2009\\u202f]+(?=[¼-¾⅐-⅞])','gu');
 function wholeNumbers(s){if(/\d\.\d*\.\d/.test(outsideTexts(s,'')))
 return '';
 if(s.includes('['))
 return s;
-const w=mapOutsideTexts(s,(p)=>p.replace(GROUPS,(n)=>n.replace(/\D/g,'')));
+const w=mapOutsideTexts(s,(p)=>p.replace(GROUPS,(n)=>n.replace(/\D/g,'')).replace(HALF,'$1'));
 return MIXED.test(outsideTexts(w,''))? '':w
 }
 const ANSWER_FN={'ℑ':'im','ℜ':'re','θ':'heaviside','δ':'dirac','φ':'totient','x\u0304':'mean'};
@@ -8438,7 +8438,7 @@ return whole||(l[i + 1].v==='deg'||BIG.test(l[i + 1].v))? i + 1:-1;
 if(l[i + 1]&&l[i + 1].v==='%'&&l[i + 2]&&l[i + 2].local&&l[i + 2].v==='of')
 return operand(i + 3,whole);
 const root=l[i - 1].v[0]==='√';
-for(let n=l[i + 1];n&&!n.local;n=l[i + 1]){if(/^[°%²³]$/.test(n.v)||(n.v==='!'&&!root&&!n.sp)||(n.k==='name'&&!n.sp))
+for(let n=l[i + 1];n&&!n.local;n=l[i + 1]){if(/^[°%²³¹⁰-⁹⁺⁻]$/.test(n.v)||(n.v==='!'&&!root&&!n.sp)||(n.k==='name'&&!n.sp))
 i++;
 else if(n.v==='^'){const e=operand(i + 2 +(l[i + 2]&&/[−-]/.test(l[i + 2].v)? 1:0));
 if(e < 0)
