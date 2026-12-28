@@ -25,12 +25,13 @@ def units(text, lang):
     return len(re.findall(r"[\w’'.]+", text.replace('-', ' '))), text
 RATE = {'ja': 5.75, 'en-US': 2.4}
 if __name__ == '__main__':
-    bad = 0
+    bad = 0; OUT = load('seconds.json') if os.path.exists(os.path.join(HERE, 'seconds.json')) else {}  # (seconds.json: for make_voice.py, which finds a line read oddly by its length)
     for lang in (sys.argv[1] if len(sys.argv) > 1 else 'ja,en-US').split(','):
         T = load('texts.json')[lang]; total = 0
         for i, (a, b) in zip(T, slots(lang, list(T))):
-            s = said(T[i], lang); n, k = units(s, lang); need = n / RATE[lang]; total += need
+            s = said(T[i], lang); n, k = units(s, lang); need = n / RATE[lang]; total += need; OUT.setdefault(lang, {})[i] = round(need, 1)
             left = re.search(r'[\d%√π]' if lang == 'ja' else r'[\d%√π×]', s); f = 'TIGHT' if need > b - a else ''; bad += bool(f) or bool(left)
             print('%s %-3s %6.1f %5.1f s, has %4.1f  %-5s %s%s' % (lang, i, a, need, b - a, f, s, '  <- a sign without a reading' if left else ''))
         print('%s: %.0f s of voice' % (lang, total))
+    json.dump(OUT, open(os.path.join(HERE, 'seconds.json'), 'w', encoding='utf-8'), indent=1)
     sys.exit(1 if bad else 0)
