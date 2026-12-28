@@ -51,14 +51,15 @@ const ways = (L, v, P) => { if (!L.length && !P.length) return [v]; const o = []
 const cross = (A, B, f) => { const s = new Set(); for (const a of A) for (const b of B) s.add(f(a, b)); return Array.from(s).slice(0, 1500); };
 function maker(W) {
   const gap = W.glued ? '' : ' ', signs = [['+', '+'], ['−', '−'], ['×', '×'], ['÷', '÷']], opWords = (o) => (W.ops.get(o) || []).concat(o === '×' ? W.ops.get('per') || [] : []);
+  const bare = (w) => w.filter((x) => !(x.split(' ')[0] in OWN)); // (5 a hora, 3 o mil: a and o are names of the user's here, and a name after a number is the name, 5a: of the articles these two are left out)
   const atom = (d) => {
     const r = rnd();
-    if (r < 0.12 && ['km', 'm', 'h'].some((x) => W.unit.get(x))) { const u = pick(Object.keys(UNIT).filter((x) => W.unit.get(x))) || 'm', n = pick([2, 3, 5, 10]); return [n + gap + pick(W.unit.get(u)), [n * UNIT[u]], [n, UNIT[u]]]; }
+    if (r < 0.12 && ['km', 'm', 'h'].some((x) => W.unit.get(x))) { const u = pick(Object.keys(UNIT).filter((x) => W.unit.get(x))) || 'm', n = pick([2, 3, 5, 10]); return [n + gap + pick(bare(W.unit.get(u))), [n * UNIT[u]], [n, UNIT[u]]]; }
     if (r < 0.2) { // (2 millones, 3 mil; 3만, 2千; 3 horas y 30 minutos)
       const big = ['thousand', 'million'].filter((x) => W.unit.get(x)), digits = (W.t && W.t.digits ? W.t.digits.split('|').map((x) => x.split('=')) : []), n = pick([2, 3, 5]), and = W.ops.get('and');
-      if (and && W.unit.get('h') && W.unit.get('min') && rnd() < 0.4) return [n + ' ' + pick(W.unit.get('h')) + ' ' + pick(and) + ' 30 ' + pick(W.unit.get('min')), [n * 3600 + 1800], null, true];
+      if (and && W.unit.get('h') && W.unit.get('min') && rnd() < 0.4) return [n + ' ' + pick(bare(W.unit.get('h'))) + ' ' + pick(and) + ' 30 ' + pick(W.unit.get('min')), [n * 3600 + 1800], null, true];
       if (digits.length) { const [w, k] = pick(digits.filter((x) => '万千百'.includes(x[1]))); return [n + w, [n * { 万: 1e4, 千: 1e3, 百: 100 }[k]]]; }
-      if (big.length) { const u = pick(big); return [n + ' ' + pick(W.unit.get(u)), [n * (u === 'million' ? 1e6 : 1e3)]]; }
+      if (big.length) { const u = pick(big); return [n + ' ' + pick(bare(W.unit.get(u))), [n * (u === 'million' ? 1e6 : 1e3)]]; }
     }
     if (r < 0.62) { const n = pick([2, 3, 4, 5, 6, 10, 16, 100, 2.5, 200]); return [String(n), [n]]; }
     if (r < 0.7) { const [n, v] = pick([['2^3', 8], ['3²', 9], ['3^2', 9], ['4!', 24], ['√(16)', 4], ['5^(2)', 25]]); return [n, [v]]; }
