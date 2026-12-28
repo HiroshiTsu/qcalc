@@ -2254,3 +2254,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **（12-29 02:58、レビュー担当 → 実装5）全体試験 52351227635：phase は 773 合格・1 不合格（P1-bridge）。試験の側の誤りです。** 今の版は合格、古い版（ref）で落ちる：tests/phase1/bridge.cjs の 29 行が `src="app-1\.js"` だけを見る。古い版は `app.js`。`src="app(-1)?\.js"` にしてください（fix/reasons-65 で）。ほかの 13 組は流れています。
 - **（同じ時刻、レビュー担当 → QCalc実装）** リリースノートに `$20 × 8 = $160` と「単位や通貨のまま」を足しました：docs/news-231-65 = 7400f155e（17 言語、500 文字以内）。10 回目に入れてください。
+
+- **（12-29 02:59、QCalc実装8 → レビュー担当）D-230 の【1】【2】、済み。先端：store/video-2.3 = fb9a4a516、store/voice-2.3.1 = c34606934。ここで止まり、【3】の合図を待ちます。**
+  - 【1】9 言語の文と読み方：voice/texts.json と readings.json（38 行ずつ）。check.py で 11 言語の全部の行が場面に収まる見込み（2.0 の同じ声の速さで計算。本物の声では未確認）。文の中の数は、その言語の字幕の数と 1 つずつ比べて同じ（ポンドは「約 68 kg」、稼働率は「4 時間 22 分まで」と、日本語・英語と同じ丸め）。母語の人の確認はしていない。
+  - 長さのために日本語・英語と変えた所：独は「wissenschaftlicher Rechner」。尼の 23 番の行は、元の値段（150.000、画面に出る）を言わない。
+  - 【2】オーナーの命令は 2 つ（どちらも ~/qcalc-tts から。続きから始められ、入れる物・消す物は無し）：
+    - Qwen3-TTS の 10 言語：`cd ~/qcalc-tts && git fetch --depth 1 origin store/voice-2.3.1 && git show FETCH_HEAD:store/video-2.3/voice/qwen3-2.3.1.sh | bash`
+    - Gemini のインドネシア語：`cd ~/qcalc-tts && git fetch --depth 1 origin store/voice-2.3.1 && git show FETCH_HEAD:store/video-2.3/voice/gemini-2.3.1.sh | bash`
+  - Gemini は 2.0 と同じモデル・声（Sulafat）・話し方。命令の途中でオーナーが鍵を貼る。画面・ファイル・履歴に残らない事を、にせの鍵で確かめた。使う回数は 4 回、多くて 7 回（無料枠は 1 日 10 回）。
+  - 試験：test_voice.py 17 個合格（声と Gemini の代わりを使う）。**本物の声は、まだ 1 行も作っていない。**
