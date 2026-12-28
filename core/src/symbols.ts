@@ -513,7 +513,8 @@ function pairings(s: string, bars: readonly Bar[], or = orRows(s, bars), under =
   }
   // ((2.2.1, NG-136 and NG-223) each closes as soon as it can: |−3|4|−5| is |−3|·4·|−5| as well as |−3·|4| − 5|, one more that opens before a − is no reason to say nothing. But
   // nobody types the absolute value of a plain number: |2|x|−1| is |2·|x| − 1|. A space or two bars together tell which it is)
-  if (bars.some((b) => b.before || b.touch)) return [first];
+  // (a space after a sign or at the beginning tells nothing: 0 + |2|3|−5|, w := |2|3|−5|)
+  if (bars.some((b) => (b.before && b.value) || b.touch)) return [first];
   const soon: boolean[] = [], number = (k: number): boolean => /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i)), none = !first.some((up, k) => !up && first[k - 1] && number(k)); // (none: no such in the first way: 3|4|5|-6| has one in both)
   let open = 0, cost = 0;
   for (let k = 0; k < n; k++) {

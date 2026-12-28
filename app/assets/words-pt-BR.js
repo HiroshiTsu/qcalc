@@ -2,6 +2,7 @@
 // How it is written: words-es.js. (bilhão is 10⁹ in Brazil)
 (window.QCALC_WORDS = window.QCALC_WORDS || {})['pt-BR'] = {
   pct: '\\s+(?:em|para|como)\\s+(?:%|por ?cento|porcentagem|percentual|percentagem)', // (1/8 … %: asked for as a per cent, more-2b)
+  pm: 'mais[ /]?menos|mais ou menos', // (±, ER-13)
   ops: 'mais=+|menos=−|vezes,multiplicado por,multiplicada por,multiplicados por,multiplicadas por=×|por=each|sobre,dividido por,dividida por,divididos por,divididas por=÷|de,do,da=of|em,para=to|e=and|elevado a,elevado à,elevada a,elevada à=^|'
     + 'quanto é,quanto e,quanto são,qual é,calcule,calcular=what',
   lead: 'raiz quadrada de,a raiz quadrada de,raiz de,a raiz de=√(|raiz cúbica de,raiz cubica de,a raiz cúbica de=cbrt(|seno de,o seno de=sin(|cosseno de,o cosseno de=cos(|tangente de,a tangente de=tan(|'

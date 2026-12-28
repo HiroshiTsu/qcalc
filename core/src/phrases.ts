@@ -4,8 +4,10 @@ import { own as given } from './symbols.ts';
 import { kindOf, localExpr } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
 import { eitherScale } from './spellings.ts';
-import { parse, UNREAD } from './tree.ts';
 import { isCode } from './unitcase.ts';
+import { parse, UNREAD } from './tree.ts';
+import { typedText } from './typed.ts';
+import { terms, tree } from './sides.ts';
 // (the names of the memo that is read, too: with x = 3 in the notes 3 x 5 ft was 15 ft, MG-3)
 let noted: readonly string[] = [];
 const own = (n: string): boolean => given(n) || noted.includes(n);
@@ -36,12 +38,12 @@ function each(amount: string, price: string, read: Read): string {
 // (half of 4 plus √(16), double 5 plus 3, 10 + 1000円から2割引: of all of it, or of the value beside the word? half of 10 plus 5 is 10, spoken.ts: a sum is asked for in brackets, DW-3)
 const summed = (v: string): boolean => { for (let was = ''; was !== v; ) { was = v; v = v.replace(/\([^()]*\)|\[[^\[\]]*\]/g, 'n'); } return /[^\s(,^×÷*\/=E+−-] ?(?:[+−-]|(?:plus|minus)(?!\p{L}))/u.test(v); };
 const change = (x: string, sign: string, by: string, read: Read): string => {
-  const v = read(x), q = / (?:to|in) (\S+)$/.exec(v), to = !!q && parse(v).k === 'to'; // (half of 3/4 cup in ml: the half of it, in ml)
-  return !v || (!to && / to /.test(v)) || summed(to ? v.slice(0, q!.index) : v) ? '' : to ? '((' + v.slice(0, q!.index) + ') ' + sign + ' ' + by + ') to ' + q![1] : '(' + v + ') ' + sign + ' ' + by;
+  const v = read(x), n = v ? tree(v) : null, to = n && n.k === 'to' ? n : null, part = to ? v.slice(to.x.a, to.x.b) : v, a = to && /°/.test(typedText(to.x)) && !/°/.test(part) ? typedText(to.x) : part; // (half of 3/4 cup in ml, twice 5 ft in cm: the half of it, in ml)
+  return !n || summed(a) ? '' : to ? '((' + a + ') ' + sign + ' ' + by + ') to ' + to.to : '(' + v + ') ' + sign + ' ' + by;
 };
 const clock = (n: string, h: string): string => (/^\d+$/.test(n) ? n + ' ' + h + ' + 30 min' : '');
 
-const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', C$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR' };
+const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', AU$: 'AUD', C$: 'CAD', CA$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR', Rs: 'INR' };
 
 // ---- amounts with a part: half a million, two and a half million, 2 million and a half (VO-9: it was 2000000.5), fifty dozen, two and three quarters
 const PART = '(?:(?:an? +|one +)(half|quarter)|three +(quarters))', SIZE = '(hundred|thousand|million|billion|trillion|dozen)', STOP = '(?![\\p{L}\\d_(])', BEGIN = '(?<![\\p{L}\\p{N}_.,]|[\\d¼-¾⅐-⅞] )';
@@ -167,6 +169,16 @@ function perUnit(n: string, u: string, m: string, amount: string | undefined, re
 }
 
 const UNIT_MONEY = '(\\d[\\d.]*|一|每|毎|매)? ?([ぁ-んァ-ヶー一-龠가-힣a-zA-Z]+?) ?(\\d[\\d.]*[万千百만천]{0,2} ?[\\p{L}¥$€₩]+?)', CJK = /[ぁ-んァ-ヶ一-龠가-힣¥]/, bare = (n: string | undefined): string => (n || '').replace(/[每毎매]/, '').replace('一', '1');
+const OFF = '(?:off(?: of)?|discount on|de descuento (?:de|en|sobre|a)|de desconto (?:em|de|sobre)|de (?:remise|réduction|rabais) sur|(?:rabatt|nachlass) auf|di sconto su)';
+/** Is a saying that comes before its amount in x: twice 3, half of 10, 20% off 100? */
+const LEADS = new RegExp('^(?:(?:twice|double|half of|(?:an? |un )?' + PCT + ' ' + OFF + '|diskon ' + PCT + ' dari) )', 'i');
+/** Such a saying is of the first term after it (DF-3), as in the other languages (la mitad de 10 - 3 is 2): twice 3 + 1 was (3 + 1) × 2 = 8, half of 10 - 3 was 3.5. One that comes after them is of all: $80 + $20 split 4 ways. */
+function byTerms(t: string, read: Read, names: readonly string[]): string {
+  const [term, sign] = terms(t);
+  if (!sign.length || !term.some((x) => LEADS.test(x))) return '';
+  const out = term.map((x, i) => { const e = (LEADS.test(x) && phraseExpr(x, read, names)) || read(x) || phraseExpr(x, read, names); return i && /[+−-]/.test(e) ? '(' + e + ')' : e; }); // (5 + 20% off 100: the per cent is of the 100)
+  return out.every((x) => x) ? out.map((x, i) => x + (sign[i] ? (/[-−m]/i.test(sign[i]!) ? ' − ' : ' + ') : '')).join('') : '';
+}
 const RULES: readonly Rule[] = [
   rule(UNIT_MONEY + '(?: ?(?:×|\\*|で|が|を|에|으로) ?(.+))?', (m, read) => (CJK.test(m[0]!) ? perUnit(bare(m[1]), m[2]!, m[3]!, m[4], read, m[0]!) : '')),
   rule('(.+?) ?[×*] ?' + UNIT_MONEY, (m, read) => (CJK.test(m[0]!) ? perUnit(bare(m[2]), m[3]!, m[4]!, m[1], read, m[0]!) : '')),
@@ -188,7 +200,7 @@ const RULES: readonly Rule[] = [
   rule(X + ' (?:less|minus|menos|moins|minus|weniger|meno|dikurangi|kurang) (?:el |un |o |os |il |les |die )?' + PCT, (m, read) => change(m[1]!, '−', m[2]!, read)),
   rule(X + ' (?:plus|más|mais|più|tambah|ditambah) (?:el |un |o |il |les |die )?(?:(?:IVA|TVA|VAT|PPN) )?' + PCT + '(?: (?:de |di |d[\'’])?(?:IVA|TVA|VAT|tax|sales tax|MwSt\\.?|Mehrwertsteuer|PPN|impuestos|imposto))?', (m, read) => change(m[1]!, '+', m[2]!, read)),
   // 20% off 100 dollars, 20% de descuento de 100 euros, diskon 20% dari 100000 rupiah
-  rule('(?:an? |un )?' + PCT + ' (?:off(?: of)?|discount on|de descuento (?:de|en|sobre|a)|de desconto (?:em|de|sobre)|de (?:remise|réduction|rabais) sur|(?:rabatt|nachlass) auf|di sconto su) ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
+  rule('(?:an? |un )?' + PCT + ' ' + OFF + ' ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
   rule('diskon ' + PCT + ' dari ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
   // el 20% de 100 euros
   rule('(?:el|un|o|os|il|les|die) ' + PCT + ' ' + X, (m, read) => read(m[1] + ' ' + m[2])),
@@ -340,7 +352,7 @@ function sayings(t: string, read: Read, names: readonly string[]): string {
 
 /** The expression of a saying, or ''. read: as the page reads a text, '' when it is refused. */
 export function phraseExpr(t: string, read: Read, names: readonly string[] = []): string {
-  if (t.length > 120 || !/[^\d\s.,+\-×÷*/^()=]/.test(t)) return '';
+  if (t.length > 120 || !/[^\d\s.,+\-×÷*/^()=]/.test(t) || /[=<>≤≥≠≈]/.test(t)) return ''; // (each side of a sign is read by itself, sides.ts: cube root of A > 7 was cbrt(A > 7))
   // (a name of the user's is no word)
   if ((t.match(/\p{L}+/gu) || []).some((w) => own(w) || names.includes(w))) return '';
   const s = t.trim().replace(/\s*[?？]$/, '').replace(/ +/g, ' '), inner = /^\((.*)\)$/.exec(s), said = amounts(s);
@@ -352,8 +364,9 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   if (e) return e;
   if (!/\d/.test(t) && !/media|meia|mezza|half|halb|double|twice|setengah|viertel|perempat|quart|cuart/i.test(t)) return '';
   // (R$ 10 a hora, Rp 5000, NT$ 200: the signs of money of more than one letter)
-  const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace('.', '')]; return c ? (n || n2) + ' ' + c : all; });
+  const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2} ?\$|\$(?:US|CA|AU|HK|NZ)|R[ps]\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])(?: ?元)?|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|\$ ?(?:US|CA|AU|HK|NZ)|R[ps])(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace(/[. ]/g, '').replace(/^(\$)(..)$/, '$2$1')]; return c ? (n || n2) + ' ' + c : all; });
   if (signed !== s) return phraseExpr(signed, read, names) || read(signed.replace(/ x (?=\d)/g, ' × '));
+  const sum = byTerms(s, read, names); if (sum) return sum;
   const few = short(s, read, names); if (few) return few;
   for (const [re, f] of RULES) { const m = re.exec(s); if (m) { const e = f(m as unknown as readonly string[], read); if (e) return e; } }
   return sayings(s, read, names);
@@ -430,3 +443,4 @@ export function pairOf(e: string, t: string, names: readonly string[] = []): str
   const a = kindOf(m[2]!), b = m[4] ? kindOf(m[4]) : '';
   return (m[4] ? a && b && ((a === '$') !== (b === '$') || ((a === 'T') !== (b === 'T') && /^(?:L3?|D)$/.test(a === 'T' ? b : a) && /\p{L}{4}|[^\x00-\x7f]{2}/u.test(t))) : a === '$' && /^\d$/.test(m[3]!)) ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' ' + m[4] : '') + UNREAD + UNREAD : '';
 }
+
