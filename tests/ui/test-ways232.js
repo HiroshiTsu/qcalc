@@ -5,7 +5,7 @@
 //   WA03 5 W/m·K stays as it was read, and a line under the answer says that it is by the m only, in the language of the page
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-ways232.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const ARGS = require('../lib/testrun.cjs'), BASE = ARGS.base(8877);
 const C = counter('WA');
 const GROUPS = [['100 USD ÷ 20 USD/h', '$100 ÷ $20/h', 'USD 100 ÷ USD 20/h', '100 dollars ÷ 20 dollars per hour', '100 dollars divided by 20 dollars an hour', '(100 USD)/20 USD/h'],
   ['100 L ÷ (4 L/min)', '100 L ÷ 4 L/min', '100L/4 L a minute', '100 L divided by 4 L per minute'], ['10 J ÷ (2 N·m)', '10 J ÷ 2 N·m', '10 J ÷ 2 N*m'], ['12 m ÷ (2 W/(m·K))', '12 m ÷ 2 W/(m·K)', '12 m ÷ 2 W/m/K'],
