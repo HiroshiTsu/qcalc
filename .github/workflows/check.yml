@@ -504,6 +504,8 @@ jobs:
           bad=0; r() { "$@" || { bad=1; echo "::error::failed: $*"; }; }
           # (IN-1) 100 usd in eur, 20 °C in F, 5 V in mV: "in" is "to" for every unit of the same kind
           r node tests/reading/in-ways.cjs
+          # (SD-1) sin 30 degrees, sin30度, sen 30 grados: the unit is of the angle, in the ten languages
+          r node tests/reading/angle-words.cjs
           # (VO-6, VO-8: $5, 5 $, 5$, 5 USD and 5 dollars are one value in any expression)
           r node tests/reading/money-ways.cjs
           r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
