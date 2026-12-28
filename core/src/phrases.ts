@@ -264,12 +264,12 @@ function english(e: string): string {
   e = e.replace(AREA, (all, sq: string | undefined, u: string) => (kindOf(u) === 'L' && !own(u) ? u + (sq ? '^2' : '^3') : all));
   const m = BOTH.exec(e); if (m) e = e.slice(0, m.index) + ' to +' + m.slice(1).find((x) => x);
   e = e.replace(TWO_WORDS, (all, w: string, u: string) => { const v = NAMED.get(w.toLowerCase() + ' ' + u.toLowerCase().replace(/s$/, '')); return v || all; });
-  // (8 ounces in ml: fluid ones; 5 newtons in pounds: of force; 5 foot pounds in joules)
+  // (8 ounces in ml: fluid ones; 5 newtons in pounds: a weight is no mass, the page says so, it was N × inch × lb; 5 foot pounds in joules)
   const c = /^(.*[^\p{L}_])(\p{L}+) (to|in|into) (\p{L}+)$/u.exec(e);
   if (c && kindOf(c[4]!) && !/fl $/.test(c[1]!)) {
     const k = kindOf(c[4]!), n = kindOf(c[2]!), lb = /^(?:lbs?|pounds?)$/;
     if (k === 'L3' && /^(?:oz|ounces?)$/.test(c[2]!)) e = c[1] + 'fl_oz ' + c[3] + ' ' + c[4];
-    else if (n === FORCE && lb.test(c[4]!)) e = c[1] + c[2] + ' to lbf'; else if (lb.test(c[2]!) && (k === FORCE || (k === 'L2 M T-2' && /(?:ft|foot|feet)[ -]$/.test(c[1]!)))) e = c[1]!.replace(/-$/, ' ') + 'lbf ' + c[3] + ' ' + c[4];
+    else if ((n === FORCE && lb.test(c[4]!)) || (k === FORCE && lb.test(c[2]!))) e = c[1] + c[2] + ' to ' + c[4]; else if (lb.test(c[2]!) && k === 'L2 M T-2' && /(?:ft|foot|feet)[ -]$/.test(c[1]!)) e = c[1]!.replace(/-$/, ' ') + 'lbf ' + c[3] + ' ' + c[4];
   }
   const h = HEAT.exec(e); if (h && h[2] !== h[3] && !own('c') && !own('f')) e = h[1] + ' °' + h[2]!.toUpperCase() + ' to °' + h[3]!.toUpperCase();
   // (3 x 4 was 12x: every x stands between two amounts, and none is a value)
