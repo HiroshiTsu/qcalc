@@ -1,6 +1,6 @@
 # app.js の部品のつながり（core/tools/parts.mjs で作った。手で直さない）
 
-2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2444**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
+2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2447**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
 名前空間 QC の script から start() に入る名前（今は 40：decAlign、decAdd、decMul、decNeg、decCmp、decDivText、decText、decIs、decWhole、clip、numberPart、engineNum、onSize、onScreen、debounce、own、quotNum、niceNumber、viridis、insertText、shownValue、kindOf、cellsOf、numberOf、numberOr、textOr、came、firstForm、lastForm、lastPlain、noted、isNote、rotAzEl、rotMul、rotAxis、rotFix、flipZ、rotQuat、quatRot、quatSlerp）は数えない。
 
 ## 部品ごと
@@ -11,7 +11,7 @@
 | 0020-helpers.js | 7〜530 | 4 | 54 | S, msgEl, panel, tapButton |
 | 0030-bridge.js | 531〜841 | 5 | 35 | tr, commaMode, trf, ansAgain, toDisplay |
 | 0040-settings.js | 842〜989 | 7 | 28 | placeNumbers, autosize, applyCompactKeys, pinch, fitMatrices, histEl, previewEl |
-| 0050-number-format.js | 990〜1297 | 6 | 42 | S, normalizeExpr, statsAmbiguous, trf, treeProblem, givenExpr |
+| 0050-number-format.js | 990〜1297 | 6 | 43 | S, normalizeExpr, statsAmbiguous, trf, treeProblem, givenExpr |
 | 0060-pro.js | 1298〜1664 | 9 | 41 | S, lastSaved, PRO_INFO, proPrompt, trf, tr, Q3, toast, DEFAULTS |
 | 0070-history.js | 1665〜1916 | 12 | 22 | Bridge, hasHistoryRoom, setAnsFromPage, ansBack, ansLater, ANS_NONE, unkeptAns, ansLaterGiven, askUsesOf, keptStillNewest |
 | 0080-elements-1.js | 1917〜3416 | 91 | 27 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
@@ -67,7 +67,7 @@
 | 0550-export.js | 37731〜38266 | 39 | 5 | commaMode, tr, history, displayResult, toDisplay, decSign, hasPro, proPrompt, openImportFile, TOOLS |
 | 0560-quick-ways-into-the.js | 38267〜38420 | 25 | 9 | tr, history, toDisplay, displayResult, tapButton, toolNorm, varPopEl, closeVarPop, closeSheet, closeHistSelect |
 | 0570-back-pause.js | 38421〜39112 | 54 | 6 | varPopEl, closeVarPop, EK, wvCancel, closeSheet, endHistEdit, closeHistSelect, closeHistSearch, closeDrawer, panelStack |
-| 0580-boot.js | 39113〜39542 | 62 | 6 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
+| 0580-boot.js | 39113〜39566 | 65 | 6 | S, tr, hasPro, openSettings, backupTip, newsCard, kept, exprEl, reviewRec, histEl |
 
 ## start() の名前を使わない名前（QC の script に先に移せるもの：1166）
 

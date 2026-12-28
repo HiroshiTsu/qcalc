@@ -1,4 +1,6 @@
 # The tests that no job of the CI runs, each with why (tests/refactor/tests-run.cjs looks that every script of tests/ is run by a job, or used by one that is, or stands here). Tab between.
+# A third and a fourth column: a short run of it, and what it must write then (tests/refactor/by-hand.cjs runs each of them in the check, so that none is broken without anyone knowing; "." is this checkout,
+# as the old version beside itself, where nothing differs; OUT a file of its own). The others are read there: the syntax, and that the files they ask for are there.
 tests/cas-rules/check.py	With run.py (the PC build of Giac)
 tests/cas-rules/run.py	Asks the PC build of Giac for the rules of cas.js: by hand when a rule is added (there is no PC build in the CI)
 tests/compat/upgrade-2.2.0/make.cjs	Made the data of 2.2.0 kept beside it, with that version; not made again
@@ -6,8 +8,8 @@ tests/compat/upgrade-2.2.1/make.cjs	Made the data of 2.2.1 kept beside it, with 
 tests/compat/upgrade-2.3.0/make.cjs	Made the data of 2.3.0 kept beside it, with that version; not made again
 tests/compat/upgrade-readings/run.cjs	2.2.0 beside this version with both engines, over an hour: by hand before a release (the data of 2.2.0, 2.2.1 and 2.3.0 are opened by test-upgrade221.js in the full test)
 tests/engine/engine-whole-words.cjs	An engine for READ_ENGINE, by hand; the page sends whole_words itself
-tests/engine/steps/steps.py	Made steps.jsonl, which steps.cjs asks the engine; not made again
-tests/engine/whole-words-speed.cjs	A measurement of time, no test
+tests/engine/steps/steps.py	Made steps.jsonl, which steps.cjs asks the engine; not made again	--n 5	"id": 5
+tests/engine/whole-words-speed.cjs	A measurement of time, no test	--n 20	"texts":[1-9]
 tests/it-review/shots.cjs	Pictures before and after, no test
 tests/it-review/shown/ask.cjs	Asks the tools of IT in the page for the fields made by the *-gen.py; by hand
 tests/it-review/shown/emb-check.py	The answers shown by embedded systems against those worked out in Python; by hand, after ask.cjs
@@ -52,20 +54,17 @@ tests/phase4/precision-page.cjs	200,000 digits on the page, for precision-page.p
 tests/phase4/precision-page.py	With precision-page.cjs
 tests/practice/check.py	With run.cjs (SymPy)
 tests/practice/run.cjs	The problems of Learn, for check.py, which needs SymPy; SymPy is on the PC of who checks, not in the CI
-tests/reading/bare-fuzz.cjs	Beside 2.2.0, what differs is read by eye
-tests/reading/curves-old.cjs	Beside an old version, what differs is read by eye
+tests/reading/bare-fuzz.cjs	Beside 2.2.0, what differs is read by eye	. --n 30	"expressions":30,.*"none":0\}$
+tests/reading/curves-old.cjs	Beside an old version, what differs is read by eye	. polar,param,implicit,three,range OUT 1,6	^range asked [1-9]\d* differ 0$
 tests/reading/fields-old.cjs	Beside an old version, what differs is read by eye
-tests/reading/fx-old.cjs	Beside an old version, what differs is read by eye
-tests/reading/meaning-one.cjs	Has one difference that waits for a decision (gm before a power: 5 gm is 5 g, 5 gm^2 is 5 g·m²; MN-1, 2.3.2); then a step of the job reading
-tests/reading/read-by-engine.cjs	Needs an engine with "read" in its answer to "uses", which the one of the app does not have yet
+tests/reading/fx-old.cjs	Beside an old version, what differs is read by eye	. tool OUT	^tool differ 0$
 tests/reading/rpn-old.cjs	Beside an old version, what differs is read by eye
-tests/reading/set-old.cjs	Beside an old version, what differs is read by eye
-tests/reading/since-230.cjs	Everything 2.3.0 answered beside this version, what differs is read by eye: by hand before a release
+tests/reading/set-old.cjs	Beside an old version, what differs is read by eye	. {"angle":"deg"} tests/reading/by-hand.txt OUT	"asked":[1-9]\d*,.*"differ":0
+tests/reading/since-230.cjs	Everything 2.3.0 answered beside this version, what differs is read by eye: by hand before a release	. --every 400 --jobs 1	"asked":[1-9]\d*,.*"new":0
 tests/reading/whole-words-twin.cjs	With whole-words.cjs
-tests/reading/whole-words.cjs	Two engines beside each other over every text, over an hour, for the decision D-189; the gate it led to is tests/engine/whole-words.cjs, a step of the job reading
-tests/reading/written-names.cjs	Has differences that wait for a decision (choose, a prefix before kgf m, Th; MN-2, 2.3.2); then a step of the job reading
+tests/reading/whole-words.cjs	Two engines beside each other over every text, over an hour, for the decision D-189; the gate it led to is tests/engine/whole-words.cjs, a step of the job reading	--texts table --part 1/400 --jobs 1	"requests":[1-9]\d*,"different":0
 tests/refactor/expr-values.py	Works out the rows that tests/ui/test-exprrows220.js writes to a file, with an engine given to it: by hand when these expressions change
-tests/refactor/i18n-ids.cjs	Compares two checkouts, before and after core/tools/i18n-ids.mjs: a tool for such a move
+tests/refactor/i18n-ids.cjs	Compares two checkouts, before and after core/tools/i18n-ids.mjs: a tool for such a move	. .	"calls":[1-9]\d*,.*"differ":0
 tests/refactor/math3d.cjs	Compares with the commit before math3d.js was made (12-12), which the shallow checkouts do not have: done then
 tests/refactor/qc-num.cjs	Compares the functions moved into qc-num.js with the commit before (12-19), not in the shallow checkout of the CI: done then, 3 passed again on 12-28
 tests/release/aab-check.py	With aab-make.sh

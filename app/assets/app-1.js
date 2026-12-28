@@ -18765,6 +18765,27 @@
     return (LANG === 'en' ? 'Same as device' : tr('t.same-as-device.13cf93', 'Same as device', '端末の設定に合わせる') + ' / Same as device') + (now[0] === '（' ? '' : ' ') + now;
   }
   function langAutoNote() { return tr('t.when-qcalc-does-not-have-the.99a33d', 'If QCalc does not have the language of the device, it is shown in English', '端末の言語に QCalc がないときは英語になります'); }
+  // ((2.3.2, LG-1) the language is about to be another one: the words of this one in the lines of the notes are written as signs, as the history keeps them (mitad de 9: (1/2)×9). They are kept as
+  // typed, and in the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
+  // A line that reads the same without the words of the language (names, English, numbers) stays as it was typed)
+  function memosInSigns() {
+    const saved = store.kept('qalc.notes', null), W = QalcCore.localwords;
+    if (!W || !(window.QCALC_WORDS || {})[LANG] || !saved || !Array.isArray(saved.memos)) return;
+    const read = (body, names) => (formatProblem(body) ? '' : normalizeExpr.typed(body, false, names)), without = (f) => { W.useWords(null); try { return f(); } finally { useWords(); } };
+    const inSigns = (text, names) => {
+      const t = String(text || ''), m = QalcCore.names.noteLine(t), body = m ? m.body : t;
+      try { const e = read(body, names); return !e || e === without(() => read(body, names)) ? text : t.slice(0, t.length - body.length) + toDisplay(e); } catch (x) { return text; }
+    };
+    let changed = false;
+    const memos = saved.memos.map((o) => {
+      const lines = Array.isArray(o.lines) ? o.lines : [], names = lines.flatMap((l) => { const m = QalcCore.names.noteLine(String(l || '')); return m ? [m.name] : []; });
+      const c = Object.assign({}, o, Array.isArray(o.lines) ? { lines: lines.map((l) => inSigns(l, names)) } : {}), T = o.table;
+      if (T && Array.isArray(T.cols) && Array.isArray(T.rows)) { const N = T.cols.map((x) => String(x.n)); c.table = Object.assign({}, T, { cols: T.cols.map((x) => Object.assign({}, x, { f: x.f ? inSigns(x.f, N) : x.f })), rows: T.rows.map((r) => (Array.isArray(r) ? r.map((v) => inSigns(v, N)) : r)) }); }
+      if (JSON.stringify(c) !== JSON.stringify(o)) changed = true;
+      return c;
+    });
+    if (changed) store.persist('qalc.notes', Object.assign({}, saved, { memos }));
+  }
   function setLanguage(lang) {
     if (lang === 'auto') {
       // no language of one's own: qalc.lang and qalc.langsys go, and on Android 13 and later the
@@ -18777,6 +18798,7 @@
       saveSettings();
       if (LANG_AUTO && now === LANG) return;
       window.qalcPause(); // the history and the expression being typed
+      memosInSigns();
       location.reload();
       return;
     }
@@ -18788,6 +18810,7 @@
     saveSettings();
     if (lang === LANG && !LANG_AUTO) return; // (from "Same as device" to the same language: loaded again, now kept)
     window.qalcPause(); // the history and the expression being typed
+    memosInSigns();
     location.reload();
   }
   // The app's language changed outside the page (in the system settings, for the device or for
@@ -18812,6 +18835,7 @@
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
+    memosInSigns();
     location.reload();
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app

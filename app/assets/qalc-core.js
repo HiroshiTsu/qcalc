@@ -627,7 +627,7 @@ const DEGREES=/^(?:°|[Dd]eg(?:rees?)?)[ \u00a0\u202f\u2009]*(?:([CF])|([Cc])(?:
 function degreesIn(t){const m=DEGREES.exec(t);
 return m&&{n:m[0].length,unit:'°'+(m[1]||m[2]||m[3]).toUpperCase(),alone:m[1]||''}}
 const NUMBERS=/^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
-const PAIRS=/^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm)$/;
+const PAIRS=/^(?!Th$)(?:(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|gf|dyn)|kgf)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm)$/;
 const isAlgebra=(w,mine=given)=>{const l=Array.from(w.replace(/\d/g,'')),o=l.filter((c)=>!/[xyz]/.test(c)&&!mine(c));return!o.length||(!/^[fpt]ax$/.test(w)&&(o.length<l.length&&l.length<6&&(o.length===1||(o.length===2&&!/[eiou]/.test(o.join(''))))))};
 const isPairWord=(w)=>PAIRS.test(w);
 const BYTES=/^(?:(?:da|[kMGhdcmunpfµμ])l|[kMGTP]o|[muµμ]R|[kMGT]?bps|[KMGTPEZYRQ]i(?:[ABCFHJKLNSTVW]|o|b|bits?|[Bb]ytes?))$/;

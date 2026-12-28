@@ -64,6 +64,7 @@ tests/reading/gate-exit.cjs	4
 tests/reading/gate-quantity.cjs --every 97	298
 tests/reading/leftover-231.cjs	95
 tests/reading/manual-answers.cjs	261
+tests/reading/meaning-one.cjs	6000
 tests/reading/money-ways.cjs	9691
 tests/reading/names-put.cjs	74
 tests/reading/names-target.cjs --part 1/6	265
@@ -73,6 +74,8 @@ tests/reading/own-units.cjs	1595
 tests/reading/pm-ways.cjs --seed 1 --n 150	150
 tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1	80
 tests/reading/proved.cjs	3
+tests/reading/read-by-engine.cjs --texts accepted	2
+tests/reading/read-by-engine.cjs --texts names	2
 tests/reading/read-twice.cjs --n 1500	22954
 tests/reading/reading-cross.cjs --divided	1263
 tests/reading/reading-cross.cjs --n 1500 --seed 1	1350
@@ -120,6 +123,7 @@ tests/reading/words-known.cjs	4
 tests/reading/words-lang.cjs	190929
 tests/reading/words-said.cjs	16
 tests/reading/words-signs.cjs --n 8000	56394
+tests/reading/written-names.cjs --every 7	2
 tests/refactor/address-forms.cjs .	22973
 tests/refactor/answer-names-221.cjs	2
 tests/refactor/async-lanes.cjs	5
@@ -131,6 +135,7 @@ tests/refactor/build-app-guard.mjs .	7
 tests/refactor/build-core-guard.mjs .	12
 tests/refactor/build-lists-231.cjs	4
 tests/refactor/busy-let-go-221.cjs	4
+tests/refactor/by-hand.cjs	100
 tests/refactor/cad-cylinder-221.cjs	6
 tests/refactor/cad-section-221.cjs	3
 tests/refactor/chatgpt-review-221.mjs	37
@@ -467,6 +472,7 @@ tests/ui/test-mathlive210.js	18
 tests/ui/test-measure200.js	7
 tests/ui/test-mem-refs221.js	3
 tests/ui/test-memkeys221.js	10
+tests/ui/test-memolang232.js	14
 tests/ui/test-memoundo221.js	4
 tests/ui/test-memshown221.js	5
 tests/ui/test-memwidth232.js	5
