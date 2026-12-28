@@ -1390,9 +1390,29 @@ static bool under_line(const MathStructure &m) { // (a gray or a sievert with a 
 	for(size_t i = 0; i < m.size(); i++) if(under_line(m[i])) return true;
 	return false;
 }
-static void no_more_prefixes(MathStructure &m) { // (0.102 s²/m, not 102 s²/km)
+static void no_more_prefixes(MathStructure &m) { // (0.102 s²/m, not 102 s²/km; the mass in kg)
+	if(m.isMultiplication()) for(size_t i = 0; i < m.size(); i++) {
+		MathStructure &u = m[i].isPower() ? m[i][0] : m[i];
+		if(!u.isUnit() || u.prefix() || u.unit()->referenceName() != "g" || (m[i].isPower() && !m[i][1].isInteger())) continue;
+		Number by(1, 1000);
+		if(m[i].isPower() && !by.raise(m[i][1].number())) continue;
+		u.setPrefix(CALCULATOR->getExactDecimalPrefix(3));
+		if(m[0].isNumber()) m[0].number() *= by;
+		else m.insertChild(by, 1);
+	}
 	if(m.isUnit() && !m.prefix()) m.setPrefix(CALCULATOR->getDecimalNullPrefix());
 	for(size_t i = 0; i < m.size(); i++) no_more_prefixes(m[i]);
+}
+static void instead_of_dose(MathStructure &m, const MathStructure &unit) {
+	if(m.isUnit()) {
+		if(m.unit() != CALCULATOR->getActiveUnit("Gy") && m.unit() != CALCULATOR->getActiveUnit("Sv")) return;
+		const Prefix *p = m.prefix();
+		const Number by = p && p->type() == PREFIX_DECIMAL ? ((const DecimalPrefix*) p)->value() : Number(1, 1);
+		m = unit;
+		if(!by.isOne()) m *= by;
+		return;
+	}
+	for(size_t i = 0; i < m.size(); i++) { instead_of_dose(m[i], unit); m.childUpdated(i + 1); }
 }
 // to: what each value was written in, one after the other, for the exact form of the same answer (4/3 kJ/kg ≈ 1.33… kJ/kg)
 struct NoDose { vector<string> to; size_t at = 0; bool again = false; };
@@ -1403,9 +1423,17 @@ static void write_no_dose(MathStructure &m, bool energy, const Unit *gy, const E
 		return;
 	}
 	if(under_line(m)) {
-		// (a gray or a sievert to divide by: 1/(9.8 m/s²) was 102 mm/Sv. 2.3.1, D-228)
-		MathStructure mc = energy ? CALCULATOR->convert(m, "kg/J", eo) : CALCULATOR->convertToBaseUnits(m, eo);
-		if(energy && (has_unit(mc, gy) || under_line(mc))) mc = CALCULATOR->convertToBaseUnits(m, eo);
+		// (a gray or a sievert to divide by: 1/(9.8 m/s²) was 102 mm/Sv. In its place kg/J, or m²/s²; the other units stay as they are. 2.3.1, D-228)
+		MathStructure mc = energy ? CALCULATOR->convert(m, "kg/J", eo) : m;
+		if(!energy || has_unit(mc, gy) || under_line(mc)) {
+			MathStructure mu;
+			CALCULATOR->parse(&mu, "m^2/s^2", eo.parse_options);
+			mc = m;
+			instead_of_dose(mc, mu);
+			EvaluationOptions eo2 = eo;
+			eo2.auto_post_conversion = POST_CONVERSION_NONE;
+			mc.eval(eo2);
+		}
 		if(!mc.isAborted() && !CALCULATOR->aborted() && !has_unit(mc, gy) && !under_line(mc)) { m = mc; no_more_prefixes(m); }
 		return;
 	}
