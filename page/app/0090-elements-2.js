@@ -78,7 +78,8 @@
     if (!x && one === w && (e ? typeof passed !== 'string' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
     return one === (x || w) ? x : one; // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
   }
-  const stopped = (w) => w.replace(/\p{L}+(?=\P{L}*$)/u, '$&' + QalcCore.localwords.UNREAD);
+  // (the word alone where a bracket is next to it: addʼ(5)(2) is a call, which the engine works out without the name: 0, AD-1)
+  const stopped = (w) => { const m = /\p{L}+(?=\P{L}*$)/u.exec(w), k = m ? m.index + m[0].length : 0; return !m ? w : w.slice(k).trim()[0] === '(' ? m[0] + QalcCore.localwords.UNREAD : w.slice(0, k) + QalcCore.localwords.UNREAD + w.slice(k); };
   // (what an English word takes is the whole value beside it, or the text is not read: 2π squared was 2 × π², 2 to the power of 10^-3 (2^10)^-3, 9% percent a remainder. 5 km squared and 3^2 factorial are read)
   function partOnly(w) {
     const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
@@ -90,11 +91,11 @@
       if (kind === 'per cent' && !/^(?:\d[\d.,\s]*|\([^()]*\)|ans|#\d+)?$/.test(v)) return true;
       if (kind === 'factorial' && (/\dx$|thousand|million|billion/i.test(v) || !/^(?:[\p{L}\d.,\s#]*(?:(?:\^\d+|[²³])$)?|\([^()]*\))$/u.test(v))) return true;
     }
-    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /\b(?:times|add)\b.*(?:±|\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
+    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /\b(?:times|add)\b(?! ?\().*(?:±|\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
   }
   // (no reader has the text, and the engine would leave a word out or take it for another: |7| factorial was 7, 5 EUR per cent per a cent, 20% da 1:30 of decares, 3/4% acres a remainder)
   function leftOver(w, names) {
-    const m = /\b(factorial|cube|per cent)(?=\s*(?:$|[-+−×÷*/=,)]|of\b))/i.exec(w) || /% ?(da) /.exec(w) || /(?:[\d.,][/:]\d+ ?%|[€$£¥][\d.,]+\/\d+) ?(?!(?:and|per|minus|plus|times|von|dari)\b)(\p{L}{3,})/u.exec(w);
+    const m = /(?:\b(factorial|per cent)|(?<=[\p{L}\d)\]!%°²³] *)\bcube)(?=\s*(?:$|[-+−×÷*/=,)]|of\b))/iu.exec(w) || /% ?(da) /.exec(w) || /(?:[\d.,][/:]\d+ ?%|[€$£¥][\d.,]+\/\d+) ?(?!(?:and|per|minus|plus|times|von|dari)\b)(\p{L}{3,})/u.exec(w);
     return !!m && !(names || []).includes(m[1]);
   }
   function normalizeField() {
