@@ -134,7 +134,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
   }
   function fac(): string {
     if (take('−')) return '−' + fac();
-    if (p < l.length && /.\($/.test(l[p].v)) return l[p++].v + inner(fac()) + ')'; // (√(, sin(: in the tables)
+    if (p < l.length && /.\($/.test(l[p].v)) { const f = l[p++].v, e = inner(fac()); if (/^[sct]/.test(f) && /°\)\^\d+$/.test(e)) fail(); return f + e + ')'; } // (√(, sin(: in the tables; サイン30度の2乗 is no sine of (30°)², localwords.ts)
     if (take('½of')) return '(1/2)×' + fac();
     const part = ({ '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' } as Record<string, string>)[take('½', '⅓', '¼')];
     if (part) return after(part);
@@ -152,8 +152,10 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
       e += kind('money');
     }
     e = after(e);
-    return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? (l.some((x) => x.v === 'no') ? fail() : e + fac()) : e; // (2 pi; 2(3+4)の2乗 is of the 14: localwords.ts)
+    return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? e + side() : e; // (2 pi)
   }
+  // (2(3+4)の2乗, 2πの半分 are of the whole of it: localwords.ts; in 三分の二の3乗 + 2π no の is of the 2π)
+  function side(): string { const q = p, e = fac(); return l.slice(q, p).some((x) => x.v === 'no') ? fail() : e; }
   function after(e: string): string {
     if (take('²')) return after(one(e) + '^2');
     if (take('³')) return after(one(e) + '^3');

@@ -141,8 +141,8 @@ function endOf(l: readonly Tok[], i: number): number {
   return j;
 }
 const on = (z: Tok | undefined): boolean => !!z && !z.local && z.k === 'sign' && !/^[-+−×÷*·(),;=<>]$/.test(z.v) && !(z.v === '/' && z.sp);
-const part = (z: Tok | undefined): boolean => !!z && z.k === 'num' && z.v[0] === '(' && z.v.includes('/');
-const torn = (l: readonly Tok[]): boolean => l.some((z, k) => part(z) && ((k > 0 && l[k - 1]!.v !== '(') || (!!l[k + 1] && l[k + 1]!.k !== 'unit' && !/^[%)]$/.test(l[k + 1]!.v)))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs)
+const beside = (z: Tok | undefined, own: string, word: string): boolean => !z || own.includes(z.v) || (z.local ? word.includes(z.k) : SIGNS.test(z.v)); // (what may stand next to a 3/4: it is a value of its own there)
+const torn = (l: readonly Tok[]): boolean => l.some((z, k) => z.k === 'num' && /^\(.*\//.test(z.v) && !(beside(l[k - 1], '(-+−×*·,;', 'op lead') && (beside(l[k + 1], ')-+−×÷*·,;%', 'op post') || l[k + 1]!.k === 'unit'))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs; (1/2 menos 12) al cuadrado is)
 /** What stands before a unit or a percent in words is one value for it: 5±1 por ciento, 7% metro (rem(7, m)), 2 mil 500 metros. */
 function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
   const out: Tok[] = [];
@@ -151,7 +151,7 @@ function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | 
     d += z.v === '(' ? 1 : z.v === ')' ? -1 : 0;
     const q = out.slice(from), x = q[0], here = !d && z.local && (z.v === '%' || real(z));
     if (here && z.v === '%' && out.some(amount)) return null; // (60 km/h por ciento)
-    if (here && q.length && !((x!.k === 'name' && !!q[1] && q[1].k === 'num') || q[q.length - 1]!.v === '/' || (q.length === 1 && x!.k !== 'num') || (/^[\d.]+$|^\(/.test(x!.v) && (q.length === 1 || (q.length === 2 && BIG.test(q[1]!.v)) || (x!.v === '(' && shutOf(q, 0) === q.length - 1))) || (z.k === 'unit' && q.some(amount)))) {
+    if (here && q.length && !((x!.k === 'name' && !!q[1] && q[1].k === 'num') || q[q.length - 1]!.v === '/' || (q.length === 1 && x!.k !== 'num') || (z.v === 'deg' && (q.length > 1 && calls(q[q.length - 2]!) || q.some((y) => /^[a-z]+\d+$/i.test(y.v)))) /* (100 tan30度: the tree has it as tan 30 deg) */ || (/^[\d.]+$|^\(/.test(x!.v) && (q.length === 1 || (q.length === 2 && BIG.test(q[1]!.v)) || (x!.v === '(' && shutOf(q, 0) === q.length - 1))) || (z.k === 'unit' && q.some(amount)))) {
       const v = one1(q, read); if (!v) return null;
       out.splice(from, q.length, { k: 'num', v: boxed(v), sp: x!.sp });
     }
@@ -179,8 +179,8 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num') && (zeros(last) || !one1(run, read))) return null; // (3 millones 200 mil billones; 7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8)
     // (12 horas 3 ½ minutos: the tree adds whole numbers and decimals side by side, 5 pies 6 pulgadas, and multiplies a fraction: s², DW-5)
     if (run.some((z, k) => { const y = run[k + 2], u = run[k + 1], v = run[k + 3]; return !!v && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && /[¼-¾⅐-⅞/]/.test(z.v + y!.v); })) return null;
-    // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 60 km/2 horas are as in signs)
-    const free = one && !pre && !after;
+    // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 2 horas 30 minutos/2, 60 km/2 horas are as in signs; mitad de 10 metros/2 and 15% de 100 euros/3 are the same either way)
+    const free = !after && (!pre || /^of$|×$/.test(pre.v)) && /^(?:nb?u)+$/.test(run.map((z) => (z.k === 'num' && /^[\d.]+$/.test(z.v) ? 'n' : BIG.test(z.v) ? 'b' : real(z) ? 'u' : 'x')).join(''));
     if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && real(out[out.length - 2]))) || (after && p && p.v === 'and'))) return null;
     if (keep) {
       if (run.length < typed.length || f < 0) { if (f >= 0) return null; out.push(...run); i = e; } else for (const stop = i + f + 1; i < stop; ) out.push(l[i++]!);

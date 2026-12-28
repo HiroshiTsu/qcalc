@@ -73,6 +73,8 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
 // (a letter that may be of a name with the digits after it, x1 500; not one of Japanese, Chinese or Korean, whose words stand right before a number: ルート1 500 was √(1) × 500, DW-2)
 const BEFORE = '(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
 const GROUPS = new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0\\u2009\\u202f]\\d{3})+(?!\\d)', 'gu'), MIXED = new RegExp(BEFORE + '\\d+[ \\u00a0\\u2009\\u202f]+\\d+ *[/÷] *\\d', 'u'), HALF = new RegExp(BEFORE + '(\\d+)[ \\u00a0\\u2009\\u202f]+(?=[¼-¾⅐-⅞])', 'gu');
+/** The full stop of a sentence after a number is no part of it, as a voice writes it: ルート5., 三 割る 5. 足す 2. A decimal point has a digit after it. */
+export const withoutStop = (s: string): string => s.replace(/(?<=\d)[.。．](?=\s*(?:$|[^\d\s.\p{L}'"]|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]))/gu, '');
 /**
  * A text in the engine's form, before its words are read (racine carrée de 1 500): a number whose groups stand apart is one number, 1 500 is 1500, as the tree reads it in √1 500 (tree.ts,
  * "groups"; in a matrix a space parts two elements). '' where a number has two decimal signs, 1.500.000: no number, with a word beside it either (DW-2: √(1) × 500 and √1.5 × .000), and

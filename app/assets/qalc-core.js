@@ -123,6 +123,7 @@ return out.join('')
 }
 const BEFORE='(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
 const GROUPS=new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0\\u2009\\u202f]\\d{3})+(?!\\d)','gu'),MIXED=new RegExp(BEFORE + '\\d+[ \\u00a0\\u2009\\u202f]+\\d+ *[/÷] *\\d','u'),HALF=new RegExp(BEFORE + '(\\d+)[ \\u00a0\\u2009\\u202f]+(?=[¼-¾⅐-⅞])','gu');
+const withoutStop=(s)=>s.replace(/(?<=\d)[.。．](?=\s*(?:$|[^\d\s.\p{L}'"]|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]))/gu,'');
 function wholeNumbers(s){if(/\d\.\d*\.\d/.test(outsideTexts(s,'')))
 return '';
 if(s.includes('['))
@@ -270,7 +271,7 @@ return m&&(/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1])||inBrackets(m[1]))? t:''
 function putValue(v,before,after){const p=percentOnly(v);
 return p&&/(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before)&&/^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after)? p:'(' + v + ')'
 }
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,withoutStop,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})
 })();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
@@ -7443,8 +7444,11 @@ return w==='from'||w==='into' ? one(b)+ VB[v][0]+ one(a):one(a)+ VB[v][0]+ one(b
 }
 function fac(){if(take('−'))
 return '−' + fac();
-if(p < l.length&&/.\($/.test(l[p].v))
-return l[p++].v + inner(fac())+ ')';
+if(p < l.length&&/.\($/.test(l[p].v)){const f=l[p++].v,e=inner(fac());
+if(/^[sct]/.test(f)&&/°\)\^\d+$/.test(e))
+fail();
+return f + e + ')'
+}
 if(take('½of'))
 return '(1/2)×' + fac();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
@@ -7475,8 +7479,9 @@ e += ' ' + u;
 e += kind('money')
 }
 e=after(e);
-return /^[\d.]+$/.test(e)&&(is('π','(')||(p < l.length&&l[p].k==='name'))?(l.some((x)=>x.v==='no')? fail():e + fac()):e
+return /^[\d.]+$/.test(e)&&(is('π','(')||(p < l.length&&l[p].k==='name'))? e + side():e
 }
+function side(){const q=p,e=fac();return l.slice(q,p).some((x)=>x.v==='no')? fail():e}
 function after(e){if(take('²'))
 return after(one(e)+ '^2');
 if(take('³'))
@@ -7968,7 +7973,7 @@ return total / ONE +(rest ? '.' + String(rest).padStart(15,'0').replace(/0+$/,''
 const NUMBERS='(?:(?:' +[...VALUE_OF.keys(),'hundred','[mbtr]+illion','thousand'].join('|')+ ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
 const NUMBER=new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*','g');
 const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛ける','×'],['divided by|divide|over|割って|割る|わって|わる','/'],['plus|add|足して|足す|たして|たす|プラス','+'],['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス','-'],
-['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],
+['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|(?<!コ)サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],
 ['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];
 const WORDS_OF=SPOKEN.map(([w,to])=>[new RegExp('(?<![a-z](?=[a-z]))(?:' + w + ')(?!(?<=[a-z])[a-z])','g'),to]);
 const TENTHS=/([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g,ORDER='second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
@@ -8006,10 +8011,10 @@ on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'(' + p + '×' + a + ')',false)
 }
 for(const[r,to]of WORDS_OF)
 s=s.replace(r,to);
-s=s.replace(/ +/g,' ').replace(/ (?=[の%°!])/g,'');
+s=s.replace(/ +/g,' ').replace(/(?<!分) (?=[の%°!])/g,'');
 each(ONE + '分の([\\d.]+|[a-z])',(a,b)=>'(' + b + '/' + a + ')');
 s=s.replace(/時間/g,' h ').replace(/(\d ?)分/g,'$1 min ').replace(/秒/g,' s ').replace(/ドル/g,'$').replace(/ユーロ/g,'€').replace(/ +(?=の)/g,'');
-on('の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))',(a,p,w,k,pc,off,f)=>(p ? '((' + a + ')^' + p + ')':w ?(w==='!' ? '((' + a + ')!)':w==='半分' ? '(' + a + '/2)':'√(' + a + ')'):'(' + a +(off ? '-':'×')+(k||pc||f)+ ')'));
+on('の(?:' + ONE + ' ?乗|(!|平方根|半分)|' + ONE + ' ?倍|([\\d.]+%) ?(引き?|off|オフ)?|(\\([^()]*\\)))',(a,p,w,k,pc,off,f)=>(p ? '((' + a + ')^' + p + ')':w ?(w==='!' ? '((' + a + ')!)':w==='半分' ? '(' + a + '/2)':'√(' + a + ')'):'(' + a +(off ? '-':'×')+(k||pc||f)+ ')'));
 s=s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu,'($1)');
 each('([\\d.]+%) off ' + ONE,(p,a)=>'(' + a + '-' + p + ')');
 for(let n=kept.length;n > 0;n--)
@@ -8467,15 +8472,15 @@ break;
 return j
 }
 const on=(z)=>!!z&&!z.local&&z.k==='sign'&&!/^[-+−×÷*·(),;=<>]$/.test(z.v)&&!(z.v==='/'&&z.sp);
-const part=(z)=>!!z&&z.k==='num'&&z.v[0]==='('&&z.v.includes('/');
-const torn=(l)=>l.some((z,k)=>part(z)&&((k > 0&&l[k - 1].v!=='(')||(!!l[k + 1]&&l[k + 1].k!=='unit'&&!/^[%)]$/.test(l[k + 1].v))));
+const beside=(z,own,word)=>!z||own.includes(z.v)||(z.local ? word.includes(z.k):SIGNS.test(z.v));
+const torn=(l)=>l.some((z,k)=>z.k==='num'&&/^\(.*\//.test(z.v)&&!(beside(l[k - 1],'(-+−×*·,;','op lead')&&(beside(l[k + 1],')-+−×÷*·,;%','op post')||l[k + 1].k==='unit')));
 function boxes(l,read){const out=[];
 let from=0,d=0;
 for(const z of l){d += z.v==='(' ? 1:z.v===')' ? -1:0;
 const q=out.slice(from),x=q[0],here=!d&&z.local&&(z.v==='%'||real(z));
 if(here&&z.v==='%'&&out.some(amount))
 return null;
-if(here&&q.length&&!((x.k==='name'&&!!q[1]&&q[1].k==='num')||q[q.length - 1].v==='/'||(q.length===1&&x.k!=='num')||(/^[\d.]+$|^\(/.test(x.v)&&(q.length===1||(q.length===2&&BIG.test(q[1].v))||(x.v==='('&&shutOf(q,0)===q.length - 1)))||(z.k==='unit'&&q.some(amount)))){const v=one1(q,read);
+if(here&&q.length&&!((x.k==='name'&&!!q[1]&&q[1].k==='num')||q[q.length - 1].v==='/'||(q.length===1&&x.k!=='num')||(z.v==='deg'&&(q.length > 1&&calls(q[q.length - 2])||q.some((y)=>/^[a-z]+\d+$/i.test(y.v))))||(/^[\d.]+$|^\(/.test(x.v)&&(q.length===1||(q.length===2&&BIG.test(q[1].v))||(x.v==='('&&shutOf(q,0)===q.length - 1)))||(z.k==='unit'&&q.some(amount)))){const v=one1(q,read);
 if(!v)
 return null;
 out.splice(from,q.length,{k:'num',v:boxed(v),sp:x.sp})
@@ -8510,7 +8515,7 @@ if(keep&&run.some((z,k)=>BIG.test(z.v)&&!!run[k + 1]&&run[k + 1].k==='num')&&(ze
 return null;
 if(run.some((z,k)=>{const y=run[k + 2],u=run[k + 1],v=run[k + 3];return !!v&&y.k==='num'&&u.k==='unit'&&v.k==='unit'&&/[¼-¾⅐-⅞/]/.test(z.v + y.v)}))
 return null;
-const free=one&&!pre&&!after;
+const free=!after&&(!pre||/^of$|×$/.test(pre.v))&&/^(?:nb?u)+$/.test(run.map((z)=>(z.k==='num'&&/^[\d.]+$/.test(z.v)? 'n':BIG.test(z.v)? 'b':real(z)? 'u':'x')).join(''));
 if((pre||after||run.some((z)=>z.local&&(z.v==='%'||real(z))))&&((on(n)&&!(n.v==='/'&&(free||(plain&&x.k==='name'&&!after&&pre.v!=='factorial('))))||(!x.sp&&on(p)&&!(free&&p.v==='/'&&real(out[out.length - 2])))||(after&&p&&p.v==='and')))
 return null;
 if(keep){if(run.length < typed.length||f < 0){if(f >= 0)
