@@ -3696,6 +3696,7 @@
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
     const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
+    const said = words(w); if (said.includes(QalcCore.tree.UNREAD.repeat(2))) return said; // (natural log of 5 squared, サイン30の階乗: asked, not given to the phrases, SL-4)
     const made = ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |% (?:de |di )?[IT]VA|^(?:total \d|trois quarts|[\d.]+ ?% off |twice |double )/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
     // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
     if (!made && (gate ? gate === 'no' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
@@ -3707,7 +3708,7 @@
   function partOnly(w) {
     const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
     for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
-      const v = m[1].split(/ [-+−×÷*=] ?|[,;]|\b(?!(?:thousand|million|billion|ans)\b)[a-z]{3,}\b/i).pop().trim(), kind = m[2].toLowerCase();
+      const v = m[1].split(/(?:^| )[-+−×÷*=] ?|[,;]|\b(?:of|(?!(?:thousand|million|billion|ans)\b)[a-z]{3,})\b/i).pop().trim(), kind = m[2].toLowerCase();
       if (/\d ?(?:π|pi\b|e\b)|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
       if (/^per ?cent$|^degree/.test(kind) && /[%‰]/.test(v)) return true;
       if (/^(?:raised|to) /.test(kind) && /\dx$/.test(v)) return true;
@@ -3716,7 +3717,7 @@
     }
     // (7 divided by 1/2/4, by 10^3/4, by 3/4°, over √3/4: more is typed on to it than one 3/4, and it would be by its first part)
     if (/\b(?:divided by|over) (?!\d[\d.]*\/\d[\d.]*(?:$|[\s)\],;]))\S*\/\d/i.test(w)) return true;
-    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /(?:[^\s(+−×÷*/^=,;-]\s+times\b|\badd\b(?=.*\band\b)).*(?:±|\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
+    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /(?:[^\s(+−×÷*/^=,;-]\s+times\b|\badd\b(?=.*\band\b)).*(?:±|(?<![^\W\d]\([^()]*)\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
   }
   // (no reader has the text, and the engine would leave a word out or take it for another: |7| factorial was 7, 5 EUR per cent per a cent, 20% da 1:30 of decares, 3/4% acres a remainder)
   function leftOver(w, names) {

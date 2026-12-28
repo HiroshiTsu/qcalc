@@ -34,7 +34,7 @@ function valueOf(l: readonly string[]): string {
   return total / ONE + (rest || said ? '.' + String(rest).padStart(15, '0').replace(/0+$/, '').padEnd(said, '0') : '');
 }
 const NUMBERS = '(?:(?:' + [...VALUE_OF.keys(), 'hundred', '[mbtr]+illion', 'thousand'].join('|') + ')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
-const NUMBER = new RegExp(NUMBERS + '(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');
+const NUMBER = new RegExp(NUMBERS + '(?:(?: |-(?=[a-z]))*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?' + NUMBERS + ')*', 'g');
 // (each word and what it is in a line; a longer one before one that it begins with)
 const SPOKEN: readonly (readonly [string, string])[] = [['multiplied by|times|multiply|かけて|かける|掛けて|掛ける', '×'], ['divided by|divide|over|割って|割る|わって|わる', '/'], ['plus|add|足して|足す|たして|たす|プラス', '+'], ['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス', '-'],
   ['squared', '^2 '], ['cubed', '^3 '], ['(?:raised )?to the power(?: of)?|raised to|to the(?= *(?:[-\\d]|[qwjkv](?![a-z])))', '^'], ['factorial|階乗', '!'], ['(?:the )?cube root(?: of)?', '∛'], ['(?:the )?square root(?: of)?|ルート', '√'], ['(?:the )?(?:sine of|sin)|(?<!コ)サイン', ' sin '], ['(?:the )?(?:cosine of|cos)|コサイン', ' cos '],
@@ -58,7 +58,7 @@ export function lineOfVoice(said: string): string {
   JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
   // (3割5分: 35 %; the third power, 3rd; three point one four)
   s = s.replace(TENTHS, (_, a: string, b?: string) => String(BigInt(valueOf([a])) * 10n + BigInt(b ? valueOf([b]) : '0')) + '%');
-  each('(?:to the )(\\d+)(?:st|nd|rd|th)(?: power)?', (n) => '^' + n); each('(?:to the )(' + ORDER + ')(?: power)?(?![a-z])', (o) => '^' + String(ORDER.split('|').indexOf(o) + 2));
+  each('to the (?:(\\d+)(?:st|nd|rd|th)|(' + ORDER + ')(?![a-z]))(?: power)?', (n, o) => 'to the power of ' + (n || ORDER.split('|').indexOf(o) + 2)); // (3^2 to the 4th is of the 3^2, as to the power of 4)
   each('(?<![a-z])(and )?(?:a|one) (half|third|quarter)(?![a-z])', (and, w) => (and ? '&' : '') + '(1/' + (w === 'half' ? '2' : w === 'third' ? '3' : '4') + ')');
   each('(?<![a-z])half(?![a-z])', () => '(1/2)');
   each('point((?: (?:\\d+|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point ' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))).replace(/\D/g, '').replace(/\d/g, (c) => String.fromCharCode(0xE200 + Number(c)))); // num-ok: index (the digits after a point are no number of their own: "point zero eight" was 8, and 50.08 was stopped, VO-2)
@@ -102,7 +102,7 @@ export function lineOfVoice(said: string): string {
   // (and on: 3の2乗の3乗 is of the 3の2乗)
   on('の(?:' + ONE + ' ?乗|(!|平方根|半分)|' + ONE + ' ?倍|([\\d.]+%) ?(引き?|off|オフ|増し?)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? '((' + a + ')^' + p + ')' : w ? (w === '!' ? '((' + a + ')!)' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? (/増/.test(off) ? '+' : '-') : '×') + (k || pc || f) + ')'));
   s = s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km to the power of 3 is of the 5 km, 5 km^3 of the km)
-  each('([\\d.]+%) off ' + ONE, (p, a) => '(' + a + '-' + p + ')');
+  each('([\\d.]+%) off (-?' + ONE.slice(1), (p, a) => '(' + a + '-' + p + ')');
   for (let n = kept.length; n > 0; n--) s = s.split(String.fromCharCode(0xE0FF + n)).join(kept[n - 1]);
   for (const [r, to] of WORDS_OF) s = s.replace(r, to); // ((5 plus 2) cubed: the words in what was kept)
   // (sine of 30 degrees squared is of the sine: the square of an angle has none, SL-3)
@@ -111,6 +111,6 @@ export function lineOfVoice(said: string): string {
 /** The gate behind spoken.ts: made, when it is what was said. */
 export function ofVoice(said: string, made: string): Passed<string> | Stop {
   // (ans and #1 are one value each, not a·n·s: as one letter that no reader takes for a word or a name; AN-1)
-  const refs: string[] = [], row = (t: string): string => t.toLowerCase().replace(/(?<![a-z\d_])(?:ans|#\d+)(?![a-z\d_])/g, (r) => 'qwjkv'[refs.includes(r) ? refs.indexOf(r) : refs.push(r) - 1] || r);
+  const refs: string[] = [], row = (t: string): string => t.toLowerCase().replace(/(?<![a-z\d_])(?:ans|#\d+)(?![a-z\d_])/g, (r) => ' qwjkv'[refs.indexOf(r) + 1 || refs.push(r)] || r);
   return stopAt('voice', made, () => apart(lineOfVoice(row(said)), row(made), false));
 }

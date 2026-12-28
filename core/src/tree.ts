@@ -259,7 +259,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && /^by$/i.test(r) && last() && last()!.by) { last()!.b = a + r.length; delete last()!.by; i += r.length; continue; }
       // (5 by 3, 5 m by 3 m: times, or divided by; 5 per 3: for an Italian times. 5 km per h and 60 km per 2 h are a quotient; S-25, U-07)
       if (only && /^(?:by|per)$/i.test(r) && !ownSet.has(r)) {
-        const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;<>≤≥≠])/u.exec(s.slice(a + r.length));
+        const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?(?:\p{L}+|\p{Sc}))?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;<>≤≥≠])/u.exec(s.slice(a + r.length));
         if (l && n && (/b/i.test(r) || /^[\d., \u00a0]+$/.test(l[0] + n[1]))) refuse('bars', l[0] + ' ' + r + ' ' + n[1], l[0] + ' × ' + n[1], l[0] + ' ÷ ' + n[1]);
         if (/b/i.test(r) && sp && last() && !letters().has(r[0]) && /^[ \u00a0]+[\d.(\p{L}]/u.test(s.slice(a + r.length))) refuse('bars', r, '×', '÷'); // (60 km/h by 2 h: it was b · y, R-06)
       }

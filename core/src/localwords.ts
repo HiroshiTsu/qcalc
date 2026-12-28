@@ -223,6 +223,8 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     const free = !after && (!pre || /^of$|×$/.test(pre.v)) && /^(?:nb?u)+$/.test(run.map((z) => (z.k === 'num' && /^[\d.]+$/.test(z.v) ? 'n' : BIG.test(z.v) ? 'b' : real(z) ? 'u' : 'x')).join(''));
     if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && (real(out[out.length - 2]) || money(out[out.length - 2])))) || (after && p && p.v === 'and'))) return null;
     if (after && (asked = twice(out, run, after, l[e + 1], group, read))) return null;
+    // (3 horas y 2 mil minutos: the 2000 is of the minutes; it was (3 h + 2000) × min, AN-3)
+    if (keep && p && p.local && p.v === 'and' && real(out[out.length - 2]) && x.k === 'num' && run.length > 2 && BIG.test(run[1]!.v) && real(last)) { const v = one1(run.slice(0, -1), read); if (!v) return null; out.push({ k: 'num', v: boxed(v), sp: x.sp }, last); i = e; continue; }
     if (keep) {
       if (run.length < typed.length || f < 0) { if (f >= 0) return null; out.push(...run); i = e; } else for (const stop = i + f + 1; i < stop; ) out.push(l[i++]!);
       continue;
@@ -287,6 +289,8 @@ function exprOf(t: string, names: readonly string[]): string {
   const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
+  // (5 € per 3 is what 5 euro per 3 is: a sign of money after its number is its unit; the tree divided by the 3, IT-3)
+  if (l) l.forEach((x, i) => { const p = l[i - 1], n = l[i + 1]; if (x.k === 'sign' && /^[$€£¥₩₹]$/.test(x.v) && p && (p.k === 'num' || (p.k === 'unit' && BIG.test(p.v))) && !(n && n.k === 'num')) l[i] = { ...x, k: 'unit' }; });
   // (5 euros con 50, 5 reais e 50 centavos, 5 euros 50 centimes: the cents of that money, 5.50; centavos of no money are not read, MO-1)
   if (l && !glued) for (let i = l.length - 1; i > 0; i--) {
     const cents = l[i].raw !== undefined, n = cents ? l[i - 1] : l[i], j = cents ? i - 1 : i, and = !!l[j - 1] && l[j - 1].local === true && l[j - 1].v === 'and' ? 1 : 0, u = l[j - 1 - and];
@@ -332,7 +336,8 @@ function written(all: readonly Tok[]): string {
   const leads = (i: number): number => { while (i > 0 && l[i - 1].k === 'lead') i--; return i; }; // (10÷ルートxの半分)
   const at: number[] = []; // (where each begins in out)
   const open = (i: number): void => { const w = /^ */.exec(out.slice(at[i]))![0].length; out = out.slice(0, at[i] + w) + '(' + out.slice(at[i] + w); for (let j = i + 1; j < at.length; j++) at[j]++; };
-  const tight = (i: number): boolean => i > 0 && /^[÷/^]$/.test(l[i - 1].v); // (what comes next is one value for it: 10 entre la mitad de 4 is 10 ÷ ((1/2)×4) = 5, it was 80)
+  const tight = (i: number): boolean => i > 0 && /^[÷/^]$/.test(l[i - 1].v) && !(l[i - 1].v === '^' && !l[i - 1].local); // (2^3 % de 200 is 8 % of it, as in signs: it was 2^(3 % of 200), PW-1)
+  // (what comes next is one value for it: 10 entre la mitad de 4 is 10 ÷ ((1/2)×4) = 5, it was 80)
   let sum = -1; // (the end of the last 3 horas y 30 minutos)
   const shut: number[] = [], per = new Set<number>(); // (where the brackets that were opened end)
   for (let i = 0; i < l.length; i++) {
@@ -433,4 +438,24 @@ function coins(t: string): string {
     const v = (n || m) + '.' + (cents || two)!.padStart(2, '0');
     return sign ? sign + v : v + ' ' + money;
   });
+}
+
+/** A text without what is in brackets: (1+2) × 3 is × 3; a bracket that is not of a pair is left. */
+const plainOf = (t: string): string => { for (let was = ''; was !== t; ) { was = t; t = t.replace(/\([^()]*\)/g, ''); } return t; };
+/** Where the first value of an expression ends (the last one begins, in the east): 16 of 16 + 3; -1 where it is one value. */
+function edge(e: string, east: boolean): number {
+  let deep = 0, at = -1;
+  for (let i = 1; i < e.length; i++) {
+    const c = e.charAt(i); if (e.charAt(i - 1) === '(') deep++; if (c === ')') deep--;
+    if (!deep && /[+−×÷*/-]/.test(c) && /[^\s(,^×÷*/+−-]\s*$/.test(e.slice(0, i).replace(/\dE$/i, '^')) && !/^[×*] ?\(?10\^|^\/(?=\p{L})/u.test(e.slice(i)) && (east || at < 0)) at = i;
+  }
+  return at;
+}
+/** What is said of a value, log of 100 plus 1, 1+4の逆数, fourth root of 16 plus 3: of all of it or of the one next to the word, both are said (OF-1: it was of all of it without a word, where √ and ln take one). x: as typed, e: as read. */
+export function ofOne(all: string, x: string, said: string, east: boolean, make: (v: string) => string, amount: (v: string) => boolean): string {
+  const e = said.replace(/ (?:(plus)|(minus)|(times|multiplied by)|divided by|over) /g, (_a, p, m, t) => (p ? ' + ' : m ? ' − ' : t ? ' × ' : ' ÷ '));
+  const up = east ? null : /^([^!^]*[^!^\s]) ?(!|\^ ?\(?\d+\)?|[²³])$/.exec(e.replace(/^\((.*)\)$/, '$1')); // (log of 5 squared, 4th root of 16 factorial: SL-3; the power of a root, a part or an amount without its sign is the same either way)
+  if (up && edge(up[1]!, false) < 0 && /^[^(].*\p{L}/u.test(x) && (up[2] === '!' || /^(?:l|sin|cos|tan|fact)/.test(make('1')))) return [all, make(e), make(up[1]!).replace(/^1 ÷ .*|^[^(]+\^\d$/, '($&)') + up[2], ''].join(UNREAD + UNREAD);
+  const i = /^[\d.π]+\/[\d.]+ ?$/.test(x) || (/^\(.*\)$/.test(x) && !/^[^(]*\)/.test(plainOf(x.slice(1, -1)))) /* (in one pair of brackets; (a)除以(b) is in two) */ || (/^(?:[\d.]+ ?\p{L}+ ?){2,}$/u.test(x) && e.split(' + ').every(amount)) /* (3 h 20 min, 60 km/h) */ ? -1 : edge(e, east), v = (t: string): string => (/^[\d.]+$/.test(t.trim()) ? t.trim() : '(' + t.trim() + ')');
+  return i < 0 ? make(v(said)) : [all, make(v(e)), east ? e.slice(0, i).trim() + ' ' + e.charAt(i) + ' ' + make(v(e.slice(i + 1))) : make(v(e.slice(0, i))) + ' ' + e.charAt(i) + ' ' + e.slice(i + 1).trim(), ''].map((t) => t.replace(/([a-z])\(\(([^()]*)\)(?=[,)])/g, '$1($2')).join(UNREAD + UNREAD);
 }

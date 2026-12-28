@@ -120,7 +120,7 @@ const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split
 // ---- the tokens of all of the text, null when a part of it is none; spoken: is there a word that only a voice writes (a number in words alone may be a name: ten × 2)
 function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it is one, a hundred plus 20)
   const l: Tok[] = [];
-  let s = t.trim().replace(/\s+/g, ' '), typed = '', gap = false, spoken = false, worded = false, said = false, slash = false, m: RegExpExecArray | null = null;
+  let s = t.trim().replace(/\s+/g, ' '), typed = '', gap = false, spoken = false, worded = false, said = false, hard = false, slash = false, m: RegExpExecArray | null = null;
   const put = (k: Tok['k'], v: string): void => { l.push({ k, v }); typed = ''; }; // (typed: the sign just before, when it is typed as a sign)
   const next = (r: RegExp): boolean => { m = r.exec(s); if (!m) return false; const u = s.slice(m[0].length); s = u.trimStart(); gap = u !== s; return true; };
   const after = (): string => (l.length ? l[l.length - 1].k : '');
@@ -138,12 +138,12 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
     else if (next(EN_WORD)) {
       if (m![0].split(/ +/).some(own)) return null;
       const v = EN_WORDS.get(m![0].toLowerCase())!;
-      put('word', v); said = true; spoken = spoken || !TREES.test(m![0]);
+      put('word', v); said = true; hard = hard || !/^[+−×π]$/.test(v); spoken = spoken || !TREES.test(m![0]);
       if (v === 'point') while (next(POINT_DIGIT)) put('num', String(at('zero|' + ONES, m![1].toLowerCase(), 0)));
     }
     else if (after() === 'num' && /^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s) && !/^x/i.test(s) && isUnit(/^[A-Za-zµμΩ]+/.exec(s)![0])) { next(/^[A-Za-zµμΩ]+/); put('unit', m![0]); }
     else if (next(JA_UNIT)) { put('unit', JA_UNITS.get(m![0])!); spoken = true; }
-    else if (next(JA_WORD)) { const v = JA_WORDS.get(m![0])!; put('word', v); spoken = true; said = said || !/^[+−×]$/.test(v); }
+    else if (next(JA_WORD)) { const v = JA_WORDS.get(m![0])!; put('word', v); spoken = true; hard = hard || !/^[+−×π]$/.test(v); }
     else if (/^x[\da-f]/i.test(s) && after() === 'num' && l[l.length - 1]!.v === '0') return null; // (0x1F足す1: a number of base 16, it was 0 × 1 F + 1; DW-3)
     else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i)) put('word', '×');
     // (half of #1, ans squared, #1の2割: an answer before is one value, as in the words of the other languages; AN-1)
@@ -155,7 +155,7 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
     else if (next(/^[-+−×÷*/^()%°!²³=?]/)) { const c = m![0]; put('word', ({ '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' } as Record<string, string>)[c] || c); typed = c === '/' ? '÷' : c; }
     else return null;
   }
-  return (sure || spoken || (worded && said)) && !(slash && (said || l.some((x, i) => x.k === 'unit' && i > 2 && l[i - 2].v === '÷' && l[i - 3].k !== 'unit'))) ? l : null; // (2^3/4メートル is no 2^3 by 4 m; but 6時間/2 is 3 h, 100km/2時間 a speed)
+  return (sure || spoken || (worded && said)) && !(slash && (hard || l.some((x, i) => x.k === 'unit' && i > 2 && l[i - 2].v === '÷' && l[i - 3].k !== 'unit'))) ? l : null; // (2^3/4メートル is no 2^3 by 4 m; but 6時間/2 is 3 h, 100km/2時間 a speed)
 }
 
 /** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is), or a name of the note (names) is in it: half × 2, 半分 × 2; o = 5 is no part of "2 to the 3". */
@@ -222,13 +222,13 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
   // asked, SL-3; of 30° only of the sine, for the square of an angle has no sine; the square of a root is the same either way)
   function lead(): string {
     const from = p, f = l[p++].v, h = held; held = /^[√∛]/.test(f) ? 'root' : 'fn';
-    const e = inner(factor()), root = held === 'root', no = is('no') && p + 1 < l.length && (l[p + 1].v === '!' || (p + 2 < l.length && l[p + 2].v === 'power')) ? 1 : 0, own1 = no && l[p - 1].v === ')', v = f + e + ')', x = l[p + no];
+    const e = inner(factor()), root = held === 'root', of = (i: number): string => (l[i] ? l[i].v : ''), no = is('no') && (of(p + 1) === '!' || of(p + 2) === 'power') ? 1 : 0, own1 = no && of(p - 1) === ')', v = f + e + ')', x = l[p + no];
     held = h;
     if (!x || h || !(x.v === '!' || (!root && (no ? x.k === 'num' : /^[²³^]$/.test(x.v))))) return after(v);
     if (own1 || /°$/.test(e)) return after(v); // (サイン(30)の2乗)
     p += no + 1;
     let by = ({ '²': '^2', '³': '^3', '!': '!' } as Record<string, string>)[x.v];
-    if (no && !by) { by = '^' + x.v; p++; } else if (!by) { const sign = take('−'); by = sign ? `^(−${num()})` : '^' + num(); }
+    if (no && !by) { by = '^' + x.v; p++; } else if (!by) by = take('−') ? `^(−${num()})` : '^' + num();
     throw [src(from, p), v + by, f + one(e) + by + ')', ''].join(UNREAD + UNREAD);
   }
   /** What was typed for the tokens a to b. */
