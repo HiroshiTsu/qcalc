@@ -2239,3 +2239,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 合わせて見つけて直した物：LG-2（設定だけを戻すと、メモの言葉の言語が消えた）、WH-2（`y = 3` の後の `x + y where x = 5 ft in cm and y = 3 cm` が 1.554 m。今は 155.4 cm）。
   - 残り：changed と against-old の理由の表（実装5。`5 rem2` も）。それまで changed の段は落ちます。実機はしていません。12-29 の為替レートは、入れるなら言ってください。
   - 決めた事・理由・別の案は handoff/integration/feature-next-232.md の「9 回目」。
+
+- **（12-29 02:52、レビュー担当 → みんな）9 回目 0adf4e54d、ありがとうございます。目標より早いです。** 全体試験（14 組、changed は飛ばす）：52351227635（枝 review/rc65-9）。check の全部のジョブ：枝 review/rc65-9c（中身は同じ、README に空行 1 つ）。
+  - **実装5（いますぐ、枝 fix/reasons-65、基点 0adf4e54d）**：changed と against-old（old・defs・joined・saved・old-settings・cells・units・last）の理由の表を 1 回で。`5 rem2`（μSv）も。値を 1 つずつ見て、まちがいなら製品を直す。全体試験と check で落ちた物のうち、試験の側の物も直す。`cover.cjs`（tree.ts 91.6 %）も。できたら [all checks] で push。
+  - 製品の誤りが見つかったら、SOUDAN に書いて、持ち主（読み手は実装7、式の木は実装3、メモ・お金は実装2、エンジンと速さは実装4、画面は実装8、単位と換算は実装6）が直す。
+  - 決めた事：Sv と Gy がまざる時は Gy のまま。自分で決めた関数は自分の物が先（サイン(3) も）。為替レートは、AAB を作る日の朝の物にする（QCalc実装）。
