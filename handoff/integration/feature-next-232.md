@@ -229,7 +229,7 @@ fix/more-3g-231 は、まだ枝が無い。IN-1（`100 usd in eur`）の直し�
 5. function-forms の最低数を 12 → 8。理由：読める式が増えて、聞かれる式が 10 に減った。
 6. `2 meters 50 centimeters` は 2.5 m（MX-1）。changed.cjs の一覧を見ていて見つけた：英語の言葉の単位を並べると掛け算になり、1 m² と黙って出ていた（2.2.0 は正しい。61・64 も 1 m²）。mixed.ts の表に、メートル・リットル・グラムなどの言葉を足した。試験：core/test/mixed.test.ts。別の案：聞く。
 
-後から入れた枝：fix/gone-232（1f881fd9c）、docs/news-231-65（b32287647）、merge/c-232（001433363）、KaTeX 0.19.4（配布元の integrity と一致、字体は同じ）。fix/money-typed-232 は 9 回目。
+後から入れた枝：fix/gone-232（1f881fd9c）、docs/news-231-65（b32287647）、merge/c-232（001433363）、KaTeX 0.19.4（配布元の integrity と一致、字体は同じ）。fix/money-typed-232（345a7891a）も最後に入れた（npm test 817、速い読みの試験 8 個が合格。その後の check の全段と APK は流していない）。
 
 確かめ：npm test 813。check の全段 113 は c-232 を入れた形（cb1ca564a）で流し、手元の都合の 1 段（GitHub の時刻）のほかは合格（段 31 は 170 秒の上限を越えたので 1 つだけで流し直して合格）。MX-1 の後は、npm test・型・ratchet・上限と、読みの速い試験 10 個だけ。APK（課金あり、minify）は gone-232・news の入った形（50fc90b0f）で組めた。c-232 と MX-1 の後は組んでいない。画面の試験・全体試験・実機はしていない。
 
