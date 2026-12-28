@@ -32,6 +32,7 @@ import itertools
 import json
 import os
 import platform
+import re
 import select
 import shutil
 import socketserver
@@ -221,6 +222,15 @@ direct = Direct()
 # (QalcDev, localStorage qalc.dev.app: the app's data, copied with localStorage to the page of a test that starts the app again); a
 # page without one keeps none, as up to 2.0.1
 saved_answers = {}
+
+
+def constant_kept(value, given):
+    """The text of ans with the constant of an integral as 'C' (Engine.java, constantKept): a bare C is a coulomb for a new engine."""
+    n = given.count("'C'") if isinstance(given, str) and isinstance(value, str) else 0
+    if not n:
+        return value
+    kept = re.sub(r"(?<![^\W_]|[_'])C(?![\w'])", "'C'", value)
+    return kept if kept.count("'C'") == n else given
 MAX_SAVED_ANSWER = 500000  # as Engine.java
 ANS_EVENT = '{"event":"ans"'
 EOF_LINE = object()
@@ -273,7 +283,8 @@ class Session:
 
     def on_answer(self, line):
         try:
-            value = json.loads(line).get('value') or None
+            said = json.loads(line)
+            value = constant_kept(said.get('value'), said.get('input')) or None
         except (ValueError, AttributeError):
             return
         if value is not None and (not isinstance(value, str) or len(value) > MAX_SAVED_ANSWER):

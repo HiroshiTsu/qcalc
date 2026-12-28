@@ -50,6 +50,9 @@
   function givenExpr(s, names) {
     const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
+    // ((NW-1) 15% de precio, mitad de media, 距離の半分 in the notes and their tables: a name of theirs is one value beside the words, as #1 is; what is not read so goes on as it was)
+    const rows = names && names.length ? QalcCore.names.namesAsRows(t, names) : null, named = rows ? rows.back(givenExpr(rows.text)) : '';
+    if (named && !named.includes(QalcCore.tree.UNREAD)) return named;
     if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
       const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
       const read = (x) => { try { return Bridge.readTeX(x.trim()); } catch (e) { return ''; } };
@@ -152,26 +155,42 @@
     fieldSteps.quiet = false;
     return true;
   }
-  // ((2.3.2, LG-1) the language is about to be another one: the words of this one in the lines of the notes are written as signs, as the history keeps them (mitad de 9: (1/2)×9). They are kept as
-  // typed, and in the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
-  // A line that reads the same without the words of the language (names, English, numbers) stays as it was typed)
-  QC.give.notes = () => {
-    const saved = store.kept('qalc.notes', null), W = QalcCore.localwords;
-    if (!W || !(window.QCALC_WORDS || {})[LANG] || !saved || !Array.isArray(saved.memos)) return;
-    const read = (body, names) => (formatProblem(body) ? '' : normalizeExpr.typed(body, false, names)), without = (f) => { W.useWords(null); try { return f(); } finally { W.useWords(window.QCALC_WORDS[LANG]); } };
+  // ((2.3.1, LG-1) the language is about to be another one, or was another one when the app was last open (from; 0580-boot.js, wordsMoved): the words of that one in what is kept as it was typed
+  // (the notes and their tables, the formulas and ranges of the graphs, the boxes of the tools, the statistics, the draft) are written as signs, as the history keeps them (mitad de 9: (1/2)×9).
+  // In the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
+  // A text that reads the same without the words of the language (names, English, numbers) stays as it was typed)
+  /** @param {string} [from] */
+  QC.give.notes = (from) => {
+    const W = QalcCore.localwords, table = (window.QCALC_WORDS || {})[from || LANG];
+    if (!W || !table) return;
+    const as = (t, f) => { W.useWords(t); try { return f(); } finally { W.useWords((window.QCALC_WORDS || {})[LANG]); } };
     const inSigns = (text, names) => {
-      const t = String(text || ''), m = QalcCore.names.noteLine(t), body = m ? m.body : t;
-      try { const e = read(body, names); return !e || e === without(() => read(body, names)) ? text : t.slice(0, t.length - body.length) + toDisplay(e); } catch (x) { return text; }
+      const t = String(text || ''), m = QalcCore.names.noteLine(t), body = m ? m.body : t, read = () => normalizeExpr.typed(body, false, names || []);
+      try { if (!body.trim() || as(table, () => formatProblem((QalcCore.names.namesAsRows(body, names || []) || { text: body }).text))) return text; const e = as(table, read); return !e || e === as(null, read) || e.includes(QalcCore.tree.UNREAD) ? text : t.slice(0, t.length - body.length) + toDisplay(e); } catch (x) { return text; }
     };
-    let changed = false;
-    const memos = saved.memos.map((o) => {
+    const memo = (o) => {
       const lines = Array.isArray(o.lines) ? o.lines : [], names = lines.flatMap((l) => { const m = QalcCore.names.noteLine(String(l || '')); return m ? [m.name] : []; });
       const c = Object.assign({}, o, Array.isArray(o.lines) ? { lines: lines.map((l) => inSigns(l, names)) } : {}), T = o.table;
       if (T && Array.isArray(T.cols) && Array.isArray(T.rows)) { const N = T.cols.map((x) => String(x.n)); c.table = Object.assign({}, T, { cols: T.cols.map((x) => Object.assign({}, x, { f: x.f ? inSigns(x.f, N) : x.f })), rows: T.rows.map((r) => (Array.isArray(r) ? r.map((v) => inSigns(v, N)) : r)) }); }
-      if (JSON.stringify(c) !== JSON.stringify(o)) changed = true;
       return c;
-    });
-    if (changed) store.persist('qalc.notes', Object.assign({}, saved, { memos }));
+    };
+    // (every formula of a box is a line; what has no number, no answer before and no unknown is a choice of the tool, or a name)
+    const box = (x) => String(x).split('\n').map((l) => (QalcCore.names.hasValue(l) ? inSigns(l) : l)).join('\n');
+    const deep = (v) => (typeof v === 'string' ? box(v) : Array.isArray(v) ? v.map(deep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);
+    const keeps = store.saved, one = { nf: 'x', toEngine: (t) => t, toShown: (t) => t }, all = { nf: 'y', toEngine: (t) => t, toShown: box };
+    let here = []; try { here = Object.keys(localStorage); } catch (x) { }
+    for (const k of new Set(keeps.keys().concat(here))) {
+      const e = keeps.entry(k), v = k !== 'qalc.history' && e && (e.kind === 'expr' || e.kind === 'table') ? store.kept(k, null) : null;
+      if (!v) continue;
+      const n = k === 'qalc.notes' ? (Array.isArray(v.memos) ? Object.assign({}, v, { memos: v.memos.map(memo) }) : v) : e.own ? deep(v) : keeps.decode(k, keeps.encode(k, v, one), all);
+      if (JSON.stringify(n) === JSON.stringify(v)) continue;
+      // (a box of a tool keeps beside it what was typed in another number format: that is not what is there now)
+      if (e.own && n.src) for (const b of Object.keys(n.src)) if (n[b] !== v[b]) delete n.src[b];
+      store.persist(k, n);
+      for (const h of store.formHooks) if (h.k === k) h.set(n);
+      if (from && k === 'qalc.draft' && !kept && exprEl.value === v) { exprEl.value = n; exprChanged(); }
+    }
+    if (!from) store.persist('qalc.wordslang', ''); // (done: nothing is left for the next start)
   };
   // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
   // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)

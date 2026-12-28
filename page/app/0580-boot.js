@@ -315,6 +315,16 @@
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
   // (what the first screen and an expression do without)
+  // ((2.3.1, LG-1) the language of the phone was changed while QCalc was not running: what it keeps as typed has the words of the language it was last open in. They are read once with the words of
+  // that one, and written as signs (QC.give.notes); in the app the same is done when the language is chosen, before the page is loaded again)
+  /** @param {Promise<boolean>} words */
+  async function wordsMoved(words) {
+    const was = store.get('qalc.wordslang', ''), now = () => { if (was !== LANG) store.persist('qalc.wordslang', LANG); };
+    if (!was || was === LANG || !Object.prototype.hasOwnProperty.call(WORDS_FILE, was)) { now(); return; }
+    if (!await words) return; // (the readers could not be loaded: at the next start)
+    const ok = await new Promise((done) => { const s = document.createElement('script'); s.onload = () => done(true); s.onerror = () => done(false); s.src = WORDS_FILE[was]; document.head.append(s); });
+    if (ok) { QC.give.notes(was); now(); }
+  }
   function afterStart() { readKatex(); (LATER ? LATER.ready() : Promise.resolve()).then(() => QC.now.back()).catch((e) => { try { console.error('back', e); } catch (e2) { } }); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
@@ -359,6 +369,7 @@
     const asked = QC.start.engine || Bridge.send('init');
     QC.start.engine = null; // (tapped to try again: asked anew)
     const r = await asked;
+    wordsMoved(LATER ? LATER.words : Promise.resolve(true));
     if (LATER) await LATER.words; // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
     setTimeout(afterStart, 0);
     previewEl.textContent = '';
