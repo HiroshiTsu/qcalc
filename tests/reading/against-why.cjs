@@ -37,6 +37,7 @@ const NOTICES = [
   ['D-137, NG-214: 1/2x is said once, by the page', 'both', /is ambiguous/],
   ['WR-6: 1/N·m is by the N alone, times the m: said, with what is by both', 'new', /^“\/.+·.+” divides by .+ only/],
   ['ER-4: the errors after a value are added up: said', 'new', /^The errors after a value are added up/],
+  ['ER-14: 45% ± 3% is 3 % of it: said', 'new', /^±.+% is .+% of the .+%\. For percentage points/],
   ['ER-7: the engine has the width of a determinant from end to end, wider than its errors make it: said', 'new', /^Interval potentially calculated wide/],
   ['D-144: signs, points and brackets at the end', 'both', /^Misplaced|^Empty expression in parentheses/],
   ['D-144, NG-4: a sign that was left out, by the page', 'both', /was (?:ignored|left out): worked out as/] /* ("left out" until 2.3.1) */,

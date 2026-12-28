@@ -4107,6 +4107,7 @@ V	10% de 5²
 V	10/10% of 200
 V	10/5 kWh
 V	100 - 20 percent
+V	100 F to C = x
 V	100 cm2 in in2
 V	100 km/h in m/s
 V	100 kmh
@@ -4202,6 +4203,7 @@ V	2 pints
 V	2 qt in L
 V	2 quarts to L
 V	2 x 3
+V	2 x where x = half of 10
 V	2 × 5 kWh
 V	2*(100-(20*percent))
 V	2*KiN
@@ -4225,6 +4227,8 @@ V	20 percent
 V	20 percent of A plus B
 V	20 °C in °F
 V	20 °C to F
+V	20% off 100 = 80
+V	20% off x = 80
 V	20% × 5 kWh
 V	200 kcals
 V	200 ma
@@ -4363,7 +4367,14 @@ V	5 choose 2
 V	5 em
 V	5 fois ans
 V	5 ft 6 in in cm
+V	5 ft = x in cm
 V	5 ft in cm
+V	5 ft in cm < x
+V	5 ft in cm = 152.4 cm
+V	5 ft in cm = x
+V	5 ft in cm = x where y = 2
+V	5 ft in cm > 150 cm
+V	5 ft to cm = x
 V	5 ftlb
 V	5 gm
 V	5 gm + 3 HP
@@ -4687,6 +4698,7 @@ V	ctgh(1)
 V	cth(2)
 V	cuin
 V	cyl
+V	d == 5 km to m
 V	dal
 V	data
 V	db
@@ -4762,7 +4774,9 @@ V	gm
 V	gΓg)2 e
 V	gΓg)2ℯ
 V	half an hour in minutes
+V	half of 10 = 5
 V	half of 3/4 cup in ml
+V	half of 5 ft in cm
 V	high
 V	high)
 V	hrx
@@ -5010,10 +5024,24 @@ V	use
 V	uses
 V	x + 3 percent
 V	x + 3 percent to percent
+V	x + 5 ft in cm
+V	x + 5 ft in cm = 2 m
+V	x = 5 ft in cm where y = 2
 V	x = 5 in hex
+V	x > 5 ft in cm
 V	x e^x − ∫ e^x dx
+V	x ft in cm
+V	x ft in cm = 30 cm
+V	x in cm = 5 ft
 V	x million
 V	x sen(x)
+V	x to cm = 5 ft
+V	x where x = 10 K/W + 1 °C/W
+V	x where x = 100 F to C
+V	x where x = 1:30:00 to s
+V	x where x = 50 Hz to rpm
+V	x/2 where x = 1:30 and y = 2 to min
+V	x/2 where x = 1:30 to min
 V	x2e3
 V	xA.2
 V	xL
@@ -5050,6 +5078,7 @@ V	ₙPᵣ
 V	− that =
 V	√(4 kWh)
 V	√(4) × 30° + arctan(1)
+V	√(9 m²) in cm
 V	∫ (2 C) dx
 V	∫ 1/x dx
 V	∫ 2t dt

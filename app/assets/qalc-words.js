@@ -111,11 +111,15 @@ var isUnit=core.tree.isUnit,meantTo=core.tree.meantTo,parse=core.tree.parse,unit
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 let tiny=new Set();
 let says={},pct=/(?!)/u;
+const PM='plus[ -]or[ -]minus|plus ?/ ?minus|give or take',spreadWords=(p='±',glue=false)=>new RegExp('(?<=[\\p{L}\\p{N}\\p{Sc}%°′″!)\\]] *)'+'(?:'+(glue?p+'|':'')+'(?<!\\p{L})(?:'+PM+(glue?'':'|'+p)+')(?!\\p{L}))(?= *[\\p{L}\\p{N}\\p{Sc}.(√])','giu');
+let pm=spreadWords();
+const plusMinus=(t)=>(own('plus')?t:t.replace(pm,'±'));
 function useWords(t){tiny=new Set(((t&&t.small)||'').split(' '));
 words=null;
 glued=null;
 most=1;
 pct=t&&t.pct?new RegExp(t.pct+'\\s*[?？]?$','iu'):/(?!)/u;
+pm=t?spreadWords(t.pm,t.digits!==undefined):spreadWords();
 says=(t&&t.told)||{};
 longScale(!!t&&t.long===true);
 long=!!t&&t.long===true;
@@ -168,7 +172,7 @@ if(!chance(x)||!b.sp||toward(x,a,b))return false;
 const next=b.k==='num'||(b.k==='unit'&&!!b.local);
 if(!a||a.v==='what')return next||((chance(b)||(x.v.length>1&&b.k==='name'&&!b.local&&chance(x)))&&!!c&&c.sp&&c.k==='num');
 if(!x.sp||!next)return false;
-if(a.k==='num')return/^[aeouy]$/i.test(x.v)||(x.v.length>1&&!BIG.test(x.v)&&coin(b));
+if(a.k==='num')return/^[aeouy]$/i.test(x.v)||(x.v.length>1&&!BIG.test(x.v)&&!money(x)&&coin(b));
 return a.v==='to'?b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))}
 function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
 if(!m)return of(t);
@@ -284,4 +288,38 @@ function coins(t){if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))re
 return t.replace(COINS,(all,n,money,sign,m,cents,two)=>{if(money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money))))return all;
 const v=(n||m)+'.'+(cents||two).padStart(2,'0');
 return sign?sign+v:v+' '+money})}
-return Object.freeze({useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount})})()})();
+return Object.freeze({plusMinus,useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount})})();
+// ---- core/src/sides.ts
+core.sides=(function(){var UNREAD=core.tree.UNREAD,meantTo=core.tree.meantTo,parse=core.tree.parse,parts=core.tree.parts;
+var typedText=core.typed.typedText;
+var measureOf=core.measures.measureOf;
+var isCode=core.unitcase.isCode;
+const tree=(t)=>{const n=parse(t);return n.k==='refused'||n.k==='other'?null:n};
+const measure=(t)=>{const n=tree(t);return n&&measureOf(n)};
+function cut(t,at){const part=[''],sign=[];
+for(let i=0,deep=0,text=false;i<t.length;){const c=t[i];if(c==='"')text=!text;else if(!text)deep+= /[([{]/.test(c)?1:/[)\]}]/.test(c)? -1:0;at.lastIndex=i;const m=!text&&!deep&&at.exec(t);if(m){sign.push(m[0]);part.push('');i+=m[0].length}else{part[part.length-1]+=c;i++}}
+return[part,sign]}
+const TERM=/ (?:[-+−]|plus|minus) /iy;
+const terms=(t)=>cut(t,TERM);
+const SIGN='(?:[=<>!]=|(?<!:)[=<>≤≥≠≈])',LAST_BEFORE='(?=(?:(?! (?:and|or|where) )[^=<>≤≥≠≈,;])*'+SIGN+')',PLACE=new RegExp('\\s*'+SIGN+'\\s*|\\s+where\\s+|(?:\\s+(?:and|or)\\s+|\\s*[,;]\\s*)'+LAST_BEFORE,'yu');
+const EQUALS=/ (?:equals|is equal to|ist gleich|es igual a|est égal à|è uguale a|é igual a|sama dengan) (?=\S)|(?<=\S) ?(?:イコール|等於(?!多少|幾)) ?(?=\S)/gi;
+function converted(x,other){const n=tree(x),m=/^([xyz]) (?:in|a|à|en|em|para|zu|nach|ke) (\S+)$/.exec(x);
+if(n&&n.k==='to'){const u=measure(n.to),l=typedText(n.x),a=(/(?:\p{L}+|\p{Sc})$/u.exec(l)||[''])[0],b=n.to;return/^(?:hex|bin|oct|fraction|%)$/.test(n.to)||(u&&u===(measureOf(n.x)||measure(other)))||(!!a&&(isCode(b.toUpperCase())||/^\p{Sc}$/u.test(b)||a.endsWith(b)||b.endsWith(a)||(a.length>1&&a.slice(1)===b.slice(1)))&&meantTo(l,b))?[l,b]:null}
+return m&&!!measure(m[2])&&measure(m[2])===measure(other)?[m[1],m[2]]:null}
+const unknown=(n)=>(n.k==='name'? /^[xyz]$/.test(n.name):parts(n).some(unknown)),amountOf=(n)=>!!n&&unknown(n)&&!(n.k==='prod'&&n.x.some((f)=>!!measureOf(f.v)))&&parts(n).every((q)=>!unknown(q)||amountOf(q));
+const AMPERE=/^\s*A\s/;
+function bySides(t,read){const s=t.replace(EQUALS,' = '),[side,sign]=cut(s,PLACE),said=(l)=>l.find((x)=>x.includes(UNREAD))||'';
+for(const x of side)if(/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)){const l=terms(x)[0];if(l.length>1&&said(l.map(read)))return said(l.map(read));}
+if(!sign.some((g)=>new RegExp(SIGN).test(g))||side.some((x)=>!x.trim()))return t;
+if(sign.some((g,i)=>(/where/.test(g)||sign.slice(0,i).some((h)=>/where/.test(h)))&&/^\p{L}/u.test(side[i+1])&&/=/.test(sign[i+1]||'')&&read(side[i+1])!==side[i+1]))return t;
+const out=side.map((x,i)=>(i&&AMPERE.test(x)?x:read(x.trim())||x));
+if(said(out))return said(out);
+if(new RegExp(SIGN).test(sign[0])&&(sign.length===1||/where/.test(sign[1]))){const[l,r]=[out[0],out[1]],a=converted(l,r),b=converted(r,l);if(a||b){const[p,q,to]=[a?a[0]:l,b?b[0]:r,(b||a)[1]];out[0]=p;out[1]=q+(to!=='%'&&(amountOf(tree(p))||amountOf(tree(q)))?' to '+to:'')}}
+return out.some((x,i)=>x!==side[i])||s!==t?out.map((x,i)=>x+(sign[i]||'')).join(''):t}
+function inBrackets(t,read){if(!/\([^()]*(?:\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]| (?:\p{L}+|@) )/u.test(t)||t.split('(').length>50)return t;
+let out='',from=0,deep=0,text=false,ask='';
+const all=(x)=>{const[l,sep]=cut(x,/[,;]/y),r=l.map((v)=>{const e=v.trim()&&!AMPERE.test(v)&&read(v.trim());return!e||e===v.trim()?v:e});ask=ask||r.find((v)=>v.includes(UNREAD))||'';return r.map((v,i)=>v+(sep[i]||'')).join('')};
+for(let i=0;i<t.length;i++){const c=t[i];if(c==='"')text=!text;if(!text&&c==='('&&!deep++){out+=c;from=i+1}else if(!text&&c===')'&&deep&&!--deep)out+=all(t.slice(from,i))+c;else if(!deep)out+=c;}
+if(deep)out+=all(t.slice(from));
+return ask||out}
+return Object.freeze({tree,terms,bySides,inBrackets})})()})();

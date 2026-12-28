@@ -490,7 +490,7 @@ test('TR58 a minus before degrees of °C or °F goes with their number (NG-583);
 });
 test('TR59 °C and °F below the line are kelvin and rankine beside a K, a "to" and units that are put together; not beside a °C, ans or a name of one\'s own (NG-379)', () => {
   all({ '4186 J/(kg °C) × 2 kg × 10 K': '(4186*J)/(kg*kelvin)*(2*kg)*(10*K)', '4186 J/(kg °C)': '(4186*J)/(kg*kelvin)', '10 J/°C to J/K': '((10*J)/kelvin) to J/K', '10 J/K to J/°C': '((10*J)/K) to J/kelvin', '3 mV/°F × 9 K': '(3*mV)/rankine*(9*K)', '3 J °C^-1 × 2 K': '(3*J*(kelvin^(-1)))*(2*K)' });
-  all({ '10 J/°C': '(10*J)/°C', '3 mV/°C × 50 °C': '(3*mV)/°C*(50*°C)', '10 J/°C × ans': '(10*J)/°C*ans', 'cq := 4186 J/(kg °C)': 'cq := (4186*J)/(kg*°C)', '20 °C to °F': '(20*°C) to °F', '10 °C + 5 K': '(10*°C)+(5*K)', '5 J/°C × x where x = 10 °C': '((5*J)/°C*x) where x = (10*°C)', '10 °C/2 °C': '(10*°C)/(2*°C)' });
+  all({ '10 J/°C': '(10*J)/°C', '3 mV/°C × 50 °C': '(3*mV)/°C*(50*°C)', '10 J/°C × ans': '(10*J)/°C*ans', 'cq := 4186 J/(kg °C)': 'cq := (4186*J)/(kg*°C)', 'cq := 50 K/(90 °F/h)': 'cq := (50*K)/((90*rankine)/h)', '20 °C to °F': '(20*°C) to °F', '10 °C + 5 K': '(10*°C)+(5*K)', '5 J/°C × x where x = 10 °C': '((5*J)/°C*x) where x = (10*°C)', '10 °C/2 °C': '(10*°C)/(2*°C)' });
 });
 test('TR60 BTU and btu are Btu, after "to" too (NG-380)', () => {
   all({ '12000 BTU/h to kW': '((12000*Btu)/h) to kW', '1 btu to J': '(1*Btu) to J', '3517 W to BTU/h': '(3517*W) to Btu/h', '3 kBTU': '3*kBtu' });
@@ -658,7 +658,7 @@ test('SD3 the word of a number is of the number: √4 million was √4 × 10⁶,
 });
 
 test('AD1 add (1+3) km and 7 km was 1, the "and" of logic: a sentence that is not read is said', () => {
-  all({ 'add (1+3) km and 7 km': 'unread: add (1+3)', 'add(5, 6)': 'add(5, 6)', 'add([1, 2, 3])': 'add([1, 2, 3])' });
+  all({ 'add (1+3) km and 7 km': 'unread: add (1+3)', 'add(5, 6)': 'add(5, 6)', 'add([1, 2, 3])': 'add([1, 2, 3])', 'add(5)': 'add(5)', 'add(5)^2': 'add(5)^2', 'add(1+3) km and 7 km': 'unread: add(1+3)', 'add(5) and 6': 'unread: add(5)' }); // (add(5) is the function: a call by its bracket, with no "and" after it)
 });
 
 test('LN1 2 hours 30, 5 feet 6, 6 foot 2, 5 pounds 3 are asked about as 2 h 30 and 5 ft 6 are (2 hours 30 was 60 hours, without a word)', () => {
