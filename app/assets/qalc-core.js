@@ -1301,6 +1301,7 @@ const cash=(w)=>w!=='all'&&(/^\p{Sc}$/u.test(w)||FIXED.has(w)||(isCode(w)&&!long
 function meantTo(left,right){const w=right.trim(),a=LAST.exec(left.trim()),b=LAST.exec(w),l=read1(readOnce(left,true)),r=read1(readOnce(right,true));
 const of=(n,u)=>measureOf(n)||(/^[kMGTP]?i?bits?$/.test(u.split('/')[0])?(u.includes('/')?'D T-1':'D'):null);
 if(!l)return false;
+if(/^(?:ans|#\d+|\((?:ans|#\d+)\))$/.test(left.trim()))return!own('ans')&&!own(w)&&(cash(w)||(!!r&&isUnits(r)));
 const m=of(l,a?a[0]:''),known=(u)=>isUnit(u.replace(/[23²³]$/,''))||/^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
 if(m&&r&&isUnits(r)&&measureOf(r)===m)return true;
 if(!b||b[0]!==w||own(w)||(a&&own(a[0])))return false;

@@ -106,4 +106,8 @@ export function lineOfVoice(said: string): string {
   return s.replace(/( (?:sin|cos|tan) +)\(\(*([\d.]+°)\)*(\^\(?\d+\)?|!)\)/g, '($1$2)$3').replace(/([%)]) of /g, '$1×').replace(/\uE0F0/g, '^');
 }
 /** The gate behind spoken.ts: made, when it is what was said. */
-export const ofVoice = (said: string, made: string): Passed<string> | Stop => stopAt('voice', made, () => apart(lineOfVoice(said), made.toLowerCase(), false));
+export function ofVoice(said: string, made: string): Passed<string> | Stop {
+  // (ans, #1: each as one letter that no reader takes for a word or a name, RF-1)
+  const refs: string[] = [], plain = (t: string): string => t.toLowerCase().replace(/(?<![\p{L}\d_])(?:ans|#\d+)(?![a-z\d_])/gu, (r) => 'qwjkv'[refs.includes(r) ? refs.indexOf(r) : refs.push(r) - 1] || r);
+  return stopAt('voice', made, () => apart(lineOfVoice(plain(said)), plain(made), false));
+}

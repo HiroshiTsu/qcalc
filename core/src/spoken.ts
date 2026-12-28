@@ -37,7 +37,7 @@ export function jaNumber(t: string): string {
 const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
   '分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|増し=on|増=on|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
   'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
-const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
+const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS) + '(?!(?<=ミリ|センチ)(?!プラ|マイナ|パー|ルー)[ァ-ヶ秒])'); // (7ミリ秒 was 7 mm × s, 7センチリットル cm × L: longer units, localwords.ts, RF-3)
 const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/; // (3割5分: 35%)
 
 // ---- English
@@ -111,6 +111,8 @@ const HALVES = new RegExp('(?<![a-z\\d.,])(an?|\\d+|' + NUMBER_WORD + '(?:[ -]+(
 const OF_UNIT = new RegExp('(?:(?<=(?:^|[-+−×÷*/(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|convert|what\'?s|equals)\\s)\\s*)(an?)|(?<![\\p{L}\\p{N}_.,]|\\d )(' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*)) +(?!point(?![a-z]))([a-z]{3,})(?![\\p{L}\\d_(])', 'giu');
 const ASKED = /^\s*(?:what(?:'s| is|s)|how much is|calculate|convert)\s+/i;
 const FIRST_WORD = new RegExp('(?<![a-z])(?:an?\\s|each|every|half|' + NUMBER_WORD + ')', 'i');
+/** The answer before, or a line of the history. */
+const REF = /^(?:ans|#\d+)(?![a-z\d_(])/i;
 const SCALE = /^(thousand|million|billion|trillion)(?![a-z])/i;
 /** 2.5 million: the point 6 places on. */
 const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).padEnd(n, '0')) + (b.length > n ? '.' + b.slice(n) : ''); };
@@ -133,6 +135,7 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
     else if (/^[\d.]+\/\d/.test(s) && after() !== 'num' && !/^[÷^]$/.test(typed) && fractionAt(s)) { const f = fractionAt(s); put('num', `(${f})`); s = s.slice(f.length).trimStart(); }
     else if (next(JA_NUMBER)) { const v = jaNumber(m![0]); if (!v) return null; put('num', v); }
     else if (after() === 'num' && next(PARTS)) { put('word', 'part'); put('num', m![1] ? String(at(ORDINALS, m![1].toLowerCase(), 2)) : '4'); spoken = true; }
+    else if (!own('ans') && next(REF)) put('name', m![0]); // (square root of ans, #1 squared, ansの平方根: the answer before and a line of the history, as in the other languages, RF-1)
     else if (next(EN_WORD)) {
       if (m![0].split(/ +/).some(own)) return null;
       const v = EN_WORDS.get(m![0].toLowerCase())!;
@@ -173,7 +176,7 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
   const take = (...v: readonly string[]): string => (is(...v) ? l[p++].v : '');
   const kind = (k: Tok['k']): string => (p < l.length && l[p].k === k ? l[p++].v : '');
   const num = (): string => kind('num') || fail();
-  const inner = (e: string): string => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e: string): string => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
+  const inner = (e: string): string => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e: string): string => (/^(?:[\d.]+|[a-zπ]|ans|#\d+|\([^()]*\))$/i.test(e) ? e : `(${e})`);
   function sum(): string {
     let out = factor();
     for (let o; (o = take('+', '−', '×', '÷') || infix());) { const f = factor(); out += o + (o === '÷' && (/[×/]|\d |^ /.test(f.replace(/\([^()]*\)/g, '')) || /^\([^()]*\) \p{L}/u.test(f)) ? `(${f})` : f); } // (10割る200の10%: by 200×10%; 10割る4の半分 by 2: it was 10 ÷ 4 ÷ 2; 100割る2時間 and 100 divided by 2 hours by the 2 h: 100÷2 h is 50 h, W-5)
@@ -206,7 +209,7 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
     else if (take('+½')) e = `(${e}+1/2)`;
     else if (take('over')) e = `(${num()}/${e})`; // (五分の三)
     else {
-      for (let u; (u = kind('unit')); e += p + 1 < l.length && l[p].k === 'num' && l[p + 1].k === 'unit' ? ' ' + num() : '') e += ' ' + u;
+      for (let u; (u = kind('unit')); /[ァ-ヶ時分秒]/.test(t) && p < l.length && l[p].k === 'unit' ? fail() : e += p + 1 < l.length && l[p].k === 'num' && l[p + 1].k === 'unit' ? ' ' + num() : '') e += ' ' + u;
       e += kind('money');
     }
     e = after(e);
