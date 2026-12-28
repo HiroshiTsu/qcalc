@@ -293,7 +293,7 @@
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)
     lines: (all) => ('engine' in steps ? all : 12), // (the lines of the history drawn at once: at the start those that can be seen)
-    rest: () => null, // (the parts of the page that are still to be read: = waits for them, commit)
+    rest: () => null, // (the engine while it starts: = waits for it, commit)
     mark(k) {
       if (k in steps) return;
       steps[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
@@ -314,7 +314,7 @@
   // (NG-376) one that waited does what it did when it was pressed, in the field (field.go), whatever was opened meanwhile (Conversion, a form, a panel with formulas: aside, they keep
   // the focus). at: a step on the field, only while the field is what is typed into; put: waits, or is done at once. One that fails does not take the others with it. first: before those that wait
   QC.inTurn = (say) => {
-    let on = false, timer; const q = [];
+    let on = false, shut = false, timer; const q = [];
     // (led: one that waited opened another box itself, ∫ its form: those after it go there, as they would have)
     let led = false;
     const go = (x) => {
@@ -325,7 +325,11 @@
     const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
     const T = {
       field: null, type: null, aside: false, at: (f, name) => !!T.field && T.field.is() && T.wait(f, name), put: (f, name) => { if (!T.wait(f, name)) f(); },
-      busy: () => on, asked: () => q.length, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
+      busy: () => on, asked: () => q.length,
+      // ((2.3.2, item 47) at the start of the page. until: = waits for the engine or for the rest of the page before it has read the field: AC waits behind it too (shut; else AC is at once and
+      // took the expression away before it was worked out). hold: what was tapped needs the rest of the page: it, and all that is pressed after it, waits for p, whatever comes of p)
+      shut: () => shut, until: (p) => { shut = true; const open = () => { shut = false; }; return Promise.resolve(p).then(open, open); },
+      hold: (p) => { if (on) return; on = shut = true; const go = () => { shut = false; T.end(); }; Promise.resolve(p).then(go, go); }, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
       wait: (f, name, own, first) => { if (!on) return false; q[first ? 'unshift' : 'push']([f, String(name), own]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
       end: () => { on = false; clearTimeout(timer); while (!on && q.length) go(q.shift()); if (q.length) timer = setTimeout(tell, 500); else led = false; },
     };

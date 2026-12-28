@@ -267,19 +267,24 @@
     };
     return L;
   }
-  // (until then what types digits and signs works; a tap on anything else is kept, with all that is tapped after it, and done in its order as soon as it can be. = waits by itself: commit)
+  // ((2.3.2, item 47) until it is there the keys, the pages of keys, the chips, the menu, the history and its lines work: they need nothing of it (tests/ui/test-early232.js looks). A tap on anything else, in a panel or a
+  // sheet, waits for it in the turn (QC.turn), and what is pressed after it comes after it. = waits by itself: commit)
   function holdTaps() {
-    const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], kept = [];
-    const free = (t) => { const k = t.closest && t.closest('.key'); return !kept.length && (!t.closest || (k ? /^[\d.,+\-−×÷*/^()=⌫]$/.test(k.textContent.trim()) : !!t.closest('#expr'))); };
+    const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], FREE = '.key, #pages, #expr, .chips, #btn-menu, #btn-hist, #scrim, .h-expr, .h-res';
+    const free = (t) => !t.closest || !!t.closest(FREE);
     const down = (e) => { if (!free(e.target)) e.stopImmediatePropagation(); };
-    const click = (e) => { if (free(e.target)) return; e.stopImmediatePropagation(); e.preventDefault(); kept.push(e.target); };
+    const click = (e) => {
+      const t = e.target; if (free(t)) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      QC.turn.hold(LATER.ready());
+      QC.turn.wait(() => { bindLongPress.up = 0; if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, (t.closest('button') || t).textContent.trim().slice(0, 16), true);
+    };
     for (const k of EVENTS) window.addEventListener(k, down, true);
     window.addEventListener('click', click, true);
     LATER.there.then(() => {
       for (const k of EVENTS) window.removeEventListener(k, down, true);
       window.removeEventListener('click', click, true);
-      for (const t of kept) if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-      if (!kept.length && engineReady && exprEl.value.trim()) exprChanged(); // (what was typed meanwhile is worked out once more, with all of the page)
+      if (!QC.turn.busy() && !kept && engineReady && exprEl.value.trim()) exprChanged(); // (what was typed meanwhile is worked out once more, with all of the page)
     });
   }
   // ((2.3.2, item 46) KaTeX, 640 KB, is read after the first screen is there: until then a formula stands as text (QMath.render says no), and those that did are drawn then)
@@ -287,12 +292,18 @@
     if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
     const s = document.createElement('script');
     s.src = 'katex/katex.min.js';
-    s.onload = () => {
+    let finger = null; // (what waits for the finger on the screen to be lifted, true while nothing does)
+    const down = () => { finger = true; }, up = () => { const f = finger; finger = null; if (typeof f === 'function') setTimeout(f, 30); };
+    window.addEventListener('pointerdown', down, true); for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, up, true);
+    const again = () => {
       if (!QMath.missed()) return;
+      if (finger) { finger = again; return; } // (a line drawn again under the finger would not feel it lifted)
       const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
       if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
-      if (exprEl.value.trim()) exprChanged();
+      if (kept) keptShow(); else if (exprEl.value.trim() && !QC.turn.busy()) exprChanged();
+      window.removeEventListener('pointerdown', down, true); for (const k of ['pointerup', 'pointercancel']) window.removeEventListener(k, up, true);
     };
+    s.onload = again;
     s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
@@ -331,7 +342,11 @@
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
     try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
   }
-  async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
+  // ((2.3.2, item 47) = , M+ … pressed before the engine is there wait for it with the turn (QC.start.rest): until then = took the field as it was when the engine came, with all that had been typed after it: 2 + 3 = × 4 was 14)
+  let engineTry = null;
+  const startEngine = () => { const t = engineTry = tryEngine().finally(() => { if (engineTry === t) engineTry = null; }); return t; }; // await-ok: let go only by the try that set it
+  QC.start.rest = () => engineTry && engineTry.catch(() => { }); // (not for app-2.js: an expression needs nothing of it, and what does asks for it by itself)
+  async function tryEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const asked = QC.start.engine || Bridge.send('init');
     QC.start.engine = null; // (tapped to try again: asked anew)
@@ -371,7 +386,7 @@
     if (sub) sub.textContent = tr('t.calculation-engine.0d3838', 'Calculation engine ', '計算エンジン ') + engineName;
     step('mark', () => QC.start.mark('engine'));
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
-    else if (exprEl.value.trim()) step('preview', exprChanged);
+    else if (exprEl.value.trim() && !QC.turn.busy()) step('preview', exprChanged);
     if (CF.id) step('form', formChanged);
     // the lists of names for the suggestions, once the first calculations are out of the way
     setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
@@ -379,9 +394,8 @@
   function bootInTwo() {
     // (a place asked for by the widget, a shortcut or the tile waits; the screen Convert is made of the parts that are read later: they come first then)
     const open = window.qalcOpen;
-    window.qalcOpen = (what) => { if (LATER.done) open(what); else LATER.there.then(() => open(what)); };
+    window.qalcOpen = (what) => { if (LATER.done || what === 'calc') open(what); else LATER.there.then(() => open(what)); }; // (calc: the first screen, nothing of it waits)
     holdTaps();
-    QC.start.rest = () => (LATER.done ? null : LATER.ready());
     if (store.get('qalc.keymode', '') === 'conv') LATER.ready().then(boot); else boot();
   }
   if (LATER) bootInTwo(); else
