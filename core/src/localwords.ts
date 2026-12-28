@@ -145,7 +145,7 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     const group = f >= 0 && f < 2 && (f === 0 || ((calls(x) || /^[√∛]$/.test(x.v)) && !run[1]!.sp)) && close > 0 && ((): boolean => { let d = 0; for (let k = f; k < run.length; k++) { d += run[k]!.v === '(' ? 1 : run[k]!.v === ')' ? -1 : 0; if (!d) return k === run.length - 1; } return false; })();
     const plain = group || (run.length === 1 && (x.k === 'name' || (x.k === 'num' && /^(?:[\d.]+|\([^()]*\))$/.test(x.v))));
     const before = p && p.local && (p.k === 'lead' || /^(?:[\^÷]|of)$/.test(p.v)) ? p : undefined, after = n && n.local && (n.k === 'post' || n.v === '^' || n.v === 'ofr') ? n : undefined;
-    const percent = run.findIndex((z) => z.v === '%' && z.local), one = run.length === 2 && x.k === 'num' && last.k === 'unit' && /^[\d.]+$/.test(x.v); // (5 km, 5 mil)
+    const percent = run.findIndex((z, k) => z.v === '%' && !!z.local && (f < 0 || k < f || k > close && !run.slice(k).some((y) => y.v === ')'))), one = run.length === 2 && x.k === 'num' && last.k === 'unit' && /^[\d.]+$/.test(x.v); // (5 km, 5 mil)
     const keep = plain || (p && p.v === 'ofr') || (n && n.v === 'of') || (!before && !after)
       || (after && after.adj && after.k === 'post' && after.v[0] === '^' && last.k === 'unit' && !BIG.test(last.v)) // (metros cuadrados, kg/metro cuadrado)
       || (one && !BIG.test(last.v) && (!before || /(?:[÷×]|of)$/.test(before.v)) && (!after || after.v[0] === '×' || after.v === 'ofr'));
@@ -172,11 +172,11 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     }
     const text = one1(run, read);
     if (!text) return null;
-    out.push({ k: 'num', v: /^\d[\d.]*(?:E\d+)?$/.test(text) || (before && before.v.endsWith('(')) ? text : boxed(text), sp: x.sp }); i = e;
+    out.push({ k: 'num', v: before && before.v.endsWith('(') ? text : boxed(text), sp: x.sp }); i = e;
   }
   return out;
 }
-const boxed = (s: string): string => { let d = 0; return s[0] === '(' && !Array.from(s).some((c, k) => { d += c === '(' ? 1 : c === ')' ? -1 : 0; return !d && k < s.length - 1; }) ? s : `(${s})`; };
+const boxed = (s: string): string => { let d = 0; return /^\d[\d.]*(?:E\d+)?$/.test(s) || s[0] === '(' && !Array.from(s).some((c, k) => { d += c === '(' ? 1 : c === ')' ? -1 : 0; return !d && k < s.length - 1; }) ? s : `(${s})`; };
 /** One value as it is typed in signs; '' when the tree does not know it. */
 function one1(run: readonly Tok[], read: (l: readonly Tok[]) => string): string {
   let s = '';
@@ -251,7 +251,7 @@ function written(all: readonly Tok[]): string {
     if (x.k === 'num' || x.k === 'name') { put('', sp); from = out.length; }
     if (x.k === 'num' && x.local) { told = true; out += x.v; }
     else if (!x.local) put(x.v, sp && x.k !== 'num' && x.k !== 'name');
-    else if (x.k === 'unit') { if (b && (b.k === 'num' || (/^°[CF]$/.test(x.v) && !b.local && /^[#√]|^ans$/.test(b.v))) && !(a && a.k === 'num')) return ''; told = true; // (攝氏25度)
+    else if (x.k === 'unit') { if (b && (b.k === 'num' || (/^°[CF]$/.test(x.v) && !b.local && /^[#√(]|^ans$/.test(b.v))) && !(a && a.k === 'num')) return ''; told = true; // (攝氏25度)
       const power = long && /^(?:b|tr)illion$/.test(x.v) ? (x.v[0] === 'b' ? '9' : '12') : '';
       if (!power) put(x.v, !(a && a.v === '/'));
       else if (!ended(a)) put('1E' + power);
@@ -272,7 +272,7 @@ function written(all: readonly Tok[]): string {
     else if (x.v === 'ofr') { if (!ended(a) || !b || !((b.k === 'num' && l[i + 2] && /^(?:%|fold)$/.test(l[i + 2].v)) || (b.k === 'lead' && b.v === '%'))) return ''; const s = leads(base(i - 1)); if (tight(s)) { open(s); shut.push(b.k === 'num' ? i + 2 : operand(i + 2)); } put('×'); } // (200의 15%, 200的百分之15, 3의 2배)
     else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && a.v[0] === '(' && !(l[i - 2] && l[i - 2].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put(a.v === '%' ? 'of' : '×'); } // (10 entre 10% de 200: by the 20, W-3)
     else if (x.v === 'to' && a && b && !glued && b.k === 'name' && meantTo(out, l.slice(i + 1).map((z) => z.v).join(''))) { told = true; put('to'); } // (5 Liter in ml, 100 euros en usd: in small letters, IN-1)
-    else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v) || (glued && (a.k === 'name' || (a.k === 'num' && !!l[i - 2] && l[i - 2].v === '^')))) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); } // (を…に, 를…로, 換成 are nothing else: #1をcmに, ansをmに, 25 m^2を坪に)
+    else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v) || (glued && (a.k === 'name' || (a.k === 'num' && !!l[i - 2] && (l[i - 2].v === '^' || a.v[0] === '('))))) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); } // (を…に, 를…로, 換成 are nothing else: #1をcmに, ansをmに, 25 m^2を坪に)
     else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
     else if (x.v === 'each') { if (!a || a.k !== 'unit' || !b) return ''; if (b.k === 'unit') put('/', false); else if (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit') put(times(i)); else return ''; }
     else if (x.v === 'rate') { if (!a || !(a.k === 'unit' || /^[°€$£¥]$/.test(a.v)) || !b || !(b.k === 'unit' || (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit'))) return ''; put('/', false); if (b.k === 'num') { put('(', false); shut.push(i + 2); } }

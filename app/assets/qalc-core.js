@@ -8458,11 +8458,16 @@ if(!d)
 return k===run.length - 1;
 }return false})();
 const plain=group||(run.length===1&&(x.k==='name'||(x.k==='num'&&/^(?:[\d.]+|\([^()]*\))$/.test(x.v))));
-const before=p&&p.local&&(p.k==='lead' ? p.v!=='%':/^[\^÷]$/.test(p.v))? p:undefined,after=n&&n.local&&(n.k==='post'||n.v==='^'||n.v==='ofr')? n:undefined;
-const percent=run.findIndex((z)=>z.v==='%'&&z.local),one=run.length===2&&x.k==='num'&&last.k==='unit'&&/^[\d.]+$/.test(x.v);
+const before=p&&p.local&&(p.k==='lead'||/^(?:[\^÷]|of)$/.test(p.v))? p:undefined,after=n&&n.local&&(n.k==='post'||n.v==='^'||n.v==='ofr')? n:undefined;
+const percent=run.findIndex((z,k)=>z.v==='%'&&!!z.local&&(f < 0||k < f||k > close&&!run.slice(k).some((y)=>y.v===')'))),one=run.length===2&&x.k==='num'&&last.k==='unit'&&/^[\d.]+$/.test(x.v);
 const keep=plain||(p&&p.v==='ofr')||(n&&n.v==='of')||(!before&&!after)
-||(after&&after.adj&&after.v[0]==='^'&&last.k==='unit'&&!BIG.test(last.v))
-||(one&&!BIG.test(last.v)&&(!before||/[÷×]$/.test(before.v))&&(!after||after.v[0]==='×'||after.v==='ofr'));
+||(after&&after.adj&&after.k==='post'&&after.v[0]==='^'&&last.k==='unit'&&!BIG.test(last.v))
+||(one&&!BIG.test(last.v)&&(!before||/(?:[÷×]|of)$/.test(before.v))&&(!after||after.v[0]==='×'||after.v==='ofr'));
+if(keep&&run.some((z,k)=>BIG.test(z.v)&&!!run[k + 1]&&run[k + 1].k==='num')&&!one1(run,read))
+return null;
+const kind=(z)=>{const q=parse('1 ' + z.v);return(q.k!=='refused'&&q.k!=='other'&&measureOf(q))||''};
+if(run.some((z,k)=>{const y=run[k + 2],u=run[k + 1],v=run[k + 3];return !!v&&z.k==='num'&&y.k==='num'&&u.k==='unit'&&v.k==='unit'&&/[¼-¾⅐-⅞/]/.test(z.v + y.v)&&kind(u)!==''&&kind(u)===kind(v)}))
+return null;
 const slash=p&&p.v==='/'&&!p.local&&!x.sp;
 if(after&&slash&&!(x.k==='num'&&x.v[0]==='('))
 return null;
@@ -8505,12 +8510,12 @@ return null;
 const text=one1(run,read);
 if(!text)
 return null;
-out.push({k:'num',v:/^\d[\d.]*(?:E\d+)?$/.test(text)||(before&&before.v.endsWith('('))? text:boxed(text),sp:x.sp});
+out.push({k:'num',v:before&&before.v.endsWith('(')? text:boxed(text),sp:x.sp});
 i=e
 }
 return out
 }
-const boxed=(s)=>{let d=0;return s[0]==='('&&!Array.from(s).some((c,k)=>{d += c==='(' ? 1:c===')' ? -1:0;return !d&&k < s.length - 1})? s:`(${s})`};
+const boxed=(s)=>{let d=0;return /^\d[\d.]*(?:E\d+)?$/.test(s)||s[0]==='('&&!Array.from(s).some((c,k)=>{d += c==='(' ? 1:c===')' ? -1:0;return !d&&k < s.length - 1})? s:`(${s})`};
 function one1(run,read){let s='';
 for(let k=0;k < run.length;k++){const x=run[k],p=run[k - 1];
 if(x.k==='name'&&p&&p.k==='num'&&p.v[0]==='('&&p.v.includes('/')&&!x.sp)
@@ -8634,7 +8639,7 @@ out += x.v
 }
 else if(!x.local)
 put(x.v,sp&&x.k!=='num'&&x.k!=='name');
-else if(x.k==='unit'){if(b&&(b.k==='num'||(/^°[CF]$/.test(x.v)&&!b.local&&/^[#√]|^ans$/.test(b.v)))&&!(a&&a.k==='num'))
+else if(x.k==='unit'){if(b&&(b.k==='num'||(/^°[CF]$/.test(x.v)&&!b.local&&/^[#√(]|^ans$/.test(b.v)))&&!(a&&a.k==='num'))
 return '';
 told=true;
 const power=long&&/^(?:b|tr)illion$/.test(x.v)?(x.v[0]==='b' ? '9':'12'):'';
@@ -8708,7 +8713,7 @@ put(a.v==='%' ? 'of':'×')
 else if(x.v==='to'&&a&&b&&!glued&&b.k==='name'&&meantTo(out,l.slice(i + 1).map((z)=>z.v).join(''))){told=true;
 put('to')
 }
-else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{3}$/.test(a.v)||(glued&&(a.k==='name'||(a.k==='num'&&!!l[i - 2]&&l[i - 2].v==='^'))))||!b||!(b.k==='unit'||/^[A-Z]{3}$|^[°€$£¥]/.test(b.v)))
+else if(x.v==='to'){if(!a||!(a.k==='unit'||/^(?:\)|\^[23])$/.test(a.v)||/^[A-Z]{3}$/.test(a.v)||(glued&&(a.k==='name'||(a.k==='num'&&!!l[i - 2]&&(l[i - 2].v==='^'||a.v[0]==='(')))))||!b||!(b.k==='unit'||/^[A-Z]{3}$|^[°€$£¥]/.test(b.v)))
 return '';
 put('to')
 }
