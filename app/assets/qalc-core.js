@@ -2988,8 +2988,12 @@ refuse('unread',this.s.slice(l.a,r.b))
 }
 return{k:'logic',op,x:[l,r],a:from,b:r.b}
 }
-unit(n){const x=this.peek(n);return !!x&&x.k==='name'&&!x.unk&&!own(x.v)&&!CONST.has(x.v)&&!'xyz'.includes(x.v)&&isMeasure(x.v)}
-quantity(){const n=this.op('−')||this.op('+')? 1:0,x=this.peek(n);return !!x&&(x.k==='num'||(x.k==='name'&&(CONST.has(x.v)||'xyz'.includes(x.v))))&&this.unit(n + 1)}
+unit(n){const x=this.peek(n);return !!x&&x.k==='name'&&!x.unk&&!own(x.v)&&!CONST.has(x.v)&&!'xyz'.includes(x.v)&&(isMeasure(x.v)||MONEY.has(x.v.toLowerCase()))}
+quantity(){const n=this.op('−')||this.op('+')? 1:0,x=this.peek(n),y=this.peek(n + 1);
+if(!x||!y)
+return false;
+return x.k==='name'&&/^\p{Sc}$/u.test(x.v)? y.k==='num':(x.k==='num'||(x.k==='name'&&(CONST.has(x.v)||'xyz'.includes(x.v))))&&this.unit(n + 1)
+}
 poweredCall(near=false){const x=this.peek();if(x&&x.k==='sup')
 return this.op('(',1)&&!(near&&this.peek(1).sp);if(!this.op('^'))
 return false;let k=1;if(this.op('(',1)){for(let d=0;this.peek(k);k++){if(this.op('(',k))
@@ -3437,7 +3441,8 @@ refuse('bars',s.slice(from,end),head + name + '(' + s.slice(first,end)+ ')',head
 two(a,inner,to){const s=this.s,last=a[a.length - 1],from=a[0].a,name=s.slice(0,from).trim(),rest=s.slice(last.b);
 refuse('bars',s.trim(),name + '(' + s.slice(from,last.b)+ ')' + rest,name + '(' + inner + ')' + s.slice(to,last.b)+ rest)
 }
-perUnits(b){while((this.op('/')||this.op('÷'))&&this.unit(1)){const at=this.peek(-1).a;
+perUnits(b){const amount=()=>{const x=this.peek(1),y=this.peek(2);return !!x&&x.k==='name'&&/^\p{Sc}$/u.test(x.v)&&!!y&&y.k==='num'};
+while((this.op('/')||this.op('÷'))&&this.unit(1)&&!amount()){const at=this.peek(-1).a;
 this.p++;
 b=product(b,'/',this.expr(24,true),false,at)
 }
@@ -3594,7 +3599,7 @@ continue
 if(v==='×'||v==='÷'||v==='/'||v==='//'||v==='\\'){if(rbp >= 20)
 break;
 this.p++;
-const n=this.peek(),apart=x.sp||(!!n&&n.sp),q=v!=='×'&&this.quantity()&&(apart||(!left.lone&&isQuantity(left)&&!timesNumber(left))),was=left.spaced;
+const n=this.peek(),apart=x.sp||(!!n&&n.sp),q=v!=='×'&&this.quantity()&&(apart||(!left.lone&&(paid(left)||(isQuantity(left)&&!timesNumber(left))))),was=left.spaced;
 let b=this.expr(v==='×' ? 20:UNDER,!q&&v!=='×'&&!apart&&(!left.wide||this.unit(0)));
 if(q)
 b=this.perUnits(b);
@@ -3672,6 +3677,8 @@ function isQuantity(n){if(n.k==='prod')
 return n.x.some((f,i)=>(f.v.k==='prod' ? isQuantity(f.v):i > 0&&hasUnit(f.v)&&!hasUnit(n.x[0].v)));
 return false
 }
+const isMoney=(n)=>n.k==='prod'&&n.x.length===2&&n.x[0].v.k==='name'&&/^\p{Sc}$/u.test(n.x[0].v.name)&&n.x[1].v.k==='num';
+const paid=(n)=>n.k==='prod'&&(isMoney(n)||(n.x.length > 1&&(paid(n.x[n.x.length - 1].v)||((u,k)=>u.k==='name'&&u.as==='word'&&MONEY.has(u.name.toLowerCase())&&k.k==='num')(n.x[n.x.length - 1].v,n.x[n.x.length - 2].v))));
 const timesNumber=(n)=>{if(n.k!=='prod'||n.side||n.spaced)
 return false;const f=n.x[n.x.length - 1];return f.op==='×'&&!hasUnit(f.v)&&!isQuantity(f.v)};
 const UNDER=20.5;
