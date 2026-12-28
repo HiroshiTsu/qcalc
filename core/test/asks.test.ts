@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders } from '../src/asks.ts';
+import { solutions, solveSaid, unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders } from '../src/asks.ts';
 import { widthsGiven, widthsKept, widthsTyped } from '../src/engine.ts';
 import { useDefined } from '../src/symbols.ts';
 import { typedText, sameText } from '../src/typed.ts';
@@ -198,4 +198,18 @@ test('EQ2 the equations of multisolve in another order, the letters as they are'
   assert.ok(o.every((t) => t.endsWith('], [x, y, z])')) && new Set(o).size === 5);
   assert.equal(otherOrders('multisolve([a = 1, b = 2, c = 3, d = 4, x = 5], [a, b, c, d, x])').length, 23);
   assert.deepEqual([otherOrders('solve(x = 2)'), otherOrders('2 + 3')], [[], []]);
+});
+test('AK-S1 the answer of an equation as it is seen: x = 3, x = 2 (D-228)', () => {
+  const same = (x: string): string => x;
+  for (const [t, a, want] of [['solve(x^2-5x+6=0)', '= [3  2]', ['x = 3', 'x = 2']], ['solve(x^2-5x+6)', '= [3  2]', ['x = 3', 'x = 2']], ['solve(t^2=4, t)', '= [2  −2]', ['t = 2', 't = −2']], ['solve(x^2+2x+1=0)', '= −1', ['x = −1']],
+    ['solve(x^2=x+1)', '= [((√(5) + 1) / 2)  (1/2 − √(5) / 2)] ≈ [1.618  −0.618]', ['x = (√(5) + 1) / 2 ≈ 1.618', 'x = 1/2 − √(5) / 2 ≈ −0.618']], ['solve(6x^2=x+1)', '= [1/2  −1/3] ≈ [0,5  −0,333]', ['x = 1/2 = 0,5', 'x = −1/3 ≈ −0,333']],
+    ['solve(4y^2=1, y)', '= [1/2  −1/2] = [0.5  −0.5]', ['y = 1/2 = 0.5', 'y = −1/2 = −0.5']], ['solve(x^2=9 m^2)', '= [(3 m)  (−3 m)]', ['x = 3 m', 'x = −3 m']], ['solve(x^3=x+1)', '≈ 1.32', ['x ≈ 1.32']],
+    ['multisolve([x+y=3, x-y=1], [x, y])', '= [2  1]', ['x = 2', 'y = 1']], ['solve((x+1)(x-2)=0)', '= [(−1)  2]', ['x = −1', 'x = 2']], ['solve(x^2=1, "x")', '= [1  −1]', ['x = 1', 'x = −1']], ['solve(16x^2=9)', '= [3/4  −3/4] ≈ [0.75  −0.75]', ['x = 3/4 = 0.75', 'x = −3/4 = −0.75']],
+    ['solve(x^2=9)', '= [6/2  −3/4] ≈ [3  −0.74]', ['x = 6/2 = 3', 'x = −3/4 ≈ −0.74']], ['solve(x^2=9)', '= [40/2  3] ≈ [21  3]', ['x = 40/2 ≈ 21', 'x = 3']], ['solve(x^2=3)', '= [(1 + √(2))(3)  (4)(5)]', ['x = (1 + √(2))(3)', 'x = (4)(5)']]] as const) assert.deepEqual(solutions(t, same, a), want, t);
+  for (const [t, a] of [['solve(x^2<4)', '−2 < x < 2'], ['2solve(x=3)', '= 6'], ['solve(x=3) + 1', '= 4'], ['x^2=9', 'x = 3 or x = −3'], ['3 + 4', '= 7'], ['multisolve([x+y=3, x-y=1], [x, y])', '= 2'], ['solve(x^2=4)', '= [2  −2] ≈ [2]'], ['solve(x^99=1)', '= [1  2 …'], ['x = [3  2]', '= [3  2]'], ['solve(x=[1  2])', '= [[1  2]  3]'], ['solve(x=1)', '= [a]b']]) assert.equal(solutions(t, same, a), null, t);
+});
+test('AK-S2 solve … in words: all of it is solved', () => {
+  const none = (): string => '';
+  for (const [t, want] of [['solve x^2-5x+6=0', 'solve(x^2-5x+6=0)'], ['solve 3t=6 for t', 'solve(3t=6, t)'], ['solve 3x=6 for x', 'solve(3x=6)'], ['solve (x+1)(x-2)=0', 'solve((x+1)(x-2)=0)'], ['solve x+y=3, x-y=1', 'multisolve([x+y=3, x-y=1], [x, y])'], ['solve x+y=3 and x-y=1 for y, x', 'multisolve([x+y=3, x-y=1], [y, x])'],
+    ['solve x+y+z=3, x-y=1', 'solveʼ x+y+z=3, x-y=1'], ['solve (x^2=4)', ''], ['solve(x^2=4) + 1', ''], ['solve 5', ''], ['solver x=3', '']]) assert.equal(solveSaid(t, none), want, t);
 });

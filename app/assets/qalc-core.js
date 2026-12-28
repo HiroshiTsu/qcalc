@@ -2185,13 +2185,13 @@ return out}
 return Object.freeze({bare,hasZero,free,ordered,variables,opened,withOwn,substituted,slidersPut,namesPut,lettered,valuesRead,hundreds,namesTyped,forEngine,letters})})();
 // ---- core/src/asks.ts
 core.asks=(function(){var own=core.symbols.own;
-var parse=core.tree.parse,parts=core.tree.parts,properFraction=core.tree.properFraction,withTo=core.tree.withTo,whereGives=core.tree.whereGives,wordForName=core.tree.wordForName;
+var UNREAD=core.tree.UNREAD,parse=core.tree.parse,parts=core.tree.parts,properFraction=core.tree.properFraction,withTo=core.tree.withTo,whereGives=core.tree.whereGives,wordForName=core.tree.wordForName;
 var variables=core.write.variables,bare=core.write.bare,withOwn=core.write.withOwn,hasZero=core.write.hasZero;
 var CIRCULAR=core.functions.CIRCULAR,isBare=core.functions.isBare,takingOf=core.functions.takingOf;
 var decIs=core.numbers.decIs,parseDec=core.numbers.parseDec;
 var hasOwnSpread=core.engine.hasOwnSpread,pmRight=core.engine.pmRight,withoutGiven=core.engine.withoutGiven;
 var inWord=core.vars.inWord;
-var has=core.names.has,defines=core.names.defines;
+var has=core.names.has,defines=core.names.defines,isName=core.names.isName;
 const lead=(n)=>{const x=bare(n);return x.k==='prod'?lead(x.x[0].v):x.k==='sum'&&x.x[0].sign==='+'?lead(x.x[0].v):x.k==='pow'?lead(x.base):x.k==='post'||x.k==='to'||x.k==='where'?lead(x.x):x.k==='rel'?lead(x.l):x};
 let of=null,kept=null;
 function asked(t){const tree=parse(t);
@@ -2281,6 +2281,28 @@ function unsolved(t,result){const eq=result==='false'||(/ [=≈] /.test(result)&
 if(!eq)return null;
 const left=result==='false'?null:equation(result.replace(/^≈ /,'').replace(' ≈ ',' = '));
 return result==='false'||(left&&!left.solved)?{why:left?'left':'none',ask:'solve('+t+(eq.unknown==='x'?'':', '+eq.unknown)+')'}:null}
+function solvedFor(t){const c=calls(t,'solve','solve2','multisolve').find((x)=>x.whole);
+if(!c)return null;
+const v=c.trees[c.name==='solve2'?2:1],b=v&&bare(v),name=(x)=>{const y=bare(x);return y.k==='name'?y.name:y.k==='text'?t.slice(y.a,y.b).replace(/["']/g,''):''};
+const all=!!b&&b.k==='matrix',names=!b?['x']:b.k!=='matrix'?[name(b)]:(b.rows.length===1?b.rows[0]:b.rows.map((r)=>r[0])).map(name);
+return names.every(isName)?{names,all}:null}
+const sameValue=(a,b)=>{const m=/^([−-]?)(\d+)\/(\d+)$/.exec(a),d=parseDec(b.replace(/−/g,'-').replace(/[\s\u202f\u2009]/g,''));
+return!!m&&!!d&&d.e<=0&&(m[1]? -1n:1n)*BigInt(m[2])*10n**BigInt(-d.e)===d.m*BigInt(m[3])};
+const inside=(x)=>{const s=x.trim();let d=0;return s.startsWith('(')&&s.endsWith(')')&&Array.from(s).every((c,i,l)=>{d+=c==='('?1:c===')'? -1:0;return d>0||i===l.length-1})?s.slice(1,-1):s};
+function solutions(typed,read,text){if(!/=|solve/i.test(typed))return null;
+const m=/[…";<>≤≥≠]| or | and /.test(text)?null:/^([=≈]) ([^≈=]+?)(?: ([≈=]) ([^≈=]+))?$/.exec(text.trim()),of=m&&solvedFor(read(typed));
+if(!m||!of)return null;
+const row=(x)=>(/^\[.*\]$/.test(x.trim())?x.trim().slice(1,-1).split(/ {2,}/):[x]).map(inside);
+const v=row(m[2]),w=m[4]?row(m[4]):v;
+if(w.length!==v.length||v.concat(w).some((x)=>!x||/[=[\]]/.test(x))||of.names.length!==(of.all?v.length:1))return null;
+return v.map((x,i)=>of.names[of.all?i:0]+' '+m[1]+' '+x+(w[i]===x?'':(m[3]==='='||sameValue(x,w[i].replace(',','.'))?' = ':' ≈ ')+w[i]))}
+function solveSaid(w,read){const m=/^solve (.+?)(?: for ([a-z](?:(?:, ?| and )[a-z])*))?$/i.exec(w),all=m?m[1]:'';
+if(!m||!/[a-z]/i.test(all)||inside(all)!==all||/ for |\bto\b|[[\]{};]/.test(all))return'';
+const eqs=all.split(/=.*=/.test(all)? /, ?| and /:/$/),said=(m[2]||'').split(/, ?| and /).filter(Boolean);
+const l=said.length?said:Array.from(new Set(eqs.join(' ').match(/(?<![a-z])[a-z](?![a-z(])/gi)||[])).sort(),e=eqs.map((x)=>read(x)||x),bad=e.find((x)=>x.includes(UNREAD));
+if(bad)return bad;
+if(eqs.length===1)return'solve('+e[0]+(said.length&&said[0]!=='x'?', '+said[0]:'')+')';
+return l.length===eqs.length&&eqs.every((x)=>/^[^=]+=[^=]+$/.test(x))?'multisolve(['+e.join(', ')+'], ['+l.join(', ')+'])':'solve'+UNREAD+' '+all}
 function otherOrders(t){const c=calls(t,'multisolve')[0],m=c&&c.trees[0]&&bare(c.trees[0]),row=m&&m.k==='matrix'&&m.rows.length===1?m.rows[0]:[];
 if(row.length<2)return[];
 const e=row.map((x)=>t.slice(x.a,x.b)),all=[];
@@ -2342,7 +2364,7 @@ if(to)out.push({kind:'in-to',part:t.trim(),name:of(tree.tree.x).trim()+to});
 const ORDER=['word','power-of-ten','greek-times','greek-fn','not-logic','not-bits','spaced-div','minus-ten','lb-log','ncr','in-to'];
 out.sort((x,y)=>ORDER.indexOf(x.kind)-ORDER.indexOf(y.kind));
 return letters.length?[{kind:'greek',part:letters.join(', ')}].concat(out):out}
-return Object.freeze({asked,oneLimit,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,uses,bitwise,lettersAt,unsolved,otherOrders,angled,notices,readings})})();
+return Object.freeze({asked,oneLimit,calls,unsure,spread,spreadShown,converted,unbased,constantIn,definedAs,bodyShown,integral,giacKind,endless,uses,bitwise,lettersAt,unsolved,solvedFor,solutions,solveSaid,otherOrders,angled,notices,readings})})();
 // ---- core/src/async.ts
 core.async=(function(){const LANES=Object.freeze({field:'the input field: each change of its text',preview:'the live answer (= makes it old too)',programmer:'the programmer\'s bits',suggest:'the suggestions under the field',formCard:'a form of a calculus or matrix card',valueTable:'the table of values',details:'the details sheet of a line',wholeAnswer:'the sheet of the whole answer',wholeEdit:'the live answer of that sheet',steps:'the steps of a line',olderLines:'the older history lines',plot:'the samples of the 2D graph',implicit:'the implicit lines of the 2D graph',graphZeros:'the zeros and extrema of the 2D graph',graphTangent:'the tangent of the 2D graph',areaRange:'the area tool\'s range',areaLength:'the area tool\'s length',revolution:'the solids of revolution',plot3d:'the samples of the 3D graph',volume:'the volume of a 3D graph',shapes:'the shapes and tanks',profile:'the solid from a profile',stl:'the STL file',measured:'the volume from measured values',definitions:'the user\'s definitions',selection:'the bar of the selected lines',memory:'the memory keys',everyday:'the everyday calculations',notes:'the lines of the notes',notesTable:'the table of the notes',distribution:'the distributions',convert:'the unit converter',cad:'a CAD file read in parts',cadLoad:'the CAD file shown (the newest asked for)',itPreview:'the preview of the IT tools',physics:'the physics formulas',practice:'the practice problems',cardExample:'the example of a tool card'});
 function latest(lane){if(!Object.prototype.hasOwnProperty.call(LANES,lane))throw new TypeError('QalcCore.async.latest: "'+String(lane)+'" is not a lane of LANES');

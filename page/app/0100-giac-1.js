@@ -722,7 +722,7 @@
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the
   // lightest text of the screen); gray only for what is not a result ("…", Calculating…, a hint): .dim
-  new MutationObserver(() => { previewEl.classList.toggle('dim', !!previewEl.textContent.trim() && !/^\s*[=≈]/.test(previewEl.textContent)); })
+  new MutationObserver(() => { previewEl.classList.toggle('dim', !!previewEl.textContent.trim() && !/^\s*(?:[^\s\d=≈]\S* )?[=≈]/.test(previewEl.textContent)); })
     .observe(previewEl, { childList: true, characterData: true, subtree: true });
   const squashExpr = (x) => String(x || '').replace(/[\s\u2009\u202f]+/g, '').replace(/[×*·⋅]/g, '*').replace(/[÷∕/]/g, '/').replace(/[−‐-]/g, '-');
   function sameAsTyped(parsed, typed) { return !!parsed && squashExpr(parsed) === squashExpr(toDisplay(typed)); }
@@ -747,7 +747,7 @@
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
-      showResult(previewEl, resultText(r), r.messages);
+      QC.seen.show(QC.seen.reply(exprEl.value, r), resultText(r), r.messages);
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
       const typing = isOpen(exprEl.value);
@@ -1214,10 +1214,10 @@
   QC.give.kept = () => keptShow();
   function keptShow(first) { const h = kept.h;
     if (first || previewEl.matches('.kept-cut, .kept-text')) {
-      let t = displayResult(h);
+      let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
-      showResult(previewEl, t, h.msgs);
+      QC.seen.show(t, displayResult(h), h.msgs);
       fitMatrices(previewEl);
       showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     } else fitMatrices(previewEl);

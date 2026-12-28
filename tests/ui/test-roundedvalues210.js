@@ -188,8 +188,8 @@ const main = (r) => (Array.isArray(r) && r[0] ? r[0].value : JSON.stringify(r));
     // RV07
     await tool(page, 'Loan');
     const l = await fill(page, { amount: '1000000', rate: '1.5', years: '3', method: 'equal' });
-    const li = (l || []).find((r) => /^(?:Interest|Total interest)/.test(r.name)) || {};
-    const s7 = await rowSheet(page, 'Total interest');
+    const li = (l || []).find((r) => /interest/i.test(r.name)) || {};
+    const s7 = await rowSheet(page, li.name || 'Total interest'); // ("Total interest" since the words of 2.3.1, fix/words of 12-28: until then "Interest")
     check('RV07', 'a row without an expression (the interest of a loan), rounded to the cent: its sheet says the value before rounding and offers both copies',
       !s7.err && s7.title.includes(li.value) && /Before rounding: [\d,]+\.\d{3,}/.test(s7.title) && s7.buttons.includes('Copy the value before rounding'), { li, s7 });
     await shut(page);

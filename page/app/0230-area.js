@@ -459,7 +459,7 @@
     const r = node.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
     if (r.bottom > vh || r.top < 0) {
       const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try { node.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); } catch (e) { node.scrollIntoView(false); }
+      QC.toSight(node, { block: 'nearest', behavior: still ? 'auto' : 'smooth' });
     }
   }
   // shadeOnly: only the shaded region in the graph (for the length), not the area itself

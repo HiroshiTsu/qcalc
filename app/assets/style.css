@@ -2272,6 +2272,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .r-line.nw { white-space: nowrap; }
 .r-line.nw wbr { display: none; } /* (Chromium breaks at <wbr> even in nowrap: no place to break until the line may) */
 .r-line.r-ap { font-size: .86em; margin-top: 1px; }
+.r-line .sol { display: inline-block; max-width: 100%; } /* (2.3.1, D-228) x = 3, x = 2: a line breaks between two solutions */
 /* (D-226, app.js nearFit) $160 ≈ ¥25,101.07: what an amount is in the money of the region, small beside the answer; on a line of its own where both do not fit in one */
 .r-near { display: block; font-size: .62em; font-weight: 500; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
 .r-near.nw { white-space: nowrap; }

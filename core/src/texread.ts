@@ -535,8 +535,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (n.k === 'post' && (n.op === '°' || n.op === '′')) for (const [m, op] of n.op === '°' ? [['′', 'arcmin'], ['″', 'arcsec']] : [['″', '″']]) {
         const y = x[i + 1];
         if (y && y.k === 'post' && y.op === m && y.x.k === 'num') { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y.x }) }); i++; }
-        // (5°26, 5'6: the last one without its sign, as on one line; 5° × 26 is no text of one line then, and the field gave nothing, TB-1)
-        else if (y && y.k === 'num' && i + 2 === x.length && !apart.has(y) && n.x.k === 'num' && (n.op === '′' ? !/^\d{3}/.test(y.text) : !n.x.text.includes('.') && /^[1-5]?\d$/.test(y.text) && v.length === (op === 'arcmin' ? 1 : 2))) { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y, bare: true as const }) }); i++; }
+        // (5°30, 5°30′20, 5′11: the last without its sign, as on one line; it could not be written as text, and the field was left empty: 2.3.1, DK04)
+        else if (y && y.k === 'num' && i + 2 === x.length && !apart.has(y) && n.x.k === 'num' && (n.op === '°' ? !n.x.text.includes('.') && v.length === (m === '′' ? 1 : 2) && /^[1-5]?\d$/.test(y.text) : !/^\d{3}/.test(y.text))) { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y }) }); i++; break; }
       }
       out.push(v.length === 1 ? n : group([mk({ k: 'sum' as const, x: v })]));
     }

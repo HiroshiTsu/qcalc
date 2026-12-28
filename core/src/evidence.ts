@@ -251,6 +251,8 @@ export function lineOfTeX(latex: string, comma: boolean): string {
   let line = until(() => false);
   // (5 nCr 2, ₅C₂)
   line = line.replace(/(\d+|\p{L}|\([^()]*\)) *⟨([CP])⟩ *((?:\d+|\p{L}|\([^()]*\))(?:\^\{[^{}]*\})?)/gu, (_, n: string, f: string, r: string) => (f === 'C' ? ' comb(' : ' perm(') + n + ',' + r + ')').replace(/(?:_\((\d+)\)|\^\{(\d+)\}) +([CP]) +_\((\d+)\)/g, (_, a: string, b: string, f: string, r: string) => (f === 'C' ? ' comb(' : ' perm(') + (a || b) + ',' + r + ')');
+  // (5°30, 5°30′20, 5′11: the last without its sign, which the reader of the textbook puts there, as one line is read)
+  line = line.replace(/(?<![\d.])(\d+°)([1-5]?\d)(?= *(?:$|[+\-−×*÷/·)\]},;=<>≤≥≠]|(?:to|where) ))/g, '$1$2′').replace(/(\d°\d+['′])([1-5]?\d)(?= *(?:$|[+\-−×*÷/·)\]},;=<>≤≥≠]|(?:to|where) ))/g, '$1$2″').replace(/(?<![\d.°])(\d+['′])(\d\d?)(?= *(?:$|[+\-−×*÷/·)\]},;=<>≤≥≠]|(?:to|where) ))/g, '$1$2″');
   return line.replace(/⏎/g, ';').replace(/° +(?=[CF] )/g, '° ').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g, '$1'); // (5 − +3: a plus that adds nothing)
 }
 

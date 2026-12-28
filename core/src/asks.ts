@@ -1,13 +1,13 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { own } from './symbols.ts';
-import { parse, parts, properFraction, withTo, whereGives, wordForName, type Tree } from './tree.ts';
+import { UNREAD, parse, parts, properFraction, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight, withoutGiven } from './engine.ts';
 import { inWord } from './vars.ts';
-import { has, defines } from './names.ts';
+import { has, defines, isName } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -184,6 +184,44 @@ export function unsolved(t: string, result: string): { readonly why: 'none' | 'l
   if (!eq) return null;
   const left = result === 'false' ? null : equation(result.replace(/^≈ /, '').replace(' ≈ ', ' = '));
   return result === 'false' || (left && !left.solved) ? { why: left ? 'left' : 'none', ask: 'solve(' + t + (eq.unknown === 'x' ? '' : ', ' + eq.unknown) + ')' } : null;
+}
+/** What the answer of an equation is the value of: ['x'] of solve(x² − 5x + 6 = 0), ['t'] of solve(t² = 4, t); all: one value for each, ['x', 'y'] of multisolve([…], [x, y]). null: all of it is no such call. */
+export function solvedFor(t: string): { readonly names: readonly string[]; readonly all: boolean } | null {
+  const c = calls(t, 'solve', 'solve2', 'multisolve').find((x) => x.whole);
+  if (!c) return null;
+  const v = c.trees[c.name === 'solve2' ? 2 : 1], b = v && bare(v), name = (x: Tree): string => { const y = bare(x); return y.k === 'name' ? y.name : y.k === 'text' ? t.slice(y.a, y.b).replace(/["']/g, '') : ''; };
+  const all = !!b && b.k === 'matrix', names = !b ? ['x'] : b.k !== 'matrix' ? [name(b)] : (b.rows.length === 1 ? b.rows[0]! : b.rows.map((r) => r[0]!)).map(name);
+  return names.every(isName) ? { names, all } : null;
+}
+// (1/2 ≈ 0.5: the decimal is the fraction itself)
+const sameValue = (a: string, b: string): boolean => {
+  const m = /^([−-]?)(\d+)\/(\d+)$/.exec(a), d = parseDec(b.replace(/−/g, '-').replace(/[\s\u202f\u2009]/g, ''));
+  return !!m && !!d && d.e <= 0 && (m[1] ? -1n : 1n) * BigInt(m[2]) * 10n ** BigInt(-d.e) === d.m * BigInt(m[3]);
+};
+const inside = (x: string): string => { const s = x.trim(); let d = 0; return s.startsWith('(') && s.endsWith(')') && Array.from(s).every((c, i, l) => { d += c === '(' ? 1 : c === ')' ? -1 : 0; return d > 0 || i === l.length - 1; }) ? s.slice(1, -1) : s; };
+/**
+ * The answer of an equation as it is seen and heard (2.3.1, D-228): "= [3  2]" of solve(x² − 5x + 6 = 0) is x = 3 and x = 2, "= [2  1]" of a system x = 2 and y = 1, each with its
+ * exact and its approximate value. typed: as it is shown, read: its reading; text: the answer as the page shows it, without groups of digits. null: it stays as it is (no such call, an inequality, an answer that was cut). #n, ans, a copy and a file have the engine's answer.
+ */
+export function solutions(typed: string, read: (x: string) => string, text: string): readonly string[] | null {
+  if (!/=|solve/i.test(typed)) return null;
+  const m = /[…";<>≤≥≠]| or | and /.test(text) ? null : /^([=≈]) ([^≈=]+?)(?: ([≈=]) ([^≈=]+))?$/.exec(text.trim()), of = m && solvedFor(read(typed));
+  if (!m || !of) return null;
+  const row = (x: string): string[] => (/^\[.*\]$/.test(x.trim()) ? x.trim().slice(1, -1).split(/ {2,}/) : [x]).map(inside);
+  const v = row(m[2]!), w = m[4] ? row(m[4]) : v;
+  if (w.length !== v.length || v.concat(w).some((x) => !x || /[=[\]]/.test(x)) || of.names.length !== (of.all ? v.length : 1)) return null;
+  return v.map((x, i) => of.names[of.all ? i : 0] + ' ' + m[1] + ' ' + x + (w[i] === x ? '' : (m[3] === '=' || sameValue(x, w[i]!.replace(',', '.')) ? ' = ' : ' ≈ ') + w[i]));
+}
+/** solve x^2 − 5x + 6 = 0, solve 3x = 6 for x, solve x + y = 3, x − y = 1: the call that is meant; read: an equation in the words of the language as an expression. The engine took solve(x^2) and then
+ * − 5x + 6 = 0, x = 6/5, without a word (2.3.0 too). '': not said so. A list with more or fewer letters than equations is stopped at its word. */
+export function solveSaid(w: string, read: (x: string) => string): string {
+  const m = /^solve (.+?)(?: for ([a-z](?:(?:, ?| and )[a-z])*))?$/i.exec(w), all = m ? m[1]! : '';
+  if (!m || !/[a-z]/i.test(all) || inside(all) !== all || / for |\bto\b|[[\]{};]/.test(all)) return '';
+  const eqs = all.split(/=.*=/.test(all) ? /, ?| and / : /$/), said = (m[2] || '').split(/, ?| and /).filter(Boolean);
+  const l = said.length ? said : Array.from(new Set(eqs.join(' ').match(/(?<![a-z])[a-z](?![a-z(])/gi) || [])).sort(), e = eqs.map((x) => read(x) || x), bad = e.find((x) => x.includes(UNREAD));
+  if (bad) return bad;
+  if (eqs.length === 1) return 'solve(' + e[0] + (said.length && said[0] !== 'x' ? ', ' + said[0] : '') + ')';
+  return l.length === eqs.length && eqs.every((x) => /^[^=]+=[^=]+$/.test(x)) ? 'multisolve([' + e.join(', ') + '], [' + l.join(', ') + '])' : 'solve' + UNREAD + ' ' + all;
 }
 /** multisolve([…], […]) with its equations in every other order, 23 at most: the engine takes them as they stand and gives up where a letter goes out of one (x + y + z = 6, x + y − z = 0). The letters keep their order, so the answer does. */
 export function otherOrders(t: string): readonly string[] {

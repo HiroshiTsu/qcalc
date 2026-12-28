@@ -10364,7 +10364,8 @@
  },
  "lang/de/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10373,11 +10374,11 @@
     {
      "name": "Pro Person (aufgerundet)",
      "small": "",
-     "value": "3.333,34",
-     "expr": "ceil(10000 / 3 / 0.01) × 0.01",
+     "value": "33,34",
+     "expr": "ceil(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.34",
-      "value": "3333.34",
+      "input": "33.34",
+      "value": "33.34",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10397,11 +10398,11 @@
     {
      "name": "Abgerundet: pro Person",
      "small": "eine Person zahlt 0,01 mehr",
-     "value": "3.333,33",
-     "expr": "floor(10000 / 3 / 0.01) × 0.01",
+     "value": "33,33",
+     "expr": "floor(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.33",
-      "value": "3333.33",
+      "input": "33.33",
+      "value": "33.33",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10412,18 +10413,19 @@
     },
     {
      "name": "Genau aufgeteilt, in Schritten von 0,01",
-     "small": "zusammen 10.000,00",
-     "value": "3.333,34 × 1 Person, 3.333,33 × 2 Personen",
+     "small": "zusammen 100,00",
+     "value": "33,34 × 1 Person, 33,33 × 2 Personen",
      "expr": "",
      "exact": null,
-     "copy": "3.333,34 × 1 Person, 3.333,33 × 2 Personen (zusammen 10.000,00)"
+     "copy": "33,34 × 1 Person, 33,33 × 2 Personen (zusammen 100,00)"
     }
    ]
   }
  },
  "lang/de/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10432,11 +10434,11 @@
     {
      "name": "Pro Person (aufgerundet)",
      "small": "",
-     "value": "1.944,25",
-     "expr": "ceil(7777 / 4 / 0.01) × 0.01",
+     "value": "19,45",
+     "expr": "ceil(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.45",
+      "value": "19.45",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10448,19 +10450,19 @@
     {
      "name": "Zu viel gezahlt",
      "small": "",
-     "value": "0,00",
+     "value": "0,03",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Abgerundet: pro Person",
-     "small": "eine Person zahlt 0,00 mehr",
-     "value": "1.944,25",
-     "expr": "floor(7777 / 4 / 0.01) × 0.01",
+     "small": "eine Person zahlt 0,01 mehr",
+     "value": "19,44",
+     "expr": "floor(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.44",
+      "value": "19.44",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10471,11 +10473,11 @@
     },
     {
      "name": "Genau aufgeteilt, in Schritten von 0,01",
-     "small": "zusammen 7.777,00",
-     "value": "1.944,25 × 4 Personen",
+     "small": "zusammen 77,77",
+     "value": "19,45 × 1 Person, 19,44 × 3 Personen",
      "expr": "",
      "exact": null,
-     "copy": "1.944,25 × 4 Personen (zusammen 7.777,00)"
+     "copy": "19,45 × 1 Person, 19,44 × 3 Personen (zusammen 77,77)"
     }
    ]
   }
@@ -10543,7 +10545,8 @@
  "lang/en/split.chip0": {
   "reasons": [
    "I5",
-   "W40"
+   "W40",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10552,11 +10555,11 @@
     {
      "name": "Each (rounded up)",
      "small": "",
-     "value": "3,333.34",
-     "expr": "ceil(10000 / 3 / 0.01) × 0.01",
+     "value": "33.34",
+     "expr": "ceil(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.34",
-      "value": "3333.34",
+      "input": "33.34",
+      "value": "33.34",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10576,11 +10579,11 @@
     {
      "name": "Rounded down: each",
      "small": "one person pays 0.01 more",
-     "value": "3,333.33",
-     "expr": "floor(10000 / 3 / 0.01) × 0.01",
+     "value": "33.33",
+     "expr": "floor(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.33",
-      "value": "3333.33",
+      "input": "33.33",
+      "value": "33.33",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10591,11 +10594,11 @@
     },
     {
      "name": "Exact, in steps of 0.01",
-     "small": "adds up to 10,000.00",
-     "value": "3,333.34 × 1 person, 3,333.33 × 2 people",
+     "small": "adds up to 100.00",
+     "value": "33.34 × 1 person, 33.33 × 2 people",
      "expr": "",
      "exact": null,
-     "copy": "3,333.34 × 1 person, 3,333.33 × 2 people (adds up to 10,000.00)"
+     "copy": "33.34 × 1 person, 33.33 × 2 people (adds up to 100.00)"
     }
    ]
   }
@@ -10603,7 +10606,8 @@
  "lang/en/split.chip1": {
   "reasons": [
    "I5",
-   "W40"
+   "W40",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10612,11 +10616,11 @@
     {
      "name": "Each (rounded up)",
      "small": "",
-     "value": "1,944.25",
-     "expr": "ceil(7777 / 4 / 0.01) × 0.01",
+     "value": "19.45",
+     "expr": "ceil(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.45",
+      "value": "19.45",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10628,19 +10632,19 @@
     {
      "name": "Extra collected",
      "small": "",
-     "value": "0.00",
+     "value": "0.03",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Rounded down: each",
-     "small": "one person pays 0.00 more",
-     "value": "1,944.25",
-     "expr": "floor(7777 / 4 / 0.01) × 0.01",
+     "small": "one person pays 0.01 more",
+     "value": "19.44",
+     "expr": "floor(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.44",
+      "value": "19.44",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10651,11 +10655,11 @@
     },
     {
      "name": "Exact, in steps of 0.01",
-     "small": "adds up to 7,777.00",
-     "value": "1,944.25 × 4 people",
+     "small": "adds up to 77.77",
+     "value": "19.45 × 1 person, 19.44 × 3 people",
      "expr": "",
      "exact": null,
-     "copy": "1,944.25 × 4 people (adds up to 7,777.00)"
+     "copy": "19.45 × 1 person, 19.44 × 3 people (adds up to 77.77)"
     }
    ]
   }
@@ -10721,7 +10725,8 @@
  },
  "lang/es/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10730,11 +10735,11 @@
     {
      "name": "Cada uno (hacia arriba)",
      "small": "",
-     "value": "3.333,34",
-     "expr": "ceil(10000 / 3 / 0.01) × 0.01",
+     "value": "33,34",
+     "expr": "ceil(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.34",
-      "value": "3333.34",
+      "input": "33.34",
+      "value": "33.34",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10754,11 +10759,11 @@
     {
      "name": "Hacia abajo: cada uno",
      "small": "una persona paga 0,01 más",
-     "value": "3.333,33",
-     "expr": "floor(10000 / 3 / 0.01) × 0.01",
+     "value": "33,33",
+     "expr": "floor(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.33",
-      "value": "3333.33",
+      "input": "33.33",
+      "value": "33.33",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10769,18 +10774,19 @@
     },
     {
      "name": "Exacto, en pasos de 0,01",
-     "small": "suma 10.000,00",
-     "value": "3.333,34 × 1 persona, 3.333,33 × 2 personas",
+     "small": "suma 100,00",
+     "value": "33,34 × 1 persona, 33,33 × 2 personas",
      "expr": "",
      "exact": null,
-     "copy": "3.333,34 × 1 persona, 3.333,33 × 2 personas (suma 10.000,00)"
+     "copy": "33,34 × 1 persona, 33,33 × 2 personas (suma 100,00)"
     }
    ]
   }
  },
  "lang/es/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10789,11 +10795,11 @@
     {
      "name": "Cada uno (hacia arriba)",
      "small": "",
-     "value": "1.944,25",
-     "expr": "ceil(7777 / 4 / 0.01) × 0.01",
+     "value": "19,45",
+     "expr": "ceil(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.45",
+      "value": "19.45",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10805,19 +10811,19 @@
     {
      "name": "Pagado de más",
      "small": "",
-     "value": "0,00",
+     "value": "0,03",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Hacia abajo: cada uno",
-     "small": "una persona paga 0,00 más",
-     "value": "1.944,25",
-     "expr": "floor(7777 / 4 / 0.01) × 0.01",
+     "small": "una persona paga 0,01 más",
+     "value": "19,44",
+     "expr": "floor(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.44",
+      "value": "19.44",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10828,11 +10834,11 @@
     },
     {
      "name": "Exacto, en pasos de 0,01",
-     "small": "suma 7.777,00",
-     "value": "1.944,25 × 4 personas",
+     "small": "suma 77,77",
+     "value": "19,45 × 1 persona, 19,44 × 3 personas",
      "expr": "",
      "exact": null,
-     "copy": "1.944,25 × 4 personas (suma 7.777,00)"
+     "copy": "19,45 × 1 persona, 19,44 × 3 personas (suma 77,77)"
     }
    ]
   }
@@ -10898,7 +10904,8 @@
  },
  "lang/fr/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10907,11 +10914,11 @@
     {
      "name": "Chacun (arrondi au-dessus)",
      "small": "",
-     "value": "3 333,34",
-     "expr": "ceil(10000 / 3 / 0.01) × 0.01",
+     "value": "33,34",
+     "expr": "ceil(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.34",
-      "value": "3333.34",
+      "input": "33.34",
+      "value": "33.34",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10931,11 +10938,11 @@
     {
      "name": "Arrondi en dessous : chacun",
      "small": "une personne paie 0,01 de plus",
-     "value": "3 333,33",
-     "expr": "floor(10000 / 3 / 0.01) × 0.01",
+     "value": "33,33",
+     "expr": "floor(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.33",
-      "value": "3333.33",
+      "input": "33.33",
+      "value": "33.33",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -10946,18 +10953,19 @@
     },
     {
      "name": "Exact, par pas de 0,01",
-     "small": "total 10 000,00",
-     "value": "3 333,34 × 1 personne, 3 333,33 × 2 personnes",
+     "small": "total 100,00",
+     "value": "33,34 × 1 personne, 33,33 × 2 personnes",
      "expr": "",
      "exact": null,
-     "copy": "3 333,34 × 1 personne, 3 333,33 × 2 personnes (total 10 000,00)"
+     "copy": "33,34 × 1 personne, 33,33 × 2 personnes (total 100,00)"
     }
    ]
   }
  },
  "lang/fr/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -10966,11 +10974,11 @@
     {
      "name": "Chacun (arrondi au-dessus)",
      "small": "",
-     "value": "1 944,25",
-     "expr": "ceil(7777 / 4 / 0.01) × 0.01",
+     "value": "19,45",
+     "expr": "ceil(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.45",
+      "value": "19.45",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -10982,19 +10990,19 @@
     {
      "name": "Payé en trop",
      "small": "",
-     "value": "0,00",
+     "value": "0,03",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Arrondi en dessous : chacun",
-     "small": "une personne paie 0,00 de plus",
-     "value": "1 944,25",
-     "expr": "floor(7777 / 4 / 0.01) × 0.01",
+     "small": "une personne paie 0,01 de plus",
+     "value": "19,44",
+     "expr": "floor(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.44",
+      "value": "19.44",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -11005,11 +11013,11 @@
     },
     {
      "name": "Exact, par pas de 0,01",
-     "small": "total 7 777,00",
-     "value": "1 944,25 × 4 personnes",
+     "small": "total 77,77",
+     "value": "19,45 × 1 personne, 19,44 × 3 personnes",
      "expr": "",
      "exact": null,
-     "copy": "1 944,25 × 4 personnes (total 7 777,00)"
+     "copy": "19,45 × 1 personne, 19,44 × 3 personnes (total 77,77)"
     }
    ]
   }
@@ -11067,7 +11075,8 @@
  },
  "lang/id/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11076,11 +11085,11 @@
     {
      "name": "Per orang (dibulatkan ke atas)",
      "small": "",
-     "value": "3.400",
-     "expr": "ceil(10000 / 3 / 100) × 100",
+     "value": "33.400",
+     "expr": "ceil(100000 / 3 / 100) × 100",
      "exact": {
-      "input": "3400",
-      "value": "3400",
+      "input": "33400",
+      "value": "33400",
       "round": {
        "m": "up",
        "step": "100",
@@ -11100,11 +11109,11 @@
     {
      "name": "Dibulatkan ke bawah: per orang",
      "small": "satu orang membayar 100 lebih banyak",
-     "value": "3.300",
-     "expr": "floor(10000 / 3 / 100) × 100",
+     "value": "33.300",
+     "expr": "floor(100000 / 3 / 100) × 100",
      "exact": {
-      "input": "3300",
-      "value": "3300",
+      "input": "33300",
+      "value": "33300",
       "round": {
        "m": "down",
        "step": "100",
@@ -11115,18 +11124,19 @@
     },
     {
      "name": "Tepat, kelipatan 1",
-     "small": "total 10.000",
-     "value": "3.334 × 1 orang, 3.333 × 2 orang",
+     "small": "total 100.000",
+     "value": "33.334 × 1 orang, 33.333 × 2 orang",
      "expr": "",
      "exact": null,
-     "copy": "3.334 × 1 orang, 3.333 × 2 orang (total 10.000)"
+     "copy": "33.334 × 1 orang, 33.333 × 2 orang (total 100.000)"
     }
    ]
   }
  },
  "lang/id/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11135,11 +11145,11 @@
     {
      "name": "Per orang (dibulatkan ke atas)",
      "small": "",
-     "value": "1.950",
-     "expr": "ceil(7777 / 4 / 10) × 10",
+     "value": "19.450",
+     "expr": "ceil(77770 / 4 / 10) × 10",
      "exact": {
-      "input": "1950",
-      "value": "1950",
+      "input": "19450",
+      "value": "19450",
       "round": {
        "m": "up",
        "step": "10",
@@ -11151,19 +11161,19 @@
     {
      "name": "Kelebihan bayar",
      "small": "",
-     "value": "23",
+     "value": "30",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Dibulatkan ke bawah: per orang",
-     "small": "satu orang membayar 17 lebih banyak",
-     "value": "1.940",
-     "expr": "floor(7777 / 4 / 10) × 10",
+     "small": "satu orang membayar 10 lebih banyak",
+     "value": "19.440",
+     "expr": "floor(77770 / 4 / 10) × 10",
      "exact": {
-      "input": "1940",
-      "value": "1940",
+      "input": "19440",
+      "value": "19440",
       "round": {
        "m": "down",
        "step": "10",
@@ -11174,11 +11184,11 @@
     },
     {
      "name": "Tepat, kelipatan 1",
-     "small": "total 7.777",
-     "value": "1.945 × 1 orang, 1.944 × 3 orang",
+     "small": "total 77.770",
+     "value": "19.443 × 2 orang, 19.442 × 2 orang",
      "expr": "",
      "exact": null,
-     "copy": "1.945 × 1 orang, 1.944 × 3 orang (total 7.777)"
+     "copy": "19.443 × 2 orang, 19.442 × 2 orang (total 77.770)"
     }
    ]
   }
@@ -11244,7 +11254,8 @@
  },
  "lang/it/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11253,11 +11264,11 @@
     {
      "name": "A testa (per eccesso)",
      "small": "",
-     "value": "3.333,34",
-     "expr": "ceil(10000 / 3 / 0.01) × 0.01",
+     "value": "33,34",
+     "expr": "ceil(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.34",
-      "value": "3333.34",
+      "input": "33.34",
+      "value": "33.34",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -11277,11 +11288,11 @@
     {
      "name": "Per difetto: a testa",
      "small": "una persona paga 0,01 in più",
-     "value": "3.333,33",
-     "expr": "floor(10000 / 3 / 0.01) × 0.01",
+     "value": "33,33",
+     "expr": "floor(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.33",
-      "value": "3333.33",
+      "input": "33.33",
+      "value": "33.33",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -11292,18 +11303,19 @@
     },
     {
      "name": "Esatto, a passi di 0,01",
-     "small": "totale 10.000,00",
-     "value": "3.333,34 × 1 persona, 3.333,33 × 2 persone",
+     "small": "totale 100,00",
+     "value": "33,34 × 1 persona, 33,33 × 2 persone",
      "expr": "",
      "exact": null,
-     "copy": "3.333,34 × 1 persona, 3.333,33 × 2 persone (totale 10.000,00)"
+     "copy": "33,34 × 1 persona, 33,33 × 2 persone (totale 100,00)"
     }
    ]
   }
  },
  "lang/it/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11312,11 +11324,11 @@
     {
      "name": "A testa (per eccesso)",
      "small": "",
-     "value": "1.944,25",
-     "expr": "ceil(7777 / 4 / 0.01) × 0.01",
+     "value": "19,45",
+     "expr": "ceil(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.45",
+      "value": "19.45",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -11328,19 +11340,19 @@
     {
      "name": "Pagato in più",
      "small": "",
-     "value": "0,00",
+     "value": "0,03",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Per difetto: a testa",
-     "small": "una persona paga 0,00 in più",
-     "value": "1.944,25",
-     "expr": "floor(7777 / 4 / 0.01) × 0.01",
+     "small": "una persona paga 0,01 in più",
+     "value": "19,44",
+     "expr": "floor(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.44",
+      "value": "19.44",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -11351,11 +11363,11 @@
     },
     {
      "name": "Esatto, a passi di 0,01",
-     "small": "totale 7.777,00",
-     "value": "1.944,25 × 4 persone",
+     "small": "totale 77,77",
+     "value": "19,45 × 1 persona, 19,44 × 3 persone",
      "expr": "",
      "exact": null,
-     "copy": "1.944,25 × 4 persone (totale 7.777,00)"
+     "copy": "19,45 × 1 persona, 19,44 × 3 persone (totale 77,77)"
     }
    ]
   }
@@ -11582,7 +11594,8 @@
  },
  "lang/ko/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11591,11 +11604,11 @@
     {
      "name": "1인(올림)",
      "small": "",
-     "value": "3,400",
-     "expr": "ceil(10000 / 3 / 100) × 100",
+     "value": "33,400",
+     "expr": "ceil(100000 / 3 / 100) × 100",
      "exact": {
-      "input": "3400",
-      "value": "3400",
+      "input": "33400",
+      "value": "33400",
       "round": {
        "m": "up",
        "step": "100",
@@ -11615,11 +11628,11 @@
     {
      "name": "버림: 1인",
      "small": "한 사람이 100 더 냄",
-     "value": "3,300",
-     "expr": "floor(10000 / 3 / 100) × 100",
+     "value": "33,300",
+     "expr": "floor(100000 / 3 / 100) × 100",
      "exact": {
-      "input": "3300",
-      "value": "3300",
+      "input": "33300",
+      "value": "33300",
       "round": {
        "m": "down",
        "step": "100",
@@ -11630,18 +11643,19 @@
     },
     {
      "name": "정확히 나누기(1 단위)",
-     "small": "합계 10,000",
-     "value": "3,334 × 1명, 3,333 × 2명",
+     "small": "합계 100,000",
+     "value": "33,334 × 1명, 33,333 × 2명",
      "expr": "",
      "exact": null,
-     "copy": "3,334 × 1명, 3,333 × 2명 (합계 10,000)"
+     "copy": "33,334 × 1명, 33,333 × 2명 (합계 100,000)"
     }
    ]
   }
  },
  "lang/ko/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11650,11 +11664,11 @@
     {
      "name": "1인(올림)",
      "small": "",
-     "value": "1,950",
-     "expr": "ceil(7777 / 4 / 10) × 10",
+     "value": "19,450",
+     "expr": "ceil(77770 / 4 / 10) × 10",
      "exact": {
-      "input": "1950",
-      "value": "1950",
+      "input": "19450",
+      "value": "19450",
       "round": {
        "m": "up",
        "step": "10",
@@ -11666,19 +11680,19 @@
     {
      "name": "더 걷힘",
      "small": "",
-     "value": "23",
+     "value": "30",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "버림: 1인",
-     "small": "한 사람이 17 더 냄",
-     "value": "1,940",
-     "expr": "floor(7777 / 4 / 10) × 10",
+     "small": "한 사람이 10 더 냄",
+     "value": "19,440",
+     "expr": "floor(77770 / 4 / 10) × 10",
      "exact": {
-      "input": "1940",
-      "value": "1940",
+      "input": "19440",
+      "value": "19440",
       "round": {
        "m": "down",
        "step": "10",
@@ -11689,11 +11703,11 @@
     },
     {
      "name": "정확히 나누기(1 단위)",
-     "small": "합계 7,777",
-     "value": "1,945 × 1명, 1,944 × 3명",
+     "small": "합계 77,770",
+     "value": "19,443 × 2명, 19,442 × 2명",
      "expr": "",
      "exact": null,
-     "copy": "1,945 × 1명, 1,944 × 3명 (합계 7,777)"
+     "copy": "19,443 × 2명, 19,442 × 2명 (합계 77,770)"
     }
    ]
   }
@@ -11761,7 +11775,8 @@
  "lang/pt-BR/split.chip0": {
   "reasons": [
    "I5",
-   "W40"
+   "W40",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11770,11 +11785,11 @@
     {
      "name": "Cada um (para cima)",
      "small": "",
-     "value": "3.333,34",
-     "expr": "ceil(10000 / 3 / 0.01) × 0.01",
+     "value": "33,34",
+     "expr": "ceil(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.34",
-      "value": "3333.34",
+      "input": "33.34",
+      "value": "33.34",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -11794,11 +11809,11 @@
     {
      "name": "Para baixo: cada um",
      "small": "uma pessoa paga 0,01 a mais",
-     "value": "3.333,33",
-     "expr": "floor(10000 / 3 / 0.01) × 0.01",
+     "value": "33,33",
+     "expr": "floor(100 / 3 / 0.01) × 0.01",
      "exact": {
-      "input": "3333.33",
-      "value": "3333.33",
+      "input": "33.33",
+      "value": "33.33",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -11809,11 +11824,11 @@
     },
     {
      "name": "Exato, em múltiplos de 0,01",
-     "small": "soma 10.000,00",
-     "value": "3.333,34 × 1 pessoa, 3.333,33 × 2 pessoas",
+     "small": "soma 100,00",
+     "value": "33,34 × 1 pessoa, 33,33 × 2 pessoas",
      "expr": "",
      "exact": null,
-     "copy": "3.333,34 × 1 pessoa, 3.333,33 × 2 pessoas (soma 10.000,00)"
+     "copy": "33,34 × 1 pessoa, 33,33 × 2 pessoas (soma 100,00)"
     }
    ]
   }
@@ -11821,7 +11836,8 @@
  "lang/pt-BR/split.chip1": {
   "reasons": [
    "I5",
-   "W40"
+   "W40",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11830,11 +11846,11 @@
     {
      "name": "Cada um (para cima)",
      "small": "",
-     "value": "1.944,25",
-     "expr": "ceil(7777 / 4 / 0.01) × 0.01",
+     "value": "19,45",
+     "expr": "ceil(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.45",
+      "value": "19.45",
       "round": {
        "m": "up",
        "step": "0.01",
@@ -11846,19 +11862,19 @@
     {
      "name": "Pago a mais",
      "small": "",
-     "value": "0,00",
+     "value": "0,03",
      "expr": "",
      "exact": null,
      "copy": null
     },
     {
      "name": "Para baixo: cada um",
-     "small": "uma pessoa paga 0,00 a mais",
-     "value": "1.944,25",
-     "expr": "floor(7777 / 4 / 0.01) × 0.01",
+     "small": "uma pessoa paga 0,01 a mais",
+     "value": "19,44",
+     "expr": "floor(77.77 / 4 / 0.01) × 0.01",
      "exact": {
-      "input": "1944.25",
-      "value": "1944.25",
+      "input": "19.44",
+      "value": "19.44",
       "round": {
        "m": "down",
        "step": "0.01",
@@ -11869,11 +11885,11 @@
     },
     {
      "name": "Exato, em múltiplos de 0,01",
-     "small": "soma 7.777,00",
-     "value": "1.944,25 × 4 pessoas",
+     "small": "soma 77,77",
+     "value": "19,45 × 1 pessoa, 19,44 × 3 pessoas",
      "expr": "",
      "exact": null,
-     "copy": "1.944,25 × 4 pessoas (soma 7.777,00)"
+     "copy": "19,45 × 1 pessoa, 19,44 × 3 pessoas (soma 77,77)"
     }
    ]
   }
@@ -11969,7 +11985,8 @@
  },
  "lang/zh-TW/split.chip0": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -11978,11 +11995,11 @@
     {
      "name": "每人（無條件進位）",
      "small": "",
-     "value": "3,400",
-     "expr": "ceil(10000 / 3 / 100) × 100",
+     "value": "400",
+     "expr": "ceil(1000 / 3 / 100) × 100",
      "exact": {
-      "input": "3400",
-      "value": "3400",
+      "input": "400",
+      "value": "400",
       "round": {
        "m": "up",
        "step": "100",
@@ -12002,11 +12019,11 @@
     {
      "name": "無條件捨去：每人",
      "small": "一人多付 100",
-     "value": "3,300",
-     "expr": "floor(10000 / 3 / 100) × 100",
+     "value": "300",
+     "expr": "floor(1000 / 3 / 100) × 100",
      "exact": {
-      "input": "3300",
-      "value": "3300",
+      "input": "300",
+      "value": "300",
       "round": {
        "m": "down",
        "step": "100",
@@ -12017,18 +12034,19 @@
     },
     {
      "name": "剛好分完（以 1 為單位）",
-     "small": "合計 10,000",
-     "value": "3,334 × 1 人, 3,333 × 2 人",
+     "small": "合計 1,000",
+     "value": "334 × 1 人, 333 × 2 人",
      "expr": "",
      "exact": null,
-     "copy": "3,334 × 1 人, 3,333 × 2 人 (合計 10,000)"
+     "copy": "334 × 1 人, 333 × 2 人 (合計 1,000)"
     }
    ]
   }
  },
  "lang/zh-TW/split.chip1": {
   "reasons": [
-   "I5"
+   "I5",
+   "EXAMPLES-231"
   ],
   "value": {
    "msg": null,
@@ -12037,11 +12055,11 @@
     {
      "name": "每人（無條件進位）",
      "small": "",
-     "value": "1,950",
-     "expr": "ceil(7777 / 4 / 10) × 10",
+     "value": "200",
+     "expr": "ceil(777 / 4 / 10) × 10",
      "exact": {
-      "input": "1950",
-      "value": "1950",
+      "input": "200",
+      "value": "200",
       "round": {
        "m": "up",
        "step": "10",
@@ -12061,11 +12079,11 @@
     {
      "name": "無條件捨去：每人",
      "small": "一人多付 17",
-     "value": "1,940",
-     "expr": "floor(7777 / 4 / 10) × 10",
+     "value": "190",
+     "expr": "floor(777 / 4 / 10) × 10",
      "exact": {
-      "input": "1940",
-      "value": "1940",
+      "input": "190",
+      "value": "190",
       "round": {
        "m": "down",
        "step": "10",
@@ -12076,11 +12094,11 @@
     },
     {
      "name": "剛好分完（以 1 為單位）",
-     "small": "合計 7,777",
-     "value": "1,945 × 1 人, 1,944 × 3 人",
+     "small": "合計 777",
+     "value": "195 × 1 人, 194 × 3 人",
      "expr": "",
      "exact": null,
-     "copy": "1,945 × 1 人, 1,944 × 3 人 (合計 7,777)"
+     "copy": "195 × 1 人, 194 × 3 人 (合計 777)"
     }
    ]
   }
