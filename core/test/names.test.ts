@@ -5,7 +5,7 @@ import * as functions from '../src/functions.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
 import { readFileSync, readdirSync } from 'node:fs';
-import { usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed } from '../src/names.ts';
+import { hasValue, namesAsRows, usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed } from '../src/names.ts';
 
 test('NM01 the beginning of a definition, as it was typed', () => {
   assert.deepEqual(headOf(' f(p, q) := p² + q '), { head: ' f(p, q) :=', name: 'f', args: 'p, q', sign: ':=', body: ' p² + q ' });
@@ -73,4 +73,16 @@ test('NM09 2e1 beside a variable e1 is 2 × 10¹, and said (NG-358)', () => {
 });
 test('NM-U one of the names in an expression of the engine', () => {
   assert.equal(usesOne('2*w', ['w']), true); assert.equal(usesOne('sin(a__v)', ['w', 'a__v']), true); assert.equal(usesOne('2*ww + w1', ['w']), false); assert.equal(usesOne('2', []), false);
+});
+test('NW-1 a name of the notes beside words: read as one value, and put back', () => {
+  const N = ['precio', 'precio total', 'media', 'mitad', '距離', 'μ1', 'rate_a'];
+  for (const [t, want] of [['15% de precio', '15% de #900001'], ['mitad de media', '#900001 de #900002'], ['precio total × 2', '#900001 × 2'], ['precios', null], ['2precio', '2#900001'], ['xprecio', null], ['距離の半分', '#900001の半分'],
+    ['rate_a2', null], ['ans + 1', null], ['', null]] as const) assert.equal((namesAsRows(t, N) || { text: null }).text, want, t);
+  const r = namesAsRows('mitad de media', N)!;
+  assert.deepEqual([r.back('#900001×#900002'), r.back('#900002 × 2'), r.back('#900001×#900002×#900002')], ['mitad×media', '', '']); // (one lost, one twice: the line stays as it was typed)
+  assert.equal(namesAsRows('a + 1', []), null);
+});
+test('LG-2 has a box of a tool a value in it, or a choice or a word?', () => {
+  for (const t of ['12 mil', '#3', 'ans × 2', 'x + 1', 'pi', '三百', '½']) assert.equal(hasValue(t), true, t);
+  for (const t of ['', 'metre', 'Brot', 'answer', 'xyz']) assert.equal(hasValue(t), false, t);
 });
