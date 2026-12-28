@@ -8,7 +8,7 @@ const TABLE: Readonly<Record<string, string>> = {
   'L2': 'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin', 'L3': 'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp liq_pt liq_qt cc bbl fl_oz floz',
   'M': 'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+', 'T': 's second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr',
   'L T-1': 'mph kph knot+', 'T-1': 'Hz kHz MHz GHz', 'K': '°C °F °R K celsius fahrenheit kelvin+', 'D': 'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB',
-  'L M T-2': 'N kN lbf kgf', 'L2 M T-2': 'J kJ MJ cal kcal Wh kWh MWh Btu eV', 'L2 M T-3': 'W kW MW hp PS', 'L-1 M T-2': 'Pa hPa kPa MPa bar mbar atm psi mmHg Torr', '$': '€ $ £ ¥ ₩ ₹', 'A': 'deg degree+ rad radian+ arcmin arcsec gon'
+  'L M T-2': 'N kN lbf kgf', 'L2 M T-2': 'J kJ MJ cal kcal cal_th kcal_th cal_IT kcal_IT Wh kWh MWh Btu eV', 'L2 M T-3': 'W kW MW hp PS', 'L-1 M T-2': 'Pa hPa kPa MPa bar mbar atm psi mmHg Torr', '$': '€ $ £ ¥ ₩ ₹', 'A': 'deg degree+ rad radian+ arcmin arcsec gon'
 };
 /** The unit meant most often when none was written: 9 to cm, 9 m to cm; the second when the first is the one asked for (100 to m) */
 const USUAL: Readonly<Record<string, readonly [string, string]>> = { 'L': ['m', 'km'], 'L2': ['m^2', 'ha'], 'L3': ['L', 'mL'], 'M': ['kg', 'g'], 'T': ['min', 'h'], 'L T-1': ['km/h', 'm/s'], 'T-1': ['Hz', 'kHz'], 'K': ['°C', '°F'], 'D': ['MB', 'GB'],
@@ -87,5 +87,5 @@ export function rateUnit(n0: Read, r: Read, value: Value = () => null): string {
   // (1 GB in 100 s is 10 MB/s: kB/ms with the thousand on the other side)
   const x = A === 'D' && /^s(?:econds?)?$/.test(b) && came(/^ms$/) ? { B: 'kB', kB: 'MB', MB: 'GB', GB: 'TB' }[Array.from(c.keys())[0]!] : '';
   if (x && /^[kMGT]?B$/.test(a)) return x + '/s';
-  return (A === 'D' && came(/^[mµμn]s$/)) || (/^k?cal$/.test(a) && !came(/^k?cal/)) || ((A === 'M' || A === 'L3' || A === 'L2' || (A === 'L' && (p === 2 || p === 3))) && !/^s(?:econds?)?$/.test(b) && came(/^[mµμn]?s$/)) ? a + (p === 1 ? '' : '^' + p) + per : '';
+  return (A === 'D' && came(/^[mµμn]s$/)) || (/^k?cal(?:_|$)/.test(a) && !came(/^k?cal/)) || ((A === 'M' || A === 'L3' || A === 'L2' || (A === 'L' && (p === 2 || p === 3))) && !/^s(?:econds?)?$/.test(b) && came(/^[mµμn]?s$/)) ? a + (p === 1 ? '' : '^' + p) + per : '';
 }

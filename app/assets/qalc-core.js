@@ -417,6 +417,7 @@ return Object.freeze({LONG,COMPOSITE,SHORT,FIXED,MONEY,K_WHOLE,LINED,LONG_PREFIX
 core.unitcase=(function(){var FIXED=core.units.FIXED,LINED=core.units.LINED;
 const LINES=new Set(),LOW=new Set();
 for(const g of LINED){const n=g.replace(/[!=]+$/,''),all=[n].concat(g.includes('!')||/_[A-Za-z]$|^c_/.test(n)?[]:[n.replace(/_/g,'')]);for(const w of all){LINES.add(w);if(!g.includes('='))LOW.add(w.toLowerCase());}}
+for(const w of['kcal_th','kcal_IT'])LINES.add(w);
 const isLined=(w)=>LINES.has(w)||LOW.has(w.toLowerCase());
 const ANY_CASE=/^(?:amp|hbar|au|bar|bit|cf[ms]|erg|gp[hm]|[gt]tnt|km?ph|ksi|mp[gh]|ohm|pp[bmt]|[km]?psi|torr|tsubo)$/i;
 const anyCase=(w)=>ANY_CASE.test(w);
@@ -707,7 +708,7 @@ return Object.freeze({scopeOf})})();
 // ---- core/src/measures.ts
 core.measures=(function(){var mixed=core.mixed.mixed;
 var FIXED=core.units.FIXED,MONEY=core.units.MONEY;
-const TABLE={L:'m km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au pt mil thou ch chain+',L2:'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin',L3:'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp liq_pt liq_qt cc bbl fl_oz floz',M:'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+',T:'s second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr','L T-1':'mph kph knot+','T-1':'Hz kHz MHz GHz',K:'°C °F °R K celsius fahrenheit kelvin+',D:'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB','L M T-2':'N kN lbf kgf','L2 M T-2':'J kJ MJ cal kcal Wh kWh MWh Btu eV','L2 M T-3':'W kW MW hp PS','L-1 M T-2':'Pa hPa kPa MPa bar mbar atm psi mmHg Torr',$:'€ $ £ ¥ ₩ ₹',A:'deg degree+ rad radian+ arcmin arcsec gon'};
+const TABLE={L:'m km cm mm dm μm µm um nm meter+ metre+ kilometer+ kilometre+ centimeter+ centimetre+ millimeter+ millimetre+ in inch inches ft foot feet yd yard+ mi mile+ nmi ly au pt mil thou ch chain+',L2:'a are+ ha hectare+ acre+ sqm sqft sqkm sqmi sqin',L3:'L l mL ml dL dl cL cl liter+ litre+ milliliter+ millilitre+ gal gallon+ cup+ tbsp tsp liq_pt liq_qt cc bbl fl_oz floz',M:'g kg mg μg µg ug t gram+ kilogram+ milligram+ tonne+ ton+ lb lbs pound+ oz ounce+ stone carat+',T:'s second+ ms min minute+ h hr hrs hour+ d day+ week+ month+ year+ yr','L T-1':'mph kph knot+','T-1':'Hz kHz MHz GHz',K:'°C °F °R K celsius fahrenheit kelvin+',D:'bit bits B byte+ kB MB GB TB PB KiB MiB GiB TiB','L M T-2':'N kN lbf kgf','L2 M T-2':'J kJ MJ cal kcal cal_th kcal_th cal_IT kcal_IT Wh kWh MWh Btu eV','L2 M T-3':'W kW MW hp PS','L-1 M T-2':'Pa hPa kPa MPa bar mbar atm psi mmHg Torr',$:'€ $ £ ¥ ₩ ₹',A:'deg degree+ rad radian+ arcmin arcsec gon'};
 const USUAL={L:['m','km'],L2:['m^2','ha'],L3:['L','mL'],M:['kg','g'],T:['min','h'],'L T-1':['km/h','m/s'],'T-1':['Hz','kHz'],K:['°C','°F'],D:['MB','GB'],'L M T-2':['N','kgf'],'L2 M T-2':['kJ','kcal'],'L2 M T-3':['W','kW'],'L-1 M T-2':['hPa','atm'],$:['USD','EUR']};
 const OF=new Map(Object.entries(TABLE).flatMap(([m,names])=>names.split(' ').flatMap((n)=>(n.endsWith('+')?[[n.slice(0,-1),m],[n.slice(0,-1)+'s',m]]:[[n,m]]))));
 const times=(into,by,k)=>{for(const[d,p]of by)into.set(d,(into.get(d)||0)+p*k);return into};
@@ -742,7 +743,7 @@ if(p===1&&((A==='L3'&&B==='L')||(A==='L'&&B==='L3')))return a==='L'&&b==='km'?'L
 if(B!=='T')return'';
 const x=A==='D'&&/^s(?:econds?)?$/.test(b)&&came(/^ms$/)?{B:'kB',kB:'MB',MB:'GB',GB:'TB'}[Array.from(c.keys())[0]]:'';
 if(x&&/^[kMGT]?B$/.test(a))return x+'/s';
-return(A==='D'&&came(/^[mµμn]s$/))||(/^k?cal$/.test(a)&&!came(/^k?cal/))||((A==='M'||A==='L3'||A==='L2'||(A==='L'&&(p===2||p===3)))&&!/^s(?:econds?)?$/.test(b)&&came(/^[mµμn]?s$/))?a+(p===1?'':'^'+p)+per:''}
+return(A==='D'&&came(/^[mµμn]s$/))||(/^k?cal(?:_|$)/.test(a)&&!came(/^k?cal/))||((A==='M'||A==='L3'||A==='L2'||(A==='L'&&(p===2||p===3)))&&!/^s(?:econds?)?$/.test(b)&&came(/^[mµμn]?s$/))?a+(p===1?'':'^'+p)+per:''}
 return Object.freeze({measureOf,isUnits,usualFor,radiansOver,rateUnit})})();
 // ---- core/src/tree.ts
 core.tree=(function(){var fromAnswer=core.lex.fromAnswer,mapOutsideTexts=core.lex.mapOutsideTexts,scan=core.lex.scan;
@@ -1530,8 +1531,12 @@ t.replace(PM_NUM,(all,sg,am)=>{if(!lost&&/[1-9]/.test(am)&&pmRight(all)===0)lost
 return all});
 return lost}
 const hasOwnSpread=(t)=>/(?<![\p{L}\p{N}_])uncertainty\(/u.test(t);
-const withoutGiven=(t)=>t.replace(/(?<![\p{L}\p{N}_.])(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?±(\d(?:\.\d+)?)E([−-]?\d+)(?![\d.])/gu,(all,w,f,x,u,e)=>{const n=(w+(f||'')).replace(/^0+/,'').length,to=Number((x||'0').replace('−','-'))-(f||'').length-1,at=Number(e.replace('−','-'));
-return(n>6&&u==='5'&&at===to)||(n>13&&at<=to+1)?all.slice(0,all.indexOf('±')):all});
+const WIDTH=/(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d(?:\.\d+)?E[−-]?\d+(?![\d.])/gu,asGiven=(t)=>t.replace(/−/g,'-');
+const given=new Set();
+const widthsGiven=(t)=>{for(const[w]of t.matchAll(WIDTH))given.add(asGiven(w));};
+const withoutGiven=(t)=>t.replace(WIDTH,(all)=>{const[v,u]=asGiven(all).split('±'),[m,x='0']=v.split('E'),f=(m.split('.')[1]||'').length;
+const own=m.replace('.','').replace(/^0+/,'').length>13&&Number(u.split('E')[1])<=Number(x)-f;
+return own||given.has(asGiven(all))?all.slice(0,all.indexOf('±')):all});
 async function raiseDigits(o){let P=o.prec,found=null,zeros=0,few='',timedOut=false;
 for(let i=0;i<3&&!found;i++){const next=Math.min(4*P+20,o.max);if(next<=P)break;P=next;const left=o.limitMs-(o.now()-o.start);if(left<200||(o.stopped&&o.stopped())){timedOut=left<200;break}const q=await o.ask(P,left);if(q&&q.timeout){timedOut=true;break}const f=o.read(q);if(f&&f.zero){if(o.zeroSettles&&++zeros>=2)found={exact:'',dec:'0',zero:true};continue}if(f&&f.few){if(f.dec!==few){few=f.dec;continue}}if(f)found=Object.assign({},f,{input:(q&&q.input)||''});}
 return{found,P,timedOut}}
@@ -1549,7 +1554,7 @@ function isAutoSafe(expr){return!changesSomething(expr)}
 function firstArgLength(rest){let depth=0,quote='';
 for(let i=0;i<rest.length;i++){const c=rest[i];if(quote){if(c===quote)quote='';continue}if(c==='"'||c==="'")quote=c;else if(c==='('||c==='['||c==='{')depth++;else if(c===')'||c===']'||c==='}'){if(depth===0)return-1;depth--}else if(c===','&&depth===0)return Array.from(rest.slice(0,i).trim()).length;}
 return-1}
-return Object.freeze({settlePM,pmRight,pmLost,hasOwnSpread,withoutGiven,raiseDigits,MAX_DEF_INPUT,definitionLength,changesSomething,isAutoSafe})})();
+return Object.freeze({settlePM,pmRight,pmLost,hasOwnSpread,widthsGiven,withoutGiven,raiseDigits,MAX_DEF_INPUT,definitionLength,changesSomething,isAutoSafe})})();
 // ---- core/src/answer.ts
 core.answer=(function(){var sameOrder=core.pairs.sameOrder;
 var hasZeroPow=core.symbols.hasZeroPow;
@@ -3460,6 +3465,9 @@ return a&&byRate(a[1],result)&&toldDigits(a[2])>=Math.min(15,Number(prec)||15)?d
 const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])/gu)].map((m)=>decNoEndZeros(m[1])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
 const moneySpread=(t)=>t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u,'$1$2$3±$4');
 const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
+const MONEY_IN=/\p{Sc}|(?<![\p{L}\p{N}_])\p{Lu}{3}(?![\p{L}\p{N}_])/gu;
+const otherMoney=(answer,typed)=>{const m=answer.match(MONEY_IN);return!!m&&(!typed.includes(m[0])||typed.match(MONEY_IN).some((x)=>x!==m[0]))};
+const moneyPlain=(t)=>t.replace(/((?<![\p{L}\p{N}_])(?:\p{Sc}|\p{Lu}{3}(?=[ *])) ?\*?)\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)|\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)(?= ?\*?\(?(?:\p{Sc}|\p{Lu}{3}(?![\p{L}\p{N}_]))(?!\)* ?\/))/gu,(_,m,a,b)=>(m?m+a:b));
 function moneyShown(t){const m=AMOUNT.exec(t);
 if(!m)return t;
 const whole=m[2].replace(/^0?\..*|\..*/,'').length,d=whole>6?0:whole>4?2:4,k=whole?whole+d:Math.max(3,d- /^0?\.(0*)/.exec(m[2])[1].length);
@@ -3501,6 +3509,8 @@ const own=spreadKept(input,value);
 if(own)return{input:own};
 const sum=AMOUNT.exec(input);
 if(sum)return!byRate(sum[1],h.result)||sum[2].replace(/^0?\.0*|\./g,'').length<12?{input}:{input,near:[sum[2]]};
+const price=/^[−-]?(\d+\.\d+) (?:\p{Sc}|\p{Lu}{3})(?![\p{L}\p{N}_])/u.exec(input);
+if(price&&toldDigits(price[1])>11)return{input,near:[price[1]]};
 const prec=digitsOf(h)||15,d=approxDecimal(input,true);
 if(d){const at=ends(value),dec=at?padSure(d,at,prec):'',span=at?spanOf(dec,at,prec):'';return span?{input:dec,near:[dec+'~'+span]}:{input:dec||input}}
 const near=used.flatMap((p)=>(ofRow(p)||{near:[]}).near).concat(nearIn(input,value,prec));
@@ -3525,7 +3535,7 @@ const truthOf=(answer)=>(answer==='true'?'1':answer==='false'?'0':'');
 function plainAnswer(e,answer,approx){const parts=(t)=>{const m=/^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t);if(!m)return'';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');return z&&z+'E'+(BigInt(m[3])-BigInt((m[2]||'').length)+BigInt(d.length-z.length))};
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}}
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,otherMoney,moneyPlain,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,oneSpread,spreadKept,spreadBack,notLost,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
 var isBare=core.functions.isBare;

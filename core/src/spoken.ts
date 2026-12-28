@@ -190,13 +190,16 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
     for (; w === 'and' && /^[+×]$/.test(VERBS[v][0]) && take(w); ) more += VERBS[v][0] + one(sum()); // (add 5 and 6 and 7)
     return w === 'from' || w === 'into' ? one(b) + VERBS[v][0] + one(a) : one(a) + VERBS[v][0] + one(b) + more;
   }
+  // (サイン 30 の 2 乗, ルート 16 の 半分: of the sine and the root, as サイン30の2乗 is read; with spaces it was sin(30²), BR-2)
+  let held = false;
+  function bare(): string { const was = held; held = true; const e = factor(); held = was; return e; }
   function factor(): string {
     if (take('−')) return '−' + factor();
-    if (p < l.length && /.\($/.test(l[p].v)) return l[p++].v + inner(factor()) + ')'; // (√(, sin(: in the tables)
+    if (p < l.length && /.\($/.test(l[p].v)) return after(l[p++].v + inner(bare()) + ')'); // (√(, sin(: in the tables)
     if (take('½of')) return '(1/2)×' + factor();
     const part = ({ '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' } as Record<string, string>)[take('½', '⅓', '¼')];
     if (part) return after(part);
-    if (take('(')) { const e = sum(); if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
+    if (take('(')) { const was = held; held = false; const e = sum(); held = was; if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
     const letter = kind('name') || take('π');
     if (letter) return after(letter);
     const money = kind('money');
@@ -221,7 +224,7 @@ export function spokenExpr(typed: string, names: readonly string[] = []): string
     // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %. two and a half percent, three quarters percent are read: LP-1)
     if (take('%')) { if ((/分の/.test(t) ? / |\)$/ : / /).test(e)) fail(); if (take('enoff')) return `(${factor()}−${e}%)`; return take('of') ? `${e}%×${factor()}` : after(e + '%'); }
     if (/^\(\d+\/\d+\)$/.test(e) && take('of')) return `${e}×${factor()}`; // (two thirds of 9)
-    if (!take('no')) return e;
+    if (held || !take('no')) return e;
     // (の: 5の2乗, 10の半分, 200の10%, 1000円の3割引, 100の5分の3)
     if (take('half')) return after(one(e) + '/2');
     if (take('root')) return after(`√(${inner(e)})`); // (16の平方根の2倍)

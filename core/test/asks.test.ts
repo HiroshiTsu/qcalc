@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders } from '../src/asks.ts';
+import { widthsGiven } from '../src/engine.ts';
 import { useDefined } from '../src/symbols.ts';
 import { typedText, sameText } from '../src/typed.ts';
 import { readTeX } from '../src/texread.ts';
@@ -107,7 +108,11 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
   assert.deepEqual(['4.5±2.3', '9 ± 1%', '3', '#1 * 3'].map((t) => spread(t)), [true, true, false, false]);
   assert.deepEqual([spread('#1*3', '(uncertainty(4.5, 2.3, 0)*m)*3'), spread('#1*3', '(1.13±5E-15)*3')], [true, false]);
   // (MK-2: an approximate value of the memory, put into the field with the width that the page gave it: half a unit of its last digit; a ± typed is the value's own)
-  assert.deepEqual(['(1.63186960841805±5E-15) × 3', '((5.81285627135378±5E-15) €/kg) × 3', '(34.2689679203215±5.5E-14) + 1', '(1.6318696±5E-8) × 3', '[(1.63186960841805±5E-15)  2]', '(1.63186960841805E-20±5E-35) × 3'].map((t) => spreadShown(t)), [false, false, false, false, false, false]);
+  const OF = ['(1.63186960841805±5E-15) × 3', '((5.81285627135378±5E-15) €/kg) × 3', '(34.2689679203215±5.5E-14) + 1', '(1.6318696±5E-8) × 3', '[(1.63186960841805±5E-15)  2]', '(1.63186960841805E−20±5E−35) × 3'];
+  assert.deepEqual([OF[3], '1.2345678±5E-8', '0.7834305107±5E-11 + 1'].map((t) => spreadShown(t as string)), [true, true, true]); // (typed by a person: their ± stays, PM-1)
+  assert.deepEqual(OF.filter((_, i) => i !== 3).map((t) => spreadShown(t)), [false, false, false, false, false]); // (14 digits or more: the page's, after a restart too)
+  for (const t of ['1.6318696±5E-8']) widthsGiven(t);
+  assert.deepEqual(OF.map((t) => spreadShown(t)), OF.map(() => false)); // (the values of the memory)
   assert.deepEqual(['(5.00±5E-3) × 3', '(1.602176634E-19±5E-30) × 3', '(1.63186960841805±0.1) × 3', '(1.63186960841805±5E-15) × (2±0.1)', '(9.1093837139E-31±2.8E-40)', '(299792.458±5E-3)'].map((t) => spreadShown(t)), [true, true, true, true, true, true]);
   assert.deepEqual([spread('(0.7834305107±5E-11) + (1)'), spreadShown('#1*3', '(uncertainty(4.5, 2.3, 0)*m)*3')], [true, true]); // (the ± of the memory in an M+: no digits lost)
   const V: Record<string, string> = { a: '4.5±2.3', b: '1.13±5E-15', c: 'interval(1, 2)' };

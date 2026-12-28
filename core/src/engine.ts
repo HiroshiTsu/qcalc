@@ -96,13 +96,19 @@ export function pmLost(text: string): boolean {
 
 /** Is a value with a ± of its own in this text for the engine? */
 export const hasOwnSpread = (t: string): boolean => /(?<![\p{L}\p{N}_])uncertainty\(/u.test(t);
+const WIDTH = /(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d(?:\.\d+)?E[−-]?\d+(?![\d.])/gu, asGiven = (t: string): string => t.replace(/−/g, '-');
+const given = new Set<string>();
+/** The value of the memory, whose approximate parts have the width that the page gave them (1.63186960841805±5E-15): the page says so whenever it has one (PM-1). A ± of the user's is measured: not said. */
+export const widthsGiven = (t: string): void => { for (const [w] of t.matchAll(WIDTH)) given.add(asGiven(w)); };
 /**
- * A text without the ± that the page itself gave a decimal: 1.63186960841805±5E-15, half a unit of its last digit, as MR puts an approximate value into the field. What is worked out of it
- * has no ± (MK-2: MR × 3 was 4.89560882525415±0.00000000000002, #1 × 3 is 4.89560882525415). A ± that a person types stays: fewer than 7 digits, or another width.
+ * A text without the ± that the page itself gave a decimal: 1.63186960841805±5E-15 of the memory, as MR puts an approximate value into the field. What is worked out of it has no ± (MK-2: MR × 3 was
+ * 4.89560882525415±0.00000000000002, #1 × 3 is 4.89560882525415). A ± that a person types stays: 1.2345678±5E-8 was 1.234568, its ± and a digit gone (PM-1).
  */
-export const withoutGiven = (t: string): string => t.replace(/(?<![\p{L}\p{N}_.])(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?±(\d(?:\.\d+)?)E([−-]?\d+)(?![\d.])/gu, (all: string, w: string, f: string | undefined, x: string | undefined, u: string, e: string) => {
-  const n = (w + (f || '')).replace(/^0+/, '').length, to = Number((x || '0').replace('−', '-')) - (f || '').length - 1, at = Number(e.replace('−', '-')); // num-ok: count (exponents)
-  return (n > 6 && u === '5' && at === to) || (n > 13 && at <= to + 1) ? all.slice(0, all.indexOf('±')) : all;
+export const withoutGiven = (t: string): string => t.replace(WIDTH, (all) => {
+  const [v, u] = asGiven(all).split('±') as [string, string], [m, x = '0'] = v.split('E') as [string, string?], f = (m.split('.')[1] || '').length;
+  // (of 14 digits or more it is the page's by its form as well: a line of the day before, its memory gone)
+  const own = m.replace('.', '').replace(/^0+/, '').length > 13 && Number(u.split('E')[1]) <= Number(x) - f; // num-ok: count (exponents)
+  return own || given.has(asGiven(all)) ? all.slice(0, all.indexOf('±')) : all;
 });
 /** A reply of the engine, as far as the gate reads it. */
 export type Reply = { readonly timeout?: boolean; readonly input?: string };

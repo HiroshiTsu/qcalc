@@ -155,3 +155,10 @@ test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.
   for (const t of ['sum of 1 to 100', 'the sum of 1 to 10', 'sum of 1 to 10 times 2']) assert.equal(spokenExpr(t), '', t);
   for (const [t, e] of Object.entries({ 'add 3 to 5': '3+5', 'the sum of 5 and 6': '5+6', 'sum of 1 and 2 and 3': '1+2+3', 'add 5 and 6': '5+6' })) assert.equal(spokenExpr(t), e, t);
 });
+
+test('SK-BR2 what comes after a sine or a root by の is of the sine and the root, with spaces and without (2.3.2, BR-2)', () => {
+  // (サイン 30 の 2 乗 was sin(30)² with spaces and sin(30²) without, ルート9の2乗 √(9²); all of them the first way: √3の2乗 is 3)
+  all({ 'サイン30の2乗': '(sin(30))^2', 'サイン 30 の 2 乗': '(sin(30))^2', 'サイン30度の2乗足す1': '(sin(30°))^2+1', 'ルート9の2乗': '(√(9))^2', 'ルート16の半分': '(√(16))/2', 'サイン30の3倍足す1': 'sin(30)×3+1', 'ルート16の3割引': '(√(16)−30%)',
+    'コサイン60の5分の3': 'cos(60)×(3/5)', 'サイン30度': 'sin(30°)', 'ルート9足す1': '√(9)+1', 'ルートかっこ2の3乗足す1かっこ閉じる': '√(2^3+1)', '16の平方根の2倍': '√(16)×2' });
+  for (const [t, no] of [['サイン30の2乗', 'sin(30^2)'], ['ルート16の半分', '√(16/2)'], ['タンジェント45の3倍', 'tan(45×3)']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
+});
