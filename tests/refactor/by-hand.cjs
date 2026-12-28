@@ -1,6 +1,7 @@
 // The tests that no job runs (tests/ci/not-run.tsv) still start (2.3.2; own-since.cjs had not started for a day, and nobody saw it: a pattern in the words that page-vm.cjs puts into app.js).
 //   BH1 each of them can be read: its syntax, and every file of tests/ that it asks for is there
 //   BH2 those with a short run in the list do it: the exit status 0, and the line that they must write. Beside itself, a version differs in nothing
+// tree-ok: it looks at the tests themselves, not at the app
 // Usage: node tests/refactor/by-hand.cjs [ROOT] [--only WORD]
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync } = require('node:child_process');
