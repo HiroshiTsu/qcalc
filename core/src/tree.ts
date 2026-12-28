@@ -1806,8 +1806,8 @@ function parseIn(typed: string, holes: boolean): Tree {
     if (x.k === 'num' && t[j - 1] && t[j - 1].k === 'op' && t[j - 1].v === '°' && t[j - 2] && t[j - 2].k === 'num' && x.sp && /^[1-5]?\d$/.test(x.v) && !(t[j + 1] && !(t[j + 1].k === 'op' && '+-−×*÷/)]},;=<>'.includes(t[j + 1].v)) && t[j + 1].v !== 'to' && t[j + 1].v !== 'where')) { const d = s.slice(t[j - 2].a, t[j - 1].b); refuse('bars', d + ' ' + x.v, d + x.v + '′', d + ' × ' + x.v); }
     const u = t[j + 1], y = t[j + 2], z = t[j + 3], n = s.slice(x.a, x.b), unit = !!u && u.k === 'name' && !u.mine && !own(u.v);
     if (x.k !== 'num' || !unit) return;
-    const less = LESS[u.v], c = u.a === x.b && /^\d+$/.test(n) ? /^([CP])(\d+)$/.exec(u.v) : null;
-    if (less && y && y.k === 'num' && LEFT_OUT.test(u.v + ' ' + y.v) && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
+    const main = SPELT_OUT.get(u.v.toLowerCase()) || u.v, less = LESS[main], c = u.a === x.b && /^\d+$/.test(n) ? /^([CP])(\d+)$/.exec(u.v) : null;
+    if (less && y && y.k === 'num' && LEFT_OUT.test(main + ' ' + y.v) && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
     // (2 m 30 s: minutes or metres? 2m30s was asked already; it was 60 m·s)
     if (u.v === 'm' && y && y.k === 'num' && /^[1-5]?\d$/.test(y.v) && z && z.k === 'name' && /^s(?:ec(?:ond)?s?)?$/.test(z.v) && !z.mine && !own(z.v) && !(t[j + 4] && (t[j + 4].k === 'sup' || /^[\^/]$/.test(t[j + 4].v))) && !(t[j - 1] && t[j - 1].k === 'name')) refuse('bars', s.slice(x.a, z.b), `${n} min ${y.v} s`, `${n} m × ${y.v} s`);
     // (5 d 30 m, 2 years 6 m: minutes and months, or metres? €5m: a million, or metres?)
@@ -1842,6 +1842,8 @@ const ownRow = (w: string): boolean => { const at = [0]; for (let i = 1; i <= w.
 // (the forms that the engine takes after "to": Calculator-calculate.cc of libqalculate 5.13.2; what else stands there is a unit: now to JST was × J·S·T, 5 m to apples a number)
 const FORM = /^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units|(?:utc|gmt)\d*|cet)$/i;
 const LESS: Readonly<Record<string, string>> = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's', m: 'cm', d: 'h', yd: 'ft', km: 'm', kg: 'g', t: 'kg', L: 'mL', l: 'ml' });
+// (2 hours 30 was 60 hours and 5 feet 6 30 feet, where 2 h 30 and 5 ft 6 are asked about, LN-1)
+const SPELT_OUT = new Map([['foot feet', 'ft'], ['pound pounds lbs', 'lb'], ['hour hours hrs', 'h'], ['minute minutes mins', 'min'], ['meter meters metre metres', 'm'], ['day days', 'd'], ['yard yards', 'yd'], ['kilometer kilometers kilometre kilometres', 'km'], ['kilogram kilograms kilo kilos', 'kg'], ['liter liters litre litres', 'L'], ['tonne tonnes ton tons', 't']].flatMap(([l, u]) => l!.split(' ').map((w) => [w, u!] as const)));
 // (5 km 300 was 1,500 km, 2 kg 500 1,000 kg: what is left out is said with as many digits as it has)
 const LEFT_OUT = /^(?:m [1-9]\d|(?:km|kg|t|[lL]) [1-9]\d\d|yd [12]|d (?:1?\d|2[0-3])|(?:ft|lb|hr?|min) .*)$/;
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;

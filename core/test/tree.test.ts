@@ -591,3 +591,9 @@ test('money by money for each hour is as metres by metres a second (VO-6): $100 
   all({ '$5/2 kg ÷ $1': '($*5)/(2*kg)/($*1)', '6 km/2 h ÷ $3': '(6*km)/(2*h)/($*3)', '10 kg ÷ 2 kg/$': '(10*kg)/((2*kg)/$)', '$6/2 h/$3': '($*6)/(2*h)/($*3)', '$12/3 kg': '($*12)/(3*kg)', '2×$2/2 h': '2*($*2)/(2*h)', '4 dollars/4 dollars/h': '(4*dollars)/((4*dollars)/h)', '8 ÷ $5/3 km': '8/($*5)/(3*km)' });
 });
 
+test('LN1 2 hours 30, 5 feet 6, 6 foot 2, 5 pounds 3 are asked about as 2 h 30 and 5 ft 6 are (2 hours 30 was 60 hours, without a word)', () => {
+  for (const [t, a, b] of [['2 hours 30', '2 hours 30 min', '2 hours × 30'], ['1 hour 15', '1 hour 15 min', '1 hour × 15'], ['5 feet 6', '5 feet 6 in', '5 feet × 6'], ['6 foot 2', '6 foot 2 in', '6 foot × 2'], ['5 pounds 3', '5 pounds 3 oz', '5 pounds × 3'], ['1 meter 80', '1 meter 80 cm', '1 meter × 80'], ['1 kilo 500', '1 kilo 500 g', '1 kilo × 500'], ['3 days 4', '3 days 4 h', '3 days × 4'], ['10 minutes 30', '10 minutes 30 s', '10 minutes × 30']] as const) {
+    const n = parse(t); assert.deepEqual(n.k === 'refused' && [n.why, n.first, n.second], ['bars', a, b], t);
+  }
+  for (const t of ['2 hours 30 minutes', '5 feet 6 inches', '2 hours × 30', '2 hours 30%', '3 dollars 5', '5 miles 3', '1 meter 5']) { const n = parse(t); assert.ok(n.k !== 'refused' || n.why !== 'bars', t); }
+});

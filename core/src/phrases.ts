@@ -103,6 +103,9 @@ const TIMES = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷] ?)' + SAY + ' ?[×*] ?' + SA
 const unitIn = (a: string): string => a.replace(/^[\d. ]+/, ''), isMoney = (m: string): boolean => /[$€£¥₩]/.test(m) || kindOf(unitIn(m)) === '$';
 const alike = (u: string, w: string): boolean => { const k = kindOf(u); return k !== '$' && (k ? k === kindOf(w) : u === w && /[^\x00-\x7f]/.test(u)); }; // (坪: of no kind, but itself)
 const over = (m: string, n: string): string => m + '/' + (/^1 ?[^\d.]/.test(n) ? unitIn(n) : '(' + n + ')');
+// (60 miles in 2 hours was 60 mi × 1 inch × 2 h: how far, how much in a time is a speed, a flow, a pay)
+const SPAN = '[\\d.]+ ?\\p{L}+(?: [\\d.]+ ?\\p{L}+)*', IN_TIME = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷×*] ?)(' + AMOUNT + ') in (' + SPAN + ')(?![\\p{L}\\p{N}_.^²³/])', 'gu'), TIME = new RegExp('^' + SPAN + '$', 'u');
+const inTime = (a: string, said: string): string => { const b = said.replace(/ \+ /g, ' '); return ONE.test(a) && kindOf(unitIn(a)) !== 'T' && TIME.test(b) && b.split(/(?<=\p{L}) (?=[\d.])/u).every((x) => kindOf(unitIn(x)) === 'T') ? a + ' ÷ (' + b + ')' : ''; };
 /** Two amounts side by side, refused by the tree with the two ways to write them: 1 kg 5 $. */
 const sideBySide = (a: string, b: string): string => [a, b].map((x) => x.replace(/^([$€£¥₩]) ?(.+)$/, '$2 $1').replace(/^([\d.]+) ?/, '$1 ')).join(' ') + UNREAD + UNREAD;
 /** The prices in e that are for an amount, as prices; e itself when there is none. */
@@ -150,6 +153,8 @@ const RULES: readonly Rule[] = [
   rule('(?:(per|pro|por|par|je|al|all.|each|every|setiap|tiap|satu) |(?:an?|the|el|la|il|lo|le|l.|das|der|die|o) )?(\\p{L}{2,}) (?:a |à |zu |at |for |für |por |per )?((?:\\p{L}{0,2}[$€£¥₩] ?|Rp ?)?\\d\\S*(?: ?[\\p{L}$€£¥₩]+)?)(?: ?[×*x] ?(.+))?', (m, read) => perUnit(m[1] || m[4] ? '' : '1', m[2]!, m[3]!, m[4], read, m[0]!)),
   rule('(?:a |à |at )?(\\S*\\d.*? (?:el|la|il|le|al|das|die|der|o|a|an|the|per|pro) ?\\p{L}+) (\\d.+)', (m, read) => each(m[2]!, m[1]!, read)),
   rule('時速' + N + ' ?km', (m) => m[1] + ' km/h'),
+  // 100 km en 2 horas, 100 km in 2 Stunden, 100kmを2時間で, 2時間で100km, 100km를 2시간에
+  rule(X + ' (?:in|en|em|dalam) ' + X, (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:を|를 |을 )' + X + '(?:で|に|에)?', (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:で|に|에 )' + X, (m, read) => inTime(read(m[2]!), read(m[1]!))),
   // dua setengah juta, dos y medio …: N.5; eine viertel Million, seperempat juta
   rule('(\\S+) setengah( .+)?', (m, read) => { const v = /^satu$/i.test(m[1]!) ? '1' : read(m[1]!); return /^\d+$/.test(v) ? read(v + '.5' + (m[2] || '')) : ''; }),
   rule('(?:seperempat|(?:eine? )?viertel) ' + X, (m, read) => read('0.25 ' + m[1])), rule('(?:tiga perempat|(?:eine? )?dreiviertel) ' + X, (m, read) => read('0.75 ' + m[1])),
@@ -240,6 +245,7 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
  * What is given back is refused by the tree, with the two ways to write it.
  */
 export function pairOf(e: string, t: string): string {
+  const rate = e.length < 200 && / in \d/.test(e) && !own('in') ? e.replace(IN_TIME, (all, a: string, b: string) => inTime(a, b) || all) : e; if (rate !== e) return rate;
   if (!/\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]/u.test(t) || t.length > 60) { const p = priced(e); return p !== e ? p : ''; }
   if (/^\s*no \d/i.test(t) && !own('no')) return 'no' + UNREAD; // (no 5 dollars was $0)
   const p = priced(e); if (p !== e) return p;
@@ -253,5 +259,5 @@ export function pairOf(e: string, t: string): string {
   const m = /^([\d.]+) ?([\p{L}$€£¥₩]+) ?([\d.]+)(?: ?([\p{L}$€£¥₩]+))?$/u.exec(e.trim().replace(/ to \S+$/, ''));
   if (!m || /[×÷*/+−^-]/.test(t) || own(m[2]!) || (m[4] && own(m[4]))) return '';
   const a = kindOf(m[2]!), b = m[4] ? kindOf(m[4]) : '';
-  return (m[4] ? a && b && (a === '$') !== (b === '$') : a === '$' && /^\d$/.test(m[3]!)) ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' ' + m[4] : '') + UNREAD + UNREAD : '';
+  return (m[4] ? a && b && ((a === '$') !== (b === '$') || ((a === 'T') !== (b === 'T') && /^(?:L3?|D)$/.test(a === 'T' ? b : a) && /\p{L}{4}|[^\x00-\x7f]{2}/u.test(t))) : a === '$' && /^\d$/.test(m[3]!)) ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' ' + m[4] : '') + UNREAD + UNREAD : '';
 }

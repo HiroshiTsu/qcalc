@@ -42,7 +42,7 @@
 2 A × 30 min	1 A·h
 100 km / 2 h	50 km/h
 100 km/h × 30 min	50 km
-5 km / 25 min	200 m/min
+5 km / 25 min	12 km/h
 10 m / 2 s	5 m/s
 25 min / 5 km	5 min/km
 9.8 m/s² × 5 kg	49 N
@@ -206,7 +206,7 @@ sqrt(2) × 5 cm	7.07106781186548 cm
 30 min × 4	2 h
 15 min × 3	45 min
 7.5 h × 5	37 h + 30 min
-8 h 30 min × 5	1 d + 18 h + 30 min
+8 h 30 min × 5	42 h + 30 min
 2 h − 45 min	1 h + 15 min
 1 week × 3	3 weeks
 3 day × 4	12 d
@@ -357,3 +357,12 @@ e × 5 cm	13.5914091422952 cm
 500 kcal to kJ	2092 kJ
 5 L to mL	5000 mL
 5 kcal	20.92 kJ
+60 miles in 2 hours	30 mi/h
+20 km in 1 h 30 min	13.3333333333333 km/h
+10 miles in 90 minutes	6.66666666666667 mi/h
+5 L in 10 min	500 mL/min
+1 GB in 100 s	10 MB/s
+10 m in 2 s	5 m/s
+42.195 km/(3 h + 30 min)	12.0557142857143 km/h
+100 m / 5 min	20 m/min
+10 kg in 3 months	3.33333333333333 kg/month

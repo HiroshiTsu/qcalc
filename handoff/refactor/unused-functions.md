@@ -220,7 +220,7 @@
 | QalcCore.real.lcm | core の中で 10 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 98 回 | ある |
-| QalcCore.real.all | core の中で 162 回 | ある |
+| QalcCore.real.all | core の中で 163 回 | ある |
 | QalcCore.real.some | core の中で 12 回 | ある |
 | QalcCore.real.alike | core の中で 3 回 | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |

@@ -1281,8 +1281,8 @@ if(!holes)t.forEach((x,j)=>{if(x.k==='name'&&/^(?:at|as)$/.test(x.v)&&!x.mine&&!
 if(!holes)t.forEach((x,j)=>{if(x.k==='num'&&t[j-1]&&t[j-1].k==='op'&&t[j-1].v==='°'&&t[j-2]&&t[j-2].k==='num'&&x.sp&&/^[1-5]?\d$/.test(x.v)&&!(t[j+1]&&!(t[j+1].k==='op'&&'+-−×*÷/)]},;=<>'.includes(t[j+1].v))&&t[j+1].v!=='to'&&t[j+1].v!=='where')){const d=s.slice(t[j-2].a,t[j-1].b);refuse('bars',d+' '+x.v,d+x.v+'′',d+' × '+x.v)}
 const u=t[j+1],y=t[j+2],z=t[j+3],n=s.slice(x.a,x.b),unit=!!u&&u.k==='name'&&!u.mine&&!own(u.v);
 if(x.k!=='num'||!unit)return;
-const less=LESS[u.v],c=u.a===x.b&&/^\d+$/.test(n)? /^([CP])(\d+)$/.exec(u.v):null;
-if(less&&y&&y.k==='num'&&LEFT_OUT.test(u.v+' '+y.v)&&y.sp&&y.a>u.b&&!(z&&((z.k==='name'&&!/^(?:to|where)$/.test(z.v))||z.k==='fn'||(z.a===y.b&&!/^[)\]}|]$/.test(z.v))||/^[/(,;^]$/.test(z.v))))refuse('bars',s.slice(x.a,y.b),s.slice(x.a,y.b)+' '+less,s.slice(x.a,u.b)+' × '+s.slice(y.a,y.b));
+const main=SPELT_OUT.get(u.v.toLowerCase())||u.v,less=LESS[main],c=u.a===x.b&&/^\d+$/.test(n)? /^([CP])(\d+)$/.exec(u.v):null;
+if(less&&y&&y.k==='num'&&LEFT_OUT.test(main+' '+y.v)&&y.sp&&y.a>u.b&&!(z&&((z.k==='name'&&!/^(?:to|where)$/.test(z.v))||z.k==='fn'||(z.a===y.b&&!/^[)\]}|]$/.test(z.v))||/^[/(,;^]$/.test(z.v))))refuse('bars',s.slice(x.a,y.b),s.slice(x.a,y.b)+' '+less,s.slice(x.a,u.b)+' × '+s.slice(y.a,y.b));
 if(u.v==='m'&&y&&y.k==='num'&&/^[1-5]?\d$/.test(y.v)&&z&&z.k==='name'&&/^s(?:ec(?:ond)?s?)?$/.test(z.v)&&!z.mine&&!own(z.v)&&!(t[j+4]&&(t[j+4].k==='sup'||/^[\^/]$/.test(t[j+4].v)))&&!(t[j-1]&&t[j-1].k==='name'))refuse('bars',s.slice(x.a,z.b),`${n} min ${y.v} s`,`${n} m × ${y.v} s`);
 if(y&&y.k==='num'&&z&&z.k==='name'&&z.v==='m'&&!z.mine&&!own('m')&&!(t[j+4]&&!/^[+\-−)\]},;]$|^to$/.test(t[j+4].v))&&(/^d(?:ays?)?$/.test(u.v)? /^[1-5]?\d$/:/^(?:years?|yrs?)$/.test(u.v)? /^(?:\d|1[01])$/:/(?!)/).test(y.v)){const d=s.slice(x.a,u.b);refuse('bars',s.slice(x.a,z.b),`${d} ${y.v} ${u.v[0]==='d'?'min':'months'}`,`${d} × ${y.v} m`)}
 if(u.v==='m'&&u.a===x.b&&t[j-1]&&/^[€$£]$/.test(t[j-1].v)&&t[j-1].b===x.a)refuse('bars',s.slice(t[j-1].a,u.b),s.slice(t[j-1].a,x.b)+'M',s.slice(t[j-1].a,x.b)+' × m');
@@ -1304,6 +1304,7 @@ const GIACS=/^(?:eigenvalues|eigenvectors|i?laplace|invlaplace|partfrac|expand|a
 const ownRow=(w)=>{const at=[0];for(let i=1;i<=w.length&&w.length<60;i++)if(at.some((a)=>{const p=w.slice(a,i);return own(p)||/^ans[1-9]?$/.test(p)}))at.push(i);return at.length>1&&at.includes(w.length)};
 const FORM=/^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units|(?:utc|gmt)\d*|cet)$/i;
 const LESS=Object.freeze({ft:'in',lb:'oz',h:'min',hr:'min',min:'s',m:'cm',d:'h',yd:'ft',km:'m',kg:'g',t:'kg',L:'mL',l:'ml'});
+const SPELT_OUT=new Map([['foot feet','ft'],['pound pounds lbs','lb'],['hour hours hrs','h'],['minute minutes mins','min'],['meter meters metre metres','m'],['day days','d'],['yard yards','yd'],['kilometer kilometers kilometre kilometres','km'],['kilogram kilograms kilo kilos','kg'],['liter liters litre litres','L'],['tonne tonnes ton tons','t']].flatMap(([l,u])=>l.split(' ').map((w)=>[w,u])));
 const LEFT_OUT=/^(?:m [1-9]\d|(?:km|kg|t|[lL]) [1-9]\d\d|yd [12]|d (?:1?\d|2[0-3])|(?:ft|lb|hr?|min) .*)$/;
 const CALENDAR=/^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n,s,names=[],made=''){const end=s.trimEnd().length,letters=new Set(decidedNames(s).concat(names)),given=new Set(letters).add(made),mine=(c)=>letters.has(c)||own(c);
@@ -1604,7 +1605,8 @@ if(m)return{u,p,k:STEPS[m[1]],b:of(m[2])};
 const one=s.length>3&&s.endsWith('s')?s.slice(0,-1):s;
 return{u,p,k:0,b:of(one)}}
 const isUnit=(u)=>meaningOf(u).is==='unit'||/_(?:US|UK|t|j|g|unit)$|^(?:fl|liq|dry|s|l)_|^[坪反寸尺間里合升匁貫]$|^[cm]?mH₂O$|^\p{Sc}$/u.test(u);
-function factors(n,k,value){switch(n.k){case'num':return[{n:n.text}];case'neg':case'group':return factors(n.x,k,value);case'post':return n.op==='°'?[...(factors(n.x,k,value)||[]),{u:unit('deg',k)}]:null;case'name':{if(n.as==='const')return[{n:n.name}];if(n.as==='own'||n.as==='ans'){const v=value&&value(n.name),f=v&&v.k!=='other'&&v.k!=='refused'?factors(v,k,null):null;return f}return n.as==='word'&&(!value||isUnit(n.name))?[{u:unit(n.name,k)}]:null}case'pow':{const e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return/^-?\d$/.test(t)?factors(n.base,k*Number(t),value):null}case'prod':{const all=[];for(const f of n.x){const l=factors(f.v,f.op==='/'? -k:k,value);if(!l)return null;all.push(...l)}return n.side&&all.filter((f)=>f.n).length>1?null:all}case'sum':{const l=made(n,value).list;return l&&[{n:'1'},{n:'1'},...l.map((x)=>({u:{...x,p:x.p*k}}))]}case'call':{const l=n.args.map((x)=>made(x,value)),a=l[0],root=n.name==='sqrt'&&l.length===1;if(!a||!a.list||!(root?a.list.every((x)=>x.p%2===0):KEEP.test(n.name)&&l.every((x)=>x.list&&(same(x.list,a.list)||(!x.list.length&&n.name==='round')))))return null;return[{n:'1'},{n:'1'},...a.list.map((x)=>({u:{...x,p:root?(k*x.p)/2:k*x.p}}))]}default:return null;}}
+function factors(n,k,value){switch(n.k){case'num':return[{n:n.text}];case'neg':case'group':return factors(n.x,k,value);case'post':return n.op==='°'?[...(factors(n.x,k,value)||[]),{u:unit('deg',k)}]:null;case'name':{if(n.as==='const')return[{n:n.name}];if(n.as==='own'||n.as==='ans'){const v=value&&value(n.name),f=v&&v.k!=='other'&&v.k!=='refused'?factors(v,k,null):null;return f}return n.as==='word'&&(!value||isUnit(n.name))?[{u:unit(n.name,k)}]:null}case'pow':{const e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return/^-?\d$/.test(t)?factors(n.base,k*Number(t),value):null}case'prod':{const all=[];for(const f of n.x){const l=factors(f.v,f.op==='/'? -k:k,value);if(!l)return null;all.push(...l)}return n.side&&all.filter((f)=>f.n).length>1?span(all.flatMap((f)=>(f.u?[f.u]:[])),k):all}case'sum':{const l=made(n,value).list;if(!l)return span(n.x.flatMap((t)=>{const m=made(t.v,value).list;return m&&m.length===1&&m[0].p===1?[{...m[0],p:k}]:[unit('?',k)]}),k);return l&&[{n:'1'},{n:'1'},...l.map((x)=>({u:{...x,p:x.p*k}}))]}case'call':{const l=n.args.map((x)=>made(x,value)),a=l[0],root=n.name==='sqrt'&&l.length===1;if(!a||!a.list||!(root?a.list.every((x)=>x.p%2===0):KEEP.test(n.name)&&l.every((x)=>x.list&&(same(x.list,a.list)||(!x.list.length&&n.name==='round')))))return null;return[{n:'1'},{n:'1'},...a.list.map((x)=>({u:{...x,p:root?(k*x.p)/2:k*x.p}}))]}default:return null;}}
+const span=(l,k)=>(l.length>1&&l.every((x)=>TIME.test(x.b)&&x.p===k)?[{n:'1'},{n:'1'},{u:l[0]}]:null);
 const KEEP=/^(?:round|floor|ceil|trunc|abs|min|max|average|mean|median|sum|total)$/;
 const same=(a,b)=>a.length===b.length&&a.every((x)=>b.some((y)=>y.b===x.b&&y.p===x.p));
 function merged(l){const by=new Map();
@@ -1637,7 +1639,10 @@ function answerUnit(n0,r,value,mine=''){if(n0.k==='other'||n0.k==='refused'||r.k
 let n=n0;
 while(n.k==='define'||n.k==='where')n=n.x;
 const t=made(n,value),T=t.list,v=sizeOf(r),mixed=r.k==='sum',all=mixed?null:factors(r,1,null),A=all&&merged(all.flatMap((x)=>(x.u?[x.u]:[])));
-const cash=!!A&&A.some(isCash),rate=(cash&&cashUnit(T,A,mine))||rateUnit(n0,r,value);
+const cash=!!A&&A.some(isCash);
+const far=T&&T.length===2&&T.find((x)=>x.p===1&&((x.b==='m'&&x.k===3)||x.b==='mi')),took=far&&T.find((x)=>x.p===-1&&(x.b==='min'||(x.b==='h'&&A&&A.some((y)=>y.b!=='h'&&y.p===-1))));
+if(took)return far.u+'/h';
+const rate=(cash&&cashUnit(T,A,mine))||rateUnit(n0,r,value);
 if(rate)return rate;
 if(mixed){const has=r.x.map((x)=>made(x.v,null).list),us=has.flatMap((l)=>l||[]);return T&&T.length===1&&T[0].b==='h'&&T[0].p===1&&us.some((x)=>x.b==='d')?'h':''}
 if(!A||A.some((x)=>/^(?:dB.*|bel)$/u.test(x.b)))return'';

@@ -45,8 +45,8 @@ function factors(n: Tree, k: number, value: Value | null): Factor[] | null {
       return n.as === 'word' && (!value || isUnit(n.name)) ? [{ u: unit(n.name, k) }] : null;
     }
     case 'pow': { const e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x.k === 'num' ? '-' + e.x.text : e.k === 'num' ? e.text.replace('−', '-') : ''; return /^-?\d$/.test(t) ? factors(n.base, k * Number(t), value) : null; } // num-ok: count
-    case 'prod': { const all: Factor[] = []; for (const f of n.x) { const l = factors(f.v, f.op === '/' ? -k : k, value); if (!l) return null; all.push(...l); } return n.side && all.filter((f) => f.n).length > 1 ? null : all; } // (5 ft 3 in is a sum)
-    case 'sum': { const l = made(n, value).list; return l && [{ n: '1' }, { n: '1' }, ...l.map((x) => ({ u: { ...x, p: x.p * k } }))]; } // ((5 cm + 3 cm) × 2)
+    case 'prod': { const all: Factor[] = []; for (const f of n.x) { const l = factors(f.v, f.op === '/' ? -k : k, value); if (!l) return null; all.push(...l); } return n.side && all.filter((f) => f.n).length > 1 ? span(all.flatMap((f) => (f.u ? [f.u] : [])), k) : all; } // (5 ft 3 in is a sum)
+    case 'sum': { const l = made(n, value).list; if (!l) return span(n.x.flatMap((t) => { const m = made(t.v, value).list; return m && m.length === 1 && m[0]!.p === 1 ? [{ ...m[0]!, p: k }] : [unit('?', k)]; }), k); return l && [{ n: '1' }, { n: '1' }, ...l.map((x) => ({ u: { ...x, p: x.p * k } }))]; } // ((5 cm + 3 cm) × 2)
     case 'call': { // (round(5.2 cm × 3), average(5 cm, 7 cm), √(9 cm²): the units of what is in it)
       const l = n.args.map((x) => made(x, value)), a = l[0], root = n.name === 'sqrt' && l.length === 1;
       if (!a || !a.list || !(root ? a.list.every((x) => x.p % 2 === 0) : KEEP.test(n.name) && l.every((x) => x.list && (same(x.list, a.list!) || (!x.list.length && n.name === 'round'))))) return null;
@@ -55,6 +55,8 @@ function factors(n: Tree, k: number, value: Value | null): Factor[] | null {
     default: return null;
   }
 }
+// (20 km / (1 h 30 min), 1 h + 30 min: a time, in the unit that is first)
+const span = (l: readonly Unit[], k: number): Factor[] | null => (l.length > 1 && l.every((x) => TIME.test(x.b) && x.p === k) ? [{ n: '1' }, { n: '1' }, { u: l[0]! }] : null);
 const KEEP = /^(?:round|floor|ceil|trunc|abs|min|max|average|mean|median|sum|total)$/;
 const same = (a: readonly Unit[], b: readonly Unit[]): boolean => a.length === b.length && a.every((x) => b.some((y) => y.b === x.b && y.p === x.p));
 function merged(l: readonly Unit[]): Unit[] { // (2 m × 30 cm: in the larger one)
@@ -107,7 +109,11 @@ export function answerUnit(n0: Read, r: Read, value: Value, mine = ''): string {
   let n: Tree = n0;
   while (n.k === 'define' || n.k === 'where') n = n.x;
   const t = made(n, value), T = t.list, v = sizeOf(r), mixed = r.k === 'sum', all = mixed ? null : factors(r, 1, null), A = all && merged(all.flatMap((x) => (x.u ? [x.u] : [])));
-  const cash = !!A && A.some(isCash), rate = (cash && cashUnit(T, A, mine)) || rateUnit(n0, r, value); if (rate) return rate;
+  const cash = !!A && A.some(isCash);
+  // (20 km in 1 h 30 min, 10 miles in 90 minutes: a speed in km/h and mi/h, it was 222.2 m/min, 0.111 mi/min)
+  const far = T && T.length === 2 && T.find((x) => x.p === 1 && ((x.b === 'm' && x.k === 3) || x.b === 'mi')), took = far && T!.find((x) => x.p === -1 && (x.b === 'min' || (x.b === 'h' && A && A.some((y) => y.b !== 'h' && y.p === -1))));
+  if (took) return far.u + '/h';
+  const rate = (cash && cashUnit(T, A, mine)) || rateUnit(n0, r, value); if (rate) return rate;
   if (mixed) { // (1 h + 30 min, 6 ft + 2 in; but 8 h × 5 is 40 h, and 5 hands are no feet and hands)
     const has = r.x.map((x) => made(x.v, null).list), us = has.flatMap((l) => l || []);
     return T && T.length === 1 && T[0]!.b === 'h' && T[0]!.p === 1 && us.some((x) => x.b === 'd') ? 'h' : '';

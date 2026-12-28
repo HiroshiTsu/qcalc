@@ -66,6 +66,13 @@ test('PH7: キロ is asked about (kg or km) where nothing beside it says which, 
     useWords(wordsOf('ja')); for (const t of ['5キロワット', '500キロカロリー', '5キロ歩く', '3人で5000円']) assert.ok(!two(t)[1], t);
   } finally { useWords(null); }
 });
+test('PH8: how far, how much in a time (60 miles in 2 hours was 60 mi × 1 inch × 2 h); an amount beside a time in words is asked about', () => {
+  try {
+    for (const [lang, t, e] of [['en', '60 miles in 2 hours', '60 miles ÷ (2 hours)'], ['en', '100 km in 2 h', '100 km ÷ (2 h)'], ['en', '1 GB in 100 s', '1 GB ÷ (100 s)'], ['en', '$100 in 8 hours', '$100 ÷ (8 hours)'], ['es', '100 km en 2 horas', '100 km ÷ (2 h)'], ['fr', '100 km en 2 heures', '100 km ÷ (2 h)'], ['de', '100 km in 2 Stunden', '100 km ÷ (2 h)'],
+      ['it', '100 km in 2 ore', '100 km ÷ (2 h)'], ['pt-BR', '100 km em 2 horas', '100 km ÷ (2 h)'], ['id', '100 km dalam 2 jam', '100 km ÷ (2 h)'], ['ko', '100km를 2시간에', '100km ÷ (2 h)'], ['ja', '100kmを2時間で', '100km ÷ (2 h)'], ['ja', '2時間で100km', '100km ÷ (2 h)'],
+      ['en', '20 km in 1 h 30 min', '20 km ÷ (1 h 30 min)'], ['en', '100 km in 2 hours in m/s', '100 km ÷ (2 hours) in m/s'], ['en', '5 km in 30 min + 3 km in 20 min', '5 km ÷ (30 min) + 3 km ÷ (20 min)'], ['ja', '20kmを1時間30分で', '20km ÷ (1 h 30 min)'], ['fr', '20 km en 1 heure 30 minutes', '20 km ÷ (1 h 30 min)'], ['en', '5 in 3 min', '5 in 3 min'], ['en', '2 min in 3 s', '2 min in 3 s'], ['en', '5 m 2 min', '5 m 2 min'], ['en', '3 hours in min', '3 hours in min'], ['en', '5 kg in 2 lb', '5 kg in 2 lb'], ['zh-TW', '2小時100公里', '']] as const) { useWords(wordsOf(lang)); assert.equal(asked(t), e, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
 test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $', () => {
   try {
     useWords(null); for (const t of ['2 h 15 $', '5 ha to m²', '5 a']) assert.equal(asked(t), t);
