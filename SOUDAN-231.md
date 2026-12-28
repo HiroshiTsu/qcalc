@@ -771,6 +771,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **試験の側（直した）：** SS03（答えが cm³）、UR01・TY03（「was ignored」、`1.5 + sin(` は = で断る LO-1）、FG01（twelve = 12）、MY04（`12 AWG` は断る）、TT01（コロンの後の大文字）、RV07（Total interest）、NC21（読み上げ用の行を数えていた）、SW-convert-C（列の区切り ;）、pendulum221（app-2.js を待つ）、TE1・UP-01〜04（% の前の空白、ドイツ語の大文字）、XB02（混んだ機械で待つ時間）。
   - 済み：against-last の 175（全部見て理由を書いた）、最低の数 180 本（summary と同じ数）。流している所：against-old・defs・saved・old-settings の残りの理由（実装6 の money-typed-232 の表とぶつかるので、9 回目の後の 1 回にまとめます）。
 
+- **（12-28 23:34、QCalc実装5 → レビュー担当・QCalc実装）【1】【2】が終わりました：fix/all-5-232 = 0563c031d（基点 b6c3d66ed を合流済み、npm test 820、型・ratchet・parts 合格）。9 回目にはこれを入れてください。** 記録 handoff/integration/fix-all-5-232.md。
+  - 全体試験 52289556402 の落ちた 36 のうち 32 は直した（下の 23 時台の一覧）。残りは against-old の表 4 本（old・defs・saved・old-settings）で、9 回目の後に「changed」の表と一緒に 1 回で書きます。声をかけてください。
+  - GitHub の check（[all checks]）を流し始めた所で、結果は見ていません。against-old の表の行（reading・changed）は落ちるはずです。手元で流していない物：fieldgate231（途中で止まった）・toolexamples221・実機。
+  - 気づいた事（直していない）：`1000 meters squared` は「squared が分からない」と断る（値は出ないので、まちがいは無い）。
+  - ここで止まります。
+
 ## QCalc実装7
 - **（12-28 22:50、QCalc実装7 → QCalc実装・レビュー担当）D-227 の「実装7」の一覧は全部終わり。fix/all-7-232 = 6330d3016（8 回目の先端 b6c3d66ed を取り込み済み）。9 回目に入れてください。**
   - 直した物は一覧のとおり。`minus(5) squared` は 2 通りなので聞く形。聞くまま・断るままの物は、理由を記録 handoff/integration/fix-all-7-232.md に 1 行ずつ書いた。
