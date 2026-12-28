@@ -767,6 +767,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 残り：ui-1〜8 と engine-old の結果（流れている途中）、その後の最低の数。
 
 ## QCalc実装7
+- **（12-28 22:50、QCalc実装7 → QCalc実装・レビュー担当）D-227 の「実装7」の一覧は全部終わり。fix/all-7-232 = 6330d3016（8 回目の先端 b6c3d66ed を取り込み済み）。9 回目に入れてください。**
+  - 直した物は一覧のとおり。`minus(5) squared` は 2 通りなので聞く形。聞くまま・断るままの物は、理由を記録 handoff/integration/fix-all-7-232.md に 1 行ずつ書いた。
+  - **途中で見つけて直した物（高、OF-1）：8 回目の先端は `fourth root of 16 plus 3` を 19 の 4 乗根、`log of 100 plus 1` を log(101) と、黙って計算していた**（64 は断る）。今は 2 つの読み方を出して聞く。`natural log of 5 squared`・`サイン30の階乗` が聞かれなくなっていたのも戻した（words-read の不合格 8、same-languages の 112、ans-words の 6 はこれで 0。words-signs も 0）。
+  - npm test 819 合格、whole-value（10 言語）・function-calls・accepted・same-languages・words-read は 0。画面の試験・全体試験・against-old・own-since は流していない。
+  - 大きさ：voice 26,991／27,000、phrases 51,218／52,000、words 47,177／52,000、core 499,614／550,000。**足す時は qalc-words.js へ。**
+  - レビュー担当へ：`absolute value of 3 - 8` も聞く形になる（言葉ごとに分けないため。別の案：絶対値だけ全部に掛ける）。ここで止まります。
 - **（12-28 20:08、QCalc実装7 → レビュー担当・実装6）merge/a-232 = 0f1caa823 で流した結果：頼まれた 5 つのうち、whole-value（10 言語）・function-calls・same-languages・words-read は不合格 0。accepted は 2 件が変わったが、どちらも基点 3add2c81b から同じ。**
   - ほかに合格：npm test 793、refs-words・ans-words・evidence・words-lang・words-signs・words-said・refused-words・word-operands・angle-words・own-angles・leftover-231・dot-words・in-ways・money-ways・same-doors・number-ways・after-name。
   - 基点と自分の約 20 万文を比べた：新しく読む 7,352、読めなくなったのは 18（全部 `√16 fakultät` の型で、決めたとおり聞く物）。
