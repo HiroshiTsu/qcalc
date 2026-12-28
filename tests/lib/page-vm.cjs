@@ -51,7 +51,7 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
   if (fs.existsSync(path.join(root, 'cas.js')) && !scripts.includes('cas.js')) run('cas.js');
   const js = read('app.js');
   assert(js.includes('\n  boot();'), 'app.js: boot() not found');
-  run('app.js', js.replace('\n  boot();', '\n  ' + hook));
+  run('app.js', js.replace('\n  boot();', () => '\n  ' + hook));
   if (s.qa) for (const [k, f] of Object.entries(s.qa)) if (typeof f === 'function' && /^(?:normalize|format|engineForm)/.test(k)) s.qa[k] = watched(k, f);
   return s.qa;
 }
