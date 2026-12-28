@@ -33,3 +33,19 @@ gained	neither	time	^1e400001\+1$
 refused	neither	fix/more-2c-231 (two meanings: asked)	^[\d.]+ ?% |^5?9?° \d|^\d+ (?:km|kg|m|t|d|L|yd|min|years) \d+(?:$|'$| [sm]$)	two ways
 value	mended	fix/more-2c-231 (% of an amount)	^[\d.]+ ?% [\d.]+ \S+$	
 value|gained	mended	fix/more-2c-231 (feet, inches, minutes, degrees)	['"°]|^-?\d+ C (?:to|in) F$|^90 m (?:to|in) h$|^2 m x 3 m$	
+value	mended	x between two values is ×	^3 x 4$	= 12$
+value	mended	VO-6 (what is after ÷ is one quantity)	^-?\(?\d+ ?(?:N·m|J|MB|m|mL)\)?²? ?[/÷] ?\d+ ?(?:N|MB|m|s|min)(?:[·*×](?:m|s⁻¹))?$	
+value	mended	VO-6 (what is after ÷ is one quantity)	^2?x/5 s where x = 	(?:mm)/s$
+word new	mended	/N·m divides by N only: said	^[\d]+ ?(?:/N·m|per N·m|W/m[ ·]K|J/kg·K × 2 kg)$	
+refused	neither	fix/more-2c-231 (± and a bare number after a unit: asked)	^\d+ (?:m|kg|ft|°C|h) ?± ?(?:2|2\.5|2e-3)$	two ways
+word new	mended	fix/more-2c-231 (9% ± 2%: said)	^9% ?± ?2%$	
+word new	mended	PM (two errors after a value: how they are put together is said)	^[5x] ± [25] ± [12]$	
+value|next|memory	mended	PM (one ± with one unit, and its width as it is worked out: ×3 of 9.0±3.1 is ±9.4)	±	±
+refused	neither	SC-2 (sec: the second or the secant, asked)	sec$	two ways
+value|gained	mended	VO-1..5 (numbers in words)	^(?:five|fifty|fifteen|two|2 million|the sum of)	
+gained	mended	convert (one sensible unit is meant: 90 m to s, 20 C to K)	^90 m to s$|^20 C to K$	
+value	mended	IN-1 (in before a unit is to, not the inch)	^(?:500 mA in A|180 deg in rad|5 mol in mmol|4 kΩ in Ω)$	
+refused	mended	IN-1 (in before a unit is to: of another quantity, said)	^5 (?:km in %|L in oz)$	another quantity
+value	mended	MO (B after money is a billion)	^\$5B ÷ \$1000$	
+value|gained	mended	PH-1, VO-1..5 (a year, each day, of, divided by, to the power of)	 a year × |each day$|^100 plus |^\(8%\) of |divided by|multiplied by|to the power of	
+value|gained	mended	names of units in words (square meters, cubic meters, cu in, per second squared)	square meters$|cubic meters|cu in$|squared$	

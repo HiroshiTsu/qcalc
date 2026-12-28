@@ -3100,7 +3100,7 @@ if(!of.every((m)=>m&&isName(m[1])&&m[1]===of[0][1]&&(m[2]==='='||!!m[4]||sigDigi
 const near=of.filter((m)=>m[2]==='≈'&&!m[4]).map((m)=>m[3]),text=of.map((m)=>m[3]).join('  ');
 return{input:of.length>1?'['+text+']':text,...(near.length&&of.length>1?{near}:{})}}
 const ONE=new RegExp('^[−-]?'+NUMBER+'(?=[^±\\d]*$)');
-const oneSpread=(answer,shown='')=>(widths(answer)===1&&OWN_SPREAD.test(answer)?answer.replace(OWN_SPREAD,'1'):widths(shown)===1&&!widths(answer)&&ONE.test(answer)?answer.replace(ONE,'1'):'');
+const oneSpread=(answer,shown='')=>(widths(answer)===1&&OWN_SPREAD.test(answer)&&!/\d/.test(answer.replace(OWN_SPREAD,'').replace(/[\^²³][−-]?\d*/g,''))?answer.replace(OWN_SPREAD,'1'):widths(shown)===1&&!widths(answer)&&ONE.test(answer)?answer.replace(ONE,'1'):'');
 function spreadKept(answer,value){const own=widths(answer)===1?OWN_SPREAD.exec(answer):null,known=own&&value.length<10000? /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value):null,at=known&&ends(known[1]),full=at?spreadOf(own[1],own[2],at):'';
 const bare=(t)=>t.replace(/(\.\d*?)0+(?=±|E|$)/g,'$1').replace(/\.(?=±|E|$)/g,'');
 return full&&(bare(full)===bare(own[0])?answer:answer.replace(own[0],full))}

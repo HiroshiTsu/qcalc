@@ -279,8 +279,8 @@ export function solutions(result: unknown, input: string, base: unknown, prec: u
   return { input: of.length > 1 ? '[' + text + ']' : text, ...(near.length && of.length > 1 ? { near } : {}) };
 }
 const ONE = new RegExp('^[−-]?' + NUMBER + '(?=[^±\\d]*$)');
-/** 1 m of 1.67±0.12 m: the unit of an answer with one error of its own; '' for any other. shown: the answer in another base, 0x200.0±0x1.0, whose decimal form 5.1E2 has none. */
-export const oneSpread = (answer: string, shown = ''): string => (widths(answer) === 1 && OWN_SPREAD.test(answer) ? answer.replace(OWN_SPREAD, '1') : widths(shown) === 1 && !widths(answer) && ONE.test(answer) ? answer.replace(ONE, '1') : '');
+/** 1 m of 1.67±0.12 m: the unit of an answer with one error of its own; '' for any other, and for a sum: 0.09 + 0.0±2.0i was asked as a part of 0.09 + 1i, and M+ kept 0.00803±1.98393i (CI-1). shown: the answer in another base, 0x200.0±0x1.0, whose decimal form 5.1E2 has none. */
+export const oneSpread = (answer: string, shown = ''): string => (widths(answer) === 1 && OWN_SPREAD.test(answer) && !/\d/.test(answer.replace(OWN_SPREAD, '').replace(/[\^²³][−-]?\d*/g, '')) ? answer.replace(OWN_SPREAD, '1') : widths(shown) === 1 && !widths(answer) && ONE.test(answer) ? answer.replace(ONE, '1') : '');
 /** An answer with one error of its own, 1.67±0.12 m, with more of its digits (width.spreadOf); '' where the engine's value (the event "ans") does not have them. */
 export function spreadKept(answer: string, value: string): string {
   const own = widths(answer) === 1 ? OWN_SPREAD.exec(answer) : null, known = own && value.length < 10000 ? /^[^()]*(interval\([^()]*\))[^()]*$/.exec(value) : null, at = known && ends(known[1]!), full = at ? spreadOf(own![1]!, own![2]!, at) : '';
