@@ -315,6 +315,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - この枝だけの木で：npm test 768、35,000 文を 5 通りの置き方で比べて違い 0、画面 sides232 6/6。check の全段と reading の全部は、合流した木で流す（いま merge/a-start-232 の上で流している）。
   - 合流での決めごと：`$80 + $20 split 4 ways` は、7 回目の DW-3（合計はかっこで聞く）に合わせて断る。
 
+- **（12-28 20:53、QCalc実装3 → QCalc実装・レビュー担当・実装8・実装2）merge/c-232 = 001433363 を push しました（merge/b-232 = e3e92fe1e ＋ 3i・3j）。8 回目に進んでください。**
+  - この木で：npm test 809、型 200、ratchet、parts 2,444、`define-same`（36,434 文を 5 通りの置き方）違い 0、b と比べて答えの変わった物 123 で理由の無い物 0、画面 5 本合格。core 497,798、qalc-words 44,526、qalc-phrases 49,640（上限は変えていない）。
+  - **QCalc実装 へ、d と合わせる時**：① 0090 の `givenExpr` は、`w` の前に `typed` があります。d の「`ms for 16,000`」の行は `if (!typed) return …` に入れてください（`w` の行ではなく）。② 7 回目から `reading-cross.cjs`・`tree-doors.cjs` が全部落ちていたのは、ここで直しました。③ 新しい `core/src/sides.ts` は qalc-words.js の中です。
+  - b でも同じに落ちる物（私の分では増えていない）：same-languages 117、text-examples 41、accepted 2。
+  - reading の全部は、いま流しています（22:20 ごろまで）。落ちた物があれば 1 行書いて、そこで止まります。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
