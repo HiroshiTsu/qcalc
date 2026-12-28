@@ -1,6 +1,6 @@
 // QCalc 2.3.1 (MK-1): an amount of money that was converted, in the memory and put into the field. Since the engine gives every digit of it (RT-4) M+ of 100 € to $ was
 // kept as $(113.78±5E-13): "M ≈ $(113.78" was shown, MR put ($(113.78±5E-13)) into the field and 3 times it was ¥53550.0000000000±0.0000000002; a tap on ≈ $113.78 put ($113.780000000000).
-//   MK01  100 € to $, M+: M = $113.78; MR: ($113.78); × 3: ¥53550, with no ±
+//   MK01  100 € to $, M+: M = $113.78; MR: ($113.78); × 3: $341.34 (2.3.1: ¥53550; D-226), with no ±
 //   MK02  100 $ to €, −100 $ to €, 5 USD × sin(1) to € and 100 $ to PEN: the memory is that money (not the phone's own), as it is shown, and no ± anywhere
 //   MK03  M+ twice adds: 100 € to $ and 50 € to $ are $170.67
 //   MK04  a tap on the answer puts the amount without zeros at its end; #n × 1000 has its digits
@@ -27,7 +27,7 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   const has = await key('MC'); C.check('MK00', 'the memory keys are there', has, has);
   if (has) {
     let m = await add('100 € to $'), f = await recall(), r = await H.calc(f + ' × 3');
-    C.check('MK01', '100 € to $ in the memory', m === 'M = $113.78' && f === '($113.78)' && /^¥[\d.]+$/.test(r && r.result), [m, f, r && r.result]);
+    C.check('MK01', '100 € to $ in the memory', m === 'M = $113.78' && f === '($113.78)' && /^[¥$][\d.]+$/.test(r && r.result), [m, f, r && r.result]);
     const bad = [];
     for (const [e, sign] of [['100 $ to €', /^M ≈ €87\.\d{1,4}$/], ['-100 $ to €', /^M ≈ −€87\.\d{1,4}$/], ['5 USD × sin(1) to €', /^M ≈ €3\.\d{1,4}$/], ['100 $ to PEN', /^M ≈ PEN 339\.\d{1,4}$/]]) {
       await clear(); m = await add(e); f = await recall(); r = await H.calc(f + ' × 3');

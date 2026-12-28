@@ -55,6 +55,8 @@ function differ(was, now, parts) {
     for (const [was0, is] of WORDS_36) a = JSON.parse(JSON.stringify(a).split(was0).join(is));
     // (2.3.0: 7.9224827 mi is rounded: ≈, not =; and the thou has its German name, Tausendstel Zoll (mil): no number in it, so it is not among the lines read)
     // (2.3.1: the units are chosen on a screen of their own: the texts of the phone's list, one of them with a digit, are not on the panel)
+    // (2.3.2, D-227: the examples to tap, 10000 for 3, are in the size of the region's money, 100 für 3, and grouped: 10,000 円を 3 人. They are of the app, and nothing that 2.2.0 kept)
+    if (/^(?:split|loan|savings)$/.test(k)) [a, b] = [a, b].map((x) => x === undefined ? x : JSON.parse(JSON.stringify(x).replace(/"[\d.,]+ (?:円を \d+ 人|für \d+|万円・年 ?[\d.]+ ?%・\d+ 年|zu [\d.,]+[ \u00a0]?% für \d+ Jahre|im Monat, [\d.,]+[ \u00a0]?%, \d+ Jahre)",?/g, '').replace(/,\]/g, ']')));
     if (k === 'convert') a = JSON.parse(JSON.stringify(a).replace(/"thou [^"]*1\/1000[^"]*",?/g, '').replace(/,\]/g, ']').replace(/= (7[.,]9224827 mi)/g, '≈ $1'));
     // (2.3.0: the area has a line of its own, and "A = ≈ 6.375" is A = 6.375)
     if (k === 'area2d' || k === 'revolution') { a = JSON.parse(JSON.stringify(a).replace(/A = ≈ (6[.,]375)/g, 'A = $1')); b = JSON.parse(JSON.stringify(b).replace(/"[^",=]* = 6[.,]375",?/g, '').replace(/,\]/g, ']')); }

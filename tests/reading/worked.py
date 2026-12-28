@@ -33,6 +33,9 @@ for u, v in BASE.items(): UNITS[u] = v
 UNITS['ab'] = UNITS['b'] / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
 UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'arcmin': deg / 60, 'arcsec': deg / 3600, 'gra': deg * 9 / 10, 'acres': UNITS['acre'], 'qt': 231 * inch**3 / 4, 'kbar': 100000000 * Pa, 'kilobars': 100000000 * Pa, 'mbar': 100 * Pa, 'millibars': 100 * Pa, 'kSt': m**2 / 10 / s, 'MiB': 8 * 2**20 * bit})
 UNITS['km/h'] = 1000 * m / (3600 * s); UNITS['St'] = m**2 / s / 10000; UNITS['bars'] = 100000 * Pa; UNITS['mol'] = letter('unit mol'); UNITS['kmol'] = 1000 * UNITS['mol']
+for p1, e1 in (('k', 3), ('M', 6), ('G', 9)): UNITS.setdefault(p1 + 'eV', UNITS['eV'] * mpf(10)**e1)
+PSI = UNITS['lb'] * mpf('9.80665') * m / s**2 / inch**2
+MONEY.setdefault('zł', mpf('40.8187') * yen); UNITS['mmin'] = 60 * s / 1000; UNITS['npsi'] = PSI / 10**9; UNITS['μb'] = UNITS['b'] / 10**6
 fact = lambda v: M.gamma(v + 1)
 psi = lambda v: M.digamma(v)
 FN = {'ln': M.log, 'floor': M.floor, 'li': M.li, 'Ei': M.ei, 'sin': M.sin, 'cos': M.cos, 'tan': M.tan, 'artanh': M.atanh, 'arcosh': M.acosh, 'arsinh': M.asinh, 'Ci': M.ci, 'arctan': M.atan, 'factorial': fact, 'digamma': psi, 'zeta': M.zeta, 'gamma': M.gamma, 'arcsin': lambda v: M.asin(M.mpc(v)), 'besselj': M.besselj, 'cbrt': M.cbrt, 'sgn': M.sign, 'trigamma': lambda v: M.psi(1, v), 'mod': lambda a, b: a - b * M.floor(a / b),
