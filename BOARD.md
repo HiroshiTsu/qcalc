@@ -1089,6 +1089,7 @@
 - 12-28 02:51 QCalc実装：QCalc実装：2.3.1（60）の AAB（未署名）を本人に渡した。REL fd2531b7、29,098,633 バイト、SHA-256 e4a9ecbd7b3510a3eed6e572d28a5173ed9b63eef51b2bee89851882aa68da55
 - 12-28 04:36 QCalc実装：feature/next-232 = b4d46b33（4 回目：fd2531b7 と 2.3.2 向けの枝を全部）。check・refactor 合格、読みの 2 つは実装6 待ち
 - 12-28 09:32 QCalc実装：2.3.1（61、0d14c51f）の AAB：点検済み、29099273 バイト、SHA-256 a841038b1adc567cd44f4a333ae05762d709736feba95ea664bee62a4df8c983。本人に渡すのは決めてもらってから
+- 12-28 10:07 QCalc実装：feature/next-232 = ab0baf8b（5 回目）。check・refactor・読みの 77 段が合格
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
