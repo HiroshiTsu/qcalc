@@ -27,7 +27,7 @@
 
 - 前の枝で「`min-checks.mjs --from summary.tsv` で上げる」と書いたが、**全体試験の summary.tsv は列が違い、そのままでは 1 行も読めなかった**。列の名前で読むように直した。
 - 全体試験の summary の job が、数を上げた min-checks.tsv を `full-test-summary` に入れる。通った後は、そのファイルを置きかえるだけでよい。
-- 52132229608・52192806958 の記録は、この環境から読めない（artifact の置き場がネットワークの設定で止まる）。SOUDAN で頼んだ。
+- 52132229608・52192806958 の記録は、この環境から読めない（artifact の置き場がネットワークの設定で止まる）。SOUDAN で頼んだ。代わりに、この PC で約 40 本を流して数を上げた。**約 150 本は 1 のまま**（遅い PC では 1 本 4 分を超える物が多い）。
 
 ## 4. 見つけて直した物
 
@@ -45,6 +45,7 @@
 ## 5. 流した試験と、流していない試験（PC、エンジンは qemu）
 
 - npm test 732 件、ratchet・typecheck・types、tests-run・checks-count・parts-by-text。
-- 新しい分け方の組：unit-prefixes、names-target、spelled-units、answer-names、words-known（`--every 7` も）、cell-texts、gate-quantity、ans-given-back、function-forms、against-old の cells・units・joined・defs、screen-old の 1/5（1,358 の文）。どれも違い 0（4 節の直しの後）。
+- 新しい分け方の組：unit-prefixes、names-target、spelled-units、answer-names、words-known（`--every 7` も）、cell-texts、gate-quantity、ans-given-back、function-forms、against-old の cells・units・joined・defs、screen-old の 1/5（1,358 の文）、表の `--set`（1/4 と 11 の設定で 22,000、1/16）と `--saved`（1/16）、accepted・still-read・manual-answers。どれも違い 0（4 節の直しの後）。
 - changed.cjs：next-232 を 503db3e9 と比べて、理由の無い文 0。
-- **流していない**：screen-old の 2/5〜5/5（全体試験でも流さない組）、against-old の表の `--set … --part 1/4`・`1/16` と `--saved --part 1/16` の新しい組、steps.cjs と gate-exit の `--every`。GitHub の全体試験と、新しい job「changed」。
+- **流していない**：screen-old の 2/5〜5/5（全体試験でも流さない組）、steps.cjs と gate-exit の `--every`。GitHub の全体試験と、新しい job「changed」。
+- test-groupsde231 の GD01・GD08 は、この PC では落ちる（2.3.1 の画面でも同じ所。エンジンの最初の答えを待ちきれない形）。GitHub の 61 の全体試験では ui の組は合格。
