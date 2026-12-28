@@ -109,6 +109,7 @@ R	15 di 200
 R	15% de (3)
 R	15% de 200
 R	15% di 200
+R	15% off A
 R	1920x1080
 R	1:1
 R	1:3
@@ -299,6 +300,7 @@ R	5 pie a m
 R	5 sqft3
 R	5 sqm2
 R	5 to nCr
+R	5 to nPr
 R	5 to unit
 R	5 x2
 R	5*AU
@@ -3427,6 +3429,7 @@ R	nmin(1, 3)
 R	nn
 R	nnCr
 R	nnCr(5, 2) / n
+R	no 3D canvas (
 R	no Copy
 R	no box
 R	no card
@@ -3983,6 +3986,7 @@ V	#1 million
 V	#1をcmに
 V	#1換成cm
 V	#1을 cm로
+V	$\big(2+3\big)^2$
 V	(#1 + 1) million
 V	((3-1)*percent) to hex
 V	((kmx)!)
@@ -4078,6 +4082,7 @@ V	100\mathrm{kmh}
 V	100kmh to m/s
 V	100割る2時間
 V	1011 ⊕ 0110
+V	10\,\mu s
 V	10kmは何mi？
 V	10kmを
 V	10kmをmiに
@@ -4175,6 +4180,7 @@ V	25 ℃ a Fahrenheit
 V	25℃を°Fに
 V	2:30 pm
 V	2Lb c
+V	2\,\mu\mathrm{m}
 V	2^(3 × percent)
 V	2^gm
 V	2^sqrt(4 × percent)
@@ -4448,6 +4454,7 @@ V	F y axis
 V	FELL
 V	FP = 41.82
 V	FP = 91
+V	FPB(12, 8)
 V	Ft
 V	GT07b
 V	GT07d
@@ -4461,6 +4468,7 @@ V	Infinity
 V	KBa
 V	KHZ
 V	KMH
+V	KPK(4, 6)
 V	KST
 V	KW2
 V	KW3
@@ -4473,6 +4481,8 @@ V	Kmh
 V	Kph
 V	KΩ
 V	KK
+V	MCD(12; 8)
+V	MCM(4; 6)
 V	MDT
 V	MIPS = 200
 V	MR
@@ -4669,6 +4679,8 @@ V	gcm
 V	geo
 V	gfx
 V	gg(q)
+V	ggT(12, 8)
+V	ggT(12; 8)
 V	giga
 V	git
 V	gm
@@ -4694,6 +4706,8 @@ V	iu
 V	ja,en,de,ko
 V	jpy
 V	kbd
+V	kgV(4, 6)
+V	kgV(4; 6)
 V	kgs
 V	khz
 V	kilo
@@ -4720,6 +4734,10 @@ V	ma θ maθ
 V	mass
 V	max = 5
 V	max(2 rad, atan(2))
+V	mcd(12, 8)
+V	mcm((1 + 2) × 2, 4)
+V	mcm(4, 6)
+V	mdc(12, 8)
 V	memo
 V	memo 1,5; 2.5
 V	mh
@@ -4733,6 +4751,7 @@ V	mln
 V	mln 2
 V	mln m
 V	mln x
+V	mmc(4, 6)
 V	mps
 V	msgs
 V	msi
@@ -4783,15 +4802,19 @@ V	pen
 V	percent
 V	percent + 5
 V	percent-args
+V	pgcd(12, 18)
 V	pi million
 V	pid
 V	placeVarPop(
+V	ppcm(4, 6)
 V	primepi
 V	purge(x)
 V	qh
 V	qm
 V	qty
 V	que
+V	racine(2)²
+V	radice(9)
 V	raiz de 2
 V	rand() with 25,000 digits (
 V	rate = 3
