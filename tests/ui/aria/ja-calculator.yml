@@ -21,7 +21,7 @@
 - text: = 14
 - button "x（長押しで y・z・t などの文字）": x
 - button "カンマ": ","
-- button "分数（分子と分母の欄）": □ □
+- button "分数（長押しで方程式の =）": □ □
 - button "単位・進数の変換": →
 - button "ans"
 - button "キーボードで入力": ⌨

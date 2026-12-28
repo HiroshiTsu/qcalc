@@ -178,7 +178,7 @@ if(p<l.length&&/.\($/.test(l[p].v))return lead();
 if(take('½of'))return'(1/2)×'+factor();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
 if(part)return after(part);
-if(take('(')){const h=held;held='';const e=sum();held=h;if(!take(')')&&p<l.length)fail();return after(`(${e})`)}
+if(take('(')){const h=held;held='';const e=sum();held=h;if(!take(')')&&p<l.length)fail();return after(`(${e})`,true)}
 const letter=kind('name')||take('π');
 if(letter)return after(letter);
 const money=kind('money');
@@ -189,16 +189,16 @@ return/^[\d.]+$/.test(e)&&(is('π','(')||(p<l.length&&l[p].k==='name'))?e+side()
 function side(){const q=p,e=factor();return l.slice(q,p).some((x)=>x.v==='no')?fail():e}
 function lead(){const from=p,f=l[p++].v,h=held;
 held=/^[√∛]/.test(f)?'root':'fn';
-const e=inner(factor()),root=held==='root',of=(i)=>(l[i]?l[i].v:''),no=is('no')&&(of(p+1)==='!'||of(p+2)==='power')?1:0,own1=no&&of(p-1)===')',v=f+e+')',x=l[p+no];
+const e=inner(factor()),root=held==='root',of=(i)=>(l[i]?l[i].v:''),no=is('no')&&(of(p+1)==='!'||of(p+2)==='power')?1:0,v=f+e+')',x=l[p+no];
 held=h;
 if(!x||h||!(x.v==='!'||(!root&&(no?x.k==='num':/^[²³^]$/.test(x.v)))))return after(v);
-if(own1||/°$/.test(e))return after(v);
+if(of(from+1)==='('||/°$/.test(e))return after(v);
 p+=no+1;
 let by={'²':'^2','³':'^3','!':'!'}[x.v];
 if(no&&!by){by='^'+x.v;p++}else if(!by)by=take('−')?`^(−${num()})`:'^'+num();
 throw[src(from,p),v+by,f+one(e)+by+')',''].join(UNREAD+UNREAD)}
 function src(a,b){const s=t.trim().replace(/\s+/g,' ');return s.slice(a?s.length-l[a-1].end:0,s.length-l[b-1].end).trim()}
-function after(e){if(held&&(is('!')||(held==='fn'&&is('²','³','^')))&&/^\p{L}/u.test(src(p,p+1)))return e;
+function after(e,call){if(held&&(is('!')||(held==='fn'&&is('²','³','^')))&&(call||/^\p{L}/u.test(src(p,p+1))))return e;
 if(take('²'))return after(one(e)+'^2');
 if(take('³'))return after(one(e)+'^3');
 if(take('^')){const sign=take('−');return after(`${one(e)}^(${sign}${p<l.length&&/^[#a]/.test(l[p].v)?kind('name'):num()})`)}

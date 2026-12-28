@@ -21,7 +21,7 @@
 - text: = 14
 - button "x (touch and hold for y, z, t and other letters)": x
 - button "Comma": ","
-- button "Fraction (boxes for the numerator and the denominator)": □ □
+- button "Fraction (touch and hold for = of an equation)": □ □
 - button "Convert units or number bases (to)": →
 - button "ans"
 - button "Type with the keyboard": ⌨

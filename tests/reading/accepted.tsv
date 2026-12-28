@@ -11594,6 +11594,27 @@ log(8, 2)½	3/2 = 1 + 1/2 = 1.5
 5 Kg to Lbs	11 lb + 0.36980974790206457838 oz
 (2)½	1
 gcd 12 + 6, 18	18
+(diff(x²) where x = 3) × 2	12
+(x+y where x = 2, y = 3)²	25
+2 lb to Kg	0.90718474 kg
+[1 2] hadamard([3 4])	[3  8]
+limit((1 + 1/n)^n, inf)	e ≈ 2.7182818284590452354 { limit() is incomplete and unreliable. }
+sin 30 degrees	1/2 = 0.5
+¬true ∨ ¬1	0
+sin30 = 0.5	false
+d = 5 km to m	
+10 K/W to m°C/W	10000 m°C/W
+integrate(mln m, m)	(ln('m') × 'm'²) / 2 − 'm'² / 4 + C
+x where x = 100 F to C	37.777777777777777778 °C
+√(9 m²) in cm	300 cm
+100 ft^2 in m2	9.290304 m²
+1 + (integrate(x^2, x) where x = 3)	REFUSED “integrate(x^2, x) where x = 3” cannot be read here: check how it is written
+{[1, 2], 3}	([1  2], 3)
+expand ((x+1)^2) to hex	x² + 0x2 × x + 0x1
+{(1, 2), (3, 4)}	[1  2; 3  4]
+2 °Ra	1.1111111111111111111 K
+3 ㎞ to ㎝	300000 cm
+2 sec²(3)	2 / cos(3)² ≈ 2.0406390338848538755
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

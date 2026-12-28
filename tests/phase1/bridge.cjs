@@ -26,7 +26,7 @@ async function test(ref) {
   });
   const body = js.slice(start, end);
   if (body.includes('window.QalcEngineBridge')) {
-    assert.match(read('index.html'), /src="engine-bridge\.js"[\s\S]*src="app-1\.js"/);
+    assert.match(read('index.html'), /src="engine-bridge\.js"[\s\S]*src="app(?:-1)?\.js"/);
     vm.runInContext(read('engine-bridge.js'), ctx);
   }
   // ((2.3.0, NG-750) Bridge.ratesTold is put there by page/app/0390, which is not in this piece: it only adds the notice of old rates)

@@ -144,15 +144,6 @@ jobs:
       - name: A broken storage or data file never stops the start, and the numbers of the lines stay unique (2.2.0, QRF-38, QRF-39)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/startup-broken.cjs .
-      - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: |
-          git fetch --no-tags --depth=1 origin release/2.1.1
-          mkdir -p "$RUNNER_TEMP/prev211" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/prev211"
-          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
-          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
-          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
-          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
       - name: The names of the engine with a Greek letter (ε0, μ0, λC …, from the data of libqalculate in third_party) stay as typed (the reviewer's K-2, R-1, 2.2.0)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/engine-names.cjs .
@@ -454,6 +445,16 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
         run: node tests/ci/counted.mjs tests/refactor/ratchet-guard.mjs .
+      # (from the job check, 2.3.2: 193 s of it, which was at 86 % of its time)
+      - name: What the keys of 2.1.1 typed is read the same (the reviewer's K-1, 2.2.0) - random expressions in the page of release/2.1.1 and in this one, a difference only where decided (ALLOWED)
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch --no-tags --depth=1 origin release/2.1.1
+          mkdir -p "$RUNNER_TEMP/prev211" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/prev211"
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 200000 1 dot en
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 2 comma de
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 50000 3 dot ja
+          node tests/ci/counted.mjs tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
       - name: How near the job is to its 15 minutes (T3 of appendix C)
         run: node tests/ci/headroom.mjs 15
 

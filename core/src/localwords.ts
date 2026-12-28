@@ -203,7 +203,8 @@ let asked = ''; // (what has two readings: twice)
 function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
   const out: Tok[] = [];
   for (let i = 0; i < l.length; ) {
-    const e = endOf(l, i), p = out[out.length - 1], n = l[e], x = l[i]!;
+    const p = out[out.length - 1], x = l[i]!, c = p && p.k === 'lead' && p.v.endsWith('(') && x.v === '(' && !x.sp ? shutOf(l, i) + 1 : 0;
+    const e = c && l[c] && !l[c].local && /^[²³^!]$/.test(l[c].v) ? c : endOf(l, i), n = l[e]; // (사인(30)^2, 2サイン(30)^2: of the call, as sin(30)^2; it was sin(900), CL-1)
     if (e < 0) return null;
     if (e === i) { out.push(x); i++; continue; }
     const typed = l.slice(i, e), run = boxes(typed, read); if (!run || torn(run)) return null;
@@ -221,7 +222,7 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     if (run.some((z, k) => { const y = run[k + 2], u = run[k + 1], v = run[k + 3]; return !!v && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && /[¼-¾⅐-⅞/]/.test(z.v + y!.v); })) return null;
     // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 2 horas 30 minutos/2, 60 km/2 horas are as in signs; mitad de 10 metros/2 and 15% de 100 euros/3 are the same either way)
     const free = !after && (!pre || /^of$|×$/.test(pre.v)) && /^(?:nb?u)+$/.test(run.map((z) => (z.k === 'num' && /^[\d.]+$/.test(z.v) ? 'n' : BIG.test(z.v) ? 'b' : real(z) ? 'u' : 'x')).join(''));
-    if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && (real(out[out.length - 2]) || money(out[out.length - 2])))) || (after && p && p.v === 'and'))) return null;
+    if (e !== c && (pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && (real(out[out.length - 2]) || money(out[out.length - 2])))) || (after && p && p.v === 'and'))) return null;
     if (after && (asked = twice(out, run, after, l[e + 1], group, read))) return null;
     // (3 horas y 2 mil minutos: the 2000 is of the minutes; it was (3 h + 2000) × min, AN-3)
     if (keep && p && p.local && p.v === 'and' && real(out[out.length - 2]) && x.k === 'num' && run.length > 2 && BIG.test(run[1]!.v) && real(last)) { const v = one1(run.slice(0, -1), read); if (!v) return null; out.push({ k: 'num', v: boxed(v), sp: x.sp }, last); i = e; continue; }

@@ -2880,6 +2880,7 @@ R	cost1/2
 R	cpu
 R	ctg 45°
 R	cu
+R	cube root of 30 degrees factorial
 R	cum(2)
 R	cut
 R	cyl
@@ -3314,6 +3315,7 @@ R	lo
 R	lo-note
 R	lo-tiny
 R	loan
+R	log of 100 plus 1
 R	log_2(5) to cm
 R	loge
 R	loge 2
@@ -4004,6 +4006,8 @@ R	∫(∫(x, x) dy) + 1
 R	サイン 30 の 2 乗
 R	サイン x の 2 乗
 R	サイン30の2乗
+R	サイン30の階乗
+R	ルート16の階乗
 R,	1,5 Mio
 R,	FF,F
 R,	ggT(12; 8)
@@ -4183,6 +4187,7 @@ V	2 arctan(1) ≥ 90°
 V	2 atg(1)
 V	2 axy
 V	2 cups in mL
+V	2 equals (3)
 V	2 ft in in
 V	2 gm + 3 gm
 V	2 hoch 10
@@ -4424,6 +4429,7 @@ V	5 meters in cm
 V	5 mil
 V	5 mil to mm
 V	5 million
+V	5 mins (2)
 V	5 ml
 V	5 mln
 V	5 mln m
@@ -4464,6 +4470,9 @@ V	5:15 pm - 8:30 am
 V	5Km
 V	5Km/(1 m)
 V	5\,\mathrm{gm}
+V	5\degree2
+V	5\degree30'20
+V	5\degree30+1
 V	5\mathrm{gm}
 V	5kWh
 V	5ny + mv² where n = 2 and v = 3
@@ -4609,6 +4618,8 @@ V	Wq = 9 min (W = 15 min, ρ = 0.6)
 V	[1, 2, sine(3)]
 V	[3 percent, 2]
 V	\exponentialE
+V	\frac{5\degree30}{2}
+V	\sin(5\degree30)
 V	a raiz de 16
 V	a soma de 3, 4 e 5
 V	a0x1,A
@@ -4690,6 +4701,7 @@ V	choose(5, 2)
 V	ch²(1) − sh²(1)
 V	cms3
 V	coll
+V	cos 100 gon + 1
 V	cos((arctan(3/4) + 60°)/2)
 V	cotg(1)
 V	cotg(45°)
@@ -4813,6 +4825,7 @@ V	kyd Gyd Grd GRd khr myr GiP TRy php Php Ppt
 V	la metà di 10
 V	la(2)
 V	lbs
+V	lbs (3)
 V	lbs2
 V	len(abc)
 V	less
@@ -4840,6 +4853,9 @@ V	mh
 V	min 3, 5
 V	min 3, 5, 1
 V	mins
+V	mins (3)
+V	mins (3) + 1 h
+V	mins (m)
 V	mins(3)
 V	miss
 V	mix
@@ -4980,6 +4996,13 @@ V	six
 V	sn(3)
 V	sni(2)
 V	sni(30)
+V	solve (x+1)(x-2)=0
+V	solve 2x+1=7
+V	solve x+y=3, x-y=1
+V	solve x^2-5x+6=0
+V	solve x^2-9
+V	solve x² = 4
+V	solve x²=4
 V	sqrt(16² × percent)
 V	sqrt(25) Ft to in
 V	square root of 3/4 plus 15% of 200
@@ -5029,8 +5052,13 @@ V	x + 3 percent
 V	x + 3 percent to percent
 V	x + 5 ft in cm
 V	x + 5 ft in cm = 2 m
+V	x + y where x = 1/8 to % and y = 1
+V	x + y where x = 255 to hex and y = 1
+V	x + y where x = 5 ft in cm and y = 3 cm
+V	x + y where x = 5 ft in cm, y = 3 cm
 V	x = 5 ft in cm where y = 2
 V	x = 5 in hex
+V	x > 1/8 to %
 V	x > 5 ft in cm
 V	x e^x − ∫ e^x dx
 V	x ft in cm
@@ -5057,7 +5085,11 @@ V	xs
 V	xsin Lx
 V	xt
 V	xyt
+V	x² = 4 to %
 V	x³ / 6 + Cx + C
+V	x·2 where x = 5 ft in cm
+V	x·x where x = 5 ft in cm
+V	x·y where x = 5 ft in cm and y = 3 cm
 V	ym
 V	ys
 V	zax
@@ -5126,6 +5158,7 @@ V	∫(x² dx, 0, 1)
 V	∫(∫ x dx) dy
 V	をcmに
 V	コサイン60度の2乗
+V	サイン(30)^2
 V	サイン(30)の2乗
 V	サイン30の階乗
 V	サイン30度の2乗

@@ -5443,3 +5443,24 @@ log(8, 2)½
 5 Kg to Lbs
 (2)½
 gcd 12 + 6, 18
+(diff(x²) where x = 3) × 2
+(x+y where x = 2, y = 3)²
+2 lb to Kg
+[1 2] hadamard([3 4])
+limit((1 + 1/n)^n, inf)
+sin 30 degrees
+¬true ∨ ¬1
+sin30 = 0.5
+d = 5 km to m
+10 K/W to m°C/W
+integrate(mln m, m)
+x where x = 100 F to C
+√(9 m²) in cm
+100 ft^2 in m2
+1 + (integrate(x^2, x) where x = 3)
+{[1, 2], 3}
+expand ((x+1)^2) to hex
+{(1, 2), (3, 4)}
+2 °Ra
+3 ㎞ to ㎝
+2 sec²(3)
