@@ -59,7 +59,7 @@ const frames = (lang) => {
 (async () => {
   const at = engineOf(ROOT); if (!at.there) { console.error('no engine to ask (' + at.EXE + ', qemu-aarch64)'); process.exit(2); }
   const E = new Engine(at), bad = [], stopped = [], count = { languages: 0, words: 0, values: 0, asked: 0, refused: 0, same: 0, engine: 0, noValue: 0, plain: 0 }, answers = new Map(), forms = new Map(), of = new Map(); if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start');
-  const answer = async (x) => { if (!answers.has(x)) { count.engine++; const r = await E.ask({ cmd: 'calc', expr: x.replace(/#1/g, '(9)').replace(/\bans\b/g, '(7)'), opts: { ...OPTS, angle: 'deg', approx: 'approximate', fraction: 'off', precision: 14, mixed_units: false, units: 'base', complex: 'rect' }, store: false, timeout: 4000, max_len: 300 }); answers.set(x, r && r.ok && !(r.messages || []).some((m) => m.type === 'error') /* (7掛けて(1+1): “掛けて” is no function, said in red) */ ? String(r.result).split(/ [≈=] /).pop() : ''); } return answers.get(x); };
+  const answer = async (x, ms = 4000) => { if (!answers.has(x) || (ms > 4000 && !answers.get(x))) { count.engine++; const r = await E.ask({ cmd: 'calc', expr: x.replace(/#1/g, '(9)').replace(/\bans\b/g, '(7)'), opts: { ...OPTS, angle: 'deg', approx: 'approximate', fraction: 'off', precision: 14, mixed_units: false, units: 'base', complex: 'rect' }, store: false, timeout: ms, max_len: 300 }); answers.set(x, r && r.ok && !(r.messages || []).some((m) => m.type === 'error') /* (7掛けて(1+1): “掛けて” is no function, said in red) */ ? String(r.result).split(/ [≈=] /).pop() : ''); } return answers.get(x); };
   const near = (a, b) => { if (a === b) return true; const n = (s) => /^([−-]?)([€$¥]?)([−-]?[\d.]+(?:×10\^[−-]?\d+|E[−+-]?\d+)?)(.*)$/.exec(s.replace(/\u2212/g, '-').replace(/ ×/g, '×')), p = n(a), q = n(b); return !!p && !!q && p[4].trim() === q[4].trim() && p[2] === q[2] && p[1] === q[1] && Math.abs(Number(p[3].replace('×10^', 'e')) / Number(q[3].replace('×10^', 'e')) - 1) < 1e-9; };
   for (const lang of LANGS) {
     const P = pageVm(A, LOC[lang], 'auto', lang, HISTORY, 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, core: QalcCore };', {}), f = path.join(A, 'words-' + lang + '.js'); count.languages++;
@@ -79,7 +79,7 @@ const frames = (lang) => {
       // (as in signs, by decision: ans/2 after a word, √ans/2; 7 más 9% is 7 + 9% of it; a unit in words is that unit, 9% metro and 2^3±1 metro as 9% m and 2^3±1 m)
       if ((/^(?:ans|#1)[²!]?\//.test(s) || (/[%‰]$/.test(s) && /[+−]\(V\)$/.test(signs)) || /^\(V\) /.test(signs)) && bare(read(signs.replace(/\(V\)|V/, () => s))) === bare(got)) { count.same++; continue; }
       const a = await answer(got); if (!a) { count.noValue++; continue; }
-      const b = want ? await answer(want) : '';
+      const b = want ? await answer(want) || await answer(want, 40000) : ''; // (1500000! takes some seconds)
       if (want && (near(a, b) || (/x/.test(b) && /^0$/.test(await answer(`(${got})-(${want})`))))) { count.same++; continue; }
       bad.push(`${lang}  ${t}  ${got} = ${a}   not ${want ? want + ' = ' + (b || 'no value') : (either ? 'refused: it may be ' + s + ' of the square, or the square of it' : 'refused, as ' + v + ' is alone')}`); forms.set(v, (forms.get(v) || 0) + 1); of.set(lang + ' ' + word, (of.get(lang + ' ' + word) || 0) + 1);
     } }
