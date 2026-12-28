@@ -4,7 +4,11 @@ import { own } from './symbols.ts';
 import { kindOf } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
 import { eitherScale } from './spellings.ts';
-import { UNREAD } from './tree.ts';
+import { isCode } from './unitcase.ts';
+import { meantTo, parse, parts, UNREAD } from './tree.ts';
+import type { Tree } from './tree.ts';
+import { typedText } from './typed.ts';
+import { measureOf } from './measures.ts';
 
 /** How a text is read: its expression, or '' when it is refused. */
 export type Read = (t: string) => string;
@@ -25,8 +29,9 @@ function each(amount: string, price: string, read: Read): string {
   const k = kindOf(u[1]!);
   return u[1] === c[1] || (!!k && k === kindOf(c[1]!)) ? a + ' × ' + p : '';
 }
+const tree = (t: string): Tree | null => { const n = parse(t); return n.k === 'refused' || n.k === 'other' ? null : n; }, measure = (t: string): string | null => { const n = tree(t); return n && measureOf(n); };
 /** X with something taken off or put on: X is read alone first. */
-const change = (x: string, sign: string, by: string, read: Read): string => { const v = read(x); return v && !/ to /.test(v) ? '(' + v + ') ' + sign + ' ' + by : ''; };
+const change = (x: string, sign: string, by: string, read: Read): string => { const v = read(x), n = v ? tree(v) : null; return n ? (n.k === 'to' ? '(' + typedText(n.x) + ') ' + sign + ' ' + by + ' to ' + n.to : '(' + v + ') ' + sign + ' ' + by) : ''; }; // (twice 5 ft in cm: what is converted is the whole of it)
 const clock = (n: string, h: string): string => (/^\d+$/.test(n) ? n + ' ' + h + ' + 30 min' : '');
 
 const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', AU$: 'AUD', C$: 'CAD', CA$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR', Rs: 'INR' };
@@ -99,6 +104,29 @@ function ofList(t: string, read: Read): string {
   return m ? together('mod', [m[1]!, m[2]!], read, t) : '';
 }
 
+const OFF = '(?:off(?: of)?|discount on|de descuento (?:de|en|sobre|a)|de desconto (?:em|de|sobre)|de (?:remise|réduction|rabais) sur|(?:rabatt|nachlass) auf|di sconto su)';
+/** Is a saying that comes before its amount in x: twice 3, half of 10, 20% off 100? */
+const LEADS = new RegExp('^(?:(?:twice|double|half of|(?:an? |un )?' + PCT + ' ' + OFF + '|diskon ' + PCT + ' dari) )', 'i');
+/** t cut at each place of at (y) that is in no bracket and in no text "…": what stands between, and the signs. */
+function cut(t: string, at: RegExp): [string[], string[]] {
+  const part = [''], sign: string[] = [];
+  for (let i = 0, deep = 0, text = false; i < t.length;) {
+    const c = t[i]!;
+    if (c === '"') text = !text; else if (!text) deep += /[([{]/.test(c) ? 1 : /[)\]}]/.test(c) ? -1 : 0;
+    at.lastIndex = i;
+    const m = !text && !deep && at.exec(t);
+    if (m) { sign.push(m[0]); part.push(''); i += m[0].length; } else { part[part.length - 1] += c; i++; }
+  }
+  return [part, sign];
+}
+const TERM = / (?:[-+−]|plus|minus) /iy;
+/** Such a saying is of the first term after it (DF-3), as in the other languages (la mitad de 10 - 3 is 2): twice 3 + 1 was (3 + 1) × 2 = 8, half of 10 - 3 was 3.5. One that comes after them is of all: $80 + $20 split 4 ways. */
+function byTerms(t: string, read: Read, names: readonly string[]): string {
+  const [term, sign] = cut(t, TERM);
+  if (!sign.length || !term.some((x) => LEADS.test(x))) return '';
+  const out = term.map((x, i) => { const e = (LEADS.test(x) && phraseExpr(x, read, names)) || read(x) || phraseExpr(x, read, names); return i && /[+−-]/.test(e) ? '(' + e + ')' : e; }); // (5 + 20% off 100: the per cent is of the 100)
+  return out.every((x) => x) ? out.map((x, i) => x + (sign[i] ? (/[-−m]/i.test(sign[i]!) ? ' − ' : ' + ') : '')).join('') : '';
+}
 const RULES: readonly Rule[] = [
   // dua setengah juta, dos y medio …: N.5; eine viertel Million, seperempat juta
   rule('(\\S+) setengah( .+)?', (m, read) => { const v = /^satu$/i.test(m[1]!) ? '1' : read(m[1]!); return /^\d+$/.test(v) ? read(v + '.5' + (m[2] || '')) : ''; }),
@@ -113,7 +141,7 @@ const RULES: readonly Rule[] = [
   rule(X + ' (?:less|minus|menos|moins|minus|weniger|meno|dikurangi|kurang) (?:el |un |o |os |il |les |die )?' + PCT, (m, read) => change(m[1]!, '−', m[2]!, read)),
   rule(X + ' (?:plus|más|mais|più|tambah|ditambah) (?:el |un |o |il |les |die )?(?:(?:IVA|TVA|VAT|PPN) )?' + PCT + '(?: (?:de |di |d[\'’])?(?:IVA|TVA|VAT|tax|sales tax|MwSt\\.?|Mehrwertsteuer|PPN|impuestos|imposto))?', (m, read) => change(m[1]!, '+', m[2]!, read)),
   // 20% off 100 dollars, 20% de descuento de 100 euros, diskon 20% dari 100000 rupiah
-  rule('(?:an? |un )?' + PCT + ' (?:off(?: of)?|discount on|de descuento (?:de|en|sobre|a)|de desconto (?:em|de|sobre)|de (?:remise|réduction|rabais) sur|(?:rabatt|nachlass) auf|di sconto su) ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
+  rule('(?:an? |un )?' + PCT + ' ' + OFF + ' ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
   rule('diskon ' + PCT + ' dari ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
   // el 20% de 100 euros
   rule('(?:el|un|o|os|il|les|die) ' + PCT + ' ' + X, (m, read) => read(m[1] + ' ' + m[2])),
@@ -180,6 +208,7 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   // (R$ 10 a hora, Rp 5000, NT$ 200: the signs of money of more than one letter)
   const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2} ?\$|\$(?:US|CA|AU|HK|NZ)|R[ps]\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])(?: ?元)?|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|\$ ?(?:US|CA|AU|HK|NZ)|R[ps])(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace(/[. ]/g, '').replace(/^(\$)(..)$/, '$2$1')]; return c ? (n || n2) + ' ' + c : all; });
   if (signed !== s) return phraseExpr(signed, read, names) || read(signed.replace(/ x (?=\d)/g, ' × '));
+  const sum = byTerms(s, read, names); if (sum) return sum;
   for (const [re, f] of RULES) { const m = re.exec(s); if (m) { const e = f(m as unknown as readonly string[], read); if (e) return e; } }
   return '';
 }
@@ -198,4 +227,49 @@ export function pairOf(e: string, t: string): string {
   if (!m || /[×÷*/+−^-]/.test(t) || own(m[2]!) || (m[4] && own(m[4]))) return '';
   const a = kindOf(m[2]!), b = m[4] ? kindOf(m[4]) : '';
   return (m[4] ? a && b && (a === '$') !== (b === '$') : a === '$' && /^\d$/.test(m[3]!)) ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' ' + m[4] : '') + UNREAD + UNREAD : '';
+}
+
+// ---- what stands on each side of = < > ≤ ≥ ≠, and what "where" gives a name, is read as it is alone (DF-2): half of x = 10 was (x = 10)/2, 20% off 100 = 80 was 0, 5 ft in cm = x was 387096 mm³
+const SIGN = '(?:[=<>!]=|(?<!:)[=<>≤≥≠≈])', LAST_BEFORE = '(?=(?:(?! (?:and|or|where) )[^=<>≤≥≠≈,;])*' + SIGN + ')', PLACE = new RegExp('\\s*' + SIGN + '\\s*|\\s+where\\s+|(?:\\s+(?:and|or)\\s+|\\s*[,;]\\s*)' + LAST_BEFORE, 'yu');
+// (x plus 3 equals 11, x mal 3 ist gleich 12)
+const EQUALS = / (?:equals|is equal to|ist gleich|es igual a|est égal à|è uguale a|é igual a|sama dengan) (?=\S)|(?<=\S) ?(?:イコール|等於(?!多少|幾)) ?(?=\S)/gi;
+/** What x is converted to, and x without it: 5 ft in cm, x to cm; x in cm beside a length (it was x · in · cm). */
+function converted(x: string, other: string): readonly [string, string] | null {
+  const n = tree(x), m = /^([xyz]) (?:in|a|à|en|em|para|zu|nach|ke) (\S+)$/.exec(x);
+  if (n && n.k === 'to') { const u = measure(n.to), l = typedText(n.x), a = (/(?:\p{L}+|\p{Sc})$/u.exec(l) || [''])[0]!, b = n.to; return /^(?:hex|bin|oct|fraction|%)$/.test(n.to) || (u && u === (measureOf(n.x) || measure(other))) || (!!a && (isCode(b.toUpperCase()) || /^\p{Sc}$/u.test(b) || a.endsWith(b) || b.endsWith(a) || (a.length > 1 && a.slice(1) === b.slice(1))) && meantTo(l, b)) ? [l, b] : null; } // (5 V and mV, Mbit and kbit have no measure of their own; not A and T. rad to lb <= 5 stays, and is refused)
+  return m && !!measure(m[2]!) && measure(m[2]!) === measure(other) ? [m[1]!, m[2]!] : null;
+}
+/** Is there an unknown in n, and is it an amount (x + 5 ft = 2 m), not a number of units (x ft = 30 cm)? */
+const unknown = (n: Tree): boolean => (n.k === 'name' ? /^[xyz]$/.test(n.name) : parts(n).some(unknown)), amountOf = (n: Tree | null): boolean => !!n && unknown(n) && !(n.k === 'prod' && n.x.some((f) => !!measureOf(f.v))) && parts(n).every((q) => !unknown(q) || amountOf(q));
+// (A min alone may be the beginning of a sentence, a minute; 10 ≠ A min has amperes)
+const AMPERE = /^\s*A\s/;
+/** The text with each of these places read alone by read (which gives a text back as it is, when there is nothing to read in it); t itself when it has none, or none is changed. */
+export function bySides(t: string, read: Read): string {
+  const s = t.replace(EQUALS, ' = '), [side, sign] = cut(s, PLACE), said = (l: readonly string[]): string => l.find((x) => x.includes(UNREAD)) || '';
+  // (5 EUR 5 + 1, 2 hours 15 dollars = x: what is asked about alone is, DF-4)
+  for (const x of side) if (/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)) { const l = cut(x, TERM)[0]; if (l.length > 1 && said(l.map(read))) return said(l.map(read)); }
+  if (!sign.some((g) => new RegExp(SIGN).test(g)) || side.some((x) => !x.trim())) return t;
+  // (ten where ten = 5: a name, and no word)
+  if (sign.some((g, i) => (/where/.test(g) || sign.slice(0, i).some((h) => /where/.test(h))) && /^\p{L}/u.test(side[i + 1]!) && /=/.test(sign[i + 1] || '') && read(side[i + 1]!) !== side[i + 1])) return t;
+  const out = side.map((x, i) => (i && AMPERE.test(x) ? x : read(x.trim()) || x));
+  if (said(out)) return said(out);
+  // (a conversion before the sign is one of the answer, 5 ft = x to cm; of two amounts that are compared there is nothing to convert)
+  if (new RegExp(SIGN).test(sign[0]!) && (sign.length === 1 || /where/.test(sign[1]!))) {
+    const [l, r] = [out[0]!, out[1]!], a = converted(l, r), b = converted(r, l);
+    if (a || b) { const [p, q, to] = [a ? a[0] : l, b ? b[0] : r, (b || a!)[1]]; out[0] = p; out[1] = q + (to !== '%' && (amountOf(tree(p)) || amountOf(tree(q))) ? ' to ' + to : ''); }
+  }
+  return out.some((x, i) => x !== side[i]) || s !== t ? out.map((x, i) => x + (sign[i] || '')).join('') : t;
+}
+/** 2 × (half of 8), max(five, 3), 2 × (1 h 5 USD): the words in brackets, each value read alone by read (DF-4). */
+export function inBrackets(t: string, read: Read): string {
+  if (!/\([^()]*(?:\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]| (?:\p{L}+|@) )/u.test(t) || t.split('(').length > 50) return t;
+  let out = '', from = 0, deep = 0, text = false, ask = '';
+  const all = (x: string): string => { const [l, sep] = cut(x, /[,;]/y), r = l.map((v) => { const e = v.trim() && !AMPERE.test(v) && read(v.trim()); return !e || e === v.trim() ? v : e; }); ask = ask || r.find((v) => v.includes(UNREAD)) || ''; return r.map((v, i) => v + (sep[i] || '')).join(''); };
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]!;
+    if (c === '"') text = !text;
+    if (!text && c === '(' && !deep++) { out += c; from = i + 1; } else if (!text && c === ')' && deep && !--deep) out += all(t.slice(from, i)) + c; else if (!deep) out += c;
+  }
+  if (deep) out += all(t.slice(from));
+  return ask || out;
 }

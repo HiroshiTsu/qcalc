@@ -257,7 +257,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && /^by$/i.test(r) && last() && last()!.by) { last()!.b = a + r.length; delete last()!.by; i += r.length; continue; }
       // (5 by 3, 5 m by 3 m: times, or divided by; 5 per 3: for an Italian times. 5 km per h and 60 km per 2 h are a quotient; S-25, U-07)
       if (i === 0 && whole && /^(?:by|per)$/i.test(r) && !ownSet.has(r)) {
-        const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;])/u.exec(s.slice(a + r.length));
+        const l = /(?<![\p{L}\p{N}_.,])[\d.,]+(?:[ \u00a0]?\p{L}+)?(?=[ \u00a0]+$)/u.exec(s.slice(0, a)), n = /^[ \u00a0]+([\d.,]+(?:[ \u00a0]?\p{L}+)?)[ \u00a0]*(?=$|[-+−×÷*/)=,;<>≤≥≠])/u.exec(s.slice(a + r.length));
         if (l && n && (/b/i.test(r) || /^[\d., \u00a0]+$/.test(l[0] + n[1]))) refuse('bars', l[0] + ' ' + r + ' ' + n[1], l[0] + ' × ' + n[1], l[0] + ' ÷ ' + n[1]);
         if (/b/i.test(r) && sp && last() && !letters().has(r[0]) && /^[ \u00a0]+[\d.(\p{L}]/u.test(s.slice(a + r.length))) refuse('bars', r, '×', '÷'); // (60 km/h by 2 h: it was b · y, R-06)
       }
@@ -1794,7 +1794,7 @@ export const manyOf = (u: string, w: string): boolean => {
   return !!a && a === b;
 };
 // (the 5 ft of len = 5 ft to cm: what is converted, DF-1)
-const given1 = (n: Tree): Tree => (n.k === 'rel' && n.op === '=' && n.l.k === 'name' ? n.r : n);
+const given1 = (n: Tree): Tree => (n.k === 'where' && n.x.k === 'name' ? given1(whereGives(n.by).find((y) => y.l.name === (n.x as { name: string }).name) || n.x) : n.k === 'rel' && n.op === '=' && n.l.k === 'name' ? n.r : n);
 // 9 to cm: 9 of what? It was 9 m, 900 cm, and 9 to kg was 9 kg, without a word. Asked: 9 m to cm, or 9 cm (D-181)
 function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): void {
   const plainNumber = (n: Tree): boolean => (n.k === 'name' ? n.as === 'const' || /^[kM]$/.test(n.name) /* (5k, 2M: a thousand, a million, S-16) */ : !/^(?:ref|time|text|date|matrix|list|rel|logic|hole)$/.test(n.k) && !(n.k === 'post' && /^[°′″]|arc/.test(n.op)) && !(n.k === 'call' && !isBare(n.name)) /* (√2, sin 1, ln 5 are numbers; dewpoint(20, 50) and uptime() have a unit, and f(2) of the user's may) */ && parts(n).every(plainNumber));
@@ -1806,7 +1806,7 @@ function unitLeftOut(s: string, e: { readonly x: Tree; readonly to: string }): v
 // 12 in, 5 in cm and 5 kg in cm stay inches).
 // The same word in the other languages of the app: 5 m a cm was 5 m · are · cm, 5 m en cm an unknown (U-02); the words that are asked about and told are these, asks.ts.
 const MOLAR = /^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^?3))$/u;
-const MEANS_TO = 'in|a|à|en|em|para|zu|nach|ke';
+const MEANS_TO = 'in|a|à|en|em|para|zu|nach|ke', IS_TO = new RegExp('^(?:to|' + MEANS_TO + ')\\s'), TO_ = '[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+';
 /** The place of such a word in an expression: before it, the word, after it. */
 const toWord = (s: string): { readonly a: number; readonly b: number }[] => [...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)', 'g'))].map((m) => ({ a: m.index, b: m.index + m[0].length }));
 // (IN-1, 2.3.2) 100 usd in eur was 71 km·¥², 20 °C in F 508 mF·K·m, 5 V in mV 127 V·mV·mm: the unit after "to" is read in any case, and what measures it is not known of every unit. The inch stays
@@ -1825,8 +1825,10 @@ export function meantTo(left: string, right: string): boolean {
   if ((!m || m === '$') && ((a && cash(a[0])) || /^\s*[-−]?\p{Sc}/u.test(left))) return cash(w);
   if (/^°[cf]$/.test(w)) return m === 'K';
   if (w === '°') return !!a && /^(?:rad|grad|gon|deg)$/.test(a[0]);
+  if (!m && /\)\s*$/.test(left) && r && isUnits(r) && measureOf(r)) return true; // (√(9 m²) in cm)
   const q = readOnce(left + ' to ' + w, true), t = q.k === 'to' ? read1(readOnce(q.to, true)) : null, n = t && of(t, w);
-  return !!t && (m ? n === m || (m === 'L3' && w === 'oz') : !n && !!a && isUnits(t) && a[0].split('/').concat(q.k === 'to' ? q.to.split('/') : []).every(known));
+  const z = a && read1(readOnce(a[0], true)); // (x ft in cm, x + 5 ft in cm: what the last unit measures, DF-2)
+  return !!t && (m ? n === m || (m === 'L3' && w === 'oz') : n ? !!z && of(z, a![0]) === n : !!a && isUnits(t) && a[0].split('/').concat(q.k === 'to' ? q.to.split('/') : []).every(known));
 }
 const BIG: Readonly<Record<string, string>> = Object.freeze({ B: 'e9', T: 'e12' });
 const OF_LENGTH = /^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;
@@ -1851,23 +1853,13 @@ function oneMoney(t: Tok[], s: string): void {
     t.splice(at, 1); j--;
   }
 }
-function asMeant(t: Tok[], s: string): Tok[] {
-  oneMoney(t, s);
-  // (len = 5 ft in cm, w = 100 F to C, x² = 90 m in h: what stands after the = as it is read alone; it was 5 ft × in × cm, DF-1)
-  const eq = s.lastIndexOf('=') + 1, o = Math.max(0, t.findIndex((x) => x.a >= eq));
-  // (1 h 30', 2h30', 2 h 30' 15": after hours ′ and ″ are minutes and seconds; it was 60 ft·h. 30 C°: the degree written after its letter, it was coulombs)
-  for (let j = 2; j < t.length; j++) {
-    const x = t[j], p = t[j - 1], q = t[j - 2], u = t[j - 3], after = (n: RegExp): boolean => p.k === 'num' && q.k === 'name' && !q.mine && !own(q.v) && n.test(q.v) && !!u && u.k === 'num';
-    if (x.k !== 'op') continue;
-    if (x.v === '′' && p.k === 'name' && p.v === 'min' && p.a === p.b) t.splice(j--, 1);
-    else if (x.v === '′' && after(/^(?:h|hrs?|hours?)$/)) t[j] = { ...x, k: 'name', v: 'min' };
-    else if (x.v === '″' && after(/^min$/)) t[j] = { ...x, k: 'name', v: 's' };
-    else if (x.v === '°' && x.a === p.b && p.k === 'name' && /^[CF]$/.test(p.v) && !p.mine && !own(p.v) && q.k === 'num' && !(t[j + 1] && t[j + 1].k === 'num')) t.splice(--j, 2, { ...p, v: '°' + p.v, b: x.b });
-  }
+/** The conversions in one place that has a value of its own. */
+function converts(t: Tok[], s: string): Tok[] {
+  if (t.length < 3) return t;
   // (20 C to F, 100 F in C, 20 C to K: temperatures, for a charge is no capacitance; "in" was the inch there. $5B was bytes, $2T teslas)
-  const deg = new RegExp('\\d[ \\u00a0]*([CF])[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
+  const deg = new RegExp('\\d[ \\u00a0]*([CF])' + TO_ + '(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
   // (90 m in h, 90 m to h: minutes, for a length has no hours; "in" was the inch)
-  if (t.length > 3 && new RegExp('^[−\\-]?[\\d.,/ \\u00a0]+m[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.slice(eq).trim()) && !own('m') && !own(Z.v)) {
+  if (t.length > 3 && new RegExp('^[−\\-]?[\\d.,/ \\u00a0]+m' + TO_ + '(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim()) && !own('m') && !own(Z.v)) {
     const i = t.findIndex((x) => x.k === 'name' && x.v === 'm' && !x.mine);
     if (i > 0) t.splice(i, t.length, { ...t[i], v: 'min' }, { ...t[i + 1], k: 'name', v: 'to' }, Z);
   }
@@ -1876,7 +1868,28 @@ function asMeant(t: Tok[], s: string): Tok[] {
   if (v && v.v === 'in' && !v.mine && t[t.length - 3].k === 'name') t[t.length - 2] = { ...v, v: 'to' };
   if (deg && deg[1] !== deg[2] && !own(deg[1]) && !own(deg[2])) {
     const i = t.findIndex((x) => x.k === 'name' && !x.mine && x.v === deg[1] && x.a > deg.index);
-    if (i - o === 1 || (i - o === 2 && t[o]!.v === '−')) t.splice(i, t.length, { ...t[i], v: '°' + deg[1] }, { ...t[i + 1], k: 'name', v: 'to' }, { ...Z, v: /^[CF]$/.test(Z.v) ? '°' + Z.v : Z.v });
+    if (i === 1 || (i === 2 && t[0]!.v === '−')) t.splice(i, t.length, { ...t[i], v: '°' + deg[1] }, { ...t[i + 1], k: 'name', v: 'to' }, { ...Z, v: /^[CF]$/.test(Z.v) ? '°' + Z.v : Z.v });
+  }
+  const at = toWord(s);
+  if (at.length && !t.some((x) => x.k === 'name' && x.v === 'to' && !x.unk && !x.mine)) for (const { a, b } of at.reverse()) {
+    const i = t.findIndex((x) => x.a === a), k = i > 0 ? t.findIndex((x) => x.b === b) : -1;
+    if (k < i || !t[k + 1] || t.slice(i, k + 1).some((x) => x.k !== 'name' || x.unk || x.mine)) continue;
+    if (MOLAR.test(s.slice(b).trim()) && /\d[ \u00a0]*M\s*$/.test(s.slice(0, a)) && !own('M')) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; } // (5 M a mol/L was 5 million ares × mol/L)
+    const u = s.slice(b), v = u.replace(/[ \u00a0]*[+−×÷*-].*$/, ''); // (5 ft in cm + 3 cm: "to", which is refused there)
+    if (meantTo(s.slice(0, a), u) || (v !== u && meantTo(s.slice(0, a), v))) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; }
+  }
+  return t;
+}
+function asMeant(t: Tok[], s: string): Tok[] {
+  oneMoney(t, s);
+  // (1 h 30', 2h30', 2 h 30' 15": after hours ′ and ″ are minutes and seconds; it was 60 ft·h. 30 C°: the degree written after its letter, it was coulombs)
+  for (let j = 2; j < t.length; j++) {
+    const x = t[j], p = t[j - 1], q = t[j - 2], u = t[j - 3], after = (n: RegExp): boolean => p.k === 'num' && q.k === 'name' && !q.mine && !own(q.v) && n.test(q.v) && !!u && u.k === 'num';
+    if (x.k !== 'op') continue;
+    if (x.v === '′' && p.k === 'name' && p.v === 'min' && p.a === p.b) t.splice(j--, 1);
+    else if (x.v === '′' && after(/^(?:h|hrs?|hours?)$/)) t[j] = { ...x, k: 'name', v: 'min' };
+    else if (x.v === '″' && after(/^min$/)) t[j] = { ...x, k: 'name', v: 's' };
+    else if (x.v === '°' && x.a === p.b && p.k === 'name' && /^[CF]$/.test(p.v) && !p.mine && !own(p.v) && q.k === 'num' && !(t[j + 1] && t[j + 1].k === 'num')) t.splice(--j, 2, { ...p, v: '°' + p.v, b: x.b });
   }
   for (let j = 2; j < t.length; j++) {
     const x = t[j], n = t[j - 1], m = t[j - 2], e = x.k === 'name' && x.a === n.b && !x.mine && !own(x.v) ? BIG[x.v] : undefined;
@@ -1887,12 +1900,16 @@ function asMeant(t: Tok[], s: string): Tok[] {
     const x = t[j], size = (q: Tok | undefined): boolean => !!q && ((q.k === 'op' && /^[′″]$/.test(q.v)) || (q.k === 'name' && !q.mine && !own(q.v) && OF_LENGTH.test(q.v)));
     if (x.k === 'name' && x.v === 'x' && !x.mine && t[j + 1].k === 'num' && size(t[j - 1]) && size(t[j + 2])) t[j] = { ...x, k: 'op', v: '×' };
   }
-  const at = toWord(s);
-  if (at.length && !t.some((x) => x.k === 'name' && x.v === 'to' && !x.unk && !x.mine)) for (const { a, b } of at.reverse()) {
-    const i = t.findIndex((x) => x.a === a), k = i > 0 ? t.findIndex((x) => x.b === b) : -1;
-    if (k < i || !t[k + 1] || t.slice(i, k + 1).some((x) => x.k !== 'name' || x.unk || x.mine)) continue;
-    if (MOLAR.test(s.slice(b).trim()) && /\d[ \u00a0]*M\s*$/.test(s.slice(0, a)) && !own('M')) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; } // (5 M a mol/L was 5 million ares × mol/L)
-    if (meantTo(s.slice(a > eq ? eq : 0, a), s.slice(b))) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; }
+  // (len = 5 ft in cm, x > 5 ft in cm, 2 x where x = 100 F to C and y = 5 ft in cm, (5 ft in cm) × 2: each place that has a value of its own as it is read alone; it was 5 ft × in × cm, DF-1, DF-2)
+  // (edge: 1 an opening bracket, 2 a closing one, 3 a sign or a word between two such places)
+  const edge = (x: Tok): number => (x.k === 'op' ? (/^[([{]$/.test(x.v) ? 1 : /^[)\]}]$/.test(x.v) ? 2 : /^(?:[,;<>≤≥≠≈]|[=!<>]?=)$/.test(x.v) ? 3 : 0) : x.k === 'name' && !x.mine && /^(?:where|and|or)$/.test(x.v) ? 3 : 0);
+  for (let i = t.length - 1; --i > 0;) {
+    if (i >= t.length || t[i].k !== 'name' || !IS_TO.test(s.slice(t[i].a, t[i].a + 5)) || /^[-+−×÷*/]$/.test(t[i - 1].v)) continue;
+    let l = i, r = i + 1, d = 0, e;
+    for (; l && (e = edge(t[l - 1]), d || !(e % 2)); l--) d += e === 2 ? 1 : e === 1 ? -1 : 0;
+    for (d = 0; r < t.length && (e = edge(t[r]), d || e < 2); r++) d += e === 1 ? 1 : e === 2 ? -1 : 0;
+    const from = l ? t[l - 1].b : 0;
+    t.splice(l, r - l, ...converts(t.slice(l, r), ' '.repeat(from) + s.slice(from, t[r] ? t[r].a : undefined)));
   }
   return t;
 }
@@ -1965,7 +1982,7 @@ function readAll(s: string, holes: boolean, made?: string, params: readonly stri
     // (2 m 30 s: minutes or metres? 2m30s was asked already; it was 60 m·s)
     if (u.v === 'm' && y && y.k === 'num' && /^[1-5]?\d$/.test(y.v) && z && z.k === 'name' && /^s(?:ec(?:ond)?s?)?$/.test(z.v) && !z.mine && !own(z.v) && !(t[j + 4] && (t[j + 4].k === 'sup' || /^[\^/]$/.test(t[j + 4].v))) && !(t[j - 1] && t[j - 1].k === 'name')) refuse('bars', s.slice(x.a, z.b), `${n} min ${y.v} s`, `${n} m × ${y.v} s`);
     // (5 d 30 m, 2 years 6 m: minutes and months, or metres? €5m: a million, or metres?)
-    if (y && y.k === 'num' && z && z.k === 'name' && z.v === 'm' && !z.mine && !own('m') && !(t[j + 4] && !/^[+\-−)\]},;]$|^to$/.test(t[j + 4].v)) && (/^d(?:ays?)?$/.test(u.v) ? /^[1-5]?\d$/ : /^(?:years?|yrs?)$/.test(u.v) ? /^(?:\d|1[01])$/ : /(?!)/).test(y.v)) { const d = s.slice(x.a, u.b); refuse('bars', s.slice(x.a, z.b), `${d} ${y.v} ${u.v[0] === 'd' ? 'min' : 'months'}`, `${d} × ${y.v} m`); }
+    if (y && y.k === 'num' && z && z.k === 'name' && z.v === 'm' && !z.mine && !own('m') && !(t[j + 4] && !/^(?:[+\-−)\]},;=<>≤≥≠]|to|where|and|or)$/.test(t[j + 4].v)) && (/^d(?:ays?)?$/.test(u.v) ? /^[1-5]?\d$/ : /^(?:years?|yrs?)$/.test(u.v) ? /^(?:\d|1[01])$/ : /(?!)/).test(y.v)) { const d = s.slice(x.a, u.b); refuse('bars', s.slice(x.a, z.b), `${d} ${y.v} ${u.v[0] === 'd' ? 'min' : 'months'}`, `${d} × ${y.v} m`); }
     if (u.v === 'm' && u.a === x.b && t[j - 1] && /^[€$£]$/.test(t[j - 1].v) && t[j - 1].b === x.a) refuse('bars', s.slice(t[j - 1].a, u.b), s.slice(t[j - 1].a, x.b) + 'M', s.slice(t[j - 1].a, x.b) + ' × m');
     // (5 min 30′: the sign of the minutes after minutes)
     if (u.v === 'min' && y && y.k === 'num' && z && z.k === 'op' && z.v === '′') refuse('bars', s.slice(x.a, z.b), `${s.slice(x.a, u.b)} ${y.v} s`, `${s.slice(x.a, u.b)} × ${y.v} ft`);

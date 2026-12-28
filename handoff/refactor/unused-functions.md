@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11876 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39303 | 19 | 0580-boot.js | — |
+| escRe | 11881 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39308 | 19 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8158 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8379 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8411 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8568 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39072 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8163 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8384 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8416 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8573 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39077 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（227）
 
@@ -140,7 +140,7 @@
 | QalcCore.mixed.follows | core の中で 4 回 | ある |
 | QalcCore.mixed.mixed | core の中で 26 回 | ある |
 | QalcCore.scope.scopeOf | core の中で 2 回 | ある |
-| QalcCore.measures.isUnits | core の中で 6 回 | ない |
+| QalcCore.measures.isUnits | core の中で 7 回 | ない |
 | QalcCore.measures.usualFor | core の中で 2 回 | ない |
 | QalcCore.tree.other | core の中で 78 回 | ある |
 | QalcCore.tree.unread | core の中で 15 回 | ある |
@@ -165,10 +165,10 @@
 | QalcCore.tree.single | core の中で 5 回 | ない |
 | QalcCore.tree.setOf | core の中で 3 回 | ない |
 | QalcCore.tree.manyOf | core の中で 1 回 | ない |
-| QalcCore.tree.meantTo | core の中で 1 回 | ない |
+| QalcCore.tree.meantTo | core の中で 2 回 | ない |
 | QalcCore.tree.withTo | core の中で 2 回 | ない |
 | QalcCore.tree.logical | core の中で 5 回 | ない |
-| QalcCore.tree.whereGives | core の中で 10 回 | ある |
+| QalcCore.tree.whereGives | core の中で 13 回 | ある |
 | QalcCore.tree.nameAs | core の中で 3 回 | ない |
 | QalcCore.angles.oneAngle | core の中で 2 回 | ある |
 | QalcCore.pairs.about | core の中で 6 回 | ある |
@@ -190,7 +190,7 @@
 | QalcCore.numbers.decIs | core の中で 2 回 | ある |
 | QalcCore.numbers.decWhole | core の中で 1 回 | ある |
 | QalcCore.numbers.readField | — | ある |
-| QalcCore.write.bare | core の中で 103 回 | ある |
+| QalcCore.write.bare | core の中で 104 回 | ある |
 | QalcCore.write.hasZero | core の中で 2 回 | ない |
 | QalcCore.async.LANES | core の中で 2 回 | ある |
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
@@ -224,7 +224,7 @@
 | QalcCore.real.lcm | core の中で 10 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 98 回 | ある |
-| QalcCore.real.all | core の中で 152 回 | ある |
+| QalcCore.real.all | core の中で 157 回 | ある |
 | QalcCore.real.some | core の中で 21 回 | ある |
 | QalcCore.real.alike | — | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |
