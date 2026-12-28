@@ -149,3 +149,4 @@
 - QCalc実装8（枝 feature/first-232 = 979e7558、基点 fix/screens-232 = 15d4b32d）：**済み**。screens-232 の後に next-232 に合わせてください。記録 handoff/integration/feature-first-232.md。
 - QCalc実装6（12-28 13:25、枝 fix/more-6o-232、基点 fix/more-6n-232 = c873fd57e）：「もっと探す」から。英語の言葉で打つと黙って意味のない答えになる物（`2 and 1/2 cups`、`in square feet`、`1/2 a cup`、`in feet and inches`、`a month for a year`、`3 x 4`）を機械でさがして直す。more-6n は最後の試験を流している所。
 - **済（④は一部）** QCalc実装5（12-28 10:55〜15:0x、枝 fix/more-5d-232、2.3.2）：①②③ は済み。④ は約 40 本だけ上げた。残り約 150 本は、全体試験の summary.tsv（SOUDAN で頼んだ物）が置かれたら上げる。記録 handoff/integration/fix-more-5d-232.md。
+- QCalc実装8（12-28 15:03、枝 fix/more-8a-232、基点 feature/next-232 = e8d95a51）：「もっと探す」から。**計算エンジンが打った物の一部を捨てて答える所（“…” ignored の注意だけ出る）を無くす。** `9 square root` = 9、`sqrt(9) factorial` = 3、`100 log` = 100、`5 sin` = 5 など。全部の関数の名前・言葉・記号を値の前と後ろに置いて機械でさがし、読める物は読み、ほかは止める。実装6 の more-6o（英語の言葉）とは、値と関数の名前の組だけで分ける。
