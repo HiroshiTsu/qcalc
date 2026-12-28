@@ -27,7 +27,7 @@ async function shown(page) {
   for (let i = 0; i < 60; i++) {
     await sleep(500);
     r = await page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-line')).map((l) => [l.querySelector('input').value, ((l.querySelector('.note-res') || {}).firstChild || {}).textContent || '']).concat(Array.from(document.querySelectorAll('.panel.open .note-table tr')).map((t) => Array.from(t.querySelectorAll('input,td,th')).map((c) => c.value || c.textContent).filter(Boolean))));
-    if (i > 3 && JSON.stringify(r) === was) break; was = JSON.stringify(r);
+    if (i > 3 && JSON.stringify(r) === was && !(await page.evaluate(() => !!document.querySelector('.panel.open [data-old]')))) break; // (data-old: from that line on not worked out yet) was = JSON.stringify(r);
   }
   return r;
 }

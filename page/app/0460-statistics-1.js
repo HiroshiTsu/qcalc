@@ -1475,7 +1475,7 @@
       p.body.append(chips, el('div', { class: 'geo-size note-pick' }, pick, addBtn), modeSeg, list, tbox, msg, el('div', { class: 'tool-tbl-btns' }, copyBtn, shareBtn), more, hint);
       // ((2.3.1, D-227) the lines are there first, and are worked out once they are seen: the first of them, read before the panel came, kept it back)
       let shown = false;
-      fillPick(); build(); requestAnimationFrame(() => setTimeout(() => { shown = true; if (!N.stamp && p.node.isConnected) run(0); }, 0));
+      fillPick(); build(); list.dataset.old = '0'; requestAnimationFrame(() => setTimeout(() => { shown = true; if (!N.stamp && p.node.isConnected) run(0); }, 0));
       // (opened again: worked out again when the definitions or the settings changed meanwhile)
       p.fresh = () => { if (shown && N.stamp !== Bridge.fresh.freshKey(NOTES_FRESH)) run(0); };
       // ((2.2.1, the owner 12-21 18:30) another number format: the lines and the tables written in it (their comments as typed)
