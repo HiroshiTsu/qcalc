@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unbased, constantIn, bodyShown, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread, spreadShown, unsolved, otherOrders } from '../src/asks.ts';
-import { widthsGiven } from '../src/engine.ts';
+import { widthsGiven, widthsKept, widthsTyped } from '../src/engine.ts';
 import { useDefined } from '../src/symbols.ts';
 import { typedText, sameText } from '../src/typed.ts';
 import { readTeX } from '../src/texread.ts';
@@ -114,6 +114,11 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
   for (const t of ['1.6318696±5E-8']) widthsGiven(t);
   assert.deepEqual(OF.map((t) => spreadShown(t)), OF.map(() => false)); // (the values of the memory)
   assert.deepEqual(['(5.00±5E-3) × 3', '(1.602176634E-19±5E-30) × 3', '(1.63186960841805±0.1) × 3', '(1.63186960841805±5E-15) × (2±0.1)', '(9.1093837139E-31±2.8E-40)', '(299792.458±5E-3)'].map((t) => spreadShown(t)), [true, true, true, true, true, true]);
+  // (PM-2: 14 digits or more: the page's by the form, until the user is seen to type it)
+  const W = '1.23456789012345±5E-15';
+  assert.deepEqual([spreadShown(W), widthsTyped('2 × 1.63186960841805±5E-15', ''), spreadShown(W)], [false, ['1.63186960841805±5E-15'], false]);
+  assert.deepEqual([widthsTyped(W + ' + 1', W + ' + '), widthsTyped('x + ' + W, 'x + 1.23456789012345±5E-1'), widthsTyped(W, ''), spreadShown(W + ' × 3')], [null, ['1.63186960841805±5E-15', W], null, true]);
+  widthsKept(['9.87654321098765±5E-15', 7]); assert.equal(spreadShown('9.87654321098765±5E-15'), true);
   assert.deepEqual([spread('(0.7834305107±5E-11) + (1)'), spreadShown('#1*3', '(uncertainty(4.5, 2.3, 0)*m)*3')], [true, true]); // (the ± of the memory in an M+: no digits lost)
   const V: Record<string, string> = { a: '4.5±2.3', b: '1.13±5E-15', c: 'interval(1, 2)' };
   useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);

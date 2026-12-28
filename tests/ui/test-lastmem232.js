@@ -5,6 +5,8 @@
 //   LM04  5 $/kg to ¥/lb: the line × 3 is ≈ (it was =)
 //   LM05  1.2345678±5E-8 as typed keeps its ±
 //   LM06  サイン 30 の 2 乗 with spaces and without: sin(30)²
+//   LM07  the line x := 5 $/h in the memory is ≈ (a rate), typed it is 5 $/h (BR-4, what was left)
+//   LM08  1.23456789012345±5E-15 as typed keeps its ± too, in the line, × 3, the memory, and after the page is opened again (PM-2)
 //   LM--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lastmem232.js   (tests/server/dev_server.py)
 const ARGS = require('../lib/testrun.cjs');
@@ -36,6 +38,12 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   C.check('LM05', 'a ± that was typed stays', /1\.2345678\d*±/.test(t[0]) && /3\.70370\d+±/.test(t3[0]), [t, t3]);
   const j = []; for (const e of ['サイン 30 の 2 乗', 'サイン30の2乗', 'ルート 9 の 2 乗', 'ルート9の2乗', 'ルート16の半分']) j.push((await line(e))[0]);
   C.check('LM06', 'の after a sine or a root', j[0] === j[1] && /0\.976206490207/.test(j[0]) && j[2] === '=9' && j[3] === '=9' && j[4] === '=2', j);
+  await line('x := 5 $/h'); const dm = await plus(''), dx = await times(), dt = await plus('x := 5 $/h');
+  C.check('LM07', 'the line of a definition with a rate, in the memory', /^M (?:≈ [\d.,]+ ¥\/|= 5 \$\/h$)/.test(dm) && /^≈/.test(dx) && dt === 'M = 5 $/h', [dm, dx, dt]);
+  const W = '1.23456789012345±5E-15', w = await line(W), w3 = await line('(' + W + ') × 3'), wn = await line(w[1] + ' × 3'), wm = await plus(W), wx = await times();
+  await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#history .h-item').length > 3, null, { timeout: 60000 }); await sleep(2500);
+  const wa = await line('(' + W + ') × 3'), old = await line('(1.63186960841805±5E-15) × 3');
+  C.check('LM08', 'a ± of 14 digits or more that was typed stays', [w, w3, wn, wa].every((q) => /±0\.0+\d/.test(q[0])) && /±/.test(wm) && /±/.test(wx), [w, w3, wn, wm, wx, wa, old]);
   C.check('LM--', 'no page errors', !C.errors.length, C.errors);
   await browser.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
 })();

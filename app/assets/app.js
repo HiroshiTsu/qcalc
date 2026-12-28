@@ -3767,7 +3767,14 @@
   // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
   // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
   function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
+  // ((2.3.1, PM-2) a ± that is typed and looks as the page's own, 1.23456789012345±5E-15, is remembered as the user's: it was dropped, as those of the values the page puts in are. What is
+  // typed comes a key at a time, or is pasted; a value the page puts in, or a line taken up again, comes whole)
+  QalcCore.engine.widthsKept(store.get('qalc.widths', []));
+  const widthsNow = (now, was) => { const l = now.includes('±') ? QalcCore.engine.widthsTyped(toInternal(now), toInternal(was)) : null; if (l) store.persist('qalc.widths', l); };
+  document.addEventListener('focusin', (e) => { const f = e.target; if (f !== exprEl && typeof f.value === 'string') widthsNow.was = f.value; });
+  document.addEventListener('input', (e) => { const f = e.target; if (f !== exprEl && typeof f.value === 'string' && f.value.length < 5000) { widthsNow(f.value, String(widthsNow.was || '')); widthsNow.was = f.value; } }, true);
   function exprChanged(typed) {
+    { const now = exprEl.value, was = exprChanged.was || ''; exprChanged.was = now; if ((typed === true && !ML.sync) || Math.abs(now.length - was.length) < 4) widthsNow(now, was); }
     if (ML.el && !ML.sync) mlFromField(); // ((2.1.0, feature/mathlive) the math-field follows the field when the page changed it
     syncTyping();
     pruneTapMarks(); // (1.16.0, fix/hist-tap)
