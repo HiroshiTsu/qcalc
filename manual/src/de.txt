@@ -28,29 +28,22 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 :tip: Tippe auf ein Ergebnis im Verlauf: Es kommt an der Cursorposition ins Eingabefeld ([Ergebnis durch Tippen einfügen](#tap-insert)).
 :mistake: Der Buchstabe x ist eine Variable, kein „mal“. Multipliziere mit der Taste × (oder *).
 
-## new-2-3-2 | Neu in 2.3.2
-QCalc 2.3.2 liest Rechnungen, wie man sie sagt, behält die eingegebenen Einheiten und fragt öfter nach, wenn ein Ausdruck zwei Bedeutungen haben kann.
-- **Rechnungen, wie man sie sagt**: Stundenlohn, Rabatt und Aufteilung (`8 Stunden zu 15 Euro die Stunde`, `20% Rabatt auf 100 Euro`, `100 Euro durch 4 Personen`) und Zahlen in Worten (`eine halbe Million`, `zweieinhalb Stunden in Minuten`) werden berechnet ([Wie Ausdrücke gelesen werden](#reading)).
-- **Ergebnisse pro Stunde, pro Kilogramm, pro 100 km**: Sie behalten die eingegebenen Einheiten. `6 L/100 km × 1,2` ist 7,2 L/(100 km), `100 MB / 8 s` ist 12,5 MB/s.
-- **QCalc fragt öfter nach**: `10% 200`, `5 km 300`, `2 m 30 s` und `5€50` kann man auf zwei Arten lesen; QCalc zeigt jetzt beide Schreibweisen. Frühere Versionen haben ohne Hinweis eine davon gewählt.
-- **Wenn es keinen reellen Wert gibt**: Bei `root(-16; 4)` nennt eine Meldung den Grund und eine andere Eingabe.
-- **Währung finden**: Gibst du den Namen eines Landes ein, steht seine Währung ganz oben.
-- **Verlaufszeilen in verschiedenen Einheiten**: Ausgewählte Zeilen in km, m und Meilen kommen in einer gemeinsamen Einheit in Statistik und Graph ([Zeilen addieren](#select-sum)).
-- **Funktionsnamen aus der Schule**: `ggT(12; 8)` ist 4, `kgV(4; 6)` ist 12 und `Wurzel(9)` ist 3.
-- **Korrigierte Ergebnisse**: `5°30` ist 5,5° (frühere Versionen: 150°), `1 h 30'` ist 1 h + 30 min (die 30 wurde als Fuß gelesen). Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
-
 ## new-2-3-1 | Neu in 2.3.1
-QCalc 2.3.1 hat mehr Währungen, findet Währungen und Einheiten über die Suche und korrigiert einige Ergebnisse.
-- **Rechnen mit Wörtern**: `15% von 200`, `5 Zoll in cm` und `10 geteilt durch 4` kannst du so eintippen ([Wie Ausdrücke gelesen werden](#reading)).
-- **Der Bruch einer Division**: `1 ÷ 3` zeigt 1/3 ≈ 0,333…, so wie bisher schon `2 ÷ 6`.
+QCalc 2.3.1 rechnet mit Eingaben, wie man sie sagt, kennt 148 Währungen und fragt nach, wenn ein Ausdruck zwei Bedeutungen haben kann.
+- **Rechnungen, wie man sie sagt**: Stundenlohn, Rabatt und Aufteilung (`8 Stunden zu 15 Euro die Stunde`, `20% Rabatt auf 100 Euro`, `100 Euro durch 4 Personen`) und Zahlen in Worten (`eine halbe Million`, `zweieinhalb Stunden in Minuten`) werden berechnet ([Wie Ausdrücke gelesen werden](#reading)).
 - **148 Währungen**: 117 sind dazugekommen; jetzt gibt es Währungen aus aller Welt ([Einheiten und Währungen umrechnen](#convert)).
 - **Währungen und Einheiten suchen**: Tippe beim Umrechnen auf die Einheit einer Zeile und gib ein Land, einen Namen, einen Code oder ein Zeichen ein (Peru, Sol, PEN; Pferdestärke, psi). Zuletzt gewählte stehen oben.
-- **„in“ rechnet um**: `5 ft in cm` ist 152,4 cm, wie mit „to“; eine Zeile unter dem Ergebnis sagt es. Sonst ist „in“ weiter der Zoll.
+- **QCalc fragt, was gemeint ist**: `6:2`, `5 km 300`, `10% 200` und `5€50` kann man auf zwei Arten lesen; QCalc zeigt jetzt beide Schreibweisen. Frühere Versionen haben ohne Hinweis eine davon gewählt.
 - **Schreibweisen und unbekannte Wörter**: `100 kmh`, `5 gm` und `3 HP` werden als 100 km/h, 5 g und 3 hp gelesen; eine Zeile unter dem Ergebnis sagt es. Bei einem Wort, das QCalc nicht kennt, wird nicht mehr gerechnet, und die Meldung nennt das Wort. Frühere Versionen haben seine Buchstaben multipliziert.
-- **QCalc fragt, was gemeint ist**: Bei `6:2` (6:02 oder 6 ÷ 2) und `9 to cm` (9 m to cm oder 9 cm) zeigt es beide Schreibweisen ([Wie Ausdrücke gelesen werden](#reading)).
-- **Korrigierte Ergebnisse**: `0,5 °C/W + 1,2 K/W` ist 1,7 K/W (frühere Versionen: 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` ist 2/3 (vorher 0): Einige Grenzwerte waren falsch. Ergebnisse mit dB bleiben wieder im Verlauf. Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
+- **Ergebnisse pro Stunde, pro Kilogramm, pro 100 km**: Sie behalten die eingegebenen Einheiten. `6 L/100 km × 1,2` ist 7,2 L/(100 km), `100 MB / 8 s` ist 12,5 MB/s.
 - **Zurück zu den Ziffern**: Nach einer Taste wie sin auf der Seite [[Functions]] erscheinen die Ziffern (123) von selbst wieder ([Tastenseiten](#key-pages)).
+- **Der Bruch einer Division**: `1 ÷ 3` zeigt 1/3 ≈ 0,333…, so wie bisher schon `2 ÷ 6`.
+- **Wenn es keinen reellen Wert gibt**: Bei `root(-16; 4)` nennt eine Meldung den Grund und eine andere Eingabe.
+- **Verlaufszeilen in verschiedenen Einheiten**: Ausgewählte Zeilen in km, m und Meilen kommen in einer gemeinsamen Einheit in Statistik und Graph ([Zeilen addieren](#select-sum)).
+- **Funktionsnamen aus der Schule**: `ggT(12; 8)` ist 4, `kgV(4; 6)` ist 12 und `Wurzel(9)` ist 3.
+- **„in“ rechnet um**: `5 ft in cm` ist 152,4 cm, wie mit „to“; eine Zeile unter dem Ergebnis sagt es. Sonst ist „in“ weiter der Zoll.
 - **Der erste Bildschirm**: Nach dem Installieren wählst du in der letzten Zeile [[Simple]], [[Scientific (keys)]] oder [[Conversion]].
+- **Korrigierte Ergebnisse**: `0,5 °C/W + 1,2 K/W` ist 1,7 K/W (frühere Versionen: 274,85 K/W). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` ist 2/3 (vorher 0): Einige Grenzwerte waren falsch. Ergebnisse mit dB bleiben wieder im Verlauf. `5°30` ist 5,5° (frühere Versionen: 150°), `1 h 30'` ist 1 h + 30 min (die 30 wurde als Fuß gelesen). Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
 
 ## new-2-3 | Neu in 2.3
 In QCalc 2.3 wechselst du den Bildschirm oben links; so bleibt mehr Platz für den Verlauf. Dazu kommen Graphen für Beruf und Alltag, und Formeln gibst du auch bei den Graphen mit den Tasten des Rechners ein.

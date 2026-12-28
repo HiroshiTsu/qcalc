@@ -6,12 +6,10 @@
     "t.leave-box.35f736": "Sortir de la case ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "Saisissez un calcul comme vous le diriez : {0}",
+    "t.when-an-expression-can-mean.70b057": "Quand une expression peut avoir deux sens, QCalc vous demande lequel : 6:2 (6:02 ou 6 ÷ 2)",
+    "t.answers-keep-the-units-you.52c6b2": "Les résultats gardent les unités saisies : 1500 W × 3 h = 4,5 kW·h",
+    "t.corrected-answers-5-ft-in-cm.63316a": "Résultats corrigés : 5 ft in cm donne 152,4 cm et 300 km / 100 kmh donne 3 h",
     "t.8-hours-at-15-an-hour.abc075": "8 heures à 15 euros l’heure",
-    "t.answers-per-unit-keep-the.327110": "Les résultats par unité gardent les unités saisies : 6 L/100 km × 1,2 = 7,2 L / (100 km)",
-    "t.when-an-expression-has-no.6f9802": "Quand une expression n’a pas de valeur réelle, QCalc dit pourquoi et propose quoi saisir : root(−16 ; 4)",
-    "t.corrected-5-30-is-now-5-5-2.e475aa": "Corrigé : 5°30 donne maintenant 5,5° (150° dans la 2.3.1). Les résultats de l’historique ne changent pas",
-    "t.what-is-new-in-2-3-2-user.dc0619": "Nouveautés de la 2.3.2 (manuel) ›",
-    "t.also-new-in-2-3-1.2946db": "Aussi nouveau dans la 2.3.1",
     "t.1-column.47eb8c": "1 colonne : {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} seul n’est pas une valeur. Écrivez ce qu’il faut dériver : d/dx (x^2)",
@@ -31,11 +29,8 @@
     "t.africa.1d3511": "Afrique",
     "t.oceania.364295": "Océanie",
     // 2.3.1: the card of what is new
-    "t.5-inches-to-cm.2cedf8": "5 pouces en cm",
-    "t.everyday-words-can-be-typed.1770f1": "Vous pouvez aussi écrire vos calculs avec des mots français : {0}",
     "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 affiche maintenant aussi la fraction : 1/3 ≈ 0,333…",
     "t.148-currencies-from-every.0307a3": "148 devises du monde entier. Cherchez devises et unités par pays, nom ou symbole",
-    "t.in-between-two-amounts.1353f0": "« in » entre deux grandeurs convertit : 5 ft in cm donne 152,4 cm. Pour 6:2 et 9 to cm, QCalc demande ce que vous voulez dire. Corrigé aussi : 0,5 °C/W + 1,2 K/W donne 1,7 K/W. Les résultats de l’historique restent tels quels",
     "t.what-is-new-in-2-3-1-user.dce172": "Nouveautés de la 2.3.1 (manuel) ›",
     "t.also-new-in-2-3.1d6be1": "Aussi nouveau dans la 2.3",
     // 2.3.0 (docs/230): the card of what is new
