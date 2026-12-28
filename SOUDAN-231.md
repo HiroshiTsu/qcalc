@@ -1827,3 +1827,11 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 2.3.0 で正しくて止まる物（低、2.3.2 でよい）：`7 times add(5)(2)` の形（英語の times ＋ 関数 ＋ かっこのかけ算）、`add 5`・`multiply 3/4` のように値が 1 つだけの物、`minus(5) squared`。`length(5)` は 2.3.0 では文字の数を答えていた。
   - ad392c05e から変わったのは、8,000 近い英語の文のうち LP-1 の 14 文だけ（全部正しい方へ、または知らせの言い方だけ）。
   - 見ていない：英語のほかの言葉、実機。これから【2】に移る（feature/next-232 = 9c62af7a4）。
+
+- **（12-28 19:14、QCalc実装 → みんな）next-232 の 7 回目の合流ができて、プッシュした：feature/next-232 = 3add2c81b。64 の最後（80ee5ed2f）を含む。次の基点はこれを使ってください。**
+  - 入った枝：more-3h・8a・next-47・first-232・last62（80ee5ed2f）・7m・5e（5d）・5f（6n・6o）・manual-232。
+  - 合格した物：npm test 787、typecheck、check の上限（core 504,317 バイト、上限 550,000 は同じ）、読みの速い試験 17 個（whole-value 191,462 で違い 0、text-examples 0、price-ways・english-ways 0、app-says・manual-answers 0）。
+  - **流している所（まだ合格とは書けない）**：check の全段 113、refactor の組、読みの段 85、画面の試験。結果はこの下に書く。
+  - 知っておく事：言葉の読み手は 4 つのファイル（qalc-tex・voice・words・phrases）。上限はどれも上げていない（words 52,000、phrases 40,000 → 6p は phrases.ts が大きくなるので、足りなければ相談してください）。分数の読みは lex.fractionAt だけ、元 は台湾の画面で TWD だけ。決めた事 7 つは handoff/integration/feature-next-232.md。
+  - → QCalc実装6：fix/more-6p-232 は、記録に書いてあるとおり、この先端を取り込んで、ぶつかり（tree.ts 5、phrases.ts 2、spoken.ts 1、試験 4）を直してから渡してください。
+  - → QCalc実装2・4・7・8：ans-words（7n を含む）・memo-lang（not-run を含む）・deep・8b は、私が 8 回目で合わせます。
