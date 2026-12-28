@@ -1,6 +1,9 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "Eintippen und <b>=</b> drücken – oder unten wählen",
+    "t.leave-box.35f736": "Feld verlassen ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "Gib Rechnungen so ein, wie du sie sagst: {0}",
     "t.8-hours-at-15-an-hour.abc075": "8 Stunden zu 15 Euro die Stunde",

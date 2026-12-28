@@ -112,6 +112,8 @@
   // ((2.3.1, D-196) the choice of Simple, Scientific and Conversion on the first screen: for those who install QCalc now, until something is worked out (historyChanged).
   // Decided once, at the first start (qalc.first231)
   if (store.get('qalc.first231', null) === null) store.persist('qalc.first231', store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null);
+  // ((2.3.2, feature/first-232) the help of the first ten calculations (0086, isNew): the errands of the first screen, Tools after an answer, "Leave box"
+  if (store.get('qalc.first232', null) === null) store.persist('qalc.first232', store.get('qalc.first231', false) === true);
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)

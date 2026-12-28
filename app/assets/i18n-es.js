@@ -13,6 +13,9 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "Escribe y pulsa <b>=</b>, o elige abajo",
+    "t.leave-box.35f736": "Salir de la casilla ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "Escribe los cálculos tal como los dirías: {0}",
     "t.8-hours-at-15-an-hour.abc075": "8 horas a 15 euros la hora",

@@ -2,6 +2,9 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "輸入後按 <b>=</b>，或點選下面的項目",
+    "t.leave-box.35f736": "離開此欄 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "可以用說話的方式輸入計算：{0}",
     "t.8-hours-at-15-an-hour.abc075": "500打85折",
