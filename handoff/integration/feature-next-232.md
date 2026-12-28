@@ -234,3 +234,32 @@ fix/more-3g-231 は、まだ枝が無い。IN-1（`100 usd in eur`）の直し�
 確かめ：npm test 813。check の全段 113 は c-232 を入れた形（cb1ca564a）で流し、手元の都合の 1 段（GitHub の時刻）のほかは合格（段 31 は 170 秒の上限を越えたので 1 つだけで流し直して合格）。MX-1 の後は、npm test・型・ratchet・上限と、読みの速い試験 10 個だけ。APK（課金あり、minify）は gone-232・news の入った形（50fc90b0f）で組めた。c-232 と MX-1 の後は組んでいない。画面の試験・全体試験・実機はしていない。
 
 changed.cjs（cb1ca564a、61 と比べた）：答えの変わった 939 のうち、理由の書いていない物 263（changed-65.txt）。1 行ずつ値を見た。まちがいは MX-1 の 1 つ。ほかの型：打った単位のまま出る（`30°²` = 900 deg²、`$12/hour` は 1 時間あたり）、お金の小数 4 桁、`3 x 4` = 12、英語の言い方（`1 acre in square feet`）、の の決まり（`ルート9の2倍` = 6）、学校の関数の名前。断りすぎ 3 つ（`(3/4引く1/4)の2乗`、`10メートル/2の半分`、`2π の3分の1`。2.3.0 では読めた）。理由の表（against-right.json、since-230.tsv）はまだ書いていない。
+
+## 9 回目の合流（QCalc実装、2026-12-29。枝 merge/9-232 ＝ feature/next-232）
+
+入れた枝：fix/all-6-232（f8c36c091）、fix/all-2-232（5c09d106e）、fix/all-5-232（0563c031d）、fix/all-8-232（f2a90854b）、fix/all-7-232（6330d3016）、fix/all-7b-232（2d64bfde0）、fix/all-3-232（21d25bb54）、fix/one-value-232（5f54ed74e。all-7 に無い所だけ）、fix/all-4-232（557cdd74b）、fix/engine-65（40dfc366d）。libqalcengine.so が変わった：SHA-256 56c5b49837933c708841bbdff62a31f27d397af78747dac10c32a6207a533e6c。
+
+決めた事（理由、別の案）：
+
+1. 同じ所は SOUDAN-231.md の 23:58 の通り（FT01・FT02・DK04・XB02・RV07 は all-8、CF06 と小さい字の通貨は all-6、`fourth root of 16 plus 3` の型は all-7）。教科書入力の `5°26` は all-8 の読み（5°26′）に、all-6 の「離れていれば分けて読む」を足した。TB-1 の試験の期待値を合わせた。
+2. one-value の「聞く」仕組みは all-7 の 1 つだけにした。理由：同じ仕事が 2 つあると食い違う。別の案：両方残す。
+3. `add(5) to 6` は断る（engine-65 の決まり）。理由：公開した版と同じ。別の案：11。
+4. `solve x²=4` は [2 −2]、`solve 2x+1=7` は 3（all-8 の SV-1）。理由：solve と書いた人は解を求めている。別の案：前の様に false。
+5. 型の上限（as any など）は 200 → 199 に下げた。ほかの上限は上げていない。
+6. 実装5 の against-old の理由は、all-6 の計算で確かめる表の後に足した。
+
+合わせて初めて出た物と、直し（製品）：
+
+| 番号 | 場面 | 前 | 今 |
+|---|---|---|---|
+| LG-2 | 設定だけを初めに戻す | メモの言葉の言語（qalc.wordslang）も消え、別の言語の言葉で読み直す | 残る（persist.ts、k4.test.ts） |
+| WH-2 | `y = 3` の後の `x + y where x = 5 ft in cm and y = 3 cm` | 1.554 m（where の y を使う人の y と取り違え、「in cm」が落ちる） | 155.4 cm（names.ts、names.test.ts、画面の AL3） |
+
+確かめ（8361d73fc。製品はこの後に変わっていない）：
+
+- npm test 840（不合格 0）、型、ratchet、上限（行き来 2,440／2,444）、core 512,046 バイト。
+- check の段：流した 113 のうち、手元に無い変数の 1 段（始まりの時刻）と段 31 のほかは合格。段 31（2.1.1 のキーの式）は 170 秒で切れたので、1 つだけで流し直して合格（3 分 43 秒）。`npm ci` の段は流していない。
+- APK（課金あり、minify）：組めた。31,300,369 バイト、apk.py 合格、中の .so はコミットと同じ。
+- 画面の試験：lastmem232 11、unread221 6、typing221 4、money148-231 5（この 4 本は WH-2 の前の 161eda9df）、all3-232 8、deletekey230 10、firstminute231 42、solved231 59、unitshown232 17、ways232 7、english232 5、phrases232 4、sides232 6、tooltexts220 4、shapesizes221 17、pendulum221 2、wordsfile232 6、mathlive210 18、textbook222 6、moneytyped232 8、roundedvalues210 17、next230 7、leftover231 4。不合格は 0。
+- 時間のかかる 2 本は、上限を 40 分にして流した：first232 7（10 言語）。memolang232 は、書いた時までに出た行がすべて合格（この環境では遅く、終わりまで待っていない。qalc.wordslang の LG-2 の後）。
+- していない：全体試験、実機、changed と against-old の理由の表（実装5）、12-29 の為替レート。
