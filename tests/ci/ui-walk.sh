@@ -89,6 +89,7 @@ ui rateunit232
 ui ways232
 # ((2.3.2, ER) the errors of a ± b: one source each, all the digits in the next line, one unit)
 ui spread232
+ui oneworth232
 ui phrases232
 # ((2.3.1, SC-1, PT-1) 1 juta 200 ribu, 2 mil 500: one number; um dólar em reais)
 ui scales231

@@ -11257,7 +11257,7 @@ log_2(5) to cm	REFUSED log_2(5) to cm can be read in two ways: type log_2(5) m t
 2 Wh^2 ± 1 Wh^2	26±13 MJ·W·s
 5(m/s) ± 1 m/s	5.0±1.0 m/s
 9 m ± 1 cm / s	9.000±0.010 m/s
-9 m ± 1 m/s	(9 m)±(1 m/s)
+9 m ± 1 m/s	9.0±1.0 m/s
 x ± 5 m/s	(x)±(5 m/s)
 1:30 ± 0:05	1.500±0.083
 cos(gcd(lcm(0, 2), 16))	cos(16) ≈ −0.9576594803233846419
