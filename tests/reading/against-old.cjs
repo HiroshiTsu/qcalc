@@ -455,7 +455,8 @@ if (require.main === module) (async () => {
   const gained = require('./against-gained.cjs'), DECIDED = new Map(require('./decided.cjs').ROWS.filter(([, w]) => typeof w === 'number'));
   for (const r of rows) { if (DECIDED.has(r.t)) r.want = DECIDED.get(r.t); if (r.cell) r.right = r.cell; }
   // (a number put in for x: the answer as it is kept, read by the engine; inSet: with the unit of angle that its tree is written for)
-  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); return a.no ? null : a.raw; } if (!r.now.input) return null; const e = J.P.dot.engineForm('(' + r.now.input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad' })); return a && a.ok ? String(a.result) : null; };
+  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); if (a.no) return null; if (!/\bx\b/.test(a.raw) || !a.input) return a.raw; return put(a.input, set[1]); /* (arctan(tanh(x)) in gradians: 1.7 put in, and in gradians) */ } return r.now.input ? put(r.now.input, 'rad') : null; };
+  const put = async (input, angle) => { const e = J.P.dot.engineForm('(' + input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle })); return a && a.ok ? String(a.result) : null; };
   Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17, (r) => judge.calcOf(r)));
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
