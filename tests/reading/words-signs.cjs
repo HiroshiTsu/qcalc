@@ -57,7 +57,7 @@ function maker(W) {
     if (r < 0.12 && ['km', 'm', 'h'].some((x) => W.unit.get(x))) { const u = pick(Object.keys(UNIT).filter((x) => W.unit.get(x))) || 'm', n = pick([2, 3, 5, 10]); return [n + gap + pick(bare(W.unit.get(u))), [n * UNIT[u]], [n, UNIT[u]]]; }
     if (r < 0.2) { // (2 millones, 3 mil; 3만, 2千; 3 horas y 30 minutos)
       const big = ['thousand', 'million'].filter((x) => W.unit.get(x)), digits = (W.t && W.t.digits ? W.t.digits.split('|').map((x) => x.split('=')) : []), n = pick([2, 3, 5]), and = W.ops.get('and');
-      if (and && W.unit.get('h') && W.unit.get('min') && rnd() < 0.4) return [n + ' ' + pick(bare(W.unit.get('h'))) + ' ' + pick(and) + ' 30 ' + pick(W.unit.get('min')), [n * 3600 + 1800], null, true];
+      if (and && W.unit.get('h') && W.unit.get('min') && rnd() < 0.4) return [n + ' ' + pick(bare(W.unit.get('h'))) + ' ' + pick(and) + ' 30 ' + pick(bare(W.unit.get('min'))), [n * 3600 + 1800], null, true];
       if (digits.length) { const [w, k] = pick(digits.filter((x) => '万千百'.includes(x[1]))); return [n + w, [n * { 万: 1e4, 千: 1e3, 百: 100 }[k]]]; }
       if (big.length) { const u = pick(big); return [n + ' ' + pick(bare(W.unit.get(u))), [n * (u === 'million' ? 1e6 : 1e3)]]; }
     }
