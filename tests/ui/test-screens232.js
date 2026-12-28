@@ -9,8 +9,9 @@
 //   SC08 the card of 2.3.2 in ten languages: nothing cut, and each "Try it" gives an answer or the message that it speaks of
 //   SC-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-screens232.js [address]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open, keyMode } = require('./lib-review210.js'), { audit } = require('./lib-ui-audit.js');
-const BASE = process.argv.slice(2).find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 const LANGS = 'en ja es pt-BR de fr it ko zh-TW id'.split(' '), COMMA = ['es', 'pt-BR', 'de', 'fr', 'it', 'id'];
 const faults = (p) => p.evaluate('(' + audit.toString() + ')({"tap":false,"hist":false})'), told = (l) => l.map((x) => x.at.slice(-50) + ': ' + x.text);
 const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry .unitline, #unitline') || Array.from(document.querySelectorAll('.entry *')).find((x) => x.querySelector(':scope > .u-val, :scope > .u-q')); return u && !u.hidden ? u.textContent : ''; });
