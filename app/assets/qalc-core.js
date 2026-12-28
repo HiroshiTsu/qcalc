@@ -1586,11 +1586,12 @@ return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutA
 // ---- core/src/answerunit.ts
 core.answerunit=(function(){var rateUnit=core.measures.rateUnit;
 var meaningOf=core.meaning.meaningOf;
+var isCode=core.unitcase.isCode;
 const STEPS={p:-12,n:-9,'μ':-6,u:-6,m:-3,c:-2,d:-1,'':0,da:1,h:2,k:3,M:6,G:9,T:12,P:15,pico:-12,nano:-9,micro:-6,milli:-3,centi:-2,kilo:3,mega:6,giga:9,tera:12,peta:15};
 const PLAIN=new Set('min mo ft pt pc cup cd kn mol mi mil nmi gal ha hp hr dB Pa pint cal_th pk tsp tbsp tr thm thou month minim mph mpg cfm gpm gph cmil'.split(' '));
 const WITH=/^(da|[pnμumcdhkMGTP]?)(m|g|s|A|K|mol|cd|L|l|J|W|V|N|Pa|Hz|C|F|Ω|S|T|Wb|H|B|bit|bps|bar|cal|eV|Wh|Ah|VA|t|Bq|Gy|Sv|Ci|Rd|R|rem|lm|lx|rad|kat|dyn|erg|St|P|Torr|ly|pc|gf|b|Mx|G|Oe|mH₂O|mH2O)$/;
 const LONG=/^(pico|nano|micro|milli|centi|kilo|mega|giga|tera|peta)?(meter|metre|gram|gramme|liter|litre|watt|joule|bar|bit|byte|calorie|second|pascal|newton|volt|ampere|amp|hertz)s?$/;
-const SHORT=new Map(Object.entries({meter:'m',metre:'m',gram:'g',gramme:'g',liter:'L',litre:'L',watt:'W',joule:'J',bar:'bar',bit:'bit',byte:'B',calorie:'cal',second:'s',pascal:'Pa',newton:'N',volt:'V',ampere:'A',amp:'A',hertz:'Hz',cal_th:'cal',l:'L',sec:'s',minute:'min',hour:'h',hr:'h',day:'d',year:'a_j',yr:'a_j','Ω':'Ω',ohm:'Ω',deg:'°',degree:'°',foot:'ft',feet:'ft',inch:'in',inches:'in',yard:'yd',mile:'mi',pound:'lb',ounce:'oz',gallon:'gal',hectare:'ha',knot:'kn',tonne:'t',mH2O:'mH₂O'}));
+const SHORT=new Map(Object.entries({meter:'m',metre:'m',gram:'g',gramme:'g',liter:'L',litre:'L',watt:'W',joule:'J',bar:'bar',bit:'bit',byte:'B',calorie:'cal',second:'s',pascal:'Pa',newton:'N',volt:'V',ampere:'A',amp:'A',hertz:'Hz',dollar:'$',euro:'EUR',yen:'JPY','€':'EUR','¥':'JPY',cal_th:'cal',l:'L',sec:'s',minute:'min',hour:'h',hr:'h',day:'d',year:'a_j',yr:'a_j','Ω':'Ω',ohm:'Ω',deg:'°',degree:'°',foot:'ft',feet:'ft',inch:'in',inches:'in',yard:'yd',mile:'mi',pound:'lb',ounce:'oz',gallon:'gal',hectare:'ha',knot:'kn',tonne:'t',mH2O:'mH₂O'}));
 function unit(u,p){const s=u.replace(/µ/g,'μ').replace(/Ω/g,'Ω').replace(/ohm$/,'Ω').replace(/cal_th$/,'cal').replace(/mH2O$/,'mH₂O'),of=(x)=>SHORT.get(x)||x;
 if(s==='cc')return{u:'cm',p:3*p,k:-2,b:'m'};
 const l=LONG.exec(s);
@@ -1601,7 +1602,7 @@ const m=PLAIN.has(s)?null:WITH.exec(s);
 if(m)return{u,p,k:STEPS[m[1]],b:of(m[2])};
 const one=s.length>3&&s.endsWith('s')?s.slice(0,-1):s;
 return{u,p,k:0,b:of(one)}}
-const isUnit=(u)=>meaningOf(u).is==='unit'||/_(?:US|UK|t|j|g|unit)$|^(?:fl|liq|dry|s|l)_|^[坪反寸尺間里合升匁貫]$|^[cm]?mH₂O$/.test(u);
+const isUnit=(u)=>meaningOf(u).is==='unit'||/_(?:US|UK|t|j|g|unit)$|^(?:fl|liq|dry|s|l)_|^[坪反寸尺間里合升匁貫]$|^[cm]?mH₂O$|^\p{Sc}$/u.test(u);
 function factors(n,k,value){switch(n.k){case'num':return[{n:n.text}];case'neg':case'group':return factors(n.x,k,value);case'post':return n.op==='°'?[...(factors(n.x,k,value)||[]),{u:unit('deg',k)}]:null;case'name':{if(n.as==='const')return[{n:n.name}];if(n.as==='own'||n.as==='ans'){const v=value&&value(n.name),f=v&&v.k!=='other'&&v.k!=='refused'?factors(v,k,null):null;return f}return n.as==='word'&&(!value||isUnit(n.name))?[{u:unit(n.name,k)}]:null}case'pow':{const e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return/^-?\d$/.test(t)?factors(n.base,k*Number(t),value):null}case'prod':{const all=[];for(const f of n.x){const l=factors(f.v,f.op==='/'? -k:k,value);if(!l)return null;all.push(...l)}return n.side&&all.filter((f)=>f.n).length>1?null:all}case'sum':{const l=made(n,value).list;return l&&[{n:'1'},{n:'1'},...l.map((x)=>({u:{...x,p:x.p*k}}))]}case'call':{const l=n.args.map((x)=>made(x,value)),a=l[0],root=n.name==='sqrt'&&l.length===1;if(!a||!a.list||!(root?a.list.every((x)=>x.p%2===0):KEEP.test(n.name)&&l.every((x)=>x.list&&(same(x.list,a.list)||(!x.list.length&&n.name==='round')))))return null;return[{n:'1'},{n:'1'},...a.list.map((x)=>({u:{...x,p:root?(k*x.p)/2:k*x.p}}))]}default:return null;}}
 const KEEP=/^(?:round|floor|ceil|trunc|abs|min|max|average|mean|median|sum|total)$/;
 const same=(a,b)=>a.length===b.length&&a.every((x)=>b.some((y)=>y.b===x.b&&y.p===x.p));
@@ -1626,14 +1627,20 @@ return(of(1)||'1')+(down?'/'+(down.includes('*')?'('+down+')':down):'')};
 const HOUR=Math.log10(3600),RAYS=/^(?:Ci|Rd|rem|R|erg)$/,YEARS=/^(?:week|fortnight|month|a_[a-z]+|decade)$/,OLD=new Map(Object.entries({Ci:'?Bq',Rd:'?Bq',rem:'?Sv',cal:'?J',St:'mm^2/s',P:'mPa*s',Torr:'?Pa','mH₂O':'?Pa',erg:'?J',dyn:'?N'}));
 const TIME=/^(?:s|min|h|d|week|fortnight|month|a_[a-z]+)$/,FORCE=/^(?:N|kgf|gf|lbf|ozf|dyn|pdl)$/,LENGTH=/^(?:m|ft|in|yd)$/,POUND=/^(?:kgf|gf|lbf|ozf)$/;
 const litres=(v)=>(v<0?'mL':v<4?'L':'m^3');
-function answerUnit(n0,r,value){if(n0.k==='other'||n0.k==='refused'||r.k==='other'||r.k==='refused')return'';
-const rate=rateUnit(n0,r,value);
-if(rate)return rate;
+const isCash=(x)=>/^\p{Sc}$/u.test(x.b)||isCode(x.b);
+function cashUnit(T,A,mine){const q=T&&T.find(isCash),m=A.find(isCash);
+if(!T||!q||A.length===1||T.length>A.length||T.filter(isCash).length>1)return'';
+const by=m.b==='EUR'&&q.b!=='EUR'&&mine!=='EUR'?mine||q.u:m.u,want=T.map((x)=>(x===q?{...x,u:by,b:unit(by,1).b}:x));
+return want.every((x)=>A.some((y)=>y.b===x.b&&y.k===x.k&&y.p===x.p))?'':text(want)}
+function answerUnit(n0,r,value,mine=''){if(n0.k==='other'||n0.k==='refused'||r.k==='other'||r.k==='refused')return'';
 let n=n0;
 while(n.k==='define'||n.k==='where')n=n.x;
 const t=made(n,value),T=t.list,v=sizeOf(r),mixed=r.k==='sum',all=mixed?null:factors(r,1,null),A=all&&merged(all.flatMap((x)=>(x.u?[x.u]:[])));
+const cash=!!A&&A.some(isCash),rate=(cash&&cashUnit(T,A,mine))||rateUnit(n0,r,value);
+if(rate)return rate;
 if(mixed){const has=r.x.map((x)=>made(x.v,null).list),us=has.flatMap((l)=>l||[]);return T&&T.length===1&&T[0].b==='h'&&T[0].p===1&&us.some((x)=>x.b==='d')?'h':''}
-if(!A||A.some((x)=>/^(?:[A-Z]{3}|\p{Sc}|dB.*|bel)$/u.test(x.b)))return'';
+if(!A||A.some((x)=>/^(?:dB.*|bel)$/u.test(x.b)))return'';
+if(cash)return'';
 const a=A.length===1?A[0]:null;
 const big=a&&a.b==='m'&&a.p===3&&((a.k===-3&&v>=3)||a.k< -3||(a.k===0&&v<1))?v+3*a.k+3:null;
 const flow=A.length===2?[A.find((x)=>x.b==='m'&&x.p===3),A.find((x)=>x.b==='s'&&x.p===-1)]:[],perMin=flow[0]&&flow[1]&&(flow[1].k<0||flow[0].k<0)?v+3*flow[0].k+3-flow[1].k+Math.log10(60):null;

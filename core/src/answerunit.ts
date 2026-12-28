@@ -6,6 +6,7 @@
 import type { Refused, Tree, Unread } from './tree.ts';
 import { rateUnit } from './measures.ts';
 import { meaningOf } from './meaning.ts';
+import { isCode } from './unitcase.ts';
 type Read = Tree | Unread | Refused;
 export type Value = (name: string) => Read | null;
 /** One unit of an expression: as it is written, its power, the power of ten of its prefix, what is left without it. */
@@ -16,7 +17,7 @@ const STEPS: Readonly<Record<string, number>> = { p: -12, n: -9, 'μ': -6, u: -6
 const PLAIN = new Set('min mo ft pt pc cup cd kn mol mi mil nmi gal ha hp hr dB Pa pint cal_th pk tsp tbsp tr thm thou month minim mph mpg cfm gpm gph cmil'.split(' '));
 const WITH = /^(da|[pnμumcdhkMGTP]?)(m|g|s|A|K|mol|cd|L|l|J|W|V|N|Pa|Hz|C|F|Ω|S|T|Wb|H|B|bit|bps|bar|cal|eV|Wh|Ah|VA|t|Bq|Gy|Sv|Ci|Rd|R|rem|lm|lx|rad|kat|dyn|erg|St|P|Torr|ly|pc|gf|b|Mx|G|Oe|mH₂O|mH2O)$/;
 const LONG = /^(pico|nano|micro|milli|centi|kilo|mega|giga|tera|peta)?(meter|metre|gram|gramme|liter|litre|watt|joule|bar|bit|byte|calorie|second|pascal|newton|volt|ampere|amp|hertz)s?$/;
-const SHORT = new Map<string, string>(Object.entries({ meter: 'm', metre: 'm', gram: 'g', gramme: 'g', liter: 'L', litre: 'L', watt: 'W', joule: 'J', bar: 'bar', bit: 'bit', byte: 'B', calorie: 'cal', second: 's', pascal: 'Pa', newton: 'N', volt: 'V', ampere: 'A', amp: 'A', hertz: 'Hz',
+const SHORT = new Map<string, string>(Object.entries({ meter: 'm', metre: 'm', gram: 'g', gramme: 'g', liter: 'L', litre: 'L', watt: 'W', joule: 'J', bar: 'bar', bit: 'bit', byte: 'B', calorie: 'cal', second: 's', pascal: 'Pa', newton: 'N', volt: 'V', ampere: 'A', amp: 'A', hertz: 'Hz', dollar: '$', euro: 'EUR', yen: 'JPY', '€': 'EUR', '¥': 'JPY',
   cal_th: 'cal', l: 'L', sec: 's', minute: 'min', hour: 'h', hr: 'h', day: 'd', year: 'a_j', yr: 'a_j', 'Ω': 'Ω', ohm: 'Ω', deg: '°', degree: '°', foot: 'ft', feet: 'ft', inch: 'in', inches: 'in', yard: 'yd', mile: 'mi', pound: 'lb', ounce: 'oz', gallon: 'gal', hectare: 'ha', knot: 'kn', tonne: 't', mH2O: 'mH₂O' }));
 function unit(u: string, p: number): Unit {
   const s = u.replace(/µ/g, 'μ').replace(/Ω/g, 'Ω').replace(/ohm$/, 'Ω').replace(/cal_th$/, 'cal').replace(/mH2O$/, 'mH₂O'), of = (x: string): string => SHORT.get(x) || x;
@@ -29,7 +30,7 @@ function unit(u: string, p: number): Unit {
 }
 
 // (the engine's names of units, tsp_US, fl_oz, a_j, are values to meaning.ts, as are its constants; the Japanese ones and mmH₂O are not in its table)
-const isUnit = (u: string): boolean => meaningOf(u).is === 'unit' || /_(?:US|UK|t|j|g|unit)$|^(?:fl|liq|dry|s|l)_|^[坪反寸尺間里合升匁貫]$|^[cm]?mH₂O$/.test(u);
+const isUnit = (u: string): boolean => meaningOf(u).is === 'unit' || /_(?:US|UK|t|j|g|unit)$|^(?:fl|liq|dry|s|l)_|^[坪反寸尺間里合升匁貫]$|^[cm]?mH₂O$|^\p{Sc}$/u.test(u);
 /** What an expression is made of: its units (null: not known, or of several kinds), whether it is one amount alone, and whether its units stand together (5 N m × 3, not 5 N × 3 m). */
 interface Made { list: Unit[] | null; alone: boolean; together: boolean }
 type Factor = { n?: string; u?: Unit };
@@ -91,18 +92,28 @@ const TIME = /^(?:s|min|h|d|week|fortnight|month|a_[a-z]+)$/, FORCE = /^(?:N|kgf
 /** A volume of so many litres, as a power of ten: mL below one. */
 const litres = (v: number): string => (v < 0 ? 'mL' : v < 4 ? 'L' : 'm^3');
 
+const isCash = (x: Unit): boolean => /^\p{Sc}$/u.test(x.b) || isCode(x.b);
+/** An answer with money and something else, by the units that were typed: 25円/kWh was 38.9 €/GJ, $20 × 8 hours 90363860 s·¥. mine: the money of the region, which the engine turns an amount of money alone into. */
+function cashUnit(T: readonly Unit[] | null, A: readonly Unit[], mine: string): string {
+  const q = T && T.find(isCash), m = A.find(isCash)!;
+  if (!T || !q || A.length === 1 || T.length > A.length || T.filter(isCash).length > 1) return '';
+  const by = m.b === 'EUR' && q.b !== 'EUR' && mine !== 'EUR' ? mine || q.u : m.u, want = T.map((x) => (x === q ? { ...x, u: by, b: unit(by, 1).b } : x));
+  return want.every((x) => A.some((y) => y.b === x.b && y.k === x.k && y.p === x.p)) ? '' : text(want);
+}
+
 /** The unit to ask for, as after "to" (cm^3, ?Bq: with the prefix that suits); '' when the answer is well as it is. n0: what was typed; r: the answer; value: of ans and of a name of the user's. */
-export function answerUnit(n0: Read, r: Read, value: Value): string {
+export function answerUnit(n0: Read, r: Read, value: Value, mine = ''): string {
   if (n0.k === 'other' || n0.k === 'refused' || r.k === 'other' || r.k === 'refused') return '';
-  const rate = rateUnit(n0, r, value); if (rate) return rate;
   let n: Tree = n0;
   while (n.k === 'define' || n.k === 'where') n = n.x;
   const t = made(n, value), T = t.list, v = sizeOf(r), mixed = r.k === 'sum', all = mixed ? null : factors(r, 1, null), A = all && merged(all.flatMap((x) => (x.u ? [x.u] : [])));
+  const cash = !!A && A.some(isCash), rate = (cash && cashUnit(T, A, mine)) || rateUnit(n0, r, value); if (rate) return rate;
   if (mixed) { // (1 h + 30 min, 6 ft + 2 in; but 8 h × 5 is 40 h, and 5 hands are no feet and hands)
     const has = r.x.map((x) => made(x.v, null).list), us = has.flatMap((l) => l || []);
     return T && T.length === 1 && T[0]!.b === 'h' && T[0]!.p === 1 && us.some((x) => x.b === 'd') ? 'h' : '';
   }
-  if (!A || A.some((x) => /^(?:[A-Z]{3}|\p{Sc}|dB.*|bel)$/u.test(x.b))) return '';
+  if (!A || A.some((x) => /^(?:dB.*|bel)$/u.test(x.b))) return '';
+  if (cash) return '';
   const a = A.length === 1 ? A[0]! : null;
   // (a volume in mm³, or in m³ of a unit that is none: 2 cup + 1 tbsp, 5 gal; a flow in mm³/μs: 5 cfm)
   const big = a && a.b === 'm' && a.p === 3 && ((a.k === -3 && v >= 3) || a.k < -3 || (a.k === 0 && v < 1)) ? v + 3 * a.k + 3 : null;
