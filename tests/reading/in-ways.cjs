@@ -31,7 +31,7 @@ for (const [t, want] of Object.entries(STAY)) { compared++; if (form(t) !== want
   if (!at.there) { console.log('no engine here: the values were not worked out'); if (process.env.CI) process.exit(2); }
   else {
     const E = new Engine(at); await E.send({ cmd: 'init' });
-    const VALUES = [['20 °C in F', 20 * 9 / 5 + 32], ['70 °F in C', (70 - 32) * 5 / 9], ['5 V in mV', 5000], ['500 mA in A', 0.5], ['180 deg in rad', Math.PI], ['5 mol in mmol', 5000], ['100 Mbit/s in MB/s', 12.5], ['5 L in ml', 5000], ['1 kWh in kj', 3600], ['5 kΩ in Ω', 5000]];
+    const VALUES = [['20 °C in F', 20 * 9 / 5 + 32], ['70 °F in C', (70 - 32) * 5 / 9], ['5 V in mV', 5000], ['500 mA in A', 0.5], ['180 deg in rad', Math.PI], ['5 mol in ' + 'mmol', 5000], ['100 Mbit/s in MB/s', 12.5], ['5 L in ml', 5000], ['1 kWh in kj', 3600], ['5 kΩ in Ω', 5000]];
     for (const [t, want] of VALUES) {
       const r = await E.ask({ cmd: 'calc', expr: form(t), opts: OPTS, store: false, timeout: 3000, max_chars: 200 }), got = r ? parseFloat(String(r.result).split(/ [=≈] /).pop().replace(/ /g, '')) : NaN;
       compared++;

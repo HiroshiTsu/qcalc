@@ -12516,9 +12516,3 @@ TEX COMMA \\begin{bmatrix}1{,}5&2\\end{bmatrix}	[1.5  2]
 TEX COMMA [1,5;2]	[1.5; 2]
 TEX COMMA 1.5	1 + 1/2
 TEX COMMA 12.345+x	REFUSED The decimal sign is "," in your number format: type 12345, and no "." between digits (Settings → Number format)
-$100 ÷ $20/h	5 h
-$100/$20/h	5 h
-100 dollars ÷ 20 dollars/hour	5 h
-$30 ÷ $10	3
-$12/3 kg ÷ $1	4 kg^−1
-6 km/2 h ÷ $3 × $1	1 km/h

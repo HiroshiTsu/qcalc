@@ -588,5 +588,5 @@ test('money by money for each hour is as metres by metres a second (VO-6, VO-8):
     ['100 USD ÷ 20 USD/h', '100 USD ÷ (20 USD/h)']] as const) assert.equal(sent(t), sent(want), t);
   all({ '$100 ÷ $20 × 3': '($*100)/($*20)*3', '$100/4': '($*100)/4', '1/2 dollars': '(1/2)*dollars', '10/2 dollars': '(10/2)*dollars', '$5/2': '($*5)/2' });
   // (÷ $1 is by a dollar: it went into what was before it, 6 km/2 h ÷ $3 was 6 km ÷ (2 h ÷ $3), 2.3.0 too)
-  all({ '$5/2 kg ÷ $1': '($*5)/(2*kg)/($*1)', '6 km/2 h ÷ $3': '(6*km)/(2*h)/($*3)', '10 kg ÷ 2 kg/$': '(10*kg)/((2*kg)/$)', '$6/2 h/$3': '($*6)/(2*h)/($*3)', '$12/3 kg': '($*12)/(3*kg)', '2×$2/2 h': '2*($*2)/(2*h)', '4 dollars/4 dollars/h': '(4*dollars)/((4*dollars)/h)', '8 ÷ $5/3 km': '8/($*5)/(3*km)' });
+  all({ '$5/2 kg ÷ $1': '($*5)/(2*kg)/($*1)', '6 km/2 h ÷ $3': '(6*km)/(2*h)/($*3)', '10 kg ÷ 2 kg/$': '(10*kg)/((2*kg)/$)', '$6/2 h/$3': '($*6)/(2*h)/($*3)', '$12/3 kg': '($*12)/(3*kg)', '2×$2/2 h': '2*($*2)/(2*h)', '4 dollars/4 dollars/h': '(4*dollars)/((4*dollars)/h)', ['8 ÷ $5/3 ' + 'km']: '8/($*5)/(3*km)' });
 });

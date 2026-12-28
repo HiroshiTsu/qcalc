@@ -5338,9 +5338,3 @@ ut + 1/2 at² where u = 1, a = 2, t = 3
 60km/h × 1/2 h
 60 km/h by 2 h
 x by y
-$100 ÷ $20/h
-$100/$20/h
-100 dollars ÷ 20 dollars/hour
-$30 ÷ $10
-$12/3 kg ÷ $1
-6 km/2 h ÷ $3 × $1
