@@ -1,6 +1,14 @@
 // Indonesian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "Ketik hitungan seperti cara Anda mengucapkannya: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "Rp 100000 dibagi 4 orang",
+    "t.answers-per-unit-keep-the.327110": "Hasil per satuan tetap memakai satuan yang Anda ketik: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "Jika ekspresi tidak punya nilai real, QCalc menjelaskan alasannya dan menyarankan apa yang perlu diketik: root(−16; 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "Diperbaiki: 12 $ ÷ 3 kg kini 4 $/kg; sebelumnya dikalikan dengan kg. Hasil di riwayat tidak berubah",
+    "t.also-new-in-2-3-1.2946db": "Juga baru di 2.3.1",
+    "t.1-column.47eb8c": "1 kolom: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} saja bukan nilai. Tulis apa yang diturunkan: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -2166,7 +2174,7 @@
     "t.units-that-do-not-match-are.b09dbb": "Satuan yang tidak cocok dijumlahkan ({0} dan {1}): hasilnya bukan satu besaran",
     "t.not-put-in-the-decimal-sign.290f98": "Tidak dimasukkan: tanda desimal adalah “,” pada {0} dan “.” pada {1}. Samakan dulu penulisan angkanya",
     "t.these-numbers-can-be-read-in.eedcfe": "Angka ini dapat dibaca lebih dari satu cara. Mana yang benar?",
-    "t.columns.c53a13": "Kolom: {0} · {1}",
+    "t.columns.c53a13": "{0} kolom: {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "“{0}” dibaca sebagai tanda desimal",
     "t.absorbed-dose.136e5e": "dosis serap",
     "t.equivalent-dose.eb3880": "dosis ekuivalen",
@@ -5130,7 +5138,7 @@
     UK_bu: 'Bushel imperial', fl_oz: 'Ons cairan AS', gi: 'Gill AS', liq_pt: 'Pint cairan AS', liq_qt: 'Quart cairan AS', dry_pt: 'Pint kering AS',
     dry_qt: 'Quart kering AS', pk: 'Peck AS', bu: 'Bushel AS', bbl: 'Barel (minyak)', acre_ft: 'Acre-kaki', US_teaspoon: 'Sendok teh AS', US_tablespoon: 'Sendok makan AS',
     cup_US: 'Cangkir AS', '合': 'Gō (合, Jepang)', '升': 'Shō (升, Jepang)', decare: 'Dekar', rood: 'Rood (seperempat acre)', sqin: 'Inci persegi', sqmi: 'Mil persegi',
-    '坪': 'Tsubo (坪, Jepang)', '反': 'Tan (反, Jepang)', oR: 'Derajat Rankine', nautical_mile_p_h: 'Mil laut per jam', min_p_km: 'Menit per kilometer',
+    '坪': 'Tsubo (坪, Jepang)', '反': 'Tan (反, Jepang)', oR: 'Derajat Rankine', mpg: 'Mil per galon', nautical_mile_p_h: 'Mil laut per jam', min_p_km: 'Menit per kilometer',
     min_p_mile: 'Menit per mil', fortnight: 'Dua minggu (14 hari)', Hz: 'Hertz' },
   functions: {
     montecarlo: 'Integrasi numerik (Monte Carlo)', mod: 'Modulo',
@@ -5335,6 +5343,7 @@
     "Ratio": "Rasio",
     "Frequency": "Frekuensi",
     "Fuel Consumption": "Konsumsi bahan bakar",
+    "Fuel Economy": "Konsumsi bahan bakar",
     "Mechanics": "Mekanika",
     "Thermodynamics": "Termodinamika",
     "Algebra": "Aljabar",

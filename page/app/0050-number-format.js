@@ -105,6 +105,8 @@
     return out;
   }
   const isDigit = (c) => c >= '0' && c <= '9';
+  // a point between digits whose reading is not certain where the decimal sign is a comma: 1.500, 1.5; not 1.234,50 nor 1.500.000 (the texts in quotes left out: 5' … 2' are feet)
+  function dotInComma(t) { const r = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(t, '')) : ''; return /\d\.\d/.test(r) ? r : ''; }
   // typed (with a decimal comma) → the engine's form
   // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
   // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
@@ -229,7 +231,7 @@
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[([^[\]]*)\]/g, rowsOf);
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const D = dec === ',' ? ',' : '\\.', num = '(?:\\d+' + (group === '.' ? '(?:\\.\\d{3})*' : '') + '(?:' + D + '\\d+)*|' + D + '\\d+)';
-    for (const m of t.matchAll(new RegExp('(?<![\\p{L}\\p{N}_])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
+    for (const m of t.matchAll(new RegExp('(?<![\\p{N}_]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])(?<!\\d' + D + ')' + num + '(?: +' + num + ')+', 'gu'))) {
       const g = m[0].split(/ +/), at = m.index || 0; // num-ok: index
       if (groupedRun(g, 0, dec, gd) === g.length) continue;
       const fr = g.length === 2 && /^\d+ \d+$/.test(m[0]) ? /^ *\/ *\d+/.exec(t.slice(at + m[0].length)) : null; // ("2 3/4": a mixed number as it is often written)
@@ -269,9 +271,9 @@
   function formatProblem(raw, sent) {
     if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // regex-ok: digits and a point only, in the engine's form (a plain number, ans at the start: nothing to look for)
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
-    if (given) return barsProblem(given) || treeProblem(given, true);
-    const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
-    if (commaMode && /\d\.\d/.test(r0)) {
+    if (given) return barsProblem(given) || treeProblem(given, true, raw);
+    const r0 = dotInComma(raw);
+    if (r0) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
       // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) each run of digits, points and commas read once (match with g), the
       // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000

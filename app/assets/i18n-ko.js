@@ -1,6 +1,14 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "말하듯이 써서 계산할 수 있습니다: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "시급 10000원 곱하기 8시간",
+    "t.answers-per-unit-keep-the.327110": "단위당 답이 입력한 단위 그대로 나옵니다: 6 L/100 km × 1.2 = 7.2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "실수 값이 없는 식은 이유와 대신 입력할 식을 알려 줍니다: root(−16, 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "답을 바로잡았습니다: 12 $ ÷ 3 kg은 이제 4 $/kg입니다(이전에는 kg을 곱했습니다). 기록에 있는 답은 그대로입니다",
+    "t.also-new-in-2-3-1.2946db": "2.3.1의 새 기능도",
+    "t.1-column.47eb8c": "1열: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0}만으로는 계산할 수 없습니다. 미분할 식을 함께 쓰세요: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -5137,7 +5145,7 @@
     cl_c: '센티리터', cuin: '세제곱인치', km_p_l: '리터당 킬로미터', UK_fl_oz: '영국 액량 온스', UK_gi: '영국 질', UK_pt: '영국 파인트', UK_qt: '영국 쿼트', UK_gal: '영국 갤런', UK_bu: '영국 부셸',
     fl_oz: '미국 액량 온스', gi: '미국 질', liq_pt: '미국 액량 파인트', liq_qt: '미국 액량 쿼트', dry_pt: '미국 건량 파인트', dry_qt: '미국 건량 쿼트', pk: '미국 펙', bu: '미국 부셸', bbl: '배럴(석유)', acre_ft: '에이커풋',
     US_teaspoon: '미국 작은술', US_tablespoon: '미국 큰술', cup_US: '미국 컵', '合': '홉(合, 일본)', '升': '되(升, 일본)', decare: '데카르', rood: '루드(1/4에이커)', sqin: '제곱인치', sqmi: '제곱마일',
-    '坪': '평(坪, 일본)', '反': '단(反, 일본)', oR: '랭킨도', nautical_mile_p_h: '시간당 해리', min_p_km: '킬로미터당 분', min_p_mile: '마일당 분', fortnight: '2주(14일)', Hz: '헤르츠' },
+    '坪': '평(坪, 일본)', '反': '단(反, 일본)', oR: '랭킨도', mpg: '갤런당 마일', nautical_mile_p_h: '시간당 해리', min_p_km: '킬로미터당 분', min_p_mile: '마일당 분', fortnight: '2주(14일)', Hz: '헤르츠' },
   functions: {
     montecarlo: '수치적분(몬테카를로)', mod: '모듈로(mod)',
     slice: '벡터의 일부 꺼내기', combine: '벡터 잇기', matrix2vector: '행렬을 벡터로 변환', replacePart: '행렬의 일부 바꾸기', elements: '원소의 개수', flip: '순서 뒤집기', circshift: '순환 이동', intersect: '교집합',
@@ -5292,6 +5300,7 @@
     "Ratio": "비율",
     "Frequency": "진동수",
     "Fuel Consumption": "연비",
+    "Fuel Economy": "연비",
     "Mechanics": "역학",
     "Thermodynamics": "열역학",
     "Algebra": "대수",

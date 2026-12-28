@@ -1,5 +1,5 @@
 #!/bin/bash
-# QCalc 2.3.1（60）の署名。弘さんの Fedora の PC、フォルダ ~/QCalc で使います。
+# QCalc 2.3.1（64）の署名。弘さんの Fedora の PC、フォルダ ~/QCalc で使います。
 #
 #   今すぐできる確認：  bash ~/QCalc/sign-2.3.1.sh check
 #   当日の署名：        bash ~/QCalc/sign-2.3.1.sh <お知らせする 64 文字の番号>
@@ -8,8 +8,8 @@
 set -uo pipefail
 cd "$HOME/QCalc" || { echo "✗ フォルダ ~/QCalc がありません"; exit 1; }
 
-IN=QCalc-2.3.1-60-billing-unsigned.aab
-OUT=QCalc-2.3.1-60-billing.aab
+IN=QCalc-2.3.1-64-billing-unsigned.aab
+OUT=QCalc-2.3.1-64-billing.aab
 KEY=qcalc-upload.jks
 PASS=qcalc-upload.pass
 CERT=70:CD:7D:F9:7E:F5:81:C0:8C:62:2F:8A:59:24:72:F0:67:BE:9A:6E:C8:7A:7A:20:12:F7:06:FE:88:AF:74:44
@@ -36,7 +36,7 @@ WANT=$(printf '%s' "${1:-}" | tr 'A-F' 'a-f')
 [[ "$WANT" =~ ^[0-9a-f]{64}$ ]] || bad "お知らせする 64 文字の番号を、コマンドの後ろに付けてください"
 # （ダウンロードを 2 回すると、名前に (1) が付きます。番号が合う物を使います）
 FOUND=; ANY=
-for f in "$IN" "$(xdg-user-dir DOWNLOAD 2> /dev/null)"/QCalc-2.3.1-60-billing-unsigned*.aab "$HOME"/Downloads/QCalc-2.3.1-60-billing-unsigned*.aab "$HOME"/ダウンロード/QCalc-2.3.1-60-billing-unsigned*.aab; do
+for f in "$IN" "$(xdg-user-dir DOWNLOAD 2> /dev/null)"/QCalc-2.3.1-64-billing-unsigned*.aab "$HOME"/Downloads/QCalc-2.3.1-64-billing-unsigned*.aab "$HOME"/ダウンロード/QCalc-2.3.1-64-billing-unsigned*.aab; do
   [ -f "$f" ] || continue
   ANY=1
   if [ "$(sha256sum "$f" | cut -c1-64)" = "$WANT" ]; then FOUND=$f; break; fi

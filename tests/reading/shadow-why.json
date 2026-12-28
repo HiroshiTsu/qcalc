@@ -1,4 +1,5 @@
 [
+  {"form": "^10 J ÷ 2 N·m$|^\\$100 ÷ \\$20/h$", "right": "new", "why": "WR-2, VO-6 (2.3.2): the number after ÷ has all of its unit: 10 J ÷ (2 N·m) is 5, $100 ÷ ($20/h) is 5 h; the manual says so"},
   {"form": "^2?x[123]$", "right": "new", "why": "2.3.1 (the reviewer's gate of words): x2 may be x^2 or x × 2, and is asked; x1 is no name that was given. The old way took them for products"},
   {"form": "^5 choose 2$|^5 m to apples$", "right": "new", "why": "5 choose 2 is 5 nCr 2 = 10 (D-195); D-184, D-185: a word that is not known is said; the old way multiplied its letters"},
   {"form": "^(?:nnCr|nsum)\\(", "right": "new", "why": "D-184: a letter run on before a function of several values is said, not guessed at"},

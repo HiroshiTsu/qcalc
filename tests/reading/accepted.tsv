@@ -11482,6 +11482,39 @@ sin 5°30	sin((11/360) × π) ≈ 0.095845752520223989589
 2 m x 3 m	6 m²
 0.5 M to m	REFUSED 0.5 M to m can be read in two ways: type 0.5 M km to m or 0.5 M m
 A rem 123	rem(1 A, 123)
+2 h 30' 15"	2 h + 30 min + 15 s
+5°30'20	5.5055555555555555556°
+30 C° to °F	86 °F
+90 m to s	5400 s
+20 C to K	293.15 K
+5 km in %	500% km
+$5B ÷ $1000	5000000
+500 °R to K	277.77777777777777778 K
+5 m 30 s	REFUSED 5 m 30 s can be read in two ways: type 5 min 30 s or 5 m × 30 s
+3 h 20 m	3 h + 20 min
+3 d 20 m	REFUSED 3 d 20 m can be read in two ways: type 3 d 20 min or 3 d × 20 m
+500 mA in A	0.5 A
+100 Mbit/s in MB/s	12.5 MB/s
+180 deg in rad	3.1415926535897932385 rad
+2 rad in °	114.59155902616464175°
+20 °C in f	68 °F
+5 L in oz	169.07011350921498584 fl_oz
+5 mol in mmol	5000 mmol
+5 kg in cm	1.27 g·m²
+4 kΩ in Ω	4000 Ω
+5 m to apples	REFUSED “apples” is not a known unit or name. Check the spelling
+3 of 5% of 200	REFUSED “of” is not a known unit or name. Check the spelling
+5 ft 6 in + 2 in in cm	172.72 cm
+[1…3]	[1  2  3]
+5 choose 2 × 3	30
+half a million	500000
+2 million and a half	2500000
+fifty dozen	600
+two and three quarters	11/4 = 2.75
+the sum of 3, 4 and 5	12
+fifteen hundred	1500
+a million and a half	1500000
+2 million and 5	2000005
 12 m ÷ 2 m ÷ 4	3/2 = 1 + 1/2 = 1.5
 10 L ÷ ½ L/min	20 min
 10 L ÷ 1½ L/min	6 min + 40 s
@@ -11556,44 +11589,11 @@ x/5 s where x = 2½ m	500 mm/s
 5 M a mol/L	5 mol/L
 x½	x / 2
 2x½ + 1	x + 1
-500 °R to K	277.77777777777777778 K
 cos²(x)½	cos(x)² / 2
 log(8, 2)½	3/2 = 1 + 1/2 = 1.5
 5 Kg to Lbs	11 lb + 0.36980974790206457838 oz
 (2)½	1
 gcd 12 + 6, 18	18
-2 h 30' 15"	2 h + 30 min + 15 s
-5°30'20	5.5055555555555555556°
-30 C° to °F	86 °F
-90 m to s	5400 s
-20 C to K	293.15 K
-5 km in %	500% km
-$5B ÷ $1000	5000000
-5 m 30 s	REFUSED 5 m 30 s can be read in two ways: type 5 min 30 s or 5 m × 30 s
-3 h 20 m	3 h + 20 min
-3 d 20 m	REFUSED 3 d 20 m can be read in two ways: type 3 d 20 min or 3 d × 20 m
-500 mA in A	0.5 A
-100 Mbit/s in MB/s	12.5 MB/s
-180 deg in rad	3.1415926535897932385 rad
-2 rad in °	114.59155902616464175°
-20 °C in f	68 °F
-5 L in oz	169.07011350921498584 fl_oz
-5 mol in mmol	5000 mmol
-5 kg in cm	1.27 g·m²
-4 kΩ in Ω	4000 Ω
-5 m to apples	REFUSED “apples” is not a known unit or name. Check the spelling
-3 of 5% of 200	REFUSED “of” is not a known unit or name. Check the spelling
-5 ft 6 in + 2 in in cm	172.72 cm
-[1…3]	[1  2  3]
-5 choose 2 × 3	30
-half a million	500000
-2 million and a half	2500000
-fifty dozen	600
-two and three quarters	11/4 = 2.75
-the sum of 3, 4 and 5	12
-fifteen hundred	1500
-a million and a half	1500000
-2 million and 5	2000005
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

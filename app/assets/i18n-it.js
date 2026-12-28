@@ -1,6 +1,14 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
+    "t.type-a-calculation-the-way.ddea3f": "Scrivi i calcoli come li diresti: {0}",
+    "t.8-hours-at-15-an-hour.abc075": "8 ore a 15 euro l’ora",
+    "t.answers-per-unit-keep-the.327110": "I risultati per unità mantengono le unità che hai scritto: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
+    "t.when-an-expression-has-no.6f9802": "Se un’espressione non ha un valore reale, QCalc spiega perché e suggerisce che cosa scrivere: root(−16; 4)",
+    "t.corrected-12-3-kg-is-now-4.c4fb60": "Corretto: 12 $ ÷ 3 kg ora dà 4 $/kg; prima si moltiplicava per i kg. I risultati nella cronologia restano come sono",
+    "t.also-new-in-2-3-1.2946db": "Novità anche nella 2.3.1",
+    "t.1-column.47eb8c": "1 colonna: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} da solo non è un valore. Scrivi ciò che va derivato: d/dx (x^2)",
     // 2.3.1 feature/currencies-231: the screen where a currency or a unit is chosen
@@ -328,7 +336,7 @@
     "t.put-into-the-field.341099": "Inserire {0} nel campo",
     "t.less.526cb7": "Meno",
     "t.more-about-it.615e06": "Maggiori informazioni",
-    "t.pseudo-language-trace-fe.5cab70": "Traccia dello pseudolinguaggio (FE)",
+    "t.pseudo-language-trace-fe.5cab70": "Traccia pseudolinguaggio (FE)",
     "t.two-player-games-non-zero.139c48": "Giochi a due giocatori (somma non zero)",
     "t.many-lines-at-once-in-the.e33c55": "Molte righe insieme nei calcoli pratici",
     "t.overflow.10e805": "overflow",
@@ -2171,7 +2179,7 @@
     "t.units-that-do-not-match-are.b09dbb": "Vengono sommate unità che non corrispondono ({0} e {1}): il risultato non è una sola grandezza",
     "t.not-put-in-the-decimal-sign.290f98": "Non inserito: il separatore decimale è «,» in {0} e «.» in {1}. Scrivi prima i numeri in un solo modo",
     "t.these-numbers-can-be-read-in.eedcfe": "Questi numeri si possono leggere in più modi. Qual è quello giusto?",
-    "t.columns.c53a13": "Colonne: {0} · {1}",
+    "t.columns.c53a13": "{0} colonne: {1}",
     "t.was-read-as-the-decimal-sign.9fc0ee": "«{0}» è stato letto come separatore decimale",
     "t.absorbed-dose.136e5e": "dose assorbita",
     "t.equivalent-dose.eb3880": "dose equivalente",
@@ -5137,7 +5145,7 @@
     gi: 'Gill (USA)', liq_pt: 'Pinta per liquidi (USA)', liq_qt: 'Quarto per liquidi (USA)', dry_pt: 'Pinta per aridi (USA)', dry_qt: 'Quarto per aridi (USA)',
     pk: 'Peck (USA)', bu: 'Bushel (USA)', bbl: 'Barile (petrolio)', acre_ft: 'Acro-piede', US_teaspoon: 'Cucchiaino (USA)', US_tablespoon: 'Cucchiaio (USA)',
     cup_US: 'Tazza (USA)', '合': 'Gō (合, Giappone)', '升': 'Shō (升, Giappone)', decare: 'Decara', rood: 'Rood (quarto di acro)', sqin: 'Pollice quadrato',
-    sqmi: 'Miglio quadrato', '坪': 'Tsubo (坪, Giappone)', '反': 'Tan (反, Giappone)', oR: 'Grado Rankine', nautical_mile_p_h: 'Miglio nautico all’ora',
+    sqmi: 'Miglio quadrato', '坪': 'Tsubo (坪, Giappone)', '反': 'Tan (反, Giappone)', oR: 'Grado Rankine', mpg: 'Miglio per gallone', nautical_mile_p_h: 'Miglio nautico all’ora',
     min_p_km: 'Minuti al chilometro', min_p_mile: 'Minuti al miglio', fortnight: 'Quindicina (14 giorni)', Hz: 'Hertz' },
   functions: {
     montecarlo: 'Integrazione numerica (Monte Carlo)', mod: 'Modulo',
@@ -5354,6 +5362,7 @@
     "Ratio": "Rapporto",
     "Frequency": "Frequenza",
     "Fuel Consumption": "Consumo di carburante",
+    "Fuel Economy": "Consumo di carburante",
     "Mechanics": "Meccanica",
     "Thermodynamics": "Termodinamica",
     "Algebra": "Algebra",

@@ -338,7 +338,7 @@ input, select, textarea { font: inherit; color: inherit; }
   user-select: text;
   caret-color: var(--accent);
 }
-#expr::placeholder { color: var(--muted); opacity: 1; font-size: min(1em, 7.2vw); /* ((2.2.1, UI-09) "Escribe una expresión" whole at 320 px, text 200 %) */ } /* (1.12.0: readable, was .6; 1.16.2 R5: .85 left 4.2:1 on white, now 5.7:1) */
+#expr::placeholder { color: var(--muted); opacity: 1; font-size: min(1em, 6.6vw); /* ((2.2.1, UI-09) "Escribe una expresión" whole at 320 px, text 200 %) */ } /* (1.12.0: readable, was .6; 1.16.2 R5: .85 left 4.2:1 on white, now 5.7:1) */
 /* 1.12.0 (F, 要判断 39): the empty field keeps one line (the hint cut with …): with large text on a small screen the
    hint took two lines ("Ausdruck eingeben" at 320 px and 200 %), and the history lost a line for it */
 #expr:placeholder-shown { white-space: nowrap; overflow: hidden; }
@@ -474,7 +474,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .keypad.kb-compact .pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(45px, auto); }
 .keypad.kb-compact .ptab { padding: 0 4px; min-width: 0; }
 .tb-toggle { flex-basis: 44px; }
-html.big-keys #expr::placeholder { font-size: .8em; }
+html.big-keys #expr::placeholder { font-size: min(.8em, 6.6vw); } /* ((2.3.2, SC-8) whole at 360 px with the text at 200 % too: "Saisissez une expressi") */
 .grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -4034,6 +4034,7 @@ html.km-conv #history { flex-shrink: 9999; } /* (the history first, as before) *
 .cur-btn .cur-name[hidden] { display: none; }
 @media (max-width: 379px) { .cp-row .cur-btn { padding: 0 16px 0 5px; gap: 4px; } .cp-row .cur-btn::after { right: 5px; border-width: 4px; border-bottom: 0; } .cp-row .cur-btn .cur-name { font-size: 12px; } .cp-row .cur-flag { font-size: 16px; } }
 .cp-row .cur-btn { flex: 0 1 auto; width: 54%; }
+.cp-row .cur-btn .cur-name { overflow-wrap: normal; } /* ((2.3.2, SC-6) "Europea/n Euro": a word that does not fit is not broken; the code stays, 0470) */
 .conv-row .cur-btn { flex: 1 1 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 15px; }
 @media (min-width: 600px) { .conv-row .cur-btn { flex: 1 1 45%; } }
 .cur-flag { flex: 0 0 auto; min-width: 1.4em; font-size: 20px; line-height: 1; text-align: center; }

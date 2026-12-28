@@ -8,20 +8,20 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11857 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39270 | 19 | 0580-boot.js | — |
+| escRe | 11867 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39294 | 19 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8139 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8360 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8392 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8549 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39039 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8149 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8370 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8402 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8559 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39063 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（226）
+## core の関数でページが呼ばないもの（227）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -32,6 +32,7 @@
 | QalcCore.names.isTypedName | core の中で 2 回 | ある |
 | QalcCore.names.formulaWords | — | ある |
 | QalcCore.names.wordNamed | core の中で 2 回 | ある |
+| QalcCore.lex.fractionAt | core の中で 2 回 | ない |
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
 | QalcCore.lex.putName | — | ある |
 | QalcCore.lex.GIAC_APART | core の中で 1 回 | ある |

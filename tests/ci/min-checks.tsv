@@ -560,6 +560,7 @@ tests/ui/test-samples230.js	1
 tests/ui/test-savedwhat231.js	1
 tests/ui/test-scales231.js	34
 tests/ui/test-schoolnames.js	1
+tests/ui/test-screens232.js	4
 tests/ui/test-selunits232.js	1
 tests/ui/test-sets200.js	9
 tests/ui/test-shadow3d230.js	1
@@ -665,3 +666,4 @@ tests/ui/test-ways232.js	7
 tests/ui/test-wordsfile232.js	1
 tests/ui/test-wordslang231.js	1
 tests/ui/test-wordssaid221.js	1
+tests/ui/test-dotwords231.js	21
