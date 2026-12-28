@@ -1811,6 +1811,8 @@ export function meantTo(left: string, right: string): boolean {
   // (Mbit, Ω and ° have no measure of their own in measures.ts)
   const of = (n: Tree, u: string): string | null => measureOf(n) || (/^[kMGTP]?i?bits?$/.test(u.split('/')[0]!) ? (u.includes('/') ? 'D T-1' : 'D') : null);
   if (!l) return false;
+  // (ans in km, #1 in EUR: the answer before has its unit; it was ans × an inch × km, RF-2)
+  if (/^(?:ans|#\d+|\((?:ans|#\d+)\))$/.test(left.trim())) return !own('ans') && !own(w) && (cash(w) || (!!r && isUnits(r)));
   const m = of(l, a ? a[0] : ''), known = (u: string): boolean => isUnit(u.replace(/[23²³]$/, '')) || /^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
   if (m && r && isUnits(r) && measureOf(r) === m) return true;
   if (/^l\/100 ?km$/i.test(w) || (w === 'mpg' && /l\/100 ?km$/i.test(left.trim()))) return m === 'L-2' || m === 'L2'; // (30 mpg in L/100km)
