@@ -37,6 +37,8 @@ function each(amount: string, price: string, read: Read): string {
 /** X with something taken off or put on: X is read alone first. */
 // (half of 4 plus √(16), double 5 plus 3, 10 + 1000円から2割引: of all of it, or of the value beside the word? half of 10 plus 5 is 10, spoken.ts: a sum is asked for in brackets, DW-3)
 const summed = (v: string): boolean => { for (let was = ''; was !== v; ) { was = v; v = v.replace(/\([^()]*\)|\[[^\[\]]*\]/g, 'n'); } return /[^\s(,^×÷*\/=E+−-] ?(?:[+−-]|(?:plus|minus)(?!\p{L}))/u.test(v); };
+// (cube root of 10 - 2 was ∛8, and cube root of 8 + 1 is 3: of more than one value it is not read)
+const several = (v: string): boolean => { let t = v; for (let was = ''; was !== t; ) { was = t; t = t.replace(/\([^()]*\)/g, 'n'); } return summed(v) || / (?:[×÷*/]|times|over|divided|multiplied) /i.test(t); };
 const change = (x: string, sign: string, by: string, read: Read): string => {
   const v = read(x), n = v ? tree(v) : null, to = n && n.k === 'to' ? n : null, part = to ? v.slice(to.x.a, to.x.b) : v, a = to && /°/.test(typedText(to.x)) && !/°/.test(part) ? typedText(to.x) : part; // (half of 3/4 cup in ml, twice 5 ft in cm: the half of it, in ml)
   return !n || summed(a) ? '' : to ? '((' + a + ') ' + sign + ' ' + by + ') to ' + to.to : '(' + v + ') ' + sign + ' ' + by;
@@ -175,7 +177,7 @@ const LEADS = new RegExp('^(?:(?:twice|double|half of|(?:an? |un )?' + PCT + ' '
 /** Such a saying is of the first term after it (DF-3), as in the other languages (la mitad de 10 - 3 is 2): twice 3 + 1 was (3 + 1) × 2 = 8, half of 10 - 3 was 3.5. One that comes after them is of all: $80 + $20 split 4 ways. */
 function byTerms(t: string, read: Read, names: readonly string[]): string {
   const [term, sign] = terms(t);
-  if (!sign.length || !term.some((x) => LEADS.test(x))) return '';
+  if (!sign.length || !term.some((x) => LEADS.test(x)) || term.some((x, i) => i && summed(x))) return ''; // (5 − half of 16+6: its + has no spaces)
   const out = term.map((x, i) => { const e = (LEADS.test(x) && phraseExpr(x, read, names)) || read(x) || phraseExpr(x, read, names); return i && /[+−-]/.test(e) ? '(' + e + ')' : e; }); // (5 + 20% off 100: the per cent is of the 100)
   return out.every((x) => x) ? out.map((x, i) => x + (sign[i] ? (/[-−m]/i.test(sign[i]!) ? ' − ' : ' + ') : '')).join('') : '';
 }
@@ -258,7 +260,8 @@ const RULES: readonly Rule[] = [
 const V = '(.+?)', PC = '(?:percent(?:age)?|per cent|%|prozent|porcentaje|tanto por ciento|por ciento|pourcentage|pour ?cent|percentuale|por ?centagem|percentagem|por cento|persen(?:tase)?)', PCJ = '何 ?(?:%|パーセント)', PCK = '몇 ?(?:%|퍼센트|프로)';
 /** A saying whose values are read alone, put in the places A and B of out. */
 const say = (s: string, out: string): Rule => rule(s, (m, read) => {
-  const v = m.slice(1).filter((x) => x !== undefined).map((x) => { const e = read(amounts(x)) || alone(x); return e && !/ to |[=<>]/.test(e) && !e.includes(UNREAD) ? (/^[\d.]+$/.test(e) ? e : '(' + e + ')') : ''; });
+  const single = !/B/.test(out) || /^root/.test(out); // (factorial of 3 + 1 was 4! and factorial de 3 + 1 is 3! + 1: what is of one value is read of one)
+  const v = m.slice(1).filter((x) => x !== undefined).map((x) => { const e = read(amounts(x)) || alone(x); return e && !/ to |[=<>]/.test(e) && !e.includes(UNREAD) && !(single && several(e)) ? (/^[\d.]+$/.test(e) ? e : '(' + e + ')') : ''; });
   return v.includes('') ? '' : out.replace(/[AB]/g, (c) => v[c === 'A' ? 0 : 1]!);
 });
 /** One of a unit as it is named in the text (metros, 피트), for the engine; '' when it is none. */
@@ -270,7 +273,7 @@ const asked = (x: string, u: string, read: Read): string => { const w = oneOf(u,
 const inBoth: Rule[1] = (m, read) => { const e = read(m[1]!), a = oneOf(m[2]!, read), b = oneOf(m[3]!, read); return ONE.test(e) && a && b && a !== b && [a, b].every((x) => kin(x) === kin(unitIn(e))) ? e + ' to +' + a : ''; };
 const series = (s: string): Rule => rule(s, (m) => { const l = m.slice(1).filter((x) => /^\d+$/.test(x || '')), by = m.slice(1).some((x) => x && !/^\d+$/.test(x)); return Number(l[0]) < Number(l[1]) ? (by ? 'product' : 'sum') + '(x, ' + l[0] + ', ' + l[1] + ')' : ''; }); // num-ok: count
 // (the 3rd to the 6th root: which of the four words, before the value or after it. Of the cube root the real one, as ∛ is)
-const nth = (s: string, valueFirst = false): Rule => rule(s, (m, read) => { const l = m.slice(1), v = read((valueFirst ? l.shift() : l.pop()) || ''), n = l.findIndex((x) => x !== undefined) + 3; return !v || n < 3 ? '' : n === 3 ? 'cbrt(' + v + ')' : 'root(' + v + ', ' + n + ')'; }); // num-ok: count
+const nth = (s: string, valueFirst = false): Rule => rule(s, (m, read) => { const l = m.slice(1), v = read((valueFirst ? l.shift() : l.pop()) || ''), n = l.findIndex((x) => x !== undefined) + 3; return !v || n < 3 || several(v) ? '' : n === 3 ? 'cbrt(' + v + ')' : 'root(' + v + ', ' + n + ')'; }); // num-ok: count
 const MONEY_ONLY = (m: readonly string[], read: Read): boolean => [m[1]!, m[2]!].every((x) => { const e = read(x); return ONE.test(e) && isMoney(e); });
 // (dos tercios de 90, zwei Drittel von 90, dua pertiga dari 90, la tercera parte de 90)
 const ONES = ['(?:eine? |une? |una |um |uma |el |la |le |il |l.|o |a |das |die |se)?', 'zwei |dos |deux |due |dois |duas |dua ', 'drei |tres |trois |tre |três |tiga ', 'vier |cuatro |quatre |quattro |quatro |empat ', 'fünf |cinco |cinq |cinque |lima '];
