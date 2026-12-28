@@ -36,3 +36,7 @@
 ## 合流する人へ（2.3.1 の 64 と重なる所）
 
 この枝には、fix/dots-231 と同じ DW-1〜DW-3 の直し（page/app/0050 の dotInComma、core/src/lex.ts の joinGroups、core/src/spoken.ts の fractions）が入っている。64 の先端（fix/last62-231 の wholeNumbers、fix/dw5-231、実装7 の書き直し）には別の直しがあるので、**ぶつかったら 64 の方を取り、私の 3 つは捨ててください。** そのあと tests/reading/dot-words.cjs と core/test/spoken.test.ts の DW3 を流して、違いが 0 か確かめる。localwords.ts の「2 y 1/2」（EN-3）は 64 には無いので、残す。
+
+## 流した試験
+
+この枝は fix/more-6p-232 に全部入っている。流した試験（english-ways・in-ways・unit-shown・price-ways を含む）と、流していない物は、fix-more-6p-232.md の終わりにまとめて書いた。

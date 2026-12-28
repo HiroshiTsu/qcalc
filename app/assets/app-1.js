@@ -9457,6 +9457,8 @@
     toolFresh.add(id);
     open();
   }
+  /** @type {Record<string, string>} */
+  const SMALL_BESIDE = { cm: 'in', mm: 'in', m: 'ft', in: 'cm', ft: 'm', yd: 'm', g: 'oz', mg: 'g', oz: 'g', mL: 'fl_oz', cup: 'mL', tsp: 'mL', tbsp: 'mL', s: 'min', d: 'h', 'cm²': 'in²', 'm/s': 'km/h' };
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -9468,7 +9470,9 @@
     if (!it) { openConverter(); return; }
     const kind = unitKind(it);
     const saved = store.kept('qalc.conv', null) || {};
-    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) });
+    // ((2.3.2, US-1) 5 cm beside inches, 200 g beside ounces: they were beside miles and pounds, 0.00003106856 mi)
+    const near = SMALL_BESIDE[x.unit], other = near ? units.find((u) => u.name === near || u.abbr === near) : null;
+    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : other ? other.name : '', va: toDisplay(x.v) });
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {

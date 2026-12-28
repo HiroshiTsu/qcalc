@@ -11,7 +11,9 @@
 | SU-1 | `sum of 1 to 100` = 101、`the sum of 1 to 10` = 11 → 5050、55。ほかの 9 言語の「1から100までの和」「suma de 1 a 100」は止まっていた → 読む。積も | 高（黙って違う値） | 2.3.1（64 にもある。2.3.0 では止まった） | spoken.ts の表で `sum of` を `add` と同じにしていて、`add 3 to 5` の to が効く | spoken.ts：`sum of` は and だけ。phrases.ts の series：∑・∏ にする | everyday-ways.cjs、test-everyday232 ED02 |
 | TD-1 | `9:15 to 17:45` = 0.52（9.25 を 17.75 の単位で表した値）→ 8 h + 30 min。`from 22:00 to 6:30`（夜をまたぐ）、`9:15から17:45まで`、`de 9:15 a 17:45` も読む | 中（意味のない値） | 2.3.0 より前から（英語。ほかの言語は止まっていた） | 時刻を数と読み、to を変換と読む | phrases.ts の CLOCKS | everyday-ways.cjs（clock） |
 | HF-1 | `half of 3/4 cup in ml` = 2,286,000,000 mm⁷ → 90 mL。`twice 3 ft in inches` も | 中（単位がおかしい） | 2.3.2 の途中（64 では止まる） | 半分にする前の文に in が残る | phrases.ts の change：変換は、計算の後にする | phrases.test PH11 |
-| EV-1 | 止まっていた言い方を読む：割合（`what percent of 200 is 50`、`50は200の何%`、`200 중 50은 몇 %`、`50 von 200 in Prozent`）、増減（`percent change from 50 to 60`）、最大公約数・最小公倍数・最大・最小、対数の底、絶対値・階乗・逆数・2 乗、`dos tercios de 90`、割引・税・チップ（`50 euros con 20% de descuento`、`5000円から20%オフ`、`15% tip on $40`）、割り勘（`5000円を4人で`）、「何メートル」（`cuántos metros son 5 kilómetros`、`100제곱미터는 몇 평`、`小さじ5をmlに`）、`180 cm en pies y pulgadas`、`17 modulo 5`、`1台斤`、`打八折`、`350 km at 8 L/100 km`、`40 hours a week for 4 weeks`、`square feet in an acre`、`4th root of 16`・`raíz cuarta de 16`、`average of 80, 90, 85` など | 中（止まる） | 前から | 言い方の表に無い | phrases.ts の SAYS（読めなかった文だけに聞くので、読めていた文は変わらない） | everyday-ways.cjs（10 言語、1,622 件）、phrases.test PH11・PH12、test-everyday232 ED02・ED03 |
+| AD-1 | `add (1+3) km and 7 km` = 1（論理の and）→ 止めて言う | 低（まれな書き方） | 2.3.0 より前から | 関数 add( ) と読む | tree.ts：値 1 つだけの add( ) は断る | tree.test AD1 |
+| UX-1 | US-1 で答えが 5 cm になったので、換算の画面を開くと相手がマイル（0.00003106856 mi）→ インチ（1.9685039 in）。g はオンス、m はフィート、mL は液量オンス | 低 | 2.3.0 より前から（相手はいつもマイル・ポンドだった） | 種類ごとに相手が 1 つだけ | page/app/0130 の SMALL_BESIDE（前に選んだ相手があれば、それが先） | test-convertanswer221（50 mm → 5 cm に直した） |
+| EV-1 | 止まっていた言い方を読む：割合（`what percent of 200 is 50`、`50は200の何%`、`200 중 50은 몇 %`、`50 von 200 in Prozent`）、増減（`percent change from 50 to 60`）、最大公約数・最小公倍数・最大・最小、対数の底、絶対値・階乗・逆数・2 乗、`dos tercios de 90`、割引・税・チップ（`50 euros con 20% de descuento`、`5000円から20%オフ`、`15% tip on $40`）、割り勘（`5000円を4人で`）、「何メートル」（`cuántos metros son 5 kilómetros`、`100제곱미터는 몇 평`、`小さじ5をmlに`）、`180 cm en pies y pulgadas`、`17 modulo 5`、`1台斤`、`打八折`、`350 km at 8 L/100 km`、`40 hours a week for 4 weeks`、`square feet in an acre`、`4th root of 16`・`raíz cuarta de 16`、`average of 80, 90, 85`、`2と1/3`・`2又1/3`、`華氏100度を摂氏に`、`時速100キロは秒速何メートル`、`1日8時間で5日`、`0.75 as a fraction`・`1/3を小数に`・`255 in binary`、素因数分解と約数 など | 中（止まる） | 前から | 言い方の表に無い | phrases.ts の SAYS（読めなかった文だけに聞くので、読めていた文は変わらない） | everyday-ways.cjs（10 言語、1,782 件。直す前は、初めの 1,455 件のうち 1,262 件が違うか止まる）、phrases.test PH11・PH12、test-everyday232 ED02・ED03 |
 
 ## 決めた事（決めた事・理由・別の案）
 
@@ -20,7 +22,7 @@
 3. **`50 out of 200`・`50 von 200` は 50 ÷ 200。** 理由：割合の言い方。still-read の「読まない」の表から `30 von 120` を外した。別の案：止める。
 4. **`100の対数`・`log of 100` は、打った `log(100)` と同じ（自然対数で、注意が出る）。** `常用対数`・`common log` は lg。理由：同じ字で打った時とそろえる。別の案：いつも常用対数。
 5. **`sin(30) deg`・`sin 1/2 deg` は断る**（SD-1、2.3.1 と同じ）。
-6. 言葉の読みのファイル qalc-words.js の上限を 62,000 → 80,000 バイトにした（今 76,454）。理由：最初の画面の後に読むので、起動の画面には効かない見込み（起動の時間は測り直していない）。入力 1 回の読みは 1〜2 ms、初めの 1 回だけ数十 ms（この機械で）。文字の種類（漢字・かな・ハングルか、ほかか）で半分だけ使う。core は 539,046 バイト（オーナーの上限 550,000）。
+6. 言葉の読みのファイル qalc-words.js の上限を 62,000 → 84,000 バイトにした（今 80,193）。理由：最初の画面の後に読むので、起動の画面には効かない見込み（起動の時間は測り直していない）。入力 1 回の読みは 1〜2 ms、初めの 1 回だけ数十 ms（この機械で）。文字の種類（漢字・かな・ハングルか、ほかか）で半分だけ使う。core は 539,127 バイト（オーナーの上限 550,000）。
 
 ## 64（2.3.1）と合わせる時
 
@@ -34,4 +36,11 @@
 
 ## 流した試験
 
-（終わりに書く）
+最後の形（この枝の先端）で：
+
+- check.yml の node の段 104 個：失敗 0（最後の page/app/0130 の変更の前。その後に npm test 744、typecheck、ratchet、parts を流し直して合格）。
+- 式を読む段：46 個で失敗 0。別に answer-text（単独）0、same-everywhere 2,971 件で違い 0、tree-oracle 20,000 件で違い 0、words-known 合格。tree-oracle のほかの種類（--door、--kind）は、SD-3 の形（84b25bf71）で合格、最後の形では流していない。
+- everyday-ways 1,782、angle-words 10,256、scale-words 1,833、english-ways 5,702、in-ways 4,056、accepted 12,568（変化は `9° 2 min`・`9° and 2 min` の 2 行だけで、正しくなった）。
+- 画面（全部合格）：everyday232 4、english232 5、phrases232 3、unitshown232 17、rateunit232 6、detailunits232 4、wordsfile232 6、dotwords231 13、wordslang231 9、aspercent231 21、orwords231 41、intwords221 5、convertanswer221 7、keptunit231 4、article231 74、inch200 5、targetnote231 130、toolwords231 5、wordssaid221 7、csvkept210 7、convfirst230 6、last3-231 13、convwhole210 4、csvappend210 10、csvresults210 6、toolcsv210 6、histcsvrefs210 5、dataguide210 7、fitkept210 6、priceshown210 9、review6-top210 4。
+
+流していない：全体試験、20 万桁の回帰試験、起動の時間の測り直し、AAB・APK、実機、本物の音声入力、読み上げ、64 と合わせた形。

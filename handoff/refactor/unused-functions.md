@@ -8,8 +8,8 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11833 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39242 | 21 | 0580-boot.js | — |
+| escRe | 11837 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39246 | 21 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
@@ -19,7 +19,7 @@
 | legacyInsertText | 8342 | 1 | 0120-giac-3.js | qalc-core.js |
 | halfUlp | 8368 | 1 | 0120-giac-3.js | qalc-core.js |
 | decParts | 8525 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39011 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| openSettingAt | 39015 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（221）
 
