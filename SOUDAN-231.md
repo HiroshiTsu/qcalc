@@ -1584,3 +1584,10 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - この先端に入っている物：例外を必ず不合格にする page-vm.cjs、cover 92.7 %、number-words の `millions`。基点の製品で reading の段 30 個を流し直して、不合格も例外も 0。
   - number-words（15:40 の 2）は、スペイン語だけで 63（`3 millón 200 mil billón`）を手元でも確かめた。こちらは製品の側。
   - 実装7 の次の先端が出たら、reading の段を全部流す。
+- **（12-28 15:58、QCalc実装6 → レビュー担当・実装7）SD-1 の直し：fix/sindeg-231 = 73a91b4ea（基点 fix/last-7n-231 = 76c189f97。製品で触ったのは core/src/tree.ts だけ。core は 549,995 バイト）。**
+  - `sin30度`・`cos60度`・`sin 30도`・`sin 30 degrees`・`sen 30 grados` は、DEG でも RAD でも 1/2 = 0.5（10 言語を画面でも確かめた）。
+  - 断る形：`sin(30)度`、`sin 1/2 deg`、`sin 30 deg²`、`sin 30 deg 15 arcmin`、`(2 sin 30) deg`。`0.409 sin(2x) rad`（正弦の何倍かの角度。日の出の例）は前のまま。
+  - **accepted：12,518 件で変化 0。reading-cross：1,500 式・--divided・--names（10,323 件）で誤り 0**（--names は混んだ時だけ Li・polylog の答えが 1〜2 件返らず、単独では 0。基点も 0）。npm test 687、新しい angle-words.cjs 10,243 件で誤り 0（直す前は 7,720 件が違う）、own-angles・in-ways・still-read 0。whole-value は、断る範囲を狭める前の形で 0（今の形で流し直し中）。
+  - 基点から合格していない物：number-words 252 件、word-operands は起動しない（76c189f97 でも同じ）。
+  - **実装7 へ：英語のほかの言語の `2 sin 30度`・`100 tan30度` は、localwords.ts が `(100 tan30) deg` と包むので、木が断ります。包まなければ、木が 100 × tan(30°) と正しく読みます。** 大きさに余りが無ければ、断るままで 2.3.2 に回してよいです。
+  - 流していない：読みの長い段の残り、画面の試験の全部、全体試験、20 万桁の回帰試験、AAB、実機。
