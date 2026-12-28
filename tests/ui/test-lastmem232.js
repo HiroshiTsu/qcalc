@@ -7,6 +7,7 @@
 //   LM06  サイン 30 の 2 乗 with spaces and without: asked, both ways said (the merge of 12-28, SL-3; it was sin(30)² here before), ルート16の半分 is 2
 //   LM07  the line x := 5 $/h in the memory is ≈ (a rate), typed it is 5 $/h (BR-4, what was left)
 //   LM08  1.23456789012345±5E-15 as typed keeps its ± too, in the line, × 3, the memory, and after the page is opened again (PM-2)
+//   LM09  a variable of the user's beside words: half of price, 距離の2乗 (NW-1)
 //   LM--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lastmem232.js   (tests/server/dev_server.py)
 const ARGS = require('../lib/testrun.cjs');
@@ -45,6 +46,8 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#history .h-item').length > 3, null, { timeout: 60000 }); await sleep(2500);
   const wa = await line('(' + W + ') × 3'), old = await line('(1.63186960841805±5E-15) × 3');
   C.check('LM08', 'a ± of 14 digits or more that was typed stays', [w, w3, wn, wa].every((q) => /±0\.0+\d/.test(q[0])) && /±/.test(wm) && /±/.test(wx), [w, w3, wn, wm, wx, wa, old]);
+  const v = []; for (const e of ['距離 = 12', '距離の2乗', '距離kmをmに', 'price = 80', 'priceの半分', 'priceの15%']) v.push((await line(e))[0]);
+  C.check('LM09', 'a variable beside words', v[1] === '=144' && v[2] === '=12,000m' && v[4] === '=40' && /=12$/.test(v[5]), v);
   C.check('LM--', 'no page errors', !C.errors.length, C.errors);
   await browser.close(); console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed'); process.exit(C.failed ? 1 : 0);
 })();

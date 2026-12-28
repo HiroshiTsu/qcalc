@@ -3626,7 +3626,9 @@
     const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
     // ((NW-1) 15% de precio, mitad de media, 距離の半分 in the notes and their tables: a name of theirs is one value beside the words, as #1 is; what is not read so goes on as it was)
-    const rows = names && names.length ? QalcCore.names.namesAsRows(t, names) : null, named = rows ? rows.back(givenExpr(rows.text)) : '';
+    // (and a variable of the user's beside words, half of price; what defines one is read below, its value by itself)
+    const own = names && names.length ? names : definedVars.size && !QalcCore.names.defines(t) ? Array.from(definedVars).filter((n) => !definedVars.funcs.has(n)) : null;
+    const rows = own ? QalcCore.names.namesAsRows(t, own) : null, named = rows ? rows.back(givenExpr(rows.text)) : '';
     if (named && !named.includes(QalcCore.tree.UNREAD)) return named;
     if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
       const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
