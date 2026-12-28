@@ -3,7 +3,7 @@
 //   node tests/reading/set-old.cjs DIR '{"angle":"deg"}' LIST OUT           (LIST: texts, one a line; OUT: [text, old, new] a line, JSON)
 'use strict';
 const fs=require('fs'),path=require('path');const R=path.join(__dirname,'../..');const {engineOf,Engine}=require('./engine.cjs');const {pages}=require('./tree-doors.cjs');
-const [,,DIR,SET,LIST,OUT]=process.argv;const set=JSON.parse(SET);const L=fs.readFileSync(LIST,'utf8').split('\n').filter(Boolean);
+const [,,OLD,SET,LIST,OUT]=process.argv,DIR=path.resolve(OLD);process.exitCode=1;/* (until the end: with a folder as . it ended with 0 and had asked nothing) */const set=JSON.parse(SET);const L=fs.readFileSync(LIST,'utf8').split('\n').filter(Boolean);
 const BASE={angle:'rad',approx:'auto',fraction:'auto',precision:15,max_decimals:-1,base:10,notation:'auto',units:'optimal',mixed_units:true,complex:'rect',grouping:false,structuring:'simplify'};
 (async()=>{const mk=async(root)=>{const E=new Engine(engineOf(root,true));await E.send({cmd:'init'});await E.send({cmd:'set_ans',expr:'7/3',precision:20,keep:true});const P=pages(root).dot;P.connect(q=>E.ask(q));Object.assign(P.S,set);return {E,P}};
 const O=await mk(DIR),W=await mk(R);

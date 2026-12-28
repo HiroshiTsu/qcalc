@@ -6,10 +6,10 @@ const { chromium } = require('playwright'), ARGS = require('../lib/testrun.cjs')
 const BASE = ARGS.base(8787), ONLY = ARGS.opt('only', ''), RANDOM = Number(ARGS.opt('random', '12')), SETS = String(ARGS.opt('set', 'plain,comma,updated,big')).split(','), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LINES = [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }, { expr: '6*7', result: '42', n: 2, base: 10, angle: 'rad', msgs: [] }];
 const MANY = Array.from({ length: 998 }, (_, i) => ({ expr: '√(' + (i + 2) + ')', result: String(Math.sqrt(i + 2)).slice(0, 14), n: i + 1, approx: true, base: 10, angle: 'rad', msgs: [] })).concat(LINES.map((l, i) => Object.assign({}, l, { n: 999 + i })));
-const NOTES = { v: 1, list: Array.from({ length: 40 }, (_, k) => ({ id: 'm' + k, title: 'Notes ' + k, text: Array.from({ length: 200 }, (_, i) => 'x' + i + ' = ' + i + ' * 1.08 + ' + k).join('\n'), t: 1 })) };
+const NOTES = { memos: Array.from({ length: 40 }, (_, k) => ({ id: k + 1, title: 'Notes ' + k, lines: Array.from({ length: 200 }, (_, i) => 'x' + i + ' = ' + i + ' * 1.08 + ' + k) })), cur: 1 };
 const SET = {
   plain: {}, comma: { 'qalc.settings': { auto_rates: false, numfmt: 'comma' }, 'qalc.lang': 'de' }, textbook: { 'qalc.settings': { auto_rates: false, textbook: true } }, rpn: { 'qalc.settings': { auto_rates: false, rpn: true } },
-  updated: { 'qalc.news': '2.3.1', 'qalc.seen': '2.3.1' }, // (the first start after an update: the card of what is new)
+  updated: { 'qalc.news': '2.3', 'qalc.seen': '2.3' }, // (the first start after an update: the card of what is new)
   big: { 'qalc.history': MANY, 'qalc.notes': NOTES } // (a thousand lines, and 40 sheets of notes of 200 lines)
 };
 const ROWS = {

@@ -10,8 +10,8 @@
 'use strict';
 const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
-const { engineOf, Engine, OPTS } = require('./engine.cjs'), { pages } = require('./tree-doors.cjs');
-const ROOT = path.join(__dirname, '../..'), at = (f) => path.join(__dirname, f), P = pages(ROOT).dot, { tree, write, words, functions } = P.core;
+const { engineOf, Engine, OPTS } = require('./engine.cjs'), { pages } = require('./tree-doors.cjs'), { treeOf } = require('../lib/page-read.cjs');
+const ROOT = path.join(__dirname, '../..'), at = (f) => path.join(__dirname, f), P = pages(ROOT).dot, { write, words, functions } = P.core, tree = { parse: treeOf(P) }; // (as the page reads it, with its words and what it stops)
 const every = Number((process.argv.join(' ').match(/--every (\d+)/) || [])[1] || 23);
 // (units that are written out, and two units side by side that are written so: Nm, kgm)
 const MADE = { has: (w) => P.core.spellings.MADE.has(w) || P.core.meaning.isPairWord(w) || /bps$|^(?:[kmMGT]?(?:VA|[AW][Hh]r?)|kva|mva)$/i.test(w) };
@@ -23,7 +23,7 @@ const ODD = (w, p) => BARE_UNIT.test(w) || /^(?:[a-zA-Zµ]|da)[a-zA-Z]$|^[ei]|^s
 let bad = 0;
 const check = (id, name, list, n) => { console.log((list.length ? 'FAIL ' : 'PASS ') + id + '  ' + name + ' (' + n + ')'); for (const x of list.slice(0, 90)) console.log('    ' + x); if (list.length) bad++; };
 // what is sent of "3 word"; '' when the tree stops, asks, or reads a function in it (3 cost, 3 max)
-const sentOf = (w) => { const n = tree.parse('3 ' + w); if (n.k === 'refused' || n.k === 'other' || JSON.stringify(n).includes('"call"')) return ''; const e = write.forEngine(n); return typeof e === 'string' ? e : ''; };
+const sentOf = (w) => { const n = tree.parse('3 ' + w); if (n.k === 'refused' || n.k === 'other' || JSON.stringify(n).includes('"call"')) return ''; const e = write.forEngine(n); return typeof e === 'string' && !/^\(3\/\d+\)$/.test(e) ? e : ''; }; // (3 quarter, 3 fifth: a fraction in words, no word is left)
 // (x, y, z in it: a formula, whose letters are told by the page; e, i and pi are values, k a thousand)
 const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
 (async () => {
@@ -77,9 +77,10 @@ const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
   // KW4
   const src = execFileSync('tar', ['-xJOf', path.join(ROOT, 'third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/libqalculate/Calculator-calculate.cc'], { maxBuffer: 1 << 26 }).toString();
   const forms = new Set(Array.from(src.matchAll(/(?:equalsIgnoreCase\(to_str\d?, *(?:_\()?|to_str\d? == (?:_\()?)"([A-Za-z][\w ]*)"/g), (m) => m[1].toLowerCase())), after = [];
+  const asked = (w) => P.core.localwords.percentAsked('5 to ' + w) || P.core.asform.formAsked('5 to ' + w); // (5 to percentage, 5 to fraction: the page reads the form, AF-1)
   const says = (w) => { const n = tree.parse('5 to ' + w); return n.k === 'refused' && n.why === 'word'; };
   const quoted = new Set(Array.from(src.matchAll(/"([A-Za-z][\w ]*)"/g)).flatMap((m) => m[1].toLowerCase().split(' '))); // (what is let through is a word of that source)
-  for (const w of stopped) if (tree.parse('5 to ' + w).k === 'to' && !tree.parse('5 to ' + w).to.startsWith('utc') && !names.has(w) && !/^(?:(?:bin|oct|dec|hex|fp|utc|gmt)\d*|dms)$/i.test(w) && !quoted.has(w.toLowerCase())) after.push(w + '  is not known, and is let through after "to"');
+  for (const w of stopped) if (tree.parse('5 to ' + w).k === 'to' && !tree.parse('5 to ' + w).to.startsWith('utc') && !names.has(w) && !/^(?:(?:bin|oct|dec|hex|fp|utc|gmt)\d*|dms)$/i.test(w) && !quoted.has(w.toLowerCase()) && !asked(w)) after.push(w + '  is not known, and is let through after "to"');
   for (const w of forms) if (says(w)) after.push(w + '  is a form of the engine, and is stopped after "to"');
   // (Li, or, and ARCSEC, Rem in capitals: a function or a sign for the engine, 5 to REM was (5 / rem()) × rem(); arcsec and rem are the units; sh is sinh; z_0 in small letters: a letter with an index, the impedance is Z_0)
   for (const w of names) if (sentOf(w) && says(w) && !/^(?:li|or|arcsec|rem|sh)$/i.test(w) && w !== 'z_0') after.push(w + '  is a name of the engine, and is stopped after "to"');

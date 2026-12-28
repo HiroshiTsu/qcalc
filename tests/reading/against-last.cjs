@@ -21,7 +21,7 @@ for (const f of FILES) for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
   const [first, second] = (/^since-/.test(path.basename(f)) ? cells[1] : cells[0]).split(' ⏎ '), q = { t: second || first, first: second ? first : undefined, comma, set: tsv && cells[1] === 'deg' ? 'deg' : undefined, from: path.basename(f) };
   if (!CHANCE.test(q.t + (q.first || ''))) all.set((comma ? ',' : '.') + (q.set || '') + (q.first || '') + '⏎' + q.t, q);
 }
-const T = Array.from(all.values()).filter((q, i) => i % OF === PART - 1).filter((q, i) => i % EVERY === 0);
+const { inPart, eachOf } = require('../lib/part.cjs'), T = Array.from(all).filter(([k]) => inPart(k, PART, OF) && eachOf('every ' + k, EVERY)).map(([, q]) => q);
 const TSV = path.join(__dirname, 'against-last.tsv');
 const WHY = fs.existsSync(TSV) ? fs.readFileSync(TSV, 'utf8').split('\n').filter((l) => l && !/^(?:\/\/|S\t)/.test(l)).map((l) => { const [d, kind, no, t, now] = l.split('\t'); return { d: new RegExp('^(?:' + d + ')$'), kind, no, t: new RegExp(t, 'u'), now: new RegExp(now || '', 'u') }; }) : [];
 const SAID = fs.existsSync(TSV) ? fs.readFileSync(TSV, 'utf8').split('\n').filter((l) => l.startsWith('S\t')).map((l) => { const [, a, b] = l.split('\t'); return [new RegExp(a, 'gu'), b || '']; }) : [];

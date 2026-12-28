@@ -16,6 +16,7 @@ const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 
 (async () => {
   const { SPELT } = await import('../../core/src/functions.ts'), { ALIAS } = await import('../../core/src/meaning.ts');
   const own = Array.from(SPELT.keys()).concat(Object.keys(ALIAS), fs.readFileSync(path.join(__dirname, 'own-since.txt'), 'utf8').split(/\s+/).filter(Boolean)), n = { asked: 0, same: 0, refused: 0, mended: 0, wrong: 0 };
+  // (ya²(3), 만²(3) with a function of that name: 2.3.0 did not call it either; the unit and the number are written out now)
   for (const lang of LANGS) {
     const was = page(OLD, lang), now = page(ROOT, lang), f = path.join(ROOT, 'app/assets/words-' + lang + '.js');
     const words = fs.existsSync(f) ? Array.from(fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/[\p{L}_][\p{L}\p{Nd}_]*/gu), (m) => m[0]) : [];
@@ -23,7 +24,7 @@ const VAR = ['# + 1', '2#', '2 #', '# × 3', '3 + #', '#²', '5 / #', '(#)', '2 
       was.own(''); if (/^REFUSED/.test(was.ask(def))) continue; // (no name that could be made)
       was.own(w, kind === 'function'); now.own(w, kind === 'function');
       for (const p of list) {
-        const t = p.replaceAll('#', w), plain = (s) => s.replaceAll(w + '__v', w).replaceAll('kW*h', 'kWh').replace(/[\s()\\]/g, '').replace(/−/g, '-'), a = was.ask(t), b = now.ask(t); n.asked++;
+        const t = p.replaceAll('#', w), plain = (s) => s.replaceAll(w + '__v', w).replaceAll('kW*h', 'kWh').replace(/\byoctoares\b/g, 'ya').replace(/십|백|천|만|억|조/g, (c) => ({ 십: '10', 백: '100', 천: '1000', 만: '10000', 억: '100000000', 조: '1000000000000' })[c]).replace(/[\s()\\]/g, '').replace(/−/g, '-'), a = was.ask(t), b = now.ask(t); n.asked++;
         if (/^REFUSED/.test(a) || plain(a) === plain(b)) { n.same++; continue; }
         if (kind === 'variable' && plain(b).split(w).length === plain(t).split(w).length && !plain(a).includes(w)) { n.mended++; continue; }
         if (/^REFUSED/.test(b)) { n.refused++; if (ALL) console.log('REFUSED  ' + lang + ' ' + kind + '  ' + t + '\n    then ' + a + '\n    now  ' + b); continue; }

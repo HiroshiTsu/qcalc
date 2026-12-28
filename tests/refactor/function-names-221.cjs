@@ -14,7 +14,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const NAMES = Array.from(W.QalcCore.functions.BARE_NAMES), isPowered = W.QalcCore.functions.isPowered;
 const { alike, read, sent: engine } = require('../lib/alike.cjs')(W), back = (t) => read(W.QMath.toTeX(t, { unk: true }).tex).replace(/^\(?log\((.*), 10\)/, 'log10($1)').replace(/^\(?log\((.*), 2\)/, 'log2($1)');
 const sent = (n) => n.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1'); // (the engine's name)
@@ -40,6 +40,7 @@ const HAND = {
   'cas.js': 1, // what Giac is given: its own names
   'functions.ts': 1, // the list
   'tree.ts': 1, // Asinωt, AcosB: A times the wave, or the inverse function as a keyboard begins it with a capital: of these three only (2.3.1, U-07: asked)
+  'voice.ts': 2, 'qalc-voice.js': 2, // the sine, the cosine and the tangent that spoken.ts knows, in the line that voice.ts makes itself
   'write.ts': 1 // arcsinh … as the engine calls them, arsinh …: the six of a triangle, and no name of the user's such as arcsenh (OF-1)
 };
 test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {

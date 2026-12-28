@@ -70,7 +70,7 @@ const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷
   'the sum of=sum|sum of=sum|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
   'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
 // (add 5 and 6 was add(5) and 6, true, multiply 3 by 4 the units b · y, S-25: the verbs, and what stands between their two values; add(5, 6) is the function. sum of 1 to 100 is no 1 + 100: only and, SU-1)
-const VERBS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({ add: ['+', 'and to'], sum: ['+', 'and'], take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] });
+const VERBS: Readonly<Record<string, readonly [string, string]>> = { add: ['+', 'and to'], sum: ['+', 'and'], take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] };
 const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d(])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
 

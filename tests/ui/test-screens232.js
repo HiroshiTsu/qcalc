@@ -6,7 +6,7 @@
 //   SC05 at 320 px: no word of a currency broken in its middle, the place holder of the holidays and the name of the trace whole
 //   SC06 text at 200 %: the message under a kept answer of several lines is whole, and so is the hint of the empty field
 //   SC07 the numbers that can be read in two ways: "1 column: …" and "2 columns: …"
-//   SC08 the card of 2.3.2 in ten languages: nothing cut, and each "Try it" gives an answer or the message that it speaks of
+//   SC08 the card of 2.3.1 in ten languages: nothing cut, and each "Try it" gives an answer or the message that it speaks of
 //   SC-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-screens232.js [address]
 const ARGS = require('../lib/testrun.cjs');
@@ -71,15 +71,15 @@ const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry 
       await H.ctx.close();
     }
     {
-      const seen = { news: '2.3.1', history: [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }] };
+      const seen = { news: '2.3', history: [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }] };
       const H = await open(b, BASE, C, { lang, numfmt: nf, w: 320, h: 992, store: seen }), p = H.page; await sleep(500);
-      const n = await p.evaluate(() => document.querySelectorAll('.news-card .news-row').length), f = await faults(p), l = f.split.concat(f.over, f.wide, f.cut.filter((x) => /news/.test(x.at))); if (n !== (lang === 'ja' ? 5 : 4) || l.length || await p.evaluate(() => !!document.querySelector('.news-card .news-sub'))) eight.push([lang, n, told(l)]);
+      const n = await p.evaluate(() => document.querySelectorAll('.news-card .news-row').length), f = await faults(p), l = f.split.concat(f.over, f.wide, f.cut.filter((x) => /news/.test(x.at))); if (n !== (lang === 'ja' ? 8 : 7) || l.length || await p.evaluate(() => !!document.querySelector('.news-card .news-sub'))) eight.push([lang, n, told(l)]);
       await H.ctx.close();
       for (let i = 0; i < n; i++) {
         const K = await open(b, BASE, C, { lang, numfmt: nf, w: 360, h: 740, store: seen }), q = K.page; await sleep(400);
-        await q.evaluate((i) => document.querySelectorAll('.news-card .news-try')[i].click(), i); await sleep(i === 4 ? 2500 : 2200);
+        await q.evaluate((i) => document.querySelectorAll('.news-card .news-try')[i].click(), i); await sleep(i === 7 ? 2500 : 2200);
         const r = await q.evaluate(() => ({ e: document.getElementById('expr').value, a: document.getElementById('preview').textContent, m: document.getElementById('msg').textContent, t: (document.querySelector('.panel.open .it-form:not([hidden])') || { dataset: {} }).dataset.mode || '' }));
-        if (i === 4 ? r.t !== 'trace' : i === 2 ? !/root/.test(r.e) || !/\^\(1\/4\)/.test(r.m + r.a) : !/[=≈]/.test(r.a)) eight.push([lang, i, r]);
+        if (i === 7 ? r.t !== 'trace' : i === 2 ? r.e !== '6:2' : i !== 1 && i !== 4 && !/[=≈]/.test(r.a)) /* (1, 4: the list of the currencies, the page Functions: test-news221.js NX02) */ eight.push([lang, i, r]);
         await K.ctx.close();
       }
     }
@@ -87,7 +87,7 @@ const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry 
   C.check('SC05', 'nothing cut or broken at 320 px', !five.length, five);
   C.check('SC06', 'text at 200 %: the message and the hint', !six.length, six);
   C.check('SC07', 'the ways to read numbers', !seven.length, seven);
-  C.check('SC08', 'the card of 2.3.2', !eight.length, eight);
+  C.check('SC08', 'the card of 2.3.1', !eight.length, eight);
   C.check('SC--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -632,7 +632,23 @@
     return power === s ? null : readNow(power);
   }
 
+  // ((2.3.2, fix/deep-232) a formula with some 40 fractions, roots or powers in one another is shown as text: each is 7 boxes in one another in KaTeX's drawing, and from about 800 the browser's layout ran out of
+  // its stack and the page was gone (3/4足す 150 times, √( 150 times; since 2.0). It is far too small to be read by then)
+  const DEEP = 300;
+  function tooDeep(tex) {
+    let d = 0;
+    for (const m of tex.matchAll(/\\(?:left|right|begin|end)(?![a-zA-Z])|\\[^]|[{}]/g)) { d += m[0] === '{' ? 7 : m[0] === '}' ? -7 : m[0] === '\\left' ? 1 : m[0] === '\\right' ? -1 : m[0] === '\\begin' ? 9 : m[0] === '\\end' ? -9 : 0; if (d > DEEP) return true; }
+    return false;
+  }
+  // ((2.3.2, fix/gone-232) after the page's process was gone while something was drawn: no formula is drawn (all), and one with a text that may have been the reason stays text later too (qc-gone.js)
+  let held = false, sus = [];
+  const same = (t) => t.replace(/\s/g, '').replace(/[*·]/g, '×').replace(/[-–]/g, '−').replace(/[÷]/g, '/');
+  function hold(all, texts) { held = !!all; sus = (texts || []).map(same).filter((t) => t.length > 20); }
   function toTeX(text, opts) {
+    if (held || (sus.length && text && sus.some((s) => same(text).includes(s)))) return null;
+    const r = madeTeX(text, opts); return r && tooDeep(r.tex) ? null : r;
+  }
+  function madeTeX(text, opts) {
     if (!text || !text.trim() || text.length > 2000) return null;
     setSep(opts && opts.nf);
     UNK = !!(opts && opts.unk);
@@ -853,5 +869,5 @@
     }
   }
 
-  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; }, missed: () => missing };
+  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; }, missed: () => missing, hold };
 })();

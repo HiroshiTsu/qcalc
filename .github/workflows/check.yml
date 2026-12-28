@@ -224,7 +224,7 @@ jobs:
         run: node tests/ci/counted.mjs tests/reading/still-read.cjs && node tests/ci/counted.mjs tests/refactor/giac-own-221.cjs && node tests/ci/counted.mjs tests/refactor/listing-230.cjs
       - name: Every test is run by a job or says why not, and none passes with nothing checked (2.3.2, tests/lib/testrun.cjs, tests/ci/counted.mjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs tests/refactor/parts-by-text.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs tests/refactor/parts-by-text.cjs tests/refactor/read-by-page.cjs
       - name: Tests that no job had run (2.3.2) - the replies of the engine by their kind, Undo, the decimals of the tools, the quantiles
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs --test tests/refactor/reply-kinds-221.cjs tests/refactor/undo-221.cjs && node tests/ci/counted.mjs tests/refactor/tools-decimal.cjs . && node tests/ci/counted.mjs tests/stats/quantile-check.cjs
@@ -411,7 +411,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md; six since 12-27: a fifth took 88 %)
+        shard: ['1/10', '2/10', '3/10', '4/10', '5/10', '6/10', '7/10', '8/10', '9/10', '10/10'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md; six since 12-27: a fifth took 88 %; ten since 12-28: a sixth took 615 to 698 s as a rule and up to 896 of the 900 on a slow day, and 2.3.2 has more of them)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -526,12 +526,17 @@ jobs:
         # branches are put together and released (integration/, review/integ…, release/, main) and for a pull request; the plain one alone on
         # the branch of one fix, which is put together, and run with all four, before it goes into integration/
         variant: ${{ fromJSON((github.event_name == 'pull_request' || github.ref_name == 'main' || startsWith(github.ref_name, 'integration/') || startsWith(github.ref_name, 'review/integ') || startsWith(github.ref_name, 'release/')) && '["", "de-lima", "ja-tokyo", "new"]' || '[""]') }}
+        # (two parts since 12-28: the plain one took 2,870 s of its 3,600 every time, and nothing said so)
+        part: ['1/2', '2/2']
     env:
       INV_VARIANT: ${{ matrix.variant }}
+      INV_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -544,10 +549,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: invariants${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
+          name: invariants${{ matrix.variant && format('-{0}', matrix.variant) || '' }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/invariants
           if-no-files-found: warn
           retention-days: 30
+      - name: How near the job is to its 60 minutes (T3 of appendix C)
+        if: always()
+        run: node tests/ci/headroom.mjs 60
 
   # (2.3.2) a text whose answer this version changes, without a reason, and the tests that hold it: known here in minutes, not at the end of the full test
   changed:
@@ -560,6 +568,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -572,19 +582,29 @@ jobs:
       - name: The examples in the texts of the app, the release notes and the store, typed in their language (tests/reading/text-examples.cjs)
         if: ${{ !cancelled() }}
         run: node tests/ci/counted.mjs tests/reading/text-examples.cjs
+      - name: How near the job is to its 30 minutes (T3 of appendix C)
+        if: always()
+        run: node tests/ci/headroom.mjs 30
 
   # ((2.2.1, the reviewer 12-23) the readers of an expression and the patches to the engine, until then the last steps of the plain "invariants": with the
   # tests of the one parser the job was over its 45 minutes, and what came last was not run. The app's engine as there; the same safety
   reading:
     runs-on: ubuntu-24.04-arm
     concurrency:
-      group: quick-reading-${{ github.ref }}
+      group: quick-reading-${{ strategy.job-index }}-${{ github.ref }}
       cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
     timeout-minutes: 45
+    # (two parts since 12-28: 1,308 s as a rule, up to 1,790 of the 2,700 on a slow day, and 2.3.2 has twelve tests more: the first has the steps of the engine and every third of the readers, the second the rest of them)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -594,94 +614,96 @@ jobs:
       # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
       # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
       - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
-        if: always()
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/engine-fixes.cjs
       # (2.3.1, D-189: the gates of the engine: a word is one name or the text is refused; an error changes nothing; ans is given back whole)
       - name: The gates of the engine (tests/engine/whole-words.cjs, error-keeps-nothing.cjs, dose-unasked.cjs, ans-given-back.cjs)
-        if: always()
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/whole-words.cjs && node tests/ci/counted.mjs tests/engine/error-keeps-nothing.cjs && node tests/ci/counted.mjs tests/engine/dose-unasked.cjs && node tests/ci/counted.mjs tests/engine/ans-given-back.cjs --every 6
       # (2.2.2, NG-504, NG-506, NG-507: powers and roots of x and of −x, simplified by the engine, against their values by mpmath; made from a seed)
       - name: The powers and roots of the engine, on both sides of 0 (tests/engine/powers.py)
-        if: always()
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/powers.py --n 1500 --seed 1
       # (2.2.1, NG-115: what the engine integrates is differentiated by numbers and compared with the expression; 300 made from a seed)
       - name: The antiderivatives of the engine, put back (tests/engine/integrals.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs python3 tests/engine/integrals.py --n 300 --seed 1
       # (2.2.1, NG-412 to NG-415: one expression of 40; the full test asks every one, in radians and in degrees)
       - name: Every function in every way it is written into an expression (tests/reading/function-forms.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/reading/function-forms.cjs --every 40 --seed 1
       # (2.2.1, NG-235: name a, b for all of them, by the engine, against the answers of 2.2.0 kept in tests/reading/bare-args.json)
       - name: The values after a comma of every function without brackets, against the answers of 2.2.0 (tests/reading/bare-args.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/reading/bare-args.cjs --engine
       # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/complex-forms.py --n 60 --seed 1
       # (2.2.2, R16, NG-410: by the engine alone, compared with mpmath)
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
       # (2.3.1, LM-1: known limits, and random ones against the values far out, by mpmath)
       - name: The limits of the engine (tests/engine/limits.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/limits.py --n 150 --seed 1
       # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
       - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
       # (2.2.1, NG-431: with the event "ans" that follows, and the next calculation)
       - name: Answers with an exponent of many millions, kept as ans (tests/engine/great-answers.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/great-answers.cjs --slow 8000
       # (2.2.1, NG-434: the engine ended by a segmentation fault)
       - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/ans-in-itself.cjs
       # (2.3.0, NG-445, NG-446: the memory or the stack was used up)
       - name: What went round for ever ends, and what takes too much memory is told so (tests/engine/no-end.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/no-end.cjs
       # (2.3.1, D-180: the page offers them without asking the engine)
       - name: The currencies and the units with a prefix that the page adds to the engine's lists (tests/engine/listed-units-231.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/listed-units-231.cjs
       - name: Every unit of the list, as the list puts it into the field (tests/engine/listed-names.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/listed-names.cjs
       # (2.3.0, NG-447 to NG-459: compared with mpmath)
       - name: The solutions of equations, inequalities and systems, put back and looked for (tests/engine/solutions.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/solutions.py --n 150 --seed 2
       # (2.3.0, NG-258: 1,000 of them, the values by mpmath)
       - name: Integrals, sums, limits and derivatives of functions with steps (tests/engine/steps/steps.cjs)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/steps/steps.cjs
       # (2.3.0, NG-824: a patch to Giac)
       - name: Si and Ci of Giac on both sides of 0 (tests/engine/giac-sici.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/giac-sici.py
       # (2.3.0, NG-442: the names that matter most; the full test takes all 404)
       - name: What is built in, after e, pi, x … were defined by the user (tests/engine/builtin-names.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs python3 -I tests/engine/builtin-names.py --names e,pi,x,i,m,s,ln,sqrt,sqrt2,undefined,Hz_to_J,c
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
-        if: always() && !matrix.variant
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/cancel.py --n 200 --seed 1
       # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
-        if: always()
+        if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/ci/counted.mjs tests/reading/reading-cross.cjs --divided && node tests/ci/counted.mjs tests/reading/reading-cross.cjs --names
       # (2.2.1, the reviewer 12-23: the readers above agree on an expression that all of them read wrong. Here the right value is worked out by mpmath from the
       # tree the expression was written from; 20,000 of them, a minute or two. The faults handed over are in tests/reading/tree-known.json)
       - name: Trees of expressions written in many ways, against their values by mpmath (tests/reading/tree-oracle.cjs)
         if: always()
+        env:
+          PART: ${{ matrix.part }}
         run: |
-          bad=0; r() { if [ "$1" = node ]; then shift; fi; node tests/ci/counted.mjs "$@" || { bad=1; echo "::error::failed: $*"; }; }
+          bad=0; at=0; r() { at=$((at + 1)); if [ $((at % 3)) = 1 ]; then [ "$PART" = 1/2 ] || return 0; else [ "$PART" = 2/2 ] || return 0; fi; if [ "$1" = node ]; then shift; fi; node tests/ci/counted.mjs "$@" || { bad=1; echo "::error::failed: $*"; }; }
           # (IN-1) 100 usd in eur, 20 °C in F, 5 V in mV: "in" is "to" for every unit of the same kind
           r node tests/reading/in-ways.cjs
           # (SD-1) sin 30 degrees, sin30度, sen 30 grados: the unit is of the angle, in the ten languages
@@ -713,6 +735,8 @@ jobs:
           r python3 tests/ans-precision/set-ans.py
           r node tests/engine/whole-words-digits.cjs --digits 20000
           r node tests/reading/words-said.cjs
+          # (MG-1 to MG-3: what the 7th round had changed of the right answers of 2.3.1)
+          r node tests/reading/merge7.cjs
           # (LO-1: 9 square root was 9, 30sin( was 30: a function left at the end of what was typed)
           r node tests/reading/after-name.cjs
           # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)
@@ -751,6 +775,12 @@ jobs:
           r node tests/reading/price-ways.cjs
           # (EN-1: square feet, 2 and 1/2 cups, 1/2 a cup, in feet and inches, 3 x 4: English as it is said is what it is in signs)
           r node tests/reading/english-ways.cjs
+          # (2.3.2: these had waited for a decision, MN-1 and MN-2, or for an engine that says what it read: one meaning of a word in every place, written with names that the engine has, and read by it so)
+          r node tests/reading/meaning-one.cjs
+          r node tests/reading/written-names.cjs --every 7
+          r node tests/reading/read-by-engine.cjs --texts names
+          # (2.3.2: the tests that are run by hand only still start: a short run of each, tests/ci/not-run.tsv)
+          r node tests/refactor/by-hand.cjs
           # (EV-1) the questions and sayings of every day, in the ten languages, against the values worked out here
           r node tests/reading/everyday-ways.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
@@ -786,6 +816,11 @@ jobs:
           # (2.3.2, ER) a ± b at random: the value and its error by the propagation of errors, worked out by Python
           r node tests/reading/pm-ways.cjs --seed 1 --n 150
           r node tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1
+          r node tests/reading/pm-said.cjs --n 60
+          # (2.3.2, DF-1) what a name is given, w := 2h30' and w = 2h30', is read as 2h30' is alone
+          r node tests/reading/define-same.cjs
+          # (DF-2) and before and after a sign, half of x = 10, and in what where gives
+          r node tests/reading/define-same.cjs --sides
           # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table and what people type.
           # All that the tests, the manual and the problems hold is listed by the full test (EN-against-old)
           sh tests/reading/old220.sh "$RUNNER_TEMP/old220" || bad=1
@@ -833,6 +868,9 @@ jobs:
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
           exit $bad
+      - name: How near the job is to its 45 minutes (T3 of appendix C)
+        if: always()
+        run: node tests/ci/headroom.mjs 45
 
   # ((2.2.1, fix/random-walk-221, QCalc実装5) the page used at random: a few walks with fixed seeds, and what earlier walks found; a few minutes.
   # The app's engine as for "invariants"; the same safety
@@ -847,24 +885,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/5', '2/5', '3/5', '4/5', '5/5']
+        # (seven since 12-28: a fifth took 1,000 to 1,860 s as a rule and up to 2,410 of the 3,000 on a slow day)
+        part: ['1/7', '2/7', '3/7', '4/7', '5/7', '6/7', '7/7']
         include:
-          - part: '1/5'
+          - part: '1/7'
             name: a
-          - part: '2/5'
+          - part: '2/7'
             name: b
-          - part: '3/5'
+          - part: '3/7'
             name: c
-          - part: '4/5'
+          - part: '4/7'
             name: d
-          - part: '5/5'
+          - part: '5/7'
             name: e
+          - part: '6/7'
+            name: f
+          - part: '7/7'
+            name: g
     env:
       UI_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -881,6 +926,10 @@ jobs:
           path: ${{ runner.temp }}/ui-walk
           if-no-files-found: warn
           retention-days: 14
+      - name: How near the job is to its 50 minutes (T3 of appendix C)
+        if: always()
+        run: node tests/ci/headroom.mjs 50
+
   # ((2.2.1, appendix E of handoff/plan/refactor-prevention-221.md, D-106, QCalc実装5) the screens of the page counted: nothing wider than
   # the screen, cut or drawn over something else, 48 px to tap, 4.5:1 of every text, a name to read aloud; every tool of the list of
   # Tools, 10 languages at 360 px, also 320 px, text 200 %, on its side, wide and dark. The numbers of now are the limit
@@ -910,6 +959,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -926,6 +977,9 @@ jobs:
           path: ${{ runner.temp }}/ui-audit
           if-no-files-found: warn
           retention-days: 14
+      - name: How near the job is to its 45 minutes (T3 of appendix C)
+        if: always()
+        run: node tests/ci/headroom.mjs 45
 
   # ((2.2.2, NG-150, NG-151, NG-152, NG-846) every screen made low, on its side and narrow, and back: each part as when it is opened there (tests/ui/test-staleshape222.js), in three parts side by side
   shape:
@@ -952,6 +1006,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
@@ -968,3 +1024,6 @@ jobs:
           path: ${{ runner.temp }}/ui-shape
           if-no-files-found: warn
           retention-days: 14
+      - name: How near the job is to its 70 minutes (T3 of appendix C)
+        if: always()
+        run: node tests/ci/headroom.mjs 70

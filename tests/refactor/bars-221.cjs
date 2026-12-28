@@ -17,7 +17,7 @@ const { pageVm } = require('../lib/page-vm.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const { alike, read, sent } = require('../lib/alike.cjs')(W), { QMath } = W, tex = (f, o) => { const r = QMath.toTeX(f, o || { unk: true }); return r && r.tex; };
 test('BV01 for the engine', () => {

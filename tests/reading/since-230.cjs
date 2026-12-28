@@ -52,7 +52,7 @@ for (const q of T) {
   for (const c of l) look(q, [c], 'one');
   if (l.length > 1) { look(q, l, 'all'); for (let k = 0; k < 2; k++) { const a = l[rnd(l.length)], b = l[rnd(l.length)]; if (a !== b) look(q, [a, b], 'two'); } }
 }
-for (const [lang, w] of Object.entries(words)) { for (const P of [now.dot, now.comma]) P.core.localwords.useWords(w); for (const q of T) { const P = (q.comma ? now.comma : now.dot); names = []; P.core.symbols.useDefined(() => names, () => false, () => null); let e = ''; try { e = P.core.localwords.localExpr(P.toInternal(P.normalizeJa(q.t)).trim()); } catch (x) { e = 'x'; } if (e) look(q, [], lang); } }
+for (const [lang, w] of Object.entries(words)) { for (const P of [now.dot, now.comma]) P.core.localwords.useWords(w); for (const q of T) { const P = (q.comma ? now.comma : now.dot); names = []; P.core.symbols.useDefined(() => names, () => false, () => null); let e; try { e = P.normalizeExpr(q.t) !== P.toInternal(P.normalizeJa(q.t)).trim(); } catch (x) { e = true; } if (e) look(q, [], lang); } }
 for (const P of [now.dot, now.comma]) P.core.localwords.useWords(null);
 // ---- the values
 (async () => {

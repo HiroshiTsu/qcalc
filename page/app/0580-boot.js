@@ -207,6 +207,7 @@
       saveSettings();
       if (LANG_AUTO && now === LANG) return;
       window.qalcPause(); // the history and the expression being typed
+      QC.give.notes();
       location.reload();
       return;
     }
@@ -218,6 +219,7 @@
     saveSettings();
     if (lang === LANG && !LANG_AUTO) return; // (from "Same as device" to the same language: loaded again, now kept)
     window.qalcPause(); // the history and the expression being typed
+    QC.give.notes();
     location.reload();
   }
   // The app's language changed outside the page (in the system settings, for the device or for
@@ -242,6 +244,7 @@
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
+    QC.give.notes();
     location.reload();
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app
@@ -312,13 +315,14 @@
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
   // (what the first screen and an expression do without)
-  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
+  function afterStart() { readKatex(); (LATER ? LATER.ready() : Promise.resolve()).then(() => QC.now.back()).catch((e) => { try { console.error('back', e); } catch (e2) { } }); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
     QC.start.building = true;
+    step('now', () => QC.now.begin());
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);

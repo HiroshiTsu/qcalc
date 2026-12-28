@@ -100,6 +100,11 @@ test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $'
     useWords(wordsOf('es')); for (const [t, e] of [['5 mi en metros', '5 mi to m'], ['5 ha en metros', '5 ha to m'], ['sin 5 grados', 'sin 5 deg'], ['5 mA × 3 horas', '5 mA × 3 h']] as const) assert.equal(asked(t), e, t);
   } finally { useWords(null); }
 });
+test('HV-2: a part of a number is × it: viertel 8 Euro was 0.258 Euro', () => {
+  try {
+    for (const [lang, t] of [['de', 'viertel 8 Euro'], ['de', 'dreiviertel 8 Euro'], ['id', 'seperempat 8 kg'], ['id', 'tiga perempat 100']] as const) { useWords(wordsOf(lang)); const e = asked(t); assert.match(e, /^0\.[27]5 × \d/, lang + ' ' + t); assert.notEqual(parse(e).k, 'refused', e); }
+  } finally { useWords(null); }
+});
 test('PH11: the questions of every day that were stopped, in the ten languages (EV-1)', () => {
   const P: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
     en: [['what percent of 200 is 50', '50 ÷ 200 to %'], ['50 out of 200', '50 ÷ 200'], ['gcd of 12, 18 and 30', 'gcd(12, 18, 30)'], ['log base 2 of 8', 'log(8, 2)'], ['absolute value of -5', 'abs((-5))'], ['20% more than 50', '(50) + 20%'], ['how many meters are 5 km', '5 km to meters'], ['the sum of the numbers from 1 to 10', 'sum(x, 1, 10)'], ['average of 80, 90, 85', '(80 + 90 + 85) ÷ 3'], ['fourth root of 16', 'root(16, 4)'], ['8 L/100km for 350 km', '350 km × 8 L/100km'], ['half of 3/4 cup in ml', '((3/4 cup) ÷ 2) to ml'], ['A dozen of what', '']],
@@ -114,4 +119,10 @@ test('PH12: the tax of 1000 yen, or 1000 yen with it; 100 dollars for 4 people, 
   const two = (t: string): string[] => { const n = parse(said(t)); return n.k === 'refused' && n.why === 'bars' ? [n.first, n.second].map((x) => x.replace(/ ?(?:¥|円)/g, ' JPY')) : [asked(t)]; };
   try { useWords(wordsOf('ja')); assert.deepEqual(two('1000円の消費税10%'), ['(1000 JPY) × 10%', '(1000 JPY) + 10%']); } finally { useWords(null); }
   assert.deepEqual(two('$100 for 4 people'), ['($100) ÷ 4', '($100) × 4']);
+});
+
+test('MG-2, MG-3 (the 7th round): 3 백 is not 3 and 100; x that the notes have is a value', () => {
+  for (const t of ['3 백', '16 백', '2.5 십', '2½ 백', '3 이천']) assert.equal(amounts(t), t, t);
+  for (const [t, e] of [['백오십만', '1500000'], ['이천 원', '2000 원'], ['5 + 백', '5 + 100']]) assert.equal(amounts(t), e, t);
+  assert.equal(pairOf('3 x 5 ft', '3 x 5 ft'), '3 × 5 ft'); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent', 'x']), ''); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent']), '3 × 5 ft');
 });

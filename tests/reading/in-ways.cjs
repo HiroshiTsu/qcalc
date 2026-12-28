@@ -5,10 +5,8 @@
 //   3 the values, against those worked out here
 // node tests/reading/in-ways.cjs   Exit code 1: one differs; 2: nothing was compared
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const ROOT = path.join(__dirname, '../..'), W = {}; W.window = W; vm.createContext(W);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets/qalc-core.js'), 'utf8'), W, { filename: path.join(ROOT, 'app/assets/qalc-core.js') }); // (its name: cover.cjs measures what runs)
-const { tree, write } = W.QalcCore;
+const path = require('node:path'), { pages } = require('./tree-doors.cjs'), { readAs } = require('../lib/page-read.cjs');
+const ROOT = path.join(__dirname, '../..'), form = readAs(pages(ROOT).dot);
 const KINDS = ['m cm mm km ft in yd mi inches feet miles meters', 'm² cm² ft² ha acre km²', 'L mL ml gal cup m³ cm³ l dl cl liters', 'g kg mg lb oz t pounds ounces', 's min h ms day days hours minutes seconds week year', '°C °F K celsius fahrenheit',
   'J kJ kWh cal kcal Wh eV MJ', 'W kW hp MW', 'V mV kV', 'A mA µA', 'Ω kΩ MΩ ohm', 'F µF nF pF', 'C mC', 'H mH', 'T mT', 'mol mmol', 'Pa kPa bar psi atm mmHg hPa', 'N kN lbf', 'Hz kHz MHz GHz', 'km/h m/s mph kn', 'B kB MB GB TB bit', '° rad deg',
   'USD EUR JPY GBP dollars euros yen € $ £ KRW MXN BRL usd eur jpy gbp krw', 'Gy mGy', 'Sv mSv µSv', 'Bq kBq', 'lm lx', 'cd mcd', 'Mbit/s MB/s'].map((x) => x.split(' '));
@@ -18,7 +16,6 @@ const NAMES = ['inch inches foot feet yard yards mile miles meter meters metre m
   'second seconds minute minutes hour hours day days week weeks fortnight fortnights month months year years h min', 'joule joules kilojoules calorie calories kilocalories btu kJ kWh', 'watt watts kilowatt kilowatts megawatts horsepower hp kW', 'pascal pascals kilopascals atmosphere atmospheres psi kPa bar',
   'newton newtons lbf kgf N', 'radian radians degree degrees revolution revolutions °', 'byte bytes kilobytes megabyte megabytes gigabyte gigabytes terabytes MB', 'volt volts millivolts kilovolts V mV', 'mph knots km/h m/s', 'rpm Hz'].map((x) => x.split(' '));
 const SMALL = /^(?:[acfhjkntvbw]|°[cf]|[km]?ω|gy|mbit\/s)$/;
-const form = (t) => { const n = tree.parse(t); return n.k === 'refused' || n.k === 'other' ? 'refused' : write.forEngine(n); };
 let compared = 0, small = 0, wrong = 0;
 const bad = (what, ...more) => { wrong++; console.log('DIFFERS ' + what + '\n    ' + more.join('\n    ')); };
 for (const l of KINDS) for (const a of l) for (const b0 of l) for (const b of new Set([b0, b0.toLowerCase()])) {

@@ -28,29 +28,22 @@ QCalc est une calculatrice où vous saisissez un calcul comme sur papier et obte
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
-## new-2-3-2 | Nouveautés de la 2.3.2
-QCalc 2.3.2 lit les calculs comme vous les dites, garde les unités saisies et pose plus souvent la question quand une expression peut avoir deux sens.
-- **Des calculs comme vous les dites** : le salaire horaire, les remises et les partages (`8 heures à 15 euros l’heure`, `20% de remise sur 100 euros`, `100 euros divisés par 4`) et les nombres en toutes lettres (`un demi-million`, `deux heures et demie en minutes`) sont calculés ([Comment les expressions sont lues](#reading)).
-- **Résultats par heure, par kilogramme, aux 100 km** : ils gardent les unités saisies. `6 L/100 km × 1,2` vaut 7,2 L/(100 km) et `100 MB / 8 s` vaut 12,5 MB/s.
-- **QCalc pose plus souvent la question** : `10% 200`, `5 km 300`, `2 m 30 s` et `5€50` peuvent se lire de deux façons ; QCalc montre maintenant les deux écritures. Les versions précédentes en choisissaient une sans le dire.
-- **Quand il n’y a pas de valeur réelle** : pour `root(-16; 4)`, un message donne la raison et ce qu’il faut saisir à la place.
-- **Trouver une devise** : quand vous tapez le nom d’un pays, sa devise apparaît en premier.
-- **Des lignes de l’historique en unités différentes** : les lignes choisies en km, m et miles passent dans les statistiques et le graphique avec une seule unité ([Additionner des lignes](#select-sum)).
-- **Les noms de fonctions de l’école** : `pgcd(12; 8)` vaut 4, `ppcm(4; 6)` vaut 12 et `racine(9)` vaut 3.
-- **Résultats corrigés** : `5°30` vaut 5,5° (150° dans les versions précédentes) et `1 h 30'` vaut 1 h + 30 min (le 30 était lu en pieds). Les résultats des versions précédentes restent tels quels dans l’historique : refaites les plus importants.
-
 ## new-2-3-1 | Nouveautés de la 2.3.1
-QCalc 2.3.1 a plus de devises, trouve devises et unités par une recherche et corrige certains résultats.
-- **Calculer avec des mots** : vous pouvez écrire `15% de 200`, `5 pouces en cm` et `10 divisé par 4` ([Comment les expressions sont lues](#reading)).
-- **La fraction d’une division** : `1 ÷ 3` affiche 1/3 ≈ 0,333…, comme le faisait déjà `2 ÷ 6`.
+QCalc 2.3.1 calcule ce que vous écrivez comme vous le dites, connaît 148 devises et pose la question quand une expression peut avoir deux sens.
+- **Des calculs comme vous les dites** : le salaire horaire, les remises et les partages (`8 heures à 15 euros l’heure`, `20% de remise sur 100 euros`, `100 euros divisés par 4`) et les nombres en toutes lettres (`un demi-million`, `deux heures et demie en minutes`) sont calculés ([Comment les expressions sont lues](#reading)).
 - **148 devises** : 117 ont été ajoutées ; il y en a maintenant du monde entier ([Convertir des unités et des devises](#convert)).
 - **Chercher devises et unités** : dans la conversion, touchez le bouton de l’unité d’une ligne et écrivez un pays, un nom, un code ou un symbole (Pérou, sol, PEN ; psi). Les dernières choisies sont en tête.
-- **« in » convertit** : `5 ft in cm` vaut 152,4 cm, comme avec « to » ; une ligne sous le résultat le dit. Ailleurs, « in » reste le pouce.
+- **QCalc demande ce que vous voulez dire** : `6:2`, `5 km 300`, `10% 200` et `5€50` peuvent se lire de deux façons ; QCalc montre maintenant les deux écritures. Les versions précédentes en choisissaient une sans le dire.
 - **Orthographes et mots inconnus** : `100 kmh`, `5 gm` et `3 HP` sont lus 100 km/h, 5 g et 3 hp ; une ligne sous le résultat le dit. Si QCalc ne connaît pas un mot, il ne calcule plus et le message indique lequel. Les versions précédentes multipliaient ses lettres.
-- **QCalc demande ce que vous voulez dire** : pour `6:2` (6:02 ou 6 ÷ 2) et `9 to cm` (9 m to cm ou 9 cm), il montre les deux écritures ([Comment les expressions sont lues](#reading)).
-- **Résultats corrigés** : `0,5 °C/W + 1,2 K/W` vaut 1,7 K/W (274,85 K/W dans les versions précédentes). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` vaut 2/3 (0 auparavant) : certaines limites étaient fausses. Les résultats en dB sont de nouveau gardés dans l’historique. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les plus importants.
+- **Résultats par heure, par kilogramme, aux 100 km** : ils gardent les unités saisies. `6 L/100 km × 1,2` vaut 7,2 L/(100 km) et `100 MB / 8 s` vaut 12,5 MB/s.
 - **Retour aux chiffres** : après une touche comme sin sur la page [[Functions]], les chiffres (123) reviennent tout seuls ([Les pages de touches](#key-pages)).
+- **La fraction d’une division** : `1 ÷ 3` affiche 1/3 ≈ 0,333…, comme le faisait déjà `2 ÷ 6`.
+- **Quand il n’y a pas de valeur réelle** : pour `root(-16; 4)`, un message donne la raison et ce qu’il faut saisir à la place.
+- **Des lignes de l’historique en unités différentes** : les lignes choisies en km, m et miles passent dans les statistiques et le graphique avec une seule unité ([Additionner des lignes](#select-sum)).
+- **Les noms de fonctions de l’école** : `pgcd(12; 8)` vaut 4, `ppcm(4; 6)` vaut 12 et `racine(9)` vaut 3.
+- **« in » convertit** : `5 ft in cm` vaut 152,4 cm, comme avec « to » ; une ligne sous le résultat le dit. Ailleurs, « in » reste le pouce.
 - **Le premier écran** : après l’installation, la dernière ligne permet de choisir [[Simple]], [[Scientific (keys)]] ou [[Conversion]].
+- **Résultats corrigés** : `0,5 °C/W + 1,2 K/W` vaut 1,7 K/W (274,85 K/W dans les versions précédentes). `limit(ln(x^2 + 1)/ln(x^3 + 1); ∞)` vaut 2/3 (0 auparavant) : certaines limites étaient fausses. Les résultats en dB sont de nouveau gardés dans l’historique. `5°30` vaut 5,5° (150° dans les versions précédentes) et `1 h 30'` vaut 1 h + 30 min (le 30 était lu en pieds). Les résultats des versions précédentes restent tels quels dans l’historique : refaites les plus importants.
 
 ## new-2-3 | Nouveautés de la 2.3
 Dans QCalc 2.3, vous changez d’écran en haut à gauche, ce qui laisse plus de place à l’historique. Il y a des graphiques pour le travail et la vie quotidienne, et les formules des graphiques se saisissent aussi avec les touches de la calculatrice.

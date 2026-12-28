@@ -7,7 +7,7 @@
 const path = require('path'), fs = require('fs'), ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..')), A = path.join(ROOT, 'app', 'assets');
 const { pageVm } = require('../lib/page-vm.cjs');
 const LOC = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
-const V = ['9', '0.5', '-4', '5!', '#1', 'ans', 'π', 'x', '(2+3)', 'sqrt(9)', '3^2', '50%', '5 km', '2+3', '2×3', '2π', '1/4', '[1 2]'];
+const V = ['9', '2½', '½', '0.5', '-4', '5!', '#1', 'ans', 'π', 'x', '(2+3)', 'sqrt(9)', '3^2', '50%', '5 km', '2+3', '2×3', '2π', '1/4', '[1 2]'];
 const NAMES = [...new Set((fs.readFileSync(path.join(ROOT, 'core/src/functions.ts'), 'utf8').split('\n').slice(40, 64).join(' ').match(/[A-Za-z_][A-Za-z_0-9]+/g) || []))].concat(['sin', 'cos', 'tan', 'asin', 'sinh', 'ln', 'log', 'log2', 'sqrt', 'cbrt', 'square root', 'cube root', '√', '∛', '∜']);
 const silent = [], wrong = [], stay = []; let asked = 0, offered = 0;
 for (const lang of Object.keys(LOC)) {

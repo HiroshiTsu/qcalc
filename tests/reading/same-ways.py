@@ -78,7 +78,8 @@ def qty(x,u):   # 100 $, $100, 100 dollars
     if money(u):
         if s in '$€':
             n=n if '/' not in n and not n[-1] in '½¼¾' else nt(x)
-            return R.choice([s+n,s+n,n+' '+s,n+s,s+' '+n]), False
+            c={'$':'USD','€':'EUR'}[s]
+            return R.choice([s+n,s+n,n+' '+s,n+s,s+' '+n,s+n+' '+c,n+' '+s+' '+c,c+' '+s+n]+([s+n+' dollars','US$'+n,'US $'+n] if s=='$' else [])), False
         if s in('USD','EUR') and R.random()<.3: return s+' '+(nt(x) if '/' in n else n), False
     if len(s)<=3 and '/' not in n and R.random()<.35: return n+s, False
     if u in X and x==1 and s=='newtons': s='newton'

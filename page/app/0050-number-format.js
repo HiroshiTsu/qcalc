@@ -63,6 +63,8 @@
   // normalizeExpr.typed is only for what somebody typed there, never for a text in the engine's form, in which 1.234 is a decimal. TYPED: the keys that keep such texts, so that they come back the same)
   normalizeExpr.ungrouped = (t) => { const f = store.form().nf; return t ? QalcCore.numbers.withoutGroups(String(t), { dec: f[0], group: f.slice(1) }) : t; };
   normalizeExpr.typed = (t, ...o) => normalizeExpr(normalizeExpr.ungrouped(t), ...o);
+  // ((2.3.2, MG-3) a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts)
+  normalizeExpr.ofX = /** @param {string} t */ (t) => normalizeExpr.typed(QalcCore.vars.functionOfX(String(t)));
   const TYPED = new Set([ // cache-ok: state (a fixed list)
     'qalc.shapes', 'qalc.profile', 'qalc.sections', 'qalc.area', 'qalc.rev', 'qalc.vol.custom', 'qalc.notes', 'qalc.tool.vtable',
     ...['exprs', 'min', 'max', 'param.min', 'param.max', 'polar.min', 'polar.max'].map((k) => 'qalc.plot.' + k), ...['exprs', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => 'qalc.plot3d.' + k)]);

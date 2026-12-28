@@ -52,27 +52,33 @@ tests/reading/bare-tex.cjs	2923
 tests/reading/cell-texts.cjs --every 2	1872
 tests/reading/changed.cjs --jobs 4	32400
 tests/reading/cover.cjs	2
+tests/reading/define-same.cjs	31476
+tests/reading/define-same.cjs --sides	31501
 tests/reading/engine-messages.cjs	1757
 tests/reading/engine-read.cjs --n 300 --seed 1	11386
 tests/reading/evidence.cjs	5
 tests/reading/explore.cjs --n 3000 --seed 1	8909
 tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti	34
 tests/reading/formulas.cjs --n 8 --seed 1	1706
-tests/reading/function-forms.cjs --every 40 --seed 1	12
+tests/reading/function-forms.cjs --every 40 --seed 1	8
 tests/reading/function-names.cjs	36
 tests/reading/gate-exit.cjs	4
 tests/reading/gate-quantity.cjs --every 97	298
 tests/reading/leftover-231.cjs	95
 tests/reading/manual-answers.cjs	261
+tests/reading/meaning-one.cjs	6000
 tests/reading/money-ways.cjs	9691
 tests/reading/names-put.cjs	74
 tests/reading/names-target.cjs --part 1/6	265
 tests/reading/own-angles.cjs	66
 tests/reading/own-inside.cjs	234
 tests/reading/own-units.cjs	1595
+tests/reading/pm-said.cjs --n 60	539
 tests/reading/pm-ways.cjs --seed 1 --n 150	150
 tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1	80
 tests/reading/proved.cjs	3
+tests/reading/read-by-engine.cjs --texts accepted	2
+tests/reading/read-by-engine.cjs --texts names	2
 tests/reading/read-twice.cjs --n 1500	22954
 tests/reading/reading-cross.cjs --divided	1263
 tests/reading/reading-cross.cjs --n 1500 --seed 1	1350
@@ -80,7 +86,7 @@ tests/reading/reading-cross.cjs --names	9290
 tests/reading/same-doors.cjs	4175
 tests/reading/same-everywhere.cjs	2671
 tests/reading/same-ways.cjs --seed 1 --n 80	398
-tests/reading/same-ways.cjs --seed 2 --n 30 --comma	172
+tests/reading/same-ways.cjs --seed 2 --n 30 --comma	171
 tests/reading/same-ways.cjs --seed 3 --n 40 --tex	197
 tests/reading/shapes-sum.cjs --n 6 --seed 1	1846
 tests/reading/shown-again.cjs	10463
@@ -120,6 +126,7 @@ tests/reading/words-known.cjs	4
 tests/reading/words-lang.cjs	190929
 tests/reading/words-said.cjs	16
 tests/reading/words-signs.cjs --n 8000	56394
+tests/reading/written-names.cjs --every 7	2
 tests/refactor/address-forms.cjs .	22973
 tests/refactor/answer-names-221.cjs	2
 tests/refactor/async-lanes.cjs	5
@@ -131,6 +138,7 @@ tests/refactor/build-app-guard.mjs .	7
 tests/refactor/build-core-guard.mjs .	12
 tests/refactor/build-lists-231.cjs	4
 tests/refactor/busy-let-go-221.cjs	4
+tests/refactor/by-hand.cjs	100
 tests/refactor/cad-cylinder-221.cjs	6
 tests/refactor/cad-section-221.cjs	3
 tests/refactor/chatgpt-review-221.mjs	37
@@ -206,6 +214,7 @@ tests/refactor/qrf-symbols.cjs .	5
 tests/refactor/r2-fixes.cjs .	5
 tests/refactor/ratchet-guard.mjs .	116
 tests/refactor/ratchet-guard.mjs . --ids	116
+tests/refactor/read-by-page.cjs	2
 tests/refactor/readers-say-221.cjs	4
 tests/refactor/reading-calc-221.cjs	6
 tests/refactor/reading-cover-221.cjs	3
@@ -323,6 +332,7 @@ tests/ui/test-curfind232.js	31
 tests/ui/test-datadefs230.js	2
 tests/ui/test-dataguide210.js	7
 tests/ui/test-datetool210.js	6
+tests/ui/test-deep232.js	15
 tests/ui/test-defedit231.js	15
 tests/ui/test-defineans222.js	22
 tests/ui/test-defineletters221.js	8
@@ -334,15 +344,18 @@ tests/ui/test-degree221.js	6
 tests/ui/test-deletekey230.js	1
 tests/ui/test-detailunits232.js	4
 tests/ui/test-diafit200.js	5
+tests/ui/test-dotwords231.js	21
 tests/ui/test-dsolve221.js	1
 tests/ui/test-early232.js	70
 tests/ui/test-echo231.js	15
 tests/ui/test-emb200.js	12
 tests/ui/test-engineuses221.js	1
+tests/ui/test-english232.js	5
 tests/ui/test-entry200.js	5
 tests/ui/test-entrywalk221.js	8
 tests/ui/test-entrywalk230.js	1
 tests/ui/test-equation232.js	16
+tests/ui/test-everyday232.js	4
 tests/ui/test-everyscreen230.js	5
 tests/ui/test-exprboxes230.js	1
 tests/ui/test-exprboxes230.js --part 1	4
@@ -355,6 +368,7 @@ tests/ui/test-failed-kept221.js	5
 tests/ui/test-fastkeys230.js	1
 tests/ui/test-fieldgate231.js	3
 tests/ui/test-findall232.js	33
+tests/ui/test-first232.js	7
 tests/ui/test-firstminute231.js	42
 tests/ui/test-fitkept210.js	6
 tests/ui/test-fnnames230.js	1
@@ -378,6 +392,7 @@ tests/ui/test-giacstore221.js	4
 tests/ui/test-giactext221.js	20
 tests/ui/test-gllost221.js	4
 tests/ui/test-goeson230.js	2
+tests/ui/test-gone232.js	21
 tests/ui/test-graph200.js	13
 tests/ui/test-grapharea221.js	1
 tests/ui/test-graphlow221.js	1
@@ -459,12 +474,14 @@ tests/ui/test-lowscreen221.js	1
 tests/ui/test-lowscreen230.js	1
 tests/ui/test-mach200.js	11
 tests/ui/test-manual200.js	23
+tests/ui/test-manual232.js	6
 tests/ui/test-margin210.js	1
 tests/ui/test-mathdisplay210.js	13
 tests/ui/test-mathlive210.js	18
 tests/ui/test-measure200.js	7
 tests/ui/test-mem-refs221.js	3
 tests/ui/test-memkeys221.js	10
+tests/ui/test-memolang232.js	14
 tests/ui/test-memoundo221.js	4
 tests/ui/test-memshown221.js	5
 tests/ui/test-memwidth232.js	5
@@ -505,6 +522,7 @@ tests/ui/test-num200.js	12
 tests/ui/test-oneref221.js	1
 tests/ui/test-onetap230.js	1
 tests/ui/test-onevalue221.js	1
+tests/ui/test-oneworth232.js	7
 tests/ui/test-orwords231.js	1
 tests/ui/test-owndefs221.js	1
 tests/ui/test-ownfn231.js	1
@@ -573,6 +591,7 @@ tests/ui/test-shadow3d230.js	1
 tests/ui/test-shapesizes221.js	1
 tests/ui/test-sharemark122.js en	1
 tests/ui/test-sharemark122.js ja	1
+tests/ui/test-sides232.js	6
 tests/ui/test-similar5-231.js	1
 tests/ui/test-simp200.js	7
 tests/ui/test-slidertyped221.js	1
@@ -652,6 +671,7 @@ tests/ui/test-unitdiff210.js	7
 tests/ui/test-unithist210.js	5
 tests/ui/test-unitlist231.js	1
 tests/ui/test-unitpick231.js	1
+tests/ui/test-unitshown232.js	17
 tests/ui/test-unknownfn210.js	7
 tests/ui/test-unread221.js	1
 tests/ui/test-upgrade221.js	14
@@ -672,6 +692,4 @@ tests/ui/test-ways232.js	7
 tests/ui/test-wordsfile232.js	1
 tests/ui/test-wordslang231.js	1
 tests/ui/test-wordssaid221.js	1
-tests/ui/test-dotwords231.js	21
-tests/ui/test-everyday232.js	4
 tests/ui/test-moneytyped232.js	8

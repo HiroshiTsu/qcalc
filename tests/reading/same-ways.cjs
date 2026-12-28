@@ -10,7 +10,7 @@ const near = (t, e) => { const x = Number(String(t).replace('âˆ’', '-').split('Â
 (async () => {
   const V = await new Version(ROOT).start(), P = COMMA ? V.P.comma : V.P.dot, D = V.P.dot, wrong = [], n = { ways: 0, right: 0, refused: 0 };
   let read = null;
-  if (TEX) { const c = vm.createContext({ window: {} }); for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets', f), 'utf8'), c); read = require('./read-back.cjs')(c.window); }
+  if (TEX) { const c = vm.createContext({ window: {} }); for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'app/assets', f), 'utf8'), c); read = require('./read-back.cjs')(c.window); }
   const value = async (e, page) => { const r = await V.ask(page, e, page.optsFor(e)); return r && r.ok && !r.timeout && !(r.messages || []).some((m) => m.type === 'error') ? String(r.result) : 'no answer'; };
   for (const q of list) for (const way of q.ways) {
     n.ways++;
