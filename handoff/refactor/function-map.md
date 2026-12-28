@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 39,402、ページの関数の一番上の関数 1,807、共有の変数（let）123。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 39,426、ページの関数の一番上の関数 1,808、共有の変数（let）123。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -2148,11 +2148,12 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | chooseLanguage | 39175 | 5 | — | 0580-boot.js |
 | langAutoLabel | 39181 | 5 | — | 0580-boot.js |
 | langAutoNote | 39186 | 1 | — | 0580-boot.js |
-| setLanguage | 39187 | 25 | — | 0580-boot.js |
-| laterScript | 39240 | 19 | — | 0580-boot.js |
-| holdTaps | 39260 | 14 | — | 0580-boot.js |
-| readKatex | 39275 | 13 | — | 0580-boot.js |
-| afterStart | 39289 | 1 | — | 0580-boot.js |
-| boot | 39290 | 33 | — | 0580-boot.js |
-| startEngine | 39323 | 45 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
-| bootInTwo | 39368 | 8 | — | 0580-boot.js |
+| memosInSigns | 39190 | 18 | — | 0580-boot.js |
+| setLanguage | 39208 | 27 | — | 0580-boot.js |
+| laterScript | 39264 | 19 | — | 0580-boot.js |
+| holdTaps | 39284 | 14 | — | 0580-boot.js |
+| readKatex | 39299 | 13 | — | 0580-boot.js |
+| afterStart | 39313 | 1 | — | 0580-boot.js |
+| boot | 39314 | 33 | — | 0580-boot.js |
+| startEngine | 39347 | 45 | commitWaiting, engineError, engineName, engineReady, ratesTime | 0580-boot.js |
+| bootInTwo | 39392 | 8 | — | 0580-boot.js |
