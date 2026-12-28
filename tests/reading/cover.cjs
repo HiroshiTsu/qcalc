@@ -55,4 +55,5 @@ for (const name of MODULES) {
 }
 // (half a point below what was measured: another seed, another count of processors)
 if (argv.includes('--set')) fs.writeFileSync(FILE, JSON.stringify({ least: Object.fromEntries(MODULES.map((m) => [m, Math.round((now[m] - 0.5) * 10) / 10])), goal: least.goal || 95, why: least.why || [] }, null, 1) + '\n');
+console.log(JSON.stringify({ checked: MODULES.length, bad: Number(bad) })); // num-ok: count (counted.mjs reads how many were checked from it)
 process.exit(bad ? 1 : 0);

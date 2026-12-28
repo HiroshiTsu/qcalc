@@ -5410,7 +5410,6 @@ A rem 123
 5 W/(m·K)
 5 J/kg·K × 2 kg
 60 km/h h
-5 a day × 7 days
 5 m² each day
 5% a year × 2 years
 5 km a miles
