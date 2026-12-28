@@ -99,6 +99,10 @@ test('SK22 Japanese: a decimal of 百 and 千, 割増し, spaces between the wor
   all({ '八百八十四点八たす1': '884.8+1', '七百四点九〇足す1': '704.90+1', '五十点〇五かける2': '50.05×2', '1000¥の2割増し': '(1000¥+20%)', '200の15%増し': '(200+15%)', '1000¥の3割引き': '(1000¥−30%)', '3 分の 5': '(5/3)', '100 の 2 乗': '100^2', 'ルート 16 たす 9': '√(16)+9' });
   for (const [t, no] of [['1000¥の2割増し', '(1000¥−20%)'], ['八百八十四点八', '88.48'], ['五十点〇五', '50.5']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
 });
+test('SK23c 8 h a day is 8 h of each day, as 8 hours a day is (2.3.2)', () => {
+  for (const [t, w] of [['4 h a year', '4 h/year'], ['8 h a day', '8 h/day'], ['5 L a day', '5 L/day'], ['2 h a week', '2 h/week'], ['30 min a day', '30 min/day']] as const) assert.equal(spokenExpr(t), w);
+  assert.ok(!/\//.test(String(spokenExpr('4 h a min') || '')));
+});
 test('SK23b rem after an a is the remainder, not one rem (2.3.2)', () => {
   for (const t of ['A rem 2', 'a rem 3', '5 + a rem 3', '5 m a rem 3']) assert.ok(!/1 rem/i.test(String(spokenExpr(t) || t)) && !/\/rem/i.test(String(spokenExpr(t) || t)), t);
 });

@@ -116,6 +116,7 @@ class Shown:
     def power(z):
         v = z.atom()
         while True:
+            if z.at() == '%' and not isv(v): z.i += 1; v = mul(v, mpf(1) / 100); continue # ((25/2)%: a percentage as it is shown)
             m1 = re.match('[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+', z.t[z.i:])
             if m1: z.i += m1.end(); e = mpf(''.join(SUP[c] for c in m1[0]))
             elif z.at() == '^':
@@ -154,7 +155,7 @@ class Shown:
                 if z.at() == ';': z.i += 1; rows.append([]); continue
                 if not g0: raise No('in a row: ' + z.t[z.i:][:30])
             return rows if len(rows) > 1 else rows[0]
-        m1 = re.match(r'cal_th|a_j|R_☉|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
+        m1 = re.match(r'[a-zA-Zμ]?cal_th|a_j|R_☉|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
         if not m1: raise No('%r at %d of %s' % (c, z.i, z.t[:60]))
         w = m1[0]
         if w in FN and z.t[z.i + len(w):z.i + len(w) + 1] == '(':

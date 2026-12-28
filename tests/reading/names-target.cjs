@@ -3,6 +3,7 @@
 // stopped with why; 3 p/h to u, 3 p to u/h and 3 p to h/u are stopped before and after. What was there before the variable is the measure: nothing here is taken from the page's tables.
 //   node tests/reading/names-target.cjs [--part 1/4] [--only NAME]        Exit code 0: no other value.
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const path = require('node:path'), ROOT = path.join(__dirname, '../..');
 const { engineOf, Engine } = require('./engine.cjs'), { pages } = require('./tree-doors.cjs');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, [PART, PARTS] = arg('--part', '1/1').split('/').map(Number), ONLY = arg('--only', '');
@@ -14,8 +15,8 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
   // (the partner: the first unit that the engine gives in u, not u itself)
   const REPS = ['m', 'kg', 'h', 'J', 'W', 'N', 'bar', 'L', 'ha', 'EUR', 'GBP', 'kB', 'K', 'A', 'C', 'V', 'mol', 'cd', 'lm', 'lx', 'Bq', 'Gy', 'Sv', 'rad', 'sr', 'km/h', 'L/s', 'm/s^2', 'T', 'Wb', 'P', 'St', 'F', 'H', 'S', 'ohm', 'kat', 'Hz', 'dB', '1/m', 'C m', 'A/m', 'cd/m^2', 'km/L', 'm^2/s'];
   const bad = []; let n = 0, made = 0, stopped = 0, own = 0;
-  for (const [i, u] of names.entries()) {
-    if (ONLY ? u !== ONLY : i % PARTS !== PART - 1) continue;
+  for (const u of names) {
+    if (ONLY ? u !== ONLY : !inPart(u, PART, PARTS)) continue;
     let p = ''; for (const r of REPS) if (r !== u && (await ask('3 ' + r + ' to ' + u)) !== 'NO') { p = r; break; }
     if (!p) continue;
     const texts = ['3 ' + p + ' to ' + u, '3 ' + p + '/h to ' + u + '/h', '3 ' + p + '/h to ' + u, '3 ' + p + ' to ' + u + '/h', '3 ' + p + ' to h/' + u], was = [];

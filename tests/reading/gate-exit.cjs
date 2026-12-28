@@ -6,6 +6,7 @@
 //   GE4 a text that passed is read again once a name in it was given a value
 // Run: node tests/reading/gate-exit.cjs [--every N]   (GE3: every Nth word)
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '..', '..'), at = process.argv.indexOf('--every'), EVERY = at > 0 ? Number(process.argv[at + 1]) : 1;
@@ -39,7 +40,7 @@ const PLACES = ['W', '5 W', '5W', 'W 5', '2 + W × 3', 'W²', '1/W', 'sqrt(W)', 
   }
   check('GE2', 'what is refused is sent by no request', wrong, n + ' requests');
   const words = fs.readFileSync(path.join(__dirname, 'names-elsewhere.txt'), 'utf8').split(/\s+/).concat(...['en', 'de', 'es', 'fr', 'it'].map((l) => fs.readFileSync(path.join(ROOT, 'manual/src', l + '.txt'), 'utf8').split(/[^A-Za-z]+/)))
-    .filter((w) => /^[A-Za-z]{2,12}$/.test(w)), seen = [...new Set(words)].sort().filter((w, i) => i % EVERY === 0), cut = [];
+    .filter((w) => /^[A-Za-z]{2,12}$/.test(w)), seen = [...new Set(words)].sort().filter((w) => eachOf(w, EVERY)), cut = [];
   const K = P.core.tree, // (nowhere known: degF is a unit after a number, EST a zone after to, Taylor a function before a bracket, Plus a sign)
     unknown = seen.filter((w) => [w, '5 ' + w, w + '(2)', '5 km to ' + w, w + ' 5'].every((t) => { const n = K.parse(t); return n.k === 'refused' && /^(?:word|function)$/.test(n.why); }));
   let m = 0;
