@@ -11,5 +11,5 @@ say() { printf '\n%s\n' "$*"; }
 cd "$HOME/qcalc-tts"; git rev-parse -q --verify FETCH_HEAD >/dev/null
 mkdir -p "$TOOLS"; git archive FETCH_HEAD store/video-2.3/voice $(git ls-tree -r --name-only FETCH_HEAD store/video-2.3 | grep '/subtitles\.srt$') | tar -x -C "$TOOLS"
 say "声を作ります。1 行ごとに長さが出ます。止めても、同じコマンドで続きから始まります。"
-"$PY" "$TOOLS/store/video-2.3/voice/make_voice.py" "$WORK" "$@"
+"$PY" "$TOOLS/store/video-2.3/voice/make_voice.py" "$WORK" "$@" </dev/null
 say "できました。$WORK/2.3.1/listen.html で聞けます。よければ、$WORK/voice-2.3.1-<言語>.zip を Claude のチャットに添付してください。"
