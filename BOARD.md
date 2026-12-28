@@ -1711,6 +1711,7 @@
 
 ## QCalc実装3
 
+- 12-28 QCalc実装3：merge/c-232 = 001433363 を push（b ＋ 3i・3j）。reading の全部を流している所。
 - 12-28 QCalc実装3：fix/more-3j-232 = e8c88dd62 を push（DF-2〜4）。merge/a-start-232 の上に合わせて試験中。b を待って merge/c-232。
 - 12-28 QCalc実装3：fix/more-3i-232 = 5ed2cd201 を push（2.3.2。DF-1・MD-1・ER-11・ER-13、高 4）。次は fix/more-3j-232（DF-2）。
 - 12-28 QCalc実装3：fix/more-3h-232 = 6ff22fa63（± の計算）を渡した。次は fix/more-3i-232（$100 USD、$100 ± $5、+/-）。
