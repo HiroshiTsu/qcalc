@@ -2335,6 +2335,7 @@
     "t.copy-lines-as-a-table.4cbf1b": "Copiar {0} líneas como tabla",
     "t.answers-copied-as-a-column.7f51d4": "{0} resultados copiados en una columna: pégalos en una hoja de cálculo",
     "t.could-not-calculate-it.994c04": "No se pudo calcular: hay una división entre cero",
+    "t.the-error-of-the-answer.487eb7": "El error del resultado no se puede calcular en este valor. Sin ± se calcula solo el valor",
     "t.has-right-after-it.0c2f47": "Justo después de #{0} hay «{1}»",
     "t.there-is-no-answer-for-yet.827f32": "Todavía no hay ningún resultado para «{0}»",
     "t.cannot-be-read-as-a-value.ab783c": "No se puede leer como valor: «{0}»",

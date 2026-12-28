@@ -2316,6 +2316,7 @@
     "t.copy-lines-as-a-table.4cbf1b": "Salin {0} baris sebagai tabel",
     "t.answers-copied-as-a-column.7f51d4": "{0} hasil disalin sebagai kolom: tempelkan ke spreadsheet",
     "t.could-not-calculate-it.994c04": "Tidak dapat dihitung: pembagian dengan nol",
+    "t.the-error-of-the-answer.487eb7": "Galat hasilnya tidak dapat dihitung pada nilai ini. Tanpa ±, hanya nilainya yang dihitung",
     "t.has-right-after-it.0c2f47": "#{0} diikuti langsung oleh “{1}”",
     "t.there-is-no-answer-for-yet.827f32": "Belum ada hasil untuk “{0}”",
     "t.cannot-be-read-as-a-value.ab783c": "Tidak dapat dibaca sebagai nilai: “{0}”",

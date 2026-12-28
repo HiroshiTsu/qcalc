@@ -3,7 +3,7 @@
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
 import { isName } from './names.ts';
-import { lastForm, lastPlain } from './answer.ts';
+import { lastForm, lastPlain, perForm } from './answer.ts';
 import { unsure } from './asks.ts';
 import { asShown } from './pairs.ts';
 import { ansIn, fromAnswer } from './lex.ts';
@@ -208,7 +208,8 @@ const toldDigits = (d: string): number => d.replace(/^0?\.0*|\./g, '').length;
  * What a line keeps of the engine's text of its answer for the next calculation (input): a list in the order of the answer shown (pairs.asShown); an amount of money worked out with a rate with every
  * digit the engine tells, €87.8889084197574 (shown €87.8889, moneyShown), a decimal also where it is told as €1318333626296361/5000000000000 (MK-1, MK-3).
  */
-export function inputKept(input: string, result: unknown, approx: boolean, prec: unknown = 15): string {
+export function inputKept(input0: string, result: unknown, approx: boolean, prec: unknown = 15): string {
+  const input = perForm(input0);
   const m = approx ? AMOUNT_OF.exec(input) : null; if (m && byRate(m[1]!, result)) { const n = BigInt(m[2]!), d = BigInt(m[3]!), q = (n / d).toString(), k = 16 - (q === '0' ? 0 : q.length); if (d && k > 0) { const t = (n * 10n ** BigInt(k) / d).toString().padStart(k + 1, '0'); return m[1]! + decNoEndZeros(roundSig(t.slice(0, -k) + '.' + t.slice(-k), 15).text); } }
   const a = approx ? AMOUNT.exec(input) : null; return a && byRate(a[1]!, result) && toldDigits(a[2]!) >= Math.min(15, Number(prec) || 15) ? decNoEndZeros(input) : asShown(input, result); // num-ok: count
 }

@@ -32,8 +32,11 @@ const matrices = (n: Tree, s: string): boolean => (n.k === 'matrix' && sources(n
 
 /** May there be an error in what t is worked out of? (a quick look, for every request: most have none) */
 export const mayHave = (t: string): boolean => t.length <= LONGEST && (MARK.test(t) || Array.from(givenNames()).some((n) => MARK.test(ownValue(n) || '')));
+// (x = 1/8 to %: the engine answers 100(x = 1/8)%, the % of an equation; what x is goes alone, and "x =" is put before its answer, EQ-1)
+const PER = /^\(([xyz]) = (.+)\) to ([%‰])$/;
 /** The expression for the engine with each error a name, where one is in it more than once or would be; else as it is. */
 export function onceEach(t: string): string {
+  const p = PER.exec(t); if (p) return onceEach(p[2]! + ' to ' + p[3]!);
   if (!mayHave(t)) return t;
   if (!t.includes('"')) return onceIn(t);
   // (rate·rate where rate = 12 m ± 1 m: a name of more than a letter goes in quotes, as text, which is read as a name here; the engine's inverse() has another width with it)
@@ -105,6 +108,7 @@ export const unmarked = (t: string): string => t.replace(/, 0E\d+\)/g, ', 0)');
 /** What is shown of the answer to sent, worked out so: without the form before ≈ that has the names for the errors in it (that of an equation, x ≈ 2.0±0.1 or x ≈ −2.0±0.1, stays), and what was read as it was typed, but for
  * v = a·a, whose save(…, "v", …) tells the page which name has a value now. */
 export function answered(r: { readonly result?: unknown; readonly parsed?: unknown; readonly approx?: unknown }, typed: string, sent: string): { readonly result?: unknown; readonly parsed: string; readonly approx: boolean } {
+  const p = PER.exec(sent); if (p && typeof r.result === 'string') { const l = r.result.split(' ≈ '), one = MARK.test(p[2]!) ? l.pop()! : r.result; return { result: p[1]! + (r.approx && !/ [=≈] /.test(one) ? ' ≈ ' : ' = ') + one, parsed: typed, approx: !!r.approx }; }
   const said = String(r.parsed || ''), t = typeof r.result === 'string' && (read(sent) || { k: '' }).k !== 'rel' ? r.result.split(' ≈ ').pop() : r.result;
   return { ...(t === undefined ? {} : { result: t }), parsed: said.startsWith('save(') ? said : typed, approx: !!r.approx || t !== r.result };
 }

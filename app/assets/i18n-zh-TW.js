@@ -2324,6 +2324,7 @@
     "t.copy-lines-as-a-table.4cbf1b": "以表格複製 {0} 行",
     "t.answers-copied-as-a-column.7f51d4": "已將 {0} 個結果複製成 1 欄（可貼到試算表）",
     "t.could-not-calculate-it.994c04": "無法計算（除以零）",
+    "t.the-error-of-the-answer.487eb7": "在這個值無法求出結果的誤差。不輸入 ± 時，只計算數值",
     "t.has-right-after-it.0c2f47": "#{0} 後面緊接著「{1}」",
     "t.there-is-no-answer-for-yet.827f32": "還沒有可用於「{0}」的答案",
     "t.cannot-be-read-as-a-value.ab783c": "無法讀取為數值：「{0}」",

@@ -2323,6 +2323,7 @@
     "t.copy-lines-as-a-table.4cbf1b": "{0} Zeilen als Tabelle kopieren",
     "t.answers-copied-as-a-column.7f51d4": "{0} Ergebnisse als Spalte kopiert: in eine Tabellenkalkulation einfügen",
     "t.could-not-calculate-it.994c04": "Nicht berechenbar: Es wird durch null geteilt",
+    "t.the-error-of-the-answer.487eb7": "Der Fehler des Ergebnisses lässt sich bei diesem Wert nicht berechnen. Ohne ± wird nur der Wert berechnet",
     "t.has-right-after-it.0c2f47": "Direkt nach #{0} steht „{1}“",
     "t.there-is-no-answer-for-yet.827f32": "Für „{0}“ gibt es noch kein Ergebnis",
     "t.cannot-be-read-as-a-value.ab783c": "Kann nicht als Wert gelesen werden: „{0}“",

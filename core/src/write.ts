@@ -414,6 +414,7 @@ export const namesTyped = (t: string): string => t.replace(/(["'])(\p{L}[\p{L}\p
 const named = (n: Tree, v: string, to: Tree): Tree => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 // f(p, q) := p² + q: the arguments are unknowns, there and in what they are in (NG-32; the engine's own are \\x \\y \\z, then a, b …: with more than three, p_)
 // (NG-167) v = 36 km/h to m/s gives v its value, as v = 36 km/h does; so does v = 2x where x = 3. In brackets the engine only compared it (d = 5 km to m was false, v no name). x = 5 km to m is solved.
+const unknownIn = (n: Tree): boolean => (n.k === 'name' ? /^[xyz]$/.test(n.name) : parts(n).some(unknownIn)), ofUnknown = (n: Tree): boolean => n.k === 'rel' && !(n.op === '=' && n.l.k === 'name' && !unknownIn(n.r));
 const gives = (n: Tree): n is Extract<Tree, { readonly k: 'rel' | 'bits' | 'range' }> => n.k === 'rel' && n.op === '=' && !n.asks && n.l.k === 'name' && !n.l.quoted && n.l.as !== 'ans' && !/^[xyz]$/.test(n.l.name);
 function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
   const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
@@ -552,6 +553,8 @@ function write1(n: Tree, w: Where): string {
     // (expand is a word of the engine before the expression only)
     // (to L/100 km: the 100 km below, for the engine too; it read L/100 · km)
     case 'to': if (/\/\s*\d+\s*\p{L}/u.test(n.to)) { const t = parse(n.to); if (t.k !== 'refused' && t.k !== 'other') return write1({ ...n, to: as(t, w) }, w); }
+      // (x² = 4 to % is no percentage of anything: the engine said 100(x = −2)%, EQ-1; x = 1/8 to % is one, source.ts)
+      if (/^[%‰]$/.test(n.to) && ofUnknown(n.x)) return write1(n.x, w);
       // (v: what is converted, 50 Hz of vol = 50 Hz to rpm too; and vol = 1:30:00 to s was 90 s, DF-1; x where x = 1:30:00 to s, DF-2)
       const v = n.x.k === 'rel' && gives(n.x) ? n.x.r : n.x, turn = HERTZ.test(n.to) || ROTATING.test(n.to), long = /^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(v);
       if (n.x.k === 'where' && (turn || long) && whereGives(n.x.by).length === n.x.by.length) return write1({ ...n, x: bare(filled(n.x, w)) }, w);

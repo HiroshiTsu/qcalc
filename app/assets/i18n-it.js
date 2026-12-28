@@ -2321,6 +2321,7 @@
     "t.copy-lines-as-a-table.4cbf1b": "Copia {0} righe come tabella",
     "t.answers-copied-as-a-column.7f51d4": "{0} risultati copiati come colonna: incollali in un foglio di calcolo",
     "t.could-not-calculate-it.994c04": "Impossibile calcolare: divisione per zero",
+    "t.the-error-of-the-answer.487eb7": "L’errore del risultato non si può calcolare per questo valore. Senza ± si calcola solo il valore",
     "t.has-right-after-it.0c2f47": "#{0} ha «{1}» subito dopo",
     "t.there-is-no-answer-for-yet.827f32": "Non c’è ancora un risultato per «{0}»",
     "t.cannot-be-read-as-a-value.ab783c": "Non si può leggere come valore: «{0}»",
