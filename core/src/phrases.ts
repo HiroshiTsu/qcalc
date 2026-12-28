@@ -286,13 +286,13 @@ const SAYS: readonly Rule[] = [
   rule('(?:how many|cu[aá]nt[oa]s|combien de|combien d.|quant[ieoa]s?|wie ?viele?|berapa) (\\p{L}+(?: \\p{L}+)??) (?:are |is |in |son |hay en |es |equivalen a |font |fait |dans |y a-t-il dans |valent |sono |fanno |ci sono in |são |há em |tem(?: em)? |em |equivalem a |sind |ist |hat |haben |adalah |dalam |itu )?(\\d.*)', (m, read) => asked(m[2]!, m[1]!, read)),
   rule('(\\d.*?)(?:은|는|이|가) ?몇 ?(\\p{L}+(?: \\p{L}+)??)(?:인가요|이야|입니까)?', (m, read) => asked(m[1]!, m[2]!, read)), rule(V + '(?:は(?:何)?|って何| ?(?:是|等於|有) ?(?:幾|多少)| ?(?:換算|換|轉換)成) ?(\\p{L}+?)(?:ですか)?', (m, read) => asked(m[1]!, m[2]!, read)), rule(V + '(?:を|를 ?|을 ?)(\\p{L}+?)(?:に(?:すると|直すと|変換|換算)?|で|로|으로)?', (m, read) => asked(m[1]!, m[2]!, read)), rule('(\\d.*) (?:to|in|into|en|em|ke|dalam|à) (\\p{L}+) (?:and|y|und|et|e|dan|&) (\\p{L}+)', inBoth), rule('(\\d.*?)(?:を|를 ?|을 ?|(?:換算|換|轉換)?成)(\\p{L}+?)(?:と|와 ?|과 ?|和|與)(\\p{L}+?)(?:に|で|로|으로)?', inBoth)
 ];
-const SAID_NAMES: readonly Rule[] = NAMES_OF.flatMap(([w, out]) => [say('(?:the |der |die |das |el |la |le |il |lo |l.|o )?(?:' + w + ') (?:of |von |aus |de |di |del |dari )' + V, out), say(V + '(?:の|的|의 ?)(?:' + w + ')(?:は|은|는)?', out)]);
+const EAST = /[ぁ-んァ-ヶ一-龠가-힣]/;
+// (the rules of the text's own script alone: each is made ready at its first use, and that is what takes time)
+const [WEST_SAYS, EAST_SAYS] = [false, true].map((east) => SAYS.filter(([x]) => EAST.test(x.source) === east).concat(NAMES_OF.map(([l, out]) => { const w = l.split('|').filter((x) => EAST.test(x) === east).join('|'); return east ? say(V + '(?:の|的|의 ?)(?:' + w + ')(?:は|은|는)?', out) : say('(?:the |der |die |das |el |la |le |il |lo |l.|o )?(?:' + w + ') (?:of |von |aus |de |di |del |dari )' + V, out); }))) as [Rule[], Rule[]];
 /** What neither the rules above nor the tree read: a question's words are left out, and then it is one of the sayings. */
 function sayings(t: string, read: Read, names: readonly string[]): string {
-  const q = QUESTION.exec(t); let e = '';
-  for (const [re, f] of SAYS) { const m = re.exec(t); if (m) { e = f(m as unknown as readonly string[], read); if (e) return e; } }
-  e = partSaid(t, read); if (e) return e;
-  for (const [re, f] of SAID_NAMES) { const m = re.exec(t); if (m) { e = f(m as unknown as readonly string[], read); if (e) return e; } }
+  const east = EAST.test(t), q = east ? null : QUESTION.exec(t); let e = east ? '' : partSaid(t, read); if (e) return e;
+  for (const [re, f] of east ? EAST_SAYS : WEST_SAYS) { const m = re.exec(t); if (m) { e = f(m as unknown as readonly string[], read); if (e) return e; } }
   if (q) { const w = t.slice(q[0].length); return read(w) || phraseExpr(w, read, names); }
   return '';
 }
