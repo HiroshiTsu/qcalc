@@ -332,7 +332,7 @@ if(op==='−'){const n=l.map((x)=>{const m=/^\(?([\d.]+)([^()]*)\)?$/.exec(x)||[
 return/^\w{3}$/.test(op)&&op!=='mod'?op+'('+l.join(', ')+')':op==='m'?'('+l.join(' + ')+') ÷ '+l.length:l.join(' '+op+' ')}
 const OPS=['+','−','×','÷','m','gcd','lcm','max','min'];
 function ofList(t,read){let m=SAID.exec(t);
-if(m){const g=m,l=m[10].split(/ (?:and|und|y|e|et|dan|&) (?:de |di |von |aus )?/i),first=l[0].split(/[,;] ?/);return l.length===2||first.length===1||/^[^,;]+(?:[,;] [^,;]+)+$/.test(m[10])?together(OPS.find((_,i)=>g[i+1]),l.length===2?first.concat(l[1]):first.length>1?first:l,read,t):''}
+if(m){const g=m,l=m[10].split(/ (?:and|und|y|e|et|dan|&) (?:de |di |von |aus )?/i),first=l[0].split(/[,;] ?/);return l.length===2||first.length===1||(/^[^,;]+(?:[,;] [^,;]+)+$/.test(m[10])&&/ (?:of|von|aus|de|del|du|des|di|dari) /i.test(t))?together(OPS.find((_,i)=>g[i+1]),l.length===2?first.concat(l[1]):first.length>1?first:l,read,t):''}
 m=SHOWN.exec(t);
 if(m){const g=m,e=together(OPS.find((_,i)=>g[i+2]),m[1].split(/と|、|,|與|和|跟|及|[과와] ?|하고 ?/),read,t);return!e||!m[11]||e.includes(UNREAD)?e:read('('+e+')'+m[11])}
 m=DONE.exec(t);
