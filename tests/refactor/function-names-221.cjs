@@ -40,7 +40,9 @@ const HAND = {
   'cas.js': 1, // what Giac is given: its own names
   'functions.ts': 1, // the list
   'tree.ts': 1, // Asinωt, AcosB: A times the wave, or the inverse function as a keyboard begins it with a capital: of these three only (2.3.1, U-07: asked)
-  'write.ts': 1 // arcsinh … as the engine calls them, arsinh …: the six of a triangle, and no name of the user's such as arcsenh (OF-1), 'voice.ts': 2, 'qalc-voice.js': 2 /* (the sine, the cosine and the tangent that spoken.ts knows, in the line that voice.ts makes itself: no list of the functions) */ };
+  'voice.ts': 2, 'qalc-voice.js': 2, // the sine, the cosine and the tangent that spoken.ts knows, in the line that voice.ts makes itself
+  'write.ts': 1 // arcsinh … as the engine calls them, arsinh …: the six of a triangle, and no name of the user's such as arcsenh (OF-1)
+};
 test('FN04 the lists are those of the engine (libqalculate in third_party, data/functions.xml): an engine with more functions shows here', () => {
   const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
   const names = (f) => Array.from(data(f).matchAll(/<_?names[^>]*>([^<]*)<\/_?names>/g)).flatMap((m) => m[1].split(',').map((p) => p.trim().replace(/^[^:]*:/, '')));

@@ -211,6 +211,7 @@ tests/refactor/qrf-symbols.cjs .	5
 tests/refactor/r2-fixes.cjs .	5
 tests/refactor/ratchet-guard.mjs .	116
 tests/refactor/ratchet-guard.mjs . --ids	116
+tests/refactor/read-by-page.cjs	2
 tests/refactor/readers-say-221.cjs	4
 tests/refactor/reading-calc-221.cjs	6
 tests/refactor/reading-cover-221.cjs	3
