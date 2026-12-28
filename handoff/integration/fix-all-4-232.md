@@ -31,6 +31,6 @@ PC（ほかの試験と同時、版を順番に 4 回ずつ × 2〜3、一番速
 ## 流した試験
 - npm test 813・失敗 0。core・app・map・types・ratchet・typecheck・parts（cross 2442）。
 - 画面：freshanswers231 4、notesd035210 9、memolang232 14、notenames210 3、notepaste210 6、noteforms 4、memoundo221 4、notememos210 4、notecsv210 7、vtable200 3、gone232 21、startsplit232 38、boot200 7、reload200 6、state201 6、histundo231 7、fastkeys230 3。
-- turn230・early232・i4-fresh は、ほかの試験と同時で時間内に終わらず、結果なし。notecolumn の NC21 は、直す前も同じ失敗。
+- turn230 76 行・i4-fresh 10、失敗 0（turn230 は 2 回に分けて流した）。early232 は時間内に 45 まで進み、失敗 0（終わりまでは流していない）。notecolumn の NC21 は、直す前も同じ失敗。
 - 試験を直した所：freshanswers231（「古い」の印が一覧の 1 つになった）、memolang232・notesd035210（計算が済むまで待つ）。
 - 実機では測っていない（PC、Chromium）。
