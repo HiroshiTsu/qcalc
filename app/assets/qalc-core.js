@@ -671,10 +671,8 @@ return Object.freeze({ALIAS,functionOf,degreesIn,isAlgebra,isPairWord,isUnitWord
 // ---- core/src/mixed.ts
 core.mixed=(function(){const KINDS=['year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|millisecond milliseconds ms|microsecond microseconds μs µs us','township townships|section sections','mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in','stone stones|pound pounds lb|ounce ounces oz','tonne tonnes t|kilogram kilograms kg|gram grams g|milligram milligrams mg|microgram micrograms μg µg ug','gallon gallons gal|quart quarts qt liq_qt|pint pints liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp','deg degree degrees|arcminute arcminutes arcmin|arcsecond arcseconds arcsec','lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr','mi_US|ft_US|in_US','cup_US|US_tablespoon|US_teaspoon','bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',];
 const PLACE=new Map(KINDS.flatMap((k,i)=>k.split('|').flatMap((u,j)=>u.split(' ').map((n)=>[n,[i,j]]))));
-const PREFIX='k h da - d c m'.split(' ');
-const LONG_PREFIX=Object.freeze({kilo:'k',hecto:'h',deca:'da',deka:'da',deci:'d',centi:'c',milli:'m'});
-const metric=(n)=>{const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n),w=m?null:/^(kilo|hecto|de[ck]a|deci|centi|milli)?(met(?:er|re)|lit(?:er|re))s?$/.exec(n);
-return m?[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]:w&&[w[2][0],PREFIX.indexOf(w[1]?LONG_PREFIX[w[1]]:'-')]};
+const PREFIX='k h da - d c m'.split(' '),WORDS=['kilo','hecto','de[ck]a','-','deci','centi','milli'],IN_WORDS=new RegExp('^(?:'+WORDS.map((w)=>'('+w+')').join('|')+')?(met|lit)(?:er|re)s?$');
+const metric=(n)=>{const w=IN_WORDS.exec(n);if(w){const i=w.slice(1,8).findIndex((x)=>x);return[w[8]==='met'?'m':'l',i<0?3:i]}const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n);return m&&[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]};
 const DOLLAR=/^(?:USD|US\$|\$|dollars?)$/i,EUROCENT=/^eurocents?$/i;
 const EURO=Object.freeze(/^(?:EUR|€|euros?)$/i);
 const CENT=Object.freeze(/^(?:cents?|¢)$/i);
@@ -1698,9 +1696,13 @@ const[short,long]=(p[4]||'').length<=(q[4]||'').length?[p,q]:[q,p],n=(short[4]||
 if(l.length+long[3].length>digits*0.7||l.length===n)return result;
 const unit=10n**BigInt(l.length-n),far=BigInt(long[3]+l)-BigInt(short[3]+(short[4]||''))*unit;
 return(far<0n? -far:far)<=unit?long[0]:result}
-function exchanged(expr,r){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY','₩':'KRW','₹':'INR','₱':'PHP','₫':'VND','₺':'TRY','₪':'ILS','฿':'THB',dollar:'USD',dollars:'USD',euro:'EUR',euros:'EUR',yen:'JPY'},names=new Set();
-for(const m of(String(expr)+' '+String(r.result||'').slice(0,400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen)(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
-return names.size>1}
+const exchanged=(expr,r)=>moneyIn(String(expr)+' '+String(r.result||'').slice(0,400)).length>1;
+function onlyMoney(result){const got=moneyIn(result),rest=result.replace(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu,'').replace(/(?<=\d)E(?=[−+-]?\d)/g,'');
+const n=rest.replace(/(?<=\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))|[±/] ?[\d.]+(?:E?[−+-]?\d+)?/g,'').match(/\d[\d.]*(?:E?[−+-]\d+)?/g)||[],m=result.match(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)||[];
+return got.length!==1||n.length!==m.length||/[^\d\s.,;/()[\]±−+-]/u.test(rest)||/(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result)?'':got[0]}
+function moneyIn(t){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY','₩':'KRW','₹':'INR','₱':'PHP','₫':'VND','₺':'TRY','₪':'ILS','฿':'THB',dollar:'USD',dollars:'USD',euro:'EUR',euros:'EUR',yen:'JPY',cent:'USD',cents:'USD','¢':'USD',US_cent:'USD',eurocent:'EUR',eurocents:'EUR'},names=new Set();
+for(const m of t.matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen|(?:US_|euro)?cents?)(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
+return Array.from(names)}
 function pastedAnswer(text,mark){const m=/^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
 if(!m||/[=≈<>≤≥≠"]/.test(m[4]))return null;
 const first=m[1].trim(),unit=m[4].trim();
@@ -1711,7 +1713,7 @@ const d=m[3].replace(/[\s\u202f\u2009\u00a0'’]/g,'').split(mark===','?'.':',')
 if(!c||!den)return null;
 const whole=BigInt(q[2]||'0')*den,part=BigInt(q[4]),num=(q[1]? -whole:whole)+(q[2]?(q[3]==='+'?part:-part):q[1]? -part:part),k=(c[3]||'').length;
 return num*10n**BigInt(k)===(c[1]? -1n:1n)*BigInt(c[2]+(c[3]||''))*den?first:null}
-return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,pastedAnswer})})();
+return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,onlyMoney,moneyIn,pastedAnswer})})();
 // ---- core/src/numbers.ts
 core.numbers=(function(){function frac(n,d){if(typeof n!=='bigint'||typeof d!=='bigint')throw new TypeError('frac: two BigInts, not '+typeof n+' and '+typeof d);
 if(d===0n)throw new RangeError('frac: a denominator of 0');
@@ -2969,7 +2971,7 @@ const place=(v)=>abs(v.d).toString().length+v.x;
 const moved=(t,by)=>{const[m,e]=t.split('E');return m+'E'+(Number((e||'0').replace('−','-'))+by)};
 function nearIn(input,value,prec){if(input.length>40000||value.length>400000||!value.includes('interval(')||ends(value))return[];
 const spans=[],out=new Set();
-const typed=Array.from(input.matchAll(/(\d+(?:\.\d+)?)±(\d+(?:\.\d+)?)(?![\d.E])/g)).map((m)=>[Number(m[1])-Number(m[2]),Number(m[1])+Number(m[2])]);
+const typed=Array.from(input.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)±(\d+(?:\.\d+)?)(?![\d.E])/g)).map((m)=>[Number(m[1])-Number(m[2]),Number(m[1])+Number(m[2])]);
 for(const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)){const a=plain(m[1]||''),b=plain(m[2]||''),v=parse(a);if(v&&v.d!==0n&&parse(b)&&!typed.some(([lo,hi])=>Math.abs(Number(a.replace('−','-'))-lo)<=1e-9*lo&&Math.abs(Number(b.replace('−','-'))-hi)<=1e-9*hi))spans.push({a,b,v});if(spans.length>=200)break;}
 for(const t of new Set(tokens(input))){const p=parse(t);if(!p||p.d===0n)continue;for(const{a,b,v}of spans){const by=place(p)-place(v),near=[by,by-1,by+1].find((k)=>{const s=parse(moved(a,k)),x=s?Math.min(s.x,p.x-1):0;
 return!!s&&s.x-x<1e5&&p.x-x<1e5&&abs(up(p,x)-up(s,x))<=6n*10n**BigInt(p.x-1-x)});if(near===undefined)continue;const to=padSure(t,[moved(a,near),moved(b,near)],prec),lo=parse(moved(a,near)),hi=parse(moved(b,near));const x=lo&&hi?Math.min(lo.x,hi.x,p.x-2):0;if(lo&&hi){const y=Math.min(x,place(p)-prec-1),v=up(p,y),l=up(lo,y),h=up(hi,y),out2=v<l?l-v:v>h?v-h:0n;if(y>x-1e5&&out2>abs(h-l)*2n+10n**BigInt(place(p)-prec-y)&&10n**BigInt(p.x-y)>abs(h-l)*100n)continue;}if(to!==t||abs(p.d).toString().length>=prec||(lo&&hi&&abs(up(hi,x)-up(lo,x))>=up({d:1n,x:p.x-2},x))){out.add(to);break}}}
@@ -3065,7 +3067,7 @@ function inputKept(input,result,approx,prec=15){const m=approx?AMOUNT_OF.exec(in
 if(m&&byRate(m[1],result)){const n=BigInt(m[2]),d=BigInt(m[3]),q=(n/d).toString(),k=16-(q==='0'?0:q.length);if(d&&k>0){const t=(n*10n**BigInt(k)/d).toString().padStart(k+1,'0');return m[1]+decNoEndZeros(roundSig(t.slice(0,-k)+'.'+t.slice(-k),15).text)}}
 const a=approx?AMOUNT.exec(input):null;
 return a&&byRate(a[1],result)&&toldDigits(a[2])>=Math.min(15,Number(prec)||15)?decNoEndZeros(input):asShown(input,result)}
-const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])/gu)].map((m)=>decNoEndZeros(m[1])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
+const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])|(?<![\d.])(\d+\.\d{3,}) ?\*?\(\p{Lu}{3}\)/gu)].map((m)=>decNoEndZeros(m[1]||m[2])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
 const moneySpread=(t)=>t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u,'$1$2$3±$4');
 const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
 const MONEY_IN=/\p{Sc}|(?<![\p{L}\p{N}_])\p{Lu}{3}(?![\p{L}\p{N}_])/gu;

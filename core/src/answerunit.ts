@@ -4,7 +4,9 @@
 //   an amount alone is still shown in another unit (5 mi: 8.04672 km), but in one that is used: 5 cup: 1.2 L, 3 month: 91 d …, 5 mCi: 185 MBq
 // '' when the engine's own is well. tests/reading/unit-shown.cjs asks it for every unit of the list with every prefix.
 import type { Refused, Tree, Unread } from './tree.ts';
+import { moneyIn, onlyMoney } from './answer.ts';
 import { rateUnit } from './measures.ts';
+import { parts } from './tree.ts';
 import { meaningOf } from './meaning.ts';
 import { isCode } from './unitcase.ts';
 type Read = Tree | Unread | Refused;
@@ -103,6 +105,24 @@ function cashUnit(T: readonly Unit[] | null, A: readonly Unit[], mine: string): 
   if (!T || !q || A.length === 1 || T.length > A.length || T.filter(isCash).length > 1) return '';
   const by = m.b === 'EUR' && q.b !== 'EUR' && mine !== 'EUR' ? mine || q.u : m.u, want = T.map((x) => (x === q ? { ...x, u: by, b: unit(by, 1).b } : x));
   return want.every((x) => A.some((y) => y.b === x.b && y.k === x.k && y.p === x.p)) ? '' : text(want);
+}
+
+/** The money that an answer is shown in when it is not the one that was typed (D-226, the owner's decision of 12-28): $20 × 8 is $160, and the page shows what it is in the money of the region beside it (it was
+ * ¥25101.07 alone). '' when nothing is to be asked: another unit in the answer (3137 ¥/h), two moneys in the expression, a conversion, a name whose value is not known. result: the engine's text of the answer. */
+export function typedMoney(n0: Read, result: string, value: Value): string {
+  const got = onlyMoney(result);
+  if (!got || n0.k === 'other' || n0.k === 'refused') return '';
+  const all = new Set<string>();
+  const walk = (n: Tree, deep: number): boolean => {
+    if (n.k === 'to' || deep > 40) return false;
+    const mine = n.k === 'ref' ? n.text : n.k === 'name' && (n.as === 'own' || n.as === 'ans') ? n.name : '';
+    if (mine) { const v = value(mine); return !!v && v.k !== 'other' && v.k !== 'refused' && walk(v, deep + 1); }
+    if (n.k === 'name') for (const c of moneyIn(n.name)) all.add(c);
+    const body = n.k === 'call' && deep < 9 ? value(n.name + '()') : null; // (f(3) with f(x) := x × $2)
+    if (body && body.k !== 'other' && body.k !== 'refused' && !walk(body, deep + 1)) return false;
+    return parts(n).every((x) => walk(x, deep + 1));
+  };
+  return walk(n0, 0) && all.size === 1 && !all.has(got) ? Array.from(all)[0]! : '';
 }
 
 /** The unit to ask for, as after "to" (cm^3, ?Bq: with the prefix that suits); '' when the answer is well as it is. n0: what was typed; r: the answer; value: of ans and of a name of the user's. */
