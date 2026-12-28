@@ -28,3 +28,6 @@
 - core/tools/ratchet-limits.json の exprRegex（app.js）を 70 → 74 に上げた。理由：partOnly・leftOver の正規表現 4 つ。core に置くのが決まりだが、550,000 バイトの上限に入らない。2.3.2 では qalc-words.js の側へ移せる。
 - whole-value.cjs：ふつうの値を断る数の上限を en 148 → 157、es 64 → 66。増えた分は `2½ factorial`・`ans per cent` など、今まで黙ってまちがっていた物。エンジンのエラーは「値なし」にし、x の入る答えは差が 0 なら同じとし、`5 km cuadrados` は 5 km² で合格、`坪` は記号でもあるので飛ばし、遅い答えは時間を延ばしてもう一度聞く。
 - core/test/spoken.test.ts：`2^1/2足す1`・`3/4²足す1`・`1/2/3足す1` は断る（/ に付いた値が 1 つに決まらない）。
+
+## FP-1（低、原因の種類：主 P）`(factorial³ (π))⁻¹` を断る
+1. partOnly が、累乗の印の付いた関数の名前 `factorial³ (π)` を、値の後ろの言葉と取りちがえた。 2. 「すぐ後ろがかっこなら関数」と見る時に、間の累乗の印を考えていなかった。 3. whole-value.cjs は関数の書き方を見ない。tree-oracle（実装2 が流した）で見つかった。 4・5. 累乗の印をはさんでも関数と見る。 6. factorial^2(5)・factorial³(5) も読めるのを確かめた。leftOver は後ろがかっこの時は働かない。 7. tree-oracle.cjs --n 20000 --seed 1。 8. 直した後 誤り 0。実機は流していない。 9. なし。
