@@ -9,7 +9,8 @@
     "t.8-hours-at-15-an-hour.abc075": "8 Stunden zu 15 Euro die Stunde",
     "t.answers-per-unit-keep-the.327110": "Ergebnisse pro Einheit behalten die eingegebenen Einheiten: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "Hat ein Ausdruck keinen reellen Wert, nennt QCalc den Grund und schlägt eine andere Eingabe vor: root(−16; 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "Korrigiert: 12 $ ÷ 3 kg ergibt jetzt 4 $/kg; bisher wurde mit den kg multipliziert. Die Ergebnisse im Verlauf bleiben, wie sie sind",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Korrigiert: 5°30 ergibt jetzt 5,5° (in 2.3.1 waren es 150°). Die Ergebnisse im Verlauf bleiben, wie sie sind",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Neu in 2.3.2 (Handbuch) ›",
     "t.also-new-in-2-3-1.2946db": "Auch neu in 2.3.1",
     "t.1-column.47eb8c": "1 Spalte: {0}",
     // 2.3.1 fix/roots-231 (D-181)
@@ -3243,7 +3244,7 @@
     "t.differential-equation-y-2y.b790a7": "Differentialgleichung y′ = −2y mit y(0) = 5 (Taste dsolve)",
     "t.differentiate.b1ed3c": "Ableiten",
     "t.digit-and-arithmetic-keys.9b437d": "Ziffern- und Rechentasten",
-    "t.digit-grouping-1-000.ce93f5": "Zifferngruppierung (1,000)",
+    "t.digit-grouping-1-000.ce93f5": "Zifferngruppierung (1.000)",
     "t.direction.fd8e45": "Richtung",
     "t.disk.ef9952": "Kreisscheibe",
     "t.display.574ff9": "Anzeige",

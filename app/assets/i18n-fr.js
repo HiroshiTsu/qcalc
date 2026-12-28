@@ -9,7 +9,8 @@
     "t.8-hours-at-15-an-hour.abc075": "8 heures à 15 euros l’heure",
     "t.answers-per-unit-keep-the.327110": "Les résultats par unité gardent les unités saisies : 6 L/100 km × 1,2 = 7,2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "Quand une expression n’a pas de valeur réelle, QCalc dit pourquoi et propose quoi saisir : root(−16 ; 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "Corrigé : 12 $ ÷ 3 kg donne maintenant 4 $/kg ; avant, le calcul multipliait par les kg. Les résultats de l’historique ne changent pas",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Corrigé : 5°30 donne maintenant 5,5° (150° dans la 2.3.1). Les résultats de l’historique ne changent pas",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Nouveautés de la 2.3.2 (manuel) ›",
     "t.also-new-in-2-3-1.2946db": "Aussi nouveau dans la 2.3.1",
     "t.1-column.47eb8c": "1 colonne : {0}",
     // 2.3.1 fix/roots-231 (D-181)
@@ -3243,7 +3244,7 @@
     "t.differential-equation-y-2y.b790a7": "Équation différentielle y′ = −2y avec y(0) = 5 (touche dsolve)",
     "t.differentiate.b1ed3c": "Dériver",
     "t.digit-and-arithmetic-keys.9b437d": "Touches des chiffres et des opérations",
-    "t.digit-grouping-1-000.ce93f5": "Séparateur de milliers (1,000)",
+    "t.digit-grouping-1-000.ce93f5": "Séparateur de milliers (1 000)",
     "t.direction.fd8e45": "Direction",
     "t.disk.ef9952": "Disque",
     "t.display.574ff9": "Affichage",

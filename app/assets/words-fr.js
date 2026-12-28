@@ -2,7 +2,7 @@
 // How it is written: words-es.js. Not here: livre (500 g, a pound), milles (of the land, of the sea).
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).fr = {
   pct: '\\s+(?:en|à|comme)\\s+(?:%|pour ?cent|pourcentage)', // (1/8 … %: asked for as a per cent, more-2b)
-  ops: 'moins=−|fois,multiplié par,multiplie par,multipliée par=×|par=each|sur,divisé par,divise par,divisée par=÷|de,du,des=of|en,à,vers=to|et=and|puissance,exposant,élevé à la puissance,à la puissance=^|'
+  ops: 'moins=−|fois,multiplié par,multiplie par,multipliée par,multipliés par,multipliées par=×|par=each|sur,divisé par,divise par,divisée par,divisés par,divisées par=÷|de,du,des=of|en,à,vers=to|et=and|puissance,exposant,élevé à la puissance,à la puissance=^|'
     + 'combien font,combien fait,calculer,calcule,calculez=what',
   lead: 'racine carrée de,racine carree de,la racine carrée de,la racine carree de,racine de,la racine de=√(|racine cubique de,la racine cubique de=cbrt(|sinus de,le sinus de=sin(|cosinus de,le cosinus de=cos(|tangente de,la tangente de=tan(|'
     + 'logarithme naturel de,le logarithme naturel de=ln(|factorielle de,la factorielle de=factorial(|moitié de,moitie de,la moitié de,la moitie de=(1/2)×|double de,le double de=2×|triple de,le triple de=3×|un tiers de,le tiers de=(1/3)×|un quart de,le quart de=(1/4)×',

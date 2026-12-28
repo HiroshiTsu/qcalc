@@ -21,7 +21,8 @@
     "t.8-hours-at-15-an-hour.abc075": "8 horas a 15 euros la hora",
     "t.answers-per-unit-keep-the.327110": "Los resultados por unidad conservan las unidades que escribes: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "Si una expresión no tiene valor real, QCalc explica por qué y sugiere qué escribir: root(−16; 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "Corregido: 12 $ ÷ 3 kg ahora da 4 $/kg; antes se multiplicaba por los kg. Los resultados del historial no cambian",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Corregido: 5°30 ahora da 5,5° (en la 2.3.1 daba 150°). Los resultados del historial no cambian",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Novedades de 2.3.2 (manual) ›",
     "t.also-new-in-2-3-1.2946db": "También nuevo en 2.3.1",
     "t.1-column.47eb8c": "1 columna: {0}",
     // 2.3.1 fix/roots-231 (D-181)
@@ -3255,7 +3256,7 @@
     "t.differential-equation-y-2y.b790a7": "Ecuación diferencial y′ = −2y con y(0) = 5 (tecla dsolve)",
     "t.differentiate.b1ed3c": "Derivar",
     "t.digit-and-arithmetic-keys.9b437d": "Teclas de dígitos y operaciones",
-    "t.digit-grouping-1-000.ce93f5": "Separador de miles (1,000)",
+    "t.digit-grouping-1-000.ce93f5": "Separador de miles (1.000)",
     "t.direction.fd8e45": "Dirección",
     "t.disk.ef9952": "Disco",
     "t.display.574ff9": "Presentación",

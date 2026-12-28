@@ -5,6 +5,9 @@
 // [as typed, what the manual says it is, options]: the two have the same value by the engine, and the second one is on the same line, in every language, unless
 // it is given as { quiet: true } (told in words). angle: for the ones said of radians; x, θ … are given a value (at)
 const SAYS = [
+  ['5 kg ± 2%', '5 kg ± 0.1 kg', { text: true }], // (reading: the uncertainty of a value with a unit)
+  // new-2-3-2 ((2.3.2, fix/manual-232) each was typed into 2.3.1 too: what it says of earlier versions)
+  ['6 L/100 km × 1.2', '7.2 L/(100 km)', { text: true }], ['100 MB / 8 s', '12.5 MB/s', { text: true }], ['5°30', '5.5°', { text: true, gives: '5.5°' }], ["1 h 30'", '1 h + 30 min', { text: true }], ["5''", '5 in', { text: true }], ['20 C in F', '68 °F', { text: true, gives: '68 °F' }], ['90 m in h', '1.5 h', { text: true }], ['20 C', '20 coulomb', { quiet: true, text: true }], ['$5B', '5000000000 USD', { quiet: true, text: true }],
   // new-2-3-1
   ['1 ÷ 3', '1/3', { quiet: true }], ['2 ÷ 6', '1/3', { quiet: true }],
   ['limit(ln(x^2 + 1)/ln(x^3 + 1), ∞)', '2/3'], ['0.5 °C/W + 1.2 K/W', '1.7 K/W', { text: true, gives: '1.7 K/W' }], ['100 kmh', '100 km/h', { text: true, gives: '100 km/h' }], ['5 gm', '5 g', { text: true, gives: '5 g' }], ['10 mps', '10 m/s', { text: true, gives: '10 m/s' }],
@@ -32,13 +35,14 @@ const SAYS = [
   ['normdistinv(0.975, 0, 1)', '1.959963984540054235524594', { quiet: true }], ['binomdist(3, 10, 0.5)', '120/1024', { quiet: true }]
 ];
 // refused, and said so by the manual
-const REFUSED = ['1 000 2 000', '2+*3', '2 3/4', '1 2', '1000 2000', '2|-3|4|-5|', '6:2', '9 to cm', '5 Mb', '5 apples', 'T_room'];
+const REFUSED = ['1 000 2 000', '2+*3', '2 3/4', '1 2', '1000 2000', '2|-3|4|-5|', '6:2', '9 to cm', '5 Mb', '5 apples', 'T_room', '10% 200', '5 km 300', '2 m 30 s', '5€50', '2 hours 15 dollars'];
 // `= …` and `≈ …`: the expression that gives it, when it is not on the same line (or has no value of its own there, as #12 × #13)
 const FROM = { '= 1/1260 ≈ 0.000793650793650794': '1/1260', '= 8': '(2 × √(2))^2', '= 250': '250', '= 3': '3', '= 750': '250 × 3', '= 5/6': '2/3 + 1/6', '= 360': '120 × 3', '= 60': 'v₀ × 3 where v₀ = 20', '= 10': '2x₁ where x₁ = 5', '= π² − 4': 'integrate(x² × sin(x rad), 0, π)', '≈ 5.86960440108936': 'integrate(x² × sin(x rad), 0, π)' };
 // typed with a decimal comma in every language: the section on the number format
 const WITH_COMMA = ['2,5', '2,5 + 3,75', '= 6,25', 'max(1,5; 2)'];
 // not an expression to be worked out in the field, and what it is instead
 const NOT_ONE = [
+  [/^root\(-16[,;] 4\)$/, 'without a real value: the engine gives it back as it is, and the page says why (tests/ui/test-manual232.js)'],
   [/^(?:≦|≧|\|…\||!|=|:=|#|lg|sum|leq|alpha|zeta|digamma|beta|gamma|not|and|or|input|DROP|round\(|5 km to)$/, 'a sign, a name, or the beginning of one'],
   [/^\p{L}+$/u, 'a word'], [/#\d/, 'a line of the history or of a note'], [/^ans$/, 'the last answer'],
   [/^\S+ :?= |^F = |^r = |^x = cos|^\(.*cos\(t\)/, 'a definition, a formula, a line of a graph'], [/(?:JPY|EUR|USD|IDR|BRL|KRW|TWD)|^\p{L}{2,} × 12$/u, 'money, at the rate of the day, or a name of a note'],
@@ -53,11 +57,12 @@ const NOT_ONE = [
 // looked at one by one (12-23). An equation that is not here has to hold
 // ((2.3.1, D-195) the words of a language, read with QCalc in that language alone: [as in the manual, the same in English signs])
 const IN_WORDS = {
-  ja: [['200の15%', '15% of 200'], ['5インチをcmに', '5 in to cm'], ['10マイルをキロメートルに', '10 mi to km'], ['5足す3', '5 + 3']],
-  de: [['15% von 200', '15% of 200'], ['5 Zoll in cm', '5 in to cm'], ['10 geteilt durch 4', '10 ÷ 4']], es: [['15% de 200', '15% of 200'], ['5 pulgadas a cm', '5 in to cm'], ['10 entre 4', '10 ÷ 4']],
-  fr: [['15% de 200', '15% of 200'], ['5 pouces en cm', '5 in to cm'], ['10 divisé par 4', '10 ÷ 4']], it: [['15% di 200', '15% of 200'], ['5 pollici in cm', '5 in to cm'], ['10 diviso 4', '10 ÷ 4']],
-  'pt-BR': [['15% de 200', '15% of 200'], ['5 polegadas em cm', '5 in to cm'], ['10 dividido por 4', '10 ÷ 4']], id: [['15% dari 200', '15% of 200'], ['5 inci ke cm', '5 in to cm'], ['10 dibagi 4', '10 ÷ 4']],
-  ko: [['200의 15%', '15% of 200'], ['5인치를 cm로', '5 in to cm'], ['10 나누기 4', '10 ÷ 4']], 'zh-TW': [['200的15%', '15% of 200'], ['5英寸換成公分', '5 in to cm'], ['10除以4', '10 ÷ 4']]
+  en: [['8 hours at $15 an hour', '120 USD'], ['20% off 100 dollars', '80 USD'], ['$100 split 4 ways', '25 USD'], ['half a million', '500000'], ['2 and a half hours to min', '2.5 h to min'], ['the sum of 3, 4 and 5', '12'], ['5 dollars 50 cents', '5.5 USD']],
+  ja: [['時給1200円で8時間', '9600 JPY'], ['1000円の2割引', '800 JPY'], ['1000円を4人で割る', '250 JPY'], ['百五十万', '1500000'], ['2時間半を分に', '2.5 h to min'], ['20と74の和', '94'], ['5 dollars 50 cents', '5.5 USD'], ['200の15%', '15% of 200'], ['5インチをcmに', '5 in to cm'], ['10マイルをキロメートルに', '10 mi to km'], ['5足す3', '5 + 3']],
+  de: [['8 Stunden zu 15 Euro die Stunde', '120 EUR'], ['20% Rabatt auf 100 Euro', '80 EUR'], ['100 Euro durch 4 Personen', '25 EUR'], ['eine halbe Million', '500000'], ['zweieinhalb Stunden in Minuten', '2.5 h to min'], ['die Summe von 3, 4 und 5', '12'], ['ggT(12; 8)', '4'], ['kgV(4; 6)', '12'], ['Wurzel(9)', '3'], ['15% von 200', '15% of 200'], ['5 Zoll in cm', '5 in to cm'], ['10 geteilt durch 4', '10 ÷ 4']], es: [['8 horas a 15 euros la hora', '120 EUR'], ['100 euros menos el 20%', '80 EUR'], ['100 euros entre 4 personas', '25 EUR'], ['medio millón', '500000'], ['dos horas y media en minutos', '2.5 h to min'], ['la suma de 3, 4 y 5', '12'], ['mcd(12; 8)', '4'], ['mcm(4; 6)', '12'], ['raíz(9)', '3'], ['15% de 200', '15% of 200'], ['5 pulgadas a cm', '5 in to cm'], ['10 entre 4', '10 ÷ 4']],
+  fr: [['8 heures à 15 euros l’heure', '120 EUR'], ['20% de remise sur 100 euros', '80 EUR'], ['100 euros divisés par 4', '25 EUR'], ['un demi-million', '500000'], ['deux heures et demie en minutes', '2.5 h to min'], ['la somme de 3, 4 et 5', '12'], ['pgcd(12; 8)', '4'], ['ppcm(4; 6)', '12'], ['racine(9)', '3'], ['15% de 200', '15% of 200'], ['5 pouces en cm', '5 in to cm'], ['10 divisé par 4', '10 ÷ 4']], it: [['8 ore a 15 euro l’ora', '120 EUR'], ['100 euro meno il 20%', '80 EUR'], ['100 euro divisi per 4 persone', '25 EUR'], ['mezzo milione', '500000'], ['due ore e mezza in minuti', '2.5 h to min'], ['la somma di 3, 4 e 5', '12'], ['mcd(12; 8)', '4'], ['mcm(4; 6)', '12'], ['radice(9)', '3'], ['15% di 200', '15% of 200'], ['5 pollici in cm', '5 in to cm'], ['10 diviso 4', '10 ÷ 4']],
+  'pt-BR': [['3 quilos a 5 reais o quilo', '15 BRL'], ['100 reais menos 20%', '80 BRL'], ['100 reais divididos por 4 pessoas', '25 BRL'], ['meio milhão', '500000'], ['duas horas e meia em minutos', '2.5 h to min'], ['a soma de 3, 4 e 5', '12'], ['mdc(12; 8)', '4'], ['mmc(4; 6)', '12'], ['raiz(9)', '3'], ['15% de 200', '15% of 200'], ['5 polegadas em cm', '5 in to cm'], ['10 dividido por 4', '10 ÷ 4']], id: [['diskon 20% dari 100000 rupiah', '80000 IDR'], ['Rp 100000 dibagi 4 orang', '25000 IDR'], ['setengah juta', '500000'], ['dua setengah jam ke menit', '2.5 h to min'], ['jumlah 20 dan 74', '94'], ['FPB(12; 8)', '4'], ['KPK(4; 6)', '12'], ['akar(9)', '3'], ['15% dari 200', '15% of 200'], ['5 inci ke cm', '5 in to cm'], ['10 dibagi 4', '10 ÷ 4']],
+  ko: [['시급 10000원 곱하기 8시간', '80000 KRW'], ['5000원의 30% 할인', '3500 KRW'], ['20000원 나누기 4', '5000 KRW'], ['백오십만', '1500000'], ['2시간 반을 분으로', '2.5 h to min'], ['20과 74의 합', '94'], ['200의 15%', '15% of 200'], ['5인치를 cm로', '5 in to cm'], ['10 나누기 4', '10 ÷ 4']], 'zh-TW': [['500打85折', '425'], ['NT$ 500 打8折', '400 TWD'], ['NT$ 1000 除以 4', '250 TWD'], ['一百五十萬', '1500000'], ['2小時半', '2.5 h'], ['20與74的和', '94'], ['200的15%', '15% of 200'], ['5英寸換成公分', '5 in to cm'], ['10除以4', '10 ÷ 4']]
 };
 const NO_EQUATION = require('./manual-equations.json');
 module.exports = { SAYS, REFUSED, FROM, WITH_COMMA, NOT_ONE, NO_EQUATION, IN_WORDS };

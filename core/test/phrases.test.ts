@@ -44,6 +44,11 @@ test('PH4: a number said with a part, in words or in dozens; the same amount bef
 test('PH5: a difference the smaller first is asked about, with both; the user\'s own names are no words', () => {
   const n = parse(asked('3と9の差') || phraseExpr('3と9の差', (x) => x)); assert.deepEqual(n.k === 'refused' && [n.why, n.text, n.first, n.second], ['bars', '3と9の差', '3 − 9', '9 − 3']);
 });
+test('PH6: after a plural, divided and multiplied agree with it: 100 euros divisés par 4 (fix/manual-232; only the singular was read)', () => {
+  const L: Array<[string, string, string]> = [['fr', '100 euros divisés par 4', '÷'], ['fr', '100 euros divisés par 4 personnes', '÷'], ['fr', '1000 divisées par 4', '÷'], ['it', '100 euro divisi per 4', '÷'], ['it', '100 euro divisi per 4 persone', '÷'], ['it', '1000 divise per 4', '÷'], ['pt-BR', '100 reais divididos por 4', '÷'], ['pt-BR', '100 reais divididos por 4 pessoas', '÷'],
+    ['es', '100 euros divididos entre 4', '÷'], ['es', '100 euros divididos por 4 personas', '÷'], ['es', '1000 divididas por 4', '÷'], ['fr', '20 multipliés par 4', '×'], ['it', '20 moltiplicati per 4', '×'], ['pt-BR', '20 multiplicadas por 4', '×'], ['es', '20 multiplicados por 4', '×']];
+  try { for (const [lang, t, sign] of L) { useWords(wordsOf(lang)); assert.match(asked(t), new RegExp('^\\(?(?:100 (?:EUR|BRL)|1000|20)\\)? ' + sign + ' 4$'), lang + ' ' + t + ': ' + asked(t)); } } finally { useWords(null); }
+});
 test('PH2: a saying of two readings is asked about, a small word is no unit (WD-3)', () => {
   try { for (const [lang, l] of Object.entries(ASKED)) { useWords(wordsOf(lang)); for (const t of l) assert.equal(asked(t), '', lang + ' ' + t); } } finally { useWords(null); }
 });

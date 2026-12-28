@@ -28,6 +28,17 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 :tip: Ketuk jawaban di riwayat: jawaban itu masuk ke kolom input di posisi kursor ([Ketuk untuk menyisipkan hasil](#tap-insert)).
 :mistake: Huruf x adalah variabel, bukan “kali”. Kalikan dengan tombol × (atau *).
 
+## new-2-3-2 | Yang baru di 2.3.2
+QCalc 2.3.2 membaca hitungan seperti cara Anda mengucapkannya, mempertahankan satuan yang Anda ketik, dan lebih sering bertanya jika ekspresi bisa punya dua arti.
+- **Hitungan seperti cara Anda mengucapkannya**: diskon dan patungan (`diskon 20% dari 100000 rupiah`, `Rp 100000 dibagi 4 orang`) serta bilangan dalam kata (`setengah juta`, `dua setengah jam ke menit`) dihitung ([Cara ekspresi dibaca](#reading)).
+- **Jawaban per jam, per kilogram, per 100 km**: satuannya tetap seperti yang Anda ketik. `6 L/100 km × 1,2` adalah 7,2 L/(100 km), dan `100 MB / 8 s` adalah 12,5 MB/s.
+- **QCalc lebih sering bertanya**: `10% 200`, `5 km 300`, `2 m 30 s`, dan `5€50` bisa dibaca dengan dua cara, dan kini QCalc menampilkan keduanya. Versi sebelumnya memilih salah satu tanpa memberi tahu.
+- **Jika tidak ada nilai real**: untuk `root(-16; 4)`, pesan menjelaskan alasannya dan apa yang bisa diketik sebagai gantinya.
+- **Mencari mata uang**: jika Anda mengetik nama negara, mata uangnya tampil paling atas.
+- **Baris riwayat dengan satuan berbeda**: baris terpilih dalam km, m, dan mil masuk ke statistik dan grafik dalam satu satuan ([Menjumlahkan baris](#select-sum)).
+- **Nama fungsi dari sekolah**: `FPB(12; 8)` adalah 4, `KPK(4; 6)` adalah 12, dan `akar(9)` adalah 3.
+- **Jawaban yang diperbaiki**: `5°30` adalah 5,5° (versi sebelumnya 150°), dan `1 h 30'` adalah 1 h + 30 min (30 dulu dibaca sebagai kaki). Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
+
 ## new-2-3-1 | Yang baru di 2.3.1
 QCalc 2.3.1 punya lebih banyak mata uang, menemukan mata uang dan satuan dengan pencarian, dan memperbaiki beberapa jawaban.
 - **Menghitung dengan kata**: Anda bisa mengetik `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` ([Cara ekspresi dibaca](#reading)).
@@ -263,14 +274,16 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 - **Pangkat fungsi, bilangan dengan eksponen, dan persentase**: `sin^2 x` dan `sin²(x)` adalah (sin x)², dan `ln²(x)` adalah (ln x)²; dalam derajat, `sin^2 30` = 1/4. Hanya `sin^-1 x` yang merupakan fungsi invers, arcsin x. Bila pangkatnya di akhir, `sin x^2` adalah sin(x²). `√5e-2` adalah √(5 × 10⁻²) = √0,05, `2e3²` adalah (2 × 10³)² = 4 × 10⁶, dan `50%²` adalah (50%)² = 1/4.
 - **|…|, !, dan %**: `|…|` adalah nilai mutlak, juga tepat setelah √, fungsi, atau bilangan: `√|-16|` = 4, `2|-3|+1` = 7. Di antara bilangan bulat saja, `5|3` adalah OR bit-bitnya (7). `!` setelah fungsi mengambil nilai fungsinya: `sin(0,5)!` adalah (sin 0,5)!, dan `sin(0,5!)` adalah sinus dari 0,5!. % tepat di antara dua bilangan adalah sisa pembagian: `5%3` = 2. Tulis 5 persen dari 3 dengan ×: `5% × 3` = 0,15.
 - **Huruf Yunani kecil**: semua kecuali π (α, β, γ, θ, σ, φ …) adalah huruf (variabel yang tidak diketahui): `α + β`, `sin(θ)`. Konstanta diketik dengan namanya atau dipilih dari daftar konstanta: konstanta struktur halus `fine_structure`, rasio emas `golden`, konstanta Euler `euler`, konstanta Stefan–Boltzmann `stefan`. Setelah `α = 0,5`, α bernilai 0,5. Satuan tetap seperti adanya: Ω, dan μ di depan satuan (μm, μs). Σ dan Π juga. Sebelum tanda kurung, huruf adalah huruf kali tanda kurung: `θ(x)` adalah θ × (x), `σ(12)` adalah 12σ; fungsi tangga Heaviside, delta Dirac, dan fungsi φ Euler punya namanya: `heaviside(x)`, `dirac(x)`, dan `totient(n)`. Hanya `ζ(s)`, `ψ(x)`, `β(a, b)`, dan `Γ(x)` yang dihitung sebagai fungsi: `zeta`, `digamma`, `beta`, dan `gamma`. Di bawah jawaban QCalc menampilkan cara tiap huruf dibaca.
-- **±**: berlaku setelah pangkat dan setelah pangkat sepuluh: `x^2 ± 1` adalah (x²) ± 1, dan `1,5×10^3 ± 5` adalah 1500 ± 5. Untuk eksponen yang tidak pasti, tulis `2^(3±1)`.
-- **Besaran berdampingan**: satuan besar dan kecil yang sejenis dijumlahkan: `1h30m` adalah 1 h + 30 min, `6 ft 2 in` adalah 6 ft + 2 in, dan `3 kg 200 g` adalah 3,2 kg. `1:30` adalah 1,5 (jam dan menit). Satuan lain yang berdampingan dikalikan: `9 m 3 in` adalah luas.
+- **±**: berlaku setelah pangkat dan setelah pangkat sepuluh: `x^2 ± 1` adalah (x²) ± 1, dan `1,5×10^3 ± 5` adalah 1500 ± 5. Untuk eksponen yang tidak pasti, tulis `2^(3±1)`. Jika nilainya bersatuan, beri juga satuan atau persen pada ketidakpastiannya: `5 kg ± 0,1 kg` atau `5 kg ± 2%`; keduanya menghasilkan 5,00 ± 0,10 kg.
+- **Besaran berdampingan**: satuan besar dan kecil yang sejenis dijumlahkan: `1h30m` adalah 1 h + 30 min, `6 ft 2 in` adalah 6 ft + 2 in, dan `3 kg 200 g` adalah 3,2 kg. `1:30` adalah 1,5 (jam dan menit). Satuan lain yang berdampingan dikalikan: `9 m 3 in` adalah luas. Pada sudut dan waktu, ' dan '' berarti menit dan detik: `5°30` adalah 5,5° dan `1 h 30'` adalah 1 h + 30 min. Jika berdiri sendiri, artinya kaki dan inci: `5''` adalah 5 in.
+- **Per jam, per kilogram, per 100 km**: satuan jawaban tetap seperti yang Anda ketik: `6 L/100 km × 1,2` adalah 7,2 L/(100 km), dan `100 MB / 8 s` adalah 12,5 MB/s. Untuk satuan lain, tambahkan “to” dan satuannya.
+- **Huruf pendek setelah angka**: `20 C in F` adalah 68 °F, tetapi `20 C` saja berarti 20 coulomb. `90 m in h` adalah 1,5 h, dan `$5B` adalah 5 miliar dolar. Nama yang Anda tentukan sendiri didahulukan.
 - **Ejaan dan kata yang tidak dikenal**: ejaan yang umum dibaca sebagai satuannya: `100 kmh` sebagai 100 km/h, `5 gm` sebagai 5 g, `3 HP` sebagai 3 hp, `10 mps` sebagai 10 m/s; satu baris di bawah jawaban mengatakannya. `5 Mb` bisa berarti 5 MB atau 5 Mbit: QCalc bertanya. Kata yang bukan satuan, bukan nilai, dan bukan nama buatan Anda (`5 apples`, `T_room`) tidak dihitung, dan pesan menyebutkannya. Tulis perkalian huruf dengan tanda di antaranya, `m·g·h`, atau tentukan dulu hurufnya (`m := 2 kg`).
 - **Membagi dengan nilai yang bersatuan**: setelah ÷, angka dan satuannya adalah satu nilai: `60 km ÷ 30 km/h` = 2 h, `10 J ÷ 2 N·m` = 5, `$100 ÷ $20/h` = 5 h. `5 W/m·K` hanya membagi dengan m, dan satu baris di bawah jawaban mengatakannya; untuk membagi dengan keduanya, ketik `5 W/(m·K)`.
-- **Kata sehari-hari**: `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` dihitung. Kata yang dibaca adalah kata dari bahasa tampilan QCalc. Riwayat menampilkan ekspresi seperti yang dibaca. Kata yang punya dua arti tidak dibaca, dan pesan menyebutkan katanya; nama yang Anda tentukan sendiri didahulukan.
+- **Kata sehari-hari**: `15% dari 200`, `5 inci ke cm`, dan `10 dibagi 4` dihitung. Begitu juga diskon dan patungan (`diskon 20% dari 100000 rupiah`, `Rp 100000 dibagi 4 orang`) serta bilangan dalam kata (`setengah juta`, `jumlah 20 dan 74`). Kata yang dibaca adalah kata dari bahasa tampilan QCalc. Riwayat menampilkan ekspresi seperti yang dibaca. Kata yang punya dua arti tidak dibaca, dan pesan menyebutkan katanya; nama yang Anda tentukan sendiri didahulukan.
 - **Spasi setelah fungsi, dan !**: `sin 2x` adalah sin(2x), dan `sin 2 x` adalah sin(2) × x. `3²!` adalah (3²)! = 362880, tetapi `3^2!` adalah 3^(2!) = 9.
 - **Basis logaritma, hasil bagi, dan sisa**: `log_3(9)` adalah logaritma 9 dengan basis 3 (= 2). `7//2` adalah hasil bagi tanpa desimalnya (= 3; `-7//2` = −3), `-7 mod 3` adalah 2 dan `-7 rem 3` adalah −1.
-- **Dua cara baca**: jika garis tegak dapat dipasangkan dengan dua cara, seperti dalam `2|-3|4|-5|`, QCalc tidak memilih: pesan menampilkan kedua cara menulisnya dengan abs( ).
+- **Dua cara baca**: jika garis tegak dapat dipasangkan dengan dua cara, seperti dalam `2|-3|4|-5|`, QCalc tidak memilih: pesan menampilkan kedua cara menulisnya dengan abs( ). QCalc juga bertanya untuk `10% 200` (`10% × 200` atau `10 mod 200`), `5 km 300` (`5 km 300 m` atau `5 km × 300`), `2 m 30 s` (menit atau meter), `5€50`, dan `2 hours 15 dollars`.
 - **0⁰**: tidak dihitung. 0⁰ tidak punya nilai yang tetap: a⁰ = 1 di buku pelajaran berlaku untuk a ≠ 0, dan beberapa aturan, seperti teorema binomial, menyepakatinya sebagai 1.
 - **¬**: di depan kurung yang berisi perbandingan atau logika, artinya “bukan” logika: `¬(1 > 2)` = 1 (benar). Di depan bilangan, tanda ini membalik bit: `¬5` = −6. Dengan huruf (`¬p ∨ q`), alat logika yang menghitungnya.
 - **Tanda untuk menulis**: ≈, ≒, ∀, ⊥, dan tanda lain yang bukan untuk menghitung menghentikan perhitungan, dengan alasannya. Di dalam tanda kutip (catatan) tanda itu boleh ditulis: `1/3 "≈ 0,333"`.
@@ -379,7 +392,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: Jumlah dan rata-rata tampil di bawah, beserta satuannya jika satuannya sama. Baris yang tampil sebagai desimal menghasilkan jumlah desimal. [[Copy]] menyalin baris-baris itu (tanpa pemisah ribuan).
 :step: [[Copy as a table]] menyalin ekspresi dan jawaban baris terpilih dalam dua kolom, dipisah tab: jika ditempel di spreadsheet, keduanya menjadi kolom ekspresi dan kolom jawaban.
 :step: [[Copy as a table]] memungkinkan Anda memilih “Ekspresi dan hasil (2 kolom)” atau “Hanya hasil (1 kolom)”; pilihan terakhir tampil paling atas.
-:step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan (jika satuannya berbeda, alasannya ditampilkan). [[Text size]] untuk baris terpilih juga ada di sana. Setiap baris mengirim nilainya, bukan jawaban yang dibulatkan: desimal dengan semua angkanya, pecahan atau akar (1/7, √2) dengan 20 angka, atau dengan presisi yang disetel bila lebih tinggi.
+:step: ⋯ di bilah membawa jawaban baris terpilih ke [[See them in the statistics (the answers as data)]] (satu kolom data, dengan histogram), [[Draw them in a graph (the number of each line and its answer)]] (dua baris atau lebih: nomor baris mendatar, jawaban tegak), atau [[Send them to the calculation notes]] (baris demi baris; baris yang memakai ans atau #12 mengirim jawabannya). Statistik dan grafik mengambil angkanya tanpa satuan. Panjang dalam km, m, dan mil lebih dulu diubah ke satuan baris pertama yang dipilih; jika satuannya tidak bisa dikonversi (m dan kg), alasannya ditampilkan. [[Text size]] untuk baris terpilih juga ada di sana. Setiap baris mengirim nilainya, bukan jawaban yang dibulatkan: desimal dengan semua angkanya, pecahan atau akar (1/7, √2) dengan 20 angka, atau dengan presisi yang disetel bila lebih tinggi.
 :tip: [[Copy as a table]] gratis. Menyimpan seluruh riwayat sebagai file CSV ([Mengekspor riwayat](#export)) adalah fitur QCalc Pro.
 :mistake: Baris dengan satuan berbeda (m dan kg) tidak bisa dijumlahkan; alasannya ditampilkan.
 :step: Di ⋯ pada bilah, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] memasukkan jumlah baris yang dipilih ke kolom sebagai #3 + #4 + …. Setelah [[!=]], jika salah satu baris itu diedit, jumlahnya dapat dihitung ulang.
@@ -601,6 +614,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Pilih apakah harga sudah termasuk pajak, dan cara pembulatannya.
 :shot: price | [[Price: discount and tax]] dengan contoh
 :example: 1500 dengan diskon 10% dan pajak 8% → 1.458 termasuk pajak (1.350 sebelum pajak, pajak 108)
+:tip: Tombol tarif pajak mengikuti negara yang diatur di ponsel. Jika suatu negara tidak punya tombol, ketik tarifnya.
 :mistake: Untuk mencari harga sebelum pajak dari harga yang sudah termasuk pajak, pilih dulu “termasuk pajak”.
 
 ## percent | Persentase
@@ -1516,6 +1530,7 @@ Jika cadangan ponsel menyala, data QCalc (riwayat, catatan perhitungan, setelan,
 - QCalc sendiri tidak mengumpulkan data pribadi dan tidak mengirim apa pun. Hanya saat Anda memakai pengukuran AR, Google Play Services for AR (ARCore) yang disediakan Google menangani data sesuai Kebijakan Privasi Google ([Sebelum mulai](#ar-start)).
 - Aplikasi hanya memakai internet untuk mengunduh kurs.
 - Mesin hitungnya berlisensi GNU GPL v2 atau yang lebih baru ([[Open source licenses]]).
+- Di bawah versi, [[About this app]] menampilkan lama proses mulai kali ini dalam milidetik. Selagi mesin hitung disiapkan, Anda sudah bisa mengetik; setelah [[!=]] ditekan, hitungan dikerjakan begitu mesin siap.
 
 # pro | QCalc Pro
 
