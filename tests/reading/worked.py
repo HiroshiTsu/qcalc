@@ -16,10 +16,10 @@ def letter(n):
 # ---- the units: the base ones are numbers of their own
 m, g, s, A, K, bit, cd, yen = (letter('unit ' + u) for u in 'm g s A K bit cd yen'.split())
 kg = 1000 * g; N = kg * m / s**2; J = N * m; W = J / s; V = W / A; C = A * s; Pa = N / m**2; L = m**3 / 1000; inch = m * mpf('0.0254'); ft = 12 * inch; yd = 3 * ft
-MONEY = {'€': yen * mpf('178.5'), '$': yen * mpf('178.5') / mpf('1.1378')} # (the rates that the engine has when it starts, as in against-right.json: which of the three an amount is shown in differs from one processor to another)
+MONEY = {'€': yen * mpf('178.5'), '$': yen * mpf('178.5') / mpf('1.1378'), '₹': yen * mpf('178.5') / mpf('109.2095')} # (the rates that the engine has when it starts, as in against-right.json: which of the three an amount is shown in differs from one processor to another)
 rad = mpf(1); deg = mp.pi / 180
 BASE = {'m': m, 'g': g, 's': s, 'A': A, 'K': K, 'bit': bit, 'B': 8 * bit, 'N': N, 'J': J, 'W': W, 'V': V, 'C': C, 'Pa': Pa, 'Ω': V / A, 'F': C / V, 'H': V * s / A, 'S': A / V, 'T': V * s / m**2, 'Wb': V * s,
- 'Hz': 1 / s, 'Bq': 1 / s, 'Gy': J / kg, 'L': L, 'sr': rad**2, 'rad': rad, 't': 1000 * kg, 'P': Pa * s / 10, 'cal_th': mpf('4.184') * J, 'a': 100 * m**2}
+ 'Hz': 1 / s, 'Bq': 1 / s, 'Gy': J / kg, 'L': L, 'sr': rad**2, 'rad': rad, 't': 1000 * kg, 'P': Pa * s / 10, 'cal_th': mpf('4.184') * J, 'cal_IT': mpf('4.1868') * J, 'cal': mpf('4.184') * J, 'R': letter('unit R'), 'a': 100 * m**2}
 ONLY = {'in': inch, 'ft': ft, 'yd': yd, 'mi': 1760 * yd, 'h': 3600 * s, 'd': 86400 * s, 'min': 60 * s, 'ha': 10000 * m**2, 'atm': 101325 * Pa, 'word': letter('unit word'), 'rem': J / kg / 100, 'Sv': J / kg, 'da': 1000 * m**2, 'dd': mpf(15625000) / 41559 * m / 10**6, 'rs': letter('unit rs'), 'ch': 66 * ft, '¥': yen, 'kilobit': 1000 * bit, 'kilobits': 1000 * bit, 'megabits': 1000000 * bit, 'megabit': 1000000 * bit, 'week': 604800 * s, 'weeks': 604800 * s, 'gigabits': 1000000000 * bit, 'gigabit': 1000000000 * bit, 'bits': bit, 'ly': mpf('9460730472580800') * m, 'lb': mpf('0.45359237') * kg, 'oz': mpf('0.45359237') / 16 * kg, 'Å': m / mpf(10)**10, 'bar': 100000 * Pa, 'bars': 100000 * Pa, 'kilobar': 100000000 * Pa, 'eV': mpf('1.602176634e-19') * J,
  'gal': 231 * inch**3, 'liq_qt': 231 * inch**3 / 4, 'liq_pt': 231 * inch**3 / 8, 'fl_oz': 231 * inch**3 / 128, 'floz': 231 * inch**3 / 128, 'hp': mpf('745.69987158227022') * W, 'th': mpf('4186800') * J, 'ph': mpf('10000') * letter('unit lx'), 'lx': letter('unit lx'), 'klx': 1000 * letter('unit lx'), 'gi': mpf('0.11829411825') * L, 'tr': 2 * mp.pi, 'li': 66 * ft / 100, 'cups': 240 * L / 1000, 'acres': mpf('4046.8564224') * m**2, 'acre': mpf('4046.8564224') * m**2, 'rd': mpf('5.0292') * m, 'Ci': mpf(37) * 10**9 / s, 'Bq': 1 / s, 'PS': mpf('735.49875') * W, 'bu': mpf('35.23907016688') * L, 'Ba': Pa / 10, 'R_☉': 695700000 * m, '°R': K * 5 / 9, 'gauss': V * s / m**2 / 10000, '°Ra': K * 5 / 9, 'gr': mpf('0.06479891') * g, 'D': C * m / 299792458 / mpf(10)**21, 'mpg': 1609344 * m / 1000 / (231 * inch**3), 'au': mpf('149597870700') * m, 'section': (mpf(5280) * 1200 / 3937 * m)**2, 'sections': (mpf(5280) * 1200 / 3937 * m)**2, 'pt': inch / 72, 'cc': m**3 / 10**6, 'b': m**2 / mpf(10)**28, 'U': inch * mpf('1.75'), 'a_j': 365.25 * 86400 * s, 'ka': 100000 * m**2, 'months': 365.25 * 7200 * s, 'month': 365.25 * 7200 * s, 'cup': 231 * inch**3 / 16, 'tbsp': 231 * inch**3 / 256, 'R': mpf('0.000258') * A * s / kg}
 PRE = dict(zip('Q R Y Z E P T G M k h da d c m μ n p f a z y r q'.split(), [30, 27, 24, 21, 18, 15, 12, 9, 6, 3, 2, 1, -1, -2, -3, -6, -9, -12, -15, -18, -21, -24, -27, -30]))
@@ -27,6 +27,8 @@ UNITS = {k: v for k, v in ONLY.items() if v is not None}
 for u, v in BASE.items():
     for p, e in PRE.items(): UNITS.setdefault(p + u, v * mpf(10)**e)
 for u, v in BASE.items(): UNITS[u] = v
+UNITS['ab'] = UNITS['b'] / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
+UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'acres': UNITS['acre']})
 UNITS['km/h'] = 1000 * m / (3600 * s)
 fact = lambda v: M.gamma(v + 1)
 psi = lambda v: M.digamma(v)
@@ -110,7 +112,7 @@ class Shown:
             # (9.000±0.010 m: the unit is of both)
             m1 = re.match(r'±([\d.]+(?:E[−-]?\d+)?)(?!\d)', z.t[z.i:])
             if m1 and not isv(v): z.i += m1.end(); v = z.width(v, mpf(m1[1].replace('−', '-'))); continue
-            if c and (c.isalpha() or c in '([\'"°√¥€$' or (c == '|' and not z.bars)) and not (re.match(r'(?:and|or)\b', z.t[z.i:])):
+            if c and (c.isalpha() or c in '([\'"°√¥€$₹' or (c == '|' and not z.bars)) and not (re.match(r'(?:and|or)\b', z.t[z.i:])):
                 q = z.power(); v = each(mul, v, q)
             else: z.i = k; return v
     def power(z):
@@ -136,7 +138,7 @@ class Shown:
         if z.t[z.i:z.i + 2] in ('°C', '°F', '°R'): z.i += 2 + (z.t[z.i + 2:z.i + 3] == 'a'); return K if 'C' in z.t[z.i - 2:z.i] else K * 5 / 9 # (15 °C/min: of the degrees)
         if c == '°': z.i += 1; return deg
         if c == '¥': z.i += 1; return yen * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
-        if c in '€$' and c: z.i += 1; return MONEY[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
+        if c in '€$₹' and c: z.i += 1; return MONEY[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
         if c == '|':
             z.i += 1; z.bars += 1; v = z.sum(); z.need('|'); z.bars -= 1; return abs(v)
         if c in ('"', "'"):
@@ -155,7 +157,7 @@ class Shown:
                 if z.at() == ';': z.i += 1; rows.append([]); continue
                 if not g0: raise No('in a row: ' + z.t[z.i:][:30])
             return rows if len(rows) > 1 else rows[0]
-        m1 = re.match(r'[a-zA-Zμ]?cal_th|a_j|R_☉|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
+        m1 = re.match(r'[a-zA-Zμ]?cal_(?:th|IT)|a_j|R_☉|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
         if not m1: raise No('%r at %d of %s' % (c, z.i, z.t[:60]))
         w = m1[0]
         if w in FN and z.t[z.i + len(w):z.i + len(w) + 1] == '(':
@@ -240,7 +242,7 @@ def principal(*a): return loan(*a)[2]
 def binomcum(k, trials, p): return sum((M.binomial(trials, j) * p**j * (1 - p)**(trials - j) for j in range(0, min(int(k), int(trials)) + 1)), mpf(0))
 NAMES = dict(globals())
 NAMES.update({u: v for u, v in UNITS.items() if re.fullmatch(r'[A-Za-zΩμ]+', u) and u not in ('months', 'x', 'y', 'z', 't', 'n', 'a', 'D', 'F', 'M', 'in', 'letter', 'k', 'e')})
-NAMES.update(pi=mp.pi, e=mp.e, i=mpc(0, 1), sqrt=M.sqrt, ln=M.log, sin=M.sin, cos=M.cos, log=lambda v, b: M.log(v) / M.log(b), q=mpf, pmv=lambda a, b: ('±', mpf(a) if not isinstance(a, mpf) else a, mpf(b)), are=100 * m**2, tonne=1000 * kg, farad=C / V, C=A * s, coulomb=A * s, var=letter, c0=299792458 * m / s, true='true', false='false')
+NAMES.update(BTC=MONEY['€'] * mpf('73439.7'), USD=MONEY['$'], EUR=MONEY['€'], INR=MONEY['₹'], deg=deg, cup=UNITS['cup'], pi=mp.pi, e=mp.e, i=mpc(0, 1), sqrt=M.sqrt, ln=M.log, sin=M.sin, cos=M.cos, log=lambda v, b: M.log(v) / M.log(b), q=mpf, pmv=lambda a, b: ('±', mpf(a) if not isinstance(a, mpf) else a, mpf(b)), are=100 * m**2, tonne=1000 * kg, farad=C / V, C=A * s, coulomb=A * s, var=letter, c0=299792458 * m / s, true='true', false='false')
 UNITS['C'] = A * s
 # the C of an integral: 2C is two times a constant, any constant
 def antiderivative(text, of, by):
@@ -261,7 +263,7 @@ def check(q):
         if c.startswith('T('):
             want = eval(c, {'T': str}); return 'right' if want == q['now'] else 'wrong: %s, not %s' % (q['now'], want)
         want = ev(c); got = shown(q['now'])
-        return 'right' if close(got, want) else 'wrong: %s, not %s' % (show(got), show(want))
+        return 'right' if close(got, want) or money_near(q['now'], got, want) else 'wrong: %s, not %s' % (show(got), show(want))
     if q.get('of'):
         # (three times 5 °C is 15 °C: of the degrees that are shown, not of the kelvins)
         w = [re.fullmatch(r'(−?[\d.]+) °([CF])', last(k)) for k in (q['now'], q['of'])]
@@ -269,8 +271,18 @@ def check(q):
             v = [mpf(k[1].replace('−', '-')) if k[2] == 'C' else (mpf(k[1].replace('−', '-')) - 32) / mpf('1.8') for k in w]
             f = [c * mpf('1.8') + 32 for c in v] # (30 °F: 90 °F)
             return 'three' if abs(v[0] - 3 * v[1]) < mpf('1e-9') or abs(f[0] - 3 * f[1]) < mpf('1e-9') else 'wrong: %s °C, not three times %s' % (show(v[0]), show(v[1]))
+        if money_near(q['now'], shown(q['now']), each(mul, shown(q['of']), mpf(3)), 4, 6): return 'three' # (the answer and three times it, each to its last decimal)
         return 'three' if three(q['now'], shown(q['now']), shown(q['of']), digits(last(q['of'])) if '±' not in q['of'] and '.' in last(q['of']) else None) else 'wrong: not three times'
-    return 'same' if close(shown(q['now']), shown(q['old'])) else 'another'
+    a, b = shown(q['now']), shown(q['old'])
+    return 'same' if close(a, b) or money_near(q['now'], a, b) else 'another'
+# (money for an hour or a kilogram is shown with four decimals since 2.3.2, 1882.5804 ¥/h: the same value within half of the last of them, and no wider: the number has to begin the answer)
+def money_near(t, a, b, times=1, few=3):
+    m1 = re.fullmatch(r'(?:[¥€$₹] ?)?−?([\d.]+)(±[\d.E−]+)?( ?[¥€$₹]|[A-Z]{3}).*', last(t)) or re.fullmatch(r'[¥€$₹] ?−?([\d.]+)(±[\d.E−]+)?', last(t))
+    if not m1: return False
+    c, d = (a[1] if pm(a) else a), (b[1] if pm(b) else b)
+    if isv(c) or isv(d) or isinstance(c, str) or isinstance(d, str): return False
+    places = len(m1[1].split('.')[1]) if '.' in m1[1] else 4 if len(m1[1]) < 7 else 0 # (¥1000 is 1000.0000)
+    return bool(mpf(m1[1])) and len(m1[1].replace('.', '').lstrip('0')) >= few and abs(c - d) <= abs(c) / mpf(m1[1]) * mpf('0.51') * times * mpf(10) ** -places
 def show(v): return M.nstr(v, 15) if not isinstance(v, (str, list, tuple)) else v if isinstance(v, str) else '[' + ', '.join(show(w) if w != '±' else w for w in v) + ']'
 def ev(c):
     # (whole and decimal numbers in calc are exact)

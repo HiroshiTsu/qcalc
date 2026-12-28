@@ -13,7 +13,7 @@ const REFUSED = [
   // (never where 2.2.0 came to the unit that was asked for: that is a loss)
   ['D-189: the unit after "to" is of another quantity: both are named', (r) => /is a unit of another quantity/.test(r.now.no) && !String(r.old.text || '').replace(/\s+/g, ' ').endsWith(' ' + r.t.split(/ to | ?→ ?/).pop().trim())],
   ['D-189: a frequency, a radioactivity, an absorbed and an equivalent dose are not each other, whatever they have in common', (r) => /is a unit of another quantity/.test(r.now.no) && /(?:Bq|Ci|Gy|Sv)/.test(r.t)],
-  ['D-189: a number without a unit, and a truth value, are converted to nothing', (r) => /is a unit of another quantity.*this is: a number without a unit$/.test(r.now.no) && /^(?:\d+|true|false) ?(?:to|→)/.test(r.t)],
+  ['D-189: a number without a unit, and a truth value, are converted to nothing', (r) => /is a unit of another quantity.*this is: a number without a unit$/.test(r.now.no) && /^(?:\d+(?:\/\d+)?|true|false) ?(?:to|→)/.test(r.t)],
   ['NG-68: no unit and no form after "to"', (r) => /not something to convert|kann nicht/.test(r.now.no)],
   ['D-140: a function without its value, or with too few', (r) => /at least \d argument|requires that elements|requires at least/.test(r.now.no)],
   ['engine patch (whole numbers): and, or, xor, ¬ of what is no whole number', (r) => /work on whole numbers/.test(r.now.no)],

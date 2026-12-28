@@ -8,8 +8,10 @@ R	#5f6778
 R	#9aa3b5
 R	((kmx)!)
 R	(2) E3m
+R	(3/4引く1/4)の2乗
 R	(4/3) C as #1 and as ans
 R	(5 h 30) × 2
+R	(5) mod
 R	(5)USD2
 R	(5*W) to J/s1
 R	(5*ch) to m
@@ -69,6 +71,7 @@ R	0xE000→-0.25(word0xE000)
 R	0xFF,FF + 1,5
 R	0|axis|0,5|1/3+1
 R	1 (true) as ans and as #n
+R	1 + 5 choose
 R	1 + save(20,001 ones, "s22")
 R	1 = ABC
 R	1 GB to Gb
@@ -86,6 +89,7 @@ R	1.5k + 2 to cm
 R	1.5m80
 R	1.65V→code2048(LSB0.805664mV)
 R	1/(1/R1 + 1/R2)
+R	1/2 a cup
 R	1/R1 + 1/R2
 R	1/π0,5
 R	10 meno 3
@@ -102,20 +106,25 @@ R	100 to km
 R	100 to m
 R	10:1
 R	10timesthevoltage=20dB
+R	10メートル/2の半分
 R	12abc
 R	13 dbm
 R	15 de 200
 R	15 di 200
+R	15% W N
 R	15% de (3)
 R	15% de 200
 R	15% di 200
 R	15% off A
+R	15% off N
+R	16 m² factorial
 R	1920x1080
 R	1:1
 R	1:3
 R	1:3 / 7|2:5+5
 R	1ee3
 R	1h75
+R	1mod
 R	2	imes10^3
 R	2	imes10^{-3}
 R	2 Kin
@@ -132,6 +141,7 @@ R	2 an
 R	2 h 30
 R	2 hoch 10
 R	2 hoch −3
+R	2 kg d'or
 R	2 length1
 R	2 mais real(3+4i)
 R	2 of 3
@@ -141,6 +151,7 @@ R	2 por 3
 R	2 t + \t + at + t1
 R	2 to km
 R	2 × budget²
+R	2% mod
 R	2((max59,32))
 R	2*x1
 R	2+3 to kg
@@ -187,6 +198,7 @@ R	2x2 + 1
 R	2x2y3
 R	2x3
 R	2xy3
+R	2π の3分の1
 R	3 + 10% de 200
 R	3 + save(kk; q9)
 R	3 Kid
@@ -210,6 +222,8 @@ R	3 to m
 R	3 und 4
 R	3 usd2
 R	3 ∫(x, x) dt
+R	3!rem(
+R	3!² factorial
 R	3*A4
 R	3*E1
 R	3*Tm
@@ -294,7 +308,9 @@ R	5 mil to mm
 R	5 min 3
 R	5 min 30
 R	5 mnt
+R	5 mod
 R	5 mt
+R	5 nCr
 R	5 pie
 R	5 pie a m
 R	5 sqft3
@@ -318,6 +334,7 @@ R	5/Ft
 R	500 gr
 R	5C2
 R	5P2
+R	5\bmod
 R	5degC
 R	5k to cm
 R	5m30s
@@ -335,6 +352,7 @@ R	60 km/h por 2 h
 R	640-en
 R	6:2
 R	7 abx
+R	7 mod
 R	7 mod (sci[2, 3])
 R	7 quad
 R	740x360/de
@@ -350,6 +368,7 @@ R	9mathrm{m}div2,x
 R	= inside (NG-83)
 R	= on
 R	A add B
+R	A factorial
 R	A per 100 g
 R	A,2A68
 R	A.2A6
@@ -2648,6 +2667,7 @@ R	a list
 R	a name
 R	a note
 R	a raiz de 16
+R	a soma de 3, 4 e 5
 R	a text
 R	a*2 where a=cm4
 R	a/bc
@@ -3119,6 +3139,8 @@ R	h8
 R	h8(-3)
 R	h8(x)
 R	half of A
+R	half of N
+R	half of a
 R	ham
 R	has
 R	has U+
@@ -3712,6 +3734,7 @@ R	speed of light
 R	sph
 R	sqm(2)
 R	sqrt of 9
+R	square root of 16 factorial
 R	sr-only
 R	src
 R	srgb
@@ -3978,9 +4001,23 @@ R	∫(2x, x) dx
 R	∫(foo, bar)
 R	∫(x², 0, 1) dx
 R	∫(∫(x, x) dy) + 1
+R	サイン 30 の 2 乗
+R	サイン x の 2 乗
+R	サイン30の2乗
 R,	1,5 Mio
 R,	FF,F
 R,	ggT(12; 8)
+R,	integrate(e^(sin(x)),0,1)
+R,	integrate(e^(sin(x)),0,1)*x
+R,	integrate(floor(sin(x)*3),0,6)
+R,	integrate(floor(x),0,3)
+R,	integrate(if(x>1,x,2),0,3)
+R,	integrate(min(x,1),0,3)
+R,	integrate(mod(x,1),0,3)
+R,	integrate(round(x),0,3)
+R,	integrate(sin(sin(x)),0,1)
+R,	integrate(sqrt(sin(x^3))+sqrt(cos(x^3))+sqrt(x+12345),0,1)
+R,	integrate(sqrt(sin(x^3)),0,1)
 R,	kgV(4; 6)
 R,	runden(2,5)
 V	#1 million
@@ -4028,6 +4065,8 @@ V	0.5 °C/W + 1.2 K/W
 V	0.6 W/(m K) to W/m°C
 V	1 + min 3, 5
 V	1 KPa to atm
+V	1 acre in square feet
+V	1 and 3/4 inch in mm
 V	1 atm in Pa
 V	1 btu / J
 V	1 btu to J
@@ -4036,16 +4075,20 @@ V	1 gal 2 qt
 V	1 h 30 min in min
 V	1 kWh / 100 W
 V	1 kWh to MJ
+V	1 meter 80 cm
 V	1 min in s
 V	1 text
+V	1 tonne 200 kg
 V	1.1overline{6}
 V	1.2 K/W − 0.5 °C/W
 V	1.944,25 × 4 personas (suma 7.777,00)
+V	1/2 a cup
 V	1/2 of 5 kg
 V	1/ax
 V	1/kWh
 V	10 K/W + 1 m°C/W
 V	10 cms
+V	10 ft x 12 ft
 V	10 ft³ in L
 V	10 in in cm
 V	10 inch in cm
@@ -4093,23 +4136,29 @@ V	10km等於多少mi
 V	10km는 몇 mi?
 V	10°5′ + arctan(1)
 V	10÷(1+3)の半分
+V	10メートル/2の半分
 V	10割る4の半分
+V	10割るルート16の半分
 V	12 pt in mm
 V	12000 BTU/h to kW
 V	12:05 am
 V	12:30 am
 V	12:30 pm
 V	15 abA²
+V	15% W N
 V	15% de (3)
 V	15% de 200
 V	15% di 200
+V	15% off N
 V	150 lbs to kgs
 V	16 mhz
 V	16² × percent
 V	17 mod 10% of 50
+V	180 cm in feet and inches
 V	180° − 60° − arcsin(0.5)
 V	1:30 in min
 V	1h30m+5 lbs
+V	1÷2 x 3
 V	1 944,25 × 4 personnes (total 7 777,00)
 V	2 (1/1000) + 3 percent
 V	2 + xya
@@ -4128,6 +4177,7 @@ V	2 abxy
 V	2 al cubo
 V	2 alla 3
 V	2 an
+V	2 and 1/2 cups
 V	2 arctan(1) ≥ 90°
 V	2 atg(1)
 V	2 axy
@@ -4140,8 +4190,10 @@ V	2 hs
 V	2 kWh
 V	2 kWh^-1
 V	2 kWhs
+V	2 kilograms 300 grams
 V	2 lbs 8 ozs
 V	2 mais real(3+4i)
+V	2 metres 30 centimetres
 V	2 m°C to 1/m°C
 V	2 ons
 V	2 percent + 5 to km
@@ -4150,6 +4202,7 @@ V	2 pin
 V	2 pints
 V	2 qt in L
 V	2 quarts to L
+V	2 x 3
 V	2 x where x = half of 10
 V	2 × 5 kWh
 V	2*(100-(20*percent))
@@ -4168,6 +4221,7 @@ V	2/3 de 9
 V	2/3 di 9
 V	2/3 of (9)
 V	2/3 of 9
+V	20 c to f
 V	20 mms
 V	20 percent
 V	20 percent of A plus B
@@ -4224,6 +4278,7 @@ V	3 kWh / 2 kWh
 V	3 kWh 20%
 V	3 kμs
 V	3 lbs
+V	3 liters 500 ml
 V	3 mAh^2
 V	3 mas 4
 V	3 mil mais 5
@@ -4240,6 +4295,8 @@ V	3 qm
 V	3 qt
 V	3 secs
 V	3 thm^2
+V	3 x 4
+V	3 x 5 ft
 V	3 xa(2)
 V	3 xbt
 V	3 yds
@@ -4248,8 +4305,10 @@ V	3*(thm^2)
 V	3*Kib
 V	3*Kph
 V	3*升
+V	3/4の平方根足す200の15%
 V	30 Grad
 V	30 PSI
+V	30 degrees 15 minutes
 V	30 kWh^-1
 V	30 mins
 V	30 mins to h
@@ -4338,6 +4397,7 @@ V	5 kWh^max(1,2)
 V	5 kWh^√4
 V	5 kWh²
 V	5 kg to W/m°C
+V	5 km in hex
 V	5 km in m
 V	5 km in miles
 V	5 km to kgm
@@ -4380,6 +4440,7 @@ V	5 qt
 V	5 rb
 V	5 rev/s to Hz
 V	5 sqm
+V	5 teaspoons in ml
 V	5 uAh
 V	5 xW
 V	5 yrs
@@ -4395,6 +4456,7 @@ V	50 kmh × 2 h / (1 km)
 V	50 m°C
 V	50 m°C + 1 K
 V	50 m°C to K
+V	50 out of 200
 V	5000 m°C/h
 V	5:15 pm - 8:30 am
 V	5Km
@@ -4419,7 +4481,9 @@ V	60 Hz to rpm
 V	60 km per ora in m/s
 V	60 km/h in (m/s)
 V	60 km/hをm/sに
+V	60 miles in 2 hours
 V	60 mph를 km/h로
+V	60 rpm in hz
 V	60 rpm to Hz
 V	640-en
 V	68 °F to C
@@ -4433,12 +4497,14 @@ V	8 fl oz
 V	8 fl oz to mL
 V	8 fl oz/2
 V	8 fl oz
+V	8 ounces in ml
 V	85 db
 V	9	ext{$}
 V	9 °F/h + 1 K/h
 V	90 mins to h
 V	=0.29412ofthestep
 V	A factorial
+V	A over B
 V	A percent of B
 V	A ⊕ B ⊕ C
 V	AUC = 0.84
@@ -4472,6 +4538,7 @@ V	FELL
 V	FP = 41.82
 V	FP = 91
 V	FPB(12, 8)
+V	FPB(12; 8)
 V	Ft
 V	GT07b
 V	GT07d
@@ -4486,6 +4553,7 @@ V	KBa
 V	KHZ
 V	KMH
 V	KPK(4, 6)
+V	KPK(4; 6)
 V	KST
 V	KW2
 V	KW3
@@ -4540,6 +4608,7 @@ V	[1, 2, sine(3)]
 V	[3 percent, 2]
 V	\exponentialE
 V	a raiz de 16
+V	a soma de 3, 4 e 5
 V	a0x1,A
 V	a2x
 V	aax
@@ -4704,7 +4773,9 @@ V	git
 V	gm
 V	gΓg)2 e
 V	gΓg)2ℯ
+V	half an hour in minutes
 V	half of 10 = 5
+V	half of 3/4 cup in ml
 V	half of 5 ft in cm
 V	high
 V	high)
@@ -4755,9 +4826,12 @@ V	mass
 V	max = 5
 V	max(2 rad, atan(2))
 V	mcd(12, 8)
+V	mcd(12; 8)
 V	mcm((1 + 2) × 2, 4)
 V	mcm(4, 6)
+V	mcm(4; 6)
 V	mdc(12, 8)
+V	mdc(12; 8)
 V	memo
 V	memo 1,5; 2.5
 V	mh
@@ -4772,6 +4846,7 @@ V	mln 2
 V	mln m
 V	mln x
 V	mmc(4, 6)
+V	mmc(4; 6)
 V	mps
 V	msgs
 V	msi
@@ -4823,10 +4898,12 @@ V	percent
 V	percent + 5
 V	percent-args
 V	pgcd(12, 18)
+V	pgcd(12; 8)
 V	pi million
 V	pid
 V	placeVarPop(
 V	ppcm(4, 6)
+V	ppcm(4; 6)
 V	primepi
 V	purge(x)
 V	qh
@@ -4834,8 +4911,10 @@ V	qm
 V	qty
 V	que
 V	racine(2)²
+V	racine(9)
 V	radice(9)
 V	raiz de 2
+V	raiz(9)
 V	rand() with 25,000 digits (
 V	rate = 3
 V	rate = 5
@@ -4883,6 +4962,8 @@ V	sign(x)*floor(abs(x)+1/2)
 V	simplify
 V	simplify (x²-1)/(x-1)
 V	sin 2Lx
+V	sin 30 deg 15 arcmin
+V	sin 30 degrees 15 minutes 20 seconds
 V	sin día
 V	sin(((arctan(1) + (45 degrees))) + (30 degrees))
 V	sin((arcsin(0.5)) + (30 degrees))
@@ -4899,6 +4980,7 @@ V	sni(2)
 V	sni(30)
 V	sqrt(16² × percent)
 V	sqrt(25) Ft to in
+V	square root of 3/4 plus 15% of 200
 V	sum(Lx n, n, 1, 3)
 V	sym
 V	tax = 10%
@@ -4945,6 +5027,7 @@ V	x + 3 percent to percent
 V	x + 5 ft in cm
 V	x + 5 ft in cm = 2 m
 V	x = 5 ft in cm where y = 2
+V	x = 5 in hex
 V	x > 5 ft in cm
 V	x e^x − ∫ e^x dx
 V	x ft in cm
@@ -5039,12 +5122,30 @@ V	∫(x² dx) + 1
 V	∫(x² dx, 0, 1)
 V	∫(∫ x dx) dy
 V	をcmに
+V	コサイン60度の2乗
+V	サイン(30)の2乗
+V	サイン30の階乗
+V	サイン30度の2乗
+V	サイン30度の2乗足すコサイン30度の2乗
+V	サイン30度の2倍
 V	サインA
+V	ルート100の3割引
+V	ルート16の半分
+V	ルート16の階乗
+V	ルート9の2倍
 V	를 cm로
 V,	1,5 kWh^√4
+V,	FPB(12; 8)
+V,	KPK(4; 6)
 V,	MCD(12; 8)
 V,	MCM(4; 6)
 V,	ggT(12; 8)
 V,	kgV(4; 6)
+V,	mcd(12; 8)
+V,	mcm(4; 6)
+V,	mdc(12; 8)
+V,	mmc(4; 6)
+V,	pgcd(12; 8)
+V,	ppcm(4; 6)
 V,	runden(2,5)
 V,	∫(1,5x dx)

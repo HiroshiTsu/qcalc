@@ -623,7 +623,9 @@ function opened(t: Tok[], s: string): string {
     if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
-  const cut = s.slice(t[n].a).trim();
+  const cut = s.slice(t[n].a).trim(), x = t[n]!, p = t[n - 1]!;
+  // (5 mod, 5 nCr, 7 xor: a word between two values with only one; it was left out, and 5 was the answer: D-227. A sign, 5 +, and to are typed on to: they are left out and said)
+  if (x.k === 'name' && x.v !== 'to' && !own(x.v)) refuse('hole', (/^(?:num|name)$/.test(p.k) ? s.slice(p.a) : s).trim());
   t.length = n;
   return cut;
 }
@@ -2074,7 +2076,8 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
       refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
     if (x.k === 'call' && x.bare && x.name === 'for') refuse('word', 'for'); // (ms for 16,000)
-    if (x.k === 'call' && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name) && (x.bare || (/^(?:num|sum|prod|pow|group|neg)$/.test(x.args[0].k) && s.charAt(x.b - 1) === ')'))) refuse('unread', s.slice(x.a, x.b)); // (add 5 and 6 cm, add (1+3) km and 7 km, which was 1: a sentence that spoken.ts has no reading of, not add(5))
+    if (x.k === 'call' && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name) && (x.bare || (/^(?:num|sum|prod|pow|group|neg)$/.test(x.args[0].k) && s.charAt(x.b - 1) === ')' && !(s.charAt(x.a + x.name.length) === '(' && !/(?<!\p{L})(?:and|by|from|into)(?!\p{L})/iu.test(s.slice(x.b)))))) refuse('unread', s.slice(x.a, x.b)); // (add(5), add(5)^2, add(5)(2) are the function, as in 2.3.0)
+    // (add 5 and 6 cm, add (1+3) km and 7 km, which was 1: a sentence that spoken.ts has no reading of, not add(5))
     // (foo(3), sind(30): a name before a bracket that is no function. It was letters multiplied, which = told and a graph did not)
     if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && (!isKnownName(x.name, false) || otherwise(x.name)) /* (ftlb(2) was ft · lb(2), a logarithm; sqm(2) 4 m²) */ && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)

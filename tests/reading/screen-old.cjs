@@ -117,7 +117,7 @@ if (require.main === module) (async () => {
       const zero = async (x, y) => { const P = N.P.dot, f = (z) => P.core.answer.constantKept(bare(z).split(/ [≈=] /)[0]); try { const e = P.engineForm('(' + f(x) + ') − (' + f(y) + ')').expr, r = e && await N.ask(P, e, Object.assign(P.optsFor(e), { approx: 'approx', structuring: 'simplify' })), v = r && r.ok && String(r.result).replace(/−/g, '-').replace(/\s?[^\d.E-].*$/u, ''); return !!v && Math.abs(Number(v)) < 1e-9; } catch (q) { return false; } };
       // (the solutions of an equation: #n has them in the order shown, the engine's own ans in its own)
       const bag = (x) => (/^\[[^;()]*\]$/.test(bare(x)) ? '[' + bare(x).slice(1, -1).trim().split(/ +/).map((v) => Number(v.replace(/−/g, '-')).toPrecision(11)).sort().join('  ') + ']' : x);
-      const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || (/ or /.test(String(b.raw)) && sameValue(bag(last(x)), bag(last(y)))) || await zero(x, y);
+      const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || (/ or /.test(String(b.raw)) && sameValue(bag(last(x)), bag(last(y)))) || await zero(x, y) || require('./against-right.cjs').worked([[x, y], [y, x]].map(([p, q]) => ({ now: bare(last(p)), old: bare(last(q)) }))).includes('same'); // (the same in another unit, 4.569… msr and 15 deg², or money shown with four decimals: worked.py)
       // the screen and the functions in Node
       if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
         // (an antiderivative is shown in its exact form only, page/app/0100 fixIntegral, as in 2.2.0 and 2.3.0; the functions in Node give the decimals too: its exact form is what is compared)
@@ -143,6 +143,8 @@ if (require.main === module) (async () => {
       if (t === 'integrate(atan(π⋅mass)- (mass+53) ÷ln mass, mass)' && !d.startsWith('refused')) bad.splice(0, 9, ...bad.filter((x) => !/^Node: ≈ arctan\(3\.14159265358979 "mass"\)/.test(x)));
       // (looked at, 12-28: ±1.7E-12 of x: "No digit of this answer is sure" is said beside #n × 3 there, and there is no value to compare)
       if (t === 'ln(0x1b - x) ÷((6±1e-9%) x)') bad.splice(0, 9, ...bad.filter((x) => !/^Node: #n × 3 .*No digit of this answer is sure/.test(x)));
+      // (looked at, 12-28: a bar that is opened and nothing after it: = says on the screen that a value is missing there, as after 3 + |; the reader in Node leaves the sign out, as while typing)
+      if (t === '2, |' && /missing/.test(b.no || '')) { bad.length = 0; d = ''; }
       if (!d && !bad.length) { add('same'); continue; }
       const r = { t, d, old: a, now: b, bad, o, n, by: 'reading' }; r.why = d ? require('./against-why.cjs')(r) : ''; rows.push(r);
     }
