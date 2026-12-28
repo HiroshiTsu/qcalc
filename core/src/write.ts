@@ -1,5 +1,6 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
+import { unitOf } from './spellings.ts';
 import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor } from './tree.ts';
 import { scan } from './lex.ts';
@@ -39,7 +40,7 @@ function number(t: string): string { return t.replace('−', '-').replace(/\.$/,
 // as an operand: in brackets, unless it is one word
 const as = (n: Tree, w: Where): string => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 
-const raised = (e: Tree, w: Where): string => (plain(bare(e)) ? as(e, w) : '(' + write1(bare(e), w) + ')');
+const raised = (e: Tree, w: Where): string => (plain(bare(e)) && !(bare(e).k === 'name' && /\p{L}[23]$/u.test((bare(e) as { name: string }).name)) /* (2^cm2, 2^kWh2: (2^c · m)² for the engine) */ ? as(e, w) : '(' + write1(bare(e), w) + ')');
 // before ! and ^: a number with an exponent in brackets too, (1e+1)!
 const tight = (n: Tree, w: Where): string => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
 // a number of four digits before two of one or two with the same sign, 2026 − 12 − 23 and 9529 ÷ 7 ÷ 5: in brackets, or the text would be a day where it is read again
@@ -481,7 +482,13 @@ function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name) ? longOf(n.name) : n.name, true); // (5 ys, a yoctosecond: read once more, ys after a sign would be y · s)
+    case 'name': {
+      // (5 kWh2 is 5 kWh², as cm2 is cm²: the 2 was of the h alone, 64.8 GJ·s; and qt after sin2 is the quart that it is by itself, not a quectotonne. 2.3.2)
+      const sq = n.as === 'word' ? /^([kMGTmμµ]?(?:Wh|Ah|VA|VAh))([23])$/.exec(n.name) : null, alike = n.as === 'word' && /^(?:qts?|quarts?|pints?)$/.test(n.name) ? unitOf(n.name) : '';
+      if (sq && !own(n.name)) return '(' + sentAs(sq[1]!, true) + '^' + sq[2] + ')';
+      if (alike && !own(n.name)) return sentAs(alike, true);
+      return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : sentAs(/^(?:[yz](?!d$)[A-Za-zΩ]|zd|dz)$/.test(n.name) ? longOf(n.name) : n.name, true); // (5 ys, a yoctosecond: read once more, ys after a sign would be y · s)
+    }
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)

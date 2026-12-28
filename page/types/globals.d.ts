@@ -7,6 +7,7 @@ declare const QalcCore: {
   box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');
   measures: typeof import('../../core/src/measures.ts');
+  answerunit: typeof import('../../core/src/answerunit.ts');
   shop: typeof import('../../core/src/shop.ts');
   vars: typeof import('../../core/src/vars.ts');
   words: typeof import('../../core/src/words.ts');

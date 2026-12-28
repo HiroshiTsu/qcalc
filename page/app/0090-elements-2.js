@@ -150,6 +150,8 @@
     const t = sent ? raw : asRead(raw);
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
+    const one = n.k !== 'refused' && /integrate|∫/.test(t) ? QalcCore.asks.oneLimit(t) : null; // (integrate(x^2, 0): the 0 was left out)
+    if (one) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...one.map(toDisplay));
     if (n.k !== 'refused') return '';
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.tree.UNREAD, ''));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
