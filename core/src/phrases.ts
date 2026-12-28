@@ -64,6 +64,8 @@ export function amounts(t: string): string {
     });
     t = t.replace(PART_UNIT, (all, h: string | undefined, q: string | undefined, u: string) => (kindOf(u) ? (q ? '0.75 ' : /^h/i.test(h!) ? '0.5 ' : '0.25 ') + u : all));
   }
+  // (2と1/3, 2と3分の1カップ, 2와 1/3, 2又3分之1: one number; not of 2と1/3の和, 2と1/3を足す)
+  t = t.replace(/(?<![\d./^])(\d+) ?(?:と|와|과|又) ?(?:(\d+)\/(\d+)|(\d+) ?(?:分の|分之|분의) ?(\d+))(?![\d./^]| ?(?:[のをにがとでの]|[와과을를의]))/g, (all, n: string, a: string | undefined, b: string, d: string, c: string) => { const [x, y] = a ? [a, b] : [c, d]; return x.length < y.length || (x.length === y.length && x < y) ? '(' + n + '+' + x + '/' + y + ')' : all; });
   // (2 million and 5 was 1, the "and" of logic; said as one number, like a million and one)
   if (!SUMS.test(t)) t = t.replace(/(\d (?:thousand|[mbtr]+illion)) and (?=\d{1,6}(?![\d.,]))/gi, '$1 ');
   // 半ダース, 1ダース半, 一打半, 一個半小時, 반 다스; 백오십만, 이천 원
@@ -128,10 +130,14 @@ function priced(e: string): string {
 // ---- the words of a price without its number (キロ500円, グラム200円, pro Kilo 5 Euro), counters (100円 × 3個), キロ (kg or km) and 元 (of two countries)
 const COUNT = '(?:個|本|枚|冊|台|つ|人|名|袋|箱|杯|回|匹|缶|皿|足|組|セット|パック|件|張|瓶|盒|包|隻|次|份|支|개|명|병|장|권|대|잔|번|마리|박스|봉지)', COUNTED = '(?:pcs|pieces?|items?|stück|unidades|piezas|pièces|pezzi|peças|buah)';
 const COUNTS = new RegExp('(?<=\\d) ?' + COUNT + '(?![\\p{L}\\d])|(?<=\\d) ?' + COUNTED + '(?!\\p{L})|(?<=[\\p{L}\\d$€£¥₩]) ?/ ?(?:1 ?)?(?:' + COUNT + '|' + COUNTED + ')(?!\\p{L})', 'giu');
+const LONGER = (u: string): string => (/^(?:キロ|km)/.test(u) ? 'km' : u === 'マイル' ? 'mi' : 'm'), PER_TIME = (t: string): string => (t.includes('時') ? 'h' : t.includes('分') ? 'min' : 's');
 const KILO = / ?キロ(?![ァ-ヶー])/g, YUAN = /(?<=[\d万億千百]) ?(?:元|塊錢?)(?:(?!\p{L})|(?=打|加|除以|乘以|含|的|平分|均分|[一二三四五六七八九]{1,2}折))/gu;
 /** A saying of two readings, in its two writings; '' when it has none. */
 const either = (t: string, a: string, b: string): string => (a && b && !(a + b).includes(UNREAD) ? [t, a, b, ''].join(UNREAD + UNREAD) : '');
 function short(s: string, read: Read, names: readonly string[]): string {
+  // (時速60キロで2時間, 秒速10メートルは時速何キロ)
+  const speed = s.replace(/(時速|毎時|分速|毎分|秒速|毎秒) ?([\d.]+) ?(キロ(?:メートル)?|km|メートル|m|マイル)/g, (_, t: string, n: string, u: string) => ' ' + n + ' ' + LONGER(u) + '/' + PER_TIME(t)).trim();
+  if (speed !== s) { const q = /^(.+?)(?:は|を)(時速|分速|秒速)(?:何)?(キロ(?:メートル)?|メートル|マイル)?(?:に|で)?$/.exec(speed); return q ? q[1] + ' to ' + LONGER(q[3] || 'キロ') + '/' + PER_TIME(q[2]!) : phraseExpr(speed, read, names) || read(speed); }
   const as = (re: RegExp, w: string): string => { const x = s.replace(re, ' ' + w).trim(); return phraseExpr(x, read, names) || read(x); };
   if (s.search(KILO) >= 0) { // (of the unit that stands beside it: money is for a kg, a speed in km; else it is asked)
     const o = s.replace(KILO, ' '), kg = /[円¥]|ドル|ユーロ|グラム|トン|(?<![a-z])[km]?g(?![a-z])/i.test(o), km = /時速|分速|時間|メートル|マイル|(?<![a-z])[ckm]?m(?![a-z])/i.test(o);
@@ -161,7 +167,7 @@ const RULES: readonly Rule[] = [
   rule('(?:a |à |at )?(\\S*\\d.*? (?:el|la|il|le|al|das|die|der|o|a|an|the|per|pro) ?\\p{L}+) (\\d.+)', (m, read) => each(m[2]!, m[1]!, read)),
   rule('時速' + N + ' ?km', (m) => m[1] + ' km/h'),
   // 100 km en 2 horas, 100 km in 2 Stunden, 100kmを2時間で, 2時間で100km, 100km를 2시간에
-  rule(X + ' (?:in|en|em|dalam) ' + X, (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:を|를 |을 )' + X + '(?:で|に|에)?', (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:で|に|에 )' + X, (m, read) => inTime(read(m[2]!), read(m[1]!))),
+  rule(X + ' (?:in|en|em|dalam) ' + X, (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:を|를 |을 )' + X + '(?:で|に|에)?', (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:で|に|에 )' + X, (m, read) => each(m[2]!, m[1]!, read) || inTime(read(m[2]!), read(m[1]!))),
   // dua setengah juta, dos y medio …: N.5; eine viertel Million, seperempat juta
   rule('(\\S+) setengah( .+)?', (m, read) => { const v = /^satu$/i.test(m[1]!) ? '1' : read(m[1]!); return /^\d+$/.test(v) ? read(v + '.5' + (m[2] || '')) : ''; }),
   rule('(?:seperempat|(?:eine? )?viertel) ' + X, (m, read) => read('0.25 ' + m[1])), rule('(?:tiga perempat|(?:eine? )?dreiviertel) ' + X, (m, read) => read('0.75 ' + m[1])),
@@ -234,7 +240,7 @@ const say = (s: string, out: string): Rule => rule(s, (m, read) => {
   return v.includes('') ? '' : out.replace(/[AB]/g, (c) => v[c === 'A' ? 0 : 1]!);
 });
 /** One of a unit as it is named in the text (metros, 피트), for the engine; '' when it is none. */
-const oneOf = (u: string, read: Read): string => { const x = u.replace(/평$/, '坪'), e = read('1 ' + x) || read('1' + x), w = unitIn(e); return ONE.test(e) && /^1 ?\D/.test(e) && kin(w) && kin(w) !== '$' ? w : ''; };
+const oneOf = (u: string, read: Read): string => { const x = u.replace(/평$/, '坪'), e = read('1 ' + x) || read('1' + x), w = unitIn(e); return (ONE.test(e) && /^1 ?\D/.test(e) && kin(w)) ? w : ''; };
 const kin = (u: string): string => kindOf(u === '坪' ? 'm^2' : u) || '';
 /** The amount x in the unit u: 5 km, 1 h + 30 min; '' when they are not of one kind. */
 const asked = (x: string, u: string, read: Read): string => { const w = oneOf(u, read), e = read(x), l = e.split(' + '); return w && l.every((y) => ONE.test(y) && kin(unitIn(y)) === kin(w)) ? (l.length > 1 ? '(' + e + ')' : e) + ' to ' + w : ''; };
@@ -259,6 +265,9 @@ const NAMES_OF: readonly (readonly [string, string])[] = [
 const LESS = '(?:off|discount|(?:de |di |d.)?(?:descuento|remise|réduction|rabais|sconto|desconto)|rabatt|nachlass|diskon)', MORE = '(?:(?:de |di |d.)?(?:tip|tax|vat|sales tax|gratuity|service|propina|iva|impuestos?|imposto|gorjeta|tva|taxe|pourboire|service|mancia|tasse|trinkgeld|mwst\\.?|mehrwertsteuer|steuer|pajak|ppn))', WITH = '(?:with|con|mit|avec|com|dengan)(?: (?:an?|una?|une|eine[mr]?|uma?))?';
 const BASE = '(?:log(?:arithm)?|logarithmus|logaritmo|logarithme|logaritma)(?: (?:to|in|en|de|na|zur|von|dengan))?(?: the)?(?: base| basis) ';
 const QUESTION = /^(?:(?:how much|what)(?: is| are|.s)|(?:please )?calculate|work out|cu[aá]nto (?:es|son|vale)|calcul[ae]r?|combien (?:font|fait)|quanto (?:fa|fanno|é|e|è|são|vale)|was (?:ist|sind|ergibt)|wie ?viel (?:ist|sind|ergibt)|berechne|berapa(?:kah)?|hitung(?:lah)?) (?=.*\d)/i;
+// (0.75 as a fraction, 255 in binary, 1/3を小数に: the words of the west ~ of the east, and what they are converted to)
+const TARGETS: readonly (readonly [string, string])[] = [['fractions?|bruch|brüche|fracción|frazione|fração|pecahan~分数|分數|분수', 'fraction'], ['decimals?(?: number| form)?|dezimal(?:zahl|bruch)?|décimale?|nombre décimal|número decimal|numero decimale|decimale|desimal~小数|小數|소수', 'decimal'],
+  ['hex(?:adecimal)?|hexadezimal|hexadécimal|esadecimale|heksadesimal~(?:16|十六)進(?:数|法|數|位|制)?|(?:16|십육)진(?:수|법)', 'hex'], ['binary|binär|binario|binaire|binário|biner~(?:2|二)進(?:数|法|數|位|制)?|(?:2|이)진(?:수|법)', 'bin'], ['octal|oktal|ottale~(?:8|八)進(?:数|法|數|位|制)?|(?:8|팔)진(?:수|법)', 'oct']];
 const SAYS: readonly Rule[] = [
   say('(?:what|which|wie ?viele?|qu[eé]|quel|che|qual(?: é)?(?: a)?|berapa) ' + PC + '(?: (?:is|are|sind|ist|es|son|representan?|repr[ée]sentent|repr[ée]sente|fait|è|sono|rappresentan?o?|é|são|de|dari))? ' + V + ' (?:(?:out )?of|von|de|sur|di|su|em|dari) ' + V, 'A ÷ B to %'),
   say('(?:what|which) ' + PC + ' of ' + V + ' (?:is|are) ' + V, 'B ÷ A to %'),
@@ -269,6 +278,13 @@ const SAYS: readonly Rule[] = [
   // percent change from 50 to 60, variación porcentual de 50 a 60, 50から60への増加率
   say('(?:' + PC + ' (?:change|increase|decrease|growth)|(?:prozentuale )?(?:änderung|veränderung)|(?:variación|cambio|aumento|variação|variazione|variation|perubahan|kenaikan) ' + '(?:porcentual|percentual|percentuale|en pourcentage|persen(?:tase)?)) (?:from|von|de|da|du|dari) ' + V + ' (?:to|auf|a|à|para|ke) ' + V, '(B − A) ÷ A to %'),
   say(V + 'から' + V + '(?:へ|に)?の?(?:変化率|増加率|増減率|減少率|増えた割合|増えた率)', '(B − A) ÷ A to %'), say(V + '에서 ?' + V + '(?:으로|로)(?:의)? ?(?:변화율|증가율|감소율|증감률)', '(B − A) ÷ A to %'), say('從?' + V + '到' + V + '的?(?:變化率|成長率|增加率|減少率)', '(B − A) ÷ A to %'),
+  ...TARGETS.flatMap(([w, to]) => [say(V + ' (?:in|to|as|into|en|em|na|als|come|como|comme|sebagai|ke|dalam|zu)(?: (?:an?|une?|una?|uno|uma?|eine?n?|the|forma de|bentuk))? (?:' + w.split('~')[0] + ')', 'A to ' + to), say(V + '(?:を|は|를 ?|을 ?|(?:化|換|轉換)[為成]|轉) ?(?:何)?(?:' + w.split('~')[1] + ')(?:に(?:すると|直すと|変換)?|で(?:いうと|表すと)?|로|으로)?', 'A to ' + to)]),
+  say('(?:the )?(?:prime factor(?:s|i[sz]ation) of|factores primos de|(?:descomposición|decomposição) en? ?m? factores primos de|fatores primos de|primfaktor(?:en|zerlegung) von|(?:décomposition en )?facteurs premiers de|(?:scomposizione in )?fattori primi di|faktor(?:isasi)? prima dari) ' + V, 'A to factors'), say(V + '(?:の|を|的|의 ?|를 ?|을 ?)(?:素因数分解|質因數分解|소인수 ?분해)(?:する|すると)?', 'A to factors'),
+  say('(?:the |all )*(?:(?:divisors|factors) of|divisores de|teiler von|diviseurs de|divisori di|faktor dari) ' + V, 'divisors(A)'), say(V + '(?:の|的|의 ?)(?:約数|因數|약수)', 'divisors(A)'),
+  // 30度の正弦; 華氏100度を摂氏に, 摂氏25度は華氏何度; 1ダースは何個; 1日8時間で5日, 月20万円で12か月
+  ...[['正弦|サイン|사인', 'sin(A)'], ['余弦|餘弦|コサイン|코사인', 'cos(A)'], ['正接|正切|タンジェント|탄젠트', 'tan(A)']].map(([w, out]) => say(V + '(?:の|的|의 ?)(?:' + w + ')', out!)),
+  rule('(?:(華氏|カ氏|화씨)|摂氏|セ氏|攝氏|섭씨) ?([−-]?[\\d.]+) ?(?:度|도)(?:(?:を|は|是|等於|換成|換算成|는|를)?(?: ?(?:華氏|摂氏|カ氏|セ氏|攝氏|화씨|섭씨))?(?:で)?(?:に|로|(?: ?[何幾몇] ?(?:度|도)))?)?', (m) => m[2] + (m[1] ? ' °F to °C' : /[をは是換於는를]/.test(m[0]!) ? ' °C to °F' : ' °C')),
+  rule('([\\d.]+) ?(?:ダース|다스|打)(?:は|는|是)? ?[何幾몇](?:個|本|枚|개)', (m) => m[1] + ' × 12'), rule('(?:1|一|每|毎)(?:日|天)(?:に)?' + V + '(?:で|を|×|[,、])' + N + ' ?(?:日間?|天)', (m, read) => change(m[1]!, '×', m[2]!, read)), rule('(?:月|月に|月給|毎月|1か月)' + V + '(?:で|を|×|[,、])' + N + ' ?[かヶケ]月(?:間|分)?', (m, read) => change(m[1]!, '×', m[2]!, read)), rule('(?:週|週に|毎週|1週間)' + V + '(?:で|を|×|[,、])' + N + ' ?週間?', (m, read) => change(m[1]!, '×', m[2]!, read)),
   // the sum of 1 to 100, suma de 1 a 100, 1から100までの和
   series('(?:the |la |die |a )?(?:(product|produkt|producto|produit|prodotto|produto|hasil kali)|sum|total|suma|summe|somme|somma|soma|jumlah)(?: (?:of|from|de|del|desde|von|da|dari|des|der|dei|dos|aller|all|the|los|les|integers|whole|natural|numbers|números|numeri|nombres|zahlen|bilangan))* (\\d+) (?:to|through|a|al|hasta|bis|à|até|sampai|hingga)(?: dengan)? (\\d+)'),
   series('(\\d+)から(\\d+)(?:まで)?(?:の(?:整数|自然数|数)?の?(?:(積)|和|合計|総和)|(?:を?(?:全部|すべて))?足す?(?:と|した数)?)'), series('(\\d+)(?:부터|에서) ?(\\d+)까지(?:의)? ?(?:수의? ?|자연수의? ?)?(?:(곱)|합계?|더하기)'), series('從? ?(\\d+) ?加到 ?(\\d+)(?:的(?:總?和))?'), series('從? ?(\\d+) ?(?:到|至) ?(\\d+) ?的?(?:(乘積|積)|總?和|加總)'),
@@ -352,6 +368,7 @@ function english(e: string): string {
   if (q && kindOf(qu) && kindOf(qu) === kindOf(q[3]!) && ![qu, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + qu;
   if (two && two[2]!.toLowerCase() !== two[3]!.toLowerCase() && [two[2]!, two[3]!].every((x) => (isCode(x) || kindOf(x) === '$') && !own(x))) return two[1] + ' ' + two[2] + ' to ' + two[3];
   if (d) return 'round(' + d[1] + ', ' + d[2] + ')';
+  const h2 = /^(.*\d.*) in (hex|bin|oct)$/i.exec(e); if (h2 && !own(h2[2]!)) return h2[1] + ' to ' + h2[2]; // (255 in hex was 255 inches)
   e = e.replace(/(?<= )into(?= \p{L})/gu, 'to').replace(DMS, (_, a: string, b: string, c: string | undefined) => a + '° ' + b + '′' + (c ? ' ' + c + '″' : ''));
   if (!own('and')) e = e.replace(WHOLE_PART, (all, n: string, a: string, b: string) => (BigInt(a) < BigInt(b) ? '(' + n + '+' + a + '/' + b + ')' : all));
   if (!own('a')) e = e.replace(PART_OF, (all, a: string, b: string, u: string) => (kindOf(u) ? '(' + a + '/' + b + ') ' : all));

@@ -613,3 +613,7 @@ test('SD3 the word of a number is of the number: √4 million was √4 × 10⁶,
     '1/2 million': '(1/2)*million', '√4 k': 'sqrt(4)*k', '√4 + 3 million': 'sqrt(4)+(3*million)', 'sqrt(4) million': 'sqrt(4)*million'
   });
 });
+
+test('AD1 add (1+3) km and 7 km was 1, the "and" of logic: a sentence that is not read is said', () => {
+  all({ 'add (1+3) km and 7 km': 'unread: add (1+3)', 'add(5, 6)': 'add(5, 6)', 'add([1, 2, 3])': 'add([1, 2, 3])' });
+});

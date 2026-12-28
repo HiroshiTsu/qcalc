@@ -212,9 +212,9 @@
 | QalcCore.real.add | core の中で 35 回 | ある |
 | QalcCore.real.sub | core の中で 27 回 | ある |
 | QalcCore.real.mul | core の中で 5 回 | ある |
-| QalcCore.real.neg | core の中で 81 回 | ある |
+| QalcCore.real.neg | core の中で 82 回 | ある |
 | QalcCore.real.div | core の中で 22 回 | ある |
-| QalcCore.real.pow | core の中で 50 回 | ある |
+| QalcCore.real.pow | core の中で 51 回 | ある |
 | QalcCore.real.whole | core の中で 90 回 | ある |
 | QalcCore.real.gcd | core の中で 15 回 | ある |
 | QalcCore.real.lcm | core の中で 10 回 | ある |
