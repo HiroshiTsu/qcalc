@@ -228,7 +228,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     else if (x.v === 'ofr') { if (!ended(a) || !b || !((b.k === 'num' && l[i + 2] && /^(?:%|fold)$/.test(l[i + 2].v)) || (b.k === 'lead' && b.v === '%'))) return ''; const s = leads(base(i - 1)); if (tight(s)) { open(s); shut.push(b.k === 'num' ? i + 2 : operand(i + 2)); } put('×'); } // (200의 15%, 200的百分之15, 3의 2배)
     else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put('of'); } // (10 entre 10% de 200: by the 20, W-3)
     else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v) || (glued && (a.k === 'name' || (a.k === 'num' && !!l[i - 2] && l[i - 2].v === '^')))) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); } // (を…に, 를…로, 換成 are nothing else: #1をcmに, ansをmに, 25 m^2を坪に)
-    else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
+    else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (a!.k === 'num' && b.v === '1' && b.local && !!l[i + 2] && BIG.test(l[i + 2].v)) /* (5 por mil: per mille or × 1000, BR-5) */ || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
     else if (x.v === 'each') { if (!a || a.k !== 'unit' || !b) return ''; if (b.k === 'unit') put('/', false); else if (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit') put(times(i)); else return ''; }
     else if (x.v === 'rate') { if (!a || !(a.k === 'unit' || a.v === '°' || money(a) || (a.k === 'num' && money(l[i - 2]))) || !b || !(b.k === 'unit' || (b.k === 'num' && l[i + 2] && l[i + 2].k === 'unit'))) return ''; put('/', false); if (b.k === 'num') { put('(', false); shut.push(i + 2); } }
     else if (x.v === 'and') { if (!a || a.k !== 'unit' || !b || b.k !== 'num' || !l[i + 2] || l[i + 2].k !== 'unit') return '';
@@ -246,6 +246,8 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (per.has(i)) out += '%';
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }
+  // (5 metros a h: a length in words is no minutes, as the m of 90 m in h is: refused, it was 0.083 h, BR-5)
+  if (/\dm to (?:h|s|d|hour|second|day)$|\d m to (?:h|s|d|hour|second|day)$/.test(out) && !/\d\s*m(?![\p{L}\p{N}])/u.test(t)) out = out.replace(/m( to \S+)$/, 'meter$1');
   return told && !shut.length ? out : '';
 }
 const PER_CENT = /\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\s+(?:%|per ?cents?|(?:an? )?percentages?))\s*\??$/i;

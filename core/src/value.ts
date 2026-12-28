@@ -221,7 +221,7 @@ const MONEY_IN = /\p{Sc}|(?<![\p{L}\p{N}_])\p{Lu}{3}(?![\p{L}\p{N}_])/gu;
 /** 784.4 ¥/h of 5 $/h: is an answer in a money that is not the one, or not the only one, that was typed? */
 export const otherMoney = (answer: string, typed: string): boolean => { const m = answer.match(MONEY_IN); return !!m && (!typed.includes(m[0]) || typed.match(MONEY_IN)!.some((x) => x !== m[0])); };
 /** The amounts of a line in a text, €(5.60224089635854±5E-14), without the width that the page gave them: with it the engine gives them in the money of the settings, and the memory of 1000 JPY to € was ¥1000 (BR-4). */
-export const moneyPlain = (t: string): string => t.replace(/((?<![\p{L}\p{N}_])(?:\p{Sc}|\p{Lu}{3}(?=[ *])) ?\*?)\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)|\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)(?= ?\*?\(?(?:\p{Sc}|\p{Lu}{3}(?![\p{L}\p{N}_])))/gu, (_, m: string | undefined, a: string, b: string) => (m ? m + a : b));
+export const moneyPlain = (t: string): string => t.replace(/((?<![\p{L}\p{N}_])(?:\p{Sc}|\p{Lu}{3}(?=[ *])) ?\*?)\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)|\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)(?= ?\*?\(?(?:\p{Sc}|\p{Lu}{3}(?![\p{L}\p{N}_]))(?!\)* ?\/))/gu, (_, m: string | undefined, a: string, b: string) => (m ? m + a : b));
 /** An amount of money worked out with a rate as it is shown: 4 decimals, 2 from 10 000 on, none from a million on (as the engine writes one); 3 digits at least. */
 export function moneyShown(t: string): string {
   const m = AMOUNT.exec(t); if (!m) return t;

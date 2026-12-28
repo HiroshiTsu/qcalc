@@ -3327,7 +3327,7 @@ const moneySpread=(t)=>t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)
 const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
 const MONEY_IN=/\p{Sc}|(?<![\p{L}\p{N}_])\p{Lu}{3}(?![\p{L}\p{N}_])/gu;
 const otherMoney=(answer,typed)=>{const m=answer.match(MONEY_IN);return!!m&&(!typed.includes(m[0])||typed.match(MONEY_IN).some((x)=>x!==m[0]))};
-const moneyPlain=(t)=>t.replace(/((?<![\p{L}\p{N}_])(?:\p{Sc}|\p{Lu}{3}(?=[ *])) ?\*?)\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)|\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)(?= ?\*?\(?(?:\p{Sc}|\p{Lu}{3}(?![\p{L}\p{N}_])))/gu,(_,m,a,b)=>(m?m+a:b));
+const moneyPlain=(t)=>t.replace(/((?<![\p{L}\p{N}_])(?:\p{Sc}|\p{Lu}{3}(?=[ *])) ?\*?)\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)|\((\d+\.\d{5,})±5(?:\.\d+)?E[−-]\d+\)(?= ?\*?\(?(?:\p{Sc}|\p{Lu}{3}(?![\p{L}\p{N}_]))(?!\)* ?\/))/gu,(_,m,a,b)=>(m?m+a:b));
 function moneyShown(t){const m=AMOUNT.exec(t);
 if(!m)return t;
 const whole=m[2].replace(/^0?\..*|\..*/,'').length,d=whole>6?0:whole>4?2:4,k=whole?whole+d:Math.max(3,d- /^0?\.(0*)/.exec(m[2])[1].length);

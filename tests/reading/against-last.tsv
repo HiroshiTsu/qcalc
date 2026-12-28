@@ -30,3 +30,6 @@ value, and nothing is worked out of it	neither	100,001 digits: longer than #n ta
 next	mended	BR-3	kcal$	kcal_th
 memory	neither	time (100,000 digits: asked again it is there or not)	^2\.3521458E100000$	
 gained	neither	time	^1e400001\+1$	
+refused	neither	fix/more-2c-231 (two meanings: asked)	^[\d.]+ ?% |^5?9?° \d|^\d+ (?:km|kg|m|t|d|L|yd|min|years) \d+(?:$|'$| [sm]$)	two ways
+value	mended	fix/more-2c-231 (% of an amount)	^[\d.]+ ?% [\d.]+ \S+$	
+value|gained	mended	fix/more-2c-231 (feet, inches, minutes, degrees)	['"°]|^-?\d+ C (?:to|in) F$|^90 m (?:to|in) h$|^2 m x 3 m$	

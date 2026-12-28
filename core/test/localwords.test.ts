@@ -326,3 +326,10 @@ test('LW20 (VO-5) for each of them: 10 dólares la hora, 60 km à l\'heure, 5 Eu
     useWords(wordsOf('pt-BR')); useDefined(() => ['a'], () => false, () => null); assert.ok(!/\/h/.test(localExpr('10 dólares a hora')));
   } finally { useDefined(null); useWords(null); }
 });
+
+test('BR5 a length in words is no minutes, and 5 por mil is per mille or × 1000: refused, as in 2.3.1', () => {
+  try {
+    for (const [lang, t] of [['es', '5 metros a h'], ['de', '5 Meter nach Stunden'], ['fr', '5 mètres en h'], ['ja', '5メートルを時間に']] as const) { useWords(wordsOf(lang)); assert.match(localExpr(t), /5 ?meter to h$/, lang + ' ' + t); }
+    useWords(wordsOf('es')); assert.equal(localExpr('5 metros a cm'), '5 m to cm'); for (const t of ['5 por mil', '5 € por millón']) assert.ok(!/thousand|million/.test(localExpr(t)) || parse(localExpr(t)).k === 'refused', t); assert.equal(localExpr('5 por 3 metros'), '5 × 3 m');
+  } finally { useWords(null); }
+});
