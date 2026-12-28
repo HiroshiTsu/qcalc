@@ -325,6 +325,7 @@ final class Engine {
                     return ctx.getAssets().open("rates/" + name);
                 }
             }, userDir());
+            RatesFiles.agree(userDir()); // (files of two hours, from an update of another day: FX-1)
         }
         File exe = new File(ctx.getApplicationInfo().nativeLibraryDir, "libqalcengine.so");
         ProcessBuilder pb = new ProcessBuilder(exe.getAbsolutePath());

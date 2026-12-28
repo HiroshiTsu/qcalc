@@ -2,11 +2,18 @@ package io.github.hiroshitsu.qcalc;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * (D-203, item 17) The files of the exchange rates in the engine's folder, and their dates. libqalculate takes the time of a file as the day of its rates, so a
@@ -73,6 +80,53 @@ final class RatesFiles {
             seconds = Math.min(seconds, e.getValue() / 1000);
         }
         return seconds;
+    }
+
+    private static final Pattern CUBE = Pattern.compile("currency=['\"]([A-Z]{3})['\"]\\s+rate=['\"]([0-9]+(?:\\.[0-9]+)?)['\"]");
+    private static final Pattern RATE = Pattern.compile("(\"([a-z0-9]+)\"\\s*:\\s*)([0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)");
+
+    /**
+     * (2.3.1, FX-1) One rate for a currency, whichever file the engine takes it from. The major currencies are in both files, and the two are of other hours: 100 AED to JPY took
+     * the yen of rates.json and 100 AED + 0 JPY that of the European Central Bank, 0.6 % apart. The major ones in rates.json become those of the bank, and all the others
+     * go with the dollar, so that AED stays 3.6725 to the dollar. The file keeps its time. Nothing is written when they agree already, or are so far apart that one of them is wrong.
+     */
+    static boolean agree(File dir) {
+        try {
+            File file = new File(dir, NAMES[2]);
+            long time = file.lastModified();
+            String json = text(file), xml = text(new File(dir, NAMES[0]));
+            Map<String, BigDecimal> bank = new HashMap<String, BigDecimal>(), all = new HashMap<String, BigDecimal>();
+            for (Matcher m = CUBE.matcher(xml); m.find(); ) bank.put(m.group(1).toLowerCase(Locale.ROOT), new BigDecimal(m.group(2)));
+            for (Matcher m = RATE.matcher(json); m.find(); ) all.put(m.group(2), new BigDecimal(m.group(3)));
+            BigDecimal usd = bank.get("usd"), was = all.get("usd"), one = all.get("eur");
+            if (usd == null || was == null || usd.signum() <= 0 || was.signum() <= 0 || (one != null && one.compareTo(BigDecimal.ONE) != 0)) return false;
+            for (Map.Entry<String, BigDecimal> e : bank.entrySet()) {
+                BigDecimal o = all.get(e.getKey());
+                if (o != null && (o.signum() <= 0 || Math.abs(e.getValue().doubleValue() / o.doubleValue() - 1) > 0.25)) return false;
+            }
+            BigDecimal move = usd.divide(was, new MathContext(20));
+            StringBuffer out = new StringBuffer(json.length() + 1000);
+            Matcher m = RATE.matcher(json);
+            while (m.find()) {
+                BigDecimal of = bank.get(m.group(2)), v = new BigDecimal(m.group(3)), to = of != null ? of : m.group(2).equals("eur") || move.compareTo(BigDecimal.ONE) == 0 ? v : v.multiply(move).round(new MathContext(15));
+                m.appendReplacement(out, Matcher.quoteReplacement(m.group(1) + (to.compareTo(v) == 0 ? m.group(3) : to.stripTrailingZeros().toPlainString())));
+            }
+            m.appendTail(out);
+            if (out.toString().equals(json)) return false;
+            SafeFile.replace(file, out.toString().getBytes("UTF-8"), time);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false; // (a file that is not there, a full disk: the rates stay as they are)
+        }
+    }
+
+    private static String text(final File f) throws IOException {
+        return new String(read(new Source() {
+            @Override
+            public InputStream open(String name) throws IOException {
+                return new FileInputStream(f);
+            }
+        }, f.getName()), "UTF-8");
     }
 
     private static byte[] read(Source app, String name) throws IOException {

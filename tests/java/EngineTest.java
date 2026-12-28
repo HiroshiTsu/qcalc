@@ -222,6 +222,6 @@ public class EngineTest {
             same(said.size(), 2);
         });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 10 ? 0 : 1);
+        System.exit(failed == 0 && passed == 11 ? 0 : 1);
     }
 }

@@ -68,6 +68,7 @@ final class RatesUpdater {
                     kept.put(old, old.lastModified());
                 }
             }
+            if (updated > 0 && sources.length() > 0) RatesFiles.agree(new File(sources.getJSONObject(0).getString("file")).getParentFile()); // (FX-1)
             JSONObject reload = new JSONObject(engine.call("{\"id\":-3,\"cmd\":\"rates_reload\"}"));
             double time = RatesFiles.afterReload(kept, reload.optDouble("time", 0));
             if (updated > 0 && !reload.optBoolean("loaded", false)) {
