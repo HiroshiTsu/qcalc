@@ -1,6 +1,7 @@
 // QCalc 2.3.1 (fix/dots-231, DW-1): 1.500 with a word of the language where the decimal sign is a comma: 19% von 1.500 was 0.285, without a word (2.3.0: "type 1500").
 //   DW01 in de, es, it, pt-BR, id, fr with their number format: no answer while it is typed, none after =, the words say 1500 and the text stays in the field
 //   DW02 the same with 1500, and with 1.500.000 or 1.234,5 where the point is the sign of the groups: worked out
+//   DW02 also the groups of the format 1 234,5: racine carrée de 10 000 is 100 (DW-2; it was 0)
 //   DW-- no page errors
 // Usage: node tests/ui/test-dotwords231.js <url>
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -19,6 +20,7 @@ const L = {
       const g = await H.calc(t.replace('N', '1500')); if (flat(g.result).replace(/(?<=\d)[. ](?=\d{3}(?!\d))/g, '') !== want) good.push([t, g.result, want]);
     }
     if (lang === 'de') for (const [x, want] of [['19% von 1.500.000', '285000'], ['1.234,5 mal 2', '2469']]) { const g = await H.calc(x); if (flat(g.result) !== want) good.push([x, g.result, want]); }
+    if (lang === 'fr') for (const [x, want] of [['racine carrée de 10 000', '100'], ['15% de 1 234,5', '185.175'], ['racine carrée de 10\u202f000', '100'], ['10 000 mètres en km', '10km']]) { const g = await H.calc(x); if (flat(g.result) !== want) good.push([x, g.result, want]); }
     check('DW01', lang + ': 1.500 with a word is said, not worked out as 1.5', !bad.length, bad.slice(0, 3));
     check('DW02', lang + ': 1500' + (lang === 'de' ? ', 1.500.000 and 1.234,5 are' : ' is') + ' worked out', !good.length, good.slice(0, 3));
     await page.close();
