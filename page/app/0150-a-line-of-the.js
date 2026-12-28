@@ -570,7 +570,7 @@
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
     const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
-      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
+      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000, String(r.result)); // ((2.2.1, NG-97)
       if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)

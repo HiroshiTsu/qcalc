@@ -560,7 +560,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     const y = parted(x);
     let e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
     // (9 m ± 1 cm; after the unit in 2 m/s ± 0.1 m/s it is of all of it: products())
-    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; const per = quantity(), r = tens(side(false, arg, true) || none(), () => side(false, arg, true)); e = mk(uncertain(e, per || (r.k === 'prod' && !r.side && isQuantity(r)) ? perUnits(r) : r)); }
+    while (!after && pm() && !((toSpace || within) && unitsOnly(e))) { p++; const per = quantity(), r = tens(side(false, arg, true) || none(), () => side(false, arg, true)); e = mk(uncertain(e, per || (r.k === 'prod' && !r.side && isQuantity(r)) ? perUnits(r) : r)); }
     return minus ? mk({ k: 'neg' as const, x: e }) : e;
   }
   function product(toSpace: boolean): Tree {
@@ -574,12 +574,12 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     p = was;
     return yes;
   }
-  // a number and a unit after it, at p
+  // a number and a unit after it, at p; 60±5 km/h too (ER-6)
   function quantity(): boolean {
     const was = p;
     spaces();
     let yes = !!T[p] && T[p].t === 'num';
-    if (yes) { p++; spaces(); yes = unit(); } else if (T[p] && /^[dt]?frac$/.test(T[p].v) && [1, 4].every((k) => ch('{', k) && T[p + k + 1].t === 'num' && ch('}', k + 2))) { p += 7; spaces(); yes = unit(); } else if (unit() && isCoin(one())) { spaces(); yes = !!T[p] && T[p].t === 'num'; } // ($100 ÷ $20/h, USD 100 ÷ USD 20/h: as in the field, WR-1)
+    if (yes) { p++; if (pm()) { p++; spaces(); if (T[p] && T[p].t === 'num') p++; } spaces(); yes = unit(); } else if (T[p] && /^[dt]?frac$/.test(T[p].v) && [1, 4].every((k) => ch('{', k) && T[p + k + 1].t === 'num' && ch('}', k + 2))) { p += 7; spaces(); yes = unit(); } else if (unit() && isCoin(one())) { spaces(); yes = !!T[p] && T[p].t === 'num'; } // ($100 ÷ $20/h, USD 100 ÷ USD 20/h: as in the field, WR-1)
     p = was;
     return yes;
   }
@@ -596,20 +596,27 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       r = prod(false, [...(r.k === 'prod' && !r.side ? r.x : [{ op: '', v: r }]), { op: by, v: u }]);
     }
   }
-  function products(): Tree {
+  // l and the ± at p, with what is after it
+  function spread(l: Tree): Tree {
+    const q = measured(l);
+    p++;
+    const per = quantity();
+    let r = tens(side(false, false, true) || none(), () => side(false, false, true));
+    if (per || (r.k === 'prod' && !r.side && isQuantity(r))) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
+    const n = mk(uncertain(q.l, r));
+    return q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), 0) : n;
+  }
+  // (within: in a value after × or ÷, whose unit takes no ± for itself: 5 N·m ± 0.1 N·m, ER-9)
+  let within = false;
+  function products(): Tree { const was = within; within = false; const r = factors(); within = was; return r; }
+  function factors(): Tree {
     let l = product(false), row: Factor[] | null = null; // (row: the factors that l is made of, when it was made here)
     for (;;) {
       spaces();
       const t = T[p];
       if (!t) return l;
       if (pm()) {
-        const q = measured(l);
-        p++;
-        const per = quantity();
-        let r = tens(side(false, false, true) || none(), () => side(false, false, true));
-        if (per || (r.k === 'prod' && !r.side && isQuantity(r))) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
-        const n = mk(uncertain(q.l, r));
-        l = q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), 0) : n;
+        l = spread(l);
         row = l.k === 'prod' && !l.side ? l.x.slice() : null;
         continue;
       }
@@ -619,7 +626,9 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       // (3 ÷ 2 x: a factor after the space, on all before it)
       else if (starts()) { const r = side(false, false) as Tree; l = prod(true, [{ op: '', v: l }, { op: '×', v: r }]); row = null; continue; } else return l;
       // (9 m ÷ 2 s and 50 m ÷ 10 m/s: a quantity by a quantity, as in the field, NG-514)
-      const by = op === 'mod' || op === 'rem' || op === '%' ? quantity() : (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false) as Tree) : product(op === '÷' || op === '/');
+      const by = op === 'mod' || op === 'rem' || op === '%' ? quantity() : (op === '÷' || op === '/') && isQuantity(l) && quantity();
+      within = true; let r = by ? perUnits(side(false, false) as Tree) : product(op === '÷' || op === '/'); within = false;
+      if (by && op !== 'mod' && op !== 'rem' && op !== '%' && pm() && isQuantity(r)) r = spread(r); // (100 km ÷ 60 km/h ± 5 km/h, ER-9)
       const f: Factor = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
       row = row ? row.concat(f) : [{ op: '', v: l }, f];
       l = prod(false, row);

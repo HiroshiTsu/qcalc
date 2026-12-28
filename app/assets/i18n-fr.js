@@ -4854,6 +4854,7 @@
     "argument-rational": (p1, p2, p3) => "L’argument " + p1 + " de " + p3 + "() doit être un nombre rationnel (ou un polynôme)",
     "ambiguous": () => 'L’expression est ambiguë : la multiplication sans signe est calculée avant la division (6/2(1+2) comme 6/(2(1+2))). Des parenthèses la rendent claire',
     "per-units": (p1, p2) => '« /' + p1 + ' » ne divise que par ' + p2 + '. Pour diviser par le tout, écrivez /(' + p1 + ')',
+    "errors-added": () => 'Les erreurs écrites après une valeur s’additionnent. Si elles sont indépendantes, écrivez 5±1 + 0±2',
     "probably-prime": () => 'Probablement un nombre premier, mais ce n’est pas certain (test probabiliste)',
     "exp-notation": (p1, p2, p3) => p1 + ' a été lu comme 10^' + p2 + ' (1' + p3 + ')',
     "zero-power-zero": () => '0^0 a été pris égal à 1 (il peut aussi être considéré comme indéfini)',

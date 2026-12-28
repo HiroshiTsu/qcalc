@@ -3625,6 +3625,7 @@ R	sans|
 R	san|
 R	save( sent
 R	save(20,001 ones, "s21")
+R	save(err1 × err1, "v", "Temporary", "", 1)
 R	save(kk, "q9")
 R	save2(1)
 R	save2(1, "x")

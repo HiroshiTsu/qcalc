@@ -554,7 +554,7 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, cut: n.cut || '' });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     pass(expr);
     return { expr, said, cut: n.cut || '' };
@@ -626,6 +626,7 @@
       const ambiguous = !!w && w.ambiguous;
       if (r && r.ok && w && w.cut) r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "' + w.cut + '" ignored' }].concat(r.messages || []);
       if (r && r.ok && w && w.per) r.messages = [{ type: 'warning', text: '“/' + w.per + '” divides by ' + w.per.split('·')[0] + ' only. To divide by all of it, type /(' + w.per + ')' }].concat(r.messages || []);
+      if (r && r.ok && w && w.added) r.messages = [{ type: 'warning', text: 'The errors after a value are added up. For errors that are independent, type 5±1 + 0±2' }].concat(r.messages || []);
       if (r && r.ok && w && w.percent && typeof r.parsed === 'string') r.parsed = QalcCore.write.hundreds(r.parsed); // (NG-240)
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
@@ -679,8 +680,21 @@
       // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
       // number is written so that it is read again as it is (NG-44)
       // ((2.3.1, D-196) told: the exact form too where it is what was typed, 1/3: sent as 1 × (1/3), a value, as an ans that is put in (UW02). The same number, exact as before; what was read is said as typed)
-      const asValue = (o0) => { const o = Object.assign({}, o0); delete o.other; if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
-      const asked = (o) => Promise.resolve(raw(cmd, asValue(o))).then((r) => {
+      // ((2.3.2, ER) an answer with an error of its own is shown with it (#1 + #1 of 5±0.1 was 10), in one unit: 90 min ± 5 min was "1 h + 30 min + interval(−300, 300) s"
+      const asValue = (o0) => { const o = Object.assign({}, o0); delete o.other; if (typeof o.expr === 'string') o.expr = QalcCore.source.unmarked(o.expr); if (typeof o.expr === 'string' && o.opts && QalcCore.source.mayHave(o.expr) && QalcCore.asks.spreadShown(o.expr, o.expr)) o.opts = Object.assign({}, o.opts, { mixed_units: false, spread: true }); if (!o.opts || !o.opts.told) return o; const opts = Object.assign({}, o.opts); delete opts.told; return Object.assign({}, o, { opts, expr: '1*(' + o.expr + ')' }); };
+      // ((2.3.2, ER) each error in the values, a ± b, is one source (QalcCore.source): it goes with a name for it, and what was read is said, and shown before ≈, as it was typed)
+      const sent = (o) => {
+        const t = typeof o.expr === 'string' ? o.expr : '', e = QalcCore.source.onceEach(t);
+        const plain = () => Promise.resolve(raw(cmd, asValue(o))), told = (r, put) => { if (r && r.ok && QalcCore.source.isWide(t, put)) r.messages = (r.messages || []).concat({ type: 'information', text: 'Interval potentially calculated wide.' }); return r; };
+        if (e === t) return plain().then((r) => told(r, false));
+        const typed = raw(cmd, Object.assign(asValue(o), { store: false, preview: true, timeout: 500 }));
+        return Promise.all([raw(cmd, asValue(Object.assign({}, o, { expr: e }))), typed]).then(([r, as]) => {
+          // (|a − b| has no derivative where it is 0: as the engine has it, and said)
+          if (!r || !r.ok || noted(r, 'zero')) { if (r && r.ok && o.store) ansAgain(r); return plain().then((x) => told(x, false)); }
+          return told(Object.assign(r, QalcCore.source.answered(r, (as && as.parsed) || '', t)), true);
+        });
+      };
+      const asked = (o) => sent(o).then((r) => {
         if (!r || typeof r !== 'object') return r;
         if (o.opts && o.opts.told && r.parsed) r.parsed = String(r.parsed).replace(/^1 × \((.*)\)$/, '$1');
         const O = o.opts || {};
@@ -717,7 +731,7 @@
           return asked(Object.assign({}, o, { expr: g.again, opts: Object.assign({}, O, { ungated: true }) })).then((x) => (x && x.ok ? Object.assign(x, { parsed: g.read }) : asked(Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }))));
         });
       });
-      return (w && (w.ambiguous || w.per || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+      return (w && (w.ambiguous || w.per || w.percent || w.added || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
@@ -4636,6 +4650,7 @@
     [/^The expression is ambiguous \(be careful when combining implicit multiplication and division\)\.?$/, (m) => '式があいまいです。省略した掛け算は割り算より先に計算します（6/2(1+2) は 6/(2(1+2))）。かっこで書くと確実です', 'ambiguous'],
     // (the app's own, 2.3.2, WR-6) 5 W/m·K: W/(m·K) is another value
     [/^“\/((.+?)·.+)” divides by .+ only\. To divide by all of it, type .+$/, (m, all, first) => '「/' + all + '」は ' + first + ' だけで割っています。全部で割る時は /(' + all + ') と入れてください', 'per-units'],
+    [/^The errors after a value are added up\. For errors that are independent, type 5±1 \+ 0±2$/, () => '続けて書いた誤差は、足し合わせています。別々の誤差なら 5±1 + 0±2 のように入れてください', 'errors-added'],
     [/^The (?:returned )?value is probably a prime number, but it is not (?:completely )?certain\.?$/, (m) => 'おそらく素数ですが、確実ではありません（確率的な判定です）', 'probably-prime'],
     [/^(.+) interpreted as 10\^(.+) \(1(.+)\)\.?$/, (m, p1, p2, p3) => p1 + ' は 10^' + p2 + '（1' + p3 + '）として計算しました', 'exp-notation'],
     [/^0\^0 was assumed equal to 1, but might be considered undefined\.?$/, (m) => '0^0 は 1 として計算しました（定義されないと考えることもあります）', 'zero-power-zero'],
@@ -6378,7 +6393,7 @@
   }
   function setInput(h, input, value) {
     if (value) Bridge.innerAns.set(h, value);
-    if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
+    if (typeof input !== 'string' || !(input = QalcCore.value.notLost(h.result, input, h.base, String(value || '')))) return;
     const used = [];
     input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;
@@ -8363,10 +8378,16 @@
   // exact or how far right, is told in one place, QalcCore.value (Kept: ofRow, ofItem; answered, replied: what a line keeps of an answer; forEngine: what the
   // engine is given of it). Here is only what has to be asked of the engine
   // an answer that came without its two ends (nothing kept as ans): how far the value of ex may be from dec is asked, when dec has fewer digits than asked for
-  async function sureZeros(dec, ex, opts, ms) {
+  async function sureZeros(dec, ex, opts, ms, shown) {
     const row = { approx: true, prec: Number(opts.precision) || curPrecision() }; // num-ok: count
+    const one = ms >= 200 ? QalcCore.value.oneSpread(dec, shown) : ''; if (one) return QalcCore.value.spreadBack(dec, await endsOf(one, ex, opts, ms)) || dec;
     if (!QalcCore.value.asksFar(dec, row) || ms < 200) return dec;
     return QalcCore.value.replied(dec, await farFrom(dec, ex, opts, ms), row).input;
+  }
+  // ((2.3.2, ER-3) the two ends of the value of ex, 1.67±0.12 m, as the event "ans" tells them: in the unit of what is kept (one: 1 m)
+  async function endsOf(one, ex, opts, ms) {
+    const u = Bridge.treeForm(one), e = u && !u.refused ? '((' + ex + ')/(' + u.expr + '))' : '', r = e ? await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms) : null;
+    return came(r) ? QalcCore.width.endsTold(lastForm(String(r.result))) : '';
   }
   // how far the value of ex may be from the decimal dec, both its ends taken: a decimal, or '' when the engine does not say
   async function farFrom(dec, ex, opts, ms) {
@@ -8392,7 +8413,7 @@
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
     const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
-    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
+    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000, String(r.result)) : r.input }) : row);
     // (money by a rate with every digit, and no ±: a rate has six digits, and MR would put ($(113.78±5E-13)) into the field)
     const t = k ? QalcCore.value.moneyBare(QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1')) : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
@@ -8606,7 +8627,7 @@
   // #n of an approximate line: { text: "0.7834305107±5E-11", plain, label, p, low } or null (exact: as it is)
   function refApprox(h, prec) {
     const k = isSure(h) ? null : QalcCore.value.ofRow(h);
-    const own = k && QalcCore.value.measured(k); if (own) return Object.assign({ label: '#' + h.n, measured: true }, own, { text: QalcCore.value.ownSpread(own.text) }); // ((NG-734) 5 ± 0.1; as NG-234 writes it: (512±1)*3 is 1.5 × 10³ to the engine, NG-905
+    const own = k && QalcCore.value.measured(k); if (own) return Object.assign({ label: '#' + h.n, measured: true }, own, { text: QalcCore.value.ownSpread(own.text, h.n) }); // ((NG-734) 5 ± 0.1; as NG-234 writes it: (512±1)*3 is 1.5 × 10³ to the engine, NG-905
     if (!k || k.exact) return null;
     if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
     return Object.assign({ label: '#' + h.n }, QalcCore.value.forEngine(k, prec, hpGet(h, prec) || ''));
@@ -8674,7 +8695,7 @@
     // (F7-4: whether the line gives the answer shown is asked with 20 digits at least: with the digits set to 5, 3 pc to km, 92570327000000, was not kept, compared with 9.2570E13)
     const o = x.near ? Object.assign({}, o0, { precision: Math.max(Number(o0.precision) || 0, 20) }) : o0, r = x.ask ? await lineAgain(x.ask, o, 4000) : null; // num-ok: count
     const given = came(r) && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
-    const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
+    const input = approxDecimal(given, r && r.approx) || QalcCore.value.oneSpread(given) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
     // (F7-5: a tool that does not say in which base its number is shows it as it is set, or with decimals: it is another number only where it is one in both. With base 2, π r² ≈ 1.00111 was not kept)
     let agrees = x.near && input ? await sameAsShown(input, text, x.base) : null;
     if (agrees === false && !x.base && now.base && String(now.base) !== '10') agrees = await sameAsShown(input, text, now.base);
@@ -12076,7 +12097,7 @@
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
     const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base, prec) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
     if (sol) Object.assign(s, sol); else {
-      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
+      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000, String(r.result)); // ((2.2.1, NG-97)
       if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
@@ -31580,7 +31601,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
-    const put = keys.map((k) => String(k === 'ans' && !(k in names) ? prev : names[k]));
+    const put = keys.map((k) => QalcCore.source.marked(String(k === 'ans' && !(k in names) ? prev : names[k]), k)); // ((2.3.2, ER) a value with an error, put in twice, is one)
     while (i < s.length) {
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
