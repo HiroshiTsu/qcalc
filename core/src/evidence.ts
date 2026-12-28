@@ -288,7 +288,8 @@ const TENTHS = /([\d〇一二三四五六七八九十])割(?:([\d〇一二三四
 const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
 /** What was said, as it would be typed. */
 export function lineOfVoice(said: string): string {
-  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').trim();
+  // (3/4 typed without spaces is one value, half of 3/4, 3/4 squared; not in 1/2/3, 3/4², 1 3/4, nor 10/2万. DW-3)
+  let s = said.toLowerCase().replace(/(?<![\w.,÷/^]|\d )(\d+\/\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|e[+−-]?\d)/g, '($1)').replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').trim();
   const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
   JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
   // (3割5分: 35 %; the third power, 3rd; three point one four)
@@ -310,7 +311,7 @@ export function lineOfVoice(said: string): string {
     return '(' + (by ? l.reverse() : l).map(lineOfVoice).join(')' + sign + '(') + ')';
   }
   // (3 cubed squared, 2^3 squared: of all before it; 4 divided by half of 4: by the 2. What was read is kept as one sign until all are; what is in brackets first)
-  const kept: string[] = [], KEPT = '([\uE100-\uE1FF]|(?:' + ONE.slice(1, -1).replace('[^()]*', '(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]', '|(?<![a-z])[a-z]') + ')(?:\\^(?:[\\d.]+|\\([^()]*\\)))?!?)';
+  const kept: string[] = [], KEPT = '([\uE100-\uE1FF]|(?:' + ONE.slice(1, -1).replace('[^()]*', '(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]', '|(?<![a-z])[a-z]') + ')(?:\\^(?:[−-]?[\\d.]+|\\([^()]*\\)))?!?)'; // (10^-3の平方根)
   const on = (r: string, by: (...a: string[]) => string, first = true): void => {
     for (let was = ''; was !== s && kept.length < 200;) { was = s; s = s.replace(new RegExp(first ? KEPT + r : r + KEPT), (_, ...a: string[]) => { kept.push(by(...a)); return String.fromCharCode(0xE0FF + kept.length); }); }
   };

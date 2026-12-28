@@ -57,8 +57,15 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
   }
   return null;
 }
+/** 3/4, typed without spaces, is one value for the words beside it: raíz cuadrada de 3/4, 3/4 al cuadrado, 10 entre 3/4, 3/4 Milliarden, 1/4의 절반. It was √(3)/4, 3/4², 10 ÷ 3/4, 3 ÷ 4000000000 (DW-3). Not in 1/2/3, 3/4², 1 3/4, nor 10/2만, by the 20000. */
+export function fractionAt(t: string, i: number, large: RegExp): string {
+  const m = /^\d+\/(\d+)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±]|[eE][+−-]?\d)/.exec(t.slice(i));
+  large.lastIndex = m ? i + m[0].length - m[1]!.length : 0;
+  return !m || (large.exec(t) || [''])[0].length > m[1]!.length ? '' : m[0];
+}
+// (2½ and 5±1 are one number: Quadratwurzel aus 2½ was √(2)½, sinus de 5±1 sin(5)±1; DW-3)
 function tokens(t: string): Tok[] | null {
-  const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
+  const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
   let sp = false;
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
@@ -68,6 +75,8 @@ function tokens(t: string): Tok[] | null {
     if (n && v) { out.push({ k: 'num', v, sp, local: !/^\d+$/.test(n[0]) }); i += n[0].length; sp = false; continue; }
     const art = w && w.is[0] === 'unit' && p && (p.k === 'unit' || p.k === 'num') ? (p.k === 'unit' ? /^(?:um|uma|o|a) /i : /^[oa] /i).exec(t.slice(i, i + w.n)) : null; // (10 dólares a hora, 60 km a hora, 5 a hora are per hour, not times it: the a is a word alone, stray)
     if (art) { out.push({ k: 'name', v: art[0].trim(), sp }); i += art[0].length; sp = true; continue; }
+    const q = w ? '' : fractionAt(t, i, big);
+    if (q && !(p && (p.k === 'num' || (!p.local && /^[/÷^]$/.test(p.v))))) { out.push({ k: 'num', v: `(${q})`, sp }); i += q.length; sp = false; continue; }
     if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
       re.lastIndex = i;
       const m = re.exec(t)!;
@@ -168,8 +177,10 @@ export function localExpr(t: string, names: readonly string[] = []): string {
       if (!power) put(x.v, !(a && a.v === '/'));
       else if (!ended(a)) put('1E' + power);
       else if (a!.k !== 'num') { open(begins(i - 1)); put('× 10^' + power + ')'); }
-      else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return ''; else out += 'E' + power; }
-    else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^')) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
+      else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return '';
+      // (3/4 Milliarden, 2½ Milliarden, DW-3)
+      else if (!/^[\d.]+$/.test(a!.v)) put('× 10^' + power, false); else out += 'E' + power; }
+    else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^') || (l[i - 3] && l[i - 3].v === '^' && /^[−-]$/.test(l[i - 2].v))) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
     else if (x.k === 'post') { if (!ended(a) || (b && (b.v === '(' || b.k === 'num'))) return ''; // (2factorial(x), 2 cube 3)
       const times = x.v[0] === '×', s = times ? leads(base(i - 1)) : base(i - 1), power = begins(i - 1) !== s || l.slice(s, i).some((z) => z.v === 'ofr');
       const one = times ? tight(s) : /^[\^!]/.test(x.v) && (power || /^(?:\^|[²³]$)/.test(a!.v) || (a!.k === 'post' && a!.v[0] === '×') || BIG.test(a!.v)); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3, xの半分の2乗 (x/2)^2, x^3の2乗 (x^3)^2)
@@ -180,7 +191,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     else if (x.v === 'what') { if (i && !(glued && i === l.length - 1)) return ''; }
     else if (x.v === 'fold') { if (!a || a.k !== 'num' || !l[i - 2] || l[i - 2].v !== 'ofr') return ''; }
     else if (x.v === 'ofr') { if (!ended(a) || !b || !((b.k === 'num' && l[i + 2] && /^(?:%|fold)$/.test(l[i + 2].v)) || (b.k === 'lead' && b.v === '%'))) return ''; const s = leads(base(i - 1)); if (tight(s)) { open(s); shut.push(b.k === 'num' ? i + 2 : operand(i + 2)); } put('×'); } // (200의 15%, 200的百分之15, 3의 2배)
-    else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put('of'); } // (10 entre 10% de 200: by the 20, W-3)
+    else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && a.v[0] === '(' && !(l[i - 2] && l[i - 2].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put(a.v === '%' ? 'of' : '×'); } // (10 entre 10% de 200: by the 20, W-3)
     else if (x.v === 'to' && a && b && !glued && b.k === 'name' && meantTo(out, l.slice(i + 1).map((z) => z.v).join(''))) { told = true; put('to'); } // (5 Liter in ml, 100 euros en usd: in small letters, IN-1)
     else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v) || (glued && (a.k === 'name' || (a.k === 'num' && !!l[i - 2] && l[i - 2].v === '^')))) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); } // (を…に, 를…로, 換成 are nothing else: #1をcmに, ansをmに, 25 m^2を坪に)
     else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
@@ -197,11 +208,12 @@ export function localExpr(t: string, names: readonly string[] = []): string {
       put('+'); }
     else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; if ((a!.k === 'post' && !a!.v.endsWith('(')) || BIG.test(a!.v)) { open(base(i - 1)); put(')', false); } /* (3 al cubo elevado a 2: (3^3)^2, W-4) */
       put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
-    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); }
+    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v);
+      if (x.local && x.v === '÷' && b!.k === 'num' && l[i + 2] && l[i + 2].k === 'unit' && BIG.test(l[i + 2].v) && !(long && /^(?:b|tr)illion$/.test(l[i + 2].v) && /^[\d.]+$/.test(b!.v))) { put('('); shut.push(i + 2); } } // (10 divisé par 2 millions is by the two million, it was 5 million; 10 ÷ 2 million in signs is as it was, DW-3)
     if (per.has(i)) out += '%';
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }
-  return told && !shut.length ? out : '';
+  return told && !shut.length ? out.replace(/\(\((\d+\/\d+)\)\)/g, '($1)') : '';
 }
 /** What is said of the words of every day that are another thing after a number, each with its sentence: 5 ans in French is 5 × the answer before, not 5 years. t: the text as it was typed.
  * comma: the decimal sign of the numbers in the sentences. ans only after a space: 5ans is of the key. A name of the user's is that name. */
