@@ -13,8 +13,9 @@
 //   C3D05 broken files said: an STL cut short, an OBJ with a vertex it does not have, a broken PLY, an STL of more than 1,000,000 triangles
 //   C3D06 German at 360 px, dark, text 200 %: the 3D view with the cut, nothing wider; no page errors
 // Usage: node test-cad3d200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9) * Math.max(1, Math.abs(b));
 // the cube of 10 as 8 corners and 6 squares (turned outward)

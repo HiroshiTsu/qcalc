@@ -7,11 +7,12 @@
 //        a card made from the list: its title and its line in the language, inside the screen at 320 px and 200 %
 //   FU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fnnames230.js [de fr …]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const fs = require('fs'), path = require('path');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), C = counter('FU');
+const BASE = ARGS.base(8877), C = counter('FU');
 const LOCALE = { ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
-const only = process.argv.slice(2).filter((x) => LOCALE[x]), langs = only.length ? only : Object.keys(LOCALE);
+const only = ARGS.langs(''), langs = only.length ? only : Object.keys(LOCALE);
 const units = fs.readFileSync(path.join(__dirname, '../../handoff/integration/feature-aria-230-units.tsv'), 'utf8').trim().split('\n').slice(1).map((x) => x.split('\t'));
 // (Yard, Hertz, Slug …: the word of the language is the English one)
 const SAME = /^(?:Meter|Kilometer|Millimeter|Nanometer|Yard|Mile|Gram|Kilogram|Liter|Milliliter|Are|Hectare|Acre|Kelvin|Knot|Minute|Micron|Ångström|Furlong|Parsec|Pennyweight|Carat|Dalton|Kilodalton|Slug|Hertz|Dram|Grain|Decare)$/;

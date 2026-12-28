@@ -6,10 +6,11 @@
 //   CS04 made high again, nothing of the low screen stays
 //   CS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-caretsight230.js [--say] [--only textbook]; ALL=1: every size, expression and key (25 minutes; without it the ones that failed before the fix)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const E = require('./lib-entry222.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), SAY = process.argv.includes('--say');
-const ALL = !!process.env.ALL, ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+const BASE = ARGS.base(8877), SAY = ARGS.flag('say');
+const ALL = !!process.env.ALL, ONLY = ARGS.opt('only', '');
 const C = counter('CS'), bad = { 1: [], 2: [], 3: [], 4: [] };
 const LONG = '8(456+44)/(2)+cos(3×0π+1210)×123456789−sqrt(5)+3.1960sin(5)×(12+7)+987654321', TEXTS = [LONG, '(1/(1/(2+3)))/5+7', '123456789+987654321*sqrt(2)-sin(45)'].concat(ALL ? ['1/2+3', '12345678901234567890+2.5=4+12'] : []);
 const SIZES = [[740, 360], [360, 640], [926, 411], [320, 568], [411, 926]].concat(ALL ? [[360, 560], [800, 1100], [320, 640]] : []);

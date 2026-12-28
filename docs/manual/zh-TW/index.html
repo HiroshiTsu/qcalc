@@ -118,7 +118,7 @@ th { background: var(--box); }
 <p class="m-what"><span class="m-lbl">可以做什麼</span> 用按鍵輸入運算式，按 <b class="ui">=</b>，結果就會進入歷史紀錄。輸入時，輸入欄下方已經會顯示結果。</p>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>打開 App，用按鍵輸入 <code>2 + 3 × 4</code>。輸入欄下方顯示「= 14」。</li><li>按 <b class="ui">=</b>。運算式和「= 14」進入歷史紀錄。運算式以灰色的一行留在輸入欄（前面有「#1」這樣的行號），「= 14」大大地顯示在下方。</li></ol></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>按 <b class="ui">=</b> 後輸入數字會開始新的計算，輸入 + 等則從答案接著算。點一下留在輸入欄的運算式或按 ⌫，就能修改該運算式重新計算（按 <b class="ui">=</b> 成為新的一行）。把設定的 <b class="ui">按 = 後，在輸入欄保留運算式與答案</b> 關閉，按 <b class="ui">=</b> 後輸入欄會清空。</p></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>按下 <b class="ui">=</b> 的那一刻，那一行就已記錄在歷史紀錄中（會短暫顯示「✓ #1 已記錄」）；進入下一個計算時才會出現在清單中。用上方按鈕（RAD、自動、10 進位、位數）變更設定時，那一行會原樣回去，輸入欄的運算式會以新設定重新計算：按 <b class="ui">=</b> 就成為新的一行。在計算途中變更設定時，該行仍以按下 <b class="ui">=</b> 時的設定歷史紀錄，並會提示。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>按下 <b class="ui">=</b> 的那一刻，那一行就已記錄在歷史紀錄中（會短暫顯示「✓ #1 已記錄」）；進入下一個計算時才會出現在清單中。用上方按鈕（RAD、自動、10 進位、位數）變更設定時，那一行會原樣回去，輸入欄的運算式會以新設定重新計算：按 <b class="ui">=</b> 就成為新的一行。在計算途中變更設定時，該行仍以按下 <b class="ui">=</b> 時的設定記錄下來，並會提示。</p></div>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>接著輸入 <code>60 mph to km/h</code>（「to」在 → 鍵）。顯示「= 96.560 64 km/h」。</li><li>第三個是 <code>sqrt(8)</code>，也可以用 √ 鍵。顯示「= 2√2」，下一行是「≈ 2.828 427 124 746 19」，即精確值和近似值分兩行。</li></ol></div>
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p><code>1/3 + 1/4</code> → <code>= 7/12</code>，下一行 <code>≈ 0.583 333 333 333 333</code></p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>歷史紀錄是空的時候，會出現常用計算的範例（折扣、換算、貸款、圖形）。點一下就會立刻計算、開啟貸款工具或畫出圖形。</p></div>
@@ -153,7 +153,7 @@ th { background: var(--box); }
 <section class="m-sec" id="new-2-0">
 <h3>2.0 的新功能</h3>
 <p>QCalc 2.0 加入了資訊（IT）的數學、CAD 檔案和 AR 測量。每個工具不只是用來學習，也能當作工作用的計算機：輸入自己的數值，就會得到附計算過程和圖的答案，可以複製、留在歷史紀錄或送到計算筆記。</p>
-<ul><li><b>IT・資訊</b>（免費）：<b class="ui">工具</b> → <b class="ui">資訊科技</b> 裡有 27 個工具，從集合、邏輯、自動機到子網路、等候理論、測試設計、數論、機器學習和嵌入式系統。<b class="ui">IT 數學：目錄</b> 依領域整理了工具、卡片和練習題（<a href="#it">IT・資訊</a>）。</li><li><b>答案和圖互相連動</b>：點一下答案的一部分，范氏圖、真值表、卡諾圖、狀態轉移圖或圖形上的同一處就會亮起，反過來也可以。圖會配合螢幕大小，也能放大。</li><li><b>在輸入欄使用集合和邏輯</b>：在計算畫面輸入 <code>{1, 2, 3} ∪ {3, 4}</code> 或 <code>p → q</code>，會當作集合或邏輯計算，並在歷史紀錄附上小圖（<a href="#it-input">在輸入欄使用集合和邏輯</a>）。</li><li><b>CAD 圖面和模型</b>（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面，測量距離、孔的直徑、面積、體積和重量（<a href="#cad">CAD 圖面和模型</a>）。</li><li><b>AR 測量</b>：用支援 ARCore 的手機的相機，測量兩點間的距離和高度；地板面積和箱子（含體積和重量）為 QCalc Pro（<a href="#ar">AR 測量</a>）。</li><li><b>螢幕上的尺和量角器</b>（用硬幣校正一次），以及<b>在圖形上測量</b>（2D 和 3D）（<a href="#ruler">螢幕上的尺</a>、<a href="#graph-measure">在圖形上測量</a>）。</li><li><b>輸入時更寬敞</b>：輸入下一個運算式時，會收起上一個答案下方的按鈕列，輸入欄下的答案也只占需要的行數，因此能看到更多計算歷史紀錄（360 × 780 的畫面上，答案的可見高度從 151 px 變為 259 px）。</li><li><b>IT 工具的新增</b>：日本基本資訊技術人員考試（FE）偽語言的追蹤表、雙人賽局的納許均衡、與程式相同寫法的正規表示式（\b、前瞻、後顧、反向參照、(?i)）、更多邏輯符號、以條件表示的集合（{x ∈ A | …}）、PERT 的所有要徑、3D 的貝茲曲線（<a href="#it">IT・資訊</a>）。</li><li><b>修正</b>：三個以上括號相乘的計算過程可能讓啟動停住；清除歷史紀錄後，RPN 堆疊仍指向正確的那一行；沒有精確形式的一行用其他位數再用時，只顯示正確的位數；複製為 LaTeX 會把函數寫成數學式；數值表會標出花太久時間的列；非整數的位元運算會以訊息拒絕；小數點為「,」時，1.000,5 讀作一千又二分之一。</li><li><b>本說明書</b>現在也有 Italiano、Português (Brasil) 和 Bahasa Indonesia 版，每個新工具的「?」都會開啟它的章節。</li></ul>
+<ul><li><b>IT・資訊</b>（免費）：<b class="ui">工具</b> → <b class="ui">資訊科技</b> 裡有 27 個工具，從集合、邏輯、自動機到子網路、等候理論、測試設計、數論、機器學習和嵌入式系統。<b class="ui">IT 數學：目錄</b> 依領域整理了工具、卡片和練習題（<a href="#it">IT・資訊</a>）。</li><li><b>答案和圖互相連動</b>：點一下答案的一部分，范氏圖、真值表、卡諾圖、狀態轉移圖或圖形上的同一處就會亮起，反過來也可以。圖會配合螢幕大小，也能放大。</li><li><b>在輸入欄使用集合和邏輯</b>：在計算畫面輸入 <code>{1, 2, 3} ∪ {3, 4}</code> 或 <code>p → q</code>，會當作集合或邏輯計算，並在歷史紀錄附上小圖（<a href="#it-input">在輸入欄使用集合和邏輯</a>）。</li><li><b>CAD 圖面和模型</b>（QCalc Pro，可免費試用一次）：開啟 DXF、SVG、STL、OBJ、PLY、STEP、IGES，查看剖面，測量距離、孔的直徑、面積、體積和重量（<a href="#cad">CAD 圖面和模型</a>）。</li><li><b>AR 測量</b>：用支援 ARCore 的手機的相機，測量兩點間的距離和高度；地板面積和箱子（含體積和重量）為 QCalc Pro（<a href="#ar">AR 測量</a>）。</li><li><b>螢幕上的尺和量角器</b>（用硬幣校正一次），以及<b>在圖形上測量</b>（2D 和 3D）（<a href="#ruler">螢幕上的尺</a>、<a href="#graph-measure">在圖形上測量</a>）。</li><li><b>輸入時更寬敞</b>：輸入下一個運算式時，會收起上一個答案下方的按鈕列，輸入欄下的答案也只占需要的行數，因此能看到更多歷史紀錄（360 × 780 的畫面上，答案的可見高度從 151 px 變為 259 px）。</li><li><b>IT 工具的新增</b>：日本基本資訊技術人員考試（FE）偽語言的追蹤表、雙人賽局的納許均衡、與程式相同寫法的正規表示式（\b、前瞻、後顧、反向參照、(?i)）、更多邏輯符號、以條件表示的集合（{x ∈ A | …}）、PERT 的所有要徑、3D 的貝茲曲線（<a href="#it">IT・資訊</a>）。</li><li><b>修正</b>：三個以上括號相乘的計算過程可能讓啟動停住；清除歷史紀錄後，RPN 堆疊仍指向正確的那一行；沒有精確形式的一行用其他位數再用時，只顯示正確的位數；複製為 LaTeX 會把函數寫成數學式；數值表會標出花太久時間的列；非整數的位元運算會以訊息拒絕；小數點為「,」時，1.000,5 讀作一千又二分之一。</li><li><b>本說明書</b>現在也有 Italiano、Português (Brasil) 和 Bahasa Indonesia 版，每個新工具的「?」都會開啟它的章節。</li></ul>
 </section>
 <section class="m-sec" id="new-1-22">
 <h3>1.22 的新功能</h3>
@@ -161,7 +161,7 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="new-1-21">
 <h3>1.21 的新功能</h3>
-<ul><li><b>所有資料存成一個檔案</b>（免費）：用 <b class="ui">更多設定</b> 的 <b class="ui">匯出資料…</b> 把計算歷史紀錄、計算筆記、我的變數與函數、設定和學習紀錄存成一個檔案，再用 <b class="ui">讀入資料…</b> 還原。重新安裝 QCalc 後或換新手機時使用（<a href="#backup">保護資料</a>）。</li><li><b>建議匯出的卡片</b>：計算歷史紀錄超過 100 行時，會出現一次建議匯出的卡片。</li><li><b>Google 備份</b>：手機備份從 QCalc 取的內容，現在只有 QCalc 自己的資料（計算歷史紀錄、計算筆記、設定、我的變數與函數、購買狀態），不含繪製畫面的元件（WebView）的資料。</li><li><b>修正</b>：儲存非常長的歷史紀錄或筆記（超過約 400 萬字）時，下次開啟可能回到舊內容的問題已修正。</li><li><b>1.21.1</b>：計算歷史紀錄上方還有其他行時，上方列的下面會出現淡淡的陰影，表示上面還有內容。</li></ul>
+<ul><li><b>所有資料存成一個檔案</b>（免費）：用 <b class="ui">更多設定</b> 的 <b class="ui">匯出資料…</b> 把歷史紀錄、計算筆記、我的變數與函數、設定和學習紀錄存成一個檔案，再用 <b class="ui">讀入資料…</b> 還原。重新安裝 QCalc 後或換新手機時使用（<a href="#backup">保護資料</a>）。</li><li><b>建議匯出的卡片</b>：歷史紀錄超過 100 行時，會出現一次建議匯出的卡片。</li><li><b>Google 備份</b>：手機備份從 QCalc 取的內容，現在只有 QCalc 自己的資料（歷史紀錄、計算筆記、設定、我的變數與函數、購買狀態），不含繪製畫面的元件（WebView）的資料。</li><li><b>修正</b>：儲存非常長的歷史紀錄或筆記（超過約 400 萬字）時，下次開啟可能回到舊內容的問題已修正。</li><li><b>1.21.1</b>：歷史紀錄上方還有其他行時，上方列的下面會出現淡淡的陰影，表示上面還有內容。</li></ul>
 </section>
 <section class="m-sec" id="new-1-20">
 <h3>1.20 的新功能</h3>
@@ -182,7 +182,7 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="new-1-16">
 <h3>1.16.0 的新功能</h3>
-<ul><li><b>股票與投資工具</b>：<b class="ui">工具</b> 的 <b class="ui">股票與投資</b> 新增含稅（也可免稅）的股票損益、平均成本、信用交易的擔保維持率與追繳價、由停損價算股數、殖利率／本益比／股價淨值比／複利、融資利息與借券費（按日），以及外國股票的市值。只用輸入的數字計算（<a href="#invest">股票與投資</a>）。</li><li><b>計算筆記的行號、#3 與表格</b>：每行有行號，#3 可使用第 3 行的結果；插入、刪除或移動行時編號也會跟著改。表格模式（QCalc Pro）可設定運算式欄（金額 = 數量 × 價格）、每欄的合計與平均，以及讀寫 CSV（<a href="#notes-refs">行號與 #3</a>、<a href="#notes-table">表格模式</a>）。</li><li><b>修正</b>：圖形與容器中，重量會顯示在結果的最後一列（沒有單位時點一下即可選單位）。3D 圖形的球與甜甜圈從第一張圖起就以高度的顏色畫成一個立體。</li><li><b>我的變數與函數</b>：用 <code>k := 2</code> 等定義的變數與函數，連同值顯示在一個畫面。從輸入欄上方的 <b class="ui">變數</b> 按鈕開啟；點一下名稱即可放入輸入欄，⋯ 可修改值、名稱或刪除（都能復原）（<a href="#variables">我的變數與函數</a>）。</li><li><b>機率分布</b>：在 <b class="ui">統計</b> 的 <b class="ui">機率分布</b> 中，求常態、二項、卜瓦松、t、χ² 分布的範圍機率、密度與分位數，並在圖上以顏色標出範圍（<a href="#distributions">機率分布</a>）。</li><li><b>直方圖與盒鬚圖</b>：對一欄資料畫出直方圖（組距可調）和盒鬚圖（離群值以點表示）（<a href="#stats">統計</a>）。</li><li><b>迴歸曲線與 CSV</b>：兩欄資料可選擇 2～4 次、指數、對數、冪次曲線（直線以外為 QCalc Pro）。<b class="ui">讀取 CSV 檔</b> 可讀取 CSV 檔的一欄（<a href="#stats">統計</a>）。</li><li><b>函數的引數提示</b>：輸入函數名稱和「(」後，輸入欄下方會顯示引數（目前的引數為粗體）、說明與例子。約 60 個函數可用，按 ✕ 關閉（<a href="#arg-hints">引數提示</a>）。</li><li><b>點一下插入結果</b>：點一下歷史紀錄中的結果，就像在試算表中點選格子一樣，放入游標的位置。還沒輸入任何東西就點另一個結果，會替換掉前一個；緊接在數字之後，會先加上看得見的「×」。用到的行會加上顏色標記。含有 √ 或 π 的結果會以精確的形式放入，而不是四捨五入的小數（<a href="#tap-insert">點一下插入結果</a>）。</li><li><b>歷史紀錄的行號與 #12</b>：歷史紀錄的每一行都有編號，運算式中的 <code>#12</code> 就是第 12 行的結果；修改第 12 行時，可以重新計算用到 #12 的行。⋯ 的 <b class="ui">選取（合計、平均）</b> 會從那一行開始並立刻顯示合計；長按一行可選取範圍。<b class="ui">以表格複製</b>把運算式和結果複製成兩欄，可貼到試算表（<a href="#hist-refs">歷史紀錄的行號與 #12</a>、<a href="#select-sum">加總多行</a>）。點一下行的編號會放入 #12，以表格複製也能只複製結果（1 欄）。</li><li><b>結果的形式</b>：只有小數的運算式，結果也維持小數（123456.789、2.5、0.5；分數請用 <b class="ui">分數</b>），結果的形式最多 2 種（10/4 = 5/2 = 2.5）（<a href="#results">結果的讀法</a>）。</li><li><b>修改一行時</b>：修改的行和結果會保持在看得見的位置，重新計算的行會短暫亮起。每一行會記住計算時的角度單位，修改時也用那個單位。按 AC 也能停止修改；在詢問下方各行時按 <b class="ui">取消</b>，會回到修改（<a href="#edit-line">修改歷史紀錄的一行</a>）。</li><li><b>其他修正</b>：在 3D 圖形中打開「體積與表面積」時，圖例會顯示正在測量體積的立體的顏色。金額計算中剛好 0.5 的尾數會正確地四捨五入（以前有時會少 1 分）。結果複製時不含千位分隔符號。可以使用 <code>nPr(5, 2)</code> 和 <code>nCr(5, 2)</code>。計算引擎的更多訊息（關於 6/2(1+2) 的提醒等）會以中文顯示。換算的清單不再列出很少用的單位（仍可直接輸入）。</li></ul>
+<ul><li><b>股票與投資工具</b>：<b class="ui">工具</b> 的 <b class="ui">股票與投資</b> 新增含稅（也可免稅）的股票損益、平均成本、信用交易的擔保維持率與追繳價、由停損價算股數、殖利率／本益比／股價淨值比／複利、融資利息與借券費（按日），以及外國股票的市值。只用輸入的數字計算（<a href="#invest">股票與投資</a>）。</li><li><b>計算筆記的行號、#3 與表格</b>：每行有行號，#3 可使用第 3 行的結果；插入、刪除或移動行時編號也會跟著改。表格模式（QCalc Pro）可設定運算式欄（金額 = 數量 × 價格）、每欄的合計與平均，以及讀寫 CSV（<a href="#notes-refs">行號與 #3</a>、<a href="#notes-table">表格模式</a>）。</li><li><b>修正</b>：圖形與容器中，重量會顯示在結果的最後一列（沒有單位時點一下即可選單位）。3D 圖形的球與甜甜圈從第一張圖起就以高度的顏色畫成一個立體。</li><li><b>我的變數與函數</b>：用 <code>k := 2</code> 等定義的變數與函數，連同值顯示在一個畫面。從輸入欄上方的 <b class="ui">變數</b> 按鈕開啟；點一下名稱即可放入輸入欄，⋯ 可修改值、名稱或刪除（都能復原）（<a href="#variables">我的變數與函數</a>）。</li><li><b>機率分布</b>：在 <b class="ui">統計</b> 的 <b class="ui">機率分布</b> 中，求常態、二項、卜瓦松、t、χ² 分布的範圍機率、密度與分位數，並在圖上以顏色標出範圍（<a href="#distributions">機率分布</a>）。</li><li><b>直方圖與盒鬚圖</b>：對一欄資料畫出直方圖（組距可調）和盒鬚圖（離群值以點表示）（<a href="#stats">統計</a>）。</li><li><b>迴歸曲線與 CSV</b>：兩欄資料可選擇 2～4 次、指數、對數、冪次曲線（直線以外為 QCalc Pro）。<b class="ui">讀取 CSV 檔</b> 可讀取 CSV 檔的一欄（<a href="#stats">統計</a>）。</li><li><b>函數的引數提示</b>：輸入函數名稱和「(」後，輸入欄下方會顯示引數（目前的引數為粗體）、說明與例子。約 60 個函數可用，按 ✕ 關閉（<a href="#arg-hints">引數提示</a>）。</li><li><b>點一下插入結果</b>：點一下歷史紀錄中的結果，就像在試算表中點選格子一樣，放入游標的位置。還沒輸入任何東西就點另一個結果，會替換掉前一個；緊接在數字之後，會先加上看得見的「×」。用到的行會加上顏色標記。含有 √ 或 π 的結果會以精確的形式放入，而不是四捨五入的小數（<a href="#tap-insert">點一下插入結果</a>）。</li><li><b>歷史紀錄的行號與 #12</b>：歷史紀錄的每一行都有編號，運算式中的 <code>#12</code> 就是第 12 行的結果；修改第 12 行時，可以重新計算用到 #12 的行。⋯ 的 <b class="ui">選取（合計、平均）</b> 會從那一行開始並立刻顯示合計；長按一行可選取範圍。<b class="ui">以表格複製</b> 把運算式和結果複製成兩欄，可貼到試算表（<a href="#hist-refs">歷史紀錄的行號與 #12</a>、<a href="#select-sum">加總多行</a>）。點一下行的編號會放入 #12，以表格複製也能只複製結果（1 欄）。</li><li><b>結果的形式</b>：只有小數的運算式，結果也維持小數（123456.789、2.5、0.5；分數請用 <b class="ui">分數</b>），結果的形式最多 2 種（10/4 = 5/2 = 2.5）（<a href="#results">結果的讀法</a>）。</li><li><b>修改一行時</b>：修改的行和結果會保持在看得見的位置，重新計算的行會短暫亮起。每一行會記住計算時的角度單位，修改時也用那個單位。按 AC 也能停止修改；在詢問下方各行時按 <b class="ui">取消</b>，會回到修改（<a href="#edit-line">修改歷史紀錄的一行</a>）。</li><li><b>其他修正</b>：在 3D 圖形中打開「體積與表面積」時，圖例會顯示正在測量體積的立體的顏色。金額計算中剛好 0.5 的尾數會正確地四捨五入（以前有時會少 1 分）。結果複製時不含千位分隔符號。可以使用 <code>nPr(5, 2)</code> 和 <code>nCr(5, 2)</code>。計算引擎的更多訊息（關於 6/2(1+2) 的提醒等）會以中文顯示。換算的清單不再列出很少用的單位（仍可直接輸入）。</li></ul>
 </section>
 <section class="m-sec" id="new-1-15">
 <h3>1.15.0 的新功能</h3>
@@ -271,7 +271,7 @@ th { background: var(--box); }
 <p class="m-pro"><span class="m-badge">Pro</span> 這是 QCalc Pro 的功能。 1000 位以內免費。超過 1000 位、最多 200000 位是 QCalc Pro 的功能。</p>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>很長的結果可在歷史紀錄中左右捲動讀完所有位數；複製時會複製所有位數，不含千位分隔符號。</p></div>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li>最新答案下方會出現接下來常用操作的按鈕（最多 6 個）：x 的運算式是 <b class="ui">詳細</b> · <b class="ui">圖形</b> · <b class="ui">因式分解</b> · <b class="ui">導數</b> · <b class="ui">積分</b> · <b class="ui">解 = 0</b>；數字是 <b class="ui">詳細</b>、<b class="ui">分數</b>、<b class="ui">科學記號</b>（整數是 <b class="ui">質因數分解</b>、<b class="ui">16 進位</b>）；金額是 <b class="ui">平分帳單</b>、<b class="ui">價格：折扣與稅</b>、<b class="ui">換算…</b>（開啟已填入該金額的工具或換算）；有單位時是 <b class="ui">換算…</b>（開啟已填入該值與單位的換算畫面）；矩陣是 <b class="ui">行列式</b>、<b class="ui">反矩陣</b>、<b class="ui">特徵值</b>、<b class="ui">轉置</b>。按下後，該計算會成為歷史的新一行。</li></ol></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>輸入下一個運算式時，為了看到更多計算歷史紀錄，會收起這排按鈕；清空輸入欄後會再出現，按 <b class="ui">=</b> 後則保持顯示。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>輸入下一個運算式時，為了看到更多歷史紀錄，會收起這排按鈕；清空輸入欄後會再出現，按 <b class="ui">=</b> 後則保持顯示。</p></div>
 <div class="m-steps"><div class="m-lbl">步驟</div><ol><li><b class="ui">詳細</b>（或 ⋯ → <b class="ui">詳細</b>）可一次查看答案的其他形式：數字是精確值、小數、分數、帶分數、科學記號（整數是 2、8、16 進位與質因數分解，有單位時是其他單位）；x 的運算式是小圖形、零點、導函數、不定積分、泰勒展開與因式分解。點一下某一行可選擇 <b class="ui">將運算式放入輸入欄</b>、<b class="ui">保留在歷史紀錄中</b> 或 <b class="ui">複製結果</b>。</li></ol></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>不需要這些按鈕時，在 <b class="ui">設定</b> 關閉 <b class="ui">在最新答案下方顯示下一步的建議</b>。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>長的運算式或結果會在右緣換行（數學式的顯示也是，在最外層的 + − × ÷ = 換行，不會在分數、√ 或括號裡斷開）。矩陣不換行，會縮小，或用手指左右滑動查看（還有內容的那一側會變淡）。在設定的 <b class="ui">換行</b> 中，也可以改成以數字的寬度依字數換行（可比畫面右緣更長，超出的部分左右捲動；放大文字時字數不變），或不換行、左右捲動。想放大看全部時，點輸入欄上方的 ⤢、兩行以上或超出邊緣的那一列左邊的 ⤢，或那一列 ⋯ 中的 <b class="ui">檢視全部</b>，就會佔滿畫面（兩指放大縮小，一指上下左右捲動，按返回關閉）。在那個畫面按 <b class="ui">編輯運算式</b>，可以用大字直接修改運算式，結果馬上顯示在下面；按 <b class="ui">完成</b> 會改好那一列並重新計算（從輸入欄開啟時則放回輸入欄）；按 <b class="ui">取消</b> 或返回則保持原樣。</p></div>
@@ -1149,7 +1149,7 @@ th { background: var(--box); }
 <div class="m-box m-ex"><div class="m-lbl">例子</div><p>用泡沫排序排 5 3 8 1 9 2 7 4 6：比較 30 次、交換 17 次；用二分搜尋在第 4 次於第 7 個位置找到 42。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>「時間複雜度與時間」顯示每秒 10⁹ 步時，n = 1000 在各種複雜度下要花多久。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>模式 <b class="ui">虛擬語言追蹤（FE）</b> 會執行日本基本資訊技術人員考試（科目 B）偽語言的程式並製作追蹤表：每一步一行，列出程式行、結果和之後的變數值；點一下某行，該程式行會亮起。範例 gcd(84, 36) 以 12 步傳回 12。</p></div>
-<div class="m-box m-tip"><div class="m-lbl">提示</div><p>也能直接讀 IPA 公開試題的寫法：<code>7 ÷ 2 の商</code>、<code>n が 2 以下</code>、<code>{5個の 0}</code>、<code>x の値 を出力する</code>（會顯示輸出的內容）、<code>繰返し処理を終了する</code>。兩個整數的 ÷ 會捨去小數，並告訴你已捨去；該行有註解 <code>/* 実数として計算する */</code> 時，會算到小數。</p></div>
+<div class="m-box m-tip"><div class="m-lbl">提示</div><p>也能直接讀 IPA 公開試題的寫法：<code>7 ÷ 2 の商</code>、<code>n が 2 以下</code>、<code>{5個の 0}</code>、<code>x の値 を出力する</code>（會顯示輸出的內容）、<code>繰返し処理を終了する</code>。兩個整數的 ÷ 會捨去小數，並告訴您已捨去；該行有註解 <code>/* 実数として計算する */</code> 時，會算到小數。</p></div>
 </section>
 <section class="m-sec" id="prob-more">
 <h3>機率・統計（進階）</h3>
@@ -1202,7 +1202,7 @@ th { background: var(--box); }
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>可以一次輸入很多行（位址、時間、文字），表格也能複製或儲存。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>一次 10 行以內免費；一次計算超過 10 行是 QCalc Pro 的功能（<a href="#pro-features">QCalc Pro 增加的功能</a>）。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>IPv6 位址也能用 URL 的寫法 <code>[2001:db8::1]:8080</code> 輸入（也會顯示連接埠）。以縮寫（EST、JST、IST、CST）寫時區時，會讀作固定的時差，並以一行說明：EST 為固定 −05:00（無日光節約時間，美國東部請用 America/New_York）；IST 與 CST 在不同國家意思不同。</p></div>
-<div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>Shift_JIS 是 Windows 的 CP932：～（U+301C，手機和 Mac 的波浪號）、−、‖、—、¢、£、¬ 會以 Windows 使用的碼寫出（～ 為 81 60），答案會說明在 Windows 上讀回成哪個字元。</li></ul></div>
+<div class="m-box m-mis"><div class="m-lbl">常見錯誤</div><ul><li>Shift_JIS 是 Windows 的 CP932：〜（U+301C，手機和 Mac 的波浪號）、−、‖、—、¢、£、¬ 會以 Windows 使用的碼寫出（〜 為 81 60），答案會說明在 Windows 上讀回成哪個字元。</li></ul></div>
 </section>
 <section class="m-sec" id="testd">
 <h3>測試設計</h3>
@@ -1370,14 +1370,14 @@ th { background: var(--box); }
 </section>
 <section class="m-sec" id="backup">
 <h3>保護資料（重新安裝或換手機之前）</h3>
-<p class="m-what"><span class="m-lbl">可以做什麼</span> 計算歷史紀錄、計算筆記、我的變數與函數、設定和學習紀錄都存在這支手機裡。在解除安裝 QCalc 或換手機之前，先匯出成檔案比較安心。</p>
-<div class="m-steps"><div class="m-lbl">步驟</div><ol><li>從 ☰ 開啟 <b class="ui">設定</b>，按 <b class="ui">更多設定</b> 的 <b class="ui">匯出資料…</b>。</li><li>在 Android 的儲存畫面選擇存放位置。放在 Google 雲端硬碟或電腦等手機以外的地方，即使手機遺失也能還原。檔名是 QCalc-backup-日期.json。</li><li>要還原時（重新安裝後或在新手機上也可以），按 <b class="ui">讀入資料…</b> 並選擇那個檔案。</li><li>會顯示檔案的內容（建立的日期時間、歷史紀錄的行數等）。選擇要還原的項目（計算歷史紀錄、計算筆記、我的變數與函數、設定、學習紀錄），再按 <b class="ui">取代</b>。</li><li>選擇的項目會取代目前的資料。讀入後約 10 秒內，按 <b class="ui">復原</b> 可以回到讀入之前。</li></ol></div>
+<p class="m-what"><span class="m-lbl">可以做什麼</span> 歷史紀錄、計算筆記、我的變數與函數、設定和學習紀錄都存在這支手機裡。在解除安裝 QCalc 或換手機之前，先匯出成檔案比較安心。</p>
+<div class="m-steps"><div class="m-lbl">步驟</div><ol><li>從 ☰ 開啟 <b class="ui">設定</b>，按 <b class="ui">更多設定</b> 的 <b class="ui">匯出資料…</b>。</li><li>在 Android 的儲存畫面選擇存放位置。放在 Google 雲端硬碟或電腦等手機以外的地方，即使手機遺失也能還原。檔名是 QCalc-backup-日期.json。</li><li>要還原時（重新安裝後或在新手機上也可以），按 <b class="ui">讀入資料…</b> 並選擇那個檔案。</li><li>會顯示檔案的內容（建立的日期時間、歷史紀錄的行數等）。選擇要還原的項目（歷史紀錄、計算筆記、我的變數與函數、設定、學習紀錄），再按 <b class="ui">取代</b>。</li><li>選擇的項目會取代目前的資料。讀入後約 10 秒內，按 <b class="ui">復原</b> 可以回到讀入之前。</li></ol></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>想把歷史紀錄加在目前的歷史紀錄後面時，請用歷史紀錄的 CSV 檔案（QCalc Pro，<a href="#export">匯出與讀入歷史紀錄</a>）。</p></div>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>檔案裡不含 QCalc Pro 的購買。購買綁定在 Google 帳戶上，同一個帳戶可以用 <b class="ui">還原購買</b> 恢復（<a href="#pro-buy">購買與恢復</a>）。</p></div>
 <div class="m-box m-note"><div class="m-lbl">注意</div><p>檔案的內容是可讀的文字（JSON），歷史紀錄和筆記都原樣存在裡面。交給別人時請注意。</p></div>
 <section class="m-sub" id="backup-google">
 <h4>Google 備份與新手機</h4>
-<p>手機設定中的備份開啟時，QCalc 的資料（計算歷史紀錄、計算筆記、設定、我的變數與函數）也會存到 Google 帳戶。</p>
+<p>手機設定中的備份開啟時，QCalc 的資料（歷史紀錄、計算筆記、設定、我的變數與函數）也會存到 Google 帳戶。</p>
 <ul><li>在同一支手機重新安裝 QCalc 時，以及在新手機的初始設定中複製資料時，資料會還原。</li><li>備份通常一天一次左右，在手機沒有使用時（連上 Wi-Fi 時）進行。最近的計算可能還沒有包含在內。</li><li>如果 QCalc 的版本比建立備份的版本舊，Android 不會還原資料。</li><li>要確認時，請看手機設定的「Google」→「備份」（名稱和位置依手機而不同）。</li></ul>
 <div class="m-box m-tip"><div class="m-lbl">提示</div><p>在任何手機上都可靠的，是用 <b class="ui">匯出資料…</b> 建立的檔案。</p></div>
 </section>
@@ -1451,12 +1451,15 @@ th { background: var(--box); }
 (function () {
   var q = document.getElementById('m-q'), none = document.getElementById('m-none');
   var secs = Array.prototype.slice.call(document.querySelectorAll('.m-doc section.m-ch'));
+  // without accents, katakana as hiragana: as the search boxes of the app (toolNorm)
+  function plain(t) { return t.normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   q.addEventListener('input', function () {
-    var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), any = false;
+    var words = plain(q.value).split(/\s+/).filter(Boolean), any = false;
     secs.forEach(function (ch) {
       var subs = ch.querySelectorAll('section'), hitCh = false;
       Array.prototype.forEach.call(subs.length ? subs : [ch], function (s) {
-        var hit = !words.length || words.every(function (w) { return s.textContent.toLowerCase().indexOf(w) >= 0; });
+        if (!s.plain) s.plain = plain(s.textContent);
+        var hit = !words.length || words.every(function (w) { return s.plain.indexOf(w) >= 0; });
         s.hidden = !hit; hitCh = hitCh || hit;
       });
       ch.hidden = !hitCh; any = any || hitCh;

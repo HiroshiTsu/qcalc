@@ -333,6 +333,7 @@
   // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
   // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  QC.PCT = QC.percentSign(LANG); // (5 % or 5%: qc-one.js)
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
   const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
@@ -439,6 +440,9 @@
     manualGo(p, id);
     return p;
   }
+  /** What is typed in a search box and what it is looked for in, made comparable (every search box but that of the currencies and units, plainText in 0470): width, case, accents (prestamo finds Préstamo),
+   * katakana as hiragana (タンク and たんく; their ゛ and ゜ stay, and the stroke of ≠), one space between words @param {any} t */
+  const toolNorm = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function renderManual(p, m) {
     p.body.textContent = '';
     const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
@@ -449,11 +453,13 @@
       tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
     // a search shows the sections whose text has every word
+    const texts = new Map(); // cache-ok: work (the text of a section does not change while the manual is open)
     search.addEventListener('input', () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const words = toolNorm(search.value).split(' ').filter(Boolean);
       let any = false;
       for (const s of doc.querySelectorAll('section[data-sec]')) {
-        const hit = !words.length || words.every((w) => s.textContent.toLowerCase().indexOf(w) >= 0);
+        if (words.length && !texts.has(s)) texts.set(s, toolNorm(s.textContent));
+        const hit = !words.length || words.every((w) => texts.get(s).indexOf(w) >= 0);
         s.hidden = !hit;
         any = any || hit;
       }

@@ -16,8 +16,9 @@
 //   GX09 Keep in the history: the vectors line
 //   GX10 German at 360 px, dark, text 200 %: every mode with its first example, no diagram text cut, nothing wider; no page errors
 // Usage: node test-gfx200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[    ]/g, '').replace(/−/g, '-');
 const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-9) * Math.max(1, Math.abs(b));

@@ -12,8 +12,9 @@
 //        that a line breaks only between the shares; the copied text with plain spaces
 //   SE--  no page errors
 // Usage: node tests/ui/test-splitexact210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

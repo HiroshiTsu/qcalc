@@ -201,9 +201,6 @@
       'graphics games game math computer graphics cg homogeneous coordinates transformation matrix affine translate rotate rotation scale scaling shear reflect reflection mirror 2d 3d 4x4 3x3 rodrigues vector vectors dot product inner product cross product outer product scalar product norm length magnitude angle between vectors projection unit vector normal parallelogram area distance point line segment perpendicular foot collision lerp linear interpolation inverse lerp remap easing smoothstep ease in ease out color gradient bezier bézier curve control point de casteljau bernstein tangent arc length quaternion slerp axis angle euler angles gimbal lock unity unreal 同次座標 座標変換 変換行列 アフィン変換 平行移動 回転 拡大 縮小 せん断 対称移動 鏡映 ベクトル 内積 外積 なす角 正射影 単位ベクトル 法線 面積 点と直線の距離 垂線 当たり判定 線形補間 補間 イージング ベジェ曲線 ベジエ 制御点 接線 曲線の長さ クォータニオン 四元数 ゲーム グラフィックス cg',
       () => openIT('gfx')]
   ];
-  // what is typed in the search box and the words of the tools, made comparable: width, case,
-  // katakana as hiragana (タンク and たんく), no spaces
-  const toolNorm = (t) => String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function toolMatches(t, q) {
     const words = toolNorm(q).split(' ').filter(Boolean);
     if (!words.length) return false;
@@ -253,7 +250,7 @@
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, PCT: QC.PCT, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -536,7 +533,8 @@
         found.textContent = '';
         lists.hidden = jump.hidden = !!q.trim();
         if (!q.trim()) return;
-        const hits = TOOLS.filter((t) => toolMatches(t, q)).map(toolRow);
+        const hit = TOOLS.filter((t) => toolMatches(t, q)), own1 = hit.find((t) => toolNorm(t[3]) === toolNorm(q)); // (the tool called so first)
+        const hits = (own1 ? [own1].concat(hit.filter((t) => t !== own1)) : hit).map(toolRow);
         if (quickMatches(q)) hits.push(quickRow());
         if (hits.length) found.append(el('div', { class: 'card tool-list' }, ...hits));
         else found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
@@ -647,7 +645,7 @@
       tr('t.simple-harmonic-motion-of-a.252d60', 'Simple harmonic motion of a mass on a spring (no friction); the period does not depend on the amplitude', 'ばねにつけた物体の単振動（摩擦なし）。周期は振幅によりません'), tr('t.using-g-the-period-of-a.8923a0', 'Using g: the period of a spring does not depend on g', 'g を使う：ばね振り子の周期は g によりません'), { m: '0.5', k: '50', T: '0.63' }],
     ['pendulum', 'mech', tr('t.pendulum-period-small-swings.d527c3', 'Pendulum: period (small swings)', '単振り子の周期（小さい振れ）'), 'T = 2π√(L / g)', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8']],
       { T: ['T = 2π√(L / g)', '2*pi*sqrt({L}/{g})'], L: ['L = g (T / 2π)²', '{g}*({T}/(2*pi))^2'], g: ['g = L (2π / T)²', '{L}*(2*pi/{T})^2'] },
-      tr('t.small-swings-sin-10-makes.b94b9c', 'Small swings (sin θ ≈ θ): 10° makes the period 0.19 % longer, 30° 1.7 %, 60° 7.3 %; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19 %、30° で 1.7 %、60° で 7.3 % 長くなります。大きい振れは次の公式で'), tr('t.the-period-does-not-depend.338687', 'The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
+      tr('t.small-swings-sin-10-makes.b94b9c', 'Small swings (sin θ ≈ θ): 10° makes the period 0.19% longer, 30° 1.7%, 60° 7.3%; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19%、30° で 1.7%、60° で 7.3% 長くなります。大きい振れは次の公式で'), tr('t.the-period-does-not-depend.338687', 'The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
     ['pendulumL', 'mech', tr('t.pendulum-exact-period-large.c42ea3', 'Pendulum: exact period (large swings)', '単振り子の正確な周期（大きい振れ）'), 'T = 4√(L / g) K(sin²(θ₀/2))', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['th0', 'θ₀', 'th0', '°']],
       { T: ['T = 4√(L / g) K(sin²(θ₀/2))', '4*sqrt({L}/{g})*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)'],
         L: ['L = g (T / (4K))²', '{g}*({T}/(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)))^2'], g: ['g = L (4K / T)²', '{L}*(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)/{T})^2'] },

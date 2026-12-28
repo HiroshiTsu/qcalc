@@ -22,6 +22,7 @@ const { pageVm } = require('../lib/page-vm.cjs');
 const args = process.argv.slice(2);
 const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out' && args[i - 1] !== '--approve' && args[i - 2] !== '--approve') || '.', 'app/assets');
 const GOLDEN = path.join(__dirname, 'money-tools.golden.json');
+const percentRule = require('../lib/percent-rule.cjs');
 const APPROVED = path.join(__dirname, 'money-tools.approved.json');
 const TOOLS = { percent: 'openPercentTool', unitprice: 'openUnitPriceTool', loan: 'openLoanTool', savings: 'openSavingsTool', pnl: 'openPnlTool',
   avgcost: 'openAvgCostTool', margin: 'openMarginTool', possize: 'openPosSizeTool', yield: 'openYieldTool', carry: 'openCarryTool',
@@ -156,6 +157,7 @@ const threw = (v) => !!v && typeof v === 'object' && (Object.prototype.hasOwnPro
   }
   const want = Object.assign({}, golden);
   for (const k of Object.keys(approved)) want[k] = approved[k].value;
+  for (const k of Object.keys(want)) want[k] = percentRule.percentRule(k, want[k]); // (W41: "25 %" is 25% now, but in de, es, fr)
   const wantIds = Object.keys(want);
   const missing = wantIds.filter((k) => !(k in got)), extra = ids.filter((k) => !(k in want));
   const differ = wantIds.filter((k) => k in got && !same(got[k], want[k]));
@@ -168,7 +170,7 @@ const threw = (v) => !!v && typeof v === 'object' && (Object.prototype.hasOwnPro
   if (pol.wrong.length) console.log('POLICY not the field\'s: ' + pol.wrong.join(', '));
   const ok = !missing.length && !extra.length && !differ.length && !stale.length && !noReason.length && !thrown.length && ids.length === wantIds.length && !pol.wrong.length;
   const changed = Object.keys(approved).filter((k) => k in golden).length;
-  console.log(JSON.stringify({ cases: wantIds.length, original: Object.keys(golden).length, approvedChanged: changed, approvedAdded: Object.keys(approved).length - changed,
+  console.log(JSON.stringify({ cases: wantIds.length, percentRule: percentRule.count(), original: Object.keys(golden).length, approvedChanged: changed, approvedAdded: Object.keys(approved).length - changed,
     same: wantIds.length - missing.length - differ.length, differ: differ.length, missing: missing.length, extra: extra.length, threw: thrown.length, staleApprovals: stale.length, approvalsWithoutReason: noReason.length,
     policyChecked: pol.checked, policyNotRead: pol.notRead, policyWrong: pol.wrong.length, ok }));
   process.exitCode = ok ? 0 : 1;

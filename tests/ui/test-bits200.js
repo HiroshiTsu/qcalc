@@ -7,8 +7,9 @@
 //        drawn as the product 0000 · 0000^x (a space between digits is no multiplication)
 //   BI--  no page errors
 // Usage: node test-bits200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -61,7 +62,9 @@ async function open(browser, o) {
   const eq = async (e) => {
     const n0 = (await H.hist()).length;
     await H.type(e); await sleep(300);
-    await H.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500);
+    await H.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
+    for (let i = 0; i < 40 && (await H.hist()).length === n0 && !(await H.page.evaluate(() => document.getElementById('msg').textContent)); i++) await sleep(200); // (until it says something: 1.5 s was not enough on a busy computer)
+    await sleep(300);
     const h = await H.hist();
     return { added: h.length - n0, last: h[h.length - 1], msg: await H.page.evaluate(() => document.getElementById('msg').textContent) };
   };

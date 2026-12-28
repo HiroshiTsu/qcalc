@@ -15,12 +15,12 @@
 // pixels, while each page drew it twice the same; the rounding of a software renderer at the edges of triangles, as it seems): against
 // the other version (--ref, --against), a channel may differ by 1 (of 255) in at most 0.01 % of the pixels (37 of the 412 × 900); more, or
 // a difference of 2 or more anywhere, is a difference. --tol 0,0 asks for exactly the same pixels. Twice in this page: always the same.
+const ARGS = require('../lib/testrun.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const args = process.argv.slice(2);
-const BASE = args[0] && !args[0].startsWith('--') ? args[0] : 'http://127.0.0.1:8787/';
-const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const BASE = ARGS.base(8787);
+const opt = (k) => ARGS.opt(k, null);
 const REF = opt('--ref'), SAVE = opt('--save'), AGAINST = opt('--against'), ONLY = (opt('--only') || '').split(',').filter(Boolean);
 const [TOL_SHARE, TOL_MAX] = (opt('--tol') || '0.0001,1').split(',').map(Number);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

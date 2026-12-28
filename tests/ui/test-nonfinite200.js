@@ -5,8 +5,9 @@
 //   NF03 the modes about IEEE 754 still show ∞ and NaN; an availability of 100 % says "停止なし" (was "Infinity ナイン"); the examples
 //        still give their answers; no page errors
 // Usage: node test-nonfinite200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const BAD = /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/;
 (async () => {
@@ -33,7 +34,7 @@ const BAD = /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/;
     }, v);
   };
   const big = [['prob', 'z', { m: '1e309' }, 'x̄：大きすぎます'], ['linalg', 'euler', { y0: '1e309' }, 'y₀：大きすぎます'], ['ml', 'gd', { x0: '1e309' }, 'x₀：大きすぎます'],
-    ['sysperf', 'util', { size: '1e309', cnt: '100/s', speed: '1 Mbps' }, '大きすぎます：1e309'], ['sysperf', 'erl', { a: '10', c: '12', tgt: '1 %', ts: '1e308 min' }, '大きすぎます：1e308 min']];
+    ['sysperf', 'util', { size: '1e309', cnt: '100/s', speed: '1 Mbps' }, '大きすぎます：1e309'], ['sysperf', 'erl', { a: '10', c: '12', tgt: '1%', ts: '1e308 min' }, '大きすぎます：1e308 min']];
   const r1 = [];
   for (const [t, m, v, want] of big) { const r = await run(t, m, v); r1.push([t + '/' + m, r.err === want && !r.bad, r.err]); }
   const p1 = await pcm({ f: '1e309' }), p2 = await pcm({ f: '44.1 kHz', fm: '1e309' });
@@ -49,7 +50,7 @@ const BAD = /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/;
   for (const [t, m, v, want] of cases) { const r = await run(t, m, v); r2.push([t + '/' + m, r.err === want && !r.bad, r.err]); }
   check('NF02', 'no Infinity or NaN: errors with the reason', r2.every((x) => x[1]), r2);
   const ie = await run('numrep', 'ieee', { x: 'inf', f: 'single' }), na = await run('numrep', 'ieee', { x: 'nan', f: 'single' });
-  const sla = await run('prac', 'sla', { a: '100 %', parts: '' });
+  const sla = await run('prac', 'sla', { a: '100%', parts: '' });
   const ok1 = await run('prob', 'z', { m: '52.1', mu: '50', s: '6', n: '36', a: '0.05', mu1: '53' }), ok2 = await run('emb', 'baud', { f: '16 MHz', b: '115200', os: '16', fr: 'int' });
   check('NF03', 'IEEE 754 still shows ∞ and NaN; 100 % availability: 停止なし; the examples answer; no page errors', !ie.err && /\+∞/.test(ie.all) && !na.err && /NaN/.test(na.all) && !sla.err && !sla.bad && /停止なし/.test(sla.all)
     && !ok1.err && /棄却/.test(ok1.ans) && !ok2.err && /誤差/.test(ok2.ans) && C.errors.length === 0, [ie.err, na.err, sla.ans, ok1.ans, ok2.ans, C.errors]);

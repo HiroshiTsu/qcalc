@@ -509,12 +509,18 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     if (v === ';' && nest[nest.length - 1] !== '[') { push('op', ',', t.a, t.b); continue; }
     { const u = unitSign(v); if (u) { push('name', u[0], t.a, t.b); if (u[1]) push('sup', u[1], t.a, t.b); continue; } }
     if (v === '°' && s.startsWith('Ra', t.b) && L[n + 1].b === t.b + 2) { push('name', '°R', t.a, t.b + 2); n++; continue; }
+    if (v === '°' && c === 'K' && !ownSet.has('K') && L[n + 1] && L[n + 1].b === t.b + 1 && last() && last()!.k === 'num') { push('name', 'K', t.a, t.b + 1); n++; continue; } // (5 °K: kelvins, it was degrees of an angle times kelvins)
     if (v === '°' && /^[CFR]$/.test(c) && L[n + 1] && L[n + 1].b === t.b + 1) {
       const m = last(), milli = m && m.k === 'name' && m.b === t.a && /^[mµμ]$/.test(m.v) && !ownSet.has(m.v) && !perMetre(s, m.a);
       if (milli) { out.pop(); sp = m.sp; }
       push('name', (milli ? m.v : '') + '°' + c, milli ? m.a : t.a, t.b + 1); n++; continue;
     }
-    if (v === "'") { push('op', '′', t.a, t.b); continue; }
+    if (v === "'" || v === '′') {
+      // (5'' and 5'3'': two of them are the sign of the inches; it was 5 ft × ft)
+      const p = last(), q = out[out.length - 2];
+      if (p && isOp(p, '′') && p.b === t.a && q && (q.k === 'num' || isOp(q, ')'))) { out[out.length - 1] = { ...p, v: '″', b: t.b }; continue; }
+      push('op', '′', t.a, t.b); continue;
+    }
     if (v === '"') { push('op', '″', t.a, t.b); continue; }
     push('op', v, t.a, t.b);
     if (v !== ')') powered = false;
@@ -853,9 +859,12 @@ class Reader {
 
   // 30°15′20″ and 5′3″: one value, the sum of its parts
   private minutes(l: Made, v: string, from: number): Made {
+    // (5°30, 5°30'20: the minutes and the seconds without their sign, as 5'6 is; 5° 30 is asked in parseIn. It was 5° × 30)
+    const bare = (k: number): string => { const n = this.peek(k), z = this.peek(k + 1); return n && n.k === 'num' && !n.sp && /^[1-5]?\d$/.test(n.v) && (!z || (z.k === 'op' && '+-−×*÷/·)]},;=<>≤≥≠'.includes(z.v)) || z.v === 'to' || z.v === 'where') ? n.v : ''; };
     const x: Term[] = [{ sign: '+', v: l }];
     for (const [m, op] of v === '°' ? [['′', 'arcmin'], ['″', 'arcsec']] : v === '′' ? [['″', '″']] : []) {
       const n = this.peek(), s = this.peek(1);
+      if (v === '°' && l.k === 'post' && l.x.k === 'num' && !l.x.text.includes('.') && x.length === (op === 'arcmin' ? 1 : 2) && bare(0)) { this.p++; x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n!.v, a: n!.a, b: n!.b }, a: n!.a, b: n!.b } }); break; }
       if (n && n.k === 'num' && s && s.k === 'op' && s.v === m) { this.p += 2; x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } }); }
     }
     // (5'2, 5'11 to cm: the inches without their sign, as a height is written and as 2.2.0 read it, NG-339. 5'6', 5' 1/2, 5'2 m and 1'234 are not one height: said)
@@ -1258,7 +1267,11 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         const v = x.v;
         if (v === '%' || v === '‰' || v === '‱') {
           // (% with an operand after it is the remainder: 5%3, ln 2%(x); 3!%2 is 3!% · 2)
-          if (v === '%' && this.starts(this.peek(1)) && !(left.k === 'post' && /^!/.test(left.op) && !x.sp) && !(this.peek(1)!.k === 'name' && this.peek(1)!.v === 'of')) {
+          // (10% €200, 5% 3 m: a number and an amount with a unit have no remainder: the part of it. 10% 200, the % on its number and a space after it: the part or the remainder? asked; it was 10)
+          const inUnit = (k: number): boolean => { const q = this.peek(k); return this.unit(k) || (!!q && q.k === 'name' && !q.mine && !own(q.v) && !!measureOf({ k: 'name', name: q.v, as: 'word', a: q.a, b: q.b } as Tree)); };
+          const y = this.peek(1), amount = v === '%' && measureOf(left as Tree) === '' && (inUnit(1) || (!!y && y.k === 'num' && inUnit(2)));
+          if (v === '%' && !this.holes && !amount && !x.sp && left.k === 'num' && y && y.sp && this.starts(y) && (y.k !== 'name' || CONST.has(y.v) || 'xyz'.includes(y.v) || own(y.v) || y.v === 'ans')) { const n = this.s.slice(left.a, left.b), w = this.peek(2), z = /^(?:num|name)$/.test(y.k) && (!w || (w.k === 'op' && '%+-−×*/÷)]},;=<>'.includes(w.v))) ? this.s.slice(y.a, w && w.v === '%' ? w.b : y.b) : '…'; refuse('bars', n + '% ' + z, n + '% × ' + z, n + ' mod ' + z); }
+          if (v === '%' && !amount && this.starts(this.peek(1)) && !(left.k === 'post' && /^!/.test(left.op) && !x.sp) && !(this.peek(1)!.k === 'name' && this.peek(1)!.v === 'of')) {
             if (rbp >= 20) break;
             this.p++;
             const b = this.divisor();
@@ -1668,7 +1681,41 @@ const MOLAR = /^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^
 const MEANS_TO = 'in|a|à|en|em|para|zu|nach|ke';
 /** The place of such a word in an expression: before it, the word, after it. */
 const toWord = (s: string): { readonly a: number; readonly b: number }[] => [...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)', 'g'))].map((m) => ({ a: m.index, b: m.index + m[0].length }));
+const BIG: Readonly<Record<string, string>> = Object.freeze({ B: 'e9', T: 'e12' });
+const OF_LENGTH = /^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;
 function asMeant(t: Tok[], s: string): Tok[] {
+  // (1 h 30', 2h30', 2 h 30' 15": after hours ′ and ″ are minutes and seconds; it was 60 ft·h. 30 C°: the degree written after its letter, it was coulombs)
+  for (let j = 2; j < t.length; j++) {
+    const x = t[j], p = t[j - 1], q = t[j - 2], u = t[j - 3], after = (n: RegExp): boolean => p.k === 'num' && q.k === 'name' && !q.mine && !own(q.v) && n.test(q.v) && !!u && u.k === 'num';
+    if (x.k !== 'op') continue;
+    if (x.v === '′' && p.k === 'name' && p.v === 'min' && p.a === p.b) t.splice(j--, 1);
+    else if (x.v === '′' && after(/^(?:h|hrs?|hours?)$/)) t[j] = { ...x, k: 'name', v: 'min' };
+    else if (x.v === '″' && after(/^min$/)) t[j] = { ...x, k: 'name', v: 's' };
+    else if (x.v === '°' && x.a === p.b && p.k === 'name' && /^[CF]$/.test(p.v) && !p.mine && !own(p.v) && q.k === 'num' && !(t[j + 1] && t[j + 1].k === 'num')) t.splice(--j, 2, { ...p, v: '°' + p.v, b: x.b });
+  }
+  // (20 C to F, 100 F in C, 20 C to K: temperatures, for a charge is no capacitance; "in" was the inch there. $5B was bytes, $2T teslas)
+  const deg = new RegExp('\\d[ \\u00a0]?([CF])[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(°?[CF]|K)\\s*$').exec(s), Z = t[t.length - 1];
+  // (90 m in h, 90 m to h: minutes, for a length has no hours; "in" was the inch)
+  if (t.length > 3 && new RegExp('^[−\\-]?[\\d.,/ ]+m[ \\u00a0]+(?:to|' + MEANS_TO + ')[ \\u00a0]+(?:h|hrs?|hours?|s|secs?|seconds?|d|days?)\\s*$').test(s.trim()) && !own('m') && !own(Z.v)) {
+    const i = t.findIndex((x) => x.k === 'name' && x.v === 'm' && !x.mine);
+    if (i > 0) t.splice(i, t.length, { ...t[i], v: 'min' }, { ...t[i + 1], k: 'name', v: 'to' }, Z);
+  }
+  // (5 km in %: no inch times per cent, and no per cent; said)
+  const v = t.length > 3 && /[ \u00a0]in[ \u00a0]+%\s*$/.test(s) ? t[t.length - 2] : null;
+  if (v && v.v === 'in' && !v.mine && t[t.length - 3].k === 'name') t[t.length - 2] = { ...v, v: 'to' };
+  if (deg && deg[1] !== deg[2] && !own(deg[1]) && !own(deg[2])) {
+    const i = t.findIndex((x) => x.k === 'name' && !x.mine && x.v === deg[1] && x.a > deg.index);
+    if (i === 1 || (i === 2 && t[0].v === '−')) t.splice(i, t.length, { ...t[i], v: '°' + deg[1] }, { ...t[i + 1], k: 'name', v: 'to' }, { ...Z, v: /^[CF]$/.test(Z.v) ? '°' + Z.v : Z.v });
+  }
+  for (let j = 2; j < t.length; j++) {
+    const x = t[j], n = t[j - 1], m = t[j - 2], e = x.k === 'name' && x.a === n.b && !x.mine && !own(x.v) ? BIG[x.v] : undefined;
+    if (e && n.k === 'num' && /^[\d.]+$/.test(n.v) && m.k === 'name' && /^[€$£]$/.test(m.v) && m.b === n.a && !(t[j + 1] && t[j + 1].k !== 'op')) t.splice(--j, 2, { ...n, v: n.v + e, b: x.b });
+  }
+  // (6" x 4", 3 m x 4 m: between two sizes the letter is the sign of a product; it was 24x)
+  if (!own('x')) for (let j = 1; j < t.length - 1; j++) {
+    const x = t[j], size = (q: Tok | undefined): boolean => !!q && ((q.k === 'op' && /^[′″]$/.test(q.v)) || (q.k === 'name' && !q.mine && !own(q.v) && OF_LENGTH.test(q.v)));
+    if (x.k === 'name' && x.v === 'x' && !x.mine && t[j + 1].k === 'num' && size(t[j - 1]) && size(t[j + 2])) t[j] = { ...x, k: 'op', v: '×' };
+  }
   const at = toWord(s);
   if (at.length && !t.some((x) => x.k === 'name' && x.v === 'to' && !x.unk && !x.mine)) for (const { a, b } of at.reverse()) {
     const i = t.findIndex((x) => x.a === a), k = i > 0 ? t.findIndex((x) => x.b === b) : -1;
@@ -1734,10 +1781,21 @@ function parseIn(typed: string, holes: boolean): Tree {
     if (x.k === 'name' && /^(?:at|as)$/.test(x.v) && !x.mine && !own(x.v) && x.sp && t[j + 1] && t[j + 1].sp && /^(?:num|name|fn)$/.test(t[j + 1].k) && !/^(?:to|where|and|or|per)$/.test(t[j + 1].v)) refuse('word', x.v);
   });
   if (!holes) t.forEach((x, j) => {
+    // (5° 30, with a space: 5° 30′ or 5° × 30?)
+    if (x.k === 'num' && t[j - 1] && t[j - 1].k === 'op' && t[j - 1].v === '°' && t[j - 2] && t[j - 2].k === 'num' && x.sp && /^[1-5]?\d$/.test(x.v) && !(t[j + 1] && !(t[j + 1].k === 'op' && '+-−×*÷/)]},;=<>'.includes(t[j + 1].v)) && t[j + 1].v !== 'to' && t[j + 1].v !== 'where')) { const d = s.slice(t[j - 2].a, t[j - 1].b); refuse('bars', d + ' ' + x.v, d + x.v + '′', d + ' × ' + x.v); }
     const u = t[j + 1], y = t[j + 2], z = t[j + 3], n = s.slice(x.a, x.b), unit = !!u && u.k === 'name' && !u.mine && !own(u.v);
     if (x.k !== 'num' || !unit) return;
     const less = LESS[u.v], c = u.a === x.b && /^\d+$/.test(n) ? /^([CP])(\d+)$/.exec(u.v) : null;
-    if (less && y && y.k === 'num' && (u.v !== 'm' || /^[1-9]\d$/.test(y.v)) && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
+    if (less && y && y.k === 'num' && LEFT_OUT.test(u.v + ' ' + y.v) && y.sp && y.a > u.b && !(z && ((z.k === 'name' && !/^(?:to|where)$/.test(z.v)) || z.k === 'fn' || (z.a === y.b && !/^[)\]}|]$/.test(z.v)) || /^[/(,;^]$/.test(z.v)))) refuse('bars', s.slice(x.a, y.b), s.slice(x.a, y.b) + ' ' + less, s.slice(x.a, u.b) + ' × ' + s.slice(y.a, y.b));
+    // (2 m 30 s: minutes or metres? 2m30s was asked already; it was 60 m·s)
+    if (u.v === 'm' && y && y.k === 'num' && /^[1-5]?\d$/.test(y.v) && z && z.k === 'name' && /^s(?:ec(?:ond)?s?)?$/.test(z.v) && !z.mine && !own(z.v) && !(t[j + 4] && (t[j + 4].k === 'sup' || /^[\^/]$/.test(t[j + 4].v))) && !(t[j - 1] && t[j - 1].k === 'name')) refuse('bars', s.slice(x.a, z.b), `${n} min ${y.v} s`, `${n} m × ${y.v} s`);
+    // (5 d 30 m, 2 years 6 m: minutes and months, or metres? €5m: a million, or metres?)
+    if (y && y.k === 'num' && z && z.k === 'name' && z.v === 'm' && !z.mine && !own('m') && !(t[j + 4] && !/^[+\-−)\]},;]$|^to$/.test(t[j + 4].v)) && (/^d(?:ays?)?$/.test(u.v) ? /^[1-5]?\d$/ : /^(?:years?|yrs?)$/.test(u.v) ? /^(?:\d|1[01])$/ : /(?!)/).test(y.v)) { const d = s.slice(x.a, u.b); refuse('bars', s.slice(x.a, z.b), `${d} ${y.v} ${u.v[0] === 'd' ? 'min' : 'months'}`, `${d} × ${y.v} m`); }
+    if (u.v === 'm' && u.a === x.b && t[j - 1] && /^[€$£]$/.test(t[j - 1].v) && t[j - 1].b === x.a) refuse('bars', s.slice(t[j - 1].a, u.b), s.slice(t[j - 1].a, x.b) + 'M', s.slice(t[j - 1].a, x.b) + ' × m');
+    // (5 min 30′: the sign of the minutes after minutes)
+    if (u.v === 'min' && y && y.k === 'num' && z && z.k === 'op' && z.v === '′') refuse('bars', s.slice(x.a, z.b), `${s.slice(x.a, u.b)} ${y.v} s`, `${s.slice(x.a, u.b)} × ${y.v} ft`);
+    // (5€50 was 5 € × 50)
+    if (/^[€$£]$/.test(u.v) && u.a === x.b && y && y.k === 'num' && y.a === u.b && /^\d\d$/.test(y.v) && /^\d+$/.test(n)) refuse('bars', s.slice(x.a, y.b), `${n}.${y.v} ${u.v}`, `${n} ${u.v} × ${y.v}`);
     if (c && !own(c[1])) refuse('bars', n + u.v, (c[1] === 'C' ? 'comb(' : 'perm(') + n + (s.includes(';') ? '; ' : ', ') + c[2] + ')', n + ' ' + c[1] + '^' + c[2]);
   });
   florins(t, s);
@@ -1762,7 +1820,9 @@ const GIACS = /^(?:eigenvalues|eigenvectors|i?laplace|invlaplace|partfrac|expand
 const ownRow = (w: string): boolean => { const at = [0]; for (let i = 1; i <= w.length && w.length < 60; i++) if (at.some((a) => { const p = w.slice(a, i); return own(p) || /^ans[1-9]?$/.test(p); })) at.push(i); return at.length > 1 && at.includes(w.length); };
 // (the forms that the engine takes after "to": Calculator-calculate.cc of libqalculate 5.13.2; what else stands there is a unit: now to JST was × J·S·T, 5 m to apples a number)
 const FORM = /^(?:base|bases|b26|bcd|bijective|(?:bin(?:ary)?|oct(?:al)?|hex(?:adecimal)?|dec(?:imal)?|fp)\d*|calendars|cartesian|cis|decimals|dms|do(?:uble|z|zenal)|duo(?:decimal)?|eng(?:ineering)?|exp(?:and|onential)?|factor(?:s|i[sz]e)?|float|fraction|partial|(?:super)?golden|ratio|angle|phasor|latex|l(?:at|ong)itude2?|mixed|optimal|p(?:i|olar|refix)|rect(?:angular)?|roman|sci(?:entific)?|sexa(?:gesimal|[23])?|simple|sqrt2?|t(?:o|ime)|unicode|units|(?:utc|gmt)\d*|cet)$/i;
-const LESS: Readonly<Record<string, string>> = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's', m: 'cm' });
+const LESS: Readonly<Record<string, string>> = Object.freeze({ ft: 'in', lb: 'oz', h: 'min', hr: 'min', min: 's', m: 'cm', d: 'h', yd: 'ft', km: 'm', kg: 'g', t: 'kg', L: 'mL', l: 'ml' });
+// (5 km 300 was 1,500 km, 2 kg 500 1,000 kg: what is left out is said with as many digits as it has)
+const LEFT_OUT = /^(?:m [1-9]\d|(?:km|kg|t|[lL]) [1-9]\d\d|yd [12]|d (?:1?\d|2[0-3])|(?:ft|lb|hr?|min) .*)$/;
 const CALENDAR = /^(?:gregorian|julian|milankovic|hebrew|islamic|persian|indian|chinese|coptic|ethiopian|egyptian)$/i;
 function strangers(n: Tree, s: string, names: readonly string[] = [], made = ''): void { // (made: the function that is defined, no factor of a word: the f of oft)
   const end = s.trimEnd().length, letters = new Set(decidedNames(s).concat(names)), given = new Set(letters).add(made), mine = (c: string): boolean => letters.has(c) || own(c); // (rate where rate = 3, diff(rate², rate))

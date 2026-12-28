@@ -217,7 +217,7 @@
               if (v <= hi) marks.append(el('span', { style: 'left:' + ((v - lo) / (hi - lo) * 100).toFixed(2) + '%', text: name }));
             }
             const reset = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-to-normal.c7aa44', 'Back to normal', '標準に戻す') });
-            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + '%'; input.setAttribute('aria-valuetext', n + '%'); reset.hidden = n === 100; };
+            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + QC.PCT; input.setAttribute('aria-valuetext', n + QC.PCT); reset.hidden = n === 100; };
             input.addEventListener('input', () => { setTextFactor(w, Number(input.value) / 100); applyTextSize(); show(); });
             input.addEventListener('change', () => { settingsChanged(); show(); });
             reset.addEventListener('click', (e) => { e.preventDefault(); setTextFactor(w, 1); settingsChanged(); show(); });
@@ -395,7 +395,7 @@
   const BAR_STEPS = ['modesmall', 'snug', 'modeicon', 'tight', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
-    if (!bar || QC.start.on) return;
+    if (!bar || QC.start.building) return;
     bar.classList.remove(...BAR_STEPS);
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }

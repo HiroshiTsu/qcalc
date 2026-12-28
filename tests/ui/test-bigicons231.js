@@ -2,8 +2,9 @@
 // kept the width of small letters, and 👥 lay 15 px over "Split the bill".
 //   BI01 at 200 %: no sign over its name, in the tools, the menu and the panel of QCalc Pro     BI02 at 100 %: the names of the tools begin at one place     BI-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-bigicons231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const b = await chromium.launch();
   for (const big of [true, false]) {

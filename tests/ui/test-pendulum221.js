@@ -4,8 +4,9 @@
 //   PD--  no page errors
 // Usage: node test-pendulum221.js <url>
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 let passed = 0, failed = 0;
 const errors = [];
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + '  | ' + JSON.stringify(detail)); }

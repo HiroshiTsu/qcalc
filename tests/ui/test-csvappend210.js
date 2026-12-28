@@ -14,8 +14,9 @@
 //   CA06 the sheet before adding says how many lines have a different answer; Japanese: 答えの違う 1 行
 //   CA--  no page errors
 // Usage: node tests/ui/test-csvappend210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -54,7 +55,7 @@ async function open(browser, o) {
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     let title = '';
     for (let i = 0; i < 30 && !title; i++) { await sleep(200); title = await page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? (s.querySelector('.stitle') || {}).textContent || '' : ''; }); }
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:them|it) at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
     let toast = '';
     for (let i = 0; i < 30 && !toast; i++) { await sleep(200); toast = await page.evaluate(() => { const t = document.querySelector('#toast'); return t && t.classList.contains('show') ? t.textContent : ''; }); }
     await sleep(400);

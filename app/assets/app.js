@@ -339,6 +339,7 @@
   // ((2.3.2, TD-1) the texts of these languages are written with the decimal comma. On a phone that writes 2.5 (Spanish in Mexico and Peru, German and Italian in Switzerland) "Agua de mar 1,025 g/cm³"
   // was read as 1025: a number of the text that the English has with the other signs gets them (QC.inFormat, qc-one.js). (7,4), {2,5}, 2.3.1 and an address are the same in the English, and stay
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? QC.inFormat(LANG, TEXTS[id], en) : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
+  QC.PCT = QC.percentSign(LANG); // (5 % or 5%: qc-one.js)
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
   const trf = (id, en, ja, ...parts) => QC.one(LANG, id, tr(id, en, ja), parts); // ("1 row", not "1 rows": qc-one.js)
@@ -445,6 +446,9 @@
     manualGo(p, id);
     return p;
   }
+  /** What is typed in a search box and what it is looked for in, made comparable (every search box but that of the currencies and units, plainText in 0470): width, case, accents (prestamo finds Préstamo),
+   * katakana as hiragana (タンク and たんく; their ゛ and ゜ stay, and the stroke of ≠), one space between words @param {any} t */
+  const toolNorm = (t) => String(t || '').normalize('NFKD').replace(/(?![\u3099\u309A\u0338])\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function renderManual(p, m) {
     p.body.textContent = '';
     const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
@@ -455,11 +459,13 @@
       tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
     // a search shows the sections whose text has every word
+    const texts = new Map(); // cache-ok: work (the text of a section does not change while the manual is open)
     search.addEventListener('input', () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const words = toolNorm(search.value).split(' ').filter(Boolean);
       let any = false;
       for (const s of doc.querySelectorAll('section[data-sec]')) {
-        const hit = !words.length || words.every((w) => s.textContent.toLowerCase().indexOf(w) >= 0);
+        if (words.length && !texts.has(s)) texts.set(s, toolNorm(s.textContent));
+        const hit = !words.length || words.every((w) => texts.get(s).indexOf(w) >= 0);
         s.hidden = !hit;
         any = any || hit;
       }
@@ -541,7 +547,9 @@
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
   Bridge.asSent = (t) => { pass(t); return t; }; // (a text in the engine's own words, 1*(mph) to mph: a unit there, whatever mph is to the user)
   const treeForm = Bridge.treeForm = (e, inFunction) => {
-    const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
+    const said = { read: [], variable: [], large: false, infinite: false };
+    if (/^\d{1,15}(?:\.\d{1,15})?$/.test(e)) return written.set(e, { typed: e, ambiguous: false, percent: false, cut: '' }), pass(e), { expr: e, said, cut: '' }; // ((2.3.2, item 46) a plain number is written as it is: ans at the start did not have to wait for the first reading of all)
+    const n = QalcCore.tree.parse(e);
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
@@ -790,7 +798,7 @@
   // (x² + 2x + 5 = 0 is "false", and ln(x) + ln(x + 3) = 3 stayed as it was typed: said, with solve(…), which has the complex solutions, and Giac's)
   QC.equationNote = (expr, result) => {
     const eq = QalcCore.asks.unsolved(Bridge.typedOf(expr), result), ask = eq ? toDisplay(eq.ask) : '';
-    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べる時は：{0}', ask)
+    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べるときは：{0}', ask)
       : trf('t.not-solved-in-this-form-you.3446ad', 'Not solved in this form. You can try: {0}', 'この形のままでは解けませんでした。次の式で解けることがあります：{0}', ask);
   };
   // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an
@@ -875,7 +883,6 @@
   // two fingers): an answer that fitted on one line at 100 % stuck out past the right edge at 180 % (266 px) until the app was
   // opened again. A moment after the last change, and with two fingers when they lift (refitLines))
   let fitScales = '', refitT = 0;
-  // ((2.3.2, item 46) while the first screen is put together nothing is measured: each measure made the browser lay the page out once more (7 times). Once at the end: boot, 0580)
   function applyTextSize() {
     document.documentElement.dataset.textSize = own(TEXT_SCALE, S.text_size) ? S.text_size : 'normal';
     document.documentElement.style.setProperty('--fs', String(textScale()));
@@ -883,7 +890,7 @@
     applyWrap(); // (1.16.3, F1)
     if (typeof placeNumbers === 'function') placeNumbers();
     document.documentElement.style.setProperty('--pfs', String(Math.min(1.15, SYS_FONT)));
-    if (!QC.start.on) autosize();
+    if (!QC.start.building) autosize();
     if (typeof applyCompactKeys === 'function') applyCompactKeys();
     const sc = [histScale(), textScale(), wrapMode(), wrapChars()].join('/');
     if (sc !== fitScales) {
@@ -1230,7 +1237,7 @@
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return barsProblem(raw) || treeProblem(raw, true);
+    if (sent) return /^[−-]?\d+(?:\.\d+)?$/.test(raw) ? '' : barsProblem(raw) || treeProblem(raw, true); // regex-ok: digits and a point only, in the engine's form (a plain number, ans at the start: nothing to look for)
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
     if (given) return barsProblem(given) || treeProblem(given, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
@@ -3515,7 +3522,7 @@
     if (now === 'conv' && !KM.pane) KM.pane = convertPane(document.querySelector('.entry'));
     if (now !== 'func' && document.body.classList.contains('kbd')) toggleKeyboard(false); // (the keyboard of the phone: its ⌨ is in Functions only)
     if (now === 'conv' && kept) releaseKept('clear'); // (the line after = goes back to the history: the field is not in sight)
-    const end = histPinned && !QC.start.on;
+    const end = histPinned && !QC.start.building;
     KM.now = now;
     root.classList.toggle('km-easy', now === 'easy');
     root.classList.toggle('km-conv', now === 'conv');
@@ -3601,6 +3608,7 @@
     }
     const w = toInternal(normalizeJa(t)).trim();
     if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
+    const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
@@ -5285,7 +5293,7 @@
     if (u.why === 'large') return TOO_LARGE();
     if (u.why === 'none' || u.why === 'evenroot') { // ((2.3.2, EQ-1) ⁴√(−16), which came back as it was typed: √(−16) is 4i, and the power has the value of this one)
       const c = u.why === 'evenroot' && QalcCore.asks.calls(String(expr || ''), 'root')[0], x = c && c.args.length === 2 ? prettyExpr(toDisplay(c.args[0].trim())).replace(/-/g, '−') : '';
-      return x && sayable(x) ? trf('t.could-not-calculate-has-no.b7489e', 'Could not calculate: {0} has no real value. {1} gives the complex one', '計算できませんでした（{0} に実数の値はありません。複素数の値は {1} で求められます）', typedCall(expr, 'root'), '(' + x + ')^(1/' + c.args[1].trim() + ')') : tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）'); }
+      return x && sayable(x) ? trf('t.could-not-calculate-has-no.b7489e', 'Could not calculate: {0} has no real value. {1} gives the complex value', '計算できませんでした（{0} に実数の値はありません。複素数の値は {1} で求められます）', typedCall(expr, 'root'), '(' + x + ')^(1/' + c.args[1].trim() + ')') : tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）'); }
     if (u.why === 'integral') return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）'); // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
     if (u.why === 'sum') return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
     if (u.why === 'limit') return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
@@ -5743,13 +5751,13 @@
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) { // await-ok(2): one = at a time (committing, and those that wait for the names: QC.turn): its writes are its own answer; the field is checked by its lane
+  async function commit(given, pasted) { // await-ok(3): one = at a time (committing, and those that wait for the names or, at the start, for the rest of the page: QC.turn): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) { QC.turn.start(); if (given === undefined) $('#status').textContent = ''; } // (the same words twice are said twice)
-    try { if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { const rest = QC.start.rest(); if (rest) await rest; if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -6049,7 +6057,7 @@
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
     definitionMade(r, expr, rx ? rx.expr : expr, entry);
-    startupMark('first');
+    QC.start.mark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
@@ -8899,7 +8907,7 @@
       for (const h of pinned) sec.append(historyItem(h));
       histEl.append(sec);
     }
-    const first = Math.max(0, history.length - HIST_CHUNK);
+    const first = Math.max(0, history.length - QC.start.lines(HIST_CHUNK)); // ((2.3.2, item 46) at the start those that can be seen, the rest when the page has nothing else to do)
     const frag = document.createDocumentFragment();
     for (let i = first; i < history.length; i++) if (!history[i].star) frag.append(historyItem(history[i]));
     histEl.append(frag);
@@ -9231,7 +9239,7 @@
     const set = (n, show) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
       if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
-      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
+      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + QC.PCT; range.setAttribute('aria-valuetext', Math.round(f * 100) + QC.PCT);
       back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
     };
@@ -13188,7 +13196,7 @@
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
       if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
       it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
-      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
+      it._q = ''; it._words = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' '); // (_q: made alike when a search first looks at it)
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     return items;
@@ -13462,14 +13470,13 @@
       p.state = { cat: kind === 'units' ? 'Currency' : '', q: '' };
       const rows = () => {
         const items = catalogs[kind] || [];
-        const q = p.state.q.trim().toLowerCase();
-        const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || it._q.indexOf(q) >= 0));
+        const q = toolNorm(p.state.q);
+        const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || (it._q || (it._q = toolNorm(it._words))).indexOf(q) >= 0));
         // best matches first: the name itself, then names and titles that start with or contain
         // the words, then what was only found in a description or a category (the sort is stable)
         if (q) {
           const rank = (it) => {
-            const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
-            const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
+            const name = toolNorm(it.name), abbr = toolNorm(it.abbr), title = toolNorm(it.title), ja = toolNorm(it._ja || it._own);
             if (name === q || abbr === q || ja === q || (it._ja && ja.split(' ').indexOf(q) >= 0)) return 0; // (Japanese: other names after a space; elsewhere a word of the name: Monat is month, not the days in it)
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
@@ -15847,7 +15854,7 @@
     const go = tapButton({ class: 'btn', text: tr('t.tap-two-points.338053', 'Tap two points', '2 点をタップ') }, () => { P.meas = { pts: [] }; info.textContent = tr('t.tap-point-a-on-the-graph-a.0f2309', 'Tap point A on the graph (on a curve or anywhere)', 'グラフの上の点 A をタップ（線の上でも、どこでも）'); measBegin(P.canvas, info.textContent); out.textContent = ''; draw(); });
     const clr = tapButton({ class: 'btn', text: tr('t.clear.719ea3', 'Clear', '消す') }, () => { P.meas = null; info.textContent = ''; out.textContent = ''; draw(); });
     const box = el('div', { class: 'area-box' }, el('div', { class: 'calc-btns' }, go, clr), info, out,
-      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a curve, the point stays on the curve: its x is made round for the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
+      el('div', { class: 'form-hint', text: tr('t.on-a-line-the-point-is-on.82681c', 'On a curve, the point stays on the curve: its x is rounded to suit the view and its y is worked out exactly. The answers are worked out by the engine: = exact, ≈ rounded. Lengths of curves and areas: “Area and length”.', '線の近くをタップすると線の上の点になり、x は表示に合わせて丸め、y は正確に計算します。答えはエンジンで計算します（= は正確、≈ は丸めた値）。曲線の長さと面積は「面積・長さ」で求められます。') }));
     box.hidden = true;
     const toggle = el('button', { class: 'btn area-toggle', text: tr('t.measure.012db0', 'Measure ▾', '計測 ▾') });
     toggle.setAttribute('aria-expanded', 'false');
@@ -18273,7 +18280,7 @@
     let w0 = Infinity, w1 = -Infinity, um = 0;
     for (let i = 0; i < n; i++) { w0 = Math.min(w0, W[i]); w1 = Math.max(w1, W[i]); um = Math.max(um, Math.abs(U[i])); }
     const size = Math.max(w1 - w0, um) || 1, eps = size * 1e-9;
-    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The curve lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
+    if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The curve lies on the axis: turning it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
     // the ends of the range as written (0 and 2π), when the line has values there
     const endA = { t: T[0], text: range && (first === 0 || range.real) ? range[0] : '' }, endB = { t: T[n - 1], text: range && (last === C.xs.length - 1 || range.real) ? range[1] : '' };
     const seg = (i, j) => (U[i] * U[i] + U[j] * U[j]) / 2 * (W[j] - W[i]);
@@ -20740,7 +20747,7 @@
     { id: 'savings', life: true, t: tr('t.monthly-savings.f34a79', 'Monthly savings', '毎月の積立'), e: ['a × ((1 + r/1200)^(12x) − 1) / (r/1200)', '12a x'], r: ['0', '30'], sl: { a: CASH.save, r: [0.1, 10, 0.1, 4] },
       f: [(x) => saved({ a: 1, r: 4 }, x), (x) => 12 * x],
       note: () => tr('t.upper-line-a-put-in-every.6ea698', 'Upper line: a put in every month at r % a year, after x years. Straight line: what you put in', '上の線：毎月 a を年 r % で積み立てた x 年後の額。まっすぐな線：自分で入れた額'),
-      info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1} %: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1} %：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
+      info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1}%: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1}%：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
     { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (graph)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
       f: [(x) => 5 * x, (x) => 300 + 2 * x],
       note: () => tr('t.sales-c-x-and-costs-a-b-x.b3dce3', 'Sales c x and costs a + b x for x pieces: a the fixed costs, b the cost of one, c its price', 'x 個売ったときの売上 c x と費用 a + b x：a は固定費、b は 1 個の原価、c は 1 個の値段'),
@@ -21363,7 +21370,7 @@
     if (ok) Q3.seeBtn.removeAttribute('aria-describedby'); else Q3.seeBtn.setAttribute('aria-describedby', 'see-note');
     Q3.seeNote.hidden = ok;
     Q3.seeRange.disabled = !ok; Q3.seeRange.hidden = !ok; Q3.seeRange.value = String(pc);
-    Q3.seeVal.hidden = !ok; Q3.seeVal.textContent = pc + '%'; Q3.seeLbl.hidden = !ok; Q3.seeOp.hidden = !ok;
+    Q3.seeVal.hidden = !ok; Q3.seeVal.textContent = pc + QC.PCT; Q3.seeLbl.hidden = !ok; Q3.seeOp.hidden = !ok;
     const box = Q3.see.box !== false;
     Q3.boxBtn.setAttribute('aria-pressed', String(box)); Q3.boxBtn.classList.toggle('on', box);
     // the chips (only when there are two things or more to choose from)
@@ -25985,7 +25992,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       unit = ' ' + ctx.base + '³';
       if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${QalcCore.vars.unitsKept(ctx.base)}^3) / (1 ${QalcCore.vars.unitsKept(ctx.vu)})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
     } else if (dim === 1 && ctx.base) unit = ' ' + ctx.base;
-    if (pct) unit = ' %';
+    if (pct) unit = QC.PCT;
     // (the number worked out here: rounded from all its digits for the shared digits, its kind by its power)
     const t = String(+val.toPrecision(10)), text = '≈ ' + t + unit, kind = pct ? 'pct' : dim === 3 ? 'vol' : dim === 2 ? 'area' : 'len';
     return { result: text, shown: '≈ ' + rowDigits('shapes', val, kind) + unit, num: val, expr: t + (dim === 3 && ctx.base ? (ctx.vu ? ' ' + ctx.vu : ' ' + ctx.base + '^3') : dim === 1 && ctx.base ? ' ' + ctx.base : ''),
@@ -26282,7 +26289,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const cautionTank = cautionLine(tr('t.assumes-the-ideal-shape-of.181fb1', 'Assumes the ideal shape of the picture (no tilt, dents or fittings).', '前提：図のとおりの理想的な形（傾き・へこみ・付属物は含みません）。'));
       // (1.12.0, D1; QCalc Pro) the heads of a lying or a standing cylinder, and the quick-reference
       // table of every tank (the volume for each height, or the height for each volume)
-      const cautionHead = cautionLine(tr('t.inside-sizes-the-thickness.3a4a82', 'Inside sizes (the thickness of the plates is not counted). Dished heads: ASME F&D, crown radius = diameter, knuckle radius = 6 % of the diameter.', '内側の寸法です（板の厚さは含みません）。皿形は ASME F&D（皿の半径 = 直径、ナックルの半径 = 直径の 6 %）。'));
+      const cautionHead = cautionLine(tr('t.inside-sizes-the-thickness.3a4a82', 'Inside sizes (the thickness of the plates is not counted). Dished heads: ASME F&D, crown radius = diameter, knuckle radius = 6% of the diameter.', '内側の寸法です（板の厚さは含みません）。皿形は ASME F&D（皿の半径 = 直径、ナックルの半径 = 直径の 6%）。'));
       const headSeg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.heads.33e36a', 'Heads', '鏡板') });
       const headMoreRow = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.other-heads.4bb704', 'Other heads', 'ほかの鏡板') });
       const headMore = el('details', { class: 'sec-more head-more' }, el('summary', { text: tr('t.other-heads.d1c427', 'Other heads ▾', 'ほかの鏡板 ▾') }), headMoreRow);
@@ -26395,7 +26402,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let lo = 0, hi = top;
         for (let i = 0; i < 200 && hi - lo > top * 1e-15; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; }
         const h = (lo + hi) / 2;
-        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr('t.x.d21048', ' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + ' %' + tr('t.full.0c4d94', ' full)', '）');
+        amtVal.textContent = 'h ≈ ' + fmtDigits('shapes', h, null, 'len') + (base ? ' ' + base : '') + tr('t.x.d21048', ' (', '（') + fmtDigits('shapes', want / full * 100, null, 'pct', true) + QC.PCT + tr('t.full.0c4d94', ' full)', '）');
       };
       // the weight of the first volume of the list (the liquid of a tank) with the density chosen
       const wTitle = () => (cur().d === 4 ? tr('t.weight-of-the-liquid.dc1d84', 'Weight of the liquid', '液の重さ') : tr('t.weight.69c0b8', 'Weight', '重さ'));
@@ -26495,7 +26502,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               continue;
             }
           }
-          let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
+          let expr = sub(''), full = expr, suffix = row.def[5] === '%' ? QC.PCT : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
           const ru = pow === 3 ? G.vu : pow === 2 ? G.au : '';
           if (ru && (G.unit || own.length)) { expr = `(${sub(G.unit || target)}) to ${ru}`; full = expr; }
@@ -26673,7 +26680,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // writes them (the shared digits of their kind), and the capacity, which does not change, as the tool
           // has it; D6P)
           const asRow = (v, kind) => rowDigits('shapes', v, kind);
-          const x = T.V(T.h) * model.vf, u = model.vunit ? ' ' + model.vunit : '', pq = asRow(T.V(T.h) / T.full * 100, 'pct') + ' %';
+          const x = T.V(T.h) * model.vf, u = model.vunit ? ' ' + model.vunit : '', pq = asRow(T.V(T.h) / T.full * 100, 'pct') + QC.PCT;
           return { amount: asRow(x, 'vol') + u, pct: pq, liq: '≈ ' + asRow(x, 'vol') + u, cap: cap && cap.result ? cap.shown : '≈ ' + asRow(T.full * model.vf, 'vol') + u };
         };
         const link = G.link3d = {
@@ -26686,7 +26693,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           rows: () => rows.map((q) => ({ name: q.def[0], small: typeof q.def[1] === 'string' ? q.def[1] : '', result: q.result, expr: q.expr, text: q.result ? '' : q.val.textContent })),
           // (the amount at the level in the 3D picture: rounded for reading, with the digits of the picture (D7: auto, 3
           // significant digits, % with one decimal); the exact values stay above the graph and in the tool)
-          levelText: () => { const T = model.tank, u = model.vunit ? ' ' + model.vunit : ''; return digPic(T.V(T.h) * model.vf, 'amount') + u + tr('t.x.d21048', ' (', '（') + digPic(T.V(T.h) / T.full * 100, 'pct') + ' %' + tr('t.x.e7064f', ')', '）'); },
+          levelText: () => { const T = model.tank, u = model.vunit ? ' ' + model.vunit : ''; return digPic(T.V(T.h) * model.vf, 'amount') + u + tr('t.x.d21048', ' (', '（') + digPic(T.V(T.h) / T.full * 100, 'pct') + QC.PCT + tr('t.x.e7064f', ')', '）'); },
           // the height dragged into the tool's field (in the unit of the sizes, rounded as the slider is)
           setLevel: (h, final) => {
             const inp = inputs.h;
@@ -27056,11 +27063,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           row(tr('t.inner-capacity.032dfb', 'Inner capacity', '内側の容量'), mlText(ml), '≈ ' + pk(cap, 'vol') + u3, (pfEx ? iV : approxExpr(cap)) + ' ' + u + '^3');
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0} %', '収縮 {0} % のあとの容量', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの容量', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), mlText(ml * k), (pfEx ? iV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(cap * k)) + ' ' + u + '^3'); }
         } else {
           const f = statVal(D.shrink);
           if (String(D.shrink).trim() && !(f >= 0 && f < 100)) { shrinkIn.setAttribute('aria-invalid', 'true'); msg.textContent = decSign(tr('t.shrinkage-type-a-percentage.2a9105', 'Shrinkage: type a percentage from 0 to below 100 (for example 12.5)', '収縮率：0 以上 100 未満の % を入れてください（例：12.5）')); }
-          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0} %', '収縮 {0} % のあとの体積', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
+          else if (f > 0) { const k = Math.pow(1 - f / 100, 3); row(trf('t.after-shrinking.c81aab', 'After shrinking {0}%', '収縮 {0}% のあとの体積', statNum(f)), trf('t.1.cfaa22', '× (1 − {0})³ = × {1}', '× (1 − {0})³ = × {1}', statNum(f / 100), statNum(k)), '≈ ' + pk(so.volume * k, 'vol') + u3, (pfEx ? oV + ' × (1 − ' + statPlain(D.shrink) + '%)^3' : approxExpr(so.volume * k)) + ' ' + u + '^3'); }
         }
         const mat = so.volume - cap;
         if (si && mat < 0) msg.textContent = tr('t.the-inner-profile-is-larger.38334e', 'The inner profile is larger than the outer one somewhere: check the sizes', '内側の輪郭が外側より大きいところがあります。大きさを確かめてください');
@@ -30178,7 +30185,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // which says the first box that breaks one; here, its message (as before, in the same order)
         const c = QalcCore.shop.price({ add, price: P, tax: read('tax'), off: O, off2: O2, mode: m }, st.money);
         if (c.bad === 'tax') return { msg: tr('t.the-tax-rate-must-be-a.90e254', 'The tax rate must be a number from 0 to 100, such as 10', '税率は 0〜100 の数にしてください（例：10）'), bad: 'tax' };
-        if (c.bad === 'off' || c.bad === 'off2') return { msg: tr('t.a-discount-must-be-from-0-to.7df2e8', 'A discount must be from 0 to 100 %', '割引は 0〜100 % にしてください'), bad: c.bad };
+        if (c.bad === 'off' || c.bad === 'off2') return { msg: tr('t.a-discount-must-be-from-0-to.7df2e8', 'A discount must be from 0 to 100%', '割引は 0〜100% にしてください'), bad: c.bad };
         if (c.bad) return { msg: tr('t.the-price-must-be-a-number.fdfa03', 'The price must be a number, such as 1500', '値段は 1500 のような数にしてください'), bad: 'price' };
         // ((2.1.0, fix/price-shown-value, B-10 R6-06: ChatGPT's sixth review of 12-14, J6-02) an amount rounded as its purpose (the tax, the
         // discount: to the unit of the money, as chosen), then perhaps shown with fewer digits (the digits of the screen): the amount itself
@@ -30222,11 +30229,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!bD) return { msg: tr('t.b-must-be-a-number.87282e', 'B must be a number', 'B は数にしてください'), bad: 'b' };
         if (v.mode === 'of') {
           if (bD.m === 0n) return { msg: tr('t.b-must-not-be-0.998ab8', 'B must not be 0', 'B は 0 以外にしてください'), bad: 'b' };
-          return { rows: [{ name: tr('t.a-is-of-b.fe792c', 'A is … % of B', 'A は B の'), value: fmtDigitsDec('percent', { n: decMul(aD, H), d: bD }, null, null, true) + ' %', expr: `${aE} / ${bE} to %` }] };
+          return { rows: [{ name: tr('t.a-is-of-b.fe792c', 'A is … % of B', 'A は B の'), value: fmtDigitsDec('percent', { n: decMul(aD, H), d: bD }, null, null, true) + QC.PCT, expr: `${aE} / ${bE} to %` }] };
         }
         if (aD.m === 0n) return { msg: tr('t.a-must-not-be-0-a-change.7f5d62', 'A must not be 0 (a change from 0 has no rate)', 'A は 0 以外にしてください（0 からの増減率はありません）'), bad: 'a' };
         const diffD = decAdd(bD, decNeg(aD)), up = diffD.m !== 0n && (diffD.m > 0n) === (aD.m > 0n);
-        return { rows: [{ name: tr('t.change.64fbd9', 'Change', '増減率'), value: (up ? '+' : '') + fmtDigitsDec('percent', { n: decMul(diffD, H), d: aD }, null, null, true) + ' %', expr: `(${bE} − ${aE}) / ${aE} to %` },
+        return { rows: [{ name: tr('t.change.64fbd9', 'Change', '増減率'), value: (up ? '+' : '') + fmtDigitsDec('percent', { n: decMul(diffD, H), d: aD }, null, null, true) + QC.PCT, expr: `(${bE} − ${aE}) / ${aE} to %` },
           { name: tr('t.difference.b16f1f', 'Difference', '差'), value: (diffD.m > 0n ? '+' : '') + fmtDigitsDec('percent', diffD, { m: 'dec', n: Math.max(decimalsOf(v.a), decimalsOf(v.b)) }), expr: `${bE} − ${aE}` }] };
       }
     });
@@ -30304,9 +30311,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const pn = decCmp(decMul(gapD, H), decMul(dearD, { m: 10n, e: 0 })) >= 0 ? 1 : 2, pText = groupedNum(roundDigits(pT, 'dec', pn, false));
         const dText = groupedNum(ruleDigits(dT, dRule)) + unitWord(), pRounded = !QalcCore.numbers.decEq(roundDigits(pT, 'dec', pn, false), pT);
         const perU = JA && /[a-zA-Z]$/.test(unit) ? unit + ' ' : unit; // (「100 g あたり」, 「1 個あたり」)
-        const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01 %)', '{1}あたり {0}安い（0.01 % 未満）', dText, perU)
-          : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2} %)', '{1}あたり {0}安い（約 {2} %）', dText, perU, pText)
-            : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, pText);
+        const less = cmp === 0 ? '' : decCmp(decMul(gapD, H, H), dearD) < 0 ? trf('t.less-per-under-0-01.7d15b7', '{0} less per {1} (under 0.01%)', '{1}あたり {0}安い（0.01% 未満）', dText, perU)
+          : pRounded ? trf('t.less-per-about.f31775', '{0} less per {1} (about {2}%)', '{1}あたり {0}安い（約 {2}%）', dText, perU, pText)
+            : trf('t.less-per.7641ec', '{0} less per {1} ({2}%)', '{1}あたり {0}安い（{2}%）', dText, perU, pText);
         return { rows: [
           { name: better, small: less, value: '', expr: '' },
           { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(U1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, quotNum(U1)) },
@@ -30393,8 +30400,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ---- Money: a loan (equal payments, or equal principal), with its table
   function openLoanTool() {
     return simpleTool('loan', tr('t.loan.36c71e', 'Loan', 'ローン'), {
-      chips: [[tr('t.30-000-000-at-1-for-35-years.9d6437', '30,000,000 at 1 % for 35 years', '3000 万円・年 1%・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }],
-        [tr('t.2-000-000-at-3-for-5-years.4692e9', '2,000,000 at 3 % for 5 years', '200 万円・年 3%・5 年'), { amount: '2000000', rate: '3', years: '5', method: 'equal' }]],
+      chips: [[tr('t.30-000-000-at-1-for-35-years.9d6437', '30,000,000 at 1% for 35 years', '3000 万円・年 1%・35 年'), { amount: '30000000', rate: '1', years: '35', method: 'equal' }],
+        [tr('t.2-000-000-at-3-for-5-years.4692e9', '2,000,000 at 3% for 5 years', '200 万円・年 3%・5 年'), { amount: '2000000', rate: '3', years: '5', method: 'equal' }]],
       fields: [
         { k: 'amount', read: FP.money, label: tr('t.amount-borrowed.d123ff', 'Amount borrowed', '借りる額'), def: '', ph: tr('t.e-g-30000000.8b9267', 'e.g. 30000000', '例：30000000') },
         { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Annual interest rate (%)', '年利（%）'), def: '', ph: tr('t.e-g-1.5f1bad', 'e.g. 1', '例：1') },
@@ -30407,8 +30414,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('t.enter-the-amount-the.85d925', 'Enter the amount, the interest rate and the term in years', '借りる額、年利、年数を入れてください') };
         if (!decIs(boxDec(v.amount, FP.money), '>', 0)) return { msg: tr('t.the-amount-must-be-a-number.469ceb', 'The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
-        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The term must come to a whole number of months: 35 or 2.5 years', '年数は 35 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100%', '年利は 0〜100% にしてください'), bad: 'rate' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The term must come to a whole number of months: 35 or 2.5 years', '年数は 35 や 2.5 のように、月数が整数になる値にしてください'), bad: 'years' };
         // (the payments and the balances are worked out with the computer's numbers, log1p and expm1: about 15 digits)
         const P0 = boxAmount(v.amount, FP.money), r = boxAmount(v.rate, FP.rate) / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
@@ -30474,7 +30481,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ---- Money: saving every month with compound interest
   function openSavingsTool() {
     return simpleTool('savings', tr('t.savings-and-compound.b04ce3', 'Savings and compound interest', '積立と複利'), {
-      chips: [[tr('t.30-000-a-month-3-20-years.f12a77', '30,000 a month, 3 %, 20 years', '月 3 万円・年 3%・20 年'), { monthly: '30000', rate: '3', years: '20', start: '' }], [tr('t.1-000-000-at-5-for-10-years.87f417', '1,000,000 at 5 % for 10 years', '100 万円を年 5%・10 年'), { monthly: '0', rate: '5', years: '10', start: '1000000' }]],
+      chips: [[tr('t.30-000-a-month-3-20-years.f12a77', '30,000 a month, 3%, 20 years', '月 3 万円・年 3%・20 年'), { monthly: '30000', rate: '3', years: '20', start: '' }], [tr('t.1-000-000-at-5-for-10-years.87f417', '1,000,000 at 5% for 10 years', '100 万円を年 5%・10 年'), { monthly: '0', rate: '5', years: '10', start: '1000000' }]],
       fields: [
         { k: 'monthly', read: FP.money, label: tr('t.each-month.b34569 (saving)', 'Each month', '毎月の積立額'), def: '', ph: tr('t.e-g-30000.0755a0', 'e.g. 30000', '例：30000') },
         { k: 'rate', read: FP.rate, label: tr('t.interest-a-year.3b6fe1', 'Annual interest rate (%)', '年利（%）'), def: '', ph: tr('t.e-g-3.c73a0d', 'e.g. 3', '例：3') },
@@ -30487,8 +30494,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const zero = decOf(0), mD = v.monthly === '' ? zero : boxDec(v.monthly, FP.money), s0D = v.start === '' ? zero : boxDec(v.start, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('t.enter-the-saving-the.c57804', 'Enter the monthly saving, the interest rate and the term in years', '積立額、年利、年数を入れてください') };
         if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-saving-must-be-a-number.aeb61e', 'The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
-        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100%', '年利は 0〜100% にしてください'), bad: 'rate' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、月数が整数になる値にしてください'), bad: 'years' };
         if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The starting amount must be a number', '最初にある額は数にしてください'), bad: 'start' };
         // ((NG-709) what was put in is a sum of what was typed, exactly; the interest is worked out with the computer's numbers, about 15 digits)
         const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), i = boxAmount(v.rate, FP.rate) / 100 / 12;
@@ -30568,7 +30575,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return simpleTool('pnl', tr('t.stock-profit-and-loss.806fd9', 'Stock profit and loss', '株の損益と税'), {
       invest: true,
       chips: [[tr('t.1000-1200-100-shares.fc10a1', '1000 → 1200, 100 shares', '1000 円で買い 1200 円で売る・100 株'), { buy: '1000', sell: '1200', n: '100', feeBuy: '', feeSell: '', account: 'taxed' }],
-        [tr('t.fees-0-1-tax-free.b770b5', 'Fees 0.1 %, tax-free', '手数料 0.1%・NISA'), { buy: '2500', sell: '2350', n: '200', feeBuy: '0.1%', feeSell: '0.1%', account: 'nisa' }]],
+        [tr('t.fees-0-1-tax-free.b770b5', 'Fees 0.1%, tax-free', '手数料 0.1%・NISA'), { buy: '2500', sell: '2350', n: '200', feeBuy: '0.1%', feeSell: '0.1%', account: 'nisa' }]],
       fields: [
         { k: 'buy', read: FP.money, label: tr('t.bought-at-a-share.ea61e9', 'Bought at (per share)', '買値（1 株）'), def: '', ph: tr('t.e-g-1000.422348', 'e.g. 1000', '例：1000') },
         { k: 'sell', read: FP.money, label: tr('t.sold-at-a-share.4b5432', 'Sold at (per share)', '売値（1 株）'), def: '', ph: tr('t.e-g-1200.446472', 'e.g. 1200', '例：1200') },
@@ -30578,8 +30585,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         { k: 'account', label: tr('t.tax.9be70f', 'Tax', '税'), opts: [['taxed', tr('t.taxed.4fb734', 'Taxed', '課税')], ['nisa', tr('t.tax-free-account.05c5ef', 'Tax-free account', '非課税（NISA）')]], def: 'taxed' },
         { k: 'tax', read: FP.rate, label: tr('t.tax-rate.f8e36b', 'Tax rate (%)', '税率（%）'), def: '20.315', ph: '20.315', when: (v) => v.account === 'taxed' }
       ],
-      hint: tr('t.profit-sold-bought-shares.9d56df', 'Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315 %, the income taxes of 15.315 % and the resident tax of 5 % each rounded down, as a broker withholds them); "Break-even" is the price at which selling leaves no loss after the fees.', '損益 ＝（売値 − 買値）× 株数 − 手数料。手数料は額でも、売買代金の % でも入れられます。税は利益にだけかかり、1 円未満は切り捨てです（20.315 % のときは、証券会社の源泉徴収と同じく、所得税と復興特別所得税の 15.315 % と住民税の 5 % を別々に切り捨てて足します）。「損益ゼロの売値」は、手数料を引いても損が出ない売値です。'),
-      caution: tr('t.the-tax-is-worked-out-on.3cfa5a', 'The tax is worked out on this trade alone (20.315 %: Japan\'s rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315 % は上場株式の税率で、15.315 % と 5 % を別々に切り捨て）。年間の損益通算は考えません。'),
+      hint: tr('t.profit-sold-bought-shares.9d56df', 'Profit = (sold − bought) × shares − the fees. A fee can be an amount or a % of the trade. The tax is taken from a profit only, rounded down (at 20.315%, the income taxes of 15.315% and the resident tax of 5% each rounded down, as a broker withholds them); "Break-even" is the price at which selling leaves no loss after the fees.', '損益 ＝（売値 − 買値）× 株数 − 手数料。手数料は額でも、売買代金の % でも入れられます。税は利益にだけかかり、1 円未満は切り捨てです（20.315% のときは、証券会社の源泉徴収と同じく、所得税と復興特別所得税の 15.315% と住民税の 5% を別々に切り捨てて足します）。「損益ゼロの売値」は、手数料を引いても損が出ない売値です。'),
+      caution: tr('t.the-tax-is-worked-out-on.3cfa5a', 'The tax is worked out on this trade alone (20.315%: Japan\'s rate for listed stocks, its parts of 15.315% and 5% rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315% は上場株式の税率で、15.315% と 5% を別々に切り捨て）。年間の損益通算は考えません。'),
       run: async (v) => {
         if (!v.buy || !v.sell || !v.n) return { msg: tr('t.enter-the-prices-and-the.dce3ee', 'Enter the prices and the number of shares', '買値・売値・株数を入れてください') };
         const bD = boxDec(v.buy, FP.money), sD = boxDec(v.sell, FP.money), nD = boxDec(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rateD = v.account === 'taxed' ? boxDec(v.tax, FP.rate) : D0;
@@ -30591,9 +30598,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!fs) return { msg: tr('t.a-fee-is-an-amount-500-or-a.53c657', 'A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeSell' };
         // ((2.1.0, fix/pnl-fee, B-10 R5-08) a fee of 100 % of the trade or more: refused (the break-even price divides by 1 − the fee
         // when selling: 100 % gave an empty row, 110 % −1,000); an amount of 100 is another thing and is taken
-        if (decIs(fb.pctD, '>=', 100)) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeBuy' };
-        if (decIs(fs.pctD, '>=', 100)) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeSell' };
-        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-tax-rate-must-be-from-0.316e44', 'The tax rate must be from 0 to 100 %', '税率は 0〜100 % にしてください'), bad: 'tax' };
+        if (decIs(fb.pctD, '>=', 100)) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100%', '割合の手数料は 100% 未満にしてください'), bad: 'feeBuy' };
+        if (decIs(fs.pctD, '>=', 100)) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100%', '割合の手数料は 100% 未満にしてください'), bad: 'feeSell' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-tax-rate-must-be-from-0.316e44', 'The tax rate must be from 0 to 100%', '税率は 0〜100% にしてください'), bad: 'tax' };
         // (1.16.0, the owner's note of 11-24, L2) at 20.315 % the income tax with the special income tax for reconstruction
         // (15.315 %) and the resident tax (5 %) are each rounded down, as a broker withholds them: a profit of 19 yen pays 2, not 3
         // ((2.2.0, QRF-44) the rate of Japan (its two parts, each rounded down) only for 20.315 exactly as typed: 20.315000000000001 was taken
@@ -30612,8 +30619,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // JavaScript can leave a few units of its 16th digit where it is 0)
         const rows = [
           { name: tr('t.profit-or-loss.43e48d', 'Profit or loss', '損益'), small: tr('t.before-tax-after-the-fees.fa3483', 'before tax, after the fees', '税引前・手数料を引いたあと'), value: signedD(moneyD('pnl', plD), plD), expr: plE },
-          { name: tr('t.profit-or-loss-in.ead000', 'Profit or loss in %', '損益率'), small: tr('t.of-what-was-paid-with-the.fb8fd7', 'of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signedD(fmtDigitsDec('pnl', { n: decMul(plD, HUNDRED), d: costD }, pctAuto, null, /[1-9]/.test(fmtDigitsDec('pnl', plD))) + ' %', plD), expr: `(${plE}) / (${bE} × ${nE}${feeBD.m ? ' + ' + decExpr(feeBD) : ''}) to %` }];
-        if (v.account === 'taxed') rows.push({ name: tr('t.tax.9be70f', 'Tax', '税'), small: plD.m > 0n ? (jp ? tr('t.15-315-and-5-of-the-profit.36c3b7', '15.315 % and 5 % of the profit, each rounded down', '利益の 15.315 % と 5 %（それぞれ切り捨て）') : trf('t.of-the-profit-rounded-down.a1c199', '{0} % of the profit, rounded down', '利益の {0} %（切り捨て）', groupedNum(decText(rateD)))) : tr('t.none-on-a-loss.8dace6', 'none on a loss', '損失のため 0'), value: moneyD('pnl', taxD), expr: plD.m > 0n ? (jp ? floorMoneyE(`(${plE}) × 15.315%`) + ' + ' + floorMoneyE(`(${plE}) × 5%`) : floorMoneyE(`(${plE}) × ${boxExpr(v.tax, FP.rate)}%`)) : '' });
+          { name: tr('t.profit-or-loss-in.ead000', 'Profit or loss in %', '損益率'), small: tr('t.of-what-was-paid-with-the.fb8fd7', 'of what was paid (with the fee)', '買った額（手数料込み）に対して'), value: signedD(fmtDigitsDec('pnl', { n: decMul(plD, HUNDRED), d: costD }, pctAuto, null, /[1-9]/.test(fmtDigitsDec('pnl', plD))) + QC.PCT, plD), expr: `(${plE}) / (${bE} × ${nE}${feeBD.m ? ' + ' + decExpr(feeBD) : ''}) to %` }];
+        if (v.account === 'taxed') rows.push({ name: tr('t.tax.9be70f', 'Tax', '税'), small: plD.m > 0n ? (jp ? tr('t.15-315-and-5-of-the-profit.36c3b7', '15.315% and 5% of the profit, each rounded down', '利益の 15.315% と 5%（それぞれ切り捨て）') : trf('t.of-the-profit-rounded-down.a1c199', '{0}% of the profit, rounded down', '利益の {0}%（切り捨て）', groupedNum(decText(rateD)))) : tr('t.none-on-a-loss.8dace6', 'none on a loss', '損失のため 0'), value: moneyD('pnl', taxD), expr: plD.m > 0n ? (jp ? floorMoneyE(`(${plE}) × 15.315%`) + ' + ' + floorMoneyE(`(${plE}) × 5%`) : floorMoneyE(`(${plE}) × ${boxExpr(v.tax, FP.rate)}%`)) : '' });
         rows.push({ name: tr('t.after-tax.8e9873', 'After tax', '税引後の損益（手取り）'), value: signedD(moneyD('pnl', netD), netD), expr: taxD.m ? `${decExpr(plD)} − ${decExpr(taxD)}` : plE },
           { name: tr('t.received-from-the-sale.70ef9f', 'Received from the sale', '売って受け取る額'), small: tr('t.after-the-fee-and-the-tax.ee909a', 'after the fee and the tax', '手数料と税を引いたあと'), value: moneyD('pnl', decAdd(decMul(sD, nD), decNeg(feeSD), decNeg(taxD))), expr: `${sE} × ${nE}${feeSD.m ? ' − ' + decExpr(feeSD) : ''}${taxD.m ? ' − ' + decExpr(taxD) : ''}` },
           { name: tr('t.break-even-price.f05a5b', 'Break-even price', '損益ゼロの売値'), small: tr('t.the-fees-paid-back.55ea6e', 'the fees paid back', '手数料の分を取り戻す売値'), value: beD.d.m ? fmtDigitsDec('pnl', beD, priceAuto()) : '', expr: `(${bE} × ${nE}${feeBD.m ? ' + ' + decExpr(feeBD) : ''}${fs.amtD.m ? ' + ' + decExpr(fs.amtD) : ''}) / (${nE}${fs.pctD.m ? ' × (1 − ' + decExpr(fs.pctD) + '%)' : ''})` });
@@ -30772,7 +30779,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The number of shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!decIs(nowD, '>=', 0)) return { msg: tr('t.the-price-now-must-be-a.495f96', 'The price now must be a number', '現在値は数にしてください'), bad: 'now' };
         if (!decIs(costD, '>=', 0)) return { msg: tr('t.the-costs-must-be-a-number.1de0f1', 'The costs must be a number', '諸経費は数にしてください'), bad: 'cost' };
-        if (!decIs(thD, '>', 0) || !decIs(thD, '<', 100)) return { msg: tr('t.the-line-of-the-margin-call.833287', 'The line of the margin call must be from 0 to 100 %', '追証のラインは 0〜100 % にしてください'), bad: 'th' };
+        if (!decIs(thD, '>', 0) || !decIs(thD, '<', 100)) return { msg: tr('t.the-line-of-the-margin-call.833287', 'The line of the margin call must be from 0 to 100%', '追証のラインは 0〜100% にしてください'), bad: 'th' };
         if (!oPlD) return { msg: tr('t.the-profit-or-loss-must-be-a.3711d7', 'The profit or loss must be a number', '評価損益は数にしてください'), bad: 'oPl' };
         if (!decIs(oAmtD, '>=', 0)) return { msg: tr('t.the-value-must-be-a-number.442176', 'The value must be a number', '建玉金額は数にしてください'), bad: 'oAmt' };
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
@@ -30793,7 +30800,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const roomSign = decCmp(baseD, lineD); // (the room to the line at the price of no loss)
         const ratioE = `(${cashE}${collE ? ' + ' + collE : ''}${signedDecE(countedD(plD))}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))}) / (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''}) to %`;
         const lineT = groupedNum(roundDigits(decText(thD), 'dec', 3, false));
-        const rows = [{ name: tr('t.maintenance-ratio.8df313', 'Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('t.below-the-line-a-margin-call.66702e', 'below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('t.on-the-line-any-loss-means-a.43bd9f', 'on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', lineT) : trf('t.the-line.bc584d', 'the line: {0} %', 'ライン {0} %', lineT), value: fmtDigitsDec('margin', { n: decMul(mD, HUNDRED), d: cD }, pctAuto) + ' %', expr: ratioE },
+        const rows = [{ name: tr('t.maintenance-ratio.8df313', 'Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('t.below-the-line-a-margin-call.66702e', 'below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('t.on-the-line-any-loss-means-a.43bd9f', 'on the line ({0}%): any loss means a margin call', 'ライン上（{0}%）：損失が出ると追証', lineT) : trf('t.the-line.bc584d', 'the line: {0}%', 'ライン {0}%', lineT), value: fmtDigitsDec('margin', { n: decMul(mD, HUNDRED), d: cD }, pctAuto) + QC.PCT, expr: ratioE },
           { name: tr('t.profit-or-loss-of-the.ac8cef', 'Profit or loss of the position', '建玉の評価損益'), small: !gains && plD.m > 0n ? tr('t.the-gain-is-not-counted.3c08e3', 'the gain is not counted', '評価益は維持率に含めない') : '', value: signedD(moneyD('margin', plD), plD), expr: `${sg > 0 ? `(${nowE} − ${eE})` : `(${eE} − ${nowE})`} × ${nE}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         if (roomSign < 0 && !gains) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.below-the-line-whatever-the.874573', 'below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
@@ -30804,7 +30811,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (sg > 0 && decCmp(decMul(eD, nD), roomD) <= 0) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.none-even-at-0-the-ratio.47c996', 'none: even at 0 the ratio stays above the line', 'なし：株価が 0 でもラインを下回りません'), value: '—', expr: '' });
           else {
             const moveN = decAdd(cNum, decNeg(decMul(nowD, nD))); // ((c − now) / now, × n above and below)
-            rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: nowD.m > 0n ? trf('t.from-now.b9bf0a', '{0} % from now', '現在値から {0} %', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
+            rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: nowD.m > 0n ? trf('t.from-now.b9bf0a', '{0}% from now', '現在値から {0}%', (moveN.m > 0n ? '+' : '') + fmtDigitsDec('margin', { n: decMul(moveN, HUNDRED), d: decMul(nowD, nD) }, pctAuto)) : '', value: fmtDigitsDec('margin', { n: cNum, d: nD }, priceAuto()), expr: `${eE} ${sg > 0 ? '−' : '+'} (${cashE}${collE ? ' + ' + collE : ''}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))} − ${thE}% × (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''})) / ${nE}` });
           }
           rows.push({ name: tr('t.loss-it-can-still-take.4b1a04', 'Loss it can still absorb', '追証まで耐えられる損失'), small: tr('t.from-the-price-now.abd38b', 'from the price now', '現在値から'), value: moneyD('margin', vsLine <= 0 || decCmp(mD, lineD) <= 0 ? D0 : decAdd(mD, decNeg(lineD))), expr: '' });
         }
@@ -30818,7 +30825,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openPosSizeTool() {
     return simpleTool('possize', tr('t.position-size-from-a-stop.65a900', 'Position size from a stop', '損切りから株数'), {
       invest: true,
-      chips: [[tr('t.3-000-000-1-1000-stop-950.e430df', '3,000,000, 1 %, 1000 → stop 950', '資金 300 万円・1%・1000 円で買い 950 円で損切り'), { capital: '3000000', risk: '1', entry: '1000', stop: '950', tp: '1150', lot: '100' }],
+      chips: [[tr('t.3-000-000-1-1000-stop-950.e430df', '3,000,000, 1%, 1000 → stop 950', '資金 300 万円・1%・1000 円で買い 950 円で損切り'), { capital: '3000000', risk: '1', entry: '1000', stop: '950', tp: '1150', lot: '100' }],
         [tr('t.short-at-2000-stop-2080.45d2bd', 'Short at 2000, stop 2080', '2000 円で売り・2080 円で損切り'), { capital: '1000000', risk: '2', entry: '2000', stop: '2080', tp: '1800', lot: '100' }]],
       fields: [
         { k: 'capital', read: FP.money, label: tr('t.capital.2bd8d2', 'Capital', '資金'), def: '', ph: tr('t.e-g-3000000.b746e6', 'e.g. 3000000', '例：3000000') },
@@ -30834,7 +30841,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.capital || !v.entry || !v.stop) return { msg: tr('t.enter-the-capital-the-entry.dc414c', 'Enter the capital, the entry and the stop', '資金、エントリー、損切りを入れてください') };
         const capD = boxDec(v.capital, FP.money), rD = boxDec(v.risk, FP.rate), eD = boxDec(v.entry, FP.money), stD = boxDec(v.stop, FP.money), tpD = boxDec(v.tp, FP.money), lotD = v.lot === '' ? ONE : boxDec(v.lot, FP.shares);
         if (!decIs(capD, '>', 0)) return { msg: tr('t.the-capital-must-be-a-number.eae403', 'The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
-        if (!decIs(rD, '>', 0) || !decIs(rD, '<=', 100)) return { msg: tr('t.the-risk-must-be-from-0-to.f4af5f', 'The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
+        if (!decIs(rD, '>', 0) || !decIs(rD, '<=', 100)) return { msg: tr('t.the-risk-must-be-from-0-to.f4af5f', 'The risk must be from 0 to 100%', '許す損失は 0〜100% にしてください'), bad: 'risk' };
         if (!decIs(eD, '>', 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
         if (!decIs(stD, '>=', 0) || decIs(stD, '=', eD)) return { msg: tr('t.the-stop-must-be-a-price.f827e6', 'The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
         if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
@@ -30852,7 +30859,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const posD = decMul(shD, eD), overCap = decCmp(posD, capD) > 0;
         const rows = [{ name: tr('t.shares.d15dcb', 'Shares', '株数'), small: long ? tr('t.a-buy-the-stop-below.b32cb5', 'a buy (the stop below)', '買い（損切りは下）') : tr('t.a-short-the-stop-above.0f2185', 'a short (the stop above)', '売り（損切りは上）'), value: sharesD(shD), expr: `floor(${capE} × ${rE}% / ${perE} / ${lotE}) × ${lotE}` },
           { name: tr('t.loss-at-the-stop.c668b9', 'Loss at the stop', '損切りでの損失'), small: trf('t.allowed.e62880', 'allowed: {0}', '許す損失 {0}', moneyD('possize', decMul(capD, decPct(rD)))), value: moneyD('possize', decMul(shD, perD)), expr: `${shE} × ${perE}` },
-          { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: overCap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0} % of the capital', '資金の {0} %', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
+          { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: overCap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0}% of the capital', '資金の {0}%', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
         if (v.tp !== '') {
           const rewD = decAbs(decAdd(tpD, decNeg(eD))), rewE = decExpr(rewD);
           rows.push({ name: tr('t.risk-reward.49da03', 'Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigitsDec('possize', { n: rewD, d: perD }, pctAuto, null, true), expr: `${rewE} / ${perE}` },
@@ -30868,7 +30875,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return simpleTool('yield', tr('t.yield-per-pbr-growth.00136d', 'Yield, PER, PBR, growth', '利回り・PER・PBR・複利'), {
       invest: true,
       chips: [[tr('t.price-2000-dividend-60-eps.1e0f8b', 'Price 2000, dividend 60, EPS 150, BPS 1600', '株価 2000 円・配当 60 円・EPS 150・BPS 1600'), { mode: 'value', price: '2000', div: '60', eps: '150', bps: '1600' }],
-        [tr('t.1-000-000-30-000-a-month-5.54729a', '1,000,000 + 30,000 a month, 5 %, 20 years', '100 万円＋月 3 万円・年 5%・20 年'), { mode: 'grow', start: '1000000', monthly: '30000', rate: '5', years: '20', comp: 'year' }],
+        [tr('t.1-000-000-30-000-a-month-5.54729a', '1,000,000 + 30,000 a month, 5%, 20 years', '100 万円＋月 3 万円・年 5%・20 年'), { mode: 'grow', start: '1000000', monthly: '30000', rate: '5', years: '20', comp: 'year' }],
         [tr('t.1-000-000-1-800-000-in-6.2007e8', '1,000,000 → 1,800,000 in 6 years', '100 万円が 6 年で 180 万円'), { mode: 'cagr', from: '1000000', to: '1800000', years: '6' }]],
       fields: [
         { k: 'mode', label: tr('t.find.df251b', 'Find', '求めるもの'), opts: [['value', tr('t.yield-per-pbr.7430c4', 'Yield, PER, PBR', '利回り・PER・PBR')], ['grow', tr('t.compound-and-saving.653849', 'Compound and saving', '複利・積立')], ['cagr', tr('t.growth-a-year.4395be', 'Annual growth', '年平均の伸び率')]], def: 'value' },
@@ -30898,10 +30905,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (dv && !decIs(dvD, '>=', 0)) return { msg: tr('t.the-dividend-must-be-a.89dc3a', 'The dividend must be a number', '配当は数にしてください'), bad: 'div' };
           if (eps && !epsD) return { msg: tr('t.eps-must-be-a-number.f9edf5', 'EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
           if (bps && !bpsD) return { msg: tr('t.bps-must-be-a-number.52273e', 'BPS must be a number', 'BPS は数にしてください'), bad: 'bps' };
-          if (dv) rows.push({ name: tr('t.dividend-yield.628862', 'Dividend yield', '配当利回り'), value: fmtDigitsDec('yield', { n: decMul(dvD, HUNDRED), d: PD }, pctAuto, null, true) + ' %', expr: `${dvE} / ${PE} to %` });
+          if (dv) rows.push({ name: tr('t.dividend-yield.628862', 'Dividend yield', '配当利回り'), value: fmtDigitsDec('yield', { n: decMul(dvD, HUNDRED), d: PD }, pctAuto, null, true) + QC.PCT, expr: `${dvE} / ${PE} to %` });
           if (eps) rows.push({ name: 'PER', small: decIs(epsD, '<=', 0) ? tr('t.no-meaning-with-a-loss.c95ffa', 'no meaning with a loss', '赤字のため意味がありません') : tr('t.times-the-earnings.3fc4e9', 'times the earnings', '利益の何倍か'), value: decIs(epsD, '>', 0) ? fmtDigitsDec('yield', { n: PD, d: epsD }, pctAuto, null, true) + tr('t.x.b2cdf6', ' ×', ' 倍') : '—', expr: decIs(epsD, '>', 0) ? `${PE} / ${epsE}` : '' });
           if (bps) rows.push({ name: 'PBR', small: tr('t.times-the-book-value.ae9316', 'times the book value', '純資産の何倍か'), value: decIs(bpsD, '>', 0) ? fmtDigitsDec('yield', { n: PD, d: bpsD }, pctAuto, null, true) + tr('t.x.b2cdf6', ' ×', ' 倍') : '—', expr: decIs(bpsD, '>', 0) ? `${PE} / ${bpsE}` : '' });
-          if (eps && decIs(bpsD, '>', 0)) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigitsDec('yield', { n: decMul(epsD, HUNDRED), d: bpsD }, pctAuto, null, true) + ' %', expr: `${epsE} / ${bpsE} to %` });
+          if (eps && decIs(bpsD, '>', 0)) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigitsDec('yield', { n: decMul(epsD, HUNDRED), d: bpsD }, pctAuto, null, true) + QC.PCT, expr: `${epsE} / ${bpsE} to %` });
           if (!rows.length) return { msg: tr('t.enter-the-dividend-eps-or.d54276', 'Enter the dividend, EPS or BPS too', '配当・EPS・BPS のどれかも入れてください') };
           return { rows };
         }
@@ -30912,15 +30919,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-value-at-the-end-must-be.f5f1a3', 'The final value must be a number', '最後の値は数にしてください'), bad: 'to' };
           if (!decIs(yD, '>', 0)) return { msg: tr('t.the-years-must-be-above-0.5266d6', 'The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
           const g = (Math.pow(quotNum({ n: bD, d: aD }), 1 / boxAmount(v.years, FP.count)) - 1) * 100, aE = boxExpr(v.from, FP.money), bE = boxExpr(v.to, FP.money), yE = boxExpr(v.years, FP.count);
-          return { rows: [{ name: tr('t.growth-a-year.4395be', 'Annual growth', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${bE} / ${aE})^(1 / ${yE}) − 1) to %` },
-            { name: tr('t.growth-in-all.93a6ba', 'Total growth', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(bD, decNeg(aD)), HUNDRED), d: aD }, pctAuto, null, true) + ' %', decAdd(bD, decNeg(aD))), expr: `(${bE} / ${aE} − 1) to %` }] };
+          return { rows: [{ name: tr('t.growth-a-year.4395be', 'Annual growth', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + QC.PCT, g), expr: `((${bE} / ${aE})^(1 / ${yE}) − 1) to %` },
+            { name: tr('t.growth-in-all.93a6ba', 'Total growth', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(bD, decNeg(aD)), HUNDRED), d: aD }, pctAuto, null, true) + QC.PCT, decAdd(bD, decNeg(aD))), expr: `(${bE} / ${aE} − 1) to %` }] };
         }
         const s0D = v.start === '' ? D0 : boxDec(v.start, FP.money), mD = v.monthly === '' ? D0 : boxDec(v.monthly, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('t.enter-the-amount-at-the.1fce5a', 'Enter the starting or monthly amount, the return and the number of years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
         if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The starting amount must be a number', '最初の額は数にしてください'), bad: 'start' };
         if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-amount-each-month-must.eedaae', 'The monthly amount must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
-        if (!decIs(rateD, '>', -100) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-return-must-be-from-100.815cec', 'The return must be from −100 to 100 %', '年利回りは −100〜100 % にしてください'), bad: 'rate' };
-        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、ちょうど何か月かになる値にしてください'), bad: 'years' };
+        if (!decIs(rateD, '>', -100) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-return-must-be-from-100.815cec', 'The return must be from −100 to 100%', '年利回りは −100〜100% にしてください'), bad: 'rate' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The term must come to a whole number of months: 20 or 2.5 years', '年数は 20 や 2.5 のように、月数が整数になる値にしてください'), bad: 'years' };
         // ((NG-709) what was put in exactly; the growth with the computer's numbers, about 15 digits)
         const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = boxAmount(v.rate, FP.rate), paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
         const i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
@@ -30944,8 +30951,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openCarryTool() {
     return simpleTool('carry', tr('t.margin-interest-and-lending.738625', 'Margin interest and lending fee', '金利・貸株料（日割り）'), {
       invest: true,
-      chips: [[tr('t.3-000-000-at-2-8-for-30-days.00a8ef', '3,000,000 at 2.8 % for 30 days', '300 万円・年 2.8%・30 日'), { kind: 'interest', amount: '3000000', rate: '2.8', days: '30', basis: '365' }],
-        [tr('t.lending-fee-1-1-2-500-000-14.b4754f', 'Lending fee 1.1 %, 2,500,000, 14 days', '貸株料 年 1.1%・250 万円・14 日'), { kind: 'lend', amount: '2500000', rate: '1.1', days: '14', basis: '365' }]],
+      chips: [[tr('t.3-000-000-at-2-8-for-30-days.00a8ef', '3,000,000 at 2.8% for 30 days', '300 万円・年 2.8%・30 日'), { kind: 'interest', amount: '3000000', rate: '2.8', days: '30', basis: '365' }],
+        [tr('t.lending-fee-1-1-2-500-000-14.b4754f', 'Lending fee 1.1%, 2,500,000, 14 days', '貸株料 年 1.1%・250 万円・14 日'), { kind: 'lend', amount: '2500000', rate: '1.1', days: '14', basis: '365' }]],
       fields: [
         { k: 'kind', label: tr('t.for.f78806', 'For', '種類'), opts: [['interest', tr('t.interest-bought.871e7b', 'Interest (bought)', '買方金利')], ['lend', tr('t.lending-fee-short.e8d754', 'Lending fee (short)', '貸株料（売建）')]], def: 'interest' },
         { k: 'amount', read: FP.money, label: tr('t.value-of-the-position.d929f5', 'Value of the position', '建玉金額'), def: '', ph: tr('t.e-g-3000000.b746e6', 'e.g. 3000000', '例：3000000') },
@@ -30960,7 +30967,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!v.amount || v.rate === '' || !v.days) return { msg: tr('t.enter-the-value-the-rate-and.740766', 'Enter the value, the rate and the number of days', '建玉金額、年率、日数を入れてください') };
         const aD = boxDec(v.amount, FP.money), rateD = boxDec(v.rate, FP.rate), dD = boxDec(v.days, FP.count), B = v.basis === '360' ? 360 : 365, nD = v.n === '' ? null : boxDec(v.n, FP.shares);
         if (!decIs(aD, '>', 0)) return { msg: tr('t.the-value-must-be-a-number.34bafa', 'The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
-        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-rate-must-be-from-0-to.ebcacc', 'The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-rate-must-be-from-0-to.ebcacc', 'The rate must be from 0 to 100%', '年率は 0〜100% にしてください'), bad: 'rate' };
         if (countRatio(v.days)) return countMsg(tr('t.days.f6bb0f', 'Days', '日数'), '30', 'days');
         if (!shareCount(dD)) return { msg: tr('t.the-days-must-be-a-whole.902509', 'The number of days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
@@ -34120,7 +34127,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const mark = () => { vA.parentNode.classList.toggle('on', C.at === 'a'); vB.parentNode.classList.toggle('on', C.at === 'b'); };
       const choose = () => { if (!pane) return; mark(); const f = field(); f.setSelectionRange(0, f.value.length); CF.navSel = f; };
       const fit = () => { if (pane) for (const f of [vA, vB]) { f.style.fontSize = ''; for (let n = 24; n >= 12 && f.scrollWidth > f.clientWidth; n--) f.style.fontSize = n + 'px'; f.classList.toggle('cp-cut', f.scrollWidth > f.clientWidth); } }; // ((2.3.1) smaller until the whole of it is in the box: 1 px too long, 140468,2368 ended in "…" at 360 px)
-      if (pane) onSize(histEl, () => histEl.classList.toggle('h-none', histEl.clientHeight < 24)); // (no room for a line of the history: nothing of it to touch or read)
+      if (pane) onSize(histEl, () => histEl.classList.toggle('h-none', histEl.clientHeight < 24), false, 'conv'); // (no room for a line of the history: nothing of it to touch or read)
       if (pane) onSize(vA, fit, true); // ((2.3.0, NG-846) the phone turned: as large as fits the box now)
       const keep = () => { C.gen.next(); C.keep = true; convert(); }; // (the answer still on its way is that of the value before: not kept in place of this one)
       if (pane) for (const [f, at] of [[vA, 'a'], [vB, 'b']]) {
@@ -34367,9 +34374,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       'graphics games game math computer graphics cg homogeneous coordinates transformation matrix affine translate rotate rotation scale scaling shear reflect reflection mirror 2d 3d 4x4 3x3 rodrigues vector vectors dot product inner product cross product outer product scalar product norm length magnitude angle between vectors projection unit vector normal parallelogram area distance point line segment perpendicular foot collision lerp linear interpolation inverse lerp remap easing smoothstep ease in ease out color gradient bezier bézier curve control point de casteljau bernstein tangent arc length quaternion slerp axis angle euler angles gimbal lock unity unreal 同次座標 座標変換 変換行列 アフィン変換 平行移動 回転 拡大 縮小 せん断 対称移動 鏡映 ベクトル 内積 外積 なす角 正射影 単位ベクトル 法線 面積 点と直線の距離 垂線 当たり判定 線形補間 補間 イージング ベジェ曲線 ベジエ 制御点 接線 曲線の長さ クォータニオン 四元数 ゲーム グラフィックス cg',
       () => openIT('gfx')]
   ];
-  // what is typed in the search box and the words of the tools, made comparable: width, case,
-  // katakana as hiragana (タンク and たんく), no spaces
-  const toolNorm = (t) => String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ' ').trim();
   function toolMatches(t, q) {
     const words = toolNorm(q).split(' ').filter(Boolean);
     if (!words.length) return false;
@@ -34419,7 +34423,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, PCT: QC.PCT, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, answersOf: QC.fn.answersOf, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -34702,7 +34706,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         found.textContent = '';
         lists.hidden = jump.hidden = !!q.trim();
         if (!q.trim()) return;
-        const hits = TOOLS.filter((t) => toolMatches(t, q)).map(toolRow);
+        const hit = TOOLS.filter((t) => toolMatches(t, q)), own1 = hit.find((t) => toolNorm(t[3]) === toolNorm(q)); // (the tool called so first)
+        const hits = (own1 ? [own1].concat(hit.filter((t) => t !== own1)) : hit).map(toolRow);
         if (quickMatches(q)) hits.push(quickRow());
         if (hits.length) found.append(el('div', { class: 'card tool-list' }, ...hits));
         else found.append(el('div', { class: 'card muted', text: tr('t.no-tool-was-found-for-this.672ad8', 'No tool was found for this. Try another word, or choose from the list below the search box after clearing it. Many calculations can also be typed directly, for example 5 km to mi.', 'この言葉では道具が見つかりませんでした。別の言葉で探すか、検索欄を空にして一覧から選んでください。5 km to mi のように、計算画面に直接入れて計算できることも多くあります。') }));
@@ -34813,7 +34818,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       tr('t.simple-harmonic-motion-of-a.252d60', 'Simple harmonic motion of a mass on a spring (no friction); the period does not depend on the amplitude', 'ばねにつけた物体の単振動（摩擦なし）。周期は振幅によりません'), tr('t.using-g-the-period-of-a.8923a0', 'Using g: the period of a spring does not depend on g', 'g を使う：ばね振り子の周期は g によりません'), { m: '0.5', k: '50', T: '0.63' }],
     ['pendulum', 'mech', tr('t.pendulum-period-small-swings.d527c3', 'Pendulum: period (small swings)', '単振り子の周期（小さい振れ）'), 'T = 2π√(L / g)', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8']],
       { T: ['T = 2π√(L / g)', '2*pi*sqrt({L}/{g})'], L: ['L = g (T / 2π)²', '{g}*({T}/(2*pi))^2'], g: ['g = L (2π / T)²', '{L}*(2*pi/{T})^2'] },
-      tr('t.small-swings-sin-10-makes.b94b9c', 'Small swings (sin θ ≈ θ): 10° makes the period 0.19 % longer, 30° 1.7 %, 60° 7.3 %; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19 %、30° で 1.7 %、60° で 7.3 % 長くなります。大きい振れは次の公式で'), tr('t.the-period-does-not-depend.338687', 'The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
+      tr('t.small-swings-sin-10-makes.b94b9c', 'Small swings (sin θ ≈ θ): 10° makes the period 0.19% longer, 30° 1.7%, 60° 7.3%; see the next formula for large swings', '振れが小さいとき（sin θ ≈ θ）。10° で周期は 0.19%、30° で 1.7%、60° で 7.3% 長くなります。大きい振れは次の公式で'), tr('t.the-period-does-not-depend.338687', 'The period does not depend on the mass', '周期は質量によりません'), { L: '1', T: '2' }],
     ['pendulumL', 'mech', tr('t.pendulum-exact-period-large.c42ea3', 'Pendulum: exact period (large swings)', '単振り子の正確な周期（大きい振れ）'), 'T = 4√(L / g) K(sin²(θ₀/2))', [['T', 'T', 'T', 's'], ['L', 'L', 'L', 'm'], ['g', 'g', 'g', 'm/s^2', '9.8'], ['th0', 'θ₀', 'th0', '°']],
       { T: ['T = 4√(L / g) K(sin²(θ₀/2))', '4*sqrt({L}/{g})*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)'],
         L: ['L = g (T / (4K))²', '{g}*({T}/(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)))^2'], g: ['g = L (4K / T)²', '{L}*(4*integrate(1/sqrt(1 - sin({th0}/2)^2*sin(x)^2), 0, pi/2)/{T})^2'] },
@@ -35979,7 +35984,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     { id: 'avgcost', lv: 'work', t: tr('t.average-cost.8b719d', 'Average cost', '平均取得単価'), one: tr('t.a-weighted-mean-the-total.1aca64', 'A weighted mean: the total paid divided by the total shares.', '加重平均：払った合計 ÷ 株数の合計です。'), life: tr('t.100-at-1200-and-300-at-1000.e724bd', '100 at 1200 and 300 at 1000: (120000 + 300000) / 400 = 1050.', '1200 円で 100 株、1000 円で 300 株：(120000 + 300000) / 400 = 1050 円。'), f: 'Σ(pᵢ nᵢ) / Σ nᵢ', ex: ['(1200 × 100 + 1000 × 300) / 400', '(1200 + 1000) / 2'], err: tr('t.taking-the-plain-mean-of-the.c77a1e', 'Taking the plain mean of the prices (1100) without the numbers of shares.', '株数を考えずに値段の平均（1100）をとる。'), rel: ['stats', 'pnl'], tool: 'avgcost' },
     { id: 'margin', lv: 'work', t: tr('t.margin-maintenance-ratio.75d12a', 'Margin: maintenance ratio', '信用取引の維持率'), one: tr('t.your-money-deposit-plus-the.c406d0', 'Your money (deposit plus the profit or loss) divided by the size of the position.', '自分のお金（保証金 + 評価損益）÷ 建玉の大きさ。'), life: tr('t.1-million-deposit-3-million.fd8f4f', '1 million deposit, 3 million position, −400000: (1000000 − 400000) / 3000000 = 20%.', '保証金 100 万円で 300 万円の建玉、評価損 40 万円：(1000000 − 400000) / 3000000 = 20%。'), f: '(deposit + P/L) / position', ex: ['(1000000 - 400000) / 3000000 to %'], err: tr('t.leverage-works-both-ways-a.aad17f', 'Leverage works both ways: a 10% fall with ×3 is −30% of your money.', 'てこは両方向にはたらく：3 倍で 10% 下がると自分のお金の −30%。'), rel: ['possize', 'carry', 'percent'], tool: 'margin' },
     { id: 'possize', lv: 'work', t: tr('t.position-size-from-a-stop.65a900', 'Position size from a stop', '損切りから株数'), one: tr('t.shares-the-money-you-accept.db409b', 'Shares = the money you accept to lose ÷ the loss per share at the stop.', '株数 = 許せる損失 ÷ 損切りでの 1 株あたりの損。'), life: tr('t.risk-20000-buy-at-2500-stop.369962', 'Risk 20000, buy at 2500, stop at 2400: 20000 / 100 = 200 shares.', '損失 2 万円まで、2500 円で買い 2400 円で損切り：20000 / 100 = 200 株。'), f: 'n = R / (entry − stop)', ex: ['20000 / (2500 - 2400)', '(2800 - 2500) / (2500 - 2400)'], err: tr('t.forgetting-that-a-gap-down.149bee', 'Forgetting that a gap down can pass the stop: the loss can be larger.', '窓を開けて下がると損切りを飛び越えることがある：損は大きくなりうる。'), rel: ['margin', 'pnl'], tool: 'possize' },
-    { id: 'yield', lv: 'work', t: tr('t.yield-per-pbr-and-growth.fc2254', 'Yield, PER, PBR and growth', '利回り・PER・PBR・成長率'), one: tr('t.ratios-that-compare-a-price.3281f6', 'Ratios that compare a price with what it earns or owns; growth over years is a geometric mean.', '株価を利益や資産と比べる比。何年もの成長率は相乗平均で出します。'), life: tr('t.a-price-of-2000-with-a.0ef1bf', 'A price of 2000 with a dividend of 60: 3% yield; 100 to 150 in 5 years: about 8.4% a year.', '株価 2000 円で配当 60 円：利回り 3%。5 年で 100 → 150 は年約 8.4%。'), f: 'yield = D / P,   PER = P / EPS,   CAGR = (end / start)^(1/n) − 1', ex: ['60 / 2000 to %', '(150 / 100)^(1/5) - 1', '2000 / 125'], err: tr('t.averaging-yearly-growth.9629ec', 'Averaging annual growth rates plainly: +50% then −50% is −25%, not 0.', '年ごとの成長率をそのまま平均する：+50% のあと −50% は 0 ではなく −25%。'), rel: ['savings', 'pnl', 'prod'], tool: 'yield' },
+    { id: 'yield', lv: 'work', t: tr('t.yield-per-pbr-and-growth.fc2254', 'Yield, PER, PBR and growth', '利回り・PER・PBR・成長率'), one: tr('t.ratios-that-compare-a-price.3281f6', 'Ratios that compare a price with what it earns or owns; growth over years is a geometric mean.', '株価を利益や資産と比べる比。何年もの成長率は相乗平均で出します。'), life: tr('t.a-price-of-2000-with-a.0ef1bf', 'A price of 2000 with a dividend of 60: 3% yield; 100 to 150 in 5 years: about 8.4% a year.', '株価 2000 円で配当 60 円：利回り 3%。5 年で 100 → 150 は年約 8.4%。'), f: 'yield = D / P,   PER = P / EPS,   CAGR = (end / start)^(1/n) − 1', ex: ['60 / 2000 to %', '(150 / 100)^(1/5) - 1', '2000 / 125'], err: tr('t.averaging-yearly-growth.9629ec', 'Taking the plain average of annual growth rates: +50% then −50% is −25%, not 0.', '年ごとの成長率をそのまま平均する：+50% のあと −50% は 0 ではなく −25%。'), rel: ['savings', 'pnl', 'prod'], tool: 'yield' },
     { id: 'carry', lv: 'work', t: tr('t.interest-by-the-day.970884', 'Interest by the day', '日割りの金利'), one: tr('t.amount-yearly-rate-days-365.e3a019', 'Amount × annual rate × days / 365.', '金額 × 年率 × 日数 / 365。'), life: tr('t.3-million-on-margin-at-2-8.237c63', '3 million on margin at 2.8% for 45 days: 3000000 × 0.028 × 45 / 365 ≈ 10356.', '300 万円の信用買い、年 2.8% で 45 日：3000000 × 0.028 × 45 / 365 ≈ 10356 円。'), f: 'A × r × d / 365', ex: ['3000000 × 0.028 × 45 / 365'], err: tr('t.counting-the-days-wrong.c0c0cb', 'Counting the days wrong: brokers often count both the start and the settlement day.', '日数の数え間違い：証券会社は受渡日を含めて数えることが多い。'), rel: ['margin', 'date', 'percent'], tool: 'carry' },
     { id: 'fxstock', lv: 'work', t: tr('t.foreign-stocks-and-exchange.a982e8', 'Foreign stocks and exchange rates', '外国株と為替'), one: tr('t.your-return-combines-the.fa1384', 'Your return combines the stock and the currency: (1 + a)(1 + b) − 1.', 'リターンは株と為替のかけ算：(1 + a)(1 + b) − 1。'), life: tr('t.the-stock-10-and-the-dollar.53d058', 'The stock +10% and the dollar −5% against your money: 1.1 × 0.95 − 1 = +4.5%.', '株が +10%、ドルが −5%：1.1 × 0.95 − 1 = +4.5%。'), f: 'value = price × shares × rate', ex: ['1.1 × 0.95 - 1', '185.5 × 20 × 150'], err: tr('t.adding-the-two-changes-10-5.6c9767', 'Adding the two changes (10% − 5% = 5%) instead of multiplying them.', '2 つの変化を足す（10% − 5% = 5%）：かけ算で重ねます。'), rel: ['prod', 'units', 'pnl'], tool: 'fxstock' },
     { id: 'tanks', lv: 'work', t: tr('t.liquid-in-a-tank.19b962', 'Liquid in a tank', '容器の液量'), one: tr('t.in-a-lying-cylinder-the.efb149', 'In a lying cylinder the liquid’s cross-section is a segment of a circle; times the length gives the volume.', '横置きの円柱では液の断面は弓形。長さをかけると体積です。'), life: tr('t.a-tank-1-m-wide-and-2-m-long.033571', 'A tank 1 m wide and 2 m long, filled 0.25 m high, holds about 0.31 m³ (307 L).', '直径 1 m、長さ 2 m のタンクに高さ 0.25 m：約 0.31 m³（307 L）。'), f: 'V = L (r² acos((r − h)/r) − (r − h)√(2rh − h²))', ex: ['pi × 0.5^2 × 2', 'pi × 0.5^2 × 2 / 2'], err: tr('t.taking-the-level-as-a-share.a03283', 'Taking the level as a share of the volume: half the height is half full only in the middle.', '液面の高さの割合を体積の割合とする：高さ半分で半分になるのは真ん中だけ。'), rel: ['solids', 'int', 'sections'], tool: 'tanks' },
@@ -36023,6 +36028,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!q && lv === 'sym') { symDictInto(list, count); return; } // ((2.2.0, D-054 S3) the dictionary of symbols
         if (!q && lv === 'it') { list.textContent = ''; count.textContent = trf('t.fields.7d2ecf', '{0} fields', '{0} 分野', itIndexInto(list, '')); return; }
         const cards = LEARN_CARDS().concat(APP_CARDS()).filter((c) => (q ? toolNorm([c.id, c.t, c.one, c.life || '', c.f || '', c.where || ''].join(' ')).indexOf(q) >= 0 : c.lv === lv));
+        if (q) { const at = (c) => { const t = toolNorm(c.t); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3; }; cards.sort((x, y) => at(x) - at(y)); } // (the card called so first)
         count.textContent = trf('t.cards.4b2e60', '{0} cards', '{0} 枚', cards.length);
         list.textContent = '';
         for (const c of cards) {
@@ -36858,7 +36864,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               if (v <= hi) marks.append(el('span', { style: 'left:' + ((v - lo) / (hi - lo) * 100).toFixed(2) + '%', text: name }));
             }
             const reset = el('button', { class: 'btn ts-reset', type: 'button', text: tr('t.back-to-normal.c7aa44', 'Back to normal', '標準に戻す') });
-            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + '%'; input.setAttribute('aria-valuetext', n + '%'); reset.hidden = n === 100; };
+            const show = () => { const f = textFactor(S[key], S[ck]), n = Math.round(f * 100); input.value = String(n); val.textContent = n + QC.PCT; input.setAttribute('aria-valuetext', n + QC.PCT); reset.hidden = n === 100; };
             input.addEventListener('input', () => { setTextFactor(w, Number(input.value) / 100); applyTextSize(); show(); });
             input.addEventListener('change', () => { settingsChanged(); show(); });
             reset.addEventListener('click', (e) => { e.preventDefault(); setTextFactor(w, 1); settingsChanged(); show(); });
@@ -37036,7 +37042,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const BAR_STEPS = ['modesmall', 'snug', 'modeicon', 'tight', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
-    if (!bar || QC.start.on) return;
+    if (!bar || QC.start.building) return;
     bar.classList.remove(...BAR_STEPS);
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }
@@ -37514,7 +37520,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (PRO.pro) {
       card.append(el('div', { class: 'pro-title', text: tr('t.qcalc-pro-is-unlocked.47141c', '✓ QCalc Pro is unlocked', '✓ QCalc Pro が使えます') }),
         el('div', { class: 'muted', text: PRO.legacy
-          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you, because you were using QCalc before QCalc Pro existed. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
+          ? tr('t.it-is-free-for-you-because.0d49fc', 'It is free for you because you were using QCalc before QCalc Pro existed. Thank you!', 'QCalc Pro が始まる前から QCalc を使っていただいているので、無料で使えます。ありがとうございます！')
           : PRO.billing === 'debug' ? tr('t.unlocked-in-this-test-build.a0e07c', 'Unlocked in this test build.', 'このテスト版では最初から使えます。')
             : tr('t.thank-you-for-your-purchase.9e6674', 'Thank you for your purchase!', 'ご購入ありがとうございます！') }),
         tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use-the-pro-features.eda99e', 'How to use the Pro features ›', 'Pro の機能の使い方 ›') }, () => openManual('pro-features')));
@@ -38189,9 +38195,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     'kachel', 'startbildschirm', 'schnelleinstellungen', 'icono', 'pantalla de inicio', 'ajustes rápidos', 'tuile', 'écran d’accueil', 'réglages rapides',
     '위젯', '타일', '홈 화면', '빠른 설정', '小工具', '圖塊', '主畫面', '快速設定'];
   function quickMatches(q) {
-    const w = String(q || '').trim().toLowerCase().replace(/'/g, '’');
+    const w = toolNorm(q).replace(/'/g, '’');
     if (!quickApi() || w.length < 2) return false;
-    return QUICK_WORDS.some((x) => x.indexOf(w) === 0 || w.indexOf(x) >= 0) || tr('t.open-qcalc-quickly.306bf0', 'Open QCalc quickly', 'QCalc をすぐ開く').toLowerCase().indexOf(w) >= 0;
+    return QUICK_WORDS.map(toolNorm).some((x) => x.indexOf(w) === 0 || w.indexOf(x) >= 0) || toolNorm(tr('t.open-qcalc-quickly.306bf0', 'Open QCalc quickly', 'QCalc をすぐ開く')).replace(/'/g, '’').indexOf(w) >= 0;
   }
   // the app opens a place: whatever is open is closed first (a sheet, the menu, panels, a form)
   window.qalcOpen = function (what) {
@@ -39238,45 +39244,64 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app
   // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
-  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, done: boolean }} */
+  /** @type {null | { ready: () => Promise<void>, there: Promise<void>, words: Promise<boolean>, done: boolean }} */
   const LATER = null;
   function laterScript(file, names) {
     let p = null, tell = () => { };
-    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }) }; // (ready: read now; there: when it has been read)
+    const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = document.createElement('script');
-      s.src = f;
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-words.js: in index.html already, on its way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
-      document.head.append(s);
+      if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
-    const words = script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3);
+    L.words = QalcCore.localwords ? Promise.resolve(true) : script('qalc-words.js', () => { useWords(); Bridge.fresh.defsChanged(); }, 3); // (there already: useWords was called before start())
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
-      await words;
-      L.done = there;
-      if (!there) { p = null; return new Promise(() => { }); } // (asked again by the next one who needs it)
-      startupMark('all'); tell();
+      await L.words;
+      if (!there) { p = null; return; } // (asked again by the next one who needs it; = and the first screen go on without it)
+      L.done = there; QC.start.mark('all'); tell();
     };
     return L;
   }
-  // (until then the keys work, and a tap on anything else is kept and done as soon as it can be)
+  // (until then what types digits and signs works; a tap on anything else is kept, with all that is tapped after it, and done in its order as soon as it can be. = waits by itself: commit)
   function holdTaps() {
-    const held = (e) => { const t = /** @type {Element} */ (e.target); return !LATER.done && !!t.closest && !t.closest('.key, #expr'); };
-    const down = (e) => { if (held(e)) e.stopImmediatePropagation(); };
-    const click = (e) => { if (!held(e)) return; e.stopImmediatePropagation(); e.preventDefault(); const t = /** @type {HTMLElement} */ (e.target); LATER.there.then(() => { if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }); };
-    for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.addEventListener(k, down, true);
+    const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], kept = [];
+    const free = (t) => { const k = t.closest && t.closest('.key'); return !kept.length && (!t.closest || (k ? /^[\d.,+\-−×÷*/^()=⌫]$/.test(k.textContent.trim()) : !!t.closest('#expr'))); };
+    const down = (e) => { if (!free(e.target)) e.stopImmediatePropagation(); };
+    const click = (e) => { if (free(e.target)) return; e.stopImmediatePropagation(); e.preventDefault(); kept.push(e.target); };
+    for (const k of EVENTS) window.addEventListener(k, down, true);
     window.addEventListener('click', click, true);
-    LATER.there.then(() => { for (const k of ['pointerdown', 'touchstart', 'mousedown']) window.removeEventListener(k, down, true); window.removeEventListener('click', click, true); });
+    LATER.there.then(() => {
+      for (const k of EVENTS) window.removeEventListener(k, down, true);
+      window.removeEventListener('click', click, true);
+      for (const t of kept) if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      if (!kept.length && engineReady && exprEl.value.trim()) exprChanged(); // (what was typed meanwhile is worked out once more, with all of the page)
+    });
   }
+  // ((2.3.2, item 46) KaTeX, 640 KB, is read after the first screen is there: until then a formula stands as text (QMath.render says no), and those that did are drawn then)
+  function readKatex() {
+    if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
+    const s = document.createElement('script');
+    s.src = 'katex/katex.min.js';
+    s.onload = () => {
+      if (!QMath.missed()) return;
+      const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
+      if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
+      if (exprEl.value.trim()) exprChanged();
+    };
+    s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
+    document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
+  }
+  // (what the first screen and an expression do without)
+  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
-    if (LATER) LATER.ready(); // (read beside the page while the first screen is made here; run after it)
-    QC.start.on = true;
+    QC.start.building = true;
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);
@@ -39285,7 +39310,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('rpn', rpnPaint); // ((1.22.0, 7) the stack of RPN, when it is on)
     step('chips', updateChips);
     step('clip', () => window.qalcClip());
-    QC.start.on = false; // (all is there but the history: measured from here on)
+    QC.start.building = false; // (all is there but the history: measured from here on)
     step('history', () => renderHistory(true));
     step('bar', fitBar);
     step('draft', () => {
@@ -39297,38 +39322,20 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     step('field', () => { autosize(); focusExpr(); });
     startEngine().catch((e) => { try { console.error('start: engine', e); } catch (e2) { } });
-    step('mark', () => startupMark('ui'));
+    step('mark', () => QC.start.mark('ui'));
+    setTimeout(afterStart, 2000); // (however long the engine takes)
     step('news', showNews);
     step('quick', syncQuick);
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
     try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
   }
-  // The times of the start (1.12.0), from the start of the page: the keypad and the newest history
-  // shown (ui), the engine ready (engine) and the first result. The app writes them to its log
-  // (adb logcat -s QCalc), and reports the first one to the system as "fully drawn" (pageReady), so
-  // that `am start -W` and the system's own log show the whole start.
-  const startup = {};
-  function startupMark(k) {
-    if (k in startup) return;
-    startup[k] = Math.round(window.performance && performance.now ? performance.now() : 0);
-    if (k === 'ui') { try { if (window.QalcNative && QalcNative.pageReady) QalcNative.pageReady(); } catch (e) { } }
-    if (k === 'engine' || k === 'first') {
-      try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
-    }
-  }
-  // the steps of this start for About, in ms from the start of the app (of its process when it was started for it, else of its window): { app, web, page, ui, engine, first }
-  QC.start.times = () => {
-    let a = null;
-    try { a = window.QalcNative && QalcNative.startTimes ? JSON.parse(QalcNative.startTimes()) : null; } catch (e) { a = null; }
-    const before = a && a.process > 0 ? a.process : 0, own = a ? a.now - performance.now() : 0, at = (k) => (k in startup ? Math.round(before + own + startup[k]) : 0);
-    return { app: before, web: a ? before + a.web : 0, page: a ? before + a.page : 0, ui: at('ui'), engine: at('engine') };
-  };
   async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const asked = QC.start.engine || Bridge.send('init');
     QC.start.engine = null; // (tapped to try again: asked anew)
     const r = await asked;
-    if (LATER) await LATER.ready();
+    if (LATER) await LATER.words; // (an expression needs nothing of app-2.js: core/tools/split-start.mjs FIRST, tests/ui/test-startsplit232.js)
+    setTimeout(afterStart, 0);
     previewEl.textContent = '';
     engineError = r.ok ? '' : String(localMessage(r.error) || r.error || ''); // ((2.1.0) for the list "Technologies in use")
     if (!r.ok) {
@@ -39360,7 +39367,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     step('rates', autoUpdateRates);
     const sub = $('#drawer-sub');
     if (sub) sub.textContent = tr('t.calculation-engine.0d3838', 'Calculation engine ', '計算エンジン ') + engineName;
-    step('mark', () => startupMark('engine'));
+    step('mark', () => QC.start.mark('engine'));
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
     else if (exprEl.value.trim()) step('preview', exprChanged);
     if (CF.id) step('form', formChanged);
@@ -39372,6 +39379,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const open = window.qalcOpen;
     window.qalcOpen = (what) => { if (LATER.done) open(what); else LATER.there.then(() => open(what)); };
     holdTaps();
+    QC.start.rest = () => (LATER.done ? null : LATER.ready());
     if (store.get('qalc.keymode', '') === 'conv') LATER.ready().then(boot); else boot();
   }
   if (LATER) bootInTwo(); else

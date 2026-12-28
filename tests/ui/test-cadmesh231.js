@@ -6,8 +6,9 @@
 //   CM04 controls: a box of six faces of four corners, a hexagon bar, the same in triangles
 //   CM05 what the page shows for the L beam: its surface area and its volume
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadmesh231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('CM');
 // a prism over the polygon B (counterclockwise), h high: [corners, faces]
 const prism = (B, h, turn) => { const n = B.length, r = (l) => l.slice(turn || 0).concat(l.slice(0, turn || 0)); return [B.map((p) => [...p, 0]).concat(B.map((p) => [...p, h])), [r(B.map((_, i) => i).reverse()), r(B.map((_, i) => n + i))].concat(B.map((_, i) => [i, (i + 1) % n, n + (i + 1) % n, n + i]))]; };

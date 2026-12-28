@@ -6,9 +6,10 @@
 //   PE05  2^60 of 実数型 has 10 digits, and a small negative number both its signs
 //   PE--  no page errors
 // The values: tests/it-review/shown/pert.py (random projects by exact fractions). Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-pert232.js   (tests/server/dev_server.py)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
 (async () => {
-  const browser = await chromium.launch(), C = counter(), check = C.check, H = await open(browser, process.env.BASE || 'http://127.0.0.1:8787/', C, { lang: 'en', pro: true }), page = H.page;
+  const browser = await chromium.launch(), C = counter(), check = C.check, H = await open(browser, ARGS.base(8787), C, { lang: 'en', pro: true }), page = H.page;
   await page.evaluate(() => window.QalcLearn.it('pert')); await sleep(1200);
   const pert = async (text, start = '2026-12-07') => { await page.evaluate(([text, start]) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), f = [p.querySelector('textarea'), ...Array.from(p.querySelectorAll('input'))]; f[0].value = text; f[1].value = start; for (const x of f.slice(0, 2)) x.dispatchEvent(new Event('input', { bubbles: true })); }, [text, start]); await sleep(700);
     return page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), rows = {}; for (const r of p.querySelectorAll('.it-ptbl tbody tr')) { const c = Array.from(r.cells, (x) => x.textContent); rows[c[0]] = c.slice(1).concat(r.classList.contains('it-crit') ? 'critical' : ''); } return { ans: (p.querySelector('.it-ans') || {}).textContent || '', rows }; }); };

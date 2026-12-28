@@ -3,8 +3,9 @@
 //   FL03 HF-1 Huffman: a message with a space (an example of the tool was refused: “ ” has no code)
 //   FL02 the same with the decimal comma: "2 1,5" is a weight of 2 and a value of 1.5
 // Run: node tests/ui/test-toolfields221.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('FL');
+const BASE = ARGS.base(8877), C = counter('FL');
 (async () => {
   const browser = await chromium.launch();
   try {

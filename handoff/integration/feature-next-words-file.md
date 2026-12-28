@@ -28,3 +28,25 @@
 ## 合流する人へ
 - qalc-core.js と qalc-words.js は作って出す物。ぶつかったら中身は直さず、`npm run build:core`。
 - コアの新しい部品が spoken・localwords・voice を使うと、組み立てが止まる。その時は、使う側も WAITS に足すか、使う物をコアの部品に移す。
+
+## 2026-12-28 04:10　式を読む段で見つかった 3 つの失敗（QCalc実装6）
+
+3 つとも元の next-46（325bb772）で同じに出る。2.3.1（fd2531b73）では manual-answers は合格。
+
+| 失敗した段 | 原因 | 直し | 確かめ |
+|---|---|---|---|
+| own-angles.cjs（cover.cjs も測れない） | page-vm.cjs は「boot();」の行を試験の文に差し替える。46 番でその行が else の下に入り、let で始まる文が置けず、1 つも試さずに止まった | 差し替える文を { } で囲む | own-angles 66 件 0 違い、sliders-drawn・names-put 合格 |
+| accepted.cjs（6 件） | 40 番で「d/dx alone is not a value」の後の文が変わり、accepted.tsv が前の文のまま | 6 行を今の文にした（答えは変わらない） | 12,527 件 0 違い |
+| manual-answers.cjs（1 件） | 40 番で韓国語の説明書の入力例 `1/3 "≈ 0.333"` の引用符が ‘ ’ に変わった。**その通りに打つとアプリは計算を断る** | まっすぐな引用符に戻し、説明書を作り直した（韓国語の 2 ファイルだけ変わる）。ほかの 9 言語の入力例には同じ物はない | 290 の答え 0 違い |
+
+- どこで防げたか：40 番と 46 番の後に、式を読む段（tests/reading の複数行の段）を流していなかった。1 行の段だけを流すと、この 3 つは見えない。
+- **直していない（エンジンの判断がいる）：** given-letters.cjs は 300 件中 2 件違う（2.3.1 も同じ、2.3.0 は 0 件）。`(½VI^2) where V = 5 W and I=2 km/h` は 0.7716… W·m²/s²、値を入れた式は 0.7716… J·W/kg。**値は同じで、単位の形だけが違う。** この試験は check.yml に段がなく、どこでも合否を見ていなかった。
+- cover.cjs（025721b35 と同じ中身で測った）：tree.ts 92.5 %（下限 92.1 %）、write.ts 81.4 %（下限 78 %）。
+
+## 2026-12-28 04:55　fix/more-7l-231（8bd84428）を合わせた（QCalc実装6）
+
+- 手で直した所：0090 の givenExpr（言い回しは phrases、声の点検は voice.ofVoice）、globals.d.ts、ui-walk.sh（両方の試験を残した）。phrases.ts の UNREAD は tree.ts から取る。phrases は qalc-words.js の側（WAITS に足した）。
+- 大きさ：core 510,451 バイト（上限 550,000 はそのまま）、qalc-words.js 48,952 バイト。
+- **決めた事：** qalc-words.js の目安を 45,000 → 52,000 にした。理由：この目安は私がこの枝で決めた物で、頼まれた言い回し（PH-1）で 8,857 バイト増えた。最初の画面の後に読む。別の案：言い回しをもう 1 つのファイルに分ける。
+- 試験：npm test 719、accepted 0 違い、money-ways 0、words-lang 217,528 で 0、manual-answers 0、own-angles 0。画面 phrases232 3、wordsfile232 6、rateunit232 6、startsplit232 32、stray231 4、scales231 34、article231 74、wordslang231 9。
+- 流していない：全体試験、20 万桁の回帰、APK・AAB、実機。

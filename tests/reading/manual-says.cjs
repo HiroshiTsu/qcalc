@@ -43,6 +43,9 @@ const NOT_ONE = [
   [/^\p{L}+$/u, 'a word'], [/#\d/, 'a line of the history or of a note'], [/^ans$/, 'the last answer'],
   [/^\S+ :?= |^F = |^r = |^x = cos|^\(.*cos\(t\)/, 'a definition, a formula, a line of a graph'], [/(?:JPY|EUR|USD|IDR|BRL|KRW|TWD)|^\p{L}{2,} × 12$/u, 'money, at the rate of the day, or a name of a note'],
   [/[∪∩∈ΔΣ∨∧⊢]|p → q|\{x/u, 'for the tools of sets and logic'], [/q0|q1|^state a b$|^A (?:-|→|1\/0)|\[\[:alpha|\\d\{|2001:db8/, 'for the tools of IT'], [/^\\frac/, 'LaTeX'], [/ = 12$/, 'a line of the history: expression and answer'],
+  // ((2.3.2) typed into a tool, not into the calculator; each is worked out by the test of its tool: tests/ui/test-pert232.js, tests/ui/test-traceipa232.js and tests/refactor/trace-221.cjs)
+  [/^(?:build|実装|Bau|obra|travaux|lavori|bangun|구현|實作) 3\/5\/10$/, 'a task and its three times, for the tool of the schedule (PERT)'],
+  [/^(?:7 ÷ 2 の商|n が 2 以下|\{5個の 0\}|x の値 を出力する|\/\* 実数として計算する \*\/)$/, 'the pseudo-language of the published questions of IPA, for the tool that traces it'],
   [/^\p{L}+[₀-₉]+$/u, 'a name of one’s own with small digits, without a value: refused alone, as it says (NG-371)'], [/^(?:v₀ × 3|2x₁)$/, 'with a name given in the example before it (SAYS)'],
   [/^(?:k \+ 1|‖v‖|a x|a\*x|ax|w := 3 k)$/, 'with a name that has no value here'], [/^laplace\(/, 'worked out by Giac'], [/O\(x⁶\)/, 'an answer'], [/^(?:ζ\(s\)|ψ\(x\)|β\(a, b\)|Γ\(x\)|totient\(n\)|heaviside\(x\)|dirac\(x\))$/, 'the names of functions'], [/^1\.5$/, 'typed with the decimal comma'], [/"≈ 0\.333"$/, 'with a note (NG-712: a point in the note makes the answer a rounded one)']
 ];

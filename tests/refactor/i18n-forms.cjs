@@ -2,6 +2,7 @@
 //   1 French, Italian: ’ between letters, not ' (l’intervalle)   2 French: a space before : ; ? !   3 the same word twice (de de)   4 two spaces, a space before , or .
 //   5 Spanish: ¿ with ? and ¡ with !
 //   7 (feature/next-8) one word for one thing: 子網路 (not 子網) in zh-TW, dígito in pt-BR (algarismo only in the terms algarismo romano and algarismos significativos)
+//   8 (2.3.2, fix/words-232) quando tocca (it), 歷史紀錄 for the verb 記錄, 你, 極式 / 극형식 of a curve, une espace, a sentence after a colon (de); the manuals too
 //   (the signs of a formula, · × ÷, against the English: formula-signs.cjs)
 //   6 (D-195) the English of the page and of its manual is American: center, meter, color, aluminum (what is typed, metre and litre, is read as before: core/src/spellings.ts, not looked at)
 // What is right though a rule says no is in FINE, each with its reason. Usage: node tests/refactor/i18n-forms.cjs [TREE]
@@ -26,7 +27,14 @@ const RULES = [
   ['? without ¿', ['es'], (s) => /[a-záéíóúñ)»]\?(?:\s|$)/.test(s) && !s.includes('¿')],
   ['! without ¡', ['es'], (s) => /[a-záéíóúñ)»]!(?:\s|$)/.test(s) && !s.includes('¡')],
   ['子網 for 子網路', ['zh-TW'], /子網(?!路)/],
-  ['algarismo for dígito', ['pt-BR'], /algarismos?(?! ?(?:romano|significativo))(?!s)|\balg\./i]
+  ['algarismo for dígito', ['pt-BR'], /algarismos?(?! ?(?:romano|significativo))(?!s)|\balg\./i],
+  // (2.3.2, fix/words-232) looked at in the manuals too
+  ['tocca after quando, appena, se … (the command; here tocchi)', ['it'], /\b(?:quando|appena|se|finché|che lo) tocca\b/, 1],
+  ['歷史紀錄 for the verb 記錄', ['zh-TW'], /(?:設定|自動|會|被|並|計算)歷史紀錄/, 1],
+  ['你 for 您', ['zh-TW'], /你/, 1],
+  ['極式, 극형식 (the form of a complex number) for a curve', ['zh-TW', 'ko'], /極式[^"]*曲線|曲線[^"]*極式|극형식[^"]*곡선|곡선[^"]*극형식/, 1],
+  ['une espace', ['fr'], /\bune espace\b/i, 1],
+  ['a whole sentence after a colon begins with a capital', ['de'], /[a-zäöüß)}]: (?:es gibt|(?:es|sie|er|das) ist|gib|tippe|wähle|prüfe|zeichne|schreibe|drücke) /, 1]
 ];
 // the texts between quotes of a file, the comments left out
 function texts(src) {
@@ -54,6 +62,9 @@ function look(lang, t) {
 for (const f of fs.readdirSync(dir).filter((x) => /^i18n-.*\.js$/.test(x))) {
   const lang = f.replace(/^i18n-|(-tools)?\.js$/g, '');
   for (const [line, t] of texts(fs.readFileSync(path.join(dir, f), 'utf8'))) { n++; for (const w of look(lang, t)) bad.push(f + ':' + line + '  ' + w + '  ' + JSON.stringify(t).slice(0, 150)); }
+}
+for (const lang of ['de', 'fr', 'it', 'ko', 'zh-TW']) for (const [i, t] of fs.readFileSync(path.join(root, 'manual/src', lang + '.txt'), 'utf8').split('\n').entries()) {
+  for (const [name, langs, rule, both] of RULES) if (both && langs.includes(lang) && rule.test(t)) bad.push(lang + '.txt:' + (i + 1) + '  ' + name + '  ' + JSON.stringify(t).slice(0, 150));
 }
 // 6: the English is after its ID in the parts of the page and the tools (all the pieces joined with +), and in manual/src/en.txt
 const BRITISH = /\w*(?:colour|centre|metre|litre|fibre|aluminium|\bgrey|behaviour|neighbour|favour|honour|labour|flavour|travell(?:ed|ing)|labell|modell(?:ed|ing)|catalogue|analogue|cheque|tyre|licence|defence|practis|artefact|whilst|learnt|spelt|towards|backwards|forwards|afterwards|judgement|storey)\w*|\b(?:maths|petrol|programme)\b|\b(?!(?:\w*(?:wise|promis\w*|premis\w*|precise|exercis\w*|surpris\w*|enterprises?|advertis\w*|supervis\w*|revis\w*|advis\w*|devis\w*|ris(?:e|es|ing)|rais\w*|nois\w*|prais\w*|disguis\w*))\b)\w{4,}(?:is|ys)(?:e|ed|es|ing|ation)\b/i;

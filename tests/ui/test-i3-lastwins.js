@@ -13,8 +13,9 @@
 // Before the fixes: 2fffed86 fails I3-01 and I3-02 (CW-2); 780b83fe fails I3-03 (WW-1, left for the next version).
 // Not here yet (未実施): the edit of a history line confirmed (A9), the line of an IT tool confirmed (CW-3), the measure tool.
 // Run: (the test server with DEV_QEMU=$PWD/tests/server/slow_engine.py) BASE=http://127.0.0.1:8816/ node tests/ui/test-i3-lastwins.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8816/';
+const BASE = ARGS.base(8816);
 const C = counter('I3');
 const type = (H, t) => H.page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, t);
 const key = (H, label) => H.page.evaluate((l) => { const k = Array.from(document.querySelectorAll('#grid .key, #memrow .key, #memrow button')).find((b) => b.textContent.trim() === l); if (!k) return false; k.click(); return true; }, label);

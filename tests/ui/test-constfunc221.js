@@ -2,8 +2,9 @@
 //   CF01 100 + 10% and n^2: "Enter a function of x", nothing saved, what was typed stays     CF02 x^2 + y is saved; its expression changed to 5 is refused and it stays
 //   CF--  no page errors
 // Usage: node tests/ui/test-constfunc221.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 900))); }
 (async () => {

@@ -17,8 +17,9 @@
 //   SM10 a phone with Pro whose settings already have the mark on (a test build of 1.22): kept on
 //   SM--  no page errors
 // Usage: node test-sharemark122.js <url> [ja|en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787), LANG = ARGS.lang('ja');
 const J = LANG === 'ja';
 const T = (en, ja) => (J ? ja : en);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

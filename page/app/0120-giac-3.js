@@ -1024,7 +1024,7 @@
       for (const h of pinned) sec.append(historyItem(h));
       histEl.append(sec);
     }
-    const first = Math.max(0, history.length - HIST_CHUNK);
+    const first = Math.max(0, history.length - QC.start.lines(HIST_CHUNK)); // ((2.3.2, item 46) at the start those that can be seen, the rest when the page has nothing else to do)
     const frag = document.createDocumentFragment();
     for (let i = first; i < history.length; i++) if (!history[i].star) frag.append(historyItem(history[i]));
     histEl.append(frag);
@@ -1356,7 +1356,7 @@
     const set = (n, show) => {
       const f = Math.max(lo, Math.min(hi, n)) / 100;
       if (!show) for (const h of list) { if (Math.abs(f - 1) < 0.005) delete h.fs; else h.fs = f; lineFsApply(h); }
-      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + '%'; range.setAttribute('aria-valuetext', Math.round(f * 100) + '%');
+      range.value = String(Math.round(f * 100)); val.textContent = Math.round(f * 100) + QC.PCT; range.setAttribute('aria-valuetext', Math.round(f * 100) + QC.PCT);
       back.hidden = list.every((h) => !h.fs || Math.abs(h.fs - 1) < 0.005);
       if (histEdit && list.indexOf(histEdit.h) >= 0) syncLiveRow();
     };

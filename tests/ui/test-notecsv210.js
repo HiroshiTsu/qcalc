@@ -11,9 +11,10 @@
 //   NC06 R3-11 a line put in above line 1 of "# receipt #123", "// order #12", 5, #3 + 1: the notes as they were, #4 + 1 (they were #124, #13)
 //   NC--  no page errors
 // Usage: node tests/ui/test-notecsv210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 // ((2.2.1, stage 3: the owner 12-21 18:30) the notes are kept with their number format, { kept: 1, nf, t }: read inside it
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

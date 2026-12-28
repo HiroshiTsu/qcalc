@@ -7,11 +7,12 @@
 //   MW05  German, decimal comma: the same
 //   MW--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-memwidth232.js   (tests/server/dev_server.py)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 (async () => {
   const browser = await chromium.launch(), C = counter('MW');
   for (const comma of [false, true]) {
-    const H = await open(browser, process.env.BASE || 'http://127.0.0.1:8787/', C, { lang: comma ? 'de' : 'en', store: { settings: { natural: false, auto_rates: false, numfmt: comma ? 'comma' : 'dot', memkeys: true } } }), p = H.page, f = (t) => (comma ? t.replace(/,/g, ';').replace(/\./g, ',') : t);
+    const H = await open(browser, ARGS.base(8787), C, { lang: comma ? 'de' : 'en', store: { settings: { natural: false, auto_rates: false, numfmt: comma ? 'comma' : 'dot', memkeys: true } } }), p = H.page, f = (t) => (comma ? t.replace(/,/g, ';').replace(/\./g, ',') : t);
     const set = (v) => p.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v), field = () => p.evaluate(() => document.getElementById('expr').value), mem = () => p.evaluate(() => (document.getElementById('mem-val') || {}).textContent || '');
     const key = (s) => p.evaluate((s) => { const b = Array.from(document.querySelectorAll('#memrow .key')).find((k) => k.textContent.trim() === s); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, button: 0, isPrimary: true })); b.click(); return true; }, s);
     const recall = async (e) => { await key('MC'); await sleep(200); const was = await mem(); await set(f(e)); await sleep(300); await key('M+'); for (let i = 0; i < 60 && (await mem()) === was; i++) await sleep(200); await sleep(200); const m = await mem(); await set(''); await key('MR'); await sleep(400); return [m, await field()]; };

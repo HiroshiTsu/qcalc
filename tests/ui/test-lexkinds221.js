@@ -11,8 +11,9 @@
 // and the engine's answer kept with the line: the command "uses"). Before T2b (no lineUses) the core's reading alone: the 21 rows of a word
 // the engine reads as the known names in it (zqπ, ansα, Ａzq …) fail.
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lexkinds221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LK');
 
 // the kinds of characters (appendix C, T2): one of each, by its name

@@ -5,8 +5,9 @@
 //        (?pro=all): 12 addresses aggregated, 12 times converted
 //   PG02 the gate set to 'free' on the test page, no Pro: 12 lines worked out; no page errors
 // Usage: node test-pracgate200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const nets = (n) => Array.from({ length: n }, (_, i) => '10.0.' + i + '.0/24').join('\n');
 const times = (n) => Array.from({ length: n }, (_, i) => String(1700000000 + i * 3600)).join('\n');

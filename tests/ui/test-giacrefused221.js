@@ -10,6 +10,8 @@
 //   GR03 a reply of Giac "refused" (the page's request for laplace(t, t, s) answered so): the message with the function's name, no line
 //   GR04 (a control) laplace(t, t, s) + 1: Giac's answer as before (1 / 's'² + 1)
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-giacrefused221.js
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('the server with Giac, GIAC_BASE');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const C = counter('GR');
 

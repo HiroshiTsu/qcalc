@@ -2,15 +2,16 @@
 //   IF01 (18) ^ and $ of one branch only, as JavaScript: ^(?:ab|a)a{1,2}\w|c in adcdca → c twice; .[ab]|$ in cdbbab → 1–3, 3–5, the end;
 //        ^|(?:ab|a) in dad → the start and the a; 600 random expressions with ^ $ in branches: the same matches as String.matchAll
 //   IF02 (19) M(0,3,5,6) is the maxterms (= Σm(1,2,4,7)); πM(0,3,5,6) too; m(0,3,5,6) the minterms
-//   IF03 (20) the OC curve with n = 10000, c = 1000, 10 %: Pa ≈ 0.508 in the table (was 0)
+//   IF03 (20) the OC curve with n = 10000, c = 1000, 10%: Pa ≈ 0.508 in the table (was 0)
 //   IF04 (21) a↑b↑c and a↓b↓c read as (a ↑ b) ↑ c, said; a→b→c read as a → (b → c), said; (a↑b)↑c with its brackets: nothing said
 //   IF05 (22) a PDA and a Turing machine with "start q0" and "accept q2" (no colon)
 //   IF06 (23) RPN of f(x,y)+1 → x y f 1 +, of max(a,b)*c → a b max c ×, max(3, 5) * 2 = 10
 //   IF07 (24) zero-sum: the dominated moves taken away step by step; two players: the prisoner’s dilemma (equilibrium (Confess, Confess),
 //        dominant strategies, Pareto optimal cells), two equilibria with the mix p = 0.6, q = 0.4, none in pure strategies; no page errors
 // Usage: node test-itfix200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();
@@ -40,7 +41,7 @@ const C = counter(), check = C.check;
   await tool('prob'); await H.mode('oc');
   const oc = await H.set({ n: '10000', c: '1000', p: '10' });
   const ocT = await page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .it-form:not([hidden]) table tbody tr')).map((r) => r.textContent).join(' | '));
-  check('IF03', 'OC curve: n 10000, c 1000, 10 %: Pa ≈ 0.508 in the table (was 0)', /0\.508/.test(ocT) && /0\.508/.test(oc.ans), [oc.ans, ocT.slice(0, 120)]);
+  check('IF03', 'OC curve: n 10000, c 1000, 10%: Pa ≈ 0.508 in the table (was 0)', /0\.508/.test(ocT) && /0\.508/.test(oc.ans), [oc.ans, ocT.slice(0, 120)]);
   await tool('logic');
   const lg = async (ex) => { await page.evaluate((ex) => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); const i = p.querySelector('textarea, input'); i.value = ex; i.dispatchEvent(new Event('input', { bubbles: true })); }, ex); await sleep(1200); return page.evaluate(() => (Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.it-read') || {}).textContent || ''); };
   const l1 = await lg('a↑b↑c'), l2 = await lg('a↓b↓c'), l3 = await lg('a→b→c'), l4 = await lg('(a↑b)↑c'), l5 = await lg('a ∧ b ∧ c');

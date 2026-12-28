@@ -10,8 +10,9 @@
 //        before), #n = 1458 (in Japanese it was refused: "1458円", the yen not a unit of the engine; in English it was 1458)
 //   UH--  no page errors
 // Usage: node tests/ui/test-unithist210.js http://127.0.0.1:8787/   (a server with the engine)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

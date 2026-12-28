@@ -7,6 +7,8 @@
 //   GW04 degrees: a sin in f is found: no answer for radians
 //   GW05 infinities: −∞, +∞, no value; the two sides of a limit
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-giacown221.js
+const ARGS = require('../lib/testrun.cjs');
+ARGS.noBase('the server with Giac, GIAC_BASE');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const C = counter('GW'), IDS = ['GW01', 'GW02', 'GW03', 'GW04', 'GW05', 'GW06'];
 const flat = (r) => (r.result === null || r.result === undefined ? null : String(r.result).split(' ≈ ')[0].replace(/[\s'’]/g, ''));

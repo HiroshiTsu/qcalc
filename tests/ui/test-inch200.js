@@ -5,8 +5,9 @@
 //   IN04 nothing said of 5 in, 3 in + 2 in, 2.5 km to m, sin(30°), nor a conversion offered that cannot be (5 kg in cm)
 //   IN05 5 furlong in fathom: the inch, with 5 furlong to fathom to tap, in the 10 languages; no page errors
 // Usage: node test-inch200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

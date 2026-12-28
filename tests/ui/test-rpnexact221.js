@@ -4,8 +4,9 @@
 //   RX03 plain numbers stay as they were (3 ENTER 4 ×: 12), and a value of the history
 //   RX-- no page errors
 // Run: node tests/ui/test-rpnexact221.js http://127.0.0.1:PORT/ (the app's engine)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('RX');
+const BASE = ARGS.base(8877), C = counter('RX');
 (async () => {
   const browser = await chromium.launch();
   try {

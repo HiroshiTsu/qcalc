@@ -1,5 +1,6 @@
 // (2.0.0, group 6) SUPERSEDED: 1.22.0 went to no one, and the card of what is new is the card of 2.0 (NEWS_VERSION '2.0', with the main
 // things of 1.22), tested by test-news200.js. This test of the card of 1.22 only says so and passes; it is kept for its history.
+const ARGS = require('../lib/testrun.cjs');
 if (!process.env.NEWS122_FORCE) { console.log('SKIP NW01–NW09: the card of 1.22 is replaced by the card of 2.0 (test-news200.js)'); console.log('0 passed, 0 failed'); process.exit(0); }
 // QCalc 1.22.0 (the owner's request of 12-05): the card of what is new in 1.22, for those who used an earlier version (the natural
 // display on at first is for new phones only, so it is not on the card); in place of the card of 1.21 and its test (test-news121.js)
@@ -16,8 +17,8 @@ if (!process.env.NEWS122_FORCE) { console.log('SKIP NW01–NW09: the card of 1.2
 //   NW--  no page errors
 // Usage: node test-news122.js [base url] [ja|en]
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787);
+const LANG = ARGS.lang('ja');
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

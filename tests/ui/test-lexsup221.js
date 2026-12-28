@@ -5,8 +5,9 @@
 // Until the fix the page read "bq²" as a name of its own and "ans²" as no ans: only bq + 1 was offered ("Also the line below"), bq² + 1
 // stayed 10 and ans² + 0 stayed 16.
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lexsup221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LS');
 
 (async () => {

@@ -20,9 +20,10 @@
 //        Portuguese, Italian or Indonesian keeps English, which those versions showed (oldDeviceLang, Lang.legacy), saved as chosen
 //   NL--  no page errors
 // Usage: node test-lang122.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const ASSETS = process.env.DEV_ASSETS || path.join(__dirname, '../../app/assets');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;

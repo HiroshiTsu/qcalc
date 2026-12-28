@@ -17,7 +17,9 @@
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
   Bridge.asSent = (t) => { pass(t); return t; }; // (a text in the engine's own words, 1*(mph) to mph: a unit there, whatever mph is to the user)
   const treeForm = Bridge.treeForm = (e, inFunction) => {
-    const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
+    const said = { read: [], variable: [], large: false, infinite: false };
+    if (/^\d{1,15}(?:\.\d{1,15})?$/.test(e)) return written.set(e, { typed: e, ambiguous: false, percent: false, cut: '' }), pass(e), { expr: e, said, cut: '' }; // ((2.3.2, item 46) a plain number is written as it is: ans at the start did not have to wait for the first reading of all)
+    const n = QalcCore.tree.parse(e);
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
@@ -266,7 +268,7 @@
   // (x² + 2x + 5 = 0 is "false", and ln(x) + ln(x + 3) = 3 stayed as it was typed: said, with solve(…), which has the complex solutions, and Giac's)
   QC.equationNote = (expr, result) => {
     const eq = QalcCore.asks.unsolved(Bridge.typedOf(expr), result), ask = eq ? toDisplay(eq.ask) : '';
-    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べる時は：{0}', ask)
+    return !eq ? '' : eq.why === 'none' ? trf('t.no-real-solution-to-look-for.6330b3', 'No real solution. To look for complex solutions: {0}', '実数の解はありません。複素数の解を調べるときは：{0}', ask)
       : trf('t.not-solved-in-this-form-you.3446ad', 'Not solved in this form. You can try: {0}', 'この形のままでは解けませんでした。次の式で解けることがあります：{0}', ask);
   };
   // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an

@@ -67,7 +67,7 @@
     "t.what-is-new-in-2-2-user.d21376": "Yang baru di 2.2 (panduan) ›",
     "t.textbook-input-mathlive.75afa6": "Input buku pelajaran (MathLive): pecahan, pangkat, dan akar diketik dengan tombol QCalc seperti di buku pelajaran. Mati di awal: Coba menyalakannya (matikan di Setelan › Input)",
     "t.symbolic-calculations-free.3a1545": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; hasil yang tidak lolos pemeriksaannya tidak ditampilkan",
-    "t.statistics-an-example-is.fe6a73": "Statistik: contoh dicoba tanpa mengganti tabel Anda, file CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
+    "t.statistics-an-example-is.fe6a73": "Statistik: contoh bisa dicoba tanpa mengganti tabel Anda, file CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
     "t.what-is-new-in-2-1-user.2f3909": "Yang baru di 2.1 (panduan) ›",
     "t.the-way-expressions-are-read.a1b6c0": "Cara membaca ekspresi dan hasilnya sudah diperbaiki: sin^2 x adalah (sin x)², 50%² adalah 0,25, 3²! adalah 9!. Hasil di riwayat tetap seperti semula. Catatan perhitungan, tabel, dan grafik dihitung dengan cara baca yang baru, jadi nilainya bisa berubah. Hitung ulang hasil yang penting untuk memastikannya",
     "t.also-new-in-2-2.b33a49": "Juga baru di 2.2",
@@ -254,7 +254,7 @@
     "t.ar-measuring-draw-the-camera.89c680": "Pengukuran AR: gambar citra kamera dengan Filament",
     "t.off-drawn-with-opengl-es-2-0.aef599": "Mati: digambar dengan OpenGL ES 2.0 seperti sampai versi 2.0.1. Pengukurannya sama saja",
     "t.ar-measuring-show-the-frames.259ad6": "Pengukuran AR: tampilkan frame per detik",
-    "t.in-the-label-in-the-corner.e37e77": "Di label di sudut layar AR: gambar yang digambar per detik, gambar kamera per detik (dalam kurung) dan waktu satu frame",
+    "t.in-the-label-in-the-corner.e37e77": "Di label di sudut layar AR: frame yang digambar per detik, frame kamera per detik (dalam kurung), dan waktu satu frame",
     "t.measured-with-arcore-drawn.38050d": "Diukur dengan ARCore, digambar dengan Filament (OpenGL ES). Daftar lengkap: Setelan › Teknologi yang digunakan",
     "t.filament-turned-off-in.c20237": "Filament dimatikan di Setelan (“{0}”)",
     "t.the-last-ar-screen-was-drawn.b671f7": "Layar AR terakhir digambar dengan {0}",
@@ -1269,7 +1269,7 @@
     "t.surface-area-s-2-u-ds-along.c3bdfd": "Luas permukaan: S = 2π∫|u| ds sepanjang bagian kurva di sisi luar benda (bagian kurva di dalam benda tidak dihitung)",
     // (1.18.1, the owner's report of 11-30 20:58) solids of parametric and polar lines
     "t.line-to-turn.c75cef": "Kurva yang diputar",
-    "t.the-region-of-the-line-is.b76661": "Daerah kurva diputar sekali mengelilingi sumbu: untuk kurva terbuka, daerah antara kurva dan sumbu; untuk kurva tertutup, bagian dalamnya (jika berada di kedua sisi sumbu, separuh di satu sisi, yaitu sisi yang memuat sisi lain saat dilipat). Ketuk sumbu untuk memutar di sekitarnya.",
+    "t.the-region-of-the-line-is.b76661": "Daerah kurva diputar sekali mengelilingi sumbu: untuk kurva terbuka, daerah antara kurva dan sumbu; untuk kurva tertutup, bagian dalamnya (jika berada di kedua sisi sumbu, separuh di satu sisi, yaitu sisi yang memuat sisi lain saat dilipat). Ketuk sumbu untuk memutar daerah itu mengelilinginya.",
     "t.the-parametric-or-polar-line.94c690": "Kurva parametrik atau polar tidak punya titik dalam rentangnya: periksa rentangnya",
     "t.for-a-parametric-or-polar.06b55d": "Untuk kurva parametrik atau polar, panjang dan luas di dalamnya ada di barisnya di bawah grafik (Panjang, Luas). “Buat benda” memutarnya mengelilingi sumbu.",
     "t.an-implicit-line-cannot-be.23bb69": "Kurva implisit tidak dapat dijadikan benda: gambar y = f(x), atau kurva parametrik atau polar",
@@ -1293,7 +1293,7 @@
     // (1.18.0, a question of the independent test of 11-30) the Undo of a clear stays offered
     "t.the-history-is-empty-undo.f740a7": "Riwayat kosong (Urungkan mengembalikan baris yang baru dihapus)",
     // (1.18.0, found by the table of states × operations of 11-30) a setting changed while = was worked out
-    "t.was-worked-out-with-the.5793c2": "#{0} dihitung dengan setelan sebelum perubahan; = menghitungnya lagi",
+    "t.was-worked-out-with-the.5793c2": "#{0} dihitung dengan setelan sebelum perubahan; tekan = untuk menghitungnya lagi",
     // (1.18.0, the owner's choice of 11-30) the mark that the line is recorded
     "t.recorded.d9d12c": "✓ #{0} dicatat",
     // (1.18.0, the owner's report of 11-30 07:28) = with the line kept after =, and = that records nothing
@@ -2241,7 +2241,7 @@
     "t.go-back-to-123-after-a.f2ea5b": "Kembali ke 123 setelah tombol fungsi (sin, ln …)",
     "t.on-the-page-functions-after.3b7aeb": "Di halaman Fungsi, setelah tombol yang membuka kurung: berikutnya angka. Tidak dalam posisi mendatar atau saat dua halaman tombol berdampingan",
     "t.after-a-key-such-as-sin-on.f6828e": "Setelah tombol seperti sin di halaman Fungsi, angka (123) muncul lagi dengan sendirinya: sin 30 butuh lebih sedikit ketukan. Matikan di Setelan › Input",
-    "t.more-than-a-screen-above-the.d0682c": "Lebih dari satu layar di atas hasil terbaru dengan jari: tombol terlipat (seperti dengan ⌄). Kembali ke akhir, ketuk kolom, ⌃, atau hasil yang dimasukkan ke kolom memunculkannya lagi. Tidak dalam mode lanskap atau dua kolom",
+    "t.more-than-a-screen-above-the.d0682c": "Saat Anda menggulir dengan jari lebih dari satu layar di atas hasil terbaru, tombol terlipat (seperti dengan ⌄). Kembali ke akhir, ketuk kolom, ⌃, atau hasil yang dimasukkan ke kolom memunculkannya lagi. Tidak dalam mode lanskap atau dua kolom",
     "t.go-to-the-result.cc94ca": "{0} {1}: ke hasil",
     "t.a-number-or-a-function-typed.815308": "Angka atau fungsi yang diketik kemudian memulai perhitungan baru, operator melanjutkan dari hasil (ans); ⌫ atau ketukan pada ekspresi mengubahnya. Mati: kolom dikosongkan setelah =, seperti sampai 1.17.0",
     "t.expression-of-editing.1cb224": "Ekspresi #{0} (sedang diedit)",

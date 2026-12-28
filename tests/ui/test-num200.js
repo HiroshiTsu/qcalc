@@ -10,15 +10,16 @@
 //   NR05 the errors of floating point: √1000001 − √1000000: exact ≈ 0.000499999875, double 0.000499999875046…, cancellation said; 1e16 + 1 − 1e16:
 //        double 0, loss of information said; 1e308 × 10: overflow; 1 + 1 + 1/2 + 1/6 + 1/24: the truncation error ≈ 0.009948495126; 4 digits:
 //        rounded 2.709, cut 2.707
-//   NR06 absolute and relative error: π ≈ 3.14 → ≈ 0.00159265359 and ≈ 0.0005069573829 (≈ 0.05069573829 %) (the engine)
+//   NR06 absolute and relative error: π ≈ 3.14 → ≈ 0.00159265359 and ≈ 0.0005069573829 (≈ 0.05069573829%) (the engine)
 //   NR07 what is wrong says why: base 37, “G” in base 16, 300 bits, 33 bytes; nothing breaks
-//   NR08 German (decimal comma): 0,1 is read; the error with a comma; 360 px, dark, text 200 %: nothing wider than the screen; Keep in the history
+//   NR08 German (decimal comma): 0,1 is read; the error with a comma; 360 px, dark, text 200%: nothing wider than the screen; Keep in the history
 //        makes a line with the tool's mark that opens the tool again with the same input
 //   NR--  no page errors
 // Usage: node test-num200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { execFileSync } = require('child_process');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[    ]/g, '');
 const py = (code) => execFileSync('python3', ['-c', code], { encoding: 'utf8' });
@@ -138,7 +139,7 @@ print(json.dumps(out))`));
   // NR06
   await H.mode('abs');
   const r6 = await H.set({ t: 'pi', a: '3.14' });
-  check('NR06', 'absolute and relative error of 3.14 for π: ≈ 0.00159265359, relative ≈ 0.0005069573829 (≈ 0.05069573829 %) (the engine)',
+  check('NR06', 'absolute and relative error of 3.14 for π: ≈ 0.00159265359, relative ≈ 0.0005069573829 (≈ 0.05069573829%) (the engine)',
     /^≈0\.00159265359/.test(sp(r6.ansV)) && /relative≈0\.0005069573829\(0\.05069573829%\)/.test(sp(r6.ans)), r6);
   // NR07
   await H.mode('base');
@@ -150,7 +151,7 @@ print(json.dumps(out))`));
   const w4 = await H.set({ x: 'F1'.repeat(33), k: 'zoned' });
   check('NR07', 'what is wrong says why: base 37, G in base 16, 300 bits, 33 bytes',
     /2 to 36/.test(w1.msg) && /“G” is not a digit of base 16/.test(w2.msg) && /at most 256/.test(w3.msg) && /up to 32 bytes/.test(w4.msg), [w1.msg, w2.msg, w3.msg, w4.msg]);
-  // NR08: German, 360 px, dark, text 200 %
+  // NR08: German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('numrep');
   await G.mode('ieee');
@@ -166,7 +167,7 @@ print(json.dumps(out))`));
   await G.page.evaluate(() => { const it = Array.from(document.querySelectorAll('#history .h-item.h-tool')).pop(); const r = it.querySelector('.h-res'); const b = r.getBoundingClientRect(); const ev = (t) => r.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); r.click(); });
   await sleep(1500);
   const back = await G.state();
-  check('NR08', 'German: 0,1 read (0x3DCCCCCD, error ≈ 1,490116119 × 10^-9); 360 px dark 200 %: nothing wider; Keep in the history makes a line that opens the tool again with 0,1',
+  check('NR08', 'German: 0,1 read (0x3DCCCCCD, error ≈ 1,490116119 × 10^-9); 360 px dark 200%: nothing wider; Keep in the history makes a line that opens the tool again with 0,1',
     /0x3DCCCCCD/.test(g1.ans) && g1.rows.some((r) => /^≈1,490116119×10\^−9$/.test(sp(r[1] || ''))) && !wd.bad.length && wd.sw <= wd.W + 1 && /0x3DCCCCCD/.test(line) && /0x3DCCCCCD/.test(back.ans), [g1.rows, wd, line, back.ans]);
   check('NR--', 'no page errors', C.errors.length === 0, C.errors);
   await browser.close();

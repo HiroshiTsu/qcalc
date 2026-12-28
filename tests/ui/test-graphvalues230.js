@@ -8,8 +8,9 @@
 //   GV06 3D: a surface that bends over a disk, the floor under a disk with a decimal radius, a surface with jumps (no digit that is not right)
 //   GV-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-graphvalues230.js [2D|zeros|curves|3D]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', ONLY = process.argv[2] || '', C = counter('GV'), PI = Math.PI;
+const BASE = ARGS.base(8877), ONLY = ARGS.words()[0] || '', C = counter('GV'), PI = Math.PI;
 const sup = { '⁻': '-', '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
 // the last number of a text, and how many digits it has; 'inf'; or null
 const read = (t) => {
@@ -26,7 +27,7 @@ const right = (t, want) => { const r = read(t); return want === 'inf' ? r.v === 
   const put = (id, what, got, want) => { (all[id] = all[id] || []).push([what, got]); if (!(typeof want === 'function' ? want(got) : right(got, want))) (bad[id] = bad[id] || []).push([what, String(got).slice(0, 160), typeof want === 'function' ? '' : want]); };
   const text = (sel) => p.evaluate((sel) => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(P.querySelectorAll(sel)).filter((x) => x.offsetParent).map((x) => x.innerText.replace(/\s+/g, ' ').trim()); }, sel);
   // the texts of sel when they have stayed the same for a while
-  const still = async (sel, max) => { let a = '', n = 0, v = []; for (const t0 = Date.now(); Date.now() - t0 < (max || 60000) && n < 4;) { await sleep(300); v = await text(sel); const s = JSON.stringify(v); n = v.some(Boolean) && s === a && !/…|Calculating|hecking/.test(s) ? n + 1 : 0; a = s; } return v; };
+  const still = async (sel, max) => { let a = '', n = 0, v = []; for (const t0 = Date.now(); Date.now() - t0 < (max || 150000) && n < 4;) { await sleep(300); v = await text(sel); const s = JSON.stringify(v); n = v.some(Boolean) && s === a && !/…|Calculating|hecking/.test(s) ? n + 1 : 0; a = s; } return v; };
   const press = (sel, i) => p.evaluate(([sel, i]) => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(), b = Array.from(P.querySelectorAll(sel)).filter((x) => x.offsetParent)[i || 0]; if (b) b.click(); return !!b; }, [sel, i]);
   const named = (label) => p.evaluate((l) => { const b = Array.from(document.querySelectorAll('.panel.open button')).find((x) => x.offsetParent && (x.getAttribute('aria-label') === l || x.textContent.trim() === l)); if (b) b.click(); return !!b; }, label); // text-ok: names of the English page
   const set = (sel, v) => p.evaluate(([sel, v]) => { const x = Array.from(document.querySelectorAll('.panel.open ' + sel)).filter((x) => x.offsetParent)[0]; if (!x) return false; x.focus(); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); x.blur(); return true; }, [sel, v]);
@@ -58,7 +59,7 @@ const right = (t, want) => { const r = read(t); return want === 'inf' ? r.v === 
     for (const [f, want] of [['1/x', (t) => /^No zeros/.test(t) || !/(zero|min|max) /.test(t)], ['x^2-2x+1', (t) => /zero x = 1(?!\d)/.test(t)], ['floor(x)+0.5', (t) => /^No zeros/.test(t) || !/zero x/.test(t)],
       ['1/ln(x)', (t) => /^No zeros/.test(t)], ['sqrt(x-1)', (t) => /zero x = 1(?!\d)/.test(t)], ['sqrt(x) ln(x+1)', (t) => /zero x = 0(?![.\d])/.test(t)], ['ln(x)', (t) => /zero x = 1(?!\d)/.test(t) && !/zero x = 0/.test(t)]]) {
       await H.draw(f, ['-3', '3'], 1500);
-      await box(0, true); await press('[data-act="zeros"]'); await sleep(4000);
+      await box(0, true); await press('[data-act="zeros"]'); await sleep(1000); await still('.area-cross'); // (until it is worked out: 4 s was not enough on a slow computer)
       put('GV04', f, (await text('.area-cross')).join(' '), want);
       await box(0, false);
     }

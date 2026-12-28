@@ -6,10 +6,11 @@
 //   AB09 English and Japanese as before
 //   AB-- no page errors
 // Usage: node tests/ui/test-about220.js http://127.0.0.1:8787/      exit code 0 only when every item passed
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
 const fs = require('fs');
 const path = require('path');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const ASSETS = path.join(__dirname, '..', '..', 'app', 'assets');
 // the translation of the paragraph in a language file: the value of its key, the paragraph's ID ((2.2.0, D-060【１】) the IDs of the

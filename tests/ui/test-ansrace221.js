@@ -3,8 +3,9 @@
 //   AR01 100 + 1 at once after the edit, then ans × 1 = 101; AR02 ans + 1 at once goes on from the line below as it is worked out again (20), AR02b #3 + 1 too;
 //   AR03 the edit taken back (Undo) while a long calculation is worked out: ans × 1 is its answer; AR04 no error of the page
 // Usage: node tests/ui/test-ansrace221.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), LONG = 'sum(1/x^3, 1, 60000, x)';
 // kind: what is pressed ('' = the expression at once, 'undo': the expression, then Undo of the edit)
 const run = async ([expr, kind]) => {

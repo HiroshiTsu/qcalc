@@ -6,8 +6,9 @@
 //   KE03 the page started again (reload): the same lines give the same answers
 //   KE--  no page errors
 // The CSV file of such lines: tests/refactor/keep-exact.cjs. Usage: node tests/ui/test-keepexact220.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 (async () => {
   const browser = await chromium.launch();

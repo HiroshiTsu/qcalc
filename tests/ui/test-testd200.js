@@ -8,10 +8,11 @@
 //        the printer with a "not" constraint; triples of 4 × 3 values all covered
 //   TD05 coverage of A and (B or C): the 3 tests meet decision coverage only; C has no MC/DC pair; MC/DC needs 4 (n + 1), decision 2,
 //        condition 2; named conditions; 4 conditions → MC/DC 5
-//   TD06 German at 360 px, dark, text 200 %: nothing wider, no diagram text cut; no page errors
+//   TD06 German at 360 px, dark, text 200%: nothing wider, no diagram text cut; no page errors
 // Usage: node test-testd200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 (async () => {
@@ -39,7 +40,7 @@ const sp = (t) => String(t).replace(/[   ]/g, '');
     /^26 test values: 6 classes, 5 boundaries/.test(e2.ans) && e2.steps.some((s) => /✗ gap: 50,000\.01 – 59,999\.99/.test(sp(s))) && ['0.00', '0.01', '0.02', '49999.99', '50000.00', '50000.01', '59999.99', '60000.00'].every((x) => vals2.includes(x)) && /The classes “a” and “b” overlap/.test(e3.msg), [e2.ans, e2.steps, vals2, e3.msg]);
   // decision tables
   await H.mode('dt');
-  const d1 = await H.set({ c: 'Member\nCoupon\nTotal ≥ 5000', r: 'Y Y Y: 20 % off\nY N Y: 10 % off\nY - N: 5 % off\nN Y -: 5 % off\nN N Y: free delivery' });
+  const d1 = await H.set({ c: 'Member\nCoupon\nTotal ≥ 5000', r: 'Y Y Y: 20% off\nY N Y: 10% off\nY - N: 5% off\nN Y -: 5% off\nN N Y: free delivery' });
   const d2 = await H.set({ c: 'Logged in\nAdmin', r: 'Y Y: admin page\nY -: home\nN -: login page' });
   const d3 = await H.set({ c: 'A\nB\nC', r: 'Y Y Y: X\nY Y N: X\nY N Y: Y\nY N N: Y\nN Y Y: Z\nN Y N: Z\nN N Y: Z\nN N N: Z' });
   const t3 = await tables();
@@ -72,7 +73,7 @@ const sp = (t) => String(t).replace(/[   ]/g, '');
   check('TD05', 'A and (B or C): decision only; C has no pair; MC/DC 4, decision 2, condition 2; names in the order written; 4 conditions → MC/DC 5',
     c1.ansV === 'Your tests meet: Decision (C1)' && /C: no pair of tests shows it alone/.test(c1.steps.join(' ')) && /^4: /.test(row(c1, 'MC/DC')[2]) && /^2: /.test(row(c1, 'Decision (C1)')[2]) && /^2: /.test(row(c1, 'Condition (C2)')[2]) &&
     /logged_in, admin, owner/.test(c2.steps[0]) && c2.ansV === 'Your tests meet: Decision (C1)' && c3.ansV === 'MC/DC needs 5 tests', [c1.ansV, c1.steps, c1.rows.slice(0, 6), c2.steps[0], c2.ansV, c3.ansV]);
-  // German, 360 px, dark, text 200 %
+  // German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('testd');
   const res = [];
@@ -91,7 +92,7 @@ const sp = (t) => String(t).replace(/[   ]/g, '');
     res.push([m, r, await G.wide(), (await G.state()).msg]);
   }
   const bad = res.filter(([, r, w, msg]) => r.cut.length || w.bad.length || w.sw > w.W + 1 || msg);
-  check('TD06', 'German, 360 px, dark, text 200 %: the German examples read, ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' diagram texts none cut, nothing wider; no page errors', bad.length === 0 && C.errors.length === 0, [bad, C.errors]);
+  check('TD06', 'German, 360 px, dark, text 200%: the German examples read, ' + res.reduce((t, [, r]) => t + r.texts, 0) + ' diagram texts none cut, nothing wider; no page errors', bad.length === 0 && C.errors.length === 0, [bad, C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');
   process.exit(C.failed ? 1 : 0);

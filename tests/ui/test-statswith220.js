@@ -4,8 +4,9 @@
 // before (77, 88) is kept as the previous table. The same on release/2.1.1 (measured 12-20) and after the move.
 //   SW01 the statistics open with the two answers; the table of before kept as prev; no page errors
 // Usage: node tests/ui/test-statswith220.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
 (async () => {

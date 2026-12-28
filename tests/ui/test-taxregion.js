@@ -2,8 +2,9 @@
 //   TR01.. the buttons and the rate that is there at first, by the language and the country of the phone (Mexico and Peru had the 21, 10 and 4 % of Spain; Austria and Switzerland the 19 and 7 % of Germany)
 //   TR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-taxregion.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright'), { open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = { errors: [] };
+const BASE = ARGS.base(8877), C = { errors: [] };
 const T = [['es', 'es-MX', '16', '16'], ['es', 'es-PE', '18', '18'], ['es', 'es-ES', '21|10|4', '21'], ['es', 'es-AR', '21|10,5', '21'], ['es', 'es-419', '', ''], ['de', 'de-DE', '19|7', '19'], ['de', 'de-CH', '8.1|2.6|3.8', '8.1'],
   ['de', 'de-AT', '20|10|13', '20'], ['fr', 'fr-FR', '20|10|5,5', '20'], ['fr', 'fr-CA', '', ''], ['ja', 'ja-JP', '10|8', '10'], ['ja', 'ja', '10|8', '10'], ['de', 'de', '19|7', '19'], ['es', 'es-JP', '10|8', '10'], ['en', 'en-US', '', '']];
 (async () => {

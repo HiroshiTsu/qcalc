@@ -1,16 +1,17 @@
 // QCalc 2.1.0 (fix/loan-tiny; ChatGPT's second review of 12-13, A08) The loan tool, equal payments, on the page (Japanese: yen, whole
 // units). The expected payments are worked out here exactly (fractions of BigInts: P·r·(1 + r)ⁿ / ((1 + r)ⁿ − 1), r = the rate ÷ 1200).
-//   LO01 (A08) 1,200,000 for a year at 0.000000000001 % and 0.0000000000001 % a year: 100,000 a month, interest 0, 1,200,000 in all, the
+//   LO01 (A08) 1,200,000 for a year at 0.000000000001% and 0.0000000000001 % a year: 100,000 a month, interest 0, 1,200,000 in all, the
 //        last row left 0 (were 93,825 with −74,100 of interest, and empty boxes)
-//   LO02 (A08) even smaller rates (10⁻¹⁸ %, 10⁻³⁰ %): as with 0 %; 0 % itself as before (100,000)
+//   LO02 (A08) even smaller rates (10⁻¹⁸ %, 10⁻³⁰ %): as with 0%; 0 % itself as before (100,000)
 //   LO03 the usual rates as before: the examples (30,000,000 at 1 % for 35 years: 84,686 (exactly 84,685.709…); 2,000,000 at 3 % for 5 years: 35,937) and
-//        40 random loans (amounts of 3 to 8 digits, rates from 10⁻¹² % to 15 %, 1 to 35 years) within half a yen of the exact payment;
+//        40 random loans (amounts of 3 to 8 digits, rates from 10⁻¹² % to 15%, 1 to 35 years) within half a yen of the exact payment;
 //        the interest in all never below 0
 //   LO04 equal principal as before (the first and the last month)
 //   LO--  no page errors; no NaN or empty value shown
 // Usage: node tests/ui/test-loan210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 // a decimal text as a fraction [p, q] of BigInts
 const frac = (t) => { const [i, f = ''] = String(t).split('.'); return [BigInt(i + f), 10n ** BigInt(f.length)]; };
@@ -39,7 +40,7 @@ const rnd = (n) => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; ret
   const show = (r) => [r.msg, r.rows.map((x) => x.value), (r.table[12] || []).join(' ')];
   check('LO01', '(A08) 1,200,000 for a year at 10⁻¹² % and 10⁻¹³ %: 100,000 a month, interest 0, 1,200,000, the last row 0',
     okTiny(tiny['0.000000000001']) && okTiny(tiny['0.0000000000001']), { r12: show(tiny['0.000000000001']), r13: show(tiny['0.0000000000001']) });
-  check('LO02', '(A08) 10⁻¹⁸ % and 10⁻³⁰ % as 0 %; 0 % as before', okTiny(tiny['0.000000000000000001']) && okTiny(tiny['0.000000000000000000000000000001']) && okTiny(tiny['0']),
+  check('LO02', '(A08) 10⁻¹⁸ % and 10⁻³⁰ % as 0%; 0 % as before', okTiny(tiny['0.000000000000000001']) && okTiny(tiny['0.000000000000000000000000000001']) && okTiny(tiny['0']),
     Object.fromEntries(Object.entries(tiny).map(([k, r]) => [k, show(r)])));
   // LO03
   const ex1 = keep(await loan('30000000', '1', '35')), ex2 = keep(await loan('2000000', '3', '5'));

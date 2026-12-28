@@ -612,7 +612,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :what: Compara o preço por 100 g (100 mL, uma unidade) de dois produtos.
 :step: Abra [[Unit price: which is cheaper]].
 :step: Digite o preço e a quantidade (500 g, 1 kg) de A e de B.
-:example: 298 por 500 g e 498 por 1 kg → B sai mais barato (59,6 e 49,8 por 100 g, 16,4 % a menos)
+:example: 298 por 500 g e 498 por 1 kg → B sai mais barato (59,6 e 49,8 por 100 g, 16,4% a menos)
 
 ## split | Dividir a conta
 :what: A parte de cada pessoa, arredondada como você escolher.
@@ -648,7 +648,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :what: A partir dos preços de compra e de venda, da quantidade de ações e das taxas de compra e venda: o lucro ou prejuízo, em %, o imposto, depois do imposto, o que a venda rende e o preço de equilíbrio.
 :step: Abra [[Stock profit and loss]] e digite os preços e a quantidade de ações.
 :step: Uma taxa pode ser um valor (500) ou uma parte da operação (0,1%).
-:step: Escolha [[Taxed]] ou [[Tax-free account]]. A alíquota é de 20,315 % (a do Japão), a menos que você digite outra.
+:step: Escolha [[Taxed]] ou [[Tax-free account]]. A alíquota é de 20,315% (a do Japão), a menos que você digite outra.
 :example: Compradas a 1000, vendidas a 1200, 100 ações, sem taxas → +20.000,00, imposto 4.063,00, depois do imposto +15.937,00
 :tip: A % é sobre o que foi pago, com a taxa. O preço de equilíbrio é aquele em que vender não deixa prejuízo depois das taxas.
 :note: O imposto é calculado só sobre esta operação. A 20,315%, os impostos de renda (15,315%) e o imposto de residência (5%) são arredondados para baixo cada um e somados, como uma corretora os retém (um lucro de 19 ienes paga 2). A compensação de prejuízos no ano não é considerada.
@@ -669,7 +669,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :step: Abra [[Margin: maintenance ratio]] e digite o dinheiro e, se houver, as ações dadas como garantia (depois do deságio).
 :step: Escolha [[Bought]] ou [[Sold short]], e digite o preço de entrada, as ações e o preço atual. Custos (juros, taxas) também podem ser digitados.
 :step: A linha da chamada de margem é de 20%, a menos que você digite outra.
-:example: 1.000.000 em dinheiro, 3.000 ações compradas a 1000, agora 900 → 23,33%, chamada de margem em 866,67 (−3,70 % a partir de agora)
+:example: 1.000.000 em dinheiro, 3.000 ações compradas a 1000, agora 900 → 23,33%, chamada de margem em 866,67 (−3,70% a partir de agora)
 As fórmulas:
 - Índice = (dinheiro + ações como garantia + lucro ou prejuízo − custos) / valor das posições × 100
 - Valor das posições = preço de entrada × ações (em [[More ▾]], outras posições podem ser adicionadas com seu lucro ou prejuízo)
@@ -1185,7 +1185,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :step: Abra [[PERT: the critical path on working days]] e escreva as tarefas, uma por linha: a tarefa, seus dias e o que ela espera.
 :step: Escolha a data de início, os dias úteis e os feriados.
 :example: O pequeno projeto (spec 3, design 5, build 8, test plan 2, test 4, manual 3, release 1 dias) leva 21 dias úteis; o caminho crítico é spec → design → build → test → release. Começando na segunda-feira, 7 de dezembro de 2026, de segunda a sexta, termina na segunda-feira, 4 de janeiro de 2027.
-:tip: Três tempos para uma tarefa, `obra 3/5/10` (otimista, mais provável, pessimista), dão o tempo esperado e, para todo o projeto, o desvio padrão σ e o intervalo de cerca de 95%. Para a chance de terminar em um prazo, use [[Three-point estimate]] em [[OR, projects and accounting]].
+:tip: Três tempos para uma tarefa, `obra 3/5/10` (otimista, mais provável, pessimista), dão o tempo esperado e, para todo o projeto, o desvio-padrão σ e o intervalo de cerca de 95%. Para a chance de terminar em um prazo, use [[Three-point estimate]] em [[OR, projects and accounting]].
 :tip: Quando dois caminhos ou mais são críticos, todos são listados e desenhados em vermelho, cada um com seu σ das estimativas de três pontos.
 :mistake: Uma tarefa no caminho crítico não tem folga: um dia de atraso nela atrasa o projeto inteiro em um dia.
 
@@ -1293,7 +1293,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 ## emb | Embarcados, controle e sinais
 :what: Formato Q, estouro de inteiros, conversores A/D e D/A, dB e dBm, erro de baud rate, prescalers de timer, DFT, médias móveis e filtros IIR, amostragem e aliasing, e a resposta de um controlador PID.
 :step: Abra [[Embedded, control and signals]] e escolha um modo.
-:example: 16 MHz e 115200 baud: um erro de −3,549 % (grande demais); um timer de 1 kHz a 16 MHz: prescaler 64, N = 250.
+:example: 16 MHz e 115200 baud: um erro de −3,549% (grande demais); um timer de 1 kHz a 16 MHz: prescaler 64, N = 250.
 :mistake: A resposta PID é simulada (uma planta de primeira ordem com tempo morto, passos de 10 ms); uma planta real é diferente.
 
 ## gfx | Gráficos e jogos

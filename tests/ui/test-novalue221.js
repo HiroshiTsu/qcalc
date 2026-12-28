@@ -5,8 +5,9 @@
 //   NV04 a set {x ∈ U | 6/x > 1} and a formula ∃x (1/x > 5) for x = 0: a comparison with no value is neither true nor false, nor is ¬ of it, and the x is said
 //   NV05 the sentence of NV02 in 10 languages     NV-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-novalue221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter(), check = C.check;
+const BASE = ARGS.base(8877), C = counter(), check = C.check;
 const value = (t) => Number(t.replace(/^x ≈\s*/, '').replace(/\s/g, '').replace('×10^', 'e').replace(/−/g, '-'));
 (async () => {
   const browser = await chromium.launch(), H = await open(browser, BASE, C), { page } = H;

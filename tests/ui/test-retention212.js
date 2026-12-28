@@ -9,9 +9,10 @@
 //        loan of the language, which opens the loan tool with its amount (ja: 30,000,000; en: 300,000)
 //   RT--  no page errors
 // Usage: node tests/ui/test-retention212.js http://127.0.0.1:8787/ [ja|en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787);
+const LANG = ARGS.lang('ja');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

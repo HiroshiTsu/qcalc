@@ -137,17 +137,19 @@ return Object.freeze({jaNumber,enNumber,spokenExpr})})();
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
 var meaningOf=core.meaning.meaningOf;
+var isNoteChar=core.names.isNoteChar,isTypedName=core.names.isTypedName;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
 var isCode=core.unitcase.isCode;
 var measureOf=core.measures.measureOf;
 var isUnit=core.tree.isUnit,parse=core.tree.parse,unitSign=core.tree.unitSign,UNREAD=core.tree.UNREAD;
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 let tiny=new Set();
-let says={};
+let says={},pct=/(?!)/u;
 function useWords(t){tiny=new Set(((t&&t.small)||'').split(' '));
 words=null;
 glued=null;
 most=1;
+pct=t&&t.pct?new RegExp(t.pct+'\\s*[?？]?$','iu'):/(?!)/u;
 says=(t&&t.told)||{};
 longScale(!!t&&t.long===true);
 long=!!t&&t.long===true;
@@ -251,6 +253,13 @@ return'';}else if(x.v==='each'){if(!a||a.k!=='unit'||!b)return'';if(b.k==='unit'
 return'';}else if(x.v==='rate'){if(!a||!(a.k==='unit'||a.v==='°'||money(a)||(a.k==='num'&&money(l[i-2])))||!b||!(b.k==='unit'||(b.k==='num'&&l[i+2]&&l[i+2].k==='unit')))return'';put('/',false);if(b.k==='num'){put('(',false);shut.push(i+2)}}else if(x.v==='and'){if(!a||a.k!=='unit'||!b||b.k!=='num'||!l[i+2]||l[i+2].k!=='unit')return'';if(i>sum){let s=i-2,e=i+2;while(s>1&&l[s-1].k==='unit'&&l[s-2].k==='num')s-=2;for(let j=e+1;l[j];j=e+1){if(l[j].v==='and'&&l[j].local)j++;if(l[j]&&l[j].k==='num'&&l[j+1]&&l[j+1].k==='unit')e=j+1;else
 break;}sum=e;if(l[s]&&l[s].k==='num'&&(s>0||(l[e+1]&&!/^(?:to|what)$/.test(l[e+1].v)))){open(s);shut.push(e)}}put('+')}else if(x.v==='^'){if(!ended(a)||!value(b))return'';if((a.k==='post'&&!a.v.endsWith('('))||BIG.test(a.v)){open(base(i-1));put(')',false)}put('^',false);if(b.v!=='('){put('(',false);const e=b.k==='lead'||(l[i+2]&&l[i+2].v==='%'&&l[i+3]&&l[i+3].v==='of')?operand(i+1):i+1+(/[−-]/.test(b.v)?1:0);if(e<0)return'';shut.push(e)}}else{if(!value(b)||(!ended(a)&&x.v!=='−'))return'';put(x.v)}if(per.has(i))out+='%';while(shut.length&&shut[shut.length-1]===i){out+=')';shut.pop()}}
 return told&&!shut.length?out:''}
+const PER_CENT=/\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\s+(?:%|per ?cents?|(?:an? )?percentages?))\s*\??$/i;
+function percentAsked(t,names=[]){const m=t.length>300?null:PER_CENT.exec(t)||pct.exec(t),x=m?t.slice(0,m.index).trim():'';
+if(!m||(m[0].match(/\p{L}+/gu)||[]).some((n)=>own(n)||names.includes(n)))return'';
+let i=x.length;
+while(i&&isNoteChar(x[i-1]))i--;
+const w=x.slice(i);
+return(isTypedName(w)?own(w)||names.includes(w)||/^(?:ans|pi|π|e)$/.test(w):/[\d)\]²³!%‰]$/.test(x))?x:''}
 function toldOf(t,comma=true){const e=oneAmount(localExpr(t)||t);
 return Object.keys(says).filter((w)=>!mine(w)&&new RegExp('(?<![\\p{L}_#\\d.,])[\\d.,]*\\d'+(w==='ans'?'[ \u00a0]+':'[ \u00a0]*')+w+'(?![\\p{L}\\d_(])','u').test(e)).map((word)=>({word,say:comma?says[word]:says[word].replace(/(\d),(?=\d)/g,'$1.')}))}
 const PLACES=Object.freeze({thousand:3,million:6,billion:9,trillion:12});
@@ -265,7 +274,7 @@ function coins(t){if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))re
 return t.replace(COINS,(all,n,money,sign,m,cents,two)=>{if(money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money))))return all;
 const v=(n||m)+'.'+(cents||two).padStart(2,'0');
 return sign?sign+v:v+' '+money})}
-return Object.freeze({useWords,kindOf,localExpr,toldOf,oneAmount})})();
+return Object.freeze({useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount})})();
 // ---- core/src/phrases.ts
 core.phrases=(function(){var own=core.symbols.own;
 var kindOf=core.localwords.kindOf;

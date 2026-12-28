@@ -10,8 +10,9 @@
 //   AP06 (C2) English: "“午前12時” is read two ways: midnight 0:00 or noon 12:00. Which one?", Midnight 0:00 / Noon 12:00
 //   AP--  no page errors
 // Usage: node tests/ui/test-ampm12210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const acts = (H) => H.page.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(P.querySelectorAll('.geo-msg-acts button')).map((b) => b.textContent); });
 const tap = async (H, re) => { await H.page.evaluate((re) => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); const b = Array.from(P.querySelectorAll('.geo-msg-acts button')).find((x) => new RegExp(re).test(x.textContent)); if (b) b.click(); }, re); await sleep(700); return H.read(); };

@@ -4,8 +4,9 @@
 //   SU03 5 km and 3 kg, and 5 km and 3, and 300 K and 1 J, are refused with the reason, as before
 //   SU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-selunits232.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('SU');
+const BASE = ARGS.base(8877), C = counter('SU');
 (async () => {
   const b = await chromium.launch();
   // the data of the statistics after "See them in the statistics", and what was said

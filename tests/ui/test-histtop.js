@@ -9,8 +9,9 @@
 //   HT--  no page errors
 // Usage: node tests/ui/test-histtop.js <url of the page> [ja|en] [overlap]   (Playwright; the page from the dev server of the tests;
 //        "overlap" checks the test itself: the history put 20 px over the bar, HT01, HT02 and HT04 must fail)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787), LANG = ARGS.lang('ja');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];
@@ -28,7 +29,7 @@ async function open(browser, w, h, lang) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   // (a check of the test itself: "overlap" as the third argument puts the history 20 px over the bar; then HT01, HT02 and HT04 must fail)
-  if (process.argv[4] === 'overlap') await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.history { margin-top: -20px; position: relative; z-index: 5; }'; document.head.append(st); }));
+  if (ARGS.words(/^overlap$/).length) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.history { margin-top: -20px; position: relative; z-index: 5; }'; document.head.append(st); }));
   await page.goto(BASE + '?pro=all');
   await page.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(1000);
   for (const e of EXPRS) {

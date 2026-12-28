@@ -8,8 +8,9 @@
 //   FM07 nothing wider than the screen, every button 48 px to touch and none over another, at 360 px and with text at 200 %
 //   FM-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-firstminute231.js [--langs en,ja] [--shots DIR]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/', arg = (n) => { const k = process.argv.indexOf('--' + n); return k > 0 ? process.argv[k + 1] : null; };
+const BASE = ARGS.base(8877), arg = (n) => ARGS.opt(n, null);
 const ALL = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'], C = counter(), SHOTS = arg('shots');
 const tools = (p) => ({
   keys: async (l) => { for (const t of l) { const ok = await p.evaluate((t) => { const tab = document.getElementById('tab-' + t); if (tab) { tab.click(); return true; } const b = Array.from(document.querySelectorAll('.key')).find((b) => { const r = b.getBoundingClientRect(); return b.offsetParent && b.textContent.trim() === t && r.left >= 0 && r.right <= innerWidth + 2; }); if (b) b.click(); return !!b; }, t); if (!ok) throw new Error('no key ' + t); await sleep(150); } },

@@ -3,9 +3,10 @@
 // the lines typed from the start would give. What they would give is worked out here, by the small reader below (plain numbers), not by the page; --retype 4: every 4th history also typed again from the start.
 //   HC-seed: each step of a history    HC--: no page errors
 // Run: node tests/ui/test-histcheck231.js http://127.0.0.1:PORT/ [--seeds 1-12] [--lines 8] [--retype 4] [--once] [--trace]   (--once: no name given twice and QCalc not closed)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
-const BASE = args.find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8787/', [S0, S1] = opt('seeds', '1-12').split('-').map(Number), LINES = Number(opt('lines', 8)), RETYPE = Number(opt('retype', 0)), TRACE = args.includes('--trace'), ONCE = args.includes('--once');
+const opt = ARGS.opt;
+const BASE = ARGS.base(8787), [S0, S1] = opt('seeds', '1-12').split('-').map(Number), LINES = Number(opt('lines', 8)), RETYPE = Number(opt('retype', 0)), TRACE = ARGS.flag('trace'), ONCE = ARGS.flag('once');
 const C = counter('HC');
 const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // ---- a line: { def: name } or { fn: name } or neither, and e, its expression: a number, a name, ['#', n], ['ans'], ['f', name, e], [op, e, e]

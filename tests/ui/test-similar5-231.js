@@ -10,9 +10,10 @@
 //   T21 a density of 7850 alone is asked about (it was 7850 g/cm³); 7850 kg/m3, 7.85, 7850 g/cm3 as typed
 //   T-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-similar5-231.js [--only T06]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const L = require('./lib-sweep2.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+const BASE = ARGS.base(8877), ONLY = ARGS.opt('only', '');
 const C = counter('T'), want = (id) => !ONLY || ONLY === id;
 (async () => {
   const b = await chromium.launch();
@@ -67,7 +68,7 @@ const C = counter('T'), want = (id) => !ONLY || ONLY === id;
   if (want('T04') || want('T05')) {
     const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('tanks'); await S.wait(900); const out = []; for (const v of [['4', '3', '-5'], ['4', '3', '-5 cm'], ['2', '5', '1.08']]) { if (v[2] === '1.08') { S.top().querySelectorAll('.geo-chips button')[1].click(); await S.wait(300); } Array.from(S.top().querySelectorAll('.geo-size input')).filter((x) => x.offsetParent).slice(0, 3).forEach((x, k) => S.set(x, v[k])); await S.wait(400); const z = await S.settle(() => S.read(), 8000); out.push([z.msg, (z.rows.find((q) => /^Full/.test(q[0])) || [])[1]]); } return out; });
     C.check('T04', 'a negative height', /positive/.test(r[0][0]) && /positive/.test(r[1][0]), r);
-    C.check('T05', 'how full, in %', /^=\s21\.6\s%$/.test(r[2][1] || ''), r[2]);
+    C.check('T05', 'how full, in %', /^=\s21\.6%$/.test(r[2][1] || ''), r[2]);
   }
   if (want('T12')) {
     const r = await p.evaluate(async () => { const S = window.__sw; await S.tool('physics'); await S.wait(500); const s = S.top().querySelector('.phys-sel'); s.value = 'newton'; s.dispatchEvent(new Event('change', { bubbles: true })); await S.wait(300); const out = []; for (const [m, a] of [['1e999', '2'], ['1e-999', '2'], ['3', '2']]) { const i = S.top().querySelectorAll('.phys-field input'); S.set(i[0], m); S.set(i[1], a); await S.wait(300); await S.settle(() => S.read(), 6000); const q = S.top().querySelector('.geo-out-main'); out.push(q ? q.dataset.value : S.read().msg); } return out; });

@@ -9,8 +9,9 @@
 //   AO05 the newest line edited in place (∫₀¹ x⁴(1 − x)⁵ dx to ∫₀¹ x⁴(1 − x)⁶ dx): ans = its answer, ans2 = 7 still
 //   AO--  no page errors
 // Usage: node tests/ui/test-ansonce210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

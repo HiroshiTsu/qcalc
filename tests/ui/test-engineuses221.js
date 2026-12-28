@@ -32,9 +32,10 @@
 //        it went back to bq + 2 = 7
 //   EU10 a line edited into ansπ: its ans is the line above it (6π, so 6π²), not the engine's ans of now; ans + 0 stays the newest line
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-engineuses221.js
+const ARGS = require('../lib/testrun.cjs');
 const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('EU');
 // a line edited in place: its expression tapped, the field changed, =, and "Also the lines below" when it is asked (false: not asked)
 async function edit(H, n, text) {

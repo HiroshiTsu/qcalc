@@ -9,11 +9,12 @@
 //   NT06 power: 2^1104 mod 1105 = 1 (a Carmichael number said), 11 rows; 3^200 mod 1000 = 1 (engine); 2^(2^127 − 2) mod 2^127 − 1 = 1 (Fermat, prime)
 //   NT07 RSA: 101 × 113, e = 3 → n 11413, φ 11200, d 7467, c(4242) = 303 and back; text "Hi!" with 65537 → 92944 … and back; e = 5 not coprime said
 //   NT08 Diffie–Hellman: p 1019, g 2, 77, 205 → 553, 558, K = 955, g a primitive root; g = 4 → order 509 said; p = 2^127 − 1, g 43 → K = 1526…9173 (Python)
-//   NT09 hashing: SHA-256("QCalc") = 17679f71…21feb8 (hashlib), 124 bits differ from "QCald"; birthday 50 000 in 2^32 ≈ 25.25 %, 50 % at ≈ 77 160
-//   NT10 German at 360 px, dark, text 200 %: nothing wider; no page errors
+//   NT09 hashing: SHA-256("QCalc") = 17679f71…21feb8 (hashlib), 124 bits differ from "QCald"; birthday 50 000 in 2^32 ≈ 25.25%, 50 % at ≈ 77 160
+//   NT10 German at 360 px, dark, text 200%: nothing wider; no page errors
 // Usage: node test-nt200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const sp = (t) => String(t).replace(/[   ]/g, '');
 const dg = (t) => sp(t).replace(/(\d),(?=\d{3})/g, '$1');
@@ -79,13 +80,13 @@ const dg = (t) => sp(t).replace(/(\d),(?=\d{3})/g, '$1');
   await H.mode('hash');
   const h1 = await H.set({ a: 'QCalc', b: 'QCald', bits: '32', k: '50000' });
   const hex = await page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return p.querySelector('.it-form:not([hidden]) .it-mono').textContent; });
-  check('NT09', 'SHA-256 of QCalc (hashlib), 124 bits differ; birthday ≈ 25.25 %, ≈ 77 160',
-    sp(h1.ansV) === '124 of 256 bits differ' && hex.startsWith('17679f71fddbe1b050b472af8fdf8b08e89783cb790034fb956f04e00121feb8') && /P ≈ 25\.25 %; 50 % at about 77,160 items/.test(sp(h1.notes[0])), [h1.ans, hex, h1.notes]);
+  check('NT09', 'SHA-256 of QCalc (hashlib), 124 bits differ; birthday ≈ 25.25%, ≈ 77 160',
+    sp(h1.ansV) === '124 of 256 bits differ' && hex.startsWith('17679f71fddbe1b050b472af8fdf8b08e89783cb790034fb956f04e00121feb8') && /P ≈ 25\.25%; 50% at about 77,160 items/.test(sp(h1.notes[0])), [h1.ans, hex, h1.notes]);
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   await G.openTool('ntheory');
   const wd = [];
   for (const m of ['mod', 'cong', 'gcd', 'prime', 'sieve', 'pow', 'rsa', 'dh', 'hash']) { await G.mode(m); await sleep(300); wd.push([m, await G.wide()]); }
-  check('NT10', 'German, 360 px, dark, text 200 %: nothing wider; no page errors', wd.every(([m, w]) => !w.bad.length && w.sw <= w.W + 1) && C.errors.length === 0, [wd.filter(([m, w]) => w.bad.length || w.sw > w.W + 1), C.errors]);
+  check('NT10', 'German, 360 px, dark, text 200%: nothing wider; no page errors', wd.every(([m, w]) => !w.bad.length && w.sw <= w.W + 1) && C.errors.length === 0, [wd.filter(([m, w]) => w.bad.length || w.sw > w.W + 1), C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');
   process.exit(C.failed ? 1 : 0);

@@ -13,8 +13,9 @@
 //   GA08 radians, the edges: cos(−45), tan(360) and sin(15) have the note; sin(14) and sin(361) do not
 //   GA--  no page errors
 // Usage: node test-growth221.js <url> [ja|en]      exit code 0 only when every item passed
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', LANG = process.argv[3] || 'en';
+const BASE = ARGS.base(8787), LANG = ARGS.lang('en');
 const J = LANG === 'ja';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;

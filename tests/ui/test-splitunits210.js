@@ -11,8 +11,9 @@
 //   SU04 (R6-14) yen (ja-JP): 10,000 for 3 "3,334円 × 1 人、3,333円 × 2 人"; 10000.5 no exact row; 1万 for 4 "2,500円 × 4 人"
 //   SU--  no page errors
 // Usage: node tests/ui/test-splitunits210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 const exact = (r) => { const e = (r.rows || []).find((q) => /^ぴったり|^Exact|^Genau/.test(q.name)); return e ? { value: e.value.replace(/ /g, ' '), small: e.small } : null; };
 (async () => {

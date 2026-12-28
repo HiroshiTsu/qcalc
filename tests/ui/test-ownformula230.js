@@ -2,8 +2,9 @@
 //   OF01 a formula of one's own, C = 2πr: C and r are asked for (not πr), and C with r = 3 is 6π     OF02 F = m(a + b): m, a and b; F with 2, 3, 4 is 14
 //   OF03 n₁ sinθ₁ = n₂ sinθ₂ asks for four quantities     MF01 the matrix form with 1:30 in its one cell is 1.5, not the row 1 to 30     OF-- no page errors
 // Usage: node tests/ui/test-ownformula230.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BASE = ARGS.base(8787), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 900))); }
 (async () => {

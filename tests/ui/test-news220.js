@@ -21,9 +21,10 @@
 // ((2.2.1, NG-322) since then the card is that of 2.2.1: its one row (✓ the readings corrected, tests/ui/test-news221.js) comes first, and the rows of 2.2 are under
 // "Also new in 2.2", as they were, for one who did not see them. ((2.3.1) Only the rows under that title, and those after them, are looked at (ownRows), counted from the first of them: what a new version puts before them changes nothing here)
 // Usage: node test-news220.js [base url] [ja|en]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
-const LANG = process.argv[3] || 'ja';
+const BASE = ARGS.base(8787);
+const LANG = ARGS.lang('ja');
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, 700) : '')); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

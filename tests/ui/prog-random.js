@@ -1,8 +1,9 @@
 // QCalc (fix/more-4c-231): the programmer's page (Bits) with expressions made at random: the band (HEX, DEC, OCT, BIN) in every width and sign, and the answer kept, as lines of JSON for prog-random.py,
 // which works each out with Python's whole numbers. Not a test of the full run.
 //   BASE=http://127.0.0.1:PORT/ node tests/ui/prog-random.js [N] [seed] | python3 tests/ui/prog-random.py
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.env.BASE || 'http://127.0.0.1:8787/', N = Number(process.argv[2] || 150), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), errors = [];
+const BASE = ARGS.base(8787), N = Number(ARGS.opt('n', 150)), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), errors = [];
 async function open(browser, o) {
   o = o || {};
   const ctx = await browser.newContext({ viewport: { width: o.w || 360, height: 780 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: o.locale || 'en-US', colorScheme: o.dark ? 'dark' : 'light' });
@@ -45,7 +46,7 @@ async function open(browser, o) {
   return H;
 }
 
-let s = Number(process.argv[3] || 1) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+let s = Number(ARGS.opt('seed', 1)) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = (l) => l[int(0, l.length - 1)];
 // [typed, for Python]; every part of two in brackets
 const whole = () => { const n = BigInt(int(0, 2 ** 31)) * (rnd() < 0.3 ? BigInt(int(1, 2 ** 30)) : 1n) >> BigInt(int(0, 30)), b = pick([10, 10, 16, 2, 8]), t = n.toString(b).toUpperCase(); return [{ 10: '', 16: '0x', 2: '0b', 8: '0o' }[b] + t, String(n)]; };

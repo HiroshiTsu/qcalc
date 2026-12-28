@@ -251,3 +251,8 @@ money-tools 6 件（理由 W40b：「100 株の倍数に」の文だけ。式と
 - 短い検査：check.yml の node と python の段のうち 44 段が合格（型、単体 686 件、price-split、i18n-ids・meanings・forms、one-next8、formula-signs、説明書、ratchet）。money-tools は直した後に流し直して 10,613 件が合格。
 - 画面：gfx200 10・algo200 10・previeweq210 7・caswrong210 5・link200 9・tablemonths210 6・last8231（ドイツ・フランス語）35・next8（ドイツ・中国語）13、すべて合格。Giac と エンジンは PC の qemu の上。
 - **流していない・終わっていない物**：ratchet-guard（途中で止めた。`--ids` の分は合格）、mutate-core（分け方の指定が要るので、手元では流していない）、avgtarget210（300 秒で時間切れ。結果なし）、全体試験、20 万桁、実機。直した中国語の式を画面で目で見ることもしていない（文と試験だけ）。
+
+## 12-27 23:18 の頼み：合流（追記）
+- feature/next-40 の 69edf6a7c と、2.3.1 の最後の版 e97ab228 を合流した。ぶつかったのは、訳 7 ファイル・説明書 2 つ・core/src/tree.ts と、作り直す物。
+- 決めた所：`tree.ts` は両方を残す（時刻の略と、NPR を断らない CU-1）。フランス語の「148 monnaies」は、40 番でそろえた「devises」に（新しい機能の文と説明書の 3 行）。中国語 lerp の「線性亮度」は実装8 の「線性光」に。ほかは、片方だけが変えた物をそのまま。
+- 「%」の前の空白は feature-next-40b-percent.md。

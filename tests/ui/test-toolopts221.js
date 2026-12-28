@@ -9,8 +9,9 @@
 //   TO03 PCM: 1.23456 s at 44.1 kHz, 16 bit, 2 channels: 217,776.384 bytes' worth of samples, whatever the decimal places
 //   TO-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolopts221.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('TO');
 const SETS = { A: { angle: 'rad', max_decimals: -1 }, B: { angle: 'deg', max_decimals: 1, precision: 4, complex: false } };
 

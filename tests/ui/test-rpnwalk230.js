@@ -1,9 +1,10 @@
 // (2.3.0, D-172) RPN against a stack worked out here: keys tapped one after another without waiting for the answers, as on a calculator.
 //   RW01 the stack is what the keys give (numbers, + − × ÷, %, √, x↔y, Drop, ENTER again, ↶)   RW02 a key is never lost while the one before is worked out   RW-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-rpnwalk230.js [--seeds 1-9] [--say]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || (/^http/.test(process.argv[2] || '') ? process.argv[2] : 'http://127.0.0.1:8877/'), SAY = process.argv.includes('--say');
-const k = process.argv.indexOf('--seeds'), [S0, S1] = (k > 0 ? process.argv[k + 1] : '1-6').split('-').map(Number);
+const BASE = ARGS.base(8877), SAY = ARGS.flag('say');
+const [S0, S1] = ARGS.opt('seeds', '1-6').split('-').map(Number);
 const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const LAG = Number(process.env.LAG || 120);
 const C = counter('RW'), bad = [], lost = [];

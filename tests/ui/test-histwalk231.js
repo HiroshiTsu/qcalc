@@ -1,8 +1,9 @@
 // (2.3.1, LB-3 to LB-5) Histories at random, of names defined again, a := a + 1, functions, #n and ans: one line edited, with the lines below it, gives what the same lines give when all of
 // them are typed from the beginning. One in five has QCalc closed and opened before the edit. (Each history also ends with the names and the functions once more: what the engine has.)
 // Run: node tests/ui/test-histwalk231.js http://127.0.0.1:PORT/ [--seeds 1-6]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter } = require('./lib-invariants.js'), { startLines } = require('./lib-histline.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', arg = process.argv.indexOf('--seeds'), [from, to = from] = (arg > 0 ? process.argv[arg + 1] : '1-6').split('-').map(Number);
+const BASE = ARGS.base(8787), [from, to = from] = ARGS.opt('seeds', '1-6').split('-').map(Number);
 const C = counter('HW'), VARS = ['a', 'n', 'price', 'm', 'g'], FNS = ['f', 'k'];
 function history(seed) {
   let s = seed * 7919 + 13;

@@ -32,10 +32,11 @@
 // Usage: node tests/ui/test-ansprec201.js http://127.0.0.1:8787/
 //   (the engine under qemu: QCALC_TIME_LIMIT=240 for the time limit of the app in seconds, e^π with 200,000 digits takes longer
 //   than the 20 s it has by default)
+const ARGS = require('../lib/testrun.cjs');
 const { bare } = require('../lib/sent.cjs');
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, info) {

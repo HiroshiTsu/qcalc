@@ -24,8 +24,9 @@
 //        dsolve(diff(y, x, 2) − 3diff(y, x) + 2y = 0) = C₁ e^(2x) + C₂ eˣ; one of the first order stays the engine's (dsolve(diff(y, x) = y) = eˣ × C)
 //   GC--  no page errors
 // Usage: node tests/ui/test-giac210.js http://127.0.0.1:8787/   (the server with DEV_GIAC)
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [];

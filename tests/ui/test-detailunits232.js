@@ -4,8 +4,9 @@
 //   DU03 the usual ones: 5 km, 100 kg, 1 kWh
 //   DU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-detailunits232.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter('DU');
+const BASE = ARGS.base(8877), C = counter('DU');
 (async () => {
   const b = await chromium.launch(), H = await open(b, BASE + '?pro=all', C, { lang: 'en', pro: true, store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' } } }), p = H.page;
   const L = ['20 °C', '440 Hz', '72 km/h', '5 km', '100 kg', '1 kWh'], got = {};

@@ -2,8 +2,9 @@
 // price := price × price has the same text before and after, so its definition was taken as the one the engine had (2.3.0 too).
 //   HU01 a name that goes on from itself   HU02 a name made of #n and of ans   HU03 a function that uses such a name   HU04 the edit after the Undo   HU05, HU06 (HC-2) total := total + 1 with rate in the total above it   HU-- no page errors
 // Run: node tests/ui/test-histundo231.js http://127.0.0.1:PORT/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter } = require('./lib-invariants.js'), { startLines } = require('./lib-histline.js');
-const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/', C = counter('HU');
+const BASE = ARGS.base(8787), C = counter('HU');
 (async () => {
   const b = await chromium.launch(), last = (r) => String(r).split(/ [=≈] /).pop().trim();
   const go = async (lines, n, t, ask) => { const q = await startLines(b, BASE, C); for (const l of lines) await q.line(l); const was = JSON.stringify((await q.lines()).map((x) => x.slice(0, 3))); await q.edit(n, t); const undo = await q.tap('^Undo'); await new Promise((r) => setTimeout(r, 2500)); const same = JSON.stringify((await q.lines()).map((x) => x.slice(0, 3))) === was, out = []; for (const e of ask) out.push(last(await q.line(e))); return { q, undo, same, out }; };

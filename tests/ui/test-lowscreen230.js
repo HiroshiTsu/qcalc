@@ -6,8 +6,9 @@
 //   LN05 "Paste", where it was offered at the full height, is offered again after the low screens
 //   LN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lowscreen230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js'), { keyMode } = require('./lib-review210.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('LN');
 const FULL = 926, LOW = [609, 520, 470, 430];
 const SCREENS = ['easy', 'func', 'conv', 'paste easy', 'paste func'];

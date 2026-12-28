@@ -4,8 +4,9 @@
 //   PT03 a fraction over a fraction with a root in it, an integral of a derivative: stopped by the gate though they were read right
 //   PT04 controls
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-pastetex231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('PT');
 const ROWS = [
   ['PT01', '$\\ln{\\left(2+3 \\right)}^{2}$', 2.59029039398023], ['PT01', '$\\sin{\\left(\\frac{\\pi}{6} \\right)}^{2}$', 0.25], ['PT01', '$\\frac{\\log{\\left(5 \\right)}^{2}}{2}$', 1.29514519699012], ['PT01', '$\\operatorname{asin}{\\left(\\frac{1}{2} \\right)}^{2}$', 0.274155677808038],

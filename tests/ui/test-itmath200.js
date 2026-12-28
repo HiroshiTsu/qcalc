@@ -7,10 +7,11 @@
 //        practice problems on it
 //   IX04 the search of the index (Huffman: one field); Learn has a tab of IT math with the 15 fields
 //   IX05 the practice panel: an IT topic chosen, a wrong answer gives the hint, the answer shown and typed is right, Steps opens the tool
-//   IX06 German at 360 px, dark, text 200 %: the index, Learn and the practice problems, nothing wider; no page errors
+//   IX06 German at 360 px, dark, text 200%: the index, Learn and the practice problems, nothing wider; no page errors
 // Usage: node test-itmath200.js <url>
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const C = counter(), check = C.check;
 let id = 0;
 // the engine of the dev server: a decimal (the part after ≈ when there is one)
@@ -69,7 +70,7 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
     };
     return r;
   });
-  check('IX02', 'answers as written: 0b…, …₂, …(2); …h, 0x…, …₁₆; 97.2 %; A = …; Wq = … min; Bayes to 3 decimals (not 0.01 off); letters and a 2 in binary refused',
+  check('IX02', 'answers as written: 0b…, …₂, …(2); …h, 0x…, …₁₆; 97.2%; A = …; Wq = … min; Bayes to 3 decimals (not 0.01 off); letters and a 2 in binary refused',
     forms.bin.every(Boolean) && forms.hex.every(Boolean) && forms.pct && forms.lhs && forms.wq && forms.bayes && !forms.bayesFar && /as a number/.test(forms.letters) && /binary digits/.test(forms.binBad), forms);
   // IX03: the index
   await ev(() => window.QalcPractice.itIndex());
@@ -127,7 +128,7 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
   const st5 = await H.state();
   check('IX05', 'practice: Bases chosen; 1 is wrong and the hint shows; the answer shown (' + s1.shown + ') is right when typed; Steps opens Bases 2–36 with it',
     s1.on === 'Bases' && /^✗/.test(s1.bad) && s1.hint === 'Hint' && s1.shown && /^✓ Right!/.test(s1.ok) && s1.stepsShown && st5.mode === 'base' && !!st5.ans, [s1, st5.mode, st5.ans]);
-  // IX06: German, 360 px, dark, text 200 %
+  // IX06: German, 360 px, dark, text 200%
   const G = await open(browser, BASE, C, { lang: 'de', locale: 'de-DE', w: 360, h: 780, dark: true, big: true });
   const wide = () => G.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(), W = document.documentElement.clientWidth, bad = []; for (const e of p.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1)) bad.push(e.className || e.tagName); } return { bad: bad.slice(0, 5), sw: document.documentElement.scrollWidth, W, title: p.querySelector('.ptitle').textContent }; });
   await G.page.evaluate(() => window.QalcPractice.itIndex('net'));
@@ -143,7 +144,7 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
   const g3 = await wide();
   const gw = await G.page.evaluate(() => (Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.pr-what') || {}).textContent || '');
   const okW = (w) => !w.bad.length && w.sw <= w.W + 1;
-  check('IX06', 'German, 360 px, dark, text 200 %: ' + [g1.title, g2.title, g3.title].join(' · ') + ' nothing wider; the problem in German; no page errors',
+  check('IX06', 'German, 360 px, dark, text 200%: ' + [g1.title, g2.title, g3.title].join(' · ') + ' nothing wider; the problem in German; no page errors',
     okW(g1) && okW(g2) && okW(g3) && g1.title === 'IT-Mathematik' && /Subnetz|Adresse|Hosts/.test(gw) && C.errors.length === 0, [g1, g2, g3, gw, C.errors]);
   await browser.close();
   console.log('\n' + C.passed + ' passed, ' + C.failed + ' failed');

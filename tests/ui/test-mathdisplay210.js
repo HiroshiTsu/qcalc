@@ -19,8 +19,9 @@
 // "Within its line": at most 3 px wider than the line (KaTeX's drawing of a root ends with a strut 2 px wide; MathJax's lines of a root may
 // be 2 px wider than the width it breaks at), as app.js fitLines and mjRedraw allow.
 // Usage: node tests/ui/test-mathdisplay210.js http://127.0.0.1:8787/
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
+const BASE = ARGS.base(8787);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const errors = [], missing = [];

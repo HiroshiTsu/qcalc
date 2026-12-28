@@ -3,8 +3,9 @@
 //   GD01 shapes, tank, density   GD02 measured sections   GD03 notes, and kept as 1200   GD04 the graph: its range and its line   GD05 table of values   GD06 a definition
 //   GD07 what a machine writes with a decimal comma (1,234) and 2.5, 0.125 stay as they were   GD08 with the decimal point 1.200 is 1.2   GD-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-groupsde231.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-it3.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/', C = counter();
+const BASE = ARGS.base(8877), C = counter();
 (async () => {
   const browser = await chromium.launch();
   const start = async (locale) => {

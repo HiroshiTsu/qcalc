@@ -5,9 +5,10 @@
 //   TB04 a composition cut short by a key does not stop what is typed after it
 //   TB05 the natural display: all selected is seen; a caret after a space at the end is seen (NG-645, NG-648)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-textbook222.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const E = require('./lib-entry222.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('TB');
 const TEXTS = ['7+8', '2^10', '2^3^2', '1e3', '1/3', 'sqrt(2)+1', 'sin(30)', '3 km + 5 m', '5 m to cm', '2pi', 'abs(-3)', '10 mod 3', 'log(100)', '1 hour + 30 min', '[1, 2; 3, 4]*2', 'max(1, 2)', 'integrate(x^2, 0, 1)', '１２＋３', '√(2)×3', '5×6÷2', '60 km/h to m/s', 'cos(60°)', '12:30'];
 (async () => {

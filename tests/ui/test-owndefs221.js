@@ -9,9 +9,10 @@
 //   OD--  no page errors
 // Usage: node test-owndefs221.js <url>
 'use strict';
+const ARGS = require('../lib/testrun.cjs');
 const { chromium } = require('playwright');
 const { open, counter, sleep } = require('./lib-invariants');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8787/', C = counter();
+const BASE = ARGS.base(8787), C = counter();
 (async () => {
   const browser = await chromium.launch();
   try {

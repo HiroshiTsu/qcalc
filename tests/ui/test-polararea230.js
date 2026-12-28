@@ -8,8 +8,9 @@
 //   PA07 (fix/more-7e-231) the length of lines with tips, where the speed is 0: a deltoid 16 (was 16.0001), four tips 24, two arches of a cycloid 16
 //   PA-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-polararea230.js
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
-const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
+const BASE = ARGS.base(8877);
 const C = counter('PA'), PI = Math.PI, s = Math.sin, c = Math.cos;
 // [the check, the line, from, to, r(θ), the area (null: drawn twice), an exact one is shown as =]
 const T = [

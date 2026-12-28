@@ -297,7 +297,8 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
+        const plain = '%‰‱'.includes(n.op) && n.a.t === 'num' && !isBased(n.a.v) && !/[Ee−-]/.test(n.a.v); // (12.5%, not (12.5)%: a decimal needs brackets under a power only, more-2b)
+        return (plain ? T(n.a) : P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a)) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -834,10 +835,12 @@
     return a.length === 1 ? O((x) => W.fn(n.said || (n.inv ? 'arc' + name : name), [x])) : W.fn(n.said || (n.inv ? 'arc' + name : name), a.map((x, i) => (i === a.length - 1 ? F(i) : S(strip(x))))); // (the last of several: "maximum of 2, x plus 3" was max(2, x) + 3 too)
   }
 
+  let missing = false; // (a formula was to be drawn before KaTeX was there)
   // Renders text into el with KaTeX; false (and nothing changed) when it cannot be read or KaTeX is missing.
   function render(el, text, opts) {
     const r = toTeX(text, opts);
-    if (!r || !window.katex || (opts && opts.richOnly && !r.rich)) return false;
+    if (!r || (opts && opts.richOnly && !r.rich)) return false;
+    if (!window.katex) { missing = true; return false; } // ((2.3.2, item 46) not read yet: 0580-boot.js draws again then)
     try {
       window.katex.render('\\displaystyle ' + r.tex, el, { throwOnError: false, strict: 'ignore', output: opts && opts.mathml ? 'htmlAndMathml' : 'html', trust: (c) => c.command === '\\htmlClass' || c.command === '\\htmlData' });
       // ((2.1.0, feature/math-display) the TeX drawn, kept on the drawing: KaTeX's MathML, which held it, is no longer made for the answers
@@ -850,5 +853,5 @@
     }
   }
 
-  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; } };
+  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; }, missed: () => missing };
 })();

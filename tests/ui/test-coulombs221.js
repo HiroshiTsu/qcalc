@@ -2,8 +2,9 @@
 //   CO01 (4/3) C, √2 C: #1 × 3 V and ans × 3 V are joules (they were 4C V, a letter, with #1); CO02 M+ and MR of (4/3) C
 //   CO03 ∫ x² dx: #1 × 3 and #n of ans + 1 keep the constant, C and not coulombs, and so does M+; CO04 f(x) := ∫ x² dx: f(x) (it was +∞), f(3); CO05 no error of the page
 // Usage: node tests/ui/test-coulombs221.js [<url>]
+const ARGS = require('../lib/testrun.cjs');
 const { chromium, counter, open } = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8787/', C = counter();
+const BASE = ARGS.base(8787), C = counter();
 const run = async (steps) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), X = () => document.getElementById('expr'), text = (e) => (e ? e.textContent.replace(/[\s\u00a0\u202f\u2009]+/g, ' ').trim() : '');
   const rows = () => Array.from(document.querySelectorAll('#history .h-item')), until = async (f, ms) => { for (const t = performance.now(); performance.now() - t < ms;) { const v = f(); if (v) return v; await wait(8); } return null; };
