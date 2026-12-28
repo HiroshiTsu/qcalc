@@ -63,6 +63,8 @@
 
 ## 流した試験（流した物だけ）
 - npm test 723、tests/refactor、手元の 95 段：合格（95 段は最後の試験の直しの前のコミット b8ae6ce46。その後はコードを変えていない）。math3d・qc-num・chatgpt-review-221 は基点でも同じ所で落ちる（浅い履歴と A5）。
-- 画面：screens232 9、news221 8（新しい 4・5 行の分だけ数え方を直した）、news210、news200、news122、phrases232 3、rateunit232 6、detailunits232 4、toolsjump221 9、moneykept231 11、priceper231 4、startsplit232 32、curfind232 31、selunits232 4、traceipa232 6、pert232 6、pastegate231 60、histshade 6、equation232 16、listing230 9、unitlist231 4、ampm12210 7、keptunit231 4、aria230（日・英）243、langinput210。
+- 画面：screens232 9、news221 8（新しい 4・5 行の分だけ数え方を直した）、news210、news200、news122、phrases232 3、rateunit232 6、detailunits232 4、toolsjump221 9、moneykept231 11、priceper231 4、startsplit232 32、curfind232 31、selunits232 4、traceipa232 6、pert232 6、pastegate231 60、histshade 6、equation232 16、listing230 9、unitlist231 4、ampm12210 7、keptunit231 4、aria230（日・英）243。
+- 読み：still-read 6,545、words-lang 22,556、words-signs 26,873、words-said、names-put、decided、defs-texts、function-names、manual-says、whole-words-twin が合格。accepted は 6 行違うが、基点と同じ 6 行（fix/more-6k-232 で直っている）。
+- 途中まで（時間切れ。不合格は出ていない）：langinput210（LI01 だけ合格）、whole-words、words-known（KW1 だけ合格）。
 - news220 は 9 合格、1 不合格（NW07：この試験のサーバーに Giac が無い）。
 - 未実施：全体試験、実機、20 万桁の回帰試験（エンジンは変えていない）、AAB、横向きの 6 言語。
