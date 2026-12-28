@@ -91,3 +91,7 @@ test('3^2 factorial, x^2 factorial, 2 + 3^2 factorial: of the power', () => {
   }
   for (const [t, e] of [['3^2 factorial', '3^(2!)'], ['3^2 factorial', '3^2'], ['2 + 3^2 factorial', '(2+3^2)!']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });
+
+test('SU1 sum of 1 to 100 is no 1 + 100: only "and" is between the two; add 3 to 5 is 8', () => {
+  for (const [t, e] of [['sum of 1 to 100', ''], ['the sum of 1 to 10', ''], ['sum of 3 and 5', '3+5'], ['the sum of 3 and 5', '3+5'], ['add 3 to 5', '3+5'], ['add 3 and 5', '3+5']] as const) assert.equal(spokenExpr(t, []), e, t);
+});

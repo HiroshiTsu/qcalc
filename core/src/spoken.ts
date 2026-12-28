@@ -60,10 +60,10 @@ const PARTS = new RegExp('^(?:(' + ORD.slice(7) + ')s?|quarters?)(?![a-z])', 'i'
 const ENW = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
   'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
   'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|' +
-  'the sum of=add|sum of=add|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
+  'the sum of=sum|sum of=sum|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
   'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
 // (add 5 and 6 was add(5) and 6, true, multiply 3 by 4 the units b · y, S-25: the verbs, and what stands between their two values; add(5, 6) is the function)
-const VERBS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({ add: ['+', 'and to'], take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] });
+const VERBS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({ add: ['+', 'and to'], sum: ['+', 'and'], /* (sum of 1 to 100 was 101, SU-1) */ take: ['−', 'and'], subtract: ['−', 'from'], multiply: ['×', 'by and'], divide: ['÷', 'by into'] });
 const EN_WORD = new RegExp('^' + words(ENW) + '(?![\\p{L}\\d(])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const FRACTION = /^(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|[eE][+−-]?\d)/;
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
@@ -71,7 +71,7 @@ const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree rea
 // ---- the tokens of all of the text, null when a part of it is none; spoken: is there a word that only a voice writes (a number in words alone may be a name: ten × 2)
 function tokens(t: string): readonly Tok[] | null {
   const l: Tok[] = [];
-  let s = t.trim().replace(/\s+/g, ' '), typed = '', gap = false, spoken = false, worded = false, said = false, slash = false, m: RegExpExecArray | null = null;
+  let s = t.trim().replace(/\s+/g, ' '), typed = '', gap = false, spoken = false, worded = false, said = false, bar = false, m: RegExpExecArray | null = null;
   const put = (k: Tok['k'], v: string): void => { l.push({ k, v }); typed = ''; }; // (typed: the sign just before, when it is typed as a sign)
   const next = (r: RegExp): boolean => { m = r.exec(s); if (!m) return false; const u = s.slice(m[0].length); s = u.trimStart(); gap = u !== s; return true; };
   const after = (): string => (l.length ? l[l.length - 1].k : '');
@@ -97,11 +97,11 @@ function tokens(t: string): readonly Tok[] | null {
     else if (next(/^[xyzπ](?![\p{L}\d_])/iu)) put('name', m![0]);
     else if (next(/^[$¥€£₩]/)) put('money', m![0]);
     else if (/^[\^²³]/.test(s) && after() === 'unit') return null; // (7掛けて5 m^2: 5 m² in signs)
-    else if (!gap && /^\/(?!\d+[百千万億兆])\S/.test(s) && !(slash = true)) return null; // (1/2/4の階乗, tan 2^3/4: more is typed on to it than one 3/4: no value beside a word of one)
+    else if (!gap && /^\/(?!\d+[百千万億兆])\S/.test(s) && !(bar = true)) return null; // (1/2/4の階乗, tan 2^3/4: more is typed on to it than one 3/4: no value beside a word of one)
     else if (next(/^[-+−×÷*/^()%°!²³=?]/)) { const c = m![0]; put('word', ({ '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' } as Record<string, string>)[c] || c); typed = c === '/' ? '÷' : c; }
     else return null;
   }
-  return (spoken || (worded && said)) && !(slash && (said || l.some((x, i) => x.k === 'unit' && i > 2 && l[i - 2].v === '÷' && l[i - 3].k !== 'unit'))) ? l : null; // (2^3/4メートル is no 2^3 by 4 m; but 6時間/2 is 3 h, 100km/2時間 a speed)
+  return (spoken || (worded && said)) && !(bar && (said || l.some((x, i) => x.k === 'unit' && i > 2 && l[i - 2].v === '÷' && l[i - 3].k !== 'unit'))) ? l : null; // (2^3/4メートル is no 2^3 by 4 m; but 6時間/2 is 3 h, 100km/2時間 a speed)
 }
 
 /** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is), or a name of the note (names) is in it: half × 2, 半分 × 2; o = 5 is no part of "2 to the 3". */
