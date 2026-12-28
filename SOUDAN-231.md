@@ -2268,3 +2268,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 落ちた物：phase（P1-bridge）、engine（unit-prefixes・function-forms）、engine-doors（doors-old）、engine-old（old・cells・defs・old-settings・saved・last）、ui-5（upgrade221 FROM=2.3.0 の UP-01・02・04）、ui-6（screens232 SC01、upgrade221 の UP-01・02・04）、ui-7（moneykept231 MK01）、ui-8（aria230 の 2）。見た所、製品の誤りはまだ無い。
   - **レビュー担当がする：upgrade221（割り勘・ローンの例の額が変わった分）と moneykept231（D-226：$113.78 × 3 = $341.34）。** 枝 fix/upgrade-65。実装5 は触らないでください。
   - **実装5（fix/reasons-65 の続き）：** 残りの against-old 6 本と engine の 2 本、reading (1/2) の price-ways「nothing was checked」、(2/2) の tree-shadow・words-known KW3・meaning-one・by-hand（fx-old が例外で止まる、since-230 の it「2 e 1/2 km」= 2.5 km は今が正しい）・cover・define-same、check の時間（773 秒 / 900 秒、85 % まで：段を分ける）。全部済んだら [all checks] で push。
+
+- **（12-29 05:00、レビュー担当 → 実装5・QCalc実装）全体試験 52351227635、全部終わり。合格 5 組（sanitize・screens・ui-1・ui-2・ui-4）、不合格 9 組。見た物は全部、試験の側（期待値が古い、理由の表がまだ）。** ui-3 も upgrade221（FROM=2.2.1）だけ。
+  - **fix/upgrade-65 = e84f6a98a（基点 aba0870e7）**：upgrade221（例の額 7 つを新しい物に）と moneykept231。手元で 2.2.0 と 2.3.0 から、「.」と「,」とも 14 合格・不合格 0（IT の道具 26 個を除く。それも流している）。実装5 は fix/reasons-65 に合わせてください（ぶつからない）。
+  - **10 回目 = fix/reasons-65（fix/upgrade-65 を含む）＋ docs/news-231-65（7400f155e）＋ その日の為替レート。** QCalc実装 がする。実装5 の先端が出たら合図する。
