@@ -2029,3 +2029,20 @@ export function awaits(s: string): boolean {
   if (n.k !== 'other') look(n);
   return empty;
 }
+const LETTER = /[\p{L}\d_]/u;
+/**
+ * ((2.3.2, LO-1) The function that s ends with, with nothing after it: 9 square root, 100 log, 30 sin( as its key leaves it. It is no sign that is still to come (5 +, D-144): left out,
+ * 9 was the answer. name; cut: all that is left out (+ sin); way: how it is written when it is of the one value before it, square root(9), else ''. null: s ends otherwise.
+ */
+export function leftName(s: string): { readonly cut: string; readonly name: string; readonly way: string } | null {
+  const n = parse(s), cut = (n.k !== 'refused' && n.k !== 'other' && n.cut) || '';
+  if (n.k === 'refused' || n.k === 'other' || !cut || !s.endsWith(cut)) return null;
+  const c = cut.endsWith('(') ? cut.slice(0, -1).trimEnd() : cut, call = (f: string): boolean => parse(f + '(1)').k === 'call';
+  let i = c.length;
+  while (i > 0 && LETTER.test(c.charAt(i - 1))) i--;
+  const two = / root$/.test(c) ? c.slice(0, -5).search(/(?:square|cube)$/) : -1, name = c.slice(two >= 0 ? two : i < c.length ? i : Math.max(0, i - 1));
+  if (!name || INFIX.has(name) || /^n[CP]r$/.test(name) || !call(name)) return null;
+  const v = s.slice(0, s.length - cut.length).trim(), inner = n.k === 'group' ? v.slice(1, -1) : v, way = name + '(' + inner + ')';
+  const one = c === name && /^(?:num|name|ref|call|group|post|pow|matrix)$/.test(n.k) && (isBare(name) || two >= 0 || name === 'factorial' || !LETTER.test(name));
+  return { cut, name, way: one && parse(way).k === 'call' ? way : '' };
+}

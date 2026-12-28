@@ -2425,6 +2425,7 @@
     "t.add.61cc55": "Aggiungi",
     "t.a-cell-can-have-a-unit-or-a.769711": "Una cella può avere un’unità o una valuta (3 kg, 120 JPY). Tocca il nome di una colonna per la sua formula («Qtà × Prezzo»), un numero di riga o un nome di colonna per inserire, spostare o eliminare; tocca un risultato o un totale per le tre azioni. Le parole (il nome di un articolo) sono escluse dai totali.",
     "t.a-value-is-missing-at.df56d7": "Manca un valore in «{0}»",
+    "t.the-value-goes-after-type.58d003": "Il valore va dopo «{0}»: scrivi {1}",
     "t.cannot-be-read-here-check.d4bce9": "«{0}» non si può leggere qui: controlla come è scritto",
     "t.is-not-a-known-unit-or-name.372fb9": "«{0}» non è un’unità né un nome conosciuto. Controlla come è scritto o, per un prodotto, scrivi {1}",
     "t.is-not-a-known-unit-or-name.644b98": "«{0}» non è un’unità né un nome conosciuto. Controlla come è scritto",

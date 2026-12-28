@@ -2429,6 +2429,7 @@
     "t.add.61cc55": "新增",
     "t.a-cell-can-have-a-unit-or-a.769711": "格子可寫單位或貨幣（3 kg、120 JPY）。點欄名稱可設定運算式（「數量 × 價格」），點列號或欄名稱可插入、移動、刪除；點結果或合計可進行三種操作。文字（品項名稱等）不計入合計。",
     "t.a-value-is-missing-at.df56d7": "「{0}」處缺少數值",
+    "t.the-value-goes-after-type.58d003": "「{0}」的數值要寫在後面，請輸入 {1}",
     "t.cannot-be-read-here-check.d4bce9": "無法讀取此處的「{0}」：請檢查寫法",
     "t.is-not-a-known-unit-or-name.372fb9": "「{0}」不是已知的單位或名稱。請檢查拼法；若是乘法，請輸入 {1}",
     "t.is-not-a-known-unit-or-name.644b98": "「{0}」不是已知的單位或名稱。請檢查拼法",

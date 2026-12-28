@@ -1395,7 +1395,18 @@ let empty=false;
 const look=(x)=>{if(x.k==='call'&&x.args.length===1&&x.args[0].k==='hole')empty=true;return mapped(x,look)};
 if(n.k!=='other')look(n);
 return empty}
-return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,unitsOnly,isCoin,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,manyOf,meantTo,withTo,logical,whereGives,nameAs,takesAnswer,awaits})})();
+const LETTER=/[\p{L}\d_]/u;
+function leftName(s){const n=parse(s),cut=(n.k!=='refused'&&n.k!=='other'&&n.cut)||'';
+if(n.k==='refused'||n.k==='other'||!cut||!s.endsWith(cut))return null;
+const c=cut.endsWith('(')?cut.slice(0,-1).trimEnd():cut,call=(f)=>parse(f+'(1)').k==='call';
+let i=c.length;
+while(i>0&&LETTER.test(c.charAt(i-1)))i--;
+const two=/ root$/.test(c)?c.slice(0,-5).search(/(?:square|cube)$/):-1,name=c.slice(two>=0?two:i<c.length?i:Math.max(0,i-1));
+if(!name||INFIX.has(name)||/^n[CP]r$/.test(name)||!call(name))return null;
+const v=s.slice(0,s.length-cut.length).trim(),inner=n.k==='group'?v.slice(1,-1):v,way=name+'('+inner+')';
+const one=c===name&&/^(?:num|name|ref|call|group|post|pow|matrix)$/.test(n.k)&&(isBare(name)||two>=0||name==='factorial'||!LETTER.test(name));
+return{cut,name,way:one&&parse(way).k==='call'?way:''}}
+return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,unitsOnly,isCoin,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,manyOf,meantTo,withTo,logical,whereGives,nameAs,takesAnswer,awaits,leftName})})();
 // ---- core/src/angles.ts
 core.angles=(function(){var parse=core.tree.parse;
 var mapped=core.tree.mapped,parts=core.tree.parts;
