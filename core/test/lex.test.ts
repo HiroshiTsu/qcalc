@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
+import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros, joinGroups } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -204,3 +204,8 @@ test('NG-625 a percentage that a name, #n or ans stands for: a term of a sum as 
     ['10%', '(1200) + ', '*2', '(10%)'], ['10%', '(1200) × ', '', '(10%)'], ['10%', '2', '', '(10%)'], ['10%', '(1200) + ', ' tons', '(10%)'], ['10', '5 + ', '', '(10)'], ['10%', '2^-', '', '(10%)'], ['10%', 'e^ − ', '', '(10%)'], ['10%', '-', '', '10%']] as const) assert.equal(putValue(v, a, b), want, a + '#' + b);
 });
 test('LX-H ½ is no part of a name (NG-352)', () => { assert.deepEqual(namesIn('a½ + b²'), ['a', 'b']); });
+
+test('joinGroups: a number written with its groups of three is one, for the readers of words (DW-2: racine carrée de 10 000 was 0)', () => {
+  for (const [t, e] of [['racine carrée de 10 000', 'racine carrée de 10000'], ['1 234.5 fois 2', '1234.5 fois 2'], ['12\u00a0345 678', '12345678'], ['ルート1 234', 'ルート1234'], ['5 × 1 200 + 3 000', '5 × 1200 + 3000']] as const) assert.equal(joinGroups(t), e);
+  for (const t of ['1234 567', '1 234 5', '1 23', '10 0000', '[1 234] por 2', 'x2 345', '0.333 333 3', '1 234 56 789', '3 5']) assert.equal(joinGroups(t), t, t);
+});

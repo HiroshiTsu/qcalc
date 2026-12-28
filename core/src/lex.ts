@@ -247,3 +247,8 @@ export function putValue(v: string, before: string, after: string): string {
   const p = percentOnly(v);
   return p && /(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
 }
+
+/** A number written with its groups of three, 10 000 and 1 234.5, as one, as the tree reads it: for the readers of words, to which it was √(10) 000 = 0 in racine carrée de 10 000 (DW-2). In a matrix, [1 234], the elements stand so. */
+export function joinGroups(t: string): string {
+  return t.includes('[') ? t : t.replace(/(?<![A-Za-z_\d.,]|\d[ \u00a0])\d{1,3}(?:[ \u00a0]\d{3})+(?![ \u00a0]?\d)/g, (n) => n.replace(/[ \u00a0]/g, ''));
+}

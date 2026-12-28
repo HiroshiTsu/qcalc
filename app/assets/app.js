@@ -3573,8 +3573,7 @@
     }
     // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
     if (dotInComma(t)) return '';
-    // ((DW-2) racine carrée de 10 000, the groups of the format 1 234,5: one number for the readers of words too, as it is for the tree. It was √(10) 000 = 0. Not in a matrix, [1 234], whose elements stand so)
-    const said = toInternal(normalizeJa(t)).trim(), w = said.includes('[') ? said : said.replace(/(?<![A-Za-z_\d.,]|\d[ \u00a0])\d{1,3}(?:[ \u00a0]\d{3})+(?![ \u00a0]?\d)/g, (n) => n.replace(/[ \u00a0]/g, ''));
+    const w = QalcCore.lex.joinGroups(toInternal(normalizeJa(t)).trim()); // (racine carrée de 10 000: one number, DW-2)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
     const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)

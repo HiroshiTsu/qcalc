@@ -257,7 +257,9 @@ return m&&(/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1])||inBrackets(m[1]))? t:''
 function putValue(v,before,after){const p=percentOnly(v);
 return p&&/(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before)&&/^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after)? p:'(' + v + ')'
 }
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})
+function joinGroups(t){return t.includes('[')? t:t.replace(/(?<![A-Za-z_\d.,]|\d[ \u00a0])\d{1,3}(?:[ \u00a0]\d{3})+(?![ \u00a0]?\d)/g,(n)=>n.replace(/[ \u00a0]/g,''))
+}
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue,joinGroups})
 })();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
