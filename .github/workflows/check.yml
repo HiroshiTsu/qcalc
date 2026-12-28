@@ -623,6 +623,10 @@ jobs:
       - name: The gates of the engine (tests/engine/whole-words.cjs, error-keeps-nothing.cjs, dose-unasked.cjs, ans-given-back.cjs)
         if: always() && matrix.part == '1/2'
         run: node tests/ci/counted.mjs tests/engine/whole-words.cjs && node tests/ci/counted.mjs tests/engine/error-keeps-nothing.cjs && node tests/ci/counted.mjs tests/engine/dose-unasked.cjs && node tests/ci/counted.mjs tests/engine/ans-given-back.cjs --every 6
+      # (2.3.1, D-228: what goes on to the next calculation has all its digits, 10^-5030 too; the unit is the same with where and with the values in their places)
+      - name: Small numbers go on whole, units with where (tests/engine/small-digits.py, tests/reading/given-letters.cjs)
+        if: always() && matrix.part == '1/2'
+        run: node tests/ci/counted.mjs $QCALC_CI_VENV/bin/python3 tests/engine/small-digits.py && node tests/ci/counted.mjs tests/reading/given-letters.cjs
       # (2.2.2, NG-504, NG-506, NG-507: powers and roots of x and of −x, simplified by the engine, against their values by mpmath; made from a seed)
       - name: The powers and roots of the engine, on both sides of 0 (tests/engine/powers.py)
         if: always() && matrix.part == '1/2'

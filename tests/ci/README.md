@@ -80,6 +80,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | engine | EN-engine-defs | 定義と、答えの時間の上限（tests/phase1/engine-defs.py） |
 | engine | EN-engine-fixes | libqalculate へのパッチの答え（tests/engine/engine-fixes.cjs と values.json、616 件） |
 | engine | EN-complex-forms | 複素数の 5 つの形 × 角の単位 3 つ：書いた文を読み戻して値と比べる（tests/engine/complex-forms.py） |
+| engine | EN-dose-unasked・EN-small-digits | 線量を打っていない答えに Gy・Sv を出さない、10⁻⁵⁰³⁰ でも次の計算へ全部の桁を渡す（tests/engine/dose-unasked.cjs、small-digits.py） |
 | engine | EN-factorial-gcd | x!（整数でない数、where、微分、積分、極限）と、0 を含む gcd・lcm を mpmath と比べる（tests/engine/factorial-gcd.py） |
 | engine | EN-limits | 極限：値の分かっている 68 と、でたらめに作った式を、遠くの値（mpmath）と比べる（tests/engine/limits.py） |
 | engine | EN-cancel | 数にして初めて消える π²・e² の項を持つ式を mpmath と比べる（tests/engine/cancel.py） |

@@ -16,6 +16,10 @@ const ASK = [
   // (RT-1) each value of a row by itself: 3 kg was 3 J·s²/m² beside a speed squared; a power of a mass is W/kg
   ['[(5 m/s)^2, 3 kg, 2000 J/kg]', '[(25J/kg)(3kg)(2kJ/kg)]'], ['[(5 m/s)^2; 3 kg; 5 m]', '[(25m²/s²);(3kg);(5m)]'], ['[(3 m/s)^2, 2 Gy, 3 kg]', '[(9Gy)(2Gy)(3kg)]'], ['[1/3 J/kg, 4/3 kJ/kg, 3 kg]', '[(0.3333333333J/kg)(1.333333333kJ/kg)(3kg)]'],
   ['10 W / (2 kg)', '5W/kg'], ['5 kW/kg', '5kW/kg'], ['0.08 W/kg * 1 h', '288J/kg'],
+  // (D-228) the values after where are typed too; no gray and no sievert to divide by
+  ['\\x * 2 where \\x = 5 Gy', '10Gy'], ['\\x * 2 where \\x = 5 J/kg', '10J/kg'], ['1/2 * \\P * \\a^2 where \\P = (3*W) and \\a = ((7*m)/s)', '73.5J·W/kg'], ['1/2 * 3 W * (7 m/s)^2', '73.5J·W/kg'], ['x where x = y^2 and y = 5 m/s', '25m²/s²'],
+  ['1/(9.8 m/s^2)', '0.1020408163s²/m'], ['ans * 2', '0.2040816327s²/m'], ['(3 s)^2/(2 m)', '4.5s²/m'], ['0.1 s^2/m', '0.1s²/m'], ['x/(9.8 m/s^2) where x = 1', '0.1020408163s²/m'], ['1/(9.8 m/s^2)^2', '0.0104123282s⁴/m²'],
+  ['5 mol/(9.8 m/s^2)', '0.5102040816mol·s²/m'], ['[1/(9.8 m/s^2), 3 kg]', '[(0.1020408163s²/m)(3kg)]'], ['2 K/(4186 J/(kg K))', '0.0004777830865kg·K²/J'], ['2*pi*sqrt(1 m/(9.8 m/s^2))', '2.007089923s'], ['1/(5 J/kg)', '200g/J'],
   // the other settings: exact, SI
   ['4000 J / (3 kg)', '(4/3)kJ/kg', { approx: 'exact' }], ['(1/3 m/s)^2', '(1/9)m²/s²', { approx: 'exact' }], ['(5 m/s)^2', '25m²/s²', { units: 'si' }], ['(5 m/s)^2', '25m²/s²', { units: 'none' }],
   // ans given back
@@ -23,6 +27,7 @@ const ASK = [
   // a dose: as before
   ['25 Gy', '25Gy'], ['ans * 2', '50Gy'], ['2 Gy + 1 m^2/s^2', '3Gy'], ['100 J/kg to Gy', '100Gy'], ['9.8 m/s^2 * 10 m to Gy', '98Gy'], ['2 Gy to J/kg', '2J/kg'], ['2 Sv * 3', '6Sv'], ['v2d := 5 Gy', '5Gy'], ['v2d * 2', '10Gy'], ['f2d(x) := x * 2 Gy', null], ['f2d(3)', '6Gy'],
   [{ cmd: 'set_ans', expr: '25 Gy' }, null], ['ans * 2', '50Gy'],
+  ['1/(2 Gy)', '500kGy^−1'], ['1/(2 Sv)', '500kSv^−1'], ['5 m/(3 mSv)', '1.666666667km/Sv'], ['1/x where x = 2 Sv', '500kSv^−1'],
 ];
 (async () => {
   const at = engineOf(path.join(__dirname, '../..')); if (!at.there) { console.error('no engine to ask'); process.exit(2); }
