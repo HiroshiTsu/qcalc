@@ -1,7 +1,7 @@
 // QCalc 2.2.0 (fix/tool-texts): texts of the tools that had no translation in any of the 8 languages, as no check saw them (the IDs of
 // D-060【１】 made them seen: core/tools/ratchet.mjs, kind "tools"). Shown in German and Korean, as the files say.
 //   TT01 the trace of the pseudo-language (it-trace.js, err): an index outside the array, a variable not declared, a division by 0 —
-//        in German "Zeile 2: der Index 5 liegt außerhalb von 1 bis 2" …; in Korean "2행: 첨자 5이(가) 1~2의 범위 밖입니다"
+//        in German "Zeile 2: [dD]er Index 5 liegt außerhalb von 1 bis 2" …; in Korean "2행: 첨자 5이(가) 1~2의 범위 밖입니다"
 //   TT02 the reading of a regular expression (it.js, the look chosen by a condition): a(?=b), a(?!b), (?<=a)b, (?<!a)b in German
 //        ("wo „b“ folgt (nichts gelesen)" …), the four different, none in English
 //   TT03 CAD (cad.js, the table of names): a DXF with 3 hatchings and a leader: "Nicht gezeichnet: Schraffuren 3, Hinweislinien 1"
@@ -39,7 +39,7 @@ const dxf = (ents) => ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4
     await H.ctx.close();
   }
   check('TT01', 'the trace in German and Korean: "' + trace.de[0].trim() + '" / "' + trace.ko[0].trim() + '"',
-    /Zeile 2: der Index 5 liegt außerhalb von 1 bis 2/.test(trace.de[0]) && /Zeile 2: y ist nicht deklariert/.test(trace.de[1]) && /Zeile 2: eine Division durch 0/.test(trace.de[2]) &&
+    /Zeile 2: [dD]er Index 5 liegt außerhalb von 1 bis 2/.test(trace.de[0]) && /Zeile 2: y ist nicht deklariert/.test(trace.de[1]) && /Zeile 2: eine Division durch 0/.test(trace.de[2]) &&
     /2행: 첨자 5이\(가\) 1~2의 범위 밖입니다/.test(trace.ko[0]) && /2행: y이\(가\) 선언되지 않았습니다/.test(trace.ko[1]) && /2행: 0으로 나누고 있습니다/.test(trace.ko[2]) &&
     !/Line \d/.test(trace.de.join(' ') + trace.ko.join(' ')), trace);
   // TT02

@@ -34632,7 +34632,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return cadLoading();
   }
   function cadApi() {
-    return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
+    return { el, tr, trf, PCT: QC.PCT, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
       pickCad, saveTableCsv, keepLine: toolKeep, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,
@@ -36620,6 +36620,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['loan', '🏠 ' + tr('t.loan.36c71e', 'Loan', 'ローン'), () => openToolId('loan')], ['solve', '𝑥 ' + tr('t.solve-equations.c5cff4', 'Solve equations', '方程式を解く'), () => openForm('solve', {})],
       ['tools', '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具'), () => QC.give.tools()]
     ].map(([id, text, go]) => tapButton({ class: 'ex-chip ex-open', 'data-task': id, text }, go))), modes];
+  // (the first screen is drawn by app-1.js, before this part is there: drawn again with the errands, FT-1)
+  if (!history.length && histEl.querySelector('.empty.first')) renderHistory();
   function open3dTry() {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;

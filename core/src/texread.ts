@@ -528,13 +528,15 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   };
   // factors side by side; toSpace: up to a space (the divisor of ÷); arg: the argument of a function without brackets, up to the next function. null: none
   // 30°15′20″ and 5′3″ side by side are one value (tree.ts, minutes)
-  function parted(x: readonly Tree[]): Tree[] {
+  function parted(x: readonly Tree[], apart: ReadonlySet<Tree>): Tree[] {
     const out: Tree[] = [];
     for (let i = 0; i < x.length; i++) {
       const n = x[i], v: Term[] = [{ sign: '+', v: n }];
       if (n.k === 'post' && (n.op === '°' || n.op === '′')) for (const [m, op] of n.op === '°' ? [['′', 'arcmin'], ['″', 'arcsec']] : [['″', '″']]) {
         const y = x[i + 1];
         if (y && y.k === 'post' && y.op === m && y.x.k === 'num') { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y.x }) }); i++; }
+        // (5°26, 5'6: the last one without its sign, as on one line; 5° × 26 is no text of one line then, and the field gave nothing, TB-1)
+        else if (y && y.k === 'num' && i + 2 === x.length && !apart.has(y) && n.x.k === 'num' && (n.op === '′' ? !/^\d{3}/.test(y.text) : !n.x.text.includes('.') && /^[1-5]?\d$/.test(y.text) && v.length === (op === 'arcmin' ? 1 : 2))) { v.push({ sign: '+', v: mk({ k: 'post' as const, op, x: y, bare: true as const }) }); i++; }
       }
       out.push(v.length === 1 ? n : group([mk({ k: 'sum' as const, x: v })]));
     }
@@ -553,13 +555,13 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   }
   const pm = (): boolean => { spaces(); return cs('pm') || ch('±'); };
   function side(toSpace: boolean, arg: boolean, after = false): Tree | null { // (after: a ±)
-    const x: Tree[] = [];
-    let minus = '';
+    const x: Tree[] = [], apart = new Set<Tree>(); // (apart: with a space before it)
+    let minus = '', gapped = false;
     spaces();
     if (ch('-') || ch('−')) { p++; minus = '−'; spaces(); }
-    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor(one(), after)); const gap = spaces(); if (x.length === 1 && isCoin(x[0]) && T[p] && T[p].t === 'num') continue; /* (100 ÷ $20: by the $20) */ if (gap && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
+    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { const wide = x.length > 0 && gapped; x.push(factor(one(), after)); if (wide) apart.add(x[x.length - 1]); const gap = spaces(); gapped = !!gap; if (x.length === 1 && isCoin(x[0]) && T[p] && T[p].t === 'num') continue; /* (100 ÷ $20: by the $20) */ if (gap && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
     if (!x.length) return minus ? mk({ k: 'neg' as const, x: none() }) : null;
-    const y = parted(x);
+    const y = parted(x, apart);
     let e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
     // (9 m ± 1 cm; after the unit in 2 m/s ± 0.1 m/s it is of all of it: products())
     while (!after && pm() && !((toSpace || within) && unitsOnly(e))) { p++; const per = quantity(), r = tens(side(false, arg, true) || none(), () => side(false, arg, true)); e = mk(uncertain(e, per || (r.k === 'prod' && !r.side && isQuantity(r)) ? perUnits(r) : r)); }

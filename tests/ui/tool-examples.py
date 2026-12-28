@@ -562,7 +562,7 @@ def _(i): D, S, H = q(i['D']), q(i['S']), q(i['H']); Q = mp.sqrt(m(2 * D * S / H
 def _(i):
     r = sorted(pairs(i['x']), key=lambda x: -x[1]); T = sum(v for _, v in r); a, b = nums(i['cut']); c = F(0); G = {k: [0, F(0)] for k in 'ABC'}
     for _, v in r: c += 100 * v / T; g = 'A' if c <= a else 'B' if c <= b else 'C'; G[g][0] += 1; G[g][1] += 100 * v / T
-    return ['%s: %d (%s %%)' % (g, n, ('%f' % float(s)).rstrip('0').rstrip('.')) for g, (n, s) in G.items()] + [T]
+    return ['%s: %d (%s%%)' % (g, n, ('%f' % float(s)).rstrip('0').rstrip('.')) for g, (n, s) in G.items()] + [T]
 @tool('mgmt three')
 def _(i): r = [nums(l.split(' ', 1)[1]) for l in i['x'].split('\n')]; return [sum((a + 4 * b + c) / 6 for a, b, c in r), mp.sqrt(m(sum(((c - a) / 6) ** 2 for a, _, c in r)))]
 @tool('mgmt evm')

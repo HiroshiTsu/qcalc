@@ -61,6 +61,8 @@ function differ(was, now, parts) {
     // (FROM=2.3.0: its own page has the line of the area too, taken out of b above; and the line of Pappus, written after the volume, was not yet there in one of the two screens when the
     // sample was made: 2.3.0 opened again shows it in both, with the same numbers (handoff/integration/fix-last-5-231.md))
     if (FROM === '2.3.0' && (k === 'area2d' || k === 'revolution')) [a, b] = [a, b].map((x) => Object.assign({}, x, { lines: (x.lines || []).filter((t) => !/^[^",=]* = 6[.,]375$/.test(t) && !/^(パップス|Guldin)/.test(t)) }));
+    // (2.3.2: one way of the per cent sign in each language, 5% in Japanese and 5 % in German: qc-one.js, percentSign)
+    a = JSON.parse(JSON.stringify(a === undefined ? null : a).replace(/(\d) ?%/g, '$1%')); b = JSON.parse(JSON.stringify(b === undefined ? null : b).replace(/(\d)[ \u00a0\u202f]?%/g, '$1%'));
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);

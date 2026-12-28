@@ -235,8 +235,8 @@ spaces();
 const more=starts()||ch('-')||ch('−');
 p=was;
 return more};
-function parted(x){const out=[];
-for(let i=0;i<x.length;i++){const n=x[i],v=[{sign:'+',v:n}];if(n.k==='post'&&(n.op==='°'||n.op==='′'))for(const[m,op]of n.op==='°'?[['′','arcmin'],['″','arcsec']]:[['″','″']]){const y=x[i+1];if(y&&y.k==='post'&&y.op===m&&y.x.k==='num'){v.push({sign:'+',v:mk({k:'post',op,x:y.x})});i++}}out.push(v.length===1?n:group([mk({k:'sum',x:v})]))}
+function parted(x,apart){const out=[];
+for(let i=0;i<x.length;i++){const n=x[i],v=[{sign:'+',v:n}];if(n.k==='post'&&(n.op==='°'||n.op==='′'))for(const[m,op]of n.op==='°'?[['′','arcmin'],['″','arcsec']]:[['″','″']]){const y=x[i+1];if(y&&y.k==='post'&&y.op===m&&y.x.k==='num'){v.push({sign:'+',v:mk({k:'post',op,x:y.x})});i++}else if(y&&y.k==='num'&&i+2===x.length&&!apart.has(y)&&n.x.k==='num'&&(n.op==='′'? !/^\d{3}/.test(y.text):!n.x.text.includes('.')&&/^[1-5]?\d$/.test(y.text)&&v.length===(op==='arcmin'?1:2))){v.push({sign:'+',v:mk({k:'post',op,x:y,bare:true})});i++}}out.push(v.length===1?n:group([mk({k:'sum',x:v})]))}
 return out}
 function tens(r,more){const was=p;
 spaces();
@@ -244,13 +244,13 @@ if(isNumber(r)&&T[p]&&PRODUCT.get(T[p].v)==='×'){p++;spaces();if(T[p]&&T[p].t==
 p=was;
 return r}
 const pm=()=>{spaces();return cs('pm')||ch('±')};
-function side(toSpace,arg,after=false){const x=[];
-let minus='';
+function side(toSpace,arg,after=false){const x=[],apart=new Set();
+let minus='',gapped=false;
 spaces();
 if(ch('-')||ch('−')){p++;minus='−';spaces()}
-while(starts()&&!(arg&&x.length>0&&T[p].t==='cs'&&(NAMES.has(T[p].v)||T[p].v==='operatorname'))){x.push(factor(one(),after));const gap=spaces();if(x.length===1&&isCoin(x[0])&&T[p]&&T[p].t==='num')continue;if(gap&&toSpace)break;if(toSpace&&x.length===1&&isUnitName(x[0])&&!unit())break;}
+while(starts()&&!(arg&&x.length>0&&T[p].t==='cs'&&(NAMES.has(T[p].v)||T[p].v==='operatorname'))){const wide=x.length>0&&gapped;x.push(factor(one(),after));if(wide)apart.add(x[x.length-1]);const gap=spaces();gapped=!!gap;if(x.length===1&&isCoin(x[0])&&T[p]&&T[p].t==='num')continue;if(gap&&toSpace)break;if(toSpace&&x.length===1&&isUnitName(x[0])&&!unit())break;}
 if(!x.length)return minus?mk({k:'neg',x:none()}):null;
-const y=parted(x);
+const y=parted(x,apart);
 let e=y.length===1?y[0]:prod(true,y.map((v,i)=>({op:i?'×':'',v})));
 while(!after&&pm()&&!((toSpace||within)&&unitsOnly(e))){p++;const per=quantity(),r=tens(side(false,arg,true)||none(),()=>side(false,arg,true));e=mk(uncertain(e,per||(r.k==='prod'&&!r.side&&isQuantity(r))?perUnits(r):r))}
 return minus?mk({k:'neg',x:e}):e}

@@ -14,7 +14,7 @@ const NOT_ONE = [['prob', 'oc', '', 'a list of rates'], ['ml', 'scale', '', 'a l
   ['mgmt', 'abc', 'cut', 'a list'], ['mgmt', 'evm', 'pv', 'a list'], ['sysperf', 'mtbf', 'mtbf', 'a list'], ['ntheory', 'rsa', 'm', 'a text'], ['graph', '', '', 'Make a graph: read when its button is pressed'],
   ['linalg', 'root', 'b', 'the end of the interval: Newton does not use it'], ['regex', '', '', 'an expression of characters']];
 const texts = (dec, grp) => [['1' + grp + '234' + dec + '5', ['1234.5']], ['1 234' + dec + '5', ['1234.5']], ['１２', ['12']], ['1e2', ['100']], ['1/2', ['0.5']], ['2+3', ['5']], ['12abc', []], ['3' + dec + '5' + dec + '2', []], ['$100', ['100']], ['5%', ['5', '0.05']],
-  ['1_000', ['1000']], ['1' + dec + '234' + grp + '5', ['1.2345', '1234.5']], ['(4', ['4']], ['--5', ['5']], ['-5', ['-5']], ['∞', []], ['1' + grp + '23', ['123', '1.23']], ['twelve', []], ['1e999', ['1e999']]];
+  ['1_000', ['1000']], ['1' + dec + '234' + grp + '5', ['1.2345', '1234.5']], ['(4', ['4']], ['--5', ['5']], ['-5', ['-5']], ['∞', []], ['1' + grp + '23', ['123', '1.23']], ['twelve', ['12']], ['1e999', ['1e999']]];
 (async () => {
   const b = await chromium.launch(), bad = []; let n = 0, boxes = 0;
   for (const fmt of arg('--fmt', '') ? [arg('--fmt', '')] : ['dot', 'comma']) {

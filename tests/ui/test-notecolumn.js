@@ -26,7 +26,7 @@ const BASE = ARGS.base(8877), C = { errors: [] };
   for (const [id, t, ans, said] of [['NC21', '12 and 10', /= 1\b/, true], ['NC22', '12 & 10', /= 8\b/, false], ['NC23', '3 > 2 and 5 > 4', /true|= 1\b/i, false]]) {
     await p.evaluate(() => { const c = [...document.querySelectorAll('#keypad .key')].find((e) => e.textContent.trim() === 'AC'); if (c) c.click(); }); await p.waitForTimeout(300);
     await p.evaluate(() => (document.getElementById('mlfield') || document.getElementById('expr')).focus()); await p.keyboard.insertText(t); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(2500);
-    const got = await p.evaluate(() => ({ entry: document.querySelector('.entry').innerText.replace(/\s+/g, ' ').slice(0, 200), said: document.body.innerText.split('asks what is true here: 1 or 0. For the bits, type').length - 1 }));
+    const got = await p.evaluate(() => ({ entry: document.querySelector('.entry').innerText.replace(/\s+/g, ' ').slice(0, 200), said: [...document.querySelectorAll('body *')].filter((e) => e.id !== 'status' && !e.children.length && e.offsetParent && e.textContent.includes('asks what is true here: 1 or 0. For the bits, type')).length })); // (not #status, which is read aloud and not seen)
     check(id + ' ' + t, ans.test(got.entry) && got.said === (told += said ? 1 : 0), got);
   }
   check('NC-- no page errors', C.errors.length === 0, C.errors.slice(0, 5));

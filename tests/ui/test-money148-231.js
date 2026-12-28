@@ -2,7 +2,7 @@
 //   MY01 (CU-1) 100 USD to NPR, the Nepalese rupee (nPr is the permutations): converted, as in 2.3.0
 //   MY02 (CU-2) AWG, the Aruban florin (and the wire gauge): 100 AWG to JPY, and #n of 12.5 USD to AWG times 1000 is money (it was 588,943 cmils)
 //   MY03 the converter: AWG and NPR both ways
-//   MY04 the gauge and the permutations as before: AWG(12), 12 AWG, 5 nPr 2, 5 to nPr
+//   MY04 the gauge and the permutations as before: AWG(12), 5 nPr 2, 5 to nPr; 12 AWG is said to miss its value (LO-1; it was 12 with a warning)
 //   MY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-money148-231.js
 const ARGS = require('../lib/testrun.cjs');
@@ -14,7 +14,7 @@ const BASE = ARGS.base(8877), C = counter('MY');
   const awg = await H.calc('100 AWG to JPY'), into = await H.calc('12.5 USD to AWG'), more = await H.calc('#3 × 1000 to USD');
   C.check('MY02', 'Aruban florins', /^¥\d{4}/.test(awg.result || '') && /^AWG 22\.\d+$/.test(into.result || '') && /^\$12\d{3}/.test(more.result || ''), [awg.result, into.result, more.result]);
   const g = await H.calc('AWG(12)'), w = await H.calc('12 AWG'), n = await H.calc('5 nPr 2'), t = await H.calc('5 to nPr');
-  C.check('MY04', 'the gauge and the permutations', /cmils$/.test(g.result || '') && w.result === '12' && n.result === '20' && !t.added, [g.result, w.result, n.result, t]);
+  C.check('MY04', 'the gauge and the permutations', /cmils$/.test(g.result || '') && !w.result && /AWG/.test(w.msg || '') && n.result === '20' && !t.added, [g.result, w.result, n.result, t]);
   await H.tool('convert'); await sleep(1500);
   const got = [];
   for (const [x, y] of [['AWG', 'JPY'], ['USD', 'AWG'], ['NPR', 'JPY'], ['USD', 'NPR'], ['AWG', 'NPR']]) {
