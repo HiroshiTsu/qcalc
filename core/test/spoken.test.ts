@@ -155,3 +155,12 @@ test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.
   for (const t of ['sum of 1 to 100', 'the sum of 1 to 10', 'sum of 1 to 10 times 2']) assert.equal(spokenExpr(t), '', t);
   for (const [t, e] of Object.entries({ 'add 3 to 5': '3+5', 'the sum of 5 and 6': '5+6', 'sum of 1 and 2 and 3': '1+2+3', 'add 5 and 6': '5+6' })) assert.equal(spokenExpr(t), e, t);
 });
+
+test('WV-5 SL-1 ルート9の2倍, サイン30度の2乗 are of the root and of the sine, as in the other languages; no の is of the 2π after an operation', () => {
+  assert.equal(spokenExpr('2πの2乗'), '');
+  for (const [t, e] of Object.entries({ 'サイン30度の2乗': '(sin(30°))^2', 'サイン(30)の2乗': '(sin(30))^2', 'sine of 30 degrees squared': '(sin(30°))^2', 'ルート16の半分': '(√(16))/2', 'ルート(16の半分)': '√(16/2)', 'ルート9の2倍': '√(9)×2', 'square root of 16 squared': '√(16^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)', 'サイン3²': 'sin(3^2)', 'サイン2^3': 'sin(2^(3))', 'ルート5!': '√(5!)' })) assert.equal(spokenExpr(t), e, t);
+});
+test('SL-3 sine of 30 squared, サイン30の2乗, ルート16の階乗: of the 30 or of the sine, both are said', () => {
+  for (const [t, ...q] of [['sine of 30 squared', 'sine of 30 squared', 'sin(30)^2', 'sin(30^2)'], ['10足すサイン30の3乗', 'サイン30の3乗', 'sin(30)^3', 'sin(30^3)'], ['square root of 16 factorial', 'square root of 16 factorial', '√(16)!', '√(16!)'], ['ルート16の階乗', 'ルート16の階乗', '√(16)!', '√(16!)'],
+    ['sine of  30 to the power of 2 plus 1', 'sine of 30 to the power of 2', 'sin(30)^2', 'sin(30^2)'], ['natural log of x cubed', 'natural log of x cubed', 'ln(x)^3', 'ln(x^3)']]) assert.deepEqual(spokenExpr(t!).split('ʼʼ'), [...q, ''], t);
+});

@@ -342,9 +342,23 @@ test('WV-2 2x al cuadrado may be 2x² or 4x²: refused, as 3 millones 200 mil bi
   useWords(null);
 });
 
-test('WV-3 a value of one number and one unit, with a / typed on to it and no word that takes it, is as in signs: 10 metros/2, 60 km/2 horas (they were stopped)', () => {
+test('WV-3 a value of one number and one unit, with a / typed on to it and no word that takes it, is as in signs: 10 metros/2, 60 km/2 horas (they were stopped); mitad de 10 metros/2 is 2.5 m either way', () => {
   const read = (lang: string, t: string): string => { useWords(wordsOf(lang)); return localExpr(t).replace(/\s/g, ''); };
-  for (const [l, t, e] of [['es', '10 metros/2', '10m/2'], ['es', '100 metros/20 segundos', '100m/20s'], ['es', '60 km/2 horas', '60km/2h'], ['es', '10 metros/2 más 3 metros', '10m/2+3m'], ['de', '100 Euro/3', '100EUR/3'], ['ko', '1000원/3', '1000KRW/3'], ['zh-TW', '100公尺/2', '100m/2']]) assert.equal(read(l!, t!), e, t);
-  for (const t of ['raíz de 10 metros/2', '10 metros/2 al cuadrado', '1/2/4 horas', 'la mitad de 10 metros/2', '2^3/4 metros']) assert.equal(read('es', t), '', t);
+  for (const [l, t, e] of [['es', '10 metros/2', '10m/2'], ['es', '100 metros/20 segundos', '100m/20s'], ['es', '60 km/2 horas', '60km/2h'], ['es', '10 metros/2 más 3 metros', '10m/2+3m'], ['de', '100 Euro/3', '100EUR/3'], ['de', '15% von 100 Euro/3', '15%of100EUR/3'], ['es', 'la mitad de 10 metros/2', '(1/2)×10m/2'], ['es', '2 horas 30 minutos/2', '2h30min/2'], ['ko', '1000원/3', '1000KRW/3'], ['zh-TW', '100公尺/2', '100m/2']]) assert.equal(read(l!, t!), e, t);
+  for (const t of ['raíz de 10 metros/2', '10 metros/2 al cuadrado', '1/2/4 horas', '10 entre 4 metros/2', '2^3/4 metros']) assert.equal(read('es', t), '', t);
+  useWords(null);
+});
+
+test('WV-4 a fraction in brackets with words is a value of its own: (1/2 menos 12) al cuadrado; √3/4, 3/4π and 2 3/4 are none; 100 tan 30 grados is as in signs', () => {
+  const read = (lang: string, t: string): string => { useWords(wordsOf(lang)); return localExpr(t).replace(/\s/g, ''); };
+  for (const [l, t, e] of [['es', '(1/2 menos 12) al cuadrado entre 2', '((1/2)−12)^2÷2'], ['ko', '루트(120더하기2/3)', '√((120+(2/3)))'], ['de', '(3/4 plus 1) mal 2', '((3/4)plus1)×2'], ['es', '100 tan 30 grados', '100tan30deg'], ['ja', '100 tan30度', '100tan30deg']]) assert.equal(read(l!, t!), e, t);
+  for (const t of ['(√3/4 más 1) por 2', '(3/4 pi más 1) por 2', '(3/4(2) más 1) por 2', '100 tan 30 grados al cuadrado']) assert.equal(read('es', t), '', t);
+  useWords(null);
+});
+
+test('SL-3 seno de 30 al cuadrado and raíz de 16 factorial are asked; of an angle, of a value in brackets and the square of a root they are read', () => {
+  const read = (lang: string, t: string): string => { useWords(wordsOf(lang)); return localExpr(t); };
+  for (const [l, t, a, b] of [['es', 'seno de 30 al cuadrado', 'sin(30)^2', 'sin(30^2)'], ['es', 'sin 30 al cuadrado', 'sin(30)^2', 'sin(30^2)'], ['es', 'seno de x elevado a 3', 'sin(x)^3', 'sin(x^3)'], ['es', 'raíz de 16 factorial', '√(16)!', '√(16!)'], ['de', 'Sinus von 30 hoch 2', 'sin(30)^2', 'sin(30^2)'], ['ko', '사인30의 제곱', 'sin(30)^2', 'sin(30^2)'], ['zh-TW', '正弦30的平方', 'sin(30)^2', 'sin(30^2)']]) assert.deepEqual(read(l!, t!).split('ʼʼ'), [t, a, b, ''], t);
+  for (const [t, e] of [['seno de 30 grados al cuadrado', 'sin(30deg)^2'], ['seno de 30° al cuadrado', 'sin(30°)^2'], ['seno de (30) al cuadrado', 'sin((30))^2'], ['raíz de 16 al cuadrado', '√(16)^2']]) assert.equal(read('es', t!).replace(/\s/g, ''), e, t);
   useWords(null);
 });

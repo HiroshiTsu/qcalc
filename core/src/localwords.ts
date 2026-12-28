@@ -154,7 +154,7 @@ const unitKind = (z: Tok): string => { const n = parse('1 ' + z.v); return (n.k 
 /** 9 or 12, the zeros of the long billion and trillion; '' for any other word. */
 const zeros = (x: Tok): string => (long && /^(?:b|tr)illion$/.test(x.v) ? (x.v[0] === 'b' ? '9' : '12') : '');
 const calls = (x: Tok): boolean => x.k === 'name' && (ownFunction(x.v) || meaningOf(x.v, '(').is.startsWith('function'));
-const amount = (x: Tok): boolean => /^(?:\p{Sc}|[A-Z]{3})$/u.test(x.v) || (real(x) && x.v !== 'deg'); // (what no root and no sine is of)
+const amount = (x: Tok): boolean => /^(?:\p{Sc}|[A-Z]{3})$/u.test(x.v) || (real(x) && !/^(?:deg|°)$/.test(x.v)); // (what no root and no sine is of)
 /** The end of the value that begins at i, with all that is beside it: numbers, names, units, brackets, signs before and behind it, and powers. Its ends are those of the text and of brackets, words, + − × ÷, and the / that is not of a unit. */
 function endOf(l: readonly Tok[], i: number): number {
   let j = i;
@@ -171,8 +171,8 @@ function endOf(l: readonly Tok[], i: number): number {
   return j;
 }
 const on = (z: Tok | undefined): boolean => !!z && !z.local && z.k === 'sign' && !/^[-+−×÷*·(),;=<>]$/.test(z.v) && !(z.v === '/' && z.sp);
-const part = (z: Tok | undefined): boolean => !!z && z.k === 'num' && z.v[0] === '(' && z.v.includes('/');
-const torn = (l: readonly Tok[]): boolean => l.some((z, k) => part(z) && ((k > 0 && l[k - 1]!.v !== '(') || (!!l[k + 1] && l[k + 1]!.k !== 'unit' && !/^[%)]$/.test(l[k + 1]!.v)))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs)
+const beside = (z: Tok | undefined, own: string, word: string): boolean => !z || own.includes(z.v) || (z.local ? word.includes(z.k) : SIGNS.test(z.v)); // (what may stand next to a 3/4: it is a value of its own there)
+const torn = (l: readonly Tok[]): boolean => l.some((z, k) => z.k === 'num' && /^\(.*\//.test(z.v) && !(beside(l[k - 1], '(-+−×*·,;', 'op lead') && (beside(l[k + 1], ')-+−×÷*·,;%', 'op post') || l[k + 1]!.k === 'unit'))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs; (1/2 menos 12) al cuadrado is)
 /** What stands before a unit or a percent in words is one value for it: 5±1 por ciento, 7% metro (rem(7, m)), 2 mil 500 metros. */
 function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
   const out: Tok[] = [];
@@ -181,7 +181,7 @@ function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | 
     d += z.v === '(' ? 1 : z.v === ')' ? -1 : 0;
     const q = out.slice(from), x = q[0], here = !d && z.local && (z.v === '%' || real(z));
     if (here && z.v === '%' && out.some(amount)) return null; // (60 km/h por ciento)
-    if (here && q.length && !((x!.k === 'name' && !!q[1] && q[1].k === 'num') || q[q.length - 1]!.v === '/' || (q.length === 1 && x!.k !== 'num') || (/^[\d.]+$|^\(/.test(x!.v) && (q.length === 1 || (q.length === 2 && BIG.test(q[1]!.v)) || (x!.v === '(' && shutOf(q, 0) === q.length - 1))) || (z.k === 'unit' && q.some(amount)))) {
+    if (here && q.length && !((x!.k === 'name' && !!q[1] && q[1].k === 'num') || q[q.length - 1]!.v === '/' || (q.length === 1 && x!.k !== 'num') || (z.v === 'deg' && (q.length > 1 && calls(q[q.length - 2]!) || q.some((y) => /^[a-z]+\d+$/i.test(y.v)))) /* (100 tan30度: the tree has it as tan 30 deg) */ || (/^[\d.]+$|^\(/.test(x!.v) && (q.length === 1 || (q.length === 2 && BIG.test(q[1]!.v)) || (x!.v === '(' && shutOf(q, 0) === q.length - 1))) || (z.k === 'unit' && q.some(amount)))) {
       const v = one1(q, read); if (!v) return null;
       out.splice(from, q.length, { k: 'num', v: boxed(v), sp: x!.sp });
     }
@@ -190,6 +190,7 @@ function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | 
   return out;
 }
 /** The tokens with each value that a word takes as one: 2π al cuadrado, √16의 절반, raíz de 2 mil 500, 1分30秒の2乗. null: something beside it is not known, or it may be read in two ways. read: the text of the tokens in brackets. */
+let asked = ''; // (what has two readings: twice)
 function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
   const out: Tok[] = [];
   for (let i = 0; i < l.length; ) {
@@ -209,22 +210,37 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num') && (zeros(last) || !one1(run, read))) return null; // (3 millones 200 mil billones; 7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8)
     // (12 horas 3 ½ minutos: the tree adds whole numbers and decimals side by side, 5 pies 6 pulgadas, and multiplies a fraction: s², DW-5)
     if (run.some((z, k) => { const y = run[k + 2], u = run[k + 1], v = run[k + 3]; return !!v && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && /[¼-¾⅐-⅞/]/.test(z.v + y!.v); })) return null;
-    // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 60 km/2 horas are as in signs)
-    const free = one && !pre && !after;
+    // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 2 horas 30 minutos/2, 60 km/2 horas are as in signs; mitad de 10 metros/2 and 15% de 100 euros/3 are the same either way)
+    const free = !after && (!pre || /^of$|×$/.test(pre.v)) && /^(?:nb?u)+$/.test(run.map((z) => (z.k === 'num' && /^[\d.]+$/.test(z.v) ? 'n' : BIG.test(z.v) ? 'b' : real(z) ? 'u' : 'x')).join(''));
     if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && real(out[out.length - 2]))) || (after && p && p.v === 'and'))) return null;
+    if (after && (asked = twice(out, run, after, l[e + 1], group, read))) return null;
     if (keep) {
       if (run.length < typed.length || f < 0) { if (f >= 0) return null; out.push(...run); i = e; } else for (const stop = i + f + 1; i < stop; ) out.push(l[i++]!);
       continue;
     }
     // (raíz de 16 m, 2 elevado a 3 km; 5 km al cuadrado, 5미터 제곱: 5 km² or (5 km)²; 5미터의 제곱 is of the 5 m)
     // (2x al cuadrado: 2x² or 4x²)
-    if (after && /^[!^]|\($/.test(after.v) && x.k === 'num' && run[1] && run[1].k === 'name' && !/^(?:π|pi)$/.test(run[1].v)) return null;
+    if (after && /^[!^]|\($/.test(after.v) && x.k === 'num' && run[1] && run[1].k === 'name' && !/^(?:π|pi|°)$/.test(run[1].v)) return null;
     if (run.some(amount) && ((pre && /[(^]$/.test(pre.v)) || (after && (/[(!]$/.test(after.v) || (after.v[0] === '^' && !after.whose))))) return null;
     const text = one1(run, read);
     if (!text) return null;
     out.push({ k: 'num', v: pre && pre.v.endsWith('(') ? text : boxed(text), sp: x.sp }); i = e;
   }
   return out;
+}
+/** seno de 30 al cuadrado, 사인 30의 제곱, raíz de 16 factorial: of the 30, or of the sine? What the tree asks (UNREAD twice between the text and its two readings), or ''. The square of an angle has no sine, seno de 30 grados
+ * al cuadrado is of the sine; the square of a root is the same either way; seno de (30) al cuadrado is a call (SL-3). */
+function twice(out: readonly Tok[], run: readonly Tok[], after: Tok, next: Tok | undefined, group: boolean, read: (l: readonly Tok[]) => string): string {
+  const by = after.v === '!' || /^\^\d$/.test(after.v) ? after.v : after.v === '^' && next && /^\d+$/.test(next.v) ? '^' + next.v : '', x = run[0]!, last = run[run.length - 1]!;
+  let k = out.length, m: RegExpExecArray | null = null;
+  while (k && out[k - 1]!.k === 'lead' && out[k - 1]!.v.endsWith('(')) k--;
+  const leads = out.slice(k), root = (v: string): boolean => by !== '!' && /^(?:√|cbrt)/.test(v);
+  if (!by || run.some(amount) || (group && leads.length < 2) || last.v === 'deg' || last.v === '°') return '';
+  // (sin 30 al cuadrado, sin30의 제곱, √16 factorial)
+  const typed = !leads.length && !group && (run.length === 2 && (calls(x) || /^[√∛]$/.test(x.v)) && last.k === 'num' ? [x.v, last.v] : run.length === 1 && (m = /^([a-z]{2,})(\d+)$/.exec(x.v)) && !own(x.v) && calls({ ...x, v: m[1]! }) ? [m[1]!, m[2]!] : null);
+  if (typed ? root(typed[0]!) : !leads.some((z) => !root(z.v))) return '';
+  const f = typed ? typed[0]! + '(' : leads.map((z) => z.v).join(''), v = typed ? typed[1]! : one1(run, read), shut = ')'.repeat(typed ? 1 : leads.length), of = [...leads, ...run, after, ...(after.v === '^' ? [next!] : [])];
+  return v && [of.map((z, i) => (i && z.sp ? ' ' : '') + (z.typed || z.v)).join(''), f + v + shut + by, f + (/^[a-zπ]$/.test(v) ? v : boxed(v)) + by + shut, ''].join(UNREAD + UNREAD);
 }
 const boxed = (s: string): string => { let d = 0; return /^\d[\d.]*(?:E\d+)?$/.test(s) || s[0] === '(' && !Array.from(s).some((c, k) => { d += c === '(' ? 1 : c === ')' ? -1 : 0; return !d && k < s.length - 1; }) ? s : `(${s})`; };
 /** One value as it is typed in signs; '' when the tree does not know it. */
@@ -267,7 +283,8 @@ function exprOf(t: string, names: readonly string[]): string {
   const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
   if (odd >= 0) return !glued && (l![odd].typed || (odd > 0 && l![odd - 1].v === '+') || l!.some((x) => x.local && (x.k !== 'op' || (x.typed || '').length === 1 && x.sp))) ? (l![odd].typed || l![odd].v) + UNREAD : '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
-  return written(l.filter((x, i) => !(x.local && x.v === 'of' && i > 0 && l[i - 1]!.k === 'unit' && BIG.test(l[i - 1]!.v) && l[i + 1] && (l[i + 1]!.k === 'unit' || money(l[i + 1]))))); // (2 millones de euros: 2 million euros)
+  asked = '';
+  return written(l.filter((x, i) => !(x.local && x.v === 'of' && i > 0 && l[i - 1]!.k === 'unit' && BIG.test(l[i - 1]!.v) && l[i + 1] && (l[i + 1]!.k === 'unit' || money(l[i + 1]))))) || asked; // (2 millones de euros: 2 million euros)
 }
 function written(all: readonly Tok[]): string {
   const l = wholes(all, written);
