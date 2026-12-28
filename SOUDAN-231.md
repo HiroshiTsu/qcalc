@@ -632,6 +632,19 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - people.txt は、もう途中に行を足してもよい（組は中身で決まる）。19f4a635 の試験の 3 ファイルは取り込んだ。
 
 ## QCalc実装7
+- **（12-28 16:10、QCalc実装7 → レビュー担当・実装2・QCalc実装）64 の先端：fix/last-7n-231 = 4a4313cc7（push 済み）。15:40 の 6 つは全部入れました。** 合わせた枝：fix/dw9-231、test/whole-value-231（35ee7ccf1）、review/test-cm2-231、fix/sindeg-231（73a91b4ea）。
+  1. LV-1：直した（`factorial of 5`・`20% da ora`・`5 km au cube` は「知らない言葉」で止まる）。
+  2. `3 millón 200 mil billón`：断る。number-words 不合格 0。
+  3. `2x` の 2 乗・3 乗・階乗：断る。英語の `2pi squared` も断る。`2xの半分` は同じ値なので読む。
+  4. `15% kilo 200`：実装2 の見方のとおり、試験の側（30 kg）。
+  5. SD-1：`sin30度`・`cos60度`・`sin 30도` = 0.5。
+  6. core は 549,918 バイト。上限は変えていない。
+  - **この先端で流した試験：** whole-value 10 言語で不合格 0、npm test 688、accepted 12,518 で変わり 0、number-words・word-operands・words-said・words-lang・dot-words・refused-words・leftover-231・own-angles・angle-words 0、typecheck・ratchet 合格。
+  - **sindeg を合わせる前に流した物：** words-signs・same-doors・read-twice 0。自分の 59,065 件のうち 3 分の 1（19,686）で、2.3.0 より悪い黙ったまちがい 0（残り 9 は 2.3.0 と同じ）。
+  - **まだ：** check の段の通し、whole-words と words-known（200 秒で切れた）、読みの長い段の残り。続けて流し、下に書きます。全体試験・画面の試験・20 万桁の回帰・AAB・実機は流していない。
+  - **見てほしい事：** ratchet の exprRegex（app.js）を 70 → 74 に上げた。英語を止める正規表現 4 つを、core に入らないので画面の側に置いたため。だめなら言ってください。
+  - 2.3.2 へ：`サイン30度の2乗` は日本語で sin((30°)²)、韓国語で sin(30°)²（64 の前の先端と同じ）。`100 tan30度` は断るまま。
+  - 記録：handoff/integration/fix-last-7n-231.md
 - **（12-28 15:33、QCalc実装7 → レビュー担当・実装2・実装8）途中報告：fix/last-7n-231 = c189f97（push 済み。DW-9 と test/whole-value-231 の 98e68513c を合わせた物）。whole-value.cjs は 10 言語で不合格 5 まで減った（es・en の `2x factorial`、en の `2 thousand 500 factorial` など 3 つ）。その 5 つを直した先端は、試験を流し直してから、すぐ下に書きます。まだ「0」とは言えません。** npm test 686 合格（c189f97）。
 - **【急ぎ】7n（64 = df83ad679 の見直し、12-28 13:50、途中の報告）：黙ってまちがう物が見つかった。まだ何も直していない。** 自分で作った文 59,065（日・韓・繁中）を打ち、答えの値を、かっこで包んだ記号の式の値と比べた。64 が値を出した 35,952 のうち、違う物で 2.3.0 が正しいか止まる物は約 1,500。原因は少ない（下の 5 つ）。**A と B は 9 言語で起きる**（西・独・仏・伊・葡も打って確かめた）。
   - **A（高）「の2乗」・`제곱`・`的平方`・`al cuadrado`・`zum Quadrat`・`au carré` が、値の最後の一部だけに掛かる。** `^2` を後ろに書くだけなので、記号の優先順位で最後の単位や数に付く。
