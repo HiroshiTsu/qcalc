@@ -8403,11 +8403,31 @@ return of(t);
 const a=of(m[1]),below={百:10n,千:100n,萬:1000n,億:10000000n}[m[2]];
 return /^\d+$/.test(a)? String(BigInt(a)+ BigInt(of(m[3]))* below):''
 }
+function amountsIn(l){if(!l||glued)
+return l;
+const size=(x)=>!!x&&!!x.local&&x.k==='unit'&&x.v in PLACES,out=[];
+for(let i=0;i < l.length;i++){let e=i;
+while(l[e].k==='num'&&size(l[e + 1])&&l[e + 2]&&l[e + 2].k==='num')
+e += 2;
+if(e===i){out.push(l[i]);
+continue
+}
+const last=size(l[e + 1])? e + 1:e,n=l[last + 1],one=oneAmount(l.slice(i,last + 1).map((x)=>x.v).join(' '));
+if(!/^\d+$/.test(one)||(last===e&&n&&!n.local&&/^[\^!²³¹⁰-⁹⁺⁻]$/.test(n.v)))
+return null;
+out.push({k:'num',v:one,sp:l[i].sp,local:true});
+i=last
+}
+return out
+}
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
 if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
 return '';
-const l=tokens(t.replace(/[¿?？]/g,' ').trim());
+const l=amountsIn(tokens(t.replace(/[¿?？]/g,' ').trim()));
+const part=(x)=>x.k==='num'&&/[¼-¾⅐-⅞/]/.test(x.v),kind=(x)=>{const n=parse('1 ' + x.v);return(n.k!=='refused'&&n.k!=='other'&&measureOf(n))||''};
+if(!glued&&l&&l.some((x,i)=>{const[u,y,v]=l.slice(i + 1,i + 4);return !!v&&x.k==='num'&&y.k==='num'&&u.k==='unit'&&v.k==='unit'&&(part(x)||part(y))&&(!!u.local||!!v.local)&&kind(u)!==''&&kind(u)===kind(v)}))
+return '';
 if(l)
 l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
@@ -8626,7 +8646,9 @@ put(')',false)
 }
 put('^',false);
 if(b.v!=='('){put('(',false);
-const e=b.k==='lead'||(l[i + 2]&&l[i + 2].v==='%'&&l[i + 3]&&l[i + 3].v==='of')? operand(i + 1):i + 1 +(/[−-]/.test(b.v)? 1:0);
+let e=b.k==='lead'||(l[i + 2]&&l[i + 2].v==='%'&&l[i + 3]&&l[i + 3].v==='of')? operand(i + 1):i + 1 +(/[−-]/.test(b.v)? 1:0);
+if(l[e]&&l[e].k==='num'&&l[e + 1]&&l[e + 1].k==='unit'&&BIG.test(l[e + 1].v))
+e++;
 if(e < 0)
 return '';
 shut.push(e)

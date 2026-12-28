@@ -115,11 +115,31 @@ function gluedNumber(t: string): string {
   const a = of(m[1]!), below = { 百: 10n, 千: 100n, 萬: 1000n, 億: 10000000n }[m[2]!]!;
   return /^\d+$/.test(a) ? String(BigInt(a) + BigInt(of(m[3]!)) * below) : '';
 }
+/**
+ * 2 mil 500 and 3 millones 200 mil are one number for the words beside them (oneAmount): raíz de 2 mil 500 was √(2000) × 500, 10 entre 2 mil 500 0.00001, 2 mil 500 al cuadrado 2000 × 500² (DW-8).
+ * null, as for a word that is not in the table: parts that make no number (7,5 mil 40, 2 mil 500², 100 mil 200 mil), which were multiplied.
+ */
+function amountsIn(l: Tok[] | null): Tok[] | null {
+  if (!l || glued) return l;
+  const size = (x: Tok | undefined): boolean => !!x && !!x.local && x.k === 'unit' && x.v in PLACES, out: Tok[] = [];
+  for (let i = 0; i < l.length; i++) {
+    let e = i;
+    while (l[e]!.k === 'num' && size(l[e + 1]) && l[e + 2] && l[e + 2]!.k === 'num') e += 2;
+    if (e === i) { out.push(l[i]!); continue; }
+    const last = size(l[e + 1]) ? e + 1 : e, n = l[last + 1], one = oneAmount(l.slice(i, last + 1).map((x) => x.v).join(' '));
+    if (!/^\d+$/.test(one) || (last === e && n && !n.local && /^[\^!²³¹⁰-⁹⁺⁻]$/.test(n.v))) return null;
+    out.push({ k: 'num', v: one, sp: l[i]!.sp, local: true }); i = last;
+  }
+  return out;
+}
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
   if (!words || t.length > 300 || /["'\\]/.test(t) || !(glued ? /[^\x00-\x7f]/ : /\p{L}{2}|\p{L} /u).test(t)) return '';
   if (glued && (Array.from(givenNames()).some((n) => /[^\x00-\x7f]/.test(n) && t.includes(n)) || Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m) => Array.from(m[1]).some((_, i, l) => ownFunction(l.slice(i).join('')))))) return '';
-  const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
+  const l = amountsIn(tokens(t.replace(/[¿?？]/g, ' ').trim()));
+  // (12 horas 3 ½ minutos, 3½ metros 20 centímetros: the tree adds whole numbers and decimals side by side, 5 pies 6 pulgadas, and multiplies a fraction: s². Refused, DW-5)
+  const part = (x: Tok): boolean => x.k === 'num' && /[¼-¾⅐-⅞/]/.test(x.v), kind = (x: Tok): string => { const n = parse('1 ' + x.v); return (n.k !== 'refused' && n.k !== 'other' && measureOf(n)) || ''; };
+  if (!glued && l && l.some((x, i) => { const [u, y, v] = l.slice(i + 1, i + 4); return !!v && x.k === 'num' && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && (part(x) || part(y!)) && (!!u!.local || !!v.local) && kind(u!) !== '' && kind(u!) === kind(v); })) return '';
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
   // (in German the tree reads the rest its own way, das 5 Dollar in Euro with an inch: the word is given back as one that nobody has, and the page names it)
@@ -207,7 +227,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
       }
       put('+'); }
     else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; if ((a!.k === 'post' && !a!.v.endsWith('(')) || BIG.test(a!.v)) { open(base(i - 1)); put(')', false); } /* (3 al cubo elevado a 2: (3^3)^2, W-4) */
-      put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
+      put('^', false); if (b.v !== '(') { put('(', false); let e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (l[e] && l[e].k === 'num' && l[e + 1] && l[e + 1].k === 'unit' && BIG.test(l[e + 1].v)) e++; /* (2 elevado a 2 mil was 2² × 1000, DW-8) */ if (e < 0) return ''; shut.push(e); } }
     else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v);
       if (x.local && x.v === '÷' && b!.k === 'num' && l[i + 2] && l[i + 2].k === 'unit' && BIG.test(l[i + 2].v) && !(long && /^(?:b|tr)illion$/.test(l[i + 2].v) && /^[\d.]+$/.test(b!.v))) { put('('); shut.push(i + 2); } } // (10 divisé par 2 millions is by the two million, it was 5 million; 10 ÷ 2 million in signs is as it was, DW-3)
     if (per.has(i)) out += '%';
