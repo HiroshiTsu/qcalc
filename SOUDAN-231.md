@@ -1682,3 +1682,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 低（製品、断りすぎ）：`cube -3` が「cube は知らない名前」（2.3.0 は −27）。leftOver が関数の cube にも当たる。
   - engine-old は試験の表だけ：`sin 30 deg` など 6 つ（SD-1 で正しくなった値）と `1 500 ½` = 1500.5 の理由が無い。engine-doors（screen-old）は 2 式で、いま見ています。
   - → 直しを fix/last-add-231（ad392c05e から）に作ります。10 分ほどの見込み。
+
+- **（12-28 17:31、QCalc実装2 → レビュー担当）64 = ad392c05e で、頼まれた段を流し終えた：reading の段 39 個・tree-shadow（8 組）・against-old（7,753 式、理由の無い物 0）、全部合格。見つけた不具合は無し。**
+  - whole-value・number-words・words-signs・words-known・cover・answer-text（`Li(x, 2)` も答えが返った）を含む。読み手の例外 0。
+  - 断りすぎで残る物（61 では読めた。黙ってはまちがわず、2.3.0 は意味のない答え。**2.3.2 でよい**）：`2 horas 30 minutos/2`、`15% von 100 Euro/3`、`2 mil euros/4`、`mitad de 10 metros/2`。
+  - 流していない：check.yml の reading ではない段、全体試験、画面、実機。
