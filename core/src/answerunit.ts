@@ -162,6 +162,7 @@ export function answerUnit(n0: Read, r: Read, value: Value, mine = ''): string {
   }
   if (!A.length) return '';
   const [x, y] = T as [Unit, Unit?];
+  if (x.b === 'Hz' && A.some((z) => TIME.test(z.b) && z.p > 0)) return ''; // (khz as 2.2.0 kept it, 1000z h: the engine turned the time over, 1/(3600000000z) kHz, KZ-1)
   if (!y) {
     if (x.p < 0 || x.b.startsWith('dB')) return '';
     if (a && a.b === x.b && a.p === x.p) { // the same unit with another prefix

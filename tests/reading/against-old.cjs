@@ -262,6 +262,8 @@ async function withSettings(T, sets, kept) {
     if (x.bad.join() === '2.2.0' && /^(?:next|memory)$/.test(x.d)) { for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); } x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q)); }
     if (x.bad.length) still.push(x); else { count[r.set][r.bad.join(', ')]--; count[r.set]['right, asked again'] = (count[r.set]['right, asked again'] || 0) + 1; }
   }
+  // (another unit is chosen in base 2 to 16, 5 qt in mm³ and not in L: the value kept there is the one kept without the setting, both worked out apart by worked.py)
+  { const l = still.filter((r) => (r.bad.join() === 'kept' || (r.bad.join() === '2.2.0,kept' && !r.o.no)) && !r.n.no && !r.n0.no), W1 = require('./against-right.cjs').worked, all = (a) => (l.length ? W1(l.map((r) => ({ now: String(r.n.input), old: String((r.bad.length > 1 ? a(r) : r.n0).input) }))) : []), s1 = all((r) => r.n0), s2 = all((r) => r.o), s = s1.map((x, i) => (x === 'same' ? s2[i] : x)); /* (5500 J, 5.5 kJ in 2.2.0 and without the setting) */ l.forEach((r, i) => { if (s[i] === 'same') { still.splice(still.indexOf(r), 1); count[r.set][r.bad.join(', ')]--; count[r.set]['right, in another unit'] = (count[r.set]['right, in another unit'] || 0) + 1; } else r.not = s[i]; }); }
   O.E.p.kill(); W.E.p.kill(); rows.splice(0, rows.length, ...still);
   // one text with one setting, beside the answers of the two versions without it: what is not as it must be
   async function one(O, W, q, set, o0, n0) {
@@ -303,7 +305,7 @@ async function withSettings(T, sets, kept) {
   }
   const say = (r) => (r.no ? 'no: ' + r.no : r.text + '  kept ' + r.input).slice(0, 110);
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0) + (/^(?:next|memory)$/.test(r.d) ? '   ×3: ' + [r.o, r.n].map((v) => String(v[r.d === 'next' ? 'next' : 'mem']).slice(0, 80)).join(' | ') : ''));
+  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0) + (/^(?:next|memory)$/.test(r.d) ? '   ×3: ' + [r.o, r.n].map((v) => String(v[r.d === 'next' ? 'next' : 'mem']).slice(0, 80)).join(' | ') : ''));
   console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
   process.exit(rows.length ? 1 : 0);
 }
@@ -317,9 +319,11 @@ const SAVED_OK = [
   [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
-  [/^(?:one|two|six|nine|ten|zero|時給1200円で8時間|1時間1200円|1時間1000円 × 8時間|2 years 6 m)$/, 'VO-1, PH-1: 2.2.0 kept the letters of the words as units, t·e·n and ¥·間; typed today they are read'],
+  [/^(?:one|two|six|nine|ten|zero|one plus pi\/2|ten \+ 1|時給1200円で8時間|1時間1200円|1時間1000円 × 8時間|2 years 6 m)$/, 'VO-1, PH-1: 2.2.0 kept the letters of the words as units, t·e·n and ¥·間; typed today they are read'],
   [/^LaTeX and$|^5 (?:hectares|litres) en (?:a|l)$/, 'D-184: 2.2.0 kept the letters of and, en as units, 3 na·d and e·n·a'],
   [/ a (?:year|day|second)(?: |$)/, 'WR-5: the "a" was the are in 2.2.0, 5% × are × year'], [/^5'6''$/, "2.2.0 kept 5 × an unknown called 6: refused, and said"],
+  [/^x \+ y where x = 1\/8 to % and y = 1$/, '2.2.0 kept a fraction over the equation y = 1, and warned of a division by zero: refused, and said (typed today it is 1.125)'],
+  [/^5 pouces?[23]$|^700 MB\/\(20 Mbps\)$|^(?:KBa|3 kBTU|btu|2 EL|2 Kft|100 mbps|5 kmile|2 KiN)$/, 'the same value in the unit as it was typed, each worked out by hand (12-29): 5 pouces² of 27.07 mm are 5.679 in²; 35 MB/(μs·b) = 35 MB/(ps·Mb); 3 PB·U = 1.0668 × 10¹⁵ bit·m = 1011131303.95 kBtu·bit/N; 1.6605 b·ng² = 1.6605 × 10⁻⁴⁶ g²·m²; 2 × 10¹⁸ L / 15 mL = 1.3333 × 10²⁰ tbsp; 2048 N = 2 KiN'],
   [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],
   [/^(?:\(7\)and 5|total\(\[1 and 0\]\))$/, 'D-184: the same: 105 na·d and 3 na·d were no answers'],
   [/^\(1,458円\), the margin$/, 'D-184: a sentence; 2.2.0 kept the letters of margin as units'],

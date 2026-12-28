@@ -4,7 +4,7 @@
 //   KW1 the words: every one of 2 letters, a sample of those of 3 (all of them on 2026-12-26: 150,062 words, 4,004 let through, none taken apart), the names of six other open programs (names-elsewhere.txt), the words of the English manual, spellings.tsv
 //   KW2 the other way round: every name of a unit and of a value that the engine has (its own data, third_party) is let through, but the names that it takes apart itself (km_p_h)
 //       and what is stopped of the words of KW1 is no name of the running engine either, with what the bridge adds to it (tsubo)
-//   KW3 spellings.tsv: what is written for a unit is that unit, and said so where it is another word (5 gm is 5 g); what may be two is asked; what is none stops; what stands between two numbers (choose) is left out, and said so
+//   KW3 spellings.tsv: what is written for a unit is that unit, and said so where it is another word (5 gm is 5 g); what may be two is asked; what is none stops; what stands between two numbers (choose) is said to miss its second one
 //   KW4 (D-185) the words that are not known are stopped after "to" as well (now to JST was × J·S·T), and the forms that the engine takes there, read from its source, are not
 //   node tests/reading/words-known.cjs [--every n]     the words of 3 letters: each nth (default 23; 1: all 140,608, a minute)
 'use strict';
@@ -64,8 +64,8 @@ const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
   const wrong = [];
   for (const [w, means, note] of spelled) {
     const n = tree.parse('5 ' + w);
-    // (D-195: choose stands between two numbers as nCr does, 5 choose 2 is 10; with nothing after it, it is left out and that is said, as in 5 nCr and 5 +)
-    if (means === 'cut') { if (n.cut !== w || write.forEngine(n) !== '5') wrong.push(w + '  worked out as ' + write.forEngine(n) + ', not said to be left out'); continue; }
+    // (D-195: choose stands between two numbers as nCr does, 5 choose 2 is 10; with nothing after it, it is said that a number is missing there, as in 5 nCr; until 2.3.2 it was left out and said, HO-1)
+    if (means === 'cut') { if (n.k !== 'refused' || n.why !== 'hole') wrong.push(w + '  worked out as ' + write.forEngine(n) + ', not said to miss its value'); continue; }
     if (means === 'stop' || means === 'ask') { if (n.k !== 'refused' || (n.why === 'bars') !== (means === 'ask')) wrong.push(w + '  ' + (n.k === 'refused' ? n.why : 'worked out as ' + write.forEngine(n)) + ', not ' + means); continue; }
     if (n.k === 'refused' || n.k === 'other') { wrong.push(w + '  not worked out, is ' + means); continue; }
     const r = await ask('(' + write.forEngine(n) + ')/(5*(' + means + ')) to base');

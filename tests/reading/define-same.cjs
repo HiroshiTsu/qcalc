@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '../..'), P = pages(ROOT).dot, i = process.arg
 const lines = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').filter((l) => l.trim() && !/^# |^,\t/.test(l));
 const T = new Set(corpus().map((q) => q.t).concat(Object.keys(require('./against-right.json')).filter((k) => k[0] === '.').map((k) => k.slice(1)), lines('people.txt'), lines('people-doors.txt')).map((t) => String(t).trim()));
 const sent = (t) => { try { const j = P.normalizeJa(t).trim(), no = P.formatProblem(j); if (no) return 'no: ' + no; const f = P.engineForm(P.normalizeExpr(j)); return f.error ? 'no: ' + f.error : f.expr; } catch (e) { return 'THROWS ' + String(e.message).slice(0, 60); } };
-const LEFT_OUT = /[=＝<>≤≥≠≈≦≧∈∉"\\;]|(?<![\p{L}])(?:where|ans|and|or|w1|vol|expand|factors?|factorize|by|in %|equals?|igual a|égal à|uguale a|gleich|sama dengan)(?![\p{L}])|イコール|等於|#|^\s*[)\]]|nCr$|^nCr/u;
+const LEFT_OUT = /[=＝<>≤≥≠≈≦≧∈∉"\\;]|(?<![\p{L}])(?:where|ans|and|or|w1|vol|expand|factors?|factorize|by|in %|equals?|igual a|égal à|uguale a|gleich|sama dengan)(?![\p{L}])|イコール|等於|#|^\s*[)\]]|nCr$|^nCr|^solve (?!\()/u; // (solve x^2-9 > 7: solve is of the whole of it)
 // (what is not typed to its end, 5 +, gives no value to a name; a °C below the line stays one there, for °C may be multiplied by it later, NG-379)
 const degrees = (t) => t.replace(/\bkelvin\b/g, '°C').replace(/\brankine\b/g, '°F');
 // (vol = (5*m) to cm and (5*m) to cm: without the brackets that are around all of the value)

@@ -19,7 +19,7 @@ const unit = (p) => p.evaluate(() => { const u = document.querySelector('.entry 
   const b = await chromium.launch();
   {
     const H = await open(b, BASE, C, { w: 320, h: 640 }), got = [];
-    for (const [e, re] of [['10 dollars an hour', /^≈ [\d,]+(?:\.\d{1,4})? \S+\/h$/], ['#1 * 1000000 h', /\d{3},\d{3}\.\d{2} 67|\d{9,}/], ['12 $ / 3 kg', /^≈ [\d,]+(?:\.\d{1,4})? \S+\/kg$/]]) {
+    for (const [e, re] of [['10 dollars an hour', /^≈ [\d,]+(?:\.\d{1,4})? \S+\/h$/], ['#1 * 1000000 h', /\d{3},\d{3}\.\d{2} 67|\$10000000 /], ['12 $ / 3 kg', /^≈ [\d,]+(?:\.\d{1,4})? \S+\/kg$/]]) {
       const r = await H.calc(e), cut = (await faults(H.page)).cut; if (r.added !== 1 || !re.test(e[0] === '#' ? r.result + ' ' + r.shown : r.shown) || cut.length || (e[0] !== '#' && !/exchange rates are \d+ days? old/.test(r.msg))) got.push([e, r, told(cut)]);
     }
     const five = await H.calc('ans * 7 kg'), whole = Number(five.result.replace(/[^\d.]/g, '')) / 28, one = await H.calc('1 USD'); // (12 $ / 3 kg × 7 kg are 28 $)

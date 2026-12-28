@@ -33,5 +33,5 @@ const OWN = { en: 'hour hours minute minutes day days kg kilo kilos gram grams g
     }
   }
   for (const b of bad.slice(0, 60)) console.log('WRONG  ' + b);
-  console.log(JSON.stringify(sum)); console.log(JSON.stringify({ wrong: bad.length })); E.p.kill(); process.exit(bad.length || Object.values(sum).some((s) => s.asked < 20) ? 1 : 0);
+  console.log(JSON.stringify(sum)); console.log(JSON.stringify({ checked: Object.values(sum).reduce((a, s) => a + s.right, 0), wrong: bad.length })); E.p.kill(); process.exit(bad.length || Object.values(sum).some((s) => s.asked < 20) ? 1 : 0);
 })().catch((e) => { console.log('FAIL the test ran ' + String(e && e.stack).slice(0, 400)); process.exit(1); });

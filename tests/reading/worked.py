@@ -32,7 +32,7 @@ for u, v in BASE.items():
 for u, v in BASE.items(): UNITS[u] = v
 UNITS['ab'] = UNITS['b'] / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
 UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'arcmin': deg / 60, 'arcsec': deg / 3600, 'gra': deg * 9 / 10, 'acres': UNITS['acre'], 'qt': 231 * inch**3 / 4, 'kbar': 100000000 * Pa, 'kilobars': 100000000 * Pa, 'mbar': 100 * Pa, 'millibars': 100 * Pa, 'kSt': m**2 / 10 / s, 'MiB': 8 * 2**20 * bit})
-UNITS['km/h'] = 1000 * m / (3600 * s)
+UNITS['km/h'] = 1000 * m / (3600 * s); UNITS['St'] = m**2 / s / 10000; UNITS['bars'] = 100000 * Pa; UNITS['mol'] = letter('unit mol'); UNITS['kmol'] = 1000 * UNITS['mol']
 fact = lambda v: M.gamma(v + 1)
 psi = lambda v: M.digamma(v)
 FN = {'ln': M.log, 'floor': M.floor, 'li': M.li, 'Ei': M.ei, 'sin': M.sin, 'cos': M.cos, 'tan': M.tan, 'artanh': M.atanh, 'arcosh': M.acosh, 'arsinh': M.asinh, 'Ci': M.ci, 'arctan': M.atan, 'factorial': fact, 'digamma': psi, 'zeta': M.zeta, 'gamma': M.gamma, 'arcsin': lambda v: M.asin(M.mpc(v)), 'besselj': M.besselj, 'cbrt': M.cbrt, 'sgn': M.sign, 'trigamma': lambda v: M.psi(1, v), 'mod': lambda a, b: a - b * M.floor(a / b),
@@ -192,7 +192,8 @@ def shown(t):
 def close(a, b, eps=mpf('1e-9')):
     if isinstance(a, str) or isinstance(b, str): return a == b
     if isv(a) or isv(b): return isv(a) and isv(b) and len(a) == len(b) and all(close(p, q, eps) for p, q in zip(a, b))
-    if pm(a) != pm(b): return False
+    if pm(a) != pm(b): # (58033±0.00000000008 and 58033.000000000: a width under the digits that are kept)
+        p, v = (a, b) if pm(a) else (b, a); return abs(p[2]) <= mpf('1e-13') * abs(p[1]) and abs(p[1] - v) <= abs(p[2]) + mpf('1e-14') * abs(v)
     if pm(a): return abs(a[1] - b[1]) <= max(eps * abs(b[1]), mpf('0.05') * abs(b[2])) and abs(a[2] - b[2]) <= mpf('0.05') * abs(b[2]) # (shown with two digits of the width)
     if a == b: return True
     if M.isinf(a) or M.isinf(b) or M.isnan(a) or M.isnan(b): return False

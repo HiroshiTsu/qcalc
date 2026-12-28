@@ -11,7 +11,7 @@ const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), at0 = process.argv.indexOf('--every'), EVERY = at0 > 0 ? Number(process.argv[at0 + 1]) : 1;
 // the rule: a whole word that is a name goes before a prefix and a unit. Words that are both, and what they are; a name has its usual meaning, a short one of a currency too (100 php)
 // (2.3.1, D-184: not taken for a unit with its prefix, as they are words, pin, fin, kin, Gift, Kid; and Mb, which is asked: 5 MB or 5 Mbit?)
-const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || (/^[A-Z]$/.test(p) && n === 'iwg') || /^(?:EL|TL|db|rb|qm|hs|Mb|Gb|kb|Cm|mb|ct|mtr|[Mm]rd)$/.test(p + n); // (EL: tablespoons, TL: asked, db: dB, rb: thousands, qm: m², hs: hours, each said; mb: mbar or MB, ct: carat or cent, asked; mtr is the metre, Mrd a milliard)
+const WORDS = (p, n) => (n === 'in' && /^[a-tv-z]$/.test(p)) || (/^.i$/.test(p) && !/^[A-Zb]$/.test(n)) || (/^[A-Z]$/.test(p) && n === 'iwg') || /^(?:EL|TL|db|rb|qm|hs|Mb|Gb|kb|Cm|mb|ct|mtr|Rs|[Mm]rd)$/.test(p + n); // (EL: tablespoons, TL: asked, db: dB, rb: thousands, qm: m², hs: hours, Rs: rupees, each said; mb: mbar or MB, ct: carat or cent, asked; mtr is the metre, Mrd a milliard)
 const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil ' // (units: the pascal is no peta-are)
   + 'qt ' // (a quart, as people write it, not 10^-30 tonnes, NG-542)
   + 'doz ppt no ' // (dozen, 10^-12, false)
