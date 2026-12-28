@@ -18,6 +18,8 @@ const PLAIN = ['7', '1D5', 'D5', '3/4', '1D5/2', '10/4', '½', '2½', '2 ½', '2
   '10⁻³', '10⁴', '2⁻¹', '3²', '2¹⁰', '10^-3', '2^3', '2^3^2', '2^(1+1)', '2^½', '1E3', '1D5E-3', '2e3', '5!', '3!!', '9%', '9 %', '1D5 %', '9‰', '5±1', '100±5', '5±10%', '2π', 'π', '2 π', 'π²', 'x', '2x', 'x²', 'x⁻¹', '√9', '√1 600', '2√9', '∛8', '√(9)', '√9²', '|-4|', '(1+3)', '(-5)', '2(3+1)', '(1+1)(2+1)', '(1+3)²', 'sin(30)', '2sin(30)', '5C2', '30°', '1:30', '0x1F', '0b101',
   '#1', 'ans', '2ans', '2#1', '#1²', 'ans²', 'ans!', '#1!', '5 km', '5km', '2 m²', '5 m^2', '5 km/h', '5\'6"', '5\'6\'\'', '1h30min', '1 h 30 min', '3 ft 2 in', '1D5 kg', '2 ½ kg', '1 500 m', '€5', '5 €', '5€', '$1 500', '3 €/kg', '20 °C', '5 EUR'];
 const BASE = ['7', '1\u202f500', '2½', '2 ½', '3/4', '10⁻³', '2^3', '√9', '5±1', '2π', '(1+3)', '5!', '#1', 'ans', '1D5', '1:30', 'MIL'], TAIL = ['%', ' %', '!', '²', '⁻¹', '^2', '^-1', 'π', ' km', ' €', '°', '½', '(2)', '/4', '±1'], HEAD = ['√', '2', '€', '-', '|', '10^'];
+// (to refuse is right for a form that is not clear, not for these: each word is still read with them, but for what e3eb03c5a refused too, 2½ in English, #1 in Japanese; REFUSED: how many, a number that only goes down)
+const PLAINEST = new Set(['7', '1,5', '1.5', '1 500', '3/4', '2½', '(1+3)', '#1', 'ans']), REFUSED = { de: 32, en: 148, es: 64, fr: 40, id: 24, it: 40, ja: 96, ko: 17, 'pt-BR': 48, 'zh-TW': 17 };
 const values = (lang) => {
   const D = COMMA[lang] ? ',' : '.', out = PLAIN.map((t) => [t.replace(/D/g, D), t.replace(/D/g, D)]), mil = MIL[lang], [h, m] = HOUR[lang], glued = GLUED.test(lang), sp = glued ? '' : ' ';
   const words = mil ? [['2 ' + mil + ' 500', '2500'], ['3 ' + mil, '3000'], ['1' + D + '5 ' + MIO[lang], '1500000'], ['3 ' + MIO[lang] + ' 200 ' + mil, '3200000'], ['2 ½ ' + mil, '2500'], ['3/4 ' + mil, '750'], ['1 500 ' + mil, '1500000']]
@@ -56,7 +58,7 @@ const frames = (lang) => {
 
 (async () => {
   const at = engineOf(ROOT); if (!at.there) { console.error('no engine to ask (' + at.EXE + ', qemu-aarch64)'); process.exit(2); }
-  const E = new Engine(at), bad = [], count = { languages: 0, words: 0, values: 0, asked: 0, refused: 0, same: 0, engine: 0, noValue: 0 }, answers = new Map(), forms = new Map(), of = new Map(); if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start');
+  const E = new Engine(at), bad = [], stopped = [], count = { languages: 0, words: 0, values: 0, asked: 0, refused: 0, same: 0, engine: 0, noValue: 0, plain: 0 }, answers = new Map(), forms = new Map(), of = new Map(); if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start');
   const answer = async (x) => { if (!answers.has(x)) { count.engine++; const r = await E.ask({ cmd: 'calc', expr: x.replace(/#1/g, '(9)').replace(/\bans\b/g, '(7)'), opts: { ...OPTS, angle: 'deg', approx: 'approximate', fraction: 'off', precision: 14, mixed_units: false, units: 'base', complex: 'rect' }, store: false, timeout: 4000, max_len: 300 }); answers.set(x, r && r.ok ? String(r.result).split(/ [≈=] /).pop() : ''); } return answers.get(x); };
   const near = (a, b) => { if (a === b) return true; const n = (s) => /^([−-]?)([€$¥]?)([−-]?[\d.]+(?:×10\^[−-]?\d+|E[−+-]?\d+)?)(.*)$/.exec(s.replace(/\u2212/g, '-').replace(/ ×/g, '×')), p = n(a), q = n(b); return !!p && !!q && p[4].trim() === q[4].trim() && p[2] === q[2] && p[1] === q[1] && Math.abs(Number(p[3].replace('×10^', 'e')) / Number(q[3].replace('×10^', 'e')) - 1) < 1e-9; };
   for (const lang of LANGS) {
@@ -68,7 +70,8 @@ const frames = (lang) => {
     for (const [text, signs, word] of W) { const shape = signs + (text[0] === 'V'), all = !first.has(shape); first.add(shape); for (const [v, s, two] of V) { if (two && !all) continue; // (two forms together: with the first word of each kind)
       if (/^-/.test(v) && !/V$/.test(text)) continue; // (-5 al cuadrado is -25, as in signs)
       const t = text.replace('V', () => v), got = read(t); count.asked++;
-      if (!got) { count.refused++; continue; }
+      const plain = PLAINEST.has(s); if (plain) count.plain++;
+      if (!got) { count.refused++; if (plain) stopped.push(lang + '  ' + t); continue; }
       // (5 km al cuadrado: 5 km² or 25 km², refused; 5 kmの2乗 is 25 km², and 5 km squared, as in 2.3.0)
       const either = lang !== 'en' && !GLUED.test(lang) && /^\(V\)(?:\^[23]|[²³])$/.test(signs) && /(?:[€$]|(?:\d|[½¼⁻³]| )(?:k?m|km\/h|€\/kg|h|min|in|kg|EUR|°C|m²|m\^2))$/.test(s) && !/h.*min|ft.*in/.test(s), want = either ? '' : read(signs.replace('V', () => s));
       if (want && bare(want) === bare(got)) { count.same++; continue; }
@@ -81,6 +84,8 @@ const frames = (lang) => {
     } }
   }
   for (const b of argv.includes('--all') ? bad : bad.slice(0, 40)) console.log('WRONG  ' + b.slice(0, 300));
+  if (argv.includes('--all')) for (const t of stopped) console.log('STOPPED  ' + t);
   if (argv.includes('--by')) for (const m of [forms, of]) console.log(Array.from(m).sort((a, b) => b[1] - a[1]).slice(0, 150).map(([k, n]) => k + ' ' + n).join(' | '));
-  console.log(JSON.stringify(Object.assign(count, { wrong: bad.length }))); E.p.kill(); process.exit(bad.length ? 1 : 0);
+  const more = LANGS.filter((l) => stopped.filter((t) => t.startsWith(l + '  ')).length > REFUSED[l]); for (const l of more) console.log('STOPS MORE  ' + l + ': ' + stopped.filter((t) => t.startsWith(l + '  ')).length + ' plain values refused with a word, ' + REFUSED[l] + ' at most (--all: which)');
+  console.log(JSON.stringify(Object.assign(count, { plainRefused: stopped.length, wrong: bad.length }))); E.p.kill(); process.exit(bad.length || more.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
