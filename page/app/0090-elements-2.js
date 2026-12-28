@@ -84,7 +84,7 @@
     const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?! ?\()/iu;
     for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
       const v = m[1].split(/ [-+−×÷*=] ?|[,;]|\b(?!(?:thousand|million|billion|ans)\b)[a-z]{3,}\b/i).pop().trim(), kind = m[2].toLowerCase();
-      if (/\d ?π|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
+      if (/\d ?(?:π|pi\b|e\b)|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
       if (/^per ?cent$|^degree/.test(kind) && /[%‰]/.test(v)) return true;
       if (/^(?:raised|to) /.test(kind) && /\dx$/.test(v)) return true;
       if (kind === 'per cent' && !/^(?:\d[\d.,\s]*|\([^()]*\)|ans|#\d+)?$/.test(v)) return true;

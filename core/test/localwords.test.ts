@@ -263,3 +263,13 @@ test('WV-1 what a word takes is the whole value beside it, before it and behind 
     useWords(wordsOf('fr')); for (const t of ['5 km au cube', '1 h 30 min au carré']) assert.equal(localExpr(t), ''); // (and the page stops it: givenExpr)
   } finally { useWords(null); }
 });
+
+test('WV-2 2x al cuadrado may be 2x² or 4x²: refused, as 3 millones 200 mil billones, three words of size; 2pi al cuadrado is of the 2π', () => {
+  const read = (lang: string, t: string): string => { useWords(wordsOf(lang)); return localExpr(t); };
+  for (const t of ['2x al cuadrado', '2x factorial', '2 sin(x) al cubo', '3 millones 200 mil billones']) assert.equal(read('es', t), '', t);
+  for (const t of ['2x의 제곱', '2x의 세제곱']) assert.equal(read('ko', t), '', t);
+  assert.equal(read('es', '2pi al cuadrado').replace(/\s/g, ''), '(2pi)^2');
+  assert.equal(read('es', 'x al cuadrado').replace(/\s/g, ''), 'x^2');
+  assert.equal(read('es', '2 mil 500 al cuadrado').replace(/\s/g, ''), '2500^2');
+  useWords(null);
+});
