@@ -10,10 +10,10 @@
 
 | 物 | 値 |
 |---|---|
-| 最後の版のコミット（REL） | df83ad679（fix/last62-231） |
-| 全体試験の番号と結果 | 52224805458（df83ad679。結果は出たら書く） |
-| AAB の SHA-256（署名の前、64 文字） | （64 の物。出来たら書く） |
-| AAB の大きさ | 29,099,273 バイト |
+| 最後の版のコミット（REL） | 80ee5ed2f（fix/last62-231。D-224） |
+| 全体試験の番号と結果 | 52260399715（80ee5ed2f。結果は出たら書く） |
+| AAB の SHA-256（署名の前、64 文字） | bd2260d836c4e366199bc092480b2dae944312a1f2d3435fc9d9d2e2d00b9f4e |
+| AAB の大きさ | 29,103,539 バイト |
 | 内部テストに出た時刻／製品版の審査へ送った時刻／公開された時刻 | |
 | release/2.3.1 ／ main のコミット | |
 
@@ -121,7 +121,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> This version corrects 164 faults that were in 2.3.0. In 129 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
+> This version corrects 166 faults that were in 2.3.0. In 131 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
 >
 > **Corrected**
 > - `300 km / 100 kmh` is 3 h, `5 ft in cm` is 152.4 cm, and `¥1200/3 kg` is 400 ¥/kg.
@@ -149,7 +149,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> 2.3.0 にあった不具合を 164 件直しました。そのうち 129 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
+> 2.3.0 にあった不具合を 166 件直しました。そのうち 131 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
 >
 > **直した答え**
 > - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm、`¥1200/3 kg` は 400 ¥/kg。
@@ -173,7 +173,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 
 >
 > この版のソースは、このタグです。作り方は README.ja.md にあります。
 
-数（164・129）は、締めまで数えた `count-231.md` の 160・125 に、61 で直した 2.3.0 の不具合 3 件（IN-1・VO-6・VO-8）と、64 で直した 1 件（言葉の横の分数：`3/4の2倍` = 0.375、`2 to the power of 1/2` = 1。DW-3 のうち 2.3.0 にもあった物）を足した物。DW-1・2・4 は 2.3.0 には無く、出していない 60〜63 だけの物なので数えない。例は、リリースノートと説明書にある物だけを使った。
+数（166・131）は、締めまで数えた `count-231.md` の 160・125 に、61 で直した 2.3.0 の不具合 3 件（IN-1・VO-6・VO-8）と、64 で直した 1 件（言葉の横の分数：`3/4の2倍` = 0.375、`2 to the power of 1/2` = 1。DW-3 のうち 2.3.0 にもあった物）を足した物。さらに 64 の終わりに 2 件：SD-1（`sin 30 degrees` = 0.5°、正しくは 0.5）と、DW-10 の英語の分（`2π squared` = 19.7、`2 to the power of 10^-3` = 9.3×10⁻¹⁰）。DW-1・2・4〜9 は 2.3.0 には無く、出していない 60〜63 だけの物なので数えない。例は、リリースノートと説明書にある物だけを使った。
 
 ## 10. 公開ページ（main を押した後、数分で変わる）
 
