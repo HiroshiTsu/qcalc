@@ -11,6 +11,7 @@
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const ROOT = path.join(__dirname, '../..'), { engineOf, Engine, valueOf } = require('./engine.cjs'), { pageVm } = require('../lib/page-vm.cjs');
+const { appTexts } = require('./app-texts.cjs');
 const { SAYS, REFUSED, FROM, WITH_COMMA, NOT_ONE, NO_EQUATION, IN_WORDS } = require('./manual-says.cjs');
 const ACCEPT = process.argv.includes('--accept'), KEPT = path.join(__dirname, 'manual-examples.tsv');
 const LANGS = { en: 'en-US', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
@@ -41,7 +42,7 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
   };
   // (a decimal typed alone comes back as a mixed number, 2 + 1/2)
   const num = (a) => { const m = /^(−?)(?:(\d+)|(?:(\d+) \+ )?(\d+)\/(\d+))$/.exec(a.text); return m && m[5] ? [(m[1] ? -1 : 1) * (Number(m[3] || 0) + Number(m[4]) / Number(m[5])), 0] : valueOf(a.r); };
-  const count = { ticks: 0, says: 0, answers: 0, equations: 0, examples: 0 };
+  const count = { ticks: 0, says: 0, answers: 0, equations: 0, examples: 0, app: 0 };
 
   // ---- 1 and 2: the texts between `…`
   const says = new Map(), used = new Set(), told = new Map();
@@ -106,6 +107,8 @@ const FULL = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
     const w = {}; new Function('window', read('app/assets/symdict/' + lang + '.js'))(w);
     for (const [id, s] of Object.entries(w.QCSymDict[lang].s)) texts.push([lang, 'sign ' + id, s[0]], [lang, 'sign ' + id, s[1]]);
   }
+  // (2.3.2, fix/manual-232) every other text of the app too: the help of the tools, the messages, the card of what is new
+  for (const [lang, id, t] of appTexts(ROOT)) { count.app++; texts.push([lang, 'app ' + id, t]); }
   const RUN = /(?:[0-9 .,+−×÷/^()√∛∜π²³¹⁰⁴⁵⁶⁷⁸⁹⁻%‰°!·|\u202f\u00a0]|(?:arcsin|arccos|arctan|arcsen|sin|cos|tan|ln|log₁₀|log10|log₂|gcd|lcm|mod|sqrt|round|trunc|asin|atan|acos)|(?<=[0-9 )])[=≈](?=[ −(√0-9]))+/g;
   const balanced = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; if (c === ')' && --d < 0) return false; } return d === 0; }, found = new Map();
   for (const [lang, where, text] of texts) for (const m of text.matchAll(RUN)) {

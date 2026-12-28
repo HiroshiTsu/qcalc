@@ -6,7 +6,8 @@
     "t.8-hours-at-15-an-hour.abc075": "Rp 100000 dibagi 4 orang",
     "t.answers-per-unit-keep-the.327110": "Hasil per satuan tetap memakai satuan yang Anda ketik: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
     "t.when-an-expression-has-no.6f9802": "Jika ekspresi tidak punya nilai real, QCalc menjelaskan alasannya dan menyarankan apa yang perlu diketik: root(−16; 4)",
-    "t.corrected-12-3-kg-is-now-4.c4fb60": "Diperbaiki: 12 $ ÷ 3 kg kini 4 $/kg; sebelumnya dikalikan dengan kg. Hasil di riwayat tidak berubah",
+    "t.corrected-5-30-is-now-5-5-2.e475aa": "Diperbaiki: 5°30 kini 5,5° (di 2.3.1 hasilnya 150°). Hasil di riwayat tidak berubah",
+    "t.what-is-new-in-2-3-2-user.dc0619": "Yang baru di 2.3.2 (panduan) ›",
     "t.also-new-in-2-3-1.2946db": "Juga baru di 2.3.1",
     "t.1-column.47eb8c": "1 kolom: {0}",
     // 2.3.1 fix/roots-231 (D-181)

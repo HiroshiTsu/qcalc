@@ -1,7 +1,7 @@
 <en-US>
 • Type it the way you say it: 8 hours at $15 an hour, 20% off 100 dollars, $100 split 4 ways
 • Answers per unit keep your units: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• Corrected: $12/3 kg is $4 per kg, and 5 dollars 50 cents is $5.50
+• Corrected: 5°30 is 5.5° (it was 150°), and 5 dollars 50 cents is $5.50
 • No real value? QCalc says why and what to type instead: root(-16, 4)
 • Type a country to find its currency first
 • History lines in km, m and miles go to Statistics in one unit
@@ -10,7 +10,7 @@
 <en-GB>
 • Type it the way you say it: 8 hours at £15 an hour, £100 split 4 ways
 • Answers per unit keep your units: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• Corrected: £12/3 kg is £4 per kg
+• Corrected: 5°30 is 5.5° (it was 150°)
 • No real value? QCalc says why and what to type instead: root(-16, 4)
 • Type a country to find its currency first
 • History lines in km, m and miles go to Statistics in one unit
@@ -19,7 +19,7 @@
 <en-AU>
 • Type it the way you say it: 8 hours at $15 an hour, 20% off 100 dollars, $100 split 4 ways
 • Answers per unit keep your units: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• Corrected: $12/3 kg is $4 per kg, and 5 dollars 50 cents is $5.50
+• Corrected: 5°30 is 5.5° (it was 150°), and 5 dollars 50 cents is $5.50
 • No real value? QCalc says why and what to type instead: root(-16, 4)
 • Type a country to find its currency first
 • History lines in km, m and miles go to Statistics in one unit
@@ -28,7 +28,7 @@
 <en-IN>
 • Type it the way you say it: 8 hours at ₹150 an hour, ₹1000 split 4 ways
 • Answers per unit keep your units: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• Corrected: ₹120/3 kg is ₹40 per kg
+• Corrected: 5°30 is 5.5° (it was 150°)
 • No real value? QCalc says why and what to type instead: root(-16, 4)
 • Type a country to find its currency first
 • History lines in km, m and miles go to Statistics in one unit
@@ -37,7 +37,7 @@
 <hi-IN>
 • जैसे अंग्रेज़ी में बोलते हैं, वैसे ही लिखें: 8 hours at ₹150 an hour, ₹1000 split 4 ways
 • प्रति इकाई वाले उत्तर आपकी लिखी इकाइयों में रहते हैं: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• सुधार: ₹120/3 kg अब ₹40 प्रति kg है
+• सुधार: 5°30 अब 5.5° है (पहले 150° आता था)
 • वास्तविक मान न होने पर QCalc कारण और लिखने का दूसरा तरीका बताता है: root(-16, 4)
 • देश का नाम लिखते ही उसकी मुद्रा सबसे ऊपर आती है
 • पुराने संस्करणों के ज़रूरी उत्तर दोबारा जाँचें
@@ -45,7 +45,7 @@
 <ja-JP>
 ・話すように書いて計算できます：時給1200円で8時間、500円を3個、2時間半を分に
 ・「〜あたり」の答えが、入力した単位のまま出ます：6 L/100 km × 1.2 は 7.2 L / (100 km)、100 MB / 8 s は 12.5 MB/s
-・答えの誤りを直しました：1200円 / 3 kg は 400 円/kg（前の版では kg を掛けていました）
+・答えの誤りを直しました：5°30 は 5.5°（前の版は 150°）
 ・実数の値がない式は、理由と、代わりに何と入れればよいかをお知らせします：root(-16, 4)
 ・通貨を選ぶ画面で国の名前を入れると、その国の通貨が一番上に出ます
 ・履歴で選んだ km、m、マイルの行を、同じ単位にそろえて統計に入れられます
@@ -55,7 +55,7 @@
 <de-DE>
 • Rechnungen eingeben, wie man sie sagt: 8 Stunden zu 15 Euro die Stunde
 • Ergebnisse pro Einheit behalten deine Einheiten: 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Korrigiert: 12 €/3 kg ergibt 4 € pro kg
+• Korrigiert: 5°30 ergibt 5,5° (vorher 150°)
 • Kein reeller Wert? QCalc nennt den Grund und eine andere Eingabe: root(-16; 4)
 • Land eingeben, und seine Währung steht oben
 • Verlaufszeilen in km, m und Meilen kommen in einer Einheit in die Statistik
@@ -64,7 +64,7 @@
 <es-ES>
 • Escribe como hablas: 8 horas a 15 euros la hora, 100 euros entre 4 personas, 100 euros menos el 20%
 • Los resultados por unidad conservan tus unidades: 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Corregido: 12 €/3 kg da 4 € por kg
+• Corregido: 5°30 da 5,5° (antes 150°)
 • ¿Sin valor real? QCalc explica por qué y qué escribir: root(-16; 4)
 • Escribe un país y su moneda sale la primera
 • Las líneas del historial en km, m y millas pasan a Estadística en una sola unidad
@@ -73,7 +73,7 @@
 <es-419>
 • Escribe como hablas: 8 horas a 15 dólares la hora, 100 dólares entre 4 personas, 100 dólares menos el 20%
 • Los resultados por unidad conservan tus unidades: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• Corregido: 12 $/3 kg da 4 $ por kg
+• Corregido: 5°30 da 5.5° (antes 150°)
 • ¿Sin valor real? QCalc explica por qué y qué escribir: root(-16, 4)
 • Escribe un país y su moneda aparece primero
 • Las líneas del historial en km, m y millas pasan a Estadística en una sola unidad
@@ -82,7 +82,7 @@
 <fr-FR>
 • Écrivez comme vous parlez : 8 heures à 15 euros l'heure
 • Les résultats par unité gardent vos unités : 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Corrigé : 12 €/3 kg donne 4 € par kg
+• Corrigé : 5°30 donne 5,5° (150° auparavant)
 • Pas de valeur réelle ? QCalc dit pourquoi et propose quoi saisir : root(-16 ; 4)
 • Tapez un pays : sa devise apparaît en premier
 • Les lignes de l’historique en km, m et miles passent dans Statistiques avec une seule unité
@@ -91,7 +91,7 @@
 <fr-CA>
 • Écrivez comme vous parlez : 8 heures à 15 dollars l'heure
 • Les résultats par unité gardent vos unités : 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Corrigé : 12 $/3 kg donne 4 $ par kg
+• Corrigé : 5°30 donne 5,5° (150° auparavant)
 • Pas de valeur réelle ? QCalc dit pourquoi et propose quoi saisir : root(-16 ; 4)
 • Tapez un pays : sa devise apparaît en premier
 • Les lignes de l’historique en km, m et miles passent dans Statistiques avec une seule unité
@@ -100,7 +100,7 @@
 <ko-KR>
 • 말하듯이 써서 계산: 시급 10000원 곱하기 8시간
 • 단위당 답이 입력한 단위 그대로 나옵니다: 6 L/100 km × 1.2 = 7.2 L / (100 km)
-• 틀린 답 수정: 12000원/3 kg은 kg당 4000원입니다(이전에는 kg을 곱했습니다)
+• 틀린 답 수정: 5°30은 5.5°입니다(이전에는 150°)
 • 실수 값이 없는 식은 이유와 대신 입력할 식을 알려 줍니다: root(-16, 4)
 • 통화 선택에서 나라 이름을 입력하면 그 나라 통화가 맨 위에 나옵니다
 • 기록에서 고른 km, m, 마일 줄을 같은 단위로 맞춰 통계에 넣습니다
@@ -109,7 +109,7 @@
 <zh-TW>
 • 可以用說話的方式輸入計算：500打85折
 • 「每單位」的答案會保留您輸入的單位：6 L/100 km × 1.2 = 7.2 L / (100 km)
-• 修正：120 TWD/3 kg 是每公斤 40 TWD（以前誤乘了 kg）
+• 修正：5°30 是 5.5°（以前是 150°）
 • 算式沒有實數值時，會說明原因並建議可以輸入什麼：root(-16, 4)
 • 選擇貨幣時輸入國名，該國貨幣會排在最前面
 • 歷史紀錄中以 km、m、英里計的各行，會換成同一單位放入統計
@@ -118,7 +118,7 @@
 <zh-HK>
 • 可以用說話的方式輸入計算：500打85折
 • 「每單位」的答案會保留您輸入的單位：6 L/100 km × 1.2 = 7.2 L / (100 km)
-• 修正：120 HKD/3 kg 是每公斤 40 HKD（以前誤乘了 kg）
+• 修正：5°30 是 5.5°（以前是 150°）
 • 算式沒有實數值時，會說明原因並建議可以輸入什麼：root(-16, 4)
 • 選擇貨幣時輸入國名，該國貨幣會排在最前面
 • 歷史紀錄中以 km、m、英里計的各行，會換成同一單位放入統計
@@ -127,7 +127,7 @@
 <it-IT>
 • Scrivi come parli: 8 ore a 15 euro l'ora, 5 euro e 50
 • I risultati per unità mantengono le tue unità: 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Corretto: 12 €/3 kg dà 4 € al kg
+• Corretto: 5°30 dà 5,5° (prima 150°)
 • Nessun valore reale? QCalc spiega perché e che cosa scrivere: root(-16; 4)
 • Scrivi un paese e la sua valuta appare per prima
 • Le righe della cronologia in km, m e miglia vanno in Statistica con una sola unità
@@ -136,7 +136,7 @@
 <pt-BR>
 • Digite do jeito que você fala: 3 quilos a 5 reais o quilo, R$ 5 e 50
 • Os resultados por unidade mantêm suas unidades: 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Corrigido: R$ 12/3 kg dá R$ 4 por kg
+• Corrigido: 5°30 dá 5,5° (antes 150°)
 • Sem valor real? O QCalc explica o motivo e sugere o que digitar: root(-16; 4)
 • Digite um país e a moeda dele aparece primeiro
 • As linhas do histórico em km, m e milhas vão para Estatística em uma só unidade
@@ -145,7 +145,7 @@
 <id>
 • Ketik seperti cara Anda berbicara: Rp 100000 dibagi 4 orang
 • Hasil per satuan memakai satuan yang Anda ketik: 6 L/100 km × 1,2 = 7,2 L / (100 km)
-• Diperbaiki: Rp 12000/3 kg = Rp 4000 per kg
+• Diperbaiki: 5°30 = 5,5° (sebelumnya 150°)
 • Tidak punya nilai real? QCalc menjelaskan alasannya dan apa yang perlu diketik: root(-16; 4)
 • Ketik nama negara, dan mata uangnya muncul paling atas
 • Baris riwayat dalam km, m, dan mil masuk ke Statistik dalam satu satuan
