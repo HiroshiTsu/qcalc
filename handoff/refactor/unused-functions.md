@@ -20,7 +20,7 @@
 | decParts | 8474 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 38868 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（215）
+## core の関数でページが呼ばないもの（216）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -186,7 +186,8 @@
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
 | QalcCore.texread.LETTERS | core の中で 25 回 | ある |
 | QalcCore.spoken.jaNumber | core の中で 3 回 | ある |
-| QalcCore.spoken.JA_UNITS | core の中で 4 回 | ない |
+| QalcCore.spoken.JA_UNITS | core の中で 5 回 | ない |
+| QalcCore.spoken.fractions | core の中で 5 回 | ある |
 | QalcCore.spoken.enNumber | core の中で 1 回 | ある |
 | QalcCore.evidence.marksOf | core の中で 2 回 | ない |
 | QalcCore.evidence.differs | core の中で 2 回 | ある |
@@ -213,7 +214,7 @@
 | QalcCore.real.lcm | core の中で 9 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 98 回 | ある |
-| QalcCore.real.all | core の中で 135 回 | ある |
+| QalcCore.real.all | core の中で 138 回 | ある |
 | QalcCore.real.some | core の中で 12 回 | ある |
 | QalcCore.real.alike | — | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |

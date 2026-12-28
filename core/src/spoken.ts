@@ -34,6 +34,10 @@ const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|�
   'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
 export const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
+// (1/2メートル, 3/4時間, 1/2の3倍: the fraction that is typed is one amount, as in 2.3.0; 1 ÷ (2 m) was 500 km⁻¹ and half an hour 138.9 μHz in 2.3.1, DW-3. 100km/2時間 is by the 2 hours, 10/4の半分 by the 2)
+const FRACTION = new RegExp('(?<![\\d.\\p{L})²³/^] ?)(\\d+)/(\\d+)(?= ?(?:(?!分の)' + words(JA_UNITS) + '|の|的|의))', 'gu');
+/** t with the fractions that are typed before a unit of Japanese, or before の, 的, 의, in brackets. */
+export const fractions = (t: string): string => (t.length < 300 && /\d\/\d+ ?[^\x00-\x7f]/.test(t) ? t.replace(FRACTION, (all, a: string, b: string, at: number, of: string) => (/[の的의]/.test(of[at + all.length] || '') && !(a.length < b.length || (a.length === b.length && a < b)) ? all : '(' + a + '/' + b + ')')) : t);
 const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/; // (3割5分: 35%)
 
 // ---- English
@@ -75,7 +79,8 @@ function tokens(t: string): readonly Tok[] | null {
   const next = (r: RegExp): boolean => { m = r.exec(s); if (!m) return false; s = s.slice(m[0].length).trimStart(); return true; };
   const after = (): string => (l.length ? l[l.length - 1].k : '');
   while (s) {
-    if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) { put('num', m![1] || String(at(ORDINALS, m![2].toLowerCase(), 2))); spoken = true; }
+    if (next(/^\(\d+\/\d+\)/)) put('num', m![0]); // (a fraction that was typed: fractions)
+    else if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) { put('num', m![1] || String(at(ORDINALS, m![2].toLowerCase(), 2))); spoken = true; }
     else if (next(JA_TENTHS)) { put('num', cut0((m![1] === '十' ? '10' : arabic(m![1])) + (m![2] ? arabic(m![2]) : '0'))); put('word', '%'); spoken = true; }
     else if (!/^one half/i.test(s) && next(EN_NUMBER)) { const v = enNumber(m![0]); if (!v) return null; put('num', v); worded = worded || !/^\d/.test(m![0]); spoken = spoken || /\d$/.test(m![0]); }
     else if (next(JA_NUMBER)) { const v = jaNumber(m![0]); if (!v) return null; put('num', v); }
@@ -99,7 +104,8 @@ function tokens(t: string): readonly Tok[] | null {
 }
 
 /** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is), or a name of the note (names) is in it: half × 2, 半分 × 2; o = 5 is no part of "2 to the 3". */
-export function spokenExpr(t: string, names: readonly string[] = []): string {
+export function spokenExpr(typed: string, names: readonly string[] = []): string {
+  const t = fractions(typed);
   if (/illion/i.test(t) && t.split(/[^a-z]+/i).some((w) => eitherScale(w))) return ''; // (two billion plus one on a German page: asked by the tree, like 2 billion)
   if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || []; let p = 0;

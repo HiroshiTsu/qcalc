@@ -7284,6 +7284,8 @@ const JA_WORDS=table('足す=+|たす=+|足して=+|たして=+|プラス=+|引�
 'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
 const JA_UNITS=table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const JA_WORD=new RegExp('^' + words(JA_WORDS)),JA_UNIT=new RegExp('^(?!分の)' + words(JA_UNITS));
+const FRACTION=new RegExp('(?<![\\d.\\p{L})²³/^] ?)(\\d+)/(\\d+)(?= ?(?:(?!分の)' + words(JA_UNITS)+ '|の|的|의))','gu');
+const fractions=(t)=>(t.length < 300&&/\d\/\d+ ?[^\x00-\x7f]/.test(t)? t.replace(FRACTION,(all,a,b,at,of)=>(/[の的의]/.test(of[at + all.length]||'')&&!(a.length < b.length||(a.length===b.length&&a < b))? all:'(' + a + '/' + b + ')')):t);
 const JA_TENTHS=/^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/;
 const ONES='one|two|three|four|five|six|seven|eight|nine',TEENS='ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen',TENS='twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
 const NUMBER_WORD='(?:zero|' +[ONES,TEENS,TENS].join('|')+ '|hundred|thousand|million|billion|trillion)(?![a-z])';
@@ -7318,7 +7320,9 @@ const put=(k,v)=>{l.push({k,v})};
 const next=(r)=>{m=r.exec(s);if(!m)
 return false;s=s.slice(m[0].length).trimStart();return true};
 const after=()=>(l.length ? l[l.length - 1].k:'');
-while(s){if(l.length&&l[l.length - 1].v==='^'&&next(ORDINAL)){put('num',m[1]||String(at(ORDINALS,m[2].toLowerCase(),2)));
+while(s){if(next(/^\(\d+\/\d+\)/))
+put('num',m[0]);
+else if(l.length&&l[l.length - 1].v==='^'&&next(ORDINAL)){put('num',m[1]||String(at(ORDINALS,m[2].toLowerCase(),2)));
 spoken=true
 }
 else if(next(JA_TENTHS)){put('num',cut0((m[1]==='十' ? '10':arabic(m[1]))+(m[2]? arabic(m[2]):'0')));
@@ -7373,7 +7377,8 @@ return null;
 }
 return spoken||(worded&&said)? l:null
 }
-function spokenExpr(t,names=[]){if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))
+function spokenExpr(typed,names=[]){const t=fractions(typed);
+if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))
 return '';
 if(names.some((n)=>(/^[a-z]/i.test(n)? t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))
 return '';
@@ -7486,7 +7491,7 @@ return '';
 throw x
 }
 }
-return Object.freeze({jaNumber,JA_UNITS,enNumber,spokenExpr})
+return Object.freeze({jaNumber,JA_UNITS,fractions,enNumber,spokenExpr})
 })();
 // ---- core/src/evidence.ts
 core.evidence=(function(){var gate=core.gate.gate;
@@ -8263,7 +8268,7 @@ return fixed ? 2:1
 return Object.freeze({MAX_LINE_NO,uniqueNumbers,nextNumber,FILE_COLUMNS,ROW_FIELDS,EDIT_KEYS,ROW_KINDS,TRANSIENT,FILE_KEY,lossOf,sameRow,READING,FORMAT,checkRow})
 })();
 // ---- core/src/localwords.ts
-core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
+core.localwords=(function(){var fractions=core.spoken.fractions,jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
 var meaningOf=core.meaning.meaningOf;
 var givenNames=core.symbols.givenNames,own=core.symbols.own,ownFunction=core.symbols.ownFunction;
@@ -8383,7 +8388,7 @@ function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(gl
 return '';
 if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
 return '';
-const l=tokens(t.replace(/[¿?？]/g,' ').trim());
+const l=tokens(fractions(t).replace(/[¿?？]/g,' ').trim());
 if(l)
 l.forEach((x,i)=>{const n=l[i + 1];if(x.v==='ans'&&x.local)
 l[i]=l[i - 1]&&l[i - 1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
