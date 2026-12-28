@@ -70,6 +70,15 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   return out.join('');
 }
 
+/**
+ * A text in the engine's form, before its words are read (racine carrée de 1 500): a number whose groups stand apart is one number, 1 500 is 1500, as the tree reads it in √1 500 (tree.ts,
+ * "groups"; in a matrix a space parts two elements). '' where a number has two decimal signs, 1.500.000: no number, with a word beside it either (DW-2: √(1) × 500 and √1.5 × .000).
+ */
+export function wholeNumbers(s: string): string {
+  if (/\d\.\d*\.\d/.test(outsideTexts(s, ''))) return '';
+  return s.includes('[') ? s : mapOutsideTexts(s, (p) => p.replace(/(?<![\p{L}\d_#.,^])\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)/gu, (n) => n.replace(/\D/g, '')));
+}
+
 // The names that the engine writes in an answer and that mean something else, or nothing, when they are typed: γ is typed for a letter, θ(x) for θ · x,
 // R_☉ for nothing. (aC was read as abcoulomb: mended in the engine, NG-124.) One place for them (NG-113, NG-117): what the engine writes is not what is typed. A letter that is an unknown is in quotes there ('γ').
 const ANSWER_FN: Readonly<Record<string, string>> = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };

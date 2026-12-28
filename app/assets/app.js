@@ -3573,7 +3573,9 @@
     }
     // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
     if (dotInComma(t)) return '';
-    const w = toInternal(normalizeJa(t)).trim();
+    // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
+    const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim());
+    if (!w) return '';
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
     const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)

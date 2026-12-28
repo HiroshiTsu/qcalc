@@ -121,6 +121,10 @@ part += t.slice(k.a,k.b);
 out.push(f(part));
 return out.join('')
 }
+function wholeNumbers(s){if(/\d\.\d*\.\d/.test(outsideTexts(s,'')))
+return '';
+return s.includes('[')? s:mapOutsideTexts(s,(p)=>p.replace(/(?<![\p{L}\d_#.,^])\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)/gu,(n)=>n.replace(/\D/g,'')))
+}
 const ANSWER_FN={'ℑ':'im','ℜ':'re','θ':'heaviside','δ':'dirac','φ':'totient','x\u0304':'mean'};
 const ANSWER_NAME={'γ':'euler','α':'fine_structure','R_☉':'solar_radius','M_☉':'solar_mass','L_☉':'solar_luminosity'};
 function fromAnswer(s){if(!/[ℑℜθδφαγ☉°\u0304]|cis/.test(s))
@@ -257,7 +261,7 @@ return m&&(/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1])||inBrackets(m[1]))? t:''
 function putValue(v,before,after){const p=percentOnly(v);
 return p&&/(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before)&&/^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after)? p:'(' + v + ')'
 }
-return Object.freeze({scan,outsideTexts,mapOutsideTexts,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})
+return Object.freeze({scan,outsideTexts,mapOutsideTexts,wholeNumbers,fromAnswer,defName,putName,namesIn,refsIn,ansIn,hideTexts,GIAC_APART,hexPoint,basePoint,answerPoint,matrixRows,giacRefused,replaceAns,usesText,lineUses,commaPoint,pointShown,withZeros,percentOnly,putValue})
 })();
 // ---- core/src/functions.ts
 core.functions=(function(){var scan=core.lex.scan;
