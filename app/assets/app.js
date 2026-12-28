@@ -945,6 +945,8 @@
   // ((2.3.1, D-196) the choice of Simple, Scientific and Conversion on the first screen: for those who install QCalc now, until something is worked out (historyChanged).
   // Decided once, at the first start (qalc.first231)
   if (store.get('qalc.first231', null) === null) store.persist('qalc.first231', store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null);
+  // ((2.3.2, feature/first-232) the help of the first ten calculations (0086, isNew): the errands of the first screen, Tools after an answer, "Leave box"
+  if (store.get('qalc.first232', null) === null) store.persist('qalc.first232', store.get('qalc.first231', false) === true);
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
   // first start of 1.22 or later (qalc.natural122: true for a new user), so that a new user's history does not turn it off later)
@@ -3481,7 +3483,7 @@
   // choice comes back after them (sync))
   // ((2.3.0, feature/mode-title-230, D-168, the owner of 12-24 13:48 "the input screen is narrow") the choice is at the top left, in the place of the name of
   // the app ("Scientific ▾"), and opens a list: the band of three above the keys took 48 px of the history and the field all the time)
-  const KM = { mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
+  const KM = { isNew: () => false, first: (chips) => [chips], mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
     alt: () => KM.now !== 'func',
     field: () => (KM.now === 'conv' && KM.pane ? KM.pane.field() : null) }; // the box of Convert the keys type into, or null
   const KM_NAMES = () => [['easy', tr('t.simple.de72ea', 'Simple', 'かんたん')], ['func', tr('t.scientific.f828e4 (keys)', 'Scientific', '関数電卓')], ['conv', tr('t.conversion.9151f8', 'Conversion', '換算')]];
@@ -3515,6 +3517,21 @@
     if (used) { store.persist('qalc.first231', false); return null; }
     return el('div', { class: 'first-modes', role: 'group', 'aria-label': kmTitle() }, ...KM_NAMES().map(([k, name]) => tapButton({ class: 'first-mode' + (k === KM.now ? ' on' : ''), 'data-mode': k, 'aria-pressed': String(k === KM.now), text: name }, () => kmSet(k))));
   }
+  // ((2.3.2, feature/first-232) who installs QCalc now, for the first ten calculations: nobody finds the tools behind ☰ in the first minute. Somebody who uses
+  // QCalc already never sees any of it
+  KM.isNew = () => {
+    if (store.get('qalc.first232', false) !== true) return false;
+    const h = history[history.length - 1];
+    if (h && h.n > 10) { store.persist('qalc.first232', false); return false; }
+    return true;
+  };
+  // the first screen of somebody new: one line, the examples, the errands (a tap opens the tool) and the choice of the screen, all in sight at 360 × 740
+  KM.first = (chips) => [el('div', { class: 'empty-t', html: tr('t.type-and-press-or-tap-one-of.243574', 'Type and press <b>=</b>, or tap one of these', '入力して <b>=</b> を押すか、下から選んでください') }), chips,
+    el('div', { class: 'ex-chips first-tasks', role: 'group', 'aria-label': tr('t.tools.4fa8cc', 'Tools', '道具') }, ...[
+      ['split', '👥 ' + tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), () => openToolId('split')], ['date', '📅 ' + tr('t.dates.842b7b', 'Dates', '日付'), () => openToolId('date')],
+      ['loan', '🏠 ' + tr('t.loan.36c71e', 'Loan', 'ローン'), () => openToolId('loan')], ['solve', '𝑥 ' + tr('t.solve-equations.c5cff4', 'Solve equations', '方程式を解く'), () => openForm('solve', {})],
+      ['tools', '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具'), () => openTools()]
+    ].map(([id, text, go]) => tapButton({ class: 'ex-chip ex-open', 'data-task': id, text }, go))), firstModes()];
   const kmTitle = () => tr('t.what-the-keys-are-for.14c45b', 'What the keys are for', 'キーの使い方');
   async function kmChoose() {
     const what = { easy: tr('t.large-keys-for-everyday-sums.e977b8', 'large keys for everyday sums', '大きなキーで普段の計算'), func: tr('t.sin-calculus-matrices.126434', '√, sin, calculus, matrices …', '√・sin・微分積分・行列など'), conv: tr('t.units-and-money.2ab49e', 'units and money', '単位とお金') };
@@ -6246,7 +6263,7 @@
     if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
     // ((2.0.0, the review of 12-07 15:52, 13) an answer in math notation (11/12 drawn as a fraction) has the height it needs: the history
     // gives the room, keeping KEPT_HIST px; when that is not enough, the answer is one line of text instead ("= 11/12 ≈ 0.9166…", cut with …)
-    if (previewEl.querySelector(':scope > .r-line.math')) {
+    if (previewEl.querySelector(':scope > .r-line.math') || (previewEl.classList.contains('two') && previewEl.scrollHeight > previewEl.clientHeight + 2)) { // ((2.3.2, FM-1) or an exact answer in letters with its decimal under it, 25π ≈ 78.539…: the decimal was cut, "= 25π …")
       previewEl.classList.add('kept-math');
       const room = previewEl.clientHeight + histEl.clientHeight - KEPT_HIST;
       if (previewEl.scrollHeight <= room + 1) return;
@@ -8125,7 +8142,7 @@
   nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
   nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
-  function updateNextBox() { nextBoxEl.hidden = exprEl.value.indexOf('□') < 0 && !beforeClose(); }
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); }
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -8922,7 +8939,7 @@
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
       for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
-      histEl.append(el('div', { class: 'empty' },
+      histEl.append(KM.isNew() ? el('div', { class: 'empty first' }, ...KM.first(chips)) : el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップすると式に挿入、長押しするとコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
@@ -9522,6 +9539,7 @@
   }
   async function runStepOnly(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
+    if (s.id === 'tools') { openTools(); return; }
     if (s.id === 'steps') { openSteps(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
     if (s.id === 'vtable') { const fx = functionOfX(h); if (fx) openValueTable(fx); return; }
@@ -9557,7 +9575,8 @@
     const item = items[items.length - 1];
     const h = item && item._h;
     if (!h || h !== history[history.length - 1]) return;
-    const steps = nextSteps(h);
+    const steps = nextSteps(h).slice();
+    if (KM.isNew()) steps.splice(1, 0, { id: 'tools', label: '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具') });
     if (!steps.length) return;
     const row = el('div', { class: 'h-steps', role: 'group', 'aria-label': tr('t.next-steps.11fc14', 'Next steps', '次の操作') });
     for (const s of steps) row.append(tapButton({ class: 'step-chip', text: s.label, 'data-step': s.id }, () => runStep(h, s)));

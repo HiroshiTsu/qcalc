@@ -1,6 +1,9 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.3.2 feature/first-232
+    "t.type-and-press-or-tap-one-of.243574": "Scrivi e tocca <b>=</b>, o scegli qui sotto",
+    "t.leave-box.35f736": "Esci dalla casella ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "Scrivi i calcoli come li diresti: {0}",
     "t.8-hours-at-15-an-hour.abc075": "8 ore a 15 euro l’ora",

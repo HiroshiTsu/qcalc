@@ -214,7 +214,7 @@
   nextBoxEl.addEventListener('pointerdown', (e) => e.preventDefault());
   nextBoxEl.addEventListener('click', () => { vibrate(); selectBox(true); });
   // "Next box ▶" is shown when there is a □ to fill in, or when the caret can step out of parentheses
-  function updateNextBox() { nextBoxEl.hidden = exprEl.value.indexOf('□') < 0 && !beforeClose(); }
+  function updateNextBox() { const box = exprEl.value.indexOf('□') >= 0; nextBoxEl.hidden = !box && !beforeClose(); if (!nextBoxEl.hidden) nextBoxEl.textContent = !box && KM.isNew() ? tr('t.leave-box.35f736', 'Leave box ▶', '枠の外へ ▶') : tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'); }
   // the caret is right before a ")" (the last box of a template was filled in: (1)/(3|))
   function beforeClose() {
     const p = exprEl.selectionEnd;
@@ -1011,7 +1011,7 @@
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
       for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
-      histEl.append(el('div', { class: 'empty' },
+      histEl.append(KM.isNew() ? el('div', { class: 'empty first' }, ...KM.first(chips)) : el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップすると式に挿入、長押しするとコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,

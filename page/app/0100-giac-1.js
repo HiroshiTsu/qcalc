@@ -1335,7 +1335,7 @@
     if (previewEl.classList.contains('math') || previewEl.classList.contains('kept-mx')) return;
     // ((2.0.0, the review of 12-07 15:52, 13) an answer in math notation (11/12 drawn as a fraction) has the height it needs: the history
     // gives the room, keeping KEPT_HIST px; when that is not enough, the answer is one line of text instead ("= 11/12 ≈ 0.9166…", cut with …)
-    if (previewEl.querySelector(':scope > .r-line.math')) {
+    if (previewEl.querySelector(':scope > .r-line.math') || (previewEl.classList.contains('two') && previewEl.scrollHeight > previewEl.clientHeight + 2)) { // ((2.3.2, FM-1) or an exact answer in letters with its decimal under it, 25π ≈ 78.539…: the decimal was cut, "= 25π …")
       previewEl.classList.add('kept-math');
       const room = previewEl.clientHeight + histEl.clientHeight - KEPT_HIST;
       if (previewEl.scrollHeight <= room + 1) return;

@@ -202,6 +202,11 @@ input, select, textarea { font: inherit; color: inherit; }
 .first-mode { position: relative; }
 .first-mode::before { content: ""; position: absolute; left: -3px; right: -3px; top: -7px; bottom: -7px; }
 .first-mode.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+/* ((2.3.2, feature/first-232) somebody new: the errands too, and nothing under the edge at 360 × 740) */
+.history .empty.first { margin: 2px -4px 0; }
+.empty.first .ex-chips { margin: 4px 0 12px; column-gap: 5px; }
+.empty.first .ex-chip, .empty.first .first-mode { padding: 6px 8px; font-size: 12.5px; }
+.empty.first .first-modes { margin-top: 0; }
 .setting.setting-hl { animation: setting-hl 1.8s ease-out; }
 @keyframes setting-hl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .setting.setting-hl { animation: none; outline: 2px solid var(--accent); } }
@@ -1006,7 +1011,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
 }
 .toast.show { opacity: 1; }
 .toast.with-action { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 8px 6px 16px; }
-.toast.show.with-action { pointer-events: auto; }
+.toast.show.with-action button { pointer-events: auto; } /* ((2.3.2, FM-3) its button only: "Table cleared" lay over the first box for seconds, and the tap on the box was lost) */
 .toast button {
   flex: 0 0 auto;
   border: 0; background: transparent;

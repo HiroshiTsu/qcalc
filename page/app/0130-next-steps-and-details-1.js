@@ -107,6 +107,7 @@
   }
   async function runStepOnly(h, s) {
     if (s.id === 'details') { openDetails(h); return; }
+    if (s.id === 'tools') { openTools(); return; }
     if (s.id === 'steps') { openSteps(h); return; }
     if (s.id === 'graph') { const fx = functionOfX(h); if (fx && !(await graphOf(fx))) openPlotWith(fx); return; }
     if (s.id === 'vtable') { const fx = functionOfX(h); if (fx) openValueTable(fx); return; }
@@ -142,7 +143,8 @@
     const item = items[items.length - 1];
     const h = item && item._h;
     if (!h || h !== history[history.length - 1]) return;
-    const steps = nextSteps(h);
+    const steps = nextSteps(h).slice();
+    if (KM.isNew()) steps.splice(1, 0, { id: 'tools', label: '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具') });
     if (!steps.length) return;
     const row = el('div', { class: 'h-steps', role: 'group', 'aria-label': tr('t.next-steps.11fc14', 'Next steps', '次の操作') });
     for (const s of steps) row.append(tapButton({ class: 'step-chip', text: s.label, 'data-step': s.id }, () => runStep(h, s)));
