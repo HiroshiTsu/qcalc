@@ -41,7 +41,10 @@ test('DF14 a saying before its amount is of the first term after it; one after a
   for (const [t, want] of [['twice 3 + 1', '(3) × 2 + 1'], ['twice (3 + 1)', '((3 + 1)) × 2'], ['half of 10 - 3', '(10) ÷ 2 − 3'], ['20% off 100 - 5', '(100) − 20% − 5'], ['twice 3 plus 1', '(3) × 2 + 1'], ['5 + twice 3', '5 + (3) × 2'], ['twice 3 + twice 4', '(3) × 2 + (4) × 2'],
     ['5 + 20% off 100', '5 + ((100) − 20%)'], ['diskon 20% dari 100 + 5', '(100) − 20% + 5'], ['half of 5 ft in cm', '((5 ft) ÷ 2) to cm'], ['twice 10 to hex', '((10) × 2) to hex']] as const) assert.equal(read(t), want, t);
   // (of all of them, or of the last one? a sum is asked for in brackets, DW-3)
-  for (const t of ['$80 + $20 split 4 ways', '3 + 1 doubled']) assert.equal(read(t), t);
+  for (const t of ['$80 + $20 split 4 ways', '3 + 1 doubled', '5 − half of 16+6']) assert.equal(read(t), t);
+  // (what is of one value is read of one: cube root of 10 - 2 was 2, factorial of 3 + 1 24, where cube root of 8 + 1 is 3)
+  for (const t of ['cube root of 10 - 2', 'factorial of 3 + 1', '4th root of 16 + 1', 'absolute value of 3 - 5', 'square of 3 × 2']) { const r = read(t); assert.ok(r === t || r.includes('ʼʼ'), t + ' → ' + r); } // (asked about, by the two readings of ofOne in phrases.ts)
+  assert.equal(read('cube root of (10 - 2)'), 'cbrt((10 - 2))'); assert.equal(read('4th root of 16'), 'root(16, 4)');
 });
 test('DF15 the words in brackets, each value alone; and what is asked about alone is asked about beside other terms', () => {
   const inside = (t: string): string => inBrackets(t, read), ask = (t: string): string => pairOf(t, t) || read(t);

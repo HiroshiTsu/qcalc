@@ -37,6 +37,7 @@ function each(amount: string, price: string, read: Read): string {
 /** X with something taken off or put on: X is read alone first. */
 // (half of 4 plus √(16), double 5 plus 3, 10 + 1000円から2割引: of all of it, or of the value beside the word? half of 10 plus 5 is 10, spoken.ts: a sum is asked for in brackets, DW-3)
 const summed = (v: string): boolean => { for (let was = ''; was !== v; ) { was = v; v = v.replace(/\([^()]*\)|\[[^\[\]]*\]/g, 'n'); } return /[^\s(,^×÷*\/=E+−-] ?(?:[+−-]|(?:plus|minus)(?!\p{L}))/u.test(v); };
+// (cube root of 10 - 2 was ∛8, and cube root of 8 + 1 is 3: of more than one value it is not read)
 const change = (x: string, sign: string, by: string, read: Read): string => {
   const v = read(x), n = v ? tree(v) : null, to = n && n.k === 'to' ? n : null, part = to ? v.slice(to.x.a, to.x.b) : v, a = to && /°/.test(typedText(to.x)) && !/°/.test(part) ? typedText(to.x) : part; // (half of 3/4 cup in ml, twice 5 ft in cm: the half of it, in ml)
   return !n || summed(a) ? '' : to ? '((' + a + ') ' + sign + ' ' + by + ') to ' + to.to : '(' + v + ') ' + sign + ' ' + by;
@@ -175,7 +176,7 @@ const LEADS = new RegExp('^(?:(?:twice|double|half of|(?:an? |un )?' + PCT + ' '
 /** Such a saying is of the first term after it (DF-3), as in the other languages (la mitad de 10 - 3 is 2): twice 3 + 1 was (3 + 1) × 2 = 8, half of 10 - 3 was 3.5. One that comes after them is of all: $80 + $20 split 4 ways. */
 function byTerms(t: string, read: Read, names: readonly string[]): string {
   const [term, sign] = terms(t);
-  if (!sign.length || !term.some((x) => LEADS.test(x))) return '';
+  if (!sign.length || !term.some((x) => LEADS.test(x)) || term.some((x, i) => i && summed(x))) return ''; // (5 − half of 16+6: its + has no spaces)
   const out = term.map((x, i) => { const e = (LEADS.test(x) && phraseExpr(x, read, names)) || read(x) || phraseExpr(x, read, names); return i && /[+−-]/.test(e) ? '(' + e + ')' : e; }); // (5 + 20% off 100: the per cent is of the 100)
   return out.every((x) => x) ? out.map((x, i) => x + (sign[i] ? (/[-−m]/i.test(sign[i]!) ? ' − ' : ' + ') : '')).join('') : '';
 }
