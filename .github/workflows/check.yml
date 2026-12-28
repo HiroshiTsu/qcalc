@@ -653,6 +653,8 @@ jobs:
           r node tests/reading/in-ways.cjs
           # (SD-1) sin 30 degrees, sin30度, sen 30 grados: the unit is of the angle, in the ten languages
           r node tests/reading/angle-words.cjs
+          # (SD-3) √4 million, ln 2 Millionen, 2 millones^2: the word is of the number, in the ten languages
+          r node tests/reading/scale-words.cjs
           r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
           for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done

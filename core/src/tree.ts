@@ -117,6 +117,8 @@ export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(
 const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 // functions of one number, without brackets only before a space or a number right after them (max2.5 may go on: max2.5, 3)
 /** The words that are a number and no unit: whole, whatever letters the user has given a value (a unit is kept by the number before it). */
+// (a number is said with it: 4 million)
+const SCALE = /^(?:hundred|thousand|million|billion|trillion|quadrillion|dozen|percent|lakh|crore)$/;
 const NUMBER_WORD = /^(?:inf|true|false|million|billion|trillion|percent)$/;
 const ONE_VALUE: ReadonlySet<string> = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
@@ -957,7 +959,8 @@ class Reader {
     const at = { a: x.a, b: x.b };
     if (x.k === 'num' || x.k === 'frac') { // (½, and 2½ is 2 + ½)
       const n: Made = { k: 'num', text: x.v, ...at }, f = x.k === 'frac' ? x : this.peek();
-      if (f && f.k === 'name' && /^[kM]$/.test(f.v) && !f.sp && !own(f.v) && this.peek(1) && this.peek(1)!.k === 'op' && /^!/.test(this.peek(1)!.v)) { this.p++; return this.put({ k: 'prod' as const, side: true, x: [{ op: '', v: n }, { op: '×', v: this.letter(f) }] }, x.a); } // (2k! is 2000!, NG-91)
+      const z = this.peek(1), sign = z && (z.k === 'sup' ? '^' : z.k === 'op' ? z.v.charAt(0) : '');
+      if (f && f.k === 'name' && !own(f.v) && (/^[kM]$/.test(f.v) ? !f.sp && sign === '!' : SCALE.test(f.v) && (root || sign === '!' || sign === '^'))) { this.p++; return this.put({ k: 'prod' as const, side: true, x: [{ op: '', v: n }, { op: '×', v: this.letter(f) }] }, x.a); } // (2k! is 2000!, NG-91; √4 million, ln 2 million, round 2.7 thousand, 2 million^2, 5 thousand!, √25 percent: the word is of the number, SD-3)
       if (!f || f.k !== 'frac' || (f !== x && !/^\d+$/.test(x.v))) return n;
       if (f !== x) this.p++;
       const [u, d] = f.v.split('/').map((t): Tree => ({ k: 'num', text: t, a: f.a, b: f.b })), q: Tree = { k: 'group', x: { k: 'prod', side: false, x: [{ op: '', v: u }, { op: '/', v: d }], a: f.a, b: f.b }, a: f.a, b: f.b };

@@ -606,3 +606,10 @@ test('SD1 the unit of an angle after a function without brackets is of the angle
     'sin(30) deg': 'unread: deg', 'sin 1/2 deg': 'unread: deg', 'sin 30 deg²': 'unread: deg', '(2 sin 30) deg + 1': 'unread: deg', 'sin 30 deg 15': 'unread: 15'
   });
 });
+
+test('SD3 the word of a number is of the number: √4 million was √4 × 10⁶, 2 million^2 2 × 10¹²', () => {
+  all({
+    '√4 million': 'sqrt(4*million)', 'ln 2 million x': 'ln(2*million)*x', 'round 2.7 thousand': 'round(2.7*thousand)', 'abs -5 million': 'abs(-(5*million))', '√25 percent': 'sqrt(25*percent)', '3 × 2 million^2': '3*((2*million)^2)', '5 thousand!': '(5*thousand)!',
+    '1/2 million': '(1/2)*million', '√4 k': 'sqrt(4)*k', '√4 + 3 million': 'sqrt(4)+(3*million)', 'sqrt(4) million': 'sqrt(4)*million'
+  });
+});

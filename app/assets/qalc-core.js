@@ -772,6 +772,7 @@ return/[/÷][^/÷×*·⋅+,;=−-]*$/.test(h.slice(g+1))||(g>0&&/[/÷]\s*$/.test
 const UNREAD='ʼ';
 const isUnit=(w)=>/^[ABCFHJKLNSTVWabdghlmst]$/.test(w)||longUnit(w);
 const isMeasure=(w)=>isUnit(w)||SHORT.has(w)||/^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
+const SCALE=/^(?:hundred|thousand|million|billion|trillion|quadrillion|dozen|percent|lakh|crore)$/;
 const NUMBER_WORD=/^(?:inf|true|false|million|billion|trillion|percent)$/;
 const ONE_VALUE=new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS=/^(?:pi|[xyzπei])/,TORN=/^(?:pi|[xyzπei]){2,}$/,GREEK_SMALL=/^[α-ορ-ωϕϑϵϱ]/u;
@@ -1003,7 +1004,7 @@ if(!x)return this.missing();
 if(x.v==='□'&&this.holes){this.p++;return{k:'hole',a:x.a,b:x.b}}
 this.p++;
 const at={a:x.a,b:x.b};
-if(x.k==='num'||x.k==='frac'){const n={k:'num',text:x.v,...at},f=x.k==='frac'?x:this.peek();if(f&&f.k==='name'&&/^[kM]$/.test(f.v)&&!f.sp&&!own(f.v)&&this.peek(1)&&this.peek(1).k==='op'&&/^!/.test(this.peek(1).v)){this.p++;return this.put({k:'prod',side:true,x:[{op:'',v:n},{op:'×',v:this.letter(f)}]},x.a)}if(!f||f.k!=='frac'||(f!==x&&!/^\d+$/.test(x.v)))return n;if(f!==x)this.p++;const[u,d]=f.v.split('/').map((t)=>({k:'num',text:t,a:f.a,b:f.b})),q={k:'group',x:{k:'prod',side:false,x:[{op:'',v:u},{op:'/',v:d}],a:f.a,b:f.b},a:f.a,b:f.b};return f===x?q:this.put({k:'group',x:this.put({k:'sum',x:[{sign:'+',v:n},{sign:'+',v:q}]},x.a)},x.a)}
+if(x.k==='num'||x.k==='frac'){const n={k:'num',text:x.v,...at},f=x.k==='frac'?x:this.peek();const z=this.peek(1),sign=z&&(z.k==='sup'?'^':z.k==='op'?z.v.charAt(0):'');if(f&&f.k==='name'&&!own(f.v)&&(/^[kM]$/.test(f.v)? !f.sp&&sign==='!':SCALE.test(f.v)&&(root||sign==='!'||sign==='^'))){this.p++;return this.put({k:'prod',side:true,x:[{op:'',v:n},{op:'×',v:this.letter(f)}]},x.a)}if(!f||f.k!=='frac'||(f!==x&&!/^\d+$/.test(x.v)))return n;if(f!==x)this.p++;const[u,d]=f.v.split('/').map((t)=>({k:'num',text:t,a:f.a,b:f.b})),q={k:'group',x:{k:'prod',side:false,x:[{op:'',v:u},{op:'/',v:d}],a:f.a,b:f.b},a:f.a,b:f.b};return f===x?q:this.put({k:'group',x:this.put({k:'sum',x:[{sign:'+',v:n},{sign:'+',v:q}]},x.a)},x.a)}
 if(x.k==='text'||x.k==='date'||x.k==='ref'||x.k==='time')return{k:x.k,text:x.v,...at};
 if(x.k==='sup')return this.wrong('no base');
 if(x.k==='fn')return this.called(x);
