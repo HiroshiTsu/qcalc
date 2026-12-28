@@ -30,11 +30,11 @@
 ## 試験
 
 - 足した物：core/test の NW-1、LG-2、PM-2（names、asks）、tests/ui/test-memolang232.js ML06〜ML10（19 項目）、test-lastmem232.js LM07〜LM10（11）、tests/java の JE-04b（11）、RT06（14）。
-- 流して合格：npm test（失敗 0）、tests/java/run.sh の全部、画面 memolang232、lastmem232、moneytyped232、notenames210、memoundo221、notepaste210、memkeys221、memwidth232、backup210、backupdigits210、histtable220、notememos210、noteforms、notesd035210、ansafter210、last230、keptvalues230、gone232、moneykept231、everyday232。エンジンを止めて始め直した画面で、`∫x² dx` の ans が C のまま。
+- 流して合格：npm test（失敗 0）、tests/java/run.sh の全部、画面 memolang232、lastmem232、moneytyped232、notenames210、memoundo221、notepaste210、memkeys221、memwidth232、backup210、backupdigits210、histtable220、notememos210、noteforms、notesd035210、ansafter210、last230、keptvalues230、gone232、moneykept231、everyday232、rateunit232、keptunit231、priceper231、curfind232。エンジンを止めて始め直した画面で、`∫x² dx` の ans が C のまま。
 - 名前と言葉は 5 言語 60 の形を、前の版と画面で並べた（悪くなった物は 0）。
 - 期待値を変えた試験：k4.test.ts（保存の鍵が 2 つ増えた）、EngineTest.java（数が 11）。
 - 前の版でも同じに落ちる物：test-money148-231 MY04（`nPr` の読み）、test-i4-fresh（グラフの途中で画面が閉じる）。私の変更とは別。
-- 手元で時間切れ（合否は言えない）：roundedrefs221、oneworth232。
+- 時間を長くして流し直して合格：defedit231（15）、oneworth232（7）、roundedrefs221（16）。
 - 流していない：against-old、own-since（GitHub で見る）、全体試験、20 万桁の回帰試験、APK・AAB、実機。
 
 ## 残る物
