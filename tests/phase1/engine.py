@@ -30,7 +30,7 @@ def sample(cmd, **params):
     reply, = [r for r in rows if r.get('id') == 1 and 'event' not in r]
     if not reply['ok'] or reply.get('truncated') or reply.get('timeout'):
         raise AssertionError(reply.get('error', 'incomplete'))
-    print(f"{elapsed:.3f}s", end=" ")
+    print(f"{elapsed:.3f}s")  # (a line of its own: the lines of PASS are counted, tests/ci/checks.py)
     return reply
 
 
