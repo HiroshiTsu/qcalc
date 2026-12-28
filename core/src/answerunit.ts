@@ -170,14 +170,17 @@ export function answerUnit(n0: Read, r: Read, value: Value, mine = ''): string {
   return !t.alone && kin && T.some((z) => /^c[Lm]$/.test(z.u) && A.some((q) => q.b === z.b && q.k < z.k)) ? text(T) : '';
 }
 
-const SIGN = new Map<string, string>(Object.entries({ kilo: 'k', mega: 'M', giga: 'G', tera: 'T', peta: 'P', milli: 'm', micro: 'μ', nano: 'n', pico: 'p' }));
+const SIGN = new Map<string, string>(Object.entries({ kilo: 'k', mega: 'M', giga: 'G', tera: 'T', peta: 'P', milli: 'm', micro: 'μ', nano: 'n', pico: 'p', centi: 'c', deci: 'd', hecto: 'h' }));
 /** An answer with the names of its units as they are typed: 500 kcal_th is 500 kcal, 24 a_j 24 years, 100 megabits/s 100 Mbit/s, 3 liq_qt 3 qt. The engine's own names were refused when a copied answer was typed again.
  * typed: the expression; one that names cal_th or a_j itself keeps them (1 cal_IT to cal_th). */
 export function unitNames(t: string, typed: string): string {
-  if (!/cal_th|a_j|bit|bar|liq_qt/.test(t)) return t;
+  if (!/cal_th|a_j|bit|bar|erg|liq_qt|[a-z][A-Z]| e$/.test(t)) return t;
   const w = (re: string): RegExp => new RegExp('(?<![\\p{L}\\p{N}_"])' + re + '(?![\\p{L}\\p{N}_("])', 'gu');
   if (!/cal_/.test(typed)) t = t.replace(w('([pnμmcdhkMGT]?)cal_th'), '$1cal');
   if (!/(?<![\p{L}_])a_/u.test(typed)) t = t.replace(/(?<=(?:^|[^\d.,])1 )a_j(?![\p{L}\p{N}_])/gu, 'year').replace(/(?<=\d )a_j(?![\p{L}\p{N}_])/gu, 'years').replace(w('a_j'), 'year');
   if (!/liq_/.test(typed)) t = t.replace(w('liq_qt'), 'qt');
-  return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico)?(bit|bar)s?'), (_, p: string | undefined, u: string) => (p ? SIGN.get(p)! : '') + u);
+  // (15 LightSeconds, 15 BohrUnit: as they were typed, light_second, bohr_unit; 15 e, the charge, is typed again as 2.718… × 15)
+  const own = new Map((typed.match(/[a-z]+(?:_[a-z]+)+/g) || []).map((x) => [x.replace(/[_s]/g, ''), x]));
+  if (own.size) t = t.replace(w('[A-Z][a-z]+(?:[A-Z][a-z]+)+'), (x) => own.get(x.toLowerCase().replace(/s/g, '')) || x).replace(/(?<=\d )e$/, own.has('eunit') ? 'e_unit' : 'e');
+  return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico|centi|deci|hecto)?(bit|bar|erg)s?'), (_, p: string | undefined, u: string) => (p ? SIGN.get(p)! : '') + u);
 }

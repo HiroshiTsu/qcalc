@@ -6,7 +6,7 @@ import { spokenExpr } from '../src/spoken.ts';
 import { localExpr, oneAmount, useWords } from '../src/localwords.ts';
 import type { LocalWords } from '../src/localwords.ts';
 import { amounts, pairOf, phraseExpr } from '../src/phrases.ts';
-import { parse } from '../src/tree.ts';
+import { parse, UNREAD } from '../src/tree.ts';
 
 const wordsOf = (lang: string): LocalWords | null => {
   if (lang === 'en') return null;
@@ -16,7 +16,8 @@ const wordsOf = (lang: string): LocalWords | null => {
 };
 const words = (t: string): string => { const x = spokenExpr(t) || localExpr(t), one = oneAmount(x || t); return pairOf(one, t) || (one === (x || t) ? x : one); };
 const read = (t: string): string => { const e = words(t) || t; return parse(e).k === 'refused' ? '' : e; };
-const asked = (t: string): string => ((!read(t) || / (?:for|a|à) [$€£¥]?\d/i.test(t)) && phraseExpr(t, read)) || read(t);
+const said = (t: string): string => ((!read(t) || / (?:for|a|à) [$€£¥]?\d/i.test(t)) && phraseExpr(t, read)) || words(t) || t;
+const asked = (t: string): string => { const e = said(t); return e.includes(UNREAD) || parse(e).k === 'refused' ? '' : e; };
 
 const SAID: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
   en: [['8 hours at $15 an hour', '8 hours × $15/hour'], ['3 kg at $5 per kg', '3 kg × $5 per kg'], ['50 dollars a day for 7 days', '7 days × 50 dollars/day'], ['100 km at 50 km/h', '100 km ÷ (50 km/h)'],
@@ -45,6 +46,25 @@ test('PH5: a difference the smaller first is asked about, with both; the user\'s
 });
 test('PH2: a saying of two readings is asked about, a small word is no unit (WD-3)', () => {
   try { for (const [lang, l] of Object.entries(ASKED)) { useWords(wordsOf(lang)); for (const t of l) assert.equal(asked(t), '', lang + ' ' + t); } } finally { useWords(null); }
+});
+test('PH6: a price for an amount, times an amount of the same kind (PA-1: 1 hour $20 × 8 hours was 325,309,896,291 ¥·s²)', () => {
+  const P: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+    en: [['1 hour $20 × 8 hours', '$20/hour × 8 hours'], ['1 kg $5 × 3 kg', '$5/kg × 3 kg'], ['100 g $2 × 350 g', '$2/(100 g) × 350 g'], ['3 kg × 1 kg $5', '3 kg × $5/kg'], ['$5 for 1 kg × 3 kg', '$5/kg × 3 kg'], ['1 dozen $3 × 4 dozen', '$3/dozen × 4 dozen'], ['per kg $5 × 3 kg', '$5/kg × 3 kg'], ['1 kg $5 × 3 m', '1 kg $5 × 3 m'], ['1 h $20 × 3', '1 h $20 × 3']],
+    ja: [['1時間1000円 × 8時間', '1000 JPY/h × 8 h'], ['100グラム200円 × 350グラム', '200 JPY/(100 g) × 350 g'], ['1個100円 × 3個', '100 JPY × 3'], ['3個100円 × 6個', '100 JPY ÷ 3 × 6'], ['100円 × 3個', '100 JPY × 3'], ['200円/個 × 3', '200 JPY × 3'], ['12本 × 6', '12 × 6'], ['キロ500円', '500 JPY/kg'], ['キロ500円 × 3キロ', '500 JPY/kg × 3 kg'], ['坪50万円 × 30坪', '500000 JPY/坪 × 30 坪'], ['3キロ × 500円/キロ', '3 kg × 500 JPY/kg'], ['時速60キロ', '60 km/h'], ['3キロ + 500 m', '3 km + 500 m']],
+    ko: [['1시간 10000원 × 8시간', '10000 KRW/h × 8 h'], ['킬로 5000원 × 3킬로', '5000 KRW/kg × 3 kg'], ['1개 500원 × 3개', '500 KRW × 3']], 'zh-TW': [['1公斤500台幣 × 3公斤', '500 TWD/kg × 3 kg'], ['每公斤500台幣', '500 TWD/kg']],
+    de: [['1 Stunde 50 Euro × 8 Stunden', '50 EUR/h × 8 h'], ['pro Kilo 5 Euro × 3 Kilo', '5 EUR/kg × 3 kg']], es: [['la hora a 20 euros × 8 horas', '20 EUR/h × 8 h'], ['a 5 euros el kilo 3 kilos', '3 kg × 5 EUR/kg']], fr: [['le kilo à 5 euros × 3 kilos', '5 EUR/kg × 3 kg']],
+    it: [['al chilo 5 euro × 3 chili', '5 EUR/kg × 3 kg']], 'pt-BR': [['o quilo 5 reais × 3 quilos', '5 BRL/kg × 3 kg']], id: [['sejam 50000 rupiah × 8 jam', '50000 IDR/h × 8 h'], ['sekilo 5000 rupiah', '5000 IDR/kg'], ['3 buah × 5000', '3 × 5000']]
+  };
+  const flat = (t: string): string => t.replace(/ ?(?:¥|円)/g, ' JPY').replace(/\/ /g, '/');
+  try { for (const [lang, l] of Object.entries(P)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(flat(asked(t)), e, lang + ' ' + t); } } finally { useWords(null); }
+});
+test('PH7: キロ is asked about (kg or km) where nothing beside it says which, 元 always; グラム200円 is for 1 g or for 100 g; a price beside its amount in a sum is asked about', () => {
+  const two = (t: string): string[] => { const n = parse(said(t)); return n.k === 'refused' && n.why === 'bars' ? [n.first, n.second] : [said(t)]; };
+  try {
+    for (const [lang, t, a, b] of [['ja', '3キロ', '3 kg', '3 km'], ['ja', '60キロ × 2', '60 kg × 2', '60 km × 2'], ['ja', 'キロ500', '500 JPY/kg', '500 kg'], ['ja', 'グラム200円', '200 JPY/(100 g)', '200 JPY/g'], ['zh-TW', '500元', '500 TWD', '500 CNY'], ['zh-TW', '1公斤500元 × 3公斤', '500 TWD/kg × 3 kg', '500 CNY/kg × 3 kg'],
+      ['en', '1 kg 5 dollars + 2 kg 3 dollars', '1 kg × 5 dollars', '5 dollars/(1 kg)'], ['es', 'kilo 5 euros', '1 kg × 5 EUR', '5 EUR/(1 kg)'], ['ja', '1時間1200円', '1 h × 1200 JPY', '1200 JPY/(1 h)'], ['ja', '1キロ500円', '1 kg × 500 JPY', '500 JPY/(1 kg)'], ['en', '1 kilo $5 + 3 dollars', '1 kilo × 5 $', '5 $/(1 kilo)']] as const) { useWords(wordsOf(lang)); assert.deepEqual(two(t), [a, b], lang + ' ' + t); }
+    useWords(wordsOf('ja')); for (const t of ['5キロワット', '500キロカロリー', '5キロ歩く', '3人で5000円']) assert.ok(!two(t)[1], t);
+  } finally { useWords(null); }
 });
 test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $', () => {
   try {

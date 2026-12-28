@@ -1064,6 +1064,8 @@
     return out;
   }
   const isDigit = (c) => c >= '0' && c <= '9';
+  // a point between digits whose reading is not certain where the decimal sign is a comma: 1.500, 1.5; not 1.234,50 nor 1.500.000 (the texts in quotes left out: 5' … 2' are feet)
+  function dotInComma(t) { const r = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(t, '')) : ''; return /\d\.\d/.test(r) ? r : ''; }
   // typed (with a decimal comma) → the engine's form
   // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
   // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
@@ -1229,8 +1231,8 @@
     if (sent) return barsProblem(raw) || treeProblem(raw, true);
     const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
     if (given) return barsProblem(given) || treeProblem(given, true);
-    const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
-    if (commaMode && /\d\.\d/.test(r0)) {
+    const r0 = dotInComma(raw);
+    if (r0) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
       // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) each run of digits, points and commas read once (match with g), the
       // first with a point before a digit: the regular expression tried again from each digit after a comma of the run, 1,1,1,…+1.2 of 16,000
@@ -3595,6 +3597,8 @@
       const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
+    // ((DW-1) 1.500 Euro × 2, 19% von 1.500, with a decimal comma: the point is of a group or of a decimal, said by formatProblem as it is for 1.500 × 2. With a word of the language it was 1.5, without a word)
+    if (dotInComma(t)) return '';
     const w = toInternal(normalizeJa(t)).trim().replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
     const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)

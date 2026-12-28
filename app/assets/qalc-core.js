@@ -1665,13 +1665,15 @@ if(dense)return t.alone?'':kin&&v>= -1&&v<3&&!T.some((z)=>/^(?:c|d)[Lm]$/.test(z
 if(up[0].b==='cal'&&!t.alone&&!A.some((z)=>z.b==='cal'))return text(T);
 if(POUND.test(up[0].b)&&!t.alone&&a&&a.b==='Pa')return text(T);
 return!t.alone&&kin&&T.some((z)=>/^c[Lm]$/.test(z.u)&&A.some((q)=>q.b===z.b&&q.k<z.k))?text(T):''}
-const SIGN=new Map(Object.entries({kilo:'k',mega:'M',giga:'G',tera:'T',peta:'P',milli:'m',micro:'μ',nano:'n',pico:'p'}));
-function unitNames(t,typed){if(!/cal_th|a_j|bit|bar|liq_qt/.test(t))return t;
+const SIGN=new Map(Object.entries({kilo:'k',mega:'M',giga:'G',tera:'T',peta:'P',milli:'m',micro:'μ',nano:'n',pico:'p',centi:'c',deci:'d',hecto:'h'}));
+function unitNames(t,typed){if(!/cal_th|a_j|bit|bar|erg|liq_qt|[a-z][A-Z]| e$/.test(t))return t;
 const w=(re)=>new RegExp('(?<![\\p{L}\\p{N}_"])'+re+'(?![\\p{L}\\p{N}_("])','gu');
 if(!/cal_/.test(typed))t=t.replace(w('([pnμmcdhkMGT]?)cal_th'),'$1cal');
 if(!/(?<![\p{L}_])a_/u.test(typed))t=t.replace(/(?<=(?:^|[^\d.,])1 )a_j(?![\p{L}\p{N}_])/gu,'year').replace(/(?<=\d )a_j(?![\p{L}\p{N}_])/gu,'years').replace(w('a_j'),'year');
 if(!/liq_/.test(typed))t=t.replace(w('liq_qt'),'qt');
-return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico)?(bit|bar)s?'),(_,p,u)=>(p?SIGN.get(p):'')+u)}
+const own=new Map((typed.match(/[a-z]+(?:_[a-z]+)+/g)||[]).map((x)=>[x.replace(/[_s]/g,''),x]));
+if(own.size)t=t.replace(w('[A-Z][a-z]+(?:[A-Z][a-z]+)+'),(x)=>own.get(x.toLowerCase().replace(/s/g,''))||x).replace(/(?<=\d )e$/,own.has('eunit')?'e_unit':'e');
+return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico|centi|deci|hecto)?(bit|bar|erg)s?'),(_,p,u)=>(p?SIGN.get(p):'')+u)}
 return Object.freeze({answerUnit,unitNames})})();
 // ---- core/src/numbers.ts
 core.numbers=(function(){function frac(n,d){if(typeof n!=='bigint'||typeof d!=='bigint')throw new TypeError('frac: two BigInts, not '+typeof n+' and '+typeof d);

@@ -99,10 +99,12 @@ function ofList(t: string, read: Read): string {
 
 // ---- a price for an amount, times an amount of the same kind (PA-1): 1 hour $20 × 8 hours, 100 g 2 EUR × 350 g, 1時間1000円 × 8時間 were products of the three, 103,680,000,000 ¥·s², without a word
 const AMOUNT = '(?:[$€£¥₩] ?[\\d.]+|[\\d.]+ ?(?:[$€£¥₩]|\\p{L}+(?:\\^?[23]|[²³])?))', SAY = '(' + AMOUNT + ')(?: (?:for )?(' + AMOUNT + '))?';
-const TIMES = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷] ?)' + SAY + ' ?[×*] ?' + SAY + '(?![\\p{L}\\p{N}_.^²³])', 'gu'), ONE = new RegExp('^' + AMOUNT + '$', 'u');
+const TIMES = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷] ?)' + SAY + ' ?[×*] ?' + SAY + '(?![\\p{L}\\p{N}_.^²³])', 'gu'), ONE = new RegExp('^' + AMOUNT + '$', 'u'), BESIDE = new RegExp('(?:^|[+−(] ?)(' + AMOUNT + ') (' + AMOUNT + ')(?= ?(?:$|[+−)]))', 'u');
 const unitIn = (a: string): string => a.replace(/^[\d. ]+/, ''), isMoney = (m: string): boolean => /[$€£¥₩]/.test(m) || kindOf(unitIn(m)) === '$';
 const alike = (u: string, w: string): boolean => { const k = kindOf(u); return k !== '$' && (k ? k === kindOf(w) : u === w && /[^\x00-\x7f]/.test(u)); }; // (坪: of no kind, but itself)
 const over = (m: string, n: string): string => m + '/' + (/^1 ?[^\d.]/.test(n) ? unitIn(n) : '(' + n + ')');
+/** Two amounts side by side, refused by the tree with the two ways to write them: 1 kg 5 $. */
+const sideBySide = (a: string, b: string): string => [a, b].map((x) => x.replace(/^([$€£¥₩]) ?(.+)$/, '$2 $1').replace(/^([\d.]+) ?/, '$1 ')).join(' ') + UNREAD + UNREAD;
 /** The prices in e that are for an amount, as prices; e itself when there is none. */
 function priced(e: string): string {
   return e.length > 200 || !/[×*]/.test(e) ? e : e.replace(TIMES, (all, a: string, b: string | undefined, c: string, d: string | undefined) => {
@@ -138,12 +140,12 @@ function perUnit(n: string, u: string, m: string, amount: string | undefined, re
   if (!ONE.test(one) || !ONE.test(p) || !isMoney(p) || isMoney(one) || !alike(w, w) || (amount && !(ONE.test(a) && alike(w, unitIn(a))))) return '';
   const by = amount ? ' × ' + a : '';
   if (!n && /^グラム/.test(t)) return either(t, over(p, '100 g') + by, p + '/g' + by); // (グラム200円 in a shop is often for 100 g)
-  return n && !amount ? n + ' ' + w + ' ' + p + UNREAD + UNREAD : over(p, (n || '1') + ' ' + w) + by;
+  return n && !amount ? sideBySide(n + ' ' + w, p) : over(p, (n || '1') + ' ' + w) + by;
 }
 
 const RULES: readonly Rule[] = [
   rule('(\\d[\\d.]*|一|每|毎|매)? ?([ぁ-んァ-ヶー一-龠가-힣a-zA-Z]+?) ?(\\d[\\d.]*[万千百만천]{0,2} ?[\\p{L}¥$€₩]+?)(?: ?(?:×|\\*|で|が|を|에|으로) ?(.+))?', (m, read) => (/[ぁ-んァ-ヶ一-龠가-힣¥]/.test(m[0]!) ? perUnit((m[1] || '').replace(/[每毎매]/, '').replace('一', '1'), m[2]!, m[3]!, m[4], read, m[0]!) : '')),
-  rule('(?:(?:per|pro|por|par|je|al|all.|each|every|an?|the|el|la|il|lo|le|l.|das|der|die|o|setiap|tiap|satu) )?(\\p{L}{2,}) (?:a |à |zu |at |for |für |por |per )?((?:\\p{L}{0,2}[$€£¥₩] ?|Rp ?)?\\d\\S*(?: ?[\\p{L}$€£¥₩]+)?)(?: ?[×*x] ?(.+))?', (m, read) => perUnit('', m[1]!, m[2]!, m[3], read, m[0]!)),
+  rule('(?:(per|pro|por|par|je|al|all.|each|every|setiap|tiap|satu) |(?:an?|the|el|la|il|lo|le|l.|das|der|die|o) )?(\\p{L}{2,}) (?:a |à |zu |at |for |für |por |per )?((?:\\p{L}{0,2}[$€£¥₩] ?|Rp ?)?\\d\\S*(?: ?[\\p{L}$€£¥₩]+)?)(?: ?[×*x] ?(.+))?', (m, read) => perUnit(m[1] || m[4] ? '' : '1', m[2]!, m[3]!, m[4], read, m[0]!)),
   rule('(?:a |à |at )?(\\S*\\d.*? (?:el|la|il|le|al|das|die|der|o|a|an|the|per|pro) ?\\p{L}+) (\\d.+)', (m, read) => each(m[2]!, m[1]!, read)),
   rule('時速' + N + ' ?km', (m) => m[1] + ' km/h'),
   // dua setengah juta, dos y medio …: N.5; eine viertel Million, seperempat juta
@@ -242,6 +244,10 @@ export function pairOf(e: string, t: string): string {
   // (3 dollars + my dollars, 5 are meters, 5 no 3 meters: mega-years, ares. In English, where no words of a language are)
   const w = /(?:^|\s)(are|my|no|all)(?=\s)/i.exec(t);
   if (w && !own(w[1]!) && (t.match(/[a-z]{4,}/gi) || []).some((u) => kindOf(u))) return w[1] + UNREAD;
+  // (1 kg 500 JPY + 2 kg 300 JPY was 1100 kg·¥: the first of them is asked about; kilo 5 euros is 1 kilo 5 euros)
+  const q = /[+−]/.test(e) ? BESIDE.exec(e) : null, l = /^(\p{L}{3,}) (.+)$/u.exec(e);
+  if (q && isMoney(q[1]!) !== isMoney(q[2]!) && [q[1]!, q[2]!].every((x) => kindOf(unitIn(x)) && !own(unitIn(x)))) return sideBySide(q[1]!, q[2]!);
+  if (l && ONE.test(l[2]!) && isMoney(l[2]!) && !own(l[1]!) && alike(l[1]!, l[1]!)) return sideBySide('1 ' + l[1], l[2]!);
   const m = /^([\d.]+) ?([\p{L}$€£¥₩]+) ?([\d.]+)(?: ?([\p{L}$€£¥₩]+))?$/u.exec(e.trim().replace(/ to \S+$/, ''));
   if (!m || /[×÷*/+−^-]/.test(t) || own(m[2]!) || (m[4] && own(m[4]))) return '';
   const a = kindOf(m[2]!), b = m[4] ? kindOf(m[4]) : '';
