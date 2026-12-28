@@ -134,7 +134,7 @@ test('SK-R5 half of 3/4, 3/4の半分, 100割る3/4, 2 to the power of 1/2, 0x1F
     '1/2足す1/3': '(1/2)+(1/3)', '10/2万': '', '10/2万足す1': '10÷20000+1', '1/2/3足す1': '1÷2÷3+1', '2^1/2足す1': '2^(1)÷2+1', '3/4²足す1': '3÷4^2+1', '6時間/2': '6 h÷2', '10メートル/2秒': '10 m÷(2 s)', '(6時間+2時間)/2': '(6 h+2 h)÷2', '3x4の半分': '3×4/2', '10x5の半分': '10×5/2', '10^-3の平方根': '√(10^(−3))' })) {
     assert.equal(spokenExpr(t), e, t); if (e) assert.equal(ofVoice(t, e), e, t);
   }
-  for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分', '1/2/4の階乗', '6時間/2の2乗', '2^3/4メートル', '(1+3)/4時間']) assert.equal(spokenExpr(t), '', t);
+  for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分', '1/2/4の階乗', '6時間/2の2乗', '2^3/4メートル', '(1+3)/4時間', '/2時間']) assert.equal(spokenExpr(t), '', t);
   assert.equal(typeof ofVoice('half of 3/4', '(1/2)×3÷4×2'), 'object');
 });
 
@@ -144,4 +144,14 @@ test('3^2 factorial, x^2 factorial, 2 + 3^2 factorial: of the power', () => {
     assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t);
   }
   for (const [t, e] of [['3^2 factorial', '3^(2!)'], ['3^2 factorial', '3^2'], ['2 + 3^2 factorial', '(2+3^2)!']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
+});
+
+test('LP-1 a fraction in English words before percent is its value (it was refused in 2.3.1 only); 90分の15% is not 15/90 %', () => {
+  for (const [t, e] of Object.entries({ 'two and a half percent of 80': '(2+1/2)%×80', 'one half percent of 80': '(1/2)%×80', 'three quarters percent of 80': '(3/4)%×80', '80 plus two and a half percent': '80+(2+1/2)%' })) assert.equal(spokenExpr(t).replace(/\s/g, ''), e, t);
+  for (const t of ['90分の15%', '1時間30分パーセント']) assert.equal(spokenExpr(t), '', t);
+});
+
+test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.3.1 only); add 3 to 5 and the sum of 5 and 6 are read', () => {
+  for (const t of ['sum of 1 to 100', 'the sum of 1 to 10', 'sum of 1 to 10 times 2']) assert.equal(spokenExpr(t), '', t);
+  for (const [t, e] of Object.entries({ 'add 3 to 5': '3+5', 'the sum of 5 and 6': '5+6', 'sum of 1 and 2 and 3': '1+2+3', 'add 5 and 6': '5+6' })) assert.equal(spokenExpr(t), e, t);
 });

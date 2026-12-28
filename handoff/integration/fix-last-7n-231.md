@@ -40,3 +40,15 @@
 | 大きさ | core 549,985 バイト。上限 550,000 のため、中だけで使う名前を短くした（operand → opd、gluedNumber → glue、valueEnd → endOf、factor → fac、ORDINALS → ORD、EN_WORDS → ENW、JA_WORDS → JAW、EN_NUMBER → ENN、JA_NUMBER → JAN）。2.3.2 は feature/next-core-size で余裕ができる |
 | 確かめ | npm test 689、whole-value 10 言語とも不合格 0、accepted 12,518 で変わり 0、words-said・number-words・word-operands・words-lang・dot-words・angle-words・refused-words・words-known・leftover-231・in-ways・money-ways 0 |
 
+## 最後の直し（12-28 17:20、レビュー担当）
+
+| 項目 | 内容 |
+|---|---|
+| 現象 | ① SU-1（高、2.3.1 だけ）：`sum of 1 to 100` = 101。2.3.0 は止まっていた。② LP-1（中、断りすぎ）：`two and a half percent of 80` が止まる（2.3.0 は 2） |
+| 原因 | ① `sum of` を `add` と同じ動詞にしていて、`add 3 to 5` の to が効いた。② `90分の15%` を断る条件が、言葉の分数にも効いた |
+| 直し | ① 動詞 sum を分け、間の言葉は and だけにした。② fix/lp1-231（実装7）：「分の」のある文だけにした |
+| 見つけた人 | ① 実装6、② 実装8 |
+| 試験 | spoken.test SU-1・LP-1。whole-value.cjs は sum も見る |
+| 確かめ | npm test 691、accepted 変わり 0、whole-value（英・日）0、words-said・refused-words・word-operands・words-lang・angle-words・leftover-231・in-ways・money-ways・words-signs（英）0。core 549,982 バイト |
+| 残り（2.3.0 と同じ、2.3.2 で） | `add (1+3)/4 and 7` = 1（`add (` を関数と読む） |
+

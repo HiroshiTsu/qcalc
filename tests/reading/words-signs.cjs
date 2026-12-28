@@ -111,7 +111,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'app/assets')).filter((x) => /^wo
     const [t, want] = expr(1, pick([1, 2, 2, 3])); if (t.length > 150 || seen.has(t) || /\d分の\d/.test(t)) continue; // (3分の2: two thirds)
     seen.add(t); n.asked++;
     if (want.some((x) => !Number.isFinite(x) || Math.abs(x) > 1e60 || (x !== 0 && Math.abs(x) < 1e-40))) { n.large++; continue; }
-    const j = V.toInternal(V.normalizeJa(t)).trim(), said = C.spoken.spokenExpr(j, []), gate = said && C.voice.ofVoice(j, said), e = (gate && typeof gate === 'string' ? gate : C.localwords.localExpr(j)) || j, q = C.tree.parse(e);
+    const j = V.toInternal(V.normalizeJa(t)).trim(), e = V.normalizeExpr(t), q = C.tree.parse(e); // (read as the page reads it, with what it stops: 2 minutes cube, 2.3.1)
     if (q.k === 'refused' || q.k === 'other') { n.refused++; if (ref.length < SHOW && t.length < 40) ref.push(t); if (OLD && t.length < 60) { try { const w = OLD.spoken.spokenExpr(j, []) || j, o = OLD.tree.parse(w), x = o.k === 'refused' || o.k === 'other' ? NaN : value(String(OLD.write.forEngine(o))); if (want.some((y) => Math.abs(y - x) <= 1e-7 * Math.abs(y))) lost.push(t); } catch (x) { /* (not read there) */ } } continue; }
     let got; const sent = String(C.write.forEngine(q)); try { got = value(sent); } catch (x) { if (/\bo__v\*f\b/.test(sent)) { n.wrong++; wrong.push([t, '?', '?', sent]); } n.other++; if (ref.length < SHOW) ref.push('OTHER ' + t + '  ' + sent); continue; }
     // (200 + 10%, a percent added, is of what is before it, as in signs)
