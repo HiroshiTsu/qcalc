@@ -2,7 +2,7 @@
 • Type calculations the way you say them: 8 hours at $15 an hour, 20% off 100 dollars, $100 split 4 ways
 • 148 currencies (117 new). Search by country, name or symbol: Peru, PEN
 • Two possible meanings? QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)
-• Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h
+• Answers keep the units and currency you typed: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
 • After sin, the number keys come back by themselves
 • 1 ÷ 3 also shows the fraction
 • Corrected: 5 ft in cm is 152.4 cm, 300 km / 100 kmh is 3 h, 5°30 is 5.5°
@@ -11,7 +11,7 @@
 • Type calculations the way you say them: 8 hours at £15 an hour, £100 split 4 ways
 • 148 currencies (117 new). Search by country, name or symbol: Peru, PEN
 • Two possible meanings? QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)
-• Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h
+• Answers keep the units and currency you typed: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
 • After sin, the number keys come back by themselves
 • 1 ÷ 3 also shows the fraction
 • Corrected: 5 ft in cm is 152.4 cm, 300 km / 100 kmh is 3 h, 5°30 is 5.5°
@@ -20,7 +20,7 @@
 • Type calculations the way you say them: 8 hours at $15 an hour, 20% off 100 dollars, $100 split 4 ways
 • 148 currencies (117 new). Search by country, name or symbol: Peru, PEN
 • Two possible meanings? QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)
-• Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h
+• Answers keep the units and currency you typed: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
 • After sin, the number keys come back by themselves
 • 1 ÷ 3 also shows the fraction
 • Corrected: 5 ft in cm is 152.4 cm, 300 km / 100 kmh is 3 h, 5°30 is 5.5°
@@ -29,7 +29,7 @@
 • Type calculations the way you say them: 8 hours at ₹150 an hour, ₹1000 split 4 ways
 • 148 currencies (117 new). Search by country, name or symbol: Peru, PEN
 • Two possible meanings? QCalc asks which one: 6:2 (6:02 or 6 ÷ 2)
-• Answers keep the units you typed: 1500 W × 3 h = 4.5 kW·h
+• Answers keep the units and currency you typed: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
 • After sin, the number keys come back by themselves
 • 1 ÷ 3 also shows the fraction
 • Corrected: 5 ft in cm is 152.4 cm, 300 km / 100 kmh is 3 h, 5°30 is 5.5°
@@ -38,7 +38,7 @@
 • जैसे अंग्रेज़ी में बोलते हैं, वैसे ही लिखकर गणना करें: 8 hours at ₹150 an hour, ₹1000 split 4 ways
 • 148 मुद्राएँ (117 नई): देश, नाम या चिह्न से खोजें: Peru, PEN
 • दो अर्थ संभव हों तो QCalc पूछता है: 6:2 (6:02 या 6 ÷ 2)
-• उत्तर आपकी लिखी इकाइयों में रहते हैं: 1500 W × 3 h = 4.5 kW·h
+• उत्तर आपकी लिखी इकाइयों और मुद्रा में रहते हैं: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
 • sin के बाद अंकों की कुंजियाँ अपने आप लौट आती हैं
 • 1 ÷ 3 का उत्तर भिन्न में भी दिखता है
 • सुधार: 5 ft in cm = 152.4 cm, 300 km / 100 kmh = 3 h, 5°30 = 5.5°
@@ -48,7 +48,7 @@
 ・148 の通貨に対応しました（117 を追加）。国・名前・記号で探せます：ペルー、PEN
 ・読み方が 2 つある式は、どちらの意味かを聞きます：6:2（6:02 か 6 ÷ 2）
 ・知らない言葉や、種類の違う量への換算は、計算せずに理由をお知らせします：70 kg to N
-・答えが、入力した単位のまま出ます：1500 W × 3 h は 4.5 kW·h
+・答えが、入力した単位や通貨のまま出ます：1500 W × 3 h は 4.5 kW·h、$20 × 8 は $160
 ・sin などを押すと、数字のキーに自動で戻ります
 ・1 ÷ 3 の答えに、分数も出ます
 ・答えの誤りを直しました：5 ft in cm は 152.4 cm、300 km / 100 kmh は 3 h、5°30 は 5.5°
@@ -58,7 +58,7 @@
 • Rechnungen eingeben, wie man sie sagt: 8 Stunden zu 15 Euro die Stunde
 • 148 Währungen (117 neu): Suche nach Land, Name oder Zeichen (Peru, PEN)
 • Zwei Bedeutungen möglich? QCalc fragt nach: 6:2 (6:02 oder 6 ÷ 2)
-• Ergebnisse behalten deine Einheiten: 1500 W × 3 h = 4,5 kW·h
+• Ergebnisse behalten deine Einheiten und deine Währung: 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Nach sin erscheinen die Zifferntasten von selbst wieder
 • 1 ÷ 3 zeigt auch den Bruch
 • Korrigiert: 5 ft in cm ist 152,4 cm, 300 km / 100 kmh ist 3 h, 5°30 ist 5,5°
@@ -67,7 +67,7 @@
 • Escribe los cálculos como los dices: 8 horas a 15 euros la hora, 100 euros menos el 20%
 • 148 monedas (117 nuevas): búscalas por país, nombre o símbolo (Perú, PEN)
 • Si hay dos lecturas, QCalc pregunta cuál: 6:2 (6:02 o 6 ÷ 2)
-• Los resultados conservan tus unidades: 1500 W × 3 h = 4,5 kW·h
+• Los resultados conservan tus unidades y tu moneda: 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Después de sin, vuelven solas las teclas de números
 • 1 ÷ 3 muestra también la fracción
 • Corregido: 5 ft in cm da 152,4 cm; 300 km / 100 kmh, 3 h; 5°30, 5,5°
@@ -76,7 +76,7 @@
 • Escribe los cálculos como los dices: 8 horas a 15 dólares la hora, 100 dólares menos el 20%
 • 148 monedas (117 nuevas): búscalas por país, nombre o símbolo (Perú, PEN)
 • Si hay dos lecturas, QCalc pregunta cuál: 6:2 (6:02 o 6 ÷ 2)
-• Los resultados conservan tus unidades: 1500 W × 3 h = 4.5 kW·h
+• Los resultados conservan tus unidades y tu moneda: 1500 W × 3 h = 4.5 kW·h, $20 × 8 = $160
 • Después de sin, vuelven solas las teclas de números
 • 1 ÷ 3 muestra también la fracción
 • Corregido: 5 ft in cm da 152.4 cm; 300 km / 100 kmh, 3 h; 5°30, 5.5°
@@ -85,7 +85,7 @@
 • Écrivez vos calculs comme vous les dites : 8 heures à 15 euros l’heure
 • 148 devises (117 nouvelles) : cherchez par pays, nom ou symbole (Pérou, PEN)
 • Deux sens possibles ? QCalc vous demande lequel : 6:2 (6:02 ou 6 ÷ 2)
-• Les résultats gardent vos unités : 1500 W × 3 h = 4,5 kW·h
+• Les résultats gardent vos unités et votre devise : 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Après sin, les touches des chiffres reviennent toutes seules
 • 1 ÷ 3 affiche aussi la fraction
 • Corrigé : 5 ft in cm donne 152,4 cm, 300 km / 100 kmh 3 h, 5°30 5,5°
@@ -94,7 +94,7 @@
 • Écrivez vos calculs comme vous les dites : 8 heures à 15 dollars l’heure
 • 148 devises (117 nouvelles) : cherchez par pays, nom ou symbole (Pérou, PEN)
 • Deux sens possibles ? QCalc vous demande lequel : 6:2 (6:02 ou 6 ÷ 2)
-• Les résultats gardent vos unités : 1500 W × 3 h = 4,5 kW·h
+• Les résultats gardent vos unités et votre devise : 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Après sin, les touches des chiffres reviennent toutes seules
 • 1 ÷ 3 affiche aussi la fraction
 • Corrigé : 5 ft in cm donne 152,4 cm, 300 km / 100 kmh 3 h, 5°30 5,5°
@@ -104,7 +104,7 @@
 • 148개 통화를 지원합니다(117개 추가). 나라, 이름, 기호로 찾을 수 있습니다: 페루, PEN
 • 두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2)
 • 모르는 단어나 다른 종류의 양으로의 환산은 이유를 알려 줍니다: 70 kg to N
-• 답이 입력한 단위 그대로 나옵니다: 1500 W × 3 h는 4.5 kW·h
+• 답이 입력한 단위와 통화 그대로 나옵니다: 1500 W × 3 h는 4.5 kW·h, $20 × 8은 $160
 • sin 등을 누르면 숫자 키로 저절로 돌아갑니다
 • 1 ÷ 3의 답을 분수로도 보여 줍니다
 • 틀린 답을 바로잡았습니다: 5 ft in cm는 152.4 cm, 300 km / 100 kmh는 3 h, 5°30은 5.5°
@@ -114,7 +114,7 @@
 • 支援 148 種貨幣（新增 117 種），可用國家、名稱或符號搜尋：秘魯、PEN
 • 有兩種讀法的算式，會詢問是哪個意思：6:2（6:02 或 6 ÷ 2）
 • 遇到不認識的字，或要換算成不同種類的量時，會說明原因：70 kg to N
-• 答案會保留您輸入的單位：1500 W × 3 h 是 4.5 kW·h
+• 答案會保留您輸入的單位和貨幣：1500 W × 3 h 是 4.5 kW·h、$20 × 8 是 $160
 • 按下 sin 等按鍵後，會自動回到數字鍵
 • 1 ÷ 3 的答案也會顯示分數
 • 修正了錯誤的答案：5 ft in cm 是 152.4 cm、300 km / 100 kmh 是 3 h、5°30 是 5.5°
@@ -124,7 +124,7 @@
 • 支援 148 種貨幣（新增 117 種），可用國家、名稱或符號搜尋：秘魯、PEN
 • 有兩種讀法的算式，會詢問是哪個意思：6:2（6:02 或 6 ÷ 2）
 • 遇到不認識的字，或要換算成不同種類的量時，會說明原因：70 kg to N
-• 答案會保留您輸入的單位：1500 W × 3 h 是 4.5 kW·h
+• 答案會保留您輸入的單位和貨幣：1500 W × 3 h 是 4.5 kW·h、$20 × 8 是 $160
 • 按下 sin 等按鍵後，會自動回到數字鍵
 • 1 ÷ 3 的答案也會顯示分數
 • 修正了錯誤的答案：5 ft in cm 是 152.4 cm、300 km / 100 kmh 是 3 h、5°30 是 5.5°
@@ -133,7 +133,7 @@
 • Scrivi i calcoli come li dici: 8 ore a 15 euro l’ora, 100 euro meno il 20%
 • 148 valute (117 nuove): cercale per paese, nome o simbolo (Perù, PEN)
 • Due significati possibili? QCalc chiede quale: 6:2 (6:02 o 6 ÷ 2)
-• I risultati mantengono le tue unità: 1500 W × 3 h = 4,5 kW·h
+• I risultati mantengono le tue unità e la tua valuta: 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Dopo sin i tasti dei numeri tornano da soli
 • 1 ÷ 3 mostra anche la frazione
 • Corretto: 5 ft in cm dà 152,4 cm, 300 km / 100 kmh 3 h, 5°30 5,5°
@@ -142,7 +142,7 @@
 • Digite as contas do jeito que você fala: 3 quilos a 5 reais o quilo, 100 reais menos 20%
 • 148 moedas (117 novas): procure por país, nome ou símbolo (Peru, PEN)
 • Dois sentidos possíveis? O QCalc pergunta qual: 6:2 (6:02 ou 6 ÷ 2)
-• Os resultados mantêm suas unidades: 1500 W × 3 h = 4,5 kW·h
+• Os resultados mantêm suas unidades e sua moeda: 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Depois de sin, as teclas de números voltam sozinhas
 • 1 ÷ 3 mostra também a fração
 • Corrigido: 5 ft in cm dá 152,4 cm, 300 km / 100 kmh dá 3 h, 5°30 dá 5,5°
@@ -151,7 +151,7 @@
 • Ketik hitungan seperti cara Anda mengucapkannya: Rp 100000 dibagi 4 orang
 • 148 mata uang (117 baru): cari menurut negara, nama, atau simbol (Peru, PEN)
 • Ada dua arti? QCalc bertanya mana yang dimaksud: 6:2 (6:02 atau 6 ÷ 2)
-• Hasil tetap memakai satuan yang Anda ketik: 1500 W × 3 h = 4,5 kW·h
+• Hasil tetap memakai satuan dan mata uang yang Anda ketik: 1500 W × 3 h = 4,5 kW·h, $20 × 8 = $160
 • Setelah sin, tombol angka muncul lagi dengan sendirinya
 • 1 ÷ 3 juga menampilkan pecahannya
 • Diperbaiki: 5 ft in cm = 152,4 cm, 300 km / 100 kmh = 3 h, 5°30 = 5,5°
