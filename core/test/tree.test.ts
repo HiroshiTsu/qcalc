@@ -136,7 +136,7 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
   all({
     'ln 5!': 'ln(5!)', 'log₂ 8!': 'log(8!, 2)', 'sin 0.5!': 'sin(0.5!)', '√5!': 'sqrt(5)!', 'ln √5!': 'ln(sqrt(5)!)', '3²!': '(3^2)!', '2 - (3%)': '2-(3/(10^2))', '100 + (10%)': '100+(10/(10^2))', '100 + 10%': '(100)*(1+(10/(10^2)))', '100 + -10%': '(100)*(1+(-(10/(10^2))))',
     'diff(2t)': 'diff(2*\\t, \\t)', 'integrate(2t)': 'integrate(2*\\t, undefined, undefined, \\t)', 'integrate(t², 0, 3)': 'integrate(\\t^2, 0, 3, \\t)', 'diff(2t km)': 'diff(2*\\t*km, \\t)', 'diff(πa²)': 'diff(pi*(\\a^2), \\a)', 'diff(x t)': 'diff(x*t)', 'diff(x²)': 'diff(x^2)', 'diff(e^2)': 'diff(e^2)', 'sum(k, 1, 4)': 'sum(\\k, 1, 4, \\k)',
-    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5', '1.5+2.25/': '1.5+2.25', 'max(5,': 'max(5)', '3+sin(': '3', '7 mod': '7', '5+(': '5', '-': 'hole: -', 'union([], [1 2])': 'union([], [1, 2])', '[]': '[]', '2 second': '2*second', 'arcsecond': 'arcsecond', '6 nCr(21, 2)': '6*comb(21, 2)', 'cos nCr(18, 4)': 'cos(comb(18, 4))', '×3': 'hole: ×', '2+*3': 'hole: +*', '7××3': 'hole: ××', 'max(5,)': 'hole: ,)', 'sin': 'sin()', 'max(1,': 'max(1)'
+    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5', '1.5+2.25/': '1.5+2.25', 'max(5,': 'max(5)', '3+sin(': '3', '7 mod': 'hole: 7 mod', '5 nCr': 'hole: 5 nCr', '1 + 5 choose': 'hole: 5 choose', '(5) mod': 'hole: (5) mod', '5+(': '5', '-': 'hole: -', 'union([], [1 2])': 'union([], [1, 2])', '[]': '[]', '2 second': '2*second', 'arcsecond': 'arcsecond', '6 nCr(21, 2)': '6*comb(21, 2)', 'cos nCr(18, 4)': 'cos(comb(18, 4))', '×3': 'hole: ×', '2+*3': 'hole: +*', '7××3': 'hole: ××', 'max(5,)': 'hole: ,)', 'sin': 'sin()', 'max(1,': 'max(1)'
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
 });
@@ -658,7 +658,7 @@ test('SD3 the word of a number is of the number: √4 million was √4 × 10⁶,
 });
 
 test('AD1 add (1+3) km and 7 km was 1, the "and" of logic: a sentence that is not read is said', () => {
-  all({ 'add (1+3) km and 7 km': 'unread: add (1+3)', 'add(5, 6)': 'add(5, 6)', 'add([1, 2, 3])': 'add([1, 2, 3])' });
+  all({ 'add (1+3) km and 7 km': 'unread: add (1+3)', 'add(5, 6)': 'add(5, 6)', 'add([1, 2, 3])': 'add([1, 2, 3])', 'add(5)': 'add(5)', 'add(5)^2': 'add(5)^2', 'add(1+3) km and 7 km': 'unread: add(1+3)', 'add(5) and 6': 'unread: add(5)' }); // (add(5) is the function: a call by its bracket, with no "and" after it)
 });
 
 test('LN1 2 hours 30, 5 feet 6, 6 foot 2, 5 pounds 3 are asked about as 2 h 30 and 5 ft 6 are (2 hours 30 was 60 hours, without a word)', () => {
@@ -672,4 +672,7 @@ test('LO-3 a form after "to" stands alone or first: pi to 4 decimals was 4 × 7.
   for (const w of ['decimals', 'decimal', 'binary', 'fraction', 'polar', 'factors', 'scientific', 'optimal', 'octal', 'mixed']) { assert.equal(parse('5 to ' + w).k, 'to', w); assert.equal(parse('5 to 4 ' + w).k, 'refused', '4 ' + w); }
   for (const t of ['pi to 4 decimal places', 'pi to decimal places', '5 km to 3 decimals']) assert.equal(parse(t).k, 'refused', t);
   for (const t of ['60 to base 7', '90 km/h to base units', '5 m to mixed ft', '5 to hex32', 'now to utc+9', '0.3 to 1/8', '1/3 to 12 h', 'pi to 3 pi', '5 km to 2 m', '5 to 2 hex']) assert.equal(parse(t).k, 'to', t);
+});
+test('MM-1: a metre and its centimetres by their names are one length, as 1 m 80 cm is: 1 meter 80 cm was 0.8 m²', () => {
+  for (const [t, e] of Object.entries({ '1 meter 80 cm': '(1*meter)+(80*cm)', '2 metres 30 centimetres': '(2*metres)+(30*centimetres)', '3 liters 500 ml': '(3*liters)+(500*ml)', '2 kilograms 300 grams': '(2*kilograms)+(300*grams)', '1 tonne 200 kg': '(1*tonne)+(200*kg)', '3 cm 2 meters': '3*cm*2*meters' })) assert.equal(forEngine(parse(t) as never), e, t);
 });

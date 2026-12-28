@@ -59,9 +59,9 @@ test('NM08 a variable with such a name, of an earlier version, is said where it 
   const said = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why + ' ' + n.text : readings(t).map((r) => r.kind + ' ' + r.part).join(); };
   having(['to', 'mod', 'not', 'undefined'], () => {
     for (const [t, w] of [['2 to', 'word to'], ['to × 2', 'name to'], ['to + 1', 'name to'], ['(to)', 'name to'], ['2 mod', 'word mod'], ['not', 'name not'], ['2 undefined', 'word undefined'], ['3 (to', 'word to']]) assert.equal(said(t), w, t);
-    for (const t of ['3 km to m', '5 mod 3', 'mod(5, 3)', '(5) mod (3)', '5! mod 3', '50% mod 3', '|5| mod 3', '5 mod -3', '5 mod √4', 'not 1', '1 + not 0', '"to"', '2 and']) assert.equal(said(t), '', t);
+    for (const t of ['3 km to m', '5 mod 3', 'mod(5, 3)', '(5) mod (3)', '5! mod 3', '50% mod 3', '|5| mod 3', '5 mod -3', '5 mod √4', 'not 1', '1 + not 0', '"to"']) assert.equal(said(t), '', t);
   });
-  assert.equal(said('2 to'), ''); assert.equal(said('to × 2').startsWith('name'), false);
+  assert.equal(said('2 and'), 'hole 2 and'); assert.equal(said('2 to'), ''); assert.equal(said('to × 2').startsWith('name'), false);
 });
 test('NM09 2e1 beside a variable e1 is 2 × 10¹, and said (NG-358)', () => {
   const said = (t: string): readonly string[] => readings(t).map((r) => r.part + ' ' + r.name);

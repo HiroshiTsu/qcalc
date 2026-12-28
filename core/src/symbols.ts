@@ -658,6 +658,7 @@ function ncrStopped(s: string): { readonly text: string; readonly k: string } | 
     if (i && runs[i - 1][0] === 'to' && m[0] === runs[i][0]) continue; // (5 to choose: nothing to convert to, said so)
     if (!m[1] && (own(m[0]) || s[runs[i].index + 6] === '(')) continue; // (choose(5, 2); a name of the user's)
     const w = runs[i][0], l = w.slice(0, m.index), r = w.slice(m.index + m[0].length), from = l ? '' : beside(i, i - 1), to = r ? '' : beside(i, i + 1);
+    if (num.test(l || from) && !r && !s.slice(runs[i].index + w.length).trim()) continue; // (5 nCr, and nothing after it: a value is missing, tree.ts)
     if (!num.test(l || from) || !num.test(r || to)) return { text: (from && from + ' ') + w + (to && ' ' + to), k: m[1] || 'C' };
   }
   return null;

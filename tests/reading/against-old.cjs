@@ -317,6 +317,9 @@ const SAVED_OK = [
   [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
+  [/^(?:one|two|six|nine|ten|zero|時給1200円で8時間|1時間1200円|1時間1000円 × 8時間|2 years 6 m)$/, 'VO-1, PH-1: 2.2.0 kept the letters of the words as units, t·e·n and ¥·間; typed today they are read'],
+  [/^LaTeX and$|^5 (?:hectares|litres) en (?:a|l)$/, 'D-184: 2.2.0 kept the letters of and, en as units, 3 na·d and e·n·a'],
+  [/ a (?:year|day|second)(?: |$)/, 'WR-5: the "a" was the are in 2.2.0, 5% × are × year'], [/^5'6''$/, "2.2.0 kept 5 × an unknown called 6: refused, and said"],
   [/^\[1 and 0\]$/, 'D-184: 2.2.0 kept the letters of and as units, 3 na·d; such a line is said, not used'],
   [/^(?:\(7\)and 5|total\(\[1 and 0\]\))$/, 'D-184: the same: 105 na·d and 3 na·d were no answers'],
   [/^\(1,458円\), the margin$/, 'D-184: a sentence; 2.2.0 kept the letters of margin as units'],
@@ -451,7 +454,7 @@ if (require.main === module) (async () => {
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
   // (2.3.2: another value, and right; but its next line, #n × 3, is refused, where that of 2.2.0 had an answer: 1 kcal_th/d for kcal/day was an answer that the page itself could not read)
-  for (const r of rows) if (r.why && /^(?:value|sign|form|word)/.test(r.d) && /^no: /.test(r.now.next || '') && r.old.next && !/^(?:no: |NONE)/.test(r.old.next) && !/[=<>≠≤≥]/.test(r.now.text.replace(/^[=≈] /, '').replace(/ [=≈] /g, ' '))) { r.why = ''; r.not = 'the next line, #n × 3: ' + r.now.next; r.unproved = false; }
+  for (const r of rows) if (r.why && /^(?:value|sign|form|word)/.test(r.d) && /^no: /.test(r.now.next || '') && r.old.next && !/^(?:no: |NONE)/.test(r.old.next) && !/[=<>≠≤≥]/.test(r.now.text.replace(/^[=≈] /, '').replace(/ [=≈] /g, ' ')) && !/ (?:and|or) /.test(r.now.text) /* (x = 4 and y = 3: the solution of several equations is no number) */) { r.why = ''; r.not = 'the next line, #n × 3: ' + r.now.next; r.unproved = false; }
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
     const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;

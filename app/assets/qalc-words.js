@@ -23,7 +23,8 @@ if(m)return{u,p,k:STEPS[m[1]],b:of(m[2])};
 const one=s.length>3&&s.endsWith('s')?s.slice(0,-1):s;
 return{u,p,k:0,b:of(one)}}
 const isUnit=(u)=>meaningOf(u).is==='unit'||/_(?:US|UK|t|j|g|unit)$|^(?:fl|liq|dry|s|l)_|^[坪反寸尺間里合升匁貫]$|^[cm]?mH₂O$|^\p{Sc}$/u.test(u);
-function factors(n,k,value){switch(n.k){case'num':return[{n:n.text}];case'neg':case'group':return factors(n.x,k,value);case'post':return n.op==='°'?[...(factors(n.x,k,value)||[]),{u:unit('deg',k)}]:null;case'name':{if(n.as==='const')return[{n:n.name}];if((n.as==='own'&&value)||n.as==='ans'){const v=value&&value(n.name),f=v&&v.k!=='other'&&v.k!=='refused'?factors(v,k,null):null;return f}return(n.as==='word'||n.as==='own')&&(!value||isUnit(n.name))?[{u:unit(n.name,k)}]:null}case'pow':{const e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return/^-?\d$/.test(t)?factors(n.base,k*Number(t),value):null}case'prod':{const all=[];for(const f of n.x){const l=factors(f.v,f.op==='/'? -k:k,value);if(!l)return null;all.push(...l)}return n.side&&all.filter((f)=>f.n).length>1?span(all.flatMap((f)=>(f.u?[f.u]:[])),k):all}case'sum':{const l=made(n,value).list;if(!l)return span(n.x.flatMap((t)=>{const m=made(t.v,value).list;return m&&m.length===1&&m[0].p===1?[{...m[0],p:k}]:[unit('?',k)]}),k);return l&&[{n:'1'},{n:'1'},...l.map((x)=>({u:{...x,p:x.p*k}}))]}case'call':{const l=n.args.map((x)=>made(x,value)),a=l[0],root=n.name==='sqrt'&&l.length===1;if(!a||!a.list||!(root?a.list.every((x)=>x.p%2===0):KEEP.test(n.name)&&l.every((x)=>x.list&&(same(x.list,a.list)||(!x.list.length&&n.name==='round')))))return null;return[{n:'1'},{n:'1'},...a.list.map((x)=>({u:{...x,p:root?(k*x.p)/2:k*x.p}}))]}default:return null;}}
+const NONE=()=>null;
+function factors(n,k,value){switch(n.k){case'num':return[{n:n.text}];case'neg':case'group':return factors(n.x,k,value);case'post':return n.op==='°'?[...(factors(n.x,k,value)||[]),{u:unit('deg',k)}]:null;case'name':{if(n.as==='const')return[{n:n.name}];if((n.as==='own'&&value)||n.as==='ans'){const v=value&&value(n.name),f=v&&v.k!=='other'&&v.k!=='refused'?factors(v,k,NONE):null;return f}return(n.as==='word'||n.as==='own')&&(!value||isUnit(n.name))?[{u:unit(n.name,k)}]:null}case'pow':{const e=n.exp.k==='group'?n.exp.x:n.exp,t=e.k==='neg'&&e.x.k==='num'?'-'+e.x.text:e.k==='num'?e.text.replace('−','-'):'';return/^-?\d$/.test(t)?factors(n.base,k*Number(t),value):null}case'prod':{const all=[];for(const f of n.x){const l=factors(f.v,f.op==='/'? -k:k,value);if(!l)return null;all.push(...l)}return n.side&&all.filter((f)=>f.n).length>1?span(all.flatMap((f)=>(f.u?[f.u]:[])),k):all}case'sum':{const l=made(n,value).list;if(!l)return span(n.x.flatMap((t)=>{const m=made(t.v,value).list;return m&&m.length===1&&m[0].p===1?[{...m[0],p:k}]:[unit('?',k)]}),k);return l&&[{n:'1'},{n:'1'},...l.map((x)=>({u:{...x,p:x.p*k}}))]}case'call':{const l=n.args.map((x)=>made(x,value)),a=l[0],root=n.name==='sqrt'&&l.length===1;if(!a||!a.list||!(root?a.list.every((x)=>x.p%2===0):KEEP.test(n.name)&&l.every((x)=>x.list&&(same(x.list,a.list)||(!x.list.length&&n.name==='round')))))return null;return[{n:'1'},{n:'1'},...a.list.map((x)=>({u:{...x,p:root?(k*x.p)/2:k*x.p}}))]}default:return null;}}
 const span=(l,k)=>(l.length>1&&l.every((x)=>TIME.test(x.b)&&x.p===k)?[{n:'1'},{n:'1'},{u:l[0]}]:null);
 const KEEP=/^(?:round|floor|ceil|trunc|abs|min|max|average|mean|median|sum|total)$/;
 const same=(a,b)=>a.length===b.length&&a.every((x)=>b.some((y)=>y.b===x.b&&y.p===x.p));
@@ -53,8 +54,11 @@ function cashUnit(T,A,mine){const q=T&&T.find(isCash),m=A.find(isCash);
 if(!T||!q||A.length===1||T.length>A.length||T.filter(isCash).length>1)return'';
 const by=m.b==='EUR'&&q.b!=='EUR'&&mine!=='EUR'?mine||q.u:m.u,want=T.map((x)=>(x===q?{...x,u:by,b:unit(by,1).b}:x));
 return want.every((x)=>A.some((y)=>y.b===x.b&&y.k===x.k&&y.p===x.p))?'':text(want)}
-function typedMoney(n0,result,value){const got=onlyMoney(result);
-if(!got||n0.k==='other'||n0.k==='refused')return'';
+function typedMoney(n0,result,value){const got=onlyMoney(result),all=got?moneysOf(n0,value):null;
+return all&&all.size===1&&!all.has(got)?Array.from(all)[0]:''}
+function byRate(n0,result,value){const all=moneysOf(n0,value),got=moneyIn(result);
+return!!all&&all.size>0&&got.some((c)=>!all.has(c))}
+function moneysOf(n0,value){if(n0.k==='other'||n0.k==='refused')return null;
 const all=new Set();
 const walk=(n,deep)=>{if(n.k==='to'||deep>40)return false;
 const mine=n.k==='ref'?n.text:n.k==='name'&&(n.as==='own'||n.as==='ans')?n.name:'';
@@ -63,7 +67,7 @@ if(n.k==='name')for(const c of moneyIn(n.name))all.add(c);
 const body=n.k==='call'&&deep<9?value(n.name+'()'):null;
 if(body&&body.k!=='other'&&body.k!=='refused'&&!walk(body,deep+1))return false;
 return parts(n).every((x)=>walk(x,deep+1))};
-return walk(n0,0)&&all.size===1&&!all.has(got)?Array.from(all)[0]:''}
+return walk(n0,0)?all:null}
 function answerUnit(n0,r,value,mine=''){if(n0.k==='other'||n0.k==='refused'||r.k==='other'||r.k==='refused')return'';
 let n=n0;
 while(n.k==='define'||n.k==='where')n=n.x;
@@ -109,7 +113,7 @@ if(!/liq_/.test(typed))t=t.replace(w('liq_qt'),'qt');
 const own=new Map((typed.match(/[a-z]+(?:_[a-z]+)+/g)||[]).map((x)=>[x.replace(/[_s]/g,''),x]));
 if(own.size)t=t.replace(w('[A-Z][a-z]+(?:[A-Z][a-z]+)+'),(x)=>own.get(x.toLowerCase().replace(/s/g,''))||x).replace(/(?<=\d )e$/,own.has('eunit')?'e_unit':'e');
 return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico|centi|deci|hecto)?(bit|bar|erg)s?'),(_,p,u)=>(p?SIGN.get(p):'')+u)}
-return Object.freeze({typedMoney,answerUnit,unitNames})})();
+return Object.freeze({typedMoney,byRate,answerUnit,unitNames})})();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;

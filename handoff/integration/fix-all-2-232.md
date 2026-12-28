@@ -1,6 +1,6 @@
 # fix/all-2-232：メモ・お金・メモリに残っていた不具合（D-227、実装2、2026-12-28）
 
-- 担当：QCalc実装2。基点：feature/next-232 の 8 回目（b6c3d66ed。fix/money-typed-232 も入っている）。エンジン（.so）は変えていない。
+- 担当：QCalc実装2。基点：feature/next-232 の 8 回目（b6c3d66ed）と fix/money-typed-232 = b64534198（fix/all-5-232 = 19b90f2aa を含む）。エンジン（.so）は変えていない。
 - 頼み：SOUDAN-231.md 12-28 20:55 の「実装2」の所。
 
 ## 直した物

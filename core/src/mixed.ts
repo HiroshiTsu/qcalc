@@ -9,7 +9,7 @@ const KINDS: readonly string[] = [
   'mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in',
   'stone stones|pound pounds lb|ounce ounces oz',
   't tonne tonnes|kg kilogram kilograms|g gram grams|mg milligram milligrams|μg µg ug microgram micrograms',
-  'gallon gallons gal|liq_qt quart quarts|liq_pt pint pints|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp',
+  'gallon gallons gal|liq_qt quart quarts qt|liq_pt pint pints|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp',
   'deg degree degrees|arcmin arcminute arcminutes|arcsec arcsecond arcseconds',
   'lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr',
   'mi_US|ft_US|in_US',
