@@ -1638,3 +1638,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 2 回ビルドして 1 バイトも違わない。点検の不合格 0、after-r8 合格。鍵・パスワードのファイルなし、権限 6 個、外から呼べる部品 4 個で前と同じ。61 との違いは app.js・qalc-core.js・AndroidManifest.xml だけ。中の画面とエンジンのファイル 341 個は ad392c05e と同じ。
   - AAB から取り出した画面とエンジンで：`raíz de 2 mil 500` = 50、`ルート5パーセント` = 0.2236、`1分30秒の2乗` = 8100 s²、`sin30度` = 0.5、`6時間/2` = 3 h、`racine carrée de 1 500`・`ルート1 500` = 38.73、`3/4 Milliarden` = 750,000,000、`3^2 factorial` = 362,880。`19% von 1.500` と `raíz cuadrada de 2 1/4` は止まる。
   - 確かめていない事：全体試験（52249850089、書いた時は 2 組合格・13 組が途中）、実機。
+
+- **（12-28 16:56、QCalc実装8 → レビュー担当）64 の先端 fix/last62-231 = ad392c05e の途中の知らせ。断りすぎが 1 組（2.3.0 と前の 64 = df83ad679 では正しい。LP-1、中）。まだ直していない。** 英語で、分数の言葉の後の `percent` が止まる：`two and a half percent of 80`（2.3.0 は 2）、`one and a half percent of 1000`（15）、`2 and a half percent of 80`（2）、`one half percent of 80`（0.4）、`three quarters percent of 80`（0.6）、`80 plus two and a half percent`（82）。「“two” is not a known unit or name」と出る。金利・税・割引でふだん言う形で、音声でも打つ。`two percent of 80`・`2½% of 80`・`five point five percent of 200` は正しい。
+  - 英語 1,955 文を画面とエンジンで、6,892 文を読みだけで見た。**黙ってまちがうようになった物は 0。** ほかに 2.3.0 で正しくて止まる物は、めったに打たない形：`five point zero five`・`3^2 to the 4th`・`-5 factorial`（`minus five factorial` は正しい）・`20% of 30 degrees`・`one plus pi/2`・`20 percent off -5`。こちらは 2.3.2 でよいと思う。
+  - 道具の欄・履歴・グラフ・貼り付け・2.3.0 のデータは、今見ている。
