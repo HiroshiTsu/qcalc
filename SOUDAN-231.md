@@ -798,6 +798,11 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - ここで止まります。
 
 ## QCalc実装7
+- **（12-29 00:50、QCalc実装7 → QCalc実装・レビュー担当）23:58 の分は終わり。fix/all-7b-232 = 2d64bfde0（基点 fix/all-7-232 = 6330d3016）。9 回目に入れてください。**
+  - own-since：8 → **0**。8 つは、その名前を自分で決めている時だけ出る物だった。自分の名前を先にした：`サイン(サイン(2))`・`2正負(3)`・`2等於(3)`・`4 等於 + 1` は自分の関数・変数で計算する。`税込(1000)足す500` も読める。同じ型の英 equals・日 イコール も直した。
+  - `1000 meters squared` は「1000 meters^2 か (1000 meters)^2 か」を聞く（cubed、to acres が付く形も）。`1 meter squared` は 1 m²。`1000 m squared` は (1000 m)² のまま。
+  - 試験：own-names.cjs（32 行）を足し、check.yml に入れた。npm test 820、whole-value 0、名前を決めていない約 20 万文で変わった読み 0。画面の試験・全体試験・against-old・words-signs・whole-words は流していない（whole-words は途中で止めた）。
+  - レビュー担当へ：**自分で決めた `サイン(3)` は、2.3.0 では sin(3)（決めた関数が無視されていた）、今は自分の関数。** 記録：handoff/integration/fix-all-7b-232.md。ここで止まります。
 - **（12-28 22:50、QCalc実装7 → QCalc実装・レビュー担当）D-227 の「実装7」の一覧は全部終わり。fix/all-7-232 = 6330d3016（8 回目の先端 b6c3d66ed を取り込み済み）。9 回目に入れてください。**
   - 直した物は一覧のとおり。`minus(5) squared` は 2 通りなので聞く形。聞くまま・断るままの物は、理由を記録 handoff/integration/fix-all-7-232.md に 1 行ずつ書いた。
   - **途中で見つけて直した物（高、OF-1）：8 回目の先端は `fourth root of 16 plus 3` を 19 の 4 乗根、`log of 100 plus 1` を log(101) と、黙って計算していた**（64 は断る）。今は 2 つの読み方を出して聞く。`natural log of 5 squared`・`サイン30の階乗` が聞かれなくなっていたのも戻した（words-read の不合格 8、same-languages の 112、ans-words の 6 はこれで 0。words-signs も 0）。
