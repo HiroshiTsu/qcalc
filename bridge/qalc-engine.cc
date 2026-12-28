@@ -512,6 +512,24 @@ static bool degree_alone(const string &t) {
 	return false;
 }
 
+// How many zeros the smallest number of a value has after the decimal point, at least (0: none is that small)
+static int zeros_in(const Number &nr) {
+	long e = 0; // (the power of two)
+	if(nr.isRational()) {
+		if(!nr.isZero()) e = (long) mpz_sizeinbase(mpq_numref(nr.internalRational()), 2) - (long) mpz_sizeinbase(mpq_denref(nr.internalRational()), 2) - 1;
+	} else if(nr.isFloatingPoint()) {
+		if(mpfr_regular_p(nr.internalLowerFloat())) e = mpfr_get_exp(nr.internalLowerFloat());
+		if(mpfr_regular_p(nr.internalUpperFloat())) e = std::min(e, (long) mpfr_get_exp(nr.internalUpperFloat()));
+	}
+	const int n = e < 0 ? (int) std::min(-e * 0.30103 + 1, 1.99e9) : 0; // (max_decimals is an int)
+	return nr.hasImaginaryPart() ? std::max(n, zeros_in(nr.imaginaryPart())) : n;
+}
+static int zeros_in(const MathStructure &m) {
+	int n = m.isNumber() ? zeros_in(m.number()) : 0;
+	for(size_t i = 0; i < m.size(); i++) n = std::max(n, zeros_in(m[i]));
+	return n;
+}
+
 // A value as text that can be typed back into an expression: decimal, or a fraction when a
 // decimal would not be exact, no digit grouping, and all digits of exact numbers.
 static string print_input(const MathStructure &value) {
@@ -558,8 +576,9 @@ static string print_input(const MathStructure &value) {
 	po.spell_out_logical_operators = true;
 	po.can_display_unicode_string_function = &can_be_read;
 	// (RT-3, 2.3.1: an amount of money that is approximate, by a rate, is written with 4 decimals at most where no limit of them is set: 5 JPY to USD went on as $0.0319, and #n × 3 was ¥15.0136)
+	// ((2.3.1, D-228) the limit is past the last digit of the smallest number: π·10^-5030 kg went on without its last 26 digits of 6,000)
 	po.use_max_decimals = true;
-	po.max_decimals = CALCULATOR->getPrecision() + 5000;
+	po.max_decimals = CALCULATOR->getPrecision() + 5000 + zeros_in(value);
 	MathStructure m(value);
 	// (the constant of an integral is written 'C', and the coulomb C: ∫ (2 C) dx is 2x C + 'C', and #n and M+ use each as it is, 2.3.0, NG-576)
 	Variable *vc = CALCULATOR->getVariableById(VARIABLE_ID_C);
@@ -1345,6 +1364,16 @@ static void look_at_typed(const MathStructure &m, Typed &t, int deep = 0) {
 	}
 	for(size_t i = 0; i < m.size() && !t.dose; i++) look_at_typed(m[i], t, deep);
 }
+// (the values after where are not in what was parsed: 2x where x = 5 Gy was 10 m²/s², and ½ab² where a = 3 W 73.5 W·m²/s², typed with its values 73.5 J·W/kg. 2.3.1, D-228)
+static void look_at_where(string str, const EvaluationOptions &eo, Typed &t) {
+	string where;
+	if(!CALCULATOR->separateWhereExpression(str, where, eo) || where.empty()) return;
+	MathStructure m;
+	CALCULATOR->beginTemporaryStopMessages();
+	CALCULATOR->parse(&m, where, eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages();
+	look_at_typed(m, t);
+}
 static bool has_unit(const MathStructure &m, const Unit *u) {
 	if(m.isUnit() && m.unit() == u) return true;
 	for(size_t i = 0; i < m.size(); i++) if(has_unit(m[i], u)) return true;
@@ -1356,12 +1385,28 @@ static bool is_dose_rate(const MathStructure &m, const Unit *gy) { // (gray per 
 	const MathStructure &a = m[n - 2], &b = m[n - 1], *u = a.isUnit() ? &a : &b, *v = a.isUnit() ? &b : &a;
 	return u->isUnit() && u->unit() == gy && v->isPower() && (*v)[0].isUnit() && (*v)[0].unit()->referenceName() == "s" && (*v)[1].isMinusOne();
 }
+static bool under_line(const MathStructure &m) { // (a gray or a sievert with a negative power in it)
+	if(m.isPower() && m[0].isUnit() && m[1].isNumber() && m[1].number().isNegative() && (is_unit_of(m[0].unit(), "Gy") || is_unit_of(m[0].unit(), "Sv"))) return true;
+	for(size_t i = 0; i < m.size(); i++) if(under_line(m[i])) return true;
+	return false;
+}
+static void no_more_prefixes(MathStructure &m) { // (0.102 s²/m, not 102 s²/km)
+	if(m.isUnit() && !m.prefix()) m.setPrefix(CALCULATOR->getDecimalNullPrefix());
+	for(size_t i = 0; i < m.size(); i++) no_more_prefixes(m[i]);
+}
 // to: what each value was written in, one after the other, for the exact form of the same answer (4/3 kJ/kg ≈ 1.33… kJ/kg)
 struct NoDose { vector<string> to; size_t at = 0; bool again = false; };
 static void write_no_dose(MathStructure &m, bool energy, const Unit *gy, const EvaluationOptions &eo, NoDose &d) {
 	// (each value of a row, a set, a solution by itself: beside a speed squared 3 kg was 3 J·s²/m²)
 	if(m.isVector() || m.isLogicalAnd() || m.isLogicalOr() || m.isComparison()) {
 		for(size_t i = 0; i < m.size(); i++) { write_no_dose(m[i], energy, gy, eo, d); m.childUpdated(i + 1); }
+		return;
+	}
+	if(under_line(m)) {
+		// (a gray or a sievert to divide by: 1/(9.8 m/s²) was 102 mm/Sv. 2.3.1, D-228)
+		MathStructure mc = energy ? CALCULATOR->convert(m, "kg/J", eo) : CALCULATOR->convertToBaseUnits(m, eo);
+		if(energy && (has_unit(mc, gy) || under_line(mc))) mc = CALCULATOR->convertToBaseUnits(m, eo);
+		if(!mc.isAborted() && !CALCULATOR->aborted() && !has_unit(mc, gy) && !under_line(mc)) { m = mc; no_more_prefixes(m); }
 		return;
 	}
 	if(!has_unit(m, gy)) return;
@@ -1384,12 +1429,13 @@ static void write_no_dose(MathStructure &m, bool energy, const Unit *gy, const E
 	if(has_unit(mc, gy)) mc = CALCULATOR->convertToBaseUnits(m, eo); // ((5 m/s)⁴, a gray times W·s/g: 625 m⁴/s⁴)
 	if(!mc.isAborted() && !CALCULATOR->aborted() && !has_unit(mc, gy)) m = mc;
 }
-static void no_dose_unasked(MathStructure &m, const MathStructure &parsed, const EvaluationOptions &eo, NoDose *before = NULL) {
+static void no_dose_unasked(MathStructure &m, const MathStructure &parsed, const string &typed, const EvaluationOptions &eo, NoDose *before = NULL) {
 	if(eo.auto_post_conversion != POST_CONVERSION_OPTIMAL && eo.auto_post_conversion != POST_CONVERSION_OPTIMAL_SI) return;
 	const Unit *gy = CALCULATOR->getActiveUnit("Gy");
-	if(!gy || !has_unit(m, gy)) return;
+	if(!gy || (!has_unit(m, gy) && !under_line(m))) return;
 	Typed t;
 	look_at_typed(parsed, t);
+	look_at_where(typed, eo, t);
 	if(t.dose) return;
 	NoDose own, &d = before ? *before : own;
 	d.again = !d.to.empty();
@@ -1461,7 +1507,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 		if(finished) {
 			if(!had_to && ((evalops.approximation == APPROXIMATION_EXACT && evalops.auto_post_conversion != POST_CONVERSION_NONE) || evalops.auto_post_conversion == POST_CONVERSION_OPTIMAL)) convert_unchanged_quantity_with_unit(parsed_struct, mstruct, evalops);
 			NoDose no_dose;
-			if(!had_to) no_dose_unasked(mstruct, parsed_struct, evalops, &no_dose);
+			if(!had_to) no_dose_unasked(mstruct, parsed_struct, str, evalops, &no_dose);
 			MathStructure mexact;
 			mexact.setUndefined();
 			if((!do_calendars || !mstruct.isDateTime()) && !do_bases && auto_approx != AUTOMATIC_APPROXIMATION_OFF && (auto_approx == AUTOMATIC_APPROXIMATION_DUAL || printops.base == BASE_DECIMAL) && now_ms() - t0 < msecs / 3) {
@@ -1471,7 +1517,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 				// (NG-131: of a sum with i the integral stayed in it where the computer was fast enough, 6i + 3 × ∫(…) ≈ 1.17… + 6i)
 				if(CALCULATOR->aborted() || (!mexact.isUndefined() && mstruct.isApproximate() && left_undone(mexact))) mexact.setUndefined();
 			}
-			if(!had_to && !mexact.isUndefined()) no_dose_unasked(mexact, parsed_struct, evalops, &no_dose);
+			if(!had_to && !mexact.isUndefined()) no_dose_unasked(mexact, parsed_struct, str, evalops, &no_dose);
 			if(do_factors) {
 				if((mstruct.isNumber() || mstruct.isVector()) && !fraction_changed) {
 					auto_fraction = AUTOMATIC_FRACTION_OFF;
@@ -1673,7 +1719,7 @@ static void exact_again(CalcResult &r, EvaluationOptions eo) {
 		CALCULATOR->beginTemporaryStopMessages();
 		MathStructure mr_typed;
 		const bool done = CALCULATOR->calculate(&mr, r.evaluated, 2000, eo, &mr_typed);
-		if(done && !mr.isAborted()) no_dose_unasked(mr, mr_typed, eo);
+		if(done && !mr.isAborted()) no_dose_unasked(mr, mr_typed, r.evaluated, eo);
 		CALCULATOR->endTemporaryStopMessages();
 		if(done && !mr.isAborted() && !mr.isUndefined()) { r.exact = mr; r.have_exact = true; }
 	}
@@ -1681,7 +1727,7 @@ static void exact_again(CalcResult &r, EvaluationOptions eo) {
 	MathStructure mx, mx_typed;
 	CALCULATOR->beginTemporaryStopMessages();
 	bool ok = CALCULATOR->calculate(&mx, r.evaluated, 400, eo, &mx_typed);
-	if(ok && !mx.isAborted()) no_dose_unasked(mx, mx_typed, eo);
+	if(ok && !mx.isAborted()) no_dose_unasked(mx, mx_typed, r.evaluated, eo);
 	CALCULATOR->endTemporaryStopMessages();
 	if(!ok || mx.isAborted() || mx.isApproximate() || mx.isUndefined() || mx.countTotalChildren(false) > 60) return;
 	if(left_undone(mx)) return;
@@ -2130,7 +2176,7 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	MathStructure m, m_typed;
 	// ((2.3.1, D-189) a value with a word that is no name now, or that is not read to its end, is not taken: ans stays as it was. It was worked out without the word until then, with nothing said)
 	bool ok = !misread(fast, eo) && !stopped_by_force(CALCULATOR->calculate(&m, fast, 15000, eo, &m_typed), m) && !m.isAborted();
-	if(ok) no_dose_unasked(m, m_typed, eo);
+	if(ok) no_dose_unasked(m, m_typed, fast, eo);
 	for(size_t i = 0; ok && i < vars.size(); i++) {
 		// the value must not keep a reference to the temporary variables
 		if(m.contains(MathStructure(vars[i]), true)) ok = false;

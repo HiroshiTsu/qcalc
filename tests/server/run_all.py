@@ -141,6 +141,8 @@ def main():
         jobs += [
             ('EN-engine-defs', 'python3 -I tests/phase1/engine-defs.py', {}, root, 1800),
             ('EN-engine-fixes', 'node tests/engine/engine-fixes.cjs', {}, root, 600), # (2.2.1: the patches to libqalculate)
+            ('EN-dose-unasked', 'node tests/engine/dose-unasked.cjs', {}, root, 600), # (2.3.1, D-197, D-228: no gray and no sievert where no dose is typed)
+            ('EN-small-digits', 'python3 -I tests/engine/small-digits.py', {}, root, 600), # (2.3.1, D-228, RT-3)
             ('EN-integrals', 'python3 -I tests/engine/integrals.py --n 1500 --seed 1', {}, root, 3600), # (2.2.1, NG-115: differentiated, back to the expression)
             ('EN-complex-forms', 'python3 -I tests/engine/complex-forms.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, NG-203: five forms, three angle units)
             ('EN-factorial-gcd', 'python3 -I tests/engine/factorial-gcd.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, R16: x! of any number, gcd and lcm with a 0, limits)
