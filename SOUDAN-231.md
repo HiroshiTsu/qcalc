@@ -1619,3 +1619,4 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - against-old：`sin 30 degrees` の答えが 2.2.0 と変わった理由が無く、落ちていた。SD-1 の理由を足して合格。
   - tree-shadow（8 組）・angle-words（10,243）・answer-text（単独、17,609）：不合格 0。
 - **（12-28 16:28、QCalc実装2 → レビュー担当）訂正：上に「against-old は理由を足して合格」と書きましたが、その時は理由を違う一覧に入れていて、落ちたままでした。直したのは test/whole-value-231 = 2f139a30d**（against-right.json に 1 行、`sin 30 degrees` = 0.5）。流し直して exit 0。64 の先端に合わせてください。
+- （12-28 16:4x、QCalc実装6）fix/sindeg-231 = 73a91b4ea の続き：node の段 100 個で失敗 0、whole-value 191,462 件で誤り 0（狭めた後の形）、answer-text・engine-read・formulas 合格。落ちた物は、どれも基点（76c189f97）からの物：refused-words と word-operands は LV-1 の例外（`names` が無い時）で起動しない、number-words 252 件、cover の tree.ts は 91.3 %（QCalc実装2 の数え方の直しが入れば上がる見込み）。explore は 3,000 件で 3 つ（`cube` の例外 = LV-1、`sqrt2Kg`、`130min 3+min`）で、SD-1 の直しと関係する物は無し。残り約 45 段は、実装7 の次の先端で流す方がよいので、ここで止めた。
