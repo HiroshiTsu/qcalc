@@ -186,7 +186,7 @@
         // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
-        if (typeof r.result === 'string') r.result = QalcCore.answerunit.unitNames(QalcCore.answer.answerForm(r.result), Bridge.typedOf(String(p.expr)));
+        if (typeof r.result === 'string') r.result = ((t) => (QalcCore.answerunit ? QalcCore.answerunit.unitNames(t, Bridge.typedOf(String(p.expr))) : t))(QalcCore.answer.answerForm(r.result)); // (answerunit: qalc-words.js, which the engine waits for)
         if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && QalcCore.value.moneyLong(String(o.expr)).some(Bridge.byRate)) { r.result = t; r.approx = true; } }
         if (typeof r.result === 'string' && r.approx && QalcCore.answer.exchanged(String(o.expr), r)) r.result = QalcCore.value.priceShown(r.result); // ((2.3.2, SC-1) 10 USD/h in yen: 1568.817 ¥/h; what is kept has every digit)
         if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx, O.precision);

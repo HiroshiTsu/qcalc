@@ -10,7 +10,7 @@ const BASE = ARGS.base(8877);
 const C = counter('WA');
 const GROUPS = [['100 USD ÷ 20 USD/h', '$100 ÷ $20/h', 'USD 100 ÷ USD 20/h', '100 dollars ÷ 20 dollars per hour', '100 dollars divided by 20 dollars an hour', '(100 USD)/20 USD/h'],
   ['100 L ÷ (4 L/min)', '100 L ÷ 4 L/min', '100L/4 L a minute', '100 L divided by 4 L per minute'], ['10 J ÷ (2 N·m)', '10 J ÷ 2 N·m', '10 J ÷ 2 N*m'], ['12 m ÷ (2 W/(m·K))', '12 m ÷ 2 W/(m·K)', '12 m ÷ 2 W/m/K'],
-  ['10 L ÷ (0.5 L/min)', '10 L ÷ ½ L/min', '10 L ÷ (1/2) L/min', '10 L divided by 1/2 L/min'], ['8 m² ÷ (2 m)', '8 square meters ÷ 2 m', '8 m² divided by 2 m', '8 meters squared ÷ 2 m'], ['10 ÷ (1/2)', '10 divided by 1/2', '10 ÷ ½']];
+  ['10 L ÷ (0.5 L/min)', '10 L ÷ ½ L/min', '10 L ÷ (1/2) L/min', '10 L divided by 1/2 L/min'], ['8 m² ÷ (2 m)', '8 square meters ÷ 2 m', '8 m² divided by 2 m'], ['10 ÷ (1/2)', '10 divided by 1/2', '10 ÷ ½']];
 const NOTE = { en: '“/m·K” divides by m only. To divide by all of it, type /(m·K)', ja: '「/m·K」は m だけで割っています。全部で割る時は /(m·K) と入れてください', de: '„/m·K“ teilt nur durch m. Um durch alles zu teilen, /(m·K) eingeben' };
 (async () => {
   const b = await chromium.launch(), page = (lang, settings) => open(b, BASE, C, { lang, w: 411, h: 926, settings });

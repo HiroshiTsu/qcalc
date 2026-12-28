@@ -717,7 +717,7 @@
         // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
-        if (typeof r.result === 'string') r.result = QalcCore.answerunit.unitNames(QalcCore.answer.answerForm(r.result), Bridge.typedOf(String(p.expr)));
+        if (typeof r.result === 'string') r.result = ((t) => (QalcCore.answerunit ? QalcCore.answerunit.unitNames(t, Bridge.typedOf(String(p.expr))) : t))(QalcCore.answer.answerForm(r.result)); // (answerunit: qalc-words.js, which the engine waits for)
         if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && QalcCore.value.moneyLong(String(o.expr)).some(Bridge.byRate)) { r.result = t; r.approx = true; } }
         if (typeof r.result === 'string' && r.approx && QalcCore.answer.exchanged(String(o.expr), r)) r.result = QalcCore.value.priceShown(r.result); // ((2.3.2, SC-1) 10 USD/h in yen: 1568.817 ¥/h; what is kept has every digit)
         if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx, O.precision);
@@ -1053,6 +1053,8 @@
   // normalizeExpr.typed is only for what somebody typed there, never for a text in the engine's form, in which 1.234 is a decimal. TYPED: the keys that keep such texts, so that they come back the same)
   normalizeExpr.ungrouped = (t) => { const f = store.form().nf; return t ? QalcCore.numbers.withoutGroups(String(t), { dec: f[0], group: f.slice(1) }) : t; };
   normalizeExpr.typed = (t, ...o) => normalizeExpr(normalizeExpr.ungrouped(t), ...o);
+  // ((2.3.2, MG-3) a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts)
+  normalizeExpr.ofX = /** @param {string} t */ (t) => normalizeExpr.typed(QalcCore.vars.functionOfX(String(t)));
   const TYPED = new Set([ // cache-ok: state (a fixed list)
     'qalc.shapes', 'qalc.profile', 'qalc.sections', 'qalc.area', 'qalc.rev', 'qalc.vol.custom', 'qalc.notes', 'qalc.tool.vtable',
     ...['exprs', 'min', 'max', 'param.min', 'param.max', 'polar.min', 'polar.max'].map((k) => 'qalc.plot.' + k), ...['exprs', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => 'qalc.plot3d.' + k)]);
@@ -3619,7 +3621,7 @@
   const TEX_IN = /\\[A-Za-z%({[|$]/;
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const t = String(s);
+    const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
     if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
       const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
@@ -3640,7 +3642,7 @@
     if (dotInComma(t)) return '';
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
-    if (!w) return '';
+    if (!w) return / for (?!\()/.test(t) && !QalcCore.symbols.own('for') ? 'for' + QalcCore.tree.UNREAD : ''; // (ms for 16,000 is no for(16, 0))
     if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
     if (partOnly(w)) return stopped(w);
     let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
@@ -3649,9 +3651,10 @@
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
-      const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
+      const e = QalcCore.spoken.spokenExpr(w, names); if (e.includes(QalcCore.tree.UNREAD)) return e; // (sine of 30 squared: asked, SL-3)
+      const passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
       const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
-      return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
+      return QalcCore.phrases.pairOf(one, w, names) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
@@ -3722,6 +3725,27 @@
     fieldSteps.quiet = false;
     return true;
   }
+  // ((2.3.2, LG-1) the language is about to be another one: the words of this one in the lines of the notes are written as signs, as the history keeps them (mitad de 9: (1/2)×9). They are kept as
+  // typed, and in the next language they were unknown, or something else without a word: 10 升 of a Chinese page is 10 L, of a Japanese one 18 L; 12 mil is 12000 in Spanish, 12 miles in Indonesian.
+  // A line that reads the same without the words of the language (names, English, numbers) stays as it was typed)
+  QC.give.notes = () => {
+    const saved = store.kept('qalc.notes', null), W = QalcCore.localwords;
+    if (!W || !(window.QCALC_WORDS || {})[LANG] || !saved || !Array.isArray(saved.memos)) return;
+    const read = (body, names) => (formatProblem(body) ? '' : normalizeExpr.typed(body, false, names)), without = (f) => { W.useWords(null); try { return f(); } finally { W.useWords(window.QCALC_WORDS[LANG]); } };
+    const inSigns = (text, names) => {
+      const t = String(text || ''), m = QalcCore.names.noteLine(t), body = m ? m.body : t;
+      try { const e = read(body, names); return !e || e === without(() => read(body, names)) ? text : t.slice(0, t.length - body.length) + toDisplay(e); } catch (x) { return text; }
+    };
+    let changed = false;
+    const memos = saved.memos.map((o) => {
+      const lines = Array.isArray(o.lines) ? o.lines : [], names = lines.flatMap((l) => { const m = QalcCore.names.noteLine(String(l || '')); return m ? [m.name] : []; });
+      const c = Object.assign({}, o, Array.isArray(o.lines) ? { lines: lines.map((l) => inSigns(l, names)) } : {}), T = o.table;
+      if (T && Array.isArray(T.cols) && Array.isArray(T.rows)) { const N = T.cols.map((x) => String(x.n)); c.table = Object.assign({}, T, { cols: T.cols.map((x) => Object.assign({}, x, { f: x.f ? inSigns(x.f, N) : x.f })), rows: T.rows.map((r) => (Array.isArray(r) ? r.map((v) => inSigns(v, N)) : r)) }); }
+      if (JSON.stringify(c) !== JSON.stringify(o)) changed = true;
+      return c;
+    });
+    if (changed) store.persist('qalc.notes', Object.assign({}, saved, { memos }));
+  };
   // ((2.0.0, the review of 12-07 14:46, 9) while the next expression is typed, the row of the next steps under the last answer is put away,
   // so that the history shows more; it is back when the field is emptied, and right after = it stays (the field holds the line kept)
   function syncTyping() { document.body.classList.toggle('typing-next', !kept && !!exprEl.value.trim()); }
@@ -5587,7 +5611,7 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
-    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
+    if (r && r.ok && QalcCore.answerunit && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
       const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
@@ -5892,7 +5916,7 @@
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     // ((2.3.1, D-189) 5 km to, and =: the unit is still to be typed. The preview shows 5 km meanwhile; = kept 5 km as the answer, without a word)
     const fp = formatProblem(raw) || asRead.left(raw) || (normalizeExpr(raw) !== expr ? trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の部分に、数か式が足りません', raw.trim().slice(raw.trim().lastIndexOf(' ') + 1)) : '');
-    if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
+    if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole; (2.3.2, LO-2) the pale answer of what stands before 9 sin( is not left above it)
     if (expr.indexOf('□') >= 0) {
       selectBox(false);
       msgEl.textContent = tr('t.fill-in-the-boxes-first.4b4d66', 'Fill in the boxes □ first', '先に □ の欄を埋めてください');
@@ -9547,6 +9571,8 @@
     toolFresh.add(id);
     open();
   }
+  /** @type {Record<string, string>} */
+  const SMALL_BESIDE = { cm: 'in', mm: 'in', m: 'ft', in: 'cm', ft: 'm', yd: 'm', g: 'oz', mg: 'g', oz: 'g', mL: 'fl_oz', cup: 'mL', tsp: 'mL', tbsp: 'mL', s: 'min', d: 'h', 'cm²': 'in²', 'm/s': 'km/h' };
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -9558,7 +9584,9 @@
     if (!it) { openConverter(); return; }
     const kind = unitKind(it);
     const saved = store.kept('qalc.conv', null) || {};
-    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) });
+    // ((2.3.2, US-1) 5 cm beside inches, 200 g beside ounces: they were beside miles and pounds, 0.00003106856 mi)
+    const near = SMALL_BESIDE[x.unit], other = near ? units.find((u) => u.name === near || u.abbr === near) : null;
+    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : other ? other.name : '', va: toDisplay(x.v) });
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {
@@ -9752,7 +9780,7 @@
       const run = debounce(async () => {
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
-        const f = normalizeExpr.typed(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
+        const f = normalizeExpr.ofX(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !has('x')) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
         if (has('y') || has('z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -14624,7 +14652,7 @@
         refresh();
       };
       addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr.typed(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.typed(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.typed(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
+      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.ofX(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.ofX(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
       p.refresh = refresh;
     });
     p.refresh();
@@ -18803,6 +18831,7 @@
       saveSettings();
       if (LANG_AUTO && now === LANG) return;
       window.qalcPause(); // the history and the expression being typed
+      QC.give.notes();
       location.reload();
       return;
     }
@@ -18814,6 +18843,7 @@
     saveSettings();
     if (lang === LANG && !LANG_AUTO) return; // (from "Same as device" to the same language: loaded again, now kept)
     window.qalcPause(); // the history and the expression being typed
+    QC.give.notes();
     location.reload();
   }
   // The app's language changed outside the page (in the system settings, for the device or for
@@ -18838,6 +18868,7 @@
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
+    QC.give.notes();
     location.reload();
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app

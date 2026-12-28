@@ -24,8 +24,8 @@ import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
-// (four scripts, so that each stays small, and each needs those before it: the LaTeX of the textbook input and the gate, what is said, the words of the ten languages, the ways of saying a sum)
-const LATER = [['qalc-tex.js', ['texread', 'evidence']], ['qalc-voice.js', ['voice', 'spoken']], ['qalc-words.js', ['localwords']], ['qalc-phrases.js', ['asform', 'phrases']]], WAITS = LATER.flatMap(([, l]) => l), OUT = (name) => join(repo, 'app', 'assets', name);
+// (four scripts, so that each stays small, and each needs those before it: the LaTeX of the textbook input and the gate, what is said, the words of the ten languages and the unit an answer is shown in, the ways of saying a sum and the questions of every day)
+const LATER = [['qalc-tex.js', ['texread', 'evidence']], ['qalc-voice.js', ['voice', 'spoken']], ['qalc-words.js', ['localwords', 'answerunit']], ['qalc-phrases.js', ['asform', 'phrases']]], WAITS = LATER.flatMap(([, l]) => l), OUT = (name) => join(repo, 'app', 'assets', name);
 const CHECK = process.argv.includes('--check');
 const fail = (msg) => { console.error('build-core: ' + msg); process.exit(1); };
 

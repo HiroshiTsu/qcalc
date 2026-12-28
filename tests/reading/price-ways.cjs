@@ -3,6 +3,7 @@
 // same amount of money as (price ÷ amount) × amount written with signs. What is no price is left: another kind beside it stays the product that it was.
 //   node tests/reading/price-ways.cjs [ROOT] [--every 1]
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path'), args = process.argv.slice(2).filter((x) => x[0] !== '-' && !/^\d+$/.test(x)), ROOT = path.resolve(args[0] || path.join(__dirname, '../..')), i = process.argv.indexOf('--every'), EVERY = i < 0 ? 1 : Number(process.argv[i + 1]);
 const { pageVm } = require('../lib/page-vm.cjs'), { engineOf, Engine, OPTS } = require('./engine.cjs');
 const LOC = { es: 'es-ES', 'pt-BR': 'pt-BR', fr: 'fr-FR', it: 'it-IT', de: 'de-DE', id: 'id-ID', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
@@ -23,7 +24,7 @@ const OWN = { en: 'hour hours minute minutes day days kg kilo kilos gram grams g
     const list = Array.from(unit).filter(([, u]) => k(u) && k(u) !== '$' && k(u) !== 'one' && !/^[°%]/.test(u)), ask = new Map(); let n = 0;
     const value = async (t) => { if (ask.has(t)) return ask.get(t); const g = P.engineForm(t); if (g.error) return null; const r = await E.ask({ cmd: 'calc', expr: g.expr, opts: Object.assign({}, OPTS, { units: 'base' }), store: false, timeout: 4000, max_chars: 200 }); const v = r && r.ok ? String(r.result) : null; ask.set(t, v); return v; };
     for (const [x, u] of list) for (const [y, v] of list) {
-      if (k(u) !== k(v) || n++ % EVERY) continue;
+      if (k(u) !== k(v) || !eachOf(lang + ' ' + x + ' ' + y, EVERY)) continue; n++;
       const a = ['1', '2'][n % 2] + j + x, b = '3' + j + y, one = a.startsWith('1') ? u : '(2 ' + u + ')', want = await value('5 ' + code + '/' + one + ' * 3 ' + v);
       const forms = [[a + sp + m + ' × ' + b, 1], [m + sp + a + ' × ' + b, cjk ? 0 : 1], [b + ' × ' + a + sp + m, 1], [a + sp + m + '*' + b, 1]];
       const t = forms[n % 4]; if (!t[1]) continue; S.asked++;

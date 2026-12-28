@@ -11,6 +11,8 @@ const { Engine, engineOf, OPTS } = require('./engine.cjs'), { pages } = require(
 const ROOT = path.join(__dirname, '../..'), { meaning } = pages(ROOT).dot.core, every = Number((process.argv.join(' ').match(/--every (\d+)/) || [])[1] || 1);
 // (what the engine makes of the word alone is another thing, and the table is right: its currencies and the MCM have no case; quart and pint are the liquid ones of the US)
 const CURRENCY = /^(?:[cmnM]Ad|[km]Wd|uAh|TJs|T[NTW]d|daTs)$/, KNOWN = /^(?:[mM]Cm|btu|BTUs?|qts?)$/;
+// (5 choose 2 is 5 nCr 2, a sign between two numbers: the page writes comb(5, 2) for both, and neither goes to the engine)
+const BETWEEN = /^choose$/;
 function words() {
   const data = (f) => execFileSync('tar', ['-xJOf', path.join(ROOT, 'third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f + '.xml.in'], { maxBuffer: 1 << 26 }).toString().replace(/<!--[\s\S]*?-->/g, '');
   const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').filter((l) => l && l[0] !== '#');
@@ -27,7 +29,7 @@ function words() {
   const at = engineOf(ROOT); if (!at.there) { console.error('no engine to ask'); process.exit(2); }
   const E = new Engine(at), count = {}, cut = [], other = []; await E.send({ cmd: 'init' });
   const ask = (expr, whole) => E.ask({ cmd: 'calc', expr, opts: { ...OPTS, precision: 12, whole_words: whole }, store: false, preview: true, timeout: 3000, max_chars: 300 });
-  for (const w of words()) {
+  for (const w of words()) if (!BETWEEN.test(w)) {
     const calls = meaning.meaningOf(w, '('), alone = meaning.meaningOf(w), M = (calls.is === 'function' ? [calls] : []).concat(alone.is === 'function' && calls.is === 'function' ? [] : [alone]);
     for (const m of M) {
       count[m.is] = (count[m.is] || 0) + 1; if (!m.written) continue;

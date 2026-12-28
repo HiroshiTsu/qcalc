@@ -115,6 +115,8 @@ export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(
 // … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
 // refused, as a function kWh with a power)
 const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:[mµμ]?°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
+// (a number is said with it: 4 million)
+const SCALE = /^(?:hundred|thousand|million|billion|trillion|quadrillion|dozen|lakh|crore)$/; // (√9 percent is 3 %)
 // functions of one number, without brackets only before a space or a number right after them (max2.5 may go on: max2.5, 3)
 /** The words that are a number and no unit: whole, whatever letters the user has given a value (a unit is kept by the number before it). */
 const NUMBER_WORD = /^(?:inf|true|false|million|billion|trillion|percent)$/;
@@ -1010,7 +1012,8 @@ class Reader {
     const at = { a: x.a, b: x.b };
     if (x.k === 'num' || x.k === 'frac') { // (½, and 2½ is 2 + ½)
       const n: Made = { k: 'num', text: x.v, ...at }, f = x.k === 'frac' ? x : this.peek();
-      if (f && f.k === 'name' && /^[kM]$/.test(f.v) && !f.sp && !own(f.v) && this.peek(1) && this.peek(1)!.k === 'op' && /^!/.test(this.peek(1)!.v)) { this.p++; return this.put({ k: 'prod' as const, side: true, x: [{ op: '', v: n }, { op: '×', v: this.letter(f) }] }, x.a); } // (2k! is 2000!, NG-91)
+      const z = this.peek(1), sign = z && (z.k === 'sup' ? '^' : z.k === 'op' ? z.v.charAt(0) : '');
+      if (f && f.k === 'name' && !own(f.v) && (/^[kM]$/.test(f.v) ? !f.sp && sign === '!' : SCALE.test(f.v) && (root || sign === '!' || sign === '^'))) { this.p++; return this.put({ k: 'prod' as const, side: true, x: [{ op: '', v: n }, { op: '×', v: this.letter(f) }] }, x.a); } // (2k! is 2000!, NG-91; √4 million, ln 2 million, round 2.7 thousand, 2 million^2, 5 thousand!, √25 percent: the word is of the number, SD-3)
       if (!f || f.k !== 'frac' || (f !== x && !/^\d+$/.test(x.v))) return n;
       if (f !== x) this.p++;
       const [u, d] = f.v.split('/').map((t): Tree => ({ k: 'num', text: t, a: f.a, b: f.b })), q: Tree = { k: 'group', x: { k: 'prod', side: false, x: [{ op: '', v: u }, { op: '/', v: d }], a: f.a, b: f.b }, a: f.a, b: f.b };
@@ -1811,6 +1814,8 @@ export function meantTo(left: string, right: string): boolean {
   // (Mbit, Ω and ° have no measure of their own in measures.ts)
   const of = (n: Tree, u: string): string | null => measureOf(n) || (/^[kMGTP]?i?bits?$/.test(u.split('/')[0]!) ? (u.includes('/') ? 'D T-1' : 'D') : null);
   if (!l) return false;
+  // (ans in km, #1 in EUR: the answer before has its unit; it was ans × an inch × km, RF-2)
+  if (/^(?:ans|#\d+|\((?:ans|#\d+)\))$/.test(left.trim())) return !own('ans') && !own(w) && (cash(w) || (!!r && isUnits(r)));
   const m = of(l, a ? a[0] : ''), known = (u: string): boolean => isUnit(u.replace(/[23²³]$/, '')) || /^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
   if (m && r && isUnits(r) && measureOf(r) === m) return true;
   if (/^l\/100 ?km$/i.test(w) || (w === 'mpg' && /l\/100 ?km$/i.test(left.trim()))) return m === 'L-2' || m === 'L2'; // (30 mpg in L/100km)
@@ -2001,13 +2006,16 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
       if (n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m![1] + ' s', n[0].trim() + ' m × ' + m![1] + ' s');
       refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
-    if (x.k === 'call' && x.bare && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name)) refuse('unread', s.slice(x.a, x.b)); // (add 5 and 6 cm: a sentence that spoken.ts has no reading of, not add(5))
+    if (x.k === 'call' && x.bare && x.name === 'for') refuse('word', 'for'); // (ms for 16,000)
+    if (x.k === 'call' && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name) && (x.bare || (/^(?:num|sum|prod|pow|group|neg)$/.test(x.args[0].k) && s.charAt(x.b - 1) === ')'))) refuse('unread', s.slice(x.a, x.b)); // (add 5 and 6 cm, add (1+3) km and 7 km, which was 1: a sentence that spoken.ts has no reading of, not add(5))
     // (foo(3), sind(30): a name before a bracket that is no function. It was letters multiplied, which = told and a graph did not)
     if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && (!isKnownName(x.name, false) || otherwise(x.name)) /* (ftlb(2) was ft · lb(2), a logarithm; sqm(2) 4 m²) */ && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
     // (what stands after it is read as anywhere, as the unit of a number: 1 MB to Mb and 3 m to dry are asked, 5 m to apples stops; not the forms of the engine)
-    if (x.k === 'to' && !(x.to.match(/[A-Za-z_]\w*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {
-      const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
+    // ((2.3.2, LO-3) a form stands there alone or first: pi to 4 decimals was 4 × 7.85E21 dm·aL·s, 1/7 to decimal places its letters too. With a number before it, and what stands beside a form, as anywhere)
+    const goals = x.k === 'to' ? x.to.match(/[A-Za-z_]\w*/g) || [] : [], formed = goals.some((w) => FORM.test(w)), strange = formed && goals.length > 1 ? goals.find((w) => !FORM.test(w) && !given.has(w) && readOnce('1 ' + w, false).k === 'refused') || '' : '';
+    if (x.k === 'to' && !goals.some((w) => given.has(w)) && (!formed || strange || /^\d[\d.,]*[ \u00a0]*[A-Za-z]/.test(x.to)) && !/["']/.test(x.to)) {
+      const t = readOnce(strange ? '1 ' + strange : (/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
       const to = (u: string): string => (t.k === 'refused' && t.why === 'bars' && u ? 'to ' : '') + u.replace(/^1 /, '');
       if (t.k === 'refused' && /^(?:word|bars|function)$/.test(t.why)) refuse(t.why, to(t.text), to(t.first), to(t.second), last);
     }
@@ -2059,7 +2067,7 @@ export function leftName(s: string): { readonly cut: string; readonly name: stri
   while (i > 0 && LETTER.test(c.charAt(i - 1))) i--;
   const two = / root$/.test(c) ? c.slice(0, -5).search(/(?:square|cube)$/) : -1, name = c.slice(two >= 0 ? two : i < c.length ? i : Math.max(0, i - 1));
   if (!name || INFIX.has(name) || /^n[CP]r$/.test(name) || !call(name)) return null;
-  const v = s.slice(0, s.length - cut.length).trim(), inner = n.k === 'group' ? v.slice(1, -1) : v, way = name + '(' + inner + ')';
+  const v = s.slice(0, s.length - cut.length).trim(), inner = n.k === 'group' && v.startsWith('(') ? v.slice(1, -1) : v, way = name + '(' + inner + ')';
   const one = c === name && /^(?:num|name|ref|call|group|post|pow|matrix)$/.test(n.k) && (isBare(name) || two >= 0 || name === 'factorial' || !LETTER.test(name));
   return { cut, name, way: one && parse(way).k === 'call' ? way : '' };
 }

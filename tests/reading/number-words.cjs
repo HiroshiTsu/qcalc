@@ -36,6 +36,7 @@ for (const lang of Object.keys(LOC)) {
       // (DW-8) 2 mil 500 is 2500, for the words beside it as well
       const mil = L && L.units && L.digits === undefined && (/(?:^|\|)([^=|]*)=thousand/.exec(L.units) || [])[1], mio = mil && (/(?:^|\|)([^=|]*)=million/.exec(L.units) || [])[1];
       if (mil && !/^(?:um|uma|o|a) /.test(x)) for (const [n, plain] of [['2 ' + mil.split(',')[0] + ' 500', '2500'], ['3 ' + mio.split(',')[0] + ' 200 ' + mil.split(',')[0], '3200000']]) for (const F of ['W N', 'N W', 'N W 3', '10 W N']) {
+        if (x === 'cent' && F.startsWith('N')) continue; // (200 mille cent is 200 100: the hundred of French, part of the number)
         const t = F.replace('W', () => x).replace('N', () => n), got = read(t), want = read(F.replace('W', () => x).replace('N', () => plain)); sum.parts++;
         if (one(got) !== one(want) && got !== 'refused' && want !== 'refused' && got !== t) bad.push(lang + ' ' + nf + '  ' + t + '  ' + got + '   with ' + plain + ': ' + want);
       }

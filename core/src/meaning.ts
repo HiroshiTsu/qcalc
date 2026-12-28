@@ -30,8 +30,8 @@ export function degreesIn(t: string): { readonly n: number; readonly unit: strin
 }
 // (and the other values of its data, whatever their case; tests/reading/words-known.cjs asks the engine for every one)
 const NUMBERS = /^(?:(?:m|b|tr|quadr|quint|sext|sept|oct|non|(?:un|duo|tre|quattuor|quin|sex|septen|octo|novem)?dec|vigint|cent)illion|hundred|dozen|twelfty|googolplex|per(?:cent|mille|myriad)|ppq|pi|dirac|sigma|loschmidt|precision|to(?:day)|yesterday|infinity|undefined|false|true)$/i;
-// (two units side by side that are written so everywhere: 5 Nm, 3 Ns, 2 VAh, 5 kgm, 20 Ncm)
-const PAIRS = /^(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|kgf|gf|dyn)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm)$/;
+// (two units side by side that are written so everywhere: 5 Nm, 3 Ns, 2 VAh, 5 kgm, 20 Ncm. The k of kgf is its prefix: 3 kkgfm was sent as kkgf · m, which the engine refuses. Th is a terahour for the engine and was a tesla-hour here, without a word: asked; MN-2)
+const PAIRS = /^(?!Th$)(?:(?:(?:da|[kMGTmcnµμu])?(?:N|J|V|A|W|C|T|Pa|VA|gf|dyn)|kgf)(?:[kmcdnµμu]?m|s|h|d)|kmh|(?:kg|g|t)(?:m|cm|mm|km)|tkm)$/;
 // (letters of a formula run on: those that are the user's (mine), and one or two others beside them or x, y, z, ax, mx², abxy; six, box and mix are words)
 export const isAlgebra = (w: string, mine: (c: string) => boolean = given): boolean => { const l = Array.from(w.replace(/\d/g, '')), o = l.filter((c) => !/[xyz]/.test(c) && !mine(c)); return !o.length || (!/^[fpt]ax$/.test(w) && (o.length < l.length && l.length < 6 && (o.length === 1 || (o.length === 2 && !/[eiou]/.test(o.join('')))))); };
 /** Two units side by side in one word, Nm, kgm. */

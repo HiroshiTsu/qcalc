@@ -8,7 +8,7 @@ var meaningOf=core.meaning.meaningOf;
 const table=(s)=>Object.freeze(new Map(s.split('|').map((p)=>p.split('='))));
 const JA_UNITS=table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const VALUE_OF=new Map('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w,i)=>[w,i]).concat('twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w,i)=>[w,20+10*i])));
-const TIMES_OF=Object.freeze({hundred:2,thousand:3,million:6,billion:9,trillion:12,十:1,百:2,千:3,万:4,億:8,兆:12});
+const TIMES_OF={hundred:2,thousand:3,million:6,billion:9,trillion:12,十:1,百:2,千:3,万:4,億:8,兆:12};
 function valueOf(l){const ONE=10n**15n;
 const num=(t)=>{const[a,b='']=t.split('.');return BigInt(a||'0')*ONE+BigInt(b.padEnd(15,'0').slice(0,15))};
 let total=0n,below=0n,digits='';
@@ -18,14 +18,14 @@ const rest=total%ONE,said=digits.includes('.')?digits.length-digits.indexOf('.')
 return total/ONE+(rest||said?'.'+String(rest).padStart(15,'0').replace(/0+$/,'').padEnd(said,'0'):'')}
 const NUMBERS='(?:(?:'+[...VALUE_OF.keys(),'hundred','[mbtr]+illion','thousand'].join('|')+')(?![a-z])|[\\d〇一二三四五六七八九十百千万億兆.点]+)';
 const NUMBER=new RegExp(NUMBERS+'(?:[ -]*(?:(?<=(?:hundred|thousand|illion)[ -]*)and (?!\\d))?'+NUMBERS+')*','g');
-const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛ける','×'],['divided by|divide|over|割って|割る|わって|わる','/'],['plus|add|足して|足す|たして|たす|プラス','+'],['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス','-'],['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *[-\\d])','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|(?<!コ)サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|how much is|convert|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];
+const SPOKEN=[['multiplied by|times|multiply|かけて|かける|掛けて|掛ける','×'],['divided by|divide|over|割って|割る|わって|わる','/'],['plus|add|足して|足す|たして|たす|プラス','+'],['minus|negative|subtract|引いて|引く|ひいて|ひく|マイナス','-'],['squared','^2 '],['cubed','^3 '],['(?:raised )?to the power(?: of)?|raised to|to the(?= *(?:[-\\d]|[qwjkv](?![a-z])))','^'],['factorial|階乗','!'],['(?:the )?cube root(?: of)?','∛'],['(?:the )?square root(?: of)?|ルート','√'],['(?:the )?(?:sine of|sin)|(?<!コ)サイン',' sin '],['(?:the )?(?:cosine of|cos)|コサイン',' cos '],['(?:the )?(?:tangent of|tan)|タンジェント',' tan '],['(?:the )?natural log of',' ln '],['per ?cent|パーセント','%'],['degrees?|度','°'],['pi|円周率|パイ','π'],['かっこ閉じる?|かっことじる|括弧閉じる?',')'],['かっこ|括弧','('],['what is|what.s|whats|how much is|convert|calculate|equals?|is|いくつ|イコール|は|[?=]',' ']];
 const CALLS=SPOKEN.flatMap(([,to])=>(/^ [a-z]+ $/.test(to)?[to.trim()]:[])).join('|');
 const WORDS_OF=SPOKEN.map(([w,to])=>[new RegExp('(?<![a-z](?=[a-z]))(?:'+w+')(?!(?<=[a-z])[a-z])','g'),to]);
 const TENTHS=/([\d〇一二三四五六七八九十])割(?:([\d〇一二三四五六七八九])分)?(?![るっり])/g,ORDER='second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth';
 const ONE='((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
 function lineOfVoice(said){let s=said.toLowerCase().replace(/(?<![\w.,÷/^]|\d )\d[\d.]*\/\d/g,'\uE0F1$&').split('\uE0F1').map((x)=>{const f=fractionAt(x);return f&&'('+f+')'+x.slice(f.length)||x}).join('').replace(/[\u00a0\s]+/g,' ').replace(/(\d) ?x ?(?=\d)/g,'$1×').replace(/²/g,'^2').replace(/³/g,'^3').replace(/(\d ?(?![xyz]\^)[a-zµμ]{1,3})\^(?=-?\d)/g,'$1\uE0F0').trim();
 const each=(r,by)=>{s=s.replace(new RegExp(r,'g'),(_,...a)=>by(...a))};
-s=s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g,'');
+s=s.replace(/(?!(?<=\d分) +の)(?:(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇]))/g,'');
 each('(?<![a-z\\d])an? dozen(?![a-z])',()=>'12');
 s=s.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z(])/g,(all,u)=>(meaningOf(u).is==='unit'?'0.5 '+u:all)).replace(/ times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![a-z])/g,'/$1').replace(/(?<![a-z\d])(an?|each|every) ([a-z]{3,})(?![a-z(])/g,(all,w,u,i,t)=>{if(meaningOf(u).is!=='unit')return all;
 const b=/(?:(?<![a-z])([a-z]+)|\d ?[\p{Sc}%]) $|\p{Sc} ?[\d.,]+(?: thousand| [mb]illion)? $|[\d.\p{No})] $/u.exec(t.slice(0,i));
@@ -37,11 +37,11 @@ each('(?:to the )(\\d+)(?:st|nd|rd|th)(?: power)?',(n)=>'^'+n);
 each('(?:to the )('+ORDER+')(?: power)?(?![a-z])',(o)=>'^'+String(ORDER.split('|').indexOf(o)+2));
 each('(?<![a-z])(and )?(?:a|one) (half|third|quarter)(?![a-z])',(and,w)=>(and?'&':'')+'(1/'+(w==='half'?'2':w==='third'?'3':'4')+')');
 each('(?<![a-z])half(?![a-z])',()=>'(1/2)');
-each('point((?: (?:\\d|'+[...VALUE_OF.keys()].slice(0,10).join('|')+')(?![a-z]))+)',(d)=>'point '+d.replace(/[a-z]+/g,(w)=>String(VALUE_OF.get(w))).replace(/\D/g,'').replace(/\d/g,(c)=>String.fromCharCode(0xE200+Number(c))));
+each('point((?: (?:\\d+|'+[...VALUE_OF.keys()].slice(0,10).join('|')+')(?![a-z]))+)',(d)=>'point '+d.replace(/[a-z]+/g,(w)=>String(VALUE_OF.get(w))).replace(/\D/g,'').replace(/\d/g,(c)=>String.fromCharCode(0xE200+Number(c))));
 s=s.replace(NUMBER,(t)=>valueOf(t.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g).filter((x)=>x!=='and'&&x!=='-'))+(/ $/.test(t)?' ':''));
 each('([\\d.]+) ?&\\((1/\\d)\\)',(n,h)=>'('+n+'+'+h+')');
 each('([\\d.]+) ([a-z]{3,}) ?&\\((1/\\d)\\)',(n,u,h)=>'('+n+'+'+h+') '+u);
-each('(\\d+) point ([\uE200-\uE209]+) ?',(a,b)=>a+'.'+b.replace(/./g,(c)=>String(c.charCodeAt(0)-0xE200))+' ');
+each('(\\d+) point ([\uE200-\uE209]+|\\d+) ?',(a,b)=>a+'.'+b.replace(/[\uE200-\uE209]/g,(c)=>String(c.charCodeAt(0)-0xE200))+' ');
 each('(\\d+)\\.(\\d+) (1(?:000)+)(?!\\d)',(a,b,z)=>{const n=z.length-1;return String(BigInt(a+b.slice(0,n).padEnd(n,'0')))+(b.length>n?'.'+b.slice(n):'')});
 each('(\\d+) ('+ORDER.slice(7)+'|quarter)s?(?![a-z])',(n,o)=>'('+n+'/'+(o==='quarter'?'4':String(ORDER.split('|').indexOf(o)+2))+')');
 each('(?:divided by|over|割って|割る|わって|わる) ?\\(?(\\d+/\\d+)\\)?(?![\\d./)]| of)( ?[a-zµμ]{1,3}(?![a-z]))?',(q,u)=>(u?'/(('+q+')'+u+')':'/('+q+')'));
@@ -50,23 +50,24 @@ for(const[r,to]of WORDS_OF.slice(-1))s=s.replace(r,to);
 s=s.trim();
 const v=/^(add|(?:the )?(?:sum of|difference (?:of|between)|product of)|subtract|multiply|divide) (.*)$/.exec(s);
 if(v){const sign=/add|sum/.test(v[1])?'+':/diff|sub/.test(v[1])?'-':/div/.test(v[1])?'/':'×',l=v[2].split(/ (?:and|to|by|from|into) (?!the )/),by=/ (from|into) /.test(v[2]);return'('+(by?l.reverse():l).map(lineOfVoice).join(')'+sign+'(')+')'}
-const kept=[],KEPT='([\uE100-\uE1FF]|(?:'+ONE.slice(1,-1).replace('[^()]*','(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]','|(?<![a-z])[a-z]')+')(?:\\^(?:[−-]?[\\d.]+|\\([^()]*\\)))?!?)';
+const kept=[],KEPT='((?:√ *| (?:sin|cos|tan) +)*(?:[\uE100-\uE1FF]|(?:'+ONE.slice(1,-1).replace('[^()]*','(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]','|(?<![a-z])[a-z]')+')(?:\\^(?:[−-]?[\\d.]+|\\([^()]*\\)))?!?))';
 const on=(r,by,first=true,then='')=>{for(let was='';was!==s&&kept.length<200;){was=s;s=s.replace(new RegExp((first?KEPT+r:r+KEPT)+then),(_,...a)=>{kept.push(by(...a));return String.fromCharCode(0xE0FF+kept.length)})}};
 s=s.replace(/(?<![a-z])pi(?![a-z])/g,'π').replace(/ ?degrees?(?![a-z])/g,'°').replace(/ ?per ?cent(?![a-z])/g,'%');
 each('((?<![\\w.])(?:[\\d.]+|[a-z]|\\([^()]*\\))\\^(?:[−-]?[\\d.]+|\\([^()]*\\))) factorial(?![\\w.(])',(a)=>'(('+a+')!)');
-for(let n=0;n<5;n++){on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])',(a,w,n)=>'(('+a+')^'+(n||(w==='squared'?'2':'3'))+')');on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'('+p+'×'+a+')',false,'(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');on('(?:the )?(cube|square) root of ',(w,a)=>(w==='cube'?'∛(':'√(')+a+')',false,'(?=\\))')}
+for(let n=0;n<5;n++){on(' ?(?:(squared|cubed)|(?:raised )?to(?: the(?: power(?: of)?)?)? (\\d+|[qwjkv]))(?![\\w.]| ?[%°])',(a,w,n)=>'(('+a+')^'+(n||(w==='squared'?'2':'3'))+')');on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'('+p+'×'+a+')',false,'(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');on('(?:the )?(cube|square) root of ',(w,a)=>(w==='cube'?'∛(':'√(')+a+')',false,'(?=\\))')}
 for(const[r,to]of WORDS_OF)s=s.replace(r,to);
-s=s.replace(/ +/g,' ').replace(/ (?=[の%°!])/g,'');
+s=s.replace(/ +/g,' ').replace(/(?<!分) (?=[の%°!])/g,'');
 each(ONE+'分の([\\d.]+|[a-z])',(a,b)=>'('+b+'/'+a+')');
 s=s.replace(/時間/g,' h ').replace(/(\d ?)分/g,'$1 min ').replace(/秒/g,' s ').replace(/ドル/g,'$').replace(/ユーロ/g,'€').replace(/ +(?=の)/g,'');
 each('(√|∛| ?(?<![a-z])(?:'+CALLS+') ?)'+ONE+'(?=の)',(f,x)=>{kept.push('('+f+'('+x+'))');return String.fromCharCode(0xE0FF+kept.length)});
-on('の(?:'+ONE+'乗|(!|平方根|半分)|'+ONE+'倍|([\\d.]+%) ?(引き?|off|オフ|増し?)?|(\\([^()]*\\)))',(a,p,w,k,pc,off,f)=>(p?'(('+a+')^'+p+')':w?(w==='!'?'(('+a+')!)':w==='半分'?'('+a+'/2)':'√('+a+')'):'('+a+(off?(/増/.test(off)?'+':'-'):'×')+(k||pc||f)+')'));
+on('の(?:'+ONE+' ?乗|(!|平方根|半分)|'+ONE+' ?倍|([\\d.]+%) ?(引き?|off|オフ|増し?)?|(\\([^()]*\\)))',(a,p,w,k,pc,off,f)=>(p?'(('+a+')^'+p+')':w?(w==='!'?'(('+a+')!)':w==='半分'?'('+a+'/2)':'√('+a+')'):'('+a+(off?(/増/.test(off)?'+':'-'):'×')+(k||pc||f)+')'));
 s=s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu,'($1)');
 each('([\\d.]+%) off '+ONE,(p,a)=>'('+a+'-'+p+')');
 for(let n=kept.length;n>0;n--)s=s.split(String.fromCharCode(0xE0FF+n)).join(kept[n-1]);
 for(const[r,to]of WORDS_OF)s=s.replace(r,to);
-return s.replace(/([%)]) of /g,'$1×').replace(/\uE0F0/g,'^')}
-const ofVoice=(said,made)=>stopAt('voice',made,()=>apart(lineOfVoice(said),made.toLowerCase(),false));
+return s.replace(/( (?:sin|cos|tan) +)\(\(*([\d.]+°)\)*(\^\(?\d+\)?|!)\)/g,'($1$2)$3').replace(/([%)]) of /g,'$1×').replace(/\uE0F0/g,'^')}
+function ofVoice(said,made){const refs=[],row=(t)=>t.toLowerCase().replace(/(?<![a-z\d_])(?:ans|#\d+)(?![a-z\d_])/g,(r)=>'qwjkv'[refs.includes(r)?refs.indexOf(r):refs.push(r)-1]||r);
+return stopAt('voice',made,()=>apart(lineOfVoice(row(said)),row(made),false))}
 return Object.freeze({table,JA_UNITS,lineOfVoice,ofVoice})})();
 // ---- core/src/spoken.ts
 core.spoken=(function(){var fractionAt=core.lex.fractionAt;
@@ -74,7 +75,7 @@ var INFIX_NAMES=core.functions.INFIX_NAMES;
 var eitherScale=core.spellings.eitherScale;
 var meaningOf=core.meaning.meaningOf;
 var own=core.symbols.own;
-var isUnit=core.tree.isUnit,manyOf=core.tree.manyOf,parse=core.tree.parse;
+var isUnit=core.tree.isUnit,manyOf=core.tree.manyOf,parse=core.tree.parse,UNREAD=core.tree.UNREAD;
 var JA_UNITS=core.voice.JA_UNITS,table=core.voice.table;
 const words=(m)=>'(?:'+Array.from(m.keys()).join('|')+')';
 const DIGITS='〇一二三四五六七八九',LARGE_AT='万億兆';
@@ -93,7 +94,7 @@ if(!m||/[十百千]\d$/.test(t.replace(/十\d$/,''))||/[万億兆]\d{1,3}$/.test
 const all=m.slice(1).map((x)=>four(x||''));
 return all.includes('')?'':cut0(all.join(''))}
 const JA_WORDS=table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|'+'分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|増し=on|増=on|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|'+'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
-const JA_WORD=new RegExp('^'+words(JA_WORDS)),JA_UNIT=new RegExp('^(?!分の)'+words(JA_UNITS));
+const JA_WORD=new RegExp('^'+words(JA_WORDS)),JA_UNIT=new RegExp('^(?!分の)'+words(JA_UNITS)+'(?!(?<=ミリ|センチ)(?!プラ|マイナ|パー|ルー)[ァ-ヶ秒])');
 const JA_TENTHS=/^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/;
 const ONES='one|two|three|four|five|six|seven|eight|nine',TEENS='ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen',TENS='twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
 const NUMBER_WORD='(?:zero|'+[ONES,TEENS,TENS].join('|')+'|hundred|thousand|million|billion|trillion)(?![a-z])';
@@ -114,7 +115,7 @@ return all.some((x)=>x.length!==3)?'':cut0(all.join(''))}
 const ORDINALS='second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth',ORDINAL=new RegExp('^(?:(\\d+)(?:st|nd|rd|th)|('+ORDINALS+'))(?: +power)?(?![a-z])','i');
 const PARTS=new RegExp('^(?:('+ORDINALS.slice(7)+')s?|quarters?)(?![a-z])','i');
 const EN_WORDS=table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|'+'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|'+'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|'+'the sum of=sum|sum of=sum|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|'+'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
-const VERBS=Object.freeze({add:['+','and to'],sum:['+','and'],take:['−','and'],subtract:['−','from'],multiply:['×','by and'],divide:['÷','by into']});
+const VERBS={add:['+','and to'],sum:['+','and'],take:['−','and'],subtract:['−','from'],multiply:['×','by and'],divide:['÷','by into']};
 const EN_WORD=new RegExp('^'+words(EN_WORDS)+'(?![\\p{L}\\d(])','iu'),POINT_DIGIT=new RegExp('^(zero|'+ONES+')(?![a-z])','i');
 const TREES=/^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
 const ARTICLE=/(?<=(?:^|[-+−×÷*/^(=,]|(?<![a-z])(?:plus|minus|times|by|of|and|is|over|half|add|subtract|multiply|divide|from|calculate|what'?s|equals)\s)\s*)an?\s+(?=(hundred|thousand|million|billion|trillion|dozen)(?![a-z]))/i;
@@ -143,11 +144,11 @@ let s=t.trim().replace(/\s+/g,' '),typed='',gap=false,spoken=false,worded=false,
 const put=(k,v)=>{l.push({k,v});typed=''};
 const next=(r)=>{m=r.exec(s);if(!m)return false;const u=s.slice(m[0].length);s=u.trimStart();gap=u!==s;return true};
 const after=()=>(l.length?l[l.length-1].k:'');
-while(s){if(after()==='num'&&l.length>1&&l.slice(-9).some((x)=>x.v==='point')&&next(SCALE))put('word','E'+(3*['thousand','million','billion','trillion'].indexOf(m[1].toLowerCase())+3));else if(l.length&&l[l.length-1].v==='^'&&next(ORDINAL)){put('num',m[1]||String(at(ORDINALS,m[2].toLowerCase(),2)));spoken=true}else if(next(JA_TENTHS)){put('num',cut0((m[1]==='十'?'10':arabic(m[1]))+(m[2]?arabic(m[2]):'0')));put('word','%');spoken=true}else if(!/^one half/i.test(s)&&next(EN_NUMBER)){const v=enNumber(m[0]);if(!v)return null;put('num',v);worded=worded||!/^\d/.test(m[0]);spoken=spoken||/\d$/.test(m[0])}else if(after()==='unit'&&next(/^(?:\^([-−]?\d+)(?![\d./])|(²)|³)/)){const u=l.pop();put('unit',u.v+'^'+(m[1]?m[1].replace('−','-'):m[2]?'2':'3'))}else if(/^[\d.]+\/\d/.test(s)&&after()!=='num'&&!/^[÷^]$/.test(typed)&&fractionAt(s)){const f=fractionAt(s);put('num',`(${f})`);s=s.slice(f.length).trimStart()}else if(next(JA_NUMBER)){const v=jaNumber(m[0]);if(!v)return null;put('num',v)}else if(after()==='num'&&next(PARTS)){put('word','part');put('num',m[1]?String(at(ORDINALS,m[1].toLowerCase(),2)):'4');spoken=true}else if(next(EN_WORD)){if(m[0].split(/ +/).some(own))return null;const v=EN_WORDS.get(m[0].toLowerCase());put('word',v);said=true;spoken=spoken||!TREES.test(m[0]);if(v==='point')while(next(POINT_DIGIT))put('num',String(at('zero|'+ONES,m[1].toLowerCase(),0)));}else if(after()==='num'&&/^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s)&&!/^x/i.test(s)&&isUnit(/^[A-Za-zµμΩ]+/.exec(s)[0])){next(/^[A-Za-zµμΩ]+/);put('unit',m[0])}else if(next(JA_UNIT)){put('unit',JA_UNITS.get(m[0]));spoken=true}else if(next(JA_WORD)){const v=JA_WORDS.get(m[0]);put('word',v);spoken=true;said=said||!/^[+−×]$/.test(v)}else if(/^x[\da-f]/i.test(s)&&after()==='num'&&l[l.length-1].v==='0')return null;else if(/^x\s*\d/i.test(s)&&after()==='num'&&next(/^x/i))put('word','×');else if(next(/^[xyzπ](?![\p{L}\d_])/iu))put('name',m[0]);else if(next(/^[$¥€£₩₹]/))put('money',m[0]);else if(/^[\^²³]/.test(s)&&after()==='unit')return null;else if(!gap&&/^\/(?!\d+[百千万億兆])\S/.test(s)&&!(slash=true))return null;else if(next(/^[-+−×÷*/^()%°!²³=?]/)){const c=m[0];put('word',{'-':'−','*':'×','/':'÷','=':'equals','?':'equals'}[c]||c);typed=c==='/'?'÷':c}else
+for(;s;l[l.length-1].end=s.length){if(after()==='num'&&l.length>1&&l.slice(-9).some((x)=>x.v==='point')&&next(SCALE))put('word','E'+(3*['thousand','million','billion','trillion'].indexOf(m[1].toLowerCase())+3));else if(l.length&&l[l.length-1].v==='^'&&next(ORDINAL)){put('num',m[1]||String(at(ORDINALS,m[2].toLowerCase(),2)));spoken=true}else if(next(JA_TENTHS)){put('num',cut0((m[1]==='十'?'10':arabic(m[1]))+(m[2]?arabic(m[2]):'0')));put('word','%');spoken=true}else if(!/^one half/i.test(s)&&next(EN_NUMBER)){const v=enNumber(m[0]);if(!v)return null;put('num',v);worded=worded||!/^\d/.test(m[0]);spoken=spoken||/\d$/.test(m[0])}else if(after()==='unit'&&next(/^(?:\^([-−]?\d+)(?![\d./])|(²)|³)/)){const u=l.pop();put('unit',u.v+'^'+(m[1]?m[1].replace('−','-'):m[2]?'2':'3'))}else if(/^[\d.]+\/\d/.test(s)&&after()!=='num'&&!/^[÷^]$/.test(typed)&&fractionAt(s)){const f=fractionAt(s);put('num',`(${f})`);s=s.slice(f.length).trimStart()}else if(next(JA_NUMBER)){const v=jaNumber(m[0]);if(!v)return null;put('num',v)}else if(after()==='num'&&next(PARTS)){put('word','part');put('num',m[1]?String(at(ORDINALS,m[1].toLowerCase(),2)):'4');spoken=true}else if(next(EN_WORD)){if(m[0].split(/ +/).some(own))return null;const v=EN_WORDS.get(m[0].toLowerCase());put('word',v);said=true;spoken=spoken||!TREES.test(m[0]);if(v==='point')while(next(POINT_DIGIT))put('num',String(at('zero|'+ONES,m[1].toLowerCase(),0)));}else if(after()==='num'&&/^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s)&&!/^x/i.test(s)&&isUnit(/^[A-Za-zµμΩ]+/.exec(s)[0])){next(/^[A-Za-zµμΩ]+/);put('unit',m[0])}else if(next(JA_UNIT)){put('unit',JA_UNITS.get(m[0]));spoken=true}else if(next(JA_WORD)){const v=JA_WORDS.get(m[0]);put('word',v);spoken=true;said=said||!/^[+−×]$/.test(v)}else if(/^x[\da-f]/i.test(s)&&after()==='num'&&l[l.length-1].v==='0')return null;else if(/^x\s*\d/i.test(s)&&after()==='num'&&next(/^x/i))put('word','×');else if(after()!=='num'&&next(/^(?:#\d+|ans)(?![A-Za-z\d_.])/))put('name',m[0]);else if(next(/^[xyzπ](?![\p{L}\d_])/iu))put('name',m[0]);else if(next(/^[$¥€£₩₹]/))put('money',m[0]);else if(/^[\^²³]/.test(s)&&after()==='unit')return null;else if(!gap&&/^\/(?!\d+[百千万億兆])\S/.test(s)&&!(slash=true))return null;else if(next(/^[-+−×÷*/^()%°!²³=?]/)){const c=m[0];put('word',{'-':'−','*':'×','/':'÷','=':'equals','?':'equals'}[c]||c);typed=c==='/'?'÷':c}else
 return null;}
 return(sure||spoken||(worded&&said))&&!(slash&&(said||l.some((x,i)=>x.k==='unit'&&i>2&&l[i-2].v==='÷'&&l[i-3].k!=='unit')))?l:null}
 function spokenExpr(typed,names=[]){const t0=typed.length>=300?typed:typed.replace(/(?<!\d)[ \u00a0]+|[ \u00a0]+(?!\d)/g,' ');
-let t=t0;
+let t=t0,held='';
 if(/illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))return'';
 if(names.some((n)=>(/^[a-z]/i.test(n)?t.split(/[^\p{L}\d_]+/u).includes(n):t.includes(n))))return'';
 if(t.length<300&&FIRST_WORD.test(t))t=noArticle(t);
@@ -162,7 +163,7 @@ const is=(...v)=>p<l.length&&l[p].k!=='num'&&v.includes(l[p].v);
 const take=(...v)=>(is(...v)?l[p++].v:'');
 const kind=(k)=>(p<l.length&&l[p].k===k?l[p++].v:'');
 const num=()=>kind('num')||fail();
-const inner=(e)=>(/^\([^()]*\)$/.test(e)?e.slice(1,-1):e),one=(e)=>(/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e)?e:`(${e})`);
+const inner=(e)=>(/^\([^()]*\)$/.test(e)?e.slice(1,-1):e),one=(e)=>(/^(?:[\d.]+|[a-zπ]|ans|#\d+|\([^()]*\))$/i.test(e)?e:`(${e})`);
 function sum(){let out=factor();
 for(let o;(o=take('+','−','×','÷')||infix());){const f=factor();out+=o+(o==='÷'&&(/[×/]|\d |^ /.test(f.replace(/\([^()]*\)/g,''))||/^\([^()]*\) \p{L}/u.test(f))?`(${f})`:f)}
 return out}
@@ -173,24 +174,35 @@ let more='';
 const a=sum(),w=take(...VERBS[v][1].split(' '))||fail(),b=verb(),one=(e)=>(/^[\d.]+$/.test(e)?e:`(${e})`);
 for(;w==='and'&&/^[+×]$/.test(VERBS[v][0])&&take(w);)more+=VERBS[v][0]+one(sum());
 return w==='from'||w==='into'?one(b)+VERBS[v][0]+one(a):one(a)+VERBS[v][0]+one(b)+more}
-let held=false;
-function bare(){const was=held;held=true;const e=factor();held=was;return e}
 function factor(){if(take('−'))return'−'+factor();
-if(p<l.length&&/.\($/.test(l[p].v))return after(l[p++].v+inner(bare())+')');
+if(p<l.length&&/.\($/.test(l[p].v))return lead();
 if(take('½of'))return'(1/2)×'+factor();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
 if(part)return after(part);
-if(take('(')){const was=held;held=false;const e=sum();held=was;if(!take(')')&&p<l.length)fail();return after(`(${e})`)}
+if(take('(')){const h=held;held='';const e=sum();held=h;if(!take(')')&&p<l.length)fail();return after(`(${e})`)}
 const letter=kind('name')||take('π');
 if(letter)return after(letter);
 const money=kind('money');
 let e=money+num();
-if(take('point')){e+='.'+num();while(p<l.length&&l[p].k==='num')e+=num();const z=take('E3','E6','E9','E12');if(z)e=onPlaces(e,Number(z.slice(1)));}else if(take('part'))e=`(${e}/${num()})`;else if(take('+½'))e=`(${e}+1/2)`;else if(take('over'))e=`(${num()}/${e})`;else{for(let u;(u=kind('unit'));e+=p+1<l.length&&l[p].k==='num'&&l[p+1].k==='unit'?' '+num():'')e+=' '+u;e+=kind('money')}
+if(take('point')){e+='.'+num();while(p<l.length&&l[p].k==='num')e+=num();const z=take('E3','E6','E9','E12');if(z)e=onPlaces(e,Number(z.slice(1)));}else if(take('part'))e=`(${e}/${num()})`;else if(take('+½'))e=`(${e}+1/2)`;else if(take('over'))e=`(${num()}/${e})`;else{for(let u;(u=kind('unit'));/[ァ-ヶ時分秒]/.test(t)&&p<l.length&&l[p].k==='unit'?fail():e+=p+1<l.length&&l[p].k==='num'&&l[p+1].k==='unit'?' '+num():'')e+=' '+u;e+=kind('money')}
 e=after(e);
-return/^[\d.]+$/.test(e)&&(is('π','(')||(p<l.length&&l[p].k==='name'))?(l.some((x)=>x.v==='no')?fail():e+factor()):e}
-function after(e){if(take('²'))return after(one(e)+'^2');
+return/^[\d.]+$/.test(e)&&(is('π','(')||(p<l.length&&l[p].k==='name'))?e+side():e}
+function side(){const q=p,e=factor();return l.slice(q,p).some((x)=>x.v==='no')?fail():e}
+function lead(){const from=p,f=l[p++].v,h=held;
+held=/^[√∛]/.test(f)?'root':'fn';
+const e=inner(factor()),root=held==='root',no=is('no')&&p+1<l.length&&(l[p+1].v==='!'||(p+2<l.length&&l[p+2].v==='power'))?1:0,own1=no&&l[p-1].v===')',v=f+e+')',x=l[p+no];
+held=h;
+if(!x||h||!(x.v==='!'||(!root&&(no?x.k==='num':/^[²³^]$/.test(x.v)))))return after(v);
+if(own1||/°$/.test(e))return after(v);
+p+=no+1;
+let by={'²':'^2','³':'^3','!':'!'}[x.v];
+if(no&&!by){by='^'+x.v;p++}else if(!by){const sign=take('−');by=sign?`^(−${num()})`:'^'+num()}
+throw[src(from,p),v+by,f+one(e)+by+')',''].join(UNREAD+UNREAD)}
+function src(a,b){const s=t.trim().replace(/\s+/g,' ');return s.slice(a?s.length-l[a-1].end:0,s.length-l[b-1].end).trim()}
+function after(e){if(held&&(is('!')||(held==='fn'&&is('²','³','^')))&&/^\p{L}/u.test(src(p,p+1)))return e;
+if(take('²'))return after(one(e)+'^2');
 if(take('³'))return after(one(e)+'^3');
-if(take('^')){const sign=take('−');return after(`${one(e)}^(${sign}${num()})`)}
+if(take('^')){const sign=take('−');return after(`${one(e)}^(${sign}${p<l.length&&/^[#a]/.test(l[p].v)?kind('name'):num()})`)}
 if(take('!')){if(is('!'))fail();return after(one(e)+'!')}
 if(take('°'))return after(e+'°');
 if(take('%')){if((/分の/.test(t)? / |\)$/:/ /).test(e))fail();if(take('enoff'))return`(${factor()}−${e}%)`;return take('of')?`${e}%×${factor()}`:after(e+'%')}
@@ -206,5 +218,5 @@ if(take('over'))return`${e}×(${num()}/${n})`;
 if(!take('%'))fail();
 if(/%$/.test(e)&&is('off'))fail();
 return after(take('off')?`(${e}−${n}%)`:take('on')?`(${e}+${n}%)`:`${e}×${n}%`)}
-try{take('what');const e=verb();while(take('equals'));return p===l.length?e:left}catch(x){if(x===NO)return left;throw x}}
+try{take('what');const e=verb();while(take('equals'));return p===l.length?e:left}catch(x){if(x===NO)return left;if(typeof x==='string')return x;throw x}}
 return Object.freeze({jaNumber,NUMBER_WORD,enNumber,spokenExpr})})()})();

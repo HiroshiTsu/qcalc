@@ -48,7 +48,7 @@ window.QCALC_LATER = (function later(_$) {
     const line = raw.trim();
     if (!line) return [];
     const parts = topParts(line);
-    const N = (t) => normalizeExpr.typed(t);
+    const N = normalizeExpr.ofX;
     if (parts.length === 2) {
       const mx = /^x\s*=\s*([\s\S]+)$/.exec(parts[0]), my = /^y\s*=\s*([\s\S]+)$/.exec(parts[1]);
       if (mx && my) return [{ kind: 'param', text: line, x: N(mx[1]), y: N(my[1]) }];
@@ -273,7 +273,7 @@ window.QCALC_LATER = (function later(_$) {
   // the letters of formulas (in their order), for sliders
   // the letters of the keys for a box of formulas (data-fk): those of the graph, then those of its sliders (a, r … of a card), to type them too
   const fkLetters = (letters, text, three) => {
-    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr.typed(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
+    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr.ofX(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
     return own.concat(sliderLetters(l, three).filter((x) => x !== 'θ' && !own.includes(x))).join(' ');
   };
   function sliderLetters(texts, three) {
@@ -5942,7 +5942,7 @@ window.QCALC_LATER = (function later(_$) {
       const seg = t.split(/(≤|≥|<|>)/).map((s) => s.trim());
       if (seg.length < 3 || seg.length % 2 === 0) return null;
       for (let i = 0; i + 2 < seg.length; i += 2) {
-        const L = normalizeExpr(seg[i]), op = seg[i + 1], R = normalizeExpr(seg[i + 2]);
+        const L = normalizeExpr.ofX(seg[i]), op = seg[i + 1], R = normalizeExpr.ofX(seg[i + 2]);
         if (!L || !R) return null;
         out.push({ L, op, R, d: op === '≤' || op === '<' ? `(${R}) − (${L})` : `(${L}) − (${R})` });
       }
@@ -6331,7 +6331,7 @@ window.QCALC_LATER = (function later(_$) {
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map((t) => normalizeExpr.typed(t)).filter(Boolean);
+    const list = all.map(normalizeExpr.ofX).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;

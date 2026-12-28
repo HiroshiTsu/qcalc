@@ -207,6 +207,7 @@
       saveSettings();
       if (LANG_AUTO && now === LANG) return;
       window.qalcPause(); // the history and the expression being typed
+      QC.give.notes();
       location.reload();
       return;
     }
@@ -218,6 +219,7 @@
     saveSettings();
     if (lang === LANG && !LANG_AUTO) return; // (from "Same as device" to the same language: loaded again, now kept)
     window.qalcPause(); // the history and the expression being typed
+    QC.give.notes();
     location.reload();
   }
   // The app's language changed outside the page (in the system settings, for the device or for
@@ -242,6 +244,7 @@
   window.qalcLanguage = function (lang) {
     if (LANGS.indexOf(lang) < 0 || lang === LANG) return;
     window.qalcPause();
+    QC.give.notes();
     location.reload();
   };
   // ((2.3.2, item 46) the graphs, the 3D view, the shapes, the statistics and the tools, more than half of the page, are read after the first screen is there (app-2.js). In the app

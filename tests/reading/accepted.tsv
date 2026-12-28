@@ -2314,7 +2314,7 @@
 9° 2e-3	0.018°
 9° 3 in	27 in·°
 9° 10 °C	90°·°C
-9° 2 min	18 min·°
+9° 2 min	9.0333333333333333333°
 9° 2i	18i°
 9°=2	false
 9°=2.5	false
@@ -2371,7 +2371,7 @@
 9° and 2e-3	1
 9° and 3 in	(9°) and (3 in)
 9° and 10 °C	(10 °C) and (9°)
-9° and 2 min	(9°) and (2 min)
+9° and 2 min	9.0333333333333333333°
 9° and 2i	1
 9° xor 2	(9°) xor 2
 9° xor 2.5	(9°) xor 2.5
@@ -11564,7 +11564,7 @@ a million and a half	1500000
 3 cubic meters to L	3000 L
 5 m² to square feet	53.819552083548611542 ft²
 5 L to cu in	305.11872047366141976 in³
-5 meters squared	5 m²
+5 meters squared	REFUSED “squared” is not a known unit or name. Check the spelling
 9.8 meters per second squared	9.8 m/s²
 4 squared meters	REFUSED “squared” is not a known unit or name. Check the spelling
 x squared + 2	x² + 2

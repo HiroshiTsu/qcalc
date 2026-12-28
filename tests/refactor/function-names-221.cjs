@@ -14,7 +14,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const NAMES = Array.from(W.QalcCore.functions.BARE_NAMES), isPowered = W.QalcCore.functions.isPowered;
 const { alike, read, sent: engine } = require('../lib/alike.cjs')(W), back = (t) => read(W.QMath.toTeX(t, { unk: true }).tex).replace(/^\(?log\((.*), 10\)/, 'log10($1)').replace(/^\(?log\((.*), 2\)/, 'log2($1)');
 const sent = (n) => n.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1'); // (the engine's name)

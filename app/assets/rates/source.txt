@@ -1,2 +1,2 @@
-@fawazahmed0/currency-api 2026.12.27 (npm, CC0 1.0)
-sha512-V2x1C5gA1h7LpQpbtqzpWTrFvRG+mHcFbsX58qaTVqSpacrrz3JKIvisBOvqHWsMGTiwBHzPzOCz/85hrEWmzw==
+@fawazahmed0/currency-api 2026.12.28 (npm, CC0 1.0)
+sha512-WEW+yZnobSRPaof5gawlEGU9amyZxhVeFzkkcKRnTbcpR8+e6dL7jnu3ejqRj4bs1CsPDB3aft7wtouGjJid1w==

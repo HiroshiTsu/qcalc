@@ -66,7 +66,7 @@ const textbook = {
   oneWay: true, // (the LaTeX has its bars as \left| \right|)
   async run(w, tree, tex, x) {
     let e;
-    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'mathview.js'], { window: {} }).window));
+    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'qalc-tex.js', 'mathview.js'], { window: {} }).window));
     try { e = L(tex); } catch (err) { return { refused: 'LaTeX: ' + (err && err.message) }; }
     const r = await calc.run(w, tree, w.page(tree).toDisplay(e), x);
     return r.sent ? Object.assign(r, { sent: e + '  →  ' + r.sent }) : r;

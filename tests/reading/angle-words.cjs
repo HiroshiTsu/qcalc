@@ -28,8 +28,10 @@ for (const [lang, [loc, nf, words]] of Object.entries(LANGS)) {
 }
 // what stays: a function of another kind, a length
 const STAY = { 'sin 30 km': 'sin(30)*km', 'asin 0.5 deg': 'asin(0.5)*deg', 'sin 2 x': 'sin(2)*x', 'ln 5 rad': 'ln(5)*rad' };
+// (30度15分 was 30° × 15 min; the minutes of an angle, 2.3.2)
+for (const [lang, t, want] of [['en', 'sin 30 deg 15 arcmin', 'sin((30*deg)+(15*arcmin))'], ['en', '30 degrees 15 minutes', '(30*deg)+(15*arcmin)'], ['en', 'sin 30 degrees 15 minutes 20 seconds', 'sin((30*deg)+(15*arcmin)+(20*arcsec))'], ['ja', 'sin 30度15分', 'sin((30*deg)+(15*arcmin))'], ['ja', '30度15分20秒', '(30*deg)+(15*arcmin)+(20*arcsec)'], ['ko', '30도 15분', '(30*deg)+(15*arcmin)'], ['zh-TW', '30度15分', '(30*deg)+(15*arcmin)'], ['es', '30 grados 15 minutos', '(30*deg)+(15*arcmin)'], ['de', '30 Grad 15 Minuten', '(30*deg)+(15*arcmin)'], ['fr', '30 degrés 15 minutes', '(30*deg)+(15*arcmin)'], ['it', '30 gradi 15 minuti', '(30*deg)+(15*arcmin)'], ['pt-BR', '30 graus 15 minutos', '(30*deg)+(15*arcmin)'], ['id', '30 derajat 15 menit', '(30*deg)+(15*arcmin)']]) { compared++; const got = at[lang](t); if (got !== want && got !== '(' + want + ')') bad(lang + '  ' + t, got, want); }
 for (const [t, want] of Object.entries(STAY)) { compared++; if (at.en(t) !== want) bad(t, at.en(t), want); }
-for (const t of ['sin(30) deg', 'sin 1/2 deg', 'sin 30 deg²', '(2 sin 30) deg', 'sin 30 deg 15 arcmin']) { compared++; if (!/^refused/.test(at.en(t))) bad(t, at.en(t), 'refused'); }
+for (const t of ['sin(30) deg', 'sin 1/2 deg', 'sin 30 deg²', '(2 sin 30) deg', 'sin 30 deg 15']) { compared++; if (!/^refused/.test(at.en(t))) bad(t, at.en(t), 'refused'); }
 (async () => {
   const { engineOf, Engine, OPTS } = require('./engine.cjs'), E0 = engineOf(ROOT);
   if (!E0.there) { console.log('no engine here: the values were not worked out'); if (process.env.CI) process.exit(2); }

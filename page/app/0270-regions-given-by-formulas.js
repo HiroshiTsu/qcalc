@@ -54,7 +54,7 @@
       const seg = t.split(/(≤|≥|<|>)/).map((s) => s.trim());
       if (seg.length < 3 || seg.length % 2 === 0) return null;
       for (let i = 0; i + 2 < seg.length; i += 2) {
-        const L = normalizeExpr(seg[i]), op = seg[i + 1], R = normalizeExpr(seg[i + 2]);
+        const L = normalizeExpr.ofX(seg[i]), op = seg[i + 1], R = normalizeExpr.ofX(seg[i + 2]);
         if (!L || !R) return null;
         out.push({ L, op, R, d: op === '≤' || op === '<' ? `(${R}) − (${L})` : `(${L}) − (${R})` });
       }
@@ -443,7 +443,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map((t) => normalizeExpr.typed(t)).filter(Boolean);
+    const list = all.map(normalizeExpr.ofX).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;
