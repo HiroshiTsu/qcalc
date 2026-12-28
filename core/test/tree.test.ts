@@ -239,7 +239,7 @@ test('TR27 a minus before °C and °F goes with its number, with its spread too 
 });
 test('TR28 degrees celsius, deg F and ° C are the units °C and °F, not an angle times them (NG-165)', () => {
   all({ '5 degrees celsius': '5*°C', '−5 degrees Celsius + 1 K': '((-5)*°C)+(1*K)', '98.6 degrees fahrenheit to degrees celsius': '(98.6*°F) to °C', '98.6 deg F to deg C': '(98.6*°F) to °C', '25 ° C to ° F': '(25*°C) to °F', '5degC': '5*°C', '5 °celsius': '5*°C', '5 ° C, 3 ° F': '[5*°C, 3*°F]',
-    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30)*deg', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': 'word: CO2', '1 rad to degrees': '(1*rad) to degrees' });
+    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30*deg)', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': 'word: CO2', '1 rad to degrees': '(1*rad) to degrees' });
 });
 test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
   for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
@@ -526,6 +526,7 @@ test('TR68 what an expression measures: every part must be known, and the terms 
   assert.deepEqual(['5 ft + 3 in', '100 km/h', '5', '2 m^2', '3 m^-1', '1 h 30 min', '1:30', '(5 kg m)/s²', '4 m³ / 2 m'].map(of), ['L', 'L T-1', '', 'L2', 'L-1', 'T', 'T', 'L M T-2', 'L2']);
   assert.deepEqual(['5 ft + 3 kg', 'x + 3 ft', '3 ft + x', 'x^2', '2 x^2 m', '5 m^x', '5 furlong', '100 km/1:30', 'sin(3 m)'].map(of), Array(9).fill(null));
   assert.deepEqual(['5 s2', '5 kg3', '5 x2'].map(of), [null, null, null]); // (a power is written so of a length only: cm2, ft3)
+  assert.deepEqual(['5 cm2', '2 ft3', '3 mm2', '4 m3'].map(of), ['L2', 'L3', 'L2', 'L3']);
   all({ '5 ft + 3 kg in cm': '(5*ft)+(3*kg*in*cm)' });
   // (plural names, ′ and ″, the names that the reading itself gives: a pint is liq_pt, and pt the point)
   all({ '5 meters in cm': '(5*meters) to cm', '3 pounds in kg': '(3*pounds) to kg', '5′ in cm': '(5*ft) to cm', '6″ in cm': '(6*in) to cm', '2 pints in L': '(2*liq_pt) to L', '2 qt in L': '(2*liq_qt) to L', '12 pt in mm': '(12*pt) to mm', '2 cups in mL': '(2*cups) to mL' });
@@ -613,9 +614,9 @@ test('WR04 the words of the signs before a bracket, a fraction and a root; ×(a,
   for (const t of ['60 km/h by 2 h', '5 divided', '5 minus', 'over 8', '(x) of 3', '½ sec', '2½ sec + 1 s', '(3 + 2) sec']) assert.equal(parse(t).k, 'refused', t);
 });
 test('WR05 square meters, cubic feet, meters squared: the power is of the unit', () => {
-  all({ '4 square meters': '4*(meters^2)', '20m÷1.2 square meters': '(20*m)/(1.2*(meters^2))', '100 sq ft': '100*(ft^2)', '3 cubic meters to L': '(3*(meters^3)) to L', '5 m² to square feet': '(5*(m^2)) to feet^2', '5 L to cu in': '(5*L) to in^3', '5 kg per square meter': '(5*kg)/(meter^2)', '5 m squared': '5*(m^2)', '9.8 meters per second squared': '(9.8*meters)/(second^2)', '(3+2) squared': '(3+2)^2', 'x squared plus 2': '(x^2)+2',
+  all({ '4 square meters': '4*(meters^2)', '20m÷1.2 square meters': '(20*m)/(1.2*(meters^2))', '100 sq ft': '100*(ft^2)', '3 cubic meters to L': '(3*(meters^3)) to L', '5 m² to square feet': '(5*(m^2)) to feet^2', '5 L to cu in': '(5*L) to in^3', '5 kg per square meter': '(5*kg)/(meter^2)', '9.8 meters per second squared': '(9.8*meters)/(second^2)', '(3+2) squared': '(3+2)^2', 'x squared plus 2': '(x^2)+2',
     'square 5': 'square(5)', 'square(3) m': 'square(3)*m', '2 square x': '2*square(x)' });
-  for (const t of ['4 squared meters', '2½ minus 3/4 squared', 'x + 3 million squared', 'sin 30 squared', '5 squared 3', 'cubic x']) assert.equal(parse(t).k, 'refused', t);
+  for (const t of ['4 squared meters', '5 m squared', '2sin(30) squared', '3 ft 2 in squared', '2½ minus 3/4 squared', 'x + 3 million squared', 'sin 30 squared', '5 squared 3', 'cubic x']) assert.equal(parse(t).k, 'refused', t);
 });
 test('WR06 5 W/m·K is by the m alone, as it was, and it is said', () => {
   const per = (t: string): string | undefined => { const said: Said = { read: [], variable: [], large: false, infinite: false }; forEngine(parse(t) as Tree, said); return said.per; };
@@ -638,4 +639,13 @@ test('LO-1 a function at the end with nothing after it, and how it is written (9
   for (const [t, name, way] of [['9 square root', 'square root', 'square root(9)'], ['100 log', 'log', 'log(100)'], ['30 sin(', 'sin', 'sin(30)'], ['9√(', '√', '√(9)'], ['(2+3) sqrt', 'sqrt', 'sqrt(2+3)'], ['sqrt(9) factorial', 'factorial', 'factorial(sqrt(9))'],
     ['2+3 sin', 'sin', ''], ['5 root', 'root', ''], ['2+√(', '√', ''], ['5 km sqrt', 'sqrt', '']]) { const l = leftName(t); assert.ok(l, t); assert.deepEqual([l.name, l.way], [name, way], t); }
   for (const t of ['5 +', '2 × (', '5 mod', '5 nCr', 'sin', 'sin(', 'sin 5', '5 pi', '100 to', '9', '']) assert.equal(leftName(t), null, t);
+});
+
+test('SD1 the unit of an angle after a function without brackets is of the angle: sin 30 degrees was sin(30) × 1°, 0.5°', () => {
+  all({
+    'sin30 degrees': 'sin(30*degrees)', 'cos² 60 deg + 1': '(cos(60*deg)^2)+1', '2 sin 30 deg cos 60 deg': '2*sin(30*deg)*cos(60*deg)', 'tan x rad': 'tan(x*rad)', 'sin 30 deg × 2': 'sin(30*deg)*2', 'sin 30°': 'sin(30*deg)',
+    'sin 30 km': 'sin(30)*km', 'asin 0.5 deg': 'asin(0.5)*deg', 'sin⁻¹ 0.5 deg': 'arcsin(0.5)*deg', 'sin 2 x': 'sin(2)*x', '0.4 sin(2x) rad': '0.4*sin(2*x)*rad',
+    // (what cannot be meant is not worked out)
+    'sin(30) deg': 'unread: deg', 'sin 1/2 deg': 'unread: deg', 'sin 30 deg²': 'unread: deg', '(2 sin 30) deg + 1': 'unread: deg', 'sin 30 deg 15': 'unread: 15'
+  });
 });

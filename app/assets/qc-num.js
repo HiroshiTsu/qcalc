@@ -289,6 +289,8 @@
   // first answer), and one line of them in the console, which the app writes to its log (adb logcat -s QCalc); ui is told to the system as "fully drawn" (pageReady). times(): the steps of this start for About, in ms from the start of the app (of its process when that was started for it, else of its
   // window): { app, web, page, ui, engine }. building: while the first screen is put together nothing is measured, each measure had the browser lay the page out once more (7 times)
   const steps = {};
+  // (what one part of the page gives to the others by one name, each set beside the function it is: parts.mjs counts the names a part takes from another)
+  QC.give = { failed: false, tools: () => { }, lifted: () => { }, kept: () => { } };
   QC.start = {
     building: false,
     engine: null, // (what the engine answers to "init", asked as soon as it can be: 0150, taken up by startEngine)

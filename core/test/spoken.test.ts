@@ -122,8 +122,26 @@ test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day
   assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
 });
 test('SK25 (WR, 2.3.2) a power is of the unit it stands on, and 1/4 m is a quarter of a metre: 6 m² divided by 2 m was (6 m)² ÷ 2 m', () => {
-  all({ '6 m² divided by 2 m': '6 m^2÷(2 m)', 'what is 5 m squared times 2 m': '5 m^2×2 m', '8 to the power of 1/3 plus 1': '8^((1/3))+1', '16 to the power of -1/4': '16^(−(1/4))', '10 divided by 1/2': '10÷(1/2)', '10割る1/2足す3': '10÷(1/2)+3', '100 divided by 1/4 m': '100÷((1/4) m)', '1/4 m divided by 30': '(1/4) m÷30' });
+  all({ '6 m² divided by 2 m': '6 m^2÷(2 m)', 'what is 5 m squared times 2 m': '(5 m)^2×2 m', '8 to the power of 1/3 plus 1': '8^((1/3))+1', '16 to the power of -1/4': '16^(−(1/4))', '10 divided by 1/2': '10÷(1/2)', '10割る1/2足す3': '10÷(1/2)+3', '100 divided by 1/4 m': '100÷((1/4) m)', '1/4 m divided by 30': '(1/4) m÷30' });
   assert.notEqual(typeof ofVoice('8 to the power of 1/3', '8^(1)÷3'), 'string'); assert.notEqual(typeof ofVoice('6 m² divided by 2 m', '(6 m)^2÷(2 m)'), 'string');
   for (const s of ['a  mol', 'a\u00a0mol']) assert.equal(spokenExpr(s), spokenExpr('a mol'), s);
   assert.equal(spokenExpr('convert m  to\u00a0ft'), spokenExpr('convert m to ft')); assert.notEqual(spokenExpr('a mol'), '');
+});
+
+// (DW-3) a fraction typed without spaces is one value for the words beside it; not in 1/2/3, 3/4², 1 3/4, nor 10/2万, by the 20000. 0x1F is a number of base 16, not 0 × 1 F
+test('SK-R5 half of 3/4, 3/4の半分, 100割る3/4, 2 to the power of 1/2, 0x1F足す1', () => {
+  for (const [t, e] of Object.entries({ '3/4の半分': '(3/4)/2', 'half of 3/4': '(1/2)×(3/4)', '3/4 squared': '(3/4)^2', '100割る3/4': '100÷(3/4)', '10 divided by 3/4': '10÷(3/4)', '2 to the power of 1/2': '2^((1/2))', '5−3/4の半分': '5−(3/4)/2', '5×3/4の2倍': '5×(3/4)×2',
+    '1/2足す1/3': '(1/2)+(1/3)', '10/2万': '', '10/2万足す1': '10÷20000+1', '1/2/3足す1': '1÷2÷3+1', '2^1/2足す1': '2^(1)÷2+1', '3/4²足す1': '3÷4^2+1', '6時間/2': '6 h÷2', '10メートル/2秒': '10 m÷(2 s)', '(6時間+2時間)/2': '(6 h+2 h)÷2', '3x4の半分': '3×4/2', '10x5の半分': '10×5/2', '10^-3の平方根': '√(10^(−3))' })) {
+    assert.equal(spokenExpr(t), e, t); if (e) assert.equal(ofVoice(t, e), e, t);
+  }
+  for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分', '1/2/4の階乗', '6時間/2の2乗', '2^3/4メートル', '(1+3)/4時間']) assert.equal(spokenExpr(t), '', t);
+  assert.equal(typeof ofVoice('half of 3/4', '(1/2)×3÷4×2'), 'object');
+});
+
+// (DW-9) factorial after a power is of the power: the gate read 3^(2!) there and refused (3^2)!, and the engine answered 9
+test('3^2 factorial, x^2 factorial, 2 + 3^2 factorial: of the power', () => {
+  for (const [t, e] of Object.entries({ '3^2 factorial': '(3^(2))!', '3² factorial': '(3^2)!', 'x^2 factorial': '(x^(2))!', '2 + 3^2 factorial': '2+(3^(2))!', '2^-3 factorial': '(2^(−3))!', '3^2 factorial times 2': '(3^(2))!×2', '3 squared factorial': '(3^2)!' })) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t);
+  }
+  for (const [t, e] of [['3^2 factorial', '3^(2!)'], ['3^2 factorial', '3^2'], ['2 + 3^2 factorial', '(2+3^2)!']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });

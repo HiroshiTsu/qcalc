@@ -688,6 +688,7 @@
 ".round atan 8− 2": {"calc":"1 - 2"},
 ".sgn 1.3 + 0.9": {"calc":"1.9"},
 ".sgn|x| + 1": {"calc":"2"},
+".sin 30 degrees": {"calc":"0.5"},
 ".sin^ 2 (3)": {"calc":"sin(3)**2"},
 ".sin^ 2 |x|": {"calc":"sin(abs(x))**2"},
 ".sin^( − 1 ) x": {"calc":"M.asin(M.mpc(x))"},

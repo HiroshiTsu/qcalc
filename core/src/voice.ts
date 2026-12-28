@@ -7,7 +7,7 @@ import { meaningOf } from './meaning.ts';
 
 /** The words of a list: "word=what it is|…". */
 export const table = (s: string): ReadonlyMap<string, string> => Object.freeze(new Map(s.split('|').map((p) => p.split('=') as [string, string])));
-/** The units as they are said in Japanese (spoken.ts reads them; this file is in the core, spoken.ts in qalc-words.js). */
+/** The units as they are said in Japanese (spoken.ts reads them). */
 export const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 
 // ---- what a voice said (spoken.ts) as one line: the numbers are added up word by word here, not read by its patterns
@@ -84,8 +84,9 @@ export function lineOfVoice(said: string): string {
     for (let was = ''; was !== s && kept.length < 200;) { was = s; s = s.replace(new RegExp((first ? KEPT + r : r + KEPT) + then), (_, ...a: string[]) => { kept.push(by(...a)); return String.fromCharCode(0xE0FF + kept.length); }); }
   };
   s = s.replace(/(?<![a-z])pi(?![a-z])/g, 'π').replace(/ ?degrees?(?![a-z])/g, '°').replace(/ ?per ?cent(?![a-z])/g, '%');
+  each('((?<![\\w.])(?:[\\d.]+|[a-z]|\\([^()]*\\))\\^(?:[−-]?[\\d.]+|\\([^()]*\\))) factorial(?![\\w.(])', (a) => '((' + a + ')!)'); // (3^2 factorial is of the 3^2, not 3^(2!): DW-9)
   for (let n = 0; n < 5; n++) { // ((half of 7) cubed: the powers, then of, and again for what was in brackets)
-  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => { const m = w && /^[\d.]+ ?(?![xyz]$)[a-zµμ]{1,3}$/.test(a); return (m ? '(' + a + '\uE0F0' : '((' + a + ')^') + (n || (w === 'squared' ? '2' : '3')) + ')'; }); // (5 km squared is 5 km², WR-9)
+  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')'); // (5 km squared is of the 5 km, as in 2.3.0 and 2.3.1)
   // (the last of first, 20% of half of 200 is of the 100, and not before the power of what it is of: half of (half of 5) cubed)
   on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )', (p, a) => '(' + p + '×' + a + ')', false, '(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');
   on('(?:the )?(cube|square) root of ', (w, a) => (w === 'cube' ? '∛(' : '√(') + a + ')', false, '(?=\\))');

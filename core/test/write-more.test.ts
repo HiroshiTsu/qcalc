@@ -65,7 +65,7 @@ test('WM2 the text, and what is said: a factorial of more than 8 digits, a sum o
     ["5‱", "5/(10^4)", ""],
     ["5'", "5*ft", ""],
     ["5″", "5*in", ""],
-    ["sin 30 rad", "sin(30)*rad", ""],
+    ["sin 30 rad", "sin(30*rad)", ""],
     ["sin(rad)", "sin(rad)", ""],
     ["rad", "rad", ""],
     ["2 kasin(x)", "2*1000*asin(x)", ""],

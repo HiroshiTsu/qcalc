@@ -1011,7 +1011,7 @@
       // nothing calculated yet: say what to do and offer a few examples to try
       const chips = el('div', { class: 'ex-chips' });
       for (const x of STARTERS().filter((x) => !x.more)) chips.append(tapButton(Object.assign({ class: 'ex-chip' + (x.expr ? '' : ' ex-open'), text: x.expr ? toDisplay(x.expr) : x.label }, x.say ? { 'aria-label': x.say + ' (' + toDisplay(x.expr) + ')', title: x.say } : {}), () => runStarter(x)));
-      histEl.append(KM.isNew() ? el('div', { class: 'empty first' }, ...KM.first(chips)) : el('div', { class: 'empty' },
+      histEl.append(KM.isNew() ? el('div', { class: 'empty first' }, ...KM.first(chips, firstModes())) : el('div', { class: 'empty' },
         el('div', { class: 'empty-t', html: tr('t.type-an-expression-and-press.da50c6', 'Type an expression and press <b>=</b>: the results stay here', '式を入力して <b>=</b> を押すと、ここに結果が残ります') }),
         el('div', { class: 'empty-sub', text: tr('t.tap-a-result-to-insert-it.b1fec6', 'Tap a result to insert it into the expression, or touch and hold it to copy it.', '結果をタップすると式に挿入、長押しするとコピーできます。') }),
         el('div', { class: 'empty-try', text: tr('t.tap-an-example-to-try-it.fb6471', 'Tap an example to try it', '例をタップして試す') }), chips,
@@ -1260,6 +1260,7 @@
   // (up: when a finger last left the page, anywhere: the click after it is of that touch, whichever line has moved under it meanwhile)
   bindLongPress.up = -1e9;
   for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { bindLongPress.up = performance.now(); }, true);
+  QC.give.lifted = () => { bindLongPress.up = 0; }; KM.last = () => history[history.length - 1];
   function bindLongPress(node, onLong, onTap) {
     let timer = null, sx = 0, sy = 0, long = false;
     node.addEventListener('pointerdown', (e) => {
@@ -1481,9 +1482,8 @@
       historyChanged();
     }
   }
-  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers,
-  // equations, comparisons, matrices or results that cannot be inserted. "+ C" of an indefinite
-  // integral is left out.
+  // The result of a history line as an expression in x (x³ − 3x, 3x² + C), or null: not for numbers, equations, comparisons, matrices or
+  // results that cannot be inserted. "+ C" of an indefinite integral is left out.
   function functionOfX(h) {
     if (h.cmp || h.cut) return null;
     let t = insertText(h);
@@ -1495,10 +1495,6 @@
   // "(x + 1)" but not "(x + 1)(x − 1)": the first parenthesis is closed by the last character
   function outerParens(t) {
     if (t[0] !== '(' || t[t.length - 1] !== ')') return false;
-    let d = 0;
-    for (let i = 0; i < t.length; i++) {
-      if (t[i] === '(') d++;
-      else if (t[i] === ')' && --d === 0) return i === t.length - 1;
-    }
+    for (let i = 0, d = 0; i < t.length; i++) if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1;
     return false;
   }

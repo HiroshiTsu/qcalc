@@ -660,6 +660,8 @@ jobs:
           bad=0; r() { if [ "$1" = node ]; then shift; fi; node tests/ci/counted.mjs "$@" || { bad=1; echo "::error::failed: $*"; }; }
           # (IN-1) 100 usd in eur, 20 °C in F, 5 V in mV: "in" is "to" for every unit of the same kind
           r node tests/reading/in-ways.cjs
+          # (SD-1) sin 30 degrees, sin30度, sen 30 grados: the unit is of the angle, in the ten languages
+          r node tests/reading/angle-words.cjs
           r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
           for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
@@ -693,10 +695,14 @@ jobs:
           r node tests/reading/money-ways.cjs
           # (VO-9, VO-10: half a million, 2 million and a half, the sum of 20 and 74, 20と74の和 in the ten languages, from numbers drawn at random)
           r node tests/reading/number-ways.cjs
+          # (DW-9: 3^2 factorial was 9: words that were read and then refused by the gate went to the engine as they were typed)
+          r node tests/reading/refused-words.cjs
           # (what the records of 2.2.1 to 2.3.0 put off to the next version, asked again; D-195)
           r node tests/reading/leftover-231.cjs
           r node tests/reading/words-lang.cjs
           r node tests/reading/words-signs.cjs --n 8000
+          # (DW-1 to DW-8: a word takes the whole value beside it, 2 ¼, 10⁻³, 2 mil 500, or the text is refused; every word of the ten languages with every form of a value)
+          r node tests/reading/whole-value.cjs
           r node tests/reading/words-known.cjs
           # (DW-1: 19% von 1.500 was 0.285 with a decimal comma: a point between digits is said with every word of the languages too)
           r node tests/reading/dot-words.cjs

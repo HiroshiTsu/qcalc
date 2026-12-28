@@ -487,6 +487,7 @@
       .appendChild(el('span', { class: 'ico', text: t[2] })).parentNode
       .appendChild(el('span', { class: 'tool-t' }, el('span', { class: 'n', text: t[3] }), el('span', { class: 'd', text: t[4] }))).parentNode;
   }
+  QC.give.tools = () => openTools();
   function openTools() {
     const left = document.querySelector('.panel[data-panel="tools"]:not(.open) input.search'); if (left instanceof HTMLInputElement) left.value = ''; // ((2.3.2, SC-5) opened again from the menu: the whole list, not what was searched for before)
     const p = panel('tools', tr('t.tools.4fa8cc', 'Tools', '道具'), (p) => {

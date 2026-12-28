@@ -926,7 +926,7 @@
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
-    if (!engineReady) { commitWaiting = true; if (!engineError) previewEl.textContent = STARTING(); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
+    if (!engineReady) { commitWaiting = true; if (!QC.give.failed) previewEl.textContent = STARTING(); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
     const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     // ((2.3.1, D-189) 5 km to, and =: the unit is still to be typed. The preview shows 5 km meanwhile; = kept 5 km as the answer, without a word)
@@ -1211,8 +1211,8 @@
   }
   // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
   // fraction written as text because the screen was low: it stayed text when the screen was high again)
-  function keptShow(first) {
-    const h = kept.h;
+  QC.give.kept = () => keptShow();
+  function keptShow(first) { const h = kept.h;
     if (first || previewEl.matches('.kept-cut, .kept-text')) {
       let t = displayResult(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';

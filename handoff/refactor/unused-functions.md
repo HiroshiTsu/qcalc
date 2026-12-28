@@ -36,7 +36,7 @@
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
 | QalcCore.lex.putName | — | ある |
 | QalcCore.lex.GIAC_APART | core の中で 1 回 | ある |
-| QalcCore.functions.CIRCULAR | core の中で 16 回 | ない |
+| QalcCore.functions.CIRCULAR | core の中で 19 回 | ない |
 | QalcCore.functions.POWERED_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.BARE_NAMES | core の中で 6 回 | ある |
 | QalcCore.functions.CALL_START | core の中で 4 回 | ない |
@@ -121,7 +121,7 @@
 | QalcCore.vars.isValueName | core の中で 6 回 | ない |
 | QalcCore.gate.badCut | core の中で 2 回 | ある |
 | QalcCore.meaning.ALIAS | core の中で 6 回 | ない |
-| QalcCore.meaning.functionOf | core の中で 28 回 | ない |
+| QalcCore.meaning.functionOf | core の中で 5 回 | ない |
 | QalcCore.meaning.degreesIn | core の中で 4 回 | ない |
 | QalcCore.meaning.isAlgebra | core の中で 6 回 | ある |
 | QalcCore.meaning.isPairWord | core の中で 5 回 | ある |
