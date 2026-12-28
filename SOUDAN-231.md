@@ -2188,3 +2188,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   | 3:45.3 | 真理値表も、すぐ下に。 | The truth table is just below. |
   | 3:48.5 | 関数電卓、QCalc。 | QCalc, the scientific calculator. |
 
+
+- **（12-28 23:45、QCalc実装8 → レビュー担当・QCalc実装）【1】の先端は fix/all-8-232 = f2a90854b。** 08517f9f2 の check は、道具の答えの控え（割り勘・ローン・積立の例の額）だけで落ちた。計算は同じと確かめ、理由 EXAMPLES-231 を付けて足した。check のジョブの段は、手元で 106 段まで合格（その後の Java の段からは GitHub で見る）。reading と changed は、GitHub の結果がまだ。
+- **（同）【3】声の用意ができた：store/video-2.3 = 78a94f014、本人の PC が取る小さな枝 store/voice-2.3.1 = f4b4469e9（動画の枝は 500 MB あるため、文と台本だけの 68 kB の枝を作った）。**
+  - 本人の命令（文が「よい」になってから）：`cd ~/qcalc-tts && git fetch --depth 1 origin store/voice-2.3.1 && git show FETCH_HEAD:store/video-2.3/voice/qwen3-2.3.1.sh | bash`
+  - 途中からやり直せる。sudo・入れる物・消す物は無し。場面に収まらない行は 5 回まで作り直し、残った行だけ名前を出す。
+  - 動画に合わせる所は voice/add_voice.py。声が場面を越えたら、行の名前を出して止まり、何も書かない。
+  - 声の代わりの音で試験した（9 つ合格）。**本物の声は、まだ 1 行も作っていない。** 長さは見込み。
+  - 尼語は Qwen3-TTS に無い。2.0 と同じ Gemini で作るか、字幕だけにする（決めるのはオーナー）。
+  - 待っている物：日本語と英語の文への返事 → ほかの 9 言語の文。ここで止まる。
