@@ -3,7 +3,7 @@
 //   MN01 an answer "per" keeps the units typed: 7.2 L / (100 km), 12.5 MB/s; 90 m in h is 1.5 h; 20 C in F is 68 °F
 //   MN02 no real value: root(-16, 4) is not a line of the history, and the message has what to type instead; that works
 //   MN03 10% 200, 5 km 300, 2 m 30 s, 5€50, 2 hours 15 dollars: asked about, with both ways to type it; the ways the manual names are in the message
-//   MN04 the card of 2.3.2: its link opens the section of 2.3.2 of the manual
+//   MN04 the card of 2.3.1: its link opens the section of 2.3.1 of the manual
 //   MN05 "About this app" has the time this start took
 //   MN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-manual232.js [address]
@@ -24,14 +24,14 @@ const flat = (t) => String(t).replace(/[\s\u202f\u2009\u00a0]/g, '').replace(/�
     const start = await H.page.evaluate(() => (document.querySelector('.start-times') || { textContent: '' }).textContent);
     if ((start.match(/\d+/g) || []).length < 5) bad.MN05.push([lang, start]);
     await H.ctx.close();
-    const N = await open(b, BASE, C, { lang, numfmt, store: { news: '2.3.1', history: [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }] } }); await sleep(800);
-    const link = await N.page.evaluate(() => { const c = document.querySelector('#history .news-card'), l = c && Array.from(c.querySelectorAll('button, a')).find((x) => /›\s*$/.test(x.textContent) && /2\.3\.2/.test(x.textContent)); if (!l) return c ? c.textContent.slice(0, 300) : 'no card'; l.click(); return ''; });
+    const N = await open(b, BASE, C, { lang, numfmt, store: { news: '2.3', history: [{ expr: '1/3', result: '1/3 ≈ 0.333333333333333', n: 1, approx: true, base: 10, angle: 'rad', msgs: [] }] } }); await sleep(800);
+    const link = await N.page.evaluate(() => { const c = document.querySelector('#history .news-card'), l = c && Array.from(c.querySelectorAll('button, a')).find((x) => /›\s*$/.test(x.textContent) && /2\.3\.1/.test(x.textContent)); if (!l) return c ? c.textContent.slice(0, 300) : 'no card'; l.click(); return ''; });
     await sleep(1500);
-    const at = await N.page.evaluate(() => { const s = document.querySelector('.manual-doc section[data-sec="new-2-3-2"]'); return { there: !!s, top: s ? Math.round(s.getBoundingClientRect().top) : null }; });
+    const at = await N.page.evaluate(() => { const s = document.querySelector('.manual-doc section[data-sec="new-2-3-1"]'); return { there: !!s, top: s ? Math.round(s.getBoundingClientRect().top) : null }; });
     if (link || !at.there || Math.abs(at.top) > 400) bad.MN04.push([lang, link, at]);
     await N.ctx.close();
   }
-  for (const [id, what] of [['MN01', 'an answer keeps the units typed'], ['MN02', 'no real value: why, and what to type instead'], ['MN03', 'two readings: both ways'], ['MN04', 'the card opens the section of 2.3.2'], ['MN05', 'the time this start took']]) C.check(id, what + ', in ten languages', !bad[id].length, bad[id].slice(0, 6));
+  for (const [id, what] of [['MN01', 'an answer keeps the units typed'], ['MN02', 'no real value: why, and what to type instead'], ['MN03', 'two readings: both ways'], ['MN04', 'the card opens the section of 2.3.1'], ['MN05', 'the time this start took']]) C.check(id, what + ', in ten languages', !bad[id].length, bad[id].slice(0, 6));
   C.check('MN--', 'no page errors', !C.errors.length, C.errors.slice(0, 5));
   await b.close(); C.done();
 })().catch((e) => { console.error(e); process.exit(2); });

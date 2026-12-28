@@ -6,12 +6,10 @@
     "t.leave-box.35f736": "칸 밖으로 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "말하듯이 써서 계산할 수 있습니다: {0}",
+    "t.when-an-expression-can-mean.70b057": "두 가지로 읽을 수 있는 식은 어떤 뜻인지 묻습니다: 6:2(6:02 또는 6 ÷ 2)",
+    "t.answers-keep-the-units-you.52c6b2": "답이 입력한 단위 그대로 나옵니다: 1500 W × 3 h = 4.5 kW·h",
+    "t.corrected-answers-5-ft-in-cm.63316a": "틀린 답을 바로잡았습니다: 5 ft in cm는 152.4 cm, 300 km / 100 kmh는 3 h",
     "t.8-hours-at-15-an-hour.abc075": "시급 10000원 곱하기 8시간",
-    "t.answers-per-unit-keep-the.327110": "단위당 답이 입력한 단위 그대로 나옵니다: 6 L/100 km × 1.2 = 7.2 L / (100 km)",
-    "t.when-an-expression-has-no.6f9802": "실수 값이 없는 식은 이유와 대신 입력할 식을 알려 줍니다: root(−16, 4)",
-    "t.corrected-5-30-is-now-5-5-2.e475aa": "답을 바로잡았습니다: 5°30은 이제 5.5°입니다(2.3.1에서는 150°). 기록에 있는 답은 그대로입니다",
-    "t.what-is-new-in-2-3-2-user.dc0619": "2.3.2의 새 기능(사용 설명서) ›",
-    "t.also-new-in-2-3-1.2946db": "2.3.1의 새 기능도",
     "t.1-column.47eb8c": "1열: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0}만으로는 계산할 수 없습니다. 미분할 식을 함께 쓰세요: d/dx (x^2)",
@@ -31,11 +29,8 @@
     "t.africa.1d3511": "아프리카",
     "t.oceania.364295": "오세아니아",
     // 2.3.1: the card of what is new
-    "t.5-inches-to-cm.2cedf8": "5인치를 cm로",
-    "t.everyday-words-can-be-typed.1770f1": "계산식에 일상적인 우리말도 쓸 수 있습니다: {0}",
     "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3의 답에 분수도 표시됩니다: 1/3 ≈ 0.333…",
     "t.148-currencies-from-every.0307a3": "전 세계 148개 통화. 통화와 단위를 나라, 이름, 기호로 찾을 수 있습니다",
-    "t.in-between-two-amounts.1353f0": "두 양 사이의 ‘in’은 환산입니다: 5 ft in cm는 152.4 cm. 6:2와 9 to cm는 어떤 뜻인지 묻습니다. 0.5 °C/W + 1.2 K/W도 바로잡았습니다(1.7 K/W). 기록의 답은 그대로입니다",
     "t.what-is-new-in-2-3-1-user.dce172": "2.3.1의 새 기능(사용 설명서) ›",
     "t.also-new-in-2-3.1d6be1": "2.3의 새 기능도",
     // 2.3.0 (docs/230): the card of what is new

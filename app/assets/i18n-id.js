@@ -6,12 +6,10 @@
     "t.leave-box.35f736": "Keluar kotak ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "Ketik hitungan seperti cara Anda mengucapkannya: {0}",
+    "t.when-an-expression-can-mean.70b057": "Jika sebuah ekspresi punya dua arti, QCalc bertanya mana yang dimaksud: 6:2 (6:02 atau 6 ÷ 2)",
+    "t.answers-keep-the-units-you.52c6b2": "Hasil tetap memakai satuan yang Anda ketik: 1500 W × 3 h = 4,5 kW·h",
+    "t.corrected-answers-5-ft-in-cm.63316a": "Hasil yang diperbaiki: 5 ft in cm adalah 152,4 cm dan 300 km / 100 kmh adalah 3 h",
     "t.8-hours-at-15-an-hour.abc075": "Rp 100000 dibagi 4 orang",
-    "t.answers-per-unit-keep-the.327110": "Hasil per satuan tetap memakai satuan yang Anda ketik: 6 L/100 km × 1,2 = 7,2 L / (100 km)",
-    "t.when-an-expression-has-no.6f9802": "Jika ekspresi tidak punya nilai real, QCalc menjelaskan alasannya dan menyarankan apa yang perlu diketik: root(−16; 4)",
-    "t.corrected-5-30-is-now-5-5-2.e475aa": "Diperbaiki: 5°30 kini 5,5° (di 2.3.1 hasilnya 150°). Hasil di riwayat tidak berubah",
-    "t.what-is-new-in-2-3-2-user.dc0619": "Yang baru di 2.3.2 (panduan) ›",
-    "t.also-new-in-2-3-1.2946db": "Juga baru di 2.3.1",
     "t.1-column.47eb8c": "1 kolom: {0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "{0} saja bukan nilai. Tulis apa yang diturunkan: d/dx (x^2)",
@@ -31,11 +29,8 @@
     "t.africa.1d3511": "Afrika",
     "t.oceania.364295": "Oseania",
     // 2.3.1: the card of what is new
-    "t.5-inches-to-cm.2cedf8": "5 inci ke cm",
-    "t.everyday-words-can-be-typed.1770f1": "Perhitungan juga bisa diketik dengan kata bahasa Indonesia: {0}",
     "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 kini juga menampilkan pecahannya: 1/3 ≈ 0,333…",
     "t.148-currencies-from-every.0307a3": "148 mata uang dari seluruh dunia. Cari mata uang dan satuan berdasarkan negara, nama, atau simbol",
-    "t.in-between-two-amounts.1353f0": "“in” di antara dua besaran berarti konversi: 5 ft in cm adalah 152,4 cm. Untuk 6:2 dan 9 to cm, QCalc bertanya mana yang dimaksud. Juga diperbaiki: 0,5 °C/W + 1,2 K/W adalah 1,7 K/W. Hasil di riwayat tetap seperti semula",
     "t.what-is-new-in-2-3-1-user.dce172": "Yang baru di 2.3.1 (panduan) ›",
     "t.also-new-in-2-3.1d6be1": "Juga baru di 2.3",
     // 2.3.0 (docs/230): the card of what is new

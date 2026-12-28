@@ -11,11 +11,11 @@ const OPTS = { approx: 'auto', fraction: 'auto', precision: 15, max_decimals: -1
 // [the end of the ID, typed (with the decimal point), the answer or null for one that asks, { said: what of the answer the text writes ('' : nothing), whole: the text itself is typed, comma: written with a decimal comma in every language }]
 const SAYS = [
   // the card of 2.3.2, and the reading of an expression with two of them
-  ['abc075', '', /^¥[\d,.]+$|^425$/, { whole: true }], ['327110', '6 L/100 km × 1.2', '72000 μm²', { said: '7.2 L / (100 km)' }], ['e475aa', '5°30', '5.5°', { said: '5.5°' }],
-  ['1353f0', '5 ft in cm', '152.4 cm', { said: '152.4 cm' }], ['1353f0', '6:2', null], ['1353f0', '9 to cm', null], ['1353f0', '0.5 °C/W + 1.2 K/W', '1.7 K/W', { said: '1.7 K/W' }],
+  ['abc075', '', /^¥[\d,.]+$|^425$/, { whole: true }], ['70b057', '6:2', null], ['52c6b2', '1500 W × 3 h', '16.2 MJ', { said: '4.5 kW·h' }],
+  ['63316a', '5 ft in cm', '152.4 cm', { said: '152.4 cm' }], ['63316a', '300 km / 100 kmh', '3 h', { said: '3 h' }],
   ['edba3c', '1 ÷ 3', /^0\.3333/, { said: '1/3' }], ['5aea24', '∫x² dx where x = 2', /^8\/3 \+ C|^2 \+ 2\/3 \+ C/, { said: '8/3 + C' }],
   ['a1b6c0', 'sin^2 x', '1', { said: '(sin x)²', at: 90 }], ['a1b6c0', '50%²', /^(?:1\/4 = )?0\.25$/, { said: '0.25' }], ['a1b6c0', '3²!', '362880', { said: '9!' }],
-  ['7aef04', '₅C₂', '10'], ['7aef04', 'log₂ 8', '3'], ['7aef04', '∜16', '2'], ['2cedf8', '', '12.7 cm', { whole: true }],
+  ['7aef04', '₅C₂', '10'], ['7aef04', 'log₂ 8', '3'], ['7aef04', '∜16', '2'],
   ['a35d8e', '(−8)^(1/3)', /i/], ['04c643', '¬5', '−6', { said: '−6' }], ['04c643', '¬(1 > 2)', '1'], ['0cc13b', '5 lb', /^2\.26796185 kg$/], ['a4829b', 'solve(x^2 = 16)', /^\[4\s+−4\]$/],
   ['7ae6fe', 'max(1,5; 2)', '2', { comma: true }], ['7ae6fe', '[1,5 2; 3 4]', /^\[1\.5\s+2; 3\s+4\]$/, { comma: true }], ['6c8668', 'max(1,5; 2)', '2', { comma: true }], ['240d66', '[1, 2; 3, 4]', /^\[1\s+2; 3\s+4\]$/],
   ['5dac2a', 'diff(x^3 − 3x)', '3x² − 3'], ['672ad8', '5 km to mi', /^3 mi \+ 188 yd/], ['233323', '5 km to mi', /^3 mi \+ 188 yd/], ['c10ebc', 'diff(sin(x))', /π|cos\(x\)/], ['36b94f', '1 m + 1 s', /m.*s|s.*m/],

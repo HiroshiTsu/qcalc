@@ -7,12 +7,10 @@
     "t.leave-box.35f736": "離開此欄 ▶",
     // 2.3.2 fix/screens-232: the card of what is new (draft); the ways to read pasted numbers
     "t.type-a-calculation-the-way.ddea3f": "可以用說話的方式輸入計算：{0}",
+    "t.when-an-expression-can-mean.70b057": "算式有兩種讀法時，QCalc 會詢問是哪一種：6:2（6:02 或 6 ÷ 2）",
+    "t.answers-keep-the-units-you.52c6b2": "答案會保留您輸入的單位：1500 W × 3 h = 4.5 kW·h",
+    "t.corrected-answers-5-ft-in-cm.63316a": "已修正答案：5 ft in cm 是 152.4 cm，300 km / 100 kmh 是 3 h",
     "t.8-hours-at-15-an-hour.abc075": "500打85折",
-    "t.answers-per-unit-keep-the.327110": "「每單位」的答案會保留您輸入的單位：6 L/100 km × 1.2 = 7.2 L / (100 km)",
-    "t.when-an-expression-has-no.6f9802": "算式沒有實數值時，QCalc 會說明原因，並建議可以輸入什麼：root(−16, 4)",
-    "t.corrected-5-30-is-now-5-5-2.e475aa": "已修正：5°30 現在是 5.5°（2.3.1 是 150°）。歷史紀錄中的答案維持不變",
-    "t.what-is-new-in-2-3-2-user.dc0619": "2.3.2 的新功能（使用說明書）›",
-    "t.also-new-in-2-3-1.2946db": "2.3.1 的新功能",
     "t.1-column.47eb8c": "1 欄：{0}",
     // 2.3.1 fix/roots-231 (D-181)
     "t.alone-is-not-a-value-write.7210c6": "只有 {0} 無法計算。請寫出要微分的式子：d/dx (x^2)",
@@ -32,11 +30,8 @@
     "t.africa.1d3511": "非洲",
     "t.oceania.364295": "大洋洲",
     // 2.3.1: the card of what is new
-    "t.5-inches-to-cm.2cedf8": "5英寸換成公分",
-    "t.everyday-words-can-be-typed.1770f1": "運算式中也可以輸入日常的中文：{0}",
     "t.1-3-now-shows-the-fraction.edba3c": "1 ÷ 3 的答案現在也會顯示分數：1/3 ≈ 0.333…",
     "t.148-currencies-from-every.0307a3": "148 種貨幣，涵蓋世界各地。貨幣與單位都可以用國家、名稱或符號搜尋",
-    "t.in-between-two-amounts.1353f0": "兩個量之間的「in」是換算：5 ft in cm 是 152.4 cm。6:2 和 9 to cm 會詢問是哪個意思。也修正了 0.5 °C/W + 1.2 K/W（1.7 K/W）。歷史紀錄的答案保持不變",
     "t.what-is-new-in-2-3-1-user.dce172": "2.3.1 的新功能（使用說明書）›",
     "t.also-new-in-2-3.1d6be1": "2.3 的新功能",
     // 2.3.0 (docs/230): the card of what is new
