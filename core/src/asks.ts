@@ -4,11 +4,11 @@ import { own } from './symbols.ts';
 import { parse, parts, properFraction, withTo, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, isBare, takingOf } from './functions.ts';
+import { measureOf } from './measures.ts';
+import { unitOf } from './spellings.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight, withoutGiven } from './engine.ts';
 import { inWord } from './vars.ts';
-import { measureOf } from './measures.ts';
-import { unitOf } from './spellings.ts';
 import { has, defines } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
