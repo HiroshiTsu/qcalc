@@ -7970,6 +7970,7 @@ s=s.replace(new RegExp(first ? KEPT + r:r + KEPT),(_,...a)=>{kept.push(by(...a))
 }
 };
 s=s.replace(/(?<![a-z])pi(?![a-z])/g,'π').replace(/ ?degrees?(?![a-z])/g,'°').replace(/ ?per ?cent(?![a-z])/g,'%');
+each('((?<![\\w.])(?:[\\d.]+|[a-z]|\\([^()]*\\))\\^(?:[−-]?[\\d.]+|\\([^()]*\\))) factorial(?![\\w.(])',(a)=>'((' + a + ')!)');
 for(let n=0;n < 5;n++){on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])',(a,w,n)=>'((' + a + ')^' +(n||(w==='squared' ? '2':'3'))+ ')');
 on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )',(p,a)=>'(' + p + '×' + a + ')',false)
 }
