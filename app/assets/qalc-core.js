@@ -1697,7 +1697,8 @@ const unit=10n**BigInt(l.length-n),far=BigInt(long[3]+l)-BigInt(short[3]+(short[
 return(far<0n? -far:far)<=unit?long[0]:result}
 const exchanged=(expr,r)=>moneyIn(String(expr)+' '+String(r.result||'').slice(0,400)).length>1;
 function onlyMoney(result){const got=moneyIn(result),rest=result.replace(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu,'').replace(/(?<=\d)E(?=[−+-]?\d)/g,'');
-return got.length!==1||/[^\d\s.,;/()[\]±−+-]/u.test(rest)||/(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result)?'':got[0]}
+const n=rest.replace(/(?<=\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))|[±/] ?[\d.]+(?:E?[−+-]?\d+)?/g,'').match(/\d[\d.]*(?:E?[−+-]\d+)?/g)||[],m=result.match(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)||[];
+return got.length!==1||n.length!==m.length||/[^\d\s.,;/()[\]±−+-]/u.test(rest)||/(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result)?'':got[0]}
 function moneyIn(t){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY','₩':'KRW','₹':'INR','₱':'PHP','₫':'VND','₺':'TRY','₪':'ILS','฿':'THB',dollar:'USD',dollars:'USD',euro:'EUR',euros:'EUR',yen:'JPY',cent:'USD',cents:'USD','¢':'USD',US_cent:'USD',eurocent:'EUR',eurocents:'EUR'},names=new Set();
 for(const m of t.matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen|(?:US_|euro)?cents?)(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
 return Array.from(names)}

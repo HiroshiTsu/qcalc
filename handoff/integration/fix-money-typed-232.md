@@ -1,7 +1,7 @@
 # fix/money-typed-232：お金の答えを、打った通貨で出す（D-226）
 
 - 担当：QCalc実装6。日付：2026-12-28。
-- 基点：merge/b-232 = e3e92fe1e（next-232 の 7 回目 ＋ merge/a-232 ＋ 6n〜6q）。
+- 基点：merge/b-232 = e3e92fe1e。その後、next-232 の 8 回目（cb1ca564a）を取り込んだ。next-232 へは早送りで入る。
 - 理由：オーナーの決定 D-226（12-28）。`$20 × 8` が、日本の端末で `≈ ¥25,101.07` とだけ出ていた。打った通貨のまま `$160` と出し、横に地域の通貨の額を小さく見せる。
 
 ## 変えた事
@@ -25,7 +25,7 @@
 
 ## しくみ
 
-- `core/src/answer.ts`：`moneyIn`（文の中の通貨）と `onlyMoney`（1 つの通貨の額だけの答え）。`exchanged` は `moneyIn` を使う。
+- `core/src/answer.ts`：`moneyIn`（文の中の通貨）と `onlyMoney`（1 つの通貨の額だけの答え。`[0.03  €5]` の様に、ただの数がまざる並びは入れない）。`exchanged` は `moneyIn` を使う。
 - `core/src/answerunit.ts`：`typedMoney`。木（tree.ts）を歩いて、式の中の通貨が 1 つだけで、答えの通貨と違う時に、その通貨の記号を返す。#n・ans・自分の名前・自分の関数は、その中身まで見る。中身が分からない時は、前のまま。
 - `page/app/0100` の `quantityGate` が、その通貨で 1 回だけ聞き直し（`… to USD`）、`0030` が 1 回目の答えを横の額として付ける。計算エンジンは変えていない。
 - `page/app/0090` の `showResult` が横の額をかく。1 行に入る時は横、入らない時は下の行（字を 60 % まで小さくして 1 行に）。
@@ -40,7 +40,19 @@
 
 ## 試験
 
-TESTS
+流した物（取り込んだ後の形）：
+
+- 新しい試験：core/test/typedmoney.test.ts（4）、tests/ui/test-moneytyped232.js（8：値、そのままの物、続きの計算、履歴の編集、CSV・計算メモ、読み戻しと開き直し、320 px × 10 言語 × 文字 200 %）。
+- npm test 816 合格・0 失敗、typecheck、型 200、ratchet、parts（cross 2,442）、unused、regex-scan。
+- 画面：lastmem232 7、sweep2-221 の everyday 4、groupsde231 8。
+- 地域の通貨を USD・EUR にしたサーバーでも、8 つの式で確かめた（打った通貨と同じなら横の額は出ない）。
+- 20 万桁の設定で、`$20/3` は 200,002 桁、その × 3 はちょうど $20。
+
+取り込む前の形で流した物（全部合格）：check.yml の node の段 107（落ちた 4 つは、2 つをここで直し、2 つは 8 回目で直っていた）、phrases232、ownunits230、priceper231、priceshown210、toolvalues230 31、unitpick231 52、valueopts221、watools231 37、histreview220、lang122 30、curfind232 31、convertanswer221、keptunit231、rateunit232、unit-shown、manual-answers、read-twice 67,803、money-ways 10,768、gate-exit。
+
+直した試験：lastmem232 の LM01（€ の額 × 3 は € で出て、横に ¥3,000）、LM02（丸めて出る単価の比べ方）、LM06（`サイン 30 の 2 乗` は聞く、SL-3）。against-right.json の、お金の式の理由と値。
+
+時間内に終わらなかった物：toolexamples221、upgrade221、gate-quantity（重い機械での時間切れ。落ちた項目の中にお金の物は無い）。sweep2-221 の convert-C（`6000 min`）は、merge/b-232 でも同じに落ちる。
 
 ## 残る事
 

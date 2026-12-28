@@ -29,7 +29,7 @@ test('MT-4 the moneys of a text, each once', () => {
   assert.deepEqual(moneyIn('$5 + 3 dollars + 2 USD + 5 cents'), ['USD']);
   assert.deepEqual(moneyIn('€5 + 100円'), ['EUR', 'JPY']);
   assert.deepEqual(moneyIn('5 km + ABC + percent'), []);
-  assert.deepEqual(['$160', '[$10 $12]', 'KPW 15', '$1.5', '784 ¥/h', '5', 'x = $20', '1 h + 30 min', '3 ¥²'].map(onlyMoney), ['USD', 'USD', 'KPW', 'USD', '', '', '', '', '']);
+  assert.deepEqual(['$160', '[$10 $12]', 'KPW 15', '$1.5', '784 ¥/h', '5', 'x = $20', '1 h + 30 min', '3 ¥²', '[0.03  €5]', '[$1  234]', '1 541.3815 EUR', '¥3.1E32', '$1.5E−7', '¥9411/5', '$60.0±3.0', '[−$5  $1.2]', '$1250±2E−14'].map(onlyMoney), ['USD', 'USD', 'KPW', 'USD', '', '', '', '', '', '', '', 'EUR', 'JPY', 'USD', 'JPY', 'USD', 'USD', 'USD']);
   assert.equal(exchanged('100 USD to EUR', { result: '€87.89' }), true);
   assert.equal(exchanged('$5 + 20 cents', { result: '$5.2' }), false);
 });

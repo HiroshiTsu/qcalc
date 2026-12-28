@@ -269,10 +269,12 @@ export function doubleRoot(result: string, digits: number): string {
 }
 /** (2.3.0, NG-750) Whether an answer was worked out with a rate of exchange: two currencies in what was asked and in what came (100 USD to EUR = €87.89). */
 export const exchanged = (expr: string, r: { result?: unknown }): boolean => moneyIn(String(expr) + ' ' + String(r.result || '').slice(0, 400)).length > 1;
-/** The money of an answer that is amounts of one money and nothing else, by its code: ¥25101.07, [$10 $12], $60±3; '' for 5 km, 784 ¥/h, ¥², true. */
+/** The money of an answer that is amounts of one money and nothing else, by its code: ¥25101.07, [$10 $12], $60±3; '' for 5 km, 784 ¥/h, ¥², true, [0.03  €5]. */
 export function onlyMoney(result: string): string {
   const got = moneyIn(result), rest = result.replace(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu, '').replace(/(?<=\d)E(?=[−+-]?\d)/g, '');
-  return got.length !== 1 || /[^\d\s.,;/()[\]±−+-]/u.test(rest) || /(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result) ? '' : got[0]!;
+  // (as many amounts as signs of money: [0.03  €5] is no list of money)
+  const n = rest.replace(/(?<=\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))|[±/] ?[\d.]+(?:E?[−+-]?\d+)?/g, '').match(/\d[\d.]*(?:E?[−+-]\d+)?/g) || [], m = result.match(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu) || [];
+  return got.length !== 1 || n.length !== m.length || /[^\d\s.,;/()[\]±−+-]/u.test(rest) || /(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result) ? '' : got[0]!;
 }
 /** The currencies that are named in a text, each once by its code: $5 + 3 dollars USD. */
 export function moneyIn(t: string): string[] {
