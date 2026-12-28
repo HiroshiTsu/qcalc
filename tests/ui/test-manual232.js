@@ -8,7 +8,8 @@
 //   MN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-manual232.js [address]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
-const BASE = process.argv.slice(2).find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8877), C = counter();
 const LANGS = (process.env.LANGS || 'en,ja,de,es,fr,it,pt-BR,id,ko,zh-TW').split(','), COMMA = ['es', 'pt-BR', 'de', 'fr', 'it', 'id'];
 const flat = (t) => String(t).replace(/[\s\u202f\u2009\u00a0]/g, '').replace(/−/g, '-');
 (async () => {

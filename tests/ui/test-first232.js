@@ -9,7 +9,8 @@
 //   FT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-first232.js [address]   (LANGS=en,ja: these only; TAPS=1: the table of the taps)
 const { chromium, sleep, counter, open } = require('./lib-review210.js'), { audit } = require('./lib-ui-audit.js');
-const BASE = process.argv.slice(2).find((x) => /^http/.test(x)) || process.env.BASE || 'http://127.0.0.1:8877/', C = counter();
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8877), C = counter();
 const LOC = { en: 'en-US', ja: 'ja-JP', es: 'es-ES', 'pt-BR': 'pt-BR', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', ko: 'ko-KR', 'zh-TW': 'zh-TW', id: 'id-ID' };
 const LANGS = (process.env.LANGS || Object.keys(LOC).join()).split(','), COMMA = ['es', 'pt-BR', 'de', 'fr', 'it', 'id'];
 async function first(b, lang, store) {

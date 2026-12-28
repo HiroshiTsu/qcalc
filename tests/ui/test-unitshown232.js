@@ -7,7 +7,8 @@
 //   US-- no page errors
 // Usage: node tests/ui/test-unitshown232.js <url>
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', C = counter('US'), check = C.check, flat = (t) => String(t || '').replace(/[\s\u2009\u202f\u00a0]+/g, ' ').trim();
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8787), C = counter('US'), check = C.check, flat = (t) => String(t || '').replace(/[\s\u2009\u202f\u00a0]+/g, ' ').trim();
 const PRICE = { en: ['1 hour $20 × 8 hours', '1 kg $5 × 3 kg'], ja: ['1時間1000円 × 8時間', '100グラム200円 × 350グラム', 'キロ500円 × 3キロ', '100円 × 3個'], ko: ['1시간 10000원 × 8시간', '500원 × 3개'], 'zh-TW': ['1公斤500台幣 × 3公斤'], de: ['1 Stunde 50 Euro × 8 Stunden'], es: ['el kilo a 5 euros × 3 kilos'], fr: ['le kilo à 5 euros × 3 kilos'], it: ['al chilo 5 euro × 3 chili'], 'pt-BR': ['o quilo 5 reais × 3 quilos'], id: ['sejam 50000 rupiah × 8 jam'] };
 const TWO = { ja: ['3キロ', '100元', 'グラム200円', '∫(x^2, 1)', '1時間1200円'], 'zh-TW': ['1小時1200元', '3公斤500元'], en: ['integrate(x^2, 0)', '1 kg 5 dollars + 2 kg 3 dollars'] };
 (async () => {

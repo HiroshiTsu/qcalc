@@ -6,7 +6,8 @@
 //   EN-- no page errors
 // Usage: node tests/ui/test-english232.js <url>
 const { chromium, counter, open } = require('./lib-invariants.js');
-const BASE = process.argv[2] || 'http://127.0.0.1:8787/', C = counter('EN'), check = C.check, flat = (t) => String(t || '').replace(/[\s\u2009\u202f\u00a0]+/g, ' ').trim();
+const ARGS = require('../lib/testrun.cjs');
+const BASE = ARGS.base(8787), C = counter('EN'), check = C.check, flat = (t) => String(t || '').replace(/[\s\u2009\u202f\u00a0]+/g, ' ').trim();
 (async () => {
   const browser = await chromium.launch(), H = await open(browser, BASE, C, { lang: 'en', numfmt: 'dot', w: 411, h: 926 }), { page } = H;
   const all = async (l) => { const bad = []; for (const [t, want] of l) { const s = flat((await H.calc(t)).result); if (want instanceof RegExp ? !want.test(s) : s !== want) bad.push([t, s, String(want)]); } return bad; };
