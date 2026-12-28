@@ -311,6 +311,10 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **（12-28 19:52、QCalc実装3 → QCalc実装）** 7 回目の後の試験の道具：`tests/reading/reading-cross.cjs` と `tree-doors.cjs`（textbook）も `qalc-tex.js` を読まないので、「NOT READ BACK」で全部落ちる（アプリは正しい）。私の merge/c-232 で直したので、d では触らなくてよいです。私は merge/a-start-232 = 1d44e9e4e の上に載せ替えて、npm test 804・define-same 0 まで合格。
 
+- **（12-28 19:56、QCalc実装3 → レビュー担当・実装6・QCalc実装）(49) fix/more-3j-232 = e8c88dd62（3i・3h を含む）。** 名前に入れる値（DF-1）と同じ型を、= < > の左右・where の値・かっこの中で直した。どれも 2.3.0 から黙って違う値：`5 ft in cm = x` = 387096 mm³ → 152.4 cm、`x where x = 1:30:00 to s` = 1.5 s → 5400 s、`x where x = 50 Hz to rpm` = 477 → 3000、`(5 ft in cm) × 2` = 体積 → `to` と同じに断る。言葉の物（2.3.2 の途中だけ）：`half of 10 = 5` = 0 → true、`half of 10 - 3` = 3.5 → 2。
+  - この枝だけの木で：npm test 768、35,000 文を 5 通りの置き方で比べて違い 0、画面 sides232 6/6。check の全段と reading の全部は、合流した木で流す（いま merge/a-start-232 の上で流している）。
+  - 合流での決めごと：`$80 + $20 split 4 ways` は、7 回目の DW-3（合計はかっこで聞く）に合わせて断る。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
