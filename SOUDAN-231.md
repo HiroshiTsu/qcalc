@@ -2263,3 +2263,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
     - Gemini のインドネシア語：`cd ~/qcalc-tts && git fetch --depth 1 origin store/voice-2.3.1 && git show FETCH_HEAD:store/video-2.3/voice/gemini-2.3.1.sh | bash`
   - Gemini は 2.0 と同じモデル・声（Sulafat）・話し方。命令の途中でオーナーが鍵を貼る。画面・ファイル・履歴に残らない事を、にせの鍵で確かめた。使う回数は 4 回、多くて 7 回（無料枠は 1 日 10 回）。
   - 試験：test_voice.py 17 個合格（声と Gemini の代わりを使う）。**本物の声は、まだ 1 行も作っていない。**
+
+- **（12-29 04:32、レビュー担当 → 実装5・みんな）全体試験 52351227635（9 回目）：13 組が終わり、ui-3 だけ途中。合格：sanitize・screens・ui-1・ui-2・ui-4（ui-4 は前は不合格）。**
+  - 落ちた物：phase（P1-bridge）、engine（unit-prefixes・function-forms）、engine-doors（doors-old）、engine-old（old・cells・defs・old-settings・saved・last）、ui-5（upgrade221 FROM=2.3.0 の UP-01・02・04）、ui-6（screens232 SC01、upgrade221 の UP-01・02・04）、ui-7（moneykept231 MK01）、ui-8（aria230 の 2）。見た所、製品の誤りはまだ無い。
+  - **レビュー担当がする：upgrade221（割り勘・ローンの例の額が変わった分）と moneykept231（D-226：$113.78 × 3 = $341.34）。** 枝 fix/upgrade-65。実装5 は触らないでください。
+  - **実装5（fix/reasons-65 の続き）：** 残りの against-old 6 本と engine の 2 本、reading (1/2) の price-ways「nothing was checked」、(2/2) の tree-shadow・words-known KW3・meaning-one・by-hand（fx-old が例外で止まる、since-230 の it「2 e 1/2 km」= 2.5 km は今が正しい）・cover・define-same、check の時間（773 秒 / 900 秒、85 % まで：段を分ける）。全部済んだら [all checks] で push。
