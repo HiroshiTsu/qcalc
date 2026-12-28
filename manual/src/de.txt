@@ -35,7 +35,7 @@ QCalc 2.3.2 liest Rechnungen, wie man sie sagt, behält die eingegebenen Einheit
 - **QCalc fragt öfter nach**: `10% 200`, `5 km 300`, `2 m 30 s` und `5€50` kann man auf zwei Arten lesen; QCalc zeigt jetzt beide Schreibweisen. Frühere Versionen haben ohne Hinweis eine davon gewählt.
 - **Wenn es keinen reellen Wert gibt**: Bei `root(-16; 4)` nennt eine Meldung den Grund und eine andere Eingabe.
 - **Währung finden**: Gibst du den Namen eines Landes ein, steht seine Währung ganz oben.
-- **Verlaufszeilen in verschiedenen Einheiten**: Ausgewählte Zeilen in km, m und Meilen kommen in einer gemeinsamen Einheit in die Statistik und die Grafik ([Zeilen addieren](#select-sum)).
+- **Verlaufszeilen in verschiedenen Einheiten**: Ausgewählte Zeilen in km, m und Meilen kommen in einer gemeinsamen Einheit in Statistik und Graph ([Zeilen addieren](#select-sum)).
 - **Funktionsnamen aus der Schule**: `ggT(12; 8)` ist 4, `kgV(4; 6)` ist 12 und `Wurzel(9)` ist 3.
 - **Korrigierte Ergebnisse**: `5°30` ist 5,5° (frühere Versionen: 150°), `1 h 30'` ist 1 h + 30 min (die 30 wurde als Fuß gelesen). Ergebnisse früherer Versionen im Verlauf bleiben unverändert: Rechne wichtige neu.
 

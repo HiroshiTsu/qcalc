@@ -117,7 +117,7 @@ const RULES: readonly Rule[] = [
   rule('(?:el|un|o|os|il|les|die) ' + PCT + ' ' + X, (m, read) => read(m[1] + ' ' + m[2])),
   // $100 split 4 ways, 100 euros entre 4 personas
   rule(X + ' (?:split|shared|divided) (?:(?:between|among|by) )?(\\d+)(?: ' + PEOPLE + ')?', (m, read) => change(m[1]!, '÷', m[2]!, read)),
-  rule(X + ' (?:entre|dividido (?:por|entre)|divisé par|(?:geteilt )?durch|diviso(?: per)?|dibagi) (\\d+) ' + PEOPLE, (m, read) => change(m[1]!, '÷', m[2]!, read)),
+  rule(X + ' (?:entre|dividid[oa]s? (?:por|entre)|divisée?s? par|(?:geteilt )?durch|divis[oa](?: per)?|divis[ie] per|dibagi) (\\d+) ' + PEOPLE, (m, read) => change(m[1]!, '÷', m[2]!, read)),
   // half of 50 dollars, twice 15, 5 more than 10, increase 100 by 10%
   rule(X + '(?:の半額|의 반값)', (m, read) => change(m[1]!, '÷', '2', read)),
   // un quart d'heure, tres cuartos de hora, tre quarti di 100
