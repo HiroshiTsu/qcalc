@@ -7,7 +7,7 @@
 // English page, and so is a word that is a unit, a value or a function with its capitals and is none without them.
 //   node tests/reading/words-lang.cjs [lang]
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), { pages } = require('./tree-doors.cjs'), ROOT = path.join(__dirname, '../..'), P = pages(ROOT).dot.core, only = process.argv[2];
+const fs = require('node:fs'), path = require('node:path'), { pages } = require('./tree-doors.cjs'), ROOT = path.join(__dirname, '../..'), PAGE = pages(ROOT).dot, P = PAGE.core, { readAs } = require('../lib/page-read.cjs'), only = process.argv[2];
 const T = [...new Set(fs.readFileSync(path.join(__dirname, 'accepted.tsv'), 'utf8').split('\n').filter(Boolean).map((l) => l.split('\t')[0].replace(/^(?:COMMA|TEX) /, '')))], bad = [];
 const MEANT = [[/^3 km a 2 m$/, 'the at of the language, no are: 3 kg a 5 €/kg (WD-2)'], [/^3 km [ey] 2 m$/, 'and: 3 km y 2 m'], [/^15% da 200$/, 'of'], [/^15% kilo 200$/, '15% of the kilo, 30 kg: the remainder of 15 by 200 kg is what nobody means (the whole value beside a word, DW-10)'], [/^(?:5|x) (?:factorial|cube)$/, 'after its value: x factorial, 5 cube'], [/^5 m (?:factorial|cube) cm$/, 'after its value'], [/^5 a day × 7 days$/, 'an English sentence, read by spoken.ts before the words of the language are asked: 35 on the pages of all ten (WR-5)']];
 const NAMES = new Set(['ans', 'ans2', 'e', 'pi', 'i', 'π', ...'abcdfghjklmnopqrstuvwxyz']);
@@ -18,7 +18,7 @@ if (NAMES.size < 800) { console.log('the names of the engine are not there: ' + 
 for (const n of NAMES) T.push(n, '5 ' + n, n + '(2)', '2' + n + '(2)', n + ' + 1', 'x ' + n, '5 m ' + n + ' cm', '2 ' + n + ' 3', '5/' + n, '3 km ' + n + ' 2 m', '15% ' + n + ' 200');
 for (const a of ['ans', '#1', 'ans2']) for (const t of ['A×2', 'A × 2', 'A+1', 'A / 3', 'A^2', 'A²', '(A)', '-A', '√A', 'sin(A)', 'A%', 'A + 10%', 'A - 5%', '5% of A', 'A to cm', 'A km to m', 'A + A', '2A', 'A A', '[A, 1]', 'A mod 5', 'A x', 'A!']) T.push(t.replace(/A/g, a));
 let read = 0, cases = 0;
-const sent = (t) => { const n = P.tree.parse(t); return n.k === 'refused' || n.k === 'other' ? n.k : String(P.write.forEngine(n)); };
+const page = readAs(PAGE), was = new Map(), sent = (t, none) => { if (!none) return page(t); if (!was.has(t)) { P.localwords.useWords(null); was.set(t, page(t)); P.localwords.useWords(none); } return was.get(t); }; // (as the page reads it, and as it did without the words of a language)
 for (const f of fs.readdirSync(path.join(ROOT, 'app/assets')).filter((x) => /^words-.*\.js$/.test(x))) {
   const lang = f.slice(6, -3), w = {}; if (only && only !== lang) continue;
   new Function('window', fs.readFileSync(path.join(ROOT, 'app/assets', f), 'utf8'))(w); P.localwords.useWords(w.QCALC_WORDS[lang]);
@@ -30,10 +30,10 @@ for (const f of fs.readdirSync(path.join(ROOT, 'app/assets')).filter((x) => /^wo
     mixes.delete(x);
     for (const y of mixes) {
       const word = n > 2 && (y === up || y === head) && (known(x) || !known(y)); if (word) continue;
-      for (const t of ['5 ' + y, y, y + ' + 1', '5 m ' + y + ' cm', '3 ' + y + ' 2 m', '10 ' + y + ' 2', 'km/' + y, y + ' 9']) { cases++; const e = P.localwords.localExpr(t); if (e && sent(e) !== sent(t)) bad.push(lang + '  ' + t + '  ' + sent(t) + '  now ' + e); }
+      for (const t of ['5 ' + y, y, y + ' + 1', '5 m ' + y + ' cm', '3 ' + y + ' 2 m', '10 ' + y + ' 2', 'km/' + y, y + ' 9']) { cases++; const a = sent(t, W0), e = sent(t); if (a !== 'refused' && e !== a) bad.push(lang + '  ' + t + '  ' + a + '  now ' + e); }
     }
   }
-  for (const t of T) { const e = P.localwords.localExpr(t); if (!e) continue; read++; const was = sent(t); if (was !== 'refused' && was !== 'other' && was !== sent(e) && !MEANT.some(([r]) => r.test(t))) bad.push(lang + '  ' + t + '  ' + was + '  now ' + e); }
+  for (const t of T) { const a = sent(t, W0), e = sent(t); if (a !== 'refused') read++; if (a !== 'refused' && a !== e && !MEANT.some(([r]) => r.test(t))) bad.push(lang + '  ' + t + '  ' + a + '  now ' + e); }
 }
 for (const b of bad.slice(0, 60)) console.log('WRONG  ' + b);
 console.log(JSON.stringify({ texts: T.length, read, cases, wrong: bad.length })); process.exit(bad.length ? 1 : 0);
