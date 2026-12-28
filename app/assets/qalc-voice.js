@@ -157,7 +157,7 @@ const left=rest&&parse(rest).k==='refused'?'':rest;
 const l=(t.length<300&&/[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t)&&tokens(t,left!==''))||[];
 let p=0;
 if(!l.length)return left;
-const NO={},fail=()=>{throw NO};
+const UP={'²':'^2','³':'^3','!':'!'},NO={},fail=()=>{throw NO};
 const is=(...v)=>p<l.length&&l[p].k!=='num'&&v.includes(l[p].v);
 const take=(...v)=>(is(...v)?l[p++].v:'');
 const kind=(k)=>(p<l.length&&l[p].k===k?l[p++].v:'');
@@ -178,7 +178,7 @@ if(p<l.length&&/.\($/.test(l[p].v))return lead();
 if(take('½of'))return'(1/2)×'+factor();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
 if(part)return after(part);
-if(take('(')){const h=held;held='';const e=sum();held=h;if(!take(')')&&p<l.length)fail();return after(`(${e})`,true)}
+if(take('(')){const h=held,call=h&&/\S\($/.test(src(p-2,p));held='';const e=sum();held=h;if(!take(')')&&p<l.length)fail();return after(`(${e})`,call)}
 const letter=kind('name')||take('π');
 if(letter)return after(letter);
 const money=kind('money');
@@ -194,15 +194,15 @@ held=h;
 if(!x||h||!(x.v==='!'||(!root&&(no?x.k==='num':/^[²³^]$/.test(x.v)))))return after(v);
 if(of(from+1)==='('||/°$/.test(e))return after(v);
 p+=no+1;
-let by={'²':'^2','³':'^3','!':'!'}[x.v];
+let by=UP[x.v];
 if(no&&!by){by='^'+x.v;p++}else if(!by)by=take('−')?`^(−${num()})`:'^'+num();
 throw[src(from,p),v+by,f+one(e)+by+')',''].join(UNREAD+UNREAD)}
 function src(a,b){const s=t.trim().replace(/\s+/g,' ');return s.slice(a?s.length-l[a-1].end:0,s.length-l[b-1].end).trim()}
 function after(e,call){if(held&&(is('!')||(held==='fn'&&is('²','³','^')))&&(call||/^\p{L}/u.test(src(p,p+1))))return e;
-if(take('²'))return after(one(e)+'^2');
-if(take('³'))return after(one(e)+'^3');
+const z=take('²','³','!');
+if(z==='!'&&is('!'))fail();
+if(z)return after(one(e)+UP[z]);
 if(take('^')){const sign=take('−');return after(`${one(e)}^(${sign}${p<l.length&&/^[#a]/.test(l[p].v)?kind('name'):num()})`)}
-if(take('!')){if(is('!'))fail();return after(one(e)+'!')}
 if(take('°'))return after(e+'°');
 if(take('%')){if((/分の/.test(t)? / |\)$/:/ /).test(e))fail();if(take('enoff'))return`(${factor()}−${e}%)`;return take('of')?`${e}%×${factor()}`:after(e+'%')}
 if(/^\(\d+\/\d+\)$/.test(e)&&take('of'))return`${e}×${factor()}`;

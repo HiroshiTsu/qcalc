@@ -76,6 +76,8 @@ const frames = (lang) => {
       // (5 km al cuadrado: 5 km² or 25 km², refused; 5 kmの2乗 is 25 km², and 5 km squared, as in 2.3.0)
       const either = lang !== 'en' && !GLUED.test(lang) && /^\(V\)(?:\^[23]|[²³])$/.test(signs) && /(?:[€$]|(?:\d|[½¼⁻³]| )(?:k?m|km\/h|€\/kg|h|min|in|kg|EUR|°C|m²|m\^2))$/.test(s) && !/h.*min|ft.*in/.test(s), adj = either && !/^(?:.* )?(?:al|au|ao|zum|im) |^(?:al|au|ao|zum|im) /i.test(word) && /(?:^|[^/])[ \d](?:k?m|in)$/.test(s) /* (5 km cuadrados is 5 km²: the name of the unit) */, want = adj ? read(s + signs.slice(3)) : either ? '' : read(signs.replace('V', () => s));
       if (want && bare(want) === bare(got)) { count.same++; continue; }
+      // (サイン(1+3)², ルート(1+3)!, 사인(1+3)/4: a name with its bracket on it is the function, as sin(1+3)² in signs, CL-1; sine of (1+3)² is of the whole of it)
+      if (/^\([^()]*\)./.test(s) && /\p{L}V$/u.test(text) && /\p{L}\(V\)$|[√∛]\(V\)$/u.test(signs)) { const g = read(signs.replace('(V)', () => s)); if (g && (bare(g) === bare(got) || near(await answer(got), await answer(g)))) { count.same++; continue; } }
       // (as in signs, by decision: ans/2 after a word, √ans/2; 7 más 9% is 7 + 9% of it; a unit in words is that unit, 9% metro and 2^3±1 metro as 9% m and 2^3±1 m)
       if ((/^(?:ans|#1)[²!]?\//.test(s) || (/[%‰]$/.test(s) && /[+−]\(V\)$/.test(signs)) || /^\(V\) /.test(signs)) && bare(read(signs.replace(/\(V\)|V/, () => s))) === bare(got)) { count.same++; continue; }
       if (/^\d+ EUR$/.test(s) && /^\(\d+\*EUR\) to [A-Z]{3}$/.test(got)) { count.same++; continue; } // (5 EURドル, 5 EUR USD: two moneys side by side are asked for one in the other, EN-1)
