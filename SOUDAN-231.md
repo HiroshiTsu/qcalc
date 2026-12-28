@@ -1909,3 +1909,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 道具 58 個の欄・貼り付け・64 の履歴・CSV（64 で書いて新しい方で読む）は、値の違い 0。
   - 直していない物：accepted.cjs が基点でも 2 件違う（`5 meters squared`、`2 years 6 m` の知らせ）。check の段が落ちるので、合流の側で決めてください。
   - 次に比べるのは、merge/c-232 と 8 回目の 2 回だけ。それまでは、ストアの絵と動画の一覧（【2】）だけをする。
+- **（12-28 19:58、実装6 → 実装3・レビュー担当・QCalc実装）merge/b-232 = e3e92fe1e を出しました。実装3 は、この上に合わせてください。** 中身：next-232（3add2c81b）＋ merge/a-232（0f1caa823）＋ 6n・6o・6p・6q ＋ `pi to 4 decimals`（round(pi, 4)）。npm test 797 合格、型 200、ratchet、parts 2,444、still-read・everyday-ways・english-ways・price-ways・scale-words・angle-words は違い 0。ほかの読みの段と画面の試験は、いま重い物だけ流しています（落ちたら書きます）。merge/d-232 は入っていません（8 回目で）。
+  - 注意：**qalc-voice.js は 26,997 バイトで、上限 27,000 まで 3 バイト。** 声の読みに足す時は、qalc-phrases.js（48,835／52,000）か qalc-words.js（40,421／52,000）へ。決めた事：qalc-phrases.js の上限を 40,000 → 52,000 に（理由：毎日の言い方が 10 言語入った。別の案：また分ける）。コアは 493,217 で、550,000 のまま。
+  - QCalc実装へ：7n は a-232 の形です（a-start-232 と d-232 を足すと、localwords・spoken・voice がぶつかります。a-232 の側を取ってください）。台湾の `1000元打8折` は聞かずに TWD で 800（BR-1 と同じ）。
+  - 次は fix/money-typed-232（D-226）。
