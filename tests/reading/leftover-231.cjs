@@ -19,7 +19,7 @@ const ROWS = [
   ['NG-536', 'normcdf(1.5)', NO], ['NG-83', 'max(5,)', NO], ['NG-84', '7××3', NO], ['NG-85', '5 mod^2(3)', NO], ['NG-99', '6 nCr(21, 2)', '1260'], ['NG-99', 'nCr^3(5, 1)', '125'], ['perceived', '10 fps', NO], ['NG-203', 'e^(iπ/5) − (cos(π/5 rad) + i sin(π/5 rad))', /^(?:0|[−-]?\dE−1[5-9]|0[+−]0i)$/, deg],
   ['LF-1', '2 0x1E', NO],
   // (AD-1: the words add and times that are functions of what is in their brackets: the answer was 0; cube -3 was refused)
-  ['AD-1', 'add(5)(2)', '10'], ['AD-1', 'times(5)(2)', '10'], ['AD-1', 'times(3, 4)(2)', '24'], ['AD-1', 'cube -3', '−27'], ['AD-1', '7 times add(5)(2)', NO], ['AD-1', '7 times 5(2)(3)', NO],
+  ['AD-1', 'add(5)(2)', '10'], ['AD-1', 'add(2.5)', '2.5'], ['AD-1', 'multiply(5)', '5'], ['AD-1', 'add(5) to 6', NO], ['AD-1', 'add (1+3) km and 7 km', NO], ['AD-1', 'add(1+3) km and 7 km', NO], ['AD-1', 'times(5)(2)', '10'], ['AD-1', 'times(3, 4)(2)', '24'], ['AD-1', 'cube -3', '−27'], ['AD-1', '7 times add(5)(2)', NO], ['AD-1', '7 times 5(2)(3)', NO],
   // the engine
   ['bare-check-221', 'gammainc(7, e^9)', '720'], ['NG-30', 'betainc(0.6, log(4, 3), 2)', '0.789806328960128'], ['NG-86', '1/500 + rem(π, π)/15', '0.002'], ['NG-821', 'mod(0.5, π)', '0.5'], ['NG-431', 'e^(2^29)', '3.76674572871782E233160074'], ['NG-430', 'romberg(x, 0, 1, 6, 1e10)', '0.5'],
   ['engine-large-221', 'mod(π, π)', '0'], ['NG-174', '5 kg to W/m°C', NO], ['engine-fixes-221', 'diff(subtract(7, x), x)', '−1'], ['NG-88', 'cauchydist(-1, 0, 1)', '0.159154943091895'], ['NG-87', 'pmt(0, 12, 1000)', '−83.3333333333333'], ['NG-89', 'gammadist(0, 1, 2)', '0.5'], ['NG-100', 'fresnels(7)', '0.499704789453447'], ['NG-100', 'zeta(2, 0.3)', '12.2453645461077'],
