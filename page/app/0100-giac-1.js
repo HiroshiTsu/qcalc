@@ -627,7 +627,7 @@
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
     if (r && r.ok && QalcCore.answerunit && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
-      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
+      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), line = (n) => history.find((h) => h && h.n === n), of = (x) => { const m = /^(?:ans([2-5]?)|#(\d+))$/.exec(x), t = !m ? (x.endsWith('()') ? ((f) => String((f && (f.expr || f)) || '').replace(/\\(?=[xyz])/g, ''))(tempFuncs.get(x.slice(0, -2)) || definedVars.bodies.get(x.slice(0, -2))) : definedVars.values.get(x)) : last(m[2] ? line(Number(m[2])) : m[1] ? line(ansNos[Number(m[1]) - 1]) : history[ansNowIndex()]); return t ? P(String(t)) : null; }, money = QalcCore.answerunit.typedMoney(P(typed), last(r), of); if (money) return Object.assign(r, { again: Bridge.asSent(expr + ' to ' + money), read: r.parsed, money: true }); /* ($20 × 8: $160, and ≈ ¥25101.07 beside it, D-226) */ const u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), of, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; } // num-ok: index
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
@@ -747,7 +747,7 @@
     else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
-      QC.seen.show(QC.seen.reply(exprEl.value, r), resultText(r));
+      QC.seen.show(QC.seen.reply(exprEl.value, r), resultText(r), r.messages);
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
       const typing = isOpen(exprEl.value);
@@ -1217,7 +1217,7 @@
       let t = QC.seen.line(h);
       if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
       previewEl.style.maxHeight = '';
-      QC.seen.show(t, displayResult(h));
+      QC.seen.show(t, displayResult(h), h.msgs);
       fitMatrices(previewEl);
       showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     } else fitMatrices(previewEl);
@@ -1348,7 +1348,7 @@
     if (!first) return;
     const n = parseInt(getComputedStyle(entryEl).getPropertyValue('--kept-lines'), 10) || 1;
     const lh = parseFloat(getComputedStyle(first).lineHeight) || 0;
-    if (lh) { const em = lh / (parseFloat(getComputedStyle(previewEl).fontSize) || lh); previewEl.style.maxHeight = 'calc(' + n * em + 'em + 1px)'; previewEl.style.setProperty('--kept-lh', em + 'em'); } // num-ok: draw (UL-01: in em, it grows with the letters: in px, read while they grew, it cut them on a slow phone)
+    if (lh) { const em = lh / (parseFloat(getComputedStyle(previewEl).fontSize) || lh); const nr = /** @type {HTMLElement | null} */ (previewEl.querySelector(':scope > .r-near')), under = nr && !previewEl.classList.contains('near1') ? nr.offsetHeight : 0; previewEl.style.maxHeight = 'calc(' + (under ? Math.max(n, Math.min(2, Math.round(first.offsetHeight / lh))) : n) * em + 'em + ' + (1 + under) + 'px)'; previewEl.style.setProperty('--kept-lh', em + 'em'); } // num-ok: draw (UL-01: in em, it grows with the letters: in px, read while they grew, it cut them on a slow phone)
     // (too high, or a line that does not break wider than the screen)
     const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
     if (!over()) return;

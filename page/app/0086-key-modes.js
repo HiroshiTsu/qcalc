@@ -7,7 +7,7 @@
   // choice comes back after them (sync))
   // ((2.3.0, feature/mode-title-230, D-168, the owner of 12-24 13:48 "the input screen is narrow") the choice is at the top left, in the place of the name of
   // the app ("Scientific ▾"), and opens a list: the band of three above the keys took 48 px of the history and the field all the time)
-  const KM = { isNew: () => false, first: (chips, modes) => [chips, modes], last: () => null, mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
+  const KM = { isNew: () => false, last: () => null, mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
     alt: () => KM.now !== 'func',
     field: () => (KM.now === 'conv' && KM.pane ? KM.pane.field() : null) }; // the box of Convert the keys type into, or null
   const KM_NAMES = () => [['easy', tr('t.simple.de72ea', 'Simple', 'かんたん')], ['func', tr('t.scientific.f828e4 (keys)', 'Scientific', '関数電卓')], ['conv', tr('t.conversion.9151f8', 'Conversion', '換算')]];
@@ -35,6 +35,14 @@
     }
     kmSync(true);
   }
+  // the first screen of somebody new: one line, the examples, the errands (a tap opens the tool) and the choice of the screen, all in sight at 360 × 740
+  // ((2.3.1, FT01) here, with the first screen: it stood with the tools, in app-2.js, which is read after this screen is drawn, and a new user saw the examples alone)
+  KM.first = (chips, modes) => [el('div', { class: 'empty-t', html: tr('t.type-and-press-or-tap-one-of.243574', 'Type and press <b>=</b>, or tap one of these', '入力して <b>=</b> を押すか、下から選んでください') }), chips,
+    el('div', { class: 'ex-chips first-tasks', role: 'group', 'aria-label': tr('t.tools.4fa8cc', 'Tools', '道具') }, ...[
+      ['split', '👥 ' + tr('t.split-the-bill.44f815', 'Split the bill', '割り勘'), () => openToolId('split')], ['date', '📅 ' + tr('t.dates.842b7b', 'Dates', '日付'), () => openToolId('date')],
+      ['loan', '🏠 ' + tr('t.loan.36c71e', 'Loan', 'ローン'), () => openToolId('loan')], ['solve', '𝑥 ' + tr('t.solve-equations.c5cff4', 'Solve equations', '方程式を解く'), () => openForm('solve', {})],
+      ['tools', '🧰 ' + tr('t.tools.4fa8cc', 'Tools', '道具'), () => QC.give.tools()]
+    ].map(([id, text, go]) => tapButton({ class: 'ex-chip ex-open', 'data-task': id, text }, go))), modes];
   // ((2.3.1, D-196) the last line of the first screen: which screen to use, for a new user until the first calculation
   function firstModes(used) {
     if (store.get('qalc.first231', false) !== true) return null;

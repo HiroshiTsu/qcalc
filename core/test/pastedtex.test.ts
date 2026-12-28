@@ -27,3 +27,7 @@ test('TX-4 not stopped: a fraction over a fraction with a root of a fraction in 
 test('TX-4 controls: the gate still stops what is not the LaTeX', () => {
   for (const [tex, made] of [['\\frac{\\frac{1}{\\sqrt{\\frac{1}{2}}}}{3}', '1/(√(1/2)/3)'], ['\\ln{\\left(2+3 \\right)}^{2}', 'ln((2+3)^2)'], ['\\int_{1}^{2} \\frac{d}{dx}x^{2}\\,dx', 'integrate(diff(x^3, x), 1, 2)'], ['\\sin{\\left(\\frac{1}{2} \\right)} 12', 'sin((1/2)12)'], ['9.8\\,\\text{m/s}^2', '9.8 (m/s)^2'], ['2\\,\\mu\\mathrm{m}', '2 m']] as const) assert.ok(isStop(ofTeX(tex, made, false)), tex + ' as ' + made);
 });
+test('PT-DM the last of degrees, minutes, seconds and of feet without its sign, as on one line; the gate stops one that is not so (2.3.1, DK04)', () => {
+  for (const [tex, want] of [['5\\degree2', '5°2′'], ['5\\degree30\'20', '5°30′20″'], ['5\'11', '5′11″'], ['\\sin(5\\degree30)', 'sin(5°30′)'], ['\\frac{5\\degree30}{2}', '5°30′/2'], ['5\\degree30+1', '5°30′+1'], ['5\\degree30x', '5°30x'], ['5\\degree30.5', '5°30.5'], ['5\\degree75', '5°75'], ['5.5\\degree30', '5.5°30'], ['x\\degree2', 'x°2'], ['5\'123', '5′123'], ['5\\degree30\'', '5°30′']] as const) assert.equal(read(tex), want, tex);
+  assert.equal(isStop(ofTeX('5\\degree30x', '5°30′x', false)), true); assert.equal(isStop(ofTeX('5\\degree75', '5°75′', false)), true);
+});

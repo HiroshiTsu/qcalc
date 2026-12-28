@@ -377,7 +377,8 @@
     step('definitions', refreshDefined);
     step('ans', () => {
       // ((2.1.0, fix/ans-tool-lines, B-10 A02) the page gives the line that is ans (not a line of a tool after it, as until then)
-      const k = (r.ans_defined === false || ansFromPage) ? ansNowIndex() : -1;
+      // ((D-226) or its answer is an amount in another money than the region's: the app gives $160 back without its money's name, and it is ¥25101.07 then)
+      const at = ansNowIndex(), k = r.ans_defined === false || ansFromPage || (at >= 0 && ((c) => c && (c !== QC.give.mine() || (history[at].msgs || []).some((m) => m.type === 'near')))(QalcCore.answer.onlyMoney(lastForm(String(history[at].result))))) ? at : -1;
       if (k >= 0) {
         setAnsNos([history[k].n].concat(ansNos.slice(1)));
         const a = ansBack(history[k]); // ((2.1.0, fix/ans-restore) now, later or not at all: see ansBack)

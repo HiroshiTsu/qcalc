@@ -3,7 +3,7 @@
 //   DK01 ⌫ pressed until the field is what it was before the key: it gets there, and never to less on its way
 //   DK02 and in one press
 //   DK03 the keys n and a (x held) and a function: a product, not a unit or another function
-//   DK04 the keys of the page of symbols in the textbook input, filled in: the same expression as on one line (NG-161, NG-162)
+//   DK04 the keys of the page of symbols in the textbook input, filled in: the same expression as on one line (NG-161, NG-162); and mod after a name keeps its space
 //   DK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-deletekey230.js [url] [--only line,natural,book]
 const ARGS = require('../lib/testrun.cjs');

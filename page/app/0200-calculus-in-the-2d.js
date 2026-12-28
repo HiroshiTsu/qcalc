@@ -71,11 +71,14 @@
   // ((2.0.0, found by the full suite f200a: the search for buttons that do nothing, DB118) "Tap two points" (and "Measure ▾", which starts it)
   // showed nothing when the graph or the line of help was out of sight (the line already said "Tap point A"): the graph comes into sight
   // and the message says what to tap; the answer comes into sight when it is there
+  // ((2.3.1, XB02) what comes into sight by itself, an answer that was waited for, does not while a box for a formula is typed in: the panel went on to the area, and the box was
+  // behind the keys or above the screen (on a slow phone, whose answers come after the tap on the box). Every such scroll goes through here
+  QC.toSight = (node, how) => { if (!EK.box) { try { node.scrollIntoView(how); } catch (e) { node.scrollIntoView(false); } } };
   function measBegin(canvas, msg) {
-    if (canvas) { const r = canvas.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) canvas.scrollIntoView({ block: 'nearest' }); }
+    if (canvas) { const r = canvas.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) QC.toSight(canvas, { block: 'nearest' }); }
     toast(msg, 2600);
   }
-  const measSeen = (box) => { const r = box.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) box.scrollIntoView({ block: 'nearest' }); };
+  const measSeen = (box) => { const r = box.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) QC.toSight(box, { block: 'nearest' }); };
   function buildMeasure2d() {
     const out = el('div', { class: 'area-cross meas-out', 'aria-live': 'polite' });
     const info = el('div', { class: 'meas-info' });

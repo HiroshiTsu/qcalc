@@ -227,7 +227,7 @@
       if (!body) return;
       const r = w.getBoundingClientRect(), b = body.getBoundingClientRect();
       if (r.top >= b.top - 1 && r.bottom <= b.bottom + 1) return;
-      w.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      QC.toSight(w, { block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   }
   function drawSample2d(d) {

@@ -48,6 +48,12 @@ export function split(text, partOf) {
   const kept = new Set(), queue = FIRST.map((n) => (byName.get(n) || stop('no ' + n + ' in app.js')).st);
   while (queue.length) { const st = queue.pop(); if (kept.has(st) || !late(st)) continue; kept.add(st); for (const { d } of uses.get(st)) queue.push(d.st); }
   const second = new Set(list.filter((st) => late(st) && !kept.has(st)));
+  // ((2.3.1, FT01) KM.first = … in a part that waits, over the stand-in that the first screen had written in KM: the screen is drawn with the stand-in, and nothing says so)
+  for (const st of second) {
+    const w = ts.isExpressionStatement(st) && ts.isBinaryExpression(st.expression) && st.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(st.expression.left) ? st.expression.left : null;
+    const d = w && ts.isIdentifier(w.expression) ? byName.get(w.expression.text) : null, v = d && !second.has(d.st) && d.id.parent && ts.isVariableDeclaration(d.id.parent) ? d.id.parent.initializer : null;
+    if (v && ts.isObjectLiteralExpression(v) && v.properties.some((p) => p.name && p.name.getText(sf) === w.name.text)) stop(w.getText(sf) + ' has a value in the first screen and is written again in line ' + lineAt(st.getStart(sf)) + ', which waits: write it once, in a part of the first screen');
+  }
   const taken = new Map(), given = new Map(); // the names of the first that the second uses; those of the second that the first uses
   for (const st of list) for (const { d } of uses.get(st)) if (second.has(st) !== second.has(d.st)) (second.has(st) ? taken : given).set(d.name, d);
   for (const d of given.values()) if (d.kind === 'let') stop(d.name + ' is a let of a part that waits and the first screen uses it: put it into FIRST');

@@ -178,7 +178,7 @@
       const ans = el('div', { class: 'h-res h-live-r' });
       if (livePending) ans.textContent = '…';
       else if (msgEl.classList.contains('error') && msgEl.textContent) { ans.className = 'h-msg error h-live-r'; ans.textContent = msgEl.textContent; }
-      else if (liveRes) showResult(ans, QC.seen.reply(v, liveRes));
+      else if (liveRes) showResult(ans, QC.seen.reply(v, liveRes), liveRes.messages);
       else if (previewEl.textContent) { ans.className = 'h-msg note h-live-r'; ans.textContent = previewEl.textContent; }
       holder.append(ans);
       fitMatrices(holder);

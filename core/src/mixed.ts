@@ -4,22 +4,22 @@ import type { Factor, Term, Tree } from './tree.ts';
 
 // every kind, from the largest: a unit adds those after it in its own kind
 const KINDS: readonly string[] = [
-  'year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|ms|μs µs us',
+  'year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|millisecond milliseconds ms|microsecond microseconds μs µs us',
   'township townships|section sections',
   'mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in',
   'stone stones|pound pounds lb|ounce ounces oz',
-  't|kg|g|mg|μg µg ug',
-  'gallon gallons gal|liq_qt|liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp',
-  'deg degree degrees|arcmin|arcsec',
+  't tonne tonnes|kg kilogram kilograms|g gram grams|mg milligram milligrams|μg µg ug microgram micrograms',
+  'gallon gallons gal|liq_qt quart quarts|liq_pt pint pints|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp',
+  'deg degree degrees|arcmin arcminute arcminutes|arcsec arcsecond arcseconds',
   'lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr',
   'mi_US|ft_US|in_US',
   'cup_US|US_tablespoon|US_teaspoon',
   'bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',
 ];
 const PLACE: ReadonlyMap<string, readonly [number, number]> = new Map(KINDS.flatMap((k, i) => k.split('|').flatMap((u, j) => u.split(' ').map((n): [string, readonly [number, number]] => [n, [i, j]]))));
-// metres and litres, by their prefixes: 3 m 20 cm 5 mm, 2 L 300 mL
-const PREFIX = 'k h da - d c m'.split(' ');
-const metric = (n: string): readonly [string, number] | null => { const m = /^(k|h|da|d|c|m)?([mLl])$/.exec(n); return m && [m[2].toLowerCase(), PREFIX.indexOf(m[1] || '-')]; };
+// metres and litres, by their prefixes: 3 m 20 cm 5 mm, 2 L 300 mL; in words too (2 meters 50 centimeters was 1 m², MX-1)
+const PREFIX = 'k h da - d c m'.split(' '), WORDS = ['kilo', 'hecto', 'de[ck]a', '-', 'deci', 'centi', 'milli'], IN_WORDS = new RegExp('^(?:' + WORDS.map((w) => '(' + w + ')').join('|') + ')?(met|lit)(?:er|re)s?$');
+const metric = (n: string): readonly [string, number] | null => { const w = IN_WORDS.exec(n); if (w) { const i = w.slice(1, 8).findIndex((x) => x); return [w[8] === 'met' ? 'm' : 'l', i < 0 ? 3 : i]; } const m = /^(k|h|da|d|c|m)?([mLl])$/.exec(n); return m && [m[2].toLowerCase(), PREFIX.indexOf(m[1] || '-')]; };
 
 // (feature/next-15) an amount of money and its cents, in any case: 5 Euro 50 Cent was 250 € × US cent, in square yen. The engine's cent is the one of the dollar of the USA
 const DOLLAR = /^(?:USD|US\$|\$|dollars?)$/i, EUROCENT = /^eurocents?$/i;

@@ -236,7 +236,7 @@ const more=starts()||ch('-')||ch('−');
 p=was;
 return more};
 function parted(x){const out=[];
-for(let i=0;i<x.length;i++){const n=x[i],v=[{sign:'+',v:n}];if(n.k==='post'&&(n.op==='°'||n.op==='′'))for(const[m,op]of n.op==='°'?[['′','arcmin'],['″','arcsec']]:[['″','″']]){const y=x[i+1];if(y&&y.k==='post'&&y.op===m&&y.x.k==='num'){v.push({sign:'+',v:mk({k:'post',op,x:y.x})});i++}}out.push(v.length===1?n:group([mk({k:'sum',x:v})]))}
+for(let i=0;i<x.length;i++){const n=x[i],v=[{sign:'+',v:n}];if(n.k==='post'&&(n.op==='°'||n.op==='′'))for(const[m,op]of n.op==='°'?[['′','arcmin'],['″','arcsec']]:[['″','″']]){const y=x[i+1];if(y&&y.k==='post'&&y.op===m&&y.x.k==='num'){v.push({sign:'+',v:mk({k:'post',op,x:y.x})});i++}else if(y&&y.k==='num'&&i+2===x.length&&n.x.k==='num'&&(n.op==='°'? !n.x.text.includes('.')&&v.length===(m==='′'?1:2)&&/^[1-5]?\d$/.test(y.text):!/^\d{3}/.test(y.text))){v.push({sign:'+',v:mk({k:'post',op,x:y})});i++;break}}out.push(v.length===1?n:group([mk({k:'sum',x:v})]))}
 return out}
 function tens(r,more){const was=p;
 spaces();
@@ -438,6 +438,7 @@ if(T[i]==='^'){const at=i;i++;const e=group();if(/^[-−]1$/.test(e)&&nameOf('ar
 return applied(c)}
 let line=until(()=>false);
 line=line.replace(/(\d+|\p{L}|\([^()]*\)) *⟨([CP])⟩ *((?:\d+|\p{L}|\([^()]*\))(?:\^\{[^{}]*\})?)/gu,(_,n,f,r)=>(f==='C'?' comb(':' perm(')+n+','+r+')').replace(/(?:_\((\d+)\)|\^\{(\d+)\}) +([CP]) +_\((\d+)\)/g,(_,a,b,f,r)=>(f==='C'?' comb(':' perm(')+(a||b)+','+r+')');
+line=line.replace(/(?<![\d.])(\d+°)([1-5]?\d)(?= *(?:$|[+\-−×*÷/·)\]},;=<>≤≥≠]|(?:to|where) ))/g,'$1$2′').replace(/(\d°\d+['′])([1-5]?\d)(?= *(?:$|[+\-−×*÷/·)\]},;=<>≤≥≠]|(?:to|where) ))/g,'$1$2″').replace(/(?<![\d.°])(\d+['′])(\d\d?)(?= *(?:$|[+\-−×*÷/·)\]},;=<>≤≥≠]|(?:to|where) ))/g,'$1$2″');
 return line.replace(/⏎/g,';').replace(/° +(?=[CF] )/g,'° ').replace(/((?:^|[-+−({[=,;×/±])\s*)\+/g,'$1')}
 function apart(line,made,tex=true){const mark=differs(marksOf(line),marksOf(made)),a=shapeOf(line,tex),b=a===null?null:shapeOf(made);
 return a!==null&&b!==null?(a===b?'':mark||made):mark}
