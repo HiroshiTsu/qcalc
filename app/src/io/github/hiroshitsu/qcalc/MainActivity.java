@@ -95,6 +95,9 @@ public class MainActivity extends Activity {
 
     /** When the page's renderer last went away (to stop a crash loop). */
     private static long lastRendererGone;
+    /** (2.3.2) How many times the renderer was gone, each within 15 s of the one before; and whether the page has still to be told of the last (rendererGone). */
+    private static int timesGone;
+    private static volatile boolean tellGone;
 
     private WebView web;
     /** Holds the page (or a message). On Android 15 and later it is kept clear of the system bars. */
@@ -291,7 +294,10 @@ public class MainActivity extends Activity {
                 long now = SystemClock.elapsedRealtime();
                 boolean again = lastRendererGone != 0 && now - lastRendererGone < 15000;
                 lastRendererGone = now;
-                if (again) showMessage(tr("The screen stopped again and again. Close the app and open it again.",
+                timesGone = again ? timesGone + 1 : 1;
+                tellGone = true;
+                if (timesGone > 2) showMessage( // (the second start shows formulas as text and opens no panel: qc-gone.js)
+                        tr("The screen stopped again and again. Close the app and open it again.",
                         "画面の表示が繰り返し停止しました。アプリを閉じて、もう一度開いてください。",
                         "La pantalla se detuvo una y otra vez. Cierra la app y vuelve a abrirla.",
                         "Die Anzeige ist immer wieder abgestürzt. Schließe die App und öffne sie erneut.",
@@ -1635,6 +1641,14 @@ public class MainActivity extends Activity {
                     waiting.ready(page());
                 }
             });
+        }
+
+        /** (2.3.2) Whether this page is there because the renderer of the one before it was gone; said once (qc-gone.js brings back what was typed). */
+        @JavascriptInterface
+        public boolean rendererGone() {
+            boolean b = tellGone;
+            tellGone = false;
+            return b;
         }
 
         /**
