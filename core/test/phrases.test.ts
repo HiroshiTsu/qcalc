@@ -79,6 +79,12 @@ test('PH9: English as it is said (EN-1: 2 and 1/2 cups was 1, 1 acre in square f
     ['3 x 4', '3 × 4'], ['5 cm x 3', '5 cm × 3'], ['3 x $5', '3 × $5'], ['(1 + 2) x 3', '(1 + 2) × 3'], ['4 x √16', '4 × √16'], ['2 x pi', '2 × pi'], ['5! x 2', '5! × 2'], ['10 ft x 12 ft x 2 ft', '10 ft × 12 ft × 2 ft'], ['3 for 2', ''], ['2 for $5', ''], ['feet in a mile', '1 mile to feet'], ['how many seconds in a day', '1 day to seconds'], ['days in 3 weeks', '3 weeks to days'], ['100 usd eur', '100 usd to eur'], ['round 3.14159 to 2 decimals', 'round(3.14159, 2)'], ['5 miles into km', '5 miles to km'], ['8 ounces in ml', '8 fl_oz in ml'], ['5 newtons in pounds', '5 newtons to lbf'], ['5 foot pounds in joules', '5 foot lbf in joules'], ['1 light year in km', '1 ly in km'], ['5 kilowatt-hours in joules', '5 kW h in joules']] as const) assert.equal(asked(t), e, t);
   for (const t of ['x + 3 x 4', '2 x 3 x', '2x x 3', 'y = 3 x 4', '5 x', '10 in in cm', '5 ft 6 in + 2 in in cm', '2 and 5/3', '1 and 5', '1/2 of 50', 'square 5', '20 C to F', '5 c']) assert.equal(asked(t), t, t);
 });
+test('PH10: a whole number and a fraction with the "and" of the language (2 e 1/2 euro was 2 × e × 1/2 €)', () => {
+  try {
+    for (const [lang, t, e] of [['es', '2 y 1/2 tazas', '(2+1/2) cup'], ['es', '2 y 1/2 km', '(2+1/2) km'], ['it', '2 e 1/2 euro', '(2+1/2) EUR'], ['it', '2 e 1/2', '(2+1/2)'], ['pt-BR', '2 e 1/2 km', '(2+1/2) km'], ['fr', '2 et 1/2 heures', '(2+1/2) h'], ['de', '2 und 1/2 Stunden', '(2+1/2) h'], ['id', '2 dan 1/2 jam', '(2+1/2) h'],
+      ['es', '1 h y 30 min', '1 h + 30 min'], ['es', '2 y 3', '2 y 3'], ['en', '2 e 1/2', '2 e 1/2']] as const) { useWords(wordsOf(lang)); assert.equal(asked(t), e, lang + ' ' + t); }
+  } finally { useWords(null); }
+});
 test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $', () => {
   try {
     useWords(null); for (const t of ['2 h 15 $', '5 ha to m²', '5 a']) assert.equal(asked(t), t);

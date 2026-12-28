@@ -147,7 +147,7 @@ export function answerUnit(n0: Read, r: Read, value: Value, mine = ''): string {
     if (x.p === 1 && a && a.b === 's') return x.b === 'd' ? 'h' : x.b === 'h' ? 'min' : '';
     if (OLD.has(x.b) && x.p === 1) return x.b === 'cal' && x.k === 0 ? '' : OLD.get(x.b)!;
     if (big !== null) return x.b === 'L' && x.k <= 0 ? x.u : litres(big);
-    return perMin !== null ? (perMin < 0 ? 'mL/min' : 'L/min') : x.b === 'molar' ? 'mol/L' : '';
+    return perMin !== null ? (perMin < 0 ? 'mL/min' : perMin < 4 ? 'L/min' : 'm^3/s') : x.b === 'molar' ? 'mol/L' : '';
   }
   const at = (re: RegExp, p: number): Unit | undefined => T.find((z) => re.test(z.b) && z.p === p), work = a && a.b === 'J' && a.p === 1;
   if (T.length === 2) {

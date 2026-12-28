@@ -1,7 +1,7 @@
 // QCalc core: the words of the language that is chosen, for what is worked out every day (2.3.1, D-195): 15% de 200 → 15% of 200, 5 pulgadas a cm → 5 in to cm, 60 km por hora → 60 km/h,
 // raíz cuadrada de 16 más 9 → √(16) + 9. The words are in a file of each language (app/assets/words-es.js), read with the texts of that language alone; here is only how they are put
 // together. What has one reading is read; what may have two, or is a name of the user's, is left as it was typed, for the tree, which says which word it does not know (D-189).
-import { jaNumber } from './spoken.ts';
+import { fractions, jaNumber } from './spoken.ts';
 import { longScale } from './spellings.ts';
 import { meaningOf } from './meaning.ts';
 import { isNoteChar, isTypedName } from './names.ts';
@@ -143,6 +143,11 @@ function gluedNumber(t: string): string {
 }
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
+  // (2 y 1/2 tazas, 2 e 1/2 euro, which was 2 × e × 1/2 €: two and a half, EN-1)
+  const h = !words || t.length > 300 ? t : t.replace(/(?<![\d.\p{L}/^)] ?)(\d+) (\p{L}{1,3}) (\d{1,3})\/(\d{1,3})(?![\d.,/])/gu, (all, n: string, w: string, a: string, b: string) => { const is = words!.get(w.toLowerCase()); return is && is[1] === 'and' && !own(w) && BigInt(a) < BigInt(b) ? '(' + n + '+' + a + '/' + b + ')' : all; });
+  return h === t ? inWords(t, names) : inWords(h, names) || h;
+}
+function inWords(t: string, names: readonly string[]): string {
   // (2 millions d'euros was in km·s·¥, 2 kg d'or 2 kg·d·ft: the d of a day, VO-10. What is not read then names its word)
   const of = words && !glued && !own('d') ? (words.has('de') ? 'de ' : words.has('di') ? 'di ' : '') : '', d = of && /(?<=[\p{L}%] ?)(?<!\p{L})d['’](\p{L}{2,})/iu.exec(t);
   return d ? exprOf(t.replace(/(?<=[\p{L}%] ?)(?<!\p{L})d['’](?=\p{L}{2})/giu, of), names) || d[1] + UNREAD : exprOf(t, names);
@@ -152,7 +157,7 @@ function exprOf(t: string, names: readonly string[]): string {
   if (words && !glued) t = t.replace(/(?<!\p{L})(un|l|all|mezz)['’](?=\p{L}{2})/giu, (_, w: string) => w.toLowerCase() + ' ').replace(/(?<!\p{L})(demi)-(?=\p{L}{3})/giu, '$1 ');
   if (!words || t.length > 300 || /["'\\]/.test(t) || !(glued ? /[^\x00-\x7f]/ : /\p{L}{2}|\p{L} /u).test(t)) return '';
   if (glued && (Array.from(givenNames()).some((n) => /[^\x00-\x7f]/.test(n) && t.includes(n)) || Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m) => Array.from(m[1]).some((_, i, l) => ownFunction(l.slice(i).join('')))))) return '';
-  const l = tokens(t.replace(/[¿?？]/g, ' ').trim());
+  const l = tokens(fractions(t).replace(/[¿?？]/g, ' ').trim());
   // (ans is the answer before, in every language: it is the years of French only in 2 ans en jours and 3 ans et 6 mois; 5 + 2, then ans × 2 was 2 years, R-04)
   if (l) l.forEach((x, i) => { const n = l[i + 1]; if (x.v === 'ans' && x.local) l[i] = l[i - 1] && l[i - 1].k === 'num' && n && n.local && /^(?:to|and)$/.test(n.v) ? { ...x, v: 'year' } : { k: 'name', v: 'ans', sp: x.sp }; });
   // (5 euros con 50, 5 reais e 50 centavos, 5 euros 50 centimes: the cents of that money, 5.50; centavos of no money are not read, MO-1)
