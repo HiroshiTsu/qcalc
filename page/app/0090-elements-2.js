@@ -73,6 +73,8 @@
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
     const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
+    // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
+    if (e && !x && one === w && typeof passed !== 'string' && QalcCore.tree.parse(w).k !== 'refused') return w.replace(/\p{L}+(?=\P{L}*$)/u, '$&' + QalcCore.localwords.UNREAD);
     return one === (x || w) ? x : one; // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
   }
   function normalizeField() {

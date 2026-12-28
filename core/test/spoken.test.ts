@@ -83,3 +83,11 @@ test('SK-R5 half of 3/4, 3/4の半分, 100割る3/4, 2 to the power of 1/2, 0x1F
   for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分']) assert.equal(spokenExpr(t), '', t);
   assert.equal(typeof ofVoice('half of 3/4', '(1/2)×3÷4×2'), 'object');
 });
+
+// (DW-9) factorial after a power is of the power: the gate read 3^(2!) there and refused (3^2)!, and the engine answered 9
+test('3^2 factorial, x^2 factorial, 2 + 3^2 factorial: of the power', () => {
+  for (const [t, e] of Object.entries({ '3^2 factorial': '(3^(2))!', '3² factorial': '(3^2)!', 'x^2 factorial': '(x^(2))!', '2 + 3^2 factorial': '2+(3^(2))!', '2^-3 factorial': '(2^(−3))!', '3^2 factorial times 2': '(3^(2))!×2', '3 squared factorial': '(3^2)!' })) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(ofVoice(t, e), e, t);
+  }
+  for (const [t, e] of [['3^2 factorial', '3^(2!)'], ['3^2 factorial', '3^2'], ['2 + 3^2 factorial', '(2+3^2)!']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
+});
