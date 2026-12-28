@@ -500,7 +500,8 @@ function write1(n: Tree, w: Where): string {
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
     // (Nm² is N · m², kmh⁻¹ km · h⁻¹)
     case 'pow': return n.base.k === 'name' && n.base.as === 'word' && !isPair(n.base.name) && isPairWord(n.base.name) ? sentAs(n.base.name).replace(/[^*]+$/, (u) => '(' + u + '^' + raised(n.exp, w) + ')') : (n.base.k !== 'name' || n.base.as !== 'word' ? tight(n.base, w) : isPair(n.base.name) ? '(' + sentAs(n.base.name) + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
-    case 'prod': return factors(n.x, n.side, w);
+    // (mins (m), lbs (3): the unit, as before any other sign; before a bracket it was min · s for the engine, UN-1)
+    case 'prod': return factors(n.side ? n.x.map((f, i) => { const v = f.v, u = v.k === 'name' && v.as === 'word' && (n.x[i + 1] || f).v.k === 'group' ? unitOf(v.name) : ''; return u && v.k === 'name' && !own(v.name) ? { ...f, v: { ...v, name: u } } : f; }) : n.x, n.side, w);
     // (−3 dBm is the level (−3) dBm, 0.5 mW, not −(3 dBm): the minus goes with the number, NG-201)
     case 'neg': { const l = leveled(n.x); return l ? write1(l, w) : '-' + as(n.x, w); }
     case 'time': { const [h, m, s] = n.text.split(':'); return '(' + h + '+(' + m + '/60)' + (s ? '+(' + s + '/3600)' : '') + ')'; }

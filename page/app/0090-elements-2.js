@@ -414,7 +414,7 @@
       // letters multiplied, also without an error of its own: eigenvalues([[2,1],[1,2]]) = e × i grams × e × n attolitres …, foo(3) = 3 fB·B;
       // there is no answer then (undoneMessage))
       if (!callKind.get(n)) {
-        let one = definedVars.has(n);
+        let one = definedVars.has(n) || (!called && QalcCore.asks.unitWord(n)); // (hours (3), UN-1)
         if (!one) {
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);

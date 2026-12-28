@@ -7,6 +7,8 @@ import { CIRCULAR, isBare, takingOf } from './functions.ts';
 import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight, withoutGiven } from './engine.ts';
 import { inWord } from './vars.ts';
+import { measureOf } from './measures.ts';
+import { unitOf } from './spellings.ts';
 import { has, defines } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
@@ -203,6 +205,8 @@ function tooCold(n0: Tree): boolean {
   const u = p.x[1].v, v = bare(p.x[0].v), w = v.k === 'neg' ? bare(v.x) : v;
   return (n.k === 'neg') !== (v.k === 'neg') && w.k === 'num' && u.k === 'name' && u.as !== 'own' && hasZero(u.name) && decIs(parseDec(w.text), '>', parseDec(/[Ff℉]/.test(u.name) ? '459.67' : '273.15')!);
 }
+/** Is w a word for a unit, hours, mins: hours (3) and mins (m), with a space, are times, as cm (3); the list of the names has only "h" and "min", and it was "not a function" (UN-1). */
+export const unitWord = (w: string): boolean => { const n = unitOf(w) ? null : parse(w); return n === null || (n.k !== 'other' && n.k !== 'refused' && !!measureOf(n)); };
 /** What is worth a line under the answer. cold: a temperature below absolute zero; list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
  * right after it, not xy²(3)); angle: sin(30); pi: sin(π/6); root: (−8)^(1/3); many: 5!!, (n)!!!; mixed: 1 (1/2) is 1 × 1/2, and 1½ is typed 1 + 1/2 (D-197) */
 export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly pi: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly mixed: readonly [string, string] | null; readonly cold: boolean };
@@ -224,7 +228,7 @@ export function notices(t: string): Notice | null {
     if (s && ANGLES.has(s[1])) angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
   }
   (function look(n: Tree): void {
-    if (n.k === 'prod' && n.side) n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list')) name(b.name, b === p && b.b === q.v.a); });
+    if (n.k === 'prod' && n.side) n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list')) name(b.name, (b === p && b.b === q.v.a) || (q.v.k === 'list' && !!unitOf(b.name))) /* (mins (3, 4) is min misspelt, UN-1) */; });
     if (n.k === 'pow' && !root) { const s = n.base.k === 'group' && sign(n.base), e = bare(n.exp); if (s && s[0] && e.k === 'prod' && e.x.length === 2 && e.x[1].op === '/') { const o = bare(e.x[0].v), d = bare(e.x[1].v); if (o.k === 'num' && o.text === '1' && d.k === 'num' && /^\d*[13579]$/.test(d.text)) root = [s[1], d.text]; } }
     // (1 (1/2), with a space, as 1\\frac12 of the textbook input and of a copied formula is written: times, where a book means 1½ by it. 1(1/2) with nothing between is meant so)
     if (n.k === 'prod') n.x.forEach(({ v }, i) => {

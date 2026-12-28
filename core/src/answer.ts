@@ -118,7 +118,8 @@ export function undone(result: string, asked: Asked = {}): Undone {
   const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
   if (/\]\s*[+−-]\s*\[/.test(t)) return { why: 'sizes' };
   if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return { why: 'negfact' };
-  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last) && !/^[^±]*\/ 0/.test(last)) return { why: 'slope' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15; nothing that was typed divides by zero, ER-16)
+  if (/^interval\([a-z]+\(/.test(last)) return { why: 'slope' }; // (geodistance(35±0.1, …): the engine has no width for it, and gave two of the call, each with its values)
+  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last)) return { why: /^[^±]*\/ 0/.test(last) ? 'zero' : 'slope' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15; nothing that was typed divides by zero, ER-16)
   if (hasZeroPow(last)) return { why: 'zeropow' };
   if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return { why: 'notdefined' };
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)

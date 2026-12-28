@@ -43,7 +43,7 @@ test('ER14 the words for ± of the ten languages, between two values', () => {
 test('ER15 45% ± 3% is said, and an error with no value is none', () => {
   const w = (t: string): string | undefined => { const said: Said = { read: [], variable: [], large: false, infinite: false }; const n = parse(t); if (n.k !== 'refused' && n.k !== 'other') forEngine(n, said); return said.points; };
   assert.equal(w('45% ± 3%'), '45|3'); assert.equal(w('(45%) ± 2.5% × 3'), '45|2.5'); assert.equal(w('45 ± 3%'), undefined); assert.equal(w('(45±3)%'), undefined);
-  assert.equal(undone('0±(0.05i × √(ℑ(1 / √(0))²) + 0.05 × ℜ(1 / √(0)))').why, 'zero'); assert.notEqual(undone('0.10±0.50').why, 'zero'); assert.notEqual(undone('(5 kg)±(1 m)').why, 'zero');
+  assert.equal(undone('0±(0.05i × √(ℑ(1 / √(0))²) + 0.05 × ℜ(1 / √(0)))').why, 'slope'); /* (ER-16: √0 is 0, nothing typed divides by zero) */ assert.equal(undone('(1 / 0)±(0.1 / 0²)').why, 'zero'); assert.notEqual(undone('0.10±0.50').why, 'zero'); assert.notEqual(undone('(5 kg)±(1 m)').why, 'zero');
 });
 test('DF01 what a name is given is read as it is alone: after := and after =', () => {
   // (without the brackets around all of it, before " to ")

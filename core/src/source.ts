@@ -48,7 +48,7 @@ const PART_OF: Readonly<Record<string, string>> = Object.freeze({ '±%': '/100',
  * in it is worked out as it stands, and once a little to each side of each error: the width is that of the differences (ER-21). */
 const BY_STEPS = new Set(('stdev stdevp var varp stderr meandev rms iqr quartile percentile decile trimmean winsormean weighmean cov poolvar pearson ttest pttest binomdist expondist expinv logistic normdist normdistinv pareto poisson'
   + ' rayleigh rayleightail gammadist chisqdist chisqdistinv weibulldist wblinv betadist tdist tdistinv fdist fdistinv cauchydist igamma betainc betaincinv gammainc zeta sigmoid pv nominal ispmt pmt rate nper ppmt effect fv continuous compound ipmt'
-  + ' det permanent atan2 arg product geodistance').split(' '));
+  + ' det permanent atan2 arg product').split(' '));
 const unknowns = (n: Tree, bound: boolean, is: (x: Tree) => boolean): boolean => (n.k === 'name' ? !bound && n.as !== 'own' && /^[xyz]$/.test(n.name) && !is(n) : parts(n).some((x) => unknowns(x, bound || (n.k === 'call' && /^(?:product|sum|integrate|limit)$/.test(n.name)), is)));
 const complex = (n: Tree): boolean => (n.k === 'name' && n.name === 'i') || parts(n).some(complex);
 /** What is worked out by itself in x: the elements of a matrix, the sides of an equation, what lowerEndpoint( ) is asked of. */
@@ -158,6 +158,6 @@ export function answered(r: { readonly result?: unknown; readonly parsed?: unkno
 export function isWide(t: string, named: boolean): boolean {
   if (t.length > LONGEST || !MARK.test(t)) return false;
   const n = read(t); if (n && named && stepped(n.k === 'to' ? n.x : n, t)) return false;
-  const some = (x: Tree): boolean => (x.k === 'call' && ((!named && several(x, t)) || (BY_STEPS.has(x.name) && x.args.some((a) => sources(a, t).length > 0)))) || parts(x).some(some);
+  const some = (x: Tree): boolean => (x.k === 'call' && ((!named && several(x, t)) || (BY_STEPS.has(x.name) && x.args.some((a) => sources(a, t).length > 0)) || (/^(?:integrate|mod|rem)$/.test(x.name) && sources(x.args[0]!, t).length > 0 && x.args.slice(1).some((a) => sources(a, t).length > 0)))) || parts(x).some(some);
   return !!n && some(n);
 }

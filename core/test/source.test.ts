@@ -42,7 +42,8 @@ test('ER03 a variable with an error in it is put in with a name for the error, a
   } finally { useDefined(null); }
 });
 test('ER04 the width of a determinant and of |…| as the engine has them is said to be wide', () => {
-  assert.equal(isWide('det([1±0.1, 2; 3, 4])', true), true); assert.equal(isWide('det([1, 2; 3, 4])', false), false);
+  assert.equal(isWide('det([1±0.1, 2; 3, 4])', true), false); assert.equal(isWide('det([1±0.1, 2; 3, 4])', false), true); // (worked out by its steps, ER-21: the width is right then)
+ assert.equal(isWide('det([1, 2; 3, 4])', false), false);
   assert.equal(isWide('abs((5±1)-(5±0.1))', false), true); assert.equal(isWide('abs((5±1)-(5±0.1))', true), false); assert.equal(isWide('abs(5±1)', false), false);
 });
 test('ER05 a line keeps six digits of the width of its answer, not the two shown', () => {
