@@ -1035,9 +1035,31 @@
     plainInto(line, answerWords(t), approx);
     return line;
   }
-  function showResult(node, text) {
+  // ((D-226) msgs: the messages of the answer. $160, and beside it, small, what that is in the money of the region, ≈ ¥25,101.07: only shown; under it where the two do not fit in one line)
+  function showResult(node, text, msgs) {
+    showOnly(node, text);
+    const m = (msgs || []).find((x) => x && x.type === 'near');
+    if (!m || !node.childNodes.length) return;
+    const near = el('span', { class: 'r-near' });
+    plainInto(near, answerWords(groupText(displayResult({ result: String(text).includes('±') ? m.text : m.text.replace(/±[\d.E−+-]+/g, ''), approx: true }))), true); // (without the width that the page gave the decimals of a line, as the answer is)
+    node.append(near);
+    if (node.isConnected) nearFit(node);
+  }
+  function nearFit(node) {
+    const l = node.querySelector(':scope > .r-line'), near = node.querySelector(':scope > .r-near');
+    node.classList.toggle('near1', !!l && !!near && node.clientWidth > 0 && l.classList.contains('nw'));
+    if (!near) return;
+    near.style.fontSize = '';
+    const a = l && l.getBoundingClientRect(), b = near.getBoundingClientRect();
+    if (a && node.classList.contains('near1') && b.top <= a.bottom - a.height / 3 && node.scrollWidth <= node.clientWidth + 1) return;
+    node.classList.remove('near1');
+    near.classList.add('nw'); // (under it: in one line, with smaller letters down to 60 %, else it breaks)
+    for (let k = 0.62; k > 0.37 && near.clientWidth > 0 && near.scrollWidth > near.clientWidth + 1; ) { k = Math.max(0.37, k * near.clientWidth / near.scrollWidth - 0.005); near.style.fontSize = k.toFixed(3) + 'em'; } // num-ok: draw
+    if (near.scrollWidth > near.clientWidth + 1) near.classList.remove('nw');
+  }
+  function showOnly(node, text) {
     const parts = splitMatrices(text);
-    node.classList.remove('math', 'brk', 'two');
+    node.classList.remove('math', 'brk', 'two', 'near1');
     if (parts.every((x) => typeof x === 'string')) {
       node.textContent = '';
       const lines = resultLines(text);
@@ -1059,6 +1081,8 @@
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
+    const near = Array.from(root.querySelectorAll('.r-near'), (x) => x.parentNode); // (measured without it, each on its own line, and then put beside again)
+    for (const x of near) x.classList.remove('near1');
     const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line'), fit = [], slackOf = (l) => (l.classList.contains('math') ? 3 : 1);
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
@@ -1076,6 +1100,7 @@
     }
     // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
     for (const l of fit.filter((x) => !(x.clientWidth > 0) || x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    for (const x of near) nearFit(x);
     function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)

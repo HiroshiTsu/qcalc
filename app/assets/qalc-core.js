@@ -676,10 +676,10 @@ if(isForeign(word)||!isKnownName(word,true,isWhole))return UNKNOWN;
 return{is:isLined(word)||isConstant(word.toLowerCase())||isValueName(word.toLowerCase())?'value':'unit',name:word,written:sent(word),said:''}}
 return Object.freeze({ALIAS,functionOf,degreesIn,isAlgebra,isPairWord,isUnitWord,isWhole,isKnownWord,isForeign,isKnownName,sentAs,saidOf,meaningOf})})();
 // ---- core/src/mixed.ts
-core.mixed=(function(){const KINDS=['year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|ms|μs µs us','township townships|section sections','mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in','stone stones|pound pounds lb|ounce ounces oz','t|kg|g|mg|μg µg ug','gallon gallons gal|liq_qt|liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp','deg degree degrees|arcmin|arcsec','lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr','mi_US|ft_US|in_US','cup_US|US_tablespoon|US_teaspoon','bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',];
+core.mixed=(function(){const KINDS=['year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|millisecond milliseconds ms|microsecond microseconds μs µs us','township townships|section sections','mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in','stone stones|pound pounds lb|ounce ounces oz','t tonne tonnes|kg kilogram kilograms|g gram grams|mg milligram milligrams|μg µg ug microgram micrograms','gallon gallons gal|liq_qt quart quarts|liq_pt pint pints|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp','deg degree degrees|arcmin arcminute arcminutes|arcsec arcsecond arcseconds','lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr','mi_US|ft_US|in_US','cup_US|US_tablespoon|US_teaspoon','bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',];
 const PLACE=new Map(KINDS.flatMap((k,i)=>k.split('|').flatMap((u,j)=>u.split(' ').map((n)=>[n,[i,j]]))));
-const PREFIX='k h da - d c m'.split(' ');
-const metric=(n)=>{const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n);return m&&[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]};
+const PREFIX='k h da - d c m'.split(' '),WORDS=['kilo','hecto','de[ck]a','-','deci','centi','milli'],IN_WORDS=new RegExp('^(?:'+WORDS.map((w)=>'('+w+')').join('|')+')?(met|lit)(?:er|re)s?$');
+const metric=(n)=>{const w=IN_WORDS.exec(n);if(w){const i=w.slice(1,8).findIndex((x)=>x);return[w[8]==='met'?'m':'l',i<0?3:i]}const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n);return m&&[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]};
 const DOLLAR=/^(?:USD|US\$|\$|dollars?)$/i,EUROCENT=/^eurocents?$/i;
 const EURO=Object.freeze(/^(?:EUR|€|euros?)$/i);
 const CENT=Object.freeze(/^(?:cents?|¢)$/i);
@@ -1707,9 +1707,13 @@ const[short,long]=(p[4]||'').length<=(q[4]||'').length?[p,q]:[q,p],n=(short[4]||
 if(l.length+long[3].length>digits*0.7||l.length===n)return result;
 const unit=10n**BigInt(l.length-n),far=BigInt(long[3]+l)-BigInt(short[3]+(short[4]||''))*unit;
 return(far<0n? -far:far)<=unit?long[0]:result}
-function exchanged(expr,r){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY','₩':'KRW','₹':'INR','₱':'PHP','₫':'VND','₺':'TRY','₪':'ILS','฿':'THB',dollar:'USD',dollars:'USD',euro:'EUR',euros:'EUR',yen:'JPY'},names=new Set();
-for(const m of(String(expr)+' '+String(r.result||'').slice(0,400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen)(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
-return names.size>1}
+const exchanged=(expr,r)=>moneyIn(String(expr)+' '+String(r.result||'').slice(0,400)).length>1;
+function onlyMoney(result){const got=moneyIn(result),rest=result.replace(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu,'').replace(/(?<=\d)E(?=[−+-]?\d)/g,'');
+const n=rest.replace(/(?<=\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))|[±/] ?[\d.]+(?:E?[−+-]?\d+)?/g,'').match(/\d[\d.]*(?:E?[−+-]\d+)?/g)||[],m=result.match(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)||[];
+return got.length!==1||n.length!==m.length||/[^\d\s.,;/()[\]±−+-]/u.test(rest)||/(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result)?'':got[0]}
+function moneyIn(t){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY','₩':'KRW','₹':'INR','₱':'PHP','₫':'VND','₺':'TRY','₪':'ILS','฿':'THB',dollar:'USD',dollars:'USD',euro:'EUR',euros:'EUR',yen:'JPY',cent:'USD',cents:'USD','¢':'USD',US_cent:'USD',eurocent:'EUR',eurocents:'EUR'},names=new Set();
+for(const m of t.matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen|(?:US_|euro)?cents?)(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
+return Array.from(names)}
 function pastedAnswer(text,mark){const m=/^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
 if(!m||/[=≈<>≤≥≠"]/.test(m[4]))return null;
 const first=m[1].trim(),unit=m[4].trim();
@@ -1720,7 +1724,7 @@ const d=m[3].replace(/[\s\u202f\u2009\u00a0'’]/g,'').split(mark===','?'.':',')
 if(!c||!den)return null;
 const whole=BigInt(q[2]||'0')*den,part=BigInt(q[4]),num=(q[1]? -whole:whole)+(q[2]?(q[3]==='+'?part:-part):q[1]? -part:part),k=(c[3]||'').length;
 return num*10n**BigInt(k)===(c[1]? -1n:1n)*BigInt(c[2]+(c[3]||''))*den?first:null}
-return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,pastedAnswer})})();
+return Object.freeze({askedAs,lastForm,withoutPolar,leftCall,answerForm,withoutAns,refusedExact,noCoulombs,constantKept,withConstant,undone,kindOf,numberOf,ofReply,numberOr,textOf,textOr,cellsOf,came,firstForm,lastPlain,isNote,noted,truthOf,leftOut,doubleRoot,exchanged,onlyMoney,moneyIn,pastedAnswer})})();
 // ---- core/src/numbers.ts
 core.numbers=(function(){function frac(n,d){if(typeof n!=='bigint'||typeof d!=='bigint')throw new TypeError('frac: two BigInts, not '+typeof n+' and '+typeof d);
 if(d===0n)throw new RangeError('frac: a denominator of 0');
@@ -3073,7 +3077,7 @@ function inputKept(input,result,approx,prec=15){const m=approx?AMOUNT_OF.exec(in
 if(m&&byRate(m[1],result)){const n=BigInt(m[2]),d=BigInt(m[3]),q=(n/d).toString(),k=16-(q==='0'?0:q.length);if(d&&k>0){const t=(n*10n**BigInt(k)/d).toString().padStart(k+1,'0');return m[1]+decNoEndZeros(roundSig(t.slice(0,-k)+'.'+t.slice(-k),15).text)}}
 const a=approx?AMOUNT.exec(input):null;
 return a&&byRate(a[1],result)&&toldDigits(a[2])>=Math.min(15,Number(prec)||15)?decNoEndZeros(input):asShown(input,result)}
-const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])/gu)].map((m)=>decNoEndZeros(m[1])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
+const moneyLong=(expr)=>[...expr.matchAll(/(?:\p{Sc}|\p{Lu}{3}(?=[ *(]))[ *(]*(\d+\.\d{3,})(?![\d.E])|(?<![\d.])(\d+\.\d{3,}) ?\*?\(\p{Lu}{3}\)/gu)].map((m)=>decNoEndZeros(m[1]||m[2])).filter((d)=>d.replace(/^0?\.0*|\./g,'').length>11);
 const moneySpread=(t)=>t.replace(/^\(([−-]?)(\p{Sc}|\p{Lu}{3} )(\d+(?:\.\d+)?)\)±\(\2(\d+(?:\.\d+)?(?:E[−-]?\d+)?)\)$/u,'$1$2$3±$4');
 const moneyBare=(t)=>t.replace(/^([−-]?(?:\p{Sc}|\p{Lu}{3} ))\((\d+\.\d+)±\d+(?:\.\d+)?E[−-]\d+\)$/u,'$1$2');
 const MONEY_IN=/\p{Sc}|(?<![\p{L}\p{N}_])\p{Lu}{3}(?![\p{L}\p{N}_])/gu;

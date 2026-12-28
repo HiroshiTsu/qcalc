@@ -1,10 +1,10 @@
 // 2.3.2, BR-2 to BR-4 and PM-1: what 2.3.1 did right and the version on its way had wrong, found beside 2.3.1 on the page itself (tests/reading/against-last.cjs asks the engine, and no memory key).
-//   LM01  M+ and the line of 1000 JPY to €, to CHF, to AWG: kept in that money (it was M = ¥1000), ×3 ≈
+//   LM01  M+ and the line of 1000 JPY to €, to CHF, to AWG: kept in that money (it was M = ¥1000), ×3 ≈ in it, and ¥3,000 beside it (D-226)
 //   LM02  5 $/h is shown ≈ ¥784.41/h and kept as 5 $/h; #1 × 3, ans × 2 and MR × 3 are ≈, ans × 2 is twice (asked twice, it was four times)
 //   LM03  5 kcal/day: M+ keeps it (it was refused, "kcal_th" is not known), #n × 3 is 15 kcal/d
 //   LM04  5 $/kg to ¥/lb: the line × 3 is ≈ (it was =)
 //   LM05  1.2345678±5E-8 as typed keeps its ±
-//   LM06  サイン 30 の 2 乗 with spaces and without: asked, both ways said (the merge of 12-28, SL-3; it was sin(30)² here before), ルート16の半分 is 2
+//   LM06  サイン 30 の 2 乗 with spaces and without: asked about, sin(30)² or sin(30²) (SL-3); a root 9
 //   LM07  the line x := 5 $/h in the memory is ≈ (a rate), typed it is 5 $/h (BR-4, what was left)
 //   LM08  1.23456789012345±5E-15 as typed keeps its ± too, in the line, × 3, the memory, and after the page is opened again (PM-2)
 //   LM09  a variable of the user's beside words: half of price, 距離の2乗 (NW-1)
@@ -24,11 +24,11 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   let bad = [], seen = [];
   for (const [e, m] of [['1000 JPY to €', /^M ≈ €\d/], ['1000 JPY to CHF', /^M ≈ CHF \d/], ['1000 JPY to AWG', /^M ≈ [\d.]+ \(AWG\)$/]]) {
     const typed = await plus(e), x3 = await times(); await line(e); const own = await plus(''), y3 = await times(); seen.push([typed, x3, own, y3]);
-    if (!m.test(typed) || !m.test(own) || !/^≈¥3,000(\.\d+)?$/.test(x3) || !/^≈¥3,000(\.\d+)?$/.test(y3)) bad.push(e);
+    if (!m.test(typed) || !m.test(own) || !/^≈(?!¥).+≈¥3,000(\.\d+)?$/.test(x3) || !/^≈(?!¥).+≈¥3,000(\.\d+)?$/.test(y3)) bad.push(e);
   }
   C.check('LM01', 'an amount in another money stays in it in the memory', !bad.length, [bad, seen]);
 
-  const num = (t) => Number(t.replace(/^[≈=]/, '').replace(/,/g, '').replace(/[^\d.].*$/, '')), near = (t, v) => /^≈/.test(t) && /¥\/h$/.test(t) && Math.abs(num(t) / v - 1) < 1e-7; // (784.4085 is shown for 784.408507646335 since SC-1)
+  const num = (t) => Number(t.replace(/^[≈=]/, '').replace(/,/g, '').replace(/[^\d.].*$/, '')), near = (t, v) => /^≈/.test(t) && /¥\/h$/.test(t) && Math.abs(num(t) / v - 1) < 1e-7; // (784.4085 ¥/h is shown rounded, SC-1)
   const [one, no] = await line('5 $/h'), [three] = await line(no + ' × 3'), [again] = await line(no), [two] = await line('ans × 2'), [four] = await line('ans × 4'), m = await plus('5 $/h'), x3 = await times();
   C.check('LM02', '5 $/h: shown in ¥/h, kept as 5 $/h', near(one, num(one)) && near(three, 3 * num(one)) && near(again, num(one)) && near(two, 2 * num(one)) && near(four, 8 * num(one)) && m === 'M = 5 $/h' && near(x3, 3 * num(one)), [one, three, again, two, four, m, x3]);
   const k = await line('5 kcal/day'), k3 = await line(k[1] + ' × 3'), km = await plus('5 kcal/day'), kx = await times();
@@ -37,9 +37,8 @@ const { chromium, sleep, counter, open } = require('./lib-review210.js');
   C.check('LM04', 'a price by a rate × 3 is ≈', /^≈/.test(c[0]) && /^≈/.test(c3[0]) && /^M ≈ (?:355\.80|784\.40)/.test(cm), [c, c3, cm]);
   const t = await line('1.2345678±5E-8'), t3 = await line('(1.2345678±5E-8) × 3');
   C.check('LM05', 'a ± that was typed stays', /1\.2345678\d*±/.test(t[0]) && /3\.70370\d+±/.test(t3[0]), [t, t3]);
-  const j = []; for (const e of ['サイン 30 の 2 乗', 'サイン30の2乗']) { await set(e); await p.evaluate(() => document.getElementById('expr').focus()); await p.keyboard.press('Enter'); await sleep(900); j.push(await p.evaluate(() => /sin\(30\)\^2/.test(document.body.innerText) && /sin\(30\^2\)/.test(document.body.innerText))); }
-  for (const e of ['ルート 9 の 2 乗', 'ルート9の2乗', 'ルート16の半分']) j.push((await line(e))[0]);
-  C.check('LM06', 'の after a sine or a root', j[0] === true && j[1] === true && j[2] === '=9' && j[3] === '=9' && j[4] === '=2', j);
+  const j = [], asks = []; for (const e of ['サイン 30 の 2 乗', 'サイン30の2乗']) asks.push((await H.calc(e)).msg || ''); for (const e of ['ルート 9 の 2 乗', 'ルート9の2乗', 'ルート16の半分']) j.push((await line(e))[0]);
+  C.check('LM06', 'の after a sine or a root', asks.every((m) => /2 つ/.test(m)) && j.join() === '=9,=9,=2', [asks, j]);
   await line('x := 5 $/h'); const dm = await plus(''), dx = await times(), dt = await plus('x := 5 $/h');
   C.check('LM07', 'the line of a definition with a rate, in the memory', /^M (?:≈ [\d.,]+ ¥\/|= 5 \$\/h$)/.test(dm) && /^≈/.test(dx) && dt === 'M = 5 $/h', [dm, dx, dt]);
   const W = '1.23456789012345±5E-15', w = await line(W), w3 = await line('(' + W + ') × 3'), wn = await line(w[1] + ' × 3'), wm = await plus(W), wx = await times();
