@@ -92,7 +92,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -129,7 +129,9 @@
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
     noteField();
-    saveDraft();
+    // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
+    QC.now.touch();
+    if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
     autosize();
     updateSuggest(typed === true);
     updateMathView();

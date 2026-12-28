@@ -3627,7 +3627,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -3664,7 +3664,9 @@
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
     noteField();
-    saveDraft();
+    // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
+    QC.now.touch();
+    if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
     autosize();
     updateSuggest(typed === true);
     updateMathView();
@@ -12560,6 +12562,7 @@
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
+    QC.now.way('menu', k);
     if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
     else if (k === 'lists') openLists();
     else if (k === 'learn') openLearn();
@@ -12723,7 +12726,7 @@
       p.body.scrollTop = y;
     }
     requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
-    panelStack.push(p);
+    panelStack.push(p); QC.now.made(p);
     layers();
     return p;
   }
@@ -12816,6 +12819,29 @@
     while (t.scrollHeight > t.clientHeight + 1 && fs > 13) { fs -= 1; t.style.fontSize = fs + 'px'; }
   }
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
+  // ((2.3.2, fix/gone-232) what comes back when the page's process was gone (qc-gone.js), and how a panel is opened again: the way it was opened, else that of its name
+  const WAYS = { plot: 'menu', settings: 'menu', about: 'menu', examples: 'menu', learn: 'menu', tools: 'menu', pro: 'menu', defs: 'menu', rates: 'menu', notes: 'tool memo', convert: 'tool convert', shapes: 'tool flat', stats: 'tool stats', physics: 'tool physics', practice: 'tool practice', profile: 'tool profile', sections: 'tool sections' };
+  QC.now.io = {
+    read: (k) => store.get(k, null), write: (k, v) => store.persist(k, v), stack: () => panelStack, form: () => CF.id || null, openForm: (id) => openForm(id),
+    edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
+    texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
+    startEdit(e) {
+      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      startHistEdit(h); if (!histEdit) return;
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+    },
+    open(way, id) {
+      const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);
+      QC.now.way(kind, k); // (before: the panel that is made takes it, for the next time)
+      if (kind === 'tool') openToolId(k); else if (kind === 'menu') menuAction(k); else if (kind === 'card') openCard(k); else return false;
+      return true;
+    },
+    tell(asText, again, more) {
+      if (!more && !exprEl.value) return;
+      toast(asText ? tr('t.the-screen-had-stopped-what.f82118', 'The screen had stopped. What you were typing is back; formulas are shown as text this time.', '画面が止まったので、打っていた内容を戻しました。今回は数式を文字で出します') : tr('t.the-screen-had-stopped-what.6ee567', 'The screen had stopped. What you were typing is back.', '画面が止まったので、打っていた内容を戻しました'),
+        again ? 15000 : 4000, again ? [tr('t.open-the-tool-again.4a1fda', 'Open the tool again', '道具を開き直す'), again] : undefined);
+    }
+  };
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
@@ -12823,7 +12849,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open');
+    p.node.classList.remove('open'); QC.now.touch();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
@@ -34648,6 +34674,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const recent = (store.get('qalc.tools.recent', []) || []).filter((id) => id !== t[0] && TOOLS.some((x) => x[0] === id));
     recent.unshift(t[0]);
     store.persist('qalc.tools.recent', recent.slice(0, 4));
+    QC.now.way('tool', t[0]);
     t[6]();
     // "Used last" is up to date when Tools is seen again (after the tool's panel has covered it)
     setTimeout(() => { if (panels.tools && panels.tools.refresh) panels.tools.refresh(); }, 400);
@@ -36249,6 +36276,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openCard(id, sec) {
     const c = cardOf(id);
     if (!c) return null;
+    QC.now.way('card', id);
     if (c.lv === 'app') return openAppCard(c);
     const p = panel('card-' + id, c.t, (p) => {
       const exList = el('div', { class: 'lc-exs' });
@@ -38990,7 +39018,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value);
+    store.persist('qalc.draft', exprEl.value); QC.now.leave();
   };
 
   // ---------------------------------------------------------------- boot
@@ -39303,13 +39331,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
   // (what the first screen and an expression do without)
-  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
+  function afterStart() { readKatex(); (LATER ? LATER.ready() : Promise.resolve()).then(() => QC.now.back()).catch((e) => { try { console.error('back', e); } catch (e2) { } }); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
     QC.start.building = true;
+    step('now', () => QC.now.begin());
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);

@@ -371,6 +371,7 @@ tests/ui/test-giacstore221.js	4
 tests/ui/test-giactext221.js	20
 tests/ui/test-gllost221.js	4
 tests/ui/test-goeson230.js	1
+tests/ui/test-gone232.js	20
 tests/ui/test-graph200.js	13
 tests/ui/test-grapharea221.js	1
 tests/ui/test-graphlow221.js	1

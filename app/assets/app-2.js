@@ -2,7 +2,7 @@
 'use strict';
 window.QCALC_LATER = (function later(_$) {
   const { $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSearch, closeHistSelect, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, foldKeys, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode } = _$;
-  _$.$take({ openCard, convertPane, updateItBand, itPreview, unitSheet, itCommit, importArrived, cadArrived, realArrived, loadAR, arApi, openNotesTool, openPlotWith, openPlot3dWith, loadIT, itApi, openToolLine, openConverter, openSplitTool, openPriceTool, saveTableCsv, tablePng, howRow, openLearn, openTools, openPlot, openShapes, openLoanTool, fxRateText, openAutoCard, openStatsTool, digitsChanged, digitsGroupRows, openTech, numFmtTools, draw, openImportFile, importCsvRows, importFailText, draw3d });
+  _$.$take({ openCard, convertPane, updateItBand, itPreview, unitSheet, itCommit, importArrived, cadArrived, realArrived, loadAR, arApi, openNotesTool, openPlotWith, openPlot3dWith, loadIT, itApi, openToolLine, openConverter, openSplitTool, openPriceTool, saveTableCsv, tablePng, howRow, openLearn, openTools, openPlot, openShapes, openToolId, openLoanTool, fxRateText, openAutoCard, openStatsTool, digitsChanged, digitsGroupRows, openTech, numFmtTools, draw, openImportFile, importCsvRows, importFailText, draw3d });
   // -------------------------------------------------------------- plot
   const COLORS = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2'];
   // ---- (1.15.0, feature/graph-kinds) four kinds of lines in the 2D graph, each line of the box told from its form:
@@ -18730,6 +18730,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const recent = (store.get('qalc.tools.recent', []) || []).filter((id) => id !== t[0] && TOOLS.some((x) => x[0] === id));
     recent.unshift(t[0]);
     store.persist('qalc.tools.recent', recent.slice(0, 4));
+    QC.now.way('tool', t[0]);
     t[6]();
     // "Used last" is up to date when Tools is seen again (after the tool's panel has covered it)
     setTimeout(() => { if (panels.tools && panels.tools.refresh) panels.tools.refresh(); }, 400);
@@ -20324,6 +20325,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openCard(id, sec) {
     const c = cardOf(id);
     if (!c) return null;
+    QC.now.way('card', id);
     if (c.lv === 'app') return openAppCard(c);
     const p = panel('card-' + id, c.t, (p) => {
       const exList = el('div', { class: 'lc-exs' });

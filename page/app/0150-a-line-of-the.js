@@ -1062,6 +1062,7 @@
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
+    QC.now.way('menu', k);
     if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
     else if (k === 'lists') openLists();
     else if (k === 'learn') openLearn();
@@ -1225,7 +1226,7 @@
       p.body.scrollTop = y;
     }
     requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
-    panelStack.push(p);
+    panelStack.push(p); QC.now.made(p);
     layers();
     return p;
   }
@@ -1318,6 +1319,29 @@
     while (t.scrollHeight > t.clientHeight + 1 && fs > 13) { fs -= 1; t.style.fontSize = fs + 'px'; }
   }
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
+  // ((2.3.2, fix/gone-232) what comes back when the page's process was gone (qc-gone.js), and how a panel is opened again: the way it was opened, else that of its name
+  const WAYS = { plot: 'menu', settings: 'menu', about: 'menu', examples: 'menu', learn: 'menu', tools: 'menu', pro: 'menu', defs: 'menu', rates: 'menu', notes: 'tool memo', convert: 'tool convert', shapes: 'tool flat', stats: 'tool stats', physics: 'tool physics', practice: 'tool practice', profile: 'tool profile', sections: 'tool sections' };
+  QC.now.io = {
+    read: (k) => store.get(k, null), write: (k, v) => store.persist(k, v), stack: () => panelStack, form: () => CF.id || null, openForm: (id) => openForm(id),
+    edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
+    texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
+    startEdit(e) {
+      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      startHistEdit(h); if (!histEdit) return;
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+    },
+    open(way, id) {
+      const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);
+      QC.now.way(kind, k); // (before: the panel that is made takes it, for the next time)
+      if (kind === 'tool') openToolId(k); else if (kind === 'menu') menuAction(k); else if (kind === 'card') openCard(k); else return false;
+      return true;
+    },
+    tell(asText, again, more) {
+      if (!more && !exprEl.value) return;
+      toast(asText ? tr('t.the-screen-had-stopped-what.f82118', 'The screen had stopped. What you were typing is back; formulas are shown as text this time.', '画面が止まったので、打っていた内容を戻しました。今回は数式を文字で出します') : tr('t.the-screen-had-stopped-what.6ee567', 'The screen had stopped. What you were typing is back.', '画面が止まったので、打っていた内容を戻しました'),
+        again ? 15000 : 4000, again ? [tr('t.open-the-tool-again.4a1fda', 'Open the tool again', '道具を開き直す'), again] : undefined);
+    }
+  };
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
@@ -1325,7 +1349,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open');
+    p.node.classList.remove('open'); QC.now.touch();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);

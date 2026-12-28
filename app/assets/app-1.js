@@ -3628,7 +3628,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
+  const draftNow = () => { if (!mlOn() || !ML.bad) store.persist('qalc.draft', kept ? '' : exprEl.value); }, saveDraft = debounce(draftNow, 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -3665,7 +3665,9 @@
     wholeBtn.hidden = !exprEl.value.trim(); // (1.16.2, W)
     if (fromBand && (!exprEl.value.trim() || history.indexOf(fromBand.h) < 0)) hideFromBand(); // (1.16.2, M1)
     noteField();
-    saveDraft();
+    // ((2.3.2, fix/gone-232) kept before it is drawn: a page gone while it draws left what had been there half a second before. Not when it is emptied (=: the line is kept first), nor a very long one)
+    QC.now.touch();
+    if (exprEl.value && exprEl.value.length <= 2000 && !kept) draftNow(); else saveDraft();
     autosize();
     updateSuggest(typed === true);
     updateMathView();
@@ -12561,6 +12563,7 @@
   $('#scrim').addEventListener('click', () => { if ($('#sheet').classList.contains('open')) closeSheet(null); closeDrawer(); });
 
   async function menuAction(k) {
+    QC.now.way('menu', k);
     if (k === 'functions' || k === 'units' || k === 'variables') openCatalog(k);
     else if (k === 'lists') openLists();
     else if (k === 'learn') openLearn();
@@ -12724,7 +12727,7 @@
       p.body.scrollTop = y;
     }
     requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
-    panelStack.push(p);
+    panelStack.push(p); QC.now.made(p);
     layers();
     return p;
   }
@@ -12817,6 +12820,29 @@
     while (t.scrollHeight > t.clientHeight + 1 && fs > 13) { fs -= 1; t.style.fontSize = fs + 'px'; }
   }
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
+  // ((2.3.2, fix/gone-232) what comes back when the page's process was gone (qc-gone.js), and how a panel is opened again: the way it was opened, else that of its name
+  const WAYS = { plot: 'menu', settings: 'menu', about: 'menu', examples: 'menu', learn: 'menu', tools: 'menu', pro: 'menu', defs: 'menu', rates: 'menu', notes: 'tool memo', convert: 'tool convert', shapes: 'tool flat', stats: 'tool stats', physics: 'tool physics', practice: 'tool practice', profile: 'tool profile', sections: 'tool sections' };
+  QC.now.io = {
+    read: (k) => store.get(k, null), write: (k, v) => store.persist(k, v), stack: () => panelStack, form: () => CF.id || null, openForm: (id) => openForm(id),
+    edit: () => (histEdit ? { n: histEdit.h.n, keep: histEdit.keep } : null),
+    texts: () => { const h = history[history.length - 1] || {}; return [store.kept('qalc.draft', ''), h.expr, h.result]; },
+    startEdit(e) {
+      const h = history.find((x) => x.n === e.n), t = exprEl.value; if (!h) return;
+      startHistEdit(h); if (!histEdit) return;
+      histEdit.keep = String(e.keep || ''); exprEl.value = t; exprEl.setSelectionRange(t.length, t.length); exprChanged();
+    },
+    open(way, id) {
+      const [kind, k] = way || (WAYS[id] ? (WAYS[id] + ' ' + id).split(' ') : ['', '']);
+      QC.now.way(kind, k); // (before: the panel that is made takes it, for the next time)
+      if (kind === 'tool') openToolId(k); else if (kind === 'menu') menuAction(k); else if (kind === 'card') openCard(k); else return false;
+      return true;
+    },
+    tell(asText, again, more) {
+      if (!more && !exprEl.value) return;
+      toast(asText ? tr('t.the-screen-had-stopped-what.f82118', 'The screen had stopped. What you were typing is back; formulas are shown as text this time.', '画面が止まったので、打っていた内容を戻しました。今回は数式を文字で出します') : tr('t.the-screen-had-stopped-what.6ee567', 'The screen had stopped. What you were typing is back.', '画面が止まったので、打っていた内容を戻しました'),
+        again ? 15000 : 4000, again ? [tr('t.open-the-tool-again.4a1fda', 'Open the tool again', '道具を開き直す'), again] : undefined);
+    }
+  };
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
@@ -12824,7 +12850,7 @@
     if (!p) return false;
     const a = document.activeElement;
     if (a && a.blur) a.blur();
-    p.node.classList.remove('open');
+    p.node.classList.remove('open'); QC.now.touch();
     layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
@@ -18457,7 +18483,7 @@
   }
   window.qalcPause = function () {
     store.persist('qalc.history', trimHistory(history));
-    store.persist('qalc.draft', exprEl.value);
+    store.persist('qalc.draft', exprEl.value); QC.now.leave();
   };
 
   // ---------------------------------------------------------------- boot
@@ -18710,10 +18736,10 @@
   // core/tools/split-start.mjs writes the line LATER; null: all of the page is in this script, as in app.js, which the tests read)
   /** @type {null | { ready: () => Promise<void>, there: Promise<void>, words: Promise<boolean>, done: boolean }} */
   // (made by core/tools/split-start.mjs: the names of app-2.js, and those it is given)
-  let openCard = (...a) => LATER.there.then(() => openCard(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
+  let openCard = (...a) => LATER.there.then(() => openCard(...a)), convertPane = (...a) => LATER.there.then(() => convertPane(...a)), updateItBand = (...a) => LATER.there.then(() => updateItBand(...a)), itPreview = (...a) => LATER.there.then(() => itPreview(...a)), unitSheet = (...a) => LATER.there.then(() => unitSheet(...a)), itCommit = (...a) => LATER.there.then(() => itCommit(...a)), importArrived = (...a) => LATER.there.then(() => importArrived(...a)), cadArrived = (...a) => LATER.there.then(() => cadArrived(...a)), realArrived = (...a) => LATER.there.then(() => realArrived(...a)), loadAR = (...a) => LATER.there.then(() => loadAR(...a)), arApi = (...a) => LATER.there.then(() => arApi(...a)), statsWith = (...a) => LATER.there.then(() => statsWith(...a)), openNotesTool = (...a) => LATER.there.then(() => openNotesTool(...a)), openPlotWith = (...a) => LATER.there.then(() => openPlotWith(...a)), openPlot3dWith = (...a) => LATER.there.then(() => openPlot3dWith(...a)), loadIT = (...a) => LATER.there.then(() => loadIT(...a)), itApi = (...a) => LATER.there.then(() => itApi(...a)), openToolLine = (...a) => LATER.there.then(() => openToolLine(...a)), cardOf = (...a) => LATER.there.then(() => cardOf(...a)), openConverter = (...a) => LATER.there.then(() => openConverter(...a)), openSplitTool = (...a) => LATER.there.then(() => openSplitTool(...a)), openPriceTool = (...a) => LATER.there.then(() => openPriceTool(...a)), saveTableCsv = (...a) => LATER.there.then(() => saveTableCsv(...a)), tablePng = (...a) => LATER.there.then(() => tablePng(...a)), howRow = (...a) => LATER.there.then(() => howRow(...a)), openLearn = (...a) => LATER.there.then(() => openLearn(...a)), openTools = (...a) => LATER.there.then(() => openTools(...a)), openPlot = (...a) => LATER.there.then(() => openPlot(...a)), openShapes = (...a) => LATER.there.then(() => openShapes(...a)), openToolId = (...a) => LATER.there.then(() => openToolId(...a)), openLoanTool = (...a) => LATER.there.then(() => openLoanTool(...a)), fxRateText = (...a) => LATER.there.then(() => fxRateText(...a)), openAutoCard = (...a) => LATER.there.then(() => openAutoCard(...a)), openStatsTool = (...a) => LATER.there.then(() => openStatsTool(...a)), digitsChanged = (...a) => LATER.there.then(() => digitsChanged(...a)), digitsGroupRows = (...a) => LATER.there.then(() => digitsGroupRows(...a)), openTech = (...a) => LATER.there.then(() => openTech(...a)), numFmtTools = (...a) => LATER.there.then(() => numFmtTools(...a)), draw = (...a) => LATER.there.then(() => draw(...a)), openImportFile = (...a) => LATER.there.then(() => openImportFile(...a)), importCsvRows = (...a) => LATER.there.then(() => importCsvRows(...a)), importFailText = (...a) => LATER.there.then(() => importFailText(...a)), draw3d = (...a) => LATER.there.then(() => draw3d(...a)), TOOLS;
   const LATER = laterScript('app-2.js', () => ({ $, AND_WORD, Bridge, CF, CODECS, COMMON_UNITS, CONV_KINDS, DIGIT_SCREENS, DIG_KINDS, DIG_MAX, FN_CARD, FUNC_JA, GIF_DELAY, GIF_FRAMES, GIF_MAX, GIF_W, GROUP3, GROUP4_HEX_END, I18N_FILE, JA, KEY_CARD, KIND_ALIASES, KM, LANG, MAX_INPUT, MJ, ML, MONEY, MY_CURRENCY, NOTE_MAX, NOTE_TOTAL, NUMFMTS, P, PRO_GATES, Q3, REGION_CURRENCY, SECTION_CARD, SHARE_FREE_W, STAT_MAX, STEPS, TEXTS, TRY3D, TRYCAD, VIEW3D, addToolLine, asRead, askEngine, askNumber, askText, cadOk, came, can3d, cardCanvas, cardForLine, casOn, catName, catalogs, cautionLine, cellsOf, clearHistImport, clip, clock, closeDrawer, closeHistSearch, closeHistSelect, closePanel, closeSheet, closeVarPop, commit, convertWith, copyText, currencyDecimals, debounce, decAdd, decAlign, decCmp, decIs, decMul, decNeg, decSign, decText, decWhole, decimalsOf, definedVars, deviceRegion, digUIs, digits, digitsAuto, digitsButton, digitsMark, digitsPrecision, digitsRefresh, digitsRule, digitsText, dimText, displayResult, displayText, drawMark, el, endTrycad, engineNum, engineOpts, expandLineRefs, exportHistory, exprChanged, exprEl, flipZ, fmtDigits, fmtDigitsDec, fmtTime, focusExpr, foldKeys, groupText, groupedInt, groupedNum, hasPro, hasVar, histEl, histStore, insert, isDigit, isNote, itKindOf, joinSentences, keepAsAns, keepResult, keyWhere, kindOf, lastForm, left3d, lineRefs, loadCatalog, loadLicenses, localMessage, maxPrecision, may3d, messageSheet, mismatchNote, msgEl, niceNumber, normalizeExpr, numberOf, numberOr, numberPart, numbersOf, numbersTo, onSize, open3dOk, openForm, openHistSearch, openHistSelect, openManual, openProgKeys, openRates, openSteps, openUrl, own, pairText, panel, panelStack, panels, parseMatrix, prettyExpr, previewEl, proGate, proPrompt, promptSheet, quantityName, quatRot, quatSlerp, quickApi, quickMatches, quickRow, quietly, quotNum, r6, readHistoryFile, releaseKept, replaceRefs, resultNumbers, resultSheet, resultText, reviewMoment, rotAxis, rotAzEl, rotFix, rotMul, rotQuat, roundDigits, roundedResult, roundedSigns, rowDigits, ruleDigits, saveSettings, saveText, scanBox, seenExact, setExpr, settingsChanged, shareData, shareFull, shareMark, sheet, short, showPreview, showResult, shownBefore, shownBeforeValue, shownValue, startHistEdit, statNum, statPlain, statsAmbiguous, stepCheck, stepJob, stepValues, store, storeHeld, syntaxArgs, syntaxText, tableIn, tapButton, textOr, timeLimit, toDisplay, toInternal, toast, toolFresh, toolLinePassed, toolNorm, tr, trf, trycadMark, trycadWasOn, ungroupPasted, ungroupText, unitEl, unitKind, unitWord, useExample, valueNumber, valueSheet, varPopEl, vibrate, viridis, whyNone, withGiac, wrapMode,
     get NF() { return NF; }, set NF(v) { NF = v; }, get PRO() { return PRO; }, set PRO(v) { PRO = v; }, get S() { return S; }, set S(v) { S = v; }, get casUsed() { return casUsed; }, set casUsed(v) { casUsed = v; }, get commaMode() { return commaMode; }, set commaMode(v) { commaMode = v; }, get committing() { return committing; }, set committing(v) { committing = v; }, get engineError() { return engineError; }, set engineError(v) { engineError = v; }, get engineName() { return engineName; }, set engineName(v) { engineName = v; }, get engineReady() { return engineReady; }, set engineReady(v) { engineReady = v; }, get histImport() { return histImport; }, set histImport(v) { histImport = v; }, get history() { return history; }, set history(v) { history = v; }, get kept() { return kept; }, set kept(v) { kept = v; }, get ratesTime() { return ratesTime; }, set ratesTime(v) { ratesTime = v; }, get sheetResolve() { return sheetResolve; }, set sheetResolve(v) { sheetResolve = v; }, get statsFmtTo() { return statsFmtTo; }, set statsFmtTo(v) { statsFmtTo = v; },
-    $take(o) { ({ openCard = openCard, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
+    $take(o) { ({ openCard = openCard, convertPane = convertPane, updateItBand = updateItBand, itPreview = itPreview, unitSheet = unitSheet, itCommit = itCommit, importArrived = importArrived, cadArrived = cadArrived, realArrived = realArrived, loadAR = loadAR, arApi = arApi, statsWith = statsWith, openNotesTool = openNotesTool, openPlotWith = openPlotWith, openPlot3dWith = openPlot3dWith, loadIT = loadIT, itApi = itApi, openToolLine = openToolLine, cardOf = cardOf, openConverter = openConverter, openSplitTool = openSplitTool, openPriceTool = openPriceTool, saveTableCsv = saveTableCsv, tablePng = tablePng, howRow = howRow, openLearn = openLearn, openTools = openTools, openPlot = openPlot, openShapes = openShapes, openToolId = openToolId, openLoanTool = openLoanTool, fxRateText = fxRateText, openAutoCard = openAutoCard, openStatsTool = openStatsTool, digitsChanged = digitsChanged, digitsGroupRows = digitsGroupRows, openTech = openTech, numFmtTools = numFmtTools, draw = draw, openImportFile = openImportFile, importCsvRows = importCsvRows, importFailText = importFailText, draw3d = draw3d, TOOLS = TOOLS } = o); } }));
   function laterScript(file, names) {
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
@@ -18774,13 +18800,14 @@
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
   // (what the first screen and an expression do without)
-  function afterStart() { readKatex(); if (LATER) LATER.ready(); }
+  function afterStart() { readKatex(); (LATER ? LATER.ready() : Promise.resolve()).then(() => QC.now.back()).catch((e) => { try { console.error('back', e); } catch (e2) { } }); }
   async function boot() {
     // ((2.0.0, 0-A-1, the review of 12-06) each step of the start on its own: an error in one (the history drawn, the card of what is new)
     // is noted in the console and the others go on; the engine is always started (until then an error in drawing the history stopped
     // the start before startEngine, and "Starting the calculation engine…" stayed at every start)
     const step = (name, f) => { try { f(); } catch (e) { try { console.error('start: ' + name, e); } catch (e2) { } } };
     QC.start.building = true;
+    step('now', () => QC.now.begin());
     step('texts', localizeStatic);
     step('theme', applyTheme);
     step('text size', applyTextSize);

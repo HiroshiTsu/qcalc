@@ -96,6 +96,7 @@
   "qalc.rpn": {"kept":"data","since":"2.2.0"},
   "qalc.resetundo": {"kept":"data","since":"2.2.0"},
   "qalc.resetstep": {"kept":"data","since":"2.2.0"},
+  "qalc.now": {"kept":"data","since":"2.3.2","old":"tests/ui/test-gone232.js GO-01"},
   "qalc.nfcache": {"kept":"data","since":"2.2.0"},
   "qalc.defs.typed": {"kept":"data","since":"2.2.1","old":"tests/ui/test-upgrade221.js UP-04"},
   "qalc.dev.*": {"kept":"text","since":"2.2.0"},

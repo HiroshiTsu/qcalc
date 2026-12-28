@@ -629,6 +629,7 @@
   function openCard(id, sec) {
     const c = cardOf(id);
     if (!c) return null;
+    QC.now.way('card', id);
     if (c.lv === 'app') return openAppCard(c);
     const p = panel('card-' + id, c.t, (p) => {
       const exList = el('div', { class: 'lc-exs' });
