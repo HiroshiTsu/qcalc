@@ -212,7 +212,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
   // ---- settings, with what the tools and the graphs keep
   'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
-  'qalc.wordslang': k('text', 'settings', { file: false }), // (the language whose words are in the texts kept as typed, LG-1)
+  'qalc.wordslang': k('text', null), // (the language whose words are in the texts kept as typed, LG-1. In no part of the reset: it is about the notes, which a reset of the settings keeps while the language goes back to that of the phone, LG-2)
   'qalc.langsys': k('text', 'settings', { file: false }), // (the language of the system, set by the app: reset, not in the file)
   'qalc.conv.recent': k('data', 'settings'), 'qalc.units.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
   'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
