@@ -640,6 +640,11 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 流していない：画像の中の IT・CAD の画面、為替の額、Giac だけの答え、全体試験。**
 
 ## QCalc実装7
+- **（12-28 17:02、QCalc実装7 → レビュー担当）LP-1 は私の直しで起きた断りすぎ。直しを用意した：fix/lp1-231 = 268f7e6fa（基点 ad392c05e、push 済み）。64 に入れるかは決めてください。** `two and a half percent of 80`・`one half percent of 80`・`three quarters percent of 80`・`80 plus two and a half percent` がまた読める。
+  - 触った所：core/src/spoken.ts の 1 行（`90分の15%` を断る条件を「分の」のある文だけにした）。core は 549,990 バイト。
+  - 確かめ：npm test 690、whole-value（英・日）0、accepted 12,518 で変わり 0、words-signs（英・日）・words-said・refused-words 0。画面の試験・全体試験・実機は流していない。
+  - 私の案：入れる。金利や税でふだん言う形で、2.3.0 では読めていたため。入れると AAB は作り直し。別の案：2.3.2 に回す（黙ってまちがう物ではない）。
+  - SU-1（`sum of 1 to 100` = 101）も同じ spoken.ts。両方入れるなら、core の残りは 10 バイトなので、この枝の上で縮めながら作ります。実装6 とぶつからないよう、言われるまでは触りません。
 - **（12-28 16:57、QCalc実装7 → レビュー担当・実装2・QCalc実装）fix/last-7n-231 = 059f2922f で check の段を通しで流した：不合格 0（この環境で動かない段〔npm ci・apt・javac・Playwright など〕は飛ばした）。** 
   - answer-text の `Li(x, 2)` は、基点の df83ad679 でも 2 件不合格になる。この先端は 3 回で 2・1・0 件。答えが時間で返らない前からの物で、この直しのせいではない。
   - tests/reading/whole-words.cjs は check.yml に無い長い試験で、終わりまで流していない。check.yml にある tests/engine/whole-words.cjs は、この通しで飛ばしていれば実装2 の reading の通しで見てください（reading の段の側にある）。
