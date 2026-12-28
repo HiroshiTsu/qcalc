@@ -2,6 +2,7 @@
 // How it is written: words-es.js. Not here: ons (100 g, an ounce).
 (window.QCALC_WORDS = window.QCALC_WORDS || {}).id = {
   pct: '\\s+(?:ke|dalam|jadi|menjadi|sebagai)\\s+(?:%|persen|persentase)', // (1/8 … %: asked for as a per cent, more-2b)
+  pm: 'plus[ -]?minus|kurang lebih|lebih kurang', // (±, ER-13)
   ops: 'tambah,ditambah=+|kurang,dikurangi,dikurang=−|kali,dikali,dikalikan,dikali dengan=×|bagi,dibagi,dibagi dengan=÷|per=rate|dari=of|ke,dalam,jadi,menjadi=to|dan=and|pangkat,dipangkatkan=^|berapa,berapakah,hitung=what',
   lead: 'akar kuadrat dari,akar dari,akar kuadrat,akar=√(|akar pangkat tiga dari,akar pangkat tiga,akar kubik dari=cbrt(|sinus dari=sin(|kosinus dari,cosinus dari=cos(|tangen dari=tan(|logaritma natural dari=ln(|faktorial dari=factorial(|'
     + 'setengah dari,separuh dari=(1/2)×|dua kali lipat dari=2×|sepertiga dari=(1/3)×|seperempat dari=(1/4)×',

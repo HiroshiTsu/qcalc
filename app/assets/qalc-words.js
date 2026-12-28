@@ -2,7 +2,9 @@
 (function(){'use strict';
 var core=window.QalcCore;if(!core.spoken){document.currentScript.remove();return}
 // ---- core/src/answerunit.ts
-core.answerunit=(function(){var rateUnit=core.measures.rateUnit;
+core.answerunit=(function(){var moneyIn=core.answer.moneyIn,onlyMoney=core.answer.onlyMoney;
+var rateUnit=core.measures.rateUnit;
+var parts=core.tree.parts;
 var meaningOf=core.meaning.meaningOf;
 var isCode=core.unitcase.isCode;
 const STEPS={p:-12,n:-9,'μ':-6,u:-6,m:-3,c:-2,d:-1,'':0,da:1,h:2,k:3,M:6,G:9,T:12,P:15,pico:-12,nano:-9,micro:-6,milli:-3,centi:-2,kilo:3,mega:6,giga:9,tera:12,peta:15};
@@ -51,6 +53,17 @@ function cashUnit(T,A,mine){const q=T&&T.find(isCash),m=A.find(isCash);
 if(!T||!q||A.length===1||T.length>A.length||T.filter(isCash).length>1)return'';
 const by=m.b==='EUR'&&q.b!=='EUR'&&mine!=='EUR'?mine||q.u:m.u,want=T.map((x)=>(x===q?{...x,u:by,b:unit(by,1).b}:x));
 return want.every((x)=>A.some((y)=>y.b===x.b&&y.k===x.k&&y.p===x.p))?'':text(want)}
+function typedMoney(n0,result,value){const got=onlyMoney(result);
+if(!got||n0.k==='other'||n0.k==='refused')return'';
+const all=new Set();
+const walk=(n,deep)=>{if(n.k==='to'||deep>40)return false;
+const mine=n.k==='ref'?n.text:n.k==='name'&&(n.as==='own'||n.as==='ans')?n.name:'';
+if(mine){const v=value(mine);return!!v&&v.k!=='other'&&v.k!=='refused'&&walk(v,deep+1)}
+if(n.k==='name')for(const c of moneyIn(n.name))all.add(c);
+const body=n.k==='call'&&deep<9?value(n.name+'()'):null;
+if(body&&body.k!=='other'&&body.k!=='refused'&&!walk(body,deep+1))return false;
+return parts(n).every((x)=>walk(x,deep+1))};
+return walk(n0,0)&&all.size===1&&!all.has(got)?Array.from(all)[0]:''}
 function answerUnit(n0,r,value,mine=''){if(n0.k==='other'||n0.k==='refused'||r.k==='other'||r.k==='refused')return'';
 let n=n0;
 while(n.k==='define'||n.k==='where')n=n.x;
@@ -96,7 +109,7 @@ if(!/liq_/.test(typed))t=t.replace(w('liq_qt'),'qt');
 const own=new Map((typed.match(/[a-z]+(?:_[a-z]+)+/g)||[]).map((x)=>[x.replace(/[_s]/g,''),x]));
 if(own.size)t=t.replace(w('[A-Z][a-z]+(?:[A-Z][a-z]+)+'),(x)=>own.get(x.toLowerCase().replace(/s/g,''))||x).replace(/(?<=\d )e$/,own.has('eunit')?'e_unit':'e');
 return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico|centi|deci|hecto)?(bit|bar|erg)s?'),(_,p,u)=>(p?SIGN.get(p):'')+u)}
-return Object.freeze({answerUnit,unitNames})})();
+return Object.freeze({typedMoney,answerUnit,unitNames})})();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
@@ -110,11 +123,15 @@ var isUnit=core.tree.isUnit,meantTo=core.tree.meantTo,parse=core.tree.parse,unit
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 let tiny=new Set();
 let says={},pct=/(?!)/u;
+const PM='plus[ -]or[ -]minus|plus ?/ ?minus|give or take',spreadWords=(p='±',glue=false)=>new RegExp('(?<=[\\p{L}\\p{N}\\p{Sc}%°′″!)\\]] *)'+'(?:'+(glue?p+'|':'')+'(?<!\\p{L})(?:'+PM+(glue?'':'|'+p)+')(?!\\p{L}))(?= *[\\p{L}\\p{N}\\p{Sc}.(√])','giu');
+let pm=spreadWords();
+const plusMinus=(t)=>(own('plus')?t:t.replace(pm,'±'));
 function useWords(t){tiny=new Set(((t&&t.small)||'').split(' '));
 words=null;
 glued=null;
 most=1;
 pct=t&&t.pct?new RegExp(t.pct+'\\s*[?？]?$','iu'):/(?!)/u;
+pm=t?spreadWords(t.pm,t.digits!==undefined):spreadWords();
 says=(t&&t.told)||{};
 longScale(!!t&&t.long===true);
 long=!!t&&t.long===true;
@@ -167,7 +184,7 @@ if(!chance(x)||!b.sp||toward(x,a,b))return false;
 const next=b.k==='num'||(b.k==='unit'&&!!b.local);
 if(!a||a.v==='what')return next||((chance(b)||(x.v.length>1&&b.k==='name'&&!b.local&&chance(x)))&&!!c&&c.sp&&c.k==='num');
 if(!x.sp||!next)return false;
-if(a.k==='num')return/^[aeouy]$/i.test(x.v)||(x.v.length>1&&!BIG.test(x.v)&&coin(b));
+if(a.k==='num')return/^[aeouy]$/i.test(x.v)||(x.v.length>1&&!BIG.test(x.v)&&!money(x)&&coin(b));
 return a.v==='to'?b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))}
 function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
 if(!m)return of(t);
@@ -284,4 +301,47 @@ function coins(t){if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))re
 return t.replace(COINS,(all,n,money,sign,m,cents,two)=>{if(money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money))))return all;
 const v=(n||m)+'.'+(cents||two).padStart(2,'0');
 return sign?sign+v:v+' '+money})}
-return Object.freeze({useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount})})()})();
+const plainOf=(t)=>{for(let was='';was!==t;){was=t;t=t.replace(/\([^()]*\)/g,'')}return t};
+function edge(e,east){let deep=0,at=-1;
+for(let i=1;i<e.length;i++){const c=e.charAt(i);if(e.charAt(i-1)==='(')deep++;if(c===')')deep--;if(!deep&&/[+−×÷*/-]/.test(c)&&/[^\s(,^×÷*/+−-]\s*$/.test(e.slice(0,i).replace(/\dE$/i,'^'))&&!/^[×*] ?\(?10\^|^\/(?=\p{L})/u.test(e.slice(i))&&(east||at<0))at=i;}
+return at}
+function ofOne(all,x,said,east,make,amount){const e=said.replace(/ (?:(plus)|(minus)|(times|multiplied by)|divided by|over) /g,(_a,p,m,t)=>(p?' + ':m?' − ':t?' × ':' ÷ '));
+const up=east?null:/^([^!^]*[^!^\s]) ?(!|\^ ?\(?\d+\)?|[²³])$/.exec(e.replace(/^\((.*)\)$/,'$1'));
+if(up&&edge(up[1],false)<0&&/^[^(].*\p{L}/u.test(x)&&(up[2]==='!'||/^(?:l|sin|cos|tan|fact)/.test(make('1'))))return[all,make(e),make(up[1]).replace(/^1 ÷ .*|^[^(]+\^\d$/,'($&)')+up[2],''].join(UNREAD+UNREAD);
+const i=/^[\d.π]+\/[\d.]+ ?$/.test(x)||(/^\(.*\)$/.test(x)&&!/^[^(]*\)/.test(plainOf(x.slice(1,-1))))||(/^(?:[\d.]+ ?\p{L}+ ?){2,}$/u.test(x)&&e.split(' + ').every(amount))? -1:edge(e,east),v=(t)=>(/^[\d.]+$/.test(t.trim())?t.trim():'('+t.trim()+')');
+return i<0?make(v(said)):[all,make(v(e)),east?e.slice(0,i).trim()+' '+e.charAt(i)+' '+make(v(e.slice(i+1))):make(v(e.slice(0,i)))+' '+e.charAt(i)+' '+e.slice(i+1).trim(),''].map((t)=>t.replace(/([a-z])\(\(([^()]*)\)(?=[,)])/g,'$1($2')).join(UNREAD+UNREAD)}
+return Object.freeze({plusMinus,useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount,ofOne})})();
+// ---- core/src/sides.ts
+core.sides=(function(){var UNREAD=core.tree.UNREAD,meantTo=core.tree.meantTo,parse=core.tree.parse,parts=core.tree.parts;
+var typedText=core.typed.typedText;
+var measureOf=core.measures.measureOf;
+var isCode=core.unitcase.isCode;
+const tree=(t)=>{const n=parse(t);return n.k==='refused'||n.k==='other'?null:n};
+const measure=(t)=>{const n=tree(t);return n&&measureOf(n)};
+function cut(t,at){const part=[''],sign=[];
+for(let i=0,deep=0,text=false;i<t.length;){const c=t[i];if(c==='"')text=!text;else if(!text)deep+= /[([{]/.test(c)?1:/[)\]}]/.test(c)? -1:0;at.lastIndex=i;const m=!text&&!deep&&at.exec(t);if(m){sign.push(m[0]);part.push('');i+=m[0].length}else{part[part.length-1]+=c;i++}}
+return[part,sign]}
+const TERM=/ (?:[-+−]|plus|minus) /iy;
+const terms=(t)=>cut(t,TERM);
+const SIGN='(?:[=<>!]=|(?<!:)[=<>≤≥≠≈])',LAST_BEFORE='(?=(?:(?! (?:and|or|where) )[^=<>≤≥≠≈,;])*'+SIGN+')',PLACE=new RegExp('\\s*'+SIGN+'\\s*|\\s+where\\s+|(?:\\s+(?:and|or)\\s+|\\s*[,;]\\s*)'+LAST_BEFORE,'yu');
+const EQUALS=/ (?:equals|is equal to|ist gleich|es igual a|est égal à|è uguale a|é igual a|sama dengan) (?=\S)|(?<=\S) ?(?:イコール|等於(?!多少|幾)) ?(?=\S)/gi;
+function converted(x,other){const n=tree(x),m=/^([xyz]) (?:in|a|à|en|em|para|zu|nach|ke) (\S+)$/.exec(x);
+if(n&&n.k==='to'){const u=measure(n.to),l=typedText(n.x),a=(/(?:\p{L}+|\p{Sc})$/u.exec(l)||[''])[0],b=n.to;return/^(?:hex|bin|oct|fraction|%)$/.test(n.to)||(u&&u===(measureOf(n.x)||measure(other)))||(!!a&&(isCode(b.toUpperCase())||/^\p{Sc}$/u.test(b)||a.endsWith(b)||b.endsWith(a)||(a.length>1&&a.slice(1)===b.slice(1)))&&meantTo(l,b))?[l,b]:null}
+return m&&!!measure(m[2])&&measure(m[2])===measure(other)?[m[1],m[2]]:null}
+const unknown=(n)=>(n.k==='name'? /^[xyz]$/.test(n.name):parts(n).some(unknown)),amountOf=(n)=>!!n&&unknown(n)&&!(n.k==='prod'&&n.x.some((f)=>!!measureOf(f.v)))&&parts(n).every((q)=>!unknown(q)||amountOf(q));
+const AMPERE=/^\s*A\s/;
+function bySides(t,read){const s=t.replace(EQUALS,' = '),[side,sign]=cut(s,PLACE),said=(l)=>l.find((x)=>x.includes(UNREAD))||'';
+for(const x of side)if(/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)){const l=terms(x)[0];if(l.length>1&&said(l.map(read)))return said(l.map(read));}
+if(!sign.some((g)=>new RegExp(SIGN).test(g))||side.some((x)=>!x.trim()))return t;
+if(sign.some((g,i)=>(/where/.test(g)||sign.slice(0,i).some((h)=>/where/.test(h)))&&/^\p{L}/u.test(side[i+1])&&/=/.test(sign[i+1]||'')&&read(side[i+1])!==side[i+1]))return t;
+const out=side.map((x,i)=>(i&&AMPERE.test(x)?x:read(x.trim())||x));
+if(said(out))return said(out);
+if(new RegExp(SIGN).test(sign[0])&&(sign.length===1||/where/.test(sign[1]))){const[l,r]=[out[0],out[1]],a=converted(l,r),b=converted(r,l);if(a||b){const[p,q,to]=[a?a[0]:l,b?b[0]:r,(b||a)[1]];out[0]=p;out[1]=q+(to!=='%'&&(amountOf(tree(p))||amountOf(tree(q)))?' to '+to:'')}}
+return out.some((x,i)=>x!==side[i])||s!==t?out.map((x,i)=>x+(sign[i]||'')).join(''):t}
+function inBrackets(t,read){if(!/\([^()]*(?:\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]| (?:\p{L}+|@) )/u.test(t)||t.split('(').length>50)return t;
+let out='',from=0,deep=0,text=false,ask='';
+const all=(x)=>{const[l,sep]=cut(x,/[,;]/y),r=l.map((v)=>{const e=v.trim()&&!AMPERE.test(v)&&read(v.trim());return!e||e===v.trim()?v:e});ask=ask||r.find((v)=>v.includes(UNREAD))||'';return r.map((v,i)=>v+(sep[i]||'')).join('')};
+for(let i=0;i<t.length;i++){const c=t[i];if(c==='"')text=!text;if(!text&&c==='('&&!deep++){out+=c;from=i+1}else if(!text&&c===')'&&deep&&!--deep)out+=all(t.slice(from,i))+c;else if(!deep)out+=c;}
+if(deep)out+=all(t.slice(from));
+return ask||out}
+return Object.freeze({tree,terms,bySides,inBrackets})})()})();

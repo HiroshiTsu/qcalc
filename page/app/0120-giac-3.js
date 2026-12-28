@@ -527,7 +527,7 @@
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
     // ((NG-234, NG-734) a value with a ± of its own used, in the text, of a line or of ans: the answer has one
-    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(String(shownExpr || ''), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
+    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(normalizeExpr.withPM(String(shownExpr || ''), String(engineExpr)), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -682,12 +682,11 @@
   function ansBack(h) {
     ansLater = null;
     if (!h) return null;
-    const p = ansPrecision(h), k = QalcCore.value.ofRow(h);
-    if (!k) return null;
-    if (k.exact && !h.approx) return { expr: k.text, precision: p, keep: true };
+    const p = ansPrecision(h), k = QalcCore.value.ofRow(h), cash = QalcCore.answer.onlyMoney(lastForm(String(h.result))), to = (t) => (cash ? t + ' to ' + cash : t); // ((D-226) $160 by itself is ¥25101.07 to the engine, ≈)
+    if (!k) return null; if (k.exact && !h.approx) return { expr: to(k.text), precision: p, keep: true };
     // (an exact form shown ≈, or 1.13 m with the width of its decimals; one approximate decimal at once, as the engine's own)
-    if (!approxDecimal(k.text, true)) { const d = QalcCore.value.shownDecimal(h); ansLater = { expr: QalcCore.value.forEngine(k, p).text, precision: p, or: d ? { expr: d, precision: p, approx: true, keep: true } : null }; return null; }
-    return { expr: approxDecimal(k.text, true), precision: p, approx: true, keep: true };
+    if (!approxDecimal(k.text, true)) { const d = QalcCore.value.shownDecimal(h); ansLater = { expr: to(QalcCore.value.forEngine(k, p).text), precision: p, or: d ? { expr: to(d), precision: p, approx: true, keep: true } : null }; return null; }
+    return { expr: to(approxDecimal(k.text, true)), precision: p, approx: true, keep: true };
   }
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
@@ -1091,7 +1090,7 @@
       // (the small picture: a Venn diagram, the rows of a truth table; drawn by the tools of IT once they are read)
       if (h.mini) { const ph = el('span', { class: 'h-mini' }); res.append(ph); loadIT().then((IT) => { const e = IT.mini(h.mini, itApi()); if (e) ph.append(e); }).catch(() => { }); }
     }
-    else showResult(res, displayResult(h));
+    else showResult(res, displayResult(h), h.msgs);
     // ((1.16.2, R3) the expression with the groups of digits of the answers, 17,400,353,377,512 / 3: only as shown)
     const item = el('div', { class: 'h-item' + (h.tool ? ' h-tool' : '') + (h.star ? ' starred' : '') + (histEdit && histEdit.h === h ? ' editing' : '') }, el('div', { class: 'h-expr' }, h.tool ? el('span', { class: 'wr' }, el('span', { class: 'h-tool-ico', text: h.icon || '◆' }), el('span', { text: ' ' + clip(h.tin || '', 300) })) : el('span', { class: 'wr', text: groupText(prettyExpr(toDisplay(h.expr)), true) })), res);
     item._h = h;
@@ -1118,7 +1117,7 @@
     if (tapMarks.length) paintTapMark(item);
     if (histFlash.size && histFlash.get(h) > clock.now()) item.classList.add('h-flash');
     if (h.note) item.insertBefore(el('div', { class: 'h-note', text: h.note }), item.firstChild);
-    for (const m of h.msgs || []) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
+    for (const m of (h.msgs || []).filter((x) => x.type !== 'near')) item.append(isMisplaced(m) ? el('div', { class: 'h-msg warning h-ignored', role: 'note', text: '⚠ ' + ignoredNote([m], h.ign) }) : el('div', { class: 'h-msg ' + m.type, text: localMessage(m.text) }));
     if (h.cas && h.cas.by === 'giac') item.append(el('div', { class: 'h-msg h-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, feature/cas-giac, D-021)
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);

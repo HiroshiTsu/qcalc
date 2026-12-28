@@ -216,7 +216,7 @@ fix/more-3g-231 は、まだ枝が無い。IN-1（`100 usd in eur`）の直し�
 
 7 回目の先端（bff7a1d55）で流した check の全段：不合格は 5 段（GitHub の時刻の段を除くと 4 段）。どれも試験の側（qalc-tex.js を読まない試験 11 本、testrun.cjs を使わない画面の試験 4 本、順番で分ける試験 2 本、ジョブ changed を知らない scope.cjs）で、merge/d-232 で直した。読みの段は 60 まで流し、不合格の 6 つも同じ原因か、説明書の新しい例が「手で判断した表」に無かった物（number-words は 600 秒の上限）。画面：mathlive210 18、textbook222 6、textbookback230 3、english232 5、phrases232 4、wordsfile232 6、startsplit232 38、manual232 6、twomeanings232 6、inch200 5、algo232 7、equation232 16、curfind232 31 が合格。unitshown232 と ways232 は決まりが変わった例を直した（直した後は流していない）。early232・first232・findall232 は 290 秒で終わらず、結果なし。
 
-## 8 回目の合流（QCalc実装、2026-12-28。枝 merge/8-232、merge/c-232 を待っている所）
+## 8 回目の合流（QCalc実装、2026-12-28。枝 merge/8-232 ＝ feature/next-232）
 
 入れた枝：fix/deep-232（c0e4c8f1b）、fix/memo-lang-232（36b8f513f、not-run-232 を含む）、fix/more-8b-232（0b45d3f03）、fix/test-base-232（38b65ac14）、merge/b-232（e3e92fe1e＝a-232 と 6n〜6q）、fix/merge7-232（eca192bbc）、test/own-since-232（4e9e3af84）、為替レート 2026-12-28。版は 2.3.1（65）。
 
@@ -227,3 +227,10 @@ fix/more-3g-231 は、まだ枝が無い。IN-1（`100 usd in eur`）の直し�
 3. `2 years 6 m` は「6 months か × 6 m」を聞く（木の聞き方を先にする）。
 4. qalc-voice.js は、表の Object.freeze を 2 つ外して 26,987 バイト（上限 27,000 のまま）。
 5. function-forms の最低数を 12 → 8。理由：読める式が増えて、聞かれる式が 10 に減った。
+6. `2 meters 50 centimeters` は 2.5 m（MX-1）。changed.cjs の一覧を見ていて見つけた：英語の言葉の単位を並べると掛け算になり、1 m² と黙って出ていた（2.2.0 は正しい。61・64 も 1 m²）。mixed.ts の表に、メートル・リットル・グラムなどの言葉を足した。試験：core/test/mixed.test.ts。別の案：聞く。
+
+後から入れた枝：fix/gone-232（1f881fd9c）、docs/news-231-65（b32287647）、merge/c-232（001433363）、KaTeX 0.19.4（配布元の integrity と一致、字体は同じ）。fix/money-typed-232（345a7891a）も最後に入れた（npm test 817、速い読みの試験 8 個が合格。その後の check の全段と APK は流していない）。
+
+確かめ：npm test 813。check の全段 113 は c-232 を入れた形（cb1ca564a）で流し、手元の都合の 1 段（GitHub の時刻）のほかは合格（段 31 は 170 秒の上限を越えたので 1 つだけで流し直して合格）。MX-1 の後は、npm test・型・ratchet・上限と、読みの速い試験 10 個だけ。APK（課金あり、minify）は gone-232・news の入った形（50fc90b0f）で組めた。c-232 と MX-1 の後は組んでいない。画面の試験・全体試験・実機はしていない。
+
+changed.cjs（cb1ca564a、61 と比べた）：答えの変わった 939 のうち、理由の書いていない物 263（changed-65.txt）。1 行ずつ値を見た。まちがいは MX-1 の 1 つ。ほかの型：打った単位のまま出る（`30°²` = 900 deg²、`$12/hour` は 1 時間あたり）、お金の小数 4 桁、`3 x 4` = 12、英語の言い方（`1 acre in square feet`）、の の決まり（`ルート9の2倍` = 6）、学校の関数の名前。断りすぎ 3 つ（`(3/4引く1/4)の2乗`、`10メートル/2の半分`、`2π の3分の1`。2.3.0 では読めた）。理由の表（against-right.json、since-230.tsv）はまだ書いていない。

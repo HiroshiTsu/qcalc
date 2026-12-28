@@ -112,6 +112,7 @@ export function undone(result: string, asked: Asked = {}): Undone {
   const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
   if (/\]\s*[+−-]\s*\[/.test(t)) return { why: 'sizes' };
   if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return { why: 'negfact' };
+  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last)) return { why: 'zero' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15)
   if (hasZeroPow(last)) return { why: 'zeropow' };
   if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return { why: 'notdefined' };
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)
@@ -267,10 +268,19 @@ export function doubleRoot(result: string, digits: number): string {
   return (far < 0n ? -far : far) <= unit ? long[0] : result;
 }
 /** (2.3.0, NG-750) Whether an answer was worked out with a rate of exchange: two currencies in what was asked and in what came (100 USD to EUR = €87.89). */
-export function exchanged(expr: string, r: { result?: unknown }): boolean {
-  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY', '₩': 'KRW', '₹': 'INR', '₱': 'PHP', '₫': 'VND', '₺': 'TRY', '₪': 'ILS', '฿': 'THB', dollar: 'USD', dollars: 'USD', euro: 'EUR', euros: 'EUR', yen: 'JPY' }, names = new Set<string>(); // (SC-4: 10 dollars/hour was not taken for an exchange)
-  for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen)(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
-  return names.size > 1;
+export const exchanged = (expr: string, r: { result?: unknown }): boolean => moneyIn(String(expr) + ' ' + String(r.result || '').slice(0, 400)).length > 1;
+/** The money of an answer that is amounts of one money and nothing else, by its code: ¥25101.07, [$10 $12], $60±3; '' for 5 km, 784 ¥/h, ¥², true, [0.03  €5]. */
+export function onlyMoney(result: string): string {
+  const got = moneyIn(result), rest = result.replace(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu, '').replace(/(?<=\d)E(?=[−+-]?\d)/g, '');
+  // (as many amounts as signs of money: [0.03  €5] is no list of money)
+  const n = rest.replace(/(?<=\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))|[±/] ?[\d.]+(?:E?[−+-]?\d+)?/g, '').match(/\d[\d.]*(?:E?[−+-]\d+)?/g) || [], m = result.match(/\p{Sc}|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu) || [];
+  return got.length !== 1 || n.length !== m.length || /[^\d\s.,;/()[\]±−+-]/u.test(rest) || /(?:\p{Sc}|[A-Z]{3}) ?[⁰¹²³⁻^*/]|\/ ?(?:\p{Sc}|[A-Z]{3})/u.test(result) ? '' : got[0]!;
+}
+/** The currencies that are named in a text, each once by its code: $5 + 3 dollars USD. */
+export function moneyIn(t: string): string[] {
+  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY', '₩': 'KRW', '₹': 'INR', '₱': 'PHP', '₫': 'VND', '₺': 'TRY', '₪': 'ILS', '฿': 'THB', dollar: 'USD', dollars: 'USD', euro: 'EUR', euros: 'EUR', yen: 'JPY', cent: 'USD', cents: 'USD', '¢': 'USD', US_cent: 'USD', eurocent: 'EUR', eurocents: 'EUR' }, names = new Set<string>(); // (SC-4: 10 dollars/hour was not taken for an exchange)
+  for (const m of t.matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen|(?:US_|euro)?cents?)(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
+  return Array.from(names);
 }
 
 /**

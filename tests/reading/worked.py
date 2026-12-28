@@ -179,7 +179,7 @@ def last(t):
     if cut and t[cut - 2] == '=' and re.fullmatch(r"'?[^\W\d]'?", t[:cut - 3].strip()) and t[0] not in 'eπi': raise No('an equation')
     return t[cut:]
 def shown(t):
-    t = last(t)
+    t = re.sub(r'([¥$€£₩₹])([\d.]+(?:E[−-]?\d+)?)±([\d.]+(?:E[−-]?\d+)?)', r'(\2±\3) \1', last(t)) # (¥15688±785: the money is of both, ER-11)
     c = re.fullmatch(r'(−?[\d.]+) °([CF])', t) # (a temperature: 23 °F is −5 °C)
     if c: v = mpf(c[1].replace('−', '-')); return (v + mpf('273.15') if c[2] == 'C' else (v + mpf('459.67')) * 5 / 9) * K
     return t if t in ('true', 'false') or t.startswith('"') and t.endswith('"') and t.count('"') == 2 else Shown(t).all()
