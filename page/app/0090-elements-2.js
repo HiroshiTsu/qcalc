@@ -95,7 +95,7 @@
   // (no reader has the text, and the engine would leave a word out or take it for another: |7| factorial was 7, 5 EUR per cent per a cent, 20% da 1:30 of decares, 3/4% acres a remainder)
   function leftOver(w, names) {
     const m = /\b(factorial|cube|per cent)(?=\s*(?:$|[-+−×÷*/=,)]|of\b))/i.exec(w) || /% ?(da) /.exec(w) || /(?:[\d.,][/:]\d+ ?%|[€$£¥][\d.,]+\/\d+) ?(?!(?:and|per|minus|plus|times|von|dari)\b)(\p{L}{3,})/u.exec(w);
-    return !!m && !names.includes(m[1]);
+    return !!m && !(names || []).includes(m[1]);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

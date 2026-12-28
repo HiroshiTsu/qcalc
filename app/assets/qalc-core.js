@@ -8489,7 +8489,7 @@ const one=run.length===2&&x.k==='num'&&last.k==='unit'&&/^[\d.]+$/.test(x.v);
 const keep=plain||(p&&p.v==='ofr')||(n&&n.v==='of')||(!before&&!after)
 ||(after&&after.adj&&after.k==='post'&&after.v[0]==='^'&&real(last)&&(one||x===last)&&kindOf(last)===kindOf({...last,v:'m'}))
 ||(one&&!BIG.test(last.v)&&(!before||/(?:[÷×]|of)$/.test(before.v))&&(!after||after.v[0]==='×'||after.v==='ofr'));
-if(keep&&run.some((z,k)=>BIG.test(z.v)&&!!run[k + 1]&&run[k + 1].k==='num')&&!one1(run,read))
+if(keep&&run.some((z,k)=>BIG.test(z.v)&&!!run[k + 1]&&run[k + 1].k==='num')&&(/^[bt]r?illion$/.test(last.v)||!one1(run,read)))
 return null;
 if(run.some((z,k)=>{const y=run[k + 2],u=run[k + 1],v=run[k + 3];return !!v&&y.k==='num'&&u.k==='unit'&&v.k==='unit'&&/[¼-¾⅐-⅞/]/.test(z.v + y.v)}))
 return null;

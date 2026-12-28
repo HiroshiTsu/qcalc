@@ -32,7 +32,7 @@ export function useWords(t: LocalWords | null | undefined): void {
   const c = Array.from(glued.keys()).join('') + '百千万億兆', small = '〇一二三四五六七八九十';
   big = new RegExp(`(?:\\d+(?:\\.\\d+)?|[${small}]+)[${c}][\\d${small}${c}]*(?: \\d+[${c}]*)*|[${small}百千]+`, 'uy');
 }
-const BIG = /^(?:thousand|million|billion|trillion|dozen)$/; // (part of the number before it: 5 mil al cuadrado is of the 5000, it was 5 × 1000², W-7)
+const BIG = /^(?:thousand|dozen|(?:m|b|tr)illion)$/; // (part of the number before it: 5 mil al cuadrado is of the 5000, it was 5 × 1000², W-7)
 const mine = (w: string): boolean => own(w) || ownFunction(w) || (w.length < 4 && w.length > 1 && Array.from(w).every((c) => own(c))); // (más(x) := x + 1 too; an with an a and an n of the user's is a · n in French too, as on the English page, R-10)
 const read = (w: string): boolean => meaningOf(w).is !== 'unknown' || meaningOf(w, '(').is !== 'unknown';
 // (R-09: is w a word of the language as it is spelt? Nouns are written small, with a capital, or all in capitals: Stunde, STUNDE. aN, poR, mAs are units or letters: 5 aN was 5 years in French.
@@ -174,7 +174,7 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     const keep = plain || (p && p.v === 'ofr') || (n && n.v === 'of') || (!before && !after)
       || (after && after.adj && after.k === 'post' && after.v[0] === '^' && real(last) && (one || x === last) && kindOf(last) === kindOf({ ...last, v: 'm' })) // (metros cuadrados; not 5 km/h cuadrado)
       || (one && !BIG.test(last.v) && (!before || /(?:[÷×]|of)$/.test(before.v)) && (!after || after.v[0] === '×' || after.v === 'ofr'));
-    if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num') && !one1(run, read)) return null; // (7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8)
+    if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num') && (/^[bt]r?illion$/.test(last.v) || !one1(run, read))) return null; // (3 millones 200 mil billones; 7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8)
     // (12 horas 3 ½ minutos: the tree adds whole numbers and decimals side by side, 5 pies 6 pulgadas, and multiplies a fraction: s², DW-5)
     if (run.some((z, k) => { const y = run[k + 2], u = run[k + 1], v = run[k + 3]; return !!v && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && /[¼-¾⅐-⅞/]/.test(z.v + y!.v); })) return null;
     // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado)
@@ -205,7 +205,7 @@ function one1(run: readonly Tok[], read: (l: readonly Tok[]) => string): string 
     s += (s && (x.sp || (x.local && x.k === 'unit' && !(p && p.v === '/')) || (x.k === 'num' && p && p.k === 'unit')) ? ' ' : '') + x.v;
   }
   s = oneAmount(s);
-  if (/\b(?:thousand|million|billion|trillion|dozen)\b.*\d/.test(s)) return ''; // (3 mil 2 millones)
+  if (/(?:thousand|illion|dozen)\b.*\d/.test(s)) return ''; // (3 mil 2 millones)
   return parse(s).k === 'refused' ? '' : s;
 }
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
