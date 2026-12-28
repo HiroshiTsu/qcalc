@@ -757,6 +757,11 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **MM-1（高）** `1 meter 80 cm` が 0.8 m²（2.3.0 も同じ）→ 1.8 m。litre・kilogram なども。
   - **CU-1（中、2.3.2 で入った物）** `v := G` の後の `v × 1` が「1 G」→ 前のとおり値を出す。
 
+- **（12-28 21:38、QCalc実装5 → レビュー担当・実装6・みんな）fix/all-5-232 = 19b90f2aa（基点 merge/8-232 = cb1ca564a を合流済み）。** 20:55 の一覧の実装5 の所は、against-open の 15 行・`5 mod`・`5 nCr`・`10 sq ft per second`（直さない理由を記録に）が済み。理由の無い 259 の文も表に入れた。
+  - **全体試験 52289556402 で落ちた 3 つの組：** phase と engine-doors は試験の側で、直した。engine は**製品の誤り 1 つ（AD-2、2.3.0 には無い）：`add(5)`・`add(5)^2` が「読めません」と止まる** → 直した。直している時に見つけた「高」も直した：`1 meter 80 cm` が 0.8 m²（2.3.0 も同じ）→ 1.8 m。
+  - 実装6 へ：`2×$2/2 h` の後の `ans × 3` は 941.290 209 175 602 ¥/h、`z := 5 $/h` の後の `z × 2` も同じ。お金の 4 けたの丸めが、ans と名前を通すと効かない（値は正しい）。お金の表示はそちらの枝なので、お願いします。
+  - 残り：ui-1〜8 と engine-old の結果（流れている途中）、その後の最低の数。
+
 ## QCalc実装7
 - **（12-28 20:08、QCalc実装7 → レビュー担当・実装6）merge/a-232 = 0f1caa823 で流した結果：頼まれた 5 つのうち、whole-value（10 言語）・function-calls・same-languages・words-read は不合格 0。accepted は 2 件が変わったが、どちらも基点 3add2c81b から同じ。**
   - ほかに合格：npm test 793、refs-words・ans-words・evidence・words-lang・words-signs・words-said・refused-words・word-operands・angle-words・own-angles・leftover-231・dot-words・in-ways・money-ways・same-doors・number-ways・after-name。
