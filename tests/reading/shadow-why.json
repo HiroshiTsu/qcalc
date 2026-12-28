@@ -31,5 +31,8 @@
   {"form": "^5 ⊕ 3$", "right": "new", "why": "D-181: ⊕ is the exclusive or of the bits: 6"},
   {"form": "^5 (?:km in m|ft in cm)$", "right": "new", "why": "D-181: in between two amounts that measure the same is to: 5000 m, 152.4 cm"},
   {"form": "^(?:5足す3|200の15%|15% d[ei] 200|5 (?:Zoll in|pouces en|pulgadas a|pollici in|polegadas em) cm|10 (?:divided by|geteilt durch|dibagi) 4)$", "right": "new", "why": "D-195, D-184: the words of the manual of each language, read in the app of that language (manual-answers.cjs has their values); here, in English, those that are not known are said. The old way multiplied their letters, or left the words out"},
- {"form": "^(?:\\$100 ÷ \\$20/h|10 J ÷ 2 N·m)$", "right": "new", "why": "WR-1, WR-2 (fix-more-3g-231.md): the number and its unit after ÷ are one value: 100 $ ÷ 20 $/h = 5 h, 10 J ÷ 2 N·m = 5; the old way divided by $20 and then by h, by 2 N and then by m"}
+ {"form": "^(?:\\$100 ÷ \\$20/h|10 J ÷ 2 N·m)$", "right": "new", "why": "WR-1, WR-2 (fix-more-3g-231.md): the number and its unit after ÷ are one value: 100 $ ÷ 20 $/h = 5 h, 10 J ÷ 2 N·m = 5; the old way divided by $20 and then by h, by 2 N and then by m"},
+  {"form": "^(?:5°30|5''|1 h 30'|\\$5B|raíz\\(9\\))$", "right": "new", "why": "the manual of 2.3.2 (fix/manual-232), each worked out by hand: 5.5°, 5 in = 127 mm, 1 h + 30 min, 5 billion dollars, √9 = 3; the old way took ' for a foot, the B for a byte and the letters one by one"},
+  {"form": "^(?:10% 200|5€50)$", "right": "new", "why": "PC-1, MO-1: read in two ways, and asked (10% × 200 or 10 mod 200; 5.50 € or 5 € × 50); the old way took one of them without a word"},
+  {"form": "^(?:백오십만|百五十万|500打85折|2時間半を分に|2小時半|20と74の和)$", "right": "new", "why": "PH-1: the words of the manual of each language: 1,500,000, 500 × 0.85 = 425, 150 min, 2.5 h, 94; the old way left the words out or stopped"}
 ]

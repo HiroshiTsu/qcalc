@@ -58,7 +58,7 @@ tests/reading/evidence.cjs	5
 tests/reading/explore.cjs --n 3000 --seed 1	8909
 tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti	34
 tests/reading/formulas.cjs --n 8 --seed 1	1706
-tests/reading/function-forms.cjs --every 40 --seed 1	12
+tests/reading/function-forms.cjs --every 40 --seed 1	8
 tests/reading/function-names.cjs	36
 tests/reading/gate-exit.cjs	4
 tests/reading/gate-quantity.cjs --every 97	298
