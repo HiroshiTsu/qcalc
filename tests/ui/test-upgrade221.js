@@ -34,6 +34,11 @@ const WORDS_36 = [
   ['Gib in eines der Felder ein: das andere folgt.', 'Gib in eines der Felder ein: Das andere folgt.'], ['Zeile 3: die Positionen dürfen', 'Zeile 3: Die Positionen dürfen'],
   // (item 40, 2.3.2: the German sentence on the digits of an answer in natural words)
   ['gerundet auf so viele geltende Ziffern wie die eingegebenen Werte (die wenigsten).', 'gerundet auf so viele signifikante Stellen, wie der eingegebene Wert mit den wenigsten Stellen hat.']];
+// (2.3.1: the examples of the split bill, the loan and the savings are amounts of the region's money: €100 for 3 and not 10000 in German; in Japanese the thousands have their comma. No value of
+// the user is among them: they are the buttons under the boxes)
+const EXAMPLES = { split: [['10000 円を 3 人', '10,000 円を 3 人'], ['7777 円を 4 人', '7,777 円を 4 人'], ['10000 für 3', '100 für 3'], ['7777 für 4', '77,77 für 4']],
+  loan: [['3000 万円・年 1%・35 年', '3,000 万円・年 1%・35 年'], ['30.000.000 zu 1% für 35 Jahre', '300.000 zu 1% für 35 Jahre'], ['2.000.000 zu 3% für 5 Jahre', '20.000 zu 3% für 5 Jahre']],
+  savings: [['30.000 im Monat, 3%, 20 Jahre', '300 im Monat, 3%, 20 Jahre'], ['1.000.000 zu 5% für 10 Jahre', '10.000 zu 5% für 10 Jahre']] };
 // what differs, part by part: [part, taken away, added]. A line of the history: the fields 2.2.0 kept (uses, asked by 2.2.1, is new)
 function differ(was, now, parts) {
   const out = [];
@@ -69,6 +74,7 @@ function differ(was, now, parts) {
     if (k !== 'history') [a, b] = [a, b].map((x) => x === undefined ? x : JSON.parse(JSON.stringify(x).replace(/(?<=\d)[ \u00a0\u202f]%/g, '%')));
     // (2.3.2, fix/words-232: the sentence after a colon begins with a capital in German: „Zeile 3: Die Positionen …“)
     if (k !== 'history') [a, b] = [a, b].map((x) => x === undefined ? x : JSON.parse(JSON.stringify(x).replace(/(?<=\p{L}|\d): \p{Ll}(?=\p{Ll})/gu, (m) => m.toUpperCase())));
+    if (EXAMPLES[k] && a && a.lines) a = Object.assign({}, a, { lines: a.lines.map((t) => (EXAMPLES[k].find((e) => e[0] === t) || [t, t])[1]) });
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);
