@@ -80,6 +80,7 @@ const frames = (lang) => {
       if ((/^(?:ans|#1)[²!]?\//.test(s) || (/[%‰]$/.test(s) && /[+−]\(V\)$/.test(signs)) || /^\(V\) /.test(signs)) && bare(read(signs.replace(/\(V\)|V/, () => s))) === bare(got)) { count.same++; continue; }
       if (/^\d+ EUR$/.test(s) && /^\(\d+\*EUR\) to [A-Z]{3}$/.test(got)) { count.same++; continue; } // (5 EURドル, 5 EUR USD: two moneys side by side are asked for one in the other, EN-1)
       const a = await answer(got); if (!a) { count.noValue++; continue; }
+      if (/[€$]|EUR/.test(s) && /^\(V\) ?[€$]$/.test(signs) && (near(a, await answer(read(s))) || (/^[€$][\d.]+±[\d.]+$/.test(s) && /^\([€$]\*[\d.]+\)±\([\d.]+\*(?:EUR|USD|[€$])\)$/.test(got)))) { count.same++; continue; } // (5 € euros is one money, MD-1; €5±1 euro: the money after ± is of the error, ER-11)
       const b = want ? await answer(want) || await answer(want, 40000) : ''; // (1500000! takes some seconds)
       if (want && (near(a, b) || (/x/.test(b) && /^0$/.test(await answer(`(${got})-(${want})`))))) { count.same++; continue; }
       bad.push(`${lang}  ${t}  ${got} = ${a}   not ${want ? want + ' = ' + (b || 'no value') : (either ? 'refused: it may be ' + s + ' of the square, or the square of it' : 'refused, as ' + v + ' is alone')}`); forms.set(v, (forms.get(v) || 0) + 1); of.set(lang + ' ' + word, (of.get(lang + ' ' + word) || 0) + 1);

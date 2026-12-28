@@ -60,7 +60,7 @@ const PARTS: Readonly<Record<string, string>> = Object.freeze({ percent: '(1/100
  */
 export const spread = (t: string, sent = ''): boolean => {
   if (unsure(t) || hasOwnSpread(sent)) return true;
-  const own = withOwn(t).slice(t.length);
+  const x = t.replace(/^[^:"]*:=/, ''), own = withOwn(x).slice(x.length); // (w := 2h30' is no value of the w before it, 5 ± 1)
   return hasOwnSpread(own) || /(?<![\p{L}\p{N}_])interval\(/u.test(own) || (own.includes('±') && (pmRight(own) < 10 || /[^\d]±|±\D/.test(own))); // ((12 m)±(1 m) too: 3a had no answer after a := 12 m ± 1 m, ER-1)
 };
 /** The same of what is shown of an expression, for its answer: an approximate value of the memory put into the field has the width that the page gave it, and its answer none (MK-2). */
@@ -196,7 +196,7 @@ export function solvedFor(t: string): { readonly names: readonly string[]; reado
 // (1/2 ≈ 0.5: the decimal is the fraction itself)
 const sameValue = (a: string, b: string): boolean => {
   const m = /^([−-]?)(\d+)\/(\d+)$/.exec(a), d = parseDec(b.replace(/−/g, '-').replace(/[\s\u202f\u2009]/g, ''));
-  return !!m && !!d && d.e <= 0 && d.e > -40 && (m[1] ? -1n : 1n) * BigInt(m[2]) * 10n ** BigInt(-d.e) === d.m * BigInt(m[3]);
+  return !!m && !!d && d.e <= 0 && (m[1] ? -1n : 1n) * BigInt(m[2]) * 10n ** BigInt(-d.e) === d.m * BigInt(m[3]);
 };
 const inside = (x: string): string => { const s = x.trim(); let d = 0; return s.startsWith('(') && s.endsWith(')') && Array.from(s).every((c, i, l) => { d += c === '(' ? 1 : c === ')' ? -1 : 0; return d > 0 || i === l.length - 1; }) ? s.slice(1, -1) : s; };
 /**
@@ -204,7 +204,8 @@ const inside = (x: string): string => { const s = x.trim(); let d = 0; return s.
  * exact and its approximate value. typed: as it is shown, read: its reading; text: the answer as the page shows it, without groups of digits. null: it stays as it is (no such call, an inequality, an answer that was cut). #n, ans, a copy and a file have the engine's answer.
  */
 export function solutions(typed: string, read: (x: string) => string, text: string): readonly string[] | null {
-  const m = !/=|solve/i.test(typed) || text.length > 4000 || /[…";<>≤≥≠]| or | and /.test(text) ? null : /^([=≈]) ([^≈=]+?)(?: ([≈=]) ([^≈=]+))?$/.exec(text.trim()), of = m && solvedFor(read(typed));
+  if (!/=|solve/i.test(typed)) return null;
+  const m = /[…";<>≤≥≠]| or | and /.test(text) ? null : /^([=≈]) ([^≈=]+?)(?: ([≈=]) ([^≈=]+))?$/.exec(text.trim()), of = m && solvedFor(read(typed));
   if (!m || !of) return null;
   const row = (x: string): string[] => (/^\[.*\]$/.test(x.trim()) ? x.trim().slice(1, -1).split(/ {2,}/) : [x]).map(inside);
   const v = row(m[2]!), w = m[4] ? row(m[4]) : v;

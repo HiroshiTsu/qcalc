@@ -13,15 +13,20 @@ import { isUnit, meantTo, parse, unitSign, UNREAD } from './tree.ts';
 
 /** The words of one language, each kind as "word word=what it is|…": ops: + − × ÷ ^ of (15% de 200) ofr (200의 15%) fold (2배) to (a cm) per (× or /, por) by (the same, but 5 per m² is the English of the tree) each (/, 60 km par h; × between two amounts, 5 m par 3 m) rate (/ always: 5 m pro 3 m, per 100 g) and (1 h y 30 min) what (nothing); lead: before their value; post: after it (√( and cbrt( go round it, 16의 제곱근);
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
-export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly halves?: string; readonly more?: string; readonly rates?: string; readonly small?: string; readonly cents?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly pct?: string; readonly told?: Readonly<Record<string, string>> };
+export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly ones?: string; readonly halves?: string; readonly more?: string; readonly rates?: string; readonly small?: string; readonly cents?: string; readonly nums?: string; readonly digits?: string; readonly long?: boolean; readonly pct?: string; readonly pm?: string; readonly told?: Readonly<Record<string, string>> };
 type Kind = 'op' | 'lead' | 'post' | 'unit' | 'one' | 'half' | 'rate' | 'num' | 'more' | 'cents'; // (one, half, rate: a unit after un, media, a la; more: … y media)
 type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; v: string; readonly sp: boolean; local?: boolean; readonly raw?: string; readonly typed?: string; readonly bad?: boolean; readonly whose?: boolean; readonly adj?: boolean }; // (raw: the word of the cents as it was typed)
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 let tiny: ReadonlySet<string> = new Set();
 let says: Readonly<Record<string, string>> = {}, pct = /(?!)/u;
+// (5 plus or minus 0.1, 5 plus minus 0,1, 5 más o menos 0,1, 5プラスマイナス0.1: the sign ±, between a value and what is after it. In Japanese and German it was 5 + (−0.1), in the others an unknown word, ER-13)
+const PM = 'plus[ -]or[ -]minus|plus ?/ ?minus|give or take', spreadWords = (p = '±', glue = false): RegExp => new RegExp('(?<=[\\p{L}\\p{N}\\p{Sc}%°′″!)\\]] *)' + '(?:' + (glue ? p + '|' : '') + '(?<!\\p{L})(?:' + PM + (glue ? '' : '|' + p) + ')(?!\\p{L}))(?= *[\\p{L}\\p{N}\\p{Sc}.(√])', 'giu');
+let pm = spreadWords();
+/** t with the words of the language for ± as that sign. */
+export const plusMinus = (t: string): string => (own('plus') ? t : t.replace(pm, '±'));
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
 export function useWords(t: LocalWords | null | undefined): void {
-  tiny = new Set(((t && t.small) || '').split(' ')); words = null; glued = null; most = 1; pct = t && t.pct ? new RegExp(t.pct + '\\s*[?？]?$', 'iu') : /(?!)/u; says = (t && t.told) || {}; longScale(!!t && t.long === true); long = !!t && t.long === true;
+  tiny = new Set(((t && t.small) || '').split(' ')); words = null; glued = null; most = 1; pct = t && t.pct ? new RegExp(t.pct + '\\s*[?？]?$', 'iu') : /(?!)/u; pm = t ? spreadWords(t.pm, t.digits !== undefined) : spreadWords(); says = (t && t.told) || {}; longScale(!!t && t.long === true); long = !!t && t.long === true;
   if (!t) return;
   const m = new Map<string, readonly [Kind, string]>();
   for (const [k, l] of [['unit', t.units], ['post', t.post], ['lead', t.lead], ['op', t.ops]] as [Kind, string][]) for (const p of l.split('|')) {
@@ -137,7 +142,7 @@ function stray(l: readonly Tok[], i: number): boolean {
   if (!a || a.v === 'what') return next || ((chance(b) || (x.v.length > 1 && b.k === 'name' && !b.local && chance(x))) && !!c && c.sp && c.k === 'num'); // (quanto é o dólar em reais)
   if (!x.sp || !next) return false;
   // (5 a 10 metros was 5000 m³, the a an are; 5 no dólares en euros €0. 5 k dólares and 5 million dólares are amounts)
-  if (a.k === 'num') return /^[aeouy]$/i.test(x.v) || (x.v.length > 1 && !BIG.test(x.v) && coin(b));
+  if (a.k === 'num') return /^[aeouy]$/i.test(x.v) || (x.v.length > 1 && !BIG.test(x.v) && !money(x) && coin(b));
   return a.v === 'to' ? b.k === 'unit' : a.k === 'unit' && (!!a.local || /^[aeouy]$/i.test(x.v)); // (5 N m segundos is typed so)
 }
 /**

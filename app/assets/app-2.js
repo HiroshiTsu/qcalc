@@ -18748,6 +18748,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const recent = (store.get('qalc.tools.recent', []) || []).filter((id) => id !== t[0] && TOOLS.some((x) => x[0] === id));
     recent.unshift(t[0]);
     store.persist('qalc.tools.recent', recent.slice(0, 4));
+    QC.now.way('tool', t[0]);
     t[6]();
     // "Used last" is up to date when Tools is seen again (after the tool's panel has covered it)
     setTimeout(() => { if (panels.tools && panels.tools.refresh) panels.tools.refresh(); }, 400);
@@ -20344,6 +20345,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function openCard(id, sec) {
     const c = cardOf(id);
     if (!c) return null;
+    QC.now.way('card', id);
     if (c.lv === 'app') return openAppCard(c);
     const p = panel('card-' + id, c.t, (p) => {
       const exList = el('div', { class: 'lc-exs' });
@@ -20473,6 +20475,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // have a small mark "Pro" and nothing more.
   const newestLine = () => (_$.history.length ? _$.history[_$.history.length - 1] : null);
   function openToolId(id) { const T = TOOLS.find((t) => t[0] === id); if (T) T[6](); }
+  QC.now.io.tool = (id) => openToolId(id); QC.now.io.card = (id) => openCard(id); // (opened again after the page's process was gone: qc-gone.js)
   // the first screen of somebody new: one line, the examples, the errands (a tap opens the tool) and the choice of the screen, all in sight at 360 × 740
   KM.first = (chips, modes) => [el('div', { class: 'empty-t', html: tr('t.type-and-press-or-tap-one-of.243574', 'Type and press <b>=</b>, or tap one of these', '入力して <b>=</b> を押すか、下から選んでください') }), chips,
     el('div', { class: 'ex-chips first-tasks', role: 'group', 'aria-label': tr('t.tools.4fa8cc', 'Tools', '道具') }, ...[

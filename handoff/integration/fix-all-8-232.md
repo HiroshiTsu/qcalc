@@ -1,6 +1,6 @@
 # fix/all-8-232（QCalc実装8、2026-12-28）
 
-基点：merge/8-232 = 62808de2a。目的：D-227【実装8】の 3 つと、D-228（方程式の答えを x = 3、x = 2 と出す）。画面の前と後は [ui-review/all-8-231](../../ui-review/all-8-231/README.md)。
+基点：merge/8-232 = 62808de2a。8 回目が締まったので、feature/next-232 = cb1ca564a を合わせた（ぶつかりは 0090 の 1 か所。`solve …` の読みは、名前の定義や両側に分ける読みより先に置いた）。目的：D-227【実装8】の 3 つと、D-228（方程式の答えを x = 3、x = 2 と出す）。画面の前と後は [ui-review/all-8-231](../../ui-review/all-8-231/README.md)。
 
 ## 変えた事
 
@@ -30,6 +30,8 @@
 
 ## 試験
 
-手元で流して合格：npm test 802、型、ratchet、types 200、parts 2,440、i18n-ids、test-solved231（59）、equation232、loan210、moneytables210、splitexact210、splitunits210、vtable122、mathdisplay210、latex122、natdef122、toolwords231、copythird231、uifix221。core は 495,958 バイト。
+手元で流して合格：npm test 814（合わせた後）、型、ratchet、types 200、parts 2,440、i18n-ids、test-solved231（59）、equation232、loan210、moneytables210、splitexact210、splitunits210、vtable122、mathdisplay210、latex122、natdef122、toolwords231、copythird231、uifix221。新しい core の行の変異 71 は全部見つかる。合わせた後に流し直したのは npm test、番人、test-solved231、equation232、merge7、text-examples。
+
+GitHub の mutate が落ちていたのは前からの抜けで（engine.ts の widthsGiven の試験が表に無い）、mutate-core.mjs の表に足した。
 
 終わらなかった：test-toolexamples221（この機械で 400 秒を越えた。GitHub で見る）。流していない：全体試験、20 万桁（数の計算とエンジンには触っていない）、実機。

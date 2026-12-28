@@ -52,6 +52,8 @@ tests/reading/bare-tex.cjs	2923
 tests/reading/cell-texts.cjs --every 2	1872
 tests/reading/changed.cjs --jobs 4	32400
 tests/reading/cover.cjs	2
+tests/reading/define-same.cjs	31476
+tests/reading/define-same.cjs --sides	31501
 tests/reading/engine-messages.cjs	1757
 tests/reading/engine-read.cjs --n 300 --seed 1	11386
 tests/reading/evidence.cjs	5
@@ -71,6 +73,7 @@ tests/reading/names-target.cjs --part 1/6	265
 tests/reading/own-angles.cjs	66
 tests/reading/own-inside.cjs	234
 tests/reading/own-units.cjs	1595
+tests/reading/pm-said.cjs --n 60	539
 tests/reading/pm-ways.cjs --seed 1 --n 150	150
 tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1	80
 tests/reading/proved.cjs	3
@@ -83,7 +86,7 @@ tests/reading/reading-cross.cjs --names	9290
 tests/reading/same-doors.cjs	4175
 tests/reading/same-everywhere.cjs	2671
 tests/reading/same-ways.cjs --seed 1 --n 80	398
-tests/reading/same-ways.cjs --seed 2 --n 30 --comma	172
+tests/reading/same-ways.cjs --seed 2 --n 30 --comma	171
 tests/reading/same-ways.cjs --seed 3 --n 40 --tex	197
 tests/reading/shapes-sum.cjs --n 6 --seed 1	1846
 tests/reading/shown-again.cjs	10463
@@ -211,6 +214,7 @@ tests/refactor/qrf-symbols.cjs .	5
 tests/refactor/r2-fixes.cjs .	5
 tests/refactor/ratchet-guard.mjs .	116
 tests/refactor/ratchet-guard.mjs . --ids	116
+tests/refactor/read-by-page.cjs	2
 tests/refactor/readers-say-221.cjs	4
 tests/refactor/reading-calc-221.cjs	6
 tests/refactor/reading-cover-221.cjs	3
@@ -388,6 +392,7 @@ tests/ui/test-giacstore221.js	4
 tests/ui/test-giactext221.js	20
 tests/ui/test-gllost221.js	4
 tests/ui/test-goeson230.js	2
+tests/ui/test-gone232.js	21
 tests/ui/test-graph200.js	13
 tests/ui/test-grapharea221.js	1
 tests/ui/test-graphlow221.js	1
@@ -517,6 +522,7 @@ tests/ui/test-num200.js	12
 tests/ui/test-oneref221.js	1
 tests/ui/test-onetap230.js	1
 tests/ui/test-onevalue221.js	1
+tests/ui/test-oneworth232.js	7
 tests/ui/test-orwords231.js	1
 tests/ui/test-owndefs221.js	1
 tests/ui/test-ownfn231.js	1
@@ -585,6 +591,7 @@ tests/ui/test-shadow3d230.js	1
 tests/ui/test-shapesizes221.js	1
 tests/ui/test-sharemark122.js en	1
 tests/ui/test-sharemark122.js ja	1
+tests/ui/test-sides232.js	6
 tests/ui/test-similar5-231.js	1
 tests/ui/test-simp200.js	7
 tests/ui/test-slidertyped221.js	1
