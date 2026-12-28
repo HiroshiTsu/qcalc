@@ -34,6 +34,7 @@ const isUnit = (u: string): boolean => meaningOf(u).is === 'unit' || /_(?:US|UK|
 /** What an expression is made of: its units (null: not known, or of several kinds), whether it is one amount alone, and whether its units stand together (5 N m × 3, not 5 N × 3 m). */
 interface Made { list: Unit[] | null; alone: boolean; together: boolean }
 type Factor = { n?: string; u?: Unit };
+const NONE: Value = () => null;
 function factors(n: Tree, k: number, value: Value | null): Factor[] | null {
   switch (n.k) {
     case 'num': return [{ n: n.text }];
@@ -42,7 +43,7 @@ function factors(n: Tree, k: number, value: Value | null): Factor[] | null {
     case 'name': {
       if (n.as === 'const') return [{ n: n.name }];
       if ((n.as === 'own' && value) || n.as === 'ans') { // (the s of an answer is the second, whatever s is to the user: 3 weeks with s := 3)
-        const v = value && value(n.name), f = v && v.k !== 'other' && v.k !== 'refused' ? factors(v, k, null) : null; return f; }
+        const v = value && value(n.name), f = v && v.k !== 'other' && v.k !== 'refused' ? factors(v, k, NONE) : null; return f; } // (NONE: v := G, then v × 1 was 1 G, the constant for a unit: CU-1)
       return (n.as === 'word' || n.as === 'own') && (!value || isUnit(n.name)) ? [{ u: unit(n.name, k) }] : null;
     }
     case 'pow': { const e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x.k === 'num' ? '-' + e.x.text : e.k === 'num' ? e.text.replace('−', '-') : ''; return /^-?\d$/.test(t) ? factors(n.base, k * Number(t), value) : null; } // num-ok: count

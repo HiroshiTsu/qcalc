@@ -298,7 +298,7 @@ const keptValue=(n)=>(keptOf===null?null:keptOf(n,lineNow));
 const ownFunction=(n)=>functionOf!==null&&functionOf(n);
 function ncrStopped(s){const runs=Array.from(s.matchAll(/[^\s+\-−×÷*/()[\]{}]+/g)),num=/^\d+(?:\.\d+)?$/;
 const beside=(i,j)=>(runs[j]&&/^[ \u00a0]*$/.test(s.slice(runs[Math.min(i,j)].index+runs[Math.min(i,j)][0].length,runs[Math.max(i,j)].index))?runs[j][0]:'');
-for(let i=0;i<runs.length;i++)for(const m of runs[i][0].matchAll(/n([CP])r|^choose$/g)){if(i&&runs[i-1][0]==='to'&&m[0]===runs[i][0])continue;if(!m[1]&&(own(m[0])||s[runs[i].index+6]==='('))continue;const w=runs[i][0],l=w.slice(0,m.index),r=w.slice(m.index+m[0].length),from=l?'':beside(i,i-1),to=r?'':beside(i,i+1);if(!num.test(l||from)||!num.test(r||to))return{text:(from&&from+' ')+w+(to&&' '+to),k:m[1]||'C'};}
+for(let i=0;i<runs.length;i++)for(const m of runs[i][0].matchAll(/n([CP])r|^choose$/g)){if(i&&runs[i-1][0]==='to'&&m[0]===runs[i][0])continue;if(!m[1]&&(own(m[0])||s[runs[i].index+6]==='('))continue;const w=runs[i][0],l=w.slice(0,m.index),r=w.slice(m.index+m[0].length),from=l?'':beside(i,i-1),to=r?'':beside(i,i+1);if(num.test(l||from)&&!r&&!s.slice(runs[i].index+w.length).trim())continue;if(!num.test(l||from)||!num.test(r||to))return{text:(from&&from+' ')+w+(to&&' '+to),k:m[1]||'C'};}
 return null}
 const ncrWhy=(f)=>deepFreeze({en:'beside it is more than a number (a power, a factorial, a name or a part of a number), which calculators read in different ways: write '+f,ja:'隣が数だけではありません（べき・階乗・名前・数の一部）。電卓によって読み方が違うので、'+f+' と書いてください',de:'daneben steht mehr als eine Zahl (eine Potenz, eine Fakultät, ein Name oder ein Teil einer Zahl), was Rechner unterschiedlich lesen: schreiben Sie '+f,es:'a su lado hay más que un número (una potencia, un factorial, un nombre o parte de un número), que las calculadoras leen de formas distintas: escribe '+f,fr:'à côté se trouve plus qu’un nombre (une puissance, une factorielle, un nom ou une partie de nombre), que les calculatrices lisent différemment : écrivez '+f,it:'accanto c’è più di un numero (una potenza, un fattoriale, un nome o parte di un numero), che le calcolatrici leggono in modi diversi: scrivi '+f,'pt-BR':'ao lado há mais que um número (uma potência, um fatorial, um nome ou parte de um número), que as calculadoras leem de formas diferentes: escreva '+f,id:'di sebelahnya ada lebih dari sekadar angka (pangkat, faktorial, nama, atau bagian dari angka), yang dibaca berbeda oleh kalkulator: tulis '+f,ko:'옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 '+f+'(으)로 쓰십시오','zh-TW':'旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 '+f,});
 const ENGINE_GREEK=Object.freeze(['ε0','μ0','µ0','μB','µB','Φ0','μN','µN','mτ','mμ','mµ','mα','λC','λCμ','ƛCμ','λCn','λCp','λCτ','ƛCτ','σt','sin2θW','σ0','σ1','σ2','σ3','abΩ','statΩ','primeπ']);
@@ -669,10 +669,12 @@ if(isForeign(word)||!isKnownName(word,true,isWhole))return UNKNOWN;
 return{is:isLined(word)||isConstant(word.toLowerCase())||isValueName(word.toLowerCase())?'value':'unit',name:word,written:sent(word),said:''}}
 return Object.freeze({ALIAS,functionOf,degreesIn,isAlgebra,isPairWord,isUnitWord,isWhole,isKnownWord,isForeign,isKnownName,sentAs,saidOf,meaningOf})})();
 // ---- core/src/mixed.ts
-core.mixed=(function(){const KINDS=['year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|ms|μs µs us','township townships|section sections','mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in','stone stones|pound pounds lb|ounce ounces oz','t|kg|g|mg|μg µg ug','gallon gallons gal|liq_qt|liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp','deg degree degrees|arcmin|arcsec','lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr','mi_US|ft_US|in_US','cup_US|US_tablespoon|US_teaspoon','bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',];
+core.mixed=(function(){const KINDS=['year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|millisecond milliseconds ms|microsecond microseconds μs µs us','township townships|section sections','mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in','stone stones|pound pounds lb|ounce ounces oz','tonne tonnes t|kilogram kilograms kg|gram grams g|milligram milligrams mg|microgram micrograms μg µg ug','gallon gallons gal|quart quarts qt liq_qt|pint pints liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp','deg degree degrees|arcminute arcminutes arcmin|arcsecond arcseconds arcsec','lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr','mi_US|ft_US|in_US','cup_US|US_tablespoon|US_teaspoon','bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',];
 const PLACE=new Map(KINDS.flatMap((k,i)=>k.split('|').flatMap((u,j)=>u.split(' ').map((n)=>[n,[i,j]]))));
 const PREFIX='k h da - d c m'.split(' ');
-const metric=(n)=>{const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n);return m&&[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]};
+const LONG_PREFIX=Object.freeze({kilo:'k',hecto:'h',deca:'da',deka:'da',deci:'d',centi:'c',milli:'m'});
+const metric=(n)=>{const m=/^(k|h|da|d|c|m)?([mLl])$/.exec(n),w=m?null:/^(kilo|hecto|de[ck]a|deci|centi|milli)?(met(?:er|re)|lit(?:er|re))s?$/.exec(n);
+return m?[m[2].toLowerCase(),PREFIX.indexOf(m[1]||'-')]:w&&[w[2][0],PREFIX.indexOf(w[1]?LONG_PREFIX[w[1]]:'-')]};
 const DOLLAR=/^(?:USD|US\$|\$|dollars?)$/i,EUROCENT=/^eurocents?$/i;
 const EURO=Object.freeze(/^(?:EUR|€|euros?)$/i);
 const CENT=Object.freeze(/^(?:cents?|¢)$/i);
@@ -880,7 +882,8 @@ if(n>1&&t[n-1].k==='name'&&t[n-1].v==='E'&&t[n-2].k==='num'&&!own('E'))refuse('h
 while(n>0){const x=t[n-1];if(x.k==='op'&&x.v.length===1&&!COMING.includes(x.v))break;if(x.k==='fn'?n>1&&!to(n)&&!NO_VALUE.has(x.v)&&x.v!=='arcsec'&&!(x.base&&(x.v==='diff'||x.base.includes(','))):x.k==='name'? !x.unk&&!x.mine&&!to(n)&&(INFIX.has(x.v)||!!LOGIC[x.v]||/^(?:n[CP]r|to)$/.test(x.v)):x.k==='op'&&(x.v==='‖'?t.slice(0,n).filter((y)=>y.v==='‖').length%2===1:x.v==='|'?x.side!==-1&&(value(n)? !t.some((y)=>y!==x&&y.v==='|'):n>1):x.side===undefined? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v):x.side===1))n--;else
 break;}
 if(n===t.length||n===0)return'';
-const cut=s.slice(t[n].a).trim();
+const cut=s.slice(t[n].a).trim(),x=t[n],p=t[n-1];
+if(x.k==='name'&&x.v!=='to'&&!own(x.v))refuse('hole',(/^(?:num|name)$/.test(p.k)?s.slice(p.a):s).trim());
 t.length=n;
 return cut}
 function digitsThen(w,call){for(let i=Math.min(w.length,64)-1;i>0;i--){const d=w.slice(0,i),r=w.slice(i);if(/^[\dA-Fa-f]+$/.test(d)&&(/\d/.test(d)||!/[a-f]/.test(d))&&(/^[xyzπ]+$/.test(r)||(call&&(CALLS.has(r)||functionOf(r)!==''))))return r;}

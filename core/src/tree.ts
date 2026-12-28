@@ -623,7 +623,9 @@ function opened(t: Tok[], s: string): string {
     if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
-  const cut = s.slice(t[n].a).trim();
+  const cut = s.slice(t[n].a).trim(), x = t[n]!, p = t[n - 1]!;
+  // (5 mod, 5 nCr, 7 xor: a word between two values with only one; it was left out, and 5 was the answer: D-227. A sign, 5 +, and to are typed on to: they are left out and said)
+  if (x.k === 'name' && x.v !== 'to' && !own(x.v)) refuse('hole', (/^(?:num|name)$/.test(p.k) ? s.slice(p.a) : s).trim());
   t.length = n;
   return cut;
 }

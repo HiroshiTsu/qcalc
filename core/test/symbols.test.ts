@@ -295,7 +295,7 @@ test('QRF-46, R-2: n nCr r only between numbers alone; else stopped with "write 
   const ok: [string, string][] = [['5 nCr 2', 'comb(5, 2)'], ['5nCr2', 'comb(5, 2)'], ['−5 nCr 2', '−comb(5, 2)'], ['2 × 5 nCr 2', '2 × comb(5, 2)'],
     ['(5 nCr 2) + 1', '(comb(5, 2)) + 1'], ['5 nCr 2.5', 'comb(5, 2.5)'], ['10 nPr 3/2', 'perm(10, 3)/2'], ['1+5 nCr 2', '1+comb(5, 2)'], ['5 nCr 2 ÷ 2', 'comb(5, 2) ÷ 2']];
   for (const [x, y] of ok) { assert.equal(stopSymbol(x), null, x); }
-  const stop = ['2^5 nCr 2', '6 nCr 2²', '10 nCr 3!', 'x1 nCr 2', 'a_1 nCr 2', '3 + #1 nCr 2', '0x10 nCr 2', '1,000 nCr 2', '1E3 nCr 2', '5 nCr 1E3', '5 nCr x', '5 nCr', 'nCr 2', '5 nPr 2²', 'xnCr 2'];
+  const stop = ['2^5 nCr 2', '6 nCr 2²', '10 nCr 3!', 'x1 nCr 2', 'a_1 nCr 2', '3 + #1 nCr 2', '0x10 nCr 2', '1,000 nCr 2', '1E3 nCr 2', '5 nCr 1E3', '5 nCr x', 'nCr 2', '5 nPr 2²', 'xnCr 2'];
   for (const x of stop) {
     const st = stopSymbol(x);
     assert.ok(st, x);

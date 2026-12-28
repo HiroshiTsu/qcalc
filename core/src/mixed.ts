@@ -4,13 +4,13 @@ import type { Factor, Term, Tree } from './tree.ts';
 
 // every kind, from the largest: a unit adds those after it in its own kind
 const KINDS: readonly string[] = [
-  'year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|ms|μs µs us',
+  'year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s|millisecond milliseconds ms|microsecond microseconds μs µs us',
   'township townships|section sections',
   'mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in',
   'stone stones|pound pounds lb|ounce ounces oz',
-  't|kg|g|mg|μg µg ug',
-  'gallon gallons gal|liq_qt|liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp',
-  'deg degree degrees|arcmin|arcsec',
+  'tonne tonnes t|kilogram kilograms kg|gram grams g|milligram milligrams mg|microgram micrograms μg µg ug',
+  'gallon gallons gal|quart quarts qt liq_qt|pint pints liq_pt|cup cups|fl_oz|tablespoon tablespoons tbsp|teaspoon teaspoons tsp',
+  'deg degree degrees|arcminute arcminutes arcmin|arcsecond arcseconds arcsec',
   'lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr',
   'mi_US|ft_US|in_US',
   'cup_US|US_tablespoon|US_teaspoon',
@@ -19,7 +19,12 @@ const KINDS: readonly string[] = [
 const PLACE: ReadonlyMap<string, readonly [number, number]> = new Map(KINDS.flatMap((k, i) => k.split('|').flatMap((u, j) => u.split(' ').map((n): [string, readonly [number, number]] => [n, [i, j]]))));
 // metres and litres, by their prefixes: 3 m 20 cm 5 mm, 2 L 300 mL
 const PREFIX = 'k h da - d c m'.split(' ');
-const metric = (n: string): readonly [string, number] | null => { const m = /^(k|h|da|d|c|m)?([mLl])$/.exec(n); return m && [m[2].toLowerCase(), PREFIX.indexOf(m[1] || '-')]; };
+const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ kilo: 'k', hecto: 'h', deca: 'da', deka: 'da', deci: 'd', centi: 'c', milli: 'm' });
+// (by their names too: 1 meter 80 cm was 0.8 m², MM-1)
+const metric = (n: string): readonly [string, number] | null => {
+  const m = /^(k|h|da|d|c|m)?([mLl])$/.exec(n), w = m ? null : /^(kilo|hecto|de[ck]a|deci|centi|milli)?(met(?:er|re)|lit(?:er|re))s?$/.exec(n);
+  return m ? [m[2].toLowerCase(), PREFIX.indexOf(m[1] || '-')] : w && [w[2][0], PREFIX.indexOf(w[1] ? LONG_PREFIX[w[1]] : '-')];
+};
 
 // (feature/next-15) an amount of money and its cents, in any case: 5 Euro 50 Cent was 250 € × US cent, in square yen. The engine's cent is the one of the dollar of the USA
 const DOLLAR = /^(?:USD|US\$|\$|dollars?)$/i, EUROCENT = /^eurocents?$/i;

@@ -5019,3 +5019,70 @@ V,	ggT(12; 8)
 V,	kgV(4; 6)
 V,	runden(2,5)
 V,	∫(1,5x dx)
+R	(3/4引く1/4)の2乗
+R	1/2 a cup
+R	10メートル/2の半分
+R	15% W N
+R	15% off N
+R	16 m² factorial
+R	2π の3分の1
+R	3!² factorial
+R	A factorial
+R	a soma de 3, 4 e 5
+R	half of N
+R	half of a
+R	square root of 16 factorial
+R	サイン30の2乗
+R,	integrate(e^(sin(x)),0,1)*x
+R,	integrate(floor(sin(x)*3),0,6)
+R,	integrate(floor(x),0,3)
+R,	integrate(if(x>1,x,2),0,3)
+R,	integrate(min(x,1),0,3)
+R,	integrate(mod(x,1),0,3)
+R,	integrate(round(x),0,3)
+V	1 acre in square feet
+V	1 and 3/4 inch in mm
+V	1/2 a cup
+V	10 ft x 12 ft
+V	10メートル/2の半分
+V	10割るルート16の半分
+V	15% W N
+V	180 cm in feet and inches
+V	1÷2 x 3
+V	2 and 1/2 cups
+V	2 x 3
+V	20 c to f
+V	3 x 4
+V	3 x 5 ft
+V	3/4の平方根足す200の15%
+V	30 degrees 15 minutes
+V	5 teaspoons in ml
+V	60 miles in 2 hours
+V	60 rpm in hz
+V	8 ounces in ml
+V	A over B
+V	FPB(12; 8)
+V	KPK(4; 6)
+V	a soma de 3, 4 e 5
+V	half an hour in minutes
+V	mcd(12; 8)
+V	mcm(4; 6)
+V	mdc(12; 8)
+V	mmc(4; 6)
+V	pgcd(12; 8)
+V	ppcm(4; 6)
+V	racine(9)
+V	raiz(9)
+V	sin 30 deg 15 arcmin
+V	sin 30 degrees 15 minutes 20 seconds
+V	square root of 3/4 plus 15% of 200
+V	コサイン60度の2乗
+V	サイン(30)の2乗
+V	サイン30の階乗
+V	サイン30度の2乗
+V	サイン30度の2乗足すコサイン30度の2乗
+V	サイン30度の2倍
+V	ルート100の3割引
+V	ルート16の半分
+V	ルート16の階乗
+V	ルート9の2倍
