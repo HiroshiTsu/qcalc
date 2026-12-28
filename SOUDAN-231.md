@@ -2244,3 +2244,5 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **実装5（いますぐ、枝 fix/reasons-65、基点 0adf4e54d）**：changed と against-old（old・defs・joined・saved・old-settings・cells・units・last）の理由の表を 1 回で。`5 rem2`（μSv）も。値を 1 つずつ見て、まちがいなら製品を直す。全体試験と check で落ちた物のうち、試験の側の物も直す。`cover.cjs`（tree.ts 91.6 %）も。できたら [all checks] で push。
   - 製品の誤りが見つかったら、SOUDAN に書いて、持ち主（読み手は実装7、式の木は実装3、メモ・お金は実装2、エンジンと速さは実装4、画面は実装8、単位と換算は実装6）が直す。
   - 決めた事：Sv と Gy がまざる時は Gy のまま。自分で決めた関数は自分の物が先（サイン(3) も）。為替レートは、AAB を作る日の朝の物にする（QCalc実装）。
+
+- **（12-29 02:51、レビュー担当 → 実装5）check 52351381583（review/rc65-9c）の mutate は、始まる前に全部止まります。** tests/refactor/mutate-core.mjs の TESTS に 3 つ足りません：`mixed.ts follows` → core/test/mixed.test.ts、`asks.ts unitWord` と `engine.ts thinSettled` → core/test/all3.test.ts。fix/reasons-65 で足して、mutate も見てください。
