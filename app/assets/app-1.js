@@ -2253,7 +2253,7 @@
         else insert(o.ins !== undefined ? o.ins : label, o.back || 0, o.op); if (o.back === 1 && page === 'fn' && !dualKeys && S.key_back !== false && !window.matchMedia('(orientation: landscape) and (max-height: 599px)').matches && (mlOn() || /\($/.test(tgt().value.slice(0, tgt().selectionStart || 0)))) setPage('num'); // ((2.3.1, D-196) sin( and the like: the digits come next (Settings, key_back))
       }
     };
-    bindPress(b, run, o.repeat, o.long ? (x) => { if (!keyTurn.at(() => o.long(x), label)) o.long(x); } : (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
+    bindPress(b, run, o.repeat, o.long || (KEY_CARD[label] ? () => openCard(KEY_CARD[label]) : null));
     // ((1.19.0) the small letters above the key with a theme (html.key-hints): what touching and holding it does, from the same
     // action as bindPress above: its own (o.long, with o.hint: ÷ a/b, x y z t), or else the card of Learn (KEY_CARD). Kept on the
     // key (data-hint); the letters themselves are put in only while a theme shows them (syncKeyHints), so that the keys of the
