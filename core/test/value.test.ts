@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { moneyShown, moneyBare, moneySpread, moneyLong, shownForm, withoutWidth, nearShown, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
+import { moneyShown, moneyBare, moneySpread, moneyLong, shownForm, withoutWidth, nearShown, moneyPlain, otherMoney, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions, inputKept } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -136,6 +136,11 @@ test('KV-K what is kept: not a power of °F (NG-570), not the name of a decimal 
   assert.equal(withoutWidth('0.80751±5E-6 m'), '0.80751 m');
   // (MK-2)
   assert.deepEqual(['(5.81285627135378±5E-15) €/kg', '1.63186960841805±5E-15', '[(1.63186960841805±5E-15)  2]', '(1.63186960841805±5E-15) + 2i', '5.00±0.10', '1/3'].map(nearShown), ['5.81285627135378 €/kg', '1.63186960841805', '[1.63186960841805  2]', '1.63186960841805 + 2i', '', '']);
+});
+test('VA-BR4 an amount of a line in its own money, and a price shown in another (2.3.2, BR-4)', () => {
+  assert.deepEqual(['((€*(5.60224089635854±5E-15)))', '(22.3750000252436±5E-14) (AWG)', 'CHF*(5.30196078431373±5E-15)', 'CHF (5.30196078431373±5E-15)', '€(87.88890841975±5E-12)', '(1.63186960841805±5E-15) + 1', '$(4.5±0.1)', '€(5.00±5E-3)'].map(moneyPlain),
+    ['((€*5.60224089635854))', '22.3750000252436 (AWG)', 'CHF*5.30196078431373', 'CHF 5.30196078431373', '€87.88890841975', '(1.63186960841805±5E-15) + 1', '$(4.5±0.1)', '€(5.00±5E-3)']); // (the ± that a person typed stays)
+  assert.deepEqual([['784.4 ¥/h', '5 $/h'], ['884.4 ¥/h', '5 $/h + 100 ¥/h'], ['784.4 ¥/h', 'ans × 2'], ['3000 ¥/h', '1000 ¥/h × 3'], ['3 L/h', '3 L/h'], ['784.4 ¥/h', '5 USD/h']].map(([a, t]) => otherMoney(a!, t!)), [true, true, true, false, false, true]);
 });
 test('VA-T true and false in the memory are 1 and 0', () => { assert.deepEqual(['true', 'false', 'x = 3', '1', undefined].map(truthOf), ['1', '0', '', '', '']); });
 test('VA-P 0 for −0, and = for a number with all its digits: 1E400001 (2.3.0)', () => {

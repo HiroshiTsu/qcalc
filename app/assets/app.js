@@ -701,6 +701,12 @@
         // ((2.3.1, D-189, gate 3 of handoff/plan/no-silent-reading.md) every answer goes through the check of its quantity here, where every answer comes in: what "to" asked for and what it is
         return Promise.resolve(Bridge.quantityGate(Bridge.ratesTold(r, o.expr), Bridge.typedOf(o.expr), String(o.expr), o.store, O)).then((g) => {
           if (!g || !g.again) return g;
+          // (5 $/h shown as ≈ ¥784.41/h: only shown so. The line, ans and the memory have the first one, 5 $/h, exactly: from the second they had 784.408507646335 ¥/h, and three times it was "=", BR-4)
+          if (g.read !== undefined && r.approx && QalcCore.value.otherMoney(r.result, Bridge.typedOf(o.expr))) {
+            const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
+            if (uses) ansAgain(r);
+            return asked(Object.assign({}, o, { expr: g.again, store: false, preview: true, opts: own })).then((x) => (x && x.ok && !x.approx ? (o.store && !uses ? ansAgain(r) : 0, asked(Object.assign({}, o, { expr: g.again, opts: own }))) : uses ? asked(Object.assign({}, o, { opts: own })) : Promise.resolve(r)).then((y) => { delete y.again; delete y.read; return x && x.ok && x.approx && y && y.ok ? Object.assign(y, { result: x.result }) : y; }));
+          }
           if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
           if (g.read === undefined) return asked(Object.assign({}, o, { expr: g.again }));
           // (the same quantity in the unit that was typed, RU-1: it needs no gate, and what was read is said as it was typed, without the " to ¥/h")
@@ -28785,6 +28791,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
     const pm = own === memory ? QalcCore.value.nearShown(memory) : ''; // ((NG-734) 5.00±0.10 is shown whole; (MK-2) with its unit
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
+    if (pm) QalcCore.engine.widthsGiven(memory); // (PM-1: this width is the page's, and no ± that a person typed)
     const long = !pm && !!memory && QalcCore.value.moneyShown(memory) === memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
     const money = QalcCore.value.moneyShown(memory); // (an amount by a rate has more digits than are shown: M ≈ €87.8889)
@@ -28846,7 +28853,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     };
     // (always by itself first, as = works it out, with more digits where = needs them: ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…, and 5 °F², 66641 K², was 5 °F², whose 3 times is
     // another value, NG-570. In an empty memory it is that value; beside another a conversion stays what is done to the sum, 3 km to m)
-    const ex = QalcCore.asks.unbased(m.ex), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
+    const ex = QalcCore.value.moneyPlain(QalcCore.asks.unbased(m.ex)), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile)
     if (alone.lost) { toast(alone.no, 3500); return; }
     const [first, one, to] = QalcCore.asks.converted(typed), sum = !memory && op === 'M+' && alone.v ? alone

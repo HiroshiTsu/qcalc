@@ -99,12 +99,14 @@ let more='';
 const a=sum(),w=take(...VERBS[v][1].split(' '))||fail(),b=verb(),one=(e)=>(/^[\d.]+$/.test(e)?e:`(${e})`);
 for(;w==='and'&&/^[+×]$/.test(VERBS[v][0])&&take(w);)more+=VERBS[v][0]+one(sum());
 return w==='from'||w==='into'?one(b)+VERBS[v][0]+one(a):one(a)+VERBS[v][0]+one(b)+more}
+let held=false;
+function bare(){const was=held;held=true;const e=factor();held=was;return e}
 function factor(){if(take('−'))return'−'+factor();
-if(p<l.length&&/.\($/.test(l[p].v))return l[p++].v+inner(factor())+')';
+if(p<l.length&&/.\($/.test(l[p].v))return after(l[p++].v+inner(bare())+')');
 if(take('½of'))return'(1/2)×'+factor();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
 if(part)return after(part);
-if(take('(')){const e=sum();if(!take(')')&&p<l.length)fail();return after(`(${e})`)}
+if(take('(')){const was=held;held=false;const e=sum();held=was;if(!take(')')&&p<l.length)fail();return after(`(${e})`)}
 const letter=kind('name')||take('π');
 if(letter)return after(letter);
 const money=kind('money');
@@ -119,7 +121,7 @@ if(take('!'))return after(one(e)+'!');
 if(take('°'))return after(e+'°');
 if(take('%')){if(take('enoff'))return`(${factor()}−${e}%)`;return take('of')?`${e}%×${factor()}`:after(e+'%')}
 if(/^\(\d+\/\d+\)$/.test(e)&&take('of'))return`${e}×${factor()}`;
-if(!take('no'))return e;
+if(held||!take('no'))return e;
 if(take('half'))return after(one(e)+'/2');
 if(take('root'))return after(`√(${inner(e)})`);
 if(take('!'))return after(one(e)+'!');

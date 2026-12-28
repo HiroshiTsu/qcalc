@@ -1,6 +1,7 @@
 // This version beside the one that is out (2.3.2, the reviewer 12-28): "nothing that is worked out today may be broken". The same texts typed in both, each with its own page and its own engine,
 // and every text whose line is another one: the value, #n × 3, the memory × 3, = for ≈, a word, how it is written, an answer that is new or gone (Version and differ of against-old.cjs).
-// Each has its reason in against-last.tsv: d (what differs), what it is (mended, neither), the number of the record, a pattern of the text and of what is now. One without a reason is a failure.
+// Each has its reason in against-last.tsv: d (what differs), what it is (mended, neither), the number of the record, a pattern of the text and of what is now; S lines: a sentence that was worded anew,
+// a pattern of what it was and what it is. One without a reason is a failure.
 //   git archive fd2531b7 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-last.cjs DIR FILE… [--part 1/4] [--jobs 2] [--out FILE] [--show 60] [--every N]
 // FILE: texts, one a line, as --list of against-old.cjs writes them (",\t" first: the decimal comma; "a ⏎ b": b after a); accepted.tsv and manual-examples.tsv as they are (deg in the second column).
@@ -22,7 +23,11 @@ for (const f of FILES) for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
 }
 const T = Array.from(all.values()).filter((q, i) => i % OF === PART - 1).filter((q, i) => i % EVERY === 0);
 const TSV = path.join(__dirname, 'against-last.tsv');
-const WHY = fs.existsSync(TSV) ? fs.readFileSync(TSV, 'utf8').split('\n').filter((l) => l && !l.startsWith('//')).map((l) => { const [d, kind, no, t, now] = l.split('\t'); return { d: new RegExp('^(?:' + d + ')$'), kind, no, t: new RegExp(t, 'u'), now: new RegExp(now || '', 'u') }; }) : [];
+const WHY = fs.existsSync(TSV) ? fs.readFileSync(TSV, 'utf8').split('\n').filter((l) => l && !/^(?:\/\/|S\t)/.test(l)).map((l) => { const [d, kind, no, t, now] = l.split('\t'); return { d: new RegExp('^(?:' + d + ')$'), kind, no, t: new RegExp(t, 'u'), now: new RegExp(now || '', 'u') }; }) : [];
+const SAID = fs.existsSync(TSV) ? fs.readFileSync(TSV, 'utf8').split('\n').filter((l) => l.startsWith('S\t')).map((l) => { const [, a, b] = l.split('\t'); return [new RegExp(a, 'gu'), b || '']; }) : [];
+const reworded = (r) => r.d === 'word' && SAID.reduce((x, [a, b]) => x.replace(a, b), r.old.said.join('|')) === r.now.said.join('|');
+// (the line has its answer, and the next one or the memory no longer: 5 kcal/day in kcal_th, whose name was not read, was "the same value in another unit", BR-3)
+const NONE = /^(?:NONE|no: )/, after = (r) => !r.now.no && !r.old.no && ['next', 'mem'].some((k) => r.old[k] && !NONE.test(r.old[k]) && (!r.now[k] || NONE.test(r.now[k])));
 const text = (v) => (v.no ? 'no: ' + v.no : v.text), show = (r) => (r.d === 'next' ? '×3 ' + r.old.next + '   now: ×3 ' + r.now.next : r.d === 'memory' ? 'M×3 ' + r.old.mem + '   now: M×3 ' + r.now.mem : /^word/.test(r.d) ? r.old.said.join(' / ').slice(0, 150) + '   now: ' + r.now.said.join(' / ').slice(0, 150) : text(r.old).slice(0, 90) + '   now: ' + text(r.now).slice(0, 90));
 // is the one value the other in another unit (1 kilobit/ms and 1 megabit/s, 50000 μm² and 5 L/(100 km)): the engine divides the one by the other
 async function oneValue(V, q, a, b) {
@@ -49,7 +54,7 @@ async function oneValue(V, q, a, b) {
     still.push(x);
   }
   O.E.p.kill(); W.E.p.kill();
-  for (const r of still) { const w = WHY.find((y) => y.d.test(r.d) && y.t.test(r.t) && y.now.test(r.now.no ? 'no: ' + r.now.no : r.now.text)); r.why = w ? w.kind + ' ' + w.no : ''; if (!r.why && r.unit) r.why = 'neither RU-1 the same value in another unit'; const key = r.d + ' / ' + (r.why || 'NO REASON'); count[key] = (count[key] || 0) + 1; }
+  for (const r of still) { if (after(r)) r.d += ', and nothing is worked out of it'; const w = WHY.find((y) => y.d.test(r.d) && y.t.test(r.t) && y.now.test(r.now.no ? 'no: ' + r.now.no : r.now.text)); r.why = w ? w.kind + ' ' + w.no : ''; if (!r.why && reworded(r)) r.why = 'neither item-40 the sentence in other words'; if (!r.why && r.unit && !after(r)) r.why = 'neither RU-1 the same value in another unit'; const key = r.d + ' / ' + (r.why || 'NO REASON'); count[key] = (count[key] || 0) + 1; }
   if (OUT) fs.writeFileSync(OUT, still.map((r) => JSON.stringify(r)).join('\n') + '\n');
   const none = still.filter((r) => !r.why);
   for (const r of none.slice(0, Number(opt('show', 60)))) console.log('NO REASON  [' + r.d + '] ' + (r.comma ? '(,) ' : '') + (r.set ? '(' + r.set + ') ' : '') + (r.first ? r.first + ' ⏎ ' : '') + r.t + '   out: ' + show(r));

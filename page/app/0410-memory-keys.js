@@ -30,6 +30,7 @@
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
     const pm = own === memory ? QalcCore.value.nearShown(memory) : ''; // ((NG-734) 5.00±0.10 is shown whole; (MK-2) with its unit
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
+    if (pm) QalcCore.engine.widthsGiven(memory); // (PM-1: this width is the page's, and no ± that a person typed)
     const long = !pm && !!memory && QalcCore.value.moneyShown(memory) === memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
     const money = QalcCore.value.moneyShown(memory); // (an amount by a rate has more digits than are shown: M ≈ €87.8889)
@@ -91,7 +92,7 @@
     };
     // (always by itself first, as = works it out, with more digits where = needs them: ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…, and 5 °F², 66641 K², was 5 °F², whose 3 times is
     // another value, NG-570. In an empty memory it is that value; beside another a conversion stays what is done to the sum, 3 km to m)
-    const ex = QalcCore.asks.unbased(m.ex), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
+    const ex = QalcCore.value.moneyPlain(QalcCore.asks.unbased(m.ex)), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile)
     if (alone.lost) { toast(alone.no, 3500); return; }
     const [first, one, to] = QalcCore.asks.converted(typed), sum = !memory && op === 'M+' && alone.v ? alone

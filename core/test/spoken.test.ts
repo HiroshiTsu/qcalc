@@ -118,3 +118,9 @@ test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day
   assert.equal(spokenExpr('2 dollars a kilo', ['a']), '');
   assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
 });
+test('SK-BR2 what comes after a sine or a root by の is of the sine and the root, with spaces and without (2.3.2, BR-2)', () => {
+  // (サイン 30 の 2 乗 was sin(30)² with spaces and sin(30²) without, ルート9の2乗 √(9²); all of them the first way: √3の2乗 is 3)
+  all({ 'サイン30の2乗': '(sin(30))^2', 'サイン 30 の 2 乗': '(sin(30))^2', 'サイン30度の2乗足す1': '(sin(30°))^2+1', 'ルート9の2乗': '(√(9))^2', 'ルート16の半分': '(√(16))/2', 'サイン30の3倍足す1': 'sin(30)×3+1', 'ルート16の3割引': '(√(16)−30%)',
+    'コサイン60の5分の3': 'cos(60)×(3/5)', 'サイン30度': 'sin(30°)', 'ルート9足す1': '√(9)+1', 'ルートかっこ2の3乗足す1かっこ閉じる': '√(2^3+1)', '16の平方根の2倍': '√(16)×2' });
+  for (const [t, no] of [['サイン30の2乗', 'sin(30^2)'], ['ルート16の半分', '√(16/2)'], ['タンジェント45の3倍', 'tan(45×3)']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
+});

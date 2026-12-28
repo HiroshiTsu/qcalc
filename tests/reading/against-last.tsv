@@ -1,0 +1,29 @@
+// against-last.cjs: what is another line than in 2.3.1 (fd2531b7), and why. d, what it is (mended, neither), the number in the records, the text, what is now; S: a sentence worded anew
+S	separates values, it does not	separates values; it does not
+S	(": |^")?(\S+) is of (\d+) values here	$1here $2 is worked out from $3 values
+S	a torque has the same unit, and is another quantity	a torque has the same unit but is a different quantity
+S	\(one over it\)	(reciprocal)
+S	Units that do not match are added	Units that do not match were added together
+value|next	mended	VO-6	[÷/].*[÷/]|^(?:2×)?\$\d+/\d+ (?:kg|h)$	
+value	mended	MO-1	^\S*5 (?:dollars|USD) 50|^5 € 50|^3 EUR 50	
+refused	neither	WD-3 (asked: it is read in two ways)	^5 EUR 5$	two ways
+value	neither	montecarlo (by chance)	^montecarlo\(	
+value	mended	VO-1..5	^(?:a |an |half |8 hours a day|5 percent a year)	
+gained	mended	VO-1..5	(?:^| )(?:an?|half|five) (?!at\b)	
+gained	mended	PH-1	 at |を3個|時給|시급|打85折| for 8 hours	
+gained	mended	item 30 (three equations)	^multisolve	
+form	mended	NG-171 (a solution of two is told once)	^e\^\(2x\)	
+refused	mended	EQ-1	^(?:\(,\) )?(?:erfinv|root|arg|binomial|bessel|even|∜|1\.77)	Could not calculate
+value|gained	mended	TX (LaTeX)	\\[A-Za-z]	
+refused	neither	TX (a text in quotes)	^\\text	
+gained	mended	names of functions in ten languages	(?:gcd|lcm|mcd|mcm|ggT|kgV|MCM|MCD|Raiz|Mín|pgcd|ppcm|mdc|mmc|FPB|KPK|Wurzel|ra[ií]z|racine|radice|akar|m[aá]x|m[ií]n|choose|log_)	
+gained	mended	VO-3 (Japanese numbers and spaces)	[〇一二三四五六七八九十百千]+.*(?:たす|足す|かける)|増し|分の|の 2 乗|から10	
+gained	mended	VO-4 (and a half)	半|반|and a half|三分之一	
+value	mended	RU-1	kcal/day	
+value	mended	PH-1	^3 kg a 5 |^120 km a 60 	
+gained	mended	convert	^convert 	
+value	mended	PM (the width that the page gave)	±5(?:\.5)?E	
+memory	mended	MK-3	^€87|to AWG$	
+gained	mended	money and its cents in words	^R\$ 5 e|^Rp 	
+gained	mended	SC (off)	 off 	
+value, and nothing is worked out of it	neither	100,001 digits: longer than #n takes, as 1E100000 alone	^1E100000 km/L$	
