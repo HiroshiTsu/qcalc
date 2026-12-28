@@ -35,6 +35,7 @@ for (const k of Object.keys(require('./against-right.json'))) add(k.slice(1), k[
 for (const l of lines('people-doors.txt')) add(l.replace(/^,\t/, ''), l.startsWith(',\t'));
 for (const l of lines('people.txt')) { add(l); if (/\d,\d|;/.test(l)) add(l, true); }
 for (const l of lines('people-comma.txt')) add(l, true);
+const table = new Set([...Object.keys(require('./against-right.json')), ...lines('people-doors.txt').map((l) => (l.startsWith(',\t') ? ',' : '.') + l.replace(/^,\t/, '').trim()), ...lines('people.txt').map((l) => '.' + l.trim())]); // (what the full test asks with the settings: --texts table)
 const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (as against-old.cjs)
 const T = Array.from(all.values()), was = pages(BASE), is = pages(ROOT);
 const sent = (V, q) => {
@@ -99,19 +100,23 @@ const held = [];
   const asked = diff.concat(fresh.filter((q) => !CHANCE.test(q.t)));
   if (asked.length) {
     const file = path.join(OUT, 'texts.txt'), old = path.resolve(opt('old', path.join(OUT, 'old220')));
-    fs.writeFileSync(file, Array.from(new Set(asked.map((r) => (r.comma ? ',\t' : '') + r.t))).join('\n') + '\n');
+    const put = (name, l) => fs.writeFileSync(name, Array.from(new Set(l.map((r) => (r.comma ? ',\t' : '') + r.t))).join('\n') + '\n'), set = path.join(OUT, 'texts-set.txt');
+    put(file, asked); put(set, diff.concat(fresh.filter((q) => !CHANCE.test(q.t) && table.has((q.comma ? ',' : '.') + q.t))));
     execFileSync('sh', [path.join(__dirname, 'old220.sh'), old], { cwd: ROOT, stdio: 'inherit' });
     const said = new Set(), new1 = new Set(fresh.map((q) => q.t)), right = require('./against-right.json');
+    const beside = new Map(), proved = (t, value) => { const l = beside.get(t); return l ? l.every((q) => q.why) : value; };
     const run = (name, ...a) => {
-      const p = spawnSync(process.execPath, [path.join(__dirname, a[0]), ...a.slice(1)], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e9 });
-      fs.writeFileSync(path.join(OUT, name + '.log'), p.stdout + p.stderr);
+      // (into files: what a process wrote last into a pipe is lost when it ends by process.exit)
+      const log = path.join(OUT, name + '.log'), err = log + '.err', [o, e] = [log, err].map((x) => fs.openSync(x, 'w')), p = spawnSync(process.execPath, [path.join(__dirname, a[0]), ...a.slice(1)], { cwd: ROOT, stdio: ['ignore', o, e] });
+      fs.closeSync(o); fs.closeSync(e); [p.stdout, p.stderr] = [log, err].map((x) => fs.readFileSync(x, 'utf8')); console.log('(' + name + ': ' + secs() + ' s)');
       let l = p.stdout.split('\n').filter((x) => /^NO REASON|^(?:value|refused) \[/.test(x));
-      // (since-230.cjs has a line for each way of naming the letters: one is enough, and none where the right value of the text is in the table; of a text that is only new here, as it is without names)
-      l = l.filter((x) => { const m = /^(?:value|refused) \[(\S+)[^\]]*\] (.*?) {3}2\.3\.0: /.exec(x); if (!m) return true; if (said.has(m[2]) || right['.' + m[2]] || right[',' + m[2]] || (new1.has(m[2]) && m[1] !== 'none')) return false; said.add(m[2]); return true; }); for (const x of l) console.log('REASON (' + name + ') ' + x.replace(/^NO REASON\s*/, '').slice(0, 260));
-      bad += l.length; if (p.status && !p.stdout.includes('{"texts"')) { broke++; console.log('REASON (' + name + ') exit ' + p.status + ': ' + (p.stderr || p.stdout).trim().split('\n').slice(-3).join(' | ').slice(0, 400)); }
+      // (since-230.cjs has a line for each way of naming the letters: one is enough, and none where the right value of the text is in the table; of a text that is only new here, as it is without names. And none where the answer of now is that of 2.2.0, or has its reason beside it)
+      l = l.filter((x) => { const m = /^(?:value|refused) \[(\S+)[^\]]*\] (.*?) {3}2\.3\.0: /.exec(x); if (!m) return true; if (said.has(m[2]) || right['.' + m[2]] || right[',' + m[2]] || (new1.has(m[2]) && m[1] !== 'none') || proved(m[2], x.startsWith('value'))) return false; said.add(m[2]); return true; }); for (const x of l) console.log('REASON (' + name + ') ' + x.replace(/^NO REASON\s*/, '').slice(0, 260));
+      bad += l.length; if (p.status && !/^\{"texts"/m.test(p.stdout)) { broke++; console.log('REASON (' + name + ') exit ' + p.status + ': ' + (p.stderr || p.stdout).trim().split('\n').slice(-3).join(' | ').slice(0, 400)); }
     };
-    run('2.2.0', 'against-old.cjs', old, '--report', '--texts', 'none', '--also', file, '--jobs', String(JOBS), '--show', '400');
-    run('2.2.0 with settings', 'against-old.cjs', old, '--texts', 'none', '--also', file, '--jobs', String(JOBS), '--show', '400', '--set', 'comma,deg,gra,base2,base8,base16');
+    run('2.2.0', 'against-old.cjs', old, '--report', '--texts', 'none', '--also', file, '--jobs', String(JOBS), '--show', '400', '--out', path.join(OUT, 'beside.jsonl'));
+    for (const l of fs.existsSync(path.join(OUT, 'beside.jsonl')) ? fs.readFileSync(path.join(OUT, 'beside.jsonl'), 'utf8').split('\n').filter(Boolean) : []) { const q = JSON.parse(l); beside.set(q.t, (beside.get(q.t) || []).concat(q)); }
+    run('2.2.0 with settings', 'against-old.cjs', old, '--texts', 'none', '--also', set, '--jobs', String(JOBS), '--show', '400', '--set', 'comma,deg,gra,base2,base8,base16');
     const v230 = path.join(OUT, 'old230'); if (!fs.existsSync(v230)) { const C = '730dbd4f77b30b23f4eac19c630383573a204719'; try { execFileSync('git', ['cat-file', '-e', C + '^{commit}'], { cwd: ROOT, stdio: 'ignore' }); } catch (e) { execFileSync('git', ['fetch', '-q', '--no-tags', '--depth=1', 'origin', C], { cwd: ROOT }); }
       fs.mkdirSync(v230); spawnSync('tar', ['-x', '-C', v230], { input: execFileSync('git', ['archive', C, 'app/assets', 'app/jniLibs/arm64-v8a', 'version.properties'], { cwd: ROOT, maxBuffer: 1e9 }) }); }
     run('2.3.0', 'since-230.cjs', v230, '--file', file, '--jobs', String(JOBS), '--show', '400');

@@ -22,6 +22,7 @@ const REFUSED = [
   ['UF-a: name(…) that is no function has no answer', (r) => /is not a function: check/.test(r.now.no)],
   ['D-140: letters that are no name are said (k, p, q, r, v, w)', (r) => /is not a valid variable|was ignored in the number/.test(r.now.no) && !has(/\b(?:plus|minus|times|per)\b|R_|_☉/)(r)],
   ['the answer lost its digits, said', (r) => /lost its|Could not calculate exactly/.test(r.now.no) && !/±|uncertainty|interval/.test(r.t)] /* (a ± that was typed is no digit lost: NG-509 was hidden here) */,
+  ['a point where the function has no value, given back as it was typed by 2.2.0: said', (r) => /is a point with no value$|has no real value\./.test(r.now.no) && /^= (?:1 \+ )?(?:arg|bessely|erfinv|root)\([^=≈]*$/.test(String(r.old.text || ''))],
   ['the hardest numbers: not within the time of this test', (r) => /^TIME/.test(r.now.no)],
   ['≈ is no operation: said', (r) => /≈/.test(r.t)],
   ['engine patch (checks): a value the function does not take', (r) => /in (?:gcd|round|lcm)\(\) must|Unsolvable comparison|Unable to find limit|The limit does not exist or could not/.test(r.now.no)],
