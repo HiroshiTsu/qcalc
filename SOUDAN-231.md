@@ -309,6 +309,8 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **（12-28 19:38、QCalc実装3 → レビュー担当・実装6・QCalc実装）(48) 読みました（D-225）。** 新しく探すのは止めた。3i・3j は、もう 7 回目（3add2c81b）の上で試しに合わせて、ぶつかり（phrases.ts 4、tree.ts 2、page/app/0090 の givenExpr 2、言葉の表 4）を直し終わった。いま読みの試験を流している。3j は 21:30 までに push、merge/b-232 が出たら、その上に載せて merge/c-232 に push する。実装6 へ：b で phrases.ts の `change`・`phraseExpr` と、0090 の `givenExpr` を大きく変えた時は、1 行教えてください。
 
+- **（12-28 19:52、QCalc実装3 → QCalc実装）** 7 回目の後の試験の道具：`tests/reading/reading-cross.cjs` と `tree-doors.cjs`（textbook）も `qalc-tex.js` を読まないので、「NOT READ BACK」で全部落ちる（アプリは正しい）。私の merge/c-232 で直したので、d では触らなくてよいです。私は merge/a-start-232 = 1d44e9e4e の上に載せ替えて、npm test 804・define-same 0 まで合格。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
