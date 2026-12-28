@@ -1,0 +1,91 @@
+SURVIVED asks.ts !==→===  if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named)) name(/* (mcd(12, 8) is gcd, choose(5, 2) comb: aske
+SURVIVED asks.ts &&→||  const c = calls(t, 'integrate').find((x) => x.typed === 2 && !x.bare && /^(?:num|neg|pow|prod|sum|group|call|post)$/.tes
+SURVIVED asks.ts &&→||  const c = calls(t, 'integrate').find((x) => x.typed === 2 && !x.bare && /^(?:num|neg|pow|prod|sum|group|call|post)$/.tes
+SURVIVED asks.ts &&→||  const c = calls(t, 'integrate').find((x) => x.typed === 2 && !x.bare && /^(?:num|neg|pow|prod|sum|group|call|post)$/.tes
+SURVIVED asks.ts &&→||  const eq = result === 'false' || (/ [=≈] /.test(result) && !/ or /.test(result)) ? equation(t) : null;
+SURVIVED asks.ts &&→||  const isUnknown = (x: Tree): boolean => x.k === 'name' && (x.as === 'unknown' || (x.as === 'word' && /^[xyz]$/.test(x.na
+SURVIVED asks.ts &&→||  if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named)) name(/* (mcd(12, 8) is gcd, choose(5, 2) comb: aske
+SURVIVED asks.ts +→-  const head = c.text.slice(0, c.text.indexOf('(') + 1) + c.args[0];
+SURVIVED asks.ts +→-  const head = c.text.slice(0, c.text.indexOf('(') + 1) + c.args[0];
+SURVIVED asks.ts +→-  return [c.text, head + ')', head + ', ' + c.args[1] + ', □)'];
+SURVIVED asks.ts +→-  return [c.text, head + ')', head + ', ' + c.args[1] + ', □)'];
+SURVIVED asks.ts +→-  return [c.text, head + ')', head + ', ' + c.args[1] + ', □)'];
+SURVIVED asks.ts +→-  return [c.text, head + ')', head + ', ' + c.args[1] + ', □)'];
+SURVIVED asks.ts <→<=  if (row.length < 2) return [];
+SURVIVED asks.ts ===→!==  const c = calls(t, 'integrate').find((x) => x.typed === 2 && !x.bare && /^(?:num|neg|pow|prod|sum|group|call|post)$/.tes
+SURVIVED asks.ts ===→!==  const c = calls(t, 'integrate').find((x) => x.typed === 2 && !x.bare && /^(?:num|neg|pow|prod|sum|group|call|post)$/.tes
+SURVIVED asks.ts ||→&&  if (!c || !c.text.endsWith(')')) return null;
+SURVIVED asks.ts ||→&&  if (!n || n.k !== 'rel' || n.op !== '=') return null;
+SURVIVED engine.ts -→+  return m.replace('.', '').replace(/^0+/, '').length > 13 && Number(u.split('E')[1]) <= Number(x) - f; // num-ok: count (
+SURVIVED engine.ts <=→<  return m.replace('.', '').replace(/^0+/, '').length > 13 && Number(u.split('E')[1]) <= Number(x) - f; // num-ok: count (
+SURVIVED engine.ts <→<=  if (r && typeof r.result === 'string' && r.result.includes('±') && withoutGiven(sent) !== sent) r.result = r.result.repl
+SURVIVED engine.ts >→>=  return m.replace('.', '').replace(/^0+/, '').length > 13 && Number(u.split('E')[1]) <= Number(x) - f; // num-ok: count (
+SURVIVED engine.ts ||→&&  const [v, u] = asGiven(all).split('±') as [string, string], [m, x = '0'] = v.split('E') as [string, string?], f = (m.spl
+SURVIVED lex.ts +→-  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts +→-  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts +→-  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts +→-  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts +→-  if (!size && (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))) { push('text', close < 0 ? t.length : close 
+SURVIVED lex.ts -→+  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts -→+  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts <→<=  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts >→>=  if (!size && (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))) { push('text', close < 0 ? t.length : close 
+SURVIVED lex.ts ||→&&  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts ||→&&  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts ||→&&  const size = adj ? /\d/.test(t[i - 1]) && SIZES.test(t.slice(i, i + 40)) : /[\d)][ \u00a0]+$/.test(t.slice(Math.max(0, i
+SURVIVED lex.ts ||→&&  export const fractionAt = (t: string): string => (FRACTION.exec(t) || [''])[0];
+SURVIVED measures.ts &&→||  case 'name': if (n.as === 'own' || n.as === 'ans') { const v = value(n.name); return v && v.k !== 'other' && v.k !== 're
+SURVIVED measures.ts &&→||  case 'pow': { const b = unitsIn(n.base, any, value), e = n.exp.k === 'group' ? n.exp.x : n.exp, t = e.k === 'neg' && e.x
+SURVIVED measures.ts &&→||  case 'sum': { const l = n.x.filter((t) => !(t.v.k === 'post' && t.v.op === '%')), u = l.map((t) => unitsIn(t.v, any, val
+SURVIVED measures.ts &&→||  case 'sum': { const l = n.x.filter((t) => !(t.v.k === 'post' && t.v.op === '%')), u = l.map((t) => unitsIn(t.v, any, val
+SURVIVED measures.ts &&→||  case 'sum': { const l = n.x.filter((t) => !(t.v.k === 'post' && t.v.op === '%')), u = l.map((t) => unitsIn(t.v, any, val
+SURVIVED measures.ts &&→||  const x = A === 'D' && /^s(?:econds?)?$/.test(b) && came(/^ms$/) ? { B: 'kB', kB: 'MB', MB: 'GB', GB: 'TB' }[Array.from(
+SURVIVED measures.ts &&→||  const x = A === 'D' && /^s(?:econds?)?$/.test(b) && came(/^ms$/) ? { B: 'kB', kB: 'MB', MB: 'GB', GB: 'TB' }[Array.from(
+SURVIVED measures.ts &&→||  if (A === 'one' || a === 'mpg') return !b && p === 1 && !c.has(a) && (a === 'mpg' || came(/^[mµμn]s$/)) ? a.replace('bps
+SURVIVED measures.ts &&→||  if (A === 'one' || a === 'mpg') return !b && p === 1 && !c.has(a) && (a === 'mpg' || came(/^[mµμn]s$/)) ? a.replace('bps
+SURVIVED measures.ts &&→||  if (p === 1 && ((A === 'L3' && B === 'L') || (A === 'L' && B === 'L3'))) return a === 'L' && b === 'km' ? 'L/100km' : a 
+SURVIVED measures.ts &&→||  return (A === 'D' && came(/^[mµμn]s$/)) || (/^k?cal(?:_|$)/.test(a) && !came(/^k?cal/)) || ((A === 'M' || A === 'L3' || 
+SURVIVED measures.ts +→-  const [a, p] = up[0]!, [b, q] = down[0] || ['', -1], A = of1(a), B = b ? of1(b) : '', per = '/' + b + (q === -1 ? '' : '
+SURVIVED measures.ts -→  const [a, p] = up[0]!, [b, q] = down[0] || ['', -1], A = of1(a), B = b ? of1(b) : '', per = '/' + b + (q === -1 ? '' : '
+SURVIVED measures.ts -→  const [a, p] = up[0]!, [b, q] = down[0] || ['', -1], A = of1(a), B = b ? of1(b) : '', per = '/' + b + (q === -1 ? '' : '
+SURVIVED measures.ts <→<=  const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0), down = l.filter(([, p]) => p < 0), came =
+SURVIVED measures.ts ===→!==  case 'post': return n.op === '%' ? unitsIn(n.x, any, value) : null;
+SURVIVED measures.ts ===→!==  case 'post': return n.op === '′' || n.op === '″' ? new Map([['L', 1]]) : n.op === '°' ? new Map([['A', 1]]) : null;
+SURVIVED measures.ts ===→!==  case 'prod': { if (n.side && n.x.filter((f) => f.v.k === 'num').length > 1) return null; const all: Powers = new Map(); 
+SURVIVED measures.ts >→>=  const l = Array.from(t).filter(([, p]) => p), up = l.filter(([, p]) => p > 0), down = l.filter(([, p]) => p < 0), came =
+SURVIVED measures.ts false→true  const t = unitsIn(n, false, value), c = unitsIn(r, true, value);
+SURVIVED measures.ts ||→&&  if (n0.k === 'other' || n0.k === 'refused' || r.k === 'other' || r.k === 'refused') return '';
+SURVIVED measures.ts ||→&&  if (n0.k === 'other' || n0.k === 'refused' || r.k === 'other' || r.k === 'refused') return '';
+SURVIVED mixed.ts %→*  if (i > 1 && i % 2 === 0 && !follows(unit, name)) return null;
+SURVIVED mixed.ts &&→||  const factors = (q: number, u: string, before: string): Factor[] => { const v = x[q + 1].v, hundredth = CENT.test(u) && 
+SURVIVED mixed.ts &&→||  export const unitAfter = (unit: string, next: string): string => (next === 'm' && /^(?:h|hrs?|hours?)$/.test(unit) ? 'mi
+SURVIVED mixed.ts -→+  for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: factors(q, units[(q - i) / 2], un
+SURVIVED mixed.ts -→+  for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: factors(q, units[(q - i) / 2], un
+SURVIVED mixed.ts /→*  for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: factors(q, units[(q - i) / 2], un
+SURVIVED mixed.ts ===→!==  if (i > 1 && i % 2 === 0 && !follows(unit, name)) return null;
+SURVIVED mixed.ts ||→&&  for (let q = i; q < j; q += 2) terms.push({ sign: '+', v: { k: 'prod', side: false, x: factors(q, units[(q - i) / 2], un
+SURVIVED mixed.ts ||→&&  if (CENT.test(next)) return DOLLAR.test(unit) || EURO.test(unit) || CENTS.has(unit);
+SURVIVED mixed.ts ||→&&  if (CENT.test(next)) return DOLLAR.test(unit) || EURO.test(unit) || CENTS.has(unit);
+SURVIVED names.ts -→+  const n = l.find((x) => t.startsWith(x, i) && (cjk(x[0]) || !one(t[i - 1]) || /\d/.test(t[i - 1])) && (cjk(x[x.length - 
+SURVIVED spoken.ts &&→||  if (/half/i.test(t) && !own('a')) {
+SURVIVED spoken.ts &&→||  if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(
+SURVIVED spoken.ts &&→||  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/\s(?:
+SURVIVED spoken.ts &&→||  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/\s(?:
+SURVIVED spoken.ts &&→||  if (t.length < 300 && FIRST_WORD.test(t)) t = noArticle(t);
+SURVIVED spoken.ts &&→||  t = t.replace(OFTEN, (all, n: string, w: string) => { const v = /^\d/.test(n) ? n : enNumber(n); return v && !own('times
+SURVIVED spoken.ts &&→||  t = t.replace(OFTEN, (all, n: string, w: string) => { const v = /^\d/.test(n) ? n : enNumber(n); return v && !own('times
+SURVIVED spoken.ts *→/  return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()
+SURVIVED spoken.ts +→-  const OF_HUNDREDS = new RegExp('^((?:' + TEENS.slice(4) + ')|(?:' + TENS + ')[ -](?:' + ONES + ')) hundred(?: (and )?(.+
+SURVIVED spoken.ts +→-  if (c) return low.startsWith('0') ? cut0(three(c[1])) + low.slice(1) : '';
+SURVIVED spoken.ts <→<=  if (t.length < 300 && ASKED.test(t)) { const q = t.replace(ASKED, '').replace(/\s*\?\s*$/, ''), n = parse(q); if (/\s(?:
+SURVIVED spoken.ts <→<=  if (t.length < 300 && FIRST_WORD.test(t)) t = noArticle(t);
+SURVIVED spoken.ts ===→!==  if (after() === 'num' && l.length > 1 && l.slice(-9).some((x) => x.v === 'point') && next(SCALE)) put('word', 'E' + (3 *
+SURVIVED spoken.ts >→>=  const onPlaces = (t: string, n: number): string => { const [a, b = ''] = t.split('.'); return cut0(a + b.slice(0, n).pad
+SURVIVED spoken.ts >→>=  if (after() === 'num' && l.length > 1 && l.slice(-9).some((x) => x.v === 'point') && next(SCALE)) put('word', 'E' + (3 *
+SURVIVED spoken.ts ||→&&  const fits = /^(?:[$€£¥₩₹%]|percent)$/.test(u) || (u ? !own(u) && (/^[mg]$/.test(u) || (meaningOf(u).is === 'unit' && (u
+SURVIVED spoken.ts ||→&&  if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(
+SURVIVED spoken.ts ||→&&  if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(
+SURVIVED spoken.ts ||→&&  if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(
+SURVIVED spoken.ts ||→&&  if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(
+SURVIVED spoken.ts ||→&&  if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(
+SURVIVED spoken.ts ||→&&  put('word', v); said = true; hard = hard || !/^[+−×π]$/.test(v); spoken = spoken || !TREES.test(m![0]);
