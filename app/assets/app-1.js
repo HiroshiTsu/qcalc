@@ -717,7 +717,7 @@
         // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
-        if (typeof r.result === 'string') r.result = QalcCore.answerunit.unitNames(QalcCore.answer.answerForm(r.result), Bridge.typedOf(String(p.expr)));
+        if (typeof r.result === 'string') r.result = ((t) => (QalcCore.answerunit ? QalcCore.answerunit.unitNames(t, Bridge.typedOf(String(p.expr))) : t))(QalcCore.answer.answerForm(r.result)); // (answerunit: qalc-words.js, which the engine waits for)
         if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && QalcCore.value.moneyLong(String(o.expr)).some(Bridge.byRate)) { r.result = t; r.approx = true; } }
         if (typeof r.result === 'string' && r.approx && QalcCore.answer.exchanged(String(o.expr), r)) r.result = QalcCore.value.priceShown(r.result); // ((2.3.2, SC-1) 10 USD/h in yen: 1568.817 ¥/h; what is kept has every digit)
         if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx, O.precision);
@@ -3619,7 +3619,7 @@
   const TEX_IN = /\\[A-Za-z%({[|$]/;
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const t = String(s);
+    const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
     if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
       const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
@@ -3649,7 +3649,8 @@
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
-      const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
+      const e = QalcCore.spoken.spokenExpr(w, names); if (e.includes(QalcCore.tree.UNREAD)) return e; // (sine of 30 squared: asked, SL-3)
+      const passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
       const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
@@ -5606,7 +5607,7 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
-    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
+    if (r && r.ok && QalcCore.answerunit && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
       const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
@@ -9566,6 +9567,8 @@
     toolFresh.add(id);
     open();
   }
+  /** @type {Record<string, string>} */
+  const SMALL_BESIDE = { cm: 'in', mm: 'in', m: 'ft', in: 'cm', ft: 'm', yd: 'm', g: 'oz', mg: 'g', oz: 'g', mL: 'fl_oz', cup: 'mL', tsp: 'mL', tbsp: 'mL', s: 'min', d: 'h', 'cm²': 'in²', 'm/s': 'km/h' };
   // (1.17.0, item 6) the conversion opened on the value and the unit of an answer (until now on what it showed the last time)
   async function convertWith(h) {
     const t = insertText(h) || '', money = moneyOf(t);
@@ -9577,7 +9580,9 @@
     if (!it) { openConverter(); return; }
     const kind = unitKind(it);
     const saved = store.kept('qalc.conv', null) || {};
-    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : '', va: toDisplay(x.v) });
+    // ((2.3.2, US-1) 5 cm beside inches, 200 g beside ounces: they were beside miles and pounds, 0.00003106856 mi)
+    const near = SMALL_BESIDE[x.unit], other = near ? units.find((u) => u.name === near || u.abbr === near) : null;
+    store.persist('qalc.conv', { kind, a: it.name, b: saved.kind === kind && saved.b !== it.name ? saved.b : other ? other.name : '', va: toDisplay(x.v) });
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {

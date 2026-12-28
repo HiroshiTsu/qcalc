@@ -351,6 +351,7 @@ tests/ui/test-entry200.js	5
 tests/ui/test-entrywalk221.js	8
 tests/ui/test-entrywalk230.js	1
 tests/ui/test-equation232.js	16
+tests/ui/test-everyday232.js	4
 tests/ui/test-everyscreen230.js	5
 tests/ui/test-exprboxes230.js	1
 tests/ui/test-exprboxes230.js --part 1	4

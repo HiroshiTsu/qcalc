@@ -161,8 +161,8 @@ test('SU-1 sum of 1 to 100 is not 1 + 100: it is left (the answer was 101, in 2.
 });
 
 test('SK-BR2 what comes after a sine or a root by の is of the sine and the root, with spaces and without (2.3.2, BR-2)', () => {
-  // (サイン 30 の 2 乗 was sin(30)² with spaces and sin(30²) without, ルート9の2乗 √(9²); all of them the first way: √3の2乗 is 3)
-  all({ 'サイン30の2乗': '(sin(30))^2', 'サイン 30 の 2 乗': '(sin(30))^2', 'サイン30度の2乗足す1': '(sin(30°))^2+1', 'ルート9の2乗': '(√(9))^2', 'ルート16の半分': '(√(16))/2', 'サイン30の3倍足す1': 'sin(30)×3+1', 'ルート16の3割引': '(√(16)−30%)',
+  // (サイン 30 の 2 乗 was sin(30)² with spaces and sin(30²) without: asked now, SL-3 below; ルート9の2乗 √(9²), √3の2乗 is 3)
+  all({ 'サイン30度の2乗足す1': '(sin(30°))^2+1', 'ルート9の2乗': '(√(9))^2', 'ルート16の半分': '(√(16))/2', 'サイン30の3倍足す1': 'sin(30)×3+1', 'ルート16の3割引': '(√(16)−30%)',
     'コサイン60の5分の3': 'cos(60)×(3/5)', 'サイン30度': 'sin(30°)', 'ルート9足す1': '√(9)+1', 'ルートかっこ2の3乗足す1かっこ閉じる': '√(2^3+1)', '16の平方根の2倍': '√(16)×2' });
   for (const [t, no] of [['サイン30の2乗', 'sin(30^2)'], ['ルート16の半分', '√(16/2)'], ['タンジェント45の3倍', 'tan(45×3)']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
 });
@@ -172,4 +172,16 @@ test('DW3: a fraction that is typed before a unit of Japanese is one amount: 1/2
     const flat = (x: string): string => x.replace(/ /g, '').replace(/USD|\$/g, '$').replace(/円/g, '¥'); assert.equal(flat(spokenExpr(t.replace(/円/g, '¥')) || t), flat(e), t);
   }
   for (const t of ['100割る2時間', '10割る4の半分']) assert.match(spokenExpr(t), /÷ ?\(/, t);
+});
+test('WV-5 SL-1 ルート9の2倍, サイン30度の2乗 are of the root and of the sine, as in the other languages; no の is of the 2π after an operation', () => {
+  assert.equal(spokenExpr('2πの2乗'), '');
+  for (const [t, e] of Object.entries({ 'サイン30度の2乗': '(sin(30°))^2', 'サイン(30)の2乗': '(sin(30))^2', 'sine of 30 degrees squared': '(sin(30°))^2', 'ルート16の半分': '(√(16))/2', 'ルート(16の半分)': '√(16/2)', 'ルート9の2倍': '√(9)×2', 'square root of 16 squared': '√(16^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)', 'サイン3²': 'sin(3^2)', 'サイン2^3': 'sin(2^(3))', 'ルート5!': '√(5!)' })) assert.equal(spokenExpr(t), e, t);
+});
+test('SL-3 sine of 30 squared, サイン30の2乗, ルート16の階乗: of the 30 or of the sine, both are said', () => {
+  for (const [t, ...q] of [['sine of 30 squared', 'sine of 30 squared', 'sin(30)^2', 'sin(30^2)'], ['10足すサイン30の3乗', 'サイン30の3乗', 'sin(30)^3', 'sin(30^3)'], ['square root of 16 factorial', 'square root of 16 factorial', '√(16)!', '√(16!)'], ['ルート16の階乗', 'ルート16の階乗', '√(16)!', '√(16!)'],
+    ['sine of  30 to the power of 2 plus 1', 'sine of 30 to the power of 2', 'sin(30)^2', 'sin(30^2)'], ['natural log of x cubed', 'natural log of x cubed', 'ln(x)^3', 'ln(x^3)']]) assert.deepEqual(spokenExpr(t!).split('ʼʼ'), [...q, ''], t);
+});
+test('AN-1 an answer before, #1 or ans, is one value beside the words; two values side by side, and more of a name, are none', () => {
+  all({ 'half of #1': '(1/2)×#1', 'square root of ans': '√(ans)', '#12 squared': '#12^2', 'ans divided by 4': 'ans÷4', '2 to the power of ans': '2^(ans)', '4 to the power of #1': '4^(#1)', '#1の2割': '#1×20%', 'ansの3割引': '(ans−30%)', 'ansの2乗': 'ans^2' });
+  for (const t of ['2 ans squared', 'ans 3 squared', '#1#2 squared', 'answer squared', 'ans2 squared', '#1.5 squared', 'xans squared']) assert.equal(spokenExpr(t), '', t);
 });

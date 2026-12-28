@@ -708,6 +708,8 @@ jobs:
           r node tests/reading/in-ways.cjs
           # (SD-1) sin 30 degrees, sin30度, sen 30 grados: the unit is of the angle, in the ten languages
           r node tests/reading/angle-words.cjs
+          # (SD-3) √4 million, ln 2 Millionen, 2 millones^2: the word is of the number, in the ten languages
+          r node tests/reading/scale-words.cjs
           r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
           for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
           for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
@@ -751,6 +753,13 @@ jobs:
           r node tests/reading/whole-value.cjs
           # (AD-1: add(5)(2) was 0, the guard of the word add took the function: every name that is called, in the forms of a call)
           r node tests/reading/function-calls.cjs
+          # (AN-1: half of #1, square root of ans, #1の2割: an answer before is what a number is, with every word of English and Japanese)
+          r node tests/reading/ans-words.cjs
+          # (2.3.2: what 2.3.1 refused though it has one reading, a fraction and words in brackets, 2 horas 30 minutos/2, ルート5., with values decided by hand)
+          r node tests/reading/refs-words.cjs
+          r node tests/reading/words-read.cjs
+          # (SL-1: the same sentence in the ten languages has the same value; ルート9の2倍 was √18 in Japanese, 6 in Korean)
+          r node tests/reading/same-languages.cjs
           r node tests/reading/words-known.cjs
           # (DW-1: 19% von 1.500 was 0.285 with a decimal comma: a point between digits is said with every word of the languages too)
           r node tests/reading/dot-words.cjs
@@ -770,6 +779,8 @@ jobs:
           r node tests/reading/read-by-engine.cjs --texts names
           # (2.3.2: the tests that are run by hand only still start: a short run of each, tests/ci/not-run.tsv)
           r node tests/refactor/by-hand.cjs
+          # (EV-1) the questions and sayings of every day, in the ten languages, against the values worked out here
+          r node tests/reading/everyday-ways.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
           # (an expression as it is shown, with the point and with the comma, typed again: NG-614; no engine)
