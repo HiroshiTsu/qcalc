@@ -1,6 +1,7 @@
 # The least number of checks of each test: its name (with the arguments and the variables that narrow it), a tab, the number: its lines PASS, FAIL and SKIP, or the sum "N passed, M failed", or what a script says it
 # compared (tests/lib/checks.cjs). A test that checks fewer fails: tests/lib/testrun.cjs, tests/ci/counted.mjs, tests/server/run_all.py. "job …": a job of run_all.py that is no test of the page.
 # "-": judged by its exit status alone, with why. Put in by: node tests/ci/min-checks.mjs --from FILE; a number that goes down is a decision, with why in the commit.
+job P4-measure	-	it measures: the time and the memory of a save, no check
 tests/ans-precision/set-ans.py	13
 tests/cas-text/allowed.cjs	2
 tests/engine/ans-given-back.cjs --every 6	3
