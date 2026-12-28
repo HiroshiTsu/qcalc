@@ -32,8 +32,8 @@
 
 - against-right.json：77 の計算。worked.py に St・bar・mol・mmin・npsi・μb・zł（2.2.0 の答え 1 PLN = ¥40.8187）と、± の幅がとても細い時の比べ。設定の「kept」は「同じ値、別の単位」と計算で確かめる。
 - against-old.cjs：1E100000 のような数は、次の行の #n で断る（1E100000 m は 2.3.0 も今も同じ）。
-- against-last.tsv 3、since-230.tsv 34、doors-old.tsv 9（D-226）、defs-why.json 2、decided.cjs（2 rem = 20 mSv）。
-- 画面の試験：upgrade221（割り勘・ローン・積立の**押すと入る例**が、地域のお金の大きさ（D-227、ドイツ語は 100 für 3）と桁区切りになった。アプリの例で、2.2.0 から残した物ではないので比べない）、moneykept231 MK01、screens232 SC01、aria の分数キー。
+- against-last.tsv 4、since-230.tsv 34、doors-old.tsv 9（D-226）、defs-why.json 2、decided.cjs（2 rem = 20 mSv）。
+- 画面の試験：upgrade221（割り勘・ローン・積立の**押すと入る例**が、地域のお金の大きさ（D-227、ドイツ語は 100 für 3）と桁区切りになった）と moneykept231 MK01 は fix/upgrade-65（e84f6a98a、レビュー担当）の直しを合流した。ほかに、screens232 SC01、aria の分数キー。
 - check.yml：193 秒の手順を check から guard へ移した（check が時間の 86 % だった）。ほかは phase1/bridge.cjs、mutate-core.mjs、function-forms、price-ways、unit-prefixes、meaning-one、words-known、define-same。
 
 ## 気づいた事（直していない。どれも値は正しいか、2.3.0 と同じ）
@@ -42,3 +42,11 @@
 - `π ± 2²` の次の × 3 は 9.42477 ± 12 と出る。
 - `1E100000 m` の次の `#1 × 3` は「計算に使えません」、`ans × 3` は計算できる。
 
+## 流した物（この枝の先端で。書いていない物は流していない）
+
+- 合格・不合格 0：npm test 840、型、ratchet、parts。
+- 理由なし 0：against-old の全部（表・corpus・作った木、6 つに分けて約 50,000 文）、`--texts defs`、`--saved`（落ちた文だけ）、設定 17 個（表の文の全部。桁や形の 11 個は 1/4）、against-right --check、against-last と since-230（落ちた文だけ、流し直し）、changed（45,825 文、理由なし 2 → 表に足し、その 2 文だけ流し直して 0）。
+- cover：tree.ts 92.4 %（下限 92.1）、write.ts 84.5 %。
+- 画面：upgrade221（2.2.0 から、QUICK、14）、moneykept231（11）、screens232（9）、aria230（473）。2.3.0 からの upgrade221 は、合流する前の自分の直しで 14。
+- 最後に 1 つ、試験の道具のまちがいを直した：against-old の at17 は、グラードの木の `arctan(tanh(x))` を、x の値を入れずにラジアンで比べていた（答えは正しい）。
+- 流していない：words-lang（時間切れ）、全体試験（5 時間の物）の流し直し、実機、ビルド。

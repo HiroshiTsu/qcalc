@@ -223,7 +223,7 @@ function agrees(n, n0, set) {
   return sure ? 'yes' : '';
 }
 // (looked at and worked out, 12-24)
-const SET_OK = [['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
+const SET_OK = [['alwaysexact', /^\(inverse\(\[err1, 2; 3, 4\]\)\) where err1 = \(1±0\.1\)$/, '4/(4 err1 − 6) is from −2.5 to −1.6667, so −2.083333±0.416667 (by hand): kept with more digits than the −2.08±0.42 of 2.2.0, and 3 times it is nearer'], ['places', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'solved with decimals and shown with two places: the equation is kept, not −19.35 (NG-171)'], ['alwaysexact', /^x(?:\*e\^\(3-x\)=|\^[45][+=]| = 0 or e)/, 'not solved: no exact solution'],
   ...['base2', 'base8', 'base16'].map((b) => [b, /^(?:x\*e\^\(3-x\)=x\^3|x\^5\+20x\^4\+14x\^3\+30x\^2\+23x\+17=0|x\^4=e\^\(x\/4\)|x = 0 or e\^\(3 − x\) − x\^2 = 0)$/, 'an equation solved with decimals: its solutions are kept only where they are written in base 10 (NG-171); in another base #n × 3 is refused or a comparison, as in 2.2.1']),
   ['deg', /^cauchydist\(-6/, 'NG-172: arctan(…) is kept with the unit of its line, and turned for another one'], ['gra', /^cauchydist\(-6/, 'the same'],
   ['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['places', /^\(47\s593\.372\s593\)\^\(11:42:35\)$/, '5.93E54 with two places, 5.92611364684401E54'], ['alwaysexact', /^(?:integrate\(factorial\(x\)\+x,x,1,2\)|rem\(10\^30 pi, pi\))$/, 'no exact value is found: refused, and said'], ['alwaysexact', /^2\^\(3±1\)$/, '24±16.6, the same value: (3 (8))±16.5'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
@@ -316,6 +316,7 @@ async function withSettings(T, sets, kept) {
 // (2.3.2: a distance by a volume is shown as a fuel economy, 20 km/L; 20 mm⁻² is the same value: 100,000 m ÷ 0.005 m³ = 2 × 10⁷ m⁻². In hexadecimal the form of before stays)
 const BY_VOLUME = /^100 km \/ 5 L$/;
 const SAVED_OK = [
+  [/^\((?:npsi|mmin)\^2\)\*\(3\)$/, 'the same value: 3 npsi² is 3E−18 psi², 3 mmin² is 0.000003 min² (worked.py)'],
   [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
@@ -454,7 +455,8 @@ if (require.main === module) (async () => {
   const gained = require('./against-gained.cjs'), DECIDED = new Map(require('./decided.cjs').ROWS.filter(([, w]) => typeof w === 'number'));
   for (const r of rows) { if (DECIDED.has(r.t)) r.want = DECIDED.get(r.t); if (r.cell) r.right = r.cell; }
   // (a number put in for x: the answer as it is kept, read by the engine; inSet: with the unit of angle that its tree is written for)
-  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); return a.no ? null : a.raw; } if (!r.now.input) return null; const e = J.P.dot.engineForm('(' + r.now.input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad' })); return a && a.ok ? String(a.result) : null; };
+  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); if (a.no) return null; if (!/\bx\b/.test(a.raw) || !a.input) return a.raw; return put(a.input, set[1]); /* (arctan(tanh(x)) in gradians: 1.7 put in, and in gradians) */ } return r.now.input ? put(r.now.input, 'rad') : null; };
+  const put = async (input, angle) => { const e = J.P.dot.engineForm('(' + input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle })); return a && a.ok ? String(a.result) : null; };
   Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17, (r) => judge.calcOf(r)));
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
