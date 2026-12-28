@@ -260,6 +260,6 @@ test('WV-1 what a word takes is the whole value beside it, before it and behind 
     same('fr', { '10^-3 au carré': '(10^-3)^2', '5 mètres carrés': '5 m^2' }); same('de', { 'Wurzel aus 9 Prozent': '√(9%)', '3/4 Milliarden zum Quadrat': '((3/4) × 10^9)^2' });
     // (5 m² or (5 m)²; something beside the value that is not of it: not read)
     for (const [lang, t] of [['es', '5 km al cuadrado'], ['de', '5 km zum Quadrat'], ['ko', '5미터 제곱'], ['zh-TW', '5公尺平方'], ['es', '5 km elevado a 2'], ['ko', '$20의제곱근'], ['zh-TW', 'ans的百分之10的平方根'], ['ko', 'ans/2의 제곱'], ['es', '3 horas y 30 minutos al cuadrado'], ['es', '60 km/h por ciento'], ['es', 'raíz de 1/2/4'], ['es', 'raíz de 9‰'], ['es', '5 km/h cuadrado'], ['ja', '1/2/4の階乗'], ['ko', '루트 √3/4']]) { useWords(wordsOf(lang!)); assert.equal(localExpr(t!), '', lang + ' ' + t); }
-    useWords(wordsOf('fr')); for (const t of ['5 km au cube', '1 h 30 min au carré']) assert.equal(localExpr(t), 'au' + UNREAD); // (it was 5 km × the astronomical unit)
+    useWords(wordsOf('fr')); for (const t of ['5 km au cube', '1 h 30 min au carré']) assert.equal(localExpr(t), ''); // (and the page stops it: givenExpr)
   } finally { useWords(null); }
 });

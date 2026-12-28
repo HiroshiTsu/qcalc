@@ -140,7 +140,7 @@ function valueEnd(l: readonly Tok[], i: number): number {
 }
 const on = (z: Tok | undefined): boolean => !!z && !z.local && z.k === 'sign' && !/^[-+−×÷*·(),;=<>]$/.test(z.v) && !(z.v === '/' && z.sp);
 const part = (z: Tok | undefined): boolean => !!z && z.k === 'num' && z.v[0] === '(' && z.v.includes('/');
-const torn = (l: readonly Tok[]): boolean => l.some((z, k) => (k > 0 && part(z)) || (part(z) && !!l[k + 1] && l[k + 1]!.k !== 'unit' && l[k + 1]!.v !== '%')); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs)
+const torn = (l: readonly Tok[]): boolean => l.some((z, k) => part(z) && ((k > 0 && l[k - 1]!.v !== '(') || (!!l[k + 1] && l[k + 1]!.k !== 'unit' && !/^[%)]$/.test(l[k + 1]!.v)))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs)
 /** What stands before a unit or a percent in words is one value for it: 5±1 por ciento, 7% metro (rem(7, m)), 2 mil 500 metros. */
 function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
   const out: Tok[] = [];
@@ -219,8 +219,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
   const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
   if (odd >= 0) return !glued && l!.some((x) => x.local && x.k !== 'op') ? l![odd].v + UNREAD : '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
-  const whole = wholes(l, written), at = l.find((x) => !!x.raw && read(x.raw.split(' ')[0]!));
-  return whole ? written(l) : glued || !at ? '' : at.raw!.split(' ')[0] + UNREAD; // (5 km au cube was 5 km × au, the astronomical unit)
+  return written(l);
 }
 function written(all: readonly Tok[]): string {
   const l = wholes(all, written);

@@ -70,12 +70,32 @@
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim());
     if (!w) return '';
+    if (partOnly(w)) return stopped(w);
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.evidence.ofVoice(w, e);
     const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
     // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
-    if (e && !x && one === w && typeof passed !== 'string' && QalcCore.tree.parse(w).k !== 'refused') return w.replace(/\p{L}+(?=\P{L}*$)/u, '$&' + QalcCore.localwords.UNREAD);
+    if (!x && one === w && (e ? typeof passed !== 'string' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
     return one === (x || w) ? x : one; // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
+  }
+  const stopped = (w) => w.replace(/\p{L}+(?=\P{L}*$)/u, '$&' + QalcCore.localwords.UNREAD);
+  // (what an English word takes is the whole value beside it, or the text is not read: 2π squared was 2 × π², 2 to the power of 10^-3 (2^10)^-3, 9% percent a remainder. 5 km squared and 3^2 factorial are read)
+  function partOnly(w) {
+    const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?! ?\()/iu;
+    for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
+      const v = m[1].split(/ [-+−×÷*=] ?|[,;]|\b(?!(?:thousand|million|billion|ans)\b)[a-z]{3,}\b/i).pop().trim(), kind = m[2].toLowerCase();
+      if (/\d ?π|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;
+      if (/^per ?cent$|^degree/.test(kind) && /[%‰]/.test(v)) return true;
+      if (/^(?:raised|to) /.test(kind) && /\dx$/.test(v)) return true;
+      if (kind === 'per cent' && !/^(?:\d[\d.,\s]*|\([^()]*\)|ans|#\d+)?$/.test(v)) return true;
+      if (kind === 'factorial' && (/\dx$|thousand|million|billion/i.test(v) || !/^(?:[\p{L}\d.,\s#]*(?:(?:\^\d+|[²³])$)?|\([^()]*\))$/u.test(v))) return true;
+    }
+    return /\b(?:raised to|to the)(?: power)?(?: of)? ?[-−]?(?:\d[\d.,\s/]*|\([^()]*\)|ans|#\d+) ?[%‰°!²³⁻^(π½±]/i.test(w) || /\b(?:times|add)\b.*(?:±|\)\()/i.test(w) || /\^\S+ (?:thousand|million|billion) \d/i.test(w);
+  }
+  // (no reader has the text, and the engine would leave a word out or take it for another: |7| factorial was 7, 5 EUR per cent per a cent, 20% da 1:30 of decares, 3/4% acres a remainder)
+  function leftOver(w, names) {
+    const m = /\b(factorial|cube|per cent)(?=\s*(?:$|[-+−×÷*/=,)]|of\b))/i.exec(w) || /% ?(da) /.exec(w) || /(?:[\d.,][/:]\d+ ?%|[€$£¥][\d.,]+\/\d+) ?(?!(?:and|per|minus|plus|times|von|dari)\b)(\p{L}{3,})/u.exec(w);
+    return !!m && !names.includes(m[1]);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

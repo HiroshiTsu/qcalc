@@ -8451,7 +8451,7 @@ return j
 }
 const on=(z)=>!!z&&!z.local&&z.k==='sign'&&!/^[-+−×÷*·(),;=<>]$/.test(z.v)&&!(z.v==='/'&&z.sp);
 const part=(z)=>!!z&&z.k==='num'&&z.v[0]==='('&&z.v.includes('/');
-const torn=(l)=>l.some((z,k)=>(k > 0&&part(z))||(part(z)&&!!l[k + 1]&&l[k + 1].k!=='unit'&&l[k + 1].v!=='%'));
+const torn=(l)=>l.some((z,k)=>part(z)&&((k > 0&&l[k - 1].v!=='(')||(!!l[k + 1]&&l[k + 1].k!=='unit'&&!/^[%)]$/.test(l[k + 1].v))));
 function boxes(l,read){const out=[];
 let from=0,d=0;
 for(const z of l){d += z.v==='(' ? 1:z.v===')' ? -1:0;
@@ -8561,8 +8561,7 @@ if(odd >= 0)
 return !glued&&l.some((x)=>x.local&&x.k!=='op')? l[odd].v + UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
 return '';
-const whole=wholes(l,written),at=l.find((x)=>!!x.raw&&read(x.raw.split(' ')[0]));
-return whole ? written(l):glued||!at ? '':at.raw.split(' ')[0]+ UNREAD
+return written(l)
 }
 function written(all){const l=wholes(all,written);
 if(!l)
