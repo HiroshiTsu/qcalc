@@ -296,7 +296,7 @@ test('K8 every key of the page says its part of the reset and of the data file (
   const R = registry(PAGE_KEYS);
   const missing = Object.keys(PAGE_KEYS).filter((key) => PAGE_KEYS[key].part === undefined);
   assert.deepEqual(missing, []);
-  assert.deepEqual(Object.keys(PAGE_KEYS).filter((key) => PAGE_KEYS[key].file === false).sort(), ['qalc.histimport', 'qalc.langsys', 'qalc.wordslang']);
+  assert.deepEqual(Object.keys(PAGE_KEYS).filter((key) => PAGE_KEYS[key].file === false).sort(), ['qalc.histimport', 'qalc.langsys']); assert.equal(PAGE_KEYS['qalc.wordslang'].part, null); // (LG-2)
   assert.deepEqual(R.resetKeys('history', []).sort(), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory', 'qalc.widths']);
   assert.deepEqual(R.resetKeys('notes', []), ['qalc.notes']);
   assert.deepEqual(R.resetKeys('study', []).sort(), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
