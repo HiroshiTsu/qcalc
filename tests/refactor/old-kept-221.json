@@ -80,6 +80,8 @@
   "qalc.revhint": {"kept":"flag","since":"2.2.0"},
   "qalc.shape3dfree": {"kept":"flag","since":"2.2.0"},
   "qalc.angle221": {"kept":"flag","since":"2.2.1","old":"tests/ui/test-growth221.js GA03"},
+  "qalc.widths": {"kept":"data","since":"2.3.2","old":"tests/ui/test-lastmem232.js LM08"},
+  "qalc.wordslang": {"kept":"text","since":"2.3.2","old":"tests/ui/test-memolang232.js ML09"},
   "qalc.first231": {"kept":"flag","since":"2.3.1","old":"tests/ui/test-firstminute231.js FM06"},
   "qalc.first232": {"kept":"flag","since":"2.3.2","old":"tests/ui/test-first232.js FT06"},
   "qalc.langinit": {"kept":"count","since":"2.2.0"},

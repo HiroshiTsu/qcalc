@@ -266,7 +266,7 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
   const q = setup('dot', { 'qalc.digits.price': { m: 'sig', n: 2 }, 'qalc.tool.loan': { f: '.,' }, 'qalc.plot.foo': 1, 'qalc.langsys': 'de' });
   const keys = Object.keys(core.persist.PAGE_KEYS).filter((k) => k.indexOf('*') < 0).concat(['qalc.digits.price', 'qalc.tool.loan', 'qalc.plot.foo', 'qalc.dev.gl3d']).sort();
   const reset = (part) => Array.from(q.resetKeys(part)).filter((k) => keys.includes(k)).sort();
-  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory']);
+  assert.deepEqual(reset('history'), ['qalc.ansnos', 'qalc.draft', 'qalc.histimport', 'qalc.histno', 'qalc.history', 'qalc.memory', 'qalc.widths']);
   assert.deepEqual(reset('notes'), ['qalc.notes']);
   assert.deepEqual(reset('study'), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
   assert.deepEqual(reset('defs'), ['qalc.it.setvars']); // ((M4-5, the owner 12-22) the sets with the variables; the tools of IT and AR with the settings)
