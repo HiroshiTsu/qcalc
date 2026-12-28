@@ -34,6 +34,7 @@ const REFUSED = [
 const NOTICES = [
   ['"," makes a list: said where the list is not typed as one', 'both', /separates values|does not group digits/],
   ['D-137, NG-214: 1/2x is said once, by the page', 'both', /is ambiguous/],
+  ['WR-6: 1/N·m is by the N alone, times the m: said, with what is by both', 'new', /^“\/.+·.+” divides by .+ only/],
   ['D-144: signs, points and brackets at the end', 'both', /^Misplaced|^Empty expression in parentheses/],
   ['D-144, NG-4: a sign that was left out, by the page', 'both', /was ignored: worked out as/],
   ['D-140: letters are not guessed at', 'both', /^Did you mean/],

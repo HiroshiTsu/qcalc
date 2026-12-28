@@ -121,3 +121,9 @@ test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day
   assert.equal(spokenExpr('2 dollars a kilo', ['a']), '');
   assert.notEqual(typeof ofVoice('12 dollars an hour', '12 dollars × 1 hour'), 'string'); assert.notEqual(typeof ofVoice('3 times a day', '3 × 1 day'), 'string'); assert.notEqual(typeof ofVoice('12 dollars an hour', '13 dollars/hour'), 'string');
 });
+test('SK25 (WR, 2.3.2) a power is of the unit it stands on, and 1/4 m is a quarter of a metre: 6 m² divided by 2 m was (6 m)² ÷ 2 m', () => {
+  all({ '6 m² divided by 2 m': '6 m^2÷(2 m)', 'what is 5 m squared times 2 m': '5 m^2×2 m', '8 to the power of 1/3 plus 1': '8^((1/3))+1', '16 to the power of -1/4': '16^(−(1/4))', '10 divided by 1/2': '10÷(1/2)', '10割る1/2足す3': '10÷(1/2)+3', '100 divided by 1/4 m': '100÷((1/4) m)', '1/4 m divided by 30': '(1/4) m÷30' });
+  assert.notEqual(typeof ofVoice('8 to the power of 1/3', '8^(1)÷3'), 'string'); assert.notEqual(typeof ofVoice('6 m² divided by 2 m', '(6 m)^2÷(2 m)'), 'string');
+  for (const s of ['a  mol', 'a\u00a0mol']) assert.equal(spokenExpr(s), spokenExpr('a mol'), s);
+  assert.equal(spokenExpr('convert m  to\u00a0ft'), spokenExpr('convert m to ft')); assert.notEqual(spokenExpr('a mol'), '');
+});
