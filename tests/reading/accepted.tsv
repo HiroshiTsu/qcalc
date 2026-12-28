@@ -11445,6 +11445,43 @@ $100/$20/h	5 h
 $30 ÷ $10	3
 $12/3 kg ÷ $1	4 kg^−1
 6 km/2 h ÷ $3 × $1	1 km/h
+10% 200	REFUSED 10% 200 can be read in two ways: type 10% × 200 or 10 mod 200
+100% 5	REFUSED 100% 5 can be read in two ways: type 100% × 5 or 100 mod 5
+10% 5%	REFUSED 10% 5% can be read in two ways: type 10% × 5% or 10 mod 5%
+10% 200 g	20 g
+5''	127 mm
+6'+2''	6 ft + 2 in
+5'3''	5 ft + 3 in
+5°30	5.5°
+sin 5°30	sin((11/360) × π) ≈ 0.095845752520223989589
+5° 30	REFUSED 5° 30 can be read in two ways: type 5°30′ or 5° × 30
+2 m 30 s	REFUSED 2 m 30 s can be read in two ways: type 2 min 30 s or 2 m × 30 s
+2m30s	REFUSED 2m30s can be read in two ways: type 2 min 30 s or 2 m × 30 s
+5 km 300	REFUSED 5 km 300 can be read in two ways: type 5 km 300 m or 5 km × 300
+2 kg 500	REFUSED 2 kg 500 can be read in two ways: type 2 kg 500 g or 2 kg × 500
+2 L 500	REFUSED 2 L 500 can be read in two ways: type 2 L 500 mL or 2 L × 500
+1 t 500	REFUSED 1 t 500 can be read in two ways: type 1 t 500 kg or 1 t × 500
+2 d 3	REFUSED 2 d 3 can be read in two ways: type 2 d 3 h or 2 d × 3
+5 yd 2	REFUSED 5 yd 2 can be read in two ways: type 5 yd 2 ft or 5 yd × 2
+5 d 30 m	REFUSED 5 d 30 m can be read in two ways: type 5 d 30 min or 5 d × 30 m
+2 years 6 m	REFUSED 2 years 6 m can be read in two ways: type 2 years 6 months or 2 years × 6 m
+1 h 30'	1 h + 30 min
+2h30'	2 h + 30 min
+5 min 30'	REFUSED 5 min 30' can be read in two ways: type 5 min 30 s or 5 min × 30 ft
+5 °K	5 K
+30 C°	86 °F
+68 F°	20 °C
+20 C in F	68 °F
+20 C to F	68 °F
+-20 C to F	−4 °F
+90° in rad	1.5707963267948966192 rad
+90 m in h	1 h + 30 min
+90 m to h	1 h + 30 min
+3 " + 4 "	7 in
+6"x4"	24 in²
+2 m x 3 m	6 m²
+0.5 M to m	REFUSED 0.5 M to m can be read in two ways: type 0.5 M km to m or 0.5 M m
+A rem 123	rem(1 A, 123)
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

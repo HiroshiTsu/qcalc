@@ -11,7 +11,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const { engineOf, Engine } = require('./engine.cjs'), { pageVm } = require('../lib/page-vm.cjs');
 const ROOT = path.join(__dirname, '../..'), LOCALE = { ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
-const HOOK = '\nwindow.qa = { loadCatalog, localMessage, Bridge, UNIT_NAMES, own, syntaxText, syntaxArgs, FUNC_JA, args: () => (I18N && I18N.args) || {} };';
+const HOOK = '\nwindow.qa = { toolNorm, loadCatalog, localMessage, Bridge, UNIT_NAMES, own, syntaxText, syntaxArgs, FUNC_JA, args: () => (I18N && I18N.args) || {} };';
 let bad = 0;
 const check = (id, name, list) => { console.log((list.length ? 'FAIL ' : 'PASS ') + id + '  ' + name); for (const x of list.slice(0, 12)) console.log('    ' + x); if (list.length) bad++; };
 (async () => {
@@ -30,7 +30,8 @@ const check = (id, name, list) => { console.log((list.length ? 'FAIL ' : 'PASS '
       if (!it._own) { miss.push(it.name + ': no name (' + it.title + ')'); continue; }
       if (names.has(it._own)) miss.push(it.name + ' and ' + names.get(it._own) + ' are both "' + it._own + '"');
       names.set(it._own, it.name);
-      if (!it._q.includes(it._own.toLowerCase()) || !it._q.includes(String(it.title).toLowerCase())) miss.push(it.name + ': not found by "' + it._own + '" or by its English name');
+      const q = Q.toolNorm(it._words); // (as a search of the list makes them alike, FN-1)
+      if (!q.includes(Q.toolNorm(it._own)) || !q.includes(Q.toolNorm(it.title))) miss.push(it.name + ': not found by "' + it._own + '" or by its English name');
     }
     check('FN01', lang + ': ' + items.length + ' functions, each with its name, found by it', items.length > 400 ? miss : ['only ' + items.length + ' functions']);
     // the names of the arguments as the engine writes them, and what stays of them: a sign in brackets, a number, or a name that is a sign
