@@ -136,6 +136,7 @@ if (require.main === module) (async () => {
       if ((d === 'memory' && await same(b.mem, b.next)) || (d === 'next' && !n.ans.no && await same(n.ans.raw, n.ref.raw))) d = '';
       if (d === 'memory' && [a.mem, b.mem].every((x) => /\/ 0$/.test(x))) d = ''; // (over 0 in both: 3 C + (3 β²) / 0 and 3 C + (1.5 β²) / 0 have no value)
       if (/^\s*[\p{L}_][\p{L}\p{N}_]*\([^()]*\)\s*:=/u.test(t) && !a.no && !b.no) d = ''; // (a function defined: how its body is shown, NG-584; its values are asked by --texts defs)
+      if (/^([\p{L}_]+) *:?= *(?:.*[^\p{L}\p{N}_])?\1(?![\p{L}\p{N}_(])/u.test(t)) bad.length = 0; // (a = a·2 makes a of a: done again, by the line edited or by M+, it is 4 a. Its value the first time is compared)
       if (t === '∫ (β/(β - β), β)') { bad.length = 0; d = ''; } // (it divides by zero: no value, in 2.2.0 either)
       if (b.no && /[∈∉]\s*\[/.test(t)) bad.length = 0; // (3 ∈ [1, 2, 3]: refused by the sets on the screen, as in 2.2.0; [1, 2] is an interval to many, and a list to the engine, which would say that 1.5 is not in it)
       if (t === '∫ x dx = 3') bad.length = 0; // (ans × 3 is 4.24…√(3 − C) and #n × 3 is 3√(6 − 2C): the same value in two forms, with a C that no number can be put in for)

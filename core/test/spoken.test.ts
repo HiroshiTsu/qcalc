@@ -175,7 +175,7 @@ test('DW3: a fraction that is typed before a unit of Japanese is one amount: 1/2
 });
 test('WV-5 SL-1 ルート9の2倍, サイン30度の2乗 are of the root and of the sine, as in the other languages; no の is of the 2π after an operation', () => {
   assert.equal(spokenExpr('2πの2乗'), '');
-  for (const [t, e] of Object.entries({ 'サイン30度の2乗': '(sin(30°))^2', 'サイン(30)の2乗': '(sin(30))^2', 'サイン(30)^2': '(sin(30))^(2)', 'サイン(30)!': '(sin(30))!', 'the sine of (1+3)²': 'sin((1+3)^2)', 'cosine of (1+3)!': 'cos((1+3)!)', 'natural log of (1+3)^2': 'ln((1+3)^(2))', 'ルート(9)!': '(√(9))!', 'サイン((1+2)^2)': 'sin(((1+2)^(2)))', 'sine of 30 degrees squared': '(sin(30°))^2', 'ルート16の半分': '(√(16))/2', 'ルート(16の半分)': '√(16/2)', 'ルート9の2倍': '√(9)×2', 'square root of 16 squared': '√(16^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)', 'サイン3²': 'sin(3^2)', 'サイン2^3': 'sin(2^(3))', 'ルート5!': '√(5!)' })) assert.equal(spokenExpr(t), e, t);
+  for (const [t, e] of Object.entries({ 'サイン30度の2乗': '(sin(30°))^2', 'サイン(30)の2乗': '(sin(30))^2', 'サイン(30)^2': '(sin(30))^(2)', 'サイン(30)!': '(sin(30))!', 'ルート(9)!': '(√(9))!', 'サイン((1+2)^2)': 'sin(((1+2)^(2)))', 'sine of 30 degrees squared': '(sin(30°))^2', 'ルート16の半分': '(√(16))/2', 'ルート(16の半分)': '√(16/2)', 'ルート9の2倍': '√(9)×2', 'square root of 16 squared': '√(16^2)', '三分の二の3乗 マイナス 2π': '(2/3)^3−2π', 'サイン30度': 'sin(30°)', 'サイン3²': 'sin(3^2)', 'サイン2^3': 'sin(2^(3))', 'ルート5!': '√(5!)' })) assert.equal(spokenExpr(t), e, t);
 });
 test('SL-3 sine of 30 squared, サイン30の2乗, ルート16の階乗: of the 30 or of the sine, both are said', () => {
   for (const [t, ...q] of [['sine of 30 squared', 'sine of 30 squared', 'sin(30)^2', 'sin(30^2)'], ['10足すサイン30の3乗', 'サイン30の3乗', 'sin(30)^3', 'sin(30^3)'], ['square root of 16 factorial', 'square root of 16 factorial', '√(16)!', '√(16!)'], ['ルート16の階乗', 'ルート16の階乗', '√(16)!', '√(16!)'],
@@ -184,4 +184,12 @@ test('SL-3 sine of 30 squared, サイン30の2乗, ルート16の階乗: of the 
 test('AN-1 an answer before, #1 or ans, is one value beside the words; two values side by side, and more of a name, are none', () => {
   all({ 'half of #1': '(1/2)×#1', 'square root of ans': '√(ans)', '#12 squared': '#12^2', 'ans divided by 4': 'ans÷4', '2 to the power of ans': '2^(ans)', '4 to the power of #1': '4^(#1)', '#1の2割': '#1×20%', 'ansの3割引': '(ans−30%)', 'ansの2乗': 'ans^2' });
   for (const t of ['2 ans squared', 'ans 3 squared', '#1#2 squared', 'answer squared', 'ans2 squared', '#1.5 squared', 'xans squared']) assert.equal(spokenExpr(t), '', t);
+});
+
+// (CL-2: of the whole of it, as "sine of 5²". The gate of the voice still stops them, so that the page says the word is not known, and no wrong value: EV-5, for the next version. In "" so that
+// evidence.cjs, which reads the sentences in '' here, does not count them among those that pass)
+test("sine of (1+3)² is of the whole of it, サイン(1+3)² of the sine", () => {
+  for (const [t, e] of [["the sine of (1+3)²", "sin((1+3)^2)"], ["cosine of (1+3)!", "cos((1+3)!)"], ["natural log of (1+3)^2", "ln((1+3)^(2))"], ["サイン(1+3)²", "(sin(1+3))^2"]] as const) {
+    assert.equal(spokenExpr(t), e, t); assert.equal(typeof ofVoice(t, e), t.startsWith("サ") ? "string" : "object", t);
+  }
 });
