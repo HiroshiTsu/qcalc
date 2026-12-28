@@ -126,3 +126,19 @@ test('MG-2, MG-3 (the 7th round): 3 백 is not 3 and 100; x that the notes have 
   for (const [t, e] of [['백오십만', '1500000'], ['이천 원', '2000 원'], ['5 + 백', '5 + 100']]) assert.equal(amounts(t), e, t);
   assert.equal(pairOf('3 x 5 ft', '3 x 5 ft'), '3 × 5 ft'); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent', 'x']), ''); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent']), '3 × 5 ft');
 });
+
+const twoOf = (t: string): string[] => { const l = said(t).split(UNREAD + UNREAD); return l.length > 2 ? l.slice(1, 3) : [asked(t)]; };
+test('OF-1 (2.3.1, D-227): log of 100 plus 1, 1+4の逆数, 4th root of 16 factorial: of all of it or of the one value, both are said', () => {
+  const P: Readonly<Record<string, readonly (readonly [string, string, string?])[]>> = {
+    en: [['fourth root of 16 plus 3', 'root(16 + 3, 4)', 'root(16, 4) + 3'], ['log of 100 plus 1', 'log(100 + 1)', 'log(100) + 1'], ['factorial of 5 plus 1', 'factorial(5 + 1)', 'factorial(5) + 1'], ['reciprocal of 4 times 2', '1 ÷ (4 × 2)', '1 ÷ 4 × 2'], ['log of 5 squared', 'log(5^2)', 'log(5)^2'], ['4th root of 16 factorial', 'root(16!, 4)', 'root(16, 4)!'], ['minus(5) squared', '(−(5))^2', '−(5)^2'],
+      ['4th root of 16', 'root(16, 4)'], ['4th root of 16 squared', 'root((16^2), 4)'], ['log of 10^5', 'log((10^5))'], ['log of (100 + 1)', 'log(((100 + 1)))'], ['log of 3/4', 'log((3/4))'], ['reciprocal of 5 squared', '1 ÷ (5^2)']],
+    es: [['logaritmo de 100 más 1', 'log(100 + 1)', 'log(100) + 1']], ja: [['1+4の逆数', '1 ÷ (1+4)', '1 + 1 ÷ 4'], ['3-8の絶対値', 'abs(3-8)', '3 - abs(8)'], ['4の逆数', '1 ÷ 4']]
+  };
+  try { for (const [lang, l] of Object.entries(P)) { useWords(wordsOf(lang)); for (const [t, a, b] of l) assert.deepEqual(twoOf(t), b ? [a, b] : [a], lang + ' ' + t); } } finally { useWords(null); }
+});
+test('PH13 (2.3.1, D-227): a saying and something more, a list with a comma and an and, 兩小時半', () => {
+  const P: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+    en: [['$100 split 4 ways + 5', '(($100) ÷ 4) + 5'], ['10 + $100 split 4 ways', ''], ['20% off 100 dollars + 5', '']], id: [['jumlah 3, 4, dan 5', '3 + 4 + 5']], 'zh-TW': [['兩小時半換成分鐘', '2.5 h to min']]
+  };
+  try { for (const [lang, l] of Object.entries(P)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(asked(t), e, lang + ' ' + t); } } finally { useWords(null); }
+});

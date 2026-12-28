@@ -246,12 +246,14 @@ const RULES: readonly Rule[] = [
 
 // ---- the questions and sayings of every day that were stopped (EV-1): what percent of 200 is 50, log base 2 of 8, dos tercios de 90, 50 euros con 20% de descuento, 50は200の何%, 180 cm en pies y pulgadas
 const V = '(.+?)', PC = '(?:percent(?:age)?|per cent|%|prozent|porcentaje|tanto por ciento|por ciento|pourcentage|pour ?cent|percentuale|por ?centagem|percentagem|por cento|persen(?:tase)?)', PCJ = '何 ?(?:%|パーセント)', PCK = '몇 ?(?:%|퍼센트|프로)';
+/** A text without what is in brackets: (1+2) × 3 is × 3; a bracket that is not of a pair is left. */
+const plainOf = (t: string): string => { for (let was = ''; was !== t; ) { was = t; t = t.replace(/\([^()]*\)/g, ''); } return t; };
 /** Where the first value of an expression ends (the last one begins, in the east): 16 of 16 + 3; -1 where it is one value. */
 function edge(e: string, east: boolean): number {
   let deep = 0, at = -1;
   for (let i = 1; i < e.length; i++) {
     const c = e.charAt(i); if (e.charAt(i - 1) === '(') deep++; if (c === ')') deep--;
-    if (!deep && /[+−×÷*/-]/.test(c) && /[^\s(,^×÷*/+−-]\s*$/.test(e.slice(0, i).replace(/\dE$/i, '^')) && !/^[×*] ?\(?10\^/.test(e.slice(i)) && (east || at < 0)) at = i;
+    if (!deep && /[+−×÷*/-]/.test(c) && /[^\s(,^×÷*/+−-]\s*$/.test(e.slice(0, i).replace(/\dE$/i, '^')) && !/^[×*] ?\(?10\^|^\/(?=\p{L})/u.test(e.slice(i)) && (east || at < 0)) at = i;
   }
   return at;
 }
@@ -260,7 +262,7 @@ function ofOne(all: string, x: string, said: string, east: boolean, make: (v: st
   const e = said.replace(/ (?:(plus)|(minus)|(times)|divided by|over) /g, (_a, p, m, t) => (p ? ' + ' : m ? ' − ' : t ? ' × ' : ' ÷ '));
   const up = east ? null : /^([^!^]*[^!^\s]) ?(!|\^ ?\(?\d+\)?|[²³])$/.exec(e.replace(/^\((.*)\)$/, '$1')); // (log of 5 squared, 4th root of 16 factorial: SL-3; the power of a root, a part or an amount without its sign is the same either way)
   if (up && edge(up[1]!, false) < 0 && /^[^(].*\p{L}/u.test(x) && (up[2] === '!' || /^(?:l|sin|cos|tan|fact)/.test(make('1')))) return [all, make(e), make(up[1]!).replace(/^1 ÷ .*|^[^(]+\^\d$/, '($&)') + up[2], ''].join(UNREAD + UNREAD);
-  const i = /^\(.*\)$|^[\d.π]+\/[\d.]+$/.test(x) ? -1 : edge(e, east), v = (t: string): string => (/^[\d.]+$/.test(t.trim()) ? t.trim() : '(' + t.trim() + ')');
+  const i = /^[\d.π]+\/[\d.]+$/.test(x) || (/^\(.*\)$/.test(x) && !/^[^(]*\)/.test(plainOf(x.slice(1, -1)))) /* (in one pair of brackets; (a)除以(b) is in two) */ || (/^(?:[\d.]+ ?\p{L}+ ?){2,}$/u.test(x) && e.split(' + ').every((y) => ONE.test(y) && kin(unitIn(y)))) /* (3 h 20 min, 60 km/h) */ ? -1 : edge(e, east), v = (t: string): string => (/^[\d.]+$/.test(t.trim()) ? t.trim() : '(' + t.trim() + ')');
   return i < 0 ? make(v(said)) : [all, make(v(e)), east ? e.slice(0, i).trim() + ' ' + e.charAt(i) + ' ' + make(v(e.slice(i + 1))) : make(v(e.slice(0, i))) + ' ' + e.charAt(i) + ' ' + e.slice(i + 1).trim(), ''].map((t) => t.replace(/([a-z])\(\(([^()]*)\)(?=[,)])/g, '$1($2')).join(UNREAD + UNREAD);
 }
 /** A saying whose values are read alone, put in the places A and B of out. */
@@ -298,7 +300,7 @@ const NAMES_OF: readonly (readonly [string, string])[] = [
   ['common log(?:arithm)?|dekadischer logarithmus|logaritmo decimale?|logarithme décimal|常用対数|常用對數|상용 ?로그', 'lg(A)'], ['log(?:arithm)?|logarithmus|logaritmo|logarithme|logaritma|対数|對數|로그', 'log(A)'], ['square|quadrat|cuadrado|carré|quadrato|quadrado|kuadrat', 'A^2'], ['cube|kubus|cubo', 'A^3']];
 const LESS = '(?:off|discount|(?:de |di |d.)?(?:descuento|remise|réduction|rabais|sconto|desconto)|rabatt|nachlass|diskon)', MORE = '(?:(?:de |di |d.)?(?:tip|tax|vat|sales tax|gratuity|service|propina|iva|impuestos?|imposto|gorjeta|tva|taxe|pourboire|service|mancia|tasse|trinkgeld|mwst\\.?|mehrwertsteuer|steuer|pajak|ppn))', WITH = '(?:with|con|mit|avec|com|dengan)(?: (?:an?|una?|une|eine[mr]?|uma?))?';
 const BASE = '(?:log(?:arithm)?|logarithmus|logaritmo|logarithme|logaritma)(?: (?:to|in|en|de|na|zur|von|dengan))?(?: the)?(?: base| basis) ';
-const QUESTION = /^(?:(?:how much|what)(?: is| are|.s)|(?:please )?calculate|work out|cu[aá]nto (?:es|son|vale)|calcul[ae]r?|combien (?:font|fait)|quanto (?:fa|fanno|é|e|è|são|vale)|was (?:ist|sind|ergibt)|wie ?viel (?:ist|sind|ergibt)|berechne|berapa(?:kah)?|hitung(?:lah)?) (?=.*\d)/i;
+const QUESTION = /^(?:(?:how much|what)(?: is| are|.s)|(?:please )?calculate|work out|cu[aá]nto (?:es|son|vale)|calcul[ae]r?|combien (?:font|fait)|quanto (?:fa|fanno|é|e|è|são|vale)|was (?:ist|sind|ergibt)|wie ?viel (?:ist|sind|ergibt)|berechne|berapa(?:kah)?|hitung(?:lah)?) (?=.*(?:\d|\bans\b))/i;
 // (0.75 as a fraction, 255 in binary, 1/3を小数に: the words of the west ~ of the east, and what they are converted to)
 const TARGETS: readonly (readonly [string, string])[] = [['fractions?|bruch|brüche|fracción|frazione|fração|pecahan~分数|分數|분수', 'fraction'], ['decimals?(?: number| form)?|dezimal(?:zahl|bruch)?|décimale?|nombre décimal|número decimal|numero decimale|decimale|desimal~小数|小數|소수', 'decimal'],
   ['hex(?:adecimal)?|hexadezimal|hexadécimal|esadecimale|heksadesimal~(?:16|十六)進(?:数|法|數|位|制)?|(?:16|십육)진(?:수|법)', 'hex'], ['binary|binär|binario|binaire|binário|biner~(?:2|二)進(?:数|法|數|位|制)?|(?:2|이)진(?:수|법)', 'bin'], ['octal|oktal|ottale~(?:8|八)進(?:数|法|數|位|制)?|(?:8|팔)진(?:수|법)', 'oct']];
@@ -373,7 +375,7 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   if (said !== s) return phraseExpr(said, read, names) || read(said);
   const e = alone(s) || ofList(s, read);
   if (e) return e;
-  if (!/\d/.test(t) && !/media|meia|mezza|half|halb|double|twice|setengah|viertel|perempat|quart|cuart/i.test(t)) return '';
+  if (!/\d|\bans\b/.test(t) && !/media|meia|mezza|half|halb|double|twice|setengah|viertel|perempat|quart|cuart/i.test(t)) return '';
   // (R$ 10 a hora, Rp 5000, NT$ 200: the signs of money of more than one letter)
   const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace('.', '')]; return c ? (n || n2) + ' ' + c : all; });
   if (signed !== s) return phraseExpr(signed, read, names) || read(signed.replace(/ x (?=\d)/g, ' × '));
