@@ -51,3 +51,5 @@
 - **P1-engine の数え方を直した：** 時間と PASS が同じ行にあり、新しい数え方で「何も見ていない」になっていた（全体試験で落ちる所だった）。
 - own-since の 8 つ（`ルート(ルート(2))` など）と against-last の理由の無い 175 は、画面の読みの違いで、エンジンのせいではない（前の `.so` に `.so` だけを替えても値の違い 0）。
 - サニタイザー：ここでは流していない（GitHub の全体試験の sanitize 組）。実機・APK も未確認。
+- against-old の units 818：前の `.so` との違いは 1 つだけで、④ のとおり（`5 rem2` が μGy·W·s/kg → μSv·W·s/kg）。against-old の本体（--n 1000）は、この機械ではメモリが足りず止まった（結果なし）。old-settings・cells・defs・joined・saved・screen-old・doors-old・unit-prefixes・function-forms --every 1・giac の 2 つは流していない（全体試験で見る）。
+- 画面：watools231 37、targetnote231 130、previeweq210 7。last3-231 は、込んでいる時に LT01 が毎回ちがう言語で 1 つ落ちる（決まった時間だけ待つ試験。前の `.so` でも落ちる）。
