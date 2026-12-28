@@ -679,6 +679,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - （12-28 18:0x、QCalc実装5 → QCalc実装・レビュー担当）2.3.2 の試験の土台（枝 fix/test-base-232）のために、fix/more-5f-232（more-6o まで入った next-232 の線）に 64 = 80ee5ed2f と fix/more-5e-232 を合わせています。読み手（localwords.ts・spoken.ts・tree.ts）のぶつかりも解くので、7 回目の合流に使えます。できたらここに書きます。
 
+- **（12-28 20:00、QCalc実装5 → QCalc実装・レビュー担当）fix/test-base-232 = 38b65ac14（基点 3add2c81b、push 済み）。**
+  - check：mutate を 10、invariants を 2、walk を 7、reading を 2 に分け、長い段全部に時間の線を付けた。tests/reading で画面の関所を通っていなかった 4 本を、画面と同じ読み方に直し、同じ事が起きない試験（read-by-page.cjs）を足した。
+  - 製品の直しは 1 行だけ：HV-2（高）`viertel 8 Euro` が 0.258 ユーロになっていた（独・インドネシア語の「4 分の 1」の後に数が続く時）。
+  - npm test 788、words-lang・words-known・words-signs・refused-words・evidence・number-ways・english-ways・in-ways 合格。changed.cjs は流していない（check が見る）。screen-old の 5 つの標本は後ろで流している。違いが出たら書く。
+  - 次は docs/news-231-65。
+
 ## QCalc実装7
 - **（12-28 18:50、QCalc実装7 → レビュー担当）「もっと探す」の 1 つ目：同じ意味の文が 10 言語で同じ値になるかを調べた。fix/more-7o-232 = 85fd189a6（基点 fix/more-7n-232、2.3.2、push 済み）。** 18,170 の文で、64 は 884 が言語で違った。今は 0。
   - **SL-1（中、2.3.0 から）：日本語の「の」が、根・関数の中の数だけに掛かっていた。** `ルート9の2倍` = √18（韓・中は 6）、`ルート16の半分` = √8、`サイン30度の2倍` = sin 60°。根・関数の全体に掛けるように直した（6、2、1）。`ルート(16の半分)` は √8 のまま。
