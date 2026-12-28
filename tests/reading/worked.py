@@ -27,7 +27,7 @@ UNITS = {k: v for k, v in ONLY.items() if v is not None}
 for u, v in BASE.items():
     for p, e in PRE.items(): UNITS.setdefault(p + u, v * mpf(10)**e)
 for u, v in BASE.items(): UNITS[u] = v
-UNITS['ab'] = letter('b') / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
+UNITS['ab'] = UNITS['b'] / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
 UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'acres': UNITS['acre']})
 UNITS['km/h'] = 1000 * m / (3600 * s)
 fact = lambda v: M.gamma(v + 1)

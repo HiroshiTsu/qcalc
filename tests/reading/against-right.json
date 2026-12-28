@@ -2008,5 +2008,9 @@
 ".0.3 to 1/8": {"memory":"pmv(0.9, 0.15)"},
 ".90 m in h": {"calc":"90*min"},
 ".12345.678 € × 1.2345678": {"next":"3*12345.678*1.2345678*EUR","calc":"12345.678*1.2345678*EUR"},
-".3 xbt": {"why":"2.2.0: 3 XBT","calc":"3*BTC"}
+".3 xbt": {"why":"2.2.0: 3 XBT","calc":"3*BTC"},
+".1 tonne 200 kg": {"calc":"1200*kg"},
+".2 kilograms 300 grams": {"calc":"2.3*kg"},
+".3 liters 500 ml": {"calc":"3.5*L"},
+".2 metres 30 centimetres": {"calc":"2.3*m"}
 }
