@@ -1704,3 +1704,7 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 全体試験で落ちた残りは試験の側だけで、同じ枝に入れた：against-right.json に `sin 30 deg` など 7 つの値（手で計算）、screen-old の 2 行（画面の正確な形と、Node の小数の形の違い。値は同じ）。
   - 確かめ：npm test 689、leftover-231 101 行、function-forms（add・times・cube・sum ほか、全部の形）、refused-words、ratchet、check:types 合格。check の全段・against-old・screen-old は流している所。結果はこの下に書きます。
   - 決めてもらう物：この先端で 64 を作り直すか。私のおすすめは「入れる」。理由：黙って 0 になり、2.3.0 では正しかった式だから。別の案：64 のまま出して、2.3.2 で直す（かっこを続けて掛ける add・times だけで、打つ人は少ない）。
+
+- **（12-28 17:38、QCalc実装2 → レビュー担当・QCalc実装）fix/last-add-231 = e8306ed7d も見た：function-calls（855 の名前 × 22 の形）不合格 0。自分で決めた名前（own-since、2.3.0 と比べて 84,063 式、10 言語）も、黙って変わる物 0。64 に入れる案に賛成です。**
+  - test/function-calls-231 = 2b86d789f に、own-since が起動しなくなっていた直し（page-vm.cjs の 1 行）を足した。own-since は check.yml に無いので、だれも気づいていなかった。
+  - **2.3.2：** 実装3 から頼まれた説明書の ± の行（`5 kg ± 0.1 kg` か `5 kg ± 2%`）を 10 言語で足した：fix/manual-232 = bbc956628。manual-answers の違い 0、npm test 735。画面の試験は流していない。
