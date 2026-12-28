@@ -1363,7 +1363,8 @@ const look=(x,from)=>{if(x.k==='name'){if(x.as==='word'&&!x.quoted&&!given.has(x
 if(x.k==='call'&&x.bare&&x.args.length<2&&/^(?:add|subtract|multiply|divide)$/.test(x.name))refuse('unread',s.slice(x.a,x.b));
 if(x.k==='call'&&/^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name)&&x.name!==made&&!knownCall(x.name)&&!isOther(x.name)&&nameOf(x.name)===''&&!GIACS.test(x.name)&&(!isKnownName(x.name,false)||otherwise(x.name))&&!usersFunction(x.name)&&!own(x.name)&&!given.has(x.name))refuse('function',x.name,'','',!s.slice(x.a).includes(')'));
 if(x.k==='call'&&(x.name==='date'||NO_WORDS.has(x.name))){x.args.forEach((y,i)=>{if(y.k!=='name'||(x.name==='date'&&!(i===3&&CALENDAR.test(y.name))))look(y,x);});return}
-if(x.k==='to'&&!(x.to.match(/[A-Za-z_]\w*/g)||[]).some((w)=>FORM.test(w)||given.has(w))&&!/["']/.test(x.to)){const t=readOnce((/^\d/.test(x.to)?'':'1 ')+x.to,false),last=s.trimEnd().endsWith(x.to);const to=(u)=>(t.k==='refused'&&t.why==='bars'&&u?'to ':'')+u.replace(/^1 /,'');if(t.k==='refused'&&/^(?:word|bars|function)$/.test(t.why))refuse(t.why,to(t.text),to(t.first),to(t.second),last);}
+const goals=x.k==='to'?x.to.match(/[A-Za-z_]\w*/g)||[]:[],formed=goals.some((w)=>FORM.test(w)),strange=formed&&goals.length>1?goals.find((w)=>!FORM.test(w)&&!given.has(w)&&readOnce('1 '+w,false).k==='refused')||'':'';
+if(x.k==='to'&&!goals.some((w)=>given.has(w))&&(!formed||strange||/^\d[\d.,]*[ \u00a0]*[A-Za-z]/.test(x.to))&&!/["']/.test(x.to)){const t=readOnce(strange?'1 '+strange:(/^\d/.test(x.to)?'':'1 ')+x.to,false),last=s.trimEnd().endsWith(x.to);const to=(u)=>(t.k==='refused'&&t.why==='bars'&&u?'to ':'')+u.replace(/^1 /,'');if(t.k==='refused'&&/^(?:word|bars|function)$/.test(t.why))refuse(t.why,to(t.text),to(t.first),to(t.second),last);}
 if(x.k==='rel'&&x.op==='='){if(x.l.k!=='name')look(x.l,x);look(x.r,x);return}
 parts(x).forEach((y)=>look(y,x))};
 look(n,null)}
@@ -1389,7 +1390,7 @@ let i=c.length;
 while(i>0&&LETTER.test(c.charAt(i-1)))i--;
 const two=/ root$/.test(c)?c.slice(0,-5).search(/(?:square|cube)$/):-1,name=c.slice(two>=0?two:i<c.length?i:Math.max(0,i-1));
 if(!name||INFIX.has(name)||/^n[CP]r$/.test(name)||!call(name))return null;
-const v=s.slice(0,s.length-cut.length).trim(),inner=n.k==='group'?v.slice(1,-1):v,way=name+'('+inner+')';
+const v=s.slice(0,s.length-cut.length).trim(),inner=n.k==='group'&&v.startsWith('(')?v.slice(1,-1):v,way=name+'('+inner+')';
 const one=c===name&&/^(?:num|name|ref|call|group|post|pow|matrix)$/.test(n.k)&&(isBare(name)||two>=0||name==='factorial'||!LETTER.test(name));
 return{cut,name,way:one&&parse(way).k==='call'?way:''}}
 return Object.freeze({other,unread,unitSign,UNREAD,isUnit,isQuantity,unitsOnly,isCoin,isMeasuredNumber,uncertain,oneNumber,isNumber,beginsMeasured,measured,isUnitName,properFraction,angles,mapped,letter,parts,uses,variableFirst,valued,single,setOf,wordForName,parse,manyOf,meantTo,withTo,logical,whereGives,nameAs,takesAnswer,awaits,leftName})})();

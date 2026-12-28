@@ -635,7 +635,13 @@ test('WR07 a name, ans and #1 that hold a value with a unit are divided as it is
 });
 
 test('LO-1 a function at the end with nothing after it, and how it is written (9 square root was 9)', () => {
-  for (const [t, name, way] of [['9 square root', 'square root', 'square root(9)'], ['100 log', 'log', 'log(100)'], ['30 sin(', 'sin', 'sin(30)'], ['9√(', '√', '√(9)'], ['(2+3) sqrt', 'sqrt', 'sqrt(2+3)'], ['sqrt(9) factorial', 'factorial', 'factorial(sqrt(9))'],
+  for (const [t, name, way] of [['9 square root', 'square root', 'square root(9)'], ['100 log', 'log', 'log(100)'], ['30 sin(', 'sin', 'sin(30)'], ['9√(', '√', '√(9)'], ['2½ sin', 'sin', 'sin(2½)'], ['(2+3) sqrt', 'sqrt', 'sqrt(2+3)'], ['sqrt(9) factorial', 'factorial', 'factorial(sqrt(9))'],
     ['2+3 sin', 'sin', ''], ['5 root', 'root', ''], ['2+√(', '√', ''], ['5 km sqrt', 'sqrt', '']]) { const l = leftName(t); assert.ok(l, t); assert.deepEqual([l.name, l.way], [name, way], t); }
   for (const t of ['5 +', '2 × (', '5 mod', '5 nCr', 'sin', 'sin(', 'sin 5', '5 pi', '100 to', '9', '']) assert.equal(leftName(t), null, t);
+});
+
+test('LO-3 a form after "to" stands alone or first: pi to 4 decimals was 4 × 7.85E21 dm·aL·s', () => {
+  for (const w of ['decimals', 'decimal', 'binary', 'fraction', 'polar', 'factors', 'scientific', 'optimal', 'octal', 'mixed']) { assert.equal(parse('5 to ' + w).k, 'to', w); assert.equal(parse('5 to 4 ' + w).k, 'refused', '4 ' + w); }
+  for (const t of ['pi to 4 decimal places', 'pi to decimal places', '5 km to 3 decimals']) assert.equal(parse(t).k, 'refused', t);
+  for (const t of ['60 to base 7', '90 km/h to base units', '5 m to mixed ft', '5 to hex32', 'now to utc+9', '0.3 to 1/8', '1/3 to 12 h', 'pi to 3 pi', '5 km to 2 m', '5 to 2 hex']) assert.equal(parse(t).k, 'to', t);
 });

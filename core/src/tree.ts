@@ -1972,8 +1972,10 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
     if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && (!isKnownName(x.name, false) || otherwise(x.name)) /* (ftlb(2) was ft · lb(2), a logarithm; sqm(2) 4 m²) */ && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));
     if (x.k === 'call' && (x.name === 'date' || NO_WORDS.has(x.name))) { x.args.forEach((y, i) => { if (y.k !== 'name' || (x.name === 'date' && !(i === 3 && CALENDAR.test(y.name)))) look(y, x); }); return; } // (atom(Fe), planet(earth, mass); date(2026, 1, 1, julian): the calendar)
     // (what stands after it is read as anywhere, as the unit of a number: 1 MB to Mb and 3 m to dry are asked, 5 m to apples stops; not the forms of the engine)
-    if (x.k === 'to' && !(x.to.match(/[A-Za-z_]\w*/g) || []).some((w) => FORM.test(w) || given.has(w)) && !/["']/.test(x.to)) {
-      const t = readOnce((/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
+    // ((2.3.2, LO-3) a form stands there alone or first: pi to 4 decimals was 4 × 7.85E21 dm·aL·s, 1/7 to decimal places its letters too. With a number before it, and what stands beside a form, as anywhere)
+    const goals = x.k === 'to' ? x.to.match(/[A-Za-z_]\w*/g) || [] : [], formed = goals.some((w) => FORM.test(w)), strange = formed && goals.length > 1 ? goals.find((w) => !FORM.test(w) && !given.has(w) && readOnce('1 ' + w, false).k === 'refused') || '' : '';
+    if (x.k === 'to' && !goals.some((w) => given.has(w)) && (!formed || strange || /^\d[\d.,]*[ \u00a0]*[A-Za-z]/.test(x.to)) && !/["']/.test(x.to)) {
+      const t = readOnce(strange ? '1 ' + strange : (/^\d/.test(x.to) ? '' : '1 ') + x.to, false), last = s.trimEnd().endsWith(x.to);
       const to = (u: string): string => (t.k === 'refused' && t.why === 'bars' && u ? 'to ' : '') + u.replace(/^1 /, '');
       if (t.k === 'refused' && /^(?:word|bars|function)$/.test(t.why)) refuse(t.why, to(t.text), to(t.first), to(t.second), last);
     }
@@ -2025,7 +2027,7 @@ export function leftName(s: string): { readonly cut: string; readonly name: stri
   while (i > 0 && LETTER.test(c.charAt(i - 1))) i--;
   const two = / root$/.test(c) ? c.slice(0, -5).search(/(?:square|cube)$/) : -1, name = c.slice(two >= 0 ? two : i < c.length ? i : Math.max(0, i - 1));
   if (!name || INFIX.has(name) || /^n[CP]r$/.test(name) || !call(name)) return null;
-  const v = s.slice(0, s.length - cut.length).trim(), inner = n.k === 'group' ? v.slice(1, -1) : v, way = name + '(' + inner + ')';
+  const v = s.slice(0, s.length - cut.length).trim(), inner = n.k === 'group' && v.startsWith('(') ? v.slice(1, -1) : v, way = name + '(' + inner + ')';
   const one = c === name && /^(?:num|name|ref|call|group|post|pow|matrix)$/.test(n.k) && (isBare(name) || two >= 0 || name === 'factorial' || !LETTER.test(name));
   return { cut, name, way: one && parse(way).k === 'call' ? way : '' };
 }
