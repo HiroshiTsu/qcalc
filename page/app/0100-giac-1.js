@@ -1488,7 +1488,7 @@
   }
   function setInput(h, input, value) {
     if (value) Bridge.innerAns.set(h, value);
-    if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
+    if (typeof input !== 'string' || !(input = QalcCore.value.notLost(h.result, input, h.base, String(value || '')))) return;
     const used = [];
     input = ansResolved(h, QalcCore.value.inputKept(input, h.result, !!h.approx, h.prec), used);
     if (input === null) return;

@@ -3,6 +3,7 @@
 declare const QalcCore: {
   angles: typeof import('../../core/src/angles.ts');
   gate: typeof import('../../core/src/gate.ts'); undo: typeof import('../../core/src/undo.ts');
+  source: typeof import('../../core/src/source.ts');
   answer: typeof import('../../core/src/answer.ts');
   box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');

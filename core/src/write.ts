@@ -15,7 +15,7 @@ import { oneAngle } from './angles.ts';
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); gives: the variable that is given its value here; spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly gives?: string; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
@@ -522,7 +522,8 @@ function write1(n: Tree, w: Where): string {
       return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
+    case 'range': if (spreads(n).length > 2) w.said.added = true; // (5 ± 0.1 ± 0.2: said, ER-4)
+      return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
     case 'list': {

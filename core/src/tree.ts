@@ -920,8 +920,29 @@ class Reader {
     if (!x || !y) return false;
     if (x.k === 'num' && y.k === 'frac') return this.unit(n + 2);
     if (x.k === 'num' && this.unitsIn(n + 1)) return true; // (2 (m/s))
-    if (this.op('(', n)) { let k = n + 1; for (; this.peek(k) && !this.op(')', k); k++) if (!/^(?:num|frac)$/.test(this.peek(k)!.k) && !/^[+−×/÷]$/.test(this.peek(k)!.v)) return false; return k > n + 1 && this.unit(k + 1); } // (10 m ÷ (1/2) m/s)
+    // (100 km ÷ 60±5 km/h: by the 60±5 km/h together, as by 60 km/h; it was by 60±5 km and then by h, ER-6)
+    if (x.k === 'num' && y.v === '±') { const z = this.peek(n + 2); return !!z && (z.k === 'num' || z.k === 'frac') && (this.unit(n + 3) || this.unitsIn(n + 3)); }
+    if (this.op('(', n)) { let k = n + 1; for (; this.peek(k) && !this.op(')', k); k++) if (!/^(?:num|frac)$/.test(this.peek(k)!.k) && !/^[+−×/÷±%]$/.test(this.peek(k)!.v)) return false; return k > n + 1 && this.unit(k + 1); } // (10 m ÷ (1/2) m/s)
     return x.k === 'name' && COIN.test(x.v) && this.unit(n) ? y.k === 'num' || y.k === 'frac' : (x.k === 'num' || x.k === 'frac' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(n + 1);
+  }
+  // 9 m and the ± at p, with what is after it
+  private spread(left: Made, from: number): Made {
+    this.p++;
+    const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && !q.l.side && q.l.x.length > 1;
+    let r = this.tens(this.expr(AFTER), AFTER);
+    if ((per || (r.k === 'prod' && !r.side && isQuantity(r))) && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r, true); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
+    this.unitless(q.l, r);
+    const n = this.put(uncertain(q.l, r), q.l.a);
+    return q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), from) as Made : n;
+  }
+  // 5 kg ± 0.1, 90 min ± 5: so many kg, or per cent of it? The engine had no value for it, "(5 kg)±0.1" (ER-8)
+  private unitless(l: Tree, r: Tree): void {
+    let n = l; if (n.k === 'sum') n = n.x[n.x.length - 1]!.v;
+    if (this.holes || r.k !== 'num' || n.k !== 'prod' || !isQuantity(n)) return;
+    while (n.k === 'prod') n = n.x[0]!.v;
+    if (n.k !== 'num') return;
+    const t = this.s.slice(l.a, l.b), by = t + ' ± ' + r.text, u = /\d[ \u00a0]*\p{L}+[ \u00a0]+[\d.,]+[ \u00a0]*(\p{L}+)$/u.exec(t); // (1 h 30 min ± 5: min)
+    refuse('bars', this.s.slice(l.a, r.b).trim(), by + ' ' + (u ? u[1]! : this.s.slice(n.b, l.b).trim()), by + '%', !this.peek());
   }
   // is it name²( or name^2( at p? (a power, then brackets)
   // (near: no space before the brackets, rydberg² (6π) is a product)
@@ -1368,13 +1389,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         // (5 ± 0.1 ± 0.02 m: a second one is of the number too, (5 ± 0.1 ± 0.02) m, as in 2.2.0, NG-819)
         // anything else it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510. 1.5×10^3 is one number)
         if (v === '±' && !isMeasuredNumber(left)) {
-          if (rbp >= AFTER || (rbp === UNDER && isUnitName(left))) break;
-          this.p++;
-          const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
-          let r = this.tens(this.expr(AFTER), AFTER);
-          if ((per || (r.k === 'prod' && !r.side && isQuantity(r))) && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
-          const n = this.put(uncertain(q.l, r), q.l.a);
-          left = q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), from) : n;
+          if (rbp >= AFTER || (rbp >= 20 && unitsOnly(left))) break; // (5 N·m ± 0.1 N·m: of the 5 N·m, not of the m; it was (5 J)±(500 W·g·m/s), ER-9)
+          left = this.spread(left, from);
           continue;
         }
         if (v === '±' || v === '…') { // (1…5: the numbers from 1 to 5)
@@ -1402,7 +1418,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || ((!left.lone || isMoney(left) || (left.k === 'prod' && isMoney(left.x[left.x.length - 1].v))) && (paid(left) || ((isQuantity(left) || this.given(left)) && !timesNumber(left))))), was = left.spaced;
           const coin = this.money(0); // (100/USD 20: by the 20 USD)
           let b = this.expr(v === '×' ? 20 : UNDER, !q && !coin && v !== '×' && !apart && (!left.wide || this.unit(0)));
-          if (q) b = this.perUnits(b, apart); // (6 m / 2 m/s: the 2 m/s together)
+          if (q) { b = this.perUnits(b, apart); if (this.op('±') && isQuantity(b)) b = this.spread(b, b.a); } // (6 m / 2 m/s: the 2 m/s together, and 2 m/s ± 0.1 m/s)
           if (v !== '×') b = this.partOf(b);
           left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : dot ? '·' : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
           if (v === '×' && beginsMeasured(b)) left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
@@ -1466,6 +1482,7 @@ export function isQuantity(n: Tree): boolean {
   if (n.k === 'sum') return n.x.some((q) => isQuantity(q.v));
   if (n.k === 'neg') return isQuantity(n.x);
   if (n.k === 'range' && n.op !== '…') return isQuantity(n.l);
+  if (n.k === 'call' && n.name === 'uncertainty') return n.args.length > 0 && isQuantity(n.args[0]!); // (12 m ± 1 m, as the page writes it)
   if (n.k === 'ref') return asksQuantity(n.text);
   if (n.k === 'name') return (n.as === 'own' || n.as === 'ans') && asksQuantity(n.name);
   if (isMoney(n)) return true;
@@ -1519,11 +1536,11 @@ function tenTimes(l: Tree, n: Tree): Tree | null {
   if (n.k === 'prod' && !n.side) { const q = tenTimes(l, u); return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null; }
   return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
-/** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
+/** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, of 3 × 2 N·m the 2 N·m, with what stands before it. */
 export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {
   if (n.k !== 'prod' || n.side) return { before: [], l: n };
   let k = n.x.length - 1;
-  while (k > 0 && n.x[k].op === '/' && isUnitName(n.x[k].v)) k--;
+  while (k > 0 && (n.x[k].op === '/' || n.x[k].op === '×') && unitsOnly(n.x[k].v)) k--;
   if (k <= 0 || n.x[k].op !== '×') return { before: [], l: n };
   const v = n.x[k].v;
   return { before: n.x.slice(0, k), l: k === n.x.length - 1 ? v : { k: 'prod', side: false, x: [{ op: '', v }, ...n.x.slice(k + 1)], a: v.a, b: n.b } };
