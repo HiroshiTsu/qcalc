@@ -5,6 +5,7 @@
 // (KNOWN: a := 5 and the "are", whose letters r and e are read as a function's name; found before, QCalc実装2's list of 12-24)
 // Exit code 0: all of them are.
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const path = require('node:path'), { execFileSync } = require('node:child_process');
 const { engineOf, Engine } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
@@ -35,7 +36,7 @@ const LETTERS = Array.from('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
   }
   const texts = (g, w) => { const l = ['7 ' + w, '2.5 ' + w + ' to ' + w]; for (const o of g) if (o !== w) l.push('3 ' + w + ' to ' + o); return l; };
   const was = new Map(), before = async (t) => { if (!was.has(t)) was.set(t, await value(t)); };
-  const names = [...new Set(asks.flat().concat(LETTERS))].filter((v, i) => i % parts === part - 1);
+  const names = [...new Set(asks.flat().concat(LETTERS))].filter((v) => inPart(v, part, parts));
   const plan = names.map((v) => {
     const l = [], has = (t) => new RegExp('(?<![\\p{L}\\p{N}_])' + v + '(?![\\p{L}\\p{N}_])', 'u').test(t);
     for (const g of asks) if (g.includes(v)) for (const w of g) if (w !== v) l.push(...texts(g, w));

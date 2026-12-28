@@ -28,6 +28,10 @@ on:
         description: 'These groups alone (engine,ui-1); empty: all of them. Only after a mend of the tests, the app (app/) being the same as in a whole run'
         type: string
         default: ''
+      changed:
+        description: 'First what this version changes (some minutes): a text with another answer and no reason stops the rest. Off: everything is run all the same'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -65,9 +69,29 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # (2.3.2: version 61 failed at the end of its 90 minutes, for 29 texts whose answer had been mended and that had no reason in the table yet. Some minutes, before the rest is started)
+  changed:
+    name: what this version changes
+    if: ${{ inputs.just == '' && inputs.changed }}
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
+        run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
+
   test:
     name: test (${{ matrix.group }})
-    needs: plan
+    needs: [plan, changed]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.changed.result == 'success' || needs.changed.result == 'skipped') }}
     # (the build with the sanitizers of GCC is for x86-64: tests/sanitize/build.sh)
     runs-on: ${{ matrix.group == 'sanitize' && 'ubuntu-24.04' || inputs.runner }}
     timeout-minutes: 350
@@ -125,6 +149,8 @@ jobs:
           python3 tests/ci/merge.py --plan artifacts/full-test-plan/plan.json --results artifacts --out merged
           code=$?
           cat merged/summary.md >> "$GITHUB_STEP_SUMMARY"
+          # (2.3.2) the least number of checks of each test (tests/ci/min-checks.tsv) with what was counted here: this file takes the place of that one after a full test that is right
+          node tests/ci/min-checks.mjs --from merged/summary.tsv && cp tests/ci/min-checks.tsv merged/min-checks.tsv
           exit $code
       - name: Keep the table
         if: always()

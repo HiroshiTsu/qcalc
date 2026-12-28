@@ -1,7 +1,6 @@
 # The tests that no job of the CI runs, each with why (tests/refactor/tests-run.cjs looks that every script of tests/ is run by a job, or used by one that is, or stands here). Tab between.
 tests/cas-rules/check.py	With run.py (the PC build of Giac)
 tests/cas-rules/run.py	Asks the PC build of Giac for the rules of cas.js: by hand when a rule is added (there is no PC build in the CI)
-tests/ci/min-checks.mjs	Puts rows into min-checks.tsv, by hand
 tests/compat/upgrade-2.2.0/make.cjs	Made the data of 2.2.0 kept beside it, with that version; not made again
 tests/compat/upgrade-2.2.1/make.cjs	Made the data of 2.2.1 kept beside it, with that version; not made again
 tests/compat/upgrade-2.3.0/make.cjs	Made the data of 2.3.0 kept beside it, with that version; not made again

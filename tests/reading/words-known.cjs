@@ -8,6 +8,7 @@
 //   KW4 (D-185) the words that are not known are stopped after "to" as well (now to JST was × J·S·T), and the forms that the engine takes there, read from its source, are not
 //   node tests/reading/words-known.cjs [--every n]     the words of 3 letters: each nth (default 23; 1: all 140,608, a minute)
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const { engineOf, Engine, OPTS } = require('./engine.cjs'), { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), at = (f) => path.join(__dirname, f), P = pages(ROOT).dot, { tree, write, words, functions } = P.core;
@@ -38,7 +39,7 @@ const formula = (w) => /[xyz]/.test(w) || /^k?(?:e|i|pi)+$/.test(w);
   // the names of the engine, as they are and in capitals, in small letters
   const data = (f) => execFileSync('tar', ['-xJOf', path.join(ROOT, 'third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f + '.xml.in'], { maxBuffer: 1 << 26 }).toString().replace(/<!--[\s\S]*?-->/g, '');
   const names = new Set(['units', 'currencies', 'variables'].flatMap((f) => Array.from(data(f).matchAll(/<_?names[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^[^:]*:/, ''))).filter((n) => /^[A-Za-z_]\w+$/.test(n)));
-  const all = new Set(two.concat(three.filter((_, i) => i % every === 0), elsewhere, manual, spelled.map((s) => s[0]), Array.from(names))), apart = [], stopped = []; let through = 0;
+  const all = new Set(two.concat(three.filter((w) => eachOf(w, every)), elsewhere, manual, spelled.map((s) => s[0]), Array.from(names))), apart = [], stopped = []; let through = 0;
   for (const w of all) {
     if (formula(w)) continue;
     const e = sentOf(w); if (!e) { if (tree.parse('3 ' + w).why === 'word') stopped.push(w); continue; }

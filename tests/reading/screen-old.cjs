@@ -6,6 +6,7 @@
 // It starts the two servers itself (tests/server/dev_server.py). A failure: another value than 2.2.0 without a reason (against-why.cjs, against-right.cjs: as against-old), and where
 // the screen and the functions in Node do not give the same in this version.
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn } = require('node:child_process');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const { chromium, open, counter } = require('../ui/lib-review210.js');
@@ -97,7 +98,7 @@ if (require.main === module) (async () => {
     L.push(...fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n').filter((t) => !/^#/.test(t)));
     L.push(...Object.keys(require('./against-right.json')).filter((t) => t[0] === '.').map((t) => t.slice(1)));
   }
-  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = [...new Set(L.map((t) => t.trim()))].filter((t) => t && !CHANCE.test(t) && !/ ⏎ /.test(t)).filter((t, i) => i % OF === PART - 1).slice(0, Number(opt('n', 1e9)));
+  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = [...new Set(L.map((t) => t.trim()))].filter((t) => t && !CHANCE.test(t) && !/ ⏎ /.test(t)).filter((t) => inPart(t, PART, OF)).slice(0, Number(opt('n', 1e9)));
   const PORT = Number(opt('port', 8850)), [oldAt, newAt] = await Promise.all([server(OLD, PORT), server(ROOT, PORT + 1)]), t0 = Date.now(); // now-ok: the time it took
   const browser = await chromium.launch(), C = counter(), rows = [], count = {}, add = (k) => { count[k] = (count[k] || 0) + 1; };
   let k = 0;

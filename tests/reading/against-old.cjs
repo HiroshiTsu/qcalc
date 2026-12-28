@@ -16,6 +16,7 @@
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
+const { inPart } = require('../lib/part.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { engineOf, Engine, valueOf } = require('./engine.cjs');
@@ -46,7 +47,7 @@ function corpus() {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name), rel = path.relative(ROOT, p);
       if (f.isDirectory()) { if (!/node_modules|bench|fuzz-corpus/.test(p)) walk(p); continue; }
-      if (/^against-|^still-read|^bare-args/.test(f.name)) continue; // (bare-args.cjs asks 2.2.0 and this version itself)
+      if (/^against-|^still-read|^bare-args|^changed\.cjs|^since-230/.test(f.name)) continue; // (bare-args.cjs asks 2.2.0 and this version itself)
       if (/\.(?:js|cjs|mjs|ts)$/.test(f.name) && fs.statSync(p).size < 1500000) (function w(n) { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) add(n.text, rel); ts.forEachChild(n, w); })(ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), 99, true, ts.ScriptKind.JS));
       else if (/\.json$/.test(f.name) && fs.statSync(p).size < 400000) { let v; try { v = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { continue; } (function w(x) { if (typeof x === 'string') add(x, rel); else if (x && typeof x === 'object') Object.values(x).forEach(w); })(v); }
     }
@@ -403,7 +404,7 @@ if (require.main === module) (async () => {
   for (const q of L.slice()) if (q.from !== 'table' && q.from !== 'cells' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
-  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
+  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q) => inPart((q.comma ? ',' : '.') + (q.first ? q.first + ' ⏎ ' : '') + q.t, PART, OF)), kept = new Map();
   if (opt('list', '')) { fs.writeFileSync(opt('list', ''), Array.from(new Set(T.map((q) => (q.comma ? ',\t' : '') + (q.first ? q.first + ' ⏎ ' : '') + q.t))).join('\n') + '\n'); return; } // (the texts alone: what a test added since a version is asked by --also)
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
   if (argv.includes('--saved')) { await saved(T, opt('set', '') ? opt('set', '').split(',').filter((x) => x !== 'comma') : []); return; }

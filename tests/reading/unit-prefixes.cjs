@@ -4,6 +4,7 @@
 //   node tests/reading/unit-prefixes.cjs [--every n]     n: each name with every n-th prefix, another one for each name (all: some 24,000 words)
 // Exit code 1: a word read as anything else that is not in WHOLE, or an entry of WHOLE that is read as the prefix and the unit now.
 'use strict';
+const { eachOf } = require('../lib/part.cjs');
 const path = require('node:path');
 const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
@@ -33,7 +34,7 @@ const factor = (p) => { const l = OF[p] || (/^[A-Z]i$/.test(p) ? E2.find((e) => 
   const O = Object.assign({}, OPTS, { units: 'base' });
   const ask = async (expr) => { if (!seen.has(expr)) { const r = await E.ask({ cmd: 'calc', expr, opts: O, store: false, timeout: 3000, max_chars: 200 }); seen.set(expr, r && r.ok ? String(r.result) : ''); } return seen.get(expr); };
   // (dB, dBm, dBW: a level, 2 kdBm is no 1000 times 2 dBm)
-  const words = [], add = (prefixes, names) => { let k = 0; for (const n of names) { if (/^dB/.test(n)) continue; k++; prefixes.forEach((p, i) => { if ((i + k) % EVERY === 0 && !WORDS(p, n)) words.push([p + n, factor(p), n]); }); } };
+  const words = [], add = (prefixes, names) => { for (const n of names) { if (/^dB/.test(n)) continue; prefixes.forEach((p) => { if (eachOf(p + n, EVERY) && !WORDS(p, n)) words.push([p + n, factor(p), n]); }); } };
   add(U.SHORT_PREFIXES, [...U.SHORT, 'A', 'B', 'C', 'F', 'H', 'J', 'K', 'L', 'N', 'S', 'T', 'V', 'W', 'b', 'g', 'm', 's', 't']);
   add(U.LONG_PREFIXES, [...U.LONG]);
   let compared = 0, bad = 0, whole = 0, stopped = 0;

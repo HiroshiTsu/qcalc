@@ -26,7 +26,7 @@ permissions:
 
 # (item 38 of QUEUE-231.md, 12-27; measured on the 1,283 runs of 12-20 to 12-27, handoff/integration/feature-next-38.md) one push started 22 jobs, 7 hours of runners, and the last full test
 # waited 45 minutes behind them. Now:
-#   a branch of work (feature/, fix/, refactor/, test/, docs/, plan/, spike/, store/, build/, perf/): the quick jobs: check, guard, merged, reading
+#   a branch of work (feature/, fix/, refactor/, test/, docs/, plan/, spike/, store/, build/, perf/): the quick jobs: check, guard, merged, changed, reading
 #   where branches are put together or released (feature/names-…, the frame feature/next-232, and every other name: stage/, review/, integration/, release/, main), and a pull request: all
 #   a branch of work whose last commit says [all checks] in its message: all, for that push
 # The slow jobs (mutate, invariants, walk, ui, shape) have one and the same "if". A new frame of the next version is named stage/<version>, or its name is put in the lists here; tests/ci/scope.cjs
@@ -224,7 +224,7 @@ jobs:
         run: node tests/ci/counted.mjs tests/reading/still-read.cjs && node tests/ci/counted.mjs tests/refactor/giac-own-221.cjs && node tests/ci/counted.mjs tests/refactor/listing-230.cjs
       - name: Every test is run by a job or says why not, and none passes with nothing checked (2.3.2, tests/lib/testrun.cjs, tests/ci/counted.mjs)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs
+        run: node tests/ci/counted.mjs --test tests/refactor/tests-run.cjs tests/refactor/checks-count.cjs tests/refactor/parts-by-text.cjs
       - name: Tests that no job had run (2.3.2) - the replies of the engine by their kind, Undo, the decimals of the tools, the quantiles
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs --test tests/refactor/reply-kinds-221.cjs tests/refactor/undo-221.cjs && node tests/ci/counted.mjs tests/refactor/tools-decimal.cjs . && node tests/ci/counted.mjs tests/stats/quantile-check.cjs
@@ -548,6 +548,26 @@ jobs:
           path: ${{ runner.temp }}/invariants
           if-no-files-found: warn
           retention-days: 30
+
+  # (2.3.2) a text whose answer this version changes, without a reason, and the tests that hold it: known here in minutes, not at the end of the full test
+  changed:
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: quick-changed-${{ github.ref }}
+      cancel-in-progress: ${{ !(github.event_name != 'push' || contains(github.event.head_commit.message, '[all checks]') || startsWith(github.ref_name, 'feature/names-') || contains(fromJSON('["feature/next-232"]'), github.ref_name) || !(startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'refactor/') || startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'docs/') || startsWith(github.ref_name, 'plan/') || startsWith(github.ref_name, 'spike/') || startsWith(github.ref_name, 'store/') || startsWith(github.ref_name, 'build/') || startsWith(github.ref_name, 'perf/'))) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
+        run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
 
   # ((2.2.1, the reviewer 12-23) the readers of an expression and the patches to the engine, until then the last steps of the plain "invariants": with the
   # tests of the one parser the job was over its 45 minutes, and what came last was not run. The app's engine as there; the same safety
