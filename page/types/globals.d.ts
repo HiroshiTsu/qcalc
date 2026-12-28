@@ -90,4 +90,5 @@ interface Turn {
   field: { is(): boolean; go(f: () => void): void } | null; type: ((k: string) => void) | null; aside: boolean;
   at(f: () => void, name: string): boolean; put(f: () => void, name: string): void; busy(): boolean; asked(): number; next(): string;
   start(): void; wait(f: () => void, name: string, own?: boolean, first?: boolean): boolean; drop(): void; end(): void;
+  shut(): boolean; until(p: Promise<any>): Promise<void>; hold(p: Promise<any>): void;
 }

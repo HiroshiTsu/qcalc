@@ -363,7 +363,7 @@
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
     // ((2.2.1, WW-5) a graph made with other settings (the angle unit, complex numbers, units) is drawn again now, open or not
-    P.fresh(); Q3.fresh();
+    if (P.fresh) { P.fresh(); Q3.fresh(); } // (not read yet, at the start: no graph either)
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)

@@ -151,7 +151,7 @@
   // the phone's text size leaves under 1.8 times, continuously (Z3). Touch events, so that the second finger stops the
   // scrolling; one finger scrolls, taps and holds as before, and nothing of a pinch is a tap or a long touch (pinchBusy).
   // The page itself does not zoom (the viewport). Not on the keypad (its swipes) nor on the panels (their own fingers).
-  let pinch = null, pinchDone = 0, pinchTipTimer = null;
+  let pinch = null, pinchDone = -1e9, pinchTipTimer = null;
   const pinchBusy = () => !!pinch || performance.now() - pinchDone < 400;
   const pinchTip = el('div', { class: 'pinch-tip', 'aria-hidden': 'true', hidden: true });
   document.body.append(pinchTip);
@@ -347,7 +347,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
-      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
+      if ((o.act !== 'clear' || keyTurn.asked() || keyTurn.shut()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)

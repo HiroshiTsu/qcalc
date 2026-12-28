@@ -2058,7 +2058,7 @@
   // the phone's text size leaves under 1.8 times, continuously (Z3). Touch events, so that the second finger stops the
   // scrolling; one finger scrolls, taps and holds as before, and nothing of a pinch is a tap or a long touch (pinchBusy).
   // The page itself does not zoom (the viewport). Not on the keypad (its swipes) nor on the panels (their own fingers).
-  let pinch = null, pinchDone = 0, pinchTipTimer = null;
+  let pinch = null, pinchDone = -1e9, pinchTipTimer = null;
   const pinchBusy = () => !!pinch || performance.now() - pinchDone < 400;
   const pinchTip = el('div', { class: 'pinch-tip', 'aria-hidden': 'true', hidden: true });
   document.body.append(pinchTip);
@@ -2254,7 +2254,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
-      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
+      if ((o.act !== 'clear' || keyTurn.asked() || keyTurn.shut()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
@@ -5740,7 +5740,7 @@
     return 'The middle of this long result is not shown' + size;
   }
   // ============================================================ commit
-  let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
+  let committing = false, stopping = false, busyTimer = null, commitWaiting = false; const STARTING = () => tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します');
   // ((2.2.1, NG-736) an = being worked out is waited for before the engine is given the ans of the history (an edit taken back, a file read): the engine keeps the
   // answer of that = as ans, and an ans sent after it, that of the line before, took its place
   // (what = asks the engine: K2, engineCommit; keep: the answer is its ans)
@@ -5785,7 +5785,7 @@
     if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
     const own = !QC.turn.busy();
     if (own) { QC.turn.start(); if (given === undefined) $('#status').textContent = ''; } // (the same words twice are said twice)
-    try { const rest = QC.start.rest(); if (rest) await rest; if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
+    try { const rest = QC.start.rest(); if (rest) { if (!engineReady) previewEl.textContent = STARTING(); await QC.turn.until(rest); } if (QC.names.now()) { const said = tr('t.calculating.c57377', 'Calculating…', '計算中…'), t = setTimeout(() => { previewEl.textContent = said; }, 400); await QC.names.done(); clearTimeout(t); if (previewEl.textContent === said) previewEl.textContent = ''; } return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -5837,7 +5837,7 @@
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
-    if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
+    if (!engineReady) { commitWaiting = true; if (!engineError) previewEl.textContent = STARTING(); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
     const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     // ((2.3.1, D-189) 5 km to, and =: the unit is still to be typed. The preview shows 5 km meanwhile; = kept 5 km as the answer, without a word)
@@ -8954,8 +8954,10 @@
     markHistScrolled();
   }
   function drawOlderLater(job) {
-    if (window.requestIdleCallback) window.requestIdleCallback(() => drawOlder(job), { timeout: 400 });
-    else setTimeout(() => drawOlder(job), 30);
+    // ((2.3.2, item 47) not while keys are pressed: it goes on 400 ms after the last)
+    const go = () => { const wait = bindLongPress.up + 400 - performance.now(); if (wait > 0 && olderJob.current(job)) setTimeout(() => drawOlderLater(job), wait); else drawOlder(job); };
+    if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 400 });
+    else setTimeout(go, 30);
   }
   function drawOlder(job) {
     if (!olderJob.current(job) || olderLeft <= 0) return;
@@ -8964,8 +8966,11 @@
     for (let i = from; i < to; i++) if (!history[i].star) items.push(historyItem(history[i]));
     const fromBottom = histEl.scrollHeight - histEl.scrollTop;
     const firstItem = histEl.querySelector(':scope > .h-item');
-    for (const it of items) histEl.insertBefore(it, firstItem); // (below the pinned lines)
-    for (const it of items) fitMatrices(it);
+    // ((2.3.2, item 47) fitted all together, in a box of their own for a moment: one by one, the browser laid out the whole history for each line, and with 1,000 lines the keys waited up to a second at the start)
+    const box = el('div', {}, ...items);
+    histEl.insertBefore(box, firstItem); // (below the pinned lines)
+    fitMatrices(box);
+    box.replaceWith(...items);
     histEl.scrollTop = histEl.scrollHeight - fromBottom; // the lines on the screen stay where they were
     olderLeft = from;
     if (olderLeft) drawOlderLater(job);
@@ -28857,6 +28862,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       m = memValue();
       if (!m.v || m.v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
       if (m.error && !late) { toast(m.error, 3500); return Promise.resolve(); }
+      { const rest = engineReady ? null : QC.start.rest(); if (rest) { QC.turn.hold(rest); QC.turn.wait(() => memOp(op), op, true, true); return Promise.resolve(); } } // ((2.3.2, item 47) pressed before the engine is there: done then, before what is pressed after it)
       if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
     }
     const g = memGen.now();
@@ -37060,7 +37066,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
     // ((2.2.1, WW-5) a graph made with other settings (the angle unit, complex numbers, units) is drawn again now, open or not
-    P.fresh(); Q3.fresh();
+    if (P.fresh) { P.fresh(); Q3.fresh(); } // (not read yet, at the start: no graph either)
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)
@@ -39316,19 +39322,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     };
     return L;
   }
-  // (until then what types digits and signs works; a tap on anything else is kept, with all that is tapped after it, and done in its order as soon as it can be. = waits by itself: commit)
+  // ((2.3.2, item 47) until it is there the keys, the pages of keys, the chips, the menu, the history and its lines work: they need nothing of it (tests/ui/test-early232.js looks). A tap on anything else, in a panel or a
+  // sheet, waits for it in the turn (QC.turn), and what is pressed after it comes after it. = waits by itself: commit)
   function holdTaps() {
-    const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], kept = [];
-    const free = (t) => { const k = t.closest && t.closest('.key'); return !kept.length && (!t.closest || (k ? /^[\d.,+\-−×÷*/^()=⌫]$/.test(k.textContent.trim()) : !!t.closest('#expr'))); };
+    const EVENTS = ['pointerdown', 'pointerup', 'touchstart', 'mousedown'], FREE = '.key, #pages, #expr, .chips, #btn-menu, #btn-hist, #scrim, .h-expr, .h-res';
+    const free = (t) => !t.closest || !!t.closest(FREE);
     const down = (e) => { if (!free(e.target)) e.stopImmediatePropagation(); };
-    const click = (e) => { if (free(e.target)) return; e.stopImmediatePropagation(); e.preventDefault(); kept.push(e.target); };
+    const click = (e) => {
+      const t = e.target; if (free(t)) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      QC.turn.hold(LATER.ready());
+      QC.turn.wait(() => { bindLongPress.up = 0; if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, (t.closest('button') || t).textContent.trim().slice(0, 16), true);
+    };
     for (const k of EVENTS) window.addEventListener(k, down, true);
     window.addEventListener('click', click, true);
     LATER.there.then(() => {
       for (const k of EVENTS) window.removeEventListener(k, down, true);
       window.removeEventListener('click', click, true);
-      for (const t of kept) if (t.isConnected) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-      if (!kept.length && engineReady && exprEl.value.trim()) exprChanged(); // (what was typed meanwhile is worked out once more, with all of the page)
+      if (!QC.turn.busy() && !kept && engineReady && exprEl.value.trim()) exprChanged(); // (what was typed meanwhile is worked out once more, with all of the page)
     });
   }
   // ((2.3.2, item 46) KaTeX, 640 KB, is read after the first screen is there: until then a formula stands as text (QMath.render says no), and those that did are drawn then)
@@ -39336,12 +39347,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (window.katex || !window.QMath || document.querySelector('script[src="katex/katex.min.js"]')) return;
     const s = document.createElement('script');
     s.src = 'katex/katex.min.js';
-    s.onload = () => {
+    let finger = null; // (what waits for the finger on the screen to be lifted, true while nothing does)
+    const down = () => { finger = true; }, up = () => { const f = finger; finger = null; if (typeof f === 'function') setTimeout(f, 30); };
+    window.addEventListener('pointerdown', down, true); for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, up, true);
+    const again = () => {
       if (!QMath.missed()) return;
+      if (finger) { finger = again; return; } // (a line drawn again under the finger would not feel it lifted)
       const end = histEl.scrollHeight - histEl.scrollTop - histEl.clientHeight; // (one who has scrolled up meanwhile stays there)
       if (history.length) { renderHistory(end < 24); if (end >= 24) histEl.scrollTop = histEl.scrollHeight - histEl.clientHeight - end; }
-      if (exprEl.value.trim()) exprChanged();
+      if (kept) keptShow(); else if (exprEl.value.trim() && !QC.turn.busy()) exprChanged();
+      window.removeEventListener('pointerdown', down, true); for (const k of ['pointerup', 'pointercancel']) window.removeEventListener(k, up, true);
     };
+    s.onload = again;
     s.onerror = () => { s.remove(); try { console.error('start: KaTeX could not be read'); } catch (e) { } };
     document.head.append(el('link', { rel: 'stylesheet', href: 'katex/katex.min.css' }), s);
   }
@@ -39380,7 +39397,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // the test page: ?open=tools (or calc, convert) as the app does for the widget
     try { const o = new URLSearchParams(location.search).get('open'); if (!window.QalcNative && /^(calc|tools|convert)$/.test(o || '')) setTimeout(() => window.qalcOpen(o), 0); } catch (e) { }
   }
-  async function startEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
+  // ((2.3.2, item 47) = , M+ … pressed before the engine is there wait for it with the turn (QC.start.rest): until then = took the field as it was when the engine came, with all that had been typed after it: 2 + 3 = × 4 was 14)
+  let engineTry = null;
+  const startEngine = () => { const t = engineTry = tryEngine().finally(() => { if (engineTry === t) engineTry = null; }); return t; }; // await-ok: let go only by the try that set it
+  QC.start.rest = () => engineTry && engineTry.catch(() => { }); // (not for app-2.js: an expression needs nothing of it, and what does asks for it by itself)
+  async function tryEngine() { // await-ok(2): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const asked = QC.start.engine || Bridge.send('init');
     QC.start.engine = null; // (tapped to try again: asked anew)
@@ -39420,7 +39441,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (sub) sub.textContent = tr('t.calculation-engine.0d3838', 'Calculation engine ', '計算エンジン ') + engineName;
     step('mark', () => QC.start.mark('engine'));
     if (commitWaiting) { commitWaiting = false; step('commit', () => { const p = commit(); if (p && p.catch) p.catch((e) => console.error('engine start: commit', e)); }); } // "=" pressed while the engine was starting
-    else if (exprEl.value.trim()) step('preview', exprChanged);
+    else if (exprEl.value.trim() && !QC.turn.busy()) step('preview', exprChanged);
     if (CF.id) step('form', formChanged);
     // the lists of names for the suggestions, once the first calculations are out of the way
     setTimeout(() => { if (!sugData) loadSugData(); }, 2500);
@@ -39428,9 +39449,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function bootInTwo() {
     // (a place asked for by the widget, a shortcut or the tile waits; the screen Convert is made of the parts that are read later: they come first then)
     const open = window.qalcOpen;
-    window.qalcOpen = (what) => { if (LATER.done) open(what); else LATER.there.then(() => open(what)); };
+    window.qalcOpen = (what) => { if (LATER.done || what === 'calc') open(what); else LATER.there.then(() => open(what)); }; // (calc: the first screen, nothing of it waits)
     holdTaps();
-    QC.start.rest = () => (LATER.done ? null : LATER.ready());
     if (store.get('qalc.keymode', '') === 'conv') LATER.ready().then(boot); else boot();
   }
   if (LATER) bootInTwo(); else
