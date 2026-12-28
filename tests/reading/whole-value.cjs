@@ -19,7 +19,7 @@ const PLAIN = ['7', '1D5', 'D5', '3/4', '1D5/2', '10/4', '½', '2½', '2 ½', '2
   '#1', 'ans', '2ans', '2#1', '#1²', 'ans²', 'ans!', '#1!', '5 km', '5km', '2 m²', '5 m^2', '5 km/h', '5\'6"', '5\'6\'\'', '1h30min', '1 h 30 min', '3 ft 2 in', '1D5 kg', '2 ½ kg', '1 500 m', '€5', '5 €', '5€', '$1 500', '3 €/kg', '20 °C', '5 EUR'];
 const BASE = ['7', '1\u202f500', '2½', '2 ½', '3/4', '10⁻³', '2^3', '√9', '5±1', '2π', '(1+3)', '5!', '#1', 'ans', '1D5', '1:30', 'MIL'], TAIL = ['%', ' %', '!', '²', '⁻¹', '^2', '^-1', 'π', ' km', ' €', '°', '½', '(2)', '/4', '±1'], HEAD = ['√', '2', '€', '-', '|', '10^'];
 // (to refuse is right for a form that is not clear, not for these: each word is still read with them, but for what e3eb03c5a refused too, 2½ in English, #1 in Japanese; 2½, #1 and ans before factorial and per cent were 2.5, 9 and 7: refused now, en + 9, es + 2; REFUSED: how many, a number that only goes down)
-const PLAINEST = new Set(['7', '1,5', '1.5', '1 500', '3/4', '2½', '(1+3)', '#1', 'ans']), REFUSED = { de: 32, en: 157, es: 66, fr: 40, id: 24, it: 40, ja: 96, ko: 17, 'pt-BR': 48, 'zh-TW': 17 };
+const PLAINEST = new Set(['7', '1,5', '1.5', '1 500', '3/4', '2½', '(1+3)', '#1', 'ans']), REFUSED = { de: 32, en: 59, es: 66, fr: 40, id: 24, it: 40, ja: 60, ko: 17, 'pt-BR': 48, 'zh-TW': 17 };
 const values = (lang) => {
   const D = COMMA[lang] ? ',' : '.', out = PLAIN.map((t) => [t.replace(/D/g, D), t.replace(/D/g, D)]), mil = MIL[lang], [h, m] = HOUR[lang], glued = GLUED.test(lang), sp = glued ? '' : ' ';
   const words = mil ? [['2 ' + mil + ' 500', '2500'], ['3 ' + mil, '3000'], ['1' + D + '5 ' + MIO[lang], '1500000'], ['3 ' + MIO[lang] + ' 200 ' + mil, '3200000'], ['2 ½ ' + mil, '2500'], ['3/4 ' + mil, '750'], ['1 500 ' + mil, '1500000']]

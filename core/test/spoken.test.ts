@@ -173,3 +173,10 @@ test('DW3: a fraction that is typed before a unit of Japanese is one amount: 1/2
   }
   for (const t of ['100割る2時間', '10割る4の半分']) assert.match(spokenExpr(t), /÷ ?\(/, t);
 });
+test('WV-5 no の is of the 2π after an operation', () => {
+  assert.equal(spokenExpr('2πの2乗'), ''); assert.equal(spokenExpr('三分の二の3乗 マイナス 2π'), '(2/3)^3−2π');
+});
+test('AN-1 an answer before, #1 or ans, is one value beside the words; two values side by side, and more of a name, are none', () => {
+  all({ 'half of #1': '(1/2)×#1', 'square root of ans': '√(ans)', '#12 squared': '#12^2', 'ans divided by 4': 'ans÷4', '2 to the power of ans': '2^(ans)', '4 to the power of #1': '4^(#1)', '#1の2割': '#1×20%', 'ansの3割引': '(ans−30%)', 'ansの2乗': 'ans^2' });
+  for (const t of ['2 ans squared', 'ans 3 squared', '#1#2 squared', 'answer squared', 'ans2 squared', '#1.5 squared', 'xans squared']) assert.equal(spokenExpr(t), '', t);
+});

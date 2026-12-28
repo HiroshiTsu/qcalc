@@ -48,7 +48,7 @@
   const TEX_IN = /\\[A-Za-z%({[|$]/;
   /** @param {unknown} s @param {string[]} [names] @returns {string} */
   function givenExpr(s, names) {
-    const t = String(s);
+    const t = QalcCore.lex.withoutStop(String(s));
     if (t.length > 5000) return '';
     if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
       const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
