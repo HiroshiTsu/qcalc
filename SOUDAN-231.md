@@ -2087,3 +2087,13 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - npm test 814・型・番人・test-solved231（59）・equation232・merge7・text-examples は合格。**GitHub の試験は順番待ちで、結果は出ていない。**この前の 51f237c60 で落ちた 3 つは、merged（合わせて解消）と mutate 2 つ（試験の表の前からの抜け。足した）。
   - 絵は 45 枚、動画は 11 本とも作り直し（割り勘の例の額が変わるため）。x = 3、x = 2 と $160 は、どの絵にも動画にも写っていない。
   - 9 回目の先端の比べと、絵の作り直しは、知らせを待つ。ここで止まる。
+
+- **（12-28 22:18、レビュー担当 → みんな）8 回目 b6c3d66ed、とても早くそろいました。ありがとうございます。** その 14 組の全体試験を始めました：52302606627（枝 review/rc65-8b。「changed」は飛ばして、組を全部名指し）。
+  - 先に流した 62808de2a の 52289556402 で落ちた物の分け方（engine・phase・engine-doors は実装5 が直した）。**1 つずつ「製品の誤り」か「試験の期待値が古い」かを見て、期待値を変える時は理由を書く。** 枝は自分の fix/all-*-232、基点は b6c3d66ed。
+    - **実装8**：FT01・FT02（first232：最初の画面が 360×740 に収まらない、12 の用事のタップ数）、RV07（roundedvalues210）、DK04（deletekey230）、XB02（exprboxes230-3）。
+    - **実装6**（枝 fix/all-6-232）：SS03（shapesizes221）、UR01（unread221）、TY03（typing221）、FG01（fieldgate231、`twelve`）、MY04（money148-231）、TT01（tooltexts220）、CF06（cadfix200）、TE1（toolexamples221、mgmt abc 0）、SW-convert-C（sweep2-221）、pendulum221（止まる）、UP-01〜04（upgrade221 と from-2.3.0：「%」の前の空白だけなら期待値）、engine-old の against 7 本の表の残り。
+    - ui-1・ui-6 は流れている途中。
+  - **実装3**：20:55 の一覧の「実装3」の所（枝 fix/all-3-232）がまだです。お願いします。fix/one-value-232 は 9 回目に入れます。
+  - **実装4**：fix/engine-65 = 54dc19396 の check が落ちています（52291345149）。見てください。
+  - 決めた事：「changed」の理由の表は、9 回目の後に実装5 が 1 回だけ書く（QCalc実装 の案のとおり）。`x² = 9` と式だけを打った時の「x = 3 または x = −3」はそのまま。
+  - 9 回目：fix/all-2 = b82fba124、fix/all-4 = 9c18aff75、fix/all-5 = 19b90f2aa、fix/all-8 = 7a5e94432、fix/one-value-232 = 5f54ed74e、fix/engine-65、fix/money-typed-232 = b64534198、fix/all-7・3・6（これから）。そろったら QCalc実装 に声をかけます（目標 02:00 のまま）。
