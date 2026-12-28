@@ -65,7 +65,7 @@
       const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
-    const w = toInternal(normalizeJa(t)).trim();
+    const w = toInternal(normalizeJa(t)).trim().replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!QalcCore.localwords) return ''; // (qalc-words.js is read after the first screen: 0580-boot.js)
     const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
@@ -75,10 +75,10 @@
       const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
       return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
-    // (8 hours at $15 an hour, 100 euros entre 4 personas: only what is refused as it is, PH-1)
+    // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
     const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
-    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    return ((!read(w) || / (?:for|a|à) [$€£¥]?\d|(?:thousand|illion|dozen) and |^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

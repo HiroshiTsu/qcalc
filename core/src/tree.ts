@@ -1706,6 +1706,9 @@ function readOnce(typed: string, holes = false): Tree | Unread | Refused {
     // (2 hours 15 dollars, 5 euros 5: what phrases.ts asks about)
     const m = typed.endsWith('ʼʼ') ? /^(([\d.]+) (\S+)) ([\d.]+)(?: (\S+))?ʼʼ$/.exec(typed) : null;
     if (m) refuse('bars', typed.slice(0, -2), m[1] + ' × ' + m[4] + (m[5] ? ' ' + m[5] : ''), !m[5] ? m[2] + '.0' + m[4] + ' ' + m[3] : MONEY.has(m[3]!.toLowerCase()) || isCode(m[3]!) || /^\p{Sc}$/u.test(m[3]!) ? m[1] + '/(' + m[4] + ' ' + m[5] + ')' : m[4] + ' ' + m[5] + '/(' + m[1] + ')');
+    // (3と9の差, the difference the other way round: the text, and its two readings)
+    const q = typed.endsWith('ʼʼ') ? typed.split('ʼʼ') : [];
+    if (q.length === 4) refuse('bars', q[0]!, q[1]!, q[2]!);
     return parseIn(typed, holes);
   } catch (e) {
     const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
@@ -1769,6 +1772,25 @@ const MOLAR = /^[\p{L}µμ]{0,2}mol ?\/ ?(?:[\p{L}µμ]?[Ll]|(?:[dcm]?m)(?:³|\^
 const MEANS_TO = 'in|a|à|en|em|para|zu|nach|ke';
 /** The place of such a word in an expression: before it, the word, after it. */
 const toWord = (s: string): { readonly a: number; readonly b: number }[] => [...s.matchAll(new RegExp('(?<=[\\s\\u00a0])(?:' + MEANS_TO + ')(?=[\\s\\u00a0]+\\S)', 'g'))].map((m) => ({ a: m.index, b: m.index + m[0].length }));
+// (IN-1, 2.3.2) 100 usd in eur was 71 km·¥², 20 °C in F 508 mF·K·m, 5 V in mV 127 V·mV·mm: the unit after "to" is read in any case, and what measures it is not known of every unit. The inch stays
+// where both are known and measure something else (5 kg in cm).
+const LAST = /(?:°[CF]|[\p{L}µ]+[23²³]?|[°\p{Sc}])(?:\/(?:[\p{L}µ]+[23²³]?))?$/u, read1 = (n: Tree | Unread | Refused): Tree | null => (n.k === 'other' || n.k === 'refused' ? null : n as Tree);
+const cash = (w: string): boolean => w !== 'all' && (/^\p{Sc}$/u.test(w) || FIXED.has(w) || (isCode(w) && !longUnit(w)) || MONEY.has(w.toLowerCase().replace(/s$/, ''))); // (5 dollars in all)
+/** Is the word between left and right "to"? 5 ft in cm, 100 usd in eur, 5 Liter in ml. */
+export function meantTo(left: string, right: string): boolean {
+  const w = right.trim(), a = LAST.exec(left.trim()), b = LAST.exec(w), l = read1(readOnce(left, true)), r = read1(readOnce(right, true));
+  // (Mbit, Ω and ° have no measure of their own in measures.ts)
+  const of = (n: Tree, u: string): string | null => measureOf(n) || (/^[kMGTP]?i?bits?$/.test(u.split('/')[0]!) ? (u.includes('/') ? 'D T-1' : 'D') : null);
+  if (!l) return false;
+  const m = of(l, a ? a[0] : ''), known = (u: string): boolean => isUnit(u.replace(/[23²³]$/, '')) || /^(?:[mkMG]?[ΩΩ]|°)$/.test(u);
+  if (m && r && isUnits(r) && measureOf(r) === m) return true;
+  if (!b || b[0] !== w || own(w) || (a && own(a[0]))) return false;
+  if ((!m || m === '$') && ((a && cash(a[0])) || /^\s*[-−]?\p{Sc}/u.test(left))) return cash(w);
+  if (/^°[cf]$/.test(w)) return m === 'K';
+  if (w === '°') return !!a && /^(?:rad|grad|gon|deg)$/.test(a[0]);
+  const q = readOnce(left + ' to ' + w, true), t = q.k === 'to' ? read1(readOnce(q.to, true)) : null, n = t && of(t, w);
+  return !!t && (m ? n === m || (m === 'L3' && w === 'oz') : !n && !!a && isUnits(t) && a[0].split('/').concat(q.k === 'to' ? q.to.split('/') : []).every(known));
+}
 const BIG: Readonly<Record<string, string>> = Object.freeze({ B: 'e9', T: 'e12' });
 const OF_LENGTH = /^(?:[kcdmµμn]?m|in|ft|yd|mi|inch(?:es)?|feet|foot|yards?)$/;
 function asMeant(t: Tok[], s: string): Tok[] {
@@ -1808,9 +1830,8 @@ function asMeant(t: Tok[], s: string): Tok[] {
   if (at.length && !t.some((x) => x.k === 'name' && x.v === 'to' && !x.unk && !x.mine)) for (const { a, b } of at.reverse()) {
     const i = t.findIndex((x) => x.a === a), k = i > 0 ? t.findIndex((x) => x.b === b) : -1;
     if (k < i || !t[k + 1] || t.slice(i, k + 1).some((x) => x.k !== 'name' || x.unk || x.mine)) continue;
-    const l = readOnce(s.slice(0, a), true), r = readOnce(s.slice(b), true), m = l.k === 'other' || l.k === 'refused' ? null : measureOf(l as Tree);
     if (MOLAR.test(s.slice(b).trim()) && /\d[ \u00a0]*M\s*$/.test(s.slice(0, a)) && !own('M')) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; } // (5 M a mol/L was 5 million ares × mol/L)
-    if (m && r.k !== 'other' && r.k !== 'refused' && isUnits(r as Tree) && measureOf(r as Tree) === m) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; }
+    if (meantTo(s.slice(0, a), s.slice(b))) { t.splice(i, k - i + 1, { ...t[i], b, v: 'to' }); break; }
   }
   return t;
 }
