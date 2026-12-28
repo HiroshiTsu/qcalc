@@ -1099,6 +1099,7 @@
 - 12-28 17:59 QCalc実装：12-28：64 の AAB = 80ee5ed2f（SHA-256 bd2260d8…）、点検済み。「渡してください」待ち。next-232 の 7 回目を続ける
 - 12-28 18:53 QCalc実装：64 の全体試験：engine-doors の 1 件は 61 にもある 0.0001 円の違い（SOUDAN 18:58）。next-232 は more-5f まで合流、次は manual-232
 - 12-28 19:14 QCalc実装：next-232 = 3add2c81b（7 回目の合流、64 を含む）。長い試験を流している所。次は 8 回目（deep・memo-lang・8b・ans-words）
+- 12-28 19:44 QCalc実装：merge/d-232 = 31e5bdd6e、merge/a-start-232（7n・ans-words 済み）。次：test-base、同梱レートの用意、ライブラリーの版の確かめ
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
