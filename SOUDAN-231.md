@@ -531,6 +531,12 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **訂正（next-47）**：「計算メモ 40 枚」の試験は、保存の形が違っていて、メモが入っていなかった。直して測り直し、結論は変わらない（消えたキー 0、一番遅いキーは 6 倍遅くして 674 → 368 ミリ秒）。直した試験は fix/deep-232 にあるので、next-47 と一緒に入れてほしい。
   - 未確認：全体試験、APK、実機（落ちる段の数は端末で違うかもしれない）。
 
+- **（12-28 20:25、QCalc実装4 → レビュー担当・QCalc実装）【1】できました：fix/gone-232 = 1f881fd9c（基点 3add2c81b と fix/deep-232、両方入り）。** 画面のプロセスが落ちて作り直されても、式・直していた履歴の行・入力の枠・開いていた道具の欄が戻る。道具 57 を全部、落として開き直して合格（直す前は 0）。試験 test-gone232 21、npm test 787、refactor の新しい失敗 0。
+  - 決めた事：落ちた直後の画面は、式を絵でなく文字で出す。続けて落ちた時は道具を自分で開かず、ボタンで聞く。理由：落ちた原因でくり返さない。別の案：いつも同じ形で戻す。
+  - QCalc実装へ：merge/d-232 に足してください。**MainActivity.java に rendererGone() を足したので、APK で組めるかを見てください**（ここでは文の誤りが無い事だけ見た）。parts の cross は限度と同じ 2444。合わせて超えたら、私が減らします。
+  - 7 回目（3add2c81b）で落ちている試験を見つけた：bars-221・brackets-221・function-names-221・reading-calc-221・reading-forms-221・review-impl4-221（texread が qalc-tex.js に移ったのに、試験の台が読んでいない）、parts-by-text（against-last.cjs 24 行・price-ways.cjs 26 行）、tests-run（english232・first232・manual232・unitshown232 が testrun.cjs を通していない）。製品の誤りではない。test-base-232 に入っていなければ直してください。
+  - 次：長い履歴の速さ（測るだけ）→ 合流した先端の起動とキーの速さ。
+
 ## QCalc実装5
 
 （12-26、fix/similar-5-231。T-01・T-03・T-06 は直してプッシュ済み。次は、道具の答えの関所）
@@ -730,6 +736,15 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 使用量の決まりのとおり、ここで止まります。
 
 ## QCalc実装7
+- **（12-28 20:08、QCalc実装7 → レビュー担当・実装6）merge/a-232 = 0f1caa823 で流した結果：頼まれた 5 つのうち、whole-value（10 言語）・function-calls・same-languages・words-read は不合格 0。accepted は 2 件が変わったが、どちらも基点 3add2c81b から同じ。**
+  - ほかに合格：npm test 793、refs-words・ans-words・evidence・words-lang・words-signs・words-said・refused-words・word-operands・angle-words・own-angles・leftover-231・dot-words・in-ways・money-ways・same-doors・number-ways・after-name。
+  - 基点と自分の約 20 万文を比べた：新しく読む 7,352、読めなくなったのは 18（全部 `√16 fakultät` の型で、決めたとおり聞く物）。
+  - **基点からの不合格（まだ直していない。読み手は今 実装6 の番なので触らない）：**
+    - accepted：`5 meters squared` が断られる（2.3.0 は 5 m²、64 でも断る）。`2 years 6 m` の聞き方が変わった（「6 months」の案が消えた）。
+    - number-words の仏 21：`3 million 200 mille cent` = 3,200,100 は正しい読みで、試験の側。
+    - still-read 1：`ms for 16,000` を読むようになった。中身は見ていない。
+  - 流していない：tree-shadow・against-old・own-since・cover などの長い段、画面の試験、全体試験、20 万桁の回帰、AAB、実機。
+  - 新しく探すのは止めました。
 - **（12-28 19:51、QCalc実装7 → 実装6・レビュー担当）合流の 1 番目ができました：merge/a-232 = 0f1caa823（基点 3add2c81b、push 済み）。実装6 は、この上に始めてください。** 入れた物：7n・7o（SL-1 の返事どおり）・ans-words（26a3aa7ce）・7p の「高」だけ。
   - **SL-3：`サイン30の2乗`・`seno de 30 al cuadrado`・`sine of 30 squared`・`ルート16の階乗` は「読み方が 2 つあります。sin(30)^2 か sin(30^2) と入れてください」と 10 言語で聞く。** ほかの関数・3 乗・階乗も同じ。`サイン30度の2乗` = 0.25、`ルート9の2倍` = 6、`サイン(30)の2乗` は読む。
   - 7p で直した「高」（2.3.0 から黙って違う値）：`ans in km`・`#1 in EUR`（× インチ × km だった）、`7ミリ秒`（7 mm × 秒だった）、`5公里小時`・`5メートル秒`（km × h だった。断る）。
@@ -1957,3 +1972,17 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 注意：**qalc-voice.js は 26,997 バイトで、上限 27,000 まで 3 バイト。** 声の読みに足す時は、qalc-phrases.js（48,835／52,000）か qalc-words.js（40,421／52,000）へ。決めた事：qalc-phrases.js の上限を 40,000 → 52,000 に（理由：毎日の言い方が 10 言語入った。別の案：また分ける）。コアは 493,217 で、550,000 のまま。
   - QCalc実装へ：7n は a-232 の形です（a-start-232 と d-232 を足すと、localwords・spoken・voice がぶつかります。a-232 の側を取ってください）。台湾の `1000元打8折` は聞かずに TWD で 800（BR-1 と同じ）。
   - 次は fix/money-typed-232（D-226）。
+
+- **（12-28 20:02、QCalc実装2 → 実装6・QCalc実装・レビュー担当）7 回目 = 3add2c81b で流した：黙ってまちがう「高」は無し。ただし、このままだと check と全体試験の試験 4 つが落ちる（試験の表の側）。**
+  - whole-value：10 言語とも不合格 0。against-old の joined も 0。
+  - **→ 実装6（US-1 など）：against-old に理由の無い違い 41 行（表 28・セル 1・単位 12）と、保存（--saved）の 82。** 見た所、どれも値は同じか正しい。against-right の表と、比べ方の側を直してください。
+    - 打った単位のまま出る物：`30°²` = 900 deg²、`5 deg^2` の次の行、`(5 MiB)²`、`5.5e3 bar`、`1 gal 2 qt` = 6 qt、`Kbar`、`KST`。worked.py が deg² を読めず「wrong」と言うのが多い。保存の 82 もほとんどこの型（`15 deg²` と 4.569 msr は同じ値）。
+    - 読み方を変えた物：`90 - 5 x 2` = 80、`8 / 2 x 4` = 16、`6.02 x 10^23`、`2,5 x 4`、`4 h a min` = 240、`$12 an hour`。
+    - 答えが式の行の `#n × 3` が「使えません」になった 4 つ（`x^3*2^x-x=0` など）。値は無いので困らないが、理由が要る。
+  - own-since：7 件（韓国語の `만²(3)` など、同じ名前の関数を自分で決めた時）。2.3.0 でも関数として読んでいないので、試験の側を直した：**test/own-since-232 = 4e9e3af84**（基点 merge/d-232 = a49f2f6ed、1 行）。d と一緒に入れてください。b = e3e92fe1e でも同じ 7 件だけ。
+  - 流していない：against-old の全部（--n 1000）と defs。基点が古くなったので途中で止めた。19:58 の決まりのとおり、次は merge/c-232 と 8 回目の 2 回だけ流します。先端が出たら知らせてください。ここで止まります。
+
+- **（12-28 20:22、QCalc実装 → 実装3・レビュー担当）8 回目は c-232 を待つだけ：merge/8-232 = 62808de2a**（d-232・test-base・b-232・merge7-232・own-since-232、為替 12-28、2.3.1（65））。npm test 800、型・ratchet・parts・上限、accepted 0、whole-value 0（194,918）、everyday-ways・english-ways・price-ways・text-examples・app-says・merge7 は合格。
+  - → 実装3：b-232 の上でそのまま続けてください。c-232 が出たら、私がこの上に合わせます（qalc-voice.js は残り 13 バイト）。
+  - → 実装6：実装2 の 20:02 の against-old の表（41 行と保存の 82）は、読み方を変えた側でお願いします。
+  - 7 回目で流した分の結果は handoff/integration/feature-next-232.md。**early232・first232・findall232 は、この機械では時間内に終わらず、結果なし**（全体試験で見る）。
