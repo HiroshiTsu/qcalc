@@ -2004,6 +2004,7 @@ function strangers(n: Tree, s: string, names: readonly string[] = [], made = '')
       if (n) refuse('bars', n[0] + typed, n[0].trim() + ' min ' + m![1] + ' s', n[0].trim() + ' m × ' + m![1] + ' s');
       refuse('word', whole, /^[^\WoO\d_]{2,3}$/.test(whole) ? Array.from(whole).join('·') : '', '', open);
     }
+    if (x.k === 'call' && x.bare && x.name === 'for') refuse('word', 'for'); // (ms for 16,000)
     if (x.k === 'call' && x.args.length < 2 && /^(?:add|subtract|multiply|divide)$/.test(x.name) && (x.bare || (/^(?:num|sum|prod|pow|group|neg)$/.test(x.args[0].k) && s.charAt(x.b - 1) === ')'))) refuse('unread', s.slice(x.a, x.b)); // (add 5 and 6 cm, add (1+3) km and 7 km, which was 1: a sentence that spoken.ts has no reading of, not add(5))
     // (foo(3), sind(30): a name before a bracket that is no function. It was letters multiplied, which = told and a graph did not)
     if (x.k === 'call' && /^(?:\w|[\u00c0-\u024f]){2,}$/.test(x.name) /* (raíz(9), máximo(3, 4), as people of other languages write them, too: they were r · a · í · z of 9) */ && x.name !== made && !knownCall(x.name) && !isOther(x.name) && nameOf(x.name) === '' && !GIACS.test(x.name) && (!isKnownName(x.name, false) || otherwise(x.name)) /* (ftlb(2) was ft · lb(2), a logarithm; sqm(2) 4 m²) */ && !usersFunction(x.name) && !own(x.name) && !given.has(x.name)) refuse('function', x.name, '', '', !s.slice(x.a).includes(')'));

@@ -157,8 +157,8 @@ const qu=q?q[1].replace(/^(?:(sq\w*\.?)|cu\w*\.?) (.+)$/u,(_,sq,u)=>u+(sq?'^2':'
 if(q&&kindOf(qu)&&kindOf(qu)===kindOf(q[3])&&![qu,q[3],'in'].some((x)=>own(x)))return(/^\d/.test(q[2])?q[2]:'1')+' '+q[3]+' to '+qu;
 if(two&&two[2].toLowerCase()!==two[3].toLowerCase()&&[two[2],two[3]].every((x)=>(isCode(x)||kindOf(x)==='$')&&!own(x)))return two[1]+' '+two[2]+' to '+two[3];
 if(d)return'round('+d[1]+', '+d[2]+')';
-const h2=/^(.*\d.*) in (hex|bin|oct)$/i.exec(e);
-if(h2&&!own(h2[2]))return h2[1]+' to '+h2[2];
+const h2=/ in (hex|bin|oct)$/i.exec(e);
+if(h2&&!own(h2[1])&&/\d/.test(e))return e.slice(0,h2.index)+' to '+h2[1];
 e=e.replace(/(?<= )into(?= \p{L})/gu,'to').replace(DMS,(_,a,b,c)=>a+'° '+b+'′'+(c?' '+c+'″':''));
 if(!own('and'))e=e.replace(WHOLE_PART,(all,n,a,b)=>(BigInt(a)<BigInt(b)?'('+n+'+('+a+'/'+b+'))':all));
 if(!own('a'))e=e.replace(PART_OF,(all,a,b,u)=>(kindOf(u)?'('+a+'/'+b+') ':all));

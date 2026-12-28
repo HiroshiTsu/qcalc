@@ -373,7 +373,7 @@ function english(e: string, t = e): string {
   if (q && kindOf(qu) && kindOf(qu) === kindOf(q[3]!) && ![qu, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + qu;
   if (two && two[2]!.toLowerCase() !== two[3]!.toLowerCase() && [two[2]!, two[3]!].every((x) => (isCode(x) || kindOf(x) === '$') && !own(x))) return two[1] + ' ' + two[2] + ' to ' + two[3];
   if (d) return 'round(' + d[1] + ', ' + d[2] + ')';
-  const h2 = /^(.*\d.*) in (hex|bin|oct)$/i.exec(e); if (h2 && !own(h2[2]!)) return h2[1] + ' to ' + h2[2]; // (255 in hex was 255 inches)
+  const h2 = / in (hex|bin|oct)$/i.exec(e); if (h2 && !own(h2[1]!) && /\d/.test(e)) return e.slice(0, h2.index) + ' to ' + h2[1]; // (255 in hex was 255 inches)
   e = e.replace(/(?<= )into(?= \p{L})/gu, 'to').replace(DMS, (_, a: string, b: string, c: string | undefined) => a + '° ' + b + '′' + (c ? ' ' + c + '″' : ''));
   if (!own('and')) e = e.replace(WHOLE_PART, (all, n: string, a: string, b: string) => (BigInt(a) < BigInt(b) ? '(' + n + '+(' + a + '/' + b + '))' : all));
   if (!own('a')) e = e.replace(PART_OF, (all, a: string, b: string, u: string) => (kindOf(u) ? '(' + a + '/' + b + ') ' : all));
