@@ -10963,7 +10963,7 @@ x eV	(801088317/5000000)x zJ
 5 N·m/2	2.5 J
 10/5 N·m	2 J
 5 N·m + 1 N·m	6 J
-5 N·m / 2 N·m	2.5 m²
+5 N·m / 2 N·m	5/2 = 2 + 1/2 = 2.5
 (5 N·m)²	25 J·W·s
 5 N·m^2	5 J·m
 √(4 N·m)	63.24555320336758664 × √(g) m/s
@@ -11515,6 +11515,86 @@ the sum of 3, 4 and 5	12
 fifteen hundred	1500
 a million and a half	1500000
 2 million and 5	2000005
+12 m ÷ 2 m ÷ 4	3/2 = 1 + 1/2 = 1.5
+10 L ÷ ½ L/min	20 min
+10 L ÷ 1½ L/min	6 min + 40 s
+10 L ÷ (1/2) L/min	20 min
+(15 mL)÷3 min	5 mL/min
+(3 km + 5 km)/2 km/h	4 h
+(6 m)²/2 m	18 m
+-(6 m)/2 s	−3 m/s
+5 (m/s)/2 s	2.5 m/s²
+10 m÷2 (m/s)	5 s
+10 J ÷ 2 N·m	5
+10 J ÷ 2 N*m	5
+10 J ÷ 2 N×m	5
+10J÷2N×m	5 m²
+10J/2N·m	5
+10 J ÷ 2 N × m	5 m²
+10 N ÷ 2 kg·m/s²	5
+10 MB ÷ 200 MB·s⁻¹	50 ms
+12 m ÷ 2 W/(m·K)	6 K·s/(A·T)
+12 m ÷ 2 W/(3 m)	2 A^−1·V^−1
+200 kg ÷ 30 kg/m3	6.6666666666666666667 m³
+5 W/m·K	5 K·N/s
+5 W/m K	5 K·N/s
+5 W/(m·K)	5 W/(K·m)
+5 J/kg·K × 2 kg	10 J·K
+60 km/h h	60 km
+5 a day × 7 days	35
+5 m² each day	57.87037037037037037 mm²/s
+5% a year × 2 years	1/10 = 0.1
+5 km a miles	3 mi + 188 yd + 2.3937007874015748031 in
+3 times (6)	18
+2 times(3, 4)	24
+100 minus (25)	75
+100 plus (3)	103
+(8%) of 200	16
+(x) of 3	REFUSED “of” is not a known unit or name. Check the spelling
+8 divided by ¾	32/3 = 10 + 2/3 ≈ 10.666666666666666667
+8 multiplied by √4	16
+12 over 8	3/2 = 1 + 1/2 = 1.5
+10 divided by 1/2	20
+100 divided by 1/4 m	400 m^−1
+5 divided	REFUSED “divided” is not a known unit or name. Check the spelling
+½ sec	REFUSED ½ sec can be read in two ways: type ½ s or ½ sec(…)
+2½ sec	REFUSED 2½ sec can be read in two ways: type 2½ s or 2½ sec(…)
+(3) sec	REFUSED (3) sec can be read in two ways: type (3) s or (3) sec(…)
+4 square meters	4 m²
+20m÷1.2 square meters	16.666666666666666667 m^−1
+3 cubic meters to L	3000 L
+5 m² to square feet	53.819552083548611542 ft²
+5 L to cu in	305.11872047366141976 in³
+5 meters squared	5 m²
+9.8 meters per second squared	9.8 m/s²
+4 squared meters	REFUSED “squared” is not a known unit or name. Check the spelling
+x squared + 2	x² + 2
+sin 30 squared	REFUSED “squared” is not a known unit or name. Check the spelling
+6 m² divided by 2 m	3 m
+8 to the power of 1/3	2
+x/5 s where x = 3 cm	6 mm/s
+x/5 s where x = 3	600 ms
+2x/5 s where x = ½ m	200 mm/s
+√16 divided by 1/2	8
+x/5 s where x = 2½ m	500 mm/s
+75 W × EUR 15÷0.75€/km	1.5 MW·m
+9.8 m/sec2	REFUSED m/sec2 can be read in two ways: type m/s² or m/sec(2)
+9.8 m/sec^2	REFUSED m/sec^2 can be read in two ways: type m/s^2 or m/sec(…)^2
+10 ÷ 1/3 of 9	10/3 = 3 + 1/3 ≈ 3.3333333333333333333
+10/10 percent of 200	2
+5'2	5 ft + 2 in
+5'11 to cm	180.34 cm
+5′2 m	REFUSED “2” cannot be read here: check how it is written
+20 °F to C	−6.6666666666666666667 °C
+5 M to mol/L	5 mol/L
+5 M a mol/L	5 mol/L
+x½	x / 2
+2x½ + 1	x + 1
+cos²(x)½	cos(x)² / 2
+log(8, 2)½	3/2 = 1 + 1/2 = 1.5
+5 Kg to Lbs	11 lb + 0.36980974790206457838 oz
+(2)½	1
+gcd 12 + 6, 18	18
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

@@ -168,6 +168,8 @@ function exprOf(t: string, names: readonly string[]): string {
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
   const put = (s: string, sp = true): void => { out += (sp && out && !/[(√ /]$/.test(out) ? ' ' : '') + s; };
+  // (1/2 after a word: 10 dividido por 1/2 is 20 and 8 elevado a 1/3 2, as with ½; they were 5 and 8/3, WR-7) the place of its 2, 0: there is none
+  const quotient = (i: number): number => { const [p, o, q, r] = l.slice(i, i + 4); return p && o && q && p.k === 'num' && q.k === 'num' && o.v === '/' && !o.sp && !q.sp && /^\d+$/.test(p.v + q.v) && !(r && r.v === '/') ? i + 2 : 0; };
   // (the value of raíz de, seno de: a number, a name, or what is in brackets; with its degrees)
   // whole: of la mitad de, el doble de, with any unit. What is typed on to it goes with it, as after sin and √ in signs (sin 2π, √2^2): seno de 2π was sin(2)π, seno de 30° was sin(30)°
   const operand = (i: number, whole = false): number => {
@@ -245,8 +247,8 @@ function exprOf(t: string, names: readonly string[]): string {
       }
       put('+'); }
     else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; if ((a!.k === 'post' && !a!.v.endsWith('(')) || BIG.test(a!.v)) { open(base(i - 1)); put(')', false); } /* (3 al cubo elevado a 2: (3^3)^2, W-4) */
-      put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
-    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); }
+      put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : quotient(i + 1 + (/[−-]/.test(b.v) ? 1 : 0)) || i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
+    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); const e = x.v === '÷' && x.local ? quotient(i + 1) : 0; if (e) { put('('); shut.push(e); } }
     if (per.has(i)) out += '%';
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }

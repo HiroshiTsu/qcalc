@@ -4836,6 +4836,7 @@
   messages: {
     "argument-rational": (p1, p2, p3) => "Argumen " + p1 + " dari " + p3 + "() harus bilangan rasional (atau polinomial)",
     "ambiguous": () => 'Ekspresi ini ambigu: perkalian tanpa tanda dihitung sebelum pembagian (6/2(1+2) sebagai 6/(2(1+2))). Dengan tanda kurung menjadi jelas',
+    "per-units": (p1, p2) => '“/' + p1 + '” hanya membagi dengan ' + p2 + '. Untuk membagi dengan semuanya, ketik /(' + p1 + ')',
     "probably-prime": () => 'Kemungkinan bilangan prima, tetapi tidak pasti (uji probabilistik)',
     "exp-notation": (p1, p2, p3) => p1 + ' dibaca sebagai 10^' + p2 + ' (1' + p3 + ')',
     "zero-power-zero": () => '0^0 dianggap 1 (bisa juga dianggap tidak terdefinisi)',

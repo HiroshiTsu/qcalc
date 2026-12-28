@@ -43,14 +43,14 @@ const TENTHS = /([\d〇一二三四五六七八九十])割(?:([\d〇一二三四
 const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
 /** What was said, as it would be typed. */
 export function lineOfVoice(said: string): string {
-  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').trim();
+  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').replace(/(\d ?(?![xyz]\^)[a-zµμ]{1,3})\^(?=-?\d)/g, '$1\uE0F0').trim();
   const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
   // (3 分の 5: the spaces of a Japanese line say nothing; a hundred, a dozen: the article of a number, VO-1)
   s = s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g, '');
   each('(?<![a-z\\d])an? dozen(?![a-z])', () => '12'); s = s.replace(/(?<![a-z])half an? ([a-z]{3,})(?![a-z(])/g, (all, u: string) => (meaningOf(u).is === 'unit' ? '0.5 ' + u : all)).replace(/ times (?:an?|each|every) (second|minute|hour|day|week|month|year)(?![a-z])/g, '/$1').replace(/(?<![a-z\d])(an?|each|every) ([a-z]{3,})(?![a-z(])/g, (all, w: string, u: string, i: number, t: string) => {
     if (meaningOf(u).is !== 'unit') return all;
-    const b = /(?:(?<![a-z])([a-z]+)|\d ?[\p{Sc}%]) $|\p{Sc} ?[\d.,]+(?: thousand| [mb]illion)? $/u.exec(t.slice(0, i)); // (12 dollars an hour, $12 an hour: for each of them, VO-5)
-    return b && (!b[1] || b[1] === 'percent' || meaningOf(b[1]).is === 'unit') ? '/' + u : w[0] === 'a' ? '1 ' + u : all;
+    const b = /(?:(?<![a-z])([a-z]+)|\d ?[\p{Sc}%]) $|\p{Sc} ?[\d.,]+(?: thousand| [mb]illion)? $|[\d.\p{No})] $/u.exec(t.slice(0, i)); // (12 dollars an hour, $12 an hour: for each of them, VO-5)
+    return b && (!b[1] || b[1] === 'percent' || /^(?:unit|two)$/.test(meaningOf(b[1]).is)) ? '/' + u : w[0] === 'a' ? '1 ' + u : all;
   }); each('(?<![a-z\\d])an? (?=(?:hundred|thousand|[mbtr]+illion)(?![a-z]))', () => 'one ');
   JA_UNITS.forEach((u, w) => { if (/[ァ-ヶ]/.test(w)) s = s.split(w).join(' ' + u.toLowerCase() + ' '); });
   // (3割5分: 35 %; the third power, 3rd; three point one four)
@@ -66,6 +66,9 @@ export function lineOfVoice(said: string): string {
   // (2.5 1000000 of two point five million)
   each('(\\d+)\\.(\\d+) (1(?:000)+)(?!\\d)', (a, b, z) => { const n = z.length - 1; return String(BigInt(a + b.slice(0, n).padEnd(n, '0'))) + (b.length > n ? '.' + b.slice(n) : ''); });
   each('(\\d+) (' + ORDER.slice(7) + '|quarter)s?(?![a-z])', (n, o) => '(' + n + '/' + (o === 'quarter' ? '4' : String(ORDER.split('|').indexOf(o) + 2)) + ')');
+  each('(?:divided by|over|割って|割る|わって|わる) ?(\\d+/\\d+)(?![\\d./])( ?[a-zµμ]{1,3}(?![a-z]))?', (q, u) => (u ? '/((' + q + ')' + u + ')' : '/(' + q + ')')); // (WR-7)
+  s = s.replace(/(?<![\d./^(])\d+\/\d+(?= [a-zµμ]{1,3}(?![a-z]))/g, '($&)'); // (1/4 m: a quarter of a metre)
+  each('(?:(?:raised )?to the power(?: of)?|raised to|to the) +(-|minus |negative )?(\\d+/\\d+)(?![\\d./])', (m, q) => '^(' + (m ? '-' : '') + q + ')'); // (8 to the power of 1/3 is 2, WR-7)
   for (const [r, to] of WORDS_OF.slice(-1)) s = s.replace(r, to);
   s = s.trim();
   // (a sentence that begins with a verb: add 5 and 6; subtract 3 from 10)
@@ -81,7 +84,7 @@ export function lineOfVoice(said: string): string {
   };
   s = s.replace(/(?<![a-z])pi(?![a-z])/g, 'π').replace(/ ?degrees?(?![a-z])/g, '°').replace(/ ?per ?cent(?![a-z])/g, '%');
   for (let n = 0; n < 5; n++) { // ((half of 7) cubed: the powers, then of, and again for what was in brackets)
-  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => '((' + a + ')^' + (n || (w === 'squared' ? '2' : '3')) + ')');
+  on(' ?(?:(squared|cubed)|(?:raised )?to(?: the power(?: of)?)? (\\d+))(?![\\w.]| ?[%°])', (a, w, n) => { const m = w && /^[\d.]+ ?(?![xyz]$)[a-zµμ]{1,3}$/.test(a); return (m ? '(' + a + '\uE0F0' : '((' + a + ')^') + (n || (w === 'squared' ? '2' : '3')) + ')'; }); // (5 km squared is 5 km², WR-9)
   // (the last of first, 20% of half of 200 is of the 100, and not before the power of what it is of: half of (half of 5) cubed)
   on('([\\d.]+%|\\(\\d/\\d\\)) of (?!the )', (p, a) => '(' + p + '×' + a + ')', false, '(?![\\w.%]| ?(?:of|squared|cubed|raised|to)(?![a-z]))');
   on('(?:the )?(cube|square) root of ', (w, a) => (w === 'cube' ? '∛(' : '√(') + a + ')', false, '(?=\\))');
@@ -93,11 +96,11 @@ export function lineOfVoice(said: string): string {
   // (5の2乗, 9の平方根, 10の半分, 10の3倍, 1000円の3割引, 200の10%, 100の5分の3; 15% off 80, 20% of 50, half of 10)
   // (and on: 3の2乗の3乗 is of the 3の2乗)
   on('の(?:' + ONE + '乗|(!|平方根|半分)|' + ONE + '倍|([\\d.]+%) ?(引き?|off|オフ|増し?)?|(\\([^()]*\\)))', (a, p, w, k, pc, off, f) => (p ? '((' + a + ')^' + p + ')' : w ? (w === '!' ? '((' + a + ')!)' : w === '半分' ? '(' + a + '/2)' : '√(' + a + ')') : '(' + a + (off ? (/増/.test(off) ? '+' : '-') : '×') + (k || pc || f) + ')'));
-  s = s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km squared is of the 5 km)
+  s = s.replace(/(?<![\d.])([\d.]+(?:\p{Sc}| ?(?![xyz])[a-zµμ]{1,3}(?![a-z])))[² ]*(?=[\^!])/gu, '($1)'); // (5 km to the power of 3 is of the 5 km, 5 km^3 of the km)
   each('([\\d.]+%) off ' + ONE, (p, a) => '(' + a + '-' + p + ')');
   for (let n = kept.length; n > 0; n--) s = s.split(String.fromCharCode(0xE0FF + n)).join(kept[n - 1]);
   for (const [r, to] of WORDS_OF) s = s.replace(r, to); // ((5 plus 2) cubed: the words in what was kept)
-  return s.replace(/([%)]) of /g, '$1×');
+  return s.replace(/([%)]) of /g, '$1×').replace(/\uE0F0/g, '^');
 }
 /** The gate behind spoken.ts: made, when it is what was said. */
 export const ofVoice = (said: string, made: string): Passed<string> | Stop => stopAt('voice', made, () => apart(lineOfVoice(said), made.toLowerCase(), false));

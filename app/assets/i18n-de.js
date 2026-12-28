@@ -4845,6 +4845,7 @@
   messages: {
     "argument-rational": (p1, p2, p3) => "Argument " + p1 + " von " + p3 + "() muss eine rationale Zahl (oder ein Polynom) sein",
     "ambiguous": () => 'Der Ausdruck ist mehrdeutig: Eine Multiplikation ohne Zeichen wird vor der Division berechnet (6/2(1+2) als 6/(2(1+2))). Mit Klammern ist er eindeutig',
+    "per-units": (p1, p2) => '„/' + p1 + '“ teilt nur durch ' + p2 + '. Um durch alles zu teilen, /(' + p1 + ') eingeben',
     "probably-prime": () => 'Wahrscheinlich eine Primzahl, aber nicht sicher (ein Wahrscheinlichkeitstest)',
     "exp-notation": (p1, p2, p3) => p1 + ' wurde als 10^' + p2 + ' (1' + p3 + ') gelesen',
     "zero-power-zero": () => '0^0 wurde als 1 angenommen (es kann auch als nicht definiert gelten)',
