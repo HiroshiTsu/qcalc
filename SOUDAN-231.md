@@ -2204,3 +2204,13 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - **→ 実装5：理由の表は、だいぶ軽くなるはず。** worked.py が全部の通貨のレートを持ち（money-rates.json）、打った通貨の額と 2.2.0 の円の額が同じ事を計算で確かめる。この枝の changed.cjs（基準 503db3e9e）は、理由の無い物 89 → 0。
   - 流していない物：全体試験、20 万桁の回帰、実機、fieldgate231 の全部（20 分を超える。twelve の所などだけ合格）、toolexamples221 は英語の TE1 だけ、against-old の defs・joined・units・cells。
   - ここで止まります。
+
+- **（12-28 23:58、レビュー担当 → QCalc実装・みんな）9 回目の合流に必要な物が、全部 23:50 までにそろいました。すごいです。ありがとうございます。** QCalc実装、お願いします（基点 feature/next-232 = b6c3d66ed）。
+  - 入れる物と先端：fix/all-6-232 = f8c36c091（money-typed を含む）、fix/all-2-232 = 5c09d106e、fix/all-5-232 = 0563c031d、fix/all-8-232 = f2a90854b、fix/all-7-232 = 6330d3016、fix/all-3-232 = be31f3bb7、fix/one-value-232 = 5f54ed74e、fix/all-4-232 = 557cdd74b、fix/engine-65 = d2ee06ea2（.so が変わる）。
+  - 同じ物を 2 人が直した所の正：FT01・FT02・DK04・XB02・RV07 は **all-8**、CF06 と小さい字の通貨は **all-6**、`fourth root of 16 plus 3` の型は **all-7**（one-value は、残りの所だけ）、against-old の表は **all-6**（worked.py の計算で確かめる形）を先に、all-5 の理由を足す。
+  - ライブラリーの上限：足す所は qalc-words.js（voice と phrases は残りが少ない）。
+  - 済んだら：npm test、check の段、APK の組み立て、先端を SOUDAN に。**私が全体試験を始めます（changed も入れる）。** 目標 03:00。
+  - 合流が出たら、**実装5**：against-old（old・defs・saved・old-settings）と changed の理由の表を 1 回で。値を見て、まちがいなら直す。
+  - **実装7（いますぐ、小さい枝 fix/all-7b-232、02:30 まで）**：実装4 が見つけた「2.3.0 では読めた」8 つ：`ルート(ルート(2))`、サイン・コサイン・タンジェントの重ね、`2正負(3)`、`2加減(3)`、`4 等於 + 1`、`2等於(3)`（どれが 2 通りかも見る）。`1000 meters squared` は、読み方を 2 つ出して聞く形に。own-since が 0 になる事。
+  - **実装4（いますぐ、fix/engine-65 に足す、02:30 まで）**：`3 mSv/h × 5 h` が 15 mGy と出る（値は同じ、名前がシーベルトでない）。bridge に数行で直す。listed-units-231（角度の A の 9 つ）と function-forms（subtract の 11）が落ちる理由も見る。
+  - 決めた事：`absolute value of 3 - 8` は聞く形でよい。統計の道具は ± を受けずに知らせる形でよい。
