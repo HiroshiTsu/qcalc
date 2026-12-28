@@ -27,3 +27,6 @@ memory	mended	MK-3	^€87|to AWG$
 gained	mended	money and its cents in words	^R\$ 5 e|^Rp 	
 gained	mended	SC (off)	 off 	
 value, and nothing is worked out of it	neither	100,001 digits: longer than #n takes, as 1E100000 alone	^1E100000 km/L$	
+next	mended	BR-3	kcal$	kcal_th
+memory	neither	time (100,000 digits: asked again it is there or not)	^2\.3521458E100000$	
+gained	neither	time	^1e400001\+1$	

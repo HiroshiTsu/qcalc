@@ -122,3 +122,16 @@ node tests/reading/explore.cjs --expr "2x^2" "5 ± 1"    # 1 つの式の、書�
 mkdir -p /tmp/old && git archive origin/release/2.3.0 app/assets | tar x -C /tmp/old
 node tests/reading/own-since.cjs /tmp/old
 ```
+
+## 公開中の版との比べ（against-last.cjs、2.3.2 から）
+
+「今できている計算を壊さない」を確かめる。同じ式を、公開中の版と今の版で計算し、違いを全部出す（値、`#n × 3`、メモリ × 3、`=` と `≈`、言葉、断る・読める）。違いには against-last.tsv に理由（mended か neither、番号）が要る。理由のない違いがあれば不合格。
+
+```
+mkdir -p /tmp/out && git archive fd2531b7 app/assets app/jniLibs/arm64-v8a version.properties | tar x -C /tmp/out
+node tests/reading/against-last.cjs /tmp/out 式のファイル…
+```
+
+- 違いが出たら：まず、公開中の版の答えが正しいかを見る。正しければ、もとの所を直す。tsv に足すのは、直した物とどちらでもない物だけ。
+- 画面のメモリのキーと、英語のほかの言語は見ない。そこは tests/ui/test-lastmem232.js と、その言語のページで見る（BR-2・BR-4 は、そこでしか見えなかった）。
+- 次の版を出したら、相手をその版に替え、tsv を空から始める。
