@@ -25,12 +25,14 @@ const w=x.slice(i);
 return(isTypedName(w)?own(w)||names.includes(w)||KNOWN.has(w):/(?:^|[^\p{L}\d])0x[\da-f]+$/iu.test(x)||/[\d)\]²³!%‰°'"′″]$/.test(x))?[x,to]:null}
 return Object.freeze({formAsked})})();
 // ---- core/src/phrases.ts
-core.phrases=(function(){var own=core.symbols.own;
+core.phrases=(function(){var given=core.symbols.own;
 var kindOf=core.localwords.kindOf,localExpr=core.localwords.localExpr;
 var enNumber=core.spoken.enNumber,jaNumber=core.spoken.jaNumber,NUMBER_WORD=core.spoken.NUMBER_WORD;
 var eitherScale=core.spellings.eitherScale;
 var parse=core.tree.parse,UNREAD=core.tree.UNREAD;
 var isCode=core.unitcase.isCode;
+let noted=[];
+const own=(n)=>given(n)||noted.includes(n);
 const N='(\\d[\\d.]*)',PCT='(\\d[\\d.]* ?%)',END='(?![\\p{L}\\p{N}])',X='(\\S.*?)';
 const rule=(s,f)=>[new RegExp('^'+s+'$','iu'),f];
 const PEOPLE='(?:people|persons|friends|ways|personas|amigos|pessoas|personnes|personen|leute|persone|orang)';
@@ -48,7 +50,7 @@ const change=(x,sign,by,read)=>{const v=read(x),q=/ (?:to|in) (\S+)$/.exec(v),to
 return!v||(!to&&/ to /.test(v))||summed(to?v.slice(0,q.index):v)?'':to?'(('+v.slice(0,q.index)+') '+sign+' '+by+') to '+q[1]:'('+v+') '+sign+' '+by};
 const clock=(n,h)=>(/^\d+$/.test(n)?n+' '+h+' + 30 min':'');
 const SIGNS={R$:'BRL',US$:'USD',NT$:'TWD',HK$:'HKD',A$:'AUD',C$:'CAD',S$:'SGD',NZ$:'NZD',MX$:'MXN',Rp:'IDR'};
-const PART='(?:(?:an? +|one +)(half|quarter)|three +(quarters))',SIZE='(hundred|thousand|million|billion|trillion|dozen)',STOP='(?![\\p{L}\\d_(])',BEGIN='(?<![\\p{L}\\p{N}_.,]|\\d )';
+const PART='(?:(?:an? +|one +)(half|quarter)|three +(quarters))',SIZE='(hundred|thousand|million|billion|trillion|dozen)',STOP='(?![\\p{L}\\d_(])',BEGIN='(?<![\\p{L}\\p{N}_.,]|[\\d¼-¾⅐-⅞] )';
 const WORDY=NUMBER_WORD+'(?:[ -]+(?:and +(?!(?:one|three) +(?:half|quarter)))?'+NUMBER_WORD+')*',NUM='(an?(?: +hundred)?|\\d+|'+WORDY+')';
 const re=(s)=>new RegExp(BEGIN+s,'giu');
 const SCALE_AND=re(NUM+' +'+SIZE.replace('hundred|','')+' +and +'+PART+'(?: +\\2)?'+STOP+'(?! +of(?![a-z]))'),AND_SCALE=re('(?<!(?:thousand|illion) +)'+NUM+' +and +'+PART+' +'+SIZE+STOP);
@@ -62,8 +64,8 @@ function amounts(t){if(/half|quarter|dozen|third|fourth|fifth|sixth|seventh|eigh
 return!a||b.length>1||(d!=='10'&&b>=d)||(u&&v)||(u&&!kindOf(u))?all:'('+a+'+'+b+'/'+d+')'+(w?' '+w:'')});t=t.replace(PART_UNIT,(all,h,q,u)=>(kindOf(u)?(q?'0.75 ':/^h/i.test(h)?'0.5 ':'0.25 ')+u:all))}
 t=t.replace(/(?<![\d./^])(\d+) ?(?:と|와|과|又) ?(?:(\d+)\/(\d+)|(\d+) ?(?:分の|分之|분의) ?(\d+))(?![\d./^]| ?(?:[のをにがとでの]|[와과을를의]))/g,(all,n,a,b,d,c)=>{const[x,y]=a?[a,b]:[c,d];return x.length<y.length||(x.length===y.length&&x<y)?'('+n+'+('+x+'/'+y+'))':all});
 if(!SUMS.test(t))t=t.replace(/(\d (?:thousand|[mbtr]+illion)) and (?=\d{1,6}(?![\d.,]))/gi,'$1 ');
-t=t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g,(n)=>jaNumber(n.replace(/兩/g,'二'))||n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu,'$1.5$2').replace(/(\d+)個半(?=月)/g,'$1.5個').replace(/(?<![\d.\p{L}])[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu,(_,u)=>'0.5'+u.replace('個小時','小時'));
-return t.replace(/(?<![가-힣\d]|[)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g,(n)=>jaNumber(Array.from(n.replace(/^(?=[만억조])/,'일'),(c)=>'一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join(''))||n)}
+t=t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g,(n)=>jaNumber(n.replace(/兩/g,'二'))||n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu,'$1.5$2').replace(/(\d+)個半(?=月)/g,'$1.5個').replace(/(?<![\d.\p{L}]|[¼-¾⅐-⅞] ?)[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu,(_,u)=>'0.5'+u.replace('個小時','小時'));
+return t.replace(/(?<![가-힣]|[\d)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g,(n)=>jaNumber(Array.from(n.replace(/^(?=[만억조])/,'일'),(c)=>'一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join(''))||n)}
 const alone=(t)=>(new RegExp('^'+NUMBER_WORD+'(?:[ -]+(?:and +)?'+NUMBER_WORD+')*$','i').test(t)?enNumber(t):/^[〇一二三四五六七八九十百千万億兆]{2,}$/.test(t)?jaNumber(t):'');
 const part=(v,x,apart=/^\p{L}/u)=>(summed(x)?'':v+(apart.test(x)&&!/^\p{L}+ .*\d/u.test(x)?' ':' × ')+x);
 const SAID=new RegExp('^(?:(?:the|die|das|der|la|el|le|il|o|a) )?(?:(sum|total|summe|suma|somme|somma|soma|jumlah)|(difference|differenz|diferencia|différence|differenza|diferença|selisih)|(product|produkt|producto|produit|prodotto|produto|hasil kali)|(quotient|cociente|quoziente|quociente|hasil bagi)|(average|mean|durchschnitt|mittelwert|promedio|media|moyenne|média|rata-rata)|(gcd|gcf|hcf|(?:greatest|highest) common (?:divisor|factor)|ggt|größter gemeinsamer teiler|mcd|máximo común divisor|pgcd|plus grand commun diviseur|massimo comun divisore|mdc|máximo divisor comum|fpb)|(lcm|(?:least|lowest) common multiple|kgv|kleinstes gemeinsames vielfaches|mcm|mínimo común múltiplo|ppcm|plus petit commun multiple|minimo comune multiplo|mmc|mínimo múltiplo comum|kpk)|(max(?:imum)?|largest|biggest|greatest|größte|mayor|máximo|plus grand|maggiore|massimo|maior|terbesar)|(min(?:imum)?|smallest|lowest|kleinste|menor|mínimo|plus petit|minore|minimo|terkecil))(?: (?:of|between|von|aus|zwischen|de|del|entre|du|des|di|tra|fra|dari|antara))? (.+)$','iu');
@@ -198,7 +200,8 @@ if(g){const to=(g[2]||g[3]).toUpperCase();e=g[1]+' °'+(to==='C'?'F':'C')+' to �
 if(/ x /.test(e)&&!own('x')&&!/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g,''))){const y=e.replace(BY_X,(all,at)=>{const w=/\p{L}+$/u.exec(e.slice(0,at));return!w||/^(?:pi|π)$/.test(w[0])||kindOf(w[0])?' × ':all});if(!/ x /.test(y))e=y;}
 return e===s?s:e}
 const CLOCKS=/^(?:(?:from|von|de|desde|da|das|dalle|dari|從) ?)?(\d{1,2}:[0-5]\d) ?(?:to|until|till|bis|a|à|hasta|às|até|alle|sampai|から|부터|到) ?(\d{1,2}:[0-5]\d)(?:まで|까지)?$/i;
-function pairOf(e,t){const c=CLOCKS.exec(e);
+function pairOf(e,t,names=[]){if(names.length&&!noted.length){noted=names;try{return pairOf(e,t)}finally{noted=[]}}
+const c=CLOCKS.exec(e);
 if(c&&!own('hour')){const[a,b]=[c[1],c[2]].map((x)=>Number(x.split(':')[0])*60+Number(x.split(':')[1]));if(a<1440&&b<1440&&a!==b)return'('+c[2]+(b<a?' + 24':'')+' − '+c[1]+') hour';}
 const plain=english(e,t);
 if(plain!==e)return pairOf(plain,plain)||plain;
@@ -216,6 +219,8 @@ if(q&&isMoney(q[1])!==isMoney(q[2])&&[q[1],q[2]].every((x)=>kindOf(unitIn(x))&&!
 if(l&&ONE.test(l[2])&&isMoney(l[2])&&!own(l[1])&&alike(l[1],l[1]))return sideBySide('1 '+l[1],l[2]);
 const m=/^([\d.]+) ?([\p{L}$€£¥₩₹]+) ?([\d.]+)(?: ?([\p{L}$€£¥₩₹]+))?$/u.exec(e.trim().replace(/ to \S+$/,''));
 if(!m||/[×÷*/+−^-]/.test(t)||own(m[2])||(m[4]&&own(m[4])))return'';
+const n=parse(e);
+if(n.k==='refused'&&n.why==='bars')return'';
 const a=kindOf(m[2]),b=m[4]?kindOf(m[4]):'';
 return(m[4]?a&&b&&((a==='$')!==(b==='$')||((a==='T')!==(b==='T')&&/^(?:L3?|D)$/.test(a==='T'?b:a)&&/\p{L}{4}|[^\x00-\x7f]{2}/u.test(t))):a==='$'&&/^\d$/.test(m[3]))?m[1]+' '+m[2]+' '+m[3]+(m[4]?' '+m[4]:'')+UNREAD+UNREAD:''}
 return Object.freeze({amounts,phraseExpr,pairOf})})()})();

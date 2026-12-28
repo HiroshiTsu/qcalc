@@ -120,3 +120,9 @@ test('PH12: the tax of 1000 yen, or 1000 yen with it; 100 dollars for 4 people, 
   try { useWords(wordsOf('ja')); assert.deepEqual(two('1000円の消費税10%'), ['(1000 JPY) × 10%', '(1000 JPY) + 10%']); } finally { useWords(null); }
   assert.deepEqual(two('$100 for 4 people'), ['($100) ÷ 4', '($100) × 4']);
 });
+
+test('MG-2, MG-3 (the 7th round): 3 백 is not 3 and 100; x that the notes have is a value', () => {
+  for (const t of ['3 백', '16 백', '2.5 십', '2½ 백', '3 이천']) assert.equal(amounts(t), t, t);
+  for (const [t, e] of [['백오십만', '1500000'], ['이천 원', '2000 원'], ['5 + 백', '5 + 100']]) assert.equal(amounts(t), e, t);
+  assert.equal(pairOf('3 x 5 ft', '3 x 5 ft'), '3 × 5 ft'); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent', 'x']), ''); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent']), '3 × 5 ft');
+});

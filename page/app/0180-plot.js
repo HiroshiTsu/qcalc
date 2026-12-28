@@ -44,7 +44,7 @@
     const line = raw.trim();
     if (!line) return [];
     const parts = topParts(line);
-    const N = (t) => normalizeExpr.typed(t);
+    const N = normalizeExpr.ofX;
     if (parts.length === 2) {
       const mx = /^x\s*=\s*([\s\S]+)$/.exec(parts[0]), my = /^y\s*=\s*([\s\S]+)$/.exec(parts[1]);
       if (mx && my) return [{ kind: 'param', text: line, x: N(mx[1]), y: N(my[1]) }];
