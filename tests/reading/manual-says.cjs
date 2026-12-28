@@ -5,7 +5,7 @@
 // [as typed, what the manual says it is, options]: the two have the same value by the engine, and the second one is on the same line, in every language, unless
 // it is given as { quiet: true } (told in words). angle: for the ones said of radians; x, θ … are given a value (at)
 const SAYS = [
-  ['5 kg ± 2%', '5 kg ± 0.1 kg'], // (reading: the uncertainty of a value with a unit)
+  ['5 kg ± 2%', '5 kg ± 0.1 kg', { text: true }], // (reading: the uncertainty of a value with a unit)
   // new-2-3-2 ((2.3.2, fix/manual-232) each was typed into 2.3.1 too: what it says of earlier versions)
   ['6 L/100 km × 1.2', '7.2 L/(100 km)', { text: true }], ['100 MB / 8 s', '12.5 MB/s', { text: true }], ['5°30', '5.5°', { text: true, gives: '5.5°' }], ["1 h 30'", '1 h + 30 min', { text: true }], ["5''", '5 in', { text: true }], ['20 C in F', '68 °F', { text: true, gives: '68 °F' }], ['90 m in h', '1.5 h', { text: true }], ['20 C', '20 coulomb', { quiet: true, text: true }], ['$5B', '5000000000 USD', { quiet: true, text: true }],
   // new-2-3-1
