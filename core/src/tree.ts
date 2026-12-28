@@ -942,14 +942,18 @@ class Reader {
   }
   // 5 kg ± 0.1, 90 min ± 5: so many kg, or per cent of it? The engine had no value for it, "(5 kg)±0.1" (ER-8)
   private unitless(l: Tree, r: Tree): void {
-    let n = l; if (n.k === 'sum') n = n.x[n.x.length - 1]!.v;
+    let n = l, end = l.b; while (n.k === 'group') { n = n.x; end = n.b; } // ((5 kg) ± 0.1 too)
+    if (n.k === 'sum') n = n.x[n.x.length - 1]!.v;
     const m = r.k === 'group' ? r.x : r;
     if (!this.holes && n.k === 'num' && isMoney(m) && this.s[l.a - 1] !== ',') { const x = this.s.slice(l.a, l.b), y = this.s.slice(m.a, m.b), c = (m as Extract<Tree, { k: 'prod' }>).x[0]!.v; refuse('bars', x + ' ± ' + y, this.s.slice(c.a, c.b) + x + ' ± ' + y, x + ' ± ' + y.slice(c.b - c.a).trim(), !this.peek()); } // (100 ± $5, ER-11)
+    // (90°±1, 5° 30′ ± 1: of a degree or per cent, as 90 deg ± 1; it stayed (90°)±1, ER-17)
+    const d = n.k === 'prod' && n.side ? n.x[n.x.length - 1]!.v : n;
+    if (!this.holes && r.k === 'num' && d.k === 'post' && /[°′″'"]/.test(this.s[d.b - 1]!) && d.x.k === 'num') { const by = this.s.slice(l.a, l.b) + ' ± ' + r.text; refuse('bars', this.s.slice(l.a, r.b).trim(), by + this.s[d.b - 1]!, by + '%', !this.peek()); }
     if (this.holes || r.k !== 'num' || n.k !== 'prod' || !isQuantity(n)) return;
     while (n.k === 'prod') n = n.x[0]!.v;
-    if (n.k !== 'num') return;
-    const t = this.s.slice(l.a, l.b), by = t + ' ± ' + r.text, u = /\d[ \u00a0]*\p{L}+[ \u00a0]+[\d.,]+[ \u00a0]*(\p{L}+)$/u.exec(t); // (1 h 30 min ± 5: min)
-    refuse('bars', this.s.slice(l.a, r.b).trim(), by + ' ' + (u ? u[1]! : this.s.slice(n.b, l.b).trim()), by + '%', !this.peek());
+    if (n.k !== 'num' || (l.k === 'group' && /[\d×*]/.test(this.s.slice(n.b, end).replace(/\^\d/g, '')) && !/^[ \u00a0]*\p{L}+[ \u00a0]+[\d.,]+[ \u00a0]*\p{L}+$/u.test(this.s.slice(n.b, end)))) return; // ((3 kg × 2) ± 1 stays)
+    const t = this.s.slice(l.a, l.b), by = t + ' ± ' + r.text, u = /\d[ \u00a0]*\p{L}+[ \u00a0]+[\d.,]+[ \u00a0]*(\p{L}+)$/u.exec(this.s.slice(l.a, end)); // (1 h 30 min ± 5: min)
+    refuse('bars', this.s.slice(l.a, r.b).trim(), by + ' ' + (u ? u[1]! : this.s.slice(n.b, end).trim()), by + '%', !this.peek());
   }
   // is it name²( or name^2( at p? (a power, then brackets)
   // (near: no space before the brackets, rydberg² (6π) is a product)

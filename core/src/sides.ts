@@ -37,6 +37,22 @@ function converted(x: string, other: string): readonly [string, string] | null {
 }
 /** Is there an unknown in n, and is it an amount (x + 5 ft = 2 m), not a number of units (x ft = 30 cm)? */
 const unknown = (n: Tree): boolean => (n.k === 'name' ? /^[xyz]$/.test(n.name) : parts(n).some(unknown)), amountOf = (n: Tree | null): boolean => !!n && unknown(n) && !(n.k === 'prod' && n.x.some((f) => !!measureOf(f.v))) && parts(n).every((q) => !unknown(q) || amountOf(q));
+const namesIn = (n: Tree): readonly Tree[] => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
+/** What "where" gives names (from the side w on), each as one value: the comma of log 8, 2 in brackets, and what it is converted to at the end, once, when the answer is of that kind. x + y where x = 5 ft in cm and
+ * y = 3 cm was converted to "cm and y = 3 cm", x where x = log 8, 2 stopped at the 2, x·x where x = 5 ft in cm was no length (WH-1). */
+function given(out: string[], sign: readonly string[], w: number): void {
+  const to: (readonly [string, string | null])[] = [], value = new Map<string, string>(); let last = false; const typed = out[out.length - 1]!;
+  for (let i = w + 2; i < out.length; i++) {
+    if (sign[i - 1]!.trim() !== '=') continue;
+    const n = tree(out[i]!); last = false; if (!n) continue;
+    if (n.k === 'to') { to.push([n.to, measureOf(n.x)]); try { out[i] = typedText(n.x); } catch { /* (100 AWG, whose name is a function too, has no other text: as it is typed) */ out[i] = out[i]!.slice(n.x.a, n.x.b); } last = i === out.length - 1; } else { const l = cut(out[i]!, /[,;]/y)[0]; if (l.length > 1 && l.every((q) => q.trim())) out[i] = '(' + out[i] + ')'; }
+    value.set(out[i - 1]!.trim(), out[i]!);
+  }
+  const h = w ? null : tree(out[0]!); if (!to.length || (h && h.k === 'to')) return;
+  let x = out[0]!; if (h) for (const n of namesIn(h).slice().sort((p, q) => q.a - p.a)) { const v = value.get(x.slice(n.a, n.b)); if (v) x = x.slice(0, n.a) + '(' + v + ')' + x.slice(n.b); }
+  const m = h && measure(x), is = to.slice().reverse().find(([u, of]) => { const k = measure(u); return k === null || m === null ? to.length === 1 && last : k === m || (of !== null && of !== k); });
+  if (is) out[out.length - 1] = to.length === 1 && last ? typed : out[out.length - 1] + ' to ' + is[0]; // (the last one: as it is typed)
+}
 // (A min alone may be the beginning of a sentence, a minute; 10 ≠ A min has amperes)
 const AMPERE = /^\s*A\s/;
 /** The text with each of these places read alone by read (which gives a text back as it is, when there is nothing to read in it); t itself when it has none, or none is changed. */
@@ -54,6 +70,7 @@ export function bySides(t: string, read: Read): string {
     const [l, r] = [out[0]!, out[1]!], a = converted(l, r), b = converted(r, l);
     if (a || b) { const [p, q, to] = [a ? a[0] : l, b ? b[0] : r, (b || a!)[1]]; out[0] = p; out[1] = q + (to !== '%' && (amountOf(tree(p)) || amountOf(tree(q))) ? ' to ' + to : ''); }
   }
+  const w = sign.findIndex((g) => /where/.test(g)); if (w >= 0) given(out, sign, w);
   return out.some((x, i) => x !== side[i]) || s !== t ? out.map((x, i) => x + (sign[i] || '')).join('') : t;
 }
 /** 2 × (half of 8), max(five, 3), 2 × (1 h 5 USD): the words in brackets, each value read alone by read (DF-4). */

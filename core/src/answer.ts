@@ -6,7 +6,7 @@ import { pmRight, settlePM } from './engine.ts';
 import { FIXED } from './units.ts';
 
 /** Why there is no answer; '' when there is one. call: the function it is about, as the engine wrote it; name: its name. */
-export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower' | 'evenroot'; call?: string; name?: string };
+export type Undone = { why: '' | 'zero' | 'slope' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower' | 'evenroot'; call?: string; name?: string };
 /** How it was asked: exact: "Always exact" (what stays a function is then the answer, cos(2)); angle: the unit of the angles without one; base: of the numbers. */
 export type Asked = { exact?: boolean; angle?: string; base?: number };
 
@@ -47,6 +47,12 @@ export const leftCall = (t: string): boolean => /∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}
 
 const REAL = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
 const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL + ')\\) \\+ \\1i × sin\\(\\2\\)', 'gu');
+const ERROR_PER = /(?<![\p{L}\p{N}_.(])([−-]?\d[\d.]*(?:E[−+-]?\d+)?±\d[\d.]*(?:E[−+-]?\d+)?)(?=[%‰‱])/gu, TIMES_PER = /(^| = )([^=≈%‰‱"]+) × (?=[%‰‱](?: [=≈] |$))/g;
+/**
+ * A percentage as it is read again: 12.0±1.0% is 12 with an error of 1 % of it, so that tapping the answer of 0.12±0.01 to % gave 12.00±0.12, a hundred times the value: (12.0±1.0)%; and 100 × √(2) × %,
+ * where a value was missing: (100 × √(2))% (EQ-2).
+ */
+export const perForm = (t: string): string => (/[%‰‱]/.test(t) ? t.replace(ERROR_PER, '($1)').replace(TIMES_PER, '$1($2)') : t);
 /**
  * The answer as it is to be read, where the engine's own writing of a complex number is another value or no number any more:
  * cis: its angle in brackets of its own: "1 cis (−5/6) × π" is 1 cis ((−5/6) × π) (NG-44: read again, it was (1 cis −5/6) × π);
@@ -56,7 +62,7 @@ const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL
  * the exact and the approximate form of a list, in one order (pairs.ts).
  */
 export function answerForm(t0: string): string {
-  const t = sameOrder(t0);
+  const t = perForm(sameOrder(t0));
   if (!/cis|cos\(|δ/.test(t)) return t;
   if (/δ/.test(t) && /^(?:0|\(0 [+−-] 0i\))(?:\s?cis |\(cos\(|(?: ×)? ?e\^)/.test(t)) return '0';
   return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu, '$1($2)').replace(APART, '$1(cos($2) + i × sin($2))')
@@ -112,7 +118,8 @@ export function undone(result: string, asked: Asked = {}): Undone {
   const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
   if (/\]\s*[+−-]\s*\[/.test(t)) return { why: 'sizes' };
   if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return { why: 'negfact' };
-  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last)) return { why: 'zero' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15)
+  if (/^interval\([a-z]+\(/.test(last)) return { why: 'slope' }; // (geodistance(35±0.1, …): the engine has no width for it, and gave two of the call, each with its values)
+  if (/±\(.*\d \/ (?:√\()?0(?![\d.])/.test(last)) return { why: /^[^±]*\/ 0/.test(last) ? 'zero' : 'slope' }; // (√(0 ± 0.1), arcsin(1 ± 0.1): the error is multiplied by the slope there, 1/√0; the engine's formula of it was shown, ER-15; nothing that was typed divides by zero, ER-16)
   if (hasZeroPow(last)) return { why: 'zeropow' };
   if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return { why: 'notdefined' };
   // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)
@@ -194,7 +201,7 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   if (t0.includes('±') && want && pmRight(t0) < want) return { kind: 'novalue', why: 'unsure' };
   const t = t0.includes('±') && want ? settlePM(t0) : t0, u = undone(t, r.asked);
   const at = u.call === undefined ? {} : { call: u.call, name: u.name || '' };
-  if (noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
+  if (u.why !== 'slope' && noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
   if (u.why === 'large') return { kind: 'large' };
   if (u.why === 'integral' || u.why === 'sum' || u.why === 'limit' || u.why === 'none' || u.why === 'matpower') return { kind: 'left', why: u.why, ...at };
   if (u.why) return { kind: 'novalue', why: u.why, ...at };

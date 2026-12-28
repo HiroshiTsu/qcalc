@@ -484,6 +484,7 @@
     const u = Bridge.treeForm(one), e = u && !u.refused ? '((' + ex + ')/(' + u.expr + '))' : '', r = e ? await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms) : null;
     return came(r) ? QalcCore.width.endsTold(lastForm(String(r.result))) : '';
   }
+  async function endsOfEach(answer, ex, opts, row) { const q = QalcCore.value.endsAsked(answer, ex), r = q ? await lineAgain(q, Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), 2000) : null; return came(r) ? QalcCore.value.endsGiven(answer, lastForm(String(r.result)), row) : null; } // (ER-18: a list, a complex number)
   // how far the value of ex may be from the decimal dec, both its ends taken: a decimal, or '' when the engine does not say
   async function farFrom(dec, ex, opts, ms) {
     try {
@@ -507,8 +508,8 @@
     if (!r || !r.ok || !r.result) return '';
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
-    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
-    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000, String(r.result)) : r.input }) : row);
+    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null, each = sol || !r.approx ? null : await endsOfEach(own ? r.input : form.result, engineExpr, opts, row); // (NG-171)
+    const k = QalcCore.value.ofRow(sol || each ? Object.assign(row, sol || each) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000, String(r.result)) : r.input }) : row);
     // (money by a rate with every digit, and no ±: a rate has six digits, and MR would put ($(113.78±5E-13)) into the field)
     const t = k ? QalcCore.value.moneyBare(QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1')) : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
@@ -527,7 +528,7 @@
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
     // ((NG-234, NG-734) a value with a ± of its own used, in the text, of a line or of ans: the answer has one
-    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(normalizeExpr.withPM(String(shownExpr || ''), String(engineExpr)), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
+    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(normalizeExpr.withPM(String(shownExpr || ''), String(engineExpr)), engineExpr) || (refs || []).some((x) => x && x.measured)) return QalcCore.engine.thinSettled(r, String(engineExpr || ''));
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")

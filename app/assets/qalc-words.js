@@ -333,6 +333,17 @@ function converted(x,other){const n=tree(x),m=/^([xyz]) (?:in|a|à|en|em|para|zu
 if(n&&n.k==='to'){const u=measure(n.to),l=typedText(n.x),a=(/(?:\p{L}+|\p{Sc})$/u.exec(l)||[''])[0],b=n.to;return/^(?:hex|bin|oct|fraction|%)$/.test(n.to)||(u&&u===(measureOf(n.x)||measure(other)))||(!!a&&(isCode(b.toUpperCase())||/^\p{Sc}$/u.test(b)||a.endsWith(b)||b.endsWith(a)||(a.length>1&&a.slice(1)===b.slice(1)))&&meantTo(l,b))?[l,b]:null}
 return m&&!!measure(m[2])&&measure(m[2])===measure(other)?[m[1],m[2]]:null}
 const unknown=(n)=>(n.k==='name'? /^[xyz]$/.test(n.name):parts(n).some(unknown)),amountOf=(n)=>!!n&&unknown(n)&&!(n.k==='prod'&&n.x.some((f)=>!!measureOf(f.v)))&&parts(n).every((q)=>!unknown(q)||amountOf(q));
+const namesIn=(n)=>(n.k==='name'?[n]:parts(n).flatMap(namesIn));
+function given(out,sign,w){const to=[],value=new Map();
+let last=false;
+const typed=out[out.length-1];
+for(let i=w+2;i<out.length;i++){if(sign[i-1].trim()!=='=')continue;const n=tree(out[i]);last=false;if(!n)continue;if(n.k==='to'){to.push([n.to,measureOf(n.x)]);try{out[i]=typedText(n.x)}catch{out[i]=out[i].slice(n.x.a,n.x.b)}last=i===out.length-1}else{const l=cut(out[i],/[,;]/y)[0];if(l.length>1&&l.every((q)=>q.trim()))out[i]='('+out[i]+')';}value.set(out[i-1].trim(),out[i])}
+const h=w?null:tree(out[0]);
+if(!to.length||(h&&h.k==='to'))return;
+let x=out[0];
+if(h)for(const n of namesIn(h).slice().sort((p,q)=>q.a-p.a)){const v=value.get(x.slice(n.a,n.b));if(v)x=x.slice(0,n.a)+'('+v+')'+x.slice(n.b);}
+const m=h&&measure(x),is=to.slice().reverse().find(([u,of])=>{const k=measure(u);return k===null||m===null?to.length===1&&last:k===m||(of!==null&&of!==k)});
+if(is)out[out.length-1]=to.length===1&&last?typed:out[out.length-1]+' to '+is[0];}
 const AMPERE=/^\s*A\s/;
 function bySides(t,read){const s=t.replace(EQUALS,' = '),[side,sign]=cut(s,PLACE),said=(l)=>l.find((x)=>x.includes(UNREAD))||'';
 for(const x of side)if(/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)){const l=terms(x)[0];if(l.length>1&&said(l.map(read)))return said(l.map(read));}
@@ -341,6 +352,8 @@ if(sign.some((g,i)=>(/where/.test(g)||sign.slice(0,i).some((h)=>/where/.test(h))
 const out=side.map((x,i)=>(i&&AMPERE.test(x)?x:read(x.trim())||x));
 if(said(out))return said(out);
 if(new RegExp(SIGN).test(sign[0])&&(sign.length===1||/where/.test(sign[1]))){const[l,r]=[out[0],out[1]],a=converted(l,r),b=converted(r,l);if(a||b){const[p,q,to]=[a?a[0]:l,b?b[0]:r,(b||a)[1]];out[0]=p;out[1]=q+(to!=='%'&&(amountOf(tree(p))||amountOf(tree(q)))?' to '+to:'')}}
+const w=sign.findIndex((g)=>/where/.test(g));
+if(w>=0)given(out,sign,w);
 return out.some((x,i)=>x!==side[i])||s!==t?out.map((x,i)=>x+(sign[i]||'')).join(''):t}
 function inBrackets(t,read){if(!/\([^()]*(?:\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]| (?:\p{L}+|@) )/u.test(t)||t.split('(').length>50)return t;
 let out='',from=0,deep=0,text=false,ask='';

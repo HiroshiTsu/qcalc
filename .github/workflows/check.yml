@@ -820,6 +820,8 @@ jobs:
           r node tests/reading/pm-ways.cjs --seed 1 --n 150
           r node tests/reading/pm-ways.cjs --seed 2 --n 80 --names 1
           r node tests/reading/pm-said.cjs --n 60
+          # (2.3.1, ER-21) stdev, det and 49 others of values with an error: the width is that of the differences of the plain values
+          r node tests/reading/spread-functions.cjs
           # (2.3.2, DF-1) what a name is given, w := 2h30' and w = 2h30', is read as 2h30' is alone
           r node tests/reading/define-same.cjs
           # (DF-2) and before and after a sign, half of x = 10, and in what where gives

@@ -4039,7 +4039,7 @@
       // letters multiplied, also without an error of its own: eigenvalues([[2,1],[1,2]]) = e × i grams × e × n attolitres …, foo(3) = 3 fB·B;
       // there is no answer then (undoneMessage))
       if (!callKind.get(n)) {
-        let one = definedVars.has(n);
+        let one = definedVars.has(n) || (!called && QalcCore.asks.unitWord(n)); // (hours (3), UN-1)
         if (!one) {
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
@@ -5468,7 +5468,7 @@
   // words, with what the messages and the expression say. asked: how it was asked (r.asked, put by Bridge.send)
   function undoneMessage(result, messages, expr, asked) {
     const all = String(result || ''), t = all.split(' ≈ ')[0], last = QalcCore.answer.lastForm(all), how = asked || QalcCore.answer.askedAs(engineOpts.shown()), u = QalcCore.answer.undone(all, how);
-    const M = messages || [];
+    const M = messages || []; if (u.why === 'slope') return tr('t.the-error-of-the-answer.487eb7', 'The error of the answer cannot be worked out at this value. Without the ±, the value alone can be calculated', 'この値では、答えの誤差を求められません。± を付けずに打つと、値だけを計算できます'); // ((2.3.1, ER-16) √(0 ± 0.1): √0 is 0, but the slope that its error is multiplied by is none; it was "it divides by zero")
     // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
     // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
     if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
@@ -8576,6 +8576,7 @@
     const u = Bridge.treeForm(one), e = u && !u.refused ? '((' + ex + ')/(' + u.expr + '))' : '', r = e ? await lineAgain('[lowerEndpoint(' + e + '), upperEndpoint(' + e + ')]', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms) : null;
     return came(r) ? QalcCore.width.endsTold(lastForm(String(r.result))) : '';
   }
+  async function endsOfEach(answer, ex, opts, row) { const q = QalcCore.value.endsAsked(answer, ex), r = q ? await lineAgain(q, Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), 2000) : null; return came(r) ? QalcCore.value.endsGiven(answer, lastForm(String(r.result)), row) : null; } // (ER-18: a list, a complex number)
   // how far the value of ex may be from the decimal dec, both its ends taken: a decimal, or '' when the engine does not say
   async function farFrom(dec, ex, opts, ms) {
     try {
@@ -8599,8 +8600,8 @@
     if (!r || !r.ok || !r.result) return '';
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
-    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null; // (NG-171)
-    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000, String(r.result)) : r.input }) : row);
+    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base, curPrecision()) : null, each = sol || !r.approx ? null : await endsOfEach(own ? r.input : form.result, engineExpr, opts, row); // (NG-171)
+    const k = QalcCore.value.ofRow(sol || each ? Object.assign(row, sol || each) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000, String(r.result)) : r.input }) : row);
     // (money by a rate with every digit, and no ±: a rate has six digits, and MR would put ($(113.78±5E-13)) into the field)
     const t = k ? QalcCore.value.moneyBare(QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1')) : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
@@ -8619,7 +8620,7 @@
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
     // ((NG-234, NG-734) a value with a ± of its own used, in the text, of a line or of ans: the answer has one
-    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(normalizeExpr.withPM(String(shownExpr || ''), String(engineExpr)), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
+    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spreadShown(normalizeExpr.withPM(String(shownExpr || ''), String(engineExpr)), engineExpr) || (refs || []).some((x) => x && x.measured)) return QalcCore.engine.thinSettled(r, String(engineExpr || ''));
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -14559,7 +14560,13 @@
   const lineDefs = definedVars.lines = {
     of: new Map(), // cache-ok: state (the definitions the engine has)
     now: (nm, fn) => { const d = (fn && tempFuncs.get(nm)) || definedVars.made.get((fn ? 'function:' : 'variable:') + nm); return d && (fn && tempFuncs.has(nm) ? d : fn ? d.expr : d.value); },
-    keep(nm, h, expr, fn) { if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null }); else lineDefs.of.delete(nm); },
+    // (by: what y = a·a gave y, with what each name in it was then: y/a has one error of a (ER-20). A name in it given a value again ends that)
+    keep(nm, h, expr, fn) {
+      for (const [, x] of lineDefs.of) if (x.by && x.by.uses.some(([u]) => u === nm)) x.by = null;
+      const by = h && !fn ? QalcCore.source.madeBy(String(expr)) : null;
+      if (h) lineDefs.of.set(nm, { h, expr: String(expr), fn, now: null, by: by && { body: by.body, uses: by.uses.map((u) => [u, lineDefs.now(u, false)]) } }); else lineDefs.of.delete(nm);
+    },
+    made(nm) { const x = lineDefs.of.get(nm); return x && x.by && !x.fn && x.now && x.now === lineDefs.now(nm, false) && x.by.uses.every(([u, v]) => v && lineDefs.now(u, false) === v) ? x.by.body : ''; },
     read() { for (const [nm, x] of lineDefs.of) if (x.now === null) x.now = lineDefs.now(nm, x.fn); },
     has(nm, h) { const x = lineDefs.of.get(nm); return !!x && x.h === h && x.expr === String(h.expr) && x.now !== null && x.now !== undefined && x.now === lineDefs.now(nm, x.fn); },
     // ((2.3.1, HC-1) the text of price := price × price says nothing of its value: after the Undo of an edit above it, it is to be given again, though its text is the same (price stayed
@@ -14586,6 +14593,7 @@
       return true;
     }
   };
+  QalcCore.source.useMade((nm) => lineDefs.made(nm));
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
     const r = await userDefs();

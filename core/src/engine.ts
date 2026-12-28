@@ -30,6 +30,7 @@ const settleBased = (text: string): string => text.replace(PM_BASED, (all: strin
   return /^(?:0x)?0+(?:\.|$)/.test(b) ? (f && m[1] ? w + '.' + f.slice(0, m[1].length) : w) : all.replace('±', '\u0001');
 });
 import { defines } from './names.ts';
+import { bareIn } from './width.ts';
 
 export function settlePM(text: string): string {
   return (/±0[x\d]/.test(text) ? settleBased(String(text)) : String(text)).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
@@ -121,6 +122,12 @@ export const withoutGiven = (t: string): string => t.replace(WIDTH, (all) => {
   // (of 14 digits or more it is the page's by its form as well: a line of the day before, its memory gone. Not one that was typed: PM-2)
   return given.has(asGiven(all)) || (long(all) && !typed.has(asGiven(all))) ? all.slice(0, all.indexOf('±')) : all;
 });
+/** The reply r to sent, which has an error of its own and beside it a decimal with the width that the page gave it: 3.00±0.30 + 4.24264068711930±0.00000000000002i of (1±0.1) + √2 i is
+ * 3.00±0.30 + 4.2426406871193i (ER-19). */
+export function thinSettled<R extends { result?: unknown }>(r: R, sent: string): R {
+  if (r && typeof r.result === 'string' && r.result.includes('±') && withoutGiven(sent) !== sent) r.result = r.result.replace(PM_NUM, (all) => (pmRight(all) < 10 ? all : bareIn(settlePM(all))));
+  return r;
+}
 /** A reply of the engine, as far as the gate reads it. */
 export type Reply = { readonly timeout?: boolean; readonly input?: string };
 /** What a reply worked out with more digits gave: its exact form and decimal, or ≈ 0 (zero). */

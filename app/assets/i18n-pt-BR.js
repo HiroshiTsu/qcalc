@@ -2316,6 +2316,7 @@
     "t.copy-lines-as-a-table.4cbf1b": "Copiar {0} linhas como tabela",
     "t.answers-copied-as-a-column.7f51d4": "{0} resultados copiados como coluna: cole numa planilha",
     "t.could-not-calculate-it.994c04": "Não foi possível calcular: divisão por zero",
+    "t.the-error-of-the-answer.487eb7": "O erro do resultado não pode ser calculado neste valor. Sem ±, só o valor é calculado",
     "t.has-right-after-it.0c2f47": "#{0} tem “{1}” logo depois",
     "t.there-is-no-answer-for-yet.827f32": "Ainda não há resultado para “{0}”",
     "t.cannot-be-read-as-a-value.ab783c": "Não pode ser lido como valor: “{0}”",
