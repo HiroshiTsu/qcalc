@@ -2108,5 +2108,5 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 直した物：メモ・表・変数の名前と言葉（`15% de precio`、`距離の半分`、`half of price`）、止まっている間に言語が変わった時のメモ・グラフ・道具の欄、お金の #n、レートが 2 つ（FX-1）、`x := 5 $/h` の行（M = 5 $/h）、14 桁以上の ±、積分定数 C。同じ型：`w = 7 €/kg` が ¥/g、`g = 6 L/100 km × 1.2` が 72,000 μm² と出ていた（`:=` は正しかった）。
   - エンジンは変えていない。Java を 3 つ変えた（Engine、RatesFiles、RatesUpdater）。保存の鍵が 2 つ増えた（qalc.wordslang、qalc.widths）。
   - 合格：npm test、Java の試験、画面の試験 25 本ほど（名前は記録に）。against-old・own-since・全体試験・20 万桁・APK/AAB・実機は流していない。
-  - `test-money148-231` の MY04 は 8 回目でも同じに落ちる（実装6 の一覧の物）。`test-i4-fresh` も、手元では 8 回目より前の合流先（84780c011）で同じに止まる。
+  - `test-money148-231` の MY04 と `test-i4-fresh` は、私の変更の無い merge/8-232 = cb1ca564a でも同じに落ちる（MY04 は実装6 の一覧の物）。
   - 記録：handoff/integration/fix-all-2-232.md。ここで止まります。
