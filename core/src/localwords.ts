@@ -12,7 +12,7 @@ import { isUnit, meantTo, parse, unitSign } from './tree.ts';
  * units: as they are typed. digits: a language written without spaces between its words, 5인치를 cm로, and its signs of large numbers, 만=万. long: it counts in Milliarden, its Billion is 10¹² (then billion and trillion are asked, spellings.ts, and its own words written as 2E9, 2E12). */
 export type LocalWords = { readonly ops: string; readonly lead: string; readonly post: string; readonly units: string; readonly digits?: string; readonly long?: boolean; readonly told?: Readonly<Record<string, string>> };
 type Kind = 'op' | 'lead' | 'post' | 'unit';
-type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean };
+type Tok = { readonly k: Kind | 'num' | 'name' | 'sign'; readonly v: string; readonly sp: boolean; readonly local?: boolean; readonly whose?: boolean; readonly adj?: boolean; readonly raw?: string };
 let words: ReadonlyMap<string, readonly [Kind, string]> | null = null, most = 1, long = false, glued: ReadonlyMap<string, string> | null = null, big = /(?!)/uy;
 let says: Readonly<Record<string, string>> = {};
 /** The words of the language that is chosen; null: English and Japanese, whose words spoken.ts has. */
@@ -77,7 +77,7 @@ function tokens(t: string): Tok[] | null {
     if (art) { out.push({ k: 'name', v: art[0].trim(), sp }); i += art[0].length; sp = true; continue; }
     const q = w ? '' : fractionAt(t, i, big);
     if (q && !(p && (p.k === 'num' || (!p.local && /^[/÷^]$/.test(p.v))))) { out.push({ k: 'num', v: `(${q})`, sp }); i += q.length; sp = false; continue; }
-    if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true }); i += w.n; } else {
+    if (w) { out.push({ k: w.is[0], v: w.is[1], sp, local: true, raw: t.slice(i, i + w.n), whose: /^[の의的]/.test(t.slice(i)), adj: !glued && !/^(?:zum|im|al|au|ao) /i.test(t.slice(i)) }); i += w.n; } else {
       re.lastIndex = i;
       const m = re.exec(t)!;
       if (glued && !m[1] && !m[2] && /\p{L}/u.test(m[0])) return null; // (a word that is not in the table)
@@ -115,6 +115,84 @@ function gluedNumber(t: string): string {
   const a = of(m[1]!), below = { 百: 10n, 千: 100n, 萬: 1000n, 億: 10000000n }[m[2]!]!;
   return /^\d+$/.test(a) ? String(BigInt(a) + BigInt(of(m[3]!)) * below) : '';
 }
+// ---- what a word takes is the whole value beside it, or the text is not read (the rule of 12-28: DW-3 to DW-8, one at a time, each left another)
+const MONEY = /^\p{Sc}$/u, SUFFIX = /^(?:[°%!²³¹⁰-⁹⁺⁻]|°[CF])$/;
+const calls = (x: Tok): boolean => x.k === 'name' && (ownFunction(x.v) || meaningOf(x.v, '(').is.startsWith('function'));
+const amount = (x: Tok): boolean => MONEY.test(x.v) || (x.k === 'unit' && x.v !== 'deg' && !BIG.test(x.v)); // (what no root and no sine is of)
+/** The end of the value that begins at i, with all that is beside it: numbers, names, units, brackets, signs before and behind it, and powers. Its ends are those of the text and of brackets, words, + − × ÷, and the / that is not of a unit. */
+function valueEnd(l: readonly Tok[], i: number): number {
+  let j = i;
+  for (let x; (x = l[j]); ) {
+    const p = j > i ? l[j - 1] : undefined, b = l[j + 1];
+    if (x.local && x.k !== 'num' && x.k !== 'unit' && !(x.v === '%' && x.k === 'post')) break;
+    if (x.k === 'name' && !x.local && SIGNS.test(x.v) && !mine(x.v)) break; // (16 plus 9 in French)
+    if (x.v === '(') { let d = 0, e = j; for (; l[e]; e++) if (l[e]!.v === '(') d++; else if (l[e]!.v === ')' && !--d) break; if (!l[e]) return -1; j = e + 1; }
+    else if (/^(?:num|name|unit)$/.test(x.k) || MONEY.test(x.v) || /^[√∛∜]$/.test(x.v) || (p && (SUFFIX.test(x.v) || x.v === '±')) || (x.v === '%' && x.local)) j++;
+    else if (p && x.v === '^' && !x.local) j += b && /^[−-]$/.test(b.v) ? 2 : 1;
+    else if (p && x.v === '/' && !x.sp && b && b.k === 'unit' && !b.sp && (p.k === 'unit' || /^[²³]$/.test(p.v) || MONEY.test(p.v) || (j - 2 > i && l[j - 2]!.v === '^'))) j++; // (5 m/s, 3 €/kg)
+    else break;
+  }
+  return j;
+}
+/** The tokens with each value that a word takes as one: 2π al cuadrado, √16의 절반, raíz de 2 mil 500, 1分30秒の2乗. null: something beside it is not known, or it may be read in two ways. read: the text of the tokens in brackets. */
+function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
+  const out: Tok[] = [];
+  for (let i = 0; i < l.length; ) {
+    const e = valueEnd(l, i), p = out[out.length - 1], n = l[e], x = l[i]!;
+    if (e < 0) return null;
+    if (e === i) { out.push(x); i++; continue; }
+    const run = l.slice(i, e), close = run.findIndex((z) => z.v === ')'), last = run[run.length - 1]!, f = run.findIndex((z) => z.v === '(');
+    const group = f >= 0 && f < 2 && (f === 0 || ((calls(x) || /^[√∛]$/.test(x.v)) && !run[1]!.sp)) && close > 0 && ((): boolean => { let d = 0; for (let k = f; k < run.length; k++) { d += run[k]!.v === '(' ? 1 : run[k]!.v === ')' ? -1 : 0; if (!d) return k === run.length - 1; } return false; })();
+    const plain = group || (run.length === 1 && (x.k === 'name' || (x.k === 'num' && /^(?:[\d.]+|\([^()]*\))$/.test(x.v))));
+    const before = p && p.local && (p.k === 'lead' || /^(?:[\^÷]|of)$/.test(p.v)) ? p : undefined, after = n && n.local && (n.k === 'post' || n.v === '^' || n.v === 'ofr') ? n : undefined;
+    const percent = run.findIndex((z) => z.v === '%' && z.local), one = run.length === 2 && x.k === 'num' && last.k === 'unit' && /^[\d.]+$/.test(x.v); // (5 km, 5 mil)
+    const keep = plain || (p && p.v === 'ofr') || (n && n.v === 'of') || (!before && !after)
+      || (after && after.adj && after.k === 'post' && after.v[0] === '^' && last.k === 'unit' && !BIG.test(last.v)) // (metros cuadrados, kg/metro cuadrado)
+      || (one && !BIG.test(last.v) && (!before || /(?:[÷×]|of)$/.test(before.v)) && (!after || after.v[0] === '×' || after.v === 'ofr'));
+    if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num') && !one1(run, read)) return null; // (7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8)
+    // (12 horas 3 ½ minutos: the tree adds whole numbers and decimals side by side, 5 pies 6 pulgadas, and multiplies a fraction: s², DW-5)
+    const kind = (z: Tok): string => { const q = parse('1 ' + z.v); return (q.k !== 'refused' && q.k !== 'other' && measureOf(q)) || ''; };
+    if (run.some((z, k) => { const y = run[k + 2], u = run[k + 1], v = run[k + 3]; return !!v && z.k === 'num' && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && /[¼-¾⅐-⅞/]/.test(z.v + y!.v) && kind(u!) !== '' && kind(u!) === kind(v); })) return null;
+    const slash = p && p.v === '/' && !p.local && !x.sp;
+    if (after && slash && !(x.k === 'num' && x.v[0] === '(')) return null; // (ans/2의 제곱)
+    if (after && (p && p.v === 'and')) return null; // (3 horas y 30 minutos al cuadrado)
+    // (sin 5±1 %: what stands before the word percent is one value for it)
+    if (percent > 0) {
+      const q = run.slice(0, percent);
+      if (q.length > 1 || (x.k === 'num' && /[±¼-¾⅐-⅞]/.test(x.v))) {
+        if (q.some(amount)) return null;
+        if (!(q.length > 1 && group)) { const v = one1(q, read); if (!v) return null; out.push({ k: 'num', v: boxed(v), sp: x.sp }); if (keep) { i += percent; for (const z of l.slice(i, e)) out.push(z); i = e; continue; }
+          const w = out.pop()!; const rest = l.slice(i + percent, e); const text = one1([w, ...rest], read); if (!text) return null; out.push({ k: 'num', v: before && before.v.endsWith('(') ? text : boxed(text), sp: x.sp }); i = e; continue; }
+      }
+    }
+    if (keep) { const stop = f >= 0 ? i + f + 1 : e; while (i < stop) out.push(l[i++]!); continue; }
+    if (run.some(amount)) {
+      if ((before && /\($|\^/.test(before.v)) || (after && /\($|!/.test(after.v))) return null; // (raíz de 16 m, 2 elevado a 3 km)
+      if (after && after.v[0] === '^' && !after.whose) return null; // (5 km al cuadrado, 5미터 제곱: 5 km² or (5 km)²; 5미터의 제곱 is of the 5 m)
+    }
+    const text = one1(run, read);
+    if (!text) return null;
+    out.push({ k: 'num', v: /^\d[\d.]*(?:E\d+)?$/.test(text) || (before && before.v.endsWith('(')) ? text : boxed(text), sp: x.sp }); i = e;
+  }
+  return out;
+}
+const boxed = (s: string): string => { let d = 0; return s[0] === '(' && !Array.from(s).some((c, k) => { d += c === '(' ? 1 : c === ')' ? -1 : 0; return !d && k < s.length - 1; }) ? s : `(${s})`; };
+/** One value as it is typed in signs; '' when the tree does not know it. */
+function one1(run: readonly Tok[], read: (l: readonly Tok[]) => string): string {
+  let s = '';
+  for (let k = 0; k < run.length; k++) {
+    const x = run[k]!, p = run[k - 1];
+    if (x.k === 'name' && p && p.k === 'num' && p.v[0] === '(' && p.v.includes('/') && !x.sp) return ''; // (3/4π: 3/(4π) in signs)
+    if (x.v === '(') { let d = 0, e = k; for (; ; e++) if (run[e]!.v === '(') d++; else if (run[e]!.v === ')' && !--d) break;
+      const inner = run.slice(k + 1, e), v = inner.some((z) => z.local && z.k !== 'num' && z.k !== 'unit') ? read(inner) : one1(inner, read); if (!v) return ''; s += (x.sp && s ? ' ' : '') + '(' + v + ')'; k = e; continue; }
+    if (x.k === 'unit' && long && /^(?:b|tr)illion$/.test(x.v)) { const n = x.v[0] === 'b' ? '9' : '12'; if (!s) return ''; if (p!.k === 'num' && /^[\d.]+$/.test(p!.v)) s += 'E' + n; else s = `(${s} × 10^${n})`; continue; }
+    if (x.k === 'num' && p && p.k === 'num') return '';
+    s += (s && (x.sp || (x.local && x.k === 'unit' && !(p && p.v === '/')) || (x.k === 'num' && p && p.k === 'unit')) ? ' ' : '') + x.v;
+  }
+  s = oneAmount(s);
+  if (/\b(?:thousand|million|billion|trillion|dozen)\b.*\d/.test(s)) return ''; // (3 mil 2 millones)
+  return parse(s).k === 'refused' ? '' : s;
+}
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
   if (!words || t.length > 300 || /["'\\]/.test(t) || !(glued ? /[^\x00-\x7f]/ : /\p{L}{2}|\p{L} /u).test(t)) return '';
@@ -126,6 +204,12 @@ export function localExpr(t: string, names: readonly string[] = []): string {
   const odd = l ? l.findIndex((_, i) => stray(l, i)) : -1;
   if (odd >= 0) return !glued && l!.some((x) => x.local && x.k !== 'op') ? l![odd].v + UNREAD : '';
   if (!l || !l.some((x) => x.local) || names.some((n) => t.split(/[^\p{L}\p{N}_]+/u).includes(n))) return '';
+  const whole = wholes(l, written), at = l.find((x) => x.k === 'post' && isUnit(x.raw!.split(' ')[0]!));
+  return whole ? written(l) : glued || !at ? '' : at.raw!.split(' ')[0] + UNREAD; // (5 km au cube was 5 km × au, the astronomical unit)
+}
+function written(all: readonly Tok[]): string {
+  const l = wholes(all, written);
+  if (!l) return '';
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
   const put = (s: string, sp = true): void => { out += (sp && out && !/[(√ /]$/.test(out) ? ' ' : '') + s; };
@@ -138,11 +222,6 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (l[i].k !== 'num' && l[i].k !== 'name') return -1;
     if (l[i + 1] && l[i + 1].k === 'unit') return whole || (l[i + 1].v === 'deg' || BIG.test(l[i + 1].v)) ? i + 1 : -1;
     if (l[i + 1] && l[i + 1].v === '%' && l[i + 2] && l[i + 2].local && l[i + 2].v === 'of') return operand(i + 3, whole); // (raíz de 20% de 200 is of the 40, W-3)
-    const root = l[i - 1].v[0] === '√'; // (√4! is (√4)! in signs, sin 3! the sine of 6)
-    for (let n = l[i + 1]; n && !n.local; n = l[i + 1]) {
-      if (/^[°%²³¹⁰-⁹⁺⁻]$/.test(n.v) || /* (ln de 10⁻³ was ln(10)⁻³, 0.08; DW-7) */ (n.v === '!' && !root && !n.sp) || (n.k === 'name' && !n.sp)) i++;
-      else if (n.v === '^') { const e = operand(i + 2 + (l[i + 2] && /[−-]/.test(l[i + 2].v) ? 1 : 0)); if (e < 0) return -1; i = e; } else break;
-    }
     return i;
   };
   // (5 m por 3 m and 60 km/h por 2 h are products; 250 kcal por 100 g, 90 km por 2 h may be a rate: asked, as 5 by 3 is, R-06)
@@ -157,7 +236,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     return i > 1 && l[i - 1].v === 'ofr' ? base(i - 2) : i; // (200의 10%의 제곱: of the 20)
   };
   // and with the power that was typed before it: 2^3의 2배 is of the 8 (it was 2^(3 × 2), W-2)
-  const base = (i: number): number => { let s = begins(i); while (s > 1 && l[s - 1].v === '^' && !l[s - 1].local) s = begins(s - 2); return s; };
+  const base = begins;
   const leads = (i: number): number => { while (i > 0 && l[i - 1].k === 'lead') i--; return i; }; // (10÷ルートxの半分)
   const at: number[] = []; // (where each begins in out)
   const open = (i: number): void => { const w = /^ */.exec(out.slice(at[i]))![0].length; out = out.slice(0, at[i] + w) + '(' + out.slice(at[i] + w); for (let j = i + 1; j < at.length; j++) at[j]++; };
@@ -172,7 +251,7 @@ export function localExpr(t: string, names: readonly string[] = []): string {
     if (x.k === 'num' || x.k === 'name') { put('', sp); from = out.length; }
     if (x.k === 'num' && x.local) { told = true; out += x.v; }
     else if (!x.local) put(x.v, sp && x.k !== 'num' && x.k !== 'name');
-    else if (x.k === 'unit') { if (b && b.k === 'num' && !(a && a.k === 'num')) return ''; told = true; // (攝氏25度)
+    else if (x.k === 'unit') { if (b && (b.k === 'num' || (/^°[CF]$/.test(x.v) && !b.local && /^[#√]|^ans$/.test(b.v))) && !(a && a.k === 'num')) return ''; told = true; // (攝氏25度)
       const power = long && /^(?:b|tr)illion$/.test(x.v) ? (x.v[0] === 'b' ? '9' : '12') : '';
       if (!power) put(x.v, !(a && a.v === '/'));
       else if (!ended(a)) put('1E' + power);
@@ -180,10 +259,10 @@ export function localExpr(t: string, names: readonly string[] = []): string {
       else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return '';
       // (3/4 Milliarden, 2½ Milliarden, DW-3)
       else if (!/^[\d.]+$/.test(a!.v)) put('× 10^' + power, false); else out += 'E' + power; }
-    else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^') || (l[i - 3] && l[i - 3].v === '^' && /^[−-]$/.test(l[i - 2].v))) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
+    else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && (l[i - 2].v === '^' || l[i - 2].v === '%')) || (l[i - 3] && l[i - 3].v === '^' && /^[−-]$/.test(l[i - 2].v))) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
     else if (x.k === 'post') { if (!ended(a) || (b && (b.v === '(' || b.k === 'num'))) return ''; // (2factorial(x), 2 cube 3)
       const times = x.v[0] === '×', s = times ? leads(base(i - 1)) : base(i - 1), power = begins(i - 1) !== s || l.slice(s, i).some((z) => z.v === 'ofr');
-      const one = times ? tight(s) : /^[\^!]/.test(x.v) && (power || /^(?:\^|[²³]$)/.test(a!.v) || (a!.k === 'post' && a!.v[0] === '×') || BIG.test(a!.v)); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3, xの半分の2乗 (x/2)^2, x^3の2乗 (x^3)^2)
+      const one = times ? tight(s) : /^[\^!]/.test(x.v) && (power || /^(?:\^|[²³]$)/.test(a!.v) || (a!.k === 'post' && a!.v[0] === '×')); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3, xの半分の2乗 (x/2)^2, x^3の2乗 (x^3)^2)
       if (one) open(s);
       if (one && !times) put(')', false);
       put(x.v, false); if (one && times) put(')', false); }
@@ -206,10 +285,9 @@ export function localExpr(t: string, names: readonly string[] = []): string {
         if (l[s] && l[s].k === 'num' && (s > 0 || (l[e + 1] && !/^(?:to|what)$/.test(l[e + 1].v)))) { open(s); shut.push(e); }
       }
       put('+'); }
-    else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; if ((a!.k === 'post' && !a!.v.endsWith('(')) || BIG.test(a!.v)) { open(base(i - 1)); put(')', false); } /* (3 al cubo elevado a 2: (3^3)^2, W-4) */
+    else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; if (a!.k === 'post' && !a!.v.endsWith('(')) { open(base(i - 1)); put(')', false); } /* (3 al cubo elevado a 2: (3^3)^2, W-4) */
       put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
-    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v);
-      if (x.local && x.v === '÷' && b!.k === 'num' && l[i + 2] && l[i + 2].k === 'unit' && BIG.test(l[i + 2].v) && !(long && /^(?:b|tr)illion$/.test(l[i + 2].v) && /^[\d.]+$/.test(b!.v))) { put('('); shut.push(i + 2); } } // (10 divisé par 2 millions is by the two million, it was 5 million; 10 ÷ 2 million in signs is as it was, DW-3)
+    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); }
     if (per.has(i)) out += '%';
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }

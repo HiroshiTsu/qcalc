@@ -128,7 +128,11 @@ return '';
 if(s.includes('['))
 return s;
 const w=mapOutsideTexts(s,(p)=>p.replace(GROUPS,(n)=>n.replace(/\D/g,'')).replace(HALF,'$1'));
-return MIXED.test(outsideTexts(w,''))? '':w
+let top=outsideTexts(w,'');
+for(let was='';was!==top;){was=top;
+top=top.replace(/(?<=[\p{L}_])\([^()]*\)/gu,'')
+}
+return MIXED.test(outsideTexts(w,''))||/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/.test(top)? '':w
 }
 const ANSWER_FN={'ℑ':'im','ℜ':'re','θ':'heaviside','δ':'dirac','φ':'totient','x\u0304':'mean'};
 const ANSWER_NAME={'γ':'euler','α':'fine_structure','R_☉':'solar_radius','M_☉':'solar_mass','L_☉':'solar_luminosity'};
@@ -7426,7 +7430,10 @@ return '(1/2)×' + factor();
 const part={'½':'(1/2)','⅓':'(1/3)','¼':'(1/4)'}[take('½','⅓','¼')];
 if(part)
 return after(part);
-if(take('(')){const e=sum();
+if(take('(')){const was=held;
+held=false;
+const e=sum();
+held=was;
 if(!take(')')&&p < l.length)
 fail();
 return after(`(${e})`)
@@ -7451,8 +7458,10 @@ e += ' ' + u;
 e += kind('money')
 }
 e=after(e);
-return /^[\d.]+$/.test(e)&&(is('π','(')||(p < l.length&&l[p].k==='name'))? e + factor():e
+return /^[\d.]+$/.test(e)&&(is('π','(')||(p < l.length&&l[p].k==='name'))? whole(e):e
 }
+let held=false;
+function whole(e){const was=held;held=true;const f=e + factor();held=was;return held||!is('no')? f:after(`(${f})`)}
 function after(e){if(take('²'))
 return after(one(e)+ '^2');
 if(take('³'))
@@ -7470,7 +7479,7 @@ return take('of')? `${e}%×${factor()}`:after(e + '%')
 }
 if(/^\(\d+\/\d+\)$/.test(e)&&take('of'))
 return `${e}×${factor()}`;
-if(!take('no'))
+if(held||!take('no'))
 return e;
 if(take('half'))
 return after(one(e)+ '/2');
@@ -7486,6 +7495,8 @@ return after(`${e}×${n}`);
 if(take('over'))
 return `${e}×(${num()}/${n})`;
 if(!take('%'))
+fail();
+if(/%$/.test(e)&&is('off'))
 fail();
 return after(take('off')? `(${e}−${n}%)`:`${e}×${n}%`)
 }
@@ -8364,7 +8375,7 @@ i += q.length;
 sp=false;
 continue
 }
-if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true});
+if(w){out.push({k:w.is[0],v:w.is[1],sp,local:true,raw:t.slice(i,i + w.n),whose:/^[の의的]/.test(t.slice(i)),adj:!glued&&!/^(?:zum|im|al|au|ao) /i.test(t.slice(i))});
 i += w.n
 }
 else{re.lastIndex=i;
@@ -8403,6 +8414,138 @@ return of(t);
 const a=of(m[1]),below={百:10n,千:100n,萬:1000n,億:10000000n}[m[2]];
 return /^\d+$/.test(a)? String(BigInt(a)+ BigInt(of(m[3]))* below):''
 }
+const MONEY=/^\p{Sc}$/u,SUFFIX=/^(?:[°%!²³¹⁰-⁹⁺⁻]|°[CF])$/;
+const calls=(x)=>x.k==='name'&&(ownFunction(x.v)||meaningOf(x.v,'(').is.startsWith('function'));
+const amount=(x)=>MONEY.test(x.v)||(x.k==='unit'&&x.v!=='deg'&&!BIG.test(x.v));
+function valueEnd(l,i){let j=i;
+for(let x;(x=l[j]);){const p=j > i ? l[j - 1]:undefined,b=l[j + 1];
+if(x.local&&x.k!=='num'&&x.k!=='unit'&&!(x.v==='%'&&x.k==='post'))
+break;
+if(x.k==='name'&&!x.local&&SIGNS.test(x.v)&&!mine(x.v))
+break;
+if(x.v==='('){let d=0,e=j;
+for(;l[e];e++)
+if(l[e].v==='(')
+d++;
+else if(l[e].v===')'&&!--d)
+break;
+if(!l[e])
+return -1;
+j=e + 1
+}
+else if(/^(?:num|name|unit)$/.test(x.k)||MONEY.test(x.v)||/^[√∛∜]$/.test(x.v)||(p&&(SUFFIX.test(x.v)||x.v==='±'))||(x.v==='%'&&x.local))
+j++;
+else if(p&&x.v==='^'&&!x.local)
+j += b&&/^[−-]$/.test(b.v)? 2:1;
+else if(p&&x.v==='/'&&!x.sp&&b&&b.k==='unit'&&!b.sp&&(p.k==='unit'||/^[²³]$/.test(p.v)||MONEY.test(p.v)||(j - 2 > i&&l[j - 2].v==='^')))
+j++;
+else
+break;
+}
+return j
+}
+function wholes(l,read){const out=[];
+for(let i=0;i < l.length;){const e=valueEnd(l,i),p=out[out.length - 1],n=l[e],x=l[i];
+if(e < 0)
+return null;
+if(e===i){out.push(x);
+i++;
+continue
+}
+const run=l.slice(i,e),close=run.findIndex((z)=>z.v===')'),last=run[run.length - 1],f=run.findIndex((z)=>z.v==='(');
+const group=f >= 0&&f < 2&&(f===0||((calls(x)||/^[√∛]$/.test(x.v))&&!run[1].sp))&&close > 0&&(()=>{let d=0;for(let k=f;k < run.length;k++){d += run[k].v==='(' ? 1:run[k].v===')' ? -1:0;
+if(!d)
+return k===run.length - 1;
+}return false})();
+const plain=group||(run.length===1&&(x.k==='name'||(x.k==='num'&&/^(?:[\d.]+|\([^()]*\))$/.test(x.v))));
+const before=p&&p.local&&(p.k==='lead' ? p.v!=='%':/^[\^÷]$/.test(p.v))? p:undefined,after=n&&n.local&&(n.k==='post'||n.v==='^'||n.v==='ofr')? n:undefined;
+const percent=run.findIndex((z)=>z.v==='%'&&z.local),one=run.length===2&&x.k==='num'&&last.k==='unit'&&/^[\d.]+$/.test(x.v);
+const keep=plain||(p&&p.v==='ofr')||(n&&n.v==='of')||(!before&&!after)
+||(after&&after.adj&&after.v[0]==='^'&&last.k==='unit'&&!BIG.test(last.v))
+||(one&&!BIG.test(last.v)&&(!before||/[÷×]$/.test(before.v))&&(!after||after.v[0]==='×'||after.v==='ofr'));
+const slash=p&&p.v==='/'&&!p.local&&!x.sp;
+if(after&&slash&&!(x.k==='num'&&x.v[0]==='('))
+return null;
+if(after&&(p&&p.v==='and'))
+return null;
+if(percent > 0){const q=run.slice(0,percent);
+if(q.length > 1||(x.k==='num'&&/[±¼-¾⅐-⅞]/.test(x.v))){if(q.some(amount))
+return null;
+if(!(q.length > 1&&group)){const v=one1(q,read);
+if(!v)
+return null;
+out.push({k:'num',v:boxed(v),sp:x.sp});
+if(keep){i += percent;
+for(const z of l.slice(i,e))
+out.push(z);
+i=e;
+continue
+}
+const w=out.pop();
+const rest=l.slice(i + percent,e);
+const text=one1([w,...rest],read);
+if(!text)
+return null;
+out.push({k:'num',v:before&&before.v.endsWith('(')? text:boxed(text),sp:x.sp});
+i=e;
+continue
+}
+}
+}
+if(keep){const stop=f >= 0 ? i + f + 1:e;
+while(i < stop)
+out.push(l[i++]);
+continue
+}
+if(run.some(amount)){if((before&&/\($|\^/.test(before.v))||(after&&/\($|!/.test(after.v)))
+return null;
+if(after&&after.v[0]==='^'&&!after.whose)
+return null;
+}
+const text=one1(run,read);
+if(!text)
+return null;
+out.push({k:'num',v:/^\d[\d.]*(?:E\d+)?$/.test(text)||(before&&before.v.endsWith('('))? text:boxed(text),sp:x.sp});
+i=e
+}
+return out
+}
+const boxed=(s)=>{let d=0;return s[0]==='('&&!Array.from(s).some((c,k)=>{d += c==='(' ? 1:c===')' ? -1:0;return !d&&k < s.length - 1})? s:`(${s})`};
+function one1(run,read){let s='';
+for(let k=0;k < run.length;k++){const x=run[k],p=run[k - 1];
+if(x.k==='name'&&p&&p.k==='num'&&p.v[0]==='('&&p.v.includes('/')&&!x.sp)
+return '';
+if(x.v==='('){let d=0,e=k;
+for(;;e++)
+if(run[e].v==='(')
+d++;
+else if(run[e].v===')'&&!--d)
+break;
+const inner=run.slice(k + 1,e),v=inner.some((z)=>z.local&&z.k!=='num'&&z.k!=='unit')? read(inner):one1(inner,read);
+if(!v)
+return '';
+s +=(x.sp&&s ? ' ':'')+ '(' + v + ')';
+k=e;
+continue
+}
+if(x.k==='unit'&&long&&/^(?:b|tr)illion$/.test(x.v)){const n=x.v[0]==='b' ? '9':'12';
+if(!s)
+return '';
+if(p.k==='num'&&/^[\d.]+$/.test(p.v))
+s += 'E' + n;
+else
+s=`(${s} × 10^${n})`;
+continue
+}
+if(x.k==='num'&&p&&p.k==='num')
+return '';
+s +=(s&&(x.sp||(x.local&&x.k==='unit'&&!(p&&p.v==='/'))||(x.k==='num'&&p&&p.k==='unit'))? ' ':'')+ x.v
+}
+s=oneAmount(s);
+if(/\b(?:thousand|million|billion|trillion|dozen)\b.*\d/.test(s))
+return '';
+return parse(s).k==='refused' ? '':s
+}
 function localExpr(t,names=[]){if(!words||t.length > 300||/["'\\]/.test(t)||!(glued ? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))
 return '';
 if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))
@@ -8415,6 +8558,12 @@ const odd=l ? l.findIndex((_,i)=>stray(l,i)):-1;
 if(odd >= 0)
 return !glued&&l.some((x)=>x.local&&x.k!=='op')? l[odd].v + UNREAD:'';
 if(!l||!l.some((x)=>x.local)||names.some((n)=>t.split(/[^\p{L}\p{N}_]+/u).includes(n)))
+return '';
+const whole=wholes(l,written),at=l.find((x)=>x.k==='post'&&isUnit(x.raw.split(' ')[0]));
+return whole ? written(l):glued||!at ? '':at.raw.split(' ')[0]+ UNREAD
+}
+function written(all){const l=wholes(all,written);
+if(!l)
 return '';
 let out='',told=false,from=0;
 const value=(x)=>!!x&&(x.k==='num'||x.k==='name'||x.k==='lead'||(x.k==='sign'&&/[(√−-]/.test(x.v))),ended=(x)=>!!x&&(/^(?:num|name|unit|post)$/.test(x.k)||/[)%²³°!]/.test(x.v));
@@ -8437,17 +8586,6 @@ if(l[i + 1]&&l[i + 1].k==='unit')
 return whole||(l[i + 1].v==='deg'||BIG.test(l[i + 1].v))? i + 1:-1;
 if(l[i + 1]&&l[i + 1].v==='%'&&l[i + 2]&&l[i + 2].local&&l[i + 2].v==='of')
 return operand(i + 3,whole);
-const root=l[i - 1].v[0]==='√';
-for(let n=l[i + 1];n&&!n.local;n=l[i + 1]){if(/^[°%²³¹⁰-⁹⁺⁻]$/.test(n.v)||(n.v==='!'&&!root&&!n.sp)||(n.k==='name'&&!n.sp))
-i++;
-else if(n.v==='^'){const e=operand(i + 2 +(l[i + 2]&&/[−-]/.test(l[i + 2].v)? 1:0));
-if(e < 0)
-return -1;
-i=e
-}
-else
-break;
-}
 return i
 };
 const times=(i)=>{let k=i + 1;
@@ -8473,8 +8611,7 @@ if(i > 1&&l[i - 1].k==='lead'&&l[i - 1].v==='%')
 i--;
 return i > 1&&l[i - 1].v==='ofr' ? base(i - 2):i
 };
-const base=(i)=>{let s=begins(i);while(s > 1&&l[s - 1].v==='^'&&!l[s - 1].local)
-s=begins(s - 2);return s};
+const base=begins;
 const leads=(i)=>{while(i > 0&&l[i - 1].k==='lead')
 i--;return i};
 const at=[];
@@ -8497,7 +8634,7 @@ out += x.v
 }
 else if(!x.local)
 put(x.v,sp&&x.k!=='num'&&x.k!=='name');
-else if(x.k==='unit'){if(b&&b.k==='num'&&!(a&&a.k==='num'))
+else if(x.k==='unit'){if(b&&(b.k==='num'||(/^°[CF]$/.test(x.v)&&!b.local&&/^[#√]|^ans$/.test(b.v)))&&!(a&&a.k==='num'))
 return '';
 told=true;
 const power=long&&/^(?:b|tr)illion$/.test(x.v)?(x.v[0]==='b' ? '9':'12'):'';
@@ -8515,14 +8652,14 @@ put('× 10^' + power,false);
 else
 out += 'E' + power;
 }
-else if(x.k==='post'&&x.v.endsWith('(')){if(!a||a.k!=='num'||(l[i - 2]&&l[i - 2].v==='^')||(l[i - 3]&&l[i - 3].v==='^'&&/^[−-]$/.test(l[i - 2].v)))
+else if(x.k==='post'&&x.v.endsWith('(')){if(!a||a.k!=='num'||(l[i - 2]&&(l[i - 2].v==='^'||l[i - 2].v==='%'))||(l[i - 3]&&l[i - 3].v==='^'&&/^[−-]$/.test(l[i - 2].v)))
 return '';
 out=out.slice(0,from)+ x.v + out.slice(from)+ ')'
 }
 else if(x.k==='post'){if(!ended(a)||(b&&(b.v==='('||b.k==='num')))
 return '';
 const times=x.v[0]==='×',s=times ? leads(base(i - 1)):base(i - 1),power=begins(i - 1)!==s||l.slice(s,i).some((z)=>z.v==='ofr');
-const one=times ? tight(s):/^[\^!]/.test(x.v)&&(power||/^(?:\^|[²³]$)/.test(a.v)||(a.k==='post'&&a.v[0]==='×')||BIG.test(a.v));
+const one=times ? tight(s):/^[\^!]/.test(x.v)&&(power||/^(?:\^|[²³]$)/.test(a.v)||(a.k==='post'&&a.v[0]==='×'));
 if(one)
 open(s);
 if(one&&!times)
@@ -8621,7 +8758,7 @@ put('+')
 }
 else if(x.v==='^'){if(!ended(a)||!value(b))
 return '';
-if((a.k==='post'&&!a.v.endsWith('('))||BIG.test(a.v)){open(base(i - 1));
+if(a.k==='post'&&!a.v.endsWith('(')){open(base(i - 1));
 put(')',false)
 }
 put('^',false);
@@ -8634,10 +8771,7 @@ shut.push(e)
 }
 else{if(!value(b)||(!ended(a)&&x.v!=='−'))
 return '';
-put(x.v);
-if(x.local&&x.v==='÷'&&b.k==='num'&&l[i + 2]&&l[i + 2].k==='unit'&&BIG.test(l[i + 2].v)&&!(long&&/^(?:b|tr)illion$/.test(l[i + 2].v)&&/^[\d.]+$/.test(b.v))){put('(');
-shut.push(i + 2)
-}
+put(x.v)
 }
 if(per.has(i))
 out += '%';

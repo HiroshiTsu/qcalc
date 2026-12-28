@@ -83,7 +83,9 @@ export function wholeNumbers(s: string): string {
   if (/\d\.\d*\.\d/.test(outsideTexts(s, ''))) return '';
   if (s.includes('[')) return s;
   const w = mapOutsideTexts(s, (p) => p.replace(GROUPS, (n) => n.replace(/\D/g, '')).replace(HALF, '$1'));
-  return MIXED.test(outsideTexts(w, '')) ? '' : w;
+  let top = outsideTexts(w, ''); // (1,500円足す20: with a "," of a function it is two values, max(1,500); outside of one it was [1 500 ¥] + 20)
+  for (let was = ''; was !== top; ) { was = top; top = top.replace(/(?<=[\p{L}_])\([^()]*\)/gu, ''); }
+  return MIXED.test(outsideTexts(w, '')) || /(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/.test(top) ? '' : w;
 }
 
 // The names that the engine writes in an answer and that mean something else, or nothing, when they are typed: γ is typed for a letter, θ(x) for θ · x,

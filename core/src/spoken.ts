@@ -136,7 +136,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (take('½of')) return '(1/2)×' + factor();
     const part = ({ '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' } as Record<string, string>)[take('½', '⅓', '¼')];
     if (part) return after(part);
-    if (take('(')) { const e = sum(); if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
+    if (take('(')) { const was = held; held = false; const e = sum(); held = was; if (!take(')') && p < l.length) fail(); return after(`(${e})`); }
     const letter = kind('name') || take('π');
     if (letter) return after(letter);
     const money = kind('money');
@@ -150,8 +150,11 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
       e += kind('money');
     }
     e = after(e);
-    return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? e + factor() : e; // (2 pi)
+    return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? whole(e) : e; // (2 pi)
   }
+  // (2(3+4)の平方根: of the 14, it was 2√7, DW-5)
+  let held = false;
+  function whole(e: string): string { const was = held; held = true; const f = e + factor(); held = was; return held || !is('no') ? f : after(`(${f})`); }
   function after(e: string): string {
     if (take('²')) return after(one(e) + '^2');
     if (take('³')) return after(one(e) + '^3');
@@ -160,7 +163,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (take('°')) return after(e + '°');
     if (take('%')) { if (take('enoff')) return `(${factor()}−${e}%)`; return take('of') ? `${e}%×${factor()}` : after(e + '%'); }
     if (/^\(\d+\/\d+\)$/.test(e) && take('of')) return `${e}×${factor()}`; // (two thirds of 9)
-    if (!take('no')) return e;
+    if (held || !take('no')) return e;
     // (の: 5の2乗, 10の半分, 200の10%, 1000円の3割引, 100の5分の3)
     if (take('half')) return after(one(e) + '/2');
     if (take('root')) return after(`√(${inner(e)})`); // (16の平方根の2倍)
@@ -170,6 +173,7 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (take('fold')) return after(`${e}×${n}`);
     if (take('over')) return `${e}×(${num()}/${n})`;
     if (!take('%')) fail();
+    if (/%$/.test(e) && is('off')) fail(); // (5割の3割引 is 35 %, it was 50% − 30%)
     return after(take('off') ? `(${e}−${n}%)` : `${e}×${n}%`);
   }
   try {
