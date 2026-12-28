@@ -32,8 +32,8 @@
 
 - against-right.json：77 の計算。worked.py に St・bar・mol・mmin・npsi・μb・zł（2.2.0 の答え 1 PLN = ¥40.8187）と、± の幅がとても細い時の比べ。設定の「kept」は「同じ値、別の単位」と計算で確かめる。
 - against-old.cjs：1E100000 のような数は、次の行の #n で断る（1E100000 m は 2.3.0 も今も同じ）。
-- against-last.tsv 3、since-230.tsv 34、doors-old.tsv 9（D-226）、defs-why.json 2、decided.cjs（2 rem = 20 mSv）。
-- 画面の試験：upgrade221（割り勘・ローン・積立の**押すと入る例**が、地域のお金の大きさ（D-227、ドイツ語は 100 für 3）と桁区切りになった。アプリの例で、2.2.0 から残した物ではないので比べない）、moneykept231 MK01、screens232 SC01、aria の分数キー。
+- against-last.tsv 4、since-230.tsv 34、doors-old.tsv 9（D-226）、defs-why.json 2、decided.cjs（2 rem = 20 mSv）。
+- 画面の試験：upgrade221（割り勘・ローン・積立の**押すと入る例**が、地域のお金の大きさ（D-227、ドイツ語は 100 für 3）と桁区切りになった）と moneykept231 MK01 は fix/upgrade-65（e84f6a98a、レビュー担当）の直しを合流した。ほかに、screens232 SC01、aria の分数キー。
 - check.yml：193 秒の手順を check から guard へ移した（check が時間の 86 % だった）。ほかは phase1/bridge.cjs、mutate-core.mjs、function-forms、price-ways、unit-prefixes、meaning-one、words-known、define-same。
 
 ## 気づいた事（直していない。どれも値は正しいか、2.3.0 と同じ）
