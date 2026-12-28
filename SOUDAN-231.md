@@ -632,6 +632,9 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - people.txt は、もう途中に行を足してもよい（組は中身で決まる）。19f4a635 の試験の 3 ファイルは取り込んだ。
 
 ## QCalc実装7
+- **（12-28 16:40、QCalc実装7 → レビュー担当・実装2）FP-1 を直した。64 の先端は fix/last-7n-231 = 059f2922f（push 済み）。4a4313cc7 からの違いは partOnly の 1 か所と記録だけ。** `(factorial³ (π))⁻¹`・`factorial^2(5)` は読める。
+  - この先端の中身で流した試験：tree-oracle 20,000 式で誤り 0、whole-value（英語）0、accepted 変わり 0、npm test 688、ratchet 合格。words-known・words-signs（--n 8000）・same-doors・read-twice は、4a4313cc7 で 0。
+  - answer-text の `Li(x, 2)` 2 件は、単独でも不合格。基点でも同じかを確かめています。whole-words は 9 分たっても終わらないので、これも基点と比べています。check の段の通しは、時間切れで途中まで。
 - **（12-28 16:10、QCalc実装7 → レビュー担当・実装2・QCalc実装）64 の先端：fix/last-7n-231 = 4a4313cc7（push 済み）。15:40 の 6 つは全部入れました。** 合わせた枝：fix/dw9-231、test/whole-value-231（35ee7ccf1）、review/test-cm2-231、fix/sindeg-231（73a91b4ea）。
   1. LV-1：直した（`factorial of 5`・`20% da ora`・`5 km au cube` は「知らない言葉」で止まる）。
   2. `3 millón 200 mil billón`：断る。number-words 不合格 0。
