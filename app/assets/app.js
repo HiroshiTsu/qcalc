@@ -730,14 +730,18 @@
           // ((D-226) $20 × 8 is $160: that is the answer, exactly, for the line, ans, #n, the memory and a copy. What it is in the money of the region, the first answer, is only shown beside it, a message of the type "near")
           if (g.money) {
             const own = Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }), said = r.messages || [];
+            // (#1 × 3 of an amount by a rate: ¥13.0669 beside it, as an amount is shown, not ¥13.0668628609471 with the width of the page's)
+            const t = String(r.result), beside = QalcCore.value.moneyShown(t.includes('±') && !QalcCore.asks.spreadShown(String(o.expr), String(o.expr)) ? t.replace(/±[\d.]+(?:E[−-]?\d+)?$/, '') : t);
             if (o.store) ansAgain(r);
-            return asked(Object.assign({}, own, { expr: g.again })).then((x) => (came(x) ? Object.assign(x, { parsed: g.read, messages: (String(r.result).length <= 200 ? [{ type: 'near', text: String(r.result) }] : []).concat(said.filter((m) => !(x.messages || []).some((y) => y.text === m.text)), x.messages || []) }) : asked(own))); // reply-ok: a message that both have, once
+            return asked(Object.assign({}, own, { expr: g.again })).then((x) => (came(x) ? Object.assign(x, { parsed: g.read, messages: (String(r.result).length <= 200 ? [{ type: 'near', text: beside }] : []).concat(said.filter((m) => !(x.messages || []).some((y) => y.text === m.text)), x.messages || []) }) : asked(own))); // reply-ok: a message that both have, once
           }
           // (5 $/h shown as ≈ ¥784.41/h: only shown so. The line, ans and the memory have the first one, 5 $/h, exactly: from the second they had 784.408507646335 ¥/h, and three times it was "=", BR-4)
           if (g.read !== undefined && r.approx && QalcCore.value.otherMoney(r.result, Bridge.typedOf(o.expr))) {
-            const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
+            const own = Object.assign({}, O, { ungated: true }), uses = o.store && ANS.test(String(o.expr)), body = QalcCore.asks.definedAs(String(o.expr)); // (ans × 2: asked with the ans of before it, or it was 4 times ans)
             if (uses) ansAgain(r);
-            return asked(Object.assign({}, o, { expr: g.again, store: false, preview: true, opts: own })).then((x) => (x && x.ok && !x.approx ? (o.store && !uses ? ansAgain(r) : 0, asked(Object.assign({}, o, { expr: g.again, opts: own }))) : uses ? asked(Object.assign({}, o, { opts: own })) : Promise.resolve(r)).then((y) => { delete y.again; delete y.read; return x && x.ok && x.approx && y && y.ok ? Object.assign(y, { result: x.result }) : y; }));
+            return asked(Object.assign({}, o, { expr: (body && QalcCore.asks.definedAs(g.again)) || g.again, store: false, preview: true, opts: own })).then((x) => (x && x.ok && !x.approx ? (o.store && !uses ? ansAgain(r) : 0, asked(Object.assign({}, o, { expr: g.again, opts: own }))) : uses ? asked(Object.assign({}, o, { opts: own })) : Promise.resolve(r)).then((y) => { delete y.again; delete y.read; return x && x.ok && x.approx && y && y.ok ? Object.assign(y, { result: QalcCore.value.priceShown(x.result) }) : y; })
+              // (x := 5 $/h: the line has the value of what x is, 5 $/h too; the engine tells one of a definition in its own units, 0.2179 ¥/s, and so was the memory)
+              .then((y) => (!body || !came(y) ? y : asked(Object.assign({}, o, { expr: body, store: false, preview: true, input: true, opts: own })).then((z) => (came(z) && typeof z.input === 'string' && z.input ? Object.assign(y, { input: z.input, keptAs: z.input }) : y)))));
           }
           if (o.store) ansAgain(r); // (what the engine kept of the first one is taken back first, as above)
           if (g.read === undefined) return asked(Object.assign({}, o, { expr: g.again }));
@@ -5684,7 +5688,7 @@
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
     if (r && r.ok && QalcCore.answerunit && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
-      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), line = (n) => history.find((h) => h && h.n === n), of = (x) => { const m = /^(?:ans([2-5]?)|#(\d+))$/.exec(x), t = !m ? (x.endsWith('()') ? ((f) => String((f && (f.expr || f)) || '').replace(/\\(?=[xyz])/g, ''))(tempFuncs.get(x.slice(0, -2)) || definedVars.bodies.get(x.slice(0, -2))) : definedVars.values.get(x)) : last(m[2] ? line(Number(m[2])) : m[1] ? line(ansNos[Number(m[1]) - 1]) : history[ansNowIndex()]); return t ? P(String(t)) : null; }, money = QalcCore.answerunit.typedMoney(P(typed), last(r), of); if (money) return Object.assign(r, { again: Bridge.asSent(expr + ' to ' + money), read: r.parsed, money: true }); /* ($20 × 8: $160, and ≈ ¥25101.07 beside it, D-226) */ const u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), of, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; } // num-ok: index
+      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), line = (n) => history.find((h) => h && h.n === n), of = (x) => { const m = /^(?:ans([2-5]?)|#(\d+))$/.exec(x), t = !m ? (x.endsWith('()') ? ((f) => String((f && (f.expr || f)) || '').replace(/\\(?=[xyz])/g, ''))(tempFuncs.get(x.slice(0, -2)) || definedVars.bodies.get(x.slice(0, -2))) : definedVars.values.get(x)) : last(m[2] ? line(Number(m[2])) : m[1] ? line(ansNos[Number(m[1]) - 1]) : history[ansNowIndex()]); return t ? P(String(t)) : null; }, money = QalcCore.answerunit.typedMoney(P(QalcCore.asks.definedAs(typed) || typed), last(r), of); if (money) return Object.assign(r, { again: Bridge.asSent(expr + ' to ' + money), read: r.parsed, money: true }); /* ($20 × 8: $160, and ≈ ¥25101.07 beside it, D-226) */ const u = QalcCore.answerunit.answerUnit(P(QalcCore.asks.definedAs(typed) || typed), P(last(r)), of, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; } // num-ok: index
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
@@ -6163,7 +6167,7 @@
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
     if (r !== rEngine || r.lossP) Bridge.innerAns.refuse(entry); // await-ok: the record of this request's own answer (not the engine's first one: NG-439)
-    if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
+    if (r.keptAs) { earlyInputs.delete(r.id); setInput(entry, r.keptAs, ''); } /* (x := 5 $/h: what x is, not what the engine tells of its definition, 0.2179 ¥/s) */ else if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
