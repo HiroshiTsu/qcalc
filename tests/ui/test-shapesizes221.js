@@ -41,7 +41,7 @@ const C = counter('SS');
     await worked('SS03', 'a sphere r √2, h 2×√2: full', ['tanks', 'Sphere', ['√2', '2×√2']], /100 ?%/);
     await refused('SS01', 'a sphere r 1 m, h 2.1 m', ['tanks', 'Sphere', ['1 m', '2.1 m']], TH);
     await refused('SS02', 'a pipe R 2 cm, r 3 cm', ['solids', 'Pipe', ['2 cm', '3 cm', '10 cm']], /inner size/);
-    await worked('SS03', 'a pipe R 2 cm, r 19 mm', ['solids', 'Pipe', ['2 cm', '19 mm', '10 cm']], /12,?252/);
+    await worked('SS03', 'a pipe R 2 cm, r 19 mm', ['solids', 'Pipe', ['2 cm', '19 mm', '10 cm']], /12\.2522 cm³/); // (in the larger of the units typed since 2.3.2, US-1; it was 12,252.2 mm³)
     await refused('SS02', 'a cap h 5 m, r 2 m', ['solids', 'Spherical cap', ['2 m', '5 m']], /cap is at most/);
     await refused('SS02', 'sides 1 m, 1 m, 3 m', ['flat', 'Triangle (3 sides)', ['1 m', '1 m', '3 m']], /do not make a triangle/);
     await refused('SS02', '√10 sides', ['flat', 'Regular polygon', ['√10', '1']], /number of sides/);

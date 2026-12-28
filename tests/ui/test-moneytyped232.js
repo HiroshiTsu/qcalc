@@ -40,6 +40,8 @@ const amount = (t) => Number(flat(t).replace(/[^\d.]/g, ''));
   await line('$100 / 3'); await line('ans × 3'); { const x = await last(); if (x[2] !== '$100') bad.push(['ans × 3', x]); }
   await line('$20 × 8'); await line('ans × 2'); { const x = await last(); if (x[2] !== '$320') bad.push(['ans × 2', x]); }
   await line('ans + ans'); { const x = await last(); if (x[2] !== '$640') bad.push(['ans + ans', x]); }
+  // (a price for each is shown in the region's money with four decimals, also through ans, #n and a name; and is $ again when the hours are there)
+  await line('5 $/h'); const price = (await last())[0]; for (const [t, re] of [['ans × 3', /^[\d ]+(?:\.\d{1,4})? ¥\/h$/], ['#' + price + ' × 3', /^[\d ]+(?:\.\d{1,4})? ¥\/h$/], ['#' + price + ' × 3 h', /^\$15$/]]) { await line(t); const x = await last(); if (!re.test(x[2])) bad.push([t, x]); }
   check('MT03', 'the lines after it go on with the money typed, with every digit', !bad.length, [bad, third]);
 
   await line('$20 × 8'); const n0 = (await last())[0]; await line('#' + n0 + ' × 2'); const n1 = (await last())[0]; await line('1 + 1');

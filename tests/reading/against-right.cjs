@@ -91,7 +91,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
       by = calc[i] === 'right' ? (put ? 'the letters put in, and its value (NG-548)' : e.why && DECIDED[e.why] ? e.why + ', and its value' : 'its value') : ''; not = by ? '' : calc[i];
       // (what 2.2.0 read this way must still be the same: the two are asked)
       const like = by && /^2\.2\.0: (.*)$/.exec(e.why || '');
-      if (like) { const a = await old({ t: like[1], comma: r.comma }), b = await now({ t: like[1], comma: r.comma }); if (a.no || b.no || a.raw !== b.raw) { by = ''; not = '2.2.0 does not read ' + like[1] + ' as today: ' + (a.no || a.raw) + ', ' + (b.no || b.raw); } }
+      if (like) { const a = await old({ t: like[1], comma: r.comma }), b = await now({ t: like[1], comma: r.comma }); if (a.no || b.no || (a.raw !== b.raw && python('worked.py', [{ now: String(b.raw), old: String(a.raw) }])[0] !== 'same')) { by = ''; not = '2.2.0 does not read ' + like[1] + ' as today: ' + (a.no || a.raw) + ', ' + (b.no || b.raw); } }
     }
     if (!by && same[i] === 'same') by = 'the same value';
     if (!by && !e && calc[i] === 'right') by = 'mpmath';

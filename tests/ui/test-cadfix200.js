@@ -104,7 +104,7 @@ const PI = Math.PI;
   await load('cone.step', L.stepFile('cone', L.frustum(10, 5, 10)));
   const v6 = await vals();
   const volC = PI * 10 / 3 * (100 + 50 + 25), surfC = 125 * PI + PI * 15 * Math.hypot(5, 10);
-  const pct = (s) => Number((/about ([\d.]+) %/.exec(s) || [])[1]);
+  const pct = (s) => Number((/about ([\d.]+) ?%/.exec(s) || [])[1]);
   const digits = (s) => String(num(s)).replace(/[.-]/g, '').replace(/^0+/, '').replace(/0+$/, '').length;
   const ev6 = num(g(v6, 'Volume')), es6 = num(g(v6, 'Surface area')), pv = pct(gx(v6, 'Volume')), ps = pct(gx(v6, 'Surface area'));
   check('CF06', 'a frustum of a cone: volume ' + g(v6, 'Volume') + ' (' + volC.toFixed(3) + ') ' + gx(v6, 'Volume') + '; surface ' + g(v6, 'Surface area') + ' (' + surfC.toFixed(3) + ') ' + gx(v6, 'Surface area'),

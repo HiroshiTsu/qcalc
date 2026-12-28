@@ -375,6 +375,9 @@ jobs:
       - name: The sign of per cent, as each language writes it (5 % in German, Spanish and French, 5% in the others)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/percent-sign.cjs
+      - name: What the page gives to its scripts that are read later (cad.js, ar.js, tech.js, it-*.js) is all that they take (2.3.1, "0.3undefined")
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node tests/ci/counted.mjs tests/refactor/api-given.cjs
       - name: The release notes as they are pasted into Google Play - the marks of the languages, 500 characters at most (2.3.1)
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node tests/ci/counted.mjs tests/refactor/release-notes.cjs .
