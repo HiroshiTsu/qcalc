@@ -30,7 +30,7 @@ Contenido:
 
 También verás el historial numerado: escribe #4 + 21% y vuelve a usar cualquier resultado, como en una hoja de cálculo.
 
-Las pantallas y los resultados son de la aplicación, versión 2.3.1. El cambio de moneda es el del 27 de septiembre de 2026.
+Las pantallas y los resultados son de la aplicación, versión 2.3.1. El cambio de moneda es el del 28 de diciembre de 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

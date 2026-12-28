@@ -30,7 +30,7 @@ In this video:
 
 You will also see the numbered history: type #4 + 10% and use any earlier answer again, as in a spreadsheet.
 
-The screens and the answers are from the app itself, version 2.3.1. The exchange rate is from September 27, 2026.
+The screens and the answers are from the app itself, version 2.3.1. The exchange rate is from December 27, 2026.
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```

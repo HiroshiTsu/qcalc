@@ -30,7 +30,7 @@ Registered in YouTube and Google Play by the reviewer, after the owner's yes. Th
 
 履歴には番号が付きます。#4 + 10% と打てば、前の答えを表計算のように使えます。
 
-画面と答えは、アプリ（2.3.1）が実際に出したものです。通貨は 2026年9月28日のレートです。
+画面と答えは、アプリ（2.3.1）が実際に出したものです。通貨は 2026年12月28日のレートです。
 
 Google Play: https://play.google.com/store/apps/details?id=io.github.hiroshitsu.qcalc
 ```
