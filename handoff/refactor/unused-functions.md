@@ -8,18 +8,18 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11867 | 1 | 0150-a-line-of-the.js | — |
-| laterScript | 39294 | 19 | 0580-boot.js | — |
+| escRe | 11876 | 1 | 0150-a-line-of-the.js | — |
+| laterScript | 39303 | 19 | 0580-boot.js | — |
 
 ## 手で確かめる（5）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 8149 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 8370 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 8402 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 8559 | 1 | 0120-giac-3.js | qalc-core.js |
-| openSettingAt | 39063 | 8 | 0580-boot.js | tests/ui/test-news122.js |
+| firstPart | 8158 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 8379 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 8411 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 8568 | 1 | 0120-giac-3.js | qalc-core.js |
+| openSettingAt | 39072 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
 ## core の関数でページが呼ばないもの（227）
 
@@ -63,7 +63,7 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.own | core の中で 187 回 | ある |
+| QalcCore.symbols.own | core の中で 188 回 | ある |
 | QalcCore.symbols.twinOf | core の中で 5 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -91,7 +91,7 @@
 | QalcCore.units.SHORT_PREFIXES | core の中で 4 回 | ない |
 | QalcCore.unitcase.isLined | core の中で 6 回 | ない |
 | QalcCore.unitcase.anyCase | core の中で 6 回 | ない |
-| QalcCore.unitcase.isCode | core の中で 13 回 | ない |
+| QalcCore.unitcase.isCode | core の中で 14 回 | ない |
 | QalcCore.spellings.kiloOf | core の中で 5 回 | ある |
 | QalcCore.spellings.unitOf | core の中で 7 回 | ある |
 | QalcCore.spellings.MADE | core の中で 7 回 | ない |
@@ -148,10 +148,10 @@
 | QalcCore.tree.isUnit | core の中で 24 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 19 回 | ない |
 | QalcCore.tree.unitsOnly | core の中で 8 回 | ない |
-| QalcCore.tree.isCoin | core の中で 4 回 | ない |
+| QalcCore.tree.isCoin | core の中で 5 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
 | QalcCore.tree.uncertain | core の中で 7 回 | ない |
-| QalcCore.tree.oneNumber | core の中で 5 回 | ない |
+| QalcCore.tree.oneNumber | core の中で 6 回 | ない |
 | QalcCore.tree.isNumber | core の中で 7 回 | ない |
 | QalcCore.tree.beginsMeasured | core の中で 5 回 | ない |
 | QalcCore.tree.measured | core の中で 13 回 | ある |

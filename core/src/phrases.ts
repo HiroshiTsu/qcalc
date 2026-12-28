@@ -29,7 +29,7 @@ function each(amount: string, price: string, read: Read): string {
 const change = (x: string, sign: string, by: string, read: Read): string => { const v = read(x); return v && !/ to /.test(v) ? '(' + v + ') ' + sign + ' ' + by : ''; };
 const clock = (n: string, h: string): string => (/^\d+$/.test(n) ? n + ' ' + h + ' + 30 min' : '');
 
-const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', C$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR' };
+const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', AU$: 'AUD', C$: 'CAD', CA$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR', Rs: 'INR' };
 
 // ---- amounts with a part: half a million, two and a half million, 2 million and a half (VO-9: it was 2000000.5), fifty dozen, two and three quarters
 const PART = '(?:(?:an? +|one +)(half|quarter)|three +(quarters))', SIZE = '(hundred|thousand|million|billion|trillion|dozen)', STOP = '(?![\\p{L}\\d_(])', BEGIN = '(?<![\\p{L}\\p{N}_.,]|\\d )';
@@ -178,7 +178,7 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   if (e) return e;
   if (!/\d/.test(t) && !/media|meia|mezza|half|halb|double|twice|setengah|viertel|perempat|quart|cuart/i.test(t)) return '';
   // (R$ 10 a hora, Rp 5000, NT$ 200: the signs of money of more than one letter)
-  const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace('.', '')]; return c ? (n || n2) + ' ' + c : all; });
+  const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2} ?\$|\$(?:US|CA|AU|HK|NZ)|R[ps]\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])(?: ?元)?|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|\$ ?(?:US|CA|AU|HK|NZ)|R[ps])(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace(/[. ]/g, '').replace(/^(\$)(..)$/, '$2$1')]; return c ? (n || n2) + ' ' + c : all; });
   if (signed !== s) return phraseExpr(signed, read, names) || read(signed.replace(/ x (?=\d)/g, ' × '));
   for (const [re, f] of RULES) { const m = re.exec(s); if (m) { const e = f(m as unknown as readonly string[], read); if (e) return e; } }
   return '';

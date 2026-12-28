@@ -4855,6 +4855,7 @@
     "ambiguous": () => 'Der Ausdruck ist mehrdeutig: Eine Multiplikation ohne Zeichen wird vor der Division berechnet (6/2(1+2) als 6/(2(1+2))). Mit Klammern ist er eindeutig',
     "per-units": (p1, p2) => '„/' + p1 + '“ teilt nur durch ' + p2 + '. Um durch alles zu teilen, /(' + p1 + ') eingeben',
     "errors-added": () => 'Die Fehler hinter einem Wert werden addiert. Für voneinander unabhängige Fehler 5±1 + 0±2 eingeben',
+    "error-points": (b, a) => '±' + b + ' % bedeutet hier ' + b + ' % von ' + a + ' %. Für Prozentpunkte (' + a + '±' + b + ')% eingeben',
     "probably-prime": () => 'Wahrscheinlich eine Primzahl, aber nicht sicher (ein Wahrscheinlichkeitstest)',
     "exp-notation": (p1, p2, p3) => p1 + ' wurde als 10^' + p2 + ' (1' + p3 + ') gelesen',
     "zero-power-zero": () => '0^0 wurde als 1 angenommen (es kann auch als nicht definiert gelten)',

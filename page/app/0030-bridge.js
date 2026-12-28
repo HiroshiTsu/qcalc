@@ -24,7 +24,7 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, cut: n.cut || '' });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, per: said.per || '', percent: !!said.percent, added: !!said.added, points: said.points || '', cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     pass(expr);
     return { expr, said, cut: n.cut || '' };
@@ -97,6 +97,7 @@
       if (r && r.ok && w && w.cut) r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "' + w.cut + '" ignored' }].concat(r.messages || []);
       if (r && r.ok && w && w.per) r.messages = [{ type: 'warning', text: '“/' + w.per + '” divides by ' + w.per.split('·')[0] + ' only. To divide by all of it, type /(' + w.per + ')' }].concat(r.messages || []);
       if (r && r.ok && w && w.added) r.messages = [{ type: 'warning', text: 'The errors after a value are added up. For errors that are independent, type 5±1 + 0±2' }].concat(r.messages || []);
+      if (r && r.ok && w && w.points) { const [a, b] = w.points.split('|').map(toDisplay); r.messages = [{ type: 'warning', text: `±${b}% is ${b}% of the ${a}%. For percentage points, type (${a}±${b})%` }].concat(r.messages || []); }
       if (r && r.ok && w && w.percent && typeof r.parsed === 'string') r.parsed = QalcCore.write.hundreds(r.parsed); // (NG-240)
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
@@ -201,7 +202,7 @@
           return asked(Object.assign({}, o, { expr: g.again, opts: Object.assign({}, O, { ungated: true }) })).then((x) => (x && x.ok ? Object.assign(x, { parsed: g.read }) : asked(Object.assign({}, o, { opts: Object.assign({}, O, { ungated: true }) }))));
         });
       });
-      return (w && (w.ambiguous || w.per || w.percent || w.added || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+      return (w && (w.ambiguous || w.per || w.percent || w.added || w.points || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));

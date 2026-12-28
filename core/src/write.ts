@@ -15,7 +15,7 @@ import { oneAngle } from './angles.ts';
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean; added?: boolean; points?: string }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); gives: the variable that is given its value here; spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly gives?: string; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
@@ -137,8 +137,8 @@ function perKelvin(n: Tree, to = ''): Tree {
     return o.above ? n : { ...n, x, to: n.to.replace(T, LOWER) };
   }
   if (n.k === 'sum') { const s = hasKelvin(n) ? perUnit(n, true) as typeof n : n; return { ...s, x: s.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) }; }
-  if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' ? n.r : perKelvin(n.r) };
-  if (n.k === 'group' || n.k === 'neg') return { ...n, x: perKelvin(n.x, to) };
+  if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' && !hasKelvin(n.r) ? n.r : perKelvin(n.r) }; // (vol = 10 K/W + 1 °C/W was 284.15 K/W, DF-1)
+  if (n.k === 'group' || n.k === 'neg' || (n.k === 'define' && !n.head.includes('(') && hasKelvin(n.x))) return { ...n, x: perKelvin(n.x, to) } as Tree; // (w := 50 K/(90 °F/h) too; not cq := 4186 J/(kg °C), by which °C are multiplied later, nor f(x))
   if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above ? n : { ...n, x: perKelvin(n.x, to) }; }
   if (n.k === 'call' && !VARIABLE_AT[n.name]) return { ...n, args: n.args.map((x) => perKelvin(x)) };
   if (n.k !== 'prod' && n.k !== 'pow') return n;
@@ -523,6 +523,7 @@ function write1(n: Tree, w: Where): string {
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
     case 'range': if (spreads(n).length > 2) w.said.added = true; // (5 ± 0.1 ± 0.2: said, ER-4)
+      { const l = n.l.k === 'group' ? n.l.x : n.l; if (n.op === '±%' && l.k === 'post' && l.op === '%' && l.x.k === 'num' && n.r.k === 'num') w.said.points = l.x.text + '|' + n.r.text; } // (45% ± 3%: 3 % of the 45 %, where 45% + 3% is 48 %: said, ER-14)
       return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
@@ -542,8 +543,10 @@ function write1(n: Tree, w: Where): string {
     // (expand is a word of the engine before the expression only)
     // (to L/100 km: the 100 km below, for the engine too; it read L/100 · km)
     case 'to': if (/\/\s*\d+\s*\p{L}/u.test(n.to)) { const t = parse(n.to); if (t.k !== 'refused' && t.k !== 'other') return write1({ ...n, to: as(t, w) }, w); }
-      if (HERTZ.test(n.to) || ROTATING.test(n.to)) return as(counted(n.x, n.to), w) + ' to ' + n.to;
-      if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + sentAs(parted(n.to));
+      // (v: what is converted, 50 Hz of vol = 50 Hz to rpm too; and vol = 1:30:00 to s was 90 s, DF-1)
+      const v = n.x.k === 'rel' && gives(n.x) ? n.x.r : n.x;
+      if (HERTZ.test(n.to) || ROTATING.test(n.to)) return (v === n.x ? as(counted(v, n.to), w) : write1({ ...n.x, r: counted(v, n.to) } as Tree, w)) + ' to ' + n.to;
+      if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(v) && !hasUnit(v) ? '*h' : '') + ' to ' + sentAs(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);

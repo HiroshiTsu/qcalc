@@ -491,7 +491,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       { const from = p; spaces(); const n = T[p] && TEXT.has(T[p].v) ? (isWord('nCr') ? 'comb' : isWord('nPr') ? 'perm' : '') : ''; if (n) { p += 6; spaces(); e = call(n, [e, starts() ? factor() : none()]); continue; } p = from; }
       if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
       // (± between two numbers is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π; after anything else side() and products() take it, NG-510)
-      { const from = p; spaces(); if ((!after && (cs('pm') || ch('±')) && (isMeasuredNumber(e) || e.k === 'hole')) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? op === '±' ? tens(factor(one(), true), () => factor(one(), true)) : factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
+      { const from = p; spaces(); if ((!after && (cs('pm') || ch('±')) && (isMeasuredNumber(e) || e.k === 'hole') && !coinAfter()) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? op === '±' ? tens(factor(one(), true), () => factor(one(), true)) : factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
       const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°', circ: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op || (op === '%' && remains())) return e;
       p++;
@@ -500,6 +500,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       e = mk({ k: 'post' as const, op: op === '!' ? bangs : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
     }
   }
+  // ± $5: of the $100 before it, not of the 100 (as in the field, ER-11)
+  function coinAfter(): boolean { const was = p++; spaces(); const c = unit() && isCoin(one()); if (c) spaces(); const yes = c && !!T[p] && T[p].t === 'num'; p = was; return yes; }
   // what stands after a value, with none before it yet: % ° ! ^ ±
   const posts = (): boolean => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('circ') || cs('pm') || ch('±');
   // (5% 3 is a remainder, as in the field; (5%)3 has its brackets)

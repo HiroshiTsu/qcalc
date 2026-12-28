@@ -150,11 +150,15 @@ var isUnit=core.tree.isUnit,meantTo=core.tree.meantTo,parse=core.tree.parse,unit
 let words=null,most=1,long=false,glued=null,big=/(?!)/uy;
 let tiny=new Set();
 let says={},pct=/(?!)/u;
+const PM='plus[ -]or[ -]minus|plus ?/ ?minus|give or take',spreadWords=(p='±',glue=false)=>new RegExp('(?<=[\\p{L}\\p{N}\\p{Sc}%°′″!)\\]] *)'+'(?:'+(glue?p+'|':'')+'(?<!\\p{L})(?:'+PM+(glue?'':'|'+p)+')(?!\\p{L}))(?= *[\\p{L}\\p{N}\\p{Sc}.(√])','giu');
+let pm=spreadWords();
+const plusMinus=(t)=>(own('plus')?t:t.replace(pm,'±'));
 function useWords(t){tiny=new Set(((t&&t.small)||'').split(' '));
 words=null;
 glued=null;
 most=1;
 pct=t&&t.pct?new RegExp(t.pct+'\\s*[?？]?$','iu'):/(?!)/u;
+pm=t?spreadWords(t.pm,t.digits!==undefined):spreadWords();
 says=(t&&t.told)||{};
 longScale(!!t&&t.long===true);
 long=!!t&&t.long===true;
@@ -206,7 +210,7 @@ if(!chance(x)||!b.sp)return false;
 const next=b.k==='num'||(b.k==='unit'&&!!b.local);
 if(!a||a.v==='what')return next||((chance(b)||(x.v.length>1&&b.k==='name'&&!b.local&&chance(x)))&&!!c&&c.sp&&c.k==='num');
 if(!x.sp||!next)return false;
-if(a.k==='num')return/^[aeouy]$/i.test(x.v)||(x.v.length>1&&!BIG.test(x.v)&&coin(b));
+if(a.k==='num')return/^[aeouy]$/i.test(x.v)||(x.v.length>1&&!BIG.test(x.v)&&!money(x)&&coin(b));
 return a.v==='to'?b.k==='unit':a.k==='unit'&&(!!a.local||/^[aeouy]$/i.test(x.v))}
 function gluedNumber(t){const of=(x)=>jaNumber(x.replace(/[^\d.]/g,(c)=>glued.get(c)||c)),m=glued.has('萬')? /^(.*([百千萬億]))([一二三四五六七八九1-9])$/.exec(t):null;
 if(!m)return of(t);
@@ -280,7 +284,7 @@ function coins(t){if(!/\d +(?:and +)?\d|[A-Za-z€$£] ?(?:and +)?\d/.test(t))re
 return t.replace(COINS,(all,n,money,sign,m,cents,two)=>{if(money&&(own(money)||WHOLE.test(money)||(/^[A-Z]/.test(money)&&!isCode(money))))return all;
 const v=(n||m)+'.'+(cents||two).padStart(2,'0');
 return sign?sign+v:v+' '+money})}
-return Object.freeze({useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount})})();
+return Object.freeze({plusMinus,useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount})})();
 // ---- core/src/phrases.ts
 core.phrases=(function(){var own=core.symbols.own;
 var kindOf=core.localwords.kindOf;
@@ -299,7 +303,7 @@ const k=kindOf(u[1]);
 return u[1]===c[1]||(!!k&&k===kindOf(c[1]))?a+' × '+p:''}
 const change=(x,sign,by,read)=>{const v=read(x);return v&&!/ to /.test(v)?'('+v+') '+sign+' '+by:''};
 const clock=(n,h)=>(/^\d+$/.test(n)?n+' '+h+' + 30 min':'');
-const SIGNS={R$:'BRL',US$:'USD',NT$:'TWD',HK$:'HKD',A$:'AUD',C$:'CAD',S$:'SGD',NZ$:'NZD',MX$:'MXN',Rp:'IDR'};
+const SIGNS={R$:'BRL',US$:'USD',NT$:'TWD',HK$:'HKD',A$:'AUD',AU$:'AUD',C$:'CAD',CA$:'CAD',S$:'SGD',NZ$:'NZD',MX$:'MXN',Rp:'IDR',Rs:'INR'};
 const PART='(?:(?:an? +|one +)(half|quarter)|three +(quarters))',SIZE='(hundred|thousand|million|billion|trillion|dozen)',STOP='(?![\\p{L}\\d_(])',BEGIN='(?<![\\p{L}\\p{N}_.,]|\\d )';
 const WORDY=NUMBER_WORD+'(?:[ -]+(?:and +(?!(?:one|three) +(?:half|quarter)))?'+NUMBER_WORD+')*',NUM='(an?(?: +hundred)?|\\d+|'+WORDY+')';
 const re=(s)=>new RegExp(BEGIN+s,'giu');
@@ -347,7 +351,7 @@ if(said!==s)return phraseExpr(said,read,names)||read(said);
 const e=alone(s)||ofList(s,read);
 if(e)return e;
 if(!/\d/.test(t)&&!/media|meia|mezza|half|halb|double|twice|setengah|viertel|perempat|quart|cuart/i.test(t))return'';
-const signed=s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu,(all,a,_sp,n,n2,b)=>{const c=SIGNS[(a||b).replace('.','')];return c?(n||n2)+' '+c:all});
+const signed=s.replace(/(?<![\p{L}\d])([A-Z]{1,2} ?\$|\$(?:US|CA|AU|HK|NZ)|R[ps]\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])(?: ?元)?|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|\$ ?(?:US|CA|AU|HK|NZ)|R[ps])(?!\p{L})/gu,(all,a,_sp,n,n2,b)=>{const c=SIGNS[(a||b).replace(/[. ]/g,'').replace(/^(\$)(..)$/,'$2$1')];return c?(n||n2)+' '+c:all});
 if(signed!==s)return phraseExpr(signed,read,names)||read(signed.replace(/ x (?=\d)/g,' × '));
 for(const[re,f]of RULES){const m=re.exec(s);if(m){const e=f(m,read);if(e)return e;}}
 return''}
