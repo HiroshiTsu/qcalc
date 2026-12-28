@@ -17,6 +17,8 @@ def letter(n):
 m, g, s, A, K, bit, cd, yen = (letter('unit ' + u) for u in 'm g s A K bit cd yen'.split())
 kg = 1000 * g; N = kg * m / s**2; J = N * m; W = J / s; V = W / A; C = A * s; Pa = N / m**2; L = m**3 / 1000; inch = m * mpf('0.0254'); ft = 12 * inch; yd = 3 * ft
 MONEY = {'€': yen * mpf('178.5'), '$': yen * mpf('178.5') / mpf('1.1378'), '₹': yen * mpf('178.5') / mpf('109.2095')} # (the rates that the engine has when it starts, as in against-right.json: which of the three an amount is shown in differs from one processor to another)
+MONEY.update({k: yen * mpf('178.5') / mpf(r) for k, r in {'EUR': '1', 'USD': '1.1378', 'GBP': '0.85785', '£': '0.85785', 'AUD': '1.6199', 'BRL': '5.9186', 'CAD': '1.6118', 'CNY': '7.6352', 'HKD': '8.9258', 'INR': '109.2095'}.items()}) # (an answer is in the money that was typed, D-226)
+MONEY.update({'₿': MONEY['€'] * mpf('73439.7'), 'PEN': mpf('19.99') * MONEY['$'] / mpf('67.9286200653342'), 'AWG': 1000 * yen / mpf('11.3480052371202')})
 rad = mpf(1); deg = mp.pi / 180
 BASE = {'m': m, 'g': g, 's': s, 'A': A, 'K': K, 'bit': bit, 'B': 8 * bit, 'N': N, 'J': J, 'W': W, 'V': V, 'C': C, 'Pa': Pa, 'Ω': V / A, 'F': C / V, 'H': V * s / A, 'S': A / V, 'T': V * s / m**2, 'Wb': V * s,
  'Hz': 1 / s, 'Bq': 1 / s, 'Gy': J / kg, 'L': L, 'sr': rad**2, 'rad': rad, 't': 1000 * kg, 'P': Pa * s / 10, 'cal_th': mpf('4.184') * J, 'cal_IT': mpf('4.1868') * J, 'cal': mpf('4.184') * J, 'R': letter('unit R'), 'a': 100 * m**2}
@@ -28,7 +30,7 @@ for u, v in BASE.items():
     for p, e in PRE.items(): UNITS.setdefault(p + u, v * mpf(10)**e)
 for u, v in BASE.items(): UNITS[u] = v
 UNITS['ab'] = UNITS['b'] / mpf(10)**18; UNITS['mSv'] = J / kg / 1000; UNITS['μSv'] = J / kg / 10**6; UNITS['kSv'] = 1000 * J / kg
-UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'acres': UNITS['acre']})
+UNITS.update({'year': UNITS['a_j'], 'years': UNITS['a_j'], 'cups': UNITS['cup'], 'deg': deg, 'acres': UNITS['acre'], 'qt': 231 * inch**3 / 4, 'kbar': 100000000 * Pa, 'mbar': 100 * Pa, 'MiB': 8 * 2**20 * bit})
 UNITS['km/h'] = 1000 * m / (3600 * s)
 fact = lambda v: M.gamma(v + 1)
 psi = lambda v: M.digamma(v)
@@ -138,7 +140,7 @@ class Shown:
         if z.t[z.i:z.i + 2] in ('°C', '°F', '°R'): z.i += 2 + (z.t[z.i + 2:z.i + 3] == 'a'); return K if 'C' in z.t[z.i - 2:z.i] else K * 5 / 9 # (15 °C/min: of the degrees)
         if c == '°': z.i += 1; return deg
         if c == '¥': z.i += 1; return yen * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
-        if c in '€$₹' and c: z.i += 1; return MONEY[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
+        if c in '€$₹£₿' and c: z.i += 1; return MONEY[c] * (z.atom() if re.match(r'[\d(]', z.at()) else 1)
         if c == '|':
             z.i += 1; z.bars += 1; v = z.sum(); z.need('|'); z.bars -= 1; return abs(v)
         if c in ('"', "'"):
@@ -166,6 +168,7 @@ class Shown:
             return FN[w](*a) if isv(a) else FN[w](a)
         z.i += len(w)
         if w not in UNITS and len(w) > 1 and z.at() in SUP and z.at(): z.i -= 1; w = w[:-1] # (xy² is x · y²)
+        if w in MONEY: z.i += z.at() == ' ' and z.t[z.i + 1:z.i + 2].isdigit(); return MONEY[w] * (z.atom() if z.at().isdigit() else 1) # (CAD 5)
         return word(w)
 def last(t):
     t = re.sub(r' {2}\{.*$', '', t.strip())
@@ -274,7 +277,7 @@ def check(q):
         if money_near(q['now'], shown(q['now']), each(mul, shown(q['of']), mpf(3)), 4, 6): return 'three' # (the answer and three times it, each to its last decimal)
         return 'three' if three(q['now'], shown(q['now']), shown(q['of']), digits(last(q['of'])) if '±' not in q['of'] and '.' in last(q['of']) else None) else 'wrong: not three times'
     a, b = shown(q['now']), shown(q['old'])
-    return 'same' if close(a, b) or money_near(q['now'], a, b) else 'another'
+    return 'same' if close(a, b) or money_near(q['now'], a, b) or money_near(q['old'], b, a) else 'another' # (AWG 12, and ¥1057.4546 in 2.2.0)
 # (money for an hour or a kilogram is shown with four decimals since 2.3.2, 1882.5804 ¥/h: the same value within half of the last of them, and no wider: the number has to begin the answer)
 def money_near(t, a, b, times=1, few=3):
     m1 = re.fullmatch(r'(?:[¥€$₹] ?)?−?([\d.]+)(±[\d.E−]+)?( ?[¥€$₹]|[A-Z]{3}).*', last(t)) or re.fullmatch(r'[¥€$₹] ?−?([\d.]+)(±[\d.E−]+)?', last(t))

@@ -454,7 +454,7 @@ if (require.main === module) (async () => {
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
   // (2.3.2: another value, and right; but its next line, #n × 3, is refused, where that of 2.2.0 had an answer: 1 kcal_th/d for kcal/day was an answer that the page itself could not read)
-  for (const r of rows) if (r.why && /^(?:value|sign|form|word)/.test(r.d) && /^no: /.test(r.now.next || '') && r.old.next && !/^(?:no: |NONE)/.test(r.old.next) && !/[=<>≠≤≥]/.test(r.now.text.replace(/^[=≈] /, '').replace(/ [=≈] /g, ' '))) { r.why = ''; r.not = 'the next line, #n × 3: ' + r.now.next; r.unproved = false; }
+  for (const r of rows) if (r.why && /^(?:value|sign|form|word)/.test(r.d) && /^no: /.test(r.now.next || '') && r.old.next && !/^(?:no: |NONE)/.test(r.old.next) && !/[=<>≠≤≥]/.test(r.now.text.replace(/^[=≈] /, '').replace(/ [=≈] /g, ' ')) && !/ (?:and|or) /.test(r.now.text) /* (x = 4 and y = 3: the solution of several equations is no number) */) { r.why = ''; r.not = 'the next line, #n × 3: ' + r.now.next; r.unproved = false; }
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
     const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;
