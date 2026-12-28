@@ -61,11 +61,11 @@ export function lineOfVoice(said: string): string {
   each('(?:to the )(\\d+)(?:st|nd|rd|th)(?: power)?', (n) => '^' + n); each('(?:to the )(' + ORDER + ')(?: power)?(?![a-z])', (o) => '^' + String(ORDER.split('|').indexOf(o) + 2));
   each('(?<![a-z])(and )?(?:a|one) (half|third|quarter)(?![a-z])', (and, w) => (and ? '&' : '') + '(1/' + (w === 'half' ? '2' : w === 'third' ? '3' : '4') + ')');
   each('(?<![a-z])half(?![a-z])', () => '(1/2)');
-  each('point((?: (?:\\d|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point ' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))).replace(/\D/g, '').replace(/\d/g, (c) => String.fromCharCode(0xE200 + Number(c)))); // num-ok: index (the digits after a point are no number of their own: "point zero eight" was 8, and 50.08 was stopped, VO-2)
+  each('point((?: (?:\\d+|' + [...VALUE_OF.keys()].slice(0, 10).join('|') + ')(?![a-z]))+)', (d) => 'point ' + d.replace(/[a-z]+/g, (w) => String(VALUE_OF.get(w))).replace(/\D/g, '').replace(/\d/g, (c) => String.fromCharCode(0xE200 + Number(c)))); // num-ok: index (the digits after a point are no number of their own: "point zero eight" was 8, and 50.08 was stopped, VO-2)
   s = s.replace(NUMBER, (t) => valueOf(t.match(/[a-z]+|[\d.]+|[^\sa-z\d.]/g)!.filter((x) => x !== 'and' && x !== '-')) + (/ $/.test(t) ? ' ' : ''));
   each('([\\d.]+) ?&\\((1/\\d)\\)', (n, h) => '(' + n + '+' + h + ')');
   each('([\\d.]+) ([a-z]{3,}) ?&\\((1/\\d)\\)', (n, u, h) => '(' + n + '+' + h + ') ' + u); // (an hour and a half)
-  each('(\\d+) point ([\uE200-\uE209]+) ?', (a, b) => a + '.' + b.replace(/./g, (c) => String(c.charCodeAt(0) - 0xE200)) + ' ');
+  each('(\\d+) point ([\uE200-\uE209]+|\\d+) ?', (a, b) => a + '.' + b.replace(/[\uE200-\uE209]/g, (c) => String(c.charCodeAt(0) - 0xE200)) + ' '); // (3 point 14, 12 point 25, 3 point fourteen: digits typed after it, MG-1)
   // (2.5 1000000 of two point five million)
   each('(\\d+)\\.(\\d+) (1(?:000)+)(?!\\d)', (a, b, z) => { const n = z.length - 1; return String(BigInt(a + b.slice(0, n).padEnd(n, '0'))) + (b.length > n ? '.' + b.slice(n) : ''); });
   each('(\\d+) (' + ORDER.slice(7) + '|quarter)s?(?![a-z])', (n, o) => '(' + n + '/' + (o === 'quarter' ? '4' : String(ORDER.split('|').indexOf(o) + 2)) + ')');

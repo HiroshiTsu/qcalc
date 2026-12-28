@@ -1052,6 +1052,8 @@
   // normalizeExpr.typed is only for what somebody typed there, never for a text in the engine's form, in which 1.234 is a decimal. TYPED: the keys that keep such texts, so that they come back the same)
   normalizeExpr.ungrouped = (t) => { const f = store.form().nf; return t ? QalcCore.numbers.withoutGroups(String(t), { dec: f[0], group: f.slice(1) }) : t; };
   normalizeExpr.typed = (t, ...o) => normalizeExpr(normalizeExpr.ungrouped(t), ...o);
+  // ((2.3.2, MG-3) a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts)
+  normalizeExpr.ofX = /** @param {string} t */ (t) => normalizeExpr.typed(QalcCore.vars.functionOfX(String(t)));
   const TYPED = new Set([ // cache-ok: state (a fixed list)
     'qalc.shapes', 'qalc.profile', 'qalc.sections', 'qalc.area', 'qalc.rev', 'qalc.vol.custom', 'qalc.notes', 'qalc.tool.vtable',
     ...['exprs', 'min', 'max', 'param.min', 'param.max', 'polar.min', 'polar.max'].map((k) => 'qalc.plot.' + k), ...['exprs', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => 'qalc.plot3d.' + k)]);
@@ -3650,7 +3652,7 @@
     const words = (w) => {
       const e = QalcCore.spoken.spokenExpr(w, names), passed = e && QalcCore.voice.ofVoice(w, e); gate = e ? (typeof passed === 'string' ? 'yes' : 'no') : '';
       const x = passed && typeof passed === 'string' ? passed : QalcCore.localwords.localExpr(w, names), one = QalcCore.localwords.oneAmount(x || w); // (15% de 200, 5 pulgadas a cm: the words of the language of the page, D-195)
-      return QalcCore.phrases.pairOf(one, w) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
+      return QalcCore.phrases.pairOf(one, w, names) || (one === (x || w) ? x : one); // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
     };
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
@@ -9749,7 +9751,7 @@
       const run = debounce(async () => {
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
-        const f = normalizeExpr.typed(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
+        const f = normalizeExpr.ofX(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
         if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !has('x')) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
         if (has('y') || has('z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -14191,7 +14193,7 @@
     const line = raw.trim();
     if (!line) return [];
     const parts = topParts(line);
-    const N = (t) => normalizeExpr.typed(t);
+    const N = normalizeExpr.ofX;
     if (parts.length === 2) {
       const mx = /^x\s*=\s*([\s\S]+)$/.exec(parts[0]), my = /^y\s*=\s*([\s\S]+)$/.exec(parts[1]);
       if (mx && my) return [{ kind: 'param', text: line, x: N(mx[1]), y: N(my[1]) }];
@@ -14416,7 +14418,7 @@
   // the letters of formulas (in their order), for sliders
   // the letters of the keys for a box of formulas (data-fk): those of the graph, then those of its sliders (a, r … of a card), to type them too
   const fkLetters = (letters, text, three) => {
-    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr.typed(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
+    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr.ofX(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
     return own.concat(sliderLetters(l, three).filter((x) => x !== 'θ' && !own.includes(x))).join(' ');
   };
   function sliderLetters(texts, three) {
@@ -20111,7 +20113,7 @@
       const seg = t.split(/(≤|≥|<|>)/).map((s) => s.trim());
       if (seg.length < 3 || seg.length % 2 === 0) return null;
       for (let i = 0; i + 2 < seg.length; i += 2) {
-        const L = normalizeExpr(seg[i]), op = seg[i + 1], R = normalizeExpr(seg[i + 2]);
+        const L = normalizeExpr.ofX(seg[i]), op = seg[i + 1], R = normalizeExpr.ofX(seg[i + 2]);
         if (!L || !R) return null;
         out.push({ L, op, R, d: op === '≤' || op === '<' ? `(${R}) − (${L})` : `(${L}) − (${R})` });
       }
@@ -20500,7 +20502,7 @@
   function plotExprs(text, max) {
     const all = [];
     for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
-    const list = all.map((t) => normalizeExpr.typed(t)).filter(Boolean);
+    const list = all.map(normalizeExpr.ofX).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;
@@ -28352,7 +28354,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         refresh();
       };
       addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr.typed(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.typed(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.typed(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
+      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.ofX(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.ofX(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
       p.refresh = refresh;
     });
     p.refresh();

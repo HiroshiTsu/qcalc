@@ -1,11 +1,14 @@
 // QCalc 2.3.2 (PH-1): the sayings of everyday sums that have one reading, in the ten languages: 8 hours at $15 an hour, 20% off 100 dollars, 100 euros entre 4 personas, 時給1200円で8時間, 5000원의 30% 할인.
 // Asked only for what neither the words of the languages nor the tree can read, so that no answer of before is changed. The text is written another way with the signs × ÷ + −, and its parts are read as all else is.
-import { own } from './symbols.ts';
+import { own as given } from './symbols.ts';
 import { kindOf, localExpr } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
 import { eitherScale } from './spellings.ts';
 import { UNREAD } from './tree.ts';
 import { isCode } from './unitcase.ts';
+// (the names of the memo that is read, too: with x = 3 in the notes 3 x 5 ft was 15 ft, MG-3)
+let noted: readonly string[] = [];
+const own = (n: string): boolean => given(n) || noted.includes(n);
 
 /** How a text is read: its expression, or '' when it is refused. */
 export type Read = (t: string) => string;
@@ -35,7 +38,7 @@ const clock = (n: string, h: string): string => (/^\d+$/.test(n) ? n + ' ' + h +
 const SIGNS: Readonly<Record<string, string>> = { R$: 'BRL', US$: 'USD', NT$: 'TWD', HK$: 'HKD', A$: 'AUD', C$: 'CAD', S$: 'SGD', NZ$: 'NZD', MX$: 'MXN', Rp: 'IDR' };
 
 // ---- amounts with a part: half a million, two and a half million, 2 million and a half (VO-9: it was 2000000.5), fifty dozen, two and three quarters
-const PART = '(?:(?:an? +|one +)(half|quarter)|three +(quarters))', SIZE = '(hundred|thousand|million|billion|trillion|dozen)', STOP = '(?![\\p{L}\\d_(])', BEGIN = '(?<![\\p{L}\\p{N}_.,]|\\d )';
+const PART = '(?:(?:an? +|one +)(half|quarter)|three +(quarters))', SIZE = '(hundred|thousand|million|billion|trillion|dozen)', STOP = '(?![\\p{L}\\d_(])', BEGIN = '(?<![\\p{L}\\p{N}_.,]|[\\d¼-¾⅐-⅞] )';
 const WORDY = NUMBER_WORD + '(?:[ -]+(?:and +(?!(?:one|three) +(?:half|quarter)))?' + NUMBER_WORD + ')*', NUM = '(an?(?: +hundred)?|\\d+|' + WORDY + ')';
 const re = (s: string): RegExp => new RegExp(BEGIN + s, 'giu');
 const SCALE_AND = re(NUM + ' +' + SIZE.replace('hundred|', '') + ' +and +' + PART + '(?: +\\2)?' + STOP + '(?! +of(?![a-z]))'), AND_SCALE = re('(?<!(?:thousand|illion) +)' + NUM + ' +and +' + PART + ' +' + SIZE + STOP);
@@ -62,9 +65,9 @@ export function amounts(t: string): string {
   }
   // (2 million and 5 was 1, the "and" of logic; said as one number, like a million and one)
   if (!SUMS.test(t)) t = t.replace(/(\d (?:thousand|[mbtr]+illion)) and (?=\d{1,6}(?![\d.,]))/gi, '$1 ');
-  // 半ダース, 1ダース半, 一打半, 一個半小時, 반 다스; 백오십만, 이천 원
-  t = t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g, (n) => jaNumber(n.replace(/兩/g, '二')) || n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu, '$1.5$2').replace(/(\d+)個半(?=月)/g, '$1.5個').replace(/(?<![\d.\p{L}])[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu, (_, u: string) => '0.5' + u.replace('個小時', '小時'));
-  return t.replace(/(?<![가-힣\d]|[)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g, (n) => jaNumber(Array.from(n.replace(/^(?=[만억조])/, '일'), (c) => '一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join('')) || n);
+  // 半ダース, 1ダース半, 一打半, 一個半小時, 반 다스; 백오십만, 이천 원 (not after a number and a space: 3 백 was 3 100, worked out as 3100, MG-2)
+  t = t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g, (n) => jaNumber(n.replace(/兩/g, '二')) || n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu, '$1.5$2').replace(/(\d+)個半(?=月)/g, '$1.5個').replace(/(?<![\d.\p{L}]|[¼-¾⅐-⅞] ?)[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu, (_, u: string) => '0.5' + u.replace('個小時', '小時'));
+  return t.replace(/(?<![가-힣]|[\d)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g, (n) => jaNumber(Array.from(n.replace(/^(?=[만억조])/, '일'), (c) => '一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join('')) || n);
 }
 /** A number in words alone: one million two hundred thousand, 百五十万. */
 const alone = (t: string): string => (new RegExp('^' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*$', 'i').test(t) ? enNumber(t) : /^[〇一二三四五六七八九十百千万億兆]{2,}$/.test(t) ? jaNumber(t) : '');
@@ -291,7 +294,8 @@ function english(e: string): string {
  * 2 hours 15 dollars, el kilo 5 euros, 1時間1200円, 5000원 3킬로: a price or a product (it was 30 $·h without a word), and 5 euros 5: 5.05 or 25. In words only; 2 h 15 $ is the product that it is typed as.
  * What is given back is refused by the tree, with the two ways to write it.
  */
-export function pairOf(e: string, t: string): string {
+export function pairOf(e: string, t: string, names: readonly string[] = []): string {
+  if (names.length && !noted.length) { noted = names; try { return pairOf(e, t); } finally { noted = []; } }
   const plain = english(e); if (plain !== e) return pairOf(plain, plain) || plain;
   const rate = e.length < 200 && / in \d/.test(e) && !own('in') ? e.replace(IN_TIME, (all, a: string, b: string) => inTime(a, b) || all) : e; if (rate !== e) return rate;
   const p = priced(e); if (p !== e) return p;

@@ -318,3 +318,5 @@ export function definitionRead(s: string, names: ReadonlySet<string>): string {
   if (!names.size) return s;
   return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
 }
+/** ((2.3.1, MG-3) t as a function of x, for a graph, a table or a definition: 2 x 3 is 6x there, not the 2 × 3 of two amounts (phrases.ts). */
+export const functionOfX = (t: string): string => t.replace(/(?<=[\p{L}\p{N})²³°%]) x (?=[\d(.√∛π])/gu, ' × x × ');

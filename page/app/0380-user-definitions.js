@@ -318,7 +318,7 @@
         refresh();
       };
       addVar.addEventListener('click', () => save('define_var', { name: normalizeExpr(vName.value, true), value: normalizeExpr.typed(vVal.value), timeout: DEF_TIMEOUT }, [vName, vVal]));
-      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.typed(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.typed(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
+      addFn.addEventListener('click', () => { const no = noArgument(normalizeExpr.ofX(fExpr.value)); if (no) toast(no); else save('define_func', { name: normalizeExpr(fName.value, true), expr: normalizeExpr.ofX(fExpr.value), timeout: DEF_TIMEOUT }, [fName, fExpr]); });
       p.refresh = refresh;
     });
     p.refresh();

@@ -711,6 +711,8 @@ jobs:
           r python3 tests/ans-precision/set-ans.py
           r node tests/engine/whole-words-digits.cjs --digits 20000
           r node tests/reading/words-said.cjs
+          # (MG-1 to MG-3: what the 7th round had changed of the right answers of 2.3.1)
+          r node tests/reading/merge7.cjs
           # (LO-1: 9 square root was 9, 30sin( was 30: a function left at the end of what was typed)
           r node tests/reading/after-name.cjs
           # (D-189: the gates behind the textbook input and the voice: no false stop, and every change of a sign or of the form is seen; 2.3.2: it was run by hand only)

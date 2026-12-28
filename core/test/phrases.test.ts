@@ -100,3 +100,9 @@ test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $'
     useWords(wordsOf('es')); for (const [t, e] of [['5 mi en metros', '5 mi to m'], ['5 ha en metros', '5 ha to m'], ['sin 5 grados', 'sin 5 deg'], ['5 mA × 3 horas', '5 mA × 3 h']] as const) assert.equal(asked(t), e, t);
   } finally { useWords(null); }
 });
+
+test('MG-2, MG-3 (the 7th round): 3 백 is not 3 and 100; x that the notes have is a value', () => {
+  for (const t of ['3 백', '16 백', '2.5 십', '2½ 백', '3 이천']) assert.equal(amounts(t), t, t);
+  for (const [t, e] of [['백오십만', '1500000'], ['이천 원', '2000 원'], ['5 + 백', '5 + 100']]) assert.equal(amounts(t), e, t);
+  assert.equal(pairOf('3 x 5 ft', '3 x 5 ft'), '3 × 5 ft'); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent', 'x']), ''); assert.equal(pairOf('3 x 5 ft', '3 x 5 ft', ['rent']), '3 × 5 ft');
+});

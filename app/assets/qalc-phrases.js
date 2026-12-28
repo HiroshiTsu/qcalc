@@ -25,12 +25,14 @@ const w=x.slice(i);
 return(isTypedName(w)?own(w)||names.includes(w)||KNOWN.has(w):/(?:^|[^\p{L}\d])0x[\da-f]+$/iu.test(x)||/[\d)\]²³!%‰°'"′″]$/.test(x))?[x,to]:null}
 return Object.freeze({formAsked})})();
 // ---- core/src/phrases.ts
-core.phrases=(function(){var own=core.symbols.own;
+core.phrases=(function(){var given=core.symbols.own;
 var kindOf=core.localwords.kindOf,localExpr=core.localwords.localExpr;
 var enNumber=core.spoken.enNumber,jaNumber=core.spoken.jaNumber,NUMBER_WORD=core.spoken.NUMBER_WORD;
 var eitherScale=core.spellings.eitherScale;
 var UNREAD=core.tree.UNREAD;
 var isCode=core.unitcase.isCode;
+let noted=[];
+const own=(n)=>given(n)||noted.includes(n);
 const N='(\\d[\\d.]*)',PCT='(\\d[\\d.]* ?%)',END='(?![\\p{L}\\p{N}])',X='(\\S.*?)';
 const rule=(s,f)=>[new RegExp('^'+s+'$','iu'),f];
 const PEOPLE='(?:people|persons|friends|ways|personas|amigos|pessoas|personnes|personen|leute|persone|orang)';
@@ -45,7 +47,7 @@ const summed=(v)=>{for(let was='';was!==v;){was=v;v=v.replace(/\([^()]*\)|\[[^\[
 const change=(x,sign,by,read)=>{const v=read(x);return v&&!/ to /.test(v)&&!summed(v)?'('+v+') '+sign+' '+by:''};
 const clock=(n,h)=>(/^\d+$/.test(n)?n+' '+h+' + 30 min':'');
 const SIGNS={R$:'BRL',US$:'USD',NT$:'TWD',HK$:'HKD',A$:'AUD',C$:'CAD',S$:'SGD',NZ$:'NZD',MX$:'MXN',Rp:'IDR'};
-const PART='(?:(?:an? +|one +)(half|quarter)|three +(quarters))',SIZE='(hundred|thousand|million|billion|trillion|dozen)',STOP='(?![\\p{L}\\d_(])',BEGIN='(?<![\\p{L}\\p{N}_.,]|\\d )';
+const PART='(?:(?:an? +|one +)(half|quarter)|three +(quarters))',SIZE='(hundred|thousand|million|billion|trillion|dozen)',STOP='(?![\\p{L}\\d_(])',BEGIN='(?<![\\p{L}\\p{N}_.,]|[\\d¼-¾⅐-⅞] )';
 const WORDY=NUMBER_WORD+'(?:[ -]+(?:and +(?!(?:one|three) +(?:half|quarter)))?'+NUMBER_WORD+')*',NUM='(an?(?: +hundred)?|\\d+|'+WORDY+')';
 const re=(s)=>new RegExp(BEGIN+s,'giu');
 const SCALE_AND=re(NUM+' +'+SIZE.replace('hundred|','')+' +and +'+PART+'(?: +\\2)?'+STOP+'(?! +of(?![a-z]))'),AND_SCALE=re('(?<!(?:thousand|illion) +)'+NUM+' +and +'+PART+' +'+SIZE+STOP);
@@ -58,8 +60,8 @@ return whole&&String(BigInt(whole)*(!n||/^\d/.test(n)||i<0?z:1n)+(z*(three?3n:/^
 function amounts(t){if(/half|quarter|dozen|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth/i.test(t)&&!(/[a-z]?illion/i.test(t)&&t.split(/[^a-z]+/i).some((w)=>eitherScale(w)))){const sums=SUMS.test(t);if(!sums)t=t.replace(SCALE_AND,(all,n,w,h,q)=>amount(n,w.toLowerCase(),h,q)||all).replace(AND_SCALE,(all,n,h,q,w)=>amount(n,w.toLowerCase(),h,q)||all);t=t.replace(OF_SCALE,(_,h,q,w)=>amount('',w.toLowerCase(),h,q)).replace(DOZENS,(all,n)=>{const v=count(n);return v?v+' dozen':all});if(!sums)t=t.replace(AND_PART,(all,n,u,k,o,v)=>{const a=count(n),b=count(k),d=String(ORDER.indexOf(o.toLowerCase()==='fourth'?'quarter':o.toLowerCase())+3),w=u||v;
 return!a||b.length>1||(d!=='10'&&b>=d)||(u&&v)||(u&&!kindOf(u))?all:'('+a+'+'+b+'/'+d+')'+(w?' '+w:'')});t=t.replace(PART_UNIT,(all,h,q,u)=>(kindOf(u)?(q?'0.75 ':/^h/i.test(h)?'0.5 ':'0.25 ')+u:all))}
 if(!SUMS.test(t))t=t.replace(/(\d (?:thousand|[mbtr]+illion)) and (?=\d{1,6}(?![\d.,]))/gi,'$1 ');
-t=t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g,(n)=>jaNumber(n.replace(/兩/g,'二'))||n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu,'$1.5$2').replace(/(\d+)個半(?=月)/g,'$1.5個').replace(/(?<![\d.\p{L}])[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu,(_,u)=>'0.5'+u.replace('個小時','小時'));
-return t.replace(/(?<![가-힣\d]|[)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g,(n)=>jaNumber(Array.from(n.replace(/^(?=[만억조])/,'일'),(c)=>'一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join(''))||n)}
+t=t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g,(n)=>jaNumber(n.replace(/兩/g,'二'))||n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu,'$1.5$2').replace(/(\d+)個半(?=月)/g,'$1.5個').replace(/(?<![\d.\p{L}]|[¼-¾⅐-⅞] ?)[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu,(_,u)=>'0.5'+u.replace('個小時','小時'));
+return t.replace(/(?<![가-힣]|[\d)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g,(n)=>jaNumber(Array.from(n.replace(/^(?=[만억조])/,'일'),(c)=>'一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join(''))||n)}
 const alone=(t)=>(new RegExp('^'+NUMBER_WORD+'(?:[ -]+(?:and +)?'+NUMBER_WORD+')*$','i').test(t)?enNumber(t):/^[〇一二三四五六七八九十百千万億兆]{2,}$/.test(t)?jaNumber(t):'');
 const part=(v,x,apart=/^[\p{L}\d]/u)=>(summed(x)?'':v+(apart.test(x)&&!/^\p{L}+ .*\d/u.test(x)?' ':' × ')+x);
 const SAID=new RegExp('^(?:(?:the|die|das|der|la|el|le|il|o|a) )?(?:(sum|total|summe|suma|somme|somma|soma|jumlah)|(difference|differenz|diferencia|différence|differenza|diferença|selisih)|(product|produkt|producto|produit|prodotto|produto|hasil kali)|(quotient|cociente|quoziente|quociente|hasil bagi)|(average|mean|durchschnitt|mittelwert|promedio|media|moyenne|média|rata-rata))(?: (?:of|between|von|aus|zwischen|de|del|entre|du|des|di|tra|fra|dari|antara))? (.+)$','iu');
@@ -154,7 +156,8 @@ const g=WARM.exec(e);
 if(g){const to=(g[2]||g[3]).toUpperCase();e=g[1]+' °'+(to==='C'?'F':'C')+' to °'+to}
 if(/ x /.test(e)&&!own('x')&&!/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g,''))){const y=e.replace(BY_X,(all,at)=>{const w=/\p{L}+$/u.exec(e.slice(0,at));return!w||/^(?:pi|π)$/.test(w[0])||kindOf(w[0])?' × ':all});if(!/ x /.test(y))e=y;}
 return e===s?s:e}
-function pairOf(e,t){const plain=english(e);
+function pairOf(e,t,names=[]){if(names.length&&!noted.length){noted=names;try{return pairOf(e,t)}finally{noted=[]}}
+const plain=english(e);
 if(plain!==e)return pairOf(plain,plain)||plain;
 const rate=e.length<200&&/ in \d/.test(e)&&!own('in')?e.replace(IN_TIME,(all,a,b)=>inTime(a,b)||all):e;
 if(rate!==e)return rate;
