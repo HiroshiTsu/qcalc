@@ -1612,8 +1612,8 @@ const[short,long]=(p[4]||'').length<=(q[4]||'').length?[p,q]:[q,p],n=(short[4]||
 if(l.length+long[3].length>digits*0.7||l.length===n)return result;
 const unit=10n**BigInt(l.length-n),far=BigInt(long[3]+l)-BigInt(short[3]+(short[4]||''))*unit;
 return(far<0n? -far:far)<=unit?long[0]:result}
-function exchanged(expr,r){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY'},names=new Set();
-for(const m of(String(expr)+' '+String(r.result||'').slice(0,400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
+function exchanged(expr,r){const signs={$:'USD','€':'EUR','£':'GBP','¥':'JPY','円':'JPY','₩':'KRW','₹':'INR','₱':'PHP','₫':'VND','₺':'TRY','₪':'ILS','฿':'THB',dollar:'USD',dollars:'USD',euro:'EUR',euros:'EUR',yen:'JPY'},names=new Set();
+for(const m of(String(expr)+' '+String(r.result||'').slice(0,400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])(?:[A-Z]{3}|dollars?|euros?|yen)(?![\p{L}_])/gu)){const c=signs[m[0]]||m[0];if(FIXED.has(c))names.add(c);}
 return names.size>1}
 function pastedAnswer(text,mark){const m=/^\s*([^=≈<>≤≥≠:"\r\n]+?)\s*([=≈])\s*([−-]?(?:\p{Sc}|\p{Lu}{3} )?\d[\d.,\u202f\u2009\u00a0 '’]*)((?:E[−+-]?\d+)?(?:\s?[^\d\s=≈<>≤≥≠"].*)?)\s*$/u.exec(text);
 if(!m||/[=≈<>≤≥≠"]/.test(m[4]))return null;
@@ -3383,6 +3383,7 @@ function moneyShown(t){const m=AMOUNT.exec(t);
 if(!m)return t;
 const whole=m[2].replace(/^0?\..*|\..*/,'').length,d=whole>6?0:whole>4?2:4,k=whole?whole+d:Math.max(3,d- /^0?\.(0*)/.exec(m[2])[1].length);
 return m[2].split('.')[1].length<=d?t:m[1]+decNoEndZeros(roundSig(m[2],k).text)}
+const priceShown=(t)=>t.replace(/^([−-]?)(\d+\.\d{5,}) (\p{Sc}|\p{Lu}{3})(?=\/\S)/u,(_,m,d,c)=>m+moneyShown('¥'+d).slice(1)+' '+c);
 const digitsOf=(h)=>Number(h.prec)||0;
 function shownDecimal(h){if(h.cut||(h.base!==undefined&&String(h.base)!=='10'))return'';
 const t=lastPlain(String(h.result||''));
@@ -3430,7 +3431,7 @@ const truthOf=(answer)=>(answer==='true'?'1':answer==='false'?'0':'');
 function plainAnswer(e,answer,approx){const parts=(t)=>{const m=/^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t);if(!m)return'';const d=(m[1]+(m[2]||'')).replace(/^0+/,''),z=d.replace(/0+$/,'');return z&&z+'E'+(BigInt(m[3])-BigInt((m[2]||'').length)+BigInt(d.length-z.length))};
 const typed=parts(e.replace(/^10\^\(?(\d+)\)?$/,'1E$1')),whole=approx&&typed!==''&&parts(answer)===typed;
 return{result:answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu,'$10'),approx:approx&&!whole}}
-return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,moneyShown,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
+return Object.freeze({APPROX_DEC,firstPart,wrapValue,legacyInsertText,approxDecimal,wideDec,unitBy,inUnit,turned,isTurned,insertText,forUnit,halfUlp,decOf,applyUnc,decParts,sigDigits,roundSig,decAgree,decNoEndZeros,ownSpread,withoutWidth,nearShown,typedSpread,inputKept,moneyLong,moneySpread,moneyBare,moneyShown,priceShown,shownDecimal,ofRow,shownForm,widthLost,solutions,answered,replied,asksFar,measured,measuredText,forEngine,toItem,ofItem,truthOf,plainAnswer})})();
 // ---- core/src/words.ts
 core.words=(function(){var isEngineUnit=core.vars.isEngineUnit,unitsKept=core.vars.unitsKept,VARIABLE_AT=core.vars.VARIABLE_AT;
 var isBare=core.functions.isBare;

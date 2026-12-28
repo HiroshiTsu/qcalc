@@ -224,6 +224,9 @@ export function moneyShown(t: string): string {
   return m[2]!.split('.')[1]!.length <= d ? t : m[1]! + decNoEndZeros(roundSig(m[2]!, k).text);
 }
 
+/** The same of a price for each of something, worked out with a rate: 1568.81701529267 ¥/h is shown 1568.817 ¥/h (SC-1: its unit was cut off on a small screen). */
+export const priceShown = (t: string): string => t.replace(/^([−-]?)(\d+\.\d{5,}) (\p{Sc}|\p{Lu}{3})(?=\/\S)/u, (_, m: string, d: string, c: string) => m + moneyShown('¥' + d).slice(1) + ' ' + c);
+
 /** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
 export type Kept = { readonly text: string; readonly exact: boolean; readonly near: readonly string[]; readonly digits: number; readonly from: string };
 /** As a line of the history keeps it: input, and near where it is more than one decimal (1.13 m), or one that is known further than its digits. */
