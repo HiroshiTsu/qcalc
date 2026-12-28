@@ -1,6 +1,6 @@
-# 2.3.1（61）を出す日の手順（1 枚）
+# 2.3.1（64）を出す日の手順（1 枚）
 
-- **12-28 10:43、オーナーが 61 を選んだ（D-222）。** 60 は内部テストだけ（08:59）。下の「60」と書いた所は 61 と読む。61 は 60 に IN-1・VO-6・VO-8 の直しを足した物で、変わったのは qalc-core.js と版の番号だけ。
+- **12-28 13:40、最後の版は 64（D-223）。** 61（内部テストだけ、12:06）・62・63 は出さない。下の「60」「61」と書いた所は 64 と読む。64 は 61 に DW-1〜DW-4（言葉と数の読み方）の直しを足した物で、変わったのは qalc-core.js・app.js と版の番号。製品版にある 61 の下書き（審査に送っていない）は、64 の下書きに替える。
 
 - 作った人：QCalc実装、2026-12-27。もと：2.3.0 の日の記録（BOARD.md 12-25、main 9e393acc）と、f8f59f4b での試し。
 - **「押す」と書いた所は、全部オーナーの「はい」の後。** 1 つずつ聞く。前の段の □ が全部埋まるまで、次へ進まない。
@@ -10,9 +10,9 @@
 
 | 物 | 値 |
 |---|---|
-| 最後の版のコミット（REL） | 19f4a635（アプリの中身は 0d14c51f と同じ。違いは試験のファイルと署名の台本だけ） |
-| 全体試験の番号と結果 | 52192806958（0d14c51f）で 11 組が合格。engine-old・engine-doors・ui-7 は試験の表の直しの後、52203196111（503db3e9。engine-doors 合格）、engine-old は 52209461662（19f4a635） |
-| AAB の SHA-256（署名の前、64 文字） | a841038b1adc567cd44f4a333ae05762d709736feba95ea664bee62a4df8c983 |
+| 最後の版のコミット（REL） | df83ad679（fix/last62-231） |
+| 全体試験の番号と結果 | 52224805458（df83ad679。結果は出たら書く） |
+| AAB の SHA-256（署名の前、64 文字） | （64 の物。出来たら書く） |
 | AAB の大きさ | 29,099,273 バイト |
 | 内部テストに出た時刻／製品版の審査へ送った時刻／公開された時刻 | |
 | release/2.3.1 ／ main のコミット | |
@@ -63,7 +63,7 @@ OLD_AAB=/home/claude/out230-prod/QCalc-2.3.0-59-billing-unsigned.aab WORK=/dev/s
 - [ ] 押す：審査へ送る。2.3.0 の時は、送ってから 1 時間ほどで公開された（12-25）。今度も同じとは限らない。
 - [ ] 公開されたら、Play のページと実機で 2.3.1 を見る。
 
-**出した後に重い不具合が見つかったら**：前の版には戻せない。少しずつ出している時は止める。直した版は 61 で出す。
+**出した後に重い不具合が見つかったら**：前の版には戻せない。少しずつ出している時は止める。直した版は 65 で出す。
 
 ## 7. release/2.3.1（公開の後、レビュー担当）
 
@@ -107,7 +107,7 @@ message.txt：
 ```
 Site for 2.3.1: the app, the manual and the privacy policy as published
 
-The tree of release/2.3.1 at <REL> (the app of AAB 61, 2.3.1: unsigned <SHA-256 の始めの 8 文字>..., signed by the owner with the upload key 70:CD:...:74:44, published on <日と時刻>), without WORK-IN-PROGRESS.md, ui-review/, exprrows.json and docs/device-231.md. The records of 2.1.0 that only main had are kept.
+The tree of release/2.3.1 at <REL> (the app of AAB 64, 2.3.1: unsigned <SHA-256 の始めの 8 文字>..., signed by the owner with the upload key 70:CD:...:74:44, published on <日と時刻>), without WORK-IN-PROGRESS.md, ui-review/, exprrows.json and docs/device-231.md. The records of 2.1.0 that only main had are kept.
 ```
 
 ## 9. GitHub のタグとリリース（main の後）
@@ -121,7 +121,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 61, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> This version corrects 163 faults that were in 2.3.0. In 128 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
+> This version corrects 164 faults that were in 2.3.0. In 129 of them, QCalc gave, kept or showed a wrong value without telling you. If an earlier result matters, please work it out again.
 >
 > **Corrected**
 > - `300 km / 100 kmh` is 3 h, `5 ft in cm` is 152.4 cm, and `¥1200/3 kg` is 400 ¥/kg.
@@ -149,7 +149,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 61, 2.3.1: unsigned <SHA-256 
 
 > **QCalc 2.3.1**
 >
-> 2.3.0 にあった不具合を 163 件直しました。そのうち 128 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
+> 2.3.0 にあった不具合を 164 件直しました。そのうち 129 件は、違う値になっているのに、それを知らせていませんでした。前の版で出した大事な答えは、もう一度計算してお確かめください。
 >
 > **直した答え**
 > - `300 km / 100 kmh` は 3 h、`5 ft in cm` は 152.4 cm、`¥1200/3 kg` は 400 ¥/kg。
@@ -173,7 +173,7 @@ The tree of release/2.3.1 at <REL> (the app of AAB 61, 2.3.1: unsigned <SHA-256 
 >
 > この版のソースは、このタグです。作り方は README.ja.md にあります。
 
-数（163・128）は、締めまで数えた `count-231.md` の 160・125 に、61 で直した 2.3.0 の不具合 3 件（IN-1・VO-6・VO-8）を足した物。例は、リリースノートと説明書にある物だけを使った。
+数（164・129）は、締めまで数えた `count-231.md` の 160・125 に、61 で直した 2.3.0 の不具合 3 件（IN-1・VO-6・VO-8）と、64 で直した 1 件（言葉の横の分数：`3/4の2倍` = 0.375、`2 to the power of 1/2` = 1。DW-3 のうち 2.3.0 にもあった物）を足した物。DW-1・2・4 は 2.3.0 には無く、出していない 60〜63 だけの物なので数えない。例は、リリースノートと説明書にある物だけを使った。
 
 ## 10. 公開ページ（main を押した後、数分で変わる）
 
