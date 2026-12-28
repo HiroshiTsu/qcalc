@@ -34,7 +34,15 @@ const matrices = (n: Tree, s: string): boolean => (n.k === 'matrix' && sources(n
 export const mayHave = (t: string): boolean => t.length <= LONGEST && (MARK.test(t) || Array.from(givenNames()).some((n) => MARK.test(ownValue(n) || '')));
 /** The expression for the engine with each error a name, where one is in it more than once or would be; else as it is. */
 export function onceEach(t: string): string {
-  if (t.includes('"') || !mayHave(t)) return t;
+  if (!mayHave(t)) return t;
+  if (!t.includes('"')) return onceIn(t);
+  // (rate·rate where rate = 12 m ± 1 m: a name of more than a letter goes in quotes, as text, which is read as a name here; the engine's inverse() has another width with it)
+  let u = t, k = 0;
+  for (const w of new Set(Array.from(t.matchAll(/ (?:where|and) ("[^"]+") = /g), (m) => m[1]!))) { let q; do q = 'err' + ++k; while (t.includes(q) || own(q)); u = u.split(w).join(q); }
+  const e = u.includes('"') ? u : onceIn(u);
+  return u.includes('"') || (e === u && !u.includes('inverse(')) ? t : e;
+}
+function onceIn(t: string): string {
   const n = read(t); if (!n || n.k === 'define') return t;
   // (v = a·a gives v its value: save(…) where …, for the engine asks whether they are the same when a where follows v = …)
   const gives = n.k === 'rel' && n.op === '=' && !n.asks && n.l.k === 'name' && !t.slice(n.l.a, n.l.b).startsWith('\\') ? n : null, top = n.k === 'to' ? n.x : gives ? gives.r : n;

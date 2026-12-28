@@ -93,7 +93,8 @@ def named():
     if u == (0, 0, 0): L += [('x² − x', v * v - v, 2 * v - 1, u), ('2·x/(x + 1)', 2 * v / (v + 1), 2 / (v + 1) ** 2, u), ('x³/x', v * v, 2 * v, u), ('x·√(x)', v ** mpf('1.5'), mpf('1.5') * mp.sqrt(v), u)]
     t = R.choice(L)
     if R.random() < .5: return t[0].replace('x', '#1'), x.f(t[1], t[2], t[3]), 0, a[0]
-    return t[0] + ' where x = ' + a[0], x.f(t[1], t[2], t[3]), 0
+    n = R.choice(['x', 'x', 'v', 'k1', 'rate']) # (a name of more than a letter goes to the engine as text)
+    return t[0].replace('x', n) + ' where ' + n + ' = ' + a[0], x.f(t[1], t[2], t[3]), 0
 out = []
 while len(out) < N:
     q = named() if R.random() < NAMES else expr((0, 0, 0) if R.random() > UNITS else R.choice(list(AT.values())), DEEP)
