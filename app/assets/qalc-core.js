@@ -7332,9 +7332,9 @@ const PARTS=new RegExp('^(?:(' + ORD.slice(7)+ ')s?|quarters?)(?![a-z])','i');
 const ENW=table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
 'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
 'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|' +
-'the sum of=add|sum of=add|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
+'the sum of=sum|sum of=sum|the difference of=take|difference of=take|the difference between=take|difference between=take|the product of=multiply|product of=multiply|add=add|subtract=subtract|multiply=multiply|divide=divide|square root=√(|and=and|by=by|from=from|to=to|into=into|' +
 'what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
-const VERBS=Object.freeze({add:['+','and to'],take:['−','and'],subtract:['−','from'],multiply:['×','by and'],divide:['÷','by into']});
+const VB=Object.freeze({add:['+','and to'],sum:['+','and'],take:['−','and'],subtract:['−','from'],multiply:['×','by and'],divide:['÷','by into']});
 const EN_WORD=new RegExp('^' + words(ENW)+ '(?![\\p{L}\\d(])','iu'),POINT_DIGIT=new RegExp('^(zero|' + ONES + ')(?![a-z])','i');
 const FRACTION=/^(\d+(?:\.\d+)?\/\d+(?:\.\d+)?)(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±百千万億兆]|[eE][+−-]?\d)/;
 const TREES=/^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
@@ -7431,15 +7431,15 @@ out += o +(o==='÷'&&/[×/]|\d |^ /.test(f.replace(/\([^()]*\)/g,''))? `(${f})`:
 }
 return out
 }
-function infix(){const v=take('add','subtract','multiply','divide');return v&&VERBS[v][0]}
-function verb(){const v=take(...Object.keys(VERBS));
+function infix(){const v=take('add','subtract','multiply','divide');return v&&VB[v][0]}
+function verb(){const v=take(...Object.keys(VB));
 if(!v)
 return sum();
 let more='';
-const a=sum(),w=take(...VERBS[v][1].split(' '))||fail(),b=verb(),one=(e)=>(/^[\d.]+$/.test(e)? e:`(${e})`);
-for(;w==='and'&&/^[+×]$/.test(VERBS[v][0])&&take(w);)
-more += VERBS[v][0]+ one(sum());
-return w==='from'||w==='into' ? one(b)+ VERBS[v][0]+ one(a):one(a)+ VERBS[v][0]+ one(b)+ more
+const a=sum(),w=take(...VB[v][1].split(' '))||fail(),b=verb(),one=(e)=>(/^[\d.]+$/.test(e)? e:`(${e})`);
+for(;w==='and'&&/^[+×]$/.test(VB[v][0])&&take(w);)
+more += VB[v][0]+ one(sum());
+return w==='from'||w==='into' ? one(b)+ VB[v][0]+ one(a):one(a)+ VB[v][0]+ one(b)+ more
 }
 function fac(){if(take('−'))
 return '−' + fac();

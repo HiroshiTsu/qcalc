@@ -537,6 +537,8 @@ jobs:
           r node tests/reading/words-signs.cjs --n 8000
           # (DW-1 to DW-8: a word takes the whole value beside it, 2 ¼, 10⁻³, 2 mil 500, or the text is refused; every word of the ten languages with every form of a value)
           r node tests/reading/whole-value.cjs
+          # (AD-1: add(5)(2) was 0, the guard of the word add took the function: every name that is called, in the forms of a call)
+          r node tests/reading/function-calls.cjs
           r node tests/reading/words-known.cjs
           # (DW-1: 19% von 1.500 was 0.285 with a decimal comma: a point between digits is said with every word of the languages too)
           r node tests/reading/dot-words.cjs
