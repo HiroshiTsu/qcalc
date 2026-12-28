@@ -2041,7 +2041,7 @@
   // the phone's text size leaves under 1.8 times, continuously (Z3). Touch events, so that the second finger stops the
   // scrolling; one finger scrolls, taps and holds as before, and nothing of a pinch is a tap or a long touch (pinchBusy).
   // The page itself does not zoom (the viewport). Not on the keypad (its swipes) nor on the panels (their own fingers).
-  let pinch = null, pinchDone = 0, pinchTipTimer = null;
+  let pinch = null, pinchDone = -1e9, pinchTipTimer = null;
   const pinchBusy = () => !!pinch || performance.now() - pinchDone < 400;
   const pinchTip = el('div', { class: 'pinch-tip', 'aria-hidden': 'true', hidden: true });
   document.body.append(pinchTip);
