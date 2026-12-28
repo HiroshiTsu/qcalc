@@ -50,7 +50,8 @@ const BY_STEPS = new Set(('stdev stdevp var varp stderr meandev rms iqr quartile
   + ' rayleigh rayleightail gammadist chisqdist chisqdistinv weibulldist wblinv betadist tdist tdistinv fdist fdistinv cauchydist igamma betainc betaincinv gammainc zeta sigmoid pv nominal ispmt pmt rate nper ppmt effect fv continuous compound ipmt'
   + ' det permanent atan2 arg product').split(' '));
 const unknowns = (n: Tree, bound: boolean, is: (x: Tree) => boolean): boolean => (n.k === 'name' ? !bound && n.as !== 'own' && /^[xyz]$/.test(n.name) && !is(n) : parts(n).some((x) => unknowns(x, bound || (n.k === 'call' && /^(?:product|sum|integrate|limit)$/.test(n.name)), is)));
-const complex = (n: Tree): boolean => (n.k === 'name' && n.name === 'i') || parts(n).some(complex);
+// (betainc(3.2, …) and nper of a loan that never ends are complex numbers of real ones)
+const complex = (n: Tree): boolean => (n.k === 'name' && n.name === 'i') || (n.k === 'call' && /^(?:betainc|nper)$/.test(n.name)) || parts(n).some(complex);
 /** What is worked out by itself in x: the elements of a matrix, the sides of an equation, what lowerEndpoint( ) is asked of. */
 const pieces = (x: Tree): readonly Tree[] => (x.k === 'group' ? [x.x] : x.k === 'rel' ? [x.l, x.r] : x.k === 'where' ? [x.x] : x.k === 'matrix' || (x.k === 'call' && ENDS.test(x.name)) ? parts(x) : []);
 /** Is there such a function of values with an error in n, and nothing that has no number, or cannot be added to (an unknown, 20±1 °C)? */
