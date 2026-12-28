@@ -613,6 +613,7 @@ Die physikalischen Konstanten sind die Werte von CODATA 2022, die im Rechenkern 
 :step: Wähle, ob der Preis die Steuer enthält, und wie gerundet wird.
 :shot: price | [[Price: discount and tax]] mit einem Beispiel
 :example: 1500 mit 10 % Rabatt und 8 % Steuer → 1.458 mit Steuer (1.350 ohne Steuer, Steuer 108)
+:tip: Die Schaltflächen mit Steuersätzen richten sich nach dem Land, das auf dem Handy eingestellt ist. Gibt es für ein Land keine Schaltflächen, tippe den Satz ein.
 :mistake: Um den Preis ohne Steuer aus einem Preis mit Steuer zu finden, wähle zuerst „mit Steuer“.
 
 ## percent | Prozente

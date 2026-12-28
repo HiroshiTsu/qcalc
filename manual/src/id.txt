@@ -613,6 +613,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Pilih apakah harga sudah termasuk pajak, dan cara pembulatannya.
 :shot: price | [[Price: discount and tax]] dengan contoh
 :example: 1500 dengan diskon 10% dan pajak 8% → 1.458 termasuk pajak (1.350 sebelum pajak, pajak 108)
+:tip: Tombol tarif pajak mengikuti negara yang diatur di ponsel. Jika suatu negara tidak punya tombol, ketik tarifnya.
 :mistake: Untuk mencari harga sebelum pajak dari harga yang sudah termasuk pajak, pilih dulu “termasuk pajak”.
 
 ## percent | Persentase

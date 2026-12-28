@@ -613,6 +613,7 @@ As constantes físicas são os valores do CODATA 2022 incluídos no motor de cá
 :step: Escolha se o preço inclui imposto, e como arredondar.
 :shot: price | [[Price: discount and tax]] com um exemplo
 :example: 1500 com 10% de desconto e imposto de 8% → 1.458 com imposto (1.350 antes do imposto, imposto 108)
+:tip: Os botões com alíquotas são os do país configurado no celular. Se não houver botões para um país, digite a alíquota.
 :mistake: Para achar o preço sem imposto a partir de um preço com imposto, escolha antes “com imposto”.
 
 ## percent | Porcentagens

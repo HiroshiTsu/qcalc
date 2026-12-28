@@ -613,6 +613,7 @@ Las constantes físicas son los valores de CODATA 2022 que trae el motor de cál
 :step: Elige si el precio incluye el impuesto y cómo redondear.
 :shot: price | [[Price: discount and tax]] con un ejemplo
 :example: 1500 con 10 % de descuento e impuesto del 8 % → 1.458 con impuesto (1.350 sin impuesto, impuesto 108)
+:tip: Los botones con tipos de impuesto son los del país configurado en el teléfono. Si tu país no tiene botones, escribe el porcentaje.
 :mistake: Para obtener el precio sin impuesto a partir de uno con impuesto, elige primero «con impuesto».
 
 ## percent | Porcentajes

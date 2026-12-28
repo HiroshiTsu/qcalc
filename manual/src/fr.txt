@@ -613,6 +613,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :step: Choisissez si le prix inclut la taxe et comment arrondir.
 :shot: price | [[Price: discount and tax]] avec un exemple
 :example: 1500 avec 10 % de remise et 8 % de taxe → 1 458 taxe comprise (1 350 hors taxe, taxe 108)
+:tip: Les boutons des taux de taxe sont ceux du pays réglé sur le téléphone. Si un pays n’a pas de boutons, saisissez le taux.
 :mistake: Pour obtenir le prix hors taxe à partir d'un prix taxe comprise, choisissez d'abord « taxe comprise ».
 
 ## percent | Pourcentages

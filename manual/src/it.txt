@@ -613,6 +613,7 @@ Le costanti fisiche sono i valori CODATA 2022 integrati nel motore di calcolo; n
 :step: Scegli se il prezzo include le imposte, e come arrotondare.
 :shot: price | [[Price: discount and tax]] con un esempio
 :example: 1500 con il 10% di sconto e imposta dell'8% → 1.458 con le imposte (1.350 prima delle imposte, imposta 108)
+:tip: I pulsanti con le aliquote sono quelli del paese impostato sul telefono. Se per un paese non ci sono pulsanti, scrivi l’aliquota.
 :mistake: Per trovare il prezzo senza imposte da un prezzo con le imposte, scegli prima «con le tasse».
 
 ## percent | Percentuali

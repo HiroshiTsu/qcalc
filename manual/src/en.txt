@@ -612,6 +612,7 @@ The physical constants are the CODATA 2022 values built into the calculation eng
 :step: Choose whether the price includes tax, and how to round.
 :shot: price | [[Price: discount and tax]] with an example
 :example: 1500 with 10% off and tax 8% → 1,458 with tax (1,350 before tax, tax 108)
+:tip: The buttons with tax rates are those of the country set on the phone. For a country without buttons, type the rate.
 :mistake: To find the price before tax from a price with tax, choose "with tax" first.
 
 ## percent | Percentages
