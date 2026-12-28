@@ -3584,7 +3584,8 @@
     if (!x && one === w && (e ? typeof passed !== 'string' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
     return one === (x || w) ? x : one; // (2 mil 500, 1 juta 200 ribu, 2 million 500 thousand: one number, SC-1)
   }
-  const stopped = (w) => w.replace(/\p{L}+(?=\P{L}*$)/u, '$&' + QalcCore.localwords.UNREAD);
+  // (the word alone where a bracket is next to it: addʼ(5)(2) is a call, which the engine works out without the name: 0, AD-1)
+  const stopped = (w) => { const m = /\p{L}+(?=\P{L}*$)/u.exec(w), k = m ? m.index + m[0].length : 0; return !m ? w : (w.slice(k).trim()[0] === '(' ? m[0] : w.slice(0, k)) + QalcCore.localwords.UNREAD + (w.slice(k).trim()[0] === '(' ? '' : w.slice(k)); };
   // (what an English word takes is the whole value beside it, or the text is not read: 2π squared was 2 × π², 2 to the power of 10^-3 (2^10)^-3, 9% percent a remainder. 5 km squared and 3^2 factorial are read)
   function partOnly(w) {
     const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
