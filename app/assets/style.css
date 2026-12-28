@@ -2272,6 +2272,13 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .r-line.nw { white-space: nowrap; }
 .r-line.nw wbr { display: none; } /* (Chromium breaks at <wbr> even in nowrap: no place to break until the line may) */
 .r-line.r-ap { font-size: .86em; margin-top: 1px; }
+/* (D-226, app.js nearFit) $160 ≈ ¥25,101.07: what an amount is in the money of the region, small beside the answer; on a line of its own where both do not fit in one */
+.r-near { display: block; font-size: .62em; font-weight: 500; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.r-near.nw { white-space: nowrap; }
+.r-near.nw wbr, .near1 > .r-near wbr, .h-one .r-near wbr { display: none; } /* (as .r-line.nw) */
+.near1 > .r-line { display: inline; }
+.near1 > .r-near { display: inline-block; margin-left: .5em; white-space: nowrap; }
+.h-item.h-one:not(.editing):not(.live) > .h-res > .r-near { margin-left: .5em; white-space: nowrap; }
 .r-line .r-exp { white-space: nowrap; }
 /* math notation in the same letters as the other results: the digits, signs and names of KaTeX in the app's font, its
    weight and size (KaTeX's own fonts only for the big signs: roots, brackets, fraction bars) */

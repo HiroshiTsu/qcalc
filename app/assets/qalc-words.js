@@ -2,7 +2,9 @@
 (function(){'use strict';
 var core=window.QalcCore;if(!core.spoken){document.currentScript.remove();return}
 // ---- core/src/answerunit.ts
-core.answerunit=(function(){var rateUnit=core.measures.rateUnit;
+core.answerunit=(function(){var moneyIn=core.answer.moneyIn,onlyMoney=core.answer.onlyMoney;
+var rateUnit=core.measures.rateUnit;
+var parts=core.tree.parts;
 var meaningOf=core.meaning.meaningOf;
 var isCode=core.unitcase.isCode;
 const STEPS={p:-12,n:-9,'μ':-6,u:-6,m:-3,c:-2,d:-1,'':0,da:1,h:2,k:3,M:6,G:9,T:12,P:15,pico:-12,nano:-9,micro:-6,milli:-3,centi:-2,kilo:3,mega:6,giga:9,tera:12,peta:15};
@@ -51,6 +53,17 @@ function cashUnit(T,A,mine){const q=T&&T.find(isCash),m=A.find(isCash);
 if(!T||!q||A.length===1||T.length>A.length||T.filter(isCash).length>1)return'';
 const by=m.b==='EUR'&&q.b!=='EUR'&&mine!=='EUR'?mine||q.u:m.u,want=T.map((x)=>(x===q?{...x,u:by,b:unit(by,1).b}:x));
 return want.every((x)=>A.some((y)=>y.b===x.b&&y.k===x.k&&y.p===x.p))?'':text(want)}
+function typedMoney(n0,result,value){const got=onlyMoney(result);
+if(!got||n0.k==='other'||n0.k==='refused')return'';
+const all=new Set();
+const walk=(n,deep)=>{if(n.k==='to'||deep>40)return false;
+const mine=n.k==='ref'?n.text:n.k==='name'&&(n.as==='own'||n.as==='ans')?n.name:'';
+if(mine){const v=value(mine);return!!v&&v.k!=='other'&&v.k!=='refused'&&walk(v,deep+1)}
+if(n.k==='name')for(const c of moneyIn(n.name))all.add(c);
+const body=n.k==='call'&&deep<9?value(n.name+'()'):null;
+if(body&&body.k!=='other'&&body.k!=='refused'&&!walk(body,deep+1))return false;
+return parts(n).every((x)=>walk(x,deep+1))};
+return walk(n0,0)&&all.size===1&&!all.has(got)?Array.from(all)[0]:''}
 function answerUnit(n0,r,value,mine=''){if(n0.k==='other'||n0.k==='refused'||r.k==='other'||r.k==='refused')return'';
 let n=n0;
 while(n.k==='define'||n.k==='where')n=n.x;
@@ -96,7 +109,7 @@ if(!/liq_/.test(typed))t=t.replace(w('liq_qt'),'qt');
 const own=new Map((typed.match(/[a-z]+(?:_[a-z]+)+/g)||[]).map((x)=>[x.replace(/[_s]/g,''),x]));
 if(own.size)t=t.replace(w('[A-Z][a-z]+(?:[A-Z][a-z]+)+'),(x)=>own.get(x.toLowerCase().replace(/s/g,''))||x).replace(/(?<=\d )e$/,own.has('eunit')?'e_unit':'e');
 return t.replace(w('(kilo|mega|giga|tera|peta|milli|micro|nano|pico|centi|deci|hecto)?(bit|bar|erg)s?'),(_,p,u)=>(p?SIGN.get(p):'')+u)}
-return Object.freeze({answerUnit,unitNames})})();
+return Object.freeze({typedMoney,answerUnit,unitNames})})();
 // ---- core/src/localwords.ts
 core.localwords=(function(){var jaNumber=core.spoken.jaNumber;
 var longScale=core.spellings.longScale;
