@@ -32,7 +32,7 @@ const SAID: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
 // what has two readings, or none, is not worked out
 const ASKED: Readonly<Record<string, readonly string[]>> = {
   en: ['2 hours 15 dollars', '5 dollars 5', 'no 5 dollars', '5 to 10 meters at 3', '3 dollars + my dollars'], es: ['el kilo 5 euros', '5 no metros', '3 metros + el metros en no cm', 'sin 5 metros', '5 euros y 5'],
-  fr: ["15 l'heure", '5 euros 5', '5 à 10 mètres'], it: ["15 all'ora", 'da 5 a 10', '3 metri dal metro'], de: ['2 Stunden 15 Euro', '5 dem Meter', 'zu 5 Dollar in Euro'], 'pt-BR': ['5 a 10 metros', '15 a hora'], ko: ['5000원 3킬로'], ja: ['1000円の消費税10%'], 'zh-TW': ['500元打8折'], id: ['5 kamu meter']
+  fr: ["15 l'heure", '5 euros 5', '5 à 10 mètres'], it: ["15 all'ora", 'da 5 a 10', '3 metri dal metro'], de: ['2 Stunden 15 Euro', '5 dem Meter', 'zu 5 Dollar in Euro'], 'pt-BR': ['5 a 10 metros', '15 a hora'], ko: ['5000원 3킬로'], 'zh-TW': ['500元打8折'], id: ['5 kamu meter']
 };
 test('PH1: a saying of one reading is worked out, in the ten languages', () => {
   try { for (const [lang, l] of Object.entries(SAID)) { useWords(wordsOf(lang)); for (const [t, e] of l) { assert.equal(asked(t), e, lang + ' ' + t); assert.notEqual(parse(e).k, 'refused', e); } } } finally { useWords(null); }
@@ -90,4 +90,19 @@ test('PH3: what the signs say is left: 5 ha, 5 mi, sin 5 grados, 5 mA, 2 h 15 $'
     useWords(null); for (const t of ['2 h 15 $', '5 ha to m²', '5 a']) assert.equal(asked(t), t);
     useWords(wordsOf('es')); for (const [t, e] of [['5 mi en metros', '5 mi to m'], ['5 ha en metros', '5 ha to m'], ['sin 5 grados', 'sin 5 deg'], ['5 mA × 3 horas', '5 mA × 3 h']] as const) assert.equal(asked(t), e, t);
   } finally { useWords(null); }
+});
+test('PH11: the questions of every day that were stopped, in the ten languages (EV-1)', () => {
+  const P: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+    en: [['what percent of 200 is 50', '50 ÷ 200 to %'], ['50 out of 200', '50 ÷ 200'], ['gcd of 12, 18 and 30', 'gcd(12, 18, 30)'], ['log base 2 of 8', 'log(8, 2)'], ['absolute value of -5', 'abs((-5))'], ['20% more than 50', '(50) + 20%'], ['how many meters are 5 km', '5 km to meters'], ['A dozen of what', '']],
+    es: [['dos tercios de 90', '(90) × (2/3)'], ['180 cm en pies y pulgadas', '180 cm to +ft'], ['cuántos metros son 5 kilómetros', '5 km to m'], ['50 euros con 20% de descuento', '(50 EUR) − 20%']],
+    fr: [['deux tiers de 90', '(90) × (2/3)'], ['50 euros avec une remise de 20%', '(50 EUR) − 20%']], de: [['zwei Drittel von 90', '(90) × (2/3)'], ['ggT von 12 und 18', 'gcd(12, 18)']], it: [['due terzi di 90', '(90) × (2/3)']], 'pt-BR': [['dois terços de 90', '(90) × (2/3)']], id: [['dua pertiga dari 90', '(90) × (2/3)']],
+    ja: [['50は200の何%', '50 ÷ 200 to %'], ['12と18の最大公約数', 'gcd(12, 18)'], ['5000円から20%オフ', '(5000 JPY) − 20%'], ['小さじ5をmlに', '5 tsp to ml'], ['5000円を4人で', '(5000 JPY) ÷ 4']], ko: [['200 중 50은 몇 %', '50 ÷ 200 to %'], ['15의 두 배', '(15) × 2'], ['100제곱미터는 몇 평', '100 m^2 to 坪']], 'zh-TW': [['50是200的百分之幾', '50 ÷ 200 to %'], ['1台斤是幾公克', '1 × 600 g to g']]
+  };
+  const flat = (t: string): string => t.replace(/ ?(?:¥|円)/g, ' JPY');
+  try { for (const [lang, l] of Object.entries(P)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(flat(asked(t)), e, lang + ' ' + t); } } finally { useWords(null); }
+});
+test('PH12: the tax of 1000 yen, or 1000 yen with it; 100 dollars for 4 people, each or in all: both are shown (EV-1)', () => {
+  const two = (t: string): string[] => { const n = parse(said(t)); return n.k === 'refused' && n.why === 'bars' ? [n.first, n.second].map((x) => x.replace(/ ?(?:¥|円)/g, ' JPY')) : [asked(t)]; };
+  try { useWords(wordsOf('ja')); assert.deepEqual(two('1000円の消費税10%'), ['(1000 JPY) × 10%', '(1000 JPY) + 10%']); } finally { useWords(null); }
+  assert.deepEqual(two('$100 for 4 people'), ['($100) ÷ 4', '($100) × 4']);
 });
