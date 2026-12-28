@@ -1555,3 +1555,10 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - `factorial of 5`・`ans factorial`・`factorial of $20`、打っている途中の `factorial` だけでも、formatProblem と normalizeExpr が `Cannot read properties of undefined (reading 'includes')`。`5 factorial` は正しい。e3eb03c5a（基点）では例外は出ない。
   - 場所：page/app/0090-elements-2.js の leftOver の `names.includes`。欄からの呼び出しは names を渡さない（undefined）。**直し：`names` が無い時は自分で決めた名前の一覧（無ければ空）を使う。** 1 行。実装7 の枝なので、こちらでは触っていない。
   - whole-value.cjs が見のがしたのは、例外を「断った」と数えていたから。今、例外は不合格になるように直している。
+
+- **（12-28 15:33、QCalc実装2 → 実装7・レビュー担当）76c189f97 を自分の文でも見た（LV-1 だけ手元で直した物。スペイン・仏・独・伊・ポ・インドネシア語 23,799 文と、英語 6,000 文を 2.3.0・64 と比べた）。2.3.0 より悪い黙ったまちがいは、見つかっていない。直す時に一緒に見てほしい物：**
+  - 英語の `2pi squared` は 2π² = 19.74 のまま、`2π squared` は断る、スペイン語の `2pi al cuadrado` は (2π)² = 39.48。書き方と言語で答えが違う（2.3.0 も英語は 19.74）。`pi` も `π` と同じに扱えばそろう。
+  - **要判断：`2x al cuadrado` が 4x² になった（基点では 2x²。英語の `2x squared` は断る）。** 口では 2x² の意味で言う人が多い。私の案は、文字の付いた値（2x）の 2 乗は断る。別の案：4x² のまま（「値は丸ごと」の決まりどおり）。
+  - `3 horas y 2 mil minutos`・`3 heures et 2 mille minutes` は ((3 h) + 2000) × 分 = 2000 min + 180 min² になる（64 も同じ。2.3.0 は意味のない答え）。2.3.2 でよい。
+  - 断りすぎ（黙ってはまちがわない。2.3.2 でよい）：かっこの中に分数と言葉がある式。`(1/2 menos 12) al cuadrado entre 2`・`la mitad de (3/4 mas 1)` は基点では読めた。
+  - 例外を見のがさない直し：tests/lib/page-vm.cjs が、読み手の例外を必ず不合格にする（106 本の試験の全部に効く）。76c189f97 では英語だけで 56 の例外が出て不合格になる。test/whole-value-231 に、これから push する。
