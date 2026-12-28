@@ -251,15 +251,15 @@ test('LW16 (PT-2) o dólar, a hora in Portuguese are one of it, not bytes or are
 });
 
 const sent = (t: string): string => String(forEngine(parse(t) as never)).replace(/\(\(([^()]*)\)\)/g, '($1)');
-test('DW-9 what a word takes is the whole value beside it, before it and behind it, or the text is not read (1分30秒の2乗 was 1800 s³)', () => {
+test('WV-1 what a word takes is the whole value beside it, before it and behind it, or the text is not read (1分30秒の2乗 was 1800 s³)', () => {
   const same = (lang: string, m: Record<string, string>): void => { useWords(wordsOf(lang)); for (const [t, e] of Object.entries(m)) assert.equal(sent(localExpr(t)), sent(e), lang + ' ' + t + ' → ' + localExpr(t)); };
   try {
     same('ko', { '5±1의 제곱': '(5±1)^2', '2π의 제곱': '(2π)^2', '10^-3의 세제곱': '(10^-3)^3', '루트 5퍼센트': '√(5%)', '5킬로미터의 제곱': '(5 km)^2', '2(3+4)의 제곱': '(2(3+4))^2', '사인 2(3+4)': 'sin(2(3+4))', '코사인 (3+4)도': 'cos((3+4) deg)', '1500 나누기 √16의 절반': '1500 ÷ ((√16) × (1/2))' });
     same('zh-TW', { '5±1平方': '(5±1)^2', '2天3小時的平方': '(2 day 3 h)^2', '根號5趴': '√(5%)', '5公里的平方': '(5 km)^2', 'x的平方': 'x^2' });
-    same('es', { '2π al cuadrado': '(2π)^2', '5±1 al cuadrado': '(5±1)^2', '5 metros cuadrados': '5 m^2', 'raíz cuadrada de 9 por ciento': '√(9%)', '2π elevado a 3': '(2π)^(3)', 'raíz de 2 mil 500': '√(2500)', '10 entre 2 mil 500': '10 ÷ 2500', '2 mil 500 al cuadrado': '2500^2', '5±1 por ciento': '(5±1)%', 'raíz cuadrada de ans/2': '√(ans)/2' });
+    same('es', { '2π al cuadrado': '(2π)^2', '5±1 al cuadrado': '(5±1)^2', '5 metros cuadrados': '5 m^2', 'raíz cuadrada de 9 por ciento': '√(9%)', '2π elevado a 3': '(2π)^(3)', 'raíz de 2 mil 500': '√(2500)', '10 entre 2 mil 500': '10 ÷ 2500', '2 mil 500 al cuadrado': '2500^2', '5±1 por ciento': '(5±1)%', '7% metro': '(7%) m', '5±1 metros': '(5±1) m', '2 elevado a -2 mil 500': '2^(-2500)', '5 km cuadrados': '5 km^2', 'raíz cuadrada de ans/2': '√(ans)/2' });
     same('fr', { '10^-3 au carré': '(10^-3)^2', '5 mètres carrés': '5 m^2' }); same('de', { 'Wurzel aus 9 Prozent': '√(9%)', '3/4 Milliarden zum Quadrat': '((3/4) × 10^9)^2' });
     // (5 m² or (5 m)²; something beside the value that is not of it: not read)
-    for (const [lang, t] of [['es', '5 km al cuadrado'], ['de', '5 km zum Quadrat'], ['ko', '5미터 제곱'], ['zh-TW', '5公尺平方'], ['es', '5 km elevado a 2'], ['ko', '$20의제곱근'], ['zh-TW', 'ans的百分之10的平方根'], ['ko', 'ans/2의 제곱'], ['es', '3 horas y 30 minutos al cuadrado'], ['es', '60 km/h por ciento']]) { useWords(wordsOf(lang!)); assert.equal(localExpr(t!), '', lang + ' ' + t); }
+    for (const [lang, t] of [['es', '5 km al cuadrado'], ['de', '5 km zum Quadrat'], ['ko', '5미터 제곱'], ['zh-TW', '5公尺平方'], ['es', '5 km elevado a 2'], ['ko', '$20의제곱근'], ['zh-TW', 'ans的百分之10的平方根'], ['ko', 'ans/2의 제곱'], ['es', '3 horas y 30 minutos al cuadrado'], ['es', '60 km/h por ciento'], ['es', 'raíz de 1/2/4'], ['es', 'raíz de 9‰'], ['es', '5 km/h cuadrado'], ['ja', '1/2/4の階乗'], ['ko', '루트 √3/4']]) { useWords(wordsOf(lang!)); assert.equal(localExpr(t!), '', lang + ' ' + t); }
     useWords(wordsOf('fr')); for (const t of ['5 km au cube', '1 h 30 min au carré']) assert.equal(localExpr(t), 'au' + UNREAD); // (it was 5 km × the astronomical unit)
   } finally { useWords(null); }
 });
