@@ -51,7 +51,8 @@ export const formulaWords = (s: string): readonly { readonly name: string; reado
 /** A text of the notes for the readers of words: each name in it as an answer before, #900001 …, which they read as one value (15% de precio, mitad de media, 距離の半分), and back: the names in what was made of it, '' when
     one of them is lost or there twice. null: no name is in the text. (A name is that name even where it is a word too, mitad = 3.) */
 export function namesAsRows(t: string, names: readonly string[]): { readonly text: string; readonly back: (made: string) => string } | null {
-  const l = names.filter((n) => n && n !== 'ans').sort((a, b) => b.length - a.length), used: string[] = [];
+  const by = (/ where (.*)$/su.exec(t) || ['', ''])[1]!.split(/ and |[,;]/).map((x) => (/^\s*([^\s=]+)\s*=(?!=)/u.exec(x) || ['', ''])[1]!); // (x + y where x = 5 ft in cm and y = 3 cm after y = 3: that y is the one "where" gives, WH-2)
+  const l = names.filter((n) => n && n !== 'ans' && !by.includes(n)).sort((a, b) => b.length - a.length), used: string[] = [];
   const cjk = (c: string | undefined): boolean => !!c && /[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/.test(c), one = (c: string | undefined): boolean => isNoteChar(c) && !cjk(c);
   let text = '';
   for (let i = 0; i < t.length;) {

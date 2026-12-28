@@ -26,7 +26,8 @@ function noteLine(s){const m=NOTE_LINE.exec(s);return m&&{name:m[1],body:m[2]}}
 const noteName=(label)=>label.replace(NOTE_OTHERS,'_').replace(/^_+|_+$/g,'');
 const hasValue=(t)=>/[\d#½¼¾]|(?<![\p{L}\d_])(?:ans|[xyzt]|pi)(?![A-Za-z\d_])/u.test(t)||/[〇一二三四五六七八九十百千万]/.test(t);
 const formulaWords=(s)=>Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g),(m)=>({name:m[0],end:m.index+m[0].length}));
-function namesAsRows(t,names){const l=names.filter((n)=>n&&n!=='ans').sort((a,b)=>b.length-a.length),used=[];
+function namesAsRows(t,names){const by=(/ where (.*)$/su.exec(t)||['',''])[1].split(/ and |[,;]/).map((x)=>(/^\s*([^\s=]+)\s*=(?!=)/u.exec(x)||['',''])[1]);
+const l=names.filter((n)=>n&&n!=='ans'&&!by.includes(n)).sort((a,b)=>b.length-a.length),used=[];
 const cjk=(c)=>!!c&&/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/.test(c),one=(c)=>isNoteChar(c)&&!cjk(c);
 let text='';
 for(let i=0;i<t.length;){const n=l.find((x)=>t.startsWith(x,i)&&(cjk(x[0])||!one(t[i-1])||/\d/.test(t[i-1]))&&(cjk(x[x.length-1])||!one(t[i+x.length])));if(n){used.push(n);text+='#'+(900000+used.length);i+=n.length}else

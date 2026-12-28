@@ -81,6 +81,8 @@ test('NW-1 a name of the notes beside words: read as one value, and put back', (
   const r = namesAsRows('mitad de media', N)!;
   assert.deepEqual([r.back('#900001×#900002'), r.back('#900002 × 2'), r.back('#900001×#900002×#900002')], ['mitad×media', '', '']); // (one lost, one twice: the line stays as it was typed)
   assert.equal(namesAsRows('a + 1', []), null);
+  // (WH-2: a name that "where" gives is that one, not the user's)
+  assert.equal(namesAsRows('media + y where y = 5 ft in cm and x = 3', [...N, 'y', 'x'])!.text, '#900001 + y where y = 5 ft in cm and x = 3');
 });
 test('LG-2 has a box of a tool a value in it, or a choice or a word?', () => {
   for (const t of ['12 mil', '#3', 'ans × 2', 'x + 1', 'pi', '三百', '½']) assert.equal(hasValue(t), true, t);
