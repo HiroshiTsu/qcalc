@@ -16,7 +16,8 @@ class Scripts(HTMLParser):
         options = dict(attrs)
         if 'async' in options or 'defer' in options or options.get('type') == 'module':
             raise ValueError('Unexpected asynchronous script')
-        self.sources.append(options['src'])
+        if 'src' in options:  # (the texts of the last language are asked for by a script in the page itself)
+            self.sources.append(options['src'])
 
 
 apk, source = sys.argv[1:]
@@ -29,7 +30,7 @@ with ZipFile(apk) as archive:
     wanted.feed((Path(source)/'app'/'assets'/'index.html').read_text(encoding='utf-8'))
     got = scripts.sources
     if not got or got != wanted.sources or len(set(got)) != len(got): raise ValueError((got, wanted.sources))
-    if got[-1] != 'app.js' or 'engine-bridge.js' not in got: raise ValueError(got)
+    if got[-1] not in ('app.js', 'app-1.js') or 'engine-bridge.js' not in got: raise ValueError(got)
     if 'qalc-core.js' in got and any(got.index(x) < got.index('qalc-core.js') for x in ('mathview.js', 'qc-keys.js') if x in got): raise ValueError(got)
     for name in ['index.html', *scripts.sources]:
         key = 'assets/' + name
