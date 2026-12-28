@@ -239,7 +239,7 @@ test('TR27 a minus before °C and °F goes with its number, with its spread too 
 });
 test('TR28 degrees celsius, deg F and ° C are the units °C and °F, not an angle times them (NG-165)', () => {
   all({ '5 degrees celsius': '5*°C', '−5 degrees Celsius + 1 K': '((-5)*°C)+(1*K)', '98.6 degrees fahrenheit to degrees celsius': '(98.6*°F) to °C', '98.6 deg F to deg C': '(98.6*°F) to °C', '25 ° C to ° F': '(25*°C) to °F', '5degC': '5*°C', '5 °celsius': '5*°C', '5 ° C, 3 ° F': '[5*°C, 3*°F]',
-    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30)*deg', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': 'word: CO2', '1 rad to degrees': '(1*rad) to degrees' });
+    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30*deg)', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': 'word: CO2', '1 rad to degrees': '(1*rad) to degrees' });
 });
 test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
   for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
@@ -596,4 +596,13 @@ test('LN1 2 hours 30, 5 feet 6, 6 foot 2, 5 pounds 3 are asked about as 2 h 30 a
     const n = parse(t); assert.deepEqual(n.k === 'refused' && [n.why, n.first, n.second], ['bars', a, b], t);
   }
   for (const t of ['2 hours 30 minutes', '5 feet 6 inches', '2 hours × 30', '2 hours 30%', '3 dollars 5', '5 miles 3', '1 meter 5']) { const n = parse(t); assert.ok(n.k !== 'refused' || n.why !== 'bars', t); }
+});
+
+test('SD1 the unit of an angle after a function without brackets is of the angle: sin 30 degrees was sin(30) × 1°, 0.5°', () => {
+  all({
+    'sin30 degrees': 'sin(30*degrees)', 'cos² 60 deg + 1': '(cos(60*deg)^2)+1', '2 sin 30 deg cos 60 deg': '2*sin(30*deg)*cos(60*deg)', 'tan x rad': 'tan(x*rad)', 'sin 30 deg × 2': 'sin(30*deg)*2', 'sin 30°': 'sin(30*deg)',
+    'sin 30 km': 'sin(30)*km', 'asin 0.5 deg': 'asin(0.5)*deg', 'sin⁻¹ 0.5 deg': 'arcsin(0.5)*deg', 'sin 2 x': 'sin(2)*x', '0.4 sin(2x) rad': '0.4*sin(2*x)*rad',
+    // (what cannot be meant is not worked out)
+    'sin(30) deg': 'unread: deg', 'sin 1/2 deg': 'unread: deg', 'sin 30 deg²': 'unread: deg', '(2 sin 30) deg + 1': 'unread: deg', 'sin 30 deg 15': 'unread: 15'
+  });
 });

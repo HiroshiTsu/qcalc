@@ -249,16 +249,18 @@ const BOTH = new RegExp(' (?:to|in) (?:' + ['feet|foot|ft~inch(?:es)?|in', 'poun
 const MANY = /^(?:how many )?(\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu, PAIRED = /^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u, ROUNDED = /^(?:round(?:ed)? )?([\d.]+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
 const FORCE = 'L M T-2', NAMED = new Map('light year=ly|nautical mile=nmi|fluid ounce=fl_oz|metric ton=t|short ton=s_ton|long ton=l_ton|troy ounce=oz_t|watt hour=W h|kilowatt hour=kW h|megawatt hour=MW h'.split('|').map((x) => x.split('=') as [string, string])), TWO_WORDS = /(?<![\p{L}_])(light|nautical|fluid|metric|short|long|troy|(?:kilo|mega)?watt)[ -](\p{L}+)(?![\p{L}\p{N}_(])/giu;
 const HEAT = /^([−-]?[\d.]+) ?([cf]) (?:to|in|into) ([cf])$/, WARM = /^([−-]?[\d.]+) ?(?:deg|degrees?|°) (?:to|in) (?:°?([CF])|(c|f)[a-z]{6,})$/i, BY_X = /(?<=[\p{L}\p{N})²³$€£¥!%°]) x (?=[\d$€£¥(.√∛π]|pi(?!\p{L}))/gu;
+// (30 degrees 15 minutes, 30度15分20秒: the minutes of an angle; it was 30° × 15 min, 450 min·°)
+const DMS = /(?<![\p{L}\p{N}_.,^])(\d+) ?(?:deg|degrees?|°) ?(?:and )?([1-5]?\d(?:\.\d+)?) ?(?:min|minutes?|arcmin|arcminutes?|′)(?: ?(?:and )?([1-5]?\d(?:\.\d+)?) ?(?:s|sec|seconds?|arcsec|arcseconds?|″))?(?![\p{L}\p{N}_(^²³/])/gu;
 /** e with what English says in words written in signs; e itself when it says nothing of the kind. */
 function english(e: string): string {
-  if (e.length > 200 || !/ (?:and|an?|of|x|to|in|into) |^[\d.]+ ?\p{L}{3,} \p{L}{3,}$|sq|cu|light|nautical|fluid|metric|short |long |troy|watt|^[\d.]+ ?(?:deg|°)/u.test(e)) return e;
+  if (e.length > 200 || !/ (?:and|an?|of|x|to|in|into) |^[\d.]+ ?\p{L}{3,} \p{L}{3,}$|sq|cu|light|nautical|fluid|metric|short |long |troy|watt|\d ?(?:deg|°)/u.test(e)) return e;
   const s = e;
   // (feet in a mile was 1 ft × inch × are × mile; how many days in 3 weeks; 100 usd eur, two moneys one times the other; round 3.14159 to 2 decimals)
   const q = MANY.exec(e), two = PAIRED.exec(e), d = ROUNDED.exec(e);
   if (q && kindOf(q[1]!) && kindOf(q[1]!) === kindOf(q[3]!) && ![q[1]!, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + q[1];
   if (two && two[2]!.toLowerCase() !== two[3]!.toLowerCase() && [two[2]!, two[3]!].every((x) => (isCode(x) || kindOf(x) === '$') && !own(x))) return two[1] + ' ' + two[2] + ' to ' + two[3];
   if (d) return 'round(' + d[1] + ', ' + d[2] + ')';
-  e = e.replace(/(?<= )into(?= \p{L})/gu, 'to');
+  e = e.replace(/(?<= )into(?= \p{L})/gu, 'to').replace(DMS, (_, a: string, b: string, c: string | undefined) => a + '° ' + b + '′' + (c ? ' ' + c + '″' : ''));
   if (!own('and')) e = e.replace(WHOLE_PART, (all, n: string, a: string, b: string) => (BigInt(a) < BigInt(b) ? '(' + n + '+' + a + '/' + b + ')' : all));
   if (!own('a')) e = e.replace(PART_OF, (all, a: string, b: string, u: string) => (kindOf(u) ? '(' + a + '/' + b + ') ' : all));
   e = e.replace(AREA, (all, sq: string | undefined, u: string) => (kindOf(u) === 'L' && !own(u) ? u + (sq ? '^2' : '^3') : all));

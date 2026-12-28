@@ -21,7 +21,7 @@
 | decParts | 8525 | 1 | 0120-giac-3.js | qalc-core.js |
 | openSettingAt | 39011 | 8 | 0580-boot.js | tests/ui/test-news122.js |
 
-## core の関数でページが呼ばないもの（221）
+## core の関数でページが呼ばないもの（222）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
@@ -35,7 +35,8 @@
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
 | QalcCore.lex.putName | — | ある |
 | QalcCore.lex.GIAC_APART | core の中で 1 回 | ある |
-| QalcCore.functions.CIRCULAR | core の中で 16 回 | ない |
+| QalcCore.functions.CIRCULAR | core の中で 18 回 | ない |
+| QalcCore.functions.isAngleUnit | core の中で 5 回 | ない |
 | QalcCore.functions.POWERED_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.BARE_NAMES | core の中で 6 回 | ある |
 | QalcCore.functions.CALL_START | core の中で 4 回 | ない |
