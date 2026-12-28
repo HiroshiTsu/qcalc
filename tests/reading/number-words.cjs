@@ -9,6 +9,7 @@
 const fs = require('node:fs'), path = require('node:path'), { pageVm } = require('../lib/page-vm.cjs'), ROOT = path.resolve(process.argv.slice(2).filter((x) => x[0] !== '-')[0] || path.join(__dirname, '../..')), A = path.join(ROOT, 'app/assets');
 const LOC = { es: 'es-ES', 'pt-BR': 'pt-BR', fr: 'fr-FR', it: 'it-IT', de: 'de-DE', id: 'id-ID', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
 const FORMS = ['W N', 'N W', 'NW', 'N W × 2', '15% W N', '2 + W N', 'N W 3', 'WN', '7WN + 3'], bad = [], sum = { languages: 0, groups: 0, mixed: 0, powers: 0, parts: 0, refused: 0 };
+const one = (e) => e.replace(/\bmillions\b/g, 'million'); // (3 million 200 mille millions: the engine's one name, millions, or as the tree writes it, million)
 const WORDS = ['times', 'plus', 'euros', '足す', 'かける', '円', 'の平方根', 'の半分', '%'];
 for (const lang of Object.keys(LOC)) {
   const w = {}, f = path.join(A, 'words-' + lang + '.js'); if (fs.existsSync(f)) new Function('window', fs.readFileSync(f, 'utf8'))(w);
@@ -36,7 +37,7 @@ for (const lang of Object.keys(LOC)) {
       const mil = L && L.units && L.digits === undefined && (/(?:^|\|)([^=|]*)=thousand/.exec(L.units) || [])[1], mio = mil && (/(?:^|\|)([^=|]*)=million/.exec(L.units) || [])[1];
       if (mil && !/^(?:um|uma|o|a) /.test(x)) for (const [n, plain] of [['2 ' + mil.split(',')[0] + ' 500', '2500'], ['3 ' + mio.split(',')[0] + ' 200 ' + mil.split(',')[0], '3200000']]) for (const F of ['W N', 'N W', 'N W 3', '10 W N']) {
         const t = F.replace('W', () => x).replace('N', () => n), got = read(t), want = read(F.replace('W', () => x).replace('N', () => plain)); sum.parts++;
-        if (got !== want && got !== 'refused' && want !== 'refused' && got !== t) bad.push(lang + ' ' + nf + '  ' + t + '  ' + got + '   with ' + plain + ': ' + want);
+        if (one(got) !== one(want) && got !== 'refused' && want !== 'refused' && got !== t) bad.push(lang + ' ' + nf + '  ' + t + '  ' + got + '   with ' + plain + ': ' + want);
       }
       for (const n of ['2 1/4', '10 3 / 4', '1 500 1/2']) { const t = of(n), got = read(t); sum.mixed++; if (got !== 'refused') bad.push(lang + ' ' + nf + '  ' + t + '  ' + got); }
       for (const n of comma ? ['1,500,000', '1,5,3'] : ['1.500.000', '1.5.3']) { const got = read(of(n)); sum.refused++; if (got !== 'refused') bad.push(lang + ' ' + nf + '  ' + of(n) + '  ' + got); }
