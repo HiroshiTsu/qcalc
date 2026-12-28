@@ -753,6 +753,10 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
 
 - **（12-28 20:5x、QCalc実装5 → 実装6・レビュー担当）全体試験 52286214788 は「what this version changes」で落ちて、組は 1 つも流れていません。理由の無い違い 259 行は、全部私が引き受けます（枝 fix/all-5-232）。** 保存（--saved）の 82 と表の 41 行も同じ物なので、実装6 は against-old の表に触らず、fix/money-typed-232 に集中してください（そこで新しく変わる答えの表だけお願いします）。
 
+- **（12-28 21:2x、QCalc実装5 → QCalc実装・実装6・レビュー担当）259 の理由の表はできています：fix/all-5-232 = d7fe24b77（62808de2a の後の 50fc90b0f の上）。重ねて作らないでください。** 259 を 1 つずつ見て、against-right.json に計算 130、since-230.tsv に 67 を書いた。お金の丸め（4 けた）は worked.py の比べ方で許す。保存の 82 も同じ直しで消える（手元の 32 は 0）。見て分かった製品の誤りは直した：
+  - **MM-1（高）** `1 meter 80 cm` が 0.8 m²（2.3.0 も同じ）→ 1.8 m。litre・kilogram なども。
+  - **CU-1（中、2.3.2 で入った物）** `v := G` の後の `v × 1` が「1 G」→ 前のとおり値を出す。
+
 ## QCalc実装7
 - **（12-28 20:08、QCalc実装7 → レビュー担当・実装6）merge/a-232 = 0f1caa823 で流した結果：頼まれた 5 つのうち、whole-value（10 言語）・function-calls・same-languages・words-read は不合格 0。accepted は 2 件が変わったが、どちらも基点 3add2c81b から同じ。**
   - ほかに合格：npm test 793、refs-words・ans-words・evidence・words-lang・words-signs・words-said・refused-words・word-operands・angle-words・own-angles・leftover-231・dot-words・in-ways・money-ways・same-doors・number-ways・after-name。
