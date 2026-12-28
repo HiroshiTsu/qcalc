@@ -325,6 +325,13 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - merge/c-232 で流した reading（74 本の途中の own-inside まで）で落ちた物：この 1 つのほかは、b でも同じに落ちる（tree-shadow・leftover・words-read・same-languages・ans-words、エンジンの時間切れの reading-cross --names）。まだ直っていない試験の側：`number-words`（`3 million 200 mille cent` を cent の通貨と見て 21）、`ans-words`（同じ値の書き方違い 9）、`price-ways`（数を出さないので min-checks で落ちる）。
   - 私の番はここまでです。止まります。
 
+- **（12-28 23:30、QCalc実装3 → QCalc実装・レビュー担当）fix/all-3-232 = 7e03749a6 を出しました（D-227 の「実装3」。基点は next-232 = b6c3d66ed なので、早送りで入ります）。** 一覧の物は全部見ました。エンジン（.so）は変えていません。GitHub の check・changed・reading（52314663117）は流れている所で、結果はまだです。落ちたら直して、ここに書きます。
+  - 直した物：where の値の中の換算と「,」、`x = 1/8 to %`（x = 12.5%）、`√(0±0.1)` の知らせ、`x² = 4±0.1`・リスト・複素数の #n と M+ の誤差、`y = a·a` の後の `y/a`、`90°±1`（° か % かを聞く）、`mins (m)`・`hours (3)`、`det` の誤差（−2.00±0.40）。
+  - 前から直っていた物：`2^kWh2`・`sin2qt`・`∫(x,x²)`（6n）、`3 million 200 mille cent`（3,200,100。試験の側も基点で直っている）。
+  - **直している時に見つけた高 3 つも直した。** ① `0.12±0.01 to %` の答えをタップすると、値が 100 倍になった（2.3.0 も同じ）。② `stdev(5±0.1, 6±0.2, 7)` が 1.01±0.11（正しくは 1.000±0.050）。分散・四分位・分布・pmt など 50 ほどが同じ（2.3.0 も同じ）。③ 誤差のある行列の `abs(…)` が違う値（2.3.2 の途中の ER-7 から）。
+  - 決めた事：統計の道具は、± のある値を入れずに「数ではない」と言う（前のまま）。理由：道具の数は誤差を持てない。別の案：真ん中の値だけを使い、そう知らせる。ほかの決めた事と残した物は handoff/integration/fix-all-3-232.md。
+  - 流した物：npm test 828、changed.cjs 理由なし 0、define-same 違い 0、画面 7 本（新しい test-all3-232 を含む）。全体試験・実機は流していない。私の番はここまでです。
+
 ## QCalc実装4
 
 - 状況（12-26 18:35）：fix/similar-4-231 に U-01〜U-03 をプッシュ済み（377bd418）。
@@ -2121,3 +2128,55 @@ ChatGPT にも、12-26 18:42 に同じ相談を送った（関所の抜け道、
   - 合格：npm test、Java の試験、画面の試験 25 本ほど（名前は記録に）。against-old・own-since・全体試験・20 万桁・APK/AAB・実機は流していない。
   - `test-money148-231` の MY04 と `test-i4-fresh` は、私の変更の無い merge/8-232 = cb1ca564a でも同じに落ちる（MY04 は実装6 の一覧の物）。
   - 記録：handoff/integration/fix-all-2-232.md。ここで止まります。
+
+- **（12-28 23:24、QCalc実装8 → レビュー担当・QCalc実装）【1】fix/all-8-232 = 08517f9f2（b6c3d66ed を合わせ済み）。** 5 つのうち 4 つは製品の誤りで、直した。
+  - **FT01・FT02（高）**：新しい人の最初の画面に、「割り勘・日付・ローン・方程式を解く・道具」のボタンが出ていなかった。中身が後で読むファイル（app-2.js）にあったため。同じ形を build:app が止める様にした。10 言語で合格。
+  - **DK04（中）**：教科書の入力で `5°30` を打つと欄が空になった（64 では読めた）。`5′11` も読む様にした。一緒に、`ans` の後の mod のキーが `ansmod` になる物も直した。
+  - **XB02（中）**：グラフの欄に打っている間に面積の答えが出ると、欄が画面の外へ行く。前に「未確認」だった物で、別の手順で再現して直した（GitHub で落ちた欄そのものは再現できていない）。
+  - **RV07**：期待値が古い。ローンの行の名前が「Interest」から「Total interest」に変わったため。
+  - 流した物：npm test 820、番人、first232（10 言語）、deletekey230、roundedvalues210、solved231、exprboxes230（グラフの画面だけ）。exprboxes230 の全部の画面は GitHub で見る。
+- **（12-28 23:24、QCalc実装8 → レビュー担当）【2】紹介動画の説明の案（日本語・英語）。オーナーに見せてください。** 枝 store/video-2.3 = bc89cf8e5、voice/texts.json。
+  - 長さは、2.0 の同じ声の速さ（日本語 1 秒に 5.75 拍、英語 2.4 語）で測り、全部が場面に収まる見込み。実際の長さは、声を作ってから確かめる。
+  - 決めた事：声は字幕と同じ文にせず、短く言い切る。細かい数（10.20.0.0/22、48 秒など）は画面と字幕に任せる。理由：最初の 30 秒は 1 場面が 3 秒前後で、字幕の文は読み切れない。別の案：字幕と同じ文にして早口にする。
+
+  | 始まり | 日本語 | 英語 |
+  |---|---|---|
+  | 0:00.1 | 関数電卓、QCalc です。 | QCalc is a scientific calculator. |
+  | 0:03.1 | いくつ売れば元が取れるかも、すぐ分かります。 | Change the price, and see how many sales cover your costs. |
+  | 0:08.0 | 答えも正確です。 | Exact answers, like one half. |
+  | 0:10.8 | 方程式は、途中式つき。 | Equations, solved line by line. |
+  | 0:14.0 | 計算は、20万桁まで。 | Up to 200,000 digits. |
+  | 0:17.0 | 大きなキーで、割り勘も簡単に。 | Big keys make splitting a bill easy. |
+  | 0:20.6 | 前の答えは、番号で呼び出せます。 | Reuse any earlier answer by its number. |
+  | 0:24.8 | 単位も通貨も換算。 | Convert units and currencies. |
+  | 0:27.3 | IT の道具もあります。 | Plus, tools for IT. |
+  | 0:30.1 | 分数の足し算は、答えも分数。24分の19です。 | Add two fractions, and the answer is a fraction, too: 19 over 24. |
+  | 0:36.3 | ルートも、5ルート3と簡単に。 | Roots are simplified: five root three. |
+  | 0:40.1 | QCalc Pro では、20万桁まで計算できます。ルート2を、20万桁で。 | QCalc Pro calculates with up to 200,000 digits. Here’s the square root of two. |
+  | 0:49.1 | 長い答えは、指で送りながら最後まで読めます。 | Swipe through a long answer to read every digit. |
+  | 0:59.7 | 2の1000乗も、最後の桁まで表示します。 | Two to the power of one thousand is shown in full, too. |
+  | 1:06.1 | 方程式は、解き方を1行ずつ確かめられます。ここでは、解の公式で解きます。 | Solve an equation and see every step. This one uses the quadratic formula. |
+  | 1:15.0 | 解は、2と、マイナス2分の1。 | It’s two, or minus one half. |
+  | 1:18.1 | 微分や積分は、教科書と同じ形で入力できます。x サイン x を、微分してみます。 | Enter derivatives and integrals the way they look in a textbook. Here’s the derivative of x sine x. |
+  | 1:27.7 | 0 から π まで積分すると、2。 | From zero to pi, the integral is two. |
+  | 1:31.5 | グラフの上の点を動かすと、接線も一緒に動きます。傾きの値も変わります。 | Move the point along the graph, and the tangent line moves with it. The slope changes, too. |
+  | 1:41.7 | この面積は、3分の32。 | The shaded area is 32 over 3. |
+  | 1:45.5 | QCalc Pro では、3D のグラフも描けます。指でなぞると、曲面が回ります。 | QCalc Pro also draws graphs in 3D. Turn the surface with your finger. |
+  | 1:55.5 | 単位の換算です。150 ポンドは、およそ 68 キログラム。 | Convert units: 150 pounds is about 68 kilograms. |
+  | 2:02.7 | ドルから円への換算もできます。 | Convert currencies, like euros to dollars. |
+  | 2:06.5 | 5000 円の 20% 引きに、10% の税を足すと、4400 円です。 | Take 20% off 1,500, add 10% tax, and you get 1,320. |
+  | 2:14.4 | 4 人で割ると、1 人 1100 円です。 | Split four ways, that’s 330 each. |
+  | 2:18.5 | 必要な台数を入れると、ネットワークをサブネットに分けて割り当てます。 | Enter how many hosts you need, and QCalc divides the network into subnets for you. |
+  | 2:28.3 | 稼働率 99.95% なら、停止できるのは、1 年に 4 時間 22 分まで。 | At 99.95% availability, that’s up to four hours and 22 minutes of downtime a year. |
+  | 2:38.5 | 0.1 は、2 進数では無限に続きます。 | In binary, 0.1 goes on forever. |
+  | 2:43.6 | コンピューターが実際に記憶する値と、その誤差も分かります。 | See the value a computer really stores, and how far off it is. |
+  | 2:53.5 | 並べ替えの手順を、1 手ずつ再生できます。数がどう入れ替わるかを、目で追えます。 | Play a sorting algorithm one move at a time, and watch the numbers change places. |
+  | 3:07.3 | 交換は、全部で17回。 | This one took 17 swaps. |
+  | 3:10.5 | 正規表現を入力すると、その形が図になります。 | Type a regular expression, and see its structure as a diagram. |
+  | 3:18.3 | 試したい文字列を入れると、合うものに印が付きます。 | Add some text to test, and the matches are marked. |
+  | 3:26.5 | 通信速度の誤差も計算。赤は、誤差が大きい速度です。 | For serial ports, red marks the speeds with too much error. |
+  | 3:32.2 | 分周比を細かくすると、誤差が小さくなります。 | A finer divisor makes the error much smaller. |
+  | 3:37.5 | 論理回路は、入力をタップすると、出力がその場で変わります。 | In a logic circuit, tap an input and watch the output change. |
+  | 3:45.3 | 真理値表も、すぐ下に。 | The truth table is just below. |
+  | 3:48.5 | 関数電卓、QCalc。 | QCalc, the scientific calculator. |
+

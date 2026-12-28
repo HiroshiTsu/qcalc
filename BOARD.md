@@ -1713,6 +1713,7 @@
 
 ## QCalc実装3
 
+- 12-28 QCalc実装3：fix/all-3-232 = 7e03749a6 を push（D-227 の実装3 の一覧）。残り（低）：`ln5gm`・`πgm` は g·m と読み、`ln 5gm`・`π gm` は g（グラム）。どちらにも読める。`stdev(5±0.1, 6)·x = 3` の誤差は広いまま（知らせあり）。
 - 12-28 QCalc実装3：merge/c-232 = 001433363 は 8 回目に入った。fix/one-value-232 = 5f54ed74e を push（高 1）。止まっています。
 - 12-28 QCalc実装3：merge/c-232 = 001433363 を push（b ＋ 3i・3j）。reading の全部を流している所。
 - 12-28 QCalc実装3：fix/more-3j-232 = e8c88dd62 を push（DF-2〜4）。merge/a-start-232 の上に合わせて試験中。b を待って merge/c-232。
