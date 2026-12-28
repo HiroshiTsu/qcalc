@@ -51,3 +51,4 @@ value|gained	mended	PH-1, VO-1..5 (a year, each day, of, divided by, to the powe
 value|gained	mended	names of units in words (square meters, cubic meters, cu in, per second squared)	square meters$|cubic meters|cu in$|squared$	
 next, and nothing is worked out of it	neither	fix/more-2c-231 (± and a bare number after a unit, in what was kept of 9 m ± (2) too: asked)	^\d+ ?(?:m|kg|ft|°C|°|h) ?± ?\S	
 value	mended	solve in words solves all that is after it (51f237c60)	^solve (?:x² ?= ?4|2x\+1=7)$	
+value|gained	mended	SD-12 (the unit of what is put in is read: 5 ft in m is 1.524 m, not 5 ft × in × m)	^x to cm where x = 5 ft in m$	

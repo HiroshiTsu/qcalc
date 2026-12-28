@@ -316,6 +316,7 @@ async function withSettings(T, sets, kept) {
 // (2.3.2: a distance by a volume is shown as a fuel economy, 20 km/L; 20 mm⁻² is the same value: 100,000 m ÷ 0.005 m³ = 2 × 10⁷ m⁻². In hexadecimal the form of before stays)
 const BY_VOLUME = /^100 km \/ 5 L$/;
 const SAVED_OK = [
+  [/^\((?:npsi|mmin)\^2\)\*\(3\)$/, 'the same value: 3 npsi² is 3E−18 psi², 3 mmin² is 0.000003 min² (worked.py)'],
   [BY_VOLUME, 'the same value in km/L'],
   [/^(?:100 km\/h in m\/s|60 km\/h in \(m\/s\)|m c²|G M m \/ r²|\(5 (?:km\/h|m\/s)\)²|a b c|c²)$/, 'D-189: the same value in m²/s², which is no absorbed dose: 2.2.0 wrote 25 m²/s² as 25 Gy (worked out by hand, 12-27)'],
   [/^(?:aax|5 pouces en cm|2sen\(3\))$/, 'D-184: 2.2.0 kept the letters of a word that it did not know as units, a·a·x and e·n; said now'],
