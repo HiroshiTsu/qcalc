@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { pages } = require('./tree-doors.cjs'), ROOT = path.join(__dirname, '../..'), P = pages(ROOT).dot.core, only = process.argv[2];
 const T = [...new Set(fs.readFileSync(path.join(__dirname, 'accepted.tsv'), 'utf8').split('\n').filter(Boolean).map((l) => l.split('\t')[0].replace(/^(?:COMMA|TEX) /, '')))], bad = [];
-const MEANT = [[/^3 km [ey] 2 m$/, 'and: 3 km y 2 m'], [/^15% da 200$/, 'of'], [/^(?:5|x) (?:factorial|cube)$/, 'after its value: x factorial, 5 cube'], [/^5 m (?:factorial|cube) cm$/, 'after its value']];
+const MEANT = [[/^3 km [ey] 2 m$/, 'and: 3 km y 2 m'], [/^15% da 200$/, 'of'], [/^15% kilo 200$/, '15% of the kilo, 30 kg: the remainder of 15 by 200 kg is what nobody means (the whole value beside a word, DW-10)'], [/^(?:5|x) (?:factorial|cube)$/, 'after its value: x factorial, 5 cube'], [/^5 m (?:factorial|cube) cm$/, 'after its value']];
 const NAMES = new Set(['ans', 'ans2', 'e', 'pi', 'i', 'π', ...'abcdfghjklmnopqrstuvwxyz']);
 for (const m of [P.units, P.functions]) for (const v of Object.values(m)) for (const x of typeof v === 'string' ? [v] : v instanceof Map ? v.keys() : v instanceof Set || Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v) : []) {
   if (typeof x === 'string') for (const y of x.split(/[ |,=+*]+/)) if (/^\p{L}[\p{L}\d_]*$/u.test(y) && y.length < 25) NAMES.add(y);
