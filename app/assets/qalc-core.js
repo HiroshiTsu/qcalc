@@ -7490,9 +7490,9 @@ return after(one(e)+ '!')
 }
 if(take('°'))
 return after(e + '°');
-if(is('%')&&/ |^\(.*\/\d+\)$/.test(e))
+if(take('%')){if((/分の/.test(t)? / |\)$/:/ /).test(e))
 fail();
-if(take('%')){if(take('enoff'))
+if(take('enoff'))
 return `(${fac()}−${e}%)`;
 return take('of')? `${e}%×${fac()}`:after(e + '%')
 }

@@ -91,3 +91,8 @@ test('3^2 factorial, x^2 factorial, 2 + 3^2 factorial: of the power', () => {
   }
   for (const [t, e] of [['3^2 factorial', '3^(2!)'], ['3^2 factorial', '3^2'], ['2 + 3^2 factorial', '(2+3^2)!']]) assert.equal(typeof ofVoice(t, e), 'object', t + ' ' + e);
 });
+
+test('LP-1 a fraction in English words before percent is its value (it was refused in 2.3.1 only); 90分の15% is not 15/90 %', () => {
+  for (const [t, e] of Object.entries({ 'two and a half percent of 80': '(2+1/2)%×80', 'one half percent of 80': '(1/2)%×80', 'three quarters percent of 80': '(3/4)%×80', '80 plus two and a half percent': '80+(2+1/2)%' })) assert.equal(spokenExpr(t).replace(/\s/g, ''), e, t);
+  for (const t of ['90分の15%', '1時間30分パーセント']) assert.equal(spokenExpr(t), '', t);
+});

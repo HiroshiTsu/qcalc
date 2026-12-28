@@ -160,8 +160,8 @@ export function spokenExpr(t: string, names: readonly string[] = []): string {
     if (take('^')) { const sign = take('−'); return after(`${one(e)}^(${sign}${num()})`); }
     if (take('!')) { if (is('!')) fail(); return after(one(e) + '!'); } // (3!! is 3 in signs)
     if (take('°')) return after(e + '°');
-    if (is('%') && / |^\(.*\/\d+\)$/.test(e)) fail(); // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %)
-    if (take('%')) { if (take('enoff')) return `(${fac()}−${e}%)`; return take('of') ? `${e}%×${fac()}` : after(e + '%'); }
+    // (1時間30分パーセント; 90分の15%: 15 % of 90 minutes, or 15/90 %. two and a half percent, three quarters percent are read: LP-1)
+    if (take('%')) { if ((/分の/.test(t) ? / |\)$/ : / /).test(e)) fail(); if (take('enoff')) return `(${fac()}−${e}%)`; return take('of') ? `${e}%×${fac()}` : after(e + '%'); }
     if (/^\(\d+\/\d+\)$/.test(e) && take('of')) return `${e}×${fac()}`; // (two thirds of 9)
     if (!take('no')) return e;
     // (の: 5の2乗, 10の半分, 200の10%, 1000円の3割引, 100の5分の3)
