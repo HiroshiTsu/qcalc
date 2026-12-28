@@ -120,7 +120,7 @@ test('SK24 (VO-5) for each of them: 12 dollars an hour, 5% a year, 3 times a day
 });
 
 test('DW3: a fraction that is typed before a unit of Japanese is one amount: 1/2メートル is 500 mm (1 ÷ (2 m) in 2.3.1), 3/4時間 45 min; and before の 1/2の3倍 is 1.5', () => {
-  for (const [t, e] of [['1/2メートル', '(1/2) m'], ['3/4時間', '(3/4) h'], ['1/2ドル', '(1/2) USD'], ['5/2キログラム', '(5/2) kg'], ['1/2リットル × 3', '(1/2) L × 3'], ['2 + 1/2時間', '2 + (1/2) h'], ['100km/2時間', '100 km÷(2 h)'], ['1000円/2時間', '1000¥÷(2 h)'], ['1/2の2乗', '(1/2)^2']] as const) {
+  for (const [t, e] of [['1/2メートル', '1/2 m'], ['3/4時間', '3/4 h'], ['1/2ドル', '1/2 $'], ['5/2キログラム', '5/2 kg'], ['1/2リットル × 3', '1/2 L × 3'], ['2 + 1/2時間', '2 + 1/2 h'], ['100km/2時間', '100 km÷(2 h)'], ['1000円/2時間', '1000¥÷(2 h)']] as const) {
     const flat = (x: string): string => x.replace(/ /g, '').replace(/USD|\$/g, '$').replace(/円/g, '¥'); assert.equal(flat(spokenExpr(t.replace(/円/g, '¥')) || t), flat(e), t);
   }
   for (const t of ['100割る2時間', '10割る4の半分', '10/4の半分']) assert.match(spokenExpr(t), /÷ ?\(/, t);

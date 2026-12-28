@@ -79,7 +79,7 @@ async function open(browser, o) {
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
     await sleep(1200);
     const title = await page.evaluate(() => ((document.querySelector('#sheet.open .stitle') || {}).textContent || ''));
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:it|them) at the end|後ろに足す/.test(x.textContent)); if (b) b.click(); });
     await sleep(1500);
     return { title, toast: await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '') };
   };

@@ -125,7 +125,7 @@ function tokens(t: string, sure: boolean): readonly Tok[] | null { // (sure: it 
   const after = (): string => (l.length ? l[l.length - 1].k : '');
   while (s) {
     // (2.5 million plus three, two point five million: it was 2.51000000, stopped by the gate, VO-3)
-    if (next(/^\(\d+\/\d+\)/)) put('num', m![0]); // (a fraction that was typed: fractions)
+    if (/^\(\d+\/\d+\)/.test(s) && (l.length < 1 || l[l.length - 1].k === 'word')) { next(/^\((\d+\/\d+)\)/); if (!JA_UNIT.test(s)) return null; put('num', m![1]); } // (a fraction that was typed before a unit: 1/2 m; before の it is read by the words of the language)
     else if (after() === 'num' && l.length > 1 && l.slice(-9).some((x) => x.v === 'point') && next(SCALE)) put('word', 'E' + (3 * ['thousand', 'million', 'billion', 'trillion'].indexOf(m![1].toLowerCase()) + 3));
     else if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) { put('num', m![1] || String(at(ORDINALS, m![2].toLowerCase(), 2))); spoken = true; }
     else if (next(JA_TENTHS)) { put('num', cut0((m![1] === '十' ? '10' : arabic(m![1])) + (m![2] ? arabic(m![2]) : '0'))); put('word', '%'); spoken = true; }

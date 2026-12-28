@@ -50,7 +50,7 @@ async function open(browser, history) {
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });
     await sleep(1200);
     const title = await page.evaluate(() => { const s = document.querySelector('#sheet.open'); return s ? s.textContent.replace(/\s+/g, ' ').slice(0, 200) : ''; });
-    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#sheet.open button')).find((x) => /Add (?:it|them) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1200);
     const toast = await page.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
     return { title, toast };
