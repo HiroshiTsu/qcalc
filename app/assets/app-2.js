@@ -16116,7 +16116,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
       const saved = store.kept('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, gen: QalcCore.async.latest('notes'), cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, gen: QalcCore.async.latest('notes'), cache: [], read: new Map(), focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
       // ((2.2.1, stage 3, K4) the results of the lines (N.cache) are kept for the lines above the one worked out, for one version of the
       // definitions and the settings (N.stamp, NOTES_FRESH): until then the lines above kept results of before a definition or a change of
       // the angle, and the notes opened again showed them (p.fresh below)
@@ -16199,8 +16199,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', 'data-fk-next': 'enter', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行の挿入・移動・削除、#{0} として使う', i + 1) }, () => lineSheet(i));
-        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
-        inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok && !(i >= Number(list.dataset.old))) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); }); // num-ok: index
+        inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); runSoon(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
         inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
         inp.addEventListener('keydown', (e) => {
@@ -16262,10 +16262,30 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         list.textContent = ''; tbox.textContent = '';
         if (tb) buildTable(); else memo().lines.forEach((l, i) => list.append(lineRow(i)));
       };
+      // ((2.3.1, D-227) a line is read once, with the names it is read with, until the definitions or the settings change (N.stamp); and the next line while the engine works on the one before it
+      const readBody = (/** @type {string} */ body, /** @type {string[]} */ names) => {
+        const k = body + '\n' + names.join(' ');
+        let r = N.read.get(k);
+        if (r) Bridge.known(r.t, r.w); else { const t = normalizeExpr.typed(body, false, names); N.read.set(k, r = { t, w: Bridge.known(t) || null }); if (N.read.size > 700) N.read.delete(N.read.keys().next().value); }
+        return r.t;
+      };
+      const readNext = (/** @type {string} */ text, /** @type {string[]} */ names) => {
+        if (!text.trim() || NOTE_COMMENT.test(text) || NOTE_TOTAL.test(text)) return;
+        const m = QalcCore.names.noteLine(text), body = m && !/^(ans)$/i.test(m.name) ? m.body : text;
+        readBody(body, names);
+      };
+      // (typed: the letter is seen first, then the results are worked out; those from the line on are old at once. 2.3.1, D-227)
+      let soon = -1;
+      const runSoon = (/** @type {number} */ i) => {
+        list.dataset.old = String(Math.min(i, Number(list.dataset.old || i))); // num-ok: index
+        if (soon < 0) setTimeout(() => { const from = soon; soon = -1; run(from); }, 0);
+        soon = soon < 0 ? i : Math.min(soon, i);
+      };
       // the results from line `from` on (the lines above keep theirs)
       const run = async (from) => {
+        if (soon >= 0) from = Math.min(from, soon);
         const stamp = Bridge.fresh.freshKey(NOTES_FRESH);
-        if (N.stamp !== stamp) { N.forget(); N.stamp = stamp; from = 0; }
+        if (N.stamp !== stamp) { N.forget(); N.read.clear(); N.stamp = stamp; from = 0; }
         if (isTable()) { runTable(); return; }
         const seq = N.gen.next(), L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
@@ -16296,15 +16316,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         // ((2.3.1, T-09) the results from there on are those of before until their turn comes: they do nothing (a line below one that was changed was
         // tapped, and its sheet had the number of before)
-        const marks = Array.from(rows, (x) => x.querySelector('.note-res')), old = (/** @type {number} */ i, /** @type {boolean} */ on) => { if (marks[i]) marks[i].inert = on; };
-        for (let i = from; i < L.length; i++) old(i, true);
+        list.dataset.old = String(from);
         for (let i = from; i < L.length; i++) {
           if (!N.gen.current(seq)) return;
-          if (i > from) old(i - 1, false);
+          if (soon < 0) list.dataset.old = String(i);
           const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text }, was = N.cache[i];
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
-          let body = text, name = null;
+          let body = text, name = null, read = '';
           if (NOTE_TOTAL.test(text)) {
             const parts = [];
             for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push(N.cache[k].pct || N.cache[k].expr);
@@ -16325,7 +16344,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);
           for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
-          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr.typed(body, false, Object.keys(namesNow)), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          let ex = c.total ? { expr: body } : noteExpand(read = readBody(body, Object.keys(namesNow)), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
           const dep = c.total ? null : DEP.exec(ex.expr);
           if (dep) {
             c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
@@ -16356,7 +16375,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             continue;
           }
           // (NT-1) in the forms of the field: 10.74 typed is 10.74, not 10 + 37/50, and 3 + 11% has two forms, 333/100 = 3.33, not three
-          const r = engineOpts.forms(await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.line(ex.expr), timeout: 4000 })), ex.expr); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          const asking = withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.line(ex.expr), timeout: 4000 })); // shown-only: as below
+          if (i > from && i + 1 < L.length) readNext(String(L[i + 1] || ''), Object.keys(Object.assign(name ? { ...names, [name]: '' } : { ...names }, errNames)));
+          const r = engineOpts.forms(await asking, ex.expr); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
           if (!N.gen.current(seq)) return;
           // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
           // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
@@ -16366,7 +16387,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           if (!und) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
-            const seen = c.total ? null : QalcCore.asks.notices(Bridge.typedOf(normalizeExpr.typed(body))); c.notes = seen ? Bridge.plainNotes(seen) : []; // ((2.3.0, NG-756) 1,234.5 + 1 was [1 235.5] with no word)
+            const seen = c.total ? null : QalcCore.asks.notices(Bridge.typedOf(Object.keys(namesNow).length ? normalizeExpr.typed(body) : read)); c.notes = seen ? Bridge.plainNotes(seen) : []; // ((2.3.0, NG-756) 1,234.5 + 1 was [1 235.5] with no word)
             if (name) { c.name = name; c.aname = name; names[name] = c.pct || ex.expr; delete errNames[name]; }
             prev = c.pct || ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
@@ -16380,7 +16401,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (res) { res.textContent = err; res.classList.add('bad'); }
           }
         }
-        old(L.length - 1, false);
+        if (soon < 0) delete list.dataset.old;
         N.cache.length = L.length;
         msg.textContent = '';
       };
@@ -16788,9 +16809,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       more.addEventListener('toggle', () => { if (more.open) titleIn.value = memo().title; });
       const hint = el('div', { class: 'form-hint', text: tr('t.one-calculation-on-each-line.408eab', 'One calculation on each line. "name = …" gives a name for the lines below (in this memo), "ans" is the line above, "#3" is the result of line 3, and "total" adds the lines above. Tap a line number to insert, move or delete a line; tap a result for the three actions.', '1 行に 1 つの計算を書きます。「名前 = 式」と書くと、下の行でその名前を使えます（このメモの中だけ）。「ans」は上の行の値、「#3」は 3 行目の結果、「合計」は上の行の合計です。行の番号をタップすると行の挿入・移動・削除ができ、結果をタップすると 3 つの操作を選べます。') });
       p.body.append(chips, el('div', { class: 'geo-size note-pick' }, pick, addBtn), modeSeg, list, tbox, msg, el('div', { class: 'tool-tbl-btns' }, copyBtn, shareBtn), more, hint);
-      fillPick(); build(); run(0);
+      // ((2.3.1, D-227) the lines are there first, and are worked out once they are seen: the first of them, read before the panel came, kept it back)
+      let shown = false;
+      fillPick(); build(); requestAnimationFrame(() => setTimeout(() => { shown = true; if (!N.stamp && p.node.isConnected) run(0); }, 0));
       // (opened again: worked out again when the definitions or the settings changed meanwhile)
-      p.fresh = () => { if (N.stamp !== Bridge.fresh.freshKey(NOTES_FRESH)) run(0); };
+      p.fresh = () => { if (shown && N.stamp !== Bridge.fresh.freshKey(NOTES_FRESH)) run(0); };
       // ((2.2.1, the owner 12-21 18:30) another number format: the lines and the tables written in it (their comments as typed)
       store.onFormat('qalc.notes', () => ({ memos: N.memos, cur: N.cur }), (v) => { if (!v || !Array.isArray(v.memos)) return; N.memos = v.memos; save(); N.forget(); fillPick(); build(); run(0); });
     });

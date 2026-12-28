@@ -27,8 +27,9 @@ const C = counter('FA');
       const r = await p.evaluate(async () => {
         if (!document.querySelector('.panel.open')) return { boxes: 0, answers: 0, modes: 0, bad: [], stuck: [] }; // (the keys of the programmer: no panel)
         const wait = (ms) => new Promise((r) => setTimeout(r, ms)), root = () => Array.from(document.querySelectorAll('.panel.open')).pop(), out = { boxes: 0, answers: 0, modes: 0, bad: [], stuck: [] };
-        const OUT = '.tool-out, .geo-out, .it-out, .it-live, .tool-table, .stat-out, .area-out, .note-res, .note-fx', live = () => Array.from(root().querySelectorAll(OUT)).filter((o) => o.offsetParent && !o.closest('[inert]') && !o.hidden && o.textContent.trim());
-        const calm = async () => { let was = ''; for (let i = 0, same = 0; i < 80 && same < 4; i++) { await wait(70); const now = Array.from(root().querySelectorAll(OUT), (o) => (o.closest('[inert]') ? '~' + i : '') + o.textContent).join('|'); same = now === was && !/Calculating…/.test(now) ? same + 1 : 0; was = now; } };
+        const old = (o) => { const l = o.closest('[data-old]'); return !!o.closest('[inert]') || (!!l && Array.from(l.querySelectorAll('.note-line')).indexOf(o.closest('.note-line')) >= Number(l.dataset.old)); }; // (the notes: the results from that line on)
+        const OUT = '.tool-out, .geo-out, .it-out, .it-live, .tool-table, .stat-out, .area-out, .note-res, .note-fx', live = () => Array.from(root().querySelectorAll(OUT)).filter((o) => o.offsetParent && !old(o) && !o.hidden && o.textContent.trim());
+        const calm = async () => { let was = ''; for (let i = 0, same = 0; i < 80 && same < 4; i++) { await wait(70); const now = Array.from(root().querySelectorAll(OUT), (o) => (old(o) ? '~' + i : '') + o.textContent).join('|'); same = now === was && !/Calculating…/.test(now) ? same + 1 : 0; was = now; } };
         const sel = () => root().querySelector('.it-mode-pick'), chips = () => Array.from(root().querySelectorAll('.it-modes button')), modes = sel() ? Array.from(sel().options, (o) => o.value) : chips().length ? chips().map((_x, i) => i) : [''];
         // (empty at first: the buys, the lines of a note)
         for (const x of root().querySelectorAll('textarea')) if (!x.value && /^Buys/.test(x.getAttribute('aria-label') || '')) { x.value = '100 10\n200 30'; x.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -45,7 +46,7 @@ const C = counter('FA');
             const nodes = before.map((o) => [o, o.innerHTML]);
             x.value = /\d/.test(was) ? was.replace(/\d/, (d) => String((Number(d) % 8) + 1)) : was + '1'; x.dispatchEvent(new Event('input', { bubbles: true }));
             // (the same turn: nothing was worked out yet; an answer already worked out anew, in the event itself, is not that of before)
-            for (const [o, h] of nodes) if (o.isConnected && !o.closest('[inert]') && o.innerHTML === h) out.bad.push(m + ' box ' + i + ' ' + (x.getAttribute('aria-label') || x.dataset.k || '').slice(0, 30) + ': ' + o.className + ' ' + o.textContent.slice(0, 60));
+            for (const [o, h] of nodes) if (o.isConnected && !old(o) && o.innerHTML === h) out.bad.push(m + ' box ' + i + ' ' + (x.getAttribute('aria-label') || x.dataset.k || '').slice(0, 30) + ': ' + o.className + ' ' + o.textContent.slice(0, 60));
             await calm();
             if (x.isConnected) { x.value = was; x.dispatchEvent(new Event('input', { bubbles: true })); await calm(); x.dispatchEvent(new Event('change', { bubbles: true })); await calm(); }
             // (the value of before is in the box again: what works out only on Draw shows its answer again, the others have worked out)

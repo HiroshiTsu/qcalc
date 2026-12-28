@@ -547,6 +547,8 @@
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') pass(t); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
   Bridge.asSent = (t) => { pass(t); return t; }; // (a text in the engine's own words, 1*(mph) to mph: a unit there, whatever mph is to the user)
+  // ((2.3.1, D-227) what is known of a text that was written before, to put it back with the text when it is used once more without being read again: the notes)
+  Bridge.known = (e, w) => { if (w === undefined) return written.get(e); if (w) { written.delete(e); written.set(e, w); if (written.size > 64) written.delete(written.keys().next().value); } };
   const treeForm = Bridge.treeForm = (e, inFunction) => {
     const said = { read: [], variable: [], large: false, infinite: false };
     if (/^\d{1,15}(?:\.\d{1,15})?$/.test(e)) return written.set(e, { typed: e, ambiguous: false, percent: false, cut: '' }), pass(e), { expr: e, said, cut: '' }; // ((2.3.2, item 46) a plain number is written as it is: ans at the start did not have to wait for the first reading of all)

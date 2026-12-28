@@ -4,7 +4,7 @@
 'use strict';
 const { chromium, sleep, counter, open } = require('../ui/lib-invariants.js');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
-const BASE = arg('base', 'http://127.0.0.1:8877/'), RUNS = Number(arg('runs', 3)), ONLY = arg('only', '').split(',').filter(Boolean), C = counter('PERF');
+const BASE = arg('base', 'http://127.0.0.1:8877/'), RUNS = Number(arg('runs', 3)), ONLY = arg('only', '').split(',').filter(Boolean), C = counter('PERF'), LEAST = process.argv.includes('--least'); // (--least: the least of the runs, where the computer has other work)
 const T0 = Date.UTC(2026, 11, 21, 7, 0, 0), EX = ['7+0.5', '√(2)', '3 km + 200 m', 'sin(30)+1/3', '1/2+3/4'];
 const line = (i, result) => ({ n: i + 1, expr: EX[i % EX.length], result: result || (i + 1.5) + '', input: result || (i + 1.5) + '', base: 10, angle: 'rad', msgs: [], t: T0 + i * 60000, prec: 12 });
 const lines = (n, every) => Array.from({ length: n }, (_, i) => line(i, every && i % every === 0 ? '1.' + String(i % 9 + 1).repeat(200000) : ''));
@@ -21,8 +21,8 @@ async function once(b, name) {
     const cdp = await H.ctx.newCDPSession(H.page); await cdp.send('HeapProfiler.collectGarbage'); out.heapKB = Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1024);
     out.key = await H.page.evaluate(async () => { const x = document.getElementById('expr'), l = []; for (const v of ['1', '12', '12+', '12+3', '12+34', '12+34×', '12+34×5']) { const t = performance.now(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); l.push(performance.now() - t); await new Promise((r) => setTimeout(r, 350)); } x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); return l.sort((a, c) => a - c)[3]; });
     if (/notes/.test(name)) {
-      out.open = await H.page.evaluate(async (n) => { const t = performance.now(); window.qalcOpen('tools'); for (let i = 0; i < 400 && !document.querySelector('.panel.open [data-tool="memo"]'); i++) await new Promise((r) => setTimeout(r, 10)); const t1 = performance.now(); document.querySelector('.panel.open [data-tool="memo"]').click(); for (let i = 0; i < 6000; i++) { await new Promise((r) => setTimeout(r, 10)); const p = document.querySelector('.panel.open[data-panel="notes"]') || [...document.querySelectorAll('.panel.open')].pop(); if (p && p.dataset.panel !== 'tools' && [...p.querySelectorAll('input, textarea')].some((x) => /2 kg|Item/.test(x.value))) break; } return performance.now() - t1; });
-      out.answers = await until(H, () => { const p = [...document.querySelectorAll('.panel.open')].pop(); return (p.textContent.match(/2\.3 kg/g) || []).length >= 20 && (() => { const n = p.textContent.length; const same = window.__n === n; window.__n = n; return same; })(); }, 60000);
+      out.open = await H.page.evaluate(async (n) => { const t = performance.now(); window.qalcOpen('tools'); for (let i = 0; i < 400 && !document.querySelector('.panel.open [data-tool="memo"]'); i++) await new Promise((r) => setTimeout(r, 10)); const t1 = performance.now(); document.querySelector('.panel.open [data-tool="memo"]').click(); for (let i = 0; i < 6000; i++) { await new Promise((r) => requestAnimationFrame(r)); const p = document.querySelector('.panel.open[data-panel="notes"]') || [...document.querySelectorAll('.panel.open')].pop(); if (p && p.dataset.panel !== 'tools' && [...p.querySelectorAll('input, textarea')].some((x) => /2 kg|Item/.test(x.value))) break; } return performance.now() - t1; });
+      out.answers = await H.page.evaluate(async () => { const t = performance.now(), l = [...[...document.querySelectorAll('.panel.open')].pop().querySelectorAll('.note-line')], last = l.filter((x) => /\d/.test(x.querySelector('input').value)).pop().querySelector('.note-res'); for (let i = 0; i < 20000 && !last.textContent; i++) await new Promise((r) => setTimeout(r, 4)); return performance.now() - t; }) + out.open;
       out.typed = await H.page.evaluate(async () => { const p = [...document.querySelectorAll('.panel.open')].pop(), x = [...p.querySelectorAll('input, textarea')].find((q) => /2 kg|Item/.test(q.value)); x.focus(); const l = []; for (let i = 0; i < 5; i++) { const t = performance.now(); x.value += '1'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); l.push(performance.now() - t); await new Promise((r) => setTimeout(r, 120)); } return l.sort((a, c) => a - c)[2]; });
       return out;
     }
@@ -46,7 +46,7 @@ async function once(b, name) {
   const b = await chromium.launch({ args: ['--enable-precise-memory-info'] });
   for (const name of ONLY.length ? ONLY : Object.keys(CASES)) {
     const all = []; for (let i = 0; i < RUNS; i++) try { all.push(await once(b, name)); } catch (e) { console.log(name + ': ' + String(e.message).split('\n')[0]); }
-    const mid = {}; for (const k of Object.keys(all[0] || {})) mid[k] = Math.round(all.map((x) => x[k]).sort((a, c) => a - c)[(all.length - 1) >> 1] * 10) / 10;
+    const mid = {}; for (const k of Object.keys(all[0] || {})) mid[k] = Math.round(all.map((x) => x[k]).sort((a, c) => a - c)[LEAST ? 0 : (all.length - 1) >> 1] * 10) / 10;
     console.log(name.padEnd(12) + JSON.stringify(mid));
   }
   if (C.errors && C.errors.length) console.log('page errors:', C.errors.slice(0, 4)); await b.close();
