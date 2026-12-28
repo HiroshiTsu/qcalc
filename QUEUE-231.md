@@ -147,3 +147,4 @@
 - QCalc実装2（12-28 10:55〜、枝 fix/manual-232、基点 fix/more-6m-232 = 3979da9b）：上の表の仕事を始めた（説明書・アプリの中の説明・「新しいこと」の例を 10 言語で打つ、2.3.1 の後に増えた事を足す）。 **済：fix/manual-232 = 0adb34c7b（2.3.2。fix/screens-232 を含む）。記録 handoff/integration/fix-manual-232.md。**
 - QCalc実装6（12-28 10:5x、枝 fix/more-6n-232、基点 fix/more-6m-232 = 3979da9b）：上の表の仕事を始めた（単位の見せ方。打った単位と違う単位・だれも使わない単位で答えが出る物を、全部の単位 × 接頭語 × 10 言語で機械でさがして直す）。
 - QCalc実装8（枝 feature/first-232 = 979e7558、基点 fix/screens-232 = 15d4b32d）：**済み**。screens-232 の後に next-232 に合わせてください。記録 handoff/integration/feature-first-232.md。
+- QCalc実装6（12-28 13:25、枝 fix/more-6o-232、基点 fix/more-6n-232 = c873fd57e）：「もっと探す」から。英語の言葉で打つと黙って意味のない答えになる物（`2 and 1/2 cups`、`in square feet`、`1/2 a cup`、`in feet and inches`、`a month for a year`、`3 x 4`）を機械でさがして直す。more-6n は最後の試験を流している所。
