@@ -81,7 +81,7 @@
   const stopped = (w) => w.replace(/\p{L}+(?=\P{L}*$)/u, '$&' + QalcCore.localwords.UNREAD);
   // (what an English word takes is the whole value beside it, or the text is not read: 2π squared was 2 × π², 2 to the power of 10^-3 (2^10)^-3, 9% percent a remainder. 5 km squared and 3^2 factorial are read)
   function partOnly(w) {
-    const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?! ?\()/iu;
+    const word = /^([^]*?)\b(percent|per ?cent|degrees?|squared|cubed|factorial|raised to|to the (?:power|\p{L}+|\d+\p{L}*))\b(?![⁰¹²³⁴-⁹⁻^\d]* ?\()/iu;
     for (let rest = w, m; (m = word.exec(rest)); rest = rest.slice(m[0].length)) {
       const v = m[1].split(/ [-+−×÷*=] ?|[,;]|\b(?!(?:thousand|million|billion|ans)\b)[a-z]{3,}\b/i).pop().trim(), kind = m[2].toLowerCase();
       if (/\d ?(?:π|pi\b|e\b)|[\dπ)]\(|\)\d|\^.*(?:thousand|million|billion)|±/.test(v)) return true;

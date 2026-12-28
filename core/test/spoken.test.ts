@@ -77,10 +77,10 @@ test('SK-R4 divided by 2 hours, 3 cubed squared, (5 plus 2) cubed', () => {
 // (DW-3) a fraction typed without spaces is one value for the words beside it; not in 1/2/3, 3/4², 1 3/4, nor 10/2万, by the 20000. 0x1F is a number of base 16, not 0 × 1 F
 test('SK-R5 half of 3/4, 3/4の半分, 100割る3/4, 2 to the power of 1/2, 0x1F足す1', () => {
   for (const [t, e] of Object.entries({ '3/4の半分': '(3/4)/2', 'half of 3/4': '(1/2)×(3/4)', '3/4 squared': '(3/4)^2', '100割る3/4': '100÷(3/4)', '10 divided by 3/4': '10÷(3/4)', '2 to the power of 1/2': '2^((1/2))', '5−3/4の半分': '5−(3/4)/2', '5×3/4の2倍': '5×(3/4)×2',
-    '1/2足す1/3': '(1/2)+(1/3)', '10/2万': '', '10/2万足す1': '10÷20000+1', '1/2/3足す1': '', '2^1/2足す1': '', '3/4²足す1': '', '3x4の半分': '3×4/2', '10x5の半分': '10×5/2', '10^-3の平方根': '√(10^(−3))' })) {
+    '1/2足す1/3': '(1/2)+(1/3)', '10/2万': '', '10/2万足す1': '10÷20000+1', '1/2/3足す1': '1÷2÷3+1', '2^1/2足す1': '2^(1)÷2+1', '3/4²足す1': '3÷4^2+1', '6時間/2': '6 h÷2', '10メートル/2秒': '10 m÷(2 s)', '(6時間+2時間)/2': '(6 h+2 h)÷2', '3x4の半分': '3×4/2', '10x5の半分': '10×5/2', '10^-3の平方根': '√(10^(−3))' })) {
     assert.equal(spokenExpr(t), e, t); if (e) assert.equal(ofVoice(t, e), e, t);
   }
-  for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分']) assert.equal(spokenExpr(t), '', t);
+  for (const t of ['0x1F足す1', '0xBの半分', '0x5足す1', '1 3/4の半分', '1/2/4の階乗', '6時間/2の2乗', '2^3/4メートル', '(1+3)/4時間']) assert.equal(spokenExpr(t), '', t);
   assert.equal(typeof ofVoice('half of 3/4', '(1/2)×3÷4×2'), 'object');
 });
 

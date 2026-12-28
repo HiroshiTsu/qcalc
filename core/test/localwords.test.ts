@@ -273,3 +273,10 @@ test('WV-2 2x al cuadrado may be 2x² or 4x²: refused, as 3 millones 200 mil bi
   assert.equal(read('es', '2 mil 500 al cuadrado').replace(/\s/g, ''), '2500^2');
   useWords(null);
 });
+
+test('WV-3 a value of one number and one unit, with a / typed on to it and no word that takes it, is as in signs: 10 metros/2, 60 km/2 horas (they were stopped)', () => {
+  const read = (lang: string, t: string): string => { useWords(wordsOf(lang)); return localExpr(t).replace(/\s/g, ''); };
+  for (const [l, t, e] of [['es', '10 metros/2', '10m/2'], ['es', '100 metros/20 segundos', '100m/20s'], ['es', '60 km/2 horas', '60km/2h'], ['es', '10 metros/2 más 3 metros', '10m/2+3m'], ['de', '100 Euro/3', '100EUR/3'], ['ko', '1000원/3', '1000KRW/3'], ['zh-TW', '100公尺/2', '100m/2']]) assert.equal(read(l!, t!), e, t);
+  for (const t of ['raíz de 10 metros/2', '10 metros/2 al cuadrado', '1/2/4 horas', 'la mitad de 10 metros/2', '2^3/4 metros']) assert.equal(read('es', t), '', t);
+  useWords(null);
+});

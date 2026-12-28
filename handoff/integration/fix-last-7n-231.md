@@ -28,3 +28,15 @@
 - core/tools/ratchet-limits.json の exprRegex（app.js）を 70 → 74 に上げた。理由：partOnly・leftOver の正規表現 4 つ。core に置くのが決まりだが、550,000 バイトの上限に入らない。2.3.2 では qalc-words.js の側へ移せる。
 - whole-value.cjs：ふつうの値を断る数の上限を en 148 → 157、es 64 → 66。増えた分は `2½ factorial`・`ans per cent` など、今まで黙ってまちがっていた物。エンジンのエラーは「値なし」にし、x の入る答えは差が 0 なら同じとし、`5 km cuadrados` は 5 km² で合格、`坪` は記号でもあるので飛ばし、遅い答えは時間を延ばしてもう一度聞く。
 - core/test/spoken.test.ts：`2^1/2足す1`・`3/4²足す1`・`1/2/3足す1` は断る（/ に付いた値が 1 つに決まらない）。
+
+## レビュー担当の直し（12-28 16:30）
+
+| 項目 | 内容 |
+|---|---|
+| 現象 | ① `(factorial³ (π))⁻¹` を断る（FP-1、低。関数の書き方を言葉の factorial と見た）。② `6時間/2`・`10メートル/2`・`100km/2時間`・`(6時間+2時間)/2` が止まる（中。2.3.0 は読む）。③ `10 metros/2`・`100 Euro/3`・`100 metros/20 segundos` が止まる（中。61 では読めた） |
+| 原因 | 値に「/」がくっついていれば、掛かる言葉が無くても断っていた |
+| 直し | ① 0090 の partOnly は、累乗の印をはさんだ「(」も関数と見る。② spoken.ts：「/」は、値を受け取る言葉がある時と、「/」の後の数に単位があり前に単位が無い時（`2^3/4メートル`）だけ断る。③ localwords.ts の wholes：数 1 つと単位 1 つで、掛かる言葉が無ければ、「/」は記号と同じに読む |
+| 試験 | localwords.test WV-3、spoken.test SK-R5（`1/2/3足す1` などの期待値は、直す前の 64 の読みに戻した） |
+| 大きさ | core 549,985 バイト。上限 550,000 のため、中だけで使う名前を短くした（operand → opd、gluedNumber → glue、valueEnd → endOf、factor → fac、ORDINALS → ORD、EN_WORDS → ENW、JA_WORDS → JAW、EN_NUMBER → ENN、JA_NUMBER → JAN）。2.3.2 は feature/next-core-size で余裕ができる |
+| 確かめ | npm test 689、whole-value 10 言語とも不合格 0、accepted 12,518 で変わり 0、words-said・number-words・word-operands・words-lang・dot-words・angle-words・refused-words・words-known・leftover-231・in-ways・money-ways 0 |
+
