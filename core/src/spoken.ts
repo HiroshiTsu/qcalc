@@ -95,8 +95,9 @@ function noArticle(t: string): string {
   t = t.replace(OF_UNIT, (all, a: string | undefined, n: string | undefined, u: string) => { const v = a ? (sign(u) ? '' : '1') : enNumber(n!); return v && meaningOf(u).is === 'unit' && !own(u) ? v + ' ' + u : all; });
   // (4 L a minute, EUR 12.5 a liter, ½ mile each hour, (2+3) kg a day too: 4 L × are × minute, without a word, WR-5)
   // (12 dollars an hour, $12 an hour, 60 miles an hour, 8 hours each day, 5% a year, 3 times a day: for each of them; 2 dollars a kilo was 2 $ × are × kg, VO-5)
-  return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string) => {
-    if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(w))) return all;
+  return t.replace(EACH, (all, n: string, k: string | undefined, gap: string, u: string, w: string, at: number) => {
+    if (meaningOf(w).is !== 'unit' || sign(w) || (!!u && manyOf(u, w)) || own(w) || u === w || (MONEY.test(u) && MONEY.test(w)) || (!u && /^(?:\d+\/\d+|[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]) +an? /.test(all)) || (!u && /^\) +an? /.test(all) && /\((?:\d+\/\d+|[¼-¾⅐-⅞])$/.test(t.slice(0, at)))) return all; // (1/2 an hour is half of one: phrases.ts)
+
     const fits = /^(?:[$€£¥₩₹%]|percent)$/.test(u) || (u ? !own(u) && (/^[mg]$/.test(u) || (meaningOf(u).is === 'unit' && (u.length > 1 || PERIOD.test(w)))) : /^(?:[$€£¥₩₹]|[A-Z]{3})/.test(n) || TIMES_OF.test(w)); // (5 a day: 5/day, it was 5 ares × day; 5 a meter is the are)
     return !fits ? all : (k ? n.replace(/[\d.]+/, (d) => onPlaces(d, 3 * ['thousand', 'million', 'billion'].indexOf(k.trim()) + 3)) : n) + (u === 'percent' ? '%' : gap + u) + '/' + w;
   });

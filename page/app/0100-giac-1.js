@@ -575,7 +575,7 @@
   }
   const OF_UNITS = { approx: 'auto' }; // (what a unit measures is asked with decimals allowed, whatever is set: with "Always exact" the engine tells no dimension of one with π in it, and 3 pc to km, 60 rpm to Hz were refused)
   async function targetOf(to) {
-    if (targets.has(to)) return targets.get(to);
+    if (to[0] === '+' || targets.has(to)) return to[0] === '+' ? targetOf(to.slice(1)) : targets.get(to); // (180 cm to +ft: in feet and inches, EN-1)
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
     // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. So it is asked in the engine's own words, where the variable has another name, L__v. One made in an older version may
@@ -626,8 +626,8 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
-    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1) 10 USD/h, 6 L/100 km × 1.2, 100 MB / 8 s: in the unit as it was typed, asked once more; it came in ¥/s, μm², kB/ms)
-      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.measures.rateUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
+    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
+      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)

@@ -8,6 +8,7 @@ declare const QalcCore: {
   box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');
   measures: typeof import('../../core/src/measures.ts');
+  answerunit: typeof import('../../core/src/answerunit.ts');
   shop: typeof import('../../core/src/shop.ts');
   vars: typeof import('../../core/src/vars.ts');
   words: typeof import('../../core/src/words.ts');
@@ -33,6 +34,7 @@ declare const QalcCore: {
   localwords: typeof import('../../core/src/localwords.ts'); // (2.3.1, D-195)
   voice: typeof import('../../core/src/voice.ts'); // (2.3.2; with spoken in qalc-voice.js, localwords and phrases in qalc-words.js: read after the first screen)
   phrases: typeof import('../../core/src/phrases.ts'); // (2.3.2, PH-1)
+  asform: typeof import('../../core/src/asform.ts'); // (2.3.2, AF-1)
   spellings: typeof import('../../core/src/spellings.ts'); // (2.3.1, D-189)
   meaning: typeof import('../../core/src/meaning.ts'); // (2.3.1, D-189)
   evidence: typeof import('../../core/src/evidence.ts'); // (2.3.1, D-189)
@@ -70,7 +72,7 @@ declare const QC: {
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   findCurrency(): void; // (2.3.1)
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
-  give: { failed: boolean; tools(): void; lifted(): void; kept(): void }; // (2.3.2: the engine did not start; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
+  give: { failed: boolean; mine(): string; words(): Promise<boolean>; tools(): void; lifted(): void; kept(): void }; // (2.3.2: the engine did not start; the scripts after the first screen are read, qalc-tex.js to qalc-phrases.js; the list of the tools opened; the finger lifted after a long press; the answer kept drawn again)
   start: { building: boolean; engine: Promise<any> | null; lines(all: number): number; rest(): Promise<void> | null; mark(k: string): void; times(): { [k: string]: number } }; // ((2.3.2, item 46) the first screen and its times)
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
   grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)

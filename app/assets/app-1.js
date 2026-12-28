@@ -563,6 +563,7 @@
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
   Bridge.readTeX = (latex, boxes) => { // (boxes: an empty one as □, NG-641)
+    if (!QalcCore.evidence) throw new Error('not read: qalc-tex.js is on its way');
     const comma = commaMode, t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), comma));
     if (!boxes && t.includes('□')) throw new Error('a box is still empty');
     // (the gate of core/src/evidence.ts, D-189: every digit, letter and sign of the LaTeX is in t, or it is said which is not)
@@ -716,7 +717,7 @@
         // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
         for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
-        if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        if (typeof r.result === 'string') r.result = QalcCore.answerunit.unitNames(QalcCore.answer.answerForm(r.result), Bridge.typedOf(String(p.expr)));
         if (typeof r.result === 'string') { const t = QalcCore.value.moneyShown(r.result); if (t !== r.result && QalcCore.value.moneyLong(String(o.expr)).some(Bridge.byRate)) { r.result = t; r.approx = true; } }
         if (typeof r.result === 'string' && r.approx && QalcCore.answer.exchanged(String(o.expr), r)) r.result = QalcCore.value.priceShown(r.result); // ((2.3.2, SC-1) 10 USD/h in yen: 1568.817 ¥/h; what is kept has every digit)
         if (typeof r.input === 'string') r.input = QalcCore.value.inputKept(r.input, r.result, !!r.approx, O.precision);
@@ -3019,7 +3020,7 @@
       ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
       return (window.MathfieldElement ? Promise.resolve() : one('mathlive/mathlive.min.js'))
-        .then(() => window.customElements.whenDefined('math-field'))
+        .then(() => window.customElements.whenDefined('math-field')).then(() => QC.give.words()).then((ok) => { if (!ok) throw new Error('qalc-tex.js could not be read'); }) // (what is typed in it is read by texread.ts)
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
   }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
@@ -3640,10 +3641,11 @@
     // ((DW-2) racine carrée de 1 500, 1 500の平方根: a number is one number before the words are read; it was √(1) × 500)
     const w = QalcCore.lex.wholeNumbers(toInternal(normalizeJa(t)).trim()).replace(/[ \u00a0]+/g, ' '); // (two spaces between words are one: 2  million and a half was 2000000.5 again)
     if (!w) return '';
-    if (!QalcCore.localwords) return ''; // (qalc-voice.js and qalc-words.js are read after the first screen: 0580-boot.js)
+    if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
     if (partOnly(w)) return stopped(w);
     let gate = ''; // (of the whole text: 'no' where its words were read and the gate refused them)
     const pct = QalcCore.localwords.percentAsked(w, names); if (pct) return (givenExpr(pct, names) || pct) + ' to %'; // (1/8 as a percentage, 1/8 in Prozent)
+    const form = QalcCore.asform.formAsked(w, names); if (form) return (givenExpr(form[0], names) || form[0]) + ' to ' + form[1]; // (255 in hex, 0.75 als Bruch, 255を2進数に: AF-1)
     // (the gate, D-189: what is not all in the expression is left as it was said, and the tree says which word it does not know)
     /** @param {string} w @returns {string} */
     const words = (w) => {
@@ -3654,7 +3656,7 @@
     // (8 hours at $15 an hour, 100 euros entre 4 personas, half a million: only what is refused as it is, PH-1; and 2 million and a half, which was 2000000.5, VO-9)
     /** @param {string} w @returns {string} */
     const read = (w) => { const e = words(w) || w; return QalcCore.tree.parse(e).k === 'refused' ? '' : e; };
-    const made = ((!read(w) || / (?:for|a|à) [$€£¥]?\d|(?:thousand|illion|dozen) and |^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
+    const made = ((!read(w) || / (?:for|a|à) (?:[$€£¥]?\d|an? [a-z])|(?:thousand|illion|dozen) and |% (?:de |di )?[IT]VA|^(?:total \d|trois quarts)/i.test(w)) && QalcCore.phrases.phraseExpr(w, read, names)) || words(w);
     // ((DW-9) read by its words, refused by the gate, and no other reader has it: it is stopped at its last word, not left as it was typed. 3^2 factorial was 9 in the engine, which leaves "factorial" out)
     if (!made && (gate ? gate === 'no' : leftOver(w, names)) && QalcCore.tree.parse(w).k !== 'refused') return stopped(w);
     return made;
@@ -3757,6 +3759,8 @@
     const t = sent ? raw : asRead(raw);
     if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
+    const one = n.k !== 'refused' && /integrate|∫/.test(t) ? QalcCore.asks.oneLimit(t) : null; // (integrate(x^2, 0): the 0 was left out)
+    if (one) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...one.map(toDisplay));
     if (n.k !== 'refused') return '';
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s).replace(QalcCore.tree.UNREAD, ''));
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
@@ -5530,7 +5534,7 @@
   }
   const OF_UNITS = { approx: 'auto' }; // (what a unit measures is asked with decimals allowed, whatever is set: with "Always exact" the engine tells no dimension of one with π in it, and 3 pc to km, 60 rpm to Hz were refused)
   async function targetOf(to) {
-    if (targets.has(to)) return targets.get(to);
+    if (to[0] === '+' || targets.has(to)) return to[0] === '+' ? targetOf(to.slice(1)) : targets.get(to); // (180 cm to +ft: in feet and inches, EN-1)
     // (a constant, to Z_0, to c: 1 Z_0 to Z_0 is told as Z_0, which has no units; by itself it is 376.7 Ω)
     const it = QalcCore.tree.parse(to), fixed = it.k === 'name' && it.as !== 'own' && QalcCore.meaning.meaningOf(it.name).is === 'value';
     // (km/L with a variable L: after to it is the litre, but 1 km/L has the variable in it. So it is asked in the engine's own words, where the variable has another name, L__v. One made in an older version may
@@ -5581,8 +5585,8 @@
   // Three ways out (SOUDAN-231.md, 4): the quantity asked for: as it is. Another one by a known relation (one over it: Ω to S, mpg to L/100km; E = hν and E = kT: J to Hz, J to K): with what was done
   // said, and marked (r.notThat: no tool takes it for a number of the unit). Any other: no answer, both quantities named, and what the engine had kept of it as ans is taken back (store)
   Bridge.quantityGate = async (r, typed, expr, store, opts) => {
-    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1) 10 USD/h, 6 L/100 km × 1.2, 100 MB / 8 s: in the unit as it was typed, asked once more; it came in ¥/s, μm², kB/ms)
-      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.measures.rateUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
+    if (r && r.ok && typeof r.result === 'string' && !expr.includes(' to ') && !(opts && (opts.ungated || (opts.units && opts.units !== 'optimal')))) { // ((2.3.2, RU-1, US-1) 10 USD/h, 6 L/100 km × 1.2, 30 cm × 20 cm × 10 cm, 5 kcal × 3: in the unit as it was typed, asked once more; it came in ¥/s, μm², mm³, cal_th)
+      const P = QalcCore.tree.parse, last = (h) => (h ? QalcCore.answer.lastForm(String(h.result)) : ''), u = QalcCore.answerunit.answerUnit(P(typed), P(last(r)), (x) => { const t = x === 'ans' ? last(history[ansNowIndex()]) : definedVars.values.get(x); return t ? P(String(t)) : null; }, QC.give.mine()); return u ? Object.assign(r, { again: Bridge.asSent(expr + ' to ' + u), read: r.parsed }) : r; }
     if (!r || !r.ok || typeof r.result !== 'string' || byItself.has(expr) || !expr.includes(' to ') || (opts && opts.ungated)) return r; // (ungated: the answer that this gate itself asks for; it came back without its radian, W for W·rad)
     let n = QalcCore.tree.parse(typed);
     while (n.k === 'define' || n.k === 'where') n = n.x; // (a := 70 kg to N; x to N where x = 70 kg)
@@ -15474,7 +15478,7 @@
     if (c === 'TWD') return 0;
     try { const d = new Intl.NumberFormat('en', { style: 'currency', currency: c }).resolvedOptions().maximumFractionDigits; return d >= 0 && d <= 4 ? d : 2; } catch (e) { return 2; }
   }
-  let moneyCur = null;
+  let moneyCur = null; QC.give.mine = regionCurrency;
   const MONEY = () => { if (!moneyCur) { const c = regionCurrency(); moneyCur = { cur: c, dec: currencyDecimals(c) }; } return moneyCur; };
   // ---- rounding on the digits of a number written in decimal
   // s: "−1234.5678", "1.25E−7", "1.2345e+21", "12,345.6" (groups with ","); m 'sig' (n significant digits) or
@@ -18821,15 +18825,17 @@
     let p = null, tell = () => { };
     const L = { done: false, ready: () => p || (p = read()), there: new Promise((ok) => { tell = () => ok(undefined); }), words: null }; // (ready: read now; there: when it has been read; words: the readers of words have been)
     const script = (f, run, left) => new Promise((ok) => {
-      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-voice.js, qalc-words.js: in index.html already, on their way)
+      const s = /** @type {HTMLScriptElement} */ (document.querySelector('script[src="' + f + '"]') || document.createElement('script')); // (qalc-tex.js to qalc-phrases.js: in index.html already, on their way)
       s.onload = () => { run(); ok(true); };
       s.onerror = () => { s.remove(); if (left > 1) setTimeout(() => ok(script(f, run, left - 1)), 300); else { try { console.error('start: ' + f + ' could not be read'); } catch (e) { } ok(false); } };
       if (!s.isConnected) { s.src = f; document.head.append(s); }
     });
     // (the readers of words, 15% de 200, 5 pulgadas a cm, beside it: without them the rest works, and a word is said to be unknown)
     const wordsRead = () => { useWords(); Bridge.fresh.defsChanged(); };
-    L.words = QalcCore.localwords ? Promise.resolve(true) : (QalcCore.spoken ? Promise.resolve(true) : script('qalc-voice.js', () => { }, 3)) // (there already: useWords was called before start())
-      .then((ok) => (!ok ? false : QalcCore.localwords ? (wordsRead(), true) : script('qalc-words.js', wordsRead, 3))); // (one after the other: qalc-words.js needs the first; it may have come meanwhile)
+    // (one after the other: each needs those before it; one may have come meanwhile. All there already: useWords was called before start())
+    const FILES = /** @type {[string, () => unknown][]} */ ([['qalc-tex.js', () => QalcCore.evidence], ['qalc-voice.js', () => QalcCore.spoken], ['qalc-words.js', () => QalcCore.localwords], ['qalc-phrases.js', () => QalcCore.phrases]]);
+    L.words = QalcCore.phrases ? Promise.resolve(true) : FILES.reduce((p, [f, there]) => p.then((ok) => (!ok ? false : there() ? true : script(f, () => { }, 3))), Promise.resolve(true)).then((ok) => { if (ok) wordsRead(); return ok; });
+    QC.give.words = () => L.words;
     const read = async () => { // await-ok(2): one at a time: p is kept until it has ended
       const there = await script(file, () => { const f = window.QCALC_LATER; window.QCALC_LATER = null; f(names()); }, 3);
       await L.words;

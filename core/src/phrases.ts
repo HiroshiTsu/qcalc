@@ -1,10 +1,11 @@
 // QCalc 2.3.2 (PH-1): the sayings of everyday sums that have one reading, in the ten languages: 8 hours at $15 an hour, 20% off 100 dollars, 100 euros entre 4 personas, 時給1200円で8時間, 5000원의 30% 할인.
 // Asked only for what neither the words of the languages nor the tree can read, so that no answer of before is changed. The text is written another way with the signs × ÷ + −, and its parts are read as all else is.
 import { own } from './symbols.ts';
-import { kindOf } from './localwords.ts';
+import { kindOf, localExpr } from './localwords.ts';
 import { enNumber, jaNumber, NUMBER_WORD } from './spoken.ts';
 import { eitherScale } from './spellings.ts';
 import { UNREAD } from './tree.ts';
+import { isCode } from './unitcase.ts';
 
 /** How a text is read: its expression, or '' when it is refused. */
 export type Read = (t: string) => string;
@@ -101,7 +102,64 @@ function ofList(t: string, read: Read): string {
   return m ? together('mod', [m[1]!, m[2]!], read, t) : '';
 }
 
+// ---- a price for an amount, times an amount of the same kind (PA-1): 1 hour $20 × 8 hours, 100 g 2 EUR × 350 g, 1時間1000円 × 8時間 were products of the three, 103,680,000,000 ¥·s², without a word
+const AMOUNT = '(?:[$€£¥₩] ?[\\d.]+|[\\d.]+ ?(?:[$€£¥₩]|[\\p{L}_]+(?:\\^?[23]|[²³])?))', SAY = '(' + AMOUNT + ')(?: (?:for )?(' + AMOUNT + '))?';
+const TIMES = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷] ?)' + SAY + ' ?[×*] ?' + SAY + '(?![\\p{L}\\p{N}_.^²³])', 'gu'), ONE = new RegExp('^' + AMOUNT + '$', 'u'), BESIDE = new RegExp('(?:^|[+−(] ?)(' + AMOUNT + ') (' + AMOUNT + ')(?= ?(?:$|[+−)]))', 'u');
+const unitIn = (a: string): string => a.replace(/^[\d. ]+/, ''), isMoney = (m: string): boolean => /[$€£¥₩]/.test(m) || kindOf(unitIn(m)) === '$';
+const alike = (u: string, w: string): boolean => { const k = kindOf(u); return k !== '$' && (k ? k === kindOf(w) : u === w && /[^\x00-\x7f]/.test(u)); }; // (坪: of no kind, but itself)
+const over = (m: string, n: string): string => m + '/' + (/^1 ?[^\d.]/.test(n) ? unitIn(n) : '(' + n + ')');
+// (60 miles in 2 hours was 60 mi × 1 inch × 2 h: how far, how much in a time is a speed, a flow, a pay)
+const SPAN = '[\\d.]+ ?\\p{L}+(?: [\\d.]+ ?\\p{L}+)*', IN_TIME = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷×*] ?)(' + AMOUNT + ') in (' + SPAN + ')(?![\\p{L}\\p{N}_.^²³/])', 'gu'), TIME = new RegExp('^' + SPAN + '$', 'u');
+const inTime = (a: string, said: string): string => { const b = said.replace(/ \+ /g, ' '); return ONE.test(a) && kindOf(unitIn(a)) !== 'T' && TIME.test(b) && b.split(/(?<=\p{L}) (?=[\d.])/u).every((x) => kindOf(unitIn(x)) === 'T') ? a + ' ÷ (' + b + ')' : ''; };
+/** Two amounts side by side, refused by the tree with the two ways to write them: 1 kg 5 $. */
+const sideBySide = (a: string, b: string): string => [a, b].map((x) => x.replace(/^([$€£¥₩]) ?(.+)$/, '$2 $1').replace(/^([\d.]+) ?/, '$1 ')).join(' ') + UNREAD + UNREAD;
+/** The prices in e that are for an amount, as prices; e itself when there is none. */
+function priced(e: string): string {
+  return e.length > 200 || !/[×*]/.test(e) ? e : e.replace(TIMES, (all, a: string, b: string | undefined, c: string, d: string | undefined) => {
+    if (!b === !d) return all;
+    const [x, y] = b ? [a, b] : [c, d!], q = b ? c : a, [m, n] = isMoney(x) ? [x, y] : [y, x];
+    if (!isMoney(m) || isMoney(q) || !alike(unitIn(n), unitIn(q)) || [n, m, q].some((z) => own(unitIn(z)))) return all;
+    return b ? over(m, n) + ' × ' + q : q + ' × ' + over(m, n);
+  });
+}
+
+// ---- the words of a price without its number (キロ500円, グラム200円, pro Kilo 5 Euro), counters (100円 × 3個), キロ (kg or km) and 元 (of two countries)
+const COUNT = '(?:個|本|枚|冊|台|つ|人|名|袋|箱|杯|回|匹|缶|皿|足|組|セット|パック|件|張|瓶|盒|包|隻|次|份|支|개|명|병|장|권|대|잔|번|마리|박스|봉지)', COUNTED = '(?:pcs|pieces?|items?|stück|unidades|piezas|pièces|pezzi|peças|buah)';
+const COUNTS = new RegExp('(?<=\\d) ?' + COUNT + '(?![\\p{L}\\d])|(?<=\\d) ?' + COUNTED + '(?!\\p{L})|(?<=[\\p{L}\\d$€£¥₩]) ?/ ?(?:1 ?)?(?:' + COUNT + '|' + COUNTED + ')(?!\\p{L})', 'giu');
+const KILO = / ?キロ(?![ァ-ヶー])/g, YUAN = /(?<=[\d万億千百]) ?(?:元|塊錢?)(?!\p{L})/gu;
+/** A saying of two readings, in its two writings; '' when it has none. */
+const either = (t: string, a: string, b: string): string => (a && b && !(a + b).includes(UNREAD) ? [t, a, b, ''].join(UNREAD + UNREAD) : '');
+function short(s: string, read: Read, names: readonly string[]): string {
+  const as = (re: RegExp, w: string): string => { const x = s.replace(re, ' ' + w).trim(); return phraseExpr(x, read, names) || read(x); };
+  if (s.search(KILO) >= 0) { // (of the unit that stands beside it: money is for a kg, a speed in km; else it is asked)
+    const o = s.replace(KILO, ' '), kg = /[円¥]|ドル|ユーロ|グラム|トン|(?<![a-z])[km]?g(?![a-z])/i.test(o), km = /時速|分速|時間|メートル|マイル|(?<![a-z])[ckm]?m(?![a-z])/i.test(o);
+    const n = /^キロ ?([\d.]+)$/.exec(s); if (n) return either(s, n[1] + ' JPY/kg', n[1] + ' kg');
+    return kg !== km ? as(KILO, kg ? 'kg' : 'km') : either(s, as(KILO, 'kg'), as(KILO, 'km'));
+  }
+  if (s.search(YUAN) >= 0 && !localExpr('1元')) { const a = as(YUAN, 'TWD'); return a.includes(UNREAD) ? a : either(s, a, as(YUAN, 'CNY')); } // (in the Chinese of Taiwan it is the dollar of Taiwan, and the page says so, BR-1)
+  const m = new RegExp('^(?:(\\d+|一) ?)?' + COUNT + ' ?(\\d[^×*]*?)(?: ?[×*] ?|[がをで])(\\d+) ?' + COUNT + '?$', 'u').exec(s), p = m ? read(m[2]!) : ''; // (1個100円 × 3個, 3個100円 × 6個)
+  if (m && p && isMoney(p)) return p + (/^(?:1|一)$/.test(m[1] || '1') ? '' : ' ÷ ' + m[1]) + ' × ' + m[3];
+  const x = s.replace(/リッター/g, 'リットル').replace(/ヘーベー/g, '平米').replace(/人民元|人民幣/g, ' CNY').replace(/(?<=\d) ?평(?!\p{L})/gu, ' 坪').replace(/(^|\S )se(?=(?:kilo|jam|menit|hari|minggu|bulan|tahun|meter|liter|gram|ton|lusin)(?!\p{L}))/giu, (_, b: string) => b + (b ? 'per ' : 'satu ')), y = /[×÷*/+−-]/.test(x) && !/[,;、，]/.test(x) ? x.replace(COUNTS, '') : x;
+  return y !== s ? phraseExpr(y, read, names) || read(y) : '';
+}
+/** A price for a unit that is said alone or with "per": キロ500円 × 3キロ, pro Kilo 5 Euro, el kilo a 5 euros × 3 kilos. */
+function perUnit(n: string, u: string, m: string, amount: string | undefined, read: Read, t: string): string {
+  const one = read('1 ' + u) || read('1' + u), p = read(m), a = amount ? read(amount) : '', w = unitIn(one);
+  if (!ONE.test(one) || !ONE.test(p) || !isMoney(p) || isMoney(one) || !alike(w, w) || (amount && !(ONE.test(a) && alike(w, unitIn(a))))) return '';
+  const by = amount ? ' × ' + a : '';
+  if (!n && /^グラム/.test(t)) return either(t, over(p, '100 g') + by, p + '/g' + by); // (グラム200円 in a shop is often for 100 g)
+  return n && !amount ? sideBySide(n + ' ' + w, p) : over(p, (n || '1') + ' ' + w) + by;
+}
+
+const UNIT_MONEY = '(\\d[\\d.]*|一|每|毎|매)? ?([ぁ-んァ-ヶー一-龠가-힣a-zA-Z]+?) ?(\\d[\\d.]*[万千百만천]{0,2} ?[\\p{L}¥$€₩]+?)', CJK = /[ぁ-んァ-ヶ一-龠가-힣¥]/, bare = (n: string | undefined): string => (n || '').replace(/[每毎매]/, '').replace('一', '1');
 const RULES: readonly Rule[] = [
+  rule(UNIT_MONEY + '(?: ?(?:×|\\*|で|が|を|에|으로) ?(.+))?', (m, read) => (CJK.test(m[0]!) ? perUnit(bare(m[1]), m[2]!, m[3]!, m[4], read, m[0]!) : '')),
+  rule('(.+?) ?[×*] ?' + UNIT_MONEY, (m, read) => (CJK.test(m[0]!) ? perUnit(bare(m[2]), m[3]!, m[4]!, m[1], read, m[0]!) : '')),
+  rule('(?:(per|pro|por|par|je|al|all.|each|every|setiap|tiap|satu) |(?:an?|the|el|la|il|lo|le|l.|das|der|die|o) )?(\\p{L}{2,}) (?:a |à |zu |at |for |für |por |per )?((?:\\p{L}{0,2}[$€£¥₩] ?|Rp ?)?\\d\\S*(?: ?[\\p{L}$€£¥₩]+)?)(?: ?[×*x] ?(.+))?', (m, read) => perUnit(m[1] || m[4] ? '' : '1', m[2]!, m[3]!, m[4], read, m[0]!)),
+  rule('(?:a |à |at )?(\\S*\\d.*? (?:el|la|il|le|al|das|die|der|o|a|an|the|per|pro) ?\\p{L}+) (\\d.+)', (m, read) => each(m[2]!, m[1]!, read)),
+  rule('時速' + N + ' ?km', (m) => m[1] + ' km/h'),
+  // 100 km en 2 horas, 100 km in 2 Stunden, 100kmを2時間で, 2時間で100km, 100km를 2시간에
+  rule(X + ' (?:in|en|em|dalam) ' + X, (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:を|를 |을 )' + X + '(?:で|に|에)?', (m, read) => inTime(read(m[1]!), read(m[2]!))), rule(X + '(?:で|に|에 )' + X, (m, read) => inTime(read(m[2]!), read(m[1]!))),
   // dua setengah juta, dos y medio …: N.5; eine viertel Million, seperempat juta
   rule('(\\S+) setengah( .+)?', (m, read) => { const v = /^satu$/i.test(m[1]!) ? '1' : read(m[1]!); return /^\d+$/.test(v) ? read(v + '.5' + (m[2] || '')) : ''; }),
   rule('(?:seperempat|(?:eine? )?viertel) ' + X, (m, read) => read(part('0.25', m[1]!))), rule('(?:tiga perempat|(?:eine? )?dreiviertel) ' + X, (m, read) => read(part('0.75', m[1]!))),
@@ -185,8 +243,48 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   // (R$ 10 a hora, Rp 5000, NT$ 200: the signs of money of more than one letter)
   const signed = s.replace(/(?<![\p{L}\d])([A-Z]{1,2}\$|Rp\.?)( ?)(\d{1,15}(?:\.\d{1,9})?)(?![\d.])|(?<![\d.])(\d{1,15}(?:\.\d{1,9})?) ?([A-Z]{1,2}\$|Rp)(?!\p{L})/gu, (all, a: string | undefined, _sp, n: string, n2: string, b: string) => { const c = SIGNS[(a || b).replace('.', '')]; return c ? (n || n2) + ' ' + c : all; });
   if (signed !== s) return phraseExpr(signed, read, names) || read(signed.replace(/ x (?=\d)/g, ' × '));
+  const few = short(s, read, names); if (few) return few;
   for (const [re, f] of RULES) { const m = re.exec(s); if (m) { const e = f(m as unknown as readonly string[], read); if (e) return e; } }
   return '';
+}
+
+// ---- English as it is said, that the tree and the engine read by the letter (EN-1): 1 acre in square feet was 1 acre × inch × square(ft), 2 and 1/2 cups the logical and, 1; 1/2 a cup half an are times a cup
+const LENGTH = '(\\p{L}{2,}|m)(?![\\p{L}\\p{N}_(])', WHOLE_PART = /(?<![\p{L}\p{N}_.,^/)] ?)(\d+) and (\d{1,3})\/(\d{1,3})(?![\d.,/^])/gu, PART_OF = /(?<![\p{L}\p{N}_.,^/)] ?)\(?(\d+\/\d+|[¼-¾⅐-⅞])\)? (?:of )?an? (?=(\p{L}{2,}))/gu;
+const AREA = new RegExp('(?<![\\p{L}_])(?:(square|sq\\.?)|cubic|cu\\.?) ' + LENGTH, 'gu');
+// (180 cm in feet and inches, 100 min to hours and minutes: the answer is given in both when it is asked for in the larger)
+const BOTH = new RegExp(' (?:to|in) (?:' + ['feet|foot|ft~inch(?:es)?|in', 'pounds?|lbs?~ounces?|oz', 'stones?~pounds?|lbs?', 'hours?|hrs?|h~min(?:ute)?s?', 'min(?:ute)?s?~sec(?:ond)?s?|s', 'days?~hours?', 'weeks?~days?', 'years?~months?|days?', 'months?~days?', 'yards?|yd~feet|ft', 'miles?|mi~yards?|feet|ft', 'meters?|metres?|m~cm|centimet(?:er|re)s?'].map((p) => p.replace(/^(.*)~(.*)$/, '($1),? (?:and |& ?)?(?:$2)(?:,? (?:and |& ?)?\\p{L}+)?')).join('|') + ')$', 'u');
+const MANY = /^(?:how many )?(\p{L}{2,})(?: are)?(?: there)? in (an?|one|[\d.]+) (\p{L}{2,}) ?\??$/iu, PAIRED = /^([\d.]+) ?(\p{L}{3,}) (\p{L}{3,})$/u, ROUNDED = /^(?:round(?:ed)? )?([\d.]+) to (\d{1,3}) (?:decimals?|decimal places?|places|dp)$/;
+const FORCE = 'L M T-2', NAMED = new Map('light year=ly|nautical mile=nmi|fluid ounce=fl_oz|metric ton=t|short ton=s_ton|long ton=l_ton|troy ounce=oz_t|watt hour=W h|kilowatt hour=kW h|megawatt hour=MW h'.split('|').map((x) => x.split('=') as [string, string])), TWO_WORDS = /(?<![\p{L}_])(light|nautical|fluid|metric|short|long|troy|(?:kilo|mega)?watt)[ -](\p{L}+)(?![\p{L}\p{N}_(])/giu;
+const HEAT = /^([−-]?[\d.]+) ?([cf]) (?:to|in|into) ([cf])$/, WARM = /^([−-]?[\d.]+) ?(?:deg|degrees?|°) (?:to|in) (?:°?([CF])|(c|f)[a-z]{6,})$/i, BY_X = /(?<=[\p{L}\p{N})²³$€£¥!%°]) x (?=[\d$€£¥(.√∛π]|pi(?!\p{L}))/gu;
+/** e with what English says in words written in signs; e itself when it says nothing of the kind. */
+function english(e: string): string {
+  if (e.length > 200 || !/ (?:and|an?|of|x|to|in|into) |^[\d.]+ ?\p{L}{3,} \p{L}{3,}$|sq|cu|light|nautical|fluid|metric|short |long |troy|watt|^[\d.]+ ?(?:deg|°)/u.test(e)) return e;
+  const s = e;
+  // (feet in a mile was 1 ft × inch × are × mile; how many days in 3 weeks; 100 usd eur, two moneys one times the other; round 3.14159 to 2 decimals)
+  const q = MANY.exec(e), two = PAIRED.exec(e), d = ROUNDED.exec(e);
+  if (q && kindOf(q[1]!) && kindOf(q[1]!) === kindOf(q[3]!) && ![q[1]!, q[3]!, 'in'].some((x) => own(x))) return (/^\d/.test(q[2]!) ? q[2] : '1') + ' ' + q[3] + ' to ' + q[1];
+  if (two && two[2]!.toLowerCase() !== two[3]!.toLowerCase() && [two[2]!, two[3]!].every((x) => (isCode(x) || kindOf(x) === '$') && !own(x))) return two[1] + ' ' + two[2] + ' to ' + two[3];
+  if (d) return 'round(' + d[1] + ', ' + d[2] + ')';
+  e = e.replace(/(?<= )into(?= \p{L})/gu, 'to');
+  if (!own('and')) e = e.replace(WHOLE_PART, (all, n: string, a: string, b: string) => (BigInt(a) < BigInt(b) ? '(' + n + '+' + a + '/' + b + ')' : all));
+  if (!own('a')) e = e.replace(PART_OF, (all, a: string, u: string) => (kindOf(u) ? '(' + a + ') ' : all));
+  e = e.replace(AREA, (all, sq: string | undefined, u: string) => (kindOf(u) === 'L' && !own(u) ? u + (sq ? '^2' : '^3') : all));
+  const m = BOTH.exec(e); if (m) e = e.slice(0, m.index) + ' to +' + m.slice(1).find((x) => x);
+  e = e.replace(TWO_WORDS, (all, w: string, u: string) => { const v = NAMED.get(w.toLowerCase() + ' ' + u.toLowerCase().replace(/s$/, '')); return v || all; });
+  // (8 ounces in ml: fluid ones; 5 newtons in pounds: a weight is no mass, the page says so, it was N × inch × lb; 5 foot pounds in joules)
+  const c = /^(.*[^\p{L}_])(\p{L}+) (to|in|into) (\p{L}+)$/u.exec(e);
+  if (c && kindOf(c[4]!) && !/fl $/.test(c[1]!)) {
+    const k = kindOf(c[4]!), n = kindOf(c[2]!), lb = /^(?:lbs?|pounds?)$/;
+    if (k === 'L3' && /^(?:oz|ounces?)$/.test(c[2]!)) e = c[1] + 'fl_oz ' + c[3] + ' ' + c[4];
+    else if ((n === FORCE && lb.test(c[4]!)) || (k === FORCE && lb.test(c[2]!))) e = c[1] + c[2] + ' to ' + c[4]; else if (lb.test(c[2]!) && k === 'L2 M T-2' && /(?:ft|foot|feet)[ -]$/.test(c[1]!)) e = c[1]!.replace(/-$/, ' ') + 'lbf ' + c[3] + ' ' + c[4];
+  }
+  const h = HEAT.exec(e); if (h && h[2] !== h[3] && !own('c') && !own('f')) e = h[1] + ' °' + h[2]!.toUpperCase() + ' to °' + h[3]!.toUpperCase();
+  // (20 degrees in fahrenheit, 20度を華氏に: of the other scale; an angle has none)
+  const g = WARM.exec(e); if (g) { const to = (g[2] || g[3])!.toUpperCase(); e = g[1] + ' °' + (to === 'C' ? 'F' : 'C') + ' to °' + to; }
+  // (3 x 4 was 12x: every x stands between two amounts, and none is a value)
+  if (/ x /.test(e) && !own('x') && !/[=∫#]|[^ ]x|x[^ ]|^x|x$/.test(e.replace(/exp|max|hex/g, ''))) { const y = e.replace(BY_X, (all, at: number) => { const w = /\p{L}+$/u.exec(e.slice(0, at)); return !w || /^(?:pi|π)$/.test(w[0]) || kindOf(w[0]) ? ' × ' : all; }); // (not ln x (2), max x 2)
+    if (!/ x /.test(y)) e = y; }
+  return e === s ? s : e;
 }
 
 /**
@@ -194,13 +292,21 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
  * What is given back is refused by the tree, with the two ways to write it.
  */
 export function pairOf(e: string, t: string): string {
+  const plain = english(e); if (plain !== e) return pairOf(plain, plain) || plain;
+  const rate = e.length < 200 && / in \d/.test(e) && !own('in') ? e.replace(IN_TIME, (all, a: string, b: string) => inTime(a, b) || all) : e; if (rate !== e) return rate;
+  const p = priced(e); if (p !== e) return p;
+  if (/ for (?!\()/.test(e) && !own('for')) return 'for' + UNREAD; // (3 for 2 was 3 × for(2))
   if (!/\p{L}{3}|[ぁ-んァ-ヶ一-龠가-힣]/u.test(t) || t.length > 60) return '';
   if (/^\s*no \d/i.test(t) && !own('no')) return 'no' + UNREAD; // (no 5 dollars was $0)
   // (3 dollars + my dollars, 5 are meters, 5 no 3 meters: mega-years, ares. In English, where no words of a language are)
   const w = /(?:^|\s)(are|my|no|all)(?=\s)/i.exec(t);
   if (w && !own(w[1]!) && !/\d\s*are\s+(?:(?:to|in|and|per)(?!\p{L})|[^\s\p{L}\d])/iu.test(t) && (t.match(/[a-z]{4,}/gi) || []).some((u) => kindOf(u))) return w[1] + UNREAD;
+  // (1 kg 500 JPY + 2 kg 300 JPY was 1100 kg·¥: the first of them is asked about; kilo 5 euros is 1 kilo 5 euros)
+  const q = /[+−]/.test(e) ? BESIDE.exec(e) : null, l = /^(\p{L}{3,}) (.+)$/u.exec(e);
+  if (q && isMoney(q[1]!) !== isMoney(q[2]!) && [q[1]!, q[2]!].every((x) => kindOf(unitIn(x)) && !own(unitIn(x)))) return sideBySide(q[1]!, q[2]!);
+  if (l && ONE.test(l[2]!) && isMoney(l[2]!) && !own(l[1]!) && alike(l[1]!, l[1]!)) return sideBySide('1 ' + l[1], l[2]!);
   const m = /^([\d.]+) ?([\p{L}$€£¥₩₹]+) ?([\d.]+)(?: ?([\p{L}$€£¥₩₹]+))?$/u.exec(e.trim().replace(/ to \S+$/, ''));
   if (!m || /[×÷*/+−^-]/.test(t) || own(m[2]!) || (m[4] && own(m[4]))) return '';
   const a = kindOf(m[2]!), b = m[4] ? kindOf(m[4]) : '';
-  return (m[4] ? a && b && (a === '$') !== (b === '$') : a === '$' && /^\d$/.test(m[3]!)) ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' ' + m[4] : '') + UNREAD + UNREAD : '';
+  return (m[4] ? a && b && ((a === '$') !== (b === '$') || ((a === 'T') !== (b === 'T') && /^(?:L3?|D)$/.test(a === 'T' ? b : a) && /\p{L}{4}|[^\x00-\x7f]{2}/u.test(t))) : a === '$' && /^\d$/.test(m[3]!)) ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' ' + m[4] : '') + UNREAD + UNREAD : '';
 }

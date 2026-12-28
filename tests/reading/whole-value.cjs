@@ -78,6 +78,7 @@ const frames = (lang) => {
       if (want && bare(want) === bare(got)) { count.same++; continue; }
       // (as in signs, by decision: ans/2 after a word, √ans/2; 7 más 9% is 7 + 9% of it; a unit in words is that unit, 9% metro and 2^3±1 metro as 9% m and 2^3±1 m)
       if ((/^(?:ans|#1)[²!]?\//.test(s) || (/[%‰]$/.test(s) && /[+−]\(V\)$/.test(signs)) || /^\(V\) /.test(signs)) && bare(read(signs.replace(/\(V\)|V/, () => s))) === bare(got)) { count.same++; continue; }
+      if (/^\d+ EUR$/.test(s) && /^\(\d+\*EUR\) to [A-Z]{3}$/.test(got)) { count.same++; continue; } // (5 EURドル, 5 EUR USD: two moneys side by side are asked for one in the other, EN-1)
       const a = await answer(got); if (!a) { count.noValue++; continue; }
       const b = want ? await answer(want) || await answer(want, 40000) : ''; // (1500000! takes some seconds)
       if (want && (near(a, b) || (/x/.test(b) && /^0$/.test(await answer(`(${got})-(${want})`))))) { count.same++; continue; }

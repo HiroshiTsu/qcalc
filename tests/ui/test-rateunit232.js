@@ -20,7 +20,7 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(
     const r = norm((await H.calc(e)).result), x = /^(-?[\d.]+(?:E-?\d+)?) (m³|[a-zA-Zμ]+)\/(min|h|d)$/.exec(r), size = (T, u) => SMALL[u] || T[Object.keys(T).find((z) => (SHOW[z] || z) === u)];
     if (!x || !near(Number(x[1]) * size(A, x[2]) / size(B, x[3]), want * A[a] / B[t])) bad.push([e, r, want]);
   }
-  for (const [e, want] of [['6 L/100 km × 1.2', '7.2 L / (100 km)'], ['42 L / 600 km', '7 L / (100 km)'], ['100 km / 8 L', '12.5 km/L'], ['300 mi / 10 gal', '30 mi/gal'], ['100 MB / 8 s', '12.5 MB/s'], ['1 GB / 100 s', '10 MB/s'], ['10 Mbps × 2', '20 megabits/s'], ['0.15 €/kWh × 2', '0.3 €/(kW·h)'], ['3 L/h', '3 L/h']]) {
+  for (const [e, want] of [['6 L/100 km × 1.2', '7.2 L / (100 km)'], ['42 L / 600 km', '7 L / (100 km)'], ['100 km / 8 L', '12.5 km/L'], ['300 mi / 10 gal', '30 mi/gal'], ['100 MB / 8 s', '12.5 MB/s'], ['1 GB / 100 s', '10 MB/s'], ['10 Mbps × 2', '20 Mbit/s'], ['0.15 €/kWh × 2', '0.3 €/(kW·h)'], ['3 L/h', '3 L/h']]) {
     const r = norm((await H.calc(e)).result); if (r !== want) bad.push([e, r, want]);
   }
   C.check('RU03', 'the unit that was typed, and the right number', !bad.length, bad.slice(0, 8));

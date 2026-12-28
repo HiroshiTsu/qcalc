@@ -166,3 +166,10 @@ test('SK-BR2 what comes after a sine or a root by の is of the sine and the roo
     'コサイン60の5分の3': 'cos(60)×(3/5)', 'サイン30度': 'sin(30°)', 'ルート9足す1': '√(9)+1', 'ルートかっこ2の3乗足す1かっこ閉じる': '√(2^3+1)', '16の平方根の2倍': '√(16)×2' });
   for (const [t, no] of [['サイン30の2乗', 'sin(30^2)'], ['ルート16の半分', '√(16/2)'], ['タンジェント45の3倍', 'tan(45×3)']] as const) assert.notEqual(typeof ofVoice(t, no), 'string', t);
 });
+
+test('DW3: a fraction that is typed before a unit of Japanese is one amount: 1/2メートル is 500 mm (1 ÷ (2 m) in 2.3.1), 3/4時間 45 min; and before の 1/2の3倍 is 1.5', () => {
+  for (const [t, e] of [['1/2メートル', '(1/2) m'], ['3/4時間', '(3/4) h'], ['1/2ドル', '(1/2) $'], ['5/2キログラム', '(5/2) kg'], ['1/2リットル × 3', '(1/2) L × 3'], ['2 + 1/2時間', '2 + (1/2) h'], ['100km/2時間', '100 km÷(2 h)']] as const) {
+    const flat = (x: string): string => x.replace(/ /g, '').replace(/USD|\$/g, '$').replace(/円/g, '¥'); assert.equal(flat(spokenExpr(t.replace(/円/g, '¥')) || t), flat(e), t);
+  }
+  for (const t of ['100割る2時間', '10割る4の半分']) assert.match(spokenExpr(t), /÷ ?\(/, t);
+});

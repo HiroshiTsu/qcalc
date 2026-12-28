@@ -175,7 +175,7 @@ function endOf(l: readonly Tok[], i: number): number {
 }
 const on = (z: Tok | undefined): boolean => !!z && !z.local && z.k === 'sign' && !/^[-+−×÷*·(),;=<>]$/.test(z.v) && !(z.v === '/' && z.sp);
 const part = (z: Tok | undefined): boolean => !!z && z.k === 'num' && z.v[0] === '(' && z.v.includes('/');
-const torn = (l: readonly Tok[]): boolean => l.some((z, k) => part(z) && ((k > 0 && l[k - 1]!.v !== '(') || (!!l[k + 1] && l[k + 1]!.k !== 'unit' && !/^[%)]$/.test(l[k + 1]!.v)))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs)
+const torn = (l: readonly Tok[]): boolean => l.some((z, k) => part(z) && ((k > 0 && !/^[(+−-]$/.test(l[k - 1]!.v)) || (!!l[k + 1] && l[k + 1]!.k !== 'unit' && !/^[%)+−-]$/.test(l[k + 1]!.v)))); // (√3/4, 3/4π, 3/4(2): the 3/4 is no value of its own in signs; (2+1/2) horas: it is)
 /** What stands before a unit or a percent in words is one value for it: 5±1 por ciento, 7% metro (rem(7, m)), 2 mil 500 metros. */
 function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | null {
   const out: Tok[] = [];
@@ -184,7 +184,7 @@ function boxes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] | 
     d += z.v === '(' ? 1 : z.v === ')' ? -1 : 0;
     const q = out.slice(from), x = q[0], here = !d && z.local && (z.v === '%' || real(z));
     if (here && z.v === '%' && out.some(amount)) return null; // (60 km/h por ciento)
-    if (here && q.length && !((x!.k === 'name' && !!q[1] && q[1].k === 'num') || q[q.length - 1]!.v === '/' || (q.length === 1 && x!.k !== 'num') || (/^[\d.]+$|^\(/.test(x!.v) && (q.length === 1 || (q.length === 2 && BIG.test(q[1]!.v)) || (x!.v === '(' && shutOf(q, 0) === q.length - 1))) || (z.k === 'unit' && q.some(amount)))) {
+    if (here && q.length && !((x!.k === 'name' && !!q[1] && q[1].k === 'num') || q[q.length - 1]!.v === '/' || (q.length === 1 && x!.k !== 'num') || (/^[\d.]+$|^\(/.test(x!.v) && (q.length === 1 || (q.length === 2 && BIG.test(q[1]!.v)) || (q.length === 3 && q[1]!.v === 'dozen' && q[2]!.k === 'num') || (x!.v === '(' && shutOf(q, 0) === q.length - 1))) || (z.k === 'unit' && q.some(amount)))) {
       const v = one1(q, read); if (!v) return null;
       out.splice(from, q.length, { k: 'num', v: boxed(v), sp: x!.sp });
     }
@@ -209,12 +209,12 @@ function wholes(l: readonly Tok[], read: (l: readonly Tok[]) => string): Tok[] |
     const keep = plain || (p && p.v === 'ofr') || (n && n.v === 'of') || (!pre && !after)
       || (after && after.adj && after.k === 'post' && after.v[0] === '^' && real(last) && (one || x === last) && unitKind(last) === unitKind({ ...last, v: 'm' })) // (metros cuadrados; not 5 km/h cuadrado)
       || (one && !BIG.test(last.v) && (!pre || /(?:[÷×]|of)$/.test(pre.v)) && (!after || after.v[0] === '×' || after.v === 'ofr'));
-    if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num') && (zeros(last) || !one1(run, read))) return null; // (3 millones 200 mil billones; 7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8)
+    if (keep && run.some((z, k) => BIG.test(z.v) && !!run[k + 1] && run[k + 1]!.k === 'num' && !(z.v === 'dozen' && run[k + 2] && (real(run[k + 2]) || money(run[k + 2])))) && (zeros(last) || !one1(run, read))) return null; // (3 millones 200 mil billones; 7,5 mil 40, 100 mil 200 mil: no number, they were multiplied, DW-8; but 1 docena 5 euros, a price)
     // (12 horas 3 ½ minutos: the tree adds whole numbers and decimals side by side, 5 pies 6 pulgadas, and multiplies a fraction: s², DW-5)
     if (run.some((z, k) => { const y = run[k + 2], u = run[k + 1], v = run[k + 3]; return !!v && y!.k === 'num' && u!.k === 'unit' && v.k === 'unit' && /[¼-¾⅐-⅞/]/.test(z.v + y!.v); })) return null;
     // (raíz de 1/2/4, de 9‰, ans/2의 제곱: something is typed on to the value; but raíz de ans/2 is √ans/2, as in signs. 3 horas y 30 minutos al cuadrado. 10 metros/2, 60 km/2 horas are as in signs)
     const free = one && !pre && !after;
-    if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && real(out[out.length - 2]))) || (after && p && p.v === 'and'))) return null;
+    if ((pre || after || run.some((z) => z.local && (z.v === '%' || real(z)))) && ((on(n) && !(n!.v === '/' && (free || (plain && x.k === 'name' && !after && pre!.v !== 'factorial(')))) || (!x.sp && on(p) && !(free && p!.v === '/' && (real(out[out.length - 2]) || money(out[out.length - 2])))) || (after && p && p.v === 'and'))) return null;
     if (keep) {
       if (run.length < typed.length || f < 0) { if (f >= 0) return null; out.push(...run); i = e; } else for (const stop = i + f + 1; i < stop; ) out.push(l[i++]!);
       continue;
@@ -248,6 +248,11 @@ function one1(run: readonly Tok[], read: (l: readonly Tok[]) => string): string 
 }
 /** The expression that t is in the words of the language, as it is typed in signs; '' when there is none of them in it, or they can be read in two ways. names: those of a note. */
 export function localExpr(t: string, names: readonly string[] = []): string {
+  // (2 y 1/2 tazas, 2 e 1/2 euro, which was 2 × e × 1/2 €: two and a half, EN-1)
+  const h = !words || t.length > 300 ? t : t.replace(/(?<![\d.\p{L}/^)] ?)(\d+) (\p{L}{1,3}) (\d{1,3})\/(\d{1,3})(?![\d.,/])/gu, (all, n: string, w: string, a: string, b: string) => { const is = words!.get(w.toLowerCase()); return is && is[1] === 'and' && !own(w) && BigInt(a) < BigInt(b) ? '(' + n + '+' + a + '/' + b + ')' : all; });
+  return h === t ? inWords(t, names) : inWords(h, names) || h;
+}
+function inWords(t: string, names: readonly string[]): string {
   // (2 millions d'euros was in km·s·¥, 2 kg d'or 2 kg·d·ft: the d of a day, VO-10. What is not read then names its word)
   const of = words && !glued && !own('d') ? (words.has('de') ? 'de ' : words.has('di') ? 'di ' : '') : '', d = of && /(?<=[\p{L}%] ?)(?<!\p{L})d['’](\p{L}{2,})/iu.exec(t);
   return d ? exprOf(t.replace(/(?<=[\p{L}%] ?)(?<!\p{L})d['’](?=\p{L}{2})/giu, of), names) || d[1] + UNREAD : exprOf(t, names);
@@ -357,7 +362,7 @@ function written(all: readonly Tok[]): string {
   }
   // (5 metros a h: a length in words is no minutes, as the m of 90 m in h is: refused, it was 0.083 h, BR-5)
   if (/\dm to (?:h|s|d|hour|second|day)$|\d m to (?:h|s|d|hour|second|day)$/.test(out) && l.some((z) => z.local && z.k === 'unit' && z.v === 'm')) out = out.replace(/m( to \S+)$/, 'meter$1');
-  return told && !shut.length ? out.replace(/\(\((\d[\d.]*\/\d[\d.]*)\)\)/g, '($1)') : '';
+  return told && !shut.length ? out.replace(/\(\((\d[\d.]*\/\d[\d.]*)\)\)/g, '($1)').replace(/\((\d+) ?\+ ?\((\d+\/\d+)\)\)/g, '($1+$2)') : '';
 }
 const PER_CENT = /\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\s+(?:%|per ?cents?|(?:an? )?percentages?))\s*\??$/i;
 /** What is asked for as a per cent, 1/8 of "1/8 as a percentage", "1/8 in Prozent", 1/8をパーセントに: the page works out … to %. '' when it is not: 5 km in %, a name of the user's. names: those of a note.

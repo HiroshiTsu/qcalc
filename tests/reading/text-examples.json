@@ -1,6 +1,10 @@
 {
  "gone": {
-  "46500 im Monat": "prose: 46500 im Monat is 46500 a month (saving 100 more each day), no expression"
+  "46500 im Monat": "prose: 46500 im Monat is 46500 a month (saving 100 more each day), no expression",
+  "0.01 for 1%": "prose: 0.01 stands for 1% (in 2.3.0 for( was a loop here)",
+  "102400 in 10 hours": "prose: what has become of it after 10 hours (it was 102400 inches times 10 hours); it is asked about, PH-8",
+  "sin(30) in radians": "prose: the angle setting; it was sin(30) inch-radians, and the page says that radians cannot be read there",
+  "5% 20 年": "prose: 5% for 20 years; it was rem(5, 20 years), and is asked about, PC-1"
  },
  "value": {
   "sign arcminute.1": "prose: a word of the sentence is read as a name or a unit, or the sentence says something else than A = B",
@@ -39,6 +43,7 @@
   "t.the-decimals-of-the-data-2.e2c401": "prose: a word of the sentence is read as a name or a unit, or the sentence says something else than A = B",
   "t.using-npr-when-the-order.a02b8c": "prose: a word of the sentence is read as a name or a unit, or the sentence says something else than A = B",
   "t.with-negative-numbers-mod-7.aacb63": "prose: a word of the sentence is read as a name or a unit, or the sentence says something else than A = B",
-  "t.working-from-left-to-right.b20974": "the mistake that the text warns of, or the right side of another sentence"
+  "t.working-from-left-to-right.b20974": "the mistake that the text warns of, or the right side of another sentence",
+  "t.corrected-12-3-kg-is-now-4.c4fb60": "the text says what is new: now is the word of the sentence, not the time"
  }
 }

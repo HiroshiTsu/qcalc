@@ -38,6 +38,13 @@ export function asked(t: string): Asked | null {
   kept = { tree, calls, names, decimal };
   return kept;
 }
+/** An integral with one limit alone, integrate(x^2, 0): the limit was left out without a word, x³/3 + C, and ∫(x, x²) drawn as an integral by x² (2.3.2): what is typed and its two ways, without the limit and with the other; null: none. */
+export function oneLimit(t: string): readonly [string, string, string] | null {
+  const c = calls(t, 'integrate').find((x) => x.typed === 2 && !x.bare && /^(?:num|neg|pow|prod|sum|group|call|post)$/.test(x.trees[1] ? x.trees[1].k : '') && x.trees.length === 2);
+  if (!c || !c.text.endsWith(')')) return null;
+  const head = c.text.slice(0, c.text.indexOf('(') + 1) + c.args[0];
+  return [c.text, head + ')', head + ', ' + c.args[1] + ', □)'];
+}
 const INFINITE = new Set(['∞', 'inf', 'infinity']);
 const within = (n: Tree, is: (x: Tree) => boolean): boolean => is(n) || parts(n).some((x) => within(x, is));
 const infinite = (n: Tree | undefined): boolean => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x.name));

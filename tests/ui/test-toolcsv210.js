@@ -58,7 +58,7 @@ async function open(browser, history, settings) {
     await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
     await sleep(1500);
     // ((2.1.0, R6-03) a file written before 2.1 read into an empty history: what it cannot give back is said first, on a sheet with "Add")
-    await page.evaluate(() => { const l = Array.from(document.querySelectorAll('#sheet.open button')); const b = l.find((x) => /Replace the history/.test(x.textContent)) || l.find((x) => /Add them at the end/.test(x.textContent)); if (b) b.click(); });
+    await page.evaluate(() => { const l = Array.from(document.querySelectorAll('#sheet.open button')); const b = l.find((x) => /Replace the history/.test(x.textContent)) || l.find((x) => /Add (?:it|them) at the end/.test(x.textContent)); if (b) b.click(); });
     await sleep(1200);
   };
   H.enter = async (s) => {

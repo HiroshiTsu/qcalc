@@ -18,7 +18,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'qalc-tex.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const { QMath } = W, { readTeX } = W.QalcCore.texread, { write, typed } = W.QalcCore, { parse } = W.QalcCore.tree;
 const COUNT = Number(process.env.TREES || 20000), at = { a: -1, b: -1 };
