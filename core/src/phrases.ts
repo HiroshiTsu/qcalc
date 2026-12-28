@@ -98,7 +98,7 @@ function ofList(t: string, read: Read): string {
 }
 
 // ---- a price for an amount, times an amount of the same kind (PA-1): 1 hour $20 × 8 hours, 100 g 2 EUR × 350 g, 1時間1000円 × 8時間 were products of the three, 103,680,000,000 ¥·s², without a word
-const AMOUNT = '(?:[$€£¥₩] ?[\\d.]+|[\\d.]+ ?(?:[$€£¥₩]|\\p{L}+(?:\\^?[23]|[²³])?))', SAY = '(' + AMOUNT + ')(?: (?:for )?(' + AMOUNT + '))?';
+const AMOUNT = '(?:[$€£¥₩] ?[\\d.]+|[\\d.]+ ?(?:[$€£¥₩]|[\\p{L}_]+(?:\\^?[23]|[²³])?))', SAY = '(' + AMOUNT + ')(?: (?:for )?(' + AMOUNT + '))?';
 const TIMES = new RegExp('(?<![\\p{L}\\p{N}_.,^/÷] ?)' + SAY + ' ?[×*] ?' + SAY + '(?![\\p{L}\\p{N}_.^²³])', 'gu'), ONE = new RegExp('^' + AMOUNT + '$', 'u'), BESIDE = new RegExp('(?:^|[+−(] ?)(' + AMOUNT + ') (' + AMOUNT + ')(?= ?(?:$|[+−)]))', 'u');
 const unitIn = (a: string): string => a.replace(/^[\d. ]+/, ''), isMoney = (m: string): boolean => /[$€£¥₩]/.test(m) || kindOf(unitIn(m)) === '$';
 const alike = (u: string, w: string): boolean => { const k = kindOf(u); return k !== '$' && (k ? k === kindOf(w) : u === w && /[^\x00-\x7f]/.test(u)); }; // (坪: of no kind, but itself)
@@ -131,7 +131,7 @@ function short(s: string, read: Read, names: readonly string[]): string {
   if (s.search(YUAN) >= 0) { const a = as(YUAN, 'TWD'); return a.includes(UNREAD) ? a : either(s, a, as(YUAN, 'CNY')); }
   const m = new RegExp('^(?:(\\d+|一) ?)?' + COUNT + ' ?(\\d[^×*]*?)(?: ?[×*] ?|[がをで])(\\d+) ?' + COUNT + '?$', 'u').exec(s), p = m ? read(m[2]!) : ''; // (1個100円 × 3個, 3個100円 × 6個)
   if (m && p && isMoney(p)) return p + (/^(?:1|一)$/.test(m[1] || '1') ? '' : ' ÷ ' + m[1]) + ' × ' + m[3];
-  const x = s.replace(/リッター/g, 'リットル').replace(/ヘーベー/g, '平米').replace(/人民元|人民幣/g, ' CNY').replace(/(?<=\d) ?평(?!\p{L})/gu, ' 坪').replace(/(^|\S )se(?=(?:kilo|jam|menit|hari|minggu|bulan|tahun|meter|liter|gram|ton|lusin)(?!\p{L}))/giu, (_, b: string) => b + (b ? 'per ' : 'satu ')), y = /[×÷*/+−-]/.test(x) ? x.replace(COUNTS, '') : x;
+  const x = s.replace(/リッター/g, 'リットル').replace(/ヘーベー/g, '平米').replace(/人民元|人民幣/g, ' CNY').replace(/(?<=\d) ?평(?!\p{L})/gu, ' 坪').replace(/(^|\S )se(?=(?:kilo|jam|menit|hari|minggu|bulan|tahun|meter|liter|gram|ton|lusin)(?!\p{L}))/giu, (_, b: string) => b + (b ? 'per ' : 'satu ')), y = /[×÷*/+−-]/.test(x) && !/[,;、，]/.test(x) ? x.replace(COUNTS, '') : x;
   return y !== s ? phraseExpr(y, read, names) || read(y) : '';
 }
 /** A price for a unit that is said alone or with "per": キロ500円 × 3キロ, pro Kilo 5 Euro, el kilo a 5 euros × 3 kilos. */
@@ -143,8 +143,10 @@ function perUnit(n: string, u: string, m: string, amount: string | undefined, re
   return n && !amount ? sideBySide(n + ' ' + w, p) : over(p, (n || '1') + ' ' + w) + by;
 }
 
+const UNIT_MONEY = '(\\d[\\d.]*|一|每|毎|매)? ?([ぁ-んァ-ヶー一-龠가-힣a-zA-Z]+?) ?(\\d[\\d.]*[万千百만천]{0,2} ?[\\p{L}¥$€₩]+?)', CJK = /[ぁ-んァ-ヶ一-龠가-힣¥]/, bare = (n: string | undefined): string => (n || '').replace(/[每毎매]/, '').replace('一', '1');
 const RULES: readonly Rule[] = [
-  rule('(\\d[\\d.]*|一|每|毎|매)? ?([ぁ-んァ-ヶー一-龠가-힣a-zA-Z]+?) ?(\\d[\\d.]*[万千百만천]{0,2} ?[\\p{L}¥$€₩]+?)(?: ?(?:×|\\*|で|が|を|에|으로) ?(.+))?', (m, read) => (/[ぁ-んァ-ヶ一-龠가-힣¥]/.test(m[0]!) ? perUnit((m[1] || '').replace(/[每毎매]/, '').replace('一', '1'), m[2]!, m[3]!, m[4], read, m[0]!) : '')),
+  rule(UNIT_MONEY + '(?: ?(?:×|\\*|で|が|を|에|으로) ?(.+))?', (m, read) => (CJK.test(m[0]!) ? perUnit(bare(m[1]), m[2]!, m[3]!, m[4], read, m[0]!) : '')),
+  rule('(.+?) ?[×*] ?' + UNIT_MONEY, (m, read) => (CJK.test(m[0]!) ? perUnit(bare(m[2]), m[3]!, m[4]!, m[1], read, m[0]!) : '')),
   rule('(?:(per|pro|por|par|je|al|all.|each|every|setiap|tiap|satu) |(?:an?|the|el|la|il|lo|le|l.|das|der|die|o) )?(\\p{L}{2,}) (?:a |à |zu |at |for |für |por |per )?((?:\\p{L}{0,2}[$€£¥₩] ?|Rp ?)?\\d\\S*(?: ?[\\p{L}$€£¥₩]+)?)(?: ?[×*x] ?(.+))?', (m, read) => perUnit(m[1] || m[4] ? '' : '1', m[2]!, m[3]!, m[4], read, m[0]!)),
   rule('(?:a |à |at )?(\\S*\\d.*? (?:el|la|il|le|al|das|die|der|o|a|an|the|per|pro) ?\\p{L}+) (\\d.+)', (m, read) => each(m[2]!, m[1]!, read)),
   rule('時速' + N + ' ?km', (m) => m[1] + ' km/h'),
