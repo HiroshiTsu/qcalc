@@ -2,6 +2,7 @@
 // shape as the expression that was made of it.
 import { apart, stopAt } from './evidence.ts';
 import type { Passed, Stop } from './gate.ts';
+import { fractionAt } from './lex.ts';
 import { meaningOf } from './meaning.ts';
 
 /** The words of a list: "word=what it is|…". */
@@ -43,7 +44,8 @@ const TENTHS = /([\d〇一二三四五六七八九十])割(?:([\d〇一二三四
 const ONE = '((?:\\([^()]*\\)|[¥$€£₩]?[\\d.]+(?: ?[a-zµμ°]{1,3}(?![a-z]))?[¥$€£₩%°]*|π|[a-z](?![a-z])))';
 /** What was said, as it would be typed. */
 export function lineOfVoice(said: string): string {
-  let s = said.toLowerCase().replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').replace(/(\d ?(?![xyz]\^)[a-zµμ]{1,3})\^(?=-?\d)/g, '$1\uE0F0').trim();
+  // (3/4 typed without spaces is one value, half of 3/4, 3/4 squared; not in 1/2/3, 3/4², 1 3/4, nor 10/2万. DW-3)
+  let s = said.toLowerCase().replace(/(?<![\w.,÷/^]|\d )\d[\d.]*\/\d/g, '\uE0F1$&').split('\uE0F1').map((x) => { const f = fractionAt(x); return f && '(' + f + ')' + x.slice(f.length) || x; }).join('').replace(/[\u00a0\s]+/g, ' ').replace(/(\d) ?x ?(?=\d)/g, '$1×').replace(/²/g, '^2').replace(/³/g, '^3').replace(/(\d ?(?![xyz]\^)[a-zµμ]{1,3})\^(?=-?\d)/g, '$1\uE0F0').trim();
   const each = (r: string, by: (...a: string[]) => string): void => { s = s.replace(new RegExp(r, 'g'), (_, ...a: string[]) => by(...a)); };
   // (3 分の 5: the spaces of a Japanese line say nothing; a hundred, a dozen: the article of a number, VO-1)
   s = s.replace(/(?<=[ぁ-んァ-ヶー一-龠〇]) +| +(?=[ぁ-んァ-ヶー一-龠〇])/g, '');
@@ -66,9 +68,8 @@ export function lineOfVoice(said: string): string {
   // (2.5 1000000 of two point five million)
   each('(\\d+)\\.(\\d+) (1(?:000)+)(?!\\d)', (a, b, z) => { const n = z.length - 1; return String(BigInt(a + b.slice(0, n).padEnd(n, '0'))) + (b.length > n ? '.' + b.slice(n) : ''); });
   each('(\\d+) (' + ORDER.slice(7) + '|quarter)s?(?![a-z])', (n, o) => '(' + n + '/' + (o === 'quarter' ? '4' : String(ORDER.split('|').indexOf(o) + 2)) + ')');
-  each('(?:divided by|over|割って|割る|わって|わる) ?(\\d+/\\d+)(?![\\d./])( ?[a-zµμ]{1,3}(?![a-z]))?', (q, u) => (u ? '/((' + q + ')' + u + ')' : '/(' + q + ')')); // (WR-7)
-  s = s.replace(/(?<![\d./^(])\d+\/\d+(?= [a-zµμ]{1,3}(?![a-z]))/g, '($&)'); // (1/4 m: a quarter of a metre)
-  each('(?:(?:raised )?to the power(?: of)?|raised to|to the) +(-|minus |negative )?(\\d+/\\d+)(?![\\d./])', (m, q) => '^(' + (m ? '-' : '') + q + ')'); // (8 to the power of 1/3 is 2, WR-7)
+  each('(?:divided by|over|割って|割る|わって|わる) ?\\(?(\\d+/\\d+)\\)?(?![\\d./)]| of)( ?[a-zµμ]{1,3}(?![a-z]))?', (q, u) => (u ? '/((' + q + ')' + u + ')' : '/(' + q + ')')); // (WR-7)
+  each('(?:(?:raised )?to the power(?: of)?|raised to|to the) +(-|minus |negative )?\\(?(\\d+/\\d+)\\)?(?![\\d./)])', (m, q) => '^(' + (m ? '-' : '') + q + ')'); // (8 to the power of 1/3 is 2, WR-7)
   for (const [r, to] of WORDS_OF.slice(-1)) s = s.replace(r, to);
   s = s.trim();
   // (a sentence that begins with a verb: add 5 and 6; subtract 3 from 10)
@@ -78,7 +79,7 @@ export function lineOfVoice(said: string): string {
     return '(' + (by ? l.reverse() : l).map(lineOfVoice).join(')' + sign + '(') + ')';
   }
   // (3 cubed squared, 2^3 squared: of all before it; 4 divided by half of 4: by the 2. What was read is kept as one sign until all are; what is in brackets first)
-  const kept: string[] = [], KEPT = '([\uE100-\uE1FF]|(?:' + ONE.slice(1, -1).replace('[^()]*', '(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]', '|(?<![a-z])[a-z]') + ')(?:\\^(?:[\\d.]+|\\([^()]*\\)))?!?)';
+  const kept: string[] = [], KEPT = '([\uE100-\uE1FF]|(?:' + ONE.slice(1, -1).replace('[^()]*', '(?:(?!の| (?:squared|cubed|of|raised|to)(?![a-z]))[^()])*').replace('|[a-z]', '|(?<![a-z])[a-z]') + ')(?:\\^(?:[−-]?[\\d.]+|\\([^()]*\\)))?!?)'; // (10^-3の平方根)
   const on = (r: string, by: (...a: string[]) => string, first = true, then = ''): void => {
     for (let was = ''; was !== s && kept.length < 200;) { was = s; s = s.replace(new RegExp((first ? KEPT + r : r + KEPT) + then), (_, ...a: string[]) => { kept.push(by(...a)); return String.fromCharCode(0xE0FF + kept.length); }); }
   };

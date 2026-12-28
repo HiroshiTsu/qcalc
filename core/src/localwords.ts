@@ -3,6 +3,7 @@
 // together. What has one reading is read; what may have two, or is a name of the user's, is left as it was typed, for the tree, which says which word it does not know (D-189).
 import { jaNumber } from './spoken.ts';
 import { longScale } from './spellings.ts';
+import { fractionAt } from './lex.ts';
 import { meaningOf } from './meaning.ts';
 import { isNoteChar, isTypedName } from './names.ts';
 import { givenNames, own, ownFunction } from './symbols.ts';
@@ -73,8 +74,9 @@ function wordsAt(t: string, i: number): { readonly n: number; readonly is: reado
 export const kindOf = (u: string): string | null => { const n = parse('1 ' + u); return n.k === 'refused' || n.k === 'other' ? null : u === 'dozen' ? '12' : measureOf(n); };
 const money = (x: Tok | undefined): boolean => !!x && (/^[€$£¥₩₹]$/.test(x.v) || ((x.k === 'unit' || x.k === 'name') && isCode(x.v) && !own(x.v)));
 const forEach = (p: Tok, u: string, said: boolean): boolean => { const a = money(p) ? '$' : p.k === 'unit' ? kindOf(p.v) : null, b = kindOf(u); return !!a && !!b && a !== '12' && (a !== b || (said && a === 'T' && meaningOf(p.v).is === 'unit' && p.v !== u)); };
+// (2½ and 5±1 are one number: Quadratwurzel aus 2½ was √(2)½, sinus de 5±1 sin(5)±1; DW-3; ½ alone is one too: ½ per 3 was a third of it in Italian)
 function tokens(t: string): Tok[] | null {
-  const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?|\.\d+)|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
+  const out: Tok[] = [], re = glued ? /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+|[¼-¾⅐-⅞])|([A-Za-zµμΩπ_\\#°][A-Za-zµμΩ\d_]*[²³]?)|[^]/uy : /(\d+(?:\.\d+)?(?:E[+−-]?\d+)?(?:[¼-¾⅐-⅞]|±\d+(?:\.\d+)?)?|\.\d+|[¼-¾⅐-⅞])|([\p{L}_\\#µ°][\p{L}\p{M}\p{N}_]*)|[^]/uy;
   let sp = false;
   for (let i = 0; i < t.length; ) {
     if (/[ \u00a0]/.test(t[i])) { sp = true; i++; continue; }
@@ -88,6 +90,8 @@ function tokens(t: string): Tok[] | null {
     if (f && p && p.k === 'num' && /^(?:l|all) /.test(t.slice(i, i + f.n))) { const v = t.slice(i, i + f.n).split(' ')[0]!; out.push({ k: 'name', v, sp, typed: v, bad: true }); i += f.n; sp = false; continue; }
     // (deux cents, 5 ratus: the hundreds of the digit before; 5 cent and 3 cents are money)
     if (f && !glued && f.is[1] === 'hundred' && p && p.k === 'num' && /^[1-9]$/.test(p.v) && (p.local || !/^cents?$/i.test(t.slice(i, i + f.n)))) { p.v += '00'; p.local = true; i += f.n; sp = false; continue; }
+    const q = w ? '' : fractionAt(t.slice(i));
+    if (q && !(p && (p.k === 'num' || (!p.local && /^[/÷^]$/.test(p.v))))) { out.push({ k: 'num', v: `(${q})`, sp }); i += q.length; sp = false; continue; }
     // (un millón, cien, mil with no number before: a number of its own, so that la mitad de un millón and 15% de cien are read too)
     if (w && !glued && w.is[1] === 'hundred') { out.push({ k: 'num', v: '100', sp, local: true }); i += w.n; }
     else if (w && w.is[0] === 'num') { out.push({ k: 'num', v: w.is[1], sp, local: true }); i += w.n; }
@@ -168,8 +172,6 @@ function exprOf(t: string, names: readonly string[]): string {
   let out = '', told = false, from = 0; // (from: where the last value begins)
   const value = (x: Tok | undefined): boolean => !!x && (x.k === 'num' || x.k === 'name' || x.k === 'lead' || (x.k === 'sign' && /[(√−-]/.test(x.v))), ended = (x: Tok | undefined): boolean => !!x && (/^(?:num|name|unit|post)$/.test(x.k) || /[)%²³°!]/.test(x.v));
   const put = (s: string, sp = true): void => { out += (sp && out && !/[(√ /]$/.test(out) ? ' ' : '') + s; };
-  // (1/2 after a word: 10 dividido por 1/2 is 20 and 8 elevado a 1/3 2, as with ½; they were 5 and 8/3, WR-7) the place of its 2, 0: there is none
-  const quotient = (i: number): number => { const [p, o, q, r] = l.slice(i, i + 4); return p && o && q && p.k === 'num' && q.k === 'num' && o.v === '/' && !o.sp && !q.sp && /^\d+$/.test(p.v + q.v) && !(r && r.v === '/') ? i + 2 : 0; };
   // (the value of raíz de, seno de: a number, a name, or what is in brackets; with its degrees)
   // whole: of la mitad de, el doble de, with any unit. What is typed on to it goes with it, as after sin and √ in signs (sin 2π, √2^2): seno de 2π was sin(2)π, seno de 30° was sin(30)°
   const operand = (i: number, whole = false): number => {
@@ -218,8 +220,10 @@ function exprOf(t: string, names: readonly string[]): string {
       if (!power) put(x.v, !(a && a.v === '/'));
       else if (!ended(a)) put('1E' + power);
       else if (a!.k !== 'num') { open(begins(i - 1)); put('× 10^' + power + ')'); }
-      else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return ''; else out += 'E' + power; }
-    else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^')) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
+      else if (/E/i.test(a!.v) || (l[i - 2] && l[i - 2].v === '^')) return '';
+      // (3/4 Milliarden, 2½ Milliarden, DW-3)
+      else if (!/^[\d.]+$/.test(a!.v)) put('× 10^' + power, false); else out += 'E' + power; }
+    else if (x.k === 'post' && x.v.endsWith('(')) { if (!a || a.k !== 'num' || (l[i - 2] && l[i - 2].v === '^') || (l[i - 3] && l[i - 3].v === '^' && /^[−-]$/.test(l[i - 2].v))) return ''; out = out.slice(0, from) + x.v + out.slice(from) + ')'; }
     else if (x.k === 'post') { if (!ended(a) || (b && (b.v === '(' || b.k === 'num'))) return ''; // (2factorial(x), 2 cube 3)
       const times = x.v[0] === '×', s = times ? leads(base(i - 1)) : base(i - 1), power = begins(i - 1) !== s || l.slice(s, i).some((z) => z.v === 'ofr');
       const one = times ? tight(s) : /^[\^!]/.test(x.v) && (power || /^(?:\^|[²³]$)/.test(a!.v) || (a!.k === 'post' && a!.v[0] === '×') || BIG.test(a!.v)); // (10 ÷ 4の半分; 3の2乗の3乗 is (3^2)^3, xの半分の2乗 (x/2)^2, x^3の2乗 (x^3)^2)
@@ -231,7 +235,7 @@ function exprOf(t: string, names: readonly string[]): string {
     else if (x.v === 'fold') { if (!a || a.k !== 'num' || !l[i - 2] || l[i - 2].v !== 'ofr') return ''; }
     else if (x.v === 'ofr') { if (!ended(a) || !b || !((b.k === 'num' && l[i + 2] && /^(?:%|fold)$/.test(l[i + 2].v)) || (b.k === 'lead' && b.v === '%'))) return ''; const s = leads(base(i - 1)); if (tight(s)) { open(s); shut.push(b.k === 'num' ? i + 2 : operand(i + 2)); } put('×'); } // (200의 15%, 200的百分之15, 3의 2배)
     else if (x.v === 'of' && a && a.k === 'unit' && BIG.test(a.v) && b && (b.k === 'unit' || money(b))) told = true; // (2 millones de euros)
-    else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && l[i - 2] && l[i - 2].v === '/' && l[i - 3] && l[i - 3].k === 'num' && !(l[i - 4] && l[i - 4].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put('of'); } // (10 entre 10% de 200: by the 20, W-3)
+    else if (x.v === 'of') { if (!a || !value(b) || !(a.v === '%' || (a.k === 'num' && a.v[0] === '(' && !(l[i - 2] && l[i - 2].v !== '+')))) return ''; const s = begins(i - 1); if (a.v === '%' && tight(s)) { const e = operand(i + 1, true); if (e < 0) return ''; open(s); shut.push(e); } put(a.v === '%' ? 'of' : '×'); } // (10 entre 10% de 200: by the 20, W-3)
     else if (x.v === 'to' && a && b && !glued && b.k === 'name' && meantTo(out, l.slice(i + 1).map((z) => z.v).join(''))) { told = true; put('to'); } // (5 Liter in ml, 100 euros en usd: in small letters, IN-1)
     else if (x.v === 'to') { if (!a || !(a.k === 'unit' || /^(?:\)|\^[23])$/.test(a.v) || /^[A-Z]{3}$/.test(a.v) || (glued && (a.k === 'name' || (a.k === 'num' && !!l[i - 2] && l[i - 2].v === '^')))) || !b || !(b.k === 'unit' || /^[A-Z]{3}$|^[°€$£¥]/.test(b.v))) return ''; put('to'); } // (を…に, 를…로, 換成 are nothing else: #1をcmに, ansをmに, 25 m^2を坪に)
     else if (x.v === 'per' || x.v === 'by') { if (!ended(a) || !b || (x.v === 'by' && b.k === 'name')) return ''; if (value(b)) put(times(i)); else if (b.k === 'unit' && a.k !== 'num') put('/', false); else return ''; }
@@ -247,12 +251,13 @@ function exprOf(t: string, names: readonly string[]): string {
       }
       put('+'); }
     else if (x.v === '^') { if (!ended(a) || !value(b)) return ''; if ((a!.k === 'post' && !a!.v.endsWith('(')) || BIG.test(a!.v)) { open(base(i - 1)); put(')', false); } /* (3 al cubo elevado a 2: (3^3)^2, W-4) */
-      put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : quotient(i + 1 + (/[−-]/.test(b.v) ? 1 : 0)) || i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
-    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v); const e = x.v === '÷' && x.local ? quotient(i + 1) : 0; if (e) { put('('); shut.push(e); } }
+      put('^', false); if (b.v !== '(') { put('(', false); const e = b.k === 'lead' || (l[i + 2] && l[i + 2].v === '%' && l[i + 3] && l[i + 3].v === 'of') ? operand(i + 1) : i + 1 + (/[−-]/.test(b.v) ? 1 : 0); if (e < 0) return ''; shut.push(e); } }
+    else { if (!value(b) || (!ended(a) && x.v !== '−')) return ''; put(x.v);
+      if (x.local && x.v === '÷' && b!.k === 'num' && l[i + 2] && l[i + 2].k === 'unit' && BIG.test(l[i + 2].v) && !(long && /^(?:b|tr)illion$/.test(l[i + 2].v) && /^[\d.]+$/.test(b!.v))) { put('('); shut.push(i + 2); } } // (10 divisé par 2 millions is by the two million, it was 5 million; 10 ÷ 2 million in signs is as it was, DW-3)
     if (per.has(i)) out += '%';
     while (shut.length && shut[shut.length - 1] === i) { out += ')'; shut.pop(); }
   }
-  return told && !shut.length ? out : '';
+  return told && !shut.length ? out.replace(/\(\((\d[\d.]*\/\d[\d.]*)\)\)/g, '($1)') : '';
 }
 const PER_CENT = /\s+(?:to\s+(?:per ?cents?|(?:an? )?percentages?)|(?:in|into|as)\s+(?:%|per ?cents?|(?:an? )?percentages?))\s*\??$/i;
 /** What is asked for as a per cent, 1/8 of "1/8 as a percentage", "1/8 in Prozent", 1/8をパーセントに: the page works out … to %. '' when it is not: 5 km in %, a name of the user's. names: those of a note.

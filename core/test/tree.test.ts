@@ -615,7 +615,7 @@ test('WR04 the words of the signs before a bracket, a fraction and a root; ×(a,
 test('WR05 square meters, cubic feet, meters squared: the power is of the unit', () => {
   all({ '4 square meters': '4*(meters^2)', '20m÷1.2 square meters': '(20*m)/(1.2*(meters^2))', '100 sq ft': '100*(ft^2)', '3 cubic meters to L': '(3*(meters^3)) to L', '5 m² to square feet': '(5*(m^2)) to feet^2', '5 L to cu in': '(5*L) to in^3', '5 kg per square meter': '(5*kg)/(meter^2)', '5 m squared': '5*(m^2)', '9.8 meters per second squared': '(9.8*meters)/(second^2)', '(3+2) squared': '(3+2)^2', 'x squared plus 2': '(x^2)+2',
     'square 5': 'square(5)', 'square(3) m': 'square(3)*m', '2 square x': '2*square(x)' });
-  for (const t of ['4 squared meters', 'sin 30 squared', '5 squared 3', 'cubic x']) assert.equal(parse(t).k, 'refused', t);
+  for (const t of ['4 squared meters', '2½ minus 3/4 squared', 'x + 3 million squared', 'sin 30 squared', '5 squared 3', 'cubic x']) assert.equal(parse(t).k, 'refused', t);
 });
 test('WR06 5 W/m·K is by the m alone, as it was, and it is said', () => {
   const per = (t: string): string | undefined => { const said: Said = { read: [], variable: [], large: false, infinite: false }; forEngine(parse(t) as Tree, said); return said.per; };

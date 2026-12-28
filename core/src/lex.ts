@@ -73,6 +73,24 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   return out.join('');
 }
 
+/** The fraction that t begins with, '' when there is none. 3/4, typed without spaces, is one value for the words beside it: raíz cuadrada de 3/4, 3/4 al cuadrado, 3/4 Milliarden, 1/4의 절반, half of 1,5/2 (DW-3). Not in 1/2/3, 3/4², nor 10/2万, by the 20000. */
+const FRACTION = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?![\d.,/÷^!%°²³⁰-⁹¼-¾⅐-⅞±十百千万萬億兆십백천만억조]|[eE][+−-]?\d)/;
+export const fractionAt = (t: string): string => (FRACTION.exec(t) || [''])[0];
+// (a letter that may be of a name with the digits after it, x1 500; not one of Japanese, Chinese or Korean, whose words stand right before a number: ルート1 500 was √(1) × 500, DW-2)
+const BEFORE = '(?<![\\d_#.,^]|[^\\P{L}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}ー])';
+const GROUPS = new RegExp(BEFORE + '\\d{1,3}(?:[ \\u00a0]\\d{3})+(?!\\d)', 'gu'), MIXED = new RegExp(BEFORE + '\\d+[ \\u00a0]+\\d+ *[/÷] *\\d', 'u');
+/**
+ * A text in the engine's form, before its words are read (racine carrée de 1 500): a number whose groups stand apart is one number, 1 500 is 1500, as the tree reads it in √1 500 (tree.ts,
+ * "groups"; in a matrix a space parts two elements). '' where a number has two decimal signs, 1.500.000: no number, with a word beside it either (DW-2: √(1) × 500 and √1.5 × .000), and
+ * for 2 1/4, which is said to be typed 2 + 1/4 as it is without a word (raíz cuadrada de 2 1/4 was √(2) × 1/4, DW-4).
+ */
+export function wholeNumbers(s: string): string {
+  if (/\d\.\d*\.\d/.test(outsideTexts(s, ''))) return '';
+  if (s.includes('[')) return s;
+  const w = mapOutsideTexts(s, (p) => p.replace(GROUPS, (n) => n.replace(/\D/g, '')));
+  return MIXED.test(outsideTexts(w, '')) ? '' : w;
+}
+
 // The names that the engine writes in an answer and that mean something else, or nothing, when they are typed: γ is typed for a letter, θ(x) for θ · x,
 // R_☉ for nothing. (aC was read as abcoulomb: mended in the engine, NG-124.) One place for them (NG-113, NG-117): what the engine writes is not what is typed. A letter that is an unknown is in quotes there ('γ').
 const ANSWER_FN: Readonly<Record<string, string>> = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
