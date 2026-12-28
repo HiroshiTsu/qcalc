@@ -53,6 +53,6 @@
 - npm test 723、型、ratchet、parts（2,444 / 2,444）、手元の 95 段：1 つ不合格（old-kept-221、新しい印を表に書いていなかった）→ 書いて合格。
 - firstminute231 42、growth221 9、natdef122 14、retention212 6、retention212-langs 63、lang122 30、steps200 4、calcarea200 7、uifix221 11、ui230 25、statguard210 11、inputhist220 9、review5tools210 9、toolnumlines210 8、histcheck231 13：合格。このうち retention212・retention212-langs・lang122 は、例の数え方と「使い方と例」の開き方だけを新しい画面に合わせた。
 - news220：9 合格、1 不合格（試験のサーバーに Giac がない。前から）。
-- 途中まで（時間切れ）：undo221（36 合格。残りは閉じた画面の表示）、screens232（この枝では最後まで流せていない）。
+- undo221 45、screens232 9：合格。
 - 未実施：実機、全体試験、20 万桁の回帰、AAB、スクリーンリーダー。7 日後に残る人が増えるかは、公開して数を見るまで分からない。
 - 画面：ui-review/first-232/（before・after）。
