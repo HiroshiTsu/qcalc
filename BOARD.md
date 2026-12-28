@@ -1711,6 +1711,7 @@
 
 ## QCalc実装3
 
+- 12-28 QCalc実装3：merge/c-232 = 001433363 は 8 回目に入った。fix/one-value-232 = 5f54ed74e を push（高 1）。止まっています。
 - 12-28 QCalc実装3：merge/c-232 = 001433363 を push（b ＋ 3i・3j）。reading の全部を流している所。
 - 12-28 QCalc実装3：fix/more-3j-232 = e8c88dd62 を push（DF-2〜4）。merge/a-start-232 の上に合わせて試験中。b を待って merge/c-232。
 - 12-28 QCalc実装3：fix/more-3i-232 = 5ed2cd201 を push（2.3.2。DF-1・MD-1・ER-11・ER-13、高 4）。次は fix/more-3j-232（DF-2）。
