@@ -82,6 +82,7 @@ tests/reading/shown-again.cjs	10463
 tests/reading/sliders-drawn.cjs	2579
 tests/reading/spelled-units.cjs --part 1/6	450
 tests/reading/still-read.cjs	5890
+tests/reading/text-examples.cjs	35000
 tests/reading/tree-broken.cjs --n 20000 --seed 1	18000
 tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1	1350
 tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1	200

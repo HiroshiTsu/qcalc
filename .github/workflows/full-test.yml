@@ -87,6 +87,10 @@ jobs:
         run: bash tests/ci/setup.sh
       - name: Every text of the tests read by the last version that was tested in full and by this one; another answer needs its reason (tests/reading/changed.cjs)
         run: node tests/ci/counted.mjs tests/reading/changed.cjs --jobs 4
+      # (2.3.2, fix/more-5e-232) with if: a text without a reason in the step before does not hide these
+      - name: The examples in the texts of the app, the release notes and the store, typed in their language (tests/reading/text-examples.cjs)
+        if: ${{ !cancelled() }}
+        run: node tests/ci/counted.mjs tests/reading/text-examples.cjs
 
   test:
     name: test (${{ matrix.group }})
