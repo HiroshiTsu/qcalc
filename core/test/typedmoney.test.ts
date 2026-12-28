@@ -8,7 +8,7 @@ import { parse } from '../src/tree.ts';
 const money = (t: string, r: string, is: Record<string, string> = {}): string => typedMoney(parse(t), r, (x) => (is[x] ? parse(is[x]!) : null));
 
 test('MT-1 one money typed: the answer goes to it, whatever stands around it', () => {
-  for (const [t, r, c] of [['$20 × 8', '¥25101.0722', 'USD'], ['20 dollars × 8', '¥25101.0722', 'USD'], ['($20/h) × 8 h', '¥25101.0722', 'USD'], ['15% of $80', '¥1882.58', 'USD'], ['€10 + €5', '¥2677.5', 'EUR'], ['5 euros + €3', '¥1428', 'EUR'], ['50 cents × 3', '¥235.3', 'USD'], ['$1 + 20 cents', '¥188.2', 'USD'], ['1000 KRW × 3', '¥346.59', 'KRW'],
+  for (const [t, r, c] of [['$20 × 8', '¥25101.0722', 'USD'], ['20 dollars × 8', '¥25101.0722', 'USD'], ['20 usd × 8', '¥25101.0722', 'USD'], ['($20/h) × 8 h', '¥25101.0722', 'USD'], ['15% of $80', '¥1882.58', 'USD'], ['€10 + €5', '¥2677.5', 'EUR'], ['5 euros + €3', '¥1428', 'EUR'], ['50 cents × 3', '¥235.3', 'USD'], ['$1 + 20 cents', '¥188.2', 'USD'], ['1000 KRW × 3', '¥346.59', 'KRW'],
     ['-$5 × 2', '−¥1568.8', 'USD'], ['[$5, $6] × 2', '[¥1568.817  ¥1882.5804]', 'USD'], ['$20±1 × 3', '¥9412.9±470.6', 'USD'], ['$1e30 × 2', '¥3.1E32', 'USD'], ['¥500 × 3', '$3.18', 'JPY']] as const) assert.equal(money(t, r), c, t);
 });
 

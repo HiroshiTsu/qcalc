@@ -269,7 +269,7 @@
     return cadLoading();
   }
   function cadApi() {
-    return { el, tr, trf, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
+    return { el, tr, trf, PCT: QC.PCT, tapButton, panel, closePanel, toast, store, groupText, toDisplay, toInternal, commit, proGate, hasPro, engineOpts, Bridge,
       pickCad, saveTableCsv, keepLine: toolKeep, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       // ((2.0.0, item 29) a mesh of the tool in the 3D view, as a solid of "Shapes"; the gate of the tool was passed when it opened)
       view3d: (link) => openSolid3d(Object.assign({ gated: true }, link)), colors: modelColors, redraw3d: () => requestDraw3d(), turning: () => !!Q3.turning,

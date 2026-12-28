@@ -63,7 +63,7 @@ const all=new Set();
 const walk=(n,deep)=>{if(n.k==='to'||deep>40)return false;
 const mine=n.k==='ref'?n.text:n.k==='name'&&(n.as==='own'||n.as==='ans')?n.name:'';
 if(mine){const v=value(mine);return!!v&&v.k!=='other'&&v.k!=='refused'&&walk(v,deep+1)}
-if(n.k==='name')for(const c of moneyIn(n.name))all.add(c);
+if(n.k==='name')for(const c of moneyIn(isCode(n.name)?n.name.toUpperCase():n.name))all.add(c);
 const body=n.k==='call'&&deep<9?value(n.name+'()'):null;
 if(body&&body.k!=='other'&&body.k!=='refused'&&!walk(body,deep+1))return false;
 return parts(n).every((x)=>walk(x,deep+1))};

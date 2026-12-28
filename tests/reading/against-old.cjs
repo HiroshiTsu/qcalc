@@ -341,7 +341,8 @@ const SAVED_OK = [
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
   [/integra|d\/dx|lim/i, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
   [/^(?:'x' \+ 'y'|a "x" ≠|log10\(2\.5\(5\)\))$/, "the same letters without their quotes; 2.2.0: 0 for log10(12.5)"], [/±/, 'a ± that was typed is kept in the next line'], [/\\frac|^g3030$/, 'no value in either'],
-  [/^\d'\d'\d?$|^\\ln 2$/, "2.2.0 read 5'2' as 5 × an unknown called 2, \\ln 2 as l × n × 2 (6'l'n); such a line is refused now, and said"], [/^diff x²$/, 'the derivative 2x, 3.4 at 1.7; 2.2.0: 0']];
+  [/^\d'\d'\d?$|^\\ln 2$/, "2.2.0 read 5'2' as 5 × an unknown called 2, \\ln 2 as l × n × 2 (6'l'n); such a line is refused now, and said"], [/^diff x²$/, 'the derivative 2x, 3.4 at 1.7; 2.2.0: 0'],
+  [/^(?:\$0\.00000006375|\$1e30 × 2|R\$ 5 e 50)$/, 'D-226: the money that was typed; 2.2.0 showed one digit or two of the yen, ¥0.000010 and ¥3E32']];
 async function saved(T, sets) {
   const rows = [], count = {}, t0 = Date.now(), L = (sets.length ? sets : ['']).flatMap((set) => T.filter((q) => !q.comma && !q.first).map((q) => ({ t: q.t, from: q.from, set }))); // now-ok: the time it took
   const add = (k) => { count[k] = (count[k] || 0) + 1; }, name = (i) => 'fq' + String.fromCharCode(97 + (i / 26 | 0), 97 + (i % 26));

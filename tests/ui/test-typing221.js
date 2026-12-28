@@ -25,7 +25,7 @@ const C = counter('TY'), OPS = [' + ', ' − ', ' × ', ' ÷ ', '^', '+', '*', '
     for (let k = 0; k < N * 6 && done < N; k++) { const t = next(); t.way = {}; let e; try { e = write(t); } catch (x) { continue; } if (e.length > 26 || /x|\|/.test(e)) continue; const r = await judge(e, OPS[k % OPS.length]); if (r === null) continue; done++; if (r) b.push(r); }
     C.check('TY02', 'the same of ' + N + ' at random', done === N && !b.length, [done, b.slice(0, 4)]);
     const c = [];
-    for (const t of ['12 + 3 ×', '2^', '7 −']) { await type(t); await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1000); const q = await shown(); if (!/left out/.test(q.msg)) c.push([t, q]); }
+    for (const t of ['12 + 3 ×', '2^', '7 −']) { await type(t); await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1000); const q = await shown(); if (!/was ignored: worked out as/.test(q.msg)) c.push([t, q]); }
     C.check('TY03', 'after =: what was left out is said', !c.length, c);
   } catch (e) { C.check('TY..', String((e && e.stack) || e).slice(0, 500), false); }
   C.check('TY--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

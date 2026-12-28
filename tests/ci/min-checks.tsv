@@ -130,6 +130,7 @@ tests/reading/words-signs.cjs --n 8000	56394
 tests/reading/written-names.cjs --every 7	2
 tests/refactor/address-forms.cjs .	22973
 tests/refactor/answer-names-221.cjs	2
+tests/refactor/api-given.cjs	154
 tests/refactor/async-lanes.cjs	5
 tests/refactor/backup-symbols.cjs .	5
 tests/refactor/bars-221.cjs	4

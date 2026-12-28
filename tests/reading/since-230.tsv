@@ -4149,6 +4149,7 @@ V	15% W N
 V	15% de (3)
 V	15% de 200
 V	15% di 200
+V	15% off A
 V	15% off N
 V	150 lbs to kgs
 V	16 mhz
@@ -4225,6 +4226,7 @@ V	20 c to f
 V	20 mms
 V	20 percent
 V	20 percent of A plus B
+V	20 usd × 8
 V	20 °C in °F
 V	20 °C to F
 V	20% off 100 = 80
@@ -5014,6 +5016,7 @@ V	toy = 4
 V	trans(x)
 V	tree
 V	tsin t where t = 1
+V	twice (3 + 1)
 V	type="composite"
 V	unc
 V	unc||

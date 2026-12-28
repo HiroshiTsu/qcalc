@@ -61,6 +61,10 @@ function differ(was, now, parts) {
     // (FROM=2.3.0: its own page has the line of the area too, taken out of b above; and the line of Pappus, written after the volume, was not yet there in one of the two screens when the
     // sample was made: 2.3.0 opened again shows it in both, with the same numbers (handoff/integration/fix-last-5-231.md))
     if (FROM === '2.3.0' && (k === 'area2d' || k === 'revolution')) [a, b] = [a, b].map((x) => Object.assign({}, x, { lines: (x.lines || []).filter((t) => !/^[^",=]* = 6[.,]375$/.test(t) && !/^(パップス|Guldin)/.test(t)) }));
+    // (2.3.2, feature/next-40b: the percent sign as each language writes it, 14.985% in Japanese and 14,985 % in German: QC.percentSign, tests/refactor/percent-sign.cjs. 2.2.0 and 2.3.0 had a space in some tools)
+    if (k !== 'history') [a, b] = [a, b].map((x) => x === undefined ? x : JSON.parse(JSON.stringify(x).replace(/(?<=\d)[ \u00a0\u202f]%/g, '%')));
+    // (2.3.2, fix/words-232: the sentence after a colon begins with a capital in German: „Zeile 3: Die Positionen …“)
+    if (k !== 'history') [a, b] = [a, b].map((x) => x === undefined ? x : JSON.parse(JSON.stringify(x).replace(/(?<=\p{L}|\d): \p{Ll}(?=\p{Ll})/gu, (m) => m.toUpperCase())));
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);
