@@ -1,0 +1,171 @@
+1
+00:00:00,133 --> 00:00:02,933
+QCalc: a scientific calculator for
+work, school and everyday use.
+
+2
+00:00:03,133 --> 00:00:07,767
+Break-even: change the price and see
+how many sales cover the costs.
+
+3
+00:00:07,967 --> 00:00:10,600
+Exact answers: sin 30° = 1/2.
+
+4
+00:00:10,800 --> 00:00:13,767
+The equation, solved line by line.
+
+5
+00:00:13,967 --> 00:00:16,767
+Precision of up
+to 200,000 digits (QCalc Pro).
+
+6
+00:00:16,967 --> 00:00:20,433
+Simple mode, with big keys:
+the bill with a 10% tip, split 3 ways.
+
+7
+00:00:20,633 --> 00:00:24,600
+Every answer has a number:
+type #4 + 10% to use it again.
+
+8
+00:00:24,800 --> 00:00:27,100
+Miles, °F and euros:
+pick the unit or type it.
+
+9
+00:00:27,300 --> 00:00:29,933
+There are tools for IT professionals, too.
+
+10
+00:00:30,133 --> 00:00:36,267
+Exact fractions: 3/8 + 5/12 = 19/24.
+
+11
+00:00:36,333 --> 00:00:39,933
+Simplified roots: √12 + √27 = 5√3.
+
+12
+00:00:40,133 --> 00:00:49,033
+The square root of 2, to 200,000 digits.
+
+13
+00:00:49,100 --> 00:01:05,933
+Swipe to read the answer.
+And 2 to the power of 1000, in full.
+
+14
+00:01:06,133 --> 00:01:14,933
+Equations step by step:
+2x² − 3x − 2 = 0 with the quadratic formula.
+
+15
+00:01:15,000 --> 00:01:17,933
+The solutions: x = −1/2 and x = 2.
+
+16
+00:01:18,133 --> 00:01:27,600
+Derivatives: the derivative of x · sin(x).
+
+17
+00:01:27,667 --> 00:01:31,267
+Integrals: the integral
+of sin(x) from 0 to π is 2.
+
+18
+00:01:31,467 --> 00:01:41,600
+Graphs of functions: move the point
+and the tangent line moves with it.
+
+19
+00:01:41,667 --> 00:01:45,267
+The area between 4 − x²
+and the x-axis is 32/3.
+
+20
+00:01:45,467 --> 00:01:55,267
+3D graphs with QCalc Pro:
+turn the surface with your finger.
+
+21
+00:01:55,467 --> 00:02:02,600
+Unit converter:
+150 pounds is 68.04 kilograms.
+
+22
+00:02:02,667 --> 00:02:06,267
+Currency converter:
+from euros to US dollars.
+
+23
+00:02:06,467 --> 00:02:14,333
+Discounts and tax: 1,500 with 20% off,
+plus 10% tax, is 1,320.
+
+24
+00:02:14,400 --> 00:02:18,267
+Split 4 ways, each person pays 330.
+
+25
+00:02:18,467 --> 00:02:28,200
+The network 10.20.0.0/22, split into
+subnets for 400, 200 and 50 hosts.
+
+26
+00:02:28,267 --> 00:02:38,267
+99.95% availability allows 4 h
+22 min 48 s of downtime a year.
+
+27
+00:02:38,467 --> 00:02:43,517
+In binary, 0.1 never ends:
+the group 0011 repeats forever.
+
+28
+00:02:43,583 --> 00:02:53,267
+IEEE 754: the value that is
+really stored, and its error.
+
+29
+00:02:53,467 --> 00:03:07,267
+Bubble sort, one move at a time.
+
+30
+00:03:07,333 --> 00:03:10,267
+30 comparisons and 17 swaps.
+You can try other methods, too.
+
+31
+00:03:10,467 --> 00:03:18,267
+Type a regular expression:
+the diagram shows its structure.
+
+32
+00:03:18,333 --> 00:03:26,267
+Strings that match are marked with ✓.
+
+33
+00:03:26,467 --> 00:03:32,133
+115200 baud from a 16 MHz clock.
+In red, the rates with too much error.
+
+34
+00:03:32,200 --> 00:03:37,267
+With a divisor in steps of 1/16,
+the error is much smaller.
+
+35
+00:03:37,467 --> 00:03:45,267
+Logic circuits: tap an input
+and watch the output change.
+
+36
+00:03:45,333 --> 00:03:48,267
+The full truth table is right below.
+
+37
+00:03:48,467 --> 00:03:51,267
+QCalc: scientific calculator.

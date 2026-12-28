@@ -1,0 +1,172 @@
+1
+00:00:00,133 --> 00:00:02,933
+QCalc: wissenschaftlicher Taschenrechner
+für Beruf, Schule und Alltag.
+
+2
+00:00:03,133 --> 00:00:07,767
+Break-even: Preis ändern und sehen,
+wie viele Verkäufe die Kosten decken.
+
+3
+00:00:07,967 --> 00:00:10,600
+Exakte Ergebnisse: sin 30° = 1/2.
+
+4
+00:00:10,800 --> 00:00:13,767
+Die Gleichung, Zeile für Zeile gelöst.
+
+5
+00:00:13,967 --> 00:00:16,767
+Genau auf bis
+zu 200.000 Stellen (QCalc Pro).
+
+6
+00:00:16,967 --> 00:00:20,433
+Modus „Einfach“ mit großen Tasten: die Rechnung
+mit 10 % Trinkgeld, durch 3 geteilt.
+
+7
+00:00:20,633 --> 00:00:24,600
+Jedes Ergebnis hat eine Nummer:
+#4 + 19% eintippen und weiterrechnen.
+
+8
+00:00:24,800 --> 00:00:27,100
+Zoll, Meilen, °F und Dollar:
+Einheit wählen oder eintippen.
+
+9
+00:00:27,300 --> 00:00:29,933
+Auch Werkzeuge für
+IT-Fachleute sind dabei.
+
+10
+00:00:30,133 --> 00:00:36,267
+Exakte Brüche: 3/8 + 5/12 = 19/24.
+
+11
+00:00:36,333 --> 00:00:39,933
+Vereinfachte Wurzeln: √12 + √27 = 5√3.
+
+12
+00:00:40,133 --> 00:00:49,033
+Die Wurzel aus 2 auf 200.000 Stellen.
+
+13
+00:00:49,100 --> 00:01:05,933
+Zum Lesen einfach wischen.
+Und 2 hoch 1000, vollständig.
+
+14
+00:01:06,133 --> 00:01:14,933
+Gleichungen mit Rechenweg:
+2x² − 3x − 2 = 0 mit der Lösungsformel.
+
+15
+00:01:15,000 --> 00:01:17,933
+Die Lösungen: x = −1/2 und x = 2.
+
+16
+00:01:18,133 --> 00:01:27,600
+Ableitungen: die Ableitung von x · sin(x).
+
+17
+00:01:27,667 --> 00:01:31,267
+Integrale: Das Integral
+von sin(x) von 0 bis π ist 2.
+
+18
+00:01:31,467 --> 00:01:41,600
+Funktionsgraphen: Punkt verschieben,
+und die Tangente wandert mit.
+
+19
+00:01:41,667 --> 00:01:45,267
+Die Fläche zwischen 4 − x²
+und der x-Achse beträgt 32/3.
+
+20
+00:01:45,467 --> 00:01:55,267
+3D-Graphen mit QCalc Pro:
+die Fläche mit dem Finger drehen.
+
+21
+00:01:55,467 --> 00:02:02,600
+Einheiten umrechnen: 150 Pfund
+(lb) sind 68,04 Kilogramm.
+
+22
+00:02:02,667 --> 00:02:06,267
+Währungen umrechnen: von Dollar in Euro.
+
+23
+00:02:06,467 --> 00:02:14,333
+Rabatt und Steuer: 1.500 mit 20 %
+Rabatt plus 19 % Steuer ergeben 1.428.
+
+24
+00:02:14,400 --> 00:02:18,267
+Bei 4 Personen zahlt jede 357.
+
+25
+00:02:18,467 --> 00:02:28,200
+Das Netz 10.20.0.0/22, aufgeteilt
+in Subnetze für 400, 200 und 50 Hosts.
+
+26
+00:02:28,267 --> 00:02:38,267
+Bei 99,95 % Verfügbarkeit sind 4 h
+22 min 48 s Ausfall im Jahr erlaubt.
+
+27
+00:02:38,467 --> 00:02:43,517
+Binär ist 0,1 periodisch:
+Die Gruppe 0011 wiederholt sich endlos.
+
+28
+00:02:43,583 --> 00:02:53,267
+IEEE 754: der wirklich
+gespeicherte Wert und sein Fehler.
+
+29
+00:02:53,467 --> 00:03:07,267
+Bubblesort, ein Schritt nach dem anderen.
+
+30
+00:03:07,333 --> 00:03:10,267
+30 Vergleiche und 17 Vertauschungen.
+Auch andere Verfahren lassen sich testen.
+
+31
+00:03:10,467 --> 00:03:18,267
+Regulären Ausdruck eintippen:
+Das Diagramm zeigt den Aufbau.
+
+32
+00:03:18,333 --> 00:03:26,267
+Passende Zeichenketten bekommen ein ✓.
+
+33
+00:03:26,467 --> 00:03:32,133
+115200 Baud bei 16 MHz Takt.
+Rot: Raten mit zu großem Fehler.
+
+34
+00:03:32,200 --> 00:03:37,267
+Mit einem Teiler in 1/16-Schritten
+wird der Fehler viel kleiner.
+
+35
+00:03:37,467 --> 00:03:45,267
+Logikschaltungen: Eingang antippen und sehen,
+wie sich der Ausgang ändert.
+
+36
+00:03:45,333 --> 00:03:48,267
+Darunter steht die vollständige
+Wahrheitstabelle.
+
+37
+00:03:48,467 --> 00:03:51,267
+QCalc: wissenschaftlicher Taschenrechner.

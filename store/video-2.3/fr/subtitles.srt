@@ -1,0 +1,176 @@
+1
+00:00:00,133 --> 00:00:02,933
+QCalc : calculatrice scientifique pour
+le travail, les études et la maison.
+
+2
+00:00:03,133 --> 00:00:07,767
+Seuil de rentabilité : changez le prix
+et voyez combien de ventes couvrent les coûts.
+
+3
+00:00:07,967 --> 00:00:10,600
+Résultats exacts : sin 30° = 1/2.
+
+4
+00:00:10,800 --> 00:00:13,767
+L’équation, résolue ligne par ligne.
+
+5
+00:00:13,967 --> 00:00:16,767
+Une précision allant jusqu’à
+200 000 chiffres (QCalc Pro).
+
+6
+00:00:16,967 --> 00:00:20,433
+Mode Simple, avec de grandes touches :
+l’addition avec 10 % de pourboire, partagée à 3.
+
+7
+00:00:20,633 --> 00:00:24,600
+Chaque résultat a un numéro :
+tapez #4 + 20% pour le réutiliser.
+
+8
+00:00:24,800 --> 00:00:27,100
+Pouces, miles, °F et dollars :
+choisissez l’unité ou tapez-la.
+
+9
+00:00:27,300 --> 00:00:29,933
+Il y a aussi des outils
+pour les informaticiens.
+
+10
+00:00:30,133 --> 00:00:36,267
+Fractions exactes : 3/8 + 5/12 = 19/24.
+
+11
+00:00:36,333 --> 00:00:39,933
+Racines simplifiées : √12 + √27 = 5√3.
+
+12
+00:00:40,133 --> 00:00:49,033
+La racine carrée de 2,
+avec 200 000 chiffres.
+
+13
+00:00:49,100 --> 00:01:05,933
+Faites glisser pour lire le résultat.
+Et 2 puissance 1000, en entier.
+
+14
+00:01:06,133 --> 00:01:14,933
+Équations étape par étape :
+2x² − 3x − 2 = 0 avec le discriminant.
+
+15
+00:01:15,000 --> 00:01:17,933
+Les solutions : x = −1/2 et x = 2.
+
+16
+00:01:18,133 --> 00:01:27,600
+Dérivées : la dérivée de x · sin(x).
+
+17
+00:01:27,667 --> 00:01:31,267
+Intégrales : l’intégrale
+de sin(x), de 0 à π, vaut 2.
+
+18
+00:01:31,467 --> 00:01:41,600
+Courbes de fonctions : déplacez
+le point et la tangente le suit.
+
+19
+00:01:41,667 --> 00:01:45,267
+L’aire entre 4 − x²
+et l’axe des x vaut 32/3.
+
+20
+00:01:45,467 --> 00:01:55,267
+Graphiques 3D avec QCalc Pro :
+faites tourner la surface du doigt.
+
+21
+00:01:55,467 --> 00:02:02,600
+Convertisseur d’unités :
+150 livres (lb) font 68,04 kilogrammes.
+
+22
+00:02:02,667 --> 00:02:06,267
+Convertisseur de devises :
+des dollars aux euros.
+
+23
+00:02:06,467 --> 00:02:14,333
+Remises et TVA : 1500 avec 20 % de remise,
+plus 20 % de TVA, font 1440.
+
+24
+00:02:14,400 --> 00:02:18,267
+Partagé entre 4 personnes,
+cela fait 360 chacune.
+
+25
+00:02:18,467 --> 00:02:28,200
+Le réseau 10.20.0.0/22, divisé
+en sous-réseaux pour 400, 200 et 50 hôtes.
+
+26
+00:02:28,267 --> 00:02:38,267
+Avec une disponibilité de 99,95 %, l’arrêt
+peut durer jusqu’à 4 h 22 min 48 s par an.
+
+27
+00:02:38,467 --> 00:02:43,517
+En binaire, 0,1 est périodique :
+le groupe 0011 se répète sans fin.
+
+28
+00:02:43,583 --> 00:02:53,267
+IEEE 754 : la valeur réellement
+enregistrée et son erreur.
+
+29
+00:02:53,467 --> 00:03:07,267
+Le tri à bulles, un mouvement à la fois.
+
+30
+00:03:07,333 --> 00:03:10,267
+30 comparaisons et 17 échanges.
+Vous pouvez aussi essayer d’autres méthodes.
+
+31
+00:03:10,467 --> 00:03:18,267
+Tapez une expression régulière :
+le schéma montre sa structure.
+
+32
+00:03:18,333 --> 00:03:26,267
+Les chaînes qui correspondent
+sont marquées d’un ✓.
+
+33
+00:03:26,467 --> 00:03:32,133
+115200 bauds avec une horloge de 16 MHz.
+En rouge, les débits trop imprécis.
+
+34
+00:03:32,200 --> 00:03:37,267
+Avec un diviseur par pas de 1/16,
+l’erreur est bien plus faible.
+
+35
+00:03:37,467 --> 00:03:45,267
+Circuits logiques : touchez une entrée
+et voyez la sortie changer.
+
+36
+00:03:45,333 --> 00:03:48,267
+La table de vérité complète
+est juste en dessous.
+
+37
+00:03:48,467 --> 00:03:51,267
+QCalc : calculatrice scientifique.
