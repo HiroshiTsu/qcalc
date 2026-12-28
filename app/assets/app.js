@@ -3674,6 +3674,7 @@
     // ((2.3.1, D-228) solve x^2 − 5x + 6 = 0, solve 3x = 6 for x: all of it is what is solved. The engine took solve(x^2), without a word, and then − 5x + 6 = 0: x = 6/5 (2.3.0 too))
     const eq = QalcCore.asks.solveSaid(typed, (x) => givenExpr(x, names)); if (eq) return eq;
     if (!QalcCore.phrases) return ''; // (qalc-voice.js, qalc-words.js and qalc-phrases.js are read after the first screen: 0580-boot.js)
+    const mine = QalcCore.localwords.standIn(typed, (n) => /^[a-z(]/.test(QalcCore.spoken.spokenExpr(n + '(2)'))); if (mine) return (givenExpr(mine[0], names) || mine[0]).split(mine[1]).join(mine[2]); // (a function of the user, サイン(サイン(2)), 税込(1000)足す500: ON-1)
     const w = QalcCore.localwords.plusMinus(typed); // (5 plus or minus 0.1, 5 más o menos 0,1: ±, 2.3.2)
     // ((DF-1) w := a mile in km, vol = 2 hundred 50: what a name is given is read as it is alone; it was a · mi · in · km, 2 × 100 × 50)
     const d = QalcCore.names.defines(w); if (d && d.body.trim() && !(d.sign === '=' && /^[xyz][\u3040-\u9fff\uac00-\ud7af]/.test(d.name) && givenExpr(d.name, names)) /* (x足す3 = 11, xの半分 = 10, DF-2: no name; x座標 = 5 is one) */) { const e = givenExpr(d.body, (names || []).concat(QalcCore.names.argsOf(d.args))); return e ? d.head + e : w === typed ? '' : w; }

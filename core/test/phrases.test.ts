@@ -142,3 +142,8 @@ test('PH13 (2.3.1, D-227): a saying and something more, a list with a comma and 
   };
   try { for (const [lang, l] of Object.entries(P)) { useWords(wordsOf(lang)); for (const [t, e] of l) assert.equal(asked(t), e, lang + ' ' + t); } } finally { useWords(null); }
 });
+test('MS-1 (2.3.1): 1000 meters squared is 1000 m² or the square of 1000 m, both are said; 1 meter squared is one', () => {
+  useWords(null);
+  const P: readonly (readonly [string, string, string?])[] = [['1000 meters squared', '1000 meters^2', '(1000 meters)^2'], ['5.5 kilometres cubed', '5.5 kilometres^3', '(5.5 kilometres)^3'], ['1000 meters squared to acres', '1000 meters^2 to acres', '(1000 meters)^2 to acres'], ['1 meter squared', '1 meter^2'], ['5 dollars squared', ''], ['5 blahs squared', '']];
+  for (const [t, a, b] of P) assert.deepEqual(twoOf(t), b ? [a, b] : [a], t);
+});

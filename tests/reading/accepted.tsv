@@ -11564,7 +11564,7 @@ a million and a half	1500000
 3 cubic meters to L	3000 L
 5 m² to square feet	53.819552083548611542 ft²
 5 L to cu in	305.11872047366141976 in³
-5 meters squared	REFUSED “squared” is not a known unit or name. Check the spelling
+5 meters squared	REFUSED 5 meters squared can be read in two ways: type 5 meters^2 or (5 meters)^2
 9.8 meters per second squared	9.8 m/s²
 4 squared meters	REFUSED “squared” is not a known unit or name. Check the spelling
 x squared + 2	x² + 2

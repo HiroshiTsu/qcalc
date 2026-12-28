@@ -129,7 +129,7 @@ let tiny=new Set();
 let says={},pct=/(?!)/u;
 const PM='plus[ -]or[ -]minus|plus ?/ ?minus|give or take',spreadWords=(p='±',glue=false)=>new RegExp('(?<=[\\p{L}\\p{N}\\p{Sc}%°′″!)\\]] *)'+'(?:'+(glue?p+'|':'')+'(?<!\\p{L})(?:'+PM+(glue?'':'|'+p)+')(?!\\p{L}))(?= *[\\p{L}\\p{N}\\p{Sc}.(√])','giu');
 let pm=spreadWords();
-const plusMinus=(t)=>(own('plus')?t:t.replace(pm,'±'));
+const plusMinus=(t)=>(own('plus')?t:t.replace(pm,(w)=>(own(w)||ownFunction(w)?w:'±')));
 function useWords(t){tiny=new Set(((t&&t.small)||'').split(' '));
 words=null;
 glued=null;
@@ -238,9 +238,18 @@ function localExpr(t,names=[]){const h=!words||t.length>300?t:t.replace(/(?<![\d
 return h===t?inWords(t,names):inWords(h,names)||h}
 function inWords(t,names){const of=words&&!glued&&!own('d')?(words.has('de')?'de ':words.has('di')?'di ':''):'',d=of&&/(?<=[\p{L}%] ?)(?<!\p{L})d['’](\p{L}{2,})/iu.exec(t);
 return d?exprOf(t.replace(/(?<=[\p{L}%] ?)(?<!\p{L})d['’](?=\p{L}{2})/giu,of),names)||d[1]+UNREAD:exprOf(t,names)}
+const callsOwn=(t)=>Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>{const l=Array.from(m[1]).map((_,i,a)=>a.slice(i).join('')),n=l.find((x)=>ownFunction(x)||(!!words&&words.has(x)));return!!n&&ownFunction(n)});
+function standIn(t,word){if(t.length>300||!/[^\x00-\x7f] ?[²³]?\(/.test(t))return null;
+const by=['digamma','erfc','erfi','zeta'].find((f)=>!t.includes(f)&&!ownFunction(f)&&!own(f));
+let name='';
+const out=t.replace(/(?<![A-Za-z_])([^\x00-\x7f⁻¹²³⁰-⁹π×÷−±√]+)(?=[²³]?\()/g,(run,_r,at)=>{const l=Array.from(run).map((_,i,a)=>a.slice(i).join('')),i=l.findIndex((n)=>ownFunction(n)),n=l[i];
+if(!n||(name&&n!==name)||l.slice(0,i).some(word)||(!at&&!i&&/^[^()]*\([^()]*\) ?:?=/.test(t)))return run;
+name=n;
+return run.slice(0,-n.length)+by});
+return name&&by?[out,by,name]:null}
 function exprOf(t,names){if(words&&!glued)t=t.replace(/(?<!\p{L})(un|l|all|mezz)['’](?=\p{L}{2})/giu,(_,w)=>w.toLowerCase()+' ').replace(/(?<!\p{L})(demi)-(?=\p{L}{3})/giu,'$1 ');
 if(!words||t.length>300||/["'\\]/.test(t)||!(glued? /[^\x00-\x7f]/:/\p{L}{2}|\p{L} /u).test(t))return'';
-if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n))||Array.from(t.matchAll(/([^\x00-\x7f⁻¹²³⁰-⁹]+)(?:[⁻¹²³⁰-⁹]+|\^-?\d+)?\(/g)).some((m)=>Array.from(m[1]).some((_,i,l)=>ownFunction(l.slice(i).join(''))))))return'';
+if(glued&&(Array.from(givenNames()).some((n)=>/[^\x00-\x7f]/.test(n)&&t.includes(n)&&Array.from(words.keys()).filter((k)=>k!==n&&k.includes(n)).reduce((r,k)=>r.split(k).join(' '),t).includes(n))||callsOwn(t)))return'';
 const l=tokens(t.replace(/[¿?？]/g,' ').trim());
 if(l)l.forEach((x,i)=>{const n=l[i+1];if(x.v==='ans'&&x.local)l[i]=l[i-1]&&l[i-1].k==='num'&&n&&n.local&&/^(?:to|and)$/.test(n.v)?{...x,v:'year'}:{k:'name',v:'ans',sp:x.sp};});
 if(l)l.forEach((x,i)=>{const p=l[i-1],n=l[i+1];if(x.k==='sign'&&/^[$€£¥₩₹]$/.test(x.v)&&p&&(p.k==='num'||(p.k==='unit'&&BIG.test(p.v)))&&!(n&&n.k==='num'))l[i]={...x,k:'unit'};});
@@ -314,9 +323,10 @@ const up=east?null:/^([^!^]*[^!^\s]) ?(!|\^ ?\(?\d+\)?|[²³])$/.exec(e.replace(
 if(up&&edge(up[1],false)<0&&/^[^(].*\p{L}/u.test(x)&&(up[2]==='!'||/^(?:l|sin|cos|tan|fact)/.test(make('1'))))return[all,make(e),make(up[1]).replace(/^1 ÷ .*|^[^(]+\^\d$/,'($&)')+up[2],''].join(UNREAD+UNREAD);
 const i=/^[\d.π]+\/[\d.]+ ?$/.test(x)||(/^\(.*\)$/.test(x)&&!/^[^(]*\)/.test(plainOf(x.slice(1,-1))))||(/^(?:[\d.]+ ?\p{L}+ ?){2,}$/u.test(x)&&e.split(' + ').every(amount))? -1:edge(e,east),v=(t)=>(/^[\d.]+$/.test(t.trim())?t.trim():'('+t.trim()+')');
 return i<0?make(v(said)):[all,make(v(e)),east?e.slice(0,i).trim()+' '+e.charAt(i)+' '+make(v(e.slice(i+1))):make(v(e.slice(0,i)))+' '+e.charAt(i)+' '+e.slice(i+1).trim(),''].map((t)=>t.replace(/([a-z])\(\(([^()]*)\)(?=[,)])/g,'$1($2')).join(UNREAD+UNREAD)}
-return Object.freeze({plusMinus,useWords,kindOf,localExpr,percentAsked,toldOf,oneAmount,ofOne})})();
+return Object.freeze({plusMinus,useWords,kindOf,localExpr,standIn,percentAsked,toldOf,oneAmount,ofOne})})();
 // ---- core/src/sides.ts
-core.sides=(function(){var UNREAD=core.tree.UNREAD,meantTo=core.tree.meantTo,parse=core.tree.parse,parts=core.tree.parts;
+core.sides=(function(){var own=core.symbols.own,ownFunction=core.symbols.ownFunction;
+var UNREAD=core.tree.UNREAD,meantTo=core.tree.meantTo,parse=core.tree.parse,parts=core.tree.parts;
 var typedText=core.typed.typedText;
 var measureOf=core.measures.measureOf;
 var isCode=core.unitcase.isCode;
@@ -345,7 +355,7 @@ if(h)for(const n of namesIn(h).slice().sort((p,q)=>q.a-p.a)){const v=value.get(x
 const m=h&&measure(x),is=to.slice().reverse().find(([u,of])=>{const k=measure(u);return k===null||m===null?to.length===1&&last:k===m||(of!==null&&of!==k)});
 if(is)out[out.length-1]=to.length===1&&last?typed:out[out.length-1]+' to '+is[0];}
 const AMPERE=/^\s*A\s/;
-function bySides(t,read){const s=t.replace(EQUALS,' = '),[side,sign]=cut(s,PLACE),said=(l)=>l.find((x)=>x.includes(UNREAD))||'';
+function bySides(t,read){const s=t.replace(EQUALS,(w)=>(own(w.trim())||ownFunction(w.trim())?w:' = ')),[side,sign]=cut(s,PLACE),said=(l)=>l.find((x)=>x.includes(UNREAD))||'';
 for(const x of side)if(/\d ?[\p{L}$€£¥₩₹]+ ?\d/u.test(x)){const l=terms(x)[0];if(l.length>1&&said(l.map(read)))return said(l.map(read));}
 if(!sign.some((g)=>new RegExp(SIGN).test(g))||side.some((x)=>!x.trim()))return t;
 if(sign.some((g,i)=>(/where/.test(g)||sign.slice(0,i).some((h)=>/where/.test(h)))&&/^\p{L}/u.test(side[i+1])&&/=/.test(sign[i+1]||'')&&read(side[i+1])!==side[i+1]))return t;
