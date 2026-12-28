@@ -2428,6 +2428,7 @@
     "t.add.61cc55": "Ajouter",
     "t.a-cell-can-have-a-unit-or-a.769711": "Une cellule peut avoir une unité ou une devise (3 kg, 120 JPY). Touchez le nom d’une colonne pour sa formule (« Quantité × Prix »), un numéro de ligne ou un nom de colonne pour insérer, déplacer ou supprimer ; un résultat ou un total pour les trois actions. Les mots (le nom d’un article) ne comptent pas dans les totaux.",
     "t.a-value-is-missing-at.df56d7": "Il manque une valeur à « {0} »",
+    "t.the-value-goes-after-type.58d003": "La valeur se place après « {0} » : saisissez {1}",
     "t.cannot-be-read-here-check.d4bce9": "« {0} » ne peut pas être lu ici : vérifiez l’écriture",
     "t.is-not-a-known-unit-or-name.372fb9": "« {0} » n’est ni une unité ni un nom connu. Vérifiez l’orthographe ou, pour un produit, saisissez {1}",
     "t.is-not-a-known-unit-or-name.644b98": "« {0} » n’est ni une unité ni un nom connu. Vérifiez l’orthographe",

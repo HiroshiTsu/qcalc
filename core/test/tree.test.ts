@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
-import { parse, takesAnswer, type Tree } from '../src/tree.ts';
+import { leftName, parse, takesAnswer, type Tree } from '../src/tree.ts';
 import { measureOf } from '../src/measures.ts';
 import { typedText } from '../src/typed.ts';
 import { forEngine, hundreds, letters, slidersPut, substituted, type Said } from '../src/write.ts';
@@ -632,4 +632,10 @@ test('WR07 a name, ans and #1 that hold a value with a unit are divided as it is
     for (const [t, half] of [['#1/2 h', false], ['#2/2 h', true]] as const) { const n = parse(t); assert.equal(n.k === 'prod' && n.side, half, t); } // (half of it, times h)
   } finally { useDefined(null); useKept(null); }
   all({ 'x/5 s where x = 3 cm': '(x/(5*s)) where x = (3*cm)', 'x/5 s where x = 3': '((x/5)*s) where x = 3', '2x/5 s where y = 1 and x = ½ m': '((2*x)/(5*s)) where y = 1 and x = ((1/2)*m)' });
+});
+
+test('LO-1 a function at the end with nothing after it, and how it is written (9 square root was 9)', () => {
+  for (const [t, name, way] of [['9 square root', 'square root', 'square root(9)'], ['100 log', 'log', 'log(100)'], ['30 sin(', 'sin', 'sin(30)'], ['9√(', '√', '√(9)'], ['(2+3) sqrt', 'sqrt', 'sqrt(2+3)'], ['sqrt(9) factorial', 'factorial', 'factorial(sqrt(9))'],
+    ['2+3 sin', 'sin', ''], ['5 root', 'root', ''], ['2+√(', '√', ''], ['5 km sqrt', 'sqrt', '']]) { const l = leftName(t); assert.ok(l, t); assert.deepEqual([l.name, l.way], [name, way], t); }
+  for (const t of ['5 +', '2 × (', '5 mod', '5 nCr', 'sin', 'sin(', 'sin 5', '5 pi', '100 to', '9', '']) assert.equal(leftName(t), null, t);
 });

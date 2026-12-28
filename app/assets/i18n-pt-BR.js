@@ -2420,6 +2420,7 @@
     "t.add.61cc55": "Adicionar",
     "t.a-cell-can-have-a-unit-or-a.769711": "Uma célula pode ter uma unidade ou uma moeda (3 kg, 120 JPY). Toque no nome de uma coluna para a fórmula dela (“Qtd × Preço”), num número de linha ou num nome de coluna para inserir, mover ou excluir; toque num resultado ou num total para as três ações. As palavras (o nome de um item) ficam de fora dos totais.",
     "t.a-value-is-missing-at.df56d7": "Falta um valor em “{0}”",
+    "t.the-value-goes-after-type.58d003": "O valor vem depois de “{0}”: digite {1}",
     "t.cannot-be-read-here-check.d4bce9": "“{0}” não pode ser lido aqui: verifique como está escrito",
     "t.is-not-a-known-unit-or-name.372fb9": "“{0}” não é uma unidade nem um nome conhecido. Verifique a grafia ou, para um produto, digite {1}",
     "t.is-not-a-known-unit-or-name.644b98": "“{0}” não é uma unidade nem um nome conhecido. Verifique a grafia",

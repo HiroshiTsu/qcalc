@@ -2428,6 +2428,7 @@
     "t.add.61cc55": "Hinzufügen",
     "t.a-cell-can-have-a-unit-or-a.769711": "Eine Zelle kann eine Einheit oder Währung haben (3 kg, 120 JPY). Tippe auf den Namen einer Spalte für ihre Formel („Menge × Preis“), auf eine Zeilennummer oder einen Spaltennamen zum Einfügen, Verschieben oder Löschen; auf ein Ergebnis oder eine Summe für die drei Aktionen. Wörter (der Name eines Artikels) zählen nicht zu den Summen.",
     "t.a-value-is-missing-at.df56d7": "Bei „{0}“ fehlt ein Wert",
+    "t.the-value-goes-after-type.58d003": "Der Wert steht hinter „{0}“: Gib {1} ein",
     "t.cannot-be-read-here-check.d4bce9": "„{0}“ kann hier nicht gelesen werden: Schreibweise prüfen",
     "t.is-not-a-known-unit-or-name.372fb9": "„{0}“ ist keine bekannte Einheit und kein bekannter Name. Schreibweise prüfen, für ein Produkt {1} eingeben",
     "t.is-not-a-known-unit-or-name.644b98": "„{0}“ ist keine bekannte Einheit und kein bekannter Name. Schreibweise prüfen",
