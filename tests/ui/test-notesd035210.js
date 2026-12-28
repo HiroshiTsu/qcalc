@@ -42,7 +42,7 @@ async function open(browser, lines) {
   });
   const H = { ctx, page };
   // the lines and their results: [[text, result]]
-  H.lines = async () => { await sleep(1500); return page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-line')).map((r) => [r.querySelector('input').value, (r.querySelector('.note-res') || {}).textContent || ''])); };
+  H.lines = async () => { await sleep(1500); await page.waitForFunction(() => !document.querySelector('.panel.open [data-old]'), null, { timeout: 30000 }); return page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-line')).map((r) => [r.querySelector('input').value, (r.querySelector('.note-res') || {}).textContent || ''])); };
   H.paste = (k, text) => page.evaluate(([k, text]) => {
     const inp = document.querySelectorAll('.panel.open .note-line input')[k];
     inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);

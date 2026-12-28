@@ -94,3 +94,4 @@ tests/ui/test-news210.js	The same for the card of 2.1: NEWS210_FORCE=1
 tests/ui/tool-net.js	Writes what every tool shows, to compare two versions: by hand
 tests/ui/typed-groups-tools.js	The same for the tools of every day, read by eye
 tests/ui/typed-groups.js	Grouped digits in every box of the tools, read by eye
+tests/perf/big-store.cjs	A measurement of time beside another version, no test

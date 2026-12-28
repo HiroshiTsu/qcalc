@@ -1043,8 +1043,8 @@
     markHistScrolled();
   }
   function drawOlderLater(job) {
-    // ((2.3.2, item 47) not while keys are pressed: it goes on 400 ms after the last)
-    const go = () => { const wait = bindLongPress.up + 400 - performance.now(); if (wait > 0 && olderJob.current(job)) setTimeout(() => drawOlderLater(job), wait); else drawOlder(job); };
+    // ((2.3.2, item 47) not while keys are pressed: it goes on 400 ms after the last. (2.3.1, D-227) Nor before the engine is there (lines(0) is 0 then), 5 s at most, while the end of the history is shown: with answers of 200,000 digits the lines above took a second in between)
+    const go = () => { const now = performance.now(), wait = Math.max(bindLongPress.up + 400 - now, now < 5000 && histPinned && QC.start.lines(0) ? 50 : 0); if (wait > 0 && olderJob.current(job)) setTimeout(() => drawOlderLater(job), wait); else drawOlder(job); };
     if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 400 });
     else setTimeout(go, 30);
   }

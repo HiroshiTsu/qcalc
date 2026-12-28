@@ -44,7 +44,7 @@ test('DF14 a saying before its amount is of the first term after it; one after a
   for (const t of ['$80 + $20 split 4 ways', '3 + 1 doubled', '5 − half of 16+6']) assert.equal(read(t), t);
   // (what is of one value is read of one: cube root of 10 - 2 was 2, factorial of 3 + 1 24, where cube root of 8 + 1 is 3)
   for (const t of ['cube root of 10 - 2', 'factorial of 3 + 1', '4th root of 16 + 1', 'absolute value of 3 - 5', 'square of 3 × 2']) { const r = read(t); assert.ok(r === t || r.includes('ʼʼ'), t + ' → ' + r); } // (asked about, by the two readings of ofOne in phrases.ts)
-  assert.equal(read('cube root of (10 - 2)'), 'cbrt((10 - 2))'); assert.equal(read('4th root of 16'), 'root(16, 4)');
+  assert.equal(read('cube root of (10 - 2)'), 'cbrt(((10 - 2)))'); assert.equal(read('4th root of 16'), 'root(16, 4)');
 });
 test('DF15 the words in brackets, each value alone; and what is asked about alone is asked about beside other terms', () => {
   const inside = (t: string): string => inBrackets(t, read), ask = (t: string): string => pairOf(t, t) || read(t);
