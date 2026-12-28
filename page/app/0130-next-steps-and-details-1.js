@@ -407,7 +407,7 @@
     const m = el('div', { class: 'wv-math', 'aria-hidden': 'true' });
     const disp = toDisplay(expr);
     let mathOk = false;
-    try { if (window.QMath) mathOk = QMath.render(m, normalizeExpr(disp), { richOnly: true }); } catch (e) { mathOk = false; }
+    try { if (window.QMath) mathOk = QalcCore.symbols.inLine(h, () => QMath.render(m, normalizeExpr(disp), { richOnly: true })); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
     const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
     exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)

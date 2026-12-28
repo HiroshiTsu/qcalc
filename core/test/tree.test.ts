@@ -9,7 +9,7 @@ import { measureOf } from '../src/measures.ts';
 import { typedText } from '../src/typed.ts';
 import { forEngine, hundreds, letters, slidersPut, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
-import { useDefined } from '../src/symbols.ts';
+import { inLine, useDefined, useKept } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
 const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, want] of Object.entries(rows)) assert.equal(sent(t), want, t); };
@@ -589,3 +589,45 @@ test('money by money for each hour is as metres by metres a second (VO-6): $100 
   all({ '$100 ÷ $20 × 3': '($*100)/($*20)*3', '$100/4': '($*100)/4', '1/2 dollars': '(1/2)*dollars', '10/2 dollars': '(10/2)*dollars', '$5/2': '($*5)/2' });
 });
 
+// (WR, 2.3.2) one meaning written in several ways is one value: handoff/integration/fix-more-3g-231.md
+test('WR01 the number and its unit after ÷ are one, however they are written: $, the letters of a money before it, a fraction, brackets before', () => {
+  for (const [t, want] of [['USD 100 ÷ USD 20/h', '(USD 100) ÷ ((USD 20)/h)'], ['USD 100/USD 20/h', '(USD 100) ÷ ((USD 20)/h)'], ['15 euros/25 euros/km', '(15 euros) ÷ ((25 euros)/km)'], ['100 USD/USD 20', '(100 USD) ÷ (USD 20)'], ['100/USD 20', '100 ÷ (USD 20)'], ['75 W × EUR 15÷0.75€/km', '75 W × (EUR 15) ÷ ((0.75 €)/km)'],
+    ['10 L ÷ ½ L/min', '10 L ÷ ((½ L)/min)'], ['10 L ÷ 1½ L/min', '10 L ÷ ((1½ L)/min)'], ['USD ½ ÷ USD ½/h', '(USD ½) ÷ ((USD ½)/h)'], ['(15 mL)÷3 min', '(15 mL) ÷ (3 min)'], ['($3 + $5)/$2/h', '($3 + $5) ÷ (($2)/h)'], ['(3 km + 5 km)/2 km/h', '(3 km + 5 km) ÷ ((2 km)/h)'], ['(6 m)²/2 m', '(6 m)² ÷ (2 m)'],
+    ['12 m ÷ 2 m ÷ $ 4', '(12 m) ÷ (2 m) ÷ ($ 4)']] as const) assert.equal(sent(t).replace(/[()]/g, ''), sent(want).replace(/[()]/g, ''), t);
+  all({ 'USD 100/USD 20/h': '(USD*100)/((USD*20)/h)', '(15 mL)÷3 min': '(15*mL)/(3*min)', '10 L ÷ ½ L/min': '(10*L)/(((1/2)*L)/min)', '100/USD 20': '100/(USD*20)', '(9)/2 g': '((9)/2)*g', '9/2 g': '(9/2)*g', '60km/h × 1/2 h': '((60*km)/h*1/2)*h', '(4 m)×3/2 s': '((4*m)*3/2)*s', '(6 m)²/2 m': '((6*m)^2)/(2*m)' });
+});
+test('WR02 the unit after ÷ is all of it: N·m, kg·m/s², MB·s⁻¹, W/(m·K), kg/m3', () => {
+  all({ '10 J ÷ 2 N·m': '(10*J)/((2*N)*m)', '10 J ÷ 2 N*m': '(10*J)/((2*N)*m)', '10 J ÷ 2 N×m': '(10*J)/((2*N)*m)', '10J÷2N×m': '(10*J)/(2*N)*m', '10J/2N*m': '(10*J)/(2*N)*m', '10J/2N·m': '(10*J)/((2*N)*m)', '10 J ÷ 2 N × m': '(10*J)/(2*N)*m', '10 J ÷ 2 N * m': '(10*J)/(2*N)*m', '10 J ÷ 2 N·3 m': '(10*J)/(2*N)*(3*m)', '10 N ÷ 2 kg·m/s²': '(10*N)/((2*kg)*m/(s^2))', '10 MB ÷ 200 MB·s⁻¹': '(10*MB)/((200*MB)*(s^(-1)))',
+    '20 GB ÷ 120 MB/s · $ 15/s': '(20*GB)/((120*MB)/s)*($*15)/s', '12 m ÷ 2 W/(m·K)': '(12*m)/((2*W)/(m*K))', '12 m ÷ 2 W/(3 m)': '(12*m)/(2*W)/(3*m)', '12 m ÷ 2 W/(x)': '(12*m)/(2*W)/(x)', '2 m³ ÷ 2 kg/m3': '(2*(m^3))/((2*kg)/m3)', '10/5 N·m': '((10/5)*N)*m' });
+});
+test('WR03 for each of them, wherever it stands: 4 L a minute, EUR 12.5 a liter, 5 a day; miles, feet are "to"', () => {
+  all({ '4 L a minute': '(4*L)/minute', '30L a minute × 60 s': '(30*L)/minute*(60*s)', '¾ L a minute': '((3/4)*L)/minute', 'EUR 12.5 a liter': '(EUR*12.5)/liter', '€10 a liter × 300 m²': '(€*10)/liter*(300*(m^2))', '100 L ÷ 4 L a minute': '(100*L)/((4*L)/minute)', '15 USD a day × 5 percent': '(15*USD)/day*(5*percent)', '5 MB a second / 60': '(5*MB)/second/60',
+    '5 a day × 7 days': '5/day*(7*days)', '5 m² a day': '(5*(m^2))/day', '(2+3) L each minute': '((2+3)*L)/minute', '2 dollars a kilos': '(2*dollars)/kg', '5 a meter': '5*a*meter', '3 a + 2': '(3*a)+2', '3 m a': '3*m*a', '5 a': '5*a' });
+  for (const t of ['5 km a miles', '5 m a feet', '100 dollars a euros']) assert.equal(parse(t).k, 'to', t);
+});
+test('WR04 the words of the signs before a bracket, a fraction and a root; ×(a, b) stays the function', () => {
+  all({ '5 $ ÷ 3 times (6)': '(5*$)/3*(6)', '3 times(6)': '3*(6)', '2 times(3, 4)': '2*times(3, 4)', 'times(2, 3)': 'times(2, 3)', '30 MB minus (25 MB)': '(30*MB)-(25*MB)', '100 plus (3)': '100+(3)', '8 dollars divided by ¾ minutes': '(8*dollars)/((3/4)*minutes)', '0.5$ divided by 1.2 hr': '(0.5*$)/(1.2*hr)', '8 multiplied by √4': '8*sqrt(4)', '2.5 euros over 8': '(2.5*euros)/8',
+    '(8%) of 200': '(8/(10^2))*200', '15 percent of 1/4 MB': '((15*percent)*1/4)*MB' });
+  for (const t of ['60 km/h by 2 h', '5 divided', '5 minus', 'over 8', '(x) of 3', '½ sec', '2½ sec + 1 s', '(3 + 2) sec']) assert.equal(parse(t).k, 'refused', t);
+});
+test('WR05 square meters, cubic feet, meters squared: the power is of the unit', () => {
+  all({ '4 square meters': '4*(meters^2)', '20m÷1.2 square meters': '(20*m)/(1.2*(meters^2))', '100 sq ft': '100*(ft^2)', '3 cubic meters to L': '(3*(meters^3)) to L', '5 m² to square feet': '(5*(m^2)) to feet^2', '5 L to cu in': '(5*L) to in^3', '5 kg per square meter': '(5*kg)/(meter^2)', '5 m squared': '5*(m^2)', '9.8 meters per second squared': '(9.8*meters)/(second^2)', '(3+2) squared': '(3+2)^2', 'x squared plus 2': '(x^2)+2',
+    'square 5': 'square(5)', 'square(3) m': 'square(3)*m', '2 square x': '2*square(x)' });
+  for (const t of ['4 squared meters', 'sin 30 squared', '5 squared 3', 'cubic x']) assert.equal(parse(t).k, 'refused', t);
+});
+test('WR06 5 W/m·K is by the m alone, as it was, and it is said', () => {
+  const per = (t: string): string | undefined => { const said: Said = { read: [], variable: [], large: false, infinite: false }; forEngine(parse(t) as Tree, said); return said.per; };
+  for (const [t, want] of [['5 W/m·K', 'm·K'], ['5 W/m K', 'm·K'], ['5 W/m*K', 'm·K'], ['5 W/m²·K·s', 'm²·K·s'], ['10 W ÷ 2 W/m·K', 'm·K'], ['5 W/m × K', undefined], ['5 W/(m·K)', undefined], ['60 km/h h', undefined], ['5 N·m/s', undefined], ['5 kg·m/s²', undefined]] as const) assert.equal(per(t), want, t);
+  all({ '5 W/m·K': '(5*W)/m*K', '5 J/kg K': '((5*J)/kg)*K' });
+});
+test('WR07 a name, ans and #1 that hold a value with a unit are divided as it is: F/2 h after F := 100 km is by the 2 h, and half of it in hours after F := 9 (WR-13)', () => {
+  const values: Record<string, string> = { F: '100 km', k: '9', w: '100 km ± 1 km', '#1': '100 km', '#2': '9', ans: '100 km', ans2: '9' };
+  try {
+    useDefined(() => ['F', 'k', 'w'], () => false, () => null, (n) => values[n] ?? null); useKept((n, line) => (line === 7 ? '9' : values[n] ?? null));
+    all({ 'F/2 h': 'F__v/(2*h)', '2F/2 h': '(2*F__v)/(2*h)', 'k/2 h': '(k/2)*h', 'w/2 h': 'w/(2*h)', 'ans/2 h': 'ans/(2*h)', 'ans2/2 h': '(ans2/2)*h', 'ans/50 km/h': 'ans/((50*km)/h)', 'F ÷ 2 h': 'F__v/(2*h)' });
+    values.F = '9'; values.ans = '9'; all({ 'F/2 h': '(F__v/2)*h', 'ans/2 h': '(ans/2)*h' }); values.F = '100 km'; values.ans = '100 km'; all({ 'F/2 h': 'F__v/(2*h)', 'ans/2 h': 'ans/(2*h)' }); // (the last readings are kept)
+    assert.equal(inLine(7, () => sent('ans/2 h')), '(ans/2)*h');
+    for (const [t, half] of [['#1/2 h', false], ['#2/2 h', true]] as const) { const n = parse(t); assert.equal(n.k === 'prod' && n.side, half, t); } // (half of it, times h)
+  } finally { useDefined(null); useKept(null); }
+  all({ 'x/5 s where x = 3 cm': '(x/(5*s)) where x = (3*cm)', 'x/5 s where x = 3': '((x/5)*s) where x = 3', '2x/5 s where y = 1 and x = ½ m': '((2*x)/(5*s)) where y = 1 and x = ((1/2)*m)' });
+});

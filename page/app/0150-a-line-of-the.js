@@ -401,6 +401,12 @@
   }
   // the index of the line that is ans (d = 1), ans2 … of line j, or −1
   const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
+  // ((2.3.2, WR-13) the answer that ans, ans2 … or #12 is, as text: of the line given or edited, that line's own; null: there is none)
+  QalcCore.symbols.useKept((n, line) => {
+    const h = line || (histEdit && histEdit.h), i = h ? history.indexOf(h) : -1, d = n.length > 3 ? '12345'.indexOf(n[3]) + 1 : 1; // num-ok: index
+    const k = n[0] === '#' ? history.findIndex((x) => !!x && '#' + x.n === n) : i >= 0 ? ansIdx(i, d) : ansNowAt(d), v = k >= 0 ? QalcCore.value.ofRow(history[k]) : null;
+    return v && v.text;
+  });
   // ((2.2.0, ChatGPT's 2nd review, QRF-53) the references (#n, ans … ans5) of an expression worked out as line h, or as a new line (h null):
   // the preview of a line being edited, its = , "Work it out with other digits" and the decimal of the programmer's view all read them as the
   // line's own (ansAt, its approximate decimals: unc), and an ans whose line is gone stops them ("#5: that line is no longer in the

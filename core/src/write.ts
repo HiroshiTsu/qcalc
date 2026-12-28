@@ -1,7 +1,7 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
-import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor } from './tree.ts';
+import { isUnitName, parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor } from './tree.ts';
 import { scan } from './lex.ts';
 import { mixed } from './mixed.ts';
 import { measureOf } from './measures.ts';
@@ -15,7 +15,7 @@ import { oneAngle } from './angles.ts';
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; per?: string; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left; per: m·K of 5 W/m·K, by the m alone and times the K: W/(m·K) is another value, WR-6)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); gives: the variable that is given its value here; spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly gives?: string; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
@@ -50,11 +50,14 @@ const noDay = (s: string, i: number, sign: string, x: readonly { readonly v: Tre
 const ofUnit = (n: Tree): boolean => n.k === 'num' || (n.k === 'name' && n.as === 'word' && !/^[xyz]$/.test(n.name)) || (n.k === 'pow' && ofUnit(n.base)); // (10 km/2 h is said by nobody to be anything else; 1/2x is, NG-214)
 const hasUnit = (n: Tree): boolean => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
 const hasTime = (n: Tree): boolean => n.k === 'time' || parts(n).some(hasTime); // (1:30:00 to s: hours)
+// m of /m, and of W/m at the end of a product
+function overUnit(f: Factor): Tree | null { return f.op === '/' && isUnitName(f.v) ? f.v : f.op === '' && f.v.k === 'prod' && !f.v.side ? overUnit(f.v.x[f.v.x.length - 1]) : null; }
+const unitText = (n: Tree | null): string => (!n ? '' : n.k === 'pow' ? unitText(n.base) + (n.exp.k === 'num' ? ({ '2': '²', '3': '³' } as Record<string, string>)[n.exp.text] || '^' + n.exp.text : '^(' + (n.exp.k === 'neg' && n.exp.x.k === 'num' ? '−' + n.exp.x.text : '…') + ')') : n.k === 'name' ? n.name : '');
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
   const x = side ? mixed(all) : all;
   if (x.length === 1) return write1(x[0].v, w);
-  let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0;
-  for (const { op, v } of x.slice(1)) {
+  let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0, per = '';
+  for (const { op, v, typed } of x.slice(1)) {
     i++;
     // (2k, 3M: a thousand and a million right after a number; 2k² is 2000²)
     const u = v.k === 'pow' ? v.base : v, big = side && last.k === 'num' && u.k === 'name' && u.as === 'word' && /^[kM]$/.test(u.name);
@@ -62,7 +65,7 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
     last = v;
     if (small && v === u) s += (small[1] === 'm' ? '*0.001*' : '*0.000001*') + small[2];
     else if (big) { const n = s + '*' + ((u as { name: string }).name === 'k' ? '1000' : '1000000'); s = v.k === 'pow' ? '(' + n + ')^' + raised(v.exp, w) : n; }
-    else if (op === '×') s += '*' + noDay(as(v, w), i, '/', x, w);
+    else if (op === '×') { s += '*' + noDay(as(v, w), i, '/', x, w); const u = isUnitName(v) && (side || typed === '·') ? per || unitText(overUnit(i === 1 ? x[0] : x[i - 1])) : ''; per = u && u + '·' + unitText(v); if (per && per !== unitText(v) + '·' + unitText(v)) w.said.per = per; }
     else if (op === '/') { s += '/' + as(v, w); if (v.k === 'prod' && v.side && !v.x.every((q) => ofUnit(q.v))) w.said.ambiguous = true; }
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
     else if (op === '∪') s = 'union(' + s + ', ' + write1(v, w) + ')';
