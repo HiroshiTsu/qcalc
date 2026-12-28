@@ -74,7 +74,7 @@ export function amounts(t: string): string {
   // (2 million and 5 was 1, the "and" of logic; said as one number, like a million and one)
   if (!SUMS.test(t)) t = t.replace(/(\d (?:thousand|[mbtr]+illion)) and (?=\d{1,6}(?![\d.,]))/gi, '$1 ');
   // 半ダース, 1ダース半, 一打半, 一個半小時, 반 다스; 백오십만, 이천 원 (not after a number and a space: 3 백 was 3 100, worked out as 3100, MG-2)
-  t = t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個)半)/g, (n) => jaNumber(n.replace(/兩/g, '二')) || n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu, '$1.5$2').replace(/(\d+)個半(?=月)/g, '$1.5個').replace(/(?<![\d.\p{L}]|[¼-¾⅐-⅞] ?)[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu, (_, u: string) => '0.5' + u.replace('個小時', '小時'));
+  t = t.replace(/[〇一二兩三四五六七八九十百]+(?=(?:ダース|打|個小?時?|[日天年]|週間|[かヶ]月|小?時間?)半)/g, (n) => jaNumber(n.replace(/兩/g, '二')) || n).replace(/(\d+)(ダース|打|日|年|週間|[かヶ]月|個月|天| ?다스| ?일| ?년)(?:間)? ?[半반](?![\p{L}\d])/gu, '$1.5$2').replace(/(\d+)個半(?=月)/g, '$1.5個').replace(/(\d+)個小時半/g, '$1小時半').replace(/(?<![\d.\p{L}]|[¼-¾⅐-⅞] ?)[半반] ?(ダース|打|다스|日|年|時間|시간|個?小時|個月|天)(?!\d)/gu, (_, u: string) => '0.5' + u.replace('個小時', '小時'));
   return t.replace(/(?<![가-힣]|[\d)¼-¾⅐-⅞] ?)[일이삼사오육칠팔구십백천만억조]*[십백천만억조][일이삼사오육칠팔구]?(?=$|[^가-힣]|(?:원|을|를|의|과|와|에|으로|로|명|개|달러|유로)(?![가-힣]*[일이삼사오육칠팔구십백천만억조]))/g, (n) => jaNumber(Array.from(n.replace(/^(?=[만억조])/, '일'), (c) => '一二三四五六七八九十百千万億兆'['일이삼사오육칠팔구십백천만억조'.indexOf(c)]).join('')) || n);
 }
 /** A number in words alone: one million two hundred thousand, 百五十万. */
@@ -99,7 +99,7 @@ function together(op: string, list: readonly string[], read: Read, t: string): s
 const OPS = ['+', '−', '×', '÷', 'm', 'gcd', 'lcm', 'max', 'min'];
 function ofList(t: string, read: Read): string {
   let m = SAID.exec(t);
-  if (m) { const g = m, l = m[10]!.split(/ (?:and|und|y|e|et|dan|&) (?:de |di |von |aus )?/i), first = l[0]!.split(/[,;] ?/); return l.length === 2 || first.length === 1 || (/^[^,;]+(?:[,;] [^,;]+)+$/.test(m[10]!) && / (?:of|von|aus|de|del|du|des|di|dari) /i.test(t)) ? /* (total 12, 5 is the function) */ together(OPS.find((_, i) => g[i + 1])!, l.length === 2 ? first.concat(l[1]!) : first.length > 1 ? first : l, read, t) : ''; }
+  if (m) { const g = m, l = m[10]!.split(/ (?:and|und|y|e|et|dan|&) (?:de |di |von |aus )?/i), first = l[0]!.replace(/[,;]$/, '').split(/[,;] ?/); return l.length === 2 || first.length === 1 || (/^[^,;]+(?:[,;] [^,;]+)+$/.test(m[10]!) && / (?:of|von|aus|de|del|du|des|di|dari) /i.test(t)) ? /* (total 12, 5 is the function) */ together(OPS.find((_, i) => g[i + 1])!, l.length === 2 ? first.concat(l[1]!) : first.length > 1 ? first : l, read, t) : ''; }
   m = SHOWN.exec(t);
   if (m) { const g = m, e = together(OPS.find((_, i) => g[i + 2])!, m[1]!.split(/と|、|,|與|和|跟|及|[과와] ?|하고 ?/), read, t); return !e || !m[11] || e.includes(UNREAD) ? e : read('(' + e + ')' + m[11]); }
   m = DONE.exec(t);
@@ -192,6 +192,8 @@ const RULES: readonly Rule[] = [
   rule('diskon ' + PCT + ' dari ' + X, (m, read) => change(m[2]!, '−', m[1]!, read)),
   // el 20% de 100 euros
   rule('(?:el|un|o|os|il|les|die) ' + PCT + ' ' + X, (m, read) => read(m[1] + ' ' + m[2])),
+  // (minus(5) squared: of the −5, or minus the square; the cube is the same either way)
+  rule('minus ?\\(([^()]+)\\) (squared|cubed)', (m) => (m[2] === 'cubed' ? `(−(${m[1]}))^3` : [m[0], `(−(${m[1]}))^2`, `−(${m[1]})^2`, ''].join(UNREAD + UNREAD))),
   // $100 split 4 ways, 100 euros entre 4 personas
   rule(X + ' (?:split|shared|divided) (?:(?:between|among|by) )?(\\d+)(?: ' + PEOPLE + ')?', (m, read) => change(m[1]!, '÷', m[2]!, read)),
   rule(X + ' (?:entre|dividid[oa]s? (?:por|entre)|divisée?s? par|(?:geteilt )?durch|divis[oa](?: per)?|divis[ie] per|dibagi) (\\d+) ' + PEOPLE, (m, read) => change(m[1]!, '÷', m[2]!, read)),
@@ -244,10 +246,28 @@ const RULES: readonly Rule[] = [
 
 // ---- the questions and sayings of every day that were stopped (EV-1): what percent of 200 is 50, log base 2 of 8, dos tercios de 90, 50 euros con 20% de descuento, 50は200の何%, 180 cm en pies y pulgadas
 const V = '(.+?)', PC = '(?:percent(?:age)?|per cent|%|prozent|porcentaje|tanto por ciento|por ciento|pourcentage|pour ?cent|percentuale|por ?centagem|percentagem|por cento|persen(?:tase)?)', PCJ = '何 ?(?:%|パーセント)', PCK = '몇 ?(?:%|퍼센트|프로)';
+/** Where the first value of an expression ends (the last one begins, in the east): 16 of 16 + 3; -1 where it is one value. */
+function edge(e: string, east: boolean): number {
+  let deep = 0, at = -1;
+  for (let i = 1; i < e.length; i++) {
+    const c = e.charAt(i); if (e.charAt(i - 1) === '(') deep++; if (c === ')') deep--;
+    if (!deep && /[+−×÷*/-]/.test(c) && /[^\s(,^×÷*/+−-]\s*$/.test(e.slice(0, i).replace(/\dE$/i, '^')) && !/^[×*] ?\(?10\^/.test(e.slice(i)) && (east || at < 0)) at = i;
+  }
+  return at;
+}
+/** What is said of a value, log of 100 plus 1, 1+4の逆数, fourth root of 16 plus 3: of all of it or of the one next to the word, both are said (OF-1: it was of all of it without a word, where √ and ln take one). x: as typed, e: as read. */
+function ofOne(all: string, x: string, said: string, east: boolean, make: (v: string) => string): string {
+  const e = said.replace(/ (?:(plus)|(minus)|(times)|divided by|over) /g, (_a, p, m, t) => (p ? ' + ' : m ? ' − ' : t ? ' × ' : ' ÷ '));
+  const up = east ? null : /^([^!^]*[^!^\s]) ?(!|\^ ?\(?\d+\)?|[²³])$/.exec(e.replace(/^\((.*)\)$/, '$1')); // (log of 5 squared, 4th root of 16 factorial: SL-3; the power of a root, a part or an amount without its sign is the same either way)
+  if (up && edge(up[1]!, false) < 0 && /^[^(].*\p{L}/u.test(x) && (up[2] === '!' || /^(?:l|sin|cos|tan|fact)/.test(make('1')))) return [all, make(e), make(up[1]!).replace(/^1 ÷ .*|^[^(]+\^\d$/, '($&)') + up[2], ''].join(UNREAD + UNREAD);
+  const i = /^\(.*\)$|^[\d.π]+\/[\d.]+$/.test(x) ? -1 : edge(e, east), v = (t: string): string => (/^[\d.]+$/.test(t.trim()) ? t.trim() : '(' + t.trim() + ')');
+  return i < 0 ? make(v(said)) : [all, make(v(e)), east ? e.slice(0, i).trim() + ' ' + e.charAt(i) + ' ' + make(v(e.slice(i + 1))) : make(v(e.slice(0, i))) + ' ' + e.charAt(i) + ' ' + e.slice(i + 1).trim(), ''].map((t) => t.replace(/([a-z])\(\(([^()]*)\)(?=[,)])/g, '$1($2')).join(UNREAD + UNREAD);
+}
 /** A saying whose values are read alone, put in the places A and B of out. */
 const say = (s: string, out: string): Rule => rule(s, (m, read) => {
   const v = m.slice(1).filter((x) => x !== undefined).map((x) => { const e = read(amounts(x)) || alone(x); return e && !/ to |[=<>]/.test(e) && !e.includes(UNREAD) ? (/^[\d.]+$/.test(e) ? e : '(' + e + ')') : ''; });
-  return v.includes('') ? '' : out.replace(/[AB]/g, (c) => v[c === 'A' ? 0 : 1]!);
+  const put = (l: readonly string[]): string => out.replace(/[AB]/g, (c) => l[c === 'A' ? 0 : 1]!), east = EAST.test(s), at = east ? 0 : v.length - 1, x = m.slice(1).filter((y) => y !== undefined)[at];
+  return v.includes('') ? '' : x && /^(?:(?:abs|ln|lg|log|root|factorial|sin|cos|tan)\(|A[\^!]|1 ÷ A$)/.test(out) ? ofOne(m[0]!, x, v[at]!.replace(/^\(([^]*)\)$/, '$1'), east, (t) => put(v.map((y, i) => (i === at ? t : y)))) : put(v);
 });
 /** One of a unit as it is named in the text (metros, 피트), for the engine; '' when it is none. */
 const oneOf = (u: string, read: Read): string => { const x = u.replace(/평$/, '坪'), e = read('1 ' + x) || read('1' + x), w = unitIn(e); return (ONE.test(e) && /^1 ?\D/.test(e) && kin(w)) ? w : ''; };
@@ -258,7 +278,10 @@ const asked = (x: string, u: string, read: Read): string => { const w = oneOf(u,
 const inBoth: Rule[1] = (m, read) => { const e = read(m[1]!), a = oneOf(m[2]!, read), b = oneOf(m[3]!, read); return ONE.test(e) && a && b && a !== b && [a, b].every((x) => kin(x) === kin(unitIn(e))) ? e + ' to +' + a : ''; };
 const series = (s: string): Rule => rule(s, (m) => { const l = m.slice(1).filter((x) => /^\d+$/.test(x || '')), by = m.slice(1).some((x) => x && !/^\d+$/.test(x)); return Number(l[0]) < Number(l[1]) ? (by ? 'product' : 'sum') + '(x, ' + l[0] + ', ' + l[1] + ')' : ''; }); // num-ok: count
 // (the 3rd to the 6th root: which of the four words, before the value or after it. Of the cube root the real one, as ∛ is)
-const nth = (s: string, valueFirst = false): Rule => rule(s, (m, read) => { const l = m.slice(1), v = read((valueFirst ? l.shift() : l.pop()) || ''), n = l.findIndex((x) => x !== undefined) + 3; return !v || n < 3 ? '' : n === 3 ? 'cbrt(' + v + ')' : 'root(' + v + ', ' + n + ')'; }); // num-ok: count
+const nth = (s: string, valueFirst = false): Rule => rule(s, (m, read) => {
+  const l = m.slice(1), x = (valueFirst ? l.shift() : l.pop()) || '', v = read(x), n = l.findIndex((y) => y !== undefined) + 3; // num-ok: count
+  return !v || n < 3 ? '' : ofOne(m[0]!, x, v, valueFirst, (t) => (n === 3 ? 'cbrt(' + t + ')' : 'root(' + t + ', ' + n + ')'));
+});
 const MONEY_ONLY = (m: readonly string[], read: Read): boolean => [m[1]!, m[2]!].every((x) => { const e = read(x); return ONE.test(e) && isMoney(e); });
 // (dos tercios de 90, zwei Drittel von 90, dua pertiga dari 90, la tercera parte de 90)
 const ONES = ['(?:eine? |une? |una |um |uma |el |la |le |il |l.|o |a |das |die |se)?', 'zwei |dos |deux |due |dois |duas |dua ', 'drei |tres |trois |tre |três |tiga ', 'vier |cuatro |quatre |quattro |quatro |empat ', 'fünf |cinco |cinq |cinque |lima '];
@@ -356,7 +379,15 @@ export function phraseExpr(t: string, read: Read, names: readonly string[] = [])
   if (signed !== s) return phraseExpr(signed, read, names) || read(signed.replace(/ x (?=\d)/g, ' × '));
   const few = short(s, read, names); if (few) return few;
   for (const [re, f] of RULES) { const m = re.exec(s); if (m) { const e = f(m as unknown as readonly string[], read); if (e) return e; } }
-  return sayings(s, read, names);
+  return sayings(s, read, names) || more(s, read, names);
+}
+const THEN = /(?<=\p{L}) ?(?:(\+|(?<= )(?:plus|m[áa]s|mais|più|tambah)(?= )|足す|たす|加)|(?<= )(?:[-−]|minus|menos|moins|meno|kurang)(?= )|引く|減) ?/gu;
+/** A saying and something more or less, $100 split 4 ways + 5, 8 hours at $15 an hour + $20: the saying first (EV-2). Not of a part or a discount, 20% off 100 dollars + 5, that may be of all of it. */
+function more(s: string, read: Read, names: readonly string[]): string {
+  const m = [...s.matchAll(THEN)].pop(), a = m ? s.slice(0, m.index) : '', b = m ? s.slice(m.index + m[0].length) : '';
+  if (!b || /[%(の의的半倍折]|(?<!\p{L})(?:of|off|half|double|twice|del?|von|di|dari|du|aus)(?!\p{L})/u.test(a + b.replace(/^[\d.]+ ?%$/, ''))) return '';
+  const [x, y] = [phraseExpr(a, read, names), read(b) || phraseExpr(b, read, names)];
+  return !x || !y || / to |ʼ/.test(x + y) ? '' : '(' + x + ') ' + (m![1] ? '+' : '−') + ' ' + y;
 }
 
 // ---- English as it is said, that the tree and the engine read by the letter (EN-1): 1 acre in square feet was 1 acre × inch × square(ft), 2 and 1/2 cups the logical and, 1; 1/2 a cup half an are times a cup
